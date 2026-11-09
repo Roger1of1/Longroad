@@ -968,10 +968,14 @@ until after waking; the other stays off the wrist (on the charger is fine). Reco
 
 Apple says to execute observer queries as soon as the app launches: when background delivery wakes the app, HealthKit calls the
 matching handlers once their queries run ([enableBackgroundDelivery](https://developer.apple.com/documentation/healthkit/hkhealthstore/enablebackgrounddelivery(for:frequency:withcompletion:))).
-Longroad executes them once its trigger hub exists, after the launch has opened the store and read the Health profile
-(`AppEnvironment.startObserversIfNeeded`), and since HK-2 before it re-registers background delivery (`HealthObserverAdapter.start`).
-This item measures that delay and checks that no delivery is lost. Use a DEBUG build or the **Longroad Beta** scheme, the iPhone
-on a cable to the Mac, Console filtered to subsystem `com.longroad.app` with Action → Include Info Messages on.
+Since D1 (8 November 2026) Longroad does: the app delegate executes them in `application(_:didFinishLaunchingWithOptions:)`
+(`HealthObserverAdapter.executeAtLaunch`), before the store is opened or the Health profile read, without a UI scene, once
+onboarding is completed. Each delivery then builds the composition root and reads the profile if it can; on a locked phone it
+returns at once and the handler is still answered (the unlock trigger settles the night). Background delivery is re-registered
+only later, once the trigger hub exists (`AppEnvironment.startObserversIfNeeded`, `HealthObserverAdapter.start`). Before D1 the
+queries waited for the hub, so a background launch, which has no UI scene and on a locked phone no profile, answered nothing.
+This item measures the delay and checks that no delivery is lost, unlocked and locked. Use a DEBUG build or the **Longroad Beta**
+scheme, the iPhone on a cable to the Mac, Console filtered to subsystem `com.longroad.app` with Action → Include Info Messages on.
 
 Setup: do not force-quit the app, which stops background launches until it is opened again (Apple DTS, thread 803365).
 Open the app once, leave it with the Home button or gesture, lock the phone and wait at least 10 minutes, so the system suspends
@@ -981,9 +985,16 @@ in Health (Sleep → Add Data, a 10-minute sleep), or finish a short workout on 
   `hk-observer`) ___; the delay between them ___ s
 - the day's count for that type (sleep or workout) in the diagnostics report's "HealthKit observer deliveries" section goes up
   by one: □ yes　□ no delivery recorded
-- repeat twice more; the delays ___ s, ___ s
-- result: □ every delivery reached the app　□ a delivery was lost (then the observers should be executed before the store and
-  profile work at launch, a change in `AppEnvironment` for Roger's round)
+- repeat twice more; the delays ___ s, ___ s (D1: under a second expected, the queries no longer wait for the store and the
+  profile)
+- **Locked.** The next morning, leave the phone locked while the Watch syncs the night (do not unlock it for 15 minutes after
+  waking). Console shows a new process with 「已执行 N 个 HealthKit 观察者」, then "HealthKit delivery sleepAnalysis with no
+  trigger hub (locked, …): answered, nothing run" (category `app-environment`), and no settlement: □ yes　□ no new process
+  □ a settlement ran while locked.
+  After the unlock the night settles (category `pipeline`) and the observer-deliveries count for sleep grew while locked:
+  □ yes　□ no
+- the next days' deliveries keep arriving (HealthKit backs off an app that leaves three unanswered): □ yes　□ they stop ___
+- result: □ every delivery reached the app　□ a delivery was lost ___
 
 ## 77. Import and export keep running in the background (BG-2, 1 November 2026)
 
@@ -1024,6 +1035,15 @@ Before each item open the app and stay in Settings › Your data until the job h
 - **Which time.** Over these runs Console's job line says `time continued processing`. A run that says `background assertion`
   was refused by the system: note the `continued processing not submitted (…)` line before it ___. No run ends the app at the
   tap (a submission whose identifier has no launch handler would): □ none　□ the app ended ___
+- **Pipeline passes in the background (D9, 8 November 2026).** Since D9 every pipeline pass (a settlement, a replay, a backfill
+  page, a report rebuild) holds UIKit's background-task assertion from its admission to its release, so the store in the App
+  Group container is not written after the app's time ends unannounced (`PipelineBackgroundAssertions`). Three runs, the iPhone
+  on a cable, Console filtered to `com.longroad.app` (category `bg-task`): (1) open the app on a morning with an unsettled night
+  and go to the Home Screen within a second; (2) start a full replay (Settings, change the night source or import a backup) and
+  leave the app at once; (3) let a HealthKit delivery settle in the background (item 76). Each time the pass finishes (Console,
+  category `pipeline`, the settlement's or replay's last line) and the app is suspended only afterwards; Xcode → Devices → View
+  Device Logs shows no `0xdead10cc` report for Longroad: □ yes　□ a `0xdead10cc` report ___. If the time ran out, Console shows
+  "The background time ran out while a pipeline pass was in flight" and the next launch opens normally: □ not seen　□ seen ___
 
 ## 78. Schema 5.0.0 over an existing store (decision 10, 1 November 2026)
 

@@ -32,7 +32,7 @@ enum FocusIntentHandler {
         do {
             let action = try await execution().toggle(buttonShowsEnd: buttonShowsEnd)
             logger.info("组件专注按钮（显示\(buttonShowsEnd ? "结束" : "开始", privacy: .public)）：\(String(describing: action), privacy: .public)")
-            refreshHome()
+            await refreshHome()
         } catch {
             logger.error("组件专注按钮执行失败：\(String(describing: error), privacy: .public)")
         }
@@ -44,7 +44,7 @@ enum FocusIntentHandler {
         do {
             switch try await execution().rate(value, sessionID: sessionID.flatMap(UUID.init(uuidString:))) {
             case .rated:
-                refreshHome()
+                await refreshHome()
             case .invalidValue:
                 logger.error("自评取值越界，丢弃：\(value, privacy: .public)")
             case .noSession:
@@ -87,13 +87,13 @@ enum FocusIntentHandler {
         // 锁定时让 Siri 说「打开 Longroad 解锁」（打开就是锁定叠层与付费墙）；删除全部数据还没做完时说「现在打不开」。
         if let refusal = await startRefusal() { throw refusal }
         let reply: FocusIntentReply = try await execution(forShortcut: true).start(kind)
-        refreshHome()
+        await refreshHome()
         return reply.text(AppLanguage.current)
     }
 
     static func end() async throws -> String {
         let reply: FocusIntentReply = try await execution(forShortcut: true).end()
-        refreshHome()
+        await refreshHome()
         return reply.text(AppLanguage.current)
     }
 
@@ -101,24 +101,24 @@ enum FocusIntentHandler {
 
     /// With the app in front, Home re-reads the session and the snapshot now (`sceneRefreshed()`, type doc). In the background
     /// nothing is on screen: the next foreground load reads them.
-    private static func refreshHome() {
-        guard let environment = try? AppEnvironment.shared(), environment.foreground.isActive else { return }
+    private static func refreshHome() async {
+        guard let environment = try? await AppEnvironment.shared(), environment.foreground.isActive else { return }
         environment.sceneRefreshed()
     }
 
     /// 不许开新会话的原因：权益没放行 → `.locked`；放行了却还不许（删除在做）→ `.appUnavailable`；许开 → nil。
     /// 组合根拿不到时返回 nil，交给执行入口按原样报错。
     private static func startRefusal() async -> FocusIntentError? {
-        guard let environment = try? AppEnvironment.shared() else { return nil }
+        guard let environment = try? await AppEnvironment.shared() else { return nil }
         if await environment.allowsNewFocusSessions() { return nil }
         return await environment.entitlementAdmitsPipelines() ? .appUnavailable : .locked
     }
 
     /// 组合根 → 执行入口。准备 = `prepareForIntent`（不申请权限、不结算、不刷新场景；前台正在等授权页时先等它）。
-    private static func execution(forShortcut: Bool = false) throws -> FocusIntentExecution<FocusSessionService> {
+    private static func execution(forShortcut: Bool = false) async throws -> FocusIntentExecution<FocusSessionService> {
         let environment: AppEnvironment
         do {
-            environment = try AppEnvironment.shared()
+            environment = try await AppEnvironment.shared()
         } catch {
             logger.error("专注 intent 拿不到组合根：\(String(describing: error), privacy: .public)")
             if forShortcut { throw FocusIntentError.appUnavailable }

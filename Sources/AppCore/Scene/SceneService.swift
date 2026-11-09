@@ -144,8 +144,10 @@ public actor SceneService {
         defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
-        try await writeSnapshot(context, reason: ReloadBudget.Reason.settlement.rawValue, ageLineUntil: nil, ticket: ticket)
+        let reason = ReloadBudget.Reason.settlement.rawValue
+        let snapshot = try await writeSnapshot(context, reason: reason, ageLineUntil: nil, ticket: ticket)
         await reload(.settlement, cycleID: context.cycleID)
+        await recordAfterSnapshot(context, snapshot: snapshot, reason: reason, ticket: ticket)
     }
 
     /// 位置 / 姿态刷新：查日内桶、推进识别状态（final buckets once, the last hour again, type doc）、合成、写快照、按预算 reload,
@@ -162,9 +164,10 @@ public actor SceneService {
         if reason == .postureOrPosition, !lastReload.changes(to: snapshot, at: context.now, calendar: calendar) {
             logger.debug("Posture / position refresh: the widget would draw the same picture, no reload")
             AppCoreSignposts.widget.emitEvent("reloadUnchanged")
-            return
+        } else {
+            await reload(reason, cycleID: context.cycleID)
         }
-        await reload(reason, cycleID: context.cycleID)
+        await recordAfterSnapshot(context, snapshot: snapshot, reason: reason.rawValue, ticket: ticket)
     }
 
     /// 会话开始 / 结束：姿态时刻表 + 走动段 Δu 进快照（reason "session"）。不 reload——会话服务按状态机的 effect 调
@@ -176,7 +179,8 @@ public actor SceneService {
         defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), session: .given(session), ticket: ticket)
-        try await writeSnapshot(context, reason: "session", ageLineUntil: nil, ticket: ticket)
+        let snapshot = try await writeSnapshot(context, reason: "session", ageLineUntil: nil, ticket: ticket)
+        await recordAfterSnapshot(context, snapshot: snapshot, reason: "session", ticket: ticket)
         return context.cycleID
     }
 
@@ -201,8 +205,10 @@ public actor SceneService {
             recognition.save(snapshot)
         }
         let context = try await loadContext(at: now(), ticket: ticket)
-        try await writeSnapshot(context, reason: ReloadBudget.Reason.exerciseEnd.rawValue, ageLineUntil: nil, ticket: ticket)
+        let reason = ReloadBudget.Reason.exerciseEnd.rawValue
+        let written = try await writeSnapshot(context, reason: reason, ageLineUntil: nil, ticket: ticket)
         await reload(.exerciseEnd, cycleID: context.cycleID)
+        await recordAfterSnapshot(context, snapshot: written, reason: reason, ticket: ticket)
     }
 
     /// 点小人：年龄行显示到 `until`（3 秒收回条目由时间线展开自补），写快照、reload(.ageLine)。
@@ -212,8 +218,10 @@ public actor SceneService {
         defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
-        try await writeSnapshot(context, reason: ReloadBudget.Reason.ageLine.rawValue, ageLineUntil: until, ticket: ticket)
+        let reason = ReloadBudget.Reason.ageLine.rawValue
+        let snapshot = try await writeSnapshot(context, reason: reason, ageLineUntil: until, ticket: ticket)
         await reload(.ageLine, cycleID: context.cycleID)
+        await recordAfterSnapshot(context, snapshot: snapshot, reason: reason, ticket: ticket)
     }
 
     /// 经预算的 reload：放行 → 真 reload + `sceneReload` 事件（当日各原因计数取放行那一刻的）；超预算 → 跳过 + `degraded` 事件
@@ -786,9 +794,20 @@ public actor SceneService {
         if latestWritten.map({ $0.generatedAt <= now }) ?? true {
             latestWritten = snapshot
         }
+        return snapshot
+    }
+
+    /// What a written snapshot leaves in the store besides itself: the forecast it issues (LP3, with the C1 shadow block) and the
+    /// report-shown mark (R-P7-3, with EV-1's record). Every entry calls it after its widget reload (D2, 8 November 2026): the C1
+    /// shadow can read the whole history of answers once per process and week, and it used to delay the reload that shows the
+    /// new picture; in a background refresh that could push the reload past the time left. Same writes, same times
+    /// (`context.now`), same fence; only after the reload instead of before it. A session refresh, which never reloads, calls it
+    /// at once.
+    private func recordAfterSnapshot(
+        _ context: Context, snapshot: SceneSnapshot, reason: String, ticket: ErasureWriteFence.Ticket
+    ) async {
         await recordIssuedForecast(context, snapshot: snapshot, reason: reason, ticket: ticket)
         await markReportShown(context, reason: reason, ticket: ticket)
-        return snapshot
     }
 
     /// LP3 (docs/plans/2026-10-22-lp3-issued-forecast-evaluation.md): the forecast this just-written snapshot issues, saved before its

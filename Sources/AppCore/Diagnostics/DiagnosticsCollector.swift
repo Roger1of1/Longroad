@@ -43,7 +43,12 @@ public enum DiagnosticsCollector {
         do {
             let decoder = JSONDecoder()
             for event in try await store.events(kind: EventLogEntry.degradedKind) {
-                let key = (try? decoder.decode(DegradationDetail.self, from: event.detail))?.key ?? "undecodable"
+                let detail = try? decoder.decode(DegradationDetail.self, from: event.detail)
+                let key = detail?.key ?? "undecodable"
+                // D10: a failed settlement's reason is its error's type name (no values).
+                if key == SettlementDegradation.settlementFailed, let reason = detail?.reason {
+                    inputs.settlementFailures[reason, default: 0] += 1
+                }
                 // 生殖健康门控不进诊断（阶段 7 Task 34，裁定 R-P7-I4）：不数它的 key，也从 `degraded` 的事件计数里扣掉，两处对得上。
                 guard !privateDegradationKeys.contains(key) else {
                     if let count = inputs.eventCounts[EventLogEntry.degradedKind] {

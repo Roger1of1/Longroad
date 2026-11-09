@@ -75,6 +75,9 @@ public actor PipelineGate {
     private var drainWaiters: [UInt64: (continuation: CheckedContinuation<Bool, Never>, timer: Task<Void, Never>)] = [:]
     /// 本机维护的准入（类型注释「本机维护」）；nil = 恒放行。**同步**判定：与维护的登记、开跑在同一段 actor 执行里，中间没有挂起点。
     private let maintenanceAdmission = Mutex<(@Sendable () -> Bool)?>(nil)
+    /// The system's background-task assertions, one per pass (D9, `PipelineAssertionProviding`); nil = none (tests, previews).
+    /// Installed by the composition root at construction, not through the actor.
+    private let assertions = Mutex<(any PipelineAssertionProviding)?>(nil)
     /// 有本机维护登记着（在等在飞的通行证交还，或正在跑）：登记着就不发通行证，排空也不算排完。
     private var maintenanceHeld = false
     /// 排队等前一个维护结束的维护，先来先办（执行权直接交给队首，`maintenanceHeld` 保持 true）。
@@ -108,6 +111,12 @@ public actor PipelineGate {
         maintenanceAdmission.withLock { $0 = check }
     }
 
+    /// Installs the background-task assertions (D9): from then on every pass admitted holds one from its admission to its release
+    /// (`PipelineAssertionProviding`). The composition root installs it once; a later install replaces it for later passes.
+    public nonisolated func installBackgroundAssertions(_ provider: any PipelineAssertionProviding) {
+        assertions.withLock { $0 = provider }
+    }
+
     /// 拿一张通行证：被取代或准入拒绝 → nil（调用方不跑）。见 `admit(generation:)`。
     func enter(generation: UInt64) async -> PipelinePass? {
         if case .pass(let pass) = await admit(generation: generation) { return pass }
@@ -135,10 +144,12 @@ public actor PipelineGate {
         }
         if await !admissionAllows() {
             // 判定之后准入变了（锁定、开始删数据）：通行证当场交还，不跑。
+            pass.endAssertion()
             leave(generation: generation)
             return .paused
         }
         if maintenanceHeld {
+            pass.endAssertion()
             leave(generation: generation)
             return .maintenance
         }
@@ -236,7 +247,7 @@ public actor PipelineGate {
         guard !maintenanceHeld else { return .maintenance }
         guard isBlocked(generation) else {
             recordActive(generation)
-            return .pass(PipelinePass(generation: generation))
+            return .pass(makePass(generation: generation))
         }
         counters.handoverWaits += 1
         let id = nextWaiterID
@@ -252,7 +263,7 @@ public actor PipelineGate {
         }
         switch outcome {
         case .admitted:
-            return .pass(PipelinePass(generation: generation))
+            return .pass(makePass(generation: generation))
         case .superseded:
             counters.supersededEntries += 1
             return .superseded
@@ -268,10 +279,12 @@ public actor PipelineGate {
         return snapshot
     }
 
-    /// 交还通行证：它持有的在飞工作全部结束之后才算交还（见 `PipelinePass`），调用方不等这一步。
+    /// 交还通行证：它持有的在飞工作全部结束之后才算交还（见 `PipelinePass`），调用方不等这一步。The pass's background-task
+    /// assertion (D9) ends there too, after the work it holds.
     nonisolated func release(_ pass: PipelinePass) {
         Task {
             await pass.drain()
+            pass.endAssertion()
             await self.leave(generation: pass.generation)
         }
     }
@@ -396,5 +409,11 @@ public actor PipelineGate {
 
     private func recordActive(_ generation: UInt64) {
         active[generation, default: 0] += 1
+    }
+
+    /// A pass of `generation`, recorded in flight already, with its background-task assertion (D9) when a provider is installed.
+    private func makePass(generation: UInt64) -> PipelinePass {
+        let provider = assertions.withLock { $0 }
+        return PipelinePass(generation: generation, assertion: provider?.beginAssertion(named: "Longroad pipeline pass"))
     }
 }

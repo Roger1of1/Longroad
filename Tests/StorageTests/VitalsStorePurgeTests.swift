@@ -89,6 +89,29 @@ struct VitalsStorePurgeTests {
         #expect(try await store.rowCounts() == after)
     }
 
+    @Test("D8: the batch deletes count exactly the rows they remove, and rows the store's context has read do not come back")
+    func batchDeletesCountAndForget() async throws {
+        let store = try await populatedStore()
+        // Read rows through the store's own context first (the import wrote them through another): they are registered in it.
+        #expect(try await store.events(kind: "engineRun").count == 1)
+        #expect(try await store.latestSceneSnapshot() != nil)
+        #expect(try await store.whoopReauthorizationNeeded())
+
+        let before = try await store.rowCounts()
+        let purged = try await store.purgeWhoopData(retainingEventKinds: ["experimentLifecycle"])
+        let after = try await store.rowCounts()
+        #expect(purged == before.keys.reduce(0) { $0 + (before[$1] ?? 0) - (after[$1] ?? 0) })
+        #expect(try await store.events(kind: "engineRun").isEmpty)
+        #expect(try await store.latestSceneSnapshot() == nil)
+
+        let remaining = after.values.reduce(0, +)
+        #expect(remaining == 3, "the lifecycle event, the session and the unit")
+        #expect(try await store.deleteAllRows() == remaining)
+        #expect(try await store.events(kind: "experimentLifecycle").isEmpty)
+        #expect(try await store.activeFocusSession() == nil)
+        #expect(try await store.rowCounts().values.allSatisfy { $0 == 0 })
+    }
+
     @Test("全部删除：8 张表都空；幂等")
     func deleteAll() async throws {
         let store = try await populatedStore()

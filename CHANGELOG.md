@@ -115,6 +115,18 @@ and "RD-1".
   rules; the pose source's mesh frames from the same caches); the app type-check now covers Metal, QuartzCore and
   SceneRenderingTests. Release draws exactly as before. Details:
   `docs/research/2026-11-03-mesh-p2.md`; the comparison on the Mac and a phone: `docs/plans/2026-11-03-gpu-mesh-p3-checklist.md`.
+- The data side, integrated and faster (8 November 2026; Roger's integration and optimization pass): HealthKit deliveries are
+  answered on a background launch, locked or not (the observers run from launch, through an app delegate); the store's work no
+  longer runs on the main thread (the store is created off the main actor); the widget is reloaded before the forecast record
+  and its calibration shadow, which now reads the stored forecasts once a month of history instead of once per answer; the
+  body-age page, the weekly digest and the wellness export no longer read and decode every engine run ever stored; the report
+  rebuild after an engine update reads each day's latest engine run only and writes every revision in one step; Delete All
+  Data deletes in the store without loading every row first; every settlement, replay or backfill asks iOS for background time
+  until it is done, so the app is not suspended in the middle of a store write; a settlement that fails is recorded (once a day
+  per error type) and counted in the diagnostics report, where it used to look like a night without data. Smaller: the
+  report-shown mark is written only when no deletion is under way, a schema marker that cannot be written no longer stops the
+  launch, the typical wake time is no longer in public logs, and a band shadow that cannot be encoded no longer stops the
+  morning's engine run.
 
 ### Changed outputs
 
@@ -128,6 +140,10 @@ and "RD-1".
   replays and every FigureRig golden are unchanged (`app-probe check`, the figure tests). Not drawing changes: the energy state is
   read again when the app becomes active; a hand-over is found in the background where it was found on the main thread (the same
   value); a picture no longer blends from another picture's pose. DEBUG only: a preview past its `-DVFigureAt` holds on `Canvas`.
+- The data-side pass (8 November 2026): None. No engine output, fingerprint, golden vector, stored format or schema hash changed.
+  New stored rows, additive: a `degraded` event with the new key `settlement.failed` (reason = the error's type name, no cycle)
+  when a settlement fails unexpectedly, at most one per reason and local day (D10).
+
 - SceneRendering 3.6.0 → 3.7.0 (3 November 2026, the player's efficiency; after the GPU path's 3.6.0). What Release draws
   against 3.5.0: under Low Power Mode or a `.serious` thermal state the app screen's figure is drawn at 15 frames a second, and at
   `.critical` it is the still (`SceneEnergy`). Under normal conditions every frame is drawn as in 3.5.0, and the clock leaves out

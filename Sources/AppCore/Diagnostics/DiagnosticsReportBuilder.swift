@@ -39,6 +39,8 @@ public enum DiagnosticsReportBuilder {
             [identifier(key.trigger), identifier(key.outcome), String(inputs.settlementOutcomes[key] ?? 0)]
         }
         lines += section("Settlements", table(["trigger", "outcome", "count"], settlements))
+        // D10: failures are recorded at most once per error type and local day, so the count is days.
+        lines += section("Settlement failures (days per error type)", table(["error", "days"], counted(inputs.settlementFailures)))
         if inputs.includesWhoop {
             lines += section("WHOOP requests", whoop(inputs))
         }

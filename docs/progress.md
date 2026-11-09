@@ -253,6 +253,87 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Data-side integration pass (8 November 2026; Roger: a full integration and optimization pass; review "Data in and out" of
+  `5b056efd`; no stored format, engine output, fingerprint, golden vector or schema hash changed; nothing pushed).** Each finding
+  was traced to its caller before it was fixed.
+  - **D1, HealthKit observers on a background launch (`App/AppDelegate.swift`).** The observer queries waited for the trigger
+    hub, which needs a UI scene's `.task` and a readable Health profile; a HealthKit background launch has neither (and a locked
+    phone never reads the profile), so its deliveries went unanswered and HealthKit stops after three. An app delegate
+    (`@UIApplicationDelegateAdaptor`) now executes them in `didFinishLaunching`, before anything awaits, on the process's one
+    `HKHealthStore` (`HealthObserverAdapter.executeAtLaunch`, once onboarding is completed). Each delivery builds the composition
+    root and completes the HealthKit half if it can (`AppEnvironment.healthObserverDelivered`); with no hub it returns at once,
+    so the handler is answered within its 20 s and the unlock trigger settles. Background delivery is still (re-)enabled only
+    once a hub exists, after the queries (HK-2's order). The foreground path is unchanged: `start` executes the queries itself
+    when the launch did not. Device: field check 76, rewritten for it (unlocked and locked).
+  - **D4, the store actor off the main thread (`VitalsStore+Executor.swift`).** The code shows the premise: the composition root
+    is `@MainActor` and created the store there, and SwiftData is widely reported to run a `@ModelActor` made on the main thread
+    on the main queue. The store is now made in a detached task (`VitalsStore.makeOffMainActor`, production and the UI-test
+    composition); `AppEnvironment.shared()` became `async`, with one shared build for concurrent callers (the root view, a
+    HealthKit delivery at launch, a BGTask, an intent). Same container, same store, same results. The check: DEBUG builds log a
+    fault when `executesOnMainThread()` is true, and `StoreExecutorThreadTests` (macOS) asserts the detached store runs off the
+    main thread and records, as a known issue, whether a store made on the main actor runs on it (so the Mac round shows
+    SwiftData's behaviour). Not a precondition: a trap would also hit tests that make stores on the main actor. Linux can only
+    type-check this (no SwiftData); whether the old store really ran on the main thread is the Mac round's answer.
+  - **D2, the C1 shadow's candidate reads and the reload order (`PersonalOffsetShadow`, `SceneService`).** One store query per
+    read range of at most 31 days (`readRanges`) instead of one per merged answer window, which was one scan of the event table
+    per energy answer ever given; each range's events are kept only inside its windows, so the records, their order, the pairs
+    and the entries are the ones before. Every scene entry now sends its widget reload before it writes the issued forecast and
+    the report-shown mark (`recordAfterSnapshot`; same writes, same times, same fence), so the shadow's first computation in a
+    process or week no longer delays the reload; the session refresh, which never reloads, writes them at once as before.
+    Tests (macOS): `SceneServiceForecastTests.reloadBeforeIssuedForecast`.
+  - **D6, cycle-ID lookups and the latest `engineRun` (`VitalsStore`, `DailyReportAssembler.latestOutputs`).** More than 200
+    cycles are now read in batches of 200 (`cycleBatches`, merged stably in recording order: each cycle's events come from one
+    query) instead of reading the whole kind (the body-age page's 209 cycles, the weekly digest, the wellness export, a replay
+    without a snapshot). `latestOutputs` walks newest first and skips a cycle once one of its events decodes: about one decode
+    per cycle instead of every replay's copy, the same last decodable output per cycle (every `engineRun` is stored on its
+    output's cycle). Tests (macOS): `EventLogTests.batchedCycleQueriesMatchTheWholeKind`, `LatestOutputsTests`.
+  - **D7, the report rebuild after an upgrade (`InsightsService.recomputeOutdatedHistory`).** The latest `engineRun` per cycle
+    is read without loading the older copies (`VitalsStore.latestEventPerCycle`: cycles and times first, then only the chosen
+    rows' details; a cycle whose newest one does not decode has all its events read, as before), and every revision goes in
+    one store call (`appendEvents(cycleIDs:reading:at:decide:)`: one batched read of the two report kinds, one save) instead
+    of one call, one table scan and one save per cycle (about 1,100 at three years). The decisions are the old loop's
+    (`rebuiltRevisions`: day order, the "still outdated" guard inside the store's step, stickiness, the readiness context
+    carrying each revision as it reads back, today's report last). One difference: a failure now writes no revision rather
+    than those before it; the next settlement retries, as before. Tests (macOS): `EventLogTests.latestEventPerCycleMatchesTheFullRead`,
+    `multiCycleAppend`, and the existing upgrade tests (`InsightsServiceTests`, `Phase7EndToEndTests`, `DailyReportSettlementTests`).
+  - **D8, Delete All Data without loading every row (`VitalsStore+Purge`).** Each table, and the WHOOP purge's matching rows,
+    goes with SwiftData's batch delete (`delete(model:where:)`), counted first with `fetchCount`; then one `save()`, the change
+    history deletion and the compaction marker as before, and the tombstone's resume unchanged. A table's batch delete may
+    commit on its own: a deletion killed between tables is finished by the resume, as any interrupted step. Tests (macOS):
+    `VitalsStorePurgeTests.batchDeletesCountAndForget` (exact counts; rows the store's own context had read do not come back).
+  - **D9, a background-task assertion per pipeline pass (`PipelineGate`, `PipelineBackgroundAssertions`).** The gate begins
+    one when it admits a pass and ends it when the pass is handed back, after the work it holds (the observer's settlement after
+    its 20 s answer, the BGTask's settlement after its deadline, a foreground replay the person leaves), or at once when the
+    second admission check refuses the pass; `perform` (the backfill without a hub) is covered too. The system's expiration ends
+    it (logged); the work is unchanged. UIKit's assertion box is now shared with the data jobs (`UIKitBackgroundAssertion`).
+    Tests (macOS): `PipelineGateAssertionTests`. Device: field check 77's new last item.
+  - **D10, failed settlements recorded (`SettlementCoordinator`).** The catch-all still returns `.noData` (screens and triggers
+    unchanged), and now also writes a `degraded` event with the new key `settlement.failed` (additive), reason = the error's
+    type name, no cycle, at most one per reason and local day; the diagnostics report counts them ("Settlement failures (days
+    per error type)"). A lock, WHOOP's states and failed fetches are not failures. Tests (macOS): `SettlementFailureTests`,
+    `DiagnosticsReportTests.settlementFailures`.
+  - **Small ones.** D12: the report-shown mark is behind the erasure fence too (a refused call writes neither mark nor record;
+    the next admitted refresh writes both); `IssuedReadinessLogTests.fenceAndNoTier` updated. D13: `cycleEvents` asks the store for
+    the wanted kinds only. D16: a schema marker that cannot be written after the store opened is logged, no longer the
+    startup-failed page (the widget waits for a later launch); a failed backup exclusion still fails the launch and now logs
+    which file. D17: the next background refresh's time (the typical wake + 20 min) is logged as private, the hours until it as
+    public. E6 (engines review): RD-1's band shadow is encoded in its own `do/catch`, so an encoding error leaves out the shadow
+    event and nothing else.
+  - **Skipped.** D19: `IssuedForecastLog.all(store:)` is not dead, nine AppCore tests read stored records through it. D11: the
+    caches need a store-side change counter for check-ins and a shared Apple-night cache (the review's M); left for a later pass.
+  - **For Roger (storage or meaning changes, not done):** D3 pruning superseded `engineRun` / `dailyReport` rows or leaving them
+    out of backups (breaks append-only and "export → import → export" identity; measure a 3-year synthetic store first); D5
+    schema V6 with `#Index` on `EventLogEntry` (kind, recordedAt / cycleID) and `RawObservation` (kind, externalID / observedAt);
+    D15 EV-2's "0 steps" when no step source exists (store nil instead); D18 check-in IDs with sub-second resolution.
+  - **Checks (Linux, final tree):** `run.sh` 2,830 tests passed, exit 0 (the first run caught the background-API guard, updated
+    with D9 and the review notes 9.2); `app-typecheck/run-all.sh` status 0, App and Widget in four configurations and SIL with
+    0 errors and 0 warnings (UITests only the known Linux gaps). Mac-only bodies and tests, against the stubs and compared with
+    the base `7bf292f6`: Storage and Ingestion with full bodies, the same diagnostics as the base (Storage: only the 10
+    CommonCrypto/Security stub gaps; Ingestion: none); StorageTests, IngestionTests and AppCoreTests type-check with the same
+    diagnostics as the base (one `Schema` stub gap, none, and the `SubtitleWidth` CoreText gap). Not checked here: SwiftData's
+    behaviour (D4's thread, D7's partial fetch, D8's batch delete), UIKit's assertions and HealthKit's launch, which the Mac
+    round (`StoreExecutorThreadTests`, `VitalsStorePurgeTests`, `EventLogTests`, the upgrade tests) and field checks 76 and 77
+    show.
 - **UI integration fixes that need no taste call (8 November 2026; Roger's request of that day for a full integration and
   optimization pass; the UI lane of the review at `5b056efd`, findings U1–U15).** Each finding was checked in code before it was
   fixed; copy, colours, typefaces, layout style and the figure's code are unchanged.

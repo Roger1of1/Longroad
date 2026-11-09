@@ -11,14 +11,14 @@ extension VitalsStore {
     /// 一段要追加的事件（同一周期、同一记录时刻）。
     public typealias PendingEvent = (kind: String, detail: Data)
 
-    /// `cycleID` 这一周期里 `kinds` 各自的事件，按记录时刻升序；没有的种类是空数组。
+    /// `cycleID` 这一周期里 `kinds` 各自的事件，按记录时刻升序；没有的种类是空数组。D13 (8 November 2026): the store is asked for
+    /// those kinds only, not for every event of the cycle (its issued forecasts, sleep histories and every replay's `engineRun`).
     func cycleEvents(cycleID: String, kinds: [String]) throws -> [String: [EventLogSnapshot]] {
-        let wanted = Set(kinds)
         let descriptor = FetchDescriptor<EventLogEntry>(
-            predicate: #Predicate { $0.cycleID == cycleID }, sortBy: [SortDescriptor(\.recordedAt)]
+            predicate: #Predicate { $0.cycleID == cycleID && kinds.contains($0.kind) }, sortBy: [SortDescriptor(\.recordedAt)]
         )
         var result = Dictionary(uniqueKeysWithValues: kinds.map { ($0, [EventLogSnapshot]()) })
-        for entry in try modelContext.fetch(descriptor) where wanted.contains(entry.kind) {
+        for entry in try modelContext.fetch(descriptor) {
             result[entry.kind, default: []].append(EventLogSnapshot(entry))
         }
         return result
@@ -35,6 +35,50 @@ extension VitalsStore {
         try insertEvents(pending.map { (cycleID: cycleID, kind: $0.kind, detail: $0.detail, at: at) })
         try modelContext.save()
         return pending
+    }
+
+    /// Several cycles' "read → decide → append" in one step (D7, 8 November 2026: the report rebuild after an engine, Age or
+    /// Insights upgrade, which made one such call, one scan of the event table and one save per outdated cycle). Reads `kinds`
+    /// for every cycle in `cycleIDs` (each kind in batches, `events(kind:cycleIDs:)`), hands them to `decide` by cycle and kind
+    /// (in recording order; a cycle or kind with no events is missing), and appends what it returns, every event recorded at
+    /// `at`, with one `save()`: all or nothing. The same guarantee as above: `decide` runs on this actor with no suspension point,
+    /// so no concurrent writer can act on the same readings. Returns what was written, by cycle.
+    @discardableResult
+    public func appendEvents(
+        cycleIDs: Set<String>, reading kinds: [String], at: Date,
+        decide: @Sendable (_ existing: [String: [String: [EventLogSnapshot]]]) throws -> [(cycleID: String, events: [PendingEvent])]
+    ) throws -> [(cycleID: String, events: [PendingEvent])] {
+        var existing: [String: [String: [EventLogSnapshot]]] = [:]
+        for kind in kinds {
+            for event in try events(kind: kind, cycleIDs: cycleIDs) {
+                existing[event.cycleID, default: [:]][kind, default: []].append(event)
+            }
+        }
+        let decided: [(cycleID: String, events: [PendingEvent])] = try decide(existing).filter { !$0.events.isEmpty }
+        var entries: [(cycleID: String, kind: String, detail: Data, at: Date)] = []
+        for cycle in decided {
+            for event in cycle.events {
+                entries.append((cycleID: cycle.cycleID, kind: event.kind, detail: event.detail, at: at))
+            }
+        }
+        guard !entries.isEmpty else { return [] }
+        try insertEvents(entries)
+        try modelContext.save()
+        return decided
+    }
+
+    /// The newest event of `kind` of each cycle (the last by recording time, as the full read's order gives it), in recording
+    /// order (D7). It first reads only the cycle and the time of every event of the kind (`propertiesToFetch`), so the details of
+    /// the older copies (a full replay leaves one `engineRun` of about 10 KB per day per replay) are never loaded; only the chosen
+    /// rows' details are read when the snapshots are made.
+    public func latestEventPerCycle(kind: String) throws -> [EventLogSnapshot] {
+        var descriptor = FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind }, sortBy: [SortDescriptor(\.recordedAt)])
+        descriptor.propertiesToFetch = [\.cycleID, \.recordedAt]
+        var latest: [String: (order: Int, entry: EventLogEntry)] = [:]
+        for (order, entry) in try modelContext.fetch(descriptor).enumerated() {
+            latest[entry.cycleID] = (order, entry)
+        }
+        return latest.values.sorted { $0.order < $1.order }.map { EventLogSnapshot($0.entry) }
     }
 
     /// 结算行与这一周期的事件**一次存**：读这一周期的 `kinds`、这一周期已有的结算行与最新一行结算 → `decide` 给出要写的结算行与要追加的事件 →

@@ -192,6 +192,41 @@ struct SceneServiceForecastTests {
         #expect(try await Self.issued(harness.store).count == 1, "the record asks the same fence: nothing for the 10:40 slot")
     }
 
+    /// What the store held at each widget reload (D2's order test).
+    private actor ReloadLog {
+        private(set) var issuedAtReload: [Int] = []
+
+        func add(_ count: Int) {
+            issuedAtReload.append(count)
+        }
+    }
+
+    @Test("D2: the widget reload goes out before the issued forecast (and its C1 shadow) is written; the forecast is still written")
+    func reloadBeforeIssuedForecast() async throws {
+        let harness = try await SceneServiceTests.Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 62)
+        let store = harness.store
+        let log = ReloadLog()
+        await harness.reloader.setOnReload {
+            let count = (try? await store.events(kind: IssuedForecast.eventKind).count) ?? -1
+            await log.add(count)
+        }
+        try await harness.service.refreshAfterSettlement()
+        #expect(await log.issuedAtReload == [0], "the reload came first")
+        #expect(try await Self.issued(store).count == 1, "and the forecast was recorded after it")
+
+        // A position refresh in the next slot: the same order.
+        harness.clock.advance(by: 1_800)
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 42, steps: 400, heartRate: 62)
+        try await harness.service.refreshPosition(reason: .postureOrPosition)
+        let reloads = await log.issuedAtReload
+        if reloads.count == 2 {
+            #expect(reloads == [0, 1], "the second reload came before the second record")
+        }
+        #expect(try await Self.issued(store).count == 2)
+    }
+
     @Test("LP3: the recorded wake source follows the wake-time order: main sleep, first heart-rate bucket, 06:00 clock fallback")
     func issuedForecastWakeSource() {
         let withHeartRate = [ActivityBucket(start: Fixture.at(day: 0, hour: 8), steps: 100, heartRate: 70)]

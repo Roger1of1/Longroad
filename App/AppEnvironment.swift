@@ -90,27 +90,55 @@ final class AppEnvironment {
 
     /// 进程内唯一实例：前台 `.task` 与 BGTask 处理器都经这里拿，谁先到谁建（BG 唤醒时 UI 场景可能根本不存在）。
     private static var sharedInstance: AppEnvironment?
+    /// The build in flight (D4, 8 November 2026): building awaits the store's creation off the main actor, so a caller that
+    /// arrives meanwhile (the root view's `.task`, a HealthKit delivery at launch, a BGTask) waits for the same build.
+    private static var sharedBuild: Task<AppEnvironment, any Error>?
 
     /// 进程内唯一实例。只做不碰 HealthKit 的装配与解锁监听；建不起来（App Group 缺失）抛错且不缓存失败，下一次调用重试。
-    static func shared() throws -> AppEnvironment {
+    /// Concurrent callers share one build (`sharedBuild`); a failed build is forgotten, so the next call tries again.
+    static func shared() async throws -> AppEnvironment {
         if let sharedInstance { return sharedInstance }
+        if let sharedBuild { return try await sharedBuild.value }
+        let build = Task { try await makeShared() }
+        sharedBuild = build
+        defer { sharedBuild = nil }
+        return try await build.value
+    }
+
+    /// `shared()`'s one build.
+    private static func makeShared() async throws -> AppEnvironment {
         // The build variant (public, beta or internal) is read here, once, and passed down as plain Bools (`BuildVariant`).
         let whoopAvailable = BuildVariant.whoopAvailable
         let purchasesAvailable = BuildVariant.purchasesAvailable
+        let built: AppEnvironment
         #if DEBUG
         // The app's clock (`AppClock`): the device's, or under `-DVClock` the pinned moment's (`DebugClock`, the UI tests).
         let clock: @Sendable () -> Date = { AppClock.now() }
-        let built = try UITestScenario.current.map {
-            try uiTest($0, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, now: clock)
-        } ?? production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, now: clock)
+        if let scenario = UITestScenario.current {
+            built = try await uiTest(scenario, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, now: clock)
+        } else {
+            built = try await production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, now: clock)
+        }
         #else
-        let built = try production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
+        built = try await production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
         #endif
         built.startLifecycleObservation()
         built.startEntitlementsAndDataRights()
         sharedInstance = built
         return built
     }
+
+    #if DEBUG
+    /// D4: logs a fault when the store's work runs on the main thread (`VitalsStore.makeOffMainActor` should prevent it; DEBUG
+    /// builds only, so a device run in Xcode shows it in the console).
+    static func reportStoreThread(_ store: VitalsStore) {
+        Task.detached {
+            guard await store.executesOnMainThread() else { return }
+            Logger(subsystem: "com.longroad.app", category: "app-environment")
+                .fault("VitalsStore's work runs on the main thread: every store call blocks the UI (D4)")
+        }
+    }
+    #endif
 
     /// WHOOP is part of this build (public release scope, docs/plans/2026-10-22-public-release-apple-watch-only.md): false in the
     /// public build (Release), true in the Internal and Debug builds (`BuildVariant`). When false the WHOOP slots below hold
@@ -256,7 +284,6 @@ final class AppEnvironment {
     @ObservationIgnored var timeZoneRetry: Task<Void, Never>?
     @ObservationIgnored var timeZoneObservation: [Task<Void, Never>] = []
     @ObservationIgnored private let healthGate = HealthReadinessGate { UIApplication.shared.isProtectedDataAvailable }
-    @ObservationIgnored private var observers: HealthObserverAdapter?
     @ObservationIgnored private var authorization: Task<Void, Never>?
     /// 这个进程的授权页按哪个夜间来源申请的（`requestHealthAuthorizationOnce`）；设置里换成 Apple Watch 时据此补申请（R-P6-35）。
     @ObservationIgnored private var authorizedNightSource: NightSource?
@@ -281,6 +308,7 @@ final class AppEnvironment {
         notifications: any NotificationScheduling & NotificationAuthorizing,
         backgroundScheduler: any BackgroundTaskScheduling,
         dataJobBackground: any DataJobBackgroundProviding,
+        pipelineAssertions: (any PipelineAssertionProviding)?,
         purchases: (any PurchaseStoreProviding)?,
         systemCleaner: any SystemDataClearing,
         privateDefaults: UserDefaults,
@@ -414,6 +442,10 @@ final class AppEnvironment {
         }
         // 本机维护（备份与 journal 导入，R-P5-B15）只认删除、不认权益：锁定时照导入、照重放（不产出呈现，解锁时引擎状态已对）。
         gate.installLocalMaintenanceAdmission { !erasure.isPending }
+        // D9: every pass holds a background-task assertion from its admission to its release (`PipelineBackgroundAssertions`).
+        if let pipelineAssertions {
+            gate.installBackgroundAssertions(pipelineAssertions)
+        }
         // 全部存储属性都有了：「身体不适」标签改了 → 经此刻这一代的触发中枢让引擎续跑。
         tagChanges.install { [weak self] in await self?.userStateTagsChanged() }
         // The purchase-free build has one answer and needs no judgement first: unlocked from the start (`purchasesAvailable`).
@@ -446,7 +478,7 @@ final class AppEnvironment {
         purchasesAvailable: Bool,
         now: @escaping @Sendable () -> Date = { Date() },
         calendar device: Calendar = .current
-    ) throws -> AppEnvironment {
+    ) async throws -> AppEnvironment {
         let calendar = CivilCalendar.gregorian(from: device)
         // 三步：容器 URL → 专用子目录（目录级排除 iCloud 备份）→ 开库 → 主文件与 WAL/SHM 逐文件补一道。
         // 逐文件那一步放在开库之后：文件在 `container(at:)` 之前还不存在，`excludeFromBackup(at:)` 对不存在的
@@ -457,15 +489,30 @@ final class AppEnvironment {
         let container = try VitalsSchema.container(at: storeURL)
         try VitalsStoreLocation.excludeFromBackup(at: storeURL)
         // 迁移完成后写 schema 标记（Task 10）：widget 的只读容器先比对标记再开库，不让 SwiftData 在 widget 进程里推断迁移。
-        try VitalsStoreLocation.writeSchemaMarker(
-            inStoreDirectory: storeURL.deletingLastPathComponent(), version: VitalsSchema.schema.version
-        )
+        // D16 (8 November 2026): best effort, as `container(at:)` itself writes it: the store is open and migrated, so a full
+        // disk or a file error here no longer turns a working store into the startup-failed page. The widget shows its
+        // placeholder until a later launch writes the marker. (The backup exclusion above still fails the launch: it keeps the
+        // store out of iCloud backups.)
+        do {
+            try VitalsStoreLocation.writeSchemaMarker(
+                inStoreDirectory: storeURL.deletingLastPathComponent(), version: VitalsSchema.schema.version
+            )
+        } catch {
+            Logger(subsystem: "com.longroad.app", category: "app-environment")
+                .error("The schema marker could not be written; the widget waits for a later launch: \(String(describing: error), privacy: .public)")
+        }
 
         guard let groupDefaults = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) else {
             throw AppEnvironmentError.appGroupDefaultsUnavailable(identifier: VitalsSchema.appGroupIdentifier)
         }
+        // D4: the store actor is created off the main actor, so its work does not run on the main thread (`VitalsStore+Executor`).
+        let store = await VitalsStore.makeOffMainActor(modelContainer: container)
+        #if DEBUG
+        reportStoreThread(store)
+        #endif
 
-        let healthStore = HKHealthStore()
+        // The process's one store, the HealthKit observers' too (they are executed at launch, before this runs: D1).
+        let healthStore = HealthObserverAdapter.processStore
         // Research HK-2: Apple asks apps to check `isHealthDataAvailable()` before authorization. Where Health data is unavailable
         // (an iPhone app run on a Mac or on Apple Vision Pro, while its availability there is left on), the authorizer and the
         // observers get nil: the app shows the unsupported state instead of failing the request, and reads fail as unauthorized ones.
@@ -498,7 +545,7 @@ final class AppEnvironment {
             : WhoopUnavailable.RevokeTransport()
         return AppEnvironment(
             whoopAvailable: whoopAvailable,
-            store: VitalsStore(modelContainer: container),
+            store: store,
             health: HealthKitSource(querying: HealthKitQuerying(store: healthStore, calendar: calendar), calendar: calendar),
             healthStore: availableHealthStore,
             whoop: whoopReader,
@@ -511,6 +558,7 @@ final class AppEnvironment {
             notifications: UserNotificationScheduler(calendar: device),
             backgroundScheduler: BackgroundTaskAdapter(),
             dataJobBackground: DataJobBackgroundAdapter(),
+            pipelineAssertions: PipelineBackgroundAssertions(),
             purchases: purchasesAvailable ? StoreKitPurchaseStore() : nil,
             systemCleaner: SystemDataCleaner(),
             privateDefaults: .standard,
@@ -984,6 +1032,8 @@ final class AppEnvironment {
 
     /// 读档案 → 建引擎、年龄服务、编排器、触发中枢与后台刷新（档案缺失时这些保持 nil）→ 刷来源缓存 → 注册观察者。全部成功返回 true。
     /// 观察者的注册（开后台交付约 7 次 IPC + 执行查询）放进独立任务，不挡首屏与首次结算；它首次执行时的即时交付由触发中枢合并。
+    /// Since D1 (8 November 2026) the queries themselves are normally executed at launch by the app delegate
+    /// (`HealthObserverAdapter.executeAtLaunch`); this step then only (re-)enables background delivery.
     ///
     /// 性别 / 生日读不到（未填、未授权）是档案缺失；撞上锁屏（`HealthSourceError.protectedDataUnavailable`，profile reader 与查询层都把
     /// `errorDatabaseInaccessible` 归一成它）不是——返回 false，不 apply，稍后再读。
@@ -1117,19 +1167,43 @@ final class AppEnvironment {
         }
     }
 
-    /// 有触发中枢（档案齐全）才注册观察者：没有引擎时后台交付只会白白唤醒 app。适配器只建一次，交付经闭包送进**当前**中枢。
+    /// 有触发中枢（档案齐全）才开后台交付：没有引擎时后台交付只会白白唤醒 app。The observer queries themselves are usually executed
+    /// already, at launch (`HealthObserverAdapter.executeAtLaunch`, D1); `start` executes them first when they are not (onboarding
+    /// completed in this process). One adapter per process; its deliveries reach the **current** hub (`healthObserverDelivered`).
     private func startObserversIfNeeded() async {
         guard hub != nil, let healthStore else { return }
-        let adapter: HealthObserverAdapter
-        if let observers {
-            adapter = observers
-        } else {
-            adapter = HealthObserverAdapter(store: healthStore) { [weak self] identifier in
-                await self?.healthObserverFired(identifier)
-            }
-            observers = adapter
+        await HealthObserverAdapter.process(store: healthStore).start()
+    }
+
+    /// A HealthKit observer's delivery (`HealthObserverAdapter`, D1, 8 November 2026). The queries are executed at launch, so on a
+    /// background launch this is often the first thing to ask for the composition root: it is built here, as for a BGTask or a
+    /// notification action. A root that cannot be built answers nothing (logged); the observer's completion handler runs anyway.
+    static func healthObserverDelivered(_ identifier: String) async {
+        let environment: AppEnvironment
+        do {
+            environment = try await shared()
+        } catch {
+            Logger(subsystem: "com.longroad.app", category: "app-environment")
+                .error("HealthKit 交付到达时组合根启动失败：\(String(describing: error), privacy: .public)")
+            return
         }
-        await adapter.start()
+        await environment.observerDelivered(identifier)
+    }
+
+    /// Completes the HealthKit half first when this process has not yet (a background launch: nothing else read the profile),
+    /// as the BGTask handler does: no authorization sheet, and on a locked phone the readiness gate answers at once, so the
+    /// delivery returns without a hub and the unlock trigger settles. Not before onboarding is completed or while a deletion is in
+    /// progress (the deletion left the profile unread on purpose). Then the delivery goes to the current hub, if any.
+    private func observerDelivered(_ identifier: String) async {
+        if preferences.onboardingCompleted, !erasure.isPending {
+            // 前台正在等用户点授权页时（首次启动），先等它：授权前读档案只会读到错误。
+            if let authorization { await authorization.value }
+            await ensureHealthReady()
+        }
+        if hub == nil {
+            logger.notice("HealthKit delivery \(identifier, privacy: .public) with no trigger hub (locked, no profile or onboarding not done): answered, nothing run")
+        }
+        await healthObserverFired(identifier)
     }
 
     private func healthObserverFired(_ identifier: String) async {

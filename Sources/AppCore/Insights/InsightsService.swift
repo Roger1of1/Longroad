@@ -179,8 +179,8 @@ public actor InsightsService {
         // 解释（T20）：按日升序重算，之前的显示档随刚写下的更新；最后今天那份的档位变化也随之重给。
         let today = try await DailyReportLog.latest(store: store, cycleID: cycleID)
         let days = outdated.map(\.day) + (today.map { [$0.day] } ?? [])
-        var readiness = await readinessContextIfReadable(days: (days.min() ?? outdated[0].day)...(days.max() ?? outdated[0].day))
-        var count = 0
+        let readiness = await readinessContextIfReadable(days: (days.min() ?? outdated[0].day)...(days.max() ?? outdated[0].day))
+        var cores: [(cycleID: CycleID, core: DailyReport)] = []
         for old in outdated.sorted(by: { ($0.day, $0.cycleID.rawValue) < ($1.day, $1.cycleID.rawValue) }) {
             guard let inputs = DailyReportAssembler.rebuiltInputs(
                 cycleID: old.cycleID, history: history, settlementKind: old.settlementKind, generatedAt: at, versions: current,
@@ -189,30 +189,60 @@ public actor InsightsService {
                 logger.notice("历史报告的周期在库里缺行、结算或引擎输出，不重算")
                 continue
             }
-            let core = DailyReportBuilder.build(inputs)
-            let context = readiness
-            let written = try await DailyReportLog.update(cycleID: old.cycleID, at: at, store: store) { latest, previous, shown in
-                // 此刻最新的一份已是当前版本（并发的结算刚落了新核心）→ 不写。
-                guard ReportStickiness.versionsDiffer(latest.versions, current) else { return nil }
-                let rebuilt = core.enriched(
-                    bodyAge: latest.bodyAge, action: latest.action, feel: latest.feel, dataNotes: latest.dataNotes,
-                    actionVersion: current.action
-                )
-                return Self.explaining(
-                    ReportStickiness.resolve(new: rebuilt, previous: previous, shown: shown), context: context, options: options
-                )
-            }
-            if let written {
-                count += 1
-                readiness?.reports[written.cycleID] = written
+            cores.append((old.cycleID, DailyReportBuilder.build(inputs)))
+        }
+        // D7 (8 November 2026): every revision in one store call (one read of the two report kinds, one save) instead of one
+        // call, one scan of the event table and one save per cycle. The decisions are the old loop's (`rebuiltRevisions`).
+        let todayID: CycleID? = today == nil ? nil : cycleID
+        let rebuiltCores = cores
+        var cycles = Set(rebuiltCores.map(\.cycleID.rawValue))
+        if let todayID { cycles.insert(todayID.rawValue) }
+        guard !cycles.isEmpty else { return 0 }
+        let written = try await store.appendEvents(cycleIDs: cycles, reading: DailyReportLog.kinds, at: at) { existing in
+            try Self.rebuiltRevisions(
+                cores: rebuiltCores, today: todayID, existing: existing, context: readiness, current: current, options: options
+            )
+        }
+        return written.filter { $0.cycleID != todayID?.rawValue }.count
+    }
+
+    /// The revisions of an upgrade's rebuild (D7), decided inside the store's one call from what it holds now, exactly as the
+    /// per-cycle calls before decided them: in day order, each cycle whose latest report is still of other versions (a
+    /// concurrent settlement may have written a current one) gets its rebuilt core with the latest one's enrichments, made
+    /// sticky against its previous reports and its shown mark, and explained with the readiness context, which then holds that
+    /// revision as it reads back from the store, so the later days' explanations follow it; a revision equal to the latest is
+    /// not written. Last, today's latest report is explained again with the final context. Returns the events to append.
+    static func rebuiltRevisions(
+        cores: [(cycleID: CycleID, core: DailyReport)], today: CycleID?, existing: [String: [String: [EventLogSnapshot]]],
+        context initial: ReadinessContext?, current: EngineVersions, options: BaselineOptions
+    ) throws -> [(cycleID: String, events: [VitalsStore.PendingEvent])] {
+        var context = initial
+        var revisions: [(cycleID: String, events: [VitalsStore.PendingEvent])] = []
+        for (cycleID, core) in cores {
+            let events = existing[cycleID.rawValue] ?? [:]
+            let previous = DailyReportLog.reports(in: events[DailyReport.eventKind] ?? [])
+            // 此刻最新的一份已是当前版本（并发的结算刚落了新核心）→ 不写。
+            guard let latest = previous.last, ReportStickiness.versionsDiffer(latest.versions, current) else { continue }
+            let rebuilt = core.enriched(
+                bodyAge: latest.bodyAge, action: latest.action, feel: latest.feel, dataNotes: latest.dataNotes,
+                actionVersion: current.action
+            )
+            let shown = DailyReportLog.shownMark(in: events[ReportShown.eventKind] ?? [])
+            let next = explaining(ReportStickiness.resolve(new: rebuilt, previous: previous, shown: shown), context: context, options: options)
+            guard next != latest else { continue }
+            let encoded = try CanonicalJSON.encode(next)
+            revisions.append((cycleID.rawValue, [(DailyReport.eventKind, encoded)]))
+            let stored = try CanonicalJSON.decode(DailyReport.self, from: encoded)
+            context?.reports[stored.cycleID] = stored
+        }
+        if let today, let context,
+           let latest = DailyReportLog.reports(in: existing[today.rawValue]?[DailyReport.eventKind] ?? []).last {
+            let next = explaining(latest, context: context, options: options)
+            if next != latest {
+                revisions.append((today.rawValue, [(DailyReport.eventKind, try CanonicalJSON.encode(next))]))
             }
         }
-        if today != nil, let context = readiness {
-            try await DailyReportLog.update(cycleID: cycleID, at: at, store: store) { latest in
-                Self.explaining(latest, context: context, options: options)
-            }
-        }
-        return count
+        return revisions
     }
 
     /// 「查过历史的版本」记号的内容：三个决定报告数值的版本（`ReportStickiness.versionsDiffer` 同一口径）。
