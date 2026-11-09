@@ -7,8 +7,11 @@ import Testing
 /// Two kinds of background time exist, each in one adapter: the morning refresh (`BGAppRefreshTask`, `BackgroundTaskAdapter`,
 /// identifier `AppCoreConstants.Background.taskIdentifier`) and the data jobs the person starts by hand, "Import backup" and
 /// "Export encrypted backup" (`BGContinuedProcessingTask` with UIKit's background-task assertion as the bridge and fallback,
-/// `DataJobBackgroundAdapter`, identifiers under `AppCoreConstants.DataRights.continuedProcessingIdentifierPrefix`). A new
-/// background API, identifier or mode changes this test, so that its purpose is written down with it (and in the review notes,
+/// `DataJobBackgroundAdapter`, identifiers under `AppCoreConstants.DataRights.continuedProcessingIdentifierPrefix`). Since D9
+/// (8 November 2026) UIKit's background-task assertion also covers each pipeline pass that is already running when the app
+/// leaves the foreground or its granted time ends (a settlement, a replay, a backfill page: task completion, the API's intended
+/// purpose; `PipelineBackgroundAssertions`), so the store is never written after the app is suspended. A new background API,
+/// identifier or mode changes this test, so that its purpose is written down with it (and in the review notes,
 /// `docs/release/app-store-submission.md` section 9.2).
 @Suite("Source: background task identifiers, modes and adapters stay in step (research BG-2, guideline 2.5.4)")
 struct BackgroundTaskIdentifierGuardTests {
@@ -51,14 +54,15 @@ struct BackgroundTaskIdentifierGuardTests {
         #expect(sources.contains("public static let continuedProcessingIdentifierPrefix = \"\(Self.dataJobPrefix)\""))
     }
 
-    @Test("Each background API sits in its adapter: refresh in BackgroundTaskAdapter, the data jobs in DataJobBackgroundAdapter")
+    @Test("Each background API sits in its adapter: refresh in BackgroundTaskAdapter, the data jobs in DataJobBackgroundAdapter, the pipeline passes' assertion in PipelineBackgroundAssertions")
     func backgroundAPIsStayInTheirAdapters() throws {
         let refresh = "App/Adapters/BackgroundTaskAdapter.swift"
         let dataJobs = "App/Adapters/DataJobBackgroundAdapter.swift"
+        let pipelinePasses = "App/Adapters/PipelineBackgroundAssertions.swift"
         #expect(try Self.files(using: "BGAppRefreshTaskRequest(") == [refresh])
         #expect(try Self.files(using: "BGContinuedProcessingTaskRequest(") == [dataJobs])
         #expect(try Self.files(using: ".register(forTaskWithIdentifier:") == [refresh, dataJobs])
-        #expect(try Self.files(using: "beginBackgroundTask(") == [dataJobs])
+        #expect(try Self.files(using: "beginBackgroundTask(") == [dataJobs, pipelinePasses])
         #expect(try Self.files(using: "BGProcessingTaskRequest").isEmpty, "a BGProcessingTask needs its own identifier and purpose")
         // `SystemDataCleaner` only cancels (entitlement lock, Delete All Data).
         #expect(try Self.files(using: "import BackgroundTasks") == ["App/Adapters/BackgroundTaskAdapter.swift", dataJobs, "App/Adapters/SystemDataCleaner.swift"].sorted())
