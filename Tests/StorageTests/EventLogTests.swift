@@ -289,4 +289,54 @@ struct EventLogTests {
         }
         #expect(try await store.events(kind: "actionAdoption").count == 1, "查重与追加之间插不进别人的写")
     }
+
+    /// What `removeEvents`' `decide` was handed for one cycle.
+    private final class Handed: @unchecked Sendable {
+        var cycles: [String] = []
+        var times: [String: [Date]] = [:]
+        var details: [String: [Int: Data]] = [:]
+        var context: [String: [String: [Data]]] = [:]
+    }
+
+    @Test("D3: removeEvents hands decide each cycle of the batch with more than one row of the kind (times in recording order, details on request, the context kinds), removes exactly the positions it names, and nothing else")
+    func removeEventsRemovesWhatDecideNames() async throws {
+        // c1's three rows, their positions in recording order: 0 = c1-b (100), 1 = c1-c (200), 2 = c1-a (300).
+        let store = try makeStore()
+        func at(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
+        try await store.appendEvents([
+            (cycleID: "c1", kind: "engineRun", detail: Data("c1-a".utf8), at: at(300)),
+            (cycleID: "c1", kind: "engineRun", detail: Data("c1-b".utf8), at: at(100)),
+            (cycleID: "c1", kind: "engineRun", detail: Data("c1-c".utf8), at: at(200)),
+            (cycleID: "c1", kind: "dailyReportShown", detail: Data("mark".utf8), at: at(150)),
+            (cycleID: "c1", kind: "finding", detail: Data("c1-finding".utf8), at: at(50)),
+            (cycleID: "c2", kind: "engineRun", detail: Data("c2-only".utf8), at: at(100)),
+            (cycleID: "c3", kind: "engineRun", detail: Data("c3-a".utf8), at: at(100)),
+            (cycleID: "c3", kind: "engineRun", detail: Data("c3-b".utf8), at: at(110)),
+            (cycleID: "c4", kind: "engineRun", detail: Data("c4-a".utf8), at: at(100)),
+            (cycleID: "c4", kind: "engineRun", detail: Data("c4-b".utf8), at: at(120)),
+        ])
+        let handed = Handed()
+        let removed = try await store.removeEvents(kind: "engineRun", cycleIDs: ["c1", "c2", "c3"], reading: ["dailyReportShown"]) {
+            cycleID, recordedAt, detail, context in
+            handed.cycles.append(cycleID)
+            handed.times[cycleID] = recordedAt
+            handed.details[cycleID] = [recordedAt.count - 1: detail(recordedAt.count - 1)]
+            handed.context[cycleID] = context.mapValues { $0.map(\.detail) }
+            return cycleID == "c1" ? [0, 1, 1, 7] : []
+        }
+        #expect(removed == 2, "positions 0 and 1 of c1; a repeated or out-of-range position is ignored")
+        #expect(handed.cycles == ["c1", "c3"], "a cycle with one row (c2) is not offered; c4 is not in the batch")
+        #expect(handed.times["c1"] == [at(100), at(200), at(300)])
+        #expect(handed.details["c1"] == [2: Data("c1-a".utf8)])
+        #expect(handed.context["c1"] == ["dailyReportShown": [Data("mark".utf8)]])
+        #expect(handed.context["c3"] == [:])
+        #expect(try await store.events(kind: "engineRun", cycleIDs: ["c1"]).map(\.detail) == [Data("c1-a".utf8)])
+        #expect(try await store.eventCountsByKind() == ["engineRun": 6, "dailyReportShown": 1, "finding": 1])
+
+        let none = try await store.removeEvents(kind: "engineRun", cycleIDs: ["c1", "c2", "c3", "c4"]) { _, _, _, _ in [] }
+        #expect(none == 0)
+        let empty = try await store.removeEvents(kind: "engineRun", cycleIDs: []) { _, _, _, _ in [0] }
+        #expect(empty == 0)
+        #expect(try await store.eventCount() == 8)
+    }
 }

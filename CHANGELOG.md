@@ -24,6 +24,9 @@ and "RD-1".
 - The store at schema 6.0.0 (9 November 2026; Roger: "清理旧记录加索引", the data review's D5): indexes on the event log and on
   the raw observations, so the reads of one kind by time or by cycle no longer scan the whole table; no column changes, and a
   5.0.0 store migrates in one lightweight step on the first launch.
+- Old copies cleared (9 November 2026; Roger: "清理旧记录加索引", D3): once a week, after a settlement, the store removes the
+  engine runs and daily reports that a newer copy of the same day replaced (replays and upgrades left one copy per day each
+  time); every screen reads what it read before, and backups carry the store as it is.
 - The engines review's fixes that change no output (8 November 2026): a source guard keeps the shadows and the lab tunings out of
   the app's production code; the calibration memo's invalidation covers the Apple acute-gap fallback window; `FeatureRow`'s copies
   can no longer drop a field added later; the shadows' constants that point at production ones are pinned to their method
@@ -150,6 +153,12 @@ and "RD-1".
   The two entities' version hashes change by design (new classes with a hash modifier on `kind`; pinned from the first Mac round,
   `SchemaV6Tests`), the other six keep 5.0.0's. The schema marker is 6.0.0 and the backup envelope's `schemaVersion` 6, with the same
   JSON shape (backups 1–6 import; a new sample, the schema `$id`s at 6). No engine output, fingerprint or replay number moves.
+- The prune of superseded rows (D3, Roger's approval of 9 November 2026, "清理旧记录加索引"; the one exception to the event log's
+  append-only rule, docs/architecture.md sections 5–6): stored rows change, outputs do not. Weekly, `engineRun` rows older than
+  their cycle's newest decodable one and `dailyReport` rows other than the latest and the shown mark's anchor (and their ties) are
+  removed, nothing recorded in the last week. Every reader's result is unchanged (`SupersededEventsTests`' property tests,
+  `SupersededEventPrunerTests`), so no engine output, report, fingerprint, golden or replay number moves. Backups carry the store as
+  it is; export → import → export of a pruned store stays byte-identical.
 - The engines review's no-output fixes (8 November 2026; E3, E4, E5, E7, E9, E10, E13, E14): None. No engine, Insights or lab
   output, version, `PlatformFingerprint` value, golden or stored byte moved; the replay lab's `--preset smoke`, `--comparators`,
   `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports are byte-identical before and after on Linux. ModelEngine

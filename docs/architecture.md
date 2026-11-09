@@ -209,7 +209,7 @@ flowchart LR
 ## 5. 存储
 
 SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`cloudKitDatabase: .none`、排除 iCloud 备份；只有 app 进程能迁移。
-表分三层（规格 11.1）：原始观测（WHOOP / HealthKit 原样字段）、引擎状态（带 `engineVersion` 的快照与检查点）、只追加的事件表；另有
+表分三层（规格 11.1）：原始观测（WHOOP / HealthKit 原样字段）、引擎状态（带 `engineVersion` 的快照与检查点）、只追加的事件表（superseded rows pruned weekly, below）；另有
 `DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
 WHOOP 凭据只在钥匙串里，永不进备份。
 
@@ -245,7 +245,8 @@ of 28 October 2026: every store the app can open was created at 4.0.0 or later, 
 `group.com.longroad.app` on 25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–6 are accepted),
 not by SwiftData migration. V4's layout never changes: its two changed classes stay frozen in the `V2` / `V3` namespaces
 (`EngineStateRecordV4.swift`, `DailySettlementV4.swift`), exactly the classes that wrote every 4.0.0 store, and `SchemaV4Tests` pins
-the layout column by column. Changes stay additive (new tables, new columns with defaults, indexes), with the one deliberate exception below.
+the layout column by column. Changes stay additive (new tables, new columns with defaults, indexes), with the two deliberate exceptions
+below (5.0.0's replaced columns and the prune of superseded event rows).
 
 **5.0.0: no array columns** (owner decision 10, option B, research ST-1, 1 November 2026). 4.0.0 declared three Swift array columns
 (`DailySettlement.contextLabels`, the legacy `EngineStateRecord.mean` and `.covariance`), which SwiftData maps to a transformable
@@ -278,6 +279,28 @@ the other lightweight step it completes or leaves the store at 5.0.0. The two ne
 The backup envelope's `schemaVersion` follows the major (6) with the same JSON shape. A later schema migrates on from V6
 (`V6 → V7`), keeps the V4 floor tests and fixtures, and freezes V6's classes as V4's and V5's are frozen.
 
+**Superseded rows are pruned** (the data review's D3; Roger, 9 November 2026: "清理旧记录加索引"; the one exception to the event
+log's append-only rule). Every semantic full replay records every day's `engineRun` again (about 10 KB each) and every engine, Age
+or Insights upgrade appends a revised `dailyReport` per cycle, so without a prune a three-year store could hold 40–60k rows. A
+weekly job (`SupersededEventPruneJob`, the last of the weekly jobs after a successful settlement: in the pipeline's pass and its
+background-task assertion, on the store's actor, after that pass's replay and report rebuild) removes the rows a newer row of the same
+cycle replaced for every reader, and nothing else. The rule (`SupersededEvents`, Ingestion, pure and tested on Linux, with the
+readers listed in its type doc): a cycle keeps its newest `engineRun` that decodes as its own output and every row recorded at that
+moment or later; it keeps its latest report in `DailyReportOrder` (the order `DailyReportLog` reads in), the report its shown mark
+points at (`ReportStickiness.anchor`), every report the order cannot tell apart from those, and every row that does not decode; and
+nothing recorded in the last week goes. So every reader returns what it did, and a second prune removes nothing. Each batch of
+cycles is one store call that reads, decides and deletes with one save (`VitalsStore.removeEvents`); a cancelled or failed run
+leaves whole batches and is retried at the next settlement. Each run examines only the cycles with a row recorded since the last
+completed run's cutoff (`weeklyJobs.eventPrune.examinedBefore` in the App Group defaults). The file does not shrink (SQLite reuses
+the freed pages; the launch compaction, bounded to half a second, is for deletions). The launch compaction is no place for the
+prune: it runs on a plain SQLite connection before the container opens, and the decisions need SwiftData and the report decoders.
+
+**Backups carry the store as it is.** The export writes every row the store holds, so a pruned store's backup holds the pruned set
+(and whatever the last week still keeps); the import writes what a backup carries and never prunes, so export → import → export of a
+pruned store is byte-identical (the envelope but its export time). An older, unpruned backup brings its superseded rows back; the
+import then forgets the prune's mark and week (`BackupImport`), and the next settlement's prune removes exactly those rows
+(`SupersededEventPrunerTests.prunedStoreRoundTrips`).
+
 **Compaction after a deletion.** Deleted rows keep their bytes in SQLite's free pages and in `default.store-wal` until they are
 overwritten. After "Delete All Data" the erasure service leaves a `compact-pending` marker file beside the store
 (`VitalsStore.scheduleCompaction()`). The next launch, in `VitalsSchema.container(at:)` before the container opens, runs
@@ -307,9 +330,11 @@ in every case. The widget's read-only path never compacts.
   multiply and add on arm64-apple-macosx and on x86_64 Linux, even for an FMA-capable CPU), so the libm calls are the only known
   source of the difference.
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
-  The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026) and the pre-launch move of the three array columns to
-  explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5);
-  otherwise schema changes are additive (6.0.0 adds indexes only). The backup envelope's JSON shape did not change with 5.0.0 or 6.0.0; its `schemaVersion`
+  The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026), the pre-launch move of the three array columns to
+  explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5),
+  and the weekly prune of superseded `engineRun` and `dailyReport` rows (Roger, 9 November 2026: "清理旧记录加索引"; section 5),
+  which removes only rows no reader reads any more and changes no output; otherwise schema changes are additive (6.0.0 adds indexes
+  only) and the event log is append-only. The backup envelope's JSON shape did not change with 5.0.0 or 6.0.0; its `schemaVersion`
   follows the schema's major (6), and backups from 1 to 6 import. The envelope's members, closed sets and samples are pinned by
   [schemas/backup-envelope.schema.json](schemas/backup-envelope.schema.json) and its tests (section 5).
   A retired value keeps decoding: since AgeEngine 3.7.0 (2 November 2026) the age estimate no longer writes a `systolicBP`

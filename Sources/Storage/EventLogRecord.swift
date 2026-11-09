@@ -13,6 +13,10 @@ public typealias EventLogRecord = VitalsSchema.V6.EventLogEntry
 extension VitalsSchema.V6 {
     /// 第三层：追加写、不可变的事件日志 (schema 6.0.0).
     ///
+    /// Rows are appended and never changed. Since 9 November 2026 (Roger: "清理旧记录加索引", the data review's D3) superseded
+    /// `engineRun` and `dailyReport` rows are removed, the ones a newer row of the same cycle replaced for every reader
+    /// (`VitalsStore.removeEvents`, decided by Ingestion's `SupersededEvents`); no other row is ever removed but by the deletions.
+    ///
     /// The four columns of 4.0.0 and 5.0.0, unchanged, with two indexes (the data review's D5, Roger, 9 November 2026): every
     /// read of the table names one `kind`, and then either a time (`events(kind:from:to:)`, `recordedSince`, the order by
     /// `recordedAt` every read asks for) or some cycles (`events(kind:cycleIDs:)`, the guarded appends, `latestEventPerCycle`).
