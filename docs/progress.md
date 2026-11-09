@@ -253,6 +253,18 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Roger's answers of 9 November 2026, after installing TestFlight 1567.2** (to the six directions offered that morning):
+  - Storage, approved: prune the superseded `engineRun` and `dailyReport` rows ("清理旧记录", the data review's D3) and add the
+    indexes (schema V6, D5).
+  - Insights, approved: keep Insights' bands and ranges aligned with the engine's (the engines review's E1, an Insights output
+    change).
+  - UI: the widget's Start focus button in the notebook's hand-drawn look (the UI lane's question 1); the figure keeps moving
+    while Notes is open (question 2: "问题不大"); the 18 new audit cases do not run in every round, only when Roger asks for a
+    full check ("全员检查"), question 3.
+  - Reported on his iPhone (iPhone 17 Pro, 1567.2): Home's figure does not move ("现在首页还是没在动，你尝试让它动起来我看看");
+    in Home's Notes, the Today's road row's "Slept 6 h 43 min" beside the chevron is squeezed into a vertical column of letters;
+    the handwritten notes ("Your usual", "Then cloudy") reach outside their cards.
+  - Not this round: the TestFlight pilot testers and the App Store Connect upload key (Roger's to do).
 - **The full integration and optimization pass, merged and checked on Linux (9 November 2026; Roger, 8 November: "现在全面整合优化一下代码，看看还有什么问题或者目前来说的优化空间").**
   Five read-only reviews (engines, data in and out, the player, the UI, tooling) of `5b056efd`, then one fix lane each; each lane's
   entry below says what it changed, what it left for Roger and what needs the Mac. Merged in order: the engines (`c3aa8a3a`), the
