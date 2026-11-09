@@ -237,6 +237,8 @@ struct HomeActions {
 ///   The recess around a blank sheet read as an empty slot waiting to be filled. A painting with a sketched figure (calibration,
 ///   low watch wear) or a blank sky over a painted hill keeps the recess: something in it is painted.
 /// - Widgets and the Lock Screen keep their own full-bleed pictures.
+/// - Lit by the local time of the moment it stands at (D-UI-17, Roger, 9 November 2026: "按真实时间"): the day's painting by day,
+///   a dusk and a night as it gets dark, in both appearances; the schedule's minute takes the light on.
 struct HomePicture: View {
     let model: SceneScreenModel
     /// The moment the picture stands at, instead of the schedule's (the example, which is one moment of a day; only the figure's
@@ -270,7 +272,7 @@ struct HomePicture: View {
                     parameters: parameters,
                     context: .appScreen(
                         focusTimer: focusTimer, focusEnd: model.session?.end, layoutInsets: WashMasks.home.sceneInsets,
-                        sketchesOnPage: true
+                        sketchesOnPage: true, daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent)
                     )
                 )
             }

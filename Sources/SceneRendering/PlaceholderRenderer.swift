@@ -25,8 +25,12 @@ struct PlaceholderRenderer: SceneRenderer {
         context.animatesLimbs
     }
 
+    /// A painted picture is drawn in the time of day's theme, as the watercolor renderer's is (`SceneTheme.picture`, D-UI-17).
     @MainActor
     func scene(for parameters: SceneParameters, in context: SceneRenderContext, theme: SceneTheme) -> PlaceholderSceneView {
-        PlaceholderSceneView(parameters: parameters, context: context, theme: theme)
+        let picture: SceneTheme = SceneTheme.picture(
+            theme, parameters: parameters, monochrome: context.drawsMonochrome, daylight: context.daylight
+        )
+        return PlaceholderSceneView(parameters: parameters, context: context, theme: picture)
     }
 }

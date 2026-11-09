@@ -44,6 +44,9 @@ extension View {
     public func mask<Mask: View>(alignment: Alignment = .center, @ViewBuilder _ mask: () -> Mask) -> some View { _Modified<Self>() }
     /// Home's picture painted on the page (D-UI-14 P1): the rim multiplies the picture only.
     public func compositingGroup() -> some View { _Modified<Self>() }
+    /// The picture's light through the day (D-UI-17): the sun's and the figure's multiply. SDK: SwiftUI's
+    /// `View.colorMultiply(_ color: Color) -> some View` (iOS 13+, in the iOS 26 SDK's SwiftUI interface).
+    public func colorMultiply(_ color: Color) -> some View { _Modified<Self>() }
 }
 extension Angle {
     public static func radians(_ r: Double) -> Angle { .degrees(r * 180 / .pi) }

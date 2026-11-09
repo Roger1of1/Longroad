@@ -216,6 +216,32 @@ def paint_sun(seed, dark):
     return out
 
 
+def paint_moon(seed):
+    """The night's clear sky (D-UI-17, 9 November 2026): a crescent in pale moonlight with a soft warm-grey contour and three
+    doodled stars to its left, the size of the sun's sheet so it takes the sun's place. Only at night, so it has one version."""
+    rng = np.random.default_rng(seed)
+    size = 360
+    c = size / 2
+    r = size * 0.175
+    disc = disc_mask(size, size, c, c, r)
+    bite = disc_mask(size, size, c + r * 0.46, c - r * 0.34, r * 0.86)
+    crescent = np.clip(disc - bite, 0, 1)
+    out = painted(rng, size, size, crescent, MOON_FILL, MOON_LINE, density=0.9, pooling=0.45, ragged=0.05)
+    rays = []
+    for (sx, sy, arm) in [(0.17, 0.42, 0.030), (0.30, 0.76, 0.022), (0.10, 0.66, 0.017)]:
+        x, y, a = sx * size, sy * size, arm * size
+        tilt = (rng.random() - 0.5) * 0.5
+        for k in range(4):
+            ang = tilt + k * math.pi / 2
+            rays.append((x, y, x + math.cos(ang) * a, y + math.sin(ang) * a))
+    return over(strokes(rng, size, size, rays, MOON_FILL, width=size * 0.009, density=0.95, curl=0.2), out)
+
+
+# The moon's paint: a pale, slightly warm moonlight, outlined in a soft warm grey (the chalky night pencil would vanish on it).
+MOON_FILL = (238, 226, 192)
+MOON_LINE = (132, 120, 108)
+
+
 def cloud_mask(h, w, lumps):
     m = np.zeros((h, w), np.float32)
     for (cx, cy, r) in lumps:
@@ -292,6 +318,7 @@ def main():
     write_art(folder, "sun", to_image(paint_sun(40, False), True), to_image(paint_sun(41, True), True))
     write_art(folder, "cloud", to_image(paint_cloud(50, False), True), to_image(paint_cloud(51, True), True))
     write_art(folder, "rain", to_image(paint_rain(60, False), True), to_image(paint_rain(61, True), True))
+    write_art(folder, "moon", to_image(paint_moon(70), True))
 
 
 if __name__ == "__main__":

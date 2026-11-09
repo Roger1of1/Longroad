@@ -8,8 +8,8 @@ import ImageIO
 /// The figure is the illustrator's own: her PSD cut at the joints into 20 parts (the parts lab on `claude/character-parts-lab`),
 /// placed each frame by a pose source (`FigurePoseSource`) and drawn by `WatercolorFigure`. Its images
 /// (`Resources/figure-part-<part>.png`) and their table (`FigurePartArt`) are written by
-/// `tools/watercolor-art/build_figure_parts.py`. The sky, hill, sun, cloud and rain are painted procedurally in the same manner
-/// (watercolor fill, a thin dark pencil contour) until she paints them, by `tools/watercolor-art/build_scene_art.py`
+/// `tools/watercolor-art/build_figure_parts.py`. The sky, hill, sun, moon, cloud and rain are painted procedurally in the same
+/// manner (watercolor fill, a thin dark pencil contour) until she paints them, by `tools/watercolor-art/build_scene_art.py`
 /// (`Resources/watercolor-*.png`). The app, the widget and `swift test` read the same files through `Bundle.module`.
 enum WatercolorArt {
 
@@ -82,8 +82,9 @@ enum WatercolorArt {
         allResourceNames.allSatisfy { url(for: $0) != nil }
     }
 
-    /// Every piece of scene art the renderer draws (light files; the dark ones are optional).
-    static let sceneArtNames: [String] = ["sky-clear", "sky-cloudy", "sky-rain", "hill", "sun", "cloud", "rain"]
+    /// Every piece of scene art the renderer draws (light files; the dark ones are optional). The moon shows only at night
+    /// (D-UI-17), so it has one file.
+    static let sceneArtNames: [String] = ["sky-clear", "sky-cloudy", "sky-rain", "hill", "sun", "cloud", "rain", "moon"]
 
     /// Every resource the renderer needs: the scene's light art and the figure's parts.
     static let allResourceNames: [String] = sceneArtNames.map { "watercolor-" + $0 }

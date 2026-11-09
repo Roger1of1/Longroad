@@ -243,6 +243,45 @@
   - Nine library clips take their calmer or smoother variants (`wave` with `overlap: 1`); `pick_up_eye_half` is not taken.
   - Widgets and Reduce Motion keep stills; standing's and resting's still is now the stand.
 
+## D-UI-17 The picture follows the real time of day in both appearances; Dark appearance darkens only the page (9 November 2026)
+
+- **Problem:** Roger's iPhone is in Dark appearance. At 8:58 in the morning Home's picture showed a dark navy sky with the sun
+  (`docs/ui-screenshots/home_en_dark_default.png` beside `home_en_light_default.png`, the round on `61eb5240`), which he read as
+  "night mode in the daytime". Until then the appearance chose the picture's palette: the light art in Light, the `-dark` art
+  (spec 10.8's "dark version: the sky redrawn, deep gray-blue to dark gold") in Dark, at every hour. The picture had no notion of
+  the time of day.
+- **Asked** whether, in Dark appearance, the picture's sky should follow the real time of day (a daytime sky in the daytime, only
+  the paper and the cards around it dark), **Roger answered:** "按真实时间，现在这个完全没有体验感，我想看看真实用起来的感觉"
+  ("By the real time. Right now there is no sense of experience at all; I want to see how it feels in real use").
+- **The rule:**
+  1. **A painted picture is lit by the local time of day, in both appearances:** the art as painted by day, a dusk and a night
+     as it gets dark, a dawn in the morning. The appearance colours only the page, the cards and the chrome around it.
+  2. **What each time looks like** (fixed civil hours on the phone's clock; the app asks for no location, so it knows no sunrise
+     or sunset): day 07:30–16:30, the painting exactly as before; from 16:30 a warm glow over the sky and the hill, strongest at
+     18:00, the sun orange, sinking a little and gone by 18:45; from 18:00 the night painting (the former Dark art) comes down from
+     the top of the sky, the horizon keeping its warmth longest, the pencil turning chalky; night 19:45–04:45 with a crescent moon
+     and three small stars in the sun's place and the figure in a slightly cool light; the dawn the same in reverse, paler and
+     pinker. Under cloud and rain the glow is muted. Every change eases over 45–105 minutes, so nothing jumps.
+  3. **Unchanged:** a full sketch (no settlement yet, locked: pencil on the page) and the monochrome pictures (Lock Screen, tinted
+     widgets) keep the appearance's paper and ink; their weather silhouette follows the time (the sun by day, the moon by night).
+     The onboarding tour's example is an example, not the user's now: it stays in the day's light, its notes in the day's ink.
+  4. **On the dark pad** the daytime painting must not end in a hard bright edge: in Dark appearance the recess's shadow also
+     fades the wash into the pad on every side (an 8-pt soft inner edge, chosen from three on the side-by-side renders).
+  5. **Widgets** follow the same rule at each timeline entry's time; the timeline gets entries on the twilights' half hours
+     (about 13 a day) inside the same timeline, so they ask iOS for no more reloads than before.
+- **As built** (9 November 2026, for the work branch `claude/sleepy-meitner-fcf9up`; SceneRendering 3.11.0): `SceneDaylight` and
+  `SceneRenderingConstants.Daylight` (the hours), `WatercolorArt.Daylight` (the colours), `SceneRenderContext.daylight` (Home passes
+  its clock's moment each minute, a widget its entry's date), `WatercolorBackdrop`, `SceneTheme.picture`, the moon
+  (`tools/watercolor-art/build_scene_art.py`, procedural until the illustrator paints it), the dark recess mask
+  (`build_wash_recess.py`). Renders of six times in both appearances: [ui-mocks/sky/](ui-mocks/sky/README.md); the screenshot
+  tour's `home-sky0900`, `home-sky1800`, `home-sky2200` show the app at 09:00, 18:00 and 22:00 in Light and Dark.
+- **Supersedes:** spec 10.8's "dark version" of the sky, which becomes the night's painting; the asset form's "× light and dark"
+  becomes "× day and night". D-UI-13's sky washes and sun gain a moon in the illustrator's list (D-UI-2: the final moon is hers).
+  D-UI-10 item 20's dark tokens stay for the page and the cards.
+- **Open (Roger's call when he has seen it on the phone):** the hours (a seasonal shift would need no location: the month gives
+  the season, though not the hemisphere); whether the figure's night light is wanted; whether a Light-appearance night picture
+  wants the same soft edge on the light pad.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

@@ -121,6 +121,10 @@ private struct TourRow: View {
 /// is laid out 22 pt from the top and 16 pt from the other sides, which keeps the medium widget's proportions; the label and the
 /// notes sit inside the wash.
 ///
+/// An example, not the user's now: it is painted in the day's light in both appearances (`SceneRenderContext.daylight` at its
+/// default, `.day`; D-UI-17), so the label and the notes written on it take the light appearance's ink and pen, which read on
+/// the day's sky (the dark appearance's chalk and pale pen would not).
+///
 /// 读屏：整张是一个元素（标识 `onboarding.tourExample`），读「Example」与场景旁白（`SceneView` 自带）。占位美术，无障碍审计的对比度不查它。
 struct TourExample: View {
     private static let parameters: SceneParameters = SceneSamples.parameters(
@@ -144,14 +148,17 @@ struct TourExample: View {
                 .foregroundStyle(NotebookColor.ink2.color)
                 .padding(.leading, 26)
                 .padding(.top, 24)
+                .environment(\.colorScheme, .light)
         }
         .overlay(alignment: .topTrailing) {
             OnboardingPencilNote(text: Text("onboarding.tour.weather.note"))
                 .padding(EdgeInsets(top: 20, leading: 0, bottom: 0, trailing: 28))
+                .environment(\.colorScheme, .light)
         }
         .overlay(alignment: .bottomLeading) {
             OnboardingPencilNote(text: Text("onboarding.tour.slope.note"))
                 .padding(EdgeInsets(top: 0, leading: 30, bottom: 24, trailing: 0))
+                .environment(\.colorScheme, .light)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(AccessibilityID.Onboarding.tourExample)

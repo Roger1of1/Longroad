@@ -13,6 +13,9 @@ import SwiftUI
 /// - Limb animation (ruling R-P6-6): with `context.animatesLimbs` the figure layer drives its own clock and asks the pose source
 ///   for every frame, and a walking segment travels along the line; after a focus session's end (`context.focusEnd`) the
 ///   walking figure stretches first. Widgets and Reduce Motion draw the settled still pose.
+/// - The light follows the local time of day (UI decision D-UI-17, `context.daylight`): a painted picture is drawn in the day's
+///   or the night's colours whatever the appearance (`SceneTheme.picture`, `WatercolorBackdrop`), and the figure takes the
+///   light's colour (`WatercolorArt.Daylight.figure`: white by day, so the day's figure is exactly the painting).
 /// - When the art cannot be read (`WatercolorArt.isAvailable`), `SceneRendererRegistry` draws the placeholder instead.
 struct WatercolorRenderer: SceneRenderer {
     var kind: SceneRendererKind { .watercolor }
@@ -42,11 +45,14 @@ struct WatercolorSceneView: View {
             let layout = PlaceholderLayout(
                 size: proxy.size, canvas: context.canvas, slope: parameters.slopeTier, insets: context.layoutInsets
             )
-            let palette = PlaceholderPalette(theme: theme, parameters: parameters, monochrome: context.drawsMonochrome)
+            let picture: SceneTheme = SceneTheme.picture(
+                theme, parameters: parameters, monochrome: context.drawsMonochrome, daylight: context.daylight
+            )
+            let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: context.drawsMonochrome)
             ZStack(alignment: .topLeading) {
                 if context.layers.contains(.backdrop) {
                     WatercolorBackdrop(
-                        parameters: parameters, layout: layout, palette: palette, theme: theme,
+                        parameters: parameters, layout: layout, palette: palette, theme: theme, daylight: context.daylight,
                         fillsBlankSky: !(context.sketchesOnPage && !palette.paintsWash)
                     )
                     if layout.showsGround, let timer = context.focusTimer {
@@ -60,13 +66,24 @@ struct WatercolorSceneView: View {
                         travel: context.focusTimer?.travel,
                         focusEnd: context.focusEnd,
                         layout: layout,
-                        theme: theme,
+                        theme: picture,
                         silhouette: context.drawsMonochrome ? palette.figure : nil,
                         poseSource: poseSource
                     )
+                    // Always applied (white by day and in a sketch), so the figure's identity and its clock never change with
+                    // the light.
+                    .colorMultiply(Self.figureLight(parameters: parameters, palette: palette, daylight: context.daylight).color)
                 }
             }
             .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
         }
+    }
+
+    /// The figure's light: the time of day's in a painted picture (its glow muted under cloud and rain), white (none) in a
+    /// sketch and in monochrome.
+    static func figureLight(parameters: SceneParameters, palette: PlaceholderPalette, daylight: SceneDaylight) -> SceneColor {
+        guard palette.paintsWash else { return .white }
+        let weather: Weather? = parameters.sketch.contains(.emptySky) ? nil : parameters.weather
+        return WatercolorArt.Daylight.figure(daylight, under: weather)
     }
 }

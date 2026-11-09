@@ -48,6 +48,11 @@ and "RD-1".
 - Old copies cleared (9 November 2026; Roger: "清理旧记录加索引", D3): once a week, after a settlement, the store removes the
   engine runs and daily reports that a newer copy of the same day replaced (replays and upgrades left one copy per day each
   time); every screen reads what it read before, and backups carry the store as it is.
+- The picture follows the real time of day (9 November 2026, D-UI-17; Roger: "按真实时间"): in Light and in Dark appearance alike,
+  Home's picture and the widgets show the day's painting in the daytime, a warm dusk with an orange, sinking sun, a night with a
+  crescent moon and stars, and a pale dawn, on fixed civil hours of the phone's clock and with gentle transitions; the appearance
+  now only darkens the page and the cards around it. On the dark pad the picture's edge fades softly. Widgets redraw through the
+  twilights within the same timeline, with no extra reloads. Renders: `docs/specs/ui-mocks/sky/`.
 - The engines review's fixes that change no output (8 November 2026): a source guard keeps the shadows and the lab tunings out of
   the app's production code; the calibration memo's invalidation covers the Apple acute-gap fallback window; `FeatureRow`'s copies
   can no longer drop a field added later; the shadows' constants that point at production ones are pinned to their method
@@ -221,6 +226,17 @@ and "RD-1".
   removed, nothing recorded in the last week. Every reader's result is unchanged (`SupersededEventsTests`' property tests,
   `SupersededEventPrunerTests`), so no engine output, report, fingerprint, golden or replay number moves. Backups carry the store as
   it is; export → import → export of a pruned store stays byte-identical.
+- SceneRendering 3.10.0 → 3.11.0, the light through the day (9 November 2026, D-UI-17; after the figure's 3.10.0 of the same
+  day). A painted picture is lit by the local time (`SceneDaylight`,
+  `SceneRenderContext.daylight`), not by the appearance: by day (07:30–16:30) it draws what 3.9.0 drew in the light appearance
+  (the figure under a white multiply), now also in the dark one; by night (19:45–04:45) the `-dark` art 3.9.0 drew in the dark appearance, with the new
+  moon (`watercolor-moon.png`) in the sun's place, the pencil, projection and focus track in the night's ink and the figure under a
+  cool multiply (200, 206, 222); in the twilights a crossfade from the top of the sky, a multiplied glow and a sinking, warmer
+  sun. Unchanged: full sketches and monochrome pictures (the appearance's paper and ink), the poses (`release-poses` digests,
+  `app-probe`), the layout. Widget timelines gain up to 13 entries a day on the twilights' half hours (same reload policy).
+  App assets: the four dark `*-recess-shadow` masks (an all-round soft inner edge); the light masks are byte-identical. No engine,
+  snapshot, stored-format or fingerprint change; tests moved: `SceneRenderingPackageTests` (the version), the widget planner's
+  expected dates (`SceneWidgetPlannerTests`), new `SceneDaylightTests` (also on Linux) and `SceneDaylightRenderingTests`.
 - The engines review's no-output fixes (8 November 2026; E3, E4, E5, E7, E9, E10, E13, E14): None. No engine, Insights or lab
   output, version, `PlatformFingerprint` value, golden or stored byte moved; the replay lab's `--preset smoke`, `--comparators`,
   `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports are byte-identical before and after on Linux. ModelEngine

@@ -5,7 +5,7 @@ import SceneRendering
 /// 快照 → 组件时间线（阶段 3 计划 Task 14 核心规则「entries(from: now, until: 次日 04:00) → policy .atEnd」）。纯函数。
 ///
 /// 展开本身只调 `SceneTimelineBuilder.entries(snapshot:from:until:)`——与 app 屏同一条代码路径（收口闸第 2 条「确定性跨进程」），
-/// 这里只在它外面加组件才有的四件事：
+/// 这里只在它外面加组件才有的五件事：
 /// 1. **有效期**：快照到 `horizon(after: generatedAt)`（之后第一个当地 04:00）为止；过了就只给过期占位（规格 10.6「绝不用旧值冒充今日值」）。
 /// 2. **年龄行**：widget 进程自己写的「显示到何时」标志（`AgeLineFlag`）与快照里的 `ageLineUntil` 取较晚者，
 ///    展开器因此在「现在」与「3 秒后」各放一条（规格 10.2「放两个 timeline 条目」）。设置里隐藏了年龄行时两者都忽略。
@@ -14,6 +14,11 @@ import SceneRendering
 ///    `.atEnd` 会让 WidgetKit 立刻再要时间线、白白循环。所以组件侧总在有效期终点自补一条过期占位作锚点：
 ///    `.atEnd` 恰在 04:00 触发，那时 app 若还没写新快照，组件显示的正是它该显示的线稿。条目封顶（48）时不补锚点，
 ///    末条就是展开到的最后时刻，`.atEnd` 在那之后续上。
+/// 5. **The light** (D-UI-17, 9 November 2026): the picture is lit by the local time of each entry's date, so the timeline also
+///    has an entry at each local half hour of the twilights whose light differs from the half hour before
+///    (`SceneDaylight.moments`, about 7 in the evening and 6 in the morning, none by day or by night). They are in the same
+///    timeline, so the widget asks for no more timelines than before; they come last for the cap (only as many as leave room
+///    under `maxEntries` with the anchor), and two neighbouring entries are the same content only when their light is the same.
 public enum SceneWidgetPlanner {
 
     /// 快照的有效期终点：`date` 之后第一个当地 `WidgetCoreConstants.horizonHour` 点整（严格之后）。
@@ -52,6 +57,9 @@ public enum SceneWidgetPlanner {
             times.append(timeout)
             times.sort()
         }
+        if !capped {
+            times = withLightMoments(times, now: now, horizon: horizon, calendar: calendar)
+        }
 
         var entries: [SceneWidgetEntry] = []
         entries.reserveCapacity(times.count + 1)
@@ -73,7 +81,7 @@ public enum SceneWidgetPlanner {
                 focusTimer: SceneFocusTimer.current(in: effective, at: time),
                 placeholder: nil
             )
-            if let last = entries.last, sameContent(last, entry) { continue }
+            if let last = entries.last, sameContent(last, entry, calendar: calendar) { continue }
             entries.append(entry)
         }
 
@@ -169,12 +177,25 @@ public enum SceneWidgetPlanner {
         )
     }
 
-    /// 除时刻外全部相同（WidgetKit 重画同一张画没有意义，与展开器的去重同一口径，外加按钮与计时两项）。
-    private static func sameContent(_ lhs: SceneWidgetEntry, _ rhs: SceneWidgetEntry) -> Bool {
+    /// 除时刻外全部相同（WidgetKit 重画同一张画没有意义，与展开器的去重同一口径，外加按钮与计时两项）, and drawn in the same
+    /// light (D-UI-17: every daytime moment has the same light, so by day this is the rule as before).
+    private static func sameContent(_ lhs: SceneWidgetEntry, _ rhs: SceneWidgetEntry, calendar: Calendar) -> Bool {
         lhs.parameters == rhs.parameters
             && lhs.showsAgeLine == rhs.showsAgeLine
             && lhs.focusActive == rhs.focusActive
             && lhs.focusTimer == rhs.focusTimer
             && lhs.placeholder == rhs.placeholder
+            && SceneDaylight(at: lhs.date, calendar: calendar) == SceneDaylight(at: rhs.date, calendar: calendar)
+    }
+
+    /// `times` (ascending, before the anchor) with the light's moments in `(now, horizon)` that are not there already
+    /// (`SceneDaylight.moments`), the earliest first, as many as keep the timeline within `maxEntries` with its anchor.
+    static func withLightMoments(_ times: [Date], now: Date, horizon: Date, calendar: Calendar) -> [Date] {
+        let room: Int = SceneConstants.Scene.Timeline.maxEntries - 1 - times.count
+        guard room > 0 else { return times }
+        let taken: Set<Date> = Set(times)
+        let moments: [Date] = SceneDaylight.moments(after: now, before: horizon, calendar: calendar).filter { !taken.contains($0) }
+        guard !moments.isEmpty else { return times }
+        return (times + moments.prefix(room)).sorted()
     }
 }

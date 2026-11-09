@@ -253,6 +253,48 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The picture follows the real time of day in both appearances (9 November 2026, D-UI-17; SceneRendering 3.11.0, after the figure lane's 3.10.0 of the
+  same day).** Roger, Dark appearance, saw a navy sky with the sun at 8:58 ("night mode in the
+  daytime") and answered: "按真实时间，现在这个完全没有体验感，我想看看真实用起来的感觉".
+  - **Before:** the appearance alone chose the picture's palette (`SceneView` → `SceneTheme.resolve(colorScheme)`;
+    `WatercolorBackdrop` took the `-dark` sky, hill, sun, cloud and rain files whenever the theme's paper was dark), at every hour.
+    Nothing in SceneEngine, the snapshot or the renderer knew the time of day; there is no sunrise or sunset anywhere (no
+    location is asked for).
+  - **Now:** `SceneDaylight` (pure, Foundation only) turns a local clock time into five shares on fixed civil hours
+    (`SceneRenderingConstants.Daylight`): the night painting's share, the twilight glow (dawn or dusk), the sun's and the moon's
+    visibility, and the lines' ink share. `SceneRenderContext.daylight` carries it (default `.day`); Home passes its clock's moment
+    (`HomePicture`, refreshed by its minute schedule; `-DVClock` moves it), a widget its entry's date (`LayeredSceneView`). The
+    watercolor backdrop draws the light art by day exactly as before, the `-dark` art by night from the top of the sky down
+    (the horizon warm longest), a multiplied glow over the sky and the hill in the twilights (muted under cloud and rain), the
+    sun warmer, a little lower and fading at dusk, a new procedural moon with three stars at night
+    (`Resources/watercolor-moon.png`, `build_scene_art.py`); the pencil, projection and focus track turn from the day's ink to
+    the night's (`SceneTheme.picture`); the figure takes a light multiply (white by day, a cool moonlight at night). A full
+    sketch and the monochrome pictures keep the appearance's paper and ink (their weather silhouette follows the time). The
+    placeholder fallback uses the same theme rule. The onboarding example stays in the day's light in both appearances and its
+    label and pen notes now take the light appearance's ink (they sat on its sky in the dark appearance's chalk and pale pen).
+  - **The dark pad:** the dark recess shadow mask gains an all-round 8-pt soft inner edge (`build_wash_recess.py`, dark only;
+    the light masks are byte-identical), so a daytime painting fades into the dark pad instead of ending in a hard bright edge.
+  - **Widgets:** `SceneWidgetPlanner` adds the twilights' half hours whose light changes (`SceneDaylight.moments`: 17:00–20:00
+    and 05:00–07:30, 13 a day) to the same timeline, after everything else and only within the 48-entry cap; neighbours are the
+    same content only in the same light. The reload policy is unchanged (`.atEnd` at 04:00), so no extra reloads.
+  - **Media:** `docs/specs/ui-mocks/sky/` (`sky-times.png`: 06:15, 09:00, 17:15, 18:00, 18:45, 22:00, clear, light and dark pad;
+    the cloudy and rainy sheets), drawn off the Mac by the new `tools/watercolor-art/render_sky_times.py` from the app's art and
+    masks. The screenshot tour gains `home-sky0900`, `home-sky1800`, `home-sky2200` (English, light and dark: six launches;
+    `englishOnly`, a new stop field).
+  - **Versions:** SceneRendering 3.9.0 → 3.10.0 (CHANGELOG, "Changed outputs"). No SceneEngine, snapshot, stored or
+    `release-poses` change (poses untouched; `app-probe` covers poses, not colours).
+  - **Checks (Linux):** `run.sh` 2,864 tests in 424 suites, exit 0 (`SceneDaylightTests` runs here: `Package.swift.linux` builds
+    SceneRendering's three daylight files alone); `app-typecheck/run-all.sh` status 0 apart from the 6 known UITests gaps: App and
+    Widget in four configurations, SIL, SceneRendering with full bodies, SceneRenderingTests (with `SceneDaylightRenderingTests`),
+    WidgetCore and WidgetCoreTests 0 errors and 0 warnings (the stubs gained `View.colorMultiply`, an SDK API they lacked);
+    `build_scene_art.py` regenerates the 14 existing scene PNGs byte for byte (the moon is new); `build_wash_recess.py` changes
+    only the four dark shadow masks.
+  - **Needs the Mac:** the round's `SceneRenderingTests` (`SceneDaylightRenderingTests`, the package version) and
+    `WidgetCoreTests` (the planner's new expectations), the six sky screenshots for Roger, and a look at the figure's frame time
+    with the light multiply on Home (`tools/figure-rig/measure-device.sh`; the multiply is applied at every hour so the figure's
+    identity never changes, white by day). The DEBUG Metal figure path does not take the multiply.
+  - **Open for Roger:** the hours (fixed; a seasonal shift is possible without location); the figure's night light; the moon's
+    look until the illustrator paints one.
 - **The storage lane: leaner backups, schema 6.0.0 with indexes, superseded rows pruned (9 November 2026; Roger, 9 November:
   "清理旧记录加索引", the data review's D3 and D5; on the lane's branch, not pushed; no engine output, fingerprint or golden
   vector changed).**
