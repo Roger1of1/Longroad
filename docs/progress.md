@@ -321,6 +321,10 @@ docs) were traced through their callers; each fix below was checked against the 
     in Home's Notes, the Today's road row's "Slept 6 h 43 min" beside the chevron is squeezed into a vertical column of letters;
     the handwritten notes ("Your usual", "Then cloudy") reach outside their cards.
   - Not this round: the TestFlight pilot testers and the App Store Connect upload key (Roger's to do).
+  - Later that day, from his screenshots (Display Zoom, a larger text size, Dark appearance): in Dark appearance the picture's
+    sky follows the real time of day, only the paper and cards stay dark ("按真实时间，现在这个完全没有体验感，我想看看真实用起来的
+    感觉"); and the figure is drawn in color whenever the picture has any of today's data, also while body age calibrates, the
+    gray sketch kept only for no data at all ("可以" to that proposal). Both change what the app draws (lanes started).
 - **The full integration and optimization pass, merged and checked on Linux (9 November 2026; Roger, 8 November: "现在全面整合优化一下代码，看看还有什么问题或者目前来说的优化空间").**
   Five read-only reviews (engines, data in and out, the player, the UI, tooling) of `5b056efd`, then one fix lane each; each lane's
   entry below says what it changed, what it left for Roger and what needs the Mac. Merged in order: the engines (`c3aa8a3a`), the
