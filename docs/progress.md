@@ -253,6 +253,18 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The 9 November lanes merged and checked on Linux (`ae10fad8`).** Merged in order: the Home layout lane (`cc4c8bc8`), Insights
+  E1 (`30768134`), the figure visibly alive (`d7918c76`, SceneRendering 3.10.0), the storage lane (`33c69238`, schema 6.0.0 and
+  the weekly prune), the sky by the time of day (`387cab69`, D-UI-17, renumbered SceneRendering 3.11.0 at the merge because the
+  figure lane's 3.10.0 came first; `SceneRenderingPackageTests` pins 3.11.0), the figure in color while body age calibrates
+  (`ae10fad8`, SceneEngine 3.10.0). The sky and figure-color merges were made in a temporary worktree and fast-forwarded.
+  Conflicts: CHANGELOG and progress (both kept), the screenshot tour's `Stop` filter (a pinned text size and English-only stops
+  combined), SceneRendering's version note (both entries kept).
+  - **Checks (Linux, `ae10fad8`):** `run.sh` 2,895 tests in 428 suites, exit 0; `app-typecheck/run-all.sh` status 0 (stub guard
+    0 findings; App and Widget in four configurations, SIL and every Mac-only test target 0 errors and 0 warnings; UITests only
+    the 6 known Linux gaps); `figure-rig/ci-tests.sh --small-stack` 428 tests, exit 0.
+  - **Next:** a short Mac run of `SchemaV6Tests` to read the two V6 version hashes (`SchemaV6Tests.changedVersionHashes`), pin
+    them, then a full Mac round and a TestFlight build.
 - **The figure in color whenever there is data of today (9 November 2026; Roger's answer "可以" to "只要有当天的数据，小人就用彩色画。
   '校准中'只在身体年龄那张卡片上标出来……只有新装第一天、还完全没有数据的时候，才用灰色线稿"; the figure-color lane, SceneEngine
   3.9.0 → 3.10.0).**
