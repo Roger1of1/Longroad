@@ -364,6 +364,24 @@ docs) were traced through their callers; each fix below was checked against the 
     cannot render inside the app (the review's route is an `ImageRenderer` test on the Mac, a separate piece of work).
     **Screenshots that change:** three new stops, `settings-vo2_*`, `settings-rhr_*`, `settings-passphrase_*`, and the new audits'
     `audit_*` evidence shots when they report anything.
+  - **Not done here:** U6 (the release harness's needles) belongs to another lane; it should add `DVClock` with the six figure
+    arguments. `StripSegment.make` stays in App (U11's second half).
+  - **Validation (Linux):** `app-typecheck/run-all.sh` status 0 (App and Widget in four configurations and the SIL checks, 0
+    errors, 0 warnings; UITests only the 6 known Linux-only errors); AppPresentationTests and WidgetCoreTests type-check against
+    the stubs with `@testable` modules (no errors, no warnings); `tools/strings.py check` passes; `run.sh` 2,832 tests in 419
+    suites, exit 0 (the first run found one failure, `NotebookTextStyleTests.boldTextReachesTheFaces`, a source check on U13's
+    old spelling, fixed).
+  - **Needs the Mac:** the AppPresentation tests above, the zero-warning builds, the UI tests (the new audits, `LandingCardTests`,
+    the onboarding back test, the check-in energy tick, the three tour stops), whether the figure's clock now survives a refresh
+    (`-DVFrameLog`), the font registration in both targets, and the widget and Live Activity on a device.
+  - **Questions for Roger** (unanswered ones follow the recommendation):
+    1. The widget's Start focus button uses system symbols and the bold system caption, not the notebook marks and Alegreya.
+       Bring it into the Field Notebook look, or keep the system look on the Home Screen? **Recommend the notebook look**, in
+       the next UI batch.
+    2. Home scrolls the session entry into view at every change of stretch, even with Notes open and the page scrolled down.
+       Keep it, or scroll only when Notes is closed? **Recommend only when Notes is closed** (with question 2 of 3 November).
+    3. The 18 new audit cases add about 10 minutes to each Mac round. Run them every round, or only in merge rounds?
+       **Recommend every round** until they have passed twice, then merge rounds only.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
