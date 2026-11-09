@@ -21,7 +21,8 @@ and "RD-1".
 - Home's Notes keep their text inside their cards at every text size and under Display Zoom (9 November 2026; Roger's iPhone
   squeezed "Slept 6 h 43 min" into a column of letters and drew "Your usual" and "Then cloudy" past their cards): the sleep line
   moves under the steps when it does not fit beside them, a pencil note moves under its mark, and the detail pages' large numbers
-  put their unit underneath instead of running off the card. Changed outputs: None.
+  put their unit underneath instead of running off the card. The Home Screen widget's Start focus button is drawn in the
+  notebook's own marks and lettering. Changed outputs: None.
 
 - The engines review's fixes that change no output (8 November 2026): a source guard keeps the shadows and the lab tunings out of
   the app's production code; the calibration memo's invalidation covers the Apple acute-gap fallback window; `FeatureRow`'s copies
