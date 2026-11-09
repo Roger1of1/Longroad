@@ -84,7 +84,8 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 ## How it fits together
 
 ```
-PSD (Procreate) ──extract_psd.py──▶ lab art (PSD px) ──build_figure_parts.py──▶ app images (×0.375) + FigurePartArt.swift
+PSD (Procreate) ──extract_psd.py──▶ art/original (her parts) ──joint_lines.py──▶ lab art (PSD px, joint lines softened)
+                                        lab art ──build_figure_parts.py──▶ app images (×0.375) + FigurePartArt.swift
                                         │
                                         └──gen_art.py──▶ FigureRigArt.swift (boxes, landmarks)
 
@@ -169,6 +170,7 @@ tools/figure-rig/app-probe/run.sh clips --adaptive                    # each cli
 
 # The lab (Node with Playwright and Chromium; Python with Pillow)
 python3 examples/character-parts-lab/lab/build.py --review --actions  # lab and editor → build/; review pages → docs/specs/ui-mocks/
+python3 examples/character-parts-lab/tools/joint_lines.py --check     # her parts with the joint lines softened (docs/research/2026-11-09-joint-lines.md)
 python3 examples/character-parts-lab/tools/make_standins.py --check   # the rig v2 stand-ins are up to date
 cd examples/character-parts-lab
 node tools/check_motion.js build/parts-lab.html                       # velocity kinks per variant

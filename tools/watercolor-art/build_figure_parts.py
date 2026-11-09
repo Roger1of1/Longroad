@@ -9,12 +9,15 @@ Usage (a Python with numpy and Pillow, as for build_scene_art.py; run with -I):
 
 Input: the illustrator's PSD cut into 20 parts at the joints by the parts lab (`examples/character-parts-lab/art/`, on this
 branch since the walk lab was merged on 28 October 2026: `<part>.png` cropped to the part's ink, and `parts.json` with each part's
-box in PSD pixels on the 2571 x 1668 canvas and its layer index). `--parts` reads another folder; `--ref` reads the folder from a
-git revision (the lab's own branch, `claude/character-parts-lab`, holds the same files).
+box in PSD pixels on the 2571 x 1668 canvas and its layer index). Since 9 November 2026 those are her parts with the lines where
+they join softened (examples/character-parts-lab/tools/joint_lines.py, from her untouched parts in `art/original/`). `--parts`
+reads another folder; `--ref` reads the folder from a git revision (the lab's own branch, `claude/character-parts-lab`, holds the
+first PSD's parts as she painted them).
 
 What it writes:
 - `Sources/SceneRendering/Resources/figure-part-<part>.png`, one per part (`<part>` is `FigurePart`'s raw value, the lab's file
-  name): the part resampled onto the PSD canvas's pixel grid scaled by IMAGE_SCALE (Lanczos on premultiplied alpha), with one
+  name): the part resampled onto the PSD canvas's pixel grid scaled by IMAGE_SCALE (Lanczos on premultiplied alpha, the
+  ringing past full alpha not left to brighten the edge: `resample`), with one
   transparent pixel all round, so every image maps to PSD pixels by the same exact scale and its edges fade out when drawn.
 - `Sources/SceneRendering/Resources/figure-part-<part>@<attachment>.png`, one per attachment with art of its own (31 October
   2026, the figure-animation handoff's backlog item 4): what a clip's part swap or a blink draws instead of the part
@@ -147,7 +150,22 @@ def resample(part: Image.Image, box, grid) -> Image.Image:
               gx1 / IMAGE_SCALE - box[0] + pad, gy1 / IMAGE_SCALE - box[1] + pad)
     assert source[0] >= 0 and source[1] >= 0 and source[2] <= padded.width and source[3] <= padded.height
     # Pillow resamples RGBA on premultiplied alpha, so transparent pixels do not bleed their colour into the edges.
-    return padded.resize((gx1 - gx0, gy1 - gy0), Image.LANCZOS, box=source)
+    size = (gx1 - gx0, gy1 - gy0)
+    out = np.array(padded.resize(size, Image.LANCZOS, box=source))
+    # Just inside an edge, the filter's ringing takes the alpha past full; Pillow clips the alpha and each colour channel on its
+    # own, so the colour there comes back up to about 4 % brighter than the paint: a light one-pixel ring inside every edge,
+    # hidden by her outline but a light line where the joint lines are softened (examples/character-parts-lab/tools/
+    # joint_lines.py, 9 November 2026). Those pixels take the colour the filter gives before clipping (the premultiplied
+    # colour over the same unclipped alpha); every other pixel is Pillow's.
+    premultiplied_float = np.asarray(padded, np.float64) / 255.0
+    premultiplied_float[..., :3] *= premultiplied_float[..., 3:4]
+    channels = [np.asarray(Image.fromarray(premultiplied_float[..., c].astype(np.float32), "F").resize(size, Image.LANCZOS, box=source),
+                           np.float64) for c in range(4)]
+    alpha = channels[3]
+    over = alpha > 1.0 + 0.5 / 255
+    for c in range(3):
+        out[..., c][over] = np.round(np.clip(channels[c][over] / alpha[over], 0.0, 1.0) * 255).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
 
 
 def lowest_ink(part: Image.Image, box):

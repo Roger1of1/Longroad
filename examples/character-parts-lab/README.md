@@ -8,7 +8,8 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 
 | Path | What |
 | --- | --- |
-| `art/*.png`, `art/parts.json` | 20 parts cut from the PSD (bounding boxes in PSD pixels). The PSD itself is not committed: it also holds third-party reference images. |
+| `art/original/*.png`, `art/parts.json` | 20 parts cut from the PSD (bounding boxes in PSD pixels), exactly as she painted them. The PSD itself is not committed: it also holds third-party reference images. |
+| `art/*.png`, `art/joint-poses.json` | The 20 parts every page, tool and the app draw: her parts with the lines where they join softened (9 November 2026, `tools/joint_lines.py`: a part's own outline across the limb at a joint end faded into her paint where the moving figure lays it over the part it joins, measured on 22 of the app's poses in `joint-poses.json`; silhouettes, cuffs, hems and shoe tops kept; alpha untouched). |
 | `art/landmarks.json` | Joint positions measured by hand on the PSD (PSD pixels). `evidence/landmarks.png` shows them on the art. |
 | `art/standins/` | Rig v2 stand-ins for the step 2 parts, cut from her own pixels by `tools/make_standins.py` (`parts.json` there lists them; `evidence/standins.png` shows them), some derived by `tools/art_fill.py` (marked `interim`, with their sources, method, rating and the step 2 layer that replaces them; `fills`: the limbs with their joint ends filled). Real art in `art/` named `<slot>.<attachment>.png` wins over them. Never final art. |
 | `walk-variants.json` | The walk parameter sets A, B and C ([Walk variants](#walk-variants-28-october-2026)); the lab, the review page and the Swift port read the same keys. |
@@ -33,6 +34,7 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | `tools/clip_check.js`, `tools/test_player.js`, `tools/editor_check.js` | Clips against the schema and the parser, played to the end and linted (planted feet, ground and seat, reach, joint limits, kinks, seams, attachments); tests of the player and rig v2; the editor driven in Chromium. |
 | `tools/extract_pose.swift`, `tools/pose_map.js`, `tools/test_pose_map.js`, `tools/typecheck_extract_pose.sh` | Reference video → draft clip on a Mac (Vision); the mapping in JavaScript, its tests, and a Linux type-check of the Swift script against stand-ins. |
 | `tools/make_standins.py` | Makes `art/standins/` from the first PSD's parts (Pillow, NumPy); `--check` compares with the committed ones. |
+| `tools/joint_lines.py` | Makes `art/*.png` from `art/original/`: the joint lines softened (`--check`, `measure`, `weights`, `poses`); run it, then `make_standins.py`, then `tools/watercolor-art/build_figure_parts.py`. |
 | `tools/art_fill.py`, `tools/art_fill_review.js` | Interim art derived from her paint (round 6): rig v2's limbs with their covered joint ends filled to the spec's lengths (the stand-ins' `fills`; the version 1 parts and the pose maker's masks keep her drawing), hand shapes and eye and mouth states by warps of her hands and strokes; `measure` checks the ends against the spec. The review page with before and after: [`docs/specs/ui-mocks/art-fill/`](../../docs/specs/ui-mocks/art-fill/index.html). |
 | `tools/load_art.js`, `tools/rig_page.js` | The art as the pages embed it (v1 parts, v2 images and slots) for the Node tools; a Chromium page with the rig and renderer for render checks and stills. |
 | `tools/rig_hash.js`, `tools/fixtures/clips-v1/` | Fingerprints of the walk, its meshes, its metrics and the player on the frozen version 1 clips; `test_player.js` holds the goldens. |
@@ -57,6 +59,7 @@ node examples/character-parts-lab/tools/pose.js make --inline '{"name":"p","from
 node examples/character-parts-lab/tools/test_pose_maker.js       # the pose maker, the catalogue and the fitter (--page, --editor: in Chromium)
 node examples/character-parts-lab/tools/test_keypose_fit.js      # key poses from a sketch: the fit on test sketches, the keyed clip (format version 5)
 node examples/character-parts-lab/tools/rig_hash.js              # the walk's and the player's fingerprints (test_player.js checks them)
+python3 examples/character-parts-lab/tools/joint_lines.py        # her parts with the joint lines softened (--check to compare)
 python3 examples/character-parts-lab/tools/make_standins.py      # the rig v2 stand-ins (--check to compare)
 node examples/character-parts-lab/tools/editor_check.js examples/character-parts-lab/build/action-editor.html
 /usr/bin/python3 examples/character-parts-lab/tools/character.py list                      # the bodies (characters/index.json)
