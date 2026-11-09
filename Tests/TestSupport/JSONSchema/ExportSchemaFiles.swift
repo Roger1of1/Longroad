@@ -20,7 +20,10 @@ public enum ExportSchemaFiles {
 
     /// Committed samples, one per format version the app writes or has written (`docs/schemas/examples/`).
     public enum Sample {
-        /// The current writer's envelope (schema 5.0.0, every table and the age columns).
+        /// The current writer's envelope (schema 6.0.0, 9 November 2026: the same shape; one event of each kind a day keeps
+        /// once the superseded rows are pruned).
+        public static let backupSchemaVersion6 = "examples/backup.schemaVersion-6.json"
+        /// The schema 5.0.0 writer's envelope (every table and the age columns).
         public static let backupSchemaVersion5 = "examples/backup.schemaVersion-5.json"
         /// The plaintext of `GoldenVectorAppState` (phase 4, 24 September 2026), exactly as the Mac wrote it.
         public static let backupSchemaVersion4 = "examples/backup.schemaVersion-4.json"

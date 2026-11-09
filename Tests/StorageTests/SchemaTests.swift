@@ -23,7 +23,7 @@ struct SchemaTests {
         let container = try VitalsSchema.container(inMemory: true)
         let context = ModelContext(container)
 
-        let observation = RawObservation(
+        let observation = RawObservationRecord(
             kind: ObservationKind.recovery.rawValue,
             externalID: "93845",
             payload: Data(#"{"a":1}"#.utf8),
@@ -34,7 +34,7 @@ struct SchemaTests {
         context.insert(observation)
         try context.save()
 
-        let fetched = try context.fetch(FetchDescriptor<RawObservation>())
+        let fetched = try context.fetch(FetchDescriptor<RawObservationRecord>())
         #expect(fetched.count == 1)
         #expect(fetched[0].externalID == "93845")
         #expect(fetched[0].sourceUpdatedAt == Date(timeIntervalSince1970: 1500))
@@ -47,7 +47,7 @@ struct SchemaTests {
         let container = try VitalsSchema.container(inMemory: true)
         let context = ModelContext(container)
         for _ in 0..<2 {
-            context.insert(RawObservation(
+            context.insert(RawObservationRecord(
                 kind: ObservationKind.cycle.rawValue, externalID: "dup",
                 payload: Data(), observedAt: .init(timeIntervalSince1970: 0),
                 fetchedAt: .init(timeIntervalSince1970: 0),
@@ -55,7 +55,7 @@ struct SchemaTests {
             ))
         }
         try context.save()
-        #expect(try context.fetch(FetchDescriptor<RawObservation>()).count == 2)
+        #expect(try context.fetch(FetchDescriptor<RawObservationRecord>()).count == 2)
     }
 
     @Test("引擎状态以 Double 数组存矩阵，带版本号")
@@ -83,14 +83,14 @@ struct SchemaTests {
         let context = ModelContext(container)
 
         for index in 0..<3 {
-            context.insert(EventLogEntry(
+            context.insert(EventLogRecord(
                 recordedAt: Date(timeIntervalSince1970: TimeInterval(index) * 100),
                 cycleID: "c\(index)", kind: "settlement", detail: Data()
             ))
         }
         try context.save()
 
-        var descriptor = FetchDescriptor<EventLogEntry>(
+        var descriptor = FetchDescriptor<EventLogRecord>(
             sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]
         )
         descriptor.fetchLimit = 1
@@ -127,9 +127,9 @@ struct SchemaTests {
         // CLAUDE.md：@Model 属性必须有默认值或为 optional，否则 SwiftData 迁移会炸
         let container = try VitalsSchema.container(inMemory: true)
         let context = ModelContext(container)
-        context.insert(RawObservation())
+        context.insert(RawObservationRecord())
         context.insert(EngineStateRecord())
-        context.insert(EventLogEntry())
+        context.insert(EventLogRecord())
         context.insert(DailySettlement())
         context.insert(JournalTag())
         context.insert(SceneSnapshotRecord())

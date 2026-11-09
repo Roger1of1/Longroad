@@ -233,7 +233,7 @@ extension VitalsStore {
     /// 没有任何自动导出（隐私政策承诺）。
     public func exportEnvelope(appState: ExportEnvelope.AppState? = nil) throws -> ExportEnvelope {
         let observations = try modelContext.fetch(
-            FetchDescriptor<RawObservation>(sortBy: [SortDescriptor(\.observedAt)])
+            FetchDescriptor<RawObservationRecord>(sortBy: [SortDescriptor(\.observedAt)])
         ).map {
             ExportEnvelope.Observation(
                 kind: $0.kind, externalID: $0.externalID, payload: $0.payload,
@@ -260,7 +260,7 @@ extension VitalsStore {
             )
         }
         let events = try modelContext.fetch(
-            FetchDescriptor<EventLogEntry>(sortBy: [SortDescriptor(\.recordedAt)])
+            FetchDescriptor<EventLogRecord>(sortBy: [SortDescriptor(\.recordedAt)])
         ).map {
             ExportEnvelope.Event(
                 recordedAt: $0.recordedAt, cycleID: $0.cycleID,
@@ -311,8 +311,8 @@ extension VitalsStore {
             )
         }
         return ExportEnvelope(
-            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2，V3 → 3，V4 → 4，V5 → 5; the payload's JSON shape is the
-            // same from 4 to 5: the labels travel as `contextLabels`, a JSON array of strings, as before）。写
+            // R-15-3：跟随当前 VersionedSchema 的 major（V2 → 2，V3 → 3，V4 → 4，V5 → 5，V6 → 6; the payload's JSON shape is
+            // the same from 4 to 6: the labels travel as `contextLabels`, a JSON array of strings, as before）。写
             // `schema.version.major` 而不是字面量，换版本时这里自动跟着变、ExportTests 的
             // 字面断言先红，逼着一并决定导入门槛（`importEnvelope` 拒绝 schemaVersion > 当前 major，
             // 用的是同一个表达式）。

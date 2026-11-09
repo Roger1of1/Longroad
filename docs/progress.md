@@ -253,14 +253,35 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
-- **The storage lane: leaner backups, schema 6.0.0 with indexes, superseded rows pruned (9 November 2026; Roger, 9 November:
-  "清理旧记录加索引", the data review's D3 and D5; on the lane's branch, not pushed).**
+- **The storage lane: leaner backups, schema 6.0.0 with indexes (9 November 2026; Roger, 9 November:
+  "清理旧记录加索引", the data review's D3 and D5; on the lane's branch, not pushed; no engine output, fingerprint or golden
+  vector changed).**
   - **D3's quick fixes, no storage change.** `VitalsExport.encrypt` encodes and seals inside one closure, so the plaintext is
     released before the output is built, and allocates the output once at its final size (before: the plaintext, the sealed box
     and an output grown by appending were alive together, about four times the event log). The import reads the local events one
     kind at a time, never the whole table, and matches them by `(recordedAt, cycleID, kind, SHA-256(detail))`; the new rows are
     still inserted in the backup's order, and every count is the same. Tests (macOS): `ImportTests.eventsMatchPerKindByDigest`
     and the existing round trips.
+  - **D5, schema 6.0.0 (`VitalsSchema.V6`).** `#Index<EventLogEntry>([\.kind, \.recordedAt], [\.kind, \.cycleID])` and
+    `#Index<RawObservation>([\.kind, \.externalID], [\.kind, \.observedAt])`, no column changed; the plan gains a lightweight
+    `V5 → V6` stage (V4 → V4_1 → V5 → V6). Both models get new classes nested in `V6`, named in code `EventLogRecord` and
+    `RawObservationRecord`; the top-level `EventLogEntry` and `RawObservation` stay untouched as V4's and V5's frozen classes
+    (V5 is frozen as V4 is: its list, classes and hashes unchanged), and the event-kind constants stay on `EventLogEntry`.
+    `FrozenModelGuardTests` (VitalsCoreTests, runs on Linux) refuses production code that names a frozen class, because such a
+    fetch compiles and fails only at run time. Core Data's version hash leaves indexes out, so `kind` carries a hash modifier
+    (`6.0.0-indexes`) in both new classes; without it V5 and V6 would hash alike and a 5.0.0 store would never get the indexes.
+    The backup envelope's `schemaVersion` follows the major (R-15-3): 6, the same JSON shape, a new sample
+    (`docs/schemas/examples/backup.schemaVersion-6.json`), the three schema `$id`s at 6; backups 1–6 import. The Linux
+    type-check expands `#Index` into the key paths it names, so they are type-checked (`prep-storage.py`); the Core Data stub
+    has the fetch-index API the tests read.
+  - **For the Mac round (6.0.0):** `SchemaV6Tests.versionHashes` fails, on purpose, until the two new hashes are pinned: it
+    prints `schema-v6 PIN NEEDED: "EventLogEntry": "<base64>"` and the same for `"RawObservation"`; copy both into
+    `SchemaV6Tests.changedVersionHashes` (nothing else to fill; the six other hashes are 5.0.0's and pinned). Also only the Mac
+    shows: the V5 → V6 migration with every row (`SchemaMigrationV6Tests`: the seed bit for bit, 2,000 events and 600
+    observations, a second open, the widget waiting for the app), the four indexes in the SQLite file after a migration and in a
+    new store, the fetch indexes and hash modifiers in the Core Data model (`SchemaV6Tests`), and the committed 5.0.0 fixture
+    stores migrating to 6.0.0 (`StoreFixtureTests.committedFixturesOpen`, now with `v5FixturesAreKept`). A 6.0.0 fixture store
+    (`-schema6`) can be committed from that round with the README's steps.
 - **Roger's answers of 9 November 2026, after installing TestFlight 1567.2** (to the six directions offered that morning):
   - Storage, approved: prune the superseded `engineRun` and `dailyReport` rows ("清理旧记录", the data review's D3) and add the
     indexes (schema V6, D5).

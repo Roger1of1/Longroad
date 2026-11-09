@@ -164,7 +164,7 @@ public actor VitalsStore {
             return try cycles(through: timeline).last { $0.start < date }
         }
         let kindValue = ObservationKind.cycle.rawValue
-        var descriptor = FetchDescriptor<RawObservation>(
+        var descriptor = FetchDescriptor<RawObservationRecord>(
             predicate: #Predicate { $0.kind == kindValue && $0.observedAt < date },
             sortBy: [SortDescriptor(\.observedAt, order: .reverse)]
         )
@@ -197,7 +197,7 @@ public actor VitalsStore {
     /// 追赶计划只取近期窗口的周期，窗内没有旧的已闭合周期时靠它分辨「离开 app 超过窗长」与「首次运行」。
     public func observationCount(kind: ObservationKind, before: Date) throws -> Int {
         let kindValue = kind.rawValue
-        let descriptor = FetchDescriptor<RawObservation>(
+        let descriptor = FetchDescriptor<RawObservationRecord>(
             predicate: #Predicate { $0.kind == kindValue && $0.observedAt < before }
         )
         return try modelContext.fetchCount(descriptor)
@@ -228,7 +228,7 @@ public actor VitalsStore {
         guard !cycleIDs.isEmpty else { return [:] }
         let kindValue = ObservationKind.recovery.rawValue
         let ids = cycleIDs.map(\.rawValue)
-        let descriptor = FetchDescriptor<RawObservation>(
+        let descriptor = FetchDescriptor<RawObservationRecord>(
             predicate: #Predicate { $0.kind == kindValue && ids.contains($0.externalID) }
         )
         let records = decode(RecoveryRecord.self, from: try modelContext.fetch(descriptor))
@@ -580,10 +580,10 @@ public actor VitalsStore {
         decide: @Sendable (_ existing: [EventLogSnapshot]) throws -> Data?
     ) throws -> Data? {
         let descriptor = sameCycleOnly
-            ? FetchDescriptor<EventLogEntry>(
+            ? FetchDescriptor<EventLogRecord>(
                 predicate: #Predicate { $0.kind == kind && $0.cycleID == cycleID }, sortBy: [SortDescriptor(\.recordedAt)]
             )
-            : FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind }, sortBy: [SortDescriptor(\.recordedAt)])
+            : FetchDescriptor<EventLogRecord>(predicate: #Predicate { $0.kind == kind }, sortBy: [SortDescriptor(\.recordedAt)])
         let existing = try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
         guard let detail = try decide(existing) else { return nil }
         try appendEvent(cycleID: cycleID, kind: kind, detail: detail, at: at)
@@ -591,12 +591,12 @@ public actor VitalsStore {
     }
 
     public func eventCount() throws -> Int {
-        try modelContext.fetchCount(FetchDescriptor<EventLogEntry>())
+        try modelContext.fetchCount(FetchDescriptor<EventLogRecord>())
     }
 
     /// 每种事件各有多少条（阶段 5 C 线：脱敏诊断报告）。只取 `kind` 一列：`engineRun` 的 `detail` 约 10 KB，这里用不到。空表为空字典。
     public func eventCountsByKind() throws -> [String: Int] {
-        var descriptor = FetchDescriptor<EventLogEntry>()
+        var descriptor = FetchDescriptor<EventLogRecord>()
         descriptor.propertiesToFetch = [\.kind]
         return try modelContext.fetch(descriptor).reduce(into: [:]) { counts, entry in counts[entry.kind, default: 0] += 1 }
     }
@@ -616,7 +616,7 @@ public actor VitalsStore {
 
     /// 某一种事件，按记录时刻升序。
     public func events(kind: String) throws -> [EventLogSnapshot] {
-        let descriptor = FetchDescriptor<EventLogEntry>(
+        let descriptor = FetchDescriptor<EventLogRecord>(
             predicate: #Predicate { $0.kind == kind },
             sortBy: [SortDescriptor(\.recordedAt)]
         )
@@ -626,7 +626,7 @@ public actor VitalsStore {
     /// 某一种事件里 `recordedAt` 落在 `[from, to)` 的那些，按记录时刻升序（Task 11 的年龄输入：
     /// 只取近期的 `engineRun` 事件解码，不整表读）。
     public func events(kind: String, from: Date, to: Date) throws -> [EventLogSnapshot] {
-        let descriptor = FetchDescriptor<EventLogEntry>(
+        let descriptor = FetchDescriptor<EventLogRecord>(
             predicate: #Predicate { $0.kind == kind && $0.recordedAt >= from && $0.recordedAt < to },
             sortBy: [SortDescriptor(\.recordedAt)]
         )
@@ -642,7 +642,7 @@ public actor VitalsStore {
         guard !cycleIDs.isEmpty else { return [] }
         var batches: [[EventLogSnapshot]] = []
         for ids in Self.cycleBatches(cycleIDs) {
-            let descriptor = FetchDescriptor<EventLogEntry>(
+            let descriptor = FetchDescriptor<EventLogRecord>(
                 predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) },
                 sortBy: [SortDescriptor(\.recordedAt)]
             )
@@ -659,7 +659,7 @@ public actor VitalsStore {
         guard !cycleIDs.isEmpty else { return [] }
         var batches: [[EventLogSnapshot]] = []
         for ids in Self.cycleBatches(cycleIDs) {
-            let descriptor = FetchDescriptor<EventLogEntry>(
+            let descriptor = FetchDescriptor<EventLogRecord>(
                 predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) && $0.recordedAt >= since },
                 sortBy: [SortDescriptor(\.recordedAt)]
             )
@@ -697,7 +697,7 @@ public actor VitalsStore {
     /// 只取前 `limit` 行，不整表读。`limit ≤ 0` 返回空数组。
     public func recentEvents(limit: Int) throws -> [EventLogSnapshot] {
         guard limit > 0 else { return [] }
-        var descriptor = FetchDescriptor<EventLogEntry>(sortBy: [SortDescriptor(\.recordedAt, order: .reverse)])
+        var descriptor = FetchDescriptor<EventLogRecord>(sortBy: [SortDescriptor(\.recordedAt, order: .reverse)])
         descriptor.fetchLimit = limit
         return try modelContext.fetch(descriptor).map { EventLogSnapshot($0) }
     }
@@ -730,7 +730,7 @@ public actor VitalsStore {
     public func nightSourceTimeline() throws -> NightSourceTimeline {
         if let memo = nightSourceTimelineMemo { return memo }
         let kind = EventLogEntry.nightSourceSwitchKind
-        let descriptor = FetchDescriptor<EventLogEntry>(
+        let descriptor = FetchDescriptor<EventLogRecord>(
             predicate: #Predicate { $0.kind == kind }, sortBy: [SortDescriptor(\.recordedAt)]
         )
         var switches: [NightSourceSwitch] = []
@@ -786,7 +786,7 @@ public actor VitalsStore {
     /// `engineRun`/`finding`/`degraded` 不再重复写）。空表返回空集合。
     /// 只取 `cycleID` 一列：`engineRun` 的 `detail` 是整份 `DailyEngineOutput`（约 10 KB），这里用不到。
     public func cycleIDs(withEventKind kind: String) throws -> Set<String> {
-        var descriptor = FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind })
+        var descriptor = FetchDescriptor<EventLogRecord>(predicate: #Predicate { $0.kind == kind })
         descriptor.propertiesToFetch = [\.cycleID]
         return Set(try modelContext.fetch(descriptor).map(\.cycleID))
     }
@@ -794,7 +794,7 @@ public actor VitalsStore {
     /// The same, for the events recorded at or after `since` (29 October 2026; `EngineRunWindow`). Only the `cycleID` column
     /// is fetched, so no `detail` is loaded.
     public func cycleIDs(withEventKind kind: String, recordedSince since: Date) throws -> Set<String> {
-        var descriptor = FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind && $0.recordedAt >= since })
+        var descriptor = FetchDescriptor<EventLogRecord>(predicate: #Predicate { $0.kind == kind && $0.recordedAt >= since })
         descriptor.propertiesToFetch = [\.cycleID]
         return Set(try modelContext.fetch(descriptor).map(\.cycleID))
     }
@@ -1050,7 +1050,7 @@ public actor VitalsStore {
         kind: ObservationKind, externalID: String,
         record: some Encodable, observedAt: Date,
         sourceUpdatedAt: Date, fetchedAt: Date,
-        existing: RawObservation?
+        existing: RawObservationRecord?
     ) throws -> IngestOutcome {
         let payload = try Self.encoder.encode(record)
         let write = applyObservation(
@@ -1084,10 +1084,10 @@ public actor VitalsStore {
     func applyObservation(
         kindValue: String, externalID: String, payload: Data,
         observedAt: Date, sourceUpdatedAt: Date, fetchedAt: Date,
-        existing: RawObservation?, in context: ModelContext
-    ) -> (write: ObservationWrite, row: RawObservation) {
+        existing: RawObservationRecord?, in context: ModelContext
+    ) -> (write: ObservationWrite, row: RawObservationRecord) {
         guard let existing else {
-            let fresh = RawObservation(
+            let fresh = RawObservationRecord(
                 kind: kindValue, externalID: externalID, payload: payload,
                 observedAt: observedAt, fetchedAt: fetchedAt,
                 sourceUpdatedAt: sourceUpdatedAt
@@ -1106,17 +1106,17 @@ public actor VitalsStore {
         return (.replaced(previousUpdatedAt: previous), existing)
     }
 
-    private func findObservation(kind: ObservationKind, externalID: String) throws -> RawObservation? {
+    private func findObservation(kind: ObservationKind, externalID: String) throws -> RawObservationRecord? {
         let kindValue = kind.rawValue
-        let descriptor = FetchDescriptor<RawObservation>(
+        let descriptor = FetchDescriptor<RawObservationRecord>(
             predicate: #Predicate { $0.kind == kindValue && $0.externalID == externalID }
         )
         return try modelContext.fetch(descriptor).first
     }
 
-    private func observations(kind: ObservationKind, from: Date, to: Date) throws -> [RawObservation] {
+    private func observations(kind: ObservationKind, from: Date, to: Date) throws -> [RawObservationRecord] {
         let kindValue = kind.rawValue
-        let descriptor = FetchDescriptor<RawObservation>(
+        let descriptor = FetchDescriptor<RawObservationRecord>(
             predicate: #Predicate {
                 $0.kind == kindValue && $0.observedAt >= from && $0.observedAt < to
             },
@@ -1127,7 +1127,7 @@ public actor VitalsStore {
 
     /// 解码一批观测的载荷。R-16-3：解不开的行 `logger.error` 并跳过——不落 degraded 事件、不抛。
     /// 一行坏载荷不该让整段历史读不出来；坏行留在表里，导出与人工排查仍能看到它。
-    private func decode<Record: Decodable>(_ type: Record.Type, from rows: [RawObservation]) -> [Record] {
+    private func decode<Record: Decodable>(_ type: Record.Type, from rows: [RawObservationRecord]) -> [Record] {
         var records: [Record] = []
         records.reserveCapacity(rows.count)
         for row in rows {

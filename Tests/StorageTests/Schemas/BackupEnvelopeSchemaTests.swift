@@ -34,13 +34,14 @@ struct BackupEnvelopeSchemaTests {
             (ExportSchemaFiles.Sample.backupSchemaVersion1, GoldenVector.envelope()),
             (ExportSchemaFiles.Sample.backupSchemaVersion4, GoldenVectorAppState.envelope()),
             (ExportSchemaFiles.Sample.backupSchemaVersion5, BackupEnvelopeSamples.schemaVersion5Sample()),
+            (ExportSchemaFiles.Sample.backupSchemaVersion6, BackupEnvelopeSamples.schemaVersion6Sample()),
         ]
     }
 
     @Test("The schema loads (every keyword implemented), has an $id, and documents every member")
     func schemaIsCompleteAndDocumented() throws {
         let schema = try Self.schema()
-        #expect(schema.id == "urn:longroad:schema:backup-envelope:5")
+        #expect(schema.id == "urn:longroad:schema:backup-envelope:6")
         #expect(schema.undocumentedProperties().isEmpty, "members without a description: \(schema.undocumentedProperties())")
     }
 
@@ -88,7 +89,7 @@ struct BackupEnvelopeSchemaTests {
         // The highest schemaVersion the schema accepts is the one this version writes (`BackupContainerSchemaTests` pins it to
         // `VitalsSchema` on the Mac): a new store major must update the schema in the same commit.
         let version = try #require(schema.resolve("#/properties/schemaVersion")?.objectValue)
-        #expect(version["maximum"]?.numberValue?.value == 5 && version["minimum"]?.numberValue?.value == 1)
+        #expect(version["maximum"]?.numberValue?.value == 6 && version["minimum"]?.numberValue?.value == 1)
     }
 
     @Test("The committed samples decode to exactly what they were written from, and validate (backward compatibility)")
@@ -150,7 +151,7 @@ struct BackupEnvelopeSchemaTests {
             ("an unknown context label", base.settingMember(at: ["settlements", 0], "contextLabels", .array([.string("HOLIDAY")])), "contextLabels"),
             ("a payload that is not base64", base.settingMember(at: ["observations", 1], "payload", .string("{\"id\":1}")), "payload"),
             ("a date as ISO 8601 text", base.settingMember(at: [], "exportedAt", .string("2026-11-02T00:00:00Z")), "exportedAt"),
-            ("a newer schema major", base.settingMember(at: [], "schemaVersion", .number(JSONNumber(6))), "schemaVersion"),
+            ("a newer schema major", base.settingMember(at: [], "schemaVersion", .number(JSONNumber(7))), "schemaVersion"),
             ("a seed as a JSON number", base.settingMember(at: ["appState"], "engineSeed", .number(JSONNumber(42))), "engineSeed"),
             ("a negative seed", base.settingMember(at: ["appState"], "engineSeed", .string("-1")), "engineSeed"),
             ("a rating of 6", base.settingMember(at: ["focusSessions", 0], "selfRating", .number(JSONNumber(6))), "selfRating"),
