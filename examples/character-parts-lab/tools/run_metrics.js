@@ -1,6 +1,6 @@
 // The run's motion spec and checks (9 November 2026; README, "The run"), measured on the rig (lab/rig.js) for the run in
 // walk-variants.json `runs`. Pure Node, no browser.
-//   node examples/character-parts-lab/tools/run_metrics.js [--json] [--slope 5] [--body 0] [--spirit 1] [--matrix] [--change]
+//   node examples/character-parts-lab/tools/run_metrics.js [--json] [--slope 5] [--body 0] [--spirit 1] [--matrix] [--change] [--frames] [--arms [--posture walking]]
 // Prints the gait (cycle, cadence, duty factor, flight, stride, speed as a person with a 0.85 m leg, bob), the joints (hip, knee,
 // ankle, trunk lean, arm swing, elbow) and the checks: contacts (a planted heel or ball does not slide: skate, px), the ground (no
 // sole point under it: penetration, px), flight (both feet off the ground in the flight phase: clearance, px), joint limits (no knee
@@ -163,6 +163,105 @@ function measure(rig, o) {
   };
 }
 
+// The run's arms (9 November 2026, docs/research/2026-11-09-run-arms.md; Roger: "跑步姿势的手臂摆动很不自然"), over one settled cycle
+// at 240 Hz (o.posture 'walking': the walk's, for comparison), per arm (0 near, 1 far; each arm's own foot lands at phase 0 near, 0.5 far):
+// - opposition: the correlation of the upper arm's swing (its angle from straight down) with how far its own side's foot is ahead
+//   of the hip and with how far the other side's is (a runner's arm swings against its own leg: near -1 and +1), and where in the
+//   cycle the arm is furthest back and furthest forward, against its own foot's landing (cycles, in [-0.5, 0.5): 0 and 0.5 when
+//   the swing turns as the feet land, the near arm back as the near foot lands);
+// - the hand (the palm, `hand`) as a share of the height from the hip (0) to the shoulder (1), at the back and the front of the
+//   swing and its highest; at the back its distance behind the shoulder (px, > 0 behind); the fingertips' (handTip) height under
+//   the neck's base at their highest (px, > 0 below: never across the face);
+// - the elbow's flexion range, and how much more it bends at the front of the swing than at the back; the forearm's angle above
+//   horizontal at the front;
+// - smoothness: the hand's path as a loop (the widest vertical gap, px, between its forward and its return pass at the same
+//   distance ahead of the shoulder: a hand that rises at the front and comes back high paddles), its slowest speed against the
+//   shoulder over its fastest (a pendulum turns nearly at rest at each end; a hand going round a loop never slows), and the
+//   arm's points' (elbow, wrist, hand) largest velocity change in one 1/240 s step (px/s; tools/motion/smoothness.js reads
+//   300 px/s and over as a pop).
+function armSwing(rig, o) {
+  const st = rig.state, C = rig.consts, sl = o.slope, K = rig.kin;
+  Object.assign(st, { posture: o.posture || 'running', body: o.body, spirit: o.spirit, secondary: true, loopT: null });
+  if (o.run) st.run = o.run;
+  rig.setSlope(sl); rig.reset();
+  let J = rig.step(HZ * 8, dt);
+  const per = Math.round(J.T * HZ), rows = [];
+  for (let k = 0; k < per + 2; k++) { J = rig.step(1, dt); rows.push(J); }
+  const cyc = rows.slice(1, per + 1);   // one cycle, a step either side kept for the velocities
+  const wrap = x => ((x % 1) + 1.5) % 1 - 0.5;
+  const corr = (a, b) => { const ma = a.reduce((s, x) => s + x, 0) / a.length, mb = b.reduce((s, x) => s + x, 0) / b.length;
+    let ab = 0, aa = 0, bb = 0; for (let i = 0; i < a.length; i++) { ab += (a[i] - ma) * (b[i] - mb); aa += (a[i] - ma) ** 2; bb += (b[i] - mb) ** 2; }
+    return ab / Math.sqrt(aa * bb); };
+  const reach = i => cyc.map(r => r.leg[i].ankle.x - r.hip.x);
+  return [0, 1].map(i => {
+    const ua = cyc.map(r => fromDown(r.arm[i].shoulder, r.arm[i].elbow));
+    let kb = 0, kf = 0; ua.forEach((a, k) => { if (a < ua[kb]) kb = k; if (a > ua[kf]) kf = k; });
+    const strike = i ? 0.5 : 0;
+    const share = r => (r.arm[i].hand.y - r.hip.y) / (r.arm[i].shoulder.y - r.hip.y);
+    const elbow = cyc.map(r => fromDown(r.arm[i].elbow, r.arm[i].wrist) - fromDown(r.arm[i].shoulder, r.arm[i].elbow));
+    const forearm = r => fromDown(r.arm[i].elbow, r.arm[i].wrist) - 90;
+    const tipBelowNeck = Math.min(...cyc.map(r => (r.neck.y - K.handTip(r, i).y) * U));
+    // the loop: the hand against the shoulder, from its back-most to its front-most point and back
+    const pts = cyc.map(r => ({ x: (r.arm[i].hand.x - r.arm[i].shoulder.x) * U, y: (r.arm[i].hand.y - r.arm[i].shoulder.y) * U }));
+    let iMin = 0, iMax = 0; pts.forEach((q, k) => { if (q.x < pts[iMin].x) iMin = k; if (q.x > pts[iMax].x) iMax = k; });
+    const pass = (a, b) => { const out = []; for (let k = a; k !== b; k = (k + 1) % pts.length) out.push(pts[k]); out.push(pts[b]); return out; };
+    const yAt = (P, x) => { for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k]; if ((a.x - x) * (b.x - x) <= 0 && a.x !== b.x) return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x); } return null; };
+    const fwd = pass(iMin, iMax), ret = pass(iMax, iMin);
+    let loop = 0; for (let x = pts[iMin].x + 1; x < pts[iMax].x - 1; x += 1) { const a = yAt(fwd, x), b = yAt(ret, x); if (a !== null && b !== null) loop = Math.max(loop, Math.abs(a - b)); }
+    const rel = q => ({ x: rows[q].arm[i].hand.x - rows[q].arm[i].shoulder.x, y: rows[q].arm[i].hand.y - rows[q].arm[i].shoulder.y });
+    const speed = cyc.map((r, k) => { const a = rel(k), b = rel(k + 2); return Math.hypot(b.x - a.x, b.y - a.y) * U * HZ / 2; });
+    let jump = 0;
+    for (let k = 1; k < rows.length - 1; k++) for (const pt of ['elbow', 'wrist', 'hand']) {
+      const P = q => ({ x: (rows[q].arm[i][pt].x - rows[q].hip.x) * U, y: (rows[q].arm[i][pt].y - rows[q].hip.y) * U });
+      const a = P(k - 1), b = P(k), c = P(k + 1);
+      jump = Math.max(jump, Math.hypot(c.x - 2 * b.x + a.x, c.y - 2 * b.y + a.y) * HZ);
+    }
+    return {
+      arm: i ? 'far' : 'near',
+      opposition: { ownLeg: r3(corr(ua, reach(i))), otherLeg: r3(corr(ua, reach(1 - i))),
+        backAt: r3(wrap(cyc[kb].phase - strike)), frontAt: r3(wrap(cyc[kf].phase - strike)) },
+      upperArmDeg: [r1(ua[kb]), r1(ua[kf])],
+      hand: { back: r2(share(cyc[kb])), front: r2(share(cyc[kf])), highest: r2(Math.max(...cyc.map(share))),
+        backBehindShoulderPx: r1((cyc[kb].arm[i].shoulder.x - cyc[kb].arm[i].hand.x) * U), tipBelowNeckPx: r1(tipBelowNeck) },
+      elbowDeg: { range: [r1(Math.min(...elbow)), r1(Math.max(...elbow))], frontMinusBack: r1(elbow[kf] - elbow[kb]) },
+      forearmAtFrontDeg: r1(forearm(cyc[kf])),
+      smooth: { loopPx: r1(loop), slowestShare: r3(Math.min(...speed) / Math.max(...speed)), jumpPxPerS: r1(jump) },
+    };
+  });
+}
+
+// The walk changing into the run and back, as a 30 fps screen shows it (the app probe's `checkRun` measures the same on Release's pose
+// source): from a settled walk (or run) at ten moments of the cycle, the change a tenth of a second in, 1.5 s sampled every 1/30 s;
+// the largest move of an arm's point (elbow, wrist, hand) and of a leg's (knee, ankle) from one frame to the next (px, about the
+// hip's ground point), against the steady walk's and run's largest move of any of them. Before the arms read the change ahead
+// (lab/rig.js `armGait`), a hand folding into the run's bend as the run's swing came in moved 86 px a frame on 5° (the run's own 66).
+function frameSteps(rig, o) {
+  const st = rig.state, sl = o.slope, tan = Math.tan(sl * D2R), every = HZ / 30;
+  const pts = J => [...J.leg.flatMap(l => [l.knee, l.ankle]), ...J.arm.flatMap(a => [a.elbow, a.wrist, a.hand])]
+    .map(p => ({ x: (p.x - J.hip.x) * U, y: (p.y - J.hip.x * tan) * U }));
+  const run = (from, to, phase) => {
+    Object.assign(st, { posture: from, body: o.body, spirit: o.spirit, secondary: true, loopT: null });
+    rig.setSlope(sl); rig.reset(); rig.step(HZ * 4, dt);
+    for (let guard = 0; guard < HZ * 2 && Math.abs(((rig.getGait().phase - phase) % 1 + 1.5) % 1 - 0.5) > 0.003; guard++) rig.step(1, dt);
+    const frames = [];
+    for (let f = 0; f < 45; f++) { if (f === 3) st.posture = to; frames.push(pts(rig.step(every, dt))); }
+    let legs = 0, arms = 0;
+    for (let f = 1; f < frames.length; f++) frames[f].forEach((p, i) => {
+      const d = Math.hypot(p.x - frames[f - 1][i].x, p.y - frames[f - 1][i].y);
+      if (i < 4) legs = Math.max(legs, d); else arms = Math.max(arms, d);
+    });
+    return { legs, arms };
+  };
+  const w = { armsThroughChange: 0, legsThroughChange: 0, steady: 0 };
+  for (let m = 0; m < 10; m++) {
+    for (const [a, b] of [['walking', 'running'], ['running', 'walking']]) {
+      const c = run(a, b, m / 10); w.armsThroughChange = Math.max(w.armsThroughChange, c.arms); w.legsThroughChange = Math.max(w.legsThroughChange, c.legs);
+    }
+    for (const g of ['walking', 'running']) { const c = run(g, g, m / 10); w.steady = Math.max(w.steady, c.legs, c.arms); }
+  }
+  return { armsThroughChange: r1(w.armsThroughChange), legsThroughChange: r1(w.legsThroughChange), steady: r1(w.steady) };
+}
+
 // The walk changing into the run at `at` s and back at `back` s, from a settled walk (`seconds` in all); the contacts through it, the
 // joints' largest velocity change against the steady gaits', and the hip's speed
 function change(rig, o) {
@@ -215,6 +314,14 @@ if (require.main === module) {
     console.log(JSON.stringify(w, null, 1));
     return;
   }
+  if (args.includes('--arms')) {
+    for (const a of armSwing(rig, { slope, body, spirit, posture: opt('--posture', 'running') })) console.log(JSON.stringify(a));
+    return;
+  }
+  if (args.includes('--frames')) {
+    for (const sl of [0, 5, 11, 18]) for (const [b, s] of [[0, 1], [2, 2], [3, 3]]) console.log(JSON.stringify({ slope: sl, body: b, spirit: s, ...frameSteps(rig, { slope: sl, body: b, spirit: s }) }));
+    return;
+  }
   if (args.includes('--change')) {
     for (const sl of [0, 5, 11, 18]) for (const [b, s] of [[0, 1], [2, 2], [4, 3]]) console.log(JSON.stringify(change(rig, { slope: sl, body: b, spirit: s })));
     return;
@@ -223,4 +330,4 @@ if (require.main === module) {
   if (args.includes('--json')) { console.log(JSON.stringify(m, null, 1)); return; }
   for (const [k, v] of Object.entries(m)) console.log(k.padEnd(24), JSON.stringify(v));
 }
-module.exports = { measure, change, contacts, velocityJumps, solePoints, kneeFlex, elbowFlex, loadRig };
+module.exports = { measure, armSwing, frameSteps, change, contacts, velocityJumps, solePoints, kneeFlex, elbowFlex, loadRig };

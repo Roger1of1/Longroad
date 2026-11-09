@@ -313,16 +313,43 @@ const liftCurve = (u, peak) => { if (peak === undefined || peak === 0.5) return 
   return u * u * Math.pow(1 - u, n) / (peak * peak * Math.pow(1 - peak, n)); };
 // ---------- The run (9 November 2026; README, "The run") ----------
 // A run is a walk parameter set (walk-variants.json `runs`, its lengths in the reference's units like the walks') with a flight phase
-// (beta, the stance's share, under 0.5) and seven keys of its own, each absent from the walk sets, where its default leaves the walk's
+// (beta, the stance's share, under 0.5) and eight keys of its own, each absent from the walk sets, where its default leaves the walk's
 // arithmetic as it was: liftPeak (where the swing's lift peaks; 0.5 the walk's bump), cadenceGain (the share of the spirit's cadence
 // change it takes; 1 the walk's), leanSlope (forward lean per degree of slope; 0.3 the walk's), strideSlope (the step shortens by
 // this share per unit tangent of the slope, uphill and down; 0 the walk's), armOffset (degrees the arm swing's centre moves forward; 0
-// the walk's), airReach (below, `airEase`; 0 the walk's) and followThrough (below; 1 the walk's). `running` plays RUN_SETS[state.run], `walking` WALK_SETS[state.walk].
+// the walk's), airReach (below, `airEase`; 0 the walk's), followThrough (below; 1 the walk's) and armLead (below; 0 the walk's).
+// `running` plays RUN_SETS[state.run], `walking` WALK_SETS[state.walk].
 const RUN_SETS = CHAR ? Object.fromEntries(Object.entries(WALKS.runs || {}).map(([k, W]) => [k, scaleWalk(W)])) : (WALKS.runs || {});
-const GAIT_DEFAULTS = { liftPeak: 0.5, cadenceGain: 1, leanSlope: 0.3, strideSlope: 0, armOffset: 0, airReach: 0, followThrough: 1 };
+const GAIT_DEFAULTS = { liftPeak: 0.5, cadenceGain: 1, leanSlope: 0.3, strideSlope: 0, armOffset: 0, airReach: 0, followThrough: 1, armLead: 0 };
 // followThrough (a run's seventh key; 1 the walk's): the share of the arm's swing speed the forearm's and wrist's follow-through and
 // the arm's bow read. The run's arm swings twice as fast as the walk's, which would hold them at their limits half the time and
 // kink where they reach them.
+// armLead (a run's eighth key, 9 November 2026, docs/research/2026-11-09-run-arms.md; 0 the walk's): the share of the arm's and the
+// elbow's springs' lag that their targets lead by, with their amplitudes raised by the same share of what the springs lose. The
+// springs (half-lives ARM_HALF_LIFE and ELBOW_HALF_LIFE) trail a swing at the run's cadence by 49° and 60° of the cycle and keep 83 %
+// and 75 % of it: the near arm reached the back of its swing 0.13 of a cycle after the near foot landed, and the elbow bent most as
+// the arm was already swinging back (the hand rose at the front and came back high, a paddling loop). With armLead 1 the arm swings
+// against the legs as a runner's does, furthest back as its own side's foot lands, by armAmp degrees, and the elbow bends most at
+// the front of the swing, by elbowSwing. The springs stay: they smooth every change into and out of the swing as before.
+const ARM_HALF_LIFE = 0.07, ELBOW_HALF_LIFE = 0.09;
+// The gait the arms' targets read (`solve`): the gait in force W, or, while a change of gait to or from a run (a gait with armLead)
+// is under way, the change ARMS_AHEAD seconds further on, that lead built up over the change's first ARMS_AHEAD_IN (smoother, so
+// the targets start from the gait in force without a step). Read on time, the arms' springs (trailing a moving target by 2 / y:
+// 0.10 and 0.13 s) folded the elbows from the walk's 14-30° to the run's 80-93° late in the change, just as the run's quicker
+// swing came in: a hand at the front of its swing moved 86 px in a 30 fps frame (the run's own fastest point 66, the change before
+// the run's arms 80). Ahead, the arms bend and pick up the new swing a little before the legs, as a runner's arms lead the break
+// into a run: 75 px (docs/research/2026-11-09-run-arms.md). Every other change (one walk set to another) reads the gait in force.
+const ARMS_AHEAD = 0.2, ARMS_AHEAD_IN = 0.15;
+function armGait(W) {
+  if (G.k >= 1 || !G.from || !(G.from.armLead || G.set.armLead)) return W;
+  return gaitAt(Math.min(1, G.k + ARMS_AHEAD / GAIT_CHANGE * smoother(G.k / ARMS_AHEAD_IN)));
+}
+// A critically damped spring of this half-life (`spring`) driven by a sine of period T seconds: its lag (cycles) and the factor its
+// amplitude is lost by (y^2 / (y^2 + w^2), as 1 + w^2 / y^2 the factor that restores it)
+function springLag(halfLife, T) {
+  const y = (4 * 0.69314718) / (halfLife + 1e-5) / 2, w = 2 * Math.PI / T;
+  return { cycles: Math.atan(w / y) / Math.PI, gain: 1 + (w * w) / (y * y) };
+}
 // airReach (a run's sixth key; 0 the walk's): how far (units) a foot in the air stops holding the hip down (the hip stays within reach
 // of both feet), most of the swing: the leg carries a foot it cannot reach, so the hip rises through the flight instead of being held
 // to a foot reaching for the ground ahead; the hold comes back over the swing's first 30 % and its last 12 %, so the trailing leg
@@ -549,12 +576,24 @@ function solve(posture, dt, still) {
     if (W.followThrough !== undefined) follow = W.followThrough;
     extraLean = W.lean + th * (W.leanSlope ?? 0.3) + W.leanSway * Math.sin(4 * Math.PI * phase);
     const v3 = state.arms === 'v3';   // Round 4 (Roger): the round-3 arm change is withdrawn; the round-2 swing is the default (a walk option)
-    const amp = (v3 ? 24 : W.armAmp) * (0.75 + 0.25 * B.s) * (0.8 + 0.2 * P.lift);
+    // The arms' gait (armGait, above): while a change of gait to or from a run is under way, the arms' targets read the change a
+    // quarter second further on; every other change (one walk set to another) and every steady gait reads the gait in force.
+    const Wa = still ? W : armGait(W);
+    const amp = (v3 ? 24 : Wa.armAmp) * (0.75 + 0.25 * B.s) * (0.8 + 0.2 * P.lift);
     // round-3 option: the arm swings further back than forward so the hand passes beside the hip; armOffset: the run's swing centre
-    const back = (v3 ? -4 : 0) + (W.armOffset || 0);
-    J._armT = [back - amp * Math.cos(2 * Math.PI * pA), back - amp * Math.cos(2 * Math.PI * pB)];
-    J._elbT = v3 ? [8 + 6 * (1 - Math.cos(2*Math.PI*pA)), 8 + 6 * (1 - Math.cos(2*Math.PI*pB))]
-                 : [W.elbow + W.elbowSwing * (1 - Math.cos(2*Math.PI*pA)), W.elbow + W.elbowSwing * (1 - Math.cos(2*Math.PI*pB))];
+    const back = (v3 ? -4 : 0) + (Wa.armOffset || 0);
+    if (Wa.armLead && !v3 && state.secondary && !still) {
+      // armLead (above): the targets lead by the springs' lag and swing wider by what the springs lose, so the arm and the elbow
+      // themselves swing on the legs' phase (a still pose, or no secondary motion, takes the targets as they are: no spring)
+      const k = Wa.armLead, la = springLag(ARM_HALF_LIFE, T), le = springLag(ELBOW_HALF_LIFE, T);
+      const ga = 1 + k * (la.gain - 1), ge = 1 + k * (le.gain - 1), da = k * la.cycles, de = k * le.cycles;
+      J._armT = [back - amp * ga * Math.cos(2 * Math.PI * (pA + da)), back - amp * ga * Math.cos(2 * Math.PI * (pB + da))];
+      J._elbT = [Wa.elbow + Wa.elbowSwing * (1 - ge * Math.cos(2 * Math.PI * (pA + de))), Wa.elbow + Wa.elbowSwing * (1 - ge * Math.cos(2 * Math.PI * (pB + de)))];
+    } else {
+      J._armT = [back - amp * Math.cos(2 * Math.PI * pA), back - amp * Math.cos(2 * Math.PI * pB)];
+      J._elbT = v3 ? [8 + 6 * (1 - Math.cos(2*Math.PI*pA)), 8 + 6 * (1 - Math.cos(2*Math.PI*pB))]
+                   : [Wa.elbow + Wa.elbowSwing * (1 - Math.cos(2*Math.PI*pA)), Wa.elbow + Wa.elbowSwing * (1 - Math.cos(2*Math.PI*pB))];
+    }
   } else {
     phase = 0;
     if (!still) forgetGait();
@@ -606,7 +645,7 @@ function solve(posture, dt, still) {
       return { shoulder, elbow: elb, wrist: s.end, hand: add(s.end, mul(norm(sub(s.end, elb)), HAND)) };
     }
     let ua, el;
-    if (state.secondary && !still) { ua = spring(S.arm[i], J._armT[i], 0.07, dt); el = spring(S.elbow[i], J._elbT[i], 0.09, dt); }
+    if (state.secondary && !still) { ua = spring(S.arm[i], J._armT[i], ARM_HALF_LIFE, dt); el = spring(S.elbow[i], J._elbT[i], ELBOW_HALF_LIFE, dt); }
     else { ua = S.arm[i].x = J._armT[i]; el = S.elbow[i].x = J._elbT[i]; }
     // Round 4: livelier joints: the shoulder follows the arm a little; forearm and wrist trail (follow-through) and flick at the end of the swing
     const av = state.secondary && !still ? (follow === 1 ? S.arm[i].v : S.arm[i].v * follow) : 0;

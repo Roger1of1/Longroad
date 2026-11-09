@@ -228,13 +228,24 @@ After the review page, Roger chose C: "C 版本走路最自然" (C walks the mos
 ## The run (9 November 2026)
 
 The scene's running posture (the watch reports exercise) plays a run: `walk-variants.json` `runs.run` (`chosenRun`), a walk
-parameter set the walk's generator plays, with a flight phase and seven keys only a run has (each absent from the walk sets, whose
+parameter set the walk's generator plays, with a flight phase and eight keys only a run has (each absent from the walk sets, whose
 arithmetic stays bit for bit as it was; `tools/test_player.js`'s walk fingerprints): `liftPeak` (the swing's lift peaks at 40 %: the
 heel kicks up behind the body early in the swing), `cadenceGain` (0.6 of the spirit's cadence change: 151–182 steps a minute from
 Recover to Go), `leanSlope` (0.5° of lean a degree uphill), `strideSlope` (the step shortens by 0.6 × tan of the slope), `armOffset`
-(the swing's centre 6° forward), `airReach` (a foot in the air holds the hip down less for most of its swing, so the hip is lowest at
-mid-stance and rises through the flight) and `followThrough` (half the arm's swing speed reaches the forearm's and wrist's
-follow-through, which the faster swing would otherwise hold at their limits). The lab's version-5 run it replaces was never reviewed.
+(the swing's centre 19.3° back: the arm swings mostly behind the body), `airReach` (a foot in the air holds the hip down less for most
+of its swing, so the hip is lowest at mid-stance and rises through the flight), `followThrough` (a fifth of the arm's swing speed
+reaches the forearm's and wrist's follow-through and the arm's bow: a relaxed hand, no whip) and `armLead` (the arm's and the elbow's
+springs are led by their own lag, so the arms swing on the legs' phase). The lab's version-5 run it replaces was never reviewed.
+
+**The arms** (9 November 2026, Roger: "跑步姿势的手臂摆动很不自然"; [run-arms](../../docs/research/2026-11-09-run-arms.md)): the first
+run's arm followed its target through the walk's springs (half-lives 0.07 s and 0.09 s), which trail a swing at the run's cadence by
+49° and 60° of the cycle: the arms swung a quarter cycle off the legs, the elbow bent most as the arm was already coming back, and the
+hand paddled a loop up to shoulder height in front of the body. Now each arm is furthest back as its own foot lands and furthest
+forward as the other lands, swinging 60° from the shoulder (from 48° behind straight down to 12° ahead of it), the elbow 79–93° (a little more bent at
+the front), the hand from beside the hip to the lower chest, the forearm about level at the front. Through a change of gait to or
+from the run the arms read the change 0.2 s ahead (`armGait`), so the elbows bend and the new swing comes in a little before the
+legs' (as a runner's arms lead the break into a run) rather than late, when the run's quicker swing would add to the fold: no arm
+moves more than a fifth past the steady gaits' fastest point in a 30 fps frame (`run_metrics.js --frames`).
 
 | Young body, Steady, 5° | Run | Reference (a jog, about 3 m/s) |
 | --- | --- | --- |
@@ -244,11 +255,13 @@ follow-through, which the faster swing would otherwise hold at their limits). Th
 | Hip bob | 8 % of the leg, lowest at mid-stance | 7–10 %, lowest at mid-stance |
 | Knee at strike, mid-stance peak, swing peak | 37°, 54°, 113° | 15–30°, 40–50°, 90–120° |
 | Trunk lean | 5–7° (0°: 4–6°, 18°: 9–11°) | 5–10°, more uphill |
-| Upper arm swing; elbow | 57°; 76–100° | 50–80°; 80–100° |
+| Upper arm swing; elbow | 60° (48° behind straight down to 12° ahead), furthest back as its own foot lands; 79–93° | 50–80°, mostly behind; 80–100° |
+| The hand | from the hip (0.10 of the way up to the shoulder) to the chest (0.68), the forearm 15° above level at the front | hip to chest |
 
 `node tools/run_metrics.js --matrix` (every body, spirit and slope): planted heels and balls slide under 0.8 px, no sole more than
-3 px in the ground, both feet at least 4.7 px clear at mid-flight, knees 12–122° and elbows 76–100° (never bent backwards), the
-loop's seam 0 px, the foot miss under 3 px. `tools/test_run.js` asserts them.
+3 px in the ground, both feet at least 4.7 px clear at mid-flight, knees 12–122° and elbows 79–93° (never bent backwards), the
+loop's seam 0 px, the foot miss under 3 px. `node tools/run_metrics.js --arms` measures the arms (against the legs, the hand's
+heights, the elbow, the forearm, the hand's loop and speed). `tools/test_run.js` asserts them.
 
 **A change of gait** (walking to running and back, or one walk set to another) eases the old set into the new one key by key over
 0.7 s (`GAIT_CHANGE`, smoother): the speed, the cadence, the stance's share, the lift, the lean and the arms change together and the

@@ -163,6 +163,18 @@ enum WalkSolver {
         s.gait = GaitState()
     }
 
+    /// The half-lives (s) of the springs the upper arm's swing and the elbow's bend follow their targets with.
+    static let armHalfLife = 0.07
+    static let elbowHalfLife = 0.09
+
+    /// A critically damped spring of `halfLife` (`Spring.step`) driven by a sine of period `cycle` seconds: how far it trails the
+    /// sine (cycles) and the factor that restores the amplitude it loses (1 + w² / y², its loss being y² / (y² + w²)). The run's
+    /// arms (`WalkGait.armLead`, 9 November 2026) lead their targets by the one and widen them by the other.
+    static func springLag(halfLife: Double, cycle: Double) -> (cycles: Double, gain: Double) {
+        let y = (4 * 0.69314718) / (halfLife + 1e-5) / 2, w = 2 * Double.pi / cycle
+        return (atan(w / y) / Double.pi, 1 + (w * w) / (y * y))
+    }
+
     /// The postures this solver fills (the lab's `solve`): the walk, and the stand the action player stops into.
     enum Posture: Sendable, Equatable {
         case walking
@@ -261,8 +273,8 @@ enum WalkSolver {
             let drawn = K.arms[side]
             let ua: Double, elbowBend: Double
             if moving {
-                ua = s.arm[side].step(to: lower.armTarget[side], halfLife: 0.07, dt: dt)
-                elbowBend = s.elbow[side].step(to: lower.elbowTarget[side], halfLife: 0.09, dt: dt)
+                ua = s.arm[side].step(to: lower.armTarget[side], halfLife: armHalfLife, dt: dt)
+                elbowBend = s.elbow[side].step(to: lower.elbowTarget[side], halfLife: elbowHalfLife, dt: dt)
             } else if p.secondary {
                 ua = s.arm[side].x
                 elbowBend = s.elbow[side].x
@@ -356,13 +368,26 @@ enum WalkSolver {
 
         let extraLean = w.lean + th * w.leanSlope + w.leanSway * sin(4 * Double.pi * phase)
         let wide = p.arms == .round3   // round 4 withdrew the round-3 swing; it stays a lab option
-        let amplitude = (wide ? 24.0 : w.armAmp) * (0.75 + 0.25 * p.strideScale) * (0.8 + 0.2 * p.footLift)
+        // The arms' gait: the gait in force, or a change to or from a run read a little ahead (`armGait`).
+        let wa = armGait(s.gait, w)
+        let amplitude = (wide ? 24.0 : wa.armAmp) * (0.75 + 0.25 * p.strideScale) * (0.8 + 0.2 * p.footLift)
         // round 3: the arm swings further back than forward, so the hand passes beside the hip; a run's swing centre: armOffset
-        let back = (wide ? -4.0 : 0) + w.armOffset
-        let armTarget = Sides(back - amplitude * cos(2 * Double.pi * pA), back - amplitude * cos(2 * Double.pi * pB))
-        let elbowTarget = wide
-            ? Sides(8 + 6 * (1 - cos(2 * Double.pi * pA)), 8 + 6 * (1 - cos(2 * Double.pi * pB)))
-            : Sides(w.elbow + w.elbowSwing * (1 - cos(2 * Double.pi * pA)), w.elbow + w.elbowSwing * (1 - cos(2 * Double.pi * pB)))
+        let back = (wide ? -4.0 : 0) + wa.armOffset
+        let armTarget: Sides<Double>, elbowTarget: Sides<Double>
+        if wa.armLead != 0 && !wide && p.secondary {
+            // `WalkGait.armLead` (the run's arms): the targets lead by the springs' lag and swing wider by what the springs lose,
+            // so the arm and the elbow themselves swing on the legs' phase (without secondary motion the targets are the pose).
+            let k = wa.armLead, la = springLag(halfLife: armHalfLife, cycle: cycle), le = springLag(halfLife: elbowHalfLife, cycle: cycle)
+            let ga = 1 + k * (la.gain - 1), ge = 1 + k * (le.gain - 1), da = k * la.cycles, de = k * le.cycles
+            armTarget = Sides(back - amplitude * ga * cos(2 * Double.pi * (pA + da)), back - amplitude * ga * cos(2 * Double.pi * (pB + da)))
+            elbowTarget = Sides(wa.elbow + wa.elbowSwing * (1 - ge * cos(2 * Double.pi * (pA + de))),
+                                wa.elbow + wa.elbowSwing * (1 - ge * cos(2 * Double.pi * (pB + de))))
+        } else {
+            armTarget = Sides(back - amplitude * cos(2 * Double.pi * pA), back - amplitude * cos(2 * Double.pi * pB))
+            elbowTarget = wide
+                ? Sides(8 + 6 * (1 - cos(2 * Double.pi * pA)), 8 + 6 * (1 - cos(2 * Double.pi * pB)))
+                : Sides(wa.elbow + wa.elbowSwing * (1 - cos(2 * Double.pi * pA)), wa.elbow + wa.elbowSwing * (1 - cos(2 * Double.pi * pB)))
+        }
         let speed = g.distance / cycle
         return Lower(hip: Vec2(x: hipX, y: hipY), feet: feet, ikSoft: w.ikSoft, extraLean: extraLean, headDown: 0,
                      armTarget: armTarget, elbowTarget: elbowTarget, originX: hipX, groundY: g.groundY(hipX),
