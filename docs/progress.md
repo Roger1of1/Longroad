@@ -286,6 +286,15 @@ docs) were traced through their callers; each fix below was checked against the 
     until the next full round). The failure, `SceneScheduleIdentityTests.aNewMomentChangesTheIdentity`: no picture drawn had the
     same identity as a snapshot without moments; `SceneScheduleIdentity` now also records whether a picture is drawn, so Home's
     schedule restarts when the picture first appears (the UI lane's U3; AppPresentation, Mac-only, checked in the next round).
+  - **Mac round on `d270ccf7` (`36bb9bca`), the first with its own DerivedData:** compile step clean; `swift test` full suite
+    4,881 tests in 757 suites with the same single failure (`SceneScheduleIdentityTests`, fixed in `a28e31dd` after that round
+    started) and the 2 known issues; app and widget Debug, Release, Internal and Beta 0 warnings; the release harness clean;
+    UI tests 89 run, 1 skipped, 1 failure; 168 screenshots brought back. The UI failure is the new diagnostics audit (one of the
+    UI lane's 18): Apple's audit reports contrast on the report text, and the pixel re-check could not measure it, because the
+    report is one selectable text of about two screens that never fits in the window ("not measured (not on screen)"). The
+    re-check now measures the part in view of a text taller than the readable area (between a sheet's header and the footer
+    strip, at least 80 pt of it), from a screen shot; an element that fits is measured as before. Type-checked on Linux (only
+    the 6 known UITests gaps); the next round shows it on the Mac.
 - **Mac-round tooling, a wider Linux pre-flight and a scripted TestFlight upload (8 November 2026; Roger's full integration and
   optimization pass; tools and docs only, no app behaviour change).** The two Mac rounds before this failed on what no Linux step
   could see: an API the stubs accepted and the iOS SDK rejected (`addPresentedHandler`, fixed in `5b056efd`), and a `swift test`

@@ -554,7 +554,7 @@ final class AccessibilityAuditTests: XCTestCase {
                 scrolled.append(finding)
                 continue
             }
-            if let line = recheckContrast(finding, element: element, window: window, pass: pass) {
+            if let line = recheckContrast(finding, element: element, app: app, window: window, pass: pass) {
                 failures.append((line, element))
             }
         }
@@ -564,7 +564,7 @@ final class AccessibilityAuditTests: XCTestCase {
         for finding in scrolled.sorted(by: { $0.frame.minY < $1.frame.minY }) {
             guard let element = finding.element else { continue }
             ScrollIntoView.reveal(element, in: app, area: measurable)
-            guard let line = recheckContrast(finding, element: element, window: window, pass: pass) else { continue }
+            guard let line = recheckContrast(finding, element: element, app: app, window: window, pass: pass) else { continue }
             failures.append((line, element))
             evidenceIndex += 1
             attachElementShot(element, pass: pass, index: evidenceIndex)
@@ -586,8 +586,10 @@ final class AccessibilityAuditTests: XCTestCase {
     /// `minimumTextContrast` (a note is attached), else the failure line with the measured value, or with "not measured" when
     /// the element is not wholly on screen or its shot cannot be read (the audit's finding stands).
     @MainActor
-    private func recheckContrast(_ finding: Finding, element: XCUIElement, window: CGRect, pass: String) -> String? {
-        guard let ratio = Self.renderedContrast(of: element, window: window) else {
+    private func recheckContrast(
+        _ finding: Finding, element: XCUIElement, app: XCUIApplication, window: CGRect, pass: String
+    ) -> String? {
+        guard let ratio = Self.renderedContrast(of: element, app: app, window: window) else {
             return finding.line + "｜实测像素：not measured (not on screen)"
         }
         let measured = String(format: "%.1f", ratio)
@@ -608,13 +610,31 @@ final class AccessibilityAuditTests: XCTestCase {
     ///（按审计的结论算）。
     /// For a compact button it is again text against background: a link or secondary button is text in one ink on the paper, a
     /// primary button a solid fill with paper-coloured text.
+    ///
+    /// A text taller than the part of the window it can be read in never fits on screen, however it is scrolled: the diagnostics
+    /// report is one selectable text of about two screens (`testSettingsDiagnostics`, first run in the Mac round on `d270ccf7`,
+    /// 9 November 2026). For such a text the part in view is measured instead, from a screen shot, between a sheet's header and
+    /// the footer strip (`visibleArea(of:)`), when at least `minimumMeasuredHeight` of it is there.
     @MainActor
-    private static func renderedContrast(of element: XCUIElement, window: CGRect) -> Double? {
+    private static func renderedContrast(of element: XCUIElement, app: XCUIApplication, window: CGRect) -> Double? {
         let frame: CGRect = element.frame
-        guard element.exists, !frame.isEmpty, window.contains(frame), let image = element.screenshot().image.cgImage,
-              let pixels = ScreenPixels(image, pointWidth: frame.width) else { return nil }
+        guard element.exists, !frame.isEmpty else { return nil }
+        if window.contains(frame) {
+            guard let image = element.screenshot().image.cgImage, let pixels = ScreenPixels(image, pointWidth: frame.width) else {
+                return nil
+            }
+            return pixels.contrast()
+        }
+        let visible: CGRect = visibleArea(of: window)
+        let part: CGRect = frame.intersection(visible)
+        guard frame.height > visible.height, !part.isNull, part.height >= minimumMeasuredHeight,
+              let screen = ScreenPixels(screenOf: app), let crop = screen.crop(part),
+              let pixels = ScreenPixels(crop, pointWidth: part.width) else { return nil }
         return pixels.contrast()
     }
+
+    /// How much of a text taller than the screen must be in view to be measured (points): several lines.
+    private static let minimumMeasuredHeight: CGFloat = 80
 
     /// Evidence for every pass with issues (8 October 2026: the owner does not want to send screenshots by hand each round): one
     /// full-screen shot and one element shot per issue that has an element (at most `maximumElementShots`), attachments
