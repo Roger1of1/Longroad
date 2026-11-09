@@ -68,6 +68,8 @@ preference.
   full round, or before merging a lane, run the quick check: the same command with `--compile-only` instead of the other flags
   (about 10 minutes; a "Mac compile check" result commit; exit status 1 when something did not compile). Name the branch:
   `caffeinate -i tools/mac-close-out.sh --compile-only` after the usual fetch, checkout and `pull --rebase`.
+- Roger's 全员检查 (9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去"): the 18 accessibility audits added on
+  8 November run only when he asks for a full check; then add `--full-audit` to the close-out command (it implies `--ui-tests`).
 - A round's logs stay on the Mac in `~/longroad-close-out-logs/<date>-<time>-<commit>/` (the newest 5 rounds; the result commit
   names the folder; `/tmp/longroad-close-out` links to the newest). When `swift test` crashes, the result commit names the test
   in flight, carries the crashed thread from the crash report (copied into that folder), and lists every test target's own

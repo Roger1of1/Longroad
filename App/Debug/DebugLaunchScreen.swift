@@ -201,6 +201,21 @@ enum DebugLaunchScreen: String {
     }
     #endif
 
+    #if DEBUG
+    /// `-DVLayoutWidth <points>` (DEBUG only, 9 November 2026): the app laid out this many points wide, centred on the screen, as
+    /// Display Zoom lays it out. Roger's iPhone 17 Pro (402 pt) runs Display Zoom: the app is laid out 320 pt wide and scaled up
+    /// to fill the screen (his screenshots of TestFlight 1567.2 measure 320), which is where Home's Notes squeezed "Slept 6 h 43
+    /// min" letter by letter and pushed the pencil notes past their cards. The simulator has no Display Zoom; the screenshot
+    /// tour (`home-moreZoomed`) and `LayoutDefectTests` lay Home out 320 wide with this, unscaled, so its layout is the phone's
+    /// (the pixels are not scaled up). Nil without it: the screen's own width.
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVScreen homeMore -DVLayoutWidth 320
+    static var layoutWidth: CGFloat? {
+        let width: Double = UserDefaults.standard.double(forKey: "DVLayoutWidth")
+        return width > 0 ? CGFloat(width) : nil
+    }
+    #endif
+
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {
         #if DEBUG
@@ -326,3 +341,23 @@ enum DebugLaunchScreen: String {
     }
     #endif
 }
+
+#if DEBUG
+/// The app laid out `width` points wide, centred, with grey bands either side (`DebugLaunchScreen.layoutWidth`, DEBUG only); the
+/// screen's own width when `width` is nil.
+struct DebugLayoutWidth: ViewModifier {
+    let width: CGFloat?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let width {
+            content
+                .frame(width: width)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.gray.opacity(0.35))
+        } else {
+            content
+        }
+    }
+}
+#endif

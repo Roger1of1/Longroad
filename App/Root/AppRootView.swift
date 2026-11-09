@@ -25,6 +25,10 @@ struct AppRootView: View {
 
     var body: some View {
         content
+            #if DEBUG
+            // `-DVLayoutWidth 320`: Home laid out as Display Zoom lays it out (DEBUG only; the UI tests and the screenshot tour).
+            .modifier(DebugLayoutWidth(width: DebugLaunchScreen.layoutWidth))
+            #endif
             .environment(environment)
             .environment(\.copyLanguage, AppLanguage.current)
             // 只换语言、保留本人在系统里设的格式偏好（24 小时制等；阶段 6 收口跟进）。

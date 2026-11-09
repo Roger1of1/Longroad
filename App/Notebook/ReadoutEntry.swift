@@ -15,6 +15,8 @@ import SwiftUI
 /// - Each entry is a card of its own (D-UI-15 v3; seed `pieceSeed`), 16 pt inside the screen's edges
 ///   (`NotebookMetrics.homePieceOutset`): the icon sits in the card's left column (16-60 pt, centred at 38) with the rest, and
 ///   no printed rule under it. The chevron sits 16 pt inside the card (`trailingInset`). Pressed, the card takes the pen wash.
+/// - Nothing leaves the card at any text size (9 November 2026): the icon grows with the text up to the left column's width
+///   (`largestIcon`), and the chevron's column grows with the chevron (`chevronColumn`).
 struct ReadoutEntry<Measure: View>: View {
     let mark: NotebookMark
     let label: Text
@@ -154,9 +156,10 @@ private struct ReadoutEntryLayout<Measure: View>: View {
 
     /// 页边图标 + 那一句（图标与句子居中对齐；句子 17.5 中等，可折行）。
     private var titleRow: some View {
-        HStack(alignment: .center, spacing: 0) {
+        let side: CGFloat = min(iconSize, Self.largestIcon)
+        return HStack(alignment: .center, spacing: 0) {
             MarkImage(mark)
-                .frame(width: iconSize, height: iconSize)
+                .frame(width: side, height: side)
                 .foregroundStyle(isPending ? NotebookColor.ink3.color : NotebookColor.ink.color)
                 .frame(width: NotebookMetrics.pieceColumnWidth)
                 .padding(.leading, NotebookMetrics.pieceInset)
@@ -168,13 +171,23 @@ private struct ReadoutEntryLayout<Measure: View>: View {
         }
     }
 
+    /// The largest the margin icon grows: the card's left column less 4 pt either side. The column keeps its width at every
+    /// text size (it is part of the paper, `NotebookMetrics`), and an icon scaled past it reached over the card's left edge from
+    /// the first accessibility size (26 pt scales to 43 at AX1 and 61 at AX3, in a 44-pt column).
+    private static var largestIcon: CGFloat { NotebookMetrics.pieceColumnWidth - 8 }
+
     private var chevron: some View {
         MarkImage(.chevron)
             .frame(width: chevronSize, height: chevronSize)
             .foregroundStyle(NotebookColor.ink3.color)
             .padding(.leading, 4)
-            .frame(width: NotebookMetrics.chevronColumn, alignment: .leading)
+            .frame(width: chevronColumn, alignment: .leading)
     }
+
+    /// The chevron's column: 4 pt before the chevron and 14 after it, 34 pt at the default text size
+    /// (`NotebookMetrics.chevronColumn`), so the chevron ends 16 pt inside the card at every size. A fixed 34-pt column let the
+    /// scaled chevron (41 pt at AX3) run past the card's trailing edge.
+    private var chevronColumn: CGFloat { chevronSize + NotebookMetrics.chevronColumn - NotebookMetrics.chevron }
 }
 
 /// What follows an entry's label on its eyebrow line: the time stamp and the confidence marks, 9 pt apart on the label's
@@ -202,55 +215,54 @@ private struct EyebrowStamp: View {
 }
 
 /// 量值行（样稿 `.ms`：数值 82 | 微缩图 56 × 12 | 上下文，列间 12）。缺省字号下三列对齐；无障碍字号下数值与微缩图一行、上下文另起一行。
-/// 数值从不截断（必要时把这一列撑宽），上下文可折行。
+/// 数值从不截断，上下文可折行。An optional pencil note (`note`: Home's "Your usual" and "Then cloudy") follows the micro mark.
+///
+/// What goes where is `ReadoutMeasureLayout`'s (9 November 2026). Roger's iPhone 17 Pro squeezed "Slept 6 h 43 min" into a column
+/// of letters beside the chevron and drew the pencil notes past their cards: the `HStack` gave the context whatever width the
+/// value and the mark left, and the note hung from the mark at a fixed offset, so a narrower layout (Display Zoom, about 320 pt
+/// wide) or a larger text size left the context a few points and pushed the note over the chevron and the card's edge. Now the
+/// context stays beside the mark only when it fits there on one line, else it takes a line of its own; the note stays beside the
+/// mark only when it fits before the line's end, else it goes under the mark.
 struct ReadoutMeasure<MicroMark: View>: View {
     let value: ReadoutValue
     let context: Text?
+    let note: Text?
     let microMark: MicroMark
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .title3) private var valueColumn: CGFloat = 82
 
-    init(value: ReadoutValue, context: Text? = nil, @ViewBuilder microMark: () -> MicroMark) {
+    init(value: ReadoutValue, context: Text? = nil, note: Text? = nil, @ViewBuilder microMark: () -> MicroMark) {
         self.value = value
         self.context = context
+        self.note = note
         self.microMark = microMark()
     }
 
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .center, spacing: 12) {
-                    value
-                    markView
-                }
-                contextView
+        let accessibilitySize: Bool = dynamicTypeSize.isAccessibilitySize
+        ReadoutMeasureLayout(valueColumn: accessibilitySize ? 0 : valueColumn, contextBesideMark: !accessibilitySize) {
+            value
+                .layoutValue(key: ReadoutMeasurePart.self, value: .value)
+            microMark
+                .frame(width: Self.markSize.width, height: Self.markSize.height)
+                .accessibilityHidden(true)
+                .layoutValue(key: ReadoutMeasurePart.self, value: .mark)
+            if let context {
+                context
+                    .notebookText(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutValue(key: ReadoutMeasurePart.self, value: .context)
             }
-        } else {
-            HStack(alignment: .center, spacing: 12) {
-                value
-                    .frame(minWidth: valueColumn, alignment: .leading)
-                markView
-                contextView
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            if let note {
+                ReadoutMarginNote(text: note)
+                    .layoutValue(key: ReadoutMeasurePart.self, value: .note)
             }
         }
     }
 
-    private var markView: some View {
-        microMark
-            .frame(width: 56, height: 12)
-            .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private var contextView: some View {
-        if let context {
-            context
-                .notebookText(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
+    /// The micro mark's box (the mock's 56 × 12 grid, `MicroMarks.swift`).
+    private static var markSize: CGSize { CGSize(width: 56, height: 12) }
 }
 
 extension ReadoutMeasure where MicroMark == EmptyView {
@@ -260,8 +272,197 @@ extension ReadoutMeasure where MicroMark == EmptyView {
     }
 }
 
+/// A pencil note beside an entry's micro mark (D-UI-9, D-UI-14 mock D): Reenie Beanie in pen blue, tilted a little; where it
+/// goes is `ReadoutMeasureLayout`'s. Decoration only: hidden from VoiceOver, never the only place a fact appears (the detail
+/// page says it), and drawn only in English (D-UI-14 item 4: Chinese has no handwriting face) and below the accessibility sizes,
+/// where the larger value and sentence need that space. Offered less than its width (a line narrower than the note), it wraps
+/// rather than run past the line.
+private struct ReadoutMarginNote: View {
+    let text: Text
+
+    @Environment(\.copyLanguage) private var language
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if language == .en, !dynamicTypeSize.isAccessibilitySize {
+            text
+                .notebookText(.chartNote)
+                .fixedSize(horizontal: false, vertical: true)
+                .rotationEffect(.degrees(-3))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// The part of a measure line a subview is (`ReadoutMeasureLayout`).
+enum ReadoutMeasurePart: LayoutValueKey {
+    case value
+    case mark
+    case context
+    case note
+
+    static let defaultValue: ReadoutMeasurePart = .value
+}
+
+/// The measure line's arrangement (`ReadoutMeasure`), so that no text in it is squeezed and nothing leaves the entry's card, at
+/// any width and text size:
+///
+/// - **Value and micro mark:** the value, then the mark `spacing` after the value column (`valueColumn`, at least the value's
+///   width), both centred on one line, as the mock's three columns. When the two do not fit side by side (a long value at a large
+///   size on a narrow layout), the mark goes under the value, and a value wider than the line is offered the line
+///   (`ReadoutValue` then puts its unit under its number).
+/// - **Context** ("Slept 7 h 20 min"): beside the mark, `spacing` after it, when `contextBesideMark` and it fits there on one
+///   line; otherwise on a line of its own under the value, offered the whole width, where it wraps between words if it must. It
+///   never gets a sliver beside the mark to wrap in letter by letter.
+/// - **Pencil note:** beside the mark (the mark on the value's line): it starts `noteGap` after the mark, raised `noteLift` above
+///   the mark's middle, over the empty space before the chevron, and takes no room of its own, as the mock draws it, when it
+///   fits before the line's end. Otherwise it goes on a line of its own, under the mark when it fits from the mark's leading edge,
+///   else from the line's start. It never runs over the chevron or past the card.
+///
+/// A layout rather than a `ViewThatFits` with two copies of the line: one set of views through the accessibility audit's
+/// text-size steps (`RowOrColumnLayout`). Pieces line up on their centres, as the `HStack(alignment: .center)` before it did.
+struct ReadoutMeasureLayout: Layout {
+    /// The value's column on the mark's line (82 pt scaled with the value's text style below the accessibility sizes, 0 at them).
+    let valueColumn: CGFloat
+    /// The context may sit beside the mark (false at the accessibility sizes, where it always takes its own line).
+    let contextBesideMark: Bool
+    /// Between the value column, the mark and the context on one line.
+    var spacing: CGFloat = 12
+    /// Between lines.
+    var lineGap: CGFloat = 4
+    /// From the mark's trailing edge to a note beside it, and how far that note sits above the mark's middle.
+    var noteGap: CGFloat = 10
+    var noteLift: CGFloat = 7
+    /// How far the tilted note's ink reaches past its frame (the -3° tilt of a 19-pt line, rounded up), kept free before the end.
+    var noteTilt: CGFloat = 2
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(subviews, width: proposal.width).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let offered: CGFloat? = proposal.width.flatMap { width in width.isFinite ? width : nil }
+        let arrangement: ReadoutMeasureArrangement = arrange(subviews, width: offered ?? bounds.width)
+        for index in subviews.indices {
+            let origin: CGPoint = arrangement.origins[index]
+            let point = CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y)
+            subviews[index].place(at: point, anchor: .topLeading, proposal: arrangement.offers[index])
+        }
+    }
+
+    /// Where each piece goes for one offered width (nil: the ideal size, everything on one line).
+    private func arrange(_ subviews: Subviews, width offered: CGFloat?) -> ReadoutMeasureArrangement {
+        var arrangement = ReadoutMeasureArrangement(count: subviews.count)
+        let width: CGFloat? = offered.flatMap { value in value.isFinite ? value : nil }
+        let parts: [ReadoutMeasurePart] = subviews.map { subview in subview[ReadoutMeasurePart.self] }
+        let valueIndex: Int? = parts.firstIndex(of: .value)
+        let markIndex: Int? = parts.firstIndex(of: .mark)
+        let contextIndex: Int? = parts.firstIndex(of: .context)
+        let noteIndex: Int? = parts.firstIndex(of: .note)
+
+        // The value and the mark, side by side when they fit.
+        let valueIdeal: CGSize = valueIndex.map { subviews[$0].sizeThatFits(.unspecified) } ?? .zero
+        let markSize: CGSize = markIndex.map { subviews[$0].sizeThatFits(.unspecified) } ?? .zero
+        let column: CGFloat = max(valueIdeal.width, valueColumn)
+        let markX: CGFloat = column + spacing
+        let markBeside: Bool = width.map { line in markX + markSize.width <= line } ?? true
+        let valueOffer = ProposedViewSize(width: width.map { line in min(valueIdeal.width, line) } ?? valueIdeal.width, height: nil)
+        let valueSize: CGSize = valueIndex.map { subviews[$0].sizeThatFits(valueOffer) } ?? .zero
+
+        // The context beside the mark only when it fits there on one line.
+        let contextIdeal: CGSize = contextIndex.map { subviews[$0].sizeThatFits(.unspecified) } ?? .zero
+        let contextX: CGFloat = markX + markSize.width + spacing
+        let contextBeside: Bool = contextIndex != nil && contextBesideMark && markBeside
+            && (width.map { line in contextX + contextIdeal.width <= line } ?? true)
+
+        // The first line: centred on the tallest piece on it.
+        var lineHeight: CGFloat = valueSize.height
+        if markBeside { lineHeight = max(lineHeight, markSize.height) }
+        if contextBeside { lineHeight = max(lineHeight, contextIdeal.height) }
+        var right: CGFloat = valueSize.width
+        if let valueIndex {
+            arrangement.place(valueIndex, at: CGPoint(x: 0, y: (lineHeight - valueSize.height) / 2), offer: valueOffer)
+        }
+        var bottom: CGFloat = lineHeight
+        var markFrame = CGRect.zero
+        if let markIndex {
+            let origin = markBeside
+                ? CGPoint(x: markX, y: (lineHeight - markSize.height) / 2)
+                : CGPoint(x: 0, y: bottom + lineGap)
+            markFrame = CGRect(origin: origin, size: markSize)
+            arrangement.place(markIndex, at: origin, offer: ProposedViewSize(markSize))
+            right = max(right, markFrame.maxX)
+            bottom = max(bottom, markFrame.maxY)
+        }
+        if let contextIndex {
+            if contextBeside {
+                let offer = ProposedViewSize(width: contextIdeal.width, height: nil)
+                arrangement.place(contextIndex, at: CGPoint(x: contextX, y: (lineHeight - contextIdeal.height) / 2), offer: offer)
+                right = max(right, contextX + contextIdeal.width)
+            } else {
+                let offer = ProposedViewSize(width: width ?? contextIdeal.width, height: nil)
+                let size: CGSize = subviews[contextIndex].sizeThatFits(offer)
+                arrangement.place(contextIndex, at: CGPoint(x: 0, y: bottom + lineGap), offer: offer)
+                right = max(right, size.width)
+                bottom += lineGap + size.height
+            }
+        }
+
+        // The note: beside the mark when it fits before the line's end, else on a line of its own.
+        if let noteIndex {
+            let noteIdeal: CGSize = subviews[noteIndex].sizeThatFits(.unspecified)
+            if noteIdeal.width > 0, noteIdeal.height > 0 {
+                let besideX: CGFloat = markFrame.maxX + noteGap
+                let fitsBeside: Bool = width.map { line in besideX + noteIdeal.width + noteTilt <= line } ?? true
+                if markBeside, !contextBeside, fitsBeside {
+                    let y: CGFloat = markFrame.midY - noteIdeal.height / 2 - noteLift
+                    arrangement.place(noteIndex, at: CGPoint(x: besideX, y: y), offer: ProposedViewSize(noteIdeal))
+                    right = max(right, besideX + noteIdeal.width)
+                } else {
+                    let line: CGFloat = width ?? noteIdeal.width
+                    let underMark: Bool = markBeside && markFrame.minX + noteIdeal.width + noteTilt <= line
+                    let x: CGFloat = underMark ? markFrame.minX : 0
+                    let offer = ProposedViewSize(width: min(noteIdeal.width, max(line - x - noteTilt, 0)), height: nil)
+                    let size: CGSize = subviews[noteIndex].sizeThatFits(offer)
+                    // Under the mark of a line with no context, the note tucks up to the mark (the value is to its left);
+                    // otherwise it follows the last line.
+                    let y: CGFloat = underMark && contextIndex == nil ? markFrame.maxY + 2 : bottom + lineGap
+                    arrangement.place(noteIndex, at: CGPoint(x: x, y: y), offer: offer)
+                    right = max(right, x + size.width)
+                    bottom = max(bottom, y + size.height)
+                }
+            }
+        }
+        let usedWidth: CGFloat = width.map { line in min(right, line) } ?? right
+        arrangement.size = CGSize(width: usedWidth, height: bottom)
+        return arrangement
+    }
+}
+
+/// `ReadoutMeasureLayout` worked out for one width: what each piece is offered and where it goes (pieces not placed get no size).
+private struct ReadoutMeasureArrangement {
+    var offers: [ProposedViewSize]
+    var origins: [CGPoint]
+    var size: CGSize = .zero
+
+    init(count: Int) {
+        offers = Array(repeating: ProposedViewSize(width: 0, height: 0), count: count)
+        origins = Array(repeating: .zero, count: count)
+    }
+
+    mutating func place(_ index: Int, at origin: CGPoint, offer: ProposedViewSize) {
+        origins[index] = origin
+        offers[index] = offer
+    }
+}
+
 /// 数值：Reddit Mono 细 20 的数 + Mono 11 次要墨的单位（样稿 `.val` 与 `.val small`），可以几段连写（「4 h 10 m」）。
 /// 数由调用方格式化好（千分位、四舍五入在纯函数里）；单位是目录里的键。
+///
+/// On one line whenever it fits (always below the accessibility sizes); offered less (a long value at the largest sizes on a
+/// narrow layout, `ReadoutMeasureLayout`), the segments go one under the other and a segment's unit under its number, so a number
+/// is never broken and nothing runs past the card (`RowOrColumnLayout`; until 9 November 2026 a `fixedSize` line ran past it).
 struct ReadoutValue: View {
     struct Segment {
         let number: Text
@@ -290,18 +491,17 @@ struct ReadoutValue: View {
     static var pending: ReadoutValue { ReadoutValue(pendingDash: Text(verbatim: "\u{2014}")) }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
+        RowOrColumnLayout(rowSpacing: 5, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
             ForEach(segments.indices, id: \.self) { index in
                 segment(segments[index])
             }
         }
-        .fixedSize()
         .accessibilityElement(children: .combine)
         .accessibilityHidden(isPending)
     }
 
     private func segment(_ segment: Segment) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 2) {
+        RowOrColumnLayout(rowSpacing: 2, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
             segment.number
                 .notebookText(.value, color: isPending ? NotebookColor.ink3 : NotebookColor.ink)
             if let unit = segment.unit {

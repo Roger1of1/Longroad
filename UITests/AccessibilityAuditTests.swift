@@ -248,16 +248,21 @@ final class AccessibilityAuditTests: XCTestCase {
     //
     // Each reuses its screenshot-tour stop's launch; none needs a tap. Not audited: the region sheet (onboarding and settings),
     // which opens only on a tap, and the screens in neither the tour nor the audit (UI review U8; see the progress entry).
+    //
+    // Roger's full check only ("全员检查"; Roger, 9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去"): these 18 add
+    // about 10 minutes to a Mac round, so they run only when the round is asked for them, `tools/mac-close-out.sh --full-audit`
+    // (which sets `TEST_RUNNER_DV_FULL_AUDIT=1`; the test process sees `DV_FULL_AUDIT`). In every other round each one is
+    // skipped with the reason (`fullAudit`).
 
     /// The Apple Health page with "About you" under it, before access is asked.
     @MainActor
     func testOnboardingHealth() throws {
-        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "health"), anchor: AccessibilityID.Onboarding.step("health"))
+        try fullAudit(LaunchScenario(.fresh, screen: "onboarding", step: "health"), anchor: AccessibilityID.Onboarding.step("health"))
     }
 
     @MainActor
     func testOnboardingNotifications() throws {
-        try audit(
+        try fullAudit(
             LaunchScenario(.fresh, screen: "onboarding", step: "notifications"), anchor: AccessibilityID.Onboarding.step("notifications")
         )
     }
@@ -265,13 +270,13 @@ final class AccessibilityAuditTests: XCTestCase {
     /// The duplicate-steps page (shown when Health reports WHOOP writing steps; `-DVStep` opens it directly).
     @MainActor
     func testOnboardingWhoopWrites() throws {
-        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "whoopWrites"), anchor: AccessibilityID.Onboarding.step("whoopWrites"))
+        try fullAudit(LaunchScenario(.fresh, screen: "onboarding", step: "whoopWrites"), anchor: AccessibilityID.Onboarding.step("whoopWrites"))
     }
 
     /// Home's session entry on a walk break, with its five rating figures (`-DVScreen segmentRating`), which are interactive.
     @MainActor
     func testSegmentRating() throws {
-        try audit(LaunchScenario(.unlockedWithHistory, screen: "segmentRating"), anchor: AccessibilityID.Focus.segmentRatingStrip)
+        try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "segmentRating"), anchor: AccessibilityID.Focus.segmentRatingStrip)
     }
 
     /// The strain alert's card, with the check-in link under it (1 November 2026).
@@ -279,23 +284,23 @@ final class AccessibilityAuditTests: XCTestCase {
     func testLandingAcute() throws {
         var scenario = LaunchScenario(.unlockedWithHistory, screen: "landing")
         scenario.extraArguments = ["-DVLanding", "acute"]
-        try audit(scenario, anchor: AccessibilityID.Scene.landingCard)
+        try fullAudit(scenario, anchor: AccessibilityID.Scene.landingCard)
     }
 
     @MainActor
     func testHomeDetailRoad() throws {
-        try audit(LaunchScenario(.homeCalibrated, screen: "detailRoad"), anchor: AccessibilityID.Detail.page("road"))
+        try fullAudit(LaunchScenario(.homeCalibrated, screen: "detailRoad"), anchor: AccessibilityID.Detail.page("road"))
     }
 
     @MainActor
     func testHomeDetailBodyAge() throws {
-        try audit(LaunchScenario(.homeCalibrated, screen: "detailBodyAge"), anchor: AccessibilityID.Detail.page("bodyAge"))
+        try fullAudit(LaunchScenario(.homeCalibrated, screen: "detailBodyAge"), anchor: AccessibilityID.Detail.page("bodyAge"))
     }
 
     /// Body age while it calibrates: the four gates' tallies and the early estimate.
     @MainActor
     func testHomeDetailBodyAgeCalibrating() throws {
-        try audit(
+        try fullAudit(
             LaunchScenario(.homeBodyAgeCalibrating, screen: "detailBodyAge"), anchor: AccessibilityID.Detail.calibrationGate("scoredNights")
         )
     }
@@ -303,55 +308,55 @@ final class AccessibilityAuditTests: XCTestCase {
     /// The slope page before the first settled night.
     @MainActor
     func testHomeDetailFirstRun() throws {
-        try audit(LaunchScenario(.homeFirstRun, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
+        try fullAudit(LaunchScenario(.homeFirstRun, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
     }
 
     @MainActor
     func testSettingsAlertLayers() throws {
-        try audit(LaunchScenario(.unlockedWithHistory, screen: "alertLayers"), anchor: AccessibilityID.Settings.alertLayersScreen)
+        try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "alertLayers"), anchor: AccessibilityID.Settings.alertLayersScreen)
     }
 
     @MainActor
     func testSettingsHardwareChanges() throws {
-        try audit(LaunchScenario(.unlockedWithHistory, screen: "hardwareChanges"), anchor: AccessibilityID.Settings.hardwareChangesScreen)
+        try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "hardwareChanges"), anchor: AccessibilityID.Settings.hardwareChangesScreen)
     }
 
     @MainActor
     func testSettingsDiagnostics() throws {
-        try audit(LaunchScenario(.unlockedWithHistory, screen: "diagnostics"), anchor: AccessibilityID.Settings.diagnosticsPreview)
+        try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "diagnostics"), anchor: AccessibilityID.Settings.diagnosticsPreview)
     }
 
     @MainActor
     func testSettingsPrivacyPolicy() throws {
-        try audit(LaunchScenario(.unlockedWithHistory, screen: "privacyPolicy"), anchor: AccessibilityID.Settings.privacyPolicyScreen)
+        try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "privacyPolicy"), anchor: AccessibilityID.Settings.privacyPolicyScreen)
     }
 
     /// Methods' experiment section (§ 8, the personal experiment's status).
     @MainActor
     func testExperiment() throws {
-        try audit(LaunchScenario(.unlockedWithHistory, screen: "experiment"), anchor: AccessibilityID.Methods.experimentStatus)
+        try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "experiment"), anchor: AccessibilityID.Methods.experimentStatus)
     }
 
     /// The public App Store build's Home and Settings (no WHOOP; `-DVPublicBuild`).
     @MainActor
     func testPublicHome() throws {
-        try audit(LaunchScenario(.homeCalibrated).publicBuild(), anchor: AccessibilityID.Scene.summary)
+        try fullAudit(LaunchScenario(.homeCalibrated).publicBuild(), anchor: AccessibilityID.Scene.summary)
     }
 
     @MainActor
     func testPublicSettings() throws {
-        try audit(LaunchScenario(.unlockedWithHistory, screen: "settings").publicBuild(), anchor: AccessibilityID.Settings.screen)
+        try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "settings").publicBuild(), anchor: AccessibilityID.Settings.screen)
     }
 
     /// The purchase-free Beta build's Home and Settings (no trial, lock, price or restore).
     @MainActor
     func testBetaHome() throws {
-        try audit(LaunchScenario(.homeCalibrated).betaBuild(), anchor: AccessibilityID.Scene.summary)
+        try fullAudit(LaunchScenario(.homeCalibrated).betaBuild(), anchor: AccessibilityID.Scene.summary)
     }
 
     @MainActor
     func testBetaSettings() throws {
-        try audit(LaunchScenario(.unlockedWithHistory, screen: "settings").betaBuild(), anchor: AccessibilityID.Settings.screen)
+        try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "settings").betaBuild(), anchor: AccessibilityID.Settings.screen)
     }
 
     // MARK: - 私有
@@ -389,6 +394,24 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// The share of the window's width from which a button counts as a row, whose contrast issues keep the audit's verdict.
     private static let compactButtonShare: CGFloat = 0.8
+
+    /// Whether this run is Roger's full check (`DV_FULL_AUDIT=1`, from `TEST_RUNNER_DV_FULL_AUDIT=1` that
+    /// `tools/mac-close-out.sh --full-audit` exports; xcodebuild passes `TEST_RUNNER_` variables to the test process without the
+    /// prefix, as `DV_SCREENSHOT_TOUR_FULL`).
+    static var runsFullAudit: Bool {
+        ProcessInfo.processInfo.environment["DV_FULL_AUDIT"] == "1"
+    }
+
+    /// One of the 18 cases that run only in Roger's full check (see their section): `audit` when the run is one, else skipped.
+    @MainActor
+    private func fullAudit(_ scenario: LaunchScenario, anchor: String) throws {
+        guard Self.runsFullAudit else {
+            throw XCTSkip(
+                "Runs only in Roger's full check (全员检查): tools/mac-close-out.sh --full-audit, or TEST_RUNNER_DV_FULL_AUDIT=1"
+            )
+        }
+        try audit(scenario, anchor: anchor)
+    }
 
     /// `checksClipping == false`：文字截断那一项不查、伪语言那一遍不跑（只给中号结束弹层，见 `testSessionEndMedium`）。
     @MainActor

@@ -253,6 +253,62 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Home's Notes hold their text at Roger's size, the widget's Start focus in the notebook's hand, the full audit only on
+  request (9 November 2026; Roger's report on TestFlight 1567.2 and his answers of that day, the UI fix lane).**
+  - **Cause, from his screenshots:** his iPhone 17 Pro runs Display Zoom, so the app is laid out 320 pt wide (the cards measure
+    16–304 pt and the text column starts at 72 pt in a 924-px shot), at one text size above the default (xL: the value column
+    measures 92 pt). Home's measure line was an `HStack` that gave the context whatever the value and the micro mark left: there
+    "Slept 6 h 43 min" (99 pt) got 26 pt and broke letter by letter beside the chevron. The pencil notes hung from the mark at a
+    fixed offset with no width of their own: "Your usual" ended 8 pt and "Then cloudy" 16 pt past the card. On the simulator's
+    402-pt screen at the default size the same row has 23 pt to spare, so no Mac round could see it (bundled fonts' metrics,
+    Pillow; at 402 pt the old row first wrapped the context at xL, and a note first reached the chevron at xxxL).
+  - **Fix (`App/Notebook/ReadoutEntry.swift`, `ReadoutMeasureLayout`; one set of views, no `ViewThatFits`):** the context stays
+    beside the mark only when it fits there on one line, else it takes a line of its own under the value (the whole width,
+    wrapping between words if it must); a note stays beside the mark only when it fits before the chevron's column, else it goes
+    under the mark (tucked 2 pt below it), else from the line's start; the mark goes under the value when the two do not fit side
+    by side, and `ReadoutValue` puts a unit under its number when offered less than its line (it was `fixedSize`). The notes moved
+    from `HomeEntries`' overlay into the layout (`ReadoutMeasure(note:)`), English only and hidden at the accessibility sizes as
+    before. Two more ways out of the card, at the accessibility sizes: the margin icon now grows only to the card's left column
+    (36 pt; it scaled to 61 pt in a 44-pt column at AX3) and the chevron's column grows with the chevron (a scaled 41-pt chevron
+    ran 9 pt past the card at AX3). At the default size on a 402-pt screen nothing moves. Checked with a Pillow model of the
+    layout on the bundled fonts: at 320 pt and xL, Roger's values and the long ones give the context its own line and both notes
+    under their marks; at 402 pt both notes stay beside their marks up to xxL, and at xxxL "Then cloudy" moves under its mark.
+  - **The Today's road page, the same pattern (`App/Home/Detail/DetailBlocks.swift`):** the large number was a `fixedSize` line,
+    so "12,345 steps" (224 pt at the default size, 381 at AX3) ran past its 298-pt card from AX1, and under Display Zoom (216 pt)
+    at the default size. `HeroValue` now puts its unit (and a second segment) under the number when the line is short, and a
+    number alone wider than its card shrinks to fit (down to 0.5; `DynamicTypeSourceGuardTests` lists the file with its reason).
+    The facts' value and unit (`DetailFactCell`) do the same instead of squeezing both in an `HStack`. Applies to every detail
+    page's large number.
+  - **Home without a verdict line** (Roger's second shot: only "Flat · Clear · 0% of today's road" and "Notes"; the chrome's empty
+    line draws no verdict): the summary no longer keeps the 10 pt meant to separate it from the verdict, so the card opens with the
+    same 15 pt as when there is one (`App/Home/HomePage.swift`). The actions strip stacking Start focus over "How do you feel?" at
+    his size is `RowOrColumnLayout`'s designed fallback, both left-aligned; left as it is.
+  - **Widget (Roger's answer to the UI lane's question 1):** the Home Screen widget's Start focus / End focus button draws the
+    notebook's own marks, the open book (`focus`) and the square (`end`) the app's button carries, instead of SF Symbols, and its
+    label in Alegreya Sans Medium 14 (`NotebookFont.widgetButton`, relative to the caption style the button had) instead of the
+    bold system caption; the capsule, its pen outline and colours are unchanged (`Widget/Views/FocusButton.swift`). Small and
+    medium families (StandBy uses small); the Live Activity has no Start focus button. No font or asset added: the face and the
+    marks are already in the extension (U12's 418 KB saving stands).
+  - **Roger's 全员检查 (his answer to question 3: "检查不用多检查，就是等我说全员检查的时候再去"):** the 18 audits added in
+    `e542c557` now run only when asked: `tools/mac-close-out.sh --full-audit` (implies `--ui-tests`) exports
+    `TEST_RUNNER_DV_FULL_AUDIT=1`, which the test process reads as `DV_FULL_AUDIT`; otherwise each throws `XCTSkip` with the reason
+    (`AccessibilityAuditTests.fullAudit`). The round's summary line says which. `testSettingsDiagnostics`'s visible-part re-check is
+    unchanged. Documented in the script's usage, `tools/README.md` and `docs/working-with-roger.md`.
+  - **Coverage that would have caught it:** a DEBUG launch argument `-DVLayoutWidth <points>` lays the app out that wide, centred
+    (Display Zoom's layout on the simulator, unscaled; `DebugLaunchScreen.layoutWidth`, a release-harness needle); a DEBUG Home
+    scenario `homeLongValues` (12,345 steps at 100 %, 10 h 43 min asleep, clear until 11:59 PM then cloudy;
+    `UITestReadouts.longValues`); tour stops `home-moreZoomed` (320 pt, xL, en and zh-Hans light, en dark: Roger's setup) and
+    `home-moreLong` (402 pt, xxxL), with a `size` a stop can pin (`ScreenshotTour.Stop.size`, taken once in the full matrix); and
+    `LayoutDefectTests.testHomeNotesStayOnTheirCards` (320 pt, xL, long values, en and zh-Hans): no ink in the pad between each
+    card's edge and the layout's (`ScreenPixels.inkWidth`), and today's road less than 40 pt taller than the slope's card.
+  - **Checks (Linux):** `run.sh` 2,857 tests in 423 suites, exit 0 (the source guards included); `app-typecheck`: the stub
+    guard 0 findings, App and Widget in four configurations and SIL 0 errors and 0 warnings, the Mac-only test targets 0 and 0,
+    UITests only the 6 known Linux gaps (the SwiftUI stub gained `layoutValue(key:value:)` and the XCTest stub `XCTSkip`, both
+    in the iOS SDK); `strings.py check` and `shellcheck` on the two scripts clean.
+  - **Needs the Mac:** the zero-warning builds (app and widget), `LayoutDefectTests.testHomeNotesStayOnTheirCards`, the smoke test's
+    new scenario, the 18 audits shown as skipped, the new tour shots (`home-moreZoomed_*`, `home-moreLong_*`) and the existing
+    `home-more_*`, `home_*`, `detail-*` shots unchanged at the default size; the widget gallery (small and medium, light, dark and
+    tinted) for the new button; on Roger's iPhone with Display Zoom at his text size, Home's Notes and the Today's road page.
 - **Roger's answers of 9 November 2026, after installing TestFlight 1567.2** (to the six directions offered that morning):
   - Storage, approved: prune the superseded `engineRun` and `dailyReport` rows ("清理旧记录", the data review's D3) and add the
     indexes (schema V6, D5).

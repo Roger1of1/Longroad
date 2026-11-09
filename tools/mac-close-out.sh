@@ -12,7 +12,7 @@
 #      the failing lines, compile errors and warnings in the commit message. A cloud session reads it to fix failures, compare
 #      with the Linux previews and merge into main (with Roger's approval).
 #
-# Usage (at the repository root): tools/mac-close-out.sh [--compile-only] [--with-app] [--ui-tests] [--skip-tests] [--skip-replay] [--slow]
+# Usage (at the repository root): tools/mac-close-out.sh [--compile-only] [--with-app] [--ui-tests] [--full-audit] [--skip-tests] [--skip-replay] [--slow]
 #   --compile-only compile and stop, about 10 minutes, for a quick check before a full round or before merging a lane: the
 #                  package with its tests, the app and widget for the iOS Simulator in Debug and Release (zero warnings), the
 #                  release harness check on Release; no test runs, no replay. Its result commit is titled "Mac compile check"
@@ -30,6 +30,10 @@
 #                  folder (screenshots/) and brought back, scaled down, to docs/ui-screenshots/ (with the audit's text evidence:
 #                  `audit_*_tree`, `audit_*_clipcheck` and `audit_lab`); the audit lab's `[audit-lab]` lines and the audit's
 #                  `[clip-check]` lines go into the commit message in sections of their own
+#   --full-audit   Roger's full check ("全员检查"; implies --ui-tests): the UI tests also run the 18 accessibility audits added
+#                  on 8 November 2026 (UITests/AccessibilityAuditTests.swift, "The screens the tour reached without an audit",
+#                  about 10 more minutes), by exporting TEST_RUNNER_DV_FULL_AUDIT=1. Without it they are skipped, each with its
+#                  reason; Roger, 9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去"
 #   --skip-tests   no swift test (and no package compile step); --skip-replay: no final replay
 #   LONGROAD_BRANCH: the branch to validate (default: the branch checked out on this Mac). `main` is refused: a round
 #                  pushes a result commit to the branch it validates, and nothing goes to `main` without Roger's approval.
@@ -72,11 +76,15 @@ RUN_REPLAY=1
 SLOW_TESTS=0
 COMPILE_ONLY=0
 TESTS_SKIPPED=0
+# Roger's full check (--full-audit, or TEST_RUNNER_DV_FULL_AUDIT=1 set by hand).
+FULL_AUDIT=0
+[ "${TEST_RUNNER_DV_FULL_AUDIT:-}" != 1 ] || FULL_AUDIT=1
 for arg in "$@"; do
   case "${arg}" in
     --compile-only) COMPILE_ONLY=1 ;;
     --with-app) WITH_APP=1 ;;
     --ui-tests) WITH_APP=1; RUN_UI_TESTS=1 ;;
+    --full-audit) WITH_APP=1; RUN_UI_TESTS=1; FULL_AUDIT=1 ;;
     --skip-tests) RUN_TESTS=0; TESTS_SKIPPED=1 ;;
     --skip-replay) RUN_REPLAY=0 ;;
     --slow) SLOW_TESTS=1 ;;
@@ -87,6 +95,7 @@ if [ "${COMPILE_ONLY}" = 1 ]; then
   # Compiles only; the other switches have nothing to run.
   WITH_APP=0
   RUN_UI_TESTS=0
+  FULL_AUDIT=0
   RUN_TESTS=0
   RUN_REPLAY=0
   SLOW_TESTS=0
@@ -387,6 +396,13 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
       UI_ONLY_ARGS="${UI_ONLY_ARGS} -only-testing:LongroadUITests/${ui_test}"
     done
   fi
+  # Roger's full check: the 18 audits that are skipped otherwise (xcodebuild hands TEST_RUNNER_ variables to the test process
+  # without the prefix: DV_FULL_AUDIT).
+  if [ "${FULL_AUDIT}" = 1 ]; then
+    export TEST_RUNNER_DV_FULL_AUDIT=1
+  else
+    unset TEST_RUNNER_DV_FULL_AUDIT
+  fi
   # shellcheck disable=SC2086 # UI_ONLY_ARGS is a list of separate arguments.
   xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "platform=iOS Simulator,name=${SIM_NAME}" \
     -derivedDataPath "${DERIVED_DATA_DIR}" ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
@@ -394,6 +410,11 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
   UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="no TEST result line (the UI test build may have failed)"
   [ -z "${LONGROAD_UI_ONLY:-}" ] || UI_SUMMARY="only ${LONGROAD_UI_ONLY}: ${UI_SUMMARY}"
+  if [ "${FULL_AUDIT}" = 1 ]; then
+    UI_SUMMARY="${UI_SUMMARY} (Roger's full check: the 18 extra audits ran)"
+  else
+    UI_SUMMARY="${UI_SUMMARY} (the 18 full-check audits skipped; --full-audit runs them)"
+  fi
   # The accessibility audit's issues are failing lines too (phase 6 Task 13; each names its element), possibly many: 200 lines.
   UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | awk 'NR <= 200')
   # Audit lab report (UITests/AuditLabTests prints lines starting with "[audit-lab]"): anything before the tag is cut off, repeats

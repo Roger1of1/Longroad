@@ -8,26 +8,39 @@ import WidgetCore
 /// 28 October 2026): a capsule of the cards' warm white (`piece`) with a 1.5-pt pen outline, the icon and the label in pen, in
 /// both appearances, instead of an ink-filled capsule. The white keeps it readable on any sky; pen on it is 8.1:1 in light and
 /// 5.8:1 in dark. Static colours, nothing per frame.
+///
+/// In the Field Notebook's hand (Roger, 9 November 2026, the UI lane's question 1 of 8 November): the notebook's own marks, the
+/// open book (`focus`) and the square (`end`) that the app's button carries, instead of SF Symbols, and the label in Alegreya
+/// Sans Medium (`NotebookFont.widgetButton`) instead of the bold system caption. Both are already in the widget extension (the
+/// shared mark catalog, a bundled face): no font or asset added.
 struct FocusButton: View {
     let focusActive: Bool
     /// 小号：只放图标。
     let compact: Bool
 
+    /// The mark's side, scaled with the label's text style (the label's cap height and a little more, as the app's 24-pt mark
+    /// beside its 17-pt label).
+    @ScaledMetric(relativeTo: .caption) private var iconSize: CGFloat = 16
+
     var body: some View {
         Button(intent: ToggleFocusIntent(buttonShowsEnd: focusActive)) {
-            Label(title, systemImage: focusActive ? "stop.fill" : "book.fill")
-                .labelStyle(FocusButtonLabelStyle(compact: compact))
-                .font(.caption)
-                .bold()
-                .foregroundStyle(NotebookColor.pen.color)
-                .padding(.horizontal, compact ? 8 : 10)
-                .padding(.vertical, 6)
-                .background(NotebookColor.piece.color, in: .capsule)
-                .overlay {
-                    Capsule()
-                        .strokeBorder(NotebookColor.pen.color, lineWidth: 1.5)
-                }
-                .invalidatableContent()
+            Label {
+                Text(verbatim: title)
+            } icon: {
+                MarkImage(focusActive ? .end : .focus)
+                    .frame(width: iconSize, height: iconSize)
+            }
+            .labelStyle(FocusButtonLabelStyle(compact: compact))
+            .notebookFont(NotebookFont.widgetButton)
+            .foregroundStyle(NotebookColor.pen.color)
+            .padding(.horizontal, compact ? 8 : 10)
+            .padding(.vertical, 6)
+            .background(NotebookColor.piece.color, in: .capsule)
+            .overlay {
+                Capsule()
+                    .strokeBorder(NotebookColor.pen.color, lineWidth: 1.5)
+            }
+            .invalidatableContent()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
