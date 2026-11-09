@@ -28,8 +28,10 @@ public struct BaselineScale: Sendable, Equatable {
     /// 2.11.0：15 夜 MAD、无下限、无辅助通道。
     public static let mad15 = BaselineScale(source: .mad15)
 
-    /// 是否就是 2.11.0 的行为（`assess` 走原路径）。
-    var isLegacy: Bool {
+    /// 是否就是 2.11.0 的行为（`assess` 走原路径）。Never true in production since ModelEngine 2.14.0: `AcuteTuning.production`
+    /// (= `a3Adopted`) sets three floors, so production takes the general path. Only `AcuteTuning.legacy` and the lab's Task 10
+    /// cells without floors take this one (hence the name, engines review E13).
+    var isTask10Legacy: Bool {
         source == .mad15 && floors.isEmpty && auxiliary.isEmpty && fallbackWindowStart == nil
     }
 }

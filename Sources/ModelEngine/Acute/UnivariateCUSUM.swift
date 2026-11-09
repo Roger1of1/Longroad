@@ -42,7 +42,8 @@ public enum UnivariateCUSUM {
     ) -> CUSUMStep {
         precondition(
             thresholdMultiplier.isFinite && thresholdMultiplier > 0,
-            "thresholdMultiplier 必须是正有限数（R0 给 1.0 或 1.5），收到 \(thresholdMultiplier)"
+            "thresholdMultiplier must be positive and finite (1 without an R0 label, else the night's largest per-label multiplier, "
+                + "1.5 or CLOCK_SHIFT's 1.25; the lab's C6 1.25), got \(thresholdMultiplier)"
         )
         precondition(
             levelFreezeCapDays.map { $0 >= 0 } ?? true,
@@ -97,7 +98,8 @@ public enum UnivariateCUSUM {
     ) {
         precondition(
             thresholdMultiplier.isFinite && thresholdMultiplier > 0,
-            "thresholdMultiplier 必须是正有限数（R0 给 1.0 或 1.5），收到 \(thresholdMultiplier)"
+            "thresholdMultiplier must be positive and finite (1 without an R0 label, else the night's largest per-label multiplier, "
+                + "1.5 or CLOCK_SHIFT's 1.25; the lab's C6 1.25), got \(thresholdMultiplier)"
         )
         guard residual.isFinite else { return }
         state.consecutiveMissing = 0

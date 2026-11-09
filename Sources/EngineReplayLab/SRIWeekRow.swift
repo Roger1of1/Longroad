@@ -19,7 +19,7 @@ public struct SRIWeekRow: Sendable, Equatable {
     public let unwornNightsInSmoothingWindow: Int
 
     public init(
-        variant: SRIVariant = .production,
+        variant: SRIVariant = .v330,
         weekEndingDayNumber: Int, truthWeekly: Double?, observedWeekly: Double?, unwornNightsInWeek: Int,
         truthSmoothed: Double?, observedSmoothed: Double?, unwornNightsInSmoothingWindow: Int
     ) {

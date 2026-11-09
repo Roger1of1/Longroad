@@ -28,17 +28,7 @@ public struct ReadingShift: Sendable, Equatable {
 extension FeatureRow {
     /// The row with `rhr` added to its sleeping RHR and `hrv` to its ln RMSSD and ln SDNN; every other field the same.
     func shiftingReadings(rhr: Double, hrv: Double) -> FeatureRow {
-        FeatureRow(
-            cycleID: cycleID, cycleStart: cycleStart, timezoneOffset: timezoneOffset, labels: labels,
-            lnRMSSD: lnRMSSD.map { $0 + hrv }, sleepRHR: sleepRHR.map { $0 + rhr }, spo2: spo2, skinTemp: skinTemp,
-            isCalibrating: isCalibrating, isScored: isScored,
-            totalSleepTime: totalSleepTime, remTime: remTime, slowWaveTime: slowWaveTime,
-            respiratoryRate: respiratoryRate, sleepOnset: sleepOnset, sleepEnd: sleepEnd,
-            strain: strain, steps: steps, walkingSpeed: walkingSpeed, vo2Max: vo2Max, standHours: standHours,
-            isWorkday: isWorkday, hardwareChanged: hardwareChanged, lnSDNN: lnSDNN.map { $0 + hrv },
-            precedingDaytimeZeroStepHR: precedingDaytimeZeroStepHR, walkingHeartRate: walkingHeartRate,
-            heartRateRecovery: heartRateRecovery
-        )
+        replacingNightReadings(sleepRHR: sleepRHR.map { $0 + rhr }, lnRMSSD: lnRMSSD.map { $0 + hrv }, lnSDNN: lnSDNN.map { $0 + hrv })
     }
 }
 
