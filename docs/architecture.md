@@ -239,14 +239,14 @@ written for the share sheet when the person asks. Since BG-2 an export can finis
 locked for about 10 seconds a class A file cannot be created, and the export fails as any failed export does (field check 77).
 `LockedReadAndFileProtectionGuardTests` keeps class A to the exports.
 
-**Schema versions.** The store is at schema 6.0.0 (`VitalsSchema.V6`, eight tables), and **V4 (4.0.0) is the floor**. V1–V3
+**Schema versions.** The store is at schema 5.0.0 (`VitalsSchema.V5`, eight tables), and **V4 (4.0.0) is the floor**. V1–V3
 (1.0.0–3.0.0), their frozen model classes and their three lightweight migration stages were removed before launch on Roger's ruling
 of 28 October 2026: every store the app can open was created at 4.0.0 or later, 4.0.0 predates the App Group move to
-`group.com.longroad.app` on 25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–6 are accepted),
+`group.com.longroad.app` on 25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–5 are accepted),
 not by SwiftData migration. V4's layout never changes: its two changed classes stay frozen in the `V2` / `V3` namespaces
 (`EngineStateRecordV4.swift`, `DailySettlementV4.swift`), exactly the classes that wrote every 4.0.0 store, and `SchemaV4Tests` pins
-the layout column by column. Changes stay additive (new tables, new columns with defaults, indexes), with the two deliberate exceptions
-below (5.0.0's replaced columns and the prune of superseded event rows).
+the layout column by column. Changes stay additive (new tables, new columns with defaults; indexes on the file, below), with the two
+deliberate exceptions below (5.0.0's replaced columns and the prune of superseded event rows).
 
 **5.0.0: no array columns** (owner decision 10, option B, research ST-1, 1 November 2026). 4.0.0 declared three Swift array columns
 (`DailySettlement.contextLabels`, the legacy `EngineStateRecord.mean` and `.covariance`), which SwiftData maps to a transformable
@@ -262,22 +262,39 @@ migration can leave (4.0.0, 4.1.0 before the copy, 4.1.0 after it) is a whole st
 is idempotent (`SchemaMigrationV5Tests` opens each). The 4.0.0 fixture stores committed from Xcode 26.3 and Xcode 27.1
 (`Tests/StorageTests/Fixtures/`) migrate with every value intact on every toolchain that runs the tests, and are kept for good. The
 widget's read-only container opens only a store whose marker is the current version, so it never migrates; until the app has
-migrated a store, the widget shows its "open Longroad" placeholder.
+migrated a store, the widget shows its "open Longroad" placeholder. The committed 5.0.0 fixture stores are kept for good too. A
+later schema migrates on from V5 (`V5 → V6`), keeps the V4 floor tests and fixtures, and freezes V5's classes as V4's are frozen.
 
-**6.0.0: indexes** (the data review's D5; Roger, 9 November 2026: "清理旧记录加索引"). Every read of the event log names one
-`kind` and then a recording time or some cycles, and every read of the raw observations one `kind` and then the source's
-identifier or a time; without an index each was a scan of the whole table, details included. 6.0.0 adds
-`#Index<EventLogEntry>([\.kind, \.recordedAt], [\.kind, \.cycleID])` and `#Index<RawObservation>([\.kind, \.externalID],
-[\.kind, \.observedAt])` and changes no column. Both models get new classes, `VitalsSchema.V6.EventLogEntry` and
-`V6.RawObservation`, which code names `EventLogRecord` and `RawObservationRecord`; the top-level `EventLogEntry` and `RawObservation`
-stay exactly as they were, the frozen classes of V4 and V5, which never change (`SchemaV4Tests`, `SchemaV5Tests`; the event-kind
-constants stay on `EventLogEntry`). `FrozenModelGuardTests` (on Linux) refuses production code that names a frozen class, since such
-a fetch fails only at run time. Core Data's version hash leaves indexes out, so `kind` carries a hash modifier in both new classes:
-6.0.0 is a version of its own, and the plan's last stage, `V5 → V6` (lightweight), rebuilds the two tables with their indexes; like
-the other lightweight step it completes or leaves the store at 5.0.0. The two new version hashes are pinned from the first Mac round
-(`SchemaV6Tests.changedVersionHashes`). The committed 5.0.0 fixture stores are kept for good too and migrate to 6.0.0 in every run.
-The backup envelope's `schemaVersion` follows the major (6) with the same JSON shape. A later schema migrates on from V6
-(`V6 → V7`), keeps the V4 floor tests and fixtures, and freezes V6's classes as V4's and V5's are frozen.
+**Indexes on the file, not in the model** (the data review's D5; Roger, 9 November 2026: "清理旧记录加索引"). Every read of the
+event log names one `kind` and then a recording time or some cycles, and every read of the raw observations one `kind` and then the
+source's identifier or a time; without an index each was a scan of the whole table, details included. Four SQLite indexes serve
+them: `LR_EVENT_KIND_RECORDEDAT` (ZKIND, ZRECORDEDAT) and `LR_EVENT_KIND_CYCLEID` (ZKIND, ZCYCLEID) on `ZEVENTLOGENTRY`,
+`LR_OBSERVATION_KIND_EXTERNALID` (ZKIND, ZEXTERNALID) and `LR_OBSERVATION_KIND_OBSERVEDAT` (ZKIND, ZOBSERVEDAT) on `ZRAWOBSERVATION`
+(Core Data's names for the two entities' tables and columns, read from the committed fixture stores). They are made on the store's
+file at launch (`VitalsStoreIndexes`), in `VitalsSchema.container(at:)` after the compaction and before the container opens, on a
+plain SQLite connection while no Core Data connection of the process has the file open, as the compaction does: `CREATE INDEX IF
+NOT EXISTS`, each in its own transaction, within 1 s (a busy timeout and a progress handler), then a `wal_checkpoint(TRUNCATE)`
+that a reader in the widget may keep from emptying the log without harm. Once the four exist a launch reads `sqlite_master` and
+writes nothing. A store with no file or no tables yet (the first launch) is left alone and indexed at the next launch, when its
+tables hold a day's rows at most; a second connection beside Core Data's right after the first open is never opened. A failure
+(a lock held past the budget, the budget spent, a column a later schema renamed) is logged, the container opens as before, and the
+next launch tries again; nothing here can fail the launch. The widget's read-only path never writes.
+
+They are not a schema change: no model declares them, the schema stays 5.0.0, the version hashes, the metadata and the marker are
+unchanged, Core Data neither records nor checks them, and every build, older ones included, opens the file as before
+(`StoreIndexesTests`). Additive, with no version change; Roger's approval of the indexes stands. This replaces schema 6.0.0
+(`#Index` on new classes nested in a `V6`, with a hash modifier on `kind`; never shipped), which on Roger's Mac (Xcode 26.3,
+9 November 2026) hashed exactly like 5.0.0: Core Data's version hash leaves indexes out and the modifier did not reach the model,
+so the plan held two versions with one checksum and a 5.0.0 store would never have migrated. A later Core Data migration that
+rebuilds one of the two tables (a changed entity is copied into a new table) drops its indexes with it; the next launch makes them
+again, and a schema that renames an indexed column updates `VitalsStoreIndexes.all` in the same commit. An index changes no row:
+every read returns the same rows, and the ascending reads (by kind and time, by kind and cycles, by one cycle and kinds) return them
+in the same order, equal times included (SQLite's sorter keeps the scan's order on ties, and an index orders ties by row id, which is
+insertion order; `StoreIndexesSQLiteTests`, `StoreIndexesTests.readersAgree`). Only exact ties in three kinds of read can come out in
+another order, and none of their readers depends on it: the unsorted fetches (sets, counts, the import's multiset, dictionaries by a
+unique key), the newest-first reads (`latestDegradationReason`, whose holiday caller checks every recorded reason; `latestCycle(before:)`
+and the Apple night restamp, where two starts never tie), and `cycleEvents`, which splits its kinds apart. The export sorts the
+whole table, which no index orders, so backups are byte for byte as before.
 
 **Superseded rows are pruned** (the data review's D3; Roger, 9 November 2026: "清理旧记录加索引"; the one exception to the event
 log's append-only rule). Every semantic full replay records every day's `engineRun` again (about 10 KB each) and every engine, Age
@@ -333,9 +350,10 @@ in every case. The widget's read-only path never compacts.
   The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026), the pre-launch move of the three array columns to
   explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5),
   and the weekly prune of superseded `engineRun` and `dailyReport` rows (Roger, 9 November 2026: "清理旧记录加索引"; section 5),
-  which removes only rows no reader reads any more and changes no output; otherwise schema changes are additive (6.0.0 adds indexes
-  only) and the event log is append-only. The backup envelope's JSON shape did not change with 5.0.0 or 6.0.0; its `schemaVersion`
-  follows the schema's major (6), and backups from 1 to 6 import. The envelope's members, closed sets and samples are pinned by
+  which removes only rows no reader reads any more and changes no output; otherwise schema changes are additive and the event log is
+  append-only. The four indexes of 9 November 2026 live on the store file, not in the model (section 5), so they changed no schema
+  version and no stored value. The backup envelope's JSON shape did not change with 5.0.0; its `schemaVersion` follows the schema's
+  major (5), and backups from 1 to 5 import. The envelope's members, closed sets and samples are pinned by
   [schemas/backup-envelope.schema.json](schemas/backup-envelope.schema.json) and its tests (section 5).
   A retired value keeps decoding: since AgeEngine 3.7.0 (2 November 2026) the age estimate no longer writes a `systolicBP`
   contribution or `interval.hypertensionUpperExtension`, and the lag state no longer a `systolicBP` level; `ageWeekly` events,
@@ -348,7 +366,7 @@ in every case. The widget's read-only path never compacts.
 
 | 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
 |---|---|
-| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试；since TS-5 (2 November 2026) Storage's two Foundation-only envelope files (`ExportEnvelope*.swift`) with the export schema tests in `StorageTests/Schemas/` (all but the Mac-only `BackupContainerSchemaTests`); since D-UI-17 (9 November 2026) SceneRendering's picture light by the time of day (`SceneDaylight.swift` with its constants) and `SceneDaylightTests`。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试；since TS-5 (2 November 2026) Storage's two Foundation-only envelope files (`ExportEnvelope*.swift`) with the export schema tests in `StorageTests/Schemas/` (all but the Mac-only `BackupContainerSchemaTests`); since D-UI-17 (9 November 2026) SceneRendering's picture light by the time of day (`SceneDaylight.swift` with its constants) and `SceneDaylightTests`; since 9 November 2026 Storage's index step (`VitalsStoreIndexes.swift`, Foundation and SQLite) with `StoreIndexesSQLiteTests` against the system SQLite, when libsqlite3-dev's header is installed (`tools/linux-check/sqlite3-shim/`)。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
 
 正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
 

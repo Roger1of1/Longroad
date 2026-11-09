@@ -195,33 +195,6 @@ enum BackupEnvelopeSamples {
         )
     }
 
-    // MARK: - The committed schema version 6 sample
-
-    /// What `docs/schemas/examples/backup.schemaVersion-6.json` must decode to (written on 9 November 2026 from this value by the
-    /// archive's encoder settings, `BackupArchiveJSON`): schema 6.0.0 changed no member, so this is the 5 sample's tables with
-    /// `schemaVersion` 6 and the events a day keeps once its superseded rows are pruned (the day's last `engineRun` and
-    /// `dailyReport`, and the report-shown mark). The sample must never be regenerated: it stands for the backups people have.
-    static func schemaVersion6Sample() -> ExportEnvelope {
-        let five = schemaVersion5Sample()
-        return ExportEnvelope(
-            schemaVersion: 6, engineVersion: "2.19.0", exportedAt: date(1_794_268_923.25),
-            observations: five.observations, settlements: five.settlements,
-            events: [
-                ExportEnvelope.Event(
-                    recordedAt: date(1_793_581_261), cycleID: "aw-2026-11-01", kind: "engineRun", detail: json(#"{"engineVersion":"2.19.0"}"#)
-                ),
-                ExportEnvelope.Event(
-                    recordedAt: date(1_793_581_261.5), cycleID: "aw-2026-11-01", kind: "dailyReport", detail: json(#"{"schemaVersion":1}"#)
-                ),
-                ExportEnvelope.Event(
-                    recordedAt: date(1_793_581_262), cycleID: "aw-2026-11-01", kind: "dailyReportShown", detail: json(#"{"displayTier":2}"#)
-                ),
-            ],
-            journalTags: five.journalTags, sceneSnapshots: five.sceneSnapshots, focusSessions: five.focusSessions,
-            experimentUnits: five.experimentUnits, appState: five.appState
-        )
-    }
-
     // MARK: - Pieces
 
     private static func settlement(

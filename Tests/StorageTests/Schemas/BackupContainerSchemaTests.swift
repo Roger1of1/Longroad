@@ -94,7 +94,6 @@ struct BackupContainerSchemaTests {
             (ExportSchemaFiles.Sample.backupSchemaVersion1, GoldenVector.envelope()),
             (ExportSchemaFiles.Sample.backupSchemaVersion4, GoldenVectorAppState.envelope()),
             (ExportSchemaFiles.Sample.backupSchemaVersion5, BackupEnvelopeSamples.schemaVersion5Sample()),
-            (ExportSchemaFiles.Sample.backupSchemaVersion6, BackupEnvelopeSamples.schemaVersion6Sample()),
         ]
         for (file, expected) in samples {
             let container = try Self.seal(ExportSchemaFiles.data(file), passphrase: Self.passphrase)

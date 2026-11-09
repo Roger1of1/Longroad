@@ -154,14 +154,14 @@ struct AppleDailyIngestTests {
 
         // 绕过 ingest 直接塞一行坏载荷：模拟旧版本写入或磁盘损坏。
         let context = ModelContext(container)
-        context.insert(RawObservationRecord(
+        context.insert(RawObservation(
             kind: ObservationKind.appleDaily.rawValue, externalID: "2",
             payload: Data("not json".utf8),
             observedAt: Date(timeIntervalSince1970: 30.5 * 3600),
             fetchedAt: Date(timeIntervalSince1970: 100),
             sourceUpdatedAt: Date(timeIntervalSince1970: 100)
         ))
-        context.insert(RawObservationRecord(
+        context.insert(RawObservation(
             kind: ObservationKind.cycle.rawValue, externalID: "broken",
             payload: Data("{}".utf8),
             observedAt: Date(timeIntervalSince1970: 6.5 * 3600),
@@ -179,7 +179,7 @@ struct AppleDailyIngestTests {
         )
         #expect(cycles.isEmpty)
         // 坏行仍在表里，没有被悄悄删掉，也没有落 degraded 事件（R-16-3）。
-        #expect(try context.fetchCount(FetchDescriptor<RawObservationRecord>()) == 3)
+        #expect(try context.fetchCount(FetchDescriptor<RawObservation>()) == 3)
         #expect(try await store.eventCount() == 0)
     }
 

@@ -112,8 +112,8 @@ that a renamed or dropped member, or a member added without a decision, fails a 
 A file written by a later version may therefore fail this version's schema; validate a file against the schema of the version
 that wrote it (the `$id` ends with the version).
 
-The `$id`s are URNs (`urn:longroad:schema:backup-envelope:6`, `urn:longroad:schema:wellness-export:1`,
-`urn:longroad:schema:observation-payloads:6`, `urn:longroad:schema:app-group-values:6`): identifiers, not locations; the files
+The `$id`s are URNs (`urn:longroad:schema:backup-envelope:5`, `urn:longroad:schema:wellness-export:1`,
+`urn:longroad:schema:observation-payloads:5`, `urn:longroad:schema:app-group-values:5`): identifiers, not locations; the files
 live here. The two payload schemas carry the backup envelope's `schemaVersion`, the version they travel in.
 
 The payload schemas follow the same rule with one addition: a member an older writer wrote and this one no longer does is listed
@@ -123,11 +123,11 @@ values in older backups still validate.
 ## Versions
 
 - **Container**: format version byte 1 since the first backup.
-- **Backup envelope**: `schemaVersion` is the store schema's major (1 to 6 have been written; 6 since 9 November 2026), not a
+- **Backup envelope**: `schemaVersion` is the store schema's major (1 to 5 have been written; 5 since 1 November 2026), not a
   version of the JSON shape. The shape grew without a version change: `sceneSnapshots` and `focusSessions` (phase 3),
-  `experimentUnits` (phase 4, 4.0.0), `appState` (phase 4 close), `settlements[].ageColumns` (29 October 2026); 4 to 5 and 5
-  to 6 changed nothing in the JSON. The schema's `schemaVersion` maximum is the current major, so a new store major fails the
-  tests until the schema follows. The two payload schemas' `$id`s carry the same number.
+  `experimentUnits` (phase 4, 4.0.0), `appState` (phase 4 close), `settlements[].ageColumns` (29 October 2026); 4 to 5 changed
+  nothing in the JSON. The schema's `schemaVersion` maximum is the current major, so a new store major fails the tests until the
+  schema follows.
 - **Wellness export**: `formatVersion` 1, which the envelope's marker `wellness-export-v1` repeats. A later format version takes
   the marker `wellness-export-v<n>`: the backup import refuses every marker that starts with `wellness-export-`, and any
   envelope with a `wellnessExport` event, since 3 November 2026 (`WellnessExportFile.isAnyWellnessExport`), so no build from
@@ -142,8 +142,7 @@ written from and validate it:
 |---|---|
 | `backup.schemaVersion-1.json` | The plaintext of the phase 1 golden vector (`GoldenVector`), as the Mac wrote it: four tables, no later member |
 | `backup.schemaVersion-4.json` | The plaintext of the phase 4 golden vector (`GoldenVectorAppState`, 24 September 2026): seven tables and `appState` |
-| `backup.schemaVersion-5.json` | The schema 5.0.0 writer (2 November 2026): a row in every table but the journal tags (empty, as for an Apple Watch user), `ageColumns`, `appState` with one member absent |
-| `backup.schemaVersion-6.json` | The current writer (9 November 2026, schema 6.0.0: indexes only, the same members): the 5 sample's tables with the events a day keeps once superseded rows are pruned (its last `engineRun` and `dailyReport`, and the report-shown mark) |
+| `backup.schemaVersion-5.json` | The current writer (2 November 2026): a row in every table but the journal tags (empty, as for an Apple Watch user), `ageColumns`, `appState` with one member absent |
 | `wellness-export.formatVersion-1.json` | A doctor's wellness export of three days across two months |
 | `payload.<kind>.json` | One observation payload per stored kind (cycle, sleep, recovery, whoopWorkout, appleDaily, appleNight) as this version writes it (3 November 2026) |
 | `payload.appleDaily.beforePhase4.json`, `payload.appleNight.beforeHK4.json` | The older shapes of the two kinds that grew: an Apple day before its resting heart rate (phase 4) and supplementary fields (phase 7), an Apple night before its quality record (HK-4, 1 November 2026) |

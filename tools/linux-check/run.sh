@@ -43,6 +43,13 @@ cp "$ROOT/project.yml" "$CHECK/project.yml"
 # HealthKitSource 的 os 替身（Package.swift.linux 的 `os` target）。
 mkdir -p "$CHECK/Sources/os"
 cp "$ROOT/tools/linux-check/os-shim/os.swift" "$CHECK/Sources/os/"
+# The system SQLite as the module `SQLite3` (Package.swift.linux's `SQLite3` target, 9 November 2026): Storage's index step and
+# its tests build here when libsqlite3-dev's header is installed (setup-swift.sh installs it), and are left out otherwise.
+mkdir -p "$CHECK/Sources/SQLite3"
+cp "$ROOT/tools/linux-check/sqlite3-shim/module.modulemap" "$ROOT/tools/linux-check/sqlite3-shim/shim.h" "$CHECK/Sources/SQLite3/"
+if [ ! -f /usr/include/sqlite3.h ]; then
+    echo "linux-check: no /usr/include/sqlite3.h (apt-get install libsqlite3-dev): the store index tests are left out of this run"
+fi
 cd "$CHECK"
 # 清单按目录现挑文件（Package.swift.linux），SwiftPM 的清单缓存只认清单本身的内容：新加的纯文件或测试不会被编进去
 #（只报 unhandled 警告）。所以每次都重新求值清单。

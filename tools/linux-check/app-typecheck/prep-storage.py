@@ -3,8 +3,6 @@
 
 @Model class X { ... }   -> class X: SwiftData.PersistentModel { ... }   (macro removed)
 @Attribute(...) / @Transient / @Relationship(...) -> removed
-#Index<X>([\\.a, \\.b], [\\.c]) -> a computed static property holding the key paths as [[PartialKeyPath<X>]], so the paths are
-                              still type-checked against the model (the real macro, iOS 18 and later, adds schema metadata)
 @ModelActor actor A {    -> actor A: SwiftData.ModelActor { nonisolated let modelExecutor/modelContainer; init(modelContainer:) }
 Usage: prep-storage.py <src> <dst>
 """
@@ -28,10 +26,6 @@ for line in lines:
     line = re.sub(r"@Attribute\([^)]*\)\s*", "", line)
     line = re.sub(r"@Relationship\([^)]*\)\s*", "", line)
     line = re.sub(r"@Transient\s+", "", line)
-    index = re.match(r"^(\s*)#Index<(\w+)>\((.*)\)\s*$", line)
-    if index:
-        indent, model, paths = index.groups()
-        line = f"{indent}static var swiftDataIndexKeyPaths: [[PartialKeyPath<{model}>]] {{ [{paths}] }}"
     if pending_model and re.search(r"\bclass\s+\w+", line):
         m = re.search(r"(\bclass\s+\w+)(\s*:\s*)?", line)
         if m.group(2):

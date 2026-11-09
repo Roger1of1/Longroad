@@ -1121,24 +1121,29 @@ differences only, never a temperature or heart-rate value.
   lowest bin ___ and highest bin ___
 - the counterfactual: ___ rows relabelled; ___ of ___ days change tier; red days ___ → ___
 
-## 81. Schema 6.0.0 and the first prune over an existing store (9 November 2026)
+## 81. The store's indexes and the first prune over an existing store (9 November 2026)
 
-The first build with schema 6.0.0 migrates the store on the phone from 5.0.0 in one lightweight step: the event log and the raw
-observations are rebuilt with their indexes, and no value changes (`VitalsSchema.V6`, the data review's D5). The first settlement
-after it then prunes the superseded `engineRun` and `dailyReport` rows (`SupersededEventPruneJob`, D3; Roger, 9 November 2026:
-"清理旧记录加索引"). The Mac checks both on committed stores; this item checks them on a real store that has been through
-replays and upgrades. **The step is one way:** a phone whose store is at 6.0.0 cannot open it with an older build, and an older
-build refuses its backups (`schemaVersion` 6), so after this item never install an older TestFlight build on that phone.
+The first launch of the build with the index step makes four indexes on the store's file before the store opens
+(`VitalsStoreIndexes`, the data review's D5; Roger, 9 November 2026: "清理旧记录加索引"): two on the event log, two on the raw
+observations. Nothing migrates and no value changes; the schema stays 5.0.0. (This item first described a schema 6.0.0 migration,
+which was replaced before any build shipped it.) The first settlement after it then prunes the superseded `engineRun` and
+`dailyReport` rows (`SupersededEventPruneJob`, D3). The Mac checks both on committed stores; this item checks them on a real store
+that has been through replays and upgrades. Going back stays possible: an older build opens the indexed store as before (it neither
+uses nor removes the indexes) and imports this build's backups (`schemaVersion` 5).
 
 Setup: the phone has the last 5.0.0 TestFlight build with at least two weeks of nights, ideally after one engine or Insights
 update (so there are superseded rows). Export a backup first (Settings, Your data, Export all data) and keep the file; note the
 diagnostics report's "Events by kind" (Settings, Your data, the diagnostics report): `engineRun` ___, `dailyReport` ___.
-Install the 6.0.0 build over it, without deleting the app, the iPhone on a cable, Console filtered to `com.longroad.app`
+Install the new build over it, without deleting the app, the iPhone on a cable, Console filtered to `com.longroad.app`
 (category `store`). Record:
 - first launch after the update, from the tap to Home: ___ s; □ opens normally　□ hangs or shows an error (then the backup is
   the way back: delete the app, reinstall, import the file)
+- Console at that launch: □ "Store indexes created: LR_EVENT_KIND_RECORDEDAT, LR_EVENT_KIND_CYCLEID,
+  LR_OBSERVATION_KIND_EXTERNALID, LR_OBSERVATION_KIND_OBSERVEDAT in ___ ms"　□ "Store indexes: created …, missing … ; the next
+  launch retries" (copy the line, and note whether the next launch logs "created" for the rest)
+- the next launch logs no "Store indexes" line (once the four exist, nothing is written or logged): □ yes　□ no ___
 - Home, the slope, the age line and the history (nights, the week's slope, the check-ins, the reports) as before: □ yes　□ no ___
-- the widget redraws after the first launch: □ yes　□ stays on its placeholder until ___
+- the widget keeps drawing through the update (no migration, so no placeholder): □ yes　□ shows its placeholder until ___
 - after the first settlement on the new build (the next morning, or opening the app with an unsettled night), Console: "Superseded
   rows pruned: ___ engineRun, ___ dailyReport" (no line when nothing was superseded); the diagnostics report's counts afterwards:
   `engineRun` ___ (about one per night, plus the last week's extra copies), `dailyReport` ___

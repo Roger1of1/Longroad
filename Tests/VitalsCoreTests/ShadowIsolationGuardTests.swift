@@ -169,8 +169,9 @@ struct ShadowIsolationGuardTests {
             }
             .map { "Sources/" + $0 }
         let listed = Set(Self.productionFolders.filter { $0.hasPrefix("Sources/") } + Self.toolFolders)
-        // The Linux check adds an `os` shim target under Sources (tools/linux-check/os-shim); it is not part of the repository.
-        let found = Set(folders).subtracting(["Sources/os"])
+        // The Linux check adds an `os` shim target and the system SQLite's module map under Sources (tools/linux-check/os-shim,
+        // tools/linux-check/sqlite3-shim); neither is part of the repository.
+        let found = Set(folders).subtracting(["Sources/os", "Sources/SQLite3"])
         #expect(found == listed, "a new Sources folder must be added to productionFolders or toolFolders: \(found.symmetricDifference(listed))")
         #expect(Set(Self.productionFolders).isDisjoint(with: Self.toolFolders))
     }

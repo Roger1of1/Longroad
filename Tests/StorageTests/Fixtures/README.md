@@ -13,11 +13,6 @@ every value intact, on every toolchain, and that a 5.0.0 store written by one to
 one fixture for every toolchain the app is built or run with, and never delete one; the 4.0.0 fixtures stay for good
 (`v4FixturesAreKept`).
 
-Schema 6.0.0 (9 November 2026, the data review's D5) adds indexes to the event log and the raw observations and changes no
-column. Since then the two 5.0.0 fixtures are also the real stores the `V5 → V6` stage is checked on, and they stay for good
-too (`v5FixturesAreKept`). The writer now writes 6.0.0 stores into directories ending in `-schema6`; none is committed yet: the
-next Mac or Xcode Cloud store check can write one with the steps below.
-
 ## What a fixture is
 
 One directory per toolchain and schema under `StoreFixtures/`, holding two files:
@@ -55,6 +50,10 @@ set and once nil.
   `store-fixture:` lines show how the current toolchain maps and stores the `Data` columns.
 - `writeFixture` runs only when `LONGROAD_WRITE_STORE_FIXTURE` is set. It writes a 5.0.0 fixture to keep.
 - `v4FixturesAreKept` runs every time: the two 4.0.0 fixtures are still here, as 4.0.0 stores.
+- `StoreIndexesTests.committedFixturesAreIndexed` (`../StoreIndexesTests.swift`) runs every time: each fixture, opened twice
+  on a copy through `VitalsSchema.container(at:)`, has the four indexes the launch makes on the file (`VitalsStoreIndexes`,
+  9 November 2026) and every value of its sidecar. A fixture itself holds none: the generator writes a new store, and a new
+  store is indexed only at its next launch.
 
 The migration itself, including stores a migration left half done, is tested from freshly written stores in
 `../SchemaMigrationV5Tests.swift`; the 5.0.0 layout in `../SchemaV5Tests.swift`.

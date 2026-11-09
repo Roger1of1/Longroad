@@ -26,8 +26,8 @@ public enum VitalsSchema {
     // | 4.1.0 | 1 November 2026 | migration bridge only (`V4_1`): 4.0.0 plus the three `Data` columns of 5.0.0 |
     // | 5.0.0 | 1 November 2026 | the three array columns stored as explicit `Data` (owner decision 10, research ST-1): |
     // |       |                 | `DailySettlement.contextLabelsPayload`, `EngineStateRecord.meanPayload` and `.covariancePayload` |
-    // | 6.0.0 | 9 November 2026 | indexes on `EventLogEntry` (kind, recordedAt / kind, cycleID) and `RawObservation` (kind, |
-    // |       |                 | externalID / kind, observedAt): the data review's D5, Roger's "清理旧记录加索引"; no column changes |
+    // | (none) | 9 November 2026 | four indexes on the event log and the raw observations, created on the store file at launch |
+    // |       |                 | (`VitalsStoreIndexes`; D5, Roger's "清理旧记录加索引"): not in the model, so the schema stays 5.0.0 |
     //
     // Steps up to 4.0.0 were additive and lightweight. V1–V3, the frozen classes that kept their layouts and the three
     // migration stages were removed before launch on Roger's ruling of 28 October 2026 (an exception to the additive storage
@@ -42,18 +42,17 @@ public enum VitalsSchema {
     // transformable attribute (`SchemaV5Tests`), and new array-like values are stored as `Data` from the start.
     //
     // **V4 is the floor.** It never changes, and its classes stay frozen (`V2`, `V3`). Every later schema migrates from V4
-    // through the chain: add `V7` with the next `versionIdentifier`, list it after `V6` in `MigrationPlan.schemas`, add the
-    // `V6 → V7` stage, and keep the test that opens a store written with `Schema(versionedSchema: V4.self)` through
-    // `container(at:)` (`SchemaV4Tests`, `SchemaMigrationV5Tests`) and the committed V4 and V5 fixture stores. Changes stay
-    // additive: new tables, and new columns with defaults. (5.0.0's three replaced columns are the one exception, decided before
-    // launch, and the plan carries every value across.)
+    // through the chain: add `V6` with the next `versionIdentifier`, list it after `V5` in `MigrationPlan.schemas`, add the
+    // `V5 → V6` stage, and keep the test that opens a store written with `Schema(versionedSchema: V4.self)` through
+    // `container(at:)` (`SchemaV4Tests`, `SchemaMigrationV5Tests`) and the committed V4 fixture stores. Changes stay additive:
+    // new tables, and new columns with defaults. (5.0.0's three replaced columns are the one exception, decided before launch,
+    // and the plan carries every value across.)
     //
-    // 6.0.0 adds indexes only. A model whose layout changes gets a class of its own, nested in the schema that introduces it,
-    // and code names it through a typealias; the class it replaces stays where it is, unchanged. `EventLogEntry` and
-    // `RawObservation` had been top level since phase 1, so their 6.0.0 classes are `V6.EventLogEntry` and `V6.RawObservation`,
-    // named in code `EventLogRecord` and `RawObservationRecord` (the top-level names stay with the frozen classes of V4 and V5).
-    // Core Data's version hash leaves indexes out, so each of the two carries a hash modifier (`V6.EventLogEntry`); without it
-    // V5 and V6 would hash alike and a 5.0.0 store would never be rebuilt with the indexes.
+    // Indexes are not a schema change here. Core Data's version hash leaves an entity's indexes out, and a schema 6.0.0 that
+    // added `#Index` to new classes with a hash modifier hashed exactly like 5.0.0 on Roger's Mac (9 November 2026): a plan
+    // with two versions of one checksum, and 5.0.0 stores that would never migrate. So the event log's and the raw
+    // observations' indexes live on the SQLite file, made at launch before the container opens (`VitalsStoreIndexes`), and
+    // a later stage that rebuilds one of those tables loses them until the next launch makes them again.
 
     /// Namespace of the frozen 4.0.0 `EngineStateRecord` (`EngineStateRecordV4.swift`). It was the 2.0.0 `VersionedSchema`;
     /// it is now a plain namespace and keeps its name on purpose (see `V3`).
@@ -88,10 +87,10 @@ public enum VitalsSchema {
         }
     }
 
-    /// The 5.0.0 layout: the eight tables of 4.0.0, with the three array columns stored as explicit `Data`
+    /// The current layout, 5.0.0: the eight tables of 4.0.0, with the three array columns stored as explicit `Data`
     /// (`DailySettlement.contextLabelsPayload`, `EngineStateRecord.meanPayload` and `.covariancePayload`; `ArrayColumnCoding`).
-    /// The six other models are the same classes as in V4. **Frozen** (TestFlight builds shipped it): its list and its classes
-    /// never change. `SchemaV5Tests` pins its layout, which has no array and no transformable attribute, and its hashes.
+    /// The six other models are the same classes as in V4. **Frozen** once a public build ships it: a layout change is a new
+    /// version. `SchemaV5Tests` pins its layout, which has no array and no transformable attribute.
     public enum V5: VersionedSchema {
         public static var versionIdentifier: Schema.Version { .init(5, 0, 0) }
         public static var models: [any PersistentModel.Type] {
@@ -108,42 +107,19 @@ public enum VitalsSchema {
         }
     }
 
-    /// The current layout, 6.0.0 (the data review's D5, Roger, 9 November 2026: "清理旧记录加索引"): the eight tables of 5.0.0,
-    /// every column unchanged, with two indexes on the event log (`V6.EventLogEntry`: kind and recording time, kind and cycle) and
-    /// two on the raw observations (`V6.RawObservation`: kind and the source's identifier, kind and observation time). The six
-    /// other models are V5's classes. **Frozen** once a public build ships it: a layout change is a new version. `SchemaV6Tests`
-    /// pins its layout, its indexes and its hashes.
-    public enum V6: VersionedSchema {
-        public static var versionIdentifier: Schema.Version { .init(6, 0, 0) }
-        public static var models: [any PersistentModel.Type] {
-            [
-                V6.RawObservation.self,
-                V5.EngineStateRecord.self,
-                V6.EventLogEntry.self,
-                V5.DailySettlement.self,
-                JournalTag.self,
-                SceneSnapshotRecord.self,
-                FocusSessionRecord.self,
-                ExperimentUnitRecord.self,
-            ]
-        }
-    }
-
-    /// The migration plan: V4 → V4_1 → V5 → V6. It is attached to the app's container (`container(configuration:)`, pinned by
-    /// `SchemaV6Tests`); SwiftData finds the store's version among `schemas` and runs the stages from there.
+    /// The migration plan: V4 → V4_1 → V5. It is attached to the app's container (`container(configuration:)`, pinned by
+    /// `SchemaV5Tests`); SwiftData finds the store's version among `schemas` and runs the stages from there.
     ///
     /// 1. `V4 → V4_1`, lightweight: adds the three `Data` columns beside the arrays.
     /// 2. `V4_1 → V5`, custom: `willMigrate` copies each row's arrays into them (`V4_1.copyArraysIntoPayloads`), then the
     ///    stage's lightweight part drops the arrays. Why two steps, and why each is safe to interrupt: `V4_1`.
-    /// 3. `V5 → V6`, lightweight: no column changes; Core Data rebuilds the event log and the raw observations with their
-    ///    indexes (their hashes differ, `V6.EventLogEntry`). Like step 1, it completes or leaves the store at 5.0.0.
     ///
     /// Measured with the old multi-version plan (19 September 2026, Xcode 26.2 / macOS 15): once `schemas` lists more than
     /// one version, every adjacent pair needs an explicit stage. SwiftData does not infer a missing one; it fails in
     /// `ModelContainer(for:migrationPlan:configurations:)` with "Cannot use staged migration with an unknown coordinator
     /// model version." (`SwiftDataError.loadIssueModelContainer`).
     public enum MigrationPlan: SchemaMigrationPlan {
-        public static var schemas: [any VersionedSchema.Type] { [V4.self, V4_1.self, V5.self, V6.self] }
+        public static var schemas: [any VersionedSchema.Type] { [V4.self, V4_1.self, V5.self] }
         public static var stages: [MigrationStage] {
             [
                 .lightweight(fromVersion: V4.self, toVersion: V4_1.self),
@@ -152,14 +128,13 @@ public enum VitalsSchema {
                     willMigrate: { context in try V4_1.copyArraysIntoPayloads(in: context) },
                     didMigrate: nil
                 ),
-                .lightweight(fromVersion: V5.self, toVersion: V6.self),
             ]
         }
     }
 
     /// 当前 schema。**永远指向最新版本**——落盘容器与内存容器都用它；
     /// `exportEnvelope()` 的 `schemaVersion` 取它的 `version.major`（R-15-3）。
-    public static var schema: Schema { Schema(versionedSchema: V6.self) }
+    public static var schema: Schema { Schema(versionedSchema: V5.self) }
 
     public static func configuration(inMemory: Bool) throws -> ModelConfiguration {
         if inMemory {
@@ -189,7 +164,8 @@ public enum VitalsSchema {
         try container(configuration: try configuration(inMemory: inMemory))
     }
 
-    /// 在任意落盘位置建容器（带 `MigrationPlan`）。生产路径与迁移测试共用。
+    /// 在任意落盘位置建容器（带 `MigrationPlan`）。生产路径与迁移测试共用。Before the container opens it runs the launch compaction
+    /// (`VitalsStoreCompaction`) and the index step (`VitalsStoreIndexes`) on the file; neither can make it throw.
     public static func container(at storeURL: URL) throws -> ModelContainer {
         try container(configuration: configuration(at: storeURL))
     }
@@ -218,8 +194,12 @@ public enum VitalsSchema {
         // A deletion asked for the file to be compacted ("Delete All Data", `VitalsStore.scheduleCompaction()`): do it now,
         // before this process opens the store. Bounded in time and never throws; on any failure the container opens as
         // before and the next launch tries again (`VitalsStoreCompaction`). The widget's read-only path never compacts.
+        // Then the four indexes on the event log and the raw observations, on the same plain connection terms (D5, Roger,
+        // 9 November 2026: "清理旧记录加索引"; `VitalsStoreIndexes`): once they exist this reads `sqlite_master` and writes
+        // nothing; a new store is indexed on the next launch. Bounded in time, never throws, logged.
         if !configuration.isStoredInMemoryOnly {
             compactIfPending(storeURL: configuration.url)
+            ensureIndexes(storeURL: configuration.url)
         }
         let container = try ModelContainer(
             for: schema,
@@ -250,6 +230,28 @@ public enum VitalsSchema {
             logger.error("Store compaction failed, next launch retries: \(outcome, privacy: .public)")
         } else {
             logger.error("Store compaction given up after repeated timeouts: \(outcome, privacy: .public)")
+        }
+    }
+
+    /// The launch step of `VitalsStoreIndexes`, with its signpost and log line. Nothing is logged when the indexes were already
+    /// there or wait for a new store's tables; a problem is logged as an error and the next launch tries again.
+    private static func ensureIndexes(storeURL: URL) {
+        let signposter = StorageSignposts.store
+        let interval = signposter.beginInterval("indexes", id: signposter.makeSignpostID())
+        let started = ProcessInfo.processInfo.systemUptime
+        let outcome = VitalsStoreIndexes.ensure(storeURL: storeURL)
+        let milliseconds = Int(((ProcessInfo.processInfo.systemUptime - started) * 1_000).rounded())
+        signposter.endInterval("indexes", interval, "\(VitalsStoreIndexes.signpostLabel(outcome), privacy: .public)")
+        let logger = Logger(subsystem: "com.longroad.app", category: "store")
+        let created = outcome.created.joined(separator: ", ")
+        if let problem = outcome.problem {
+            let missing = outcome.missing.joined(separator: ", ")
+            let detail = String(describing: problem)
+            logger.error(
+                "Store indexes: created [\(created, privacy: .public)], missing [\(missing, privacy: .public)] after \(milliseconds) ms: \(detail, privacy: .public); the next launch retries"
+            )
+        } else if !outcome.created.isEmpty {
+            logger.notice("Store indexes created: \(created, privacy: .public) in \(milliseconds) ms")
         }
     }
 }

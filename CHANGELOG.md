@@ -59,9 +59,10 @@ and "RD-1".
 - Backups use less memory (9 November 2026; the data review's D3): the export no longer holds its plaintext while it builds the
   file, and builds the file once; the import reads the phone's own events one kind at a time and compares them by a digest of
   their contents. The same files, the same counts.
-- The store at schema 6.0.0 (9 November 2026; Roger: "清理旧记录加索引", the data review's D5): indexes on the event log and on
-  the raw observations, so the reads of one kind by time or by cycle no longer scan the whole table; no column changes, and a
-  5.0.0 store migrates in one lightweight step on the first launch.
+- Indexes on the event log and on the raw observations (9 November 2026; Roger: "清理旧记录加索引", the data review's D5), so the
+  reads of one kind by time, by cycle or by the source's identifier no longer scan the whole table. They are made on the store's
+  file at launch, before the store opens, and are not part of the data model: the store stays at schema 5.0.0, nothing
+  migrates, and older builds open it as before. A new store gets them at its second launch.
 - Old copies cleared (9 November 2026; Roger: "清理旧记录加索引", D3): once a week, after a settlement, the store removes the
   engine runs and daily reports that a newer copy of the same day replaced (replays and upgrades left one copy per day each
   time); every screen reads what it read before, and backups carry the store as it is.
@@ -232,11 +233,15 @@ and "RD-1".
   running play the walk. No engine version, replay number or stored byte moved.
 - The backup quick fixes (9 November 2026, D3): None. The encrypted file's layout and bytes are the same (only how it is
   assembled in memory changed), and the import writes the same rows in the same order with the same counts.
-- Storage schema 5.0.0 → 6.0.0 (`VitalsSchema.V6`; D5, Roger, 9 November 2026): four indexes, (kind, recordedAt) and (kind,
-  cycleID) on `EventLogEntry`, (kind, externalID) and (kind, observedAt) on `RawObservation`; no column or stored value changes.
-  The two entities' version hashes change by design (new classes with a hash modifier on `kind`; pinned from the first Mac round,
-  `SchemaV6Tests`), the other six keep 5.0.0's. The schema marker is 6.0.0 and the backup envelope's `schemaVersion` 6, with the same
-  JSON shape (backups 1–6 import; a new sample, the schema `$id`s at 6). No engine output, fingerprint or replay number moves.
+- The store's indexes (D5, Roger, 9 November 2026): None. The storage schema stays 5.0.0 (`VitalsSchema.V5`; its classes, version
+  hashes and marker unchanged) and the backup envelope's `schemaVersion` 5. Four SQLite indexes, `LR_EVENT_KIND_RECORDEDAT`
+  (ZKIND, ZRECORDEDAT) and `LR_EVENT_KIND_CYCLEID` (ZKIND, ZCYCLEID) on the event log, `LR_OBSERVATION_KIND_EXTERNALID` (ZKIND,
+  ZEXTERNALID) and `LR_OBSERVATION_KIND_OBSERVEDAT` (ZKIND, ZOBSERVEDAT) on the raw observations, are made on the file at launch
+  before the container opens (`VitalsStoreIndexes`); no row, column or stored value changes, and the readers return the same rows in
+  the same order but for exact ties in three order-independent reads (docs/architecture.md, section 5). It replaces schema 6.0.0
+  (`afde7807`, never shipped), whose two changed entities hashed exactly like 5.0.0's on the Mac (9 November 2026). No build ever
+  shipped writing backups with `schemaVersion` 6, so no reader for them is kept. No engine output, fingerprint or replay number
+  moves.
 - The prune of superseded rows (D3, Roger's approval of 9 November 2026, "清理旧记录加索引"; the one exception to the event log's
   append-only rule, docs/architecture.md sections 5–6): stored rows change, outputs do not. Weekly, `engineRun` rows older than
   their cycle's newest decodable one and `dailyReport` rows other than the latest and the shown mark's anchor (and their ties) are

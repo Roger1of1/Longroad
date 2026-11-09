@@ -257,19 +257,19 @@ struct SchemaV4Tests {
     }
 
     /// Opens the seeded store the way the app does (`container(at:)`: current schema, migration plan, schema marker), which
-    /// migrates it to the current schema (6.0.0, through 5.0.0), checks every field of every row through the current classes,
-    /// and adds one experiment unit through `VitalsStore`.
+    /// migrates it to 5.0.0, checks every field of every row through the current classes, and adds one experiment unit
+    /// through `VitalsStore`.
     private func openAndCheckSeededStore(at storeURL: URL) async throws {
         let container = try VitalsSchema.container(at: storeURL)
-        #expect(container.schema.version == Schema.Version(6, 0, 0))
+        #expect(container.schema.version == Schema.Version(5, 0, 0))
         let plan = try #require(container.migrationPlan)
         #expect(ObjectIdentifier(plan) == ObjectIdentifier(VitalsSchema.MigrationPlan.self))
         // The widget's read-only path opens the store only when this marker matches.
         let directory = storeURL.deletingLastPathComponent()
-        #expect(try VitalsStoreLocation.readSchemaMarker(inStoreDirectory: directory) == Schema.Version(6, 0, 0))
+        #expect(try VitalsStoreLocation.readSchemaMarker(inStoreDirectory: directory) == Schema.Version(5, 0, 0))
 
         let context = ModelContext(container)
-        let observation = try #require(try context.fetch(FetchDescriptor<RawObservationRecord>()).first)
+        let observation = try #require(try context.fetch(FetchDescriptor<RawObservation>()).first)
         #expect(observation.kind == ObservationKind.appleNight.rawValue)
         #expect(observation.externalID == "aw-2026-10-26")
         #expect(observation.payload == Data(#"{"a":1}"#.utf8))
@@ -287,7 +287,7 @@ struct SchemaV4Tests {
         #expect(state.updatedAt == Date(timeIntervalSince1970: 3_000))
         #expect(state.payload == Data([0x01, 0x02]))
 
-        let event = try #require(try context.fetch(FetchDescriptor<EventLogRecord>()).first)
+        let event = try #require(try context.fetch(FetchDescriptor<EventLogEntry>()).first)
         #expect(event.recordedAt == Date(timeIntervalSince1970: 4_000))
         #expect(event.cycleID == "93845")
         #expect(event.kind == "engineRun")
@@ -375,7 +375,7 @@ struct SchemaV4Tests {
         "JournalTag": 1, "SceneSnapshotRecord": 1, "FocusSessionRecord": 1, "ExperimentUnitRecord": 1,
     ]
 
-    @Test("A store written with the bare V4 schema (no plan), one row per table, opens through the production factory (plan attached), migrated to the current schema (6.0.0): every field of every row intact, the array columns included, marker 6.0.0; a new row survives the next open")
+    @Test("A store written with the bare V4 schema (no plan), one row per table, opens through the production factory (plan attached), migrated to 5.0.0: every field of every row intact, the array columns included, marker 5.0.0; a new row survives the next open")
     func v4StoreReopensThroughProductionFactory() async throws {
         let storeURL = try makeStoreURL()
         defer { removeStore(at: storeURL) }

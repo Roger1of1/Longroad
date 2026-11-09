@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 9 November 2026 (the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; TestFlight 1567.2 in beta testing; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> Last updated: 9 November 2026 (the store's four indexes moved onto the SQLite file and the schema back at 5.0.0, after schema 6.0.0 hashed like 5.0.0 on the Mac; before that the 9 November lanes merged; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; TestFlight 1567.2 in beta testing; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
 > no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## The figure alive in Release (4 November 2026, branch `claude/figure-alive`)
@@ -253,10 +253,82 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The store's indexes on the SQLite file, schema 6.0.0 reverted (9 November 2026; the data review's D5, Roger's approval
+  "清理旧记录加索引"; the mechanism is ours; on the fix lane's branch, not pushed).** The Mac run of `SchemaV6Tests` below showed
+  schema 6.0.0 hashing exactly like 5.0.0, so it could never migrate a 5.0.0 store. The same four indexes now live on the store
+  file, made at launch; no schema version.
+  - **Reverted (`afde7807`):** the store is at 5.0.0 again with the plan V4 → V4_1 → V5; no classes nested in `V6`, no
+    `EventLogRecord` / `RawObservationRecord` aliases (code names `EventLogEntry` and `RawObservation` again, the prune's
+    `removeEvents` included), no hash modifier, no `#Index`; `SchemaV6Tests`, `SchemaMigrationV6Tests` and `FrozenModelGuardTests`
+    are gone (the guard kept production code off classes that are now the current ones). The backup envelope's `schemaVersion`
+    is 5 again, the three schema `$id`s end in 5, the `backup.schemaVersion-6.json` sample is removed. No build that writes 6 ever
+    shipped (TestFlight 1567.2 is 5.0.0), so no reader for a version-6 backup is kept: this build refuses one as "from a newer app"
+    (`ExportError.unsupportedVersion`). (A phone that ran the work branch between `33c69238` and this fix from Xcode has a 6.0.0
+    store, which this build cannot open: delete the app there.) The Linux stubs lose the fetch-index and hash-modifier APIs and `prep-storage.py` its
+    `#Index` expansion. Kept from the storage lane: the backup built once and the import matched per kind by digest (`38aae3dd`),
+    the weekly prune of superseded rows (`71c19fc4`).
+  - **Now (`VitalsStoreIndexes`, Storage, Foundation and SQLite only).** `LR_EVENT_KIND_RECORDEDAT` (ZKIND, ZRECORDEDAT) and
+    `LR_EVENT_KIND_CYCLEID` (ZKIND, ZCYCLEID) on `ZEVENTLOGENTRY`, `LR_OBSERVATION_KIND_EXTERNALID` (ZKIND, ZEXTERNALID) and
+    `LR_OBSERVATION_KIND_OBSERVEDAT` (ZKIND, ZOBSERVEDAT) on `ZRAWOBSERVATION`; the table and column names are read from the
+    committed 4.0.0 and 5.0.0 fixture stores (both toolchains). `VitalsSchema.container(at:)` runs the step after the launch
+    compaction and before `ModelContainer` opens, so no Core Data connection of the process has the file open: a plain
+    read-write connection that never creates the file (so it uses the store's WAL mode and reads the log), one read of
+    `sqlite_master`, `CREATE INDEX IF NOT EXISTS` for each missing index in its own transaction, then
+    `PRAGMA wal_checkpoint(TRUNCATE)` (a reader that keeps the log from emptying is no problem: the index is committed in the
+    log). Bounded at 1 s by a busy timeout and a progress handler; a lock past the budget or the budget spent stops the step,
+    another error (a renamed column) fails only its index; everything is logged (`store`: "Store indexes created: … in N ms", or
+    "Store indexes: created …, missing …: …; the next launch retries") with an `indexes` signpost, and nothing can fail the launch.
+    Once the four exist a launch reads `sqlite_master` and writes nothing. A store with no file or no tables yet (the first
+    launch) is left alone and indexed at the next launch, while its tables hold a day's rows at most; creating them right after
+    the first open would need a second connection beside Core Data's, which the step never opens. A 4.0.0 store is indexed before
+    SwiftData migrates it (its two tables are unchanged by the migration); a later migration that rebuilds one of the tables
+    drops its indexes and the next launch makes them again. The widget's read-only path never writes.
+  - **Two findings on the way.** SQLite reads a double-quoted name that matches no column as a string literal, so a quoted
+    `CREATE INDEX … ("ZCYCLEID")` on a table without that column silently indexes a constant: the statements use bare names
+    (`renamedColumnFailsItsIndexOnly`, `namesAreBareIdentifiers`). And the order of equal sort keys: measured with SQLite 3.45
+    on Core Data's tables and query shapes, every ascending read (by kind and time, by kind and cycles, by one cycle and kinds per
+    kind) returns its rows in the same order with and without the indexes, ties included; only exact ties in unsorted fetches
+    (sets, counts, the import's multiset, `recoveries(forCycles:)`), newest-first reads (`latestDegradationReason`, whose
+    holiday caller checks every recorded reason; `latestCycle(before:)` and the Apple night restamp, where starts never tie) and
+    the kind interleaving of `cycleEvents` (split by kind) can differ. The export sorts the whole table without an index, so
+    backups are byte for byte as before. Engine outputs do not move; architecture section 5 has the list.
+  - **Tests.** `StoreIndexesSQLiteTests` (12, on Linux and the Mac, plain SQLite files with the fixtures' table layout): the four
+    made with their columns, rows and integrity unchanged, the log checkpointed; a second run writes nothing (bytes and schema
+    version); no file and no tables wait quietly, one table at a time; a writer past the budget (busy), the budget spent
+    (timed out, rolled back), a reader in the middle of a read (no problem), a renamed column, a file that is not a database;
+    the planner uses the indexes for the reads; the tie orders over 40 seeded stores. `StoreIndexesTests` (5, Mac only,
+    SwiftData stores): a 5.0.0 store gets the four at the launch after the one that created it, every row intact, the schema
+    5.0.0 by metadata hash for hash and marker, the indexed columns as SwiftData wrote them, a third launch changes nothing; a
+    build without the step (the same schema and plan) opens and writes an indexed store and Core Data keeps the indexes, the
+    widget's read-only container opens it; a 4.0.0 store indexed and migrated (it prints whether the migration kept them; the
+    next launch has all four); every committed fixture opened twice on a copy; and `readersAgree`, which compares 54 reads of
+    the two tables (events by kind, time and cycles, the latest per cycle, the degraded reasons, cycles, sleeps, recoveries, the
+    backup's rows, what the prune's rule is handed) on a store full of equal times, with and without the indexes.
+    `StoreIndexGuardTests` (VitalsCoreTests, Linux): Storage declares no `#Index` and no hash modifier, so the next attempt at a
+    model index is caught before a Mac round.
+  - **Linux check.** `tools/linux-check/sqlite3-shim/` names the system SQLite `SQLite3`, as the SDKs do; Package.swift.linux
+    builds `VitalsStoreIndexes.swift` into its Storage target and runs `StoreIndexesSQLiteTests` with `SQLiteStoreFile` when
+    `/usr/include/sqlite3.h` exists (run.sh says so when it does not; setup-swift.sh now installs libsqlite3-dev).
+    `ShadowIsolationGuardTests`' folder premise leaves out `Sources/SQLite3`, as it does the `os` shim.
+  - **Docs.** Architecture sections 5–6 (the indexes on the file, not in the model; additive, no version change; Roger's approval
+    stands), CHANGELOG (the 6.0.0 entries replaced), device check 81 rewritten (no migration; going back to an older build stays
+    possible), the storage lane's entry below corrected.
+  - **Checks (Linux):** `run.sh` 2,906 tests in 429 suites, exit 0 (2,895 in 428 at `ae10fad8`; out: `FrozenModelGuardTests`
+    and the version-6 sample's cases; in: `StoreIndexesSQLiteTests`, against SQLite 3.45, and `StoreIndexGuardTests`);
+    `app-typecheck/run-all.sh` status 0 (stub guard 0 findings; App and Widget in four configurations, SIL, and every Mac-only
+    target with full bodies, StorageTests with `StoreIndexesTests` included, 0 errors and 0 warnings; UITests only the 6 known
+    Linux gaps). A scratch check in Python's sqlite3 (300 random stores) agreed with the Swift tie test before it was written. Not
+    checked here: SwiftData and Core Data at run time with the indexes in the file, and Apple's SQLite (the Mac round).
+  - **For the Mac round, first** (a short targeted run before the full round): `swift test --no-parallel --filter
+    StoreIndexes` (17 tests: the SQL side on Apple's SQLite, the SwiftData side; its `store-indexes:` lines print the query plans,
+    the two tables' columns as SwiftData wrote them and whether the 4.0.0 → 5.0.0 migration kept the indexes), then
+    `swift test --no-parallel --filter 'StorageTests|InspectStoreLoaderTests|SupersededEventPrune'` (the restored 5.0.0 schema
+    tests and fixtures, export and import at `schemaVersion` 5, the compaction's launch path with the step after it, the prune).
+    Device: check 81.
 - **The 9 November lanes merged and checked on Linux (`ae10fad8`).** Merged in order: the Home layout lane (`cc4c8bc8`), Insights
-  E1 (`30768134`), the figure visibly alive (`d7918c76`, SceneRendering 3.10.0), the storage lane (`33c69238`, schema 6.0.0 and
-  the weekly prune), the sky by the time of day (`387cab69`, D-UI-17, renumbered SceneRendering 3.11.0 at the merge because the
-  figure lane's 3.10.0 came first; `SceneRenderingPackageTests` pins 3.11.0), the figure in color while body age calibrates
+  E1 (`30768134`), the figure visibly alive (`d7918c76`, SceneRendering 3.10.0), the storage lane (`33c69238`, schema 6.0.0, since
+  reverted for indexes on the file (above), and the weekly prune), the sky by the time of day (`387cab69`, D-UI-17, renumbered
+  SceneRendering 3.11.0 at the merge because the figure lane's 3.10.0 came first; `SceneRenderingPackageTests` pins 3.11.0), the figure in color while body age calibrates
   (`ae10fad8`, SceneEngine 3.10.0). The sky and figure-color merges were made in a temporary worktree and fast-forwarded.
   Conflicts: CHANGELOG and progress (both kept), the screenshot tour's `Stop` filter (a pinned text size and English-only stops
   combined), SceneRendering's version note (both entries kept).
@@ -271,7 +343,7 @@ docs) were traced through their callers; each fix below was checked against the 
     replace the schema version with the same four indexes created on the store file (`CREATE INDEX IF NOT EXISTS`, before the
     store opens), schema back to 5.0.0, keeping the prune and the backup/import fixes. Also from that run:
     `SceneDaylightRenderingTests.figureLightOnlyInAPaintedPicture` called a main-actor method from a nonisolated test (12
-    warnings in the test build); it is `@MainActor` now.
+    warnings in the test build); it is `@MainActor` now. Done: "The store's indexes on the SQLite file" above.
 - **The figure in color whenever there is data of today (9 November 2026; Roger's answer "可以" to "只要有当天的数据，小人就用彩色画。
   '校准中'只在身体年龄那张卡片上标出来……只有新装第一天、还完全没有数据的时候，才用灰色线稿"; the figure-color lane, SceneEngine
   3.9.0 → 3.10.0).**
@@ -356,7 +428,7 @@ docs) were traced through their callers; each fix below was checked against the 
     identity never changes, white by day). The DEBUG Metal figure path does not take the multiply.
   - **Open for Roger:** the hours (fixed; a seasonal shift is possible without location); the figure's night light; the moon's
     look until the illustrator paints one.
-- **The storage lane: leaner backups, schema 6.0.0 with indexes, superseded rows pruned (9 November 2026; Roger, 9 November:
+- **The storage lane: leaner backups, indexes, superseded rows pruned (9 November 2026; Roger, 9 November:
   "清理旧记录加索引", the data review's D3 and D5; on the lane's branch, not pushed; no engine output, fingerprint or golden
   vector changed).**
   - **D3's quick fixes, no storage change.** `VitalsExport.encrypt` encodes and seals inside one closure, so the plaintext is
@@ -365,26 +437,14 @@ docs) were traced through their callers; each fix below was checked against the 
     kind at a time, never the whole table, and matches them by `(recordedAt, cycleID, kind, SHA-256(detail))`; the new rows are
     still inserted in the backup's order, and every count is the same. Tests (macOS): `ImportTests.eventsMatchPerKindByDigest`
     and the existing round trips.
-  - **D5, schema 6.0.0 (`VitalsSchema.V6`).** `#Index<EventLogEntry>([\.kind, \.recordedAt], [\.kind, \.cycleID])` and
-    `#Index<RawObservation>([\.kind, \.externalID], [\.kind, \.observedAt])`, no column changed; the plan gains a lightweight
-    `V5 → V6` stage (V4 → V4_1 → V5 → V6). Both models get new classes nested in `V6`, named in code `EventLogRecord` and
-    `RawObservationRecord`; the top-level `EventLogEntry` and `RawObservation` stay untouched as V4's and V5's frozen classes
-    (V5 is frozen as V4 is: its list, classes and hashes unchanged), and the event-kind constants stay on `EventLogEntry`.
-    `FrozenModelGuardTests` (VitalsCoreTests, runs on Linux) refuses production code that names a frozen class, because such a
-    fetch compiles and fails only at run time. Core Data's version hash leaves indexes out, so `kind` carries a hash modifier
-    (`6.0.0-indexes`) in both new classes; without it V5 and V6 would hash alike and a 5.0.0 store would never get the indexes.
-    The backup envelope's `schemaVersion` follows the major (R-15-3): 6, the same JSON shape, a new sample
-    (`docs/schemas/examples/backup.schemaVersion-6.json`), the three schema `$id`s at 6; backups 1–6 import. The Linux
-    type-check expands `#Index` into the key paths it names, so they are type-checked (`prep-storage.py`); the Core Data stub
-    has the fetch-index API the tests read.
-  - **For the Mac round (6.0.0):** `SchemaV6Tests.versionHashes` fails, on purpose, until the two new hashes are pinned: it
-    prints `schema-v6 PIN NEEDED: "EventLogEntry": "<base64>"` and the same for `"RawObservation"`; copy both into
-    `SchemaV6Tests.changedVersionHashes` (nothing else to fill; the six other hashes are 5.0.0's and pinned). Also only the Mac
-    shows: the V5 → V6 migration with every row (`SchemaMigrationV6Tests`: the seed bit for bit, 2,000 events and 600
-    observations, a second open, the widget waiting for the app), the four indexes in the SQLite file after a migration and in a
-    new store, the fetch indexes and hash modifiers in the Core Data model (`SchemaV6Tests`), and the committed 5.0.0 fixture
-    stores migrating to 6.0.0 (`StoreFixtureTests.committedFixturesOpen`, now with `v5FixturesAreKept`). A 6.0.0 fixture store
-    (`-schema6`) can be committed from that round with the README's steps.
+  - **D5, the indexes: first built as schema 6.0.0, replaced the same day.** The lane added `VitalsSchema.V6` (`#Index` on new
+    classes nested in `V6`, named `EventLogRecord` and `RawObservationRecord`, a hash modifier on `kind`, a lightweight
+    `V5 → V6` stage, the backup envelope's `schemaVersion` 6 with a new sample, `FrozenModelGuardTests`). The Mac run of
+    `SchemaV6Tests` showed both changed entities hashing exactly like 5.0.0, so that was reverted before any build shipped it:
+    the store stays at 5.0.0, backups at `schemaVersion` 5, and the same four indexes are made on the store file at launch
+    ("The store's indexes on the SQLite file", above). No TestFlight or App Store build wrote a 6.0.0 store or a version-6
+    backup (1567.2 is 5.0.0); only a build of the work branch between `33c69238` and that fix, run from Xcode on a phone, could
+    have, and such a store would not open in a later build (delete the app; its own backups are version 6 and refused too).
   - **D3, superseded rows pruned (the one exception to the event log's append-only rule, Roger's approval of 9 November).** Every
     reader of `engineRun` and `dailyReport` was traced (the list is `SupersededEvents`' type doc): all take a cycle's last
     decodable `engineRun` (by recording time; the window readers by recording time too, the issued-readiness record the latest
@@ -414,7 +474,8 @@ docs) were traced through their callers; each fix below was checked against the 
     `SupersededEventPruneJobTests` (the mark, the backup import's reset), and SwiftData's partial fetch and on-demand detail in
     `removeEvents`.
   - **Checks (Linux, final tree):** `run.sh` 2,871 tests in 425 suites passed, exit 0 (the base: 2,857 in 423; new:
-    `FrozenModelGuardTests`, `SupersededEventsTests`, and the schema tests at envelope version 6); `app-typecheck/run-all.sh`
+    `FrozenModelGuardTests`, `SupersededEventsTests`, and the schema tests at envelope version 6; the first and the last went with
+    6.0.0); `app-typecheck/run-all.sh`
     status 0: the stub guard 0 findings, App and Widget in four configurations and SIL 0 errors and 0 warnings, the Mac-only
     targets with full bodies (Storage, Ingestion, AppCore, StorageTests, IngestionTests, AppCoreTests and the others) 0 errors and
     0 warnings, UITests only the 6 known Linux gaps. The property tests were checked against a mutation (the anchor left out of
@@ -576,7 +637,7 @@ docs) were traced through their callers; each fix below was checked against the 
     tinted) for the new button; on Roger's iPhone with Display Zoom at his text size, Home's Notes and the Today's road page.
 - **Roger's answers of 9 November 2026, after installing TestFlight 1567.2** (to the six directions offered that morning):
   - Storage, approved: prune the superseded `engineRun` and `dailyReport` rows ("清理旧记录", the data review's D3) and add the
-    indexes (schema V6, D5).
+    indexes (schema V6, D5; built on the store file instead, the schema staying 5.0.0, after the Mac run of the same day).
   - Insights, approved: keep Insights' bands and ranges aligned with the engine's (the engines review's E1, an Insights output
     change).
   - UI: the widget's Start focus button in the notebook's hand-drawn look (the UI lane's question 1); the figure keeps moving

@@ -11,10 +11,9 @@ import SwiftData
 /// schema it was written with, the store's metadata and version hashes, how that toolchain mapped the three columns of ST-1
 /// and what bytes it stored for them, and every value of every row, exactly. The fixtures committed before 1 November 2026 are
 /// 4.0.0 stores, whose three columns are Swift arrays (`DailySettlement.contextLabels`, `EngineStateRecord.mean`,
-/// `.covariance`); from 5.0.0 the writer writes stores at the current schema (5.0.0, then 6.0.0 from 9 November 2026, which
-/// adds indexes only), whose three columns are the `Data` that replaced them (`contextLabelsPayload`, `meanPayload`,
-/// `covariancePayload`). Rows are held under the 4.0.0 column names in all, so a 4.0.0 or 5.0.0 sidecar is compared directly
-/// with the rows of the current store it migrates into.
+/// `.covariance`); from 5.0.0 the writer writes 5.0.0 stores, whose three columns are the `Data` that replaced them
+/// (`contextLabelsPayload`, `meanPayload`, `covariancePayload`). Rows are held under the 4.0.0 column names in both, so a
+/// 4.0.0 sidecar is compared directly with the rows of the 5.0.0 store it migrates into.
 /// `StoreFixtureTests` writes one on request and opens every committed one with the current toolchain: equal version hashes
 /// are necessary, not sufficient, so it also decodes every value and compares it bit for bit.
 /// How to make one: `Tests/StorageTests/Fixtures/README.md`.
@@ -33,10 +32,6 @@ enum StoreFixture {
 
     /// The 4.0.0 fixtures committed on 1 November 2026, which must stay (`StoreFixtureTests.v4FixturesAreKept`).
     static let keptV4Fixtures: [String] = ["xcode-26.3-macos-15.6", "xcode-27.1-macos-27.0.1"]
-
-    /// The 5.0.0 fixtures committed on 1 November 2026, which must stay too (`StoreFixtureTests.v5FixturesAreKept`): since 6.0.0
-    /// they are the real stores the `V5 → V6` stage is checked on.
-    static let keptV5Fixtures: [String] = ["xcode-26.3-macos-15.6-schema5", "xcode-27.1-macos-27.0.1-schema5"]
 
     /// The three columns 4.0.0 stores as Swift arrays, the subject of ST-1.
     static let arrayColumns: [(entity: String, attribute: String)] = [
@@ -60,13 +55,12 @@ enum StoreFixture {
     /// The schema the writer writes and the reader migrates every fixture into: the current one.
     static var currentSchemaVersion: String { text(VitalsSchema.schema.version) }
 
-    /// The models of a schema a fixture can hold: the frozen 4.0.0 and 5.0.0, and the current 6.0.0. (4.1.0 is a migration step,
-    /// never a store's resting state, and no fixture is written with it.) A later schema adds its line here.
+    /// The models of a schema a fixture can hold: the frozen 4.0.0 and the current 5.0.0. (4.1.0 is a migration step, never a
+    /// store's resting state, and no fixture is written with it.) A later schema adds its line here.
     static func models(forSchemaVersion version: String) -> [any PersistentModel.Type]? {
         switch version {
         case "4.0.0": VitalsSchema.V4.models
         case "5.0.0": VitalsSchema.V5.models
-        case "6.0.0": VitalsSchema.V6.models
         default: nil
         }
     }
@@ -503,36 +497,12 @@ protocol EngineStateColumns: AnyObject {
     var payload: Data { get set }
 }
 
-/// A raw observation's 6 columns, as the frozen 4.0.0–5.0.0 class (`RawObservation`) and the 6.0.0 class
-/// (`VitalsSchema.V6.RawObservation`, with indexes) expose them.
-protocol ObservationColumns: AnyObject {
-    var kind: String { get set }
-    var externalID: String { get set }
-    var payload: Data { get set }
-    var observedAt: Date { get set }
-    var fetchedAt: Date { get set }
-    var sourceUpdatedAt: Date { get set }
-}
-
-/// An event's 4 columns, as the frozen 4.0.0–5.0.0 class (`EventLogEntry`) and the 6.0.0 class (`VitalsSchema.V6.EventLogEntry`,
-/// with indexes) expose them.
-protocol EventColumns: AnyObject {
-    var recordedAt: Date { get set }
-    var cycleID: String { get set }
-    var kind: String { get set }
-    var detail: Data { get set }
-}
-
 extension VitalsSchema.V3.DailySettlement: SettlementColumns {}
 extension VitalsSchema.V4_1.DailySettlement: SettlementColumns {}
 extension VitalsSchema.V5.DailySettlement: SettlementColumns {}
 extension VitalsSchema.V2.EngineStateRecord: EngineStateColumns {}
 extension VitalsSchema.V4_1.EngineStateRecord: EngineStateColumns {}
 extension VitalsSchema.V5.EngineStateRecord: EngineStateColumns {}
-extension RawObservation: ObservationColumns {}
-extension VitalsSchema.V6.RawObservation: ObservationColumns {}
-extension EventLogEntry: EventColumns {}
-extension VitalsSchema.V6.EventLogEntry: EventColumns {}
 
 // MARK: - Rows as the sidecar holds them
 
@@ -560,7 +530,7 @@ enum StoredRows {
         "FocusSessionRecord": "sessionID", "ExperimentUnitRecord": "unitID",
     ]
 
-    static func of<Row: ObservationColumns>(_ model: Row) -> StoredRow {
+    static func of(_ model: RawObservation) -> StoredRow {
         var row: StoredRow = [:]
         row["kind"] = StoredValue.string(model.kind)
         row["externalID"] = StoredValue.string(model.externalID)
@@ -584,7 +554,7 @@ enum StoredRows {
         return row
     }
 
-    static func of<Row: EventColumns>(_ model: Row) -> StoredRow {
+    static func of(_ model: EventLogEntry) -> StoredRow {
         var row: StoredRow = [:]
         row["recordedAt"] = StoredValue.date(model.recordedAt)
         row["cycleID"] = StoredValue.string(model.cycleID)
@@ -678,9 +648,9 @@ enum StoredRows {
     /// Every row of the eight tables in `context`, a context on the current schema, by entity name.
     static func all(in context: ModelContext) throws -> [String: [StoredRow]] {
         var rows: [String: [StoredRow]] = [:]
-        rows["RawObservation"] = try context.fetch(FetchDescriptor<RawObservationRecord>()).map { of($0) }
+        rows["RawObservation"] = try context.fetch(FetchDescriptor<RawObservation>()).map { of($0) }
         rows["EngineStateRecord"] = try context.fetch(FetchDescriptor<EngineStateRecord>()).map { of($0) }
-        rows["EventLogEntry"] = try context.fetch(FetchDescriptor<EventLogRecord>()).map { of($0) }
+        rows["EventLogEntry"] = try context.fetch(FetchDescriptor<EventLogEntry>()).map { of($0) }
         rows["DailySettlement"] = try context.fetch(FetchDescriptor<DailySettlement>()).map { of($0) }
         rows["JournalTag"] = try context.fetch(FetchDescriptor<JournalTag>()).map { of($0) }
         rows["SceneSnapshotRecord"] = try context.fetch(FetchDescriptor<SceneSnapshotRecord>()).map { of($0) }
@@ -774,25 +744,19 @@ enum StoreFixtureSeed {
         Date(timeIntervalSinceReferenceDate: seconds)
     }
 
-    /// The raw observations, as instances of the class `make` creates (the frozen 4.0.0–5.0.0 class or the 6.0.0 one; call it
-    /// only once a container whose schema holds that class exists).
-    static func observations<Row: ObservationColumns>(_ make: () -> Row) -> [Row] {
-        let night = make()
-        night.kind = ObservationKind.appleNight.rawValue
-        night.externalID = "aw-2026-10-26"
-        night.payload = Data(#"{"main":{"start":815000000.25},"rmssd":41.25}"#.utf8)
-        night.observedAt = date(815_000_000.25)
-        night.fetchedAt = date(815_030_000.5)
-        night.sourceUpdatedAt = date(815_029_999.75)
-
-        let cycle = make()
-        cycle.kind = ObservationKind.cycle.rawValue
-        cycle.externalID = "93845"
-        cycle.payload = Data(#"{"cycle_id":93845,"strain":11.5}"#.utf8)
-        cycle.observedAt = date(815_100_000.125)
-        cycle.fetchedAt = date(815_100_500.375)
-        cycle.sourceUpdatedAt = date(815_100_400.0625)
-        return [night, cycle]
+    static func observations() -> [RawObservation] {
+        [
+            RawObservation(
+                kind: ObservationKind.appleNight.rawValue, externalID: "aw-2026-10-26",
+                payload: Data(#"{"main":{"start":815000000.25},"rmssd":41.25}"#.utf8),
+                observedAt: date(815_000_000.25), fetchedAt: date(815_030_000.5), sourceUpdatedAt: date(815_029_999.75)
+            ),
+            RawObservation(
+                kind: ObservationKind.cycle.rawValue, externalID: "93845",
+                payload: Data(#"{"cycle_id":93845,"strain":11.5}"#.utf8),
+                observedAt: date(815_100_000.125), fetchedAt: date(815_100_500.375), sourceUpdatedAt: date(815_100_400.0625)
+            ),
+        ]
     }
 
     /// The engine-state rows, as instances of the class `make` creates (4.0.0, 4.1.0 or 5.0.0; call it only once a container
@@ -820,21 +784,14 @@ enum StoreFixtureSeed {
         return [snapshot, legacy]
     }
 
-    /// The events, as instances of the class `make` creates (the frozen 4.0.0–5.0.0 class or the 6.0.0 one; call it only once a
-    /// container whose schema holds that class exists).
-    static func events<Row: EventColumns>(_ make: () -> Row) -> [Row] {
-        let run = make()
-        run.recordedAt = date(815_030_000.5)
-        run.cycleID = "93845"
-        run.kind = "engineRun"
-        run.detail = Data(#"{"tier":2}"#.utf8)
-
-        let change = make()
-        change.recordedAt = date(815_030_001.0)
-        change.cycleID = ""
-        change.kind = EventLogEntry.nightSourceSwitchKind
-        change.detail = Data(#"{"to":"appleWatch"}"#.utf8)
-        return [run, change]
+    static func events() -> [EventLogEntry] {
+        [
+            EventLogEntry(recordedAt: date(815_030_000.5), cycleID: "93845", kind: "engineRun", detail: Data(#"{"tier":2}"#.utf8)),
+            EventLogEntry(
+                recordedAt: date(815_030_001.0), cycleID: "", kind: EventLogEntry.nightSourceSwitchKind,
+                detail: Data(#"{"to":"appleWatch"}"#.utf8)
+            ),
+        ]
     }
 
     /// The settlement rows, as instances of the class `make` creates (4.0.0, 4.1.0 or 5.0.0; call it only once a container
@@ -926,58 +883,30 @@ enum StoreFixtureSeed {
         ]
     }
 
-    /// Writes the rows as a store at the current schema (6.0.0) through the production factory (`VitalsSchema.container(at:)`)
-    /// in one save and returns them as the sidecar holds them, taken from the objects written, not read back. The container is
-    /// released on return (SwiftData has no explicit close).
+    /// Writes the rows as a 5.0.0 store through the production factory (`VitalsSchema.container(at:)`) in one save and returns
+    /// them as the sidecar holds them, taken from the objects written, not read back. The container is released on return
+    /// (SwiftData has no explicit close).
     static func write(at storeURL: URL) throws -> [String: [StoredRow]] {
         let container = try VitalsSchema.container(at: storeURL)
         let context = ModelContext(container)
-        let rows = insert(
-            observations: Self.observations { VitalsSchema.V6.RawObservation() },
-            engineStates: Self.engineStates { VitalsSchema.V5.EngineStateRecord() },
-            events: Self.events { VitalsSchema.V6.EventLogEntry() },
-            settlements: Self.settlements { VitalsSchema.V5.DailySettlement() },
-            into: context
-        )
-        try context.save()
-        return rows
-    }
-
-    /// Writes the same rows as a 5.0.0 store, the way a build before 6.0.0 wrote them: with the bare V5 schema, no migration
-    /// plan and no schema marker, the two classes that 6.0.0 indexes as their frozen 4.0.0–5.0.0 copies (the top-level
-    /// `RawObservation` and `EventLogEntry`). Returns them as the sidecar holds them.
-    static func writeV5(at storeURL: URL) throws -> [String: [StoredRow]] {
-        let schema = Schema(versionedSchema: VitalsSchema.V5.self)
-        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
-        let container = try ModelContainer(for: schema, configurations: [configuration])
-        let context = ModelContext(container)
-        let rows = insert(
-            observations: Self.observations { RawObservation() },
-            engineStates: Self.engineStates { VitalsSchema.V5.EngineStateRecord() },
-            events: Self.events { EventLogEntry() },
-            settlements: Self.settlements { VitalsSchema.V5.DailySettlement() },
-            into: context
-        )
+        let settlements = Self.settlements { VitalsSchema.V5.DailySettlement() }
+        let engineStates = Self.engineStates { VitalsSchema.V5.EngineStateRecord() }
+        let rows = insert(settlements: settlements, engineStates: engineStates, into: context)
         try context.save()
         return rows
     }
 
     /// Writes the same rows as a 4.0.0 store, the way a build before 5.0.0 wrote them: with the bare V4 schema, no migration
-    /// plan and no schema marker, every class as its frozen 4.0.0 copy (`VitalsSchema.V3.DailySettlement`,
-    /// `VitalsSchema.V2.EngineStateRecord`, the top-level `RawObservation` and `EventLogEntry`). Returns them as the sidecar
-    /// holds them.
+    /// plan and no schema marker, the two classes whose layout changed in 5.0.0 as their frozen 4.0.0 copies
+    /// (`VitalsSchema.V3.DailySettlement`, `VitalsSchema.V2.EngineStateRecord`). Returns them as the sidecar holds them.
     static func writeV4(at storeURL: URL) throws -> [String: [StoredRow]] {
         let schema = Schema(versionedSchema: VitalsSchema.V4.self)
         let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let context = ModelContext(container)
-        let rows = insert(
-            observations: Self.observations { RawObservation() },
-            engineStates: Self.engineStates { VitalsSchema.V2.EngineStateRecord() },
-            events: Self.events { EventLogEntry() },
-            settlements: Self.settlements { VitalsSchema.V3.DailySettlement() },
-            into: context
-        )
+        let settlements = Self.settlements { VitalsSchema.V3.DailySettlement() }
+        let engineStates = Self.engineStates { VitalsSchema.V2.EngineStateRecord() }
+        let rows = insert(settlements: settlements, engineStates: engineStates, into: context)
         try context.save()
         return rows
     }
@@ -1021,24 +950,18 @@ enum StoreFixtureSeed {
                 row.covariancePayload = Data([0x01, 0x02, 0x03])
             }
         }
-        let rows = insert(
-            observations: Self.observations { RawObservation() }, engineStates: engineStates,
-            events: Self.events { EventLogEntry() }, settlements: settlements, into: context
-        )
+        let rows = insert(settlements: settlements, engineStates: engineStates, into: context)
         try context.save()
         return rows
     }
 
-    /// Inserts the seed's rows into `context`, the four models whose class depends on the schema from that schema's own classes
-    /// and the four others (the same classes in every schema) created here, and returns them as the sidecar holds them. The
-    /// caller saves.
-    private static func insert<
-        Observation: ObservationColumns & PersistentModel, EngineState: EngineStateColumns & PersistentModel,
-        Event: EventColumns & PersistentModel, Settlement: SettlementColumns & PersistentModel
-    >(
-        observations: [Observation], engineStates: [EngineState], events: [Event], settlements: [Settlement],
-        into context: ModelContext
+    /// Inserts the seed's rows into `context`, with `settlements` and `engineStates` from the schema's own classes and the six
+    /// shared models created here, and returns them as the sidecar holds them. The caller saves.
+    private static func insert<Settlement: SettlementColumns & PersistentModel, EngineState: EngineStateColumns & PersistentModel>(
+        settlements: [Settlement], engineStates: [EngineState], into context: ModelContext
     ) -> [String: [StoredRow]] {
+        let observations = Self.observations()
+        let events = Self.events()
         let journalTags = Self.journalTags()
         let sceneSnapshots = Self.sceneSnapshots()
         let focusSessions = Self.focusSessions()
@@ -1069,7 +992,7 @@ enum StoreFixtureSeed {
 
 enum StoreFixtureWriter {
     /// Writes the fixture `name` into `parent` (`parent/name/default.store` and `fixture.json`), a store at the current schema
-    /// (6.0.0), then reads it back with `StoreFixtureReader`. A directory that already exists is never replaced: committed
+    /// (5.0.0), then reads it back with `StoreFixtureReader`. A directory that already exists is never replaced: committed
     /// fixtures are kept for good. (The caller names a kept fixture with `StoreFixture.directoryName`.)
     static func write(named name: String, into parent: URL) async throws -> StoreFixtureCheck {
         var check = StoreFixtureCheck()
@@ -1182,7 +1105,7 @@ enum StoreFixtureReader {
         let written = sidecar.schemaVersion
         let current = StoreFixture.currentSchemaVersion
         guard let model = StoreFixture.model(forSchemaVersion: written) else {
-            check.fail("\(name): written with schema \(written), which this build cannot open (it knows 4.0.0, 5.0.0 and \(current))")
+            check.fail("\(name): written with schema \(written), which this build cannot open (it knows 4.0.0 and \(current))")
             return check
         }
         guard let currentModel = StoreFixture.model(forSchemaVersion: current) else {

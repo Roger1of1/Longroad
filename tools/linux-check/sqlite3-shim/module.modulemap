@@ -1,0 +1,9 @@
+// The system SQLite as the module `SQLite3`, the name the Apple SDKs give it, for the Linux check only (run.sh copies this
+// folder to Sources/SQLite3 in the check's worktree; Package.swift.linux's `SQLite3` target, when libsqlite3-dev's header is
+// installed). It lets Storage's index step (`VitalsStoreIndexes`, Foundation and SQLite only) build here and its tests run
+// against a real SQLite file. The Mac builds use the SDK's own module; nothing here ships.
+module SQLite3 [system] {
+    header "shim.h"
+    link "sqlite3"
+    export *
+}

@@ -428,7 +428,7 @@ struct ImportTests {
         #expect(summary == ImportSummary(inserted: 1, updated: 0, unchanged: 0, skipped: 0))
     }
 
-    @Test("A backup made by a 4.0.0 build (schemaVersion 4) imports into the current store: the context labels arrive in their order, through the Data column, and a new backup carries them as before with the current schemaVersion (6)")
+    @Test("A backup made by a 4.0.0 build (schemaVersion 4) imports into the 5.0.0 store: the context labels arrive in their order, through the Data column, and a new backup carries them as before with schemaVersion 5")
     func v4BackupImportsIntoV5() async throws {
         let target = try makeStore()
         var labelled = exportSettlement(cycle: "c9", settledAt: 9_000, microlives: 1.5, quality: "partial", provisional: false)
@@ -450,28 +450,8 @@ struct ImportTests {
         #expect(try await target.store.settlement(forCycle: CycleID("c10"))?.contextLabels == ["TRAVEL", "WEEKEND"])
 
         let exported = try await target.store.exportEnvelope()
-        #expect(exported.schemaVersion == 6)
+        #expect(exported.schemaVersion == 5)
         #expect(exported.settlements.map(\.contextLabels) == [["WEEKEND", "TRAVEL", "LUTEAL"], ["TRAVEL", "WEEKEND"]])
-    }
-
-    @Test("A backup made by a 5.0.0 build (schemaVersion 5) imports into the 6.0.0 store row for row (the JSON shape did not change), and exporting it again gives the same tables with schemaVersion 6")
-    func v5BackupImportsIntoV6() async throws {
-        let source = try makeStore()
-        try await populate(source.store, container: source.container)
-        let current = try await source.store.exportEnvelope()
-        let five = ExportEnvelope(
-            schemaVersion: 5, engineVersion: current.engineVersion, exportedAt: current.exportedAt,
-            observations: current.observations, settlements: current.settlements, events: current.events,
-            journalTags: current.journalTags
-        )
-        let target = try makeStore()
-        #expect(try await target.store.importEnvelope(five) == ImportSummary(inserted: populatedRowCount, updated: 0, unchanged: 0, skipped: 0))
-        let exported = try await target.store.exportEnvelope()
-        #expect(exported.schemaVersion == 6)
-        #expect(stripTimestamps(exported) == stripTimestamps(ExportEnvelope(
-            schemaVersion: 6, engineVersion: five.engineVersion, exportedAt: five.exportedAt,
-            observations: five.observations, settlements: five.settlements, events: five.events, journalTags: five.journalTags
-        )))
     }
 
     // MARK: - 观测：按 sourceUpdatedAt 判新旧

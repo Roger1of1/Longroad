@@ -41,7 +41,7 @@ struct AppGroupValueSchemaTests {
     @Test("The schema loads, has an $id, documents every member, and defines exactly the envelope's App Group members but the seed")
     func schemaIsCompleteAndDocumented() throws {
         let schema = try Self.schema()
-        #expect(schema.id == "urn:longroad:schema:app-group-values:6")
+        #expect(schema.id == "urn:longroad:schema:app-group-values:5")
         #expect(schema.undocumentedProperties().isEmpty, "members without a description: \(schema.undocumentedProperties())")
         let branches = try #require(schema.root.objectValue?["anyOf"]?.arrayValue).compactMap { $0.objectValue?["$ref"]?.stringValue }
         #expect(branches == Self.members.map { "#/$defs/" + $0 })

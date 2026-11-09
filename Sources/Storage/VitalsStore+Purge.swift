@@ -27,9 +27,9 @@ extension VitalsStore {
     public func purgeWhoopData(retainingEventKinds retained: Set<String>) throws -> Int {
         var deleted = 0
         let kinds = Self.whoopPurgedObservationKinds.map(\.rawValue).sorted()
-        deleted += try deleteEvery(RawObservationRecord.self, where: #Predicate { kinds.contains($0.kind) })
+        deleted += try deleteEvery(RawObservation.self, where: #Predicate { kinds.contains($0.kind) })
         let retainedKinds = retained.sorted()
-        deleted += try deleteEvery(EventLogRecord.self, where: #Predicate { !retainedKinds.contains($0.kind) })
+        deleted += try deleteEvery(EventLogEntry.self, where: #Predicate { !retainedKinds.contains($0.kind) })
         deleted += try deleteEvery(EngineStateRecord.self)
         deleted += try deleteEvery(DailySettlement.self)
         deleted += try deleteEvery(SceneSnapshotRecord.self)
@@ -44,9 +44,9 @@ extension VitalsStore {
     @discardableResult
     public func deleteAllRows() throws -> Int {
         var deleted = 0
-        deleted += try deleteEvery(RawObservationRecord.self)
+        deleted += try deleteEvery(RawObservation.self)
         deleted += try deleteEvery(EngineStateRecord.self)
-        deleted += try deleteEvery(EventLogRecord.self)
+        deleted += try deleteEvery(EventLogEntry.self)
         deleted += try deleteEvery(DailySettlement.self)
         deleted += try deleteEvery(JournalTag.self)
         deleted += try deleteEvery(SceneSnapshotRecord.self)
@@ -85,9 +85,9 @@ extension VitalsStore {
     /// 各表行数（删除的测试核对用），按表名。
     public func rowCounts() throws -> [String: Int] {
         [
-            "RawObservation": try modelContext.fetchCount(FetchDescriptor<RawObservationRecord>()),
+            "RawObservation": try modelContext.fetchCount(FetchDescriptor<RawObservation>()),
             "EngineStateRecord": try modelContext.fetchCount(FetchDescriptor<EngineStateRecord>()),
-            "EventLogEntry": try modelContext.fetchCount(FetchDescriptor<EventLogRecord>()),
+            "EventLogEntry": try modelContext.fetchCount(FetchDescriptor<EventLogEntry>()),
             "DailySettlement": try modelContext.fetchCount(FetchDescriptor<DailySettlement>()),
             "JournalTag": try modelContext.fetchCount(FetchDescriptor<JournalTag>()),
             "SceneSnapshotRecord": try modelContext.fetchCount(FetchDescriptor<SceneSnapshotRecord>()),

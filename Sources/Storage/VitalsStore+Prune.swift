@@ -27,11 +27,11 @@ extension VitalsStore {
     ) throws -> Int {
         guard !cycleIDs.isEmpty else { return 0 }
         let ids = cycleIDs
-        var descriptor = FetchDescriptor<EventLogRecord>(
+        var descriptor = FetchDescriptor<EventLogEntry>(
             predicate: #Predicate { $0.kind == kind && ids.contains($0.cycleID) }, sortBy: [SortDescriptor(\.recordedAt)]
         )
         descriptor.propertiesToFetch = [\.cycleID, \.recordedAt]
-        var rowsByCycle: [String: [EventLogRecord]] = [:]
+        var rowsByCycle: [String: [EventLogEntry]] = [:]
         for row in try modelContext.fetch(descriptor) {
             rowsByCycle[row.cycleID, default: []].append(row)
         }

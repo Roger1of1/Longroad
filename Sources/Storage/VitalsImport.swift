@@ -112,8 +112,9 @@ extension VitalsStore {
     ///
     /// 查既有行不逐条 fetch：六张按键合并的表各整表取一次建成字典（`index(_:by:)`），逐条查字典；
     /// 插入的新行放回字典，同一载荷里同键的下一条看到的就是它——与逐条 fetch 看得到未保存的插入是同一语义，
-    /// `ImportSummary` 的四个计数逐条不变。（Written when `RawObservation` had no index and N fetches were N scans; since 6.0.0
-    /// it has one on (kind, externalID), and one read per table is still the fewer reads.)
+    /// `ImportSummary` 的四个计数逐条不变。（Written when `RawObservation` had no index and N fetches were N scans; since
+    /// 9 November 2026 the store file has one on (kind, externalID), `VitalsStoreIndexes`, and one read per table is still the
+    /// fewer reads.）
     ///
     /// 版本门槛：`schemaVersion` 大于当前 VersionedSchema 的 major（`VitalsSchema.schema.version.major`，
     /// V2 → 2；与 `exportEnvelope()` 写的是同一个表达式，R-15-3）的来自更新的 app，
@@ -123,7 +124,7 @@ extension VitalsStore {
         // 所以 ≤ 当前 major 的载荷全部直接导，不需要逐版本升级分支。将来载荷字段增删时，
         // 在这个 guard 之后按 envelope.schemaVersion 分支升级，并同步更新黄金向量测试。
         // 4 → 5 changed only how the store keeps three columns (explicit `Data`), not the payload: a backup made by a 4.0.0
-        // build imports as it is (`ImportTests.v4BackupImportsIntoV5`). 5 → 6 added indexes only (`ImportTests.v5BackupImportsIntoV6`).
+        // build imports as it is (`ImportTests.v4BackupImportsIntoV5`).
         let currentMajor = VitalsSchema.schema.version.major
         guard envelope.schemaVersion <= currentMajor else {
             throw ExportError.unsupportedVersion(envelope.schemaVersion)
@@ -140,7 +141,7 @@ extension VitalsStore {
         var tally = ImportTally()
         do {
             if !envelope.observations.isEmpty {
-                var observations = try index(RawObservationRecord.self, in: context) {
+                var observations = try index(RawObservation.self, in: context) {
                     ObservationKey(kind: $0.kind, externalID: $0.externalID)
                 }
                 for observation in envelope.observations {
@@ -321,7 +322,7 @@ extension VitalsStore {
         var inserts = [Bool](repeating: false, count: events.count)
         for kind in kindOrder {
             var remaining: [EventRow: Int] = [:]
-            for entry in try context.fetch(FetchDescriptor<EventLogRecord>(predicate: #Predicate { $0.kind == kind })) {
+            for entry in try context.fetch(FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind })) {
                 let row = EventRow(recordedAt: entry.recordedAt, cycleID: entry.cycleID, kind: entry.kind, detail: entry.detail)
                 remaining[row, default: 0] += 1
             }
@@ -336,7 +337,7 @@ extension VitalsStore {
             }
         }
         for (position, event) in events.enumerated() where inserts[position] {
-            context.insert(EventLogRecord(
+            context.insert(EventLogEntry(
                 recordedAt: event.recordedAt, cycleID: event.cycleID,
                 kind: event.kind, detail: event.detail
             ))

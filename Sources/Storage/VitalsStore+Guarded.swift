@@ -14,7 +14,7 @@ extension VitalsStore {
     /// `cycleID` 这一周期里 `kinds` 各自的事件，按记录时刻升序；没有的种类是空数组。D13 (8 November 2026): the store is asked for
     /// those kinds only, not for every event of the cycle (its issued forecasts, sleep histories and every replay's `engineRun`).
     func cycleEvents(cycleID: String, kinds: [String]) throws -> [String: [EventLogSnapshot]] {
-        let descriptor = FetchDescriptor<EventLogRecord>(
+        let descriptor = FetchDescriptor<EventLogEntry>(
             predicate: #Predicate { $0.cycleID == cycleID && kinds.contains($0.kind) }, sortBy: [SortDescriptor(\.recordedAt)]
         )
         var result = Dictionary(uniqueKeysWithValues: kinds.map { ($0, [EventLogSnapshot]()) })
@@ -72,9 +72,9 @@ extension VitalsStore {
     /// the older copies (a full replay leaves one `engineRun` of about 10 KB per day per replay) are never loaded; only the chosen
     /// rows' details are read when the snapshots are made.
     public func latestEventPerCycle(kind: String) throws -> [EventLogSnapshot] {
-        var descriptor = FetchDescriptor<EventLogRecord>(predicate: #Predicate { $0.kind == kind }, sortBy: [SortDescriptor(\.recordedAt)])
+        var descriptor = FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind }, sortBy: [SortDescriptor(\.recordedAt)])
         descriptor.propertiesToFetch = [\.cycleID, \.recordedAt]
-        var latest: [String: (order: Int, entry: EventLogRecord)] = [:]
+        var latest: [String: (order: Int, entry: EventLogEntry)] = [:]
         for (order, entry) in try modelContext.fetch(descriptor).enumerated() {
             latest[entry.cycleID] = (order, entry)
         }
@@ -103,7 +103,7 @@ extension VitalsStore {
     /// 记忆在 save 之前清：save 抛错时插入的行仍挂在 context 里、之后的 fetch 看得到，记忆不能比它旧。
     func insertEvents(_ entries: [(cycleID: String, kind: String, detail: Data, at: Date)]) throws {
         for entry in entries {
-            modelContext.insert(EventLogRecord(recordedAt: entry.at, cycleID: entry.cycleID, kind: entry.kind, detail: entry.detail))
+            modelContext.insert(EventLogEntry(recordedAt: entry.at, cycleID: entry.cycleID, kind: entry.kind, detail: entry.detail))
         }
         if entries.contains(where: { $0.kind == EventLogEntry.nightSourceSwitchKind }) {
             forgetNightSourceTimeline()

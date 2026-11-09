@@ -1,7 +1,5 @@
 // SwiftData stub (declaration level) for compiling Storage's public API on Linux. The `@Model`, `@Attribute` and `@ModelActor`
-// macros are expanded by tools in build.sh (prep-storage.py) into the members and conformances the real macros synthesize; so is
-// `#Index` (iOS 18 and later, schema 6.0.0), into a static property holding the key paths it names, so they are type-checked.
-// A macro cannot be declared here without its compiler plugin, which only Xcode ships.
+// macros are expanded by tools in build.sh (prep-storage.py) into the members and conformances the real macros synthesize.
 import Foundation
 
 public protocol PersistentModel: AnyObject, Hashable, Identifiable {

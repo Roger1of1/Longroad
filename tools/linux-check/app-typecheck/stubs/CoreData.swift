@@ -28,28 +28,6 @@ public enum NSAttributeType: UInt, @unchecked Sendable {
 open class NSPropertyDescription: NSObject {
     open var name: String { "" }
     open var isOptional: Bool { false }
-    open var versionHash: Data { Data() }
-    open var versionHashModifier: String? { nil }
-}
-
-// Fetch indexes (iOS 11 and later; what SwiftData's `#Index` becomes): `SchemaV6Tests` reads them from the managed object model.
-public enum NSFetchIndexElementType: UInt, @unchecked Sendable {
-    case binary = 0
-    case rTree = 1
-}
-
-open class NSFetchIndexElementDescription: NSObject {
-    public init(property: NSPropertyDescription, collationType: NSFetchIndexElementType) {}
-    open var property: NSPropertyDescription? { nil }
-    open var propertyName: String? { nil }
-    open var collationType: NSFetchIndexElementType { .binary }
-    open var isAscending: Bool { true }
-}
-
-open class NSFetchIndexDescription: NSObject {
-    public init(name: String, elements: [NSFetchIndexElementDescription]?) {}
-    open var name: String { "" }
-    open var elements: [NSFetchIndexElementDescription] { [] }
 }
 
 open class NSAttributeDescription: NSPropertyDescription {
@@ -64,7 +42,6 @@ open class NSEntityDescription: NSObject {
     open var versionHash: Data { Data() }
     open var attributesByName: [String: NSAttributeDescription] { [:] }
     open var propertiesByName: [String: NSPropertyDescription] { [:] }
-    open var indexes: [NSFetchIndexDescription] { [] }
 }
 
 open class NSManagedObjectModel: NSObject {

@@ -408,10 +408,10 @@ struct ExportTests {
 
         // 字面量而不是拿 VitalsSchema.schema.version.major 自己和自己比——
         // 后者哪怕改回写死的字面量也照样能过，起不到断言作用。
-        // R-15-3：导出的 schemaVersion 跟随 VersionedSchema 的 major，V5 起是 5，V6 起是 6
-        // （1 and 9 November 2026；换下一个版本时这里会先红，逼着一并决定导入门槛。4.0.0 builds' backups, schemaVersion 4, still
-        // import: `ImportTests.v4BackupImportsIntoV5`; 5.0.0 builds' too: `ImportTests.v5BackupImportsIntoV6`）。
-        #expect(envelope.schemaVersion == 6)
+        // R-15-3：导出的 schemaVersion 跟随 VersionedSchema 的 major，V5 起是 5
+        // （1 November 2026；换下一个版本时这里会先红，逼着一并决定导入门槛。4.0.0 builds' backups, schemaVersion 4, still
+        // import: `ImportTests.v4BackupImportsIntoV5`）。
+        #expect(envelope.schemaVersion == 5)
 
         // 阶段 3 Task 10 与阶段 4 Task 8 新增的表：这份夹具没有写任何场景快照、专注会话或实验单元，
         // 导出应当是空数组，不是缺键或崩溃。
