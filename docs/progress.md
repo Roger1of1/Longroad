@@ -253,6 +253,59 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Insights follows the engine's labels: the engines review's E1 (9 November 2026; approved by Roger that day, the answers
+  below; Insights 1.3.0 → 1.4.0; on this branch from `4e58ff32`).** Insights rebuilt the engine's windows (the SWC band, the
+  lagged typical ranges, the skin trend, a report's week of valid nights) from rows labelled with each night's own-day labels
+  (`DailyEngineOutput.labels`), which keep the provisional EXOGENOUS of an R1 night. The engine reads that label on the night's
+  own day only and, from the next day on, only if the next night confirms it (R1b's relabel); when the next night has no data or
+  its RHR is still at least median + 2, the engine counts the night again and Insights kept it out for good.
+  - **Fix:** `DailyEngineOutput.persistentLabels(relabel:)` (ModelEngine; computed, not encoded: the labels without the
+    provisional EXOGENOUS, plus the engine's current relabel, the set `FeatureRow.effectiveLabels(relabel:)` gives on the engine's
+    row) and one pure rule for every reader that builds rows from stored outputs, `Ingestion.InsightsNightRows` (`rows`,
+    `labels`, `nightCounts`, the last moved out of the Mac-only `DailyReportAssembler`): `SeriesInputsAssembler` (charts,
+    explanation, weekly digest, wellness export), `DailyReportAssembler` (settlement and rebuild; `ReportHistory.labels` is gone),
+    `BehaviorFactsBuilder` (reads only LATE: no change) and the two-year performance test's copies. The provisional label still
+    counts where the engine's same-day steps count it: `BandCalculator.swc28` (now through `EngineRunner.swcOverrides`), a
+    report's week through the same overrides, and the chart's 7-night line ending on the R1 night (`MetricSeriesBuilder`, new:
+    the line agrees with the engine's 7-night mean on that day too). `ExperimentAnalysisInputsBuilder.effectiveLabels` calls the
+    engine's rule (the same steps). Docs: `Insights.swift`, `SeriesInputs`, `BandCalculator`, CHANGELOG, architecture section 6.
+  - **What changes for a person:** only around an R1 night (a one-night outside factor such as alcohol) that the next night did not
+    confirm: from the next morning the explanation's usual HRV range and its position (`readiness.band`, `bandPosition`), the
+    respiratory-rate, sleeping-RHR and skin-temperature ranges (so the contributors and the driver), the HRV chart's band, the
+    charts' marks, 7-night lines and summaries, and the week's night count behind confidence (medium can become high) follow
+    the engine; for up to 28 nights they could disagree with the tier before. Tiers do not move. A confirmed R1 night and every
+    other night are unchanged. On the replay lab's synthetic people (8 per source, a year each, tuning seed 0; a rebuild's view,
+    measured with a probe not committed): WHOOP 167 R1 nights, 101 let go; the band moved on 1,266 of 2,614 report days (the
+    explanation's band position on 113), its centre by up to 3.2 ms; the week count on 403; the respiratory-rate range on 745,
+    by up to 0.66 rpm. Apple Watch 75 R1 nights, 51 let go; the band on 742 of 2,228 days (position on 37), up to 4.0 ms; the
+    week count on 203; the respiratory-rate range up to 1.6 rpm, the skin-temperature range up to 0.76 °C.
+  - **Tests:** `InsightsNightRowsTests` (IngestionTests, pure, so Linux runs it): a calm person over 130 nights with three R1
+    nights (one let go for a missing next night, one for a still-high RHR, one confirmed), the engine run day by day, Insights'
+    rows rebuilt as each settlement builds them; the SWC band, the 7-night mean and its count, the baseline median and MAD of
+    three channels, the skin trend and the HRV chart's 7-night line equal the engine's on every report day, and Insights 1.3.0's
+    rows differ exactly after the let-go nights. Written first against the 1.3.0 rule: 5 of its 7 tests failed (the band on 49
+    report days, the week count and the chart line on 11, 299 baseline issues), and pass on 1.4.0.
+    `MetricSeriesTests.r1NightCountsAgainFromTheNextDay`; `SeriesInputsAssemblerLabelTests` (macOS: the assembler's nights are
+    the shared rows, the explanation's band after a let-go night is the engine's); `ContractCodableTests` pins 1.4.0.
+  - **Stored reports:** the bump goes through the existing upgrade path: the next settlement rebuilds every stored daily report
+    once with an `engineUpgraded` revision (`InsightsService.recomputeOutdatedHistory`, D7's single store call; shown tiers stay
+    as shown) and appends the revised rows; the storage lane's pruning of superseded rows is separate (Storage not touched).
+  - **Unchanged on purpose:** the readers of a night's own-day labels, which are right on that day: ActionEngine's trigger
+    counting, AgeEngine's microlife settlement, the settlement's `contextLabels` column, the off-signal's everyday reasons,
+    lr-inspect's level-shift and acute-scale sections and the replay lab. The skin trend on a confirmation day still counts
+    the confirmed night once more in the engine's step 3 (it reads the relabels before the day's acute step; Insights reads the
+    engine's relabels after it, as before).
+  - **Checks (Linux):** `run.sh` 2,865 tests in 424 suites, exit 0 (2,857 in 423 before; the 8 new ones are 7 in
+    `InsightsNightRowsTests` and 1 in `MetricSeriesTests`), every `PlatformFingerprint`, golden and decision test unchanged;
+    `app-typecheck/run-all.sh` status 0 (the stub guard clean; App and Widget in four configurations, the SIL check and the
+    Mac-only test targets, the new `SeriesInputsAssemblerLabelTests` included, 0 errors and 0 warnings; UITests only the 6
+    known Linux gaps); the replay lab's `--preset smoke`, `--comparators`, `--acute-gap`, `--level-shift`, `--apple-acute-gap`,
+    `--off-signal` and `--associations` smoke reports byte-identical between release builds of `4e58ff32` and this change.
+  - **Needs the Mac:** the next round. Mac-only and type-checked on Linux only: `DailyReportAssembler`, `SeriesInputsAssembler`,
+    `ReportHistory`, `BehaviorFactsBuilder`, `ExperimentAnalysisInputsBuilder` and their tests (`DailyReportSettlementTests`,
+    `InsightsServiceTests`, `Phase7EndToEndTests`, `InsightsSeriesTests`, `ExperimentAnalysisInputsTests`,
+    `SeriesInputsAssemblerLabelTests`, InspectCore's `DataProductSectionTests`). No `PlatformFingerprint` covers Insights; the
+    macOS engine fingerprints are untouched by construction (no engine code path changed).
 - **Roger's answers of 9 November 2026, after installing TestFlight 1567.2** (to the six directions offered that morning):
   - Storage, approved: prune the superseded `engineRun` and `dailyReport` rows ("清理旧记录", the data review's D3) and add the
     indexes (schema V6, D5).
@@ -616,10 +669,11 @@ docs) were traced through their callers; each fix below was checked against the 
   - E9 (`6a1a01f6`): steps 4–5 of `EngineRunner.advance` are a function of their own, `stepAcute` (the same statements in the
     same order); the settings bundle the review also suggests is not done.
   - **Not done, written up for Roger in the lane's report:** E1 (Insights' rows keep the provisional EXOGENOUS of an R1 night the
-    engine lets go, so its bands and ranges can differ from the engine's for up to 28 nights: an Insights output change), E2 (the
-    lab's late R1 feed uses a 1.0/1.5 multiplier), E11 (non-finite inputs to nil at the row boundary), E12 (retire the rejected lab
-    variants with their frozen replay sections) and E8 (key the calibration memo on a calibration-algorithm version: skipped, not
-    clearly safe, since a forgotten second version would leave stale thresholds in real stores and break "incremental = full").
+    engine lets go, so its bands and ranges can differ from the engine's for up to 28 nights: an Insights output change; done on 9
+    November 2026, Insights 1.4.0, the entry at the top of this list), E2 (the lab's late R1 feed uses a 1.0/1.5 multiplier), E11
+    (non-finite inputs to nil at the row boundary), E12 (retire the rejected lab variants with their frozen replay sections) and
+    E8 (key the calibration memo on a calibration-algorithm version: skipped, not clearly safe, since a forgotten second version
+    would leave stale thresholds in real stores and break "incremental = full").
   - **Checks (Linux):** `run.sh` 2,850 tests in 423 suites, exit 0 (2,830 in 419 at `7bf292f6`; the 20 new tests are this
     lane's), every `PlatformFingerprint`, golden and decision test unchanged; the replay lab's `--preset smoke`, `--comparators`,
     `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports byte-identical between clean release builds of

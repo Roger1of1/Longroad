@@ -6,7 +6,8 @@ import Storage
 import VitalsCore
 
 /// 库里的记录 → 行为关联的行为日原料（阶段 7 Task 25，裁定 R-P7-31、R-P7-E32）。纯函数。行按引擎同一口径从**全部**周期建（`FeatureRowBuilder`，
-/// 下标与引擎的绝对下标一致，事后改标按下标并进去），标签取每个周期最后一条 `engineRun` 的有效标签。
+/// 下标与引擎的绝对下标一致，事后改标按下标并进去），标签取每个周期最后一条 `engineRun` 的输出：`InsightsNightRows.rows`, the rule of
+/// Insights' charts and night counts (only the next night's LATE is read here).
 ///
 /// 行为日 d = 周期 t 的白天（主睡眠醒来 → 周期结束），日 = 周期 t 那一夜的夜锚点日 + 1；次夜 = 周期 t + 1 开头那一夜（占位行 = 没戴，
 /// 次夜的结局都不知道）。
@@ -27,11 +28,10 @@ public enum BehaviorFactsBuilder {
         let sorted = FeatureRowBuilder.sortedByStart(cycles)
         let cycleByID = Dictionary(sorted.map { ($0.cycleID, $0) }, uniquingKeysWith: { _, later in later })
         let dailies = Dictionary(appleDailies.map { ($0.cycleID, $0) }, uniquingKeysWith: { _, later in later })
-        let base = FeatureRowBuilder.rows(
+        let rows = InsightsNightRows.rows(
             cycles: sorted, mainSleeps: MainSleepIndex(sleeps: sleeps), recoveries: recoveries, appleDailies: dailies,
-            labels: outputs.mapValues(\.labels), hardwareChanges: hardwareChanges
+            outputs: outputs, relabels: relabels, hardwareChanges: hardwareChanges
         )
-        let rows = base.indices.map { index in relabels[index].map { base[index].adding(labels: [$0]) } ?? base[index] }
         let equivalents = Dictionary(
             activities.map { ($0.daytimeCycleID, $0.equivalents.total) }, uniquingKeysWith: { _, later in later }
         )

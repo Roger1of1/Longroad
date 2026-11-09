@@ -18,6 +18,13 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- Insights follows the engine's labels (the engines review's E1, approved by Roger on 9 November 2026): a night the engine first
+  reads as a one-night outside factor (rule R1, such as alcohol) and then lets go, because the next night had no data or its
+  resting heart rate was still high, counts again from the next day on in the readiness explanation's usual HRV range and its
+  respiratory-rate, sleeping-heart-rate and skin-temperature ranges, the HRV chart's band, the week's night count behind
+  confidence and the charts, as it does in the engine. Insights used to leave such a night out for good, so for up to 28 nights
+  its ranges could disagree with the tier the engine decided. A confirmed night and every other night are unchanged; the stored
+  daily reports are rebuilt once (Insights 1.4.0).
 - The engines review's fixes that change no output (8 November 2026): a source guard keeps the shadows and the lab tunings out of
   the app's production code; the calibration memo's invalidation covers the Apple acute-gap fallback window; `FeatureRow`'s copies
   can no longer drop a field added later; the shadows' constants that point at production ones are pinned to their method
@@ -137,6 +144,36 @@ and "RD-1".
 
 ### Changed outputs
 
+- Insights 1.3.0 → 1.4.0 (the engines review's E1, 9 November 2026). The rows Insights rebuilds the engine's windows from carry
+  each night's labels as the engine's later days read them, no longer the outputs' own-day `labels`: the new
+  `DailyEngineOutput.persistentLabels(relabel:)` (computed, not encoded: `labels` without the provisional EXOGENOUS of an R1
+  night, plus the engine's current relabel) through one pure rule, `Ingestion.InsightsNightRows`, for the charts and the readiness
+  explanation (`SeriesInputsAssembler`), a report's night counts at settlement and at a rebuild (`DailyReportAssembler`) and the
+  behaviour days (`BehaviorFactsBuilder`, which reads only LATE, so nothing moves there). What moves, only around an R1 night the
+  next night did not confirm (no data that night, common on Apple Watch, or a sleeping RHR still at least 2 bpm over the median):
+  the SWC band of the 28 report days after it (the stored report's `readiness.band` and `bandPosition`, the HRV chart's band);
+  the respiratory-rate, sleeping-RHR and skin-temperature typical ranges of days 7–21 after it and the 60-night skin trend of the
+  60 days from it (the explanation's ranges, so its contributors and `driver`, and the charts' bands and skin values); the
+  week's valid-night count of the 6 days after it, one night more, so `confidence` can rise from medium to high; the charts'
+  marks (the night is an ordinary point, not one left out for its label), 7-night lines and summaries, and through them the
+  weekly digest's first sentence. On the R1 night's own day its provisional label still counts where the engine's same-day steps
+  count it: that day's band step, its week count and the 7-night line ending on it (`MetricSeriesBuilder`, the engine's 7-night
+  mean). Tiers do not move (confidence is never low for this reason). In `InsightsNightRowsTests`' person (130 nights, three R1
+  nights, two let go), the 1.3.0 rows differed from the engine on the SWC band of 49 report days (every report day in the 28
+  nights after each let-go night), on the week count and the HRV chart's 7-night line of 11, on the respiratory-rate and
+  sleeping-RHR baselines of 30 (nights 7–21 after each) and on the skin-temperature baseline or trend of 67 (from the let-go
+  night on, the 60-night trend); the 1.4.0 rows match the engine's band, 7-night mean (bit for bit), baseline median and MAD
+  and skin trend on every report day. On the replay lab's synthetic people (8 per source, one year each, a rebuild's view),
+  where about 60 % of R1 nights are let go, the band moved on 48 % of WHOOP report days (the explanation's band position on 4 %,
+  the centre by up to 3.2 ms) and on 33 % of Apple Watch ones (position 2 %, up to 4.0 ms), and the week count on 15 % and 9 %.
+  ModelEngine gains public API only (`persistentLabels`) and stays 2.19.0: no engine output, `PlatformFingerprint` value, golden
+  or decision test moved; `ContractCodableTests` pins 1.4.0. The replay lab's `--preset smoke`, `--comparators`, `--acute-gap`,
+  `--level-shift`, `--apple-acute-gap`, `--off-signal` and `--associations` smoke reports are byte-identical before and after on
+  Linux (the lab never reads Insights' rows; the headings of `--final`'s section Ω, `--realism` and `apple-t37b` print Insights'
+  version, now 1.4.0). Stored data: no format change; as with every Insights bump, the next settlement rebuilds every stored
+  daily report once with an `engineUpgraded` revision (`InsightsService.recomputeOutdatedHistory`; a tier already shown stays as
+  shown).
+
 - The engines review's no-output fixes (8 November 2026; E3, E4, E5, E7, E9, E10, E13, E14): None. No engine, Insights or lab
   output, version, `PlatformFingerprint` value, golden or stored byte moved; the replay lab's `--preset smoke`, `--comparators`,
   `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports are byte-identical before and after on Linux. ModelEngine
@@ -249,7 +286,7 @@ and "RD-1".
   `FigureClipTransform`, `FigureMesh.frame(rigid:)`, `FigureMesh.Lattice`, `FigureRigFrame.meshFrame()`, `FigurePlayback*`,
   `FigureRedraw`); `FigureMesh` places version 5 deformations, and a frame without one exactly as before: no pose, mesh golden,
   engine output or fingerprint moved.
-- Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, Insights 1.3.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
+- Unchanged: ModelEngine 2.19.0, SceneEngine 3.9.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0;
   storage schema 5.0.0 and the backup envelope.
 
 ## 2026-11-02 · Backend research lanes, schema 5.0.0, wellness wording and Xcode Cloud automation (`d61a3106`)

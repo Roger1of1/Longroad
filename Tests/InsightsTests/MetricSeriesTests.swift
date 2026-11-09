@@ -252,6 +252,25 @@ struct MetricSeriesTests {
         #expect(series.points[2].rolling7 == 52, "第 13–19 夜有 13、16、19 三夜")
     }
 
+    @Test("An R1 night (Insights 1.4.0): out of the 7-night line ending on it, as the engine's 7-night mean; counted by later lines and not marked once the engine lets it go; a confirmed one (the row carries the relabel) stays out and is marked")
+    func r1NightCountsAgainFromTheNextDay() {
+        // Night 7: R1, let go (the row has no EXOGENOUS); night 10: R1, confirmed (the row carries the relabel EXOGENOUS).
+        let nights = F.nights(13) { i, spec in
+            switch i {
+            case 7: spec.rhr = 71; spec.acute = .exogenousSingleNight
+            case 10: spec.rhr = 71; spec.acute = .exogenousSingleNight; spec.labels = [.exogenous]
+            default: spec.rhr = 50
+            }
+        }
+        let points = MetricSeriesBuilder.series(.sleepingHeartRate, inputs: F.inputs(nights: nights), days: F.range(7, 12)).points
+        #expect(points.map(\.rolling7) == [50, 53, 53, 53.5, 53.5, 53.5], "7 out on its day, in from 8; 10 out on its day and after")
+        #expect(points.map(\.excludedFromBaseline) == [false, false, false, true, false, false])
+        #expect(points.map(\.outlier) == [nil, nil, nil, .excludedLabel, nil, nil])
+        // The rule only concerns a metric whose baseline leaves EXOGENOUS out: bedtimes ignore it.
+        let bedtimes = MetricSeriesBuilder.series(.bedtime, inputs: F.inputs(nights: nights), days: F.range(7, 7)).points
+        #expect(bedtimes[0].rolling7 != nil && bedtimes[0].excludedFromBaseline == false)
+    }
+
     @Test("离群三种原因：基线排除标签（优先、并且排出基线）、|标准化新息| = 3、|基线 z| ≥ 3；2.9 不算")
     func outliers() {
         let nights = F.nights(10) { i, spec in
