@@ -92,6 +92,18 @@ import SwiftUI
 ///   unpainted corners no longer cut holes or leave specks in the paint around them.
 /// Walking, standing, the walk's stretch and their stills draw as in 3.9.0 (`release-poses`: the running, resting and reading cases
 /// changed, the rest the same).
+///
+/// 3.11.0 (9 November 2026, Roger: "可以减弱手脚关节连接的线使其更加真实"; docs/research/2026-11-09-joint-lines.md): the lines where
+/// the figure's parts join are softened in the part images (`Resources/figure-part-*.png`, from the parts lab's art through
+/// examples/character-parts-lab/tools/joint_lines.py). Each part's own pencil outline across the limb at a joint end is faded into
+/// her paint where the moving figure lays it over the part it joins: the thighs' ends over the shins at the knees, the near
+/// forearm's over the upper arm at the elbow, the near upper arm's at the shoulder (most of the way), and the ends the joined part
+/// covers (the shins at the knees and in the shoes, the upper and fore arms at the elbows, the hands in the cuffs, the thighs under
+/// the sweater, the far upper arm at the shoulder: all the way). Silhouettes and her clothing edges (cuffs, shoe tops, the
+/// trousers' hems, the sweater's hem) keep their lines. The part images' resampling no longer brightens the one-pixel ring just
+/// inside every edge (up to 22/255, the filter's ringing clipped channel by channel). Only colours change: every alpha, every
+/// paint mask, strip, mesh and pose is as in 3.10.0 (`release-poses` unchanged), and the `Canvas` path, the Metal path, the stills
+/// and the widgets draw the same new images.
 public enum SceneRendering {
-    public static let version = "3.10.0"
+    public static let version = "3.11.0"
 }
