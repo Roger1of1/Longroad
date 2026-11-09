@@ -10,13 +10,28 @@ struct LaunchScenario {
         case lockedExpired
         case unlocked
         case unlockedWithHistory
-        /// Field Notebook 的五个首页场景（D-UI-10 第 22 条；app 里 DEBUG 的样例来源答读数）。
+        /// Field Notebook 的首页场景（D-UI-10 第 22 条；app 里 DEBUG 的样例来源答读数）。
         case homeCalibrated
         case homeBodyAgeCalibrating
         case homeFirstRun
         case homeAppleWatchOnly
         case homeSteepRain
+        /// Home's Notes with their longest values (12,345 steps, "Slept 10 h 43 min", "Clear until 11:59 PM"; 9 November 2026).
+        case homeLongValues
     }
+
+    /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the default, the next one up (the size of Roger's
+    /// iPhone, 9 November 2026), the largest standard size (the last one with Home's pencil notes) and AX3.
+    enum ContentSize {
+        static let large = "UICTContentSizeCategoryL"
+        static let extraLarge = "UICTContentSizeCategoryXL"
+        static let extraExtraExtraLarge = "UICTContentSizeCategoryXXXL"
+        static let accessibility3 = "UICTContentSizeCategoryAccessibilityXXXL"
+    }
+
+    /// The layout width of Roger's iPhone 17 Pro under Display Zoom (`-DVLayoutWidth`, DEBUG): his screenshots of TestFlight
+    /// 1567.2 measure a 320-pt layout scaled up to the 402-pt screen.
+    static let zoomedLayout: [String] = ["-DVLayoutWidth", "320"]
 
     enum Appearance: String {
         case light

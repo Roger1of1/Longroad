@@ -26,8 +26,8 @@ struct HomeReadouts {
 /// 首页的读数条目（样稿 `ul.entries`）：固定顺序坡度、天气、今天的路、身体年龄（哪几条由 `HomeLayout` 定），每条自己画下面那条横线。
 /// Since D-UI-14 (26 October 2026, mock D) they live in Home's "Notes" section, one tap under the summary line,
 /// and all four are full notebook entries again (label and record time, sentence, value with its micro mark, chevron); tapping
-/// one opens its detail sheet as before. At most two pencil notes (English only, `HomeMarginNote`): "Your usual" by the slope's
-/// range and "Then cloudy" by the weather strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、
+/// one opens its detail sheet as before. At most two pencil notes (English only, `ReadoutMeasure`'s `note`): "Your usual" by the
+/// slope's range and "Then cloudy" by the weather strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、
 /// 点了不开（`showsValues == false`）。
 ///
 /// D-UI-15 as revised (27 October 2026; Roger: the entries must not be joined, and the icons go on white): each entry is a paper
@@ -132,51 +132,6 @@ private struct NotYetEntry: View {
     }
 }
 
-/// A pencil note beside an entry's micro mark (D-UI-9, D-UI-14 mock D): Reenie Beanie in pen blue, tilted a little, starting
-/// `gap` after the mark's trailing edge and raised a little above its middle, over the empty space between the mark and the
-/// chevron, so it takes no room of its own. The note hangs from a zero-width frame at the mark's trailing edge and is moved with
-/// `offset`: two rounds of alignment guides inside the overlay left it centred on the slope's range mark instead (Mac
-/// close-outs of 26 October 2026, `home-more_en_light_default.png`). Decoration only: hidden
-/// from VoiceOver, never the only place a fact appears (the detail page says it), and drawn only in English (D-UI-14 item 4:
-/// Chinese has no handwriting face) and below the accessibility sizes, where the larger value and sentence need that space.
-private struct HomeMarginNote: View {
-    let text: Text
-
-    @Environment(\.copyLanguage) private var language
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        if language == .en, !dynamicTypeSize.isAccessibilitySize {
-            text
-                .notebookText(.chartNote)
-                .fixedSize()
-                .rotationEffect(.degrees(-3))
-                .frame(width: 0, alignment: .leading)
-                .offset(x: Self.gap, y: -Self.lift)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-    }
-
-    /// The space between the mark's trailing edge and the note, and how far the note sits above the mark's middle.
-    private static let gap: CGFloat = 10
-    private static let lift: CGFloat = 7
-}
-
-extension View {
-    /// An entry's pencil note to the right of this micro mark (`HomeMarginNote`); none when `note` is nil.
-    @ViewBuilder
-    fileprivate func marginNote(_ note: Text?) -> some View {
-        if let note {
-            overlay(alignment: .trailing) {
-                HomeMarginNote(text: note)
-            }
-        } else {
-            self
-        }
-    }
-}
-
 // MARK: - 坡度
 
 /// 坡度（样稿 slope 条目）：「Since Mon, Oct 19」、坡与档、7 夜均值（ms）、平常范围的带与点（铅笔注「Your usual」）、置信刻痕；
@@ -190,13 +145,14 @@ private struct SlopeEntry: View {
     var body: some View {
         switch state {
         case .reading(let readout):
+            let domain: ClosedRange<Double>? = MicroMarkDomain.range(band: readout.usualRange, value: readout.milliseconds)
             ReadoutEntry(
                 mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: sinceText, title: Text(ReadoutText.slopeTitle(readout.tier)),
                 confidence: confidence(readout), identifier: HomeLayout.Entry.slope.identifier,
                 pieceSeed: HomeLayout.Entry.slope.pieceSeed, action: action
             ) {
-                ReadoutMeasure(value: Self.value(readout)) {
-                    rangeMark(readout)
+                ReadoutMeasure(value: Self.value(readout), note: Self.usualNote(readout, domain: domain)) {
+                    rangeMark(readout, domain: domain)
                 }
             }
         case .waiting(let wait):
@@ -211,15 +167,20 @@ private struct SlopeEntry: View {
         }
     }
 
-    /// The usual range's band with the 7-night average on it, and the pencil note "Your usual" when there is a range.
+    /// The usual range's band with the 7-night average on it (`domain`: the mark's scale, nil when there is nothing to draw).
     @ViewBuilder
-    private func rangeMark(_ readout: SlopeReadout) -> some View {
-        if let domain = MicroMarkDomain.range(band: readout.usualRange, value: readout.milliseconds) {
+    private func rangeMark(_ readout: SlopeReadout, domain: ClosedRange<Double>?) -> some View {
+        if let domain {
             RangeMicroMark(domain: domain, band: readout.usualRange, value: readout.milliseconds, reference: nil)
-                .marginNote(readout.usualRange == nil ? nil : Text("home.note.usual"))
         } else {
             PendingMicroMark()
         }
+    }
+
+    /// The pencil note "Your usual" by the range mark, when the mark draws a usual range.
+    private static func usualNote(_ readout: SlopeReadout, domain: ClosedRange<Double>?) -> Text? {
+        guard domain != nil, readout.usualRange != nil else { return nil }
+        return Text("home.note.usual")
     }
 
     /// 「Since Mon, Oct 19」：这一档从哪天起。
@@ -268,9 +229,11 @@ private struct WeatherEntry: View {
                 stamp: ReadoutText.time(readout.forecastAt), title: ReadoutText.weatherTitle(readout.title),
                 identifier: HomeLayout.Entry.weather.identifier, pieceSeed: HomeLayout.Entry.weather.pieceSeed, action: action
             ) {
-                ReadoutMeasure(value: Self.value(readout.remaining)) {
+                ReadoutMeasure(
+                    value: Self.value(readout.remaining),
+                    note: readout.next.first.map { span in Text(ReadoutText.weatherThen(span.weather)) }
+                ) {
                     StripMicroMark(segments: StripSegment.make(readout, now: readouts.now))
-                        .marginNote(readout.next.first.map { span in Text(ReadoutText.weatherThen(span.weather)) })
                 }
             }
         case .waiting:

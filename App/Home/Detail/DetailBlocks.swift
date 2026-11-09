@@ -76,6 +76,12 @@ enum HeroEmphasis {
 }
 
 /// 大读数的数（样稿 `.big` 与 `.big small`）：数由调用方格式化好，单位是目录里的键。读屏把几段连起来读。
+///
+/// On one line whenever it fits; on a narrower card (a large text size, Display Zoom) the segments go one under the other and a
+/// segment's unit under its number (`RowOrColumnLayout`), instead of the `fixedSize` line that ran past the card ("12,345 steps"
+/// on the road page is 224 pt at the default size and 381 at AX3, in a 298-pt card on a 402-pt screen, 9 November 2026). A
+/// number alone wider than the card (six digits at the largest accessibility sizes) shrinks just enough to stay on it, never
+/// below `smallestNumberScale`, rather than break between its digits.
 struct HeroValue: View {
     let segments: [ReadoutValue.Segment]
 
@@ -88,11 +94,13 @@ struct HeroValue: View {
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        RowOrColumnLayout(rowSpacing: 6, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
             ForEach(segments.indices, id: \.self) { index in
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
                     segments[index].number
                         .notebookText(.heroValue)
+                        .lineLimit(1)
+                        .minimumScaleFactor(Self.smallestNumberScale)
                     if let unit = segments[index].unit {
                         unit
                             .notebookText(.heroUnit)
@@ -100,9 +108,11 @@ struct HeroValue: View {
                 }
             }
         }
-        .fixedSize()
         .accessibilityElement(children: .combine)
     }
+
+    /// The least a number is scaled to stay on its card (`DynamicTypeSourceGuardTests` lists this file's reason).
+    private static let smallestNumberScale: CGFloat = 0.5
 }
 
 /// 一条事实（样稿 `.facts div`）：小型大写的名、数（Mono 19）+ 单位、下面一行小字。数缺时写「—」。
@@ -237,7 +247,9 @@ private struct DetailFactsDivider: View {
     }
 }
 
-/// 一格事实。读屏把名、数、单位、小字连起来读。
+/// 一格事实。读屏把名、数、单位、小字连起来读。The value and its unit share a line when they fit, else the unit goes under the
+/// value (`RowOrColumnLayout`): in an `HStack` both texts were squeezed, and a long value ("~12,345" with "steps" at the largest
+/// sizes) could break between its digits.
 private struct DetailFactCell: View {
     let fact: DetailFact
 
@@ -246,7 +258,7 @@ private struct DetailFactCell: View {
             fact.label
                 .notebookText(.factLabel)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
+            RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
                 if let value = fact.value {
                     value
                         .notebookText(.factValue)

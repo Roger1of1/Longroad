@@ -353,8 +353,10 @@ private struct HomeBody: View {
                     .padding(.top, 4)
             }
             if showsSummary {
+                // 10 pt under the verdict or the example link; first on the card (no verdict line drawn), it keeps only the
+                // card's own 15 pt, as the verdict does, so the card does not open on an empty band (Roger's iPhone, 9 November 2026).
                 HomeSummaryLine(summary: state.summary)
-                    .padding(.top, 10)
+                    .padding(.top, state.verdict == nil && !state.offersExample ? 0 : 10)
             }
             if let panel = sessionPanel {
                 SessionEntry(
