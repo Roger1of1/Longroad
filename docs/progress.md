@@ -277,8 +277,8 @@ docs) were traced through their callers; each fix below was checked against the 
     it; it is now the schedule's own inputs, `SceneScheduleIdentity` (`Sources/AppPresentation/Scene/SceneScheduleIdentity.swift`:
     the weather transitions, the session's and the base posture's change points, the 20:00 entry, the age line, a blank sky and
     the session's start and end; not the write time, the figure's position, a walk's step share or a base interval's end),
-    used at `App/Home/HomePage.swift:286` (the picture) and `App/Home/HomeTextSchedule.swift:37–41` (Home's text, since U5). A new snapshot with the same identity is still drawn at once (the picture reads
-    the model); only its schedule is kept. The schedule still restarts when its moments change (a new forecast, sitting down, a
+    used at `App/Home/HomePage.swift:286` (the picture) and `App/Home/HomeTextSchedule.swift:37–41` (Home's text, since U5). A
+    new snapshot with the same identity is still drawn at once (the picture reads the model); only its schedule is kept. The schedule still restarts when its moments change (a new forecast, sitting down, a
     sitting change point passing, a session). Tests (Mac): `HomeReadoutsModelTests.oneRefreshOneLoad`, `.aNewDayReadsAgain`,
     `SceneScheduleIdentityTests`. Mac: `-DVFrameLog` should no longer show the clock restarting at a refresh.
   - **U5, only the timer rides the second.** In a session Home rebuilt its verdict card, the open Notes entries and the footer
