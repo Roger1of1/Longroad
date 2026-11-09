@@ -110,6 +110,25 @@ struct BuildVariantGuardTests {
         #expect(needles.contains("DVPublicBuild") && needles.contains("DVFreeBuild"), "\(needles)")
     }
 
+    @Test("The release harness check looks for every DEBUG launch argument the app's sources read (`forKey: \"DV…\"`, `\"-DV…\"`)")
+    func releaseHarnessLooksForEveryLaunchArgument() throws {
+        let script = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
+        )
+        let line: Substring = try #require(script.split(separator: "\n").first { $0.hasPrefix("NEEDLES=(") })
+        let needles: Set<String> = Set(line.dropFirst("NEEDLES=(".count).prefix { $0 != ")" }.split(separator: " ").map(String.init))
+        // A launch argument is read as a user-defaults key (`-DVScreen home` sets "DVScreen") or found in the arguments.
+        let reads = try Regex(#"(?:forKey: |arguments\.contains\()"-?(DV[A-Za-z]+)""#)
+        var read: Set<String> = []
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
+            for match in file.source.matches(of: reads) {
+                if let name = match.output[1].substring { read.insert(String(name)) }
+            }
+        }
+        #expect(read.count >= 17, "the pattern no longer finds the launch arguments: \(read.sorted())")
+        #expect(read.subtracting(needles).isEmpty, "launch arguments the release harness does not look for: \(read.subtracting(needles).sorted())")
+    }
+
     @Test("The release harness check covers every shipping configuration (each release-type configuration in project.yml), and the Mac close-out runs it on its builds")
     func releaseHarnessCoversEveryShippingVariant() throws {
         let root = RepositorySources.root

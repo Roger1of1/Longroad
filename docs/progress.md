@@ -297,6 +297,9 @@ docs) were traced through their callers; each fix below was checked against the 
     (`~/.appstoreconnect/private_keys/AuthKey_<ID>.p8`, IDs in `~/.config/longroad/asc.env`); without a key it stops with the
     Organizer's steps. `tools/release/ExportOptions-testflight.plist` holds no secret. `.gitignore`: `*.p8`, `*.xcarchive`,
     `node_modules/`. Roger's part, once: create a Team Key for uploads in App Store Connect (App Manager) and put it on the Mac.
+  - The release harness check also looks for the figure's six DEBUG launch arguments (`DVFigureClip`, `DVFigureDirector`,
+    `DVFigureTriggers`, `DVFigureAt`, `DVFrameLog`, `DVFigureRenderer`) and the UI tests' pinned clock (`DVClock`, from the UI lane);
+    `BuildVariantGuardTests` now fails when an app source reads a `DV…` launch argument the needles miss.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.

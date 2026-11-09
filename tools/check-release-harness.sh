@@ -20,6 +20,13 @@
 #                             Beta and Internal are purchase-free by compilation (`LONGROAD_FREE`)
 #      DVScreen … DVWhoopConnect  the other DEBUG launch arguments (`DebugLaunchScreen`, `DebugEntitlementOverride`), each read
 #                             only inside `#if DEBUG`
+#      DVFigureClip … DVFigureRenderer  the figure's DEBUG launch arguments (`DebugLaunchScreen.figurePreview`, `.frameLog`,
+#                             `.figureRenderer`: -DVFigureClip, -DVFigureDirector, -DVFigureTriggers, -DVFigureAt, -DVFrameLog,
+#                             -DVFigureRenderer); in a shipping build one would swap Home's figure for a clip player, a console
+#                             frame logger or the Metal path
+#      DVClock                the UI tests' pinned clock (`DebugClock`, `-DVClock <date>`): a shipping build that read it would
+#                             run the app at a fixed time
+#                             `BuildVariantGuardTests` fails when an app source reads a `DV…` launch argument not listed here
 #      AuditLabScreen, DebugScreen  the DEBUG-only screens (the audit lab, the developer's data page)
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
@@ -47,7 +54,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect AuditLabScreen DebugScreen)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVClock AuditLabScreen DebugScreen)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
