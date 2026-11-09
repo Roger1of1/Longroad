@@ -278,6 +278,14 @@ docs) were traced through their callers; each fix below was checked against the 
     check, a folder of its own (`LONGROAD_DERIVED_DATA`, default `~/Library/Developer/Xcode/DerivedData-LongroadCloseOut`, kept
     between rounds), so a round no longer depends on Xcode being closed. Roger, 9 November 2026, on upkeep that keeps the rounds
     running (restarting Xcode's build service, clearing its caches): "我同意，按你的思路就行只要你能继续干活".
+  - **A round on `a30c2742` (`6b635f2d`), started on the Mac at 19:10 local beside the round on `aad3dcd8`** (two rounds at once:
+    the shared working tree and DerivedData explain that round's locked build database). Its numbers are a preview only:
+    `swift test` full suite 4,881 tests in 757 suites, one failure (below) and the 2 known issues; app and widget Debug, Release,
+    Internal and Beta built with 0 warnings; the release harness clean; the UI tests disturbed (one contrast finding in
+    `AccessibilityAuditTests.testSettingsDiagnostics`, 7 screenshots, which replaced the full set in `docs/ui-screenshots/`
+    until the next full round). The failure, `SceneScheduleIdentityTests.aNewMomentChangesTheIdentity`: no picture drawn had the
+    same identity as a snapshot without moments; `SceneScheduleIdentity` now also records whether a picture is drawn, so Home's
+    schedule restarts when the picture first appears (the UI lane's U3; AppPresentation, Mac-only, checked in the next round).
 - **Mac-round tooling, a wider Linux pre-flight and a scripted TestFlight upload (8 November 2026; Roger's full integration and
   optimization pass; tools and docs only, no app behaviour change).** The two Mac rounds before this failed on what no Linux step
   could see: an API the stubs accepted and the iOS SDK rejected (`addPresentedHandler`, fixed in `5b056efd`), and a `swift test`

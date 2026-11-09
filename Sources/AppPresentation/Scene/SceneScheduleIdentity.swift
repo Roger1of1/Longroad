@@ -31,6 +31,9 @@ public struct SceneScheduleIdentity: Hashable, Sendable {
         let weather: Weather
     }
 
+    /// Whether a picture is drawn at all: no snapshot (locked, before the first run) is not the same schedule as a snapshot
+    /// without moments.
+    let drawn: Bool
     let weather: [Sky]
     let session: [Change]
     let base: [Change]?
@@ -43,6 +46,7 @@ public struct SceneScheduleIdentity: Hashable, Sendable {
     /// `drawn`: the snapshot Home draws (`SceneScreenModel.drawnSnapshot`), nil when it draws none; `session`: the model's.
     public init(drawn: SceneSnapshot?, session: FocusSessionState?) {
         let blank: Bool = drawn?.base.sketch.contains(.emptySky) ?? false
+        self.drawn = drawn != nil
         weather = blank ? [] : drawn?.weatherTimeline.map { Sky(at: $0.at, weather: $0.weather) } ?? []
         self.session = drawn?.postureTimeline.map { Change(start: $0.start, end: $0.end, posture: $0.posture) } ?? []
         base = drawn?.basePostureTimeline.map { intervals in
