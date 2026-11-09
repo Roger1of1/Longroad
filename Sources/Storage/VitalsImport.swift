@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SwiftData
 
@@ -43,24 +44,25 @@ private struct JournalKey: Hashable {
 }
 
 /// 事件行的整行键。事件表没有自然键（同一周期同一种事件可以有多条），只能按四个字段全等去重。
+///
+/// The detail is held as its SHA-256 digest, not as its bytes (D3, 9 November 2026): the key set of a kind's local rows no
+/// longer keeps a second copy of every detail (an `engineRun` is about 10 KB). Two different details with the same digest would
+/// count as one row; for SHA-256 that is not a case to plan for.
 private struct EventRow: Hashable {
     let recordedAt: Date
     let cycleID: String
     let kind: String
-    let detail: Data
+    let detail: SHA256Digest
 
-    init(_ entry: EventLogEntry) {
-        recordedAt = entry.recordedAt
-        cycleID = entry.cycleID
-        kind = entry.kind
-        detail = entry.detail
+    init(recordedAt: Date, cycleID: String, kind: String, detail: Data) {
+        self.recordedAt = recordedAt
+        self.cycleID = cycleID
+        self.kind = kind
+        self.detail = SHA256.hash(data: detail)
     }
 
     init(_ event: ExportEnvelope.Event) {
-        recordedAt = event.recordedAt
-        cycleID = event.cycleID
-        kind = event.kind
-        detail = event.detail
+        self.init(recordedAt: event.recordedAt, cycleID: event.cycleID, kind: event.kind, detail: event.detail)
     }
 }
 
@@ -79,7 +81,8 @@ extension VitalsStore {
     ///   from before 29 October 2026, or a row whose columns were all at their defaults) keeps a local row's 13 and takes only
     ///   the 15 fields, and a new row gets the defaults: an older backup never resets a day's age, ladder or facts.
     /// - 事件：追加写，从不改已有行。与本地逐字节相同（recordedAt, cycleID, kind, detail）的行不重复
-    ///   插入；按多重集合做差：载荷里出现两次、本地一次，就补插一次。
+    ///   插入；按多重集合做差：载荷里出现两次、本地一次，就补插一次。The detail is compared by its SHA-256 digest and the local
+    ///   rows are read one kind at a time (D3, 9 November 2026; `importEvents`).
     /// - Journal 标签：键 (cycleStart, question)，其余三个字段全等则 `unchanged`，否则覆盖。
     /// - 场景快照：键 generatedAt；专注会话：键 sessionID（阶段 3）。内容全等则 `unchanged`，否则以备份为准覆盖。
     ///   Except a focus session the local row has taken further than the backup's (`isAhead(_:of:)`: ended, costed or rated
@@ -300,21 +303,38 @@ extension VitalsStore {
     private func importEvents(
         _ events: [ExportEnvelope.Event], into tally: inout ImportTally, in context: ModelContext
     ) throws {
-        // 先把本地事件表整张读成多重集合（导出也是整张读，量级相同）。载荷里每一行能抵消一条
-        // 本地相同行就计 unchanged，抵消不了的才插。这样：载荷里两条逐字节相同的事件、本地零条
-        // → 插两条；再导一次 → 两条都被抵消。「存在即跳过」的朴素去重会把前者错成一条。
-        var remaining: [EventRow: Int] = [:]
+        // 本地事件读成多重集合，载荷里每一行能抵消一条本地相同行就计 unchanged，抵消不了的才插。这样：载荷里两条逐字节相同的事件、
+        // 本地零条 → 插两条；再导一次 → 两条都被抵消。「存在即跳过」的朴素去重会把前者错成一条。
+        // One kind at a time (D3, 9 November 2026): the local rows of each kind the backup carries are read on their own (a row
+        // of another kind can never match), and that kind's set is dropped before the next is read. Before, the whole local
+        // table was read at once, with every detail, and the set held each detail's bytes again. The decisions are the same,
+        // and the new rows are inserted afterwards in the backup's own order, as before, so rows recorded at the same moment
+        // export again in the order they came (export → import → export stays byte-identical).
         var reauthorizationTouched = false
-        for entry in try context.fetch(FetchDescriptor<EventLogEntry>()) {
-            remaining[EventRow(entry), default: 0] += 1
+        var positionsByKind: [String: [Int]] = [:]
+        var kindOrder: [String] = []
+        for (position, event) in events.enumerated() {
+            if positionsByKind[event.kind] == nil { kindOrder.append(event.kind) }
+            positionsByKind[event.kind, default: []].append(position)
         }
-        for event in events {
-            let row = EventRow(event)
-            if let count = remaining[row], count > 0 {
-                remaining[row] = count - 1
-                tally.unchanged += 1
-                continue
+        var inserts = [Bool](repeating: false, count: events.count)
+        for kind in kindOrder {
+            var remaining: [EventRow: Int] = [:]
+            for entry in try context.fetch(FetchDescriptor<EventLogEntry>(predicate: #Predicate { $0.kind == kind })) {
+                let row = EventRow(recordedAt: entry.recordedAt, cycleID: entry.cycleID, kind: entry.kind, detail: entry.detail)
+                remaining[row, default: 0] += 1
             }
+            for position in positionsByKind[kind] ?? [] {
+                let row = EventRow(events[position])
+                if let count = remaining[row], count > 0 {
+                    remaining[row] = count - 1
+                    tally.unchanged += 1
+                } else {
+                    inserts[position] = true
+                }
+            }
+        }
+        for (position, event) in events.enumerated() where inserts[position] {
             context.insert(EventLogEntry(
                 recordedAt: event.recordedAt, cycleID: event.cycleID,
                 kind: event.kind, detail: event.detail

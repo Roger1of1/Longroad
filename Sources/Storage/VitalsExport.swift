@@ -63,7 +63,6 @@ public enum VitalsExport: Sendable {
         encoder.nonConformingFloatEncodingStrategy = .convertToString(
             positiveInfinity: "+inf", negativeInfinity: "-inf", nan: "nan"
         )
-        let plaintext = try encoder.encode(envelope)
 
         let salt = try randomBytes(saltLength)
         let nonceData = try randomBytes(nonceLength)
@@ -80,10 +79,18 @@ public enum VitalsExport: Sendable {
         // 篡改后都会通过其它机制导致认证失败，所以现在没有一条独立测试能证明
         // "删掉 authenticating: 参数会让测试变红"——这是已知的覆盖空白，不是没做
         // 防护，见 `ExportTests.tamperedSaltThrowsDueToKeyMismatch` 的说明。
-        let sealed = try AES.GCM.seal(plaintext, using: key, nonce: nonce, authenticating: header)
-
-        var output = header
-        output.append(sealed.ciphertext)
+        //
+        // Memory (D3, 9 November 2026): the plaintext lives only inside this closure, so it is released before the output is
+        // built, and the output is allocated once at its final size. Before, the plaintext, the sealed box and an output grown
+        // by appending (one more full-size copy when it reallocated) were alive together: about four times the event log.
+        let sealed: AES.GCM.SealedBox = try {
+            let plaintext = try encoder.encode(envelope)
+            return try AES.GCM.seal(plaintext, using: key, nonce: nonce, authenticating: header)
+        }()
+        let ciphertext = sealed.ciphertext
+        var output = Data(capacity: header.count + ciphertext.count + tagLength)
+        output.append(header)
+        output.append(ciphertext)
         output.append(sealed.tag)
         return output
     }

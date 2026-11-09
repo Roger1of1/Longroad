@@ -721,6 +721,33 @@ struct ImportTests {
         #expect(try await third.store.eventCount() == 2)
     }
 
+    @Test("Events are matched kind by kind, by their detail's digest (D3, 9 November 2026): a row equal to a local one is unchanged; one that differs only in its detail, or only in its kind, is new; the multiset rule holds within each kind")
+    func eventsMatchPerKindByDigest() async throws {
+        let target = try makeStore()
+        try await target.store.appendEvents([
+            (cycleID: "c1", kind: "engineRun", detail: Data("run".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "c1", kind: "finding", detail: Data("run".utf8), at: Date(timeIntervalSince1970: 100)),
+            (cycleID: "c1", kind: "finding", detail: Data("run".utf8), at: Date(timeIntervalSince1970: 100)),
+        ])
+        let summary = try await target.store.importEnvelope(envelope(events: [
+            event(recordedAt: 100, kind: "engineRun", detail: "run"),
+            event(recordedAt: 100, kind: "engineRun", detail: "rum"),
+            event(recordedAt: 100, kind: "degraded", detail: "run"),
+            event(recordedAt: 100, kind: "finding", detail: "run"),
+            event(recordedAt: 100, kind: "finding", detail: "run"),
+            event(recordedAt: 100, kind: "finding", detail: "run"),
+        ]))
+        // engineRun: one matched, one new detail; degraded: new; finding: two matched, the third inserted.
+        #expect(summary == ImportSummary(inserted: 3, updated: 0, unchanged: 3, skipped: 0))
+        #expect(try await target.store.eventCount() == 6)
+        let again = try await target.store.importEnvelope(envelope(events: [
+            event(recordedAt: 100, kind: "engineRun", detail: "rum"),
+            event(recordedAt: 100, kind: "degraded", detail: "run"),
+        ]))
+        #expect(again == ImportSummary(inserted: 0, updated: 0, unchanged: 2, skipped: 0))
+        #expect(try await target.store.eventCountsByKind() == ["engineRun": 2, "finding": 3, "degraded": 1])
+    }
+
     // MARK: - Journal 标签
 
     @Test("Journal 标签按 (cycleStart, question) 合并：同键不同 notes/cycleEnd 计 updated 并覆盖，不同 question 另起一行")

@@ -253,6 +253,14 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The storage lane: leaner backups, schema 6.0.0 with indexes, superseded rows pruned (9 November 2026; Roger, 9 November:
+  "清理旧记录加索引", the data review's D3 and D5; on the lane's branch, not pushed).**
+  - **D3's quick fixes, no storage change.** `VitalsExport.encrypt` encodes and seals inside one closure, so the plaintext is
+    released before the output is built, and allocates the output once at its final size (before: the plaintext, the sealed box
+    and an output grown by appending were alive together, about four times the event log). The import reads the local events one
+    kind at a time, never the whole table, and matches them by `(recordedAt, cycleID, kind, SHA-256(detail))`; the new rows are
+    still inserted in the backup's order, and every count is the same. Tests (macOS): `ImportTests.eventsMatchPerKindByDigest`
+    and the existing round trips.
 - **Roger's answers of 9 November 2026, after installing TestFlight 1567.2** (to the six directions offered that morning):
   - Storage, approved: prune the superseded `engineRun` and `dailyReport` rows ("清理旧记录", the data review's D3) and add the
     indexes (schema V6, D5).

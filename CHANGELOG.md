@@ -18,6 +18,9 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- Backups use less memory (9 November 2026; the data review's D3): the export no longer holds its plaintext while it builds the
+  file, and builds the file once; the import reads the phone's own events one kind at a time and compares them by a digest of
+  their contents. The same files, the same counts.
 - The engines review's fixes that change no output (8 November 2026): a source guard keeps the shadows and the lab tunings out of
   the app's production code; the calibration memo's invalidation covers the Apple acute-gap fallback window; `FeatureRow`'s copies
   can no longer drop a field added later; the shadows' constants that point at production ones are pinned to their method
@@ -137,6 +140,8 @@ and "RD-1".
 
 ### Changed outputs
 
+- The backup quick fixes (9 November 2026, D3): None. The encrypted file's layout and bytes are the same (only how it is
+  assembled in memory changed), and the import writes the same rows in the same order with the same counts.
 - The engines review's no-output fixes (8 November 2026; E3, E4, E5, E7, E9, E10, E13, E14): None. No engine, Insights or lab
   output, version, `PlatformFingerprint` value, golden or stored byte moved; the replay lab's `--preset smoke`, `--comparators`,
   `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports are byte-identical before and after on Linux. ModelEngine
