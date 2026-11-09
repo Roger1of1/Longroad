@@ -33,7 +33,7 @@ import VitalsCore
 ///   checkpoints). `crossSource`: the cross-source resting heart rate check over all rows.
 /// - `morningAdvance`: the Apple Watch morning, one new night on two years (`advance` once from the stored snapshot).
 ///   `morningResume`: the WHOOP morning (yesterday closed: resume from the T−3 checkpoint, two days).
-/// - `reportToday`: the day's report (`DailyReportBuilder.build`, with the night counts of `DailyReportAssembler.nightCounts`).
+/// - `reportToday`: the day's report (`DailyReportBuilder.build`, with the night counts of `InsightsNightRows.nightCounts`).
 ///   `reportHistory`: every report rebuilt, as after an Insights version bump (`InsightsService`, per cycle).
 /// - `readinessToday`: the readiness explanation's measured signals (`ReadinessInputsBuilder.measured`) over the chart's nights.
 ///   `readinessHistory`: the same for every report of two years, as the history rebuild after a version bump explains them.
@@ -158,10 +158,10 @@ struct TwoYearPerformanceTests {
         /// Yesterday's run: the snapshot after `rows[...(n−2)]` and its checkpoint at n−3.
         let yesterday: EngineSnapshot
         let yesterdayCheckpoint: EngineSnapshot
-        /// What a report history rebuild reads once (`ReportHistory`): cycles by start, the main-sleep index, each cycle's labels.
+        /// What a report history rebuild reads once (`ReportHistory`): cycles by start, the main-sleep index, each cycle's output.
         let sortedCycles: [CycleRecord]
         let mainSleeps: MainSleepIndex
-        let labelsByCycle: [CycleID: Set<ContextLabel>]
+        let outputsByCycle: [CycleID: DailyEngineOutput]
         /// Apple Watch: the stored nights (`AppleRecordAssembler`'s input to `AppleNightAssembler`) and the payloads the store
         /// keeps for them and for the cycles (`VitalsStore` encodes with a plain `JSONEncoder`); empty for WHOOP.
         let appleNights: [AppleNightRecord]
@@ -227,7 +227,7 @@ struct TwoYearPerformanceTests {
                 outputs: full.outputs, snapshot: full.snapshot, warmMemo: memo, yesterday: previous.snapshot,
                 yesterdayCheckpoint: previous.checkpoints[head.count - 3]!,
                 sortedCycles: FeatureRowBuilder.sortedByStart(records.cycles), mainSleeps: MainSleepIndex(sleeps: records.sleeps),
-                labelsByCycle: Dictionary(full.outputs.map { ($0.cycleID, $0.labels) }, uniquingKeysWith: { _, later in later }),
+                outputsByCycle: Dictionary(full.outputs.map { ($0.cycleID, $0) }, uniquingKeysWith: { _, later in later }),
                 appleNights: appleNights, appleNightPayloads: appleNightPayloads, cyclePayloads: cyclePayloads
             )
             fixture.reportPayloads = rows.indices.filter { records.nightByCycle[rows[$0].cycleID] != nil }
@@ -342,7 +342,7 @@ struct TwoYearPerformanceTests {
         // MARK: Reports
 
         /// The day's report as a rebuild builds it (`DailyReportAssembler.rebuiltInputs` without the store): the cycle looked up
-        /// in the history, the night counts by `DailyReportAssembler.nightCounts`' rule, the main sleep, yesterday's Apple day, no
+        /// in the history, the night counts by `InsightsNightRows.nightCounts`, the main sleep, yesterday's Apple day, no
         /// off-signal facts.
         func report(at index: Int) -> DailyReport {
             let row = rows[index]
@@ -352,7 +352,10 @@ struct TwoYearPerformanceTests {
                 preconditionFailure("a report is built for a recorded cycle")
             }
             let cycle = cycles[position]
-            let counts = nightCounts(target: cycle, targetDayIndex: index, cycles: cycles)
+            let counts = InsightsNightRows.nightCounts(
+                target: cycle, output: output, cycles: cycles, recoveries: records.recoveries, outputs: outputsByCycle,
+                relabels: snapshot.relabels
+            )
             let mainSleep = mainSleeps.mainSleep(for: cycle, recovery: records.recoveries[cycle.cycleID])
             let previous = position > 0 ? cycles[position - 1] : nil
             let inputs = ReportInputs(
@@ -364,24 +367,6 @@ struct TwoYearPerformanceTests {
             return DailyReportBuilder.build(inputs)
         }
 
-        /// `DailyReportAssembler.nightCounts` (Ingestion, macOS only because the file reads the store), same steps.
-        func nightCounts(target: CycleRecord, targetDayIndex: Int, cycles: [CycleRecord]) -> (validHRVNights: Int, validNightsInWeek: Int) {
-            let labels = labelsByCycle
-            let through = cycles.filter { $0.start <= target.start }
-            let hrvNights = ReportNightCounter.validHRVNights(recoveries: through.compactMap { records.recoveries[$0.cycleID] })
-            let windowStart = target.start.addingTimeInterval(-TimeInterval(EngineParameters.SWC.rollingWindowCycles + 1) * 86_400)
-            let window = through.filter { $0.start >= windowStart }
-            let windowRows = FeatureRowBuilder.rows(
-                cycles: window, sleeps: [], recoveries: records.recoveries, appleDailies: [:], labels: labels
-            )
-            let last = windowRows.count - 1
-            let relabeled = windowRows.enumerated().map { local, row -> FeatureRow in
-                guard let label = snapshot.relabels[targetDayIndex - (last - local)] else { return row }
-                return row.adding(labels: [label])
-            }
-            return (hrvNights, ReportNightCounter.validNightsInWeek(rows: relabeled))
-        }
-
         // MARK: Series
 
         /// The chart window: the 400 days that end on the newest night (`InsightsService.maximumSeriesDays`).
@@ -391,22 +376,21 @@ struct TwoYearPerformanceTests {
         }
 
         /// `SeriesInputsAssembler.inputs`' night and Apple-day loops (macOS only because the file names a Storage type): rows of
-        /// every cycle with the outputs' labels and the snapshot's relabels, nights in the window and its lead-in. Weekly SRI and
-        /// body age are left out (bounded by weeks, not by the history).
+        /// every cycle by `InsightsNightRows.rows` (the outputs' labels and the snapshot's relabels), nights in the window and its
+        /// lead-in. Weekly SRI and body age are left out (bounded by weeks, not by the history).
         func seriesInputs(days requested: ClosedRange<LocalDay>? = nil) -> SeriesInputs {
             let days = requested ?? seriesWindow
             let sorted = FeatureRowBuilder.sortedByStart(records.cycles)
             let cycleByID = Dictionary(sorted.map { ($0.cycleID, $0) }, uniquingKeysWith: { _, later in later })
             let mainSleeps = MainSleepIndex(sleeps: records.sleeps)
-            let byCycle = Dictionary(outputs.map { ($0.cycleID, $0) }, uniquingKeysWith: { _, later in later })
-            let built = FeatureRowBuilder.rows(
+            let byCycle = outputsByCycle
+            let built = InsightsNightRows.rows(
                 cycles: sorted, mainSleeps: mainSleeps, recoveries: records.recoveries, appleDailies: records.appleDailies,
-                labels: byCycle.mapValues(\.labels)
+                outputs: byCycle, relabels: snapshot.relabels
             )
             let firstNight = days.lowerBound.adding(days: -SeriesInputs.leadInDays)
             var nights: [SeriesInputs.Night] = []
-            for (index, base) in built.enumerated() {
-                let row = snapshot.relabels[index].map { base.adding(labels: [$0]) } ?? base
+            for (index, row) in built.enumerated() {
                 let day = DailyReportBuilder.day(of: row)
                 guard day >= firstNight, day <= days.upperBound else { continue }
                 let mainSleep = cycleByID[row.cycleID].flatMap { mainSleeps.mainSleep(for: $0, recovery: records.recoveries[$0.cycleID]) }

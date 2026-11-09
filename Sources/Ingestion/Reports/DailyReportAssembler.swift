@@ -12,8 +12,9 @@ import VitalsCore
 ///   （「重放全部结算得到同一串报告」，`DailyReportSettlementTests` 钉住）。
 ///
 /// 夜数的口径见 `ReportNightCounter`：累计有效 HRV 夜数到目标为止的全部周期；7 日窗按行下标取目标及之前 6 行（周期之间的空洞按
-/// `FeatureRowBuilder` 同一规则补占位行），行的标签取每个周期最后一条 `engineRun` 的有效标签（目标用这一次的输出），再并上引擎此刻的
-/// 事后改标（`EngineService.currentRelabels()`，键是绝对行下标，与 `DailyEngineOutput.dayIndex` 同一套）。
+/// `FeatureRowBuilder` 同一规则补占位行），行的标签取每个周期最后一条 `engineRun` 的输出（目标用这一次的输出），再并上引擎此刻的
+/// 事后改标（`EngineService.currentRelabels()`，键是绝对行下标，与 `DailyEngineOutput.dayIndex` 同一套）。The rule is
+/// `InsightsNightRows.nightCounts`, a pure file so that Linux tests it.
 public enum DailyReportAssembler {
 
     /// 报告核心的版本。动作引擎的版本 Ingestion 看不到（不依赖 ActionEngine），由 `InsightsService` 补齐时填上（`DailyReport.enriched`）；
@@ -22,8 +23,8 @@ public enum DailyReportAssembler {
         EngineVersions(model: ModelEngine.version, age: AgeEngine.version, scene: SceneEngine.version, action: "", insights: Insights.version)
     }
 
-    /// 7 日窗往回取几天的周期：窗 7 行，多留一天给跨时区的周期起点抖动；更早的周期不会落进最后 7 行。
-    static let weekWindowLookback: TimeInterval = TimeInterval(EngineParameters.SWC.rollingWindowCycles + 1) * 86_400
+    /// 7 日窗往回取几天的周期（`InsightsNightRows.weekWindowLookback`）。
+    static let weekWindowLookback = InsightsNightRows.weekWindowLookback
 
     // MARK: - 结算时
 
@@ -39,9 +40,8 @@ public enum DailyReportAssembler {
         let windowIDs = Set(windowCycles.map(\.cycleID.rawValue))
         var outputs = latestOutputs(in: try await store.events(kind: EngineService.engineRunEventKind, cycleIDs: windowIDs))
         outputs[cycle.cycleID] = output
-        let counts = nightCounts(
-            target: cycle, targetDayIndex: output.dayIndex, cycles: cycles, recoveries: recoveries, labels: outputs.mapValues(\.labels),
-            relabels: relabels
+        let counts = InsightsNightRows.nightCounts(
+            target: cycle, output: output, cycles: cycles, recoveries: recoveries, outputs: outputs, relabels: relabels
         )
         // 阶段 7 Task 21：「有点不对劲」（与按库重建同一个纯函数）。
         var workouts: [WhoopWorkoutRecord] = []
@@ -87,9 +87,9 @@ public enum DailyReportAssembler {
         let recovery = history.recoveries[cycleID]
         let mainSleep = history.mainSleeps.mainSleep(for: cycle, recovery: recovery)
         let previous = index > 0 ? history.cycles[index - 1] : nil
-        let counts = nightCounts(
-            target: cycle, targetDayIndex: output.dayIndex, cycles: history.cycles, recoveries: history.recoveries,
-            labels: history.labels, relabels: relabels
+        let counts = InsightsNightRows.nightCounts(
+            target: cycle, output: output, cycles: history.cycles, recoveries: history.recoveries, outputs: history.outputs,
+            relabels: relabels
         )
         // 阶段 7 Task 21：与结算时同一口径的窗（7 日窗里的周期、入睡前 12 小时起的锻炼、窗前一天起的 journal）。
         let windowStart = cycle.start.addingTimeInterval(-weekWindowLookback)
@@ -119,26 +119,6 @@ public enum DailyReportAssembler {
     }
 
     // MARK: - 纯函数
-
-    /// 两个夜数（类型注释）。`cycles` 可以含目标之后的周期（会被滤掉）；`labels` 缺的周期按没有标签。
-    public static func nightCounts(
-        target: CycleRecord, targetDayIndex: Int, cycles: [CycleRecord], recoveries: [CycleID: RecoveryRecord],
-        labels: [CycleID: Set<ContextLabel>], relabels: [Int: ContextLabel]
-    ) -> (validHRVNights: Int, validNightsInWeek: Int) {
-        let through = cycles.filter { $0.start <= target.start }
-        let hrvNights = ReportNightCounter.validHRVNights(recoveries: through.compactMap { recoveries[$0.cycleID] })
-        let windowStart = target.start.addingTimeInterval(-weekWindowLookback)
-        let window = through.filter { $0.start >= windowStart }
-        let rows = FeatureRowBuilder.rows(
-            cycles: window, sleeps: [], recoveries: recoveries, appleDailies: [:], labels: labels
-        )
-        let last = rows.count - 1
-        let relabeled = rows.enumerated().map { local, row -> FeatureRow in
-            guard let label = relabels[targetDayIndex - (last - local)] else { return row }
-            return row.adding(labels: [label])
-        }
-        return (hrvNights, ReportNightCounter.validNightsInWeek(rows: relabeled))
-    }
 
     /// 每个周期最后一条 `engineRun` 的输出（事件按记录时刻升序，后到的覆盖先到的；解不开的跳过）。
     ///

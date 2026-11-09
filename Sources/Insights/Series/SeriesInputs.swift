@@ -8,6 +8,11 @@ import VitalsCore
 /// - **夜**（WHOOP 的指标）：按行下标连续（周期之间的空洞是占位行，没有输出），日 = 夜锚点日（与 `DailyReport.day` 同一口径）。
 ///   行的标签 = 该周期最后一条 `engineRun` 的有效标签并上引擎此刻的事后改标——个人带（SWC 带、滞后典型范围）按引擎同一个公开函数重算，
 ///   要与引擎用的有效标签一致。要比请求的窗早 `leadInDays` 天起（窗口往回要读的最远处：皮温 60 日趋势 + 滞后窗 + SWC 建立窗）。
+///   Precisely (Insights 1.4.0, engines review E1): the labels the engine's later days read for the night,
+///   `DailyEngineOutput.persistentLabels(relabel:)` (`Ingestion.InsightsNightRows`), which leave out the provisional EXOGENOUS of
+///   an R1 night unless the next night confirmed it. Readers that mirror one of the engine's steps on the night's own day add
+///   that label from `output.acute` where the step does: the SWC band (`BandCalculator.swc28`) and the 7-night line
+///   (`MetricSeriesBuilder`).
 /// - **白天**（Apple 的指标）：日 = 起床所在日（Apple 日聚合窗的起点所在的当地日）。
 /// - **稀疏样本**（VO2 max、一分钟心率恢复）与**周值**（SRI、身体年龄）各一张表。
 /// - 标注的来源：换设备日、假日、报告修订日、身体不适 / 生殖状态区间、实验定案日。

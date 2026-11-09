@@ -9,6 +9,7 @@ public struct DailyEngineOutput: Sendable, Equatable, Codable {
     public let dayIndex: Int
     public let activeLayers: ActiveLayers
     /// 当夜有效标签：`row.labels` ∪ 急性层追加的（R1 判定夜的临时 EXOGENOUS，R-8-4）∪ `snapshot.relabels[t]`。
+    /// The night's labels on its own day; the labels later days read for it are `persistentLabels(relabel:)`.
     public let labels: Set<ContextLabel>
     /// 有输出的特征；非有限、协方差非正定或布局不符的特征当日缺席（见 `Degradation`）。
     public let features: [FeatureKey: FeatureDailyOutput]
@@ -178,5 +179,36 @@ extension DailyEngineOutput {
         try container.encodeIfPresent(discountReselection, forKey: .discountReselection)
         try container.encodeIfPresent(recalibratingFeatures, forKey: .recalibratingFeatures)
         try container.encodeIfPresent(baselineAuxiliaryZ, forKey: .baselineAuxiliaryZ)
+    }
+}
+
+// MARK: - The night's labels on later days
+
+/// Engines review E1 (9 November 2026). `labels` is the night's set on its own day: it carries the acute layer's provisional
+/// EXOGENOUS on an R1 night (`EngineRunner`'s `todayRow` and step 7's `swcOverrides`). From the next day on, the engine's windows
+/// read the row's own labels plus the relabels it holds (`FeatureRow.effectiveLabels(relabel:)`), so an R1 night keeps EXOGENOUS
+/// only when the next night confirms it (R1b writes `relabels[t] = .exogenous`). These two members give that later set from an
+/// output, for readers that rebuild the engine's windows from stored outputs (Insights' rows, `Ingestion.InsightsNightRows`).
+/// Computed, not encoded: no stored byte or engine output changes.
+extension DailyEngineOutput {
+    /// `labels` without the provisional EXOGENOUS of an R1 night (`acute == .exogenousSingleNight`): the night's row labels as every
+    /// later day of the engine reads them, before any relabel. Only the acute layer gives EXOGENOUS (R1's provisional label and R1b's
+    /// relabel; no row builder or labeller assigns it), so this never removes a label of the row itself. On a forward run
+    /// `relabels[t]` is nil on day t, so `labels` holds no relabel either.
+    public var persistentLabels: Set<ContextLabel> {
+        guard acute == .exogenousSingleNight else { return labels }
+        var result = labels
+        result.remove(.exogenous)
+        return result
+    }
+
+    /// `persistentLabels` plus the engine's current relabel of this night (`EngineSnapshot.relabels[dayIndex]`): the labels the
+    /// engine's windows read for the night now, the same set as `rows[dayIndex].effectiveLabels(relabel:)` on the engine's own row.
+    public func persistentLabels(relabel: ContextLabel?) -> Set<ContextLabel> {
+        var result = persistentLabels
+        if let relabel {
+            result.insert(relabel)
+        }
+        return result
     }
 }

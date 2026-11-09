@@ -10,11 +10,12 @@ public enum BandCalculator {
 
     /// 每一夜的 SWC 带（ln rMSSD，`center ± halfWidth`）：按 `SWCBand.step` 逐夜推进同一份状态（R-F1：建立后每天以前 28 行重算），
     /// 引擎当夜没有激活带层（冷启动或冷启动重置）时状态清空、不推进；更换 WHOOP 那一行先清空再推进（与 `EngineSnapshot.applyHardwareChange`
-    /// 同一口径）。当夜判了 R1 的临时 EXOGENOUS 并进覆盖（as `EngineRunner` step 7 does; redundant here, because the rows' labels
-    /// come from `DailyEngineOutput.labels`, which already carry it). Not the engine's band in every case: those labels also keep
-    /// the provisional EXOGENOUS of an R1 night the engine later lets go (the next night did not confirm it), and the engine's
-    /// windows count such a night again from the next day on, so for up to 28 nights after it this band can differ from the one
-    /// the engine compared (engines review E1, 8 November 2026: a proposal for Roger, an Insights output change). 返回与 `nights` 等长。
+    /// 同一口径）。当夜判了 R1 的临时 EXOGENOUS 并进覆盖，as `EngineRunner` step 7 does (`EngineRunner.swcOverrides`; the rows carry
+    /// the relabels already): the rows' labels are the ones the engine's later days read (`SeriesInputs`), so an R1 night is out of
+    /// its own day's 7-night mean and, unless the next night confirmed it, back in every later window, as in the engine. With the
+    /// rows of `SeriesInputsAssembler` this is the band the engine compared, night for night (Insights 1.4.0, engines review E1:
+    /// until 1.3.0 the rows kept the provisional label of an R1 night the engine let go, and the band could differ for 28 nights;
+    /// `InsightsNightRowsTests`). 返回与 `nights` 等长。
     public static func swc28(nights: [SeriesInputs.Night]) -> [ClosedRange<Double>?] {
         let rows = nights.map(\.row)
         var state = SWCState()
@@ -27,7 +28,7 @@ public enum BandCalculator {
                 continue
             }
             if night.row.hardwareChanged { state = SWCState() }
-            let overrides: [Int: ContextLabel] = output.acute == .exogenousSingleNight ? [t: .exogenous] : [:]
+            let overrides = EngineRunner.swcOverrides(relabels: [:], at: t, verdict: output.acute)
             _ = SWCBand.step(&state, rows: rows, at: t, labelOverrides: overrides)
             if let center = state.baselineMean, let half = state.bandHalfWidth {
                 bands.append((center - half)...(center + half))
