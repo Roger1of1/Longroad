@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# Archive a shipping scheme and upload it to TestFlight, from the Mac (8 November 2026). The upload of 3 November 2026 failed on
+# the command line with "Failed to find an account with App Store Connect access" (a session without Xcode's account token), and
+# Roger finished it in the Organizer; an App Store Connect API key on the Mac removes the need for that account.
+#
+# Usage (at the repository root, on a clean checkout of the commit to ship):
+#   tools/testflight-upload.sh [--scheme "Longroad Beta"] [--archive-only] [--external]
+#     --scheme NAME     "Longroad Beta" (default: Release + LONGROAD_FREE, no purchase), "Longroad Internal" (Internal: + WHOOP,
+#                       TestFlight Internal Only, never App Review) or "Longroad" (Release, the App Store build)
+#     --archive-only    archive and check, then stop with the Organizer's steps (also what happens when no API key is set up)
+#     --external        let the build go to external TestFlight groups (the pilot's "Pilot" group; Beta App Review first);
+#                       default: TestFlight Internal Only. Not for "Longroad Internal"
+#
+# Steps:
+#   1. tools/generate-project.sh with LONGROAD_REQUIRE_UPLOADABLE=1: the build number must be above the floor in
+#      docs/release/builds.md (LONGROAD_BUILD_NUMBER sets it; a shallow clone is refused);
+#   2. `xcodebuild archive` for generic iOS into ~/Library/Developer/Xcode/Archives/<date>/, where Xcode's Organizer lists it;
+#   3. tools/check-release-harness.sh --app on the archived app (no DEBUG harness, complete privacy manifests); a finding stops;
+#   4. with a key: `xcodebuild -exportArchive` with tools/release/ExportOptions-testflight.plist (destination upload), authenticated
+#      by the key; without one, or with --archive-only: the Organizer's steps;
+#   5. prints the row for docs/release/builds.md (add it in the commit that records the upload).
+#
+# The App Store Connect API key (App Store Connect → Users and Access → Integrations → Team Keys, role App Manager; a key of its
+# own for uploads) stays on the Mac and never in the repository:
+#   ~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8      chmod 600
+#   ~/.config/longroad/asc.env                               not secret: ASC_KEY_ID=<KEY ID>, ASC_ISSUER_ID=<issuer UUID>, and
+#                                                            optionally LONGROAD_TEAM_ID=<team ID> (one KEY=value per line)
+# ASC_KEY_ID, ASC_ISSUER_ID and DEVELOPMENT_TEAM in the environment win over the file. Without a team ID the team of the first
+# "Apple Development" (else "Apple Distribution") certificate in the keychain is used.
+# Logs: ~/longroad-close-out-logs/upload-<date>-<time>-<commit>/ (LONGROAD_LOG_ROOT). Written for the bash 3.2 macOS ships.
+set -euo pipefail
+
+SCHEME="Longroad Beta"
+ARCHIVE_ONLY=0
+EXTERNAL=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --scheme)
+      [ $# -ge 2 ] || { echo "testflight-upload: --scheme needs a name" >&2; exit 2; }
+      SCHEME=$2
+      shift
+      ;;
+    --archive-only) ARCHIVE_ONLY=1 ;;
+    --external) EXTERNAL=1 ;;
+    *) echo "testflight-upload: unknown argument: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+case "${SCHEME}" in
+  "Longroad") CONFIG=Release ;;
+  "Longroad Internal") CONFIG=Internal ;;
+  "Longroad Beta") CONFIG=Beta ;;
+  *) echo "testflight-upload: the scheme is \"Longroad Beta\", \"Longroad Internal\" or \"Longroad\", not \"${SCHEME}\"" >&2; exit 2 ;;
+esac
+if [ "${CONFIG}" = Internal ] && [ "${EXTERNAL}" = 1 ]; then
+  echo "testflight-upload: the Internal build (WHOOP) is TestFlight Internal Only; --external is for Beta or Release" >&2
+  exit 2
+fi
+if [ "$(uname -s)" != Darwin ]; then
+  echo "testflight-upload: run this on the Mac (this is $(uname -s))" >&2
+  exit 1
+fi
+cd "$(git rev-parse --show-toplevel)"
+if [ -n "$(git status --porcelain)" ]; then
+  echo "testflight-upload: the checkout has uncommitted changes; an upload is built from a commit:" >&2
+  git status --short >&2
+  exit 1
+fi
+SHA=$(git rev-parse --short HEAD)
+BRANCH=$(git symbolic-ref --quiet --short HEAD || echo "detached")
+LOG_DIR="${LONGROAD_LOG_ROOT:-${HOME}/longroad-close-out-logs}/upload-$(date +%Y%m%d-%H%M%S)-${SHA}"
+mkdir -p "${LOG_DIR}"
+
+# The non-secret IDs: the environment first, then ~/.config/longroad/asc.env (read, not sourced).
+CONFIG_FILE="${HOME}/.config/longroad/asc.env"
+config_value() {
+  [ -f "${CONFIG_FILE}" ] || return 0
+  sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*[\"']\{0,1\}\([^\"'[:space:]]*\)[\"']\{0,1\}[[:space:]]*\$/\1/p" "${CONFIG_FILE}" | tail -1
+}
+KEY_ID=${ASC_KEY_ID:-$(config_value ASC_KEY_ID)}
+ISSUER_ID=${ASC_ISSUER_ID:-$(config_value ASC_ISSUER_ID)}
+TEAM=${DEVELOPMENT_TEAM:-$(config_value LONGROAD_TEAM_ID)}
+if [ -z "${TEAM}" ]; then
+  for kind in "Apple Development" "Apple Distribution"; do
+    TEAM=$( (security find-certificate -c "${kind}" -p 2>/dev/null || true) | (openssl x509 -noout -subject 2>/dev/null || true) \
+      | sed -n 's/.*OU *= *\([A-Z0-9]\{10\}\).*/\1/p' | head -1)
+    [ -z "${TEAM}" ] || break
+  done
+fi
+if [ -z "${TEAM}" ]; then
+  echo "testflight-upload: no signing team: set DEVELOPMENT_TEAM, or LONGROAD_TEAM_ID in ${CONFIG_FILE} (Xcode → Settings → Accounts)" >&2
+  exit 1
+fi
+KEY_PATH=""
+if [ -n "${KEY_ID}" ] && [ -n "${ISSUER_ID}" ] && [ -f "${HOME}/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" ]; then
+  KEY_PATH="${HOME}/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
+  MODE=$(stat -f %Lp "${KEY_PATH}" 2>/dev/null || echo "")
+  case "${MODE}" in
+    600 | 400) ;;
+    *) echo "testflight-upload: warning: ${KEY_PATH} is readable by others (mode ${MODE:-unknown}); chmod 600 it" >&2 ;;
+  esac
+fi
+AUTH_ARGS=()
+if [ -n "${KEY_PATH}" ]; then
+  AUTH_ARGS=(-authenticationKeyPath "${KEY_PATH}" -authenticationKeyID "${KEY_ID}" -authenticationKeyIssuerID "${ISSUER_ID}")
+fi
+
+echo "== ${SCHEME} (${CONFIG}) from ${BRANCH} at ${SHA}; team ${TEAM}; logs ${LOG_DIR}"
+command -v xcodegen >/dev/null || brew install xcodegen
+LONGROAD_REQUIRE_UPLOADABLE=1 DEVELOPMENT_TEAM="${TEAM}" tools/generate-project.sh
+SETTINGS=$(xcodebuild -project Longroad.xcodeproj -scheme "${SCHEME}" -configuration "${CONFIG}" -destination 'generic/platform=iOS' \
+  -showBuildSettings 2>/dev/null)
+setting() { awk -F ' = ' -v key="$1" '$1 ~ "^ *" key "$" { print $2; exit }' <<<"${SETTINGS}"; }
+VERSION=$(setting MARKETING_VERSION)
+BUILD=$(setting CURRENT_PROJECT_VERSION)
+if [ -z "${VERSION}" ] || [ -z "${BUILD}" ]; then
+  echo "testflight-upload: could not read the version and build number from the generated project" >&2
+  exit 1
+fi
+ARCHIVE_DIR="${HOME}/Library/Developer/Xcode/Archives/$(date +%Y-%m-%d)"
+ARCHIVE="${ARCHIVE_DIR}/Longroad ${CONFIG} ${VERSION} (${BUILD}) ${SHA}.xcarchive"
+if [ -e "${ARCHIVE}" ]; then
+  echo "testflight-upload: ${ARCHIVE} exists already; remove it or ship a new commit" >&2
+  exit 1
+fi
+mkdir -p "${ARCHIVE_DIR}"
+
+echo "== Archive: ${VERSION} (${BUILD}) → ${ARCHIVE} (log ${LOG_DIR}/archive.log)"
+set +e
+xcodebuild archive -project Longroad.xcodeproj -scheme "${SCHEME}" -configuration "${CONFIG}" -destination 'generic/platform=iOS' \
+  -archivePath "${ARCHIVE}" -allowProvisioningUpdates ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} DEVELOPMENT_TEAM="${TEAM}" \
+  >"${LOG_DIR}/archive.log" 2>&1
+ARCHIVE_STATUS=$?
+set -e
+if [ "${ARCHIVE_STATUS}" != 0 ] || [ ! -d "${ARCHIVE}/Products/Applications/Longroad.app" ]; then
+  (grep -E 'error:' "${LOG_DIR}/archive.log" || tail -20 "${LOG_DIR}/archive.log") | sort -u | awk 'NR <= 40' >&2
+  echo "testflight-upload: the archive failed (exit status ${ARCHIVE_STATUS}; log ${LOG_DIR}/archive.log)" >&2
+  exit 1
+fi
+
+echo "== Release harness check on the archived app (log ${LOG_DIR}/release-harness.log)"
+if ! tools/check-release-harness.sh --app "${ARCHIVE}/Products/Applications/Longroad.app" "${CONFIG}" >"${LOG_DIR}/release-harness.log" 2>&1; then
+  grep -E '^(FAIL |Release harness:)' "${LOG_DIR}/release-harness.log" >&2 || tail -20 "${LOG_DIR}/release-harness.log" >&2
+  echo "testflight-upload: the archived app failed the release harness check; nothing was uploaded (the archive stays in the Organizer)" >&2
+  exit 1
+fi
+tail -1 "${LOG_DIR}/release-harness.log"
+
+ROW_RESULT="Uploaded with tools/testflight-upload.sh"
+DESTINATION="TestFlight Internal Only"
+[ "${EXTERNAL}" = 0 ] || DESTINATION="App Store Connect (external TestFlight groups allowed)"
+if [ -z "${KEY_PATH}" ] || [ "${ARCHIVE_ONLY}" = 1 ]; then
+  if [ -z "${KEY_PATH}" ]; then
+    echo "== No App Store Connect API key (~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8 with ASC_KEY_ID and ASC_ISSUER_ID): stopping after the archive."
+  fi
+  echo "In Xcode: Window → Organizer → Archives → Longroad, the archive of today, ${VERSION} (${BUILD})"
+  if [ "${EXTERNAL}" = 1 ]; then
+    echo "  → Distribute App → App Store Connect → Distribute"
+  else
+    echo "  → Distribute App → TestFlight Internal Only → Distribute"
+  fi
+  ROW_RESULT="Uploaded from the Organizer (${DESTINATION})"
+else
+  OPTIONS="${LOG_DIR}/ExportOptions.plist"
+  cp tools/release/ExportOptions-testflight.plist "${OPTIONS}"
+  /usr/libexec/PlistBuddy -c "Add :teamID string ${TEAM}" "${OPTIONS}"
+  [ "${EXTERNAL}" = 0 ] || /usr/libexec/PlistBuddy -c "Set :testFlightInternalTestingOnly false" "${OPTIONS}"
+  echo "== Upload: ${DESTINATION} (log ${LOG_DIR}/export.log)"
+  set +e
+  xcodebuild -exportArchive -archivePath "${ARCHIVE}" -exportOptionsPlist "${OPTIONS}" -exportPath "${LOG_DIR}/export" \
+    -allowProvisioningUpdates "${AUTH_ARGS[@]}" >"${LOG_DIR}/export.log" 2>&1
+  EXPORT_STATUS=$?
+  set -e
+  if [ "${EXPORT_STATUS}" != 0 ]; then
+    (grep -E 'error:|Error' "${LOG_DIR}/export.log" || tail -20 "${LOG_DIR}/export.log") | sort -u | awk 'NR <= 30' >&2
+    echo "testflight-upload: the upload failed (exit status ${EXPORT_STATUS}; log ${LOG_DIR}/export.log). The archive is in the" >&2
+    echo "  Organizer: Distribute App → ${DESTINATION} finishes it by hand." >&2
+    exit 1
+  fi
+  grep -E 'EXPORT SUCCEEDED|Upload succeeded|Uploaded' "${LOG_DIR}/export.log" | tail -2 || true
+  ROW_RESULT="Uploaded with tools/testflight-upload.sh (${DESTINATION})"
+fi
+echo
+echo "Add this row to docs/release/builds.md (it raises the floor) once the build shows in App Store Connect:"
+echo "| ${BUILD} | ${CONFIG} (\`${SCHEME}\`) | \`${SHA}\` (\`${BRANCH}\`) | $(date '+%e %B %Y' | sed 's/^ //') | ${ROW_RESULT} |"

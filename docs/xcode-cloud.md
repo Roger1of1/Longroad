@@ -103,6 +103,9 @@ Store Connect); nothing else changes, and the Mac close-out works as before.
 ## When a run fails at the start
 
 - **"No project found" / the generated project is missing:** check the `ci_post_clone.sh` log (Homebrew or XcodeGen).
+- **Build numbers:** since 8 November 2026 `tools/generate-project.sh` uses Xcode Cloud's own `CI_BUILD_NUMBER` there (not the
+  commit count). It warns when the number is not above the last upload in `docs/release/builds.md`; before an Xcode Cloud
+  archive is uploaded, set the product's next build number above that floor in App Store Connect.
 - **Signing errors:** add an environment variable `DEVELOPMENT_TEAM` with the team ID to the workflow
   (`tools/generate-project.sh` passes it to both targets).
 - **Simulator not available:** pick another iPhone in the Test action.

@@ -288,6 +288,15 @@ docs) were traced through their callers; each fix below was checked against the 
     as `.github/workflows/figure-linux.yml` now does; the workflow also runs on `Package.swift`, `tools/linux-check/**` and the
     triage helper, drops its duplicate `test_player.js` step (`intake.py --check` runs it), and sets `LONGROAD_REQUIRE_IMAGING=1`,
     with which `intake.py`, `app-probe/run.sh` and `linux-check/run.sh` fail instead of printing "skipped" without numpy or Pillow.
+  - Build numbers (`tools/generate-project.sh`): `LONGROAD_BUILD_NUMBER`, else Xcode Cloud's `CI_BUILD_NUMBER`, else the commit
+    count in a full clone; a shallow clone is refused (no more silent `|| echo 1`). The floor is the highest upload in the new
+    [release/builds.md](release/builds.md) (871 refused, 872, 917, 918, 945.2, 1446.2: floor 1446); at or below it is a warning,
+    and an error for uploads. `tools/testflight-upload.sh` archives a scheme (default `Longroad Beta`) into
+    `~/Library/Developer/Xcode/Archives/`, runs the release harness check on the archived app (`check-release-harness.sh --app`),
+    and uploads with `xcodebuild -exportArchive` and an App Store Connect API key when one is on the Mac
+    (`~/.appstoreconnect/private_keys/AuthKey_<ID>.p8`, IDs in `~/.config/longroad/asc.env`); without a key it stops with the
+    Organizer's steps. `tools/release/ExportOptions-testflight.plist` holds no secret. `.gitignore`: `*.p8`, `*.xcarchive`,
+    `node_modules/`. Roger's part, once: create a Team Key for uploads in App Store Connect (App Manager) and put it on the Mac.
 - **Linux baseline on `e16a630`:** `run.sh` 2,236 tests, 15 failing, all of them the known bitwise-fingerprint tests (B3);
   `app-typecheck/run-all.sh` exits 0 (App and Widget in four configurations, 0 errors, 0 warnings); the lab's `test_player.js`
   (10) and `clip_check.js` pass.
