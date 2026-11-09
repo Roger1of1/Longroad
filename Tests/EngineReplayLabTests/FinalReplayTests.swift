@@ -28,8 +28,9 @@ struct FinalReplayTests {
         #expect(checklist.items.count == 7)
         #expect(checklist.items.allSatisfy { $0.passed != nil }, "每一条都算得出")
         let report = ReplayReport.finalMarkdown(results, command: "test", section: .p7Final)
-        let omega = try? #require(report.range(of: "### 37.Ω. "))
-        let verdicts = try? #require(report.range(of: "### 37.B. "))
+        let omega = report.range(of: "### 37.Ω. ")
+        let verdicts = report.range(of: "### 37.B. ")
+        #expect(omega != nil && verdicts != nil, "37.Ω and 37.B are both present")
         if let omega, let verdicts { #expect(omega.lowerBound < verdicts.lowerBound) }
         #expect(!report.contains("### B."), "小标题都带节前缀")
         let holdout = ReplayReport.finalMarkdown(results, command: "test", section: .p7FinalHoldout)

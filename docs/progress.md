@@ -266,7 +266,12 @@ docs) were traced through their callers; each fix below was checked against the 
     6.8 GB, iOS DeviceSupport 13.4 GB in two versions, 27.0 and 27.2, the simulators' data 15 GB, mostly "iPhone 17 Pro" 8.8 GB and
     "Longroad Runner Test" 4.0 GB). Proposed to Roger: delete DerivedData and the 27.0 device support and erase those two
     simulators (about 26 GB, all regenerated); then a `--compile-only` round, a full round, the merge into `main` (approved on
-    3 November once a Mac round is green) and a new TestFlight build.
+    3 November once a Mac round is green) and a new TestFlight build. Roger approved the cleanup ("可以"); it left 17 GB free.
+  - **Mac round on `adb2cab3` (`a30c2742`): stopped at the compile step, not on the code.** The package with its tests built;
+    the app's Debug build failed only on Xcode's own caches (`SDKStatCaches … not found`, `build.db: disk I/O error`): Xcode.app
+    and its build service were running while DerivedData was deleted. The round's one test-target warning, two redundant
+    `#require` checks in `FinalReplayTests.smallFinalRun`, is now a plain `#expect` on both headings (the same failure when one
+    is missing). Next: restart the build service and run the round again.
 - **Mac-round tooling, a wider Linux pre-flight and a scripted TestFlight upload (8 November 2026; Roger's full integration and
   optimization pass; tools and docs only, no app behaviour change).** The two Mac rounds before this failed on what no Linux step
   could see: an API the stubs accepted and the iOS SDK rejected (`addPresentedHandler`, fixed in `5b056efd`), and a `swift test`
