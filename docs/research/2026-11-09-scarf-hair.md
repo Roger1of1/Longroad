@@ -92,6 +92,13 @@ All four slope tiers (0°, 5°, 11°, 18°), the young body and the oldest one; 
   before; in the app probe, 1,043 frames of the walk, the stand, the ground seat on 18° and the walk-run-walk script draw every part
   but the tail and the hair exactly as before.
 
+## Cost
+
+Strips per pose in Release's postures (`app-probe measure-alive`, young body, Steady, 5°, 30 fps; before → after): walking 187 →
+196 (the hanging tail bends at its joints where the streaming one hardly did), running 461 → 464, standing 133 → 134, resting
+397 → 394 and reading 449 → 446 (the hair one strip). Frame times stayed within the noise of a loaded Linux machine (0.2–0.7 ms a
+frame); the phone round should measure them.
+
 ## Checks
 
 - **Lab** `tools/test_scarf.js` (8 tests): at rest the tail hangs 0–35° from straight down (the back's band), sways at most 6°
@@ -138,6 +145,16 @@ right:
 - `tour-before-after.mp4`: 左边是原来，右边是现在。同一段一镜到底：走路 → 停下站着呼吸 → 坐到山坡上歇着 → 坐着读书 → 站起来跑 →
   再走。看围巾：现在垂在背上，走路时贴着背轻轻跟着身体，跑起来才往后飘；坐下、站起来时不再甩。头发跟着头一起动，不再自己晃。
 - `stop-sit-slow.mp4`: 慢放 4 倍的两个瞬间：走路停下，和坐到地上。左边原来，右边现在。
+
+Made with (the "before" side from `2e6a9919`, the same commands; then `ffmpeg … hstack` with a label on each side):
+
+```sh
+tools/figure-rig/app-probe/run.sh export-alive /tmp/tour.json 30 0-12 33.5-47 55.5-66 79.5-95 --script tour
+tools/figure-rig/app-probe/run.sh export-alive /tmp/slow.json 120 3.4-6.4 33.8-38.3 --script tour   # played at 30 fps: 4x slower
+python3 -I tools/watercolor-art/render_figure_alive.py --poses /tmp/tour.json --zoom --scale 3 --out /tmp/tour.gif --mp4 /tmp/tour.mp4
+```
+
+1,620 frames (54 s) and 932 frames (31 s) a side, 796 × 496; 1.4 MB and 0.8 MB.
 
 ## Open
 
