@@ -128,7 +128,10 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   each time scale ("我们的数据计算都是相对于自己（此刻，几小时前，几天前，几周前，一个月前……）"); each variable must be flexible,
   representative and sensible in combination; the picture should produce as many combinations as the science supports, and
   rules pinned earlier may be revised for it ("尽可能打出最多的组合同时背后的科学依据要makesense"). The plan:
-  [picture combinations](plans/2026-11-10-picture-combinations-plan.md).
+  [picture combinations](plans/2026-11-10-picture-combinations-plan.md). The same day he added that such an idea is a
+  reference, not a mandate ("也不用比得过多，我的想法只是给你做个参考"): when Roger floats a direction, use it to tune what
+  exists and bring back the few changes that matter; do not turn it into a programme of new features (the backpack for sleep
+  debt and a months-scale comparison went too far).
 - 10 November 2026, the figure's age: relative to the person's own state and different every day, playful ("年轻人不注意身体饮食
   也能显示为老年，老年人健康相对自己也能活出小孩一天"). Home today reads as unclear and without a visual focus to him; some
   people dislike notebook-style apps, and much information makes that worse.

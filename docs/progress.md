@@ -253,6 +253,11 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Roger narrowed it the same day (10 November 2026): "背包其实不需要，也不用比得过多，我的想法只是给你做个参考".** No backpack
+  (R6 withdrawn); the "relative to yourself" idea guides the tuning of what exists and is not a mandate for a comparison at
+  every time scale (R8, a months-scale reading against the person's own past, is a note only). Spec §1 now calls it a guiding
+  direction. Still going: Step C (item 1); the preregistration draft, now the downhill, the age's reference window (R4) and
+  the strain day (R3) only; the audit, cut down to an inventory and the pitch's honest wording.
 - **The foundation, adopted by Roger on 10 November 2026:** "我们的数据计算都是相对于自己（此刻，几小时前，几天前，几周前，一个月前……）
   所以我们每个变量都要灵活，有代表性而且在组合里合理，这是整个app的foundation" (also a future advertising pitch). Spec §1 carries it;
   the plan's new section 0 maps each part of the picture to its time scale and names the gap: nothing at a month or more is

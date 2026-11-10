@@ -3,8 +3,10 @@
 Date: 10 November 2026. Status: **approved for the plan by Roger on 10 November 2026** (items 1 and 2: "这两个可以，写到计划里";
 the principle and the review of pinned rules: "我现在主要是要尽可能打出最多的组合同时背后的科学依据要makesense所以过去钉死的一些规则
 也要酌情修改"). Nothing here is built or adopted in code yet; each item says what it still needs before it changes what a person
-sees. **Section 5's proposals: "基本同意" (Roger, 10 November 2026)**, so R3, R4 and R6 go ahead to their preregistration and
-simulation; each still comes back to him with numbers and renders before it ships.
+sees. **Section 5's proposals: "基本同意" (Roger, 10 November 2026)**, then the same day: **no backpack, and do not compare too
+much; the idea is a reference, not a mandate** ("背包其实不需要，也不用比得过多，我的想法只是给你做个参考"). So R3 and R4 go to
+their preregistration and simulation, R6 is withdrawn, R8 is a note only, and no comparison or picture part is added for its
+own sake.
 
 ## 0. The foundation (Roger, 10 November 2026)
 
@@ -13,15 +15,17 @@ simulation; each still comes back to him with numbers and renders before it ship
 
 Every quantity the app shows is the person against themselves at a stated time scale. Each variable must be **flexible** (it
 really moves at its scale), **representative** (it stands for one real thing about the body) and **sensible in combination**.
-It is the product's foundation and a future advertising pitch; spec §1 carries it.
+It is the product's guiding direction and a possible advertising pitch; spec §1 carries it. Roger added the same day that it
+is a reference for the work, not a mandate: do not compare too much. It guides how the existing parts are tuned; it does not
+call for a new comparison at every time scale.
 
 | Time scale | Part of the picture | Compared with | State |
 |---|---|---|---|
 | Now | Posture; spirit | What the person is doing; their energy now against their own day | Posture built; spirit is item 1 |
 | Hours | The sky; the position on the road | The next hours' forecast; today so far | Built |
 | Days | The figure's age | Last night and yesterday against the person's own recent nights | Shadow (phase 1); R4 moves its reference to the last 7 nights |
-| Weeks | The slope; the weight carried | This week against the person's own month; two weeks' sleep debt | Slope built, the downhill is item 2; the weight is R6 |
-| A month or more | (none that is relative to self) | Body age compares with peers of the same age and sex, not with the person | **Gap**, see R7 and R8 |
+| Weeks | The slope | This week against the person's own month | Built; the downhill is item 2 |
+| A month or more | (body age, in the details) | Peers of the same age and sex, not the person's own past | Noted (R8); no new part planned |
 
 ## 1. The principle
 
@@ -143,9 +147,9 @@ Each row: the rule as pinned, what it costs in combinations, the proposed revisi
 | R3 | A strain day forces everything: steep slope, lowest spirit, old-timer (spec §7.4, §10.6; the daily age's override, approved earlier on 10 November) | One picture for every strain day | Keep the steep slope (strain is what the slope means that day). Let the age follow its score but never a child's day. Let the spirit follow current energy but never above the middle band | A strain night varies: some people feel fine by the afternoon, and the score already makes about 57% of such nights old without the override. A child's day or a bouncing figure on a strain night has no honest story | Roger's word (it reverses part of his answer of the same day); a replay check of the split |
 | R4 | The age's heart part compares last night with the nights 7–21 days back, so it shares the slope's signal (design note §3) | Age and slope lean the same way (child 36% on Go, 17% on Care) | Compare last night with the person's own last 7 nights for the heart part, so the age reads "last night against this week" and the slope "this week against this month" | Daily HRV against its own 7-day rolling mean is the standard daily reading in HRV-guided training; the week against the baseline is the standard trend reading | A preregistered comparison in the replay lab: today's rule, the 7-night reference, and a half-way blend; judged on section 1's tables and on what drinks, a short night and a good streak do. Must run before phase 2 shows the age |
 | R5 | The slope has four fixed angles and the gentle slope on about three quarters of mornings | The road rarely changes | **No change recommended.** Varying the angle inside the band would draw noise | The band is the smallest worthwhile change: movement inside it is by definition not meaningful. Variety comes from the other parts | Nothing |
-| R6 | Sleep debt over two weeks (κ·D) is computed for the forecast and drawn nowhere (scene-elements reference, "not on screen") | A two-week signal with no picture | Draw it as the weight the figure carries (the backpack of spec §10.2's build row): light when the last two weeks' sleep is paid up, heavy when it is owed | Sleep debt is an established quantity in the fatigue models the forecast already uses, on its own time scale between the night and the month | Roger's word; whether the illustrator paints a backpack per figure; a replay check of how often each weight appears |
+| R6 | Sleep debt over two weeks (κ·D) is computed for the forecast and drawn nowhere | — | **Withdrawn by Roger, 10 November 2026** ("背包其实不需要"): no backpack, nothing new drawn for sleep debt | — | Nothing |
 | R7 | The build (stoop, stride, cane) follows body age against peers and moves over months (spec §6.4, §10.2) | With painted ages it has no clear place | Decide with phase 2 of the daily age: the painted age shows the day; the slow body-age signal keeps its own line in the details and no longer bends the figure | Two "ages" bending one figure cannot both be read; the note for the daily age already moved the cane and the lock away from body age | Phase 2 design |
-| R8 | Body age is measured against peers (spec §6.2: the median person of the same age and sex) | It is the one number that is not the person against themselves, so it sits outside the foundation and the pitch | Add a months-scale reading that is relative to self: the slow markers (cardio fitness, sleeping heart rate, sleep regularity, walking speed) now against the person's own values three months ago, as "this season against last". Keep the peer comparison as an optional line in the details | The same markers and hazard conversions as body age, differenced against the person's own past instead of a population norm; a change within the measurement's own noise (MDC95) shows as no change | An audit of every variable's reference first (section 7, step 0); then a design note; how it is drawn is open (a candidate: the season of the landscape) |
+| R8 | Body age is measured against peers (spec §6.2: the median person of the same age and sex) | It is the one number that is not the person against themselves | **A note only** (Roger: do not compare too much). No months-scale reading is planned. If the pitch is used, its wording must leave room for body age, or body age is described as the one comparison with peers | — | The audit's pitch table |
 
 Not proposed, for the record: letting the posture follow the body's state instead of what the person is doing (the posture is
 the only part that answers "now, what am I doing", and Focus depends on it); showing a child's day on the steepest slope.
@@ -158,13 +162,13 @@ the only part that answers "now, what am I doing", and Focus depends on it); sho
 
 ## 7. Order
 
-0. An audit of every variable a person can see: what it is compared with (the person at which window, a population, or an
-   absolute number), its time scale, and whether it meets the foundation's three tests; with a proposal for each that does
-   not (`docs/research/2026-11-10-self-relative-audit.md`).
+0. A short audit of every variable a person can see: what it is compared with (the person at which window, a population, or
+   an absolute number) and its time scale, and what the pitch could honestly say today
+   (`docs/research/2026-11-10-self-relative-audit.md`). An inventory, not a programme of new comparisons.
 1. The daily age's phase 1 Mac round and device check 82 on Roger's store (already planned), reading section 6f in the same
    pass (item 1, step 1).
 2. Item 1, Step C (code exists up to the switch; the smaller change).
-3. In parallel: one preregistration draft covering item 2's downhill and R4's reference window (and R3's split if Roger
-   agrees), with section 1's coverage, independence and sense tables as its common yardstick; then the simulation.
-4. Item 2's picture work after Roger approves a rule; R6 after his word and the illustrator's.
+3. In parallel: one preregistration draft covering item 2's downhill, R4's reference window and R3's split, with section 1's
+   coverage, independence and sense tables as its common yardstick; then the simulation.
+4. Item 2's picture work after Roger approves a rule.
 5. The daily age's phase 2 (the figure's age on screen, R7) when a second age is painted.

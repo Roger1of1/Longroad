@@ -20,11 +20,12 @@ days**, a child's, a grown-up's or an old-timer's day, set each morning from las
 (section 10.2). Body age stays what it is, a weekly estimate against peers, in the readouts. Phase 1 (10 November 2026) computes
 and records the daily age in shadow only; the picture changes in phase 2.
 
-**Foundation, adopted 10 November 2026 (Roger: "我们的数据计算都是相对于自己（此刻，几小时前，几天前，几周前，一个月前……）所以我们每个
+**Guiding direction, 10 November 2026 (Roger: "我们的数据计算都是相对于自己（此刻，几小时前，几天前，几周前，一个月前……）所以我们每个
 变量都要灵活，有代表性而且在组合里合理，这是整个app的foundation"):** every quantity the app shows is the person against
 themselves at a stated time scale: now, hours, days, weeks, a month or more. Each variable must be flexible (it really moves
-at its scale), representative (it stands for one real thing about the body) and sensible in combination with the others. The
-consequences, the time scale of each part of the picture and the pinned rules being revised are in the
+at its scale), representative (it stands for one real thing about the body) and sensible in combination with the others. He
+added that it is a reference for the work, not a mandate, and that the app should not compare too much: it guides how the
+existing quantities are tuned and does not call for new comparisons. The consequences, the time scale of each part of the picture and the pinned rules being revised are in the
 [picture-combinations plan](../plans/2026-11-10-picture-combinations-plan.md); sections below that still describe a rule
 under revision stay as written until the revision is adopted.
 
