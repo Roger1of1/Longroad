@@ -253,6 +253,21 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Roger's plan and answers, evening of 9 November 2026** (on "what is still missing"):
+  - **Figures, one a week.** The illustrator paints one figure a week and Roger hands over its parts: the child is done (the
+    figure in the app), the middle-aged man this week, the older man next week, then one sex, age or ethnicity at a time
+    (girl, middle-aged woman, older woman, …). Different ages and postures are to show the body's state, so the app needs at
+    least one full set for its complete function. The import into the lab exists (`docs/handoffs/characters.md`); the app
+    shows one figure only until the per-figure art tables, the rig's per-body measures and retargeting are ported (that
+    file, "For the app (Swift), later"; about 3–5 agent days and a Mac round). Which figure a person sees (their own age, or
+    an age that follows body state) is Roger's decision, asked on 9 November.
+  - **First release: the United States only**, not urgent to settle (the EU question, B, stays open without blocking).
+  - **No external TestFlight pilot for now**: two or three people test the internal build.
+  - **The dark background is not a crash.** On his phone (Dark appearance) the paper and cards stay dark in the daytime while
+    the picture shows a day sky (D-UI-17 colours only the paper and cards by appearance; screenshot
+    `home-sky0900_en_dark_default.png`). Whether the paper should follow the time of day instead was asked on 9 November.
+    He also reports "some instability", details asked; App Store Connect holds no TestFlight crash or feedback
+    submission for the app.
 - **TestFlight 1.0.0 (1594.2) from the work branch (9 November 2026): in beta testing.** Archived on Roger's Mac from `ed94b617`
   with `tools/testflight-upload.sh --archive-only` (scheme `Longroad Beta`, release harness clean, 0 errors and 0 warnings) and
   uploaded by Roger from the Organizer (TestFlight Internal Only) at 18:44 Seattle time. App Store Connect: VALID,
