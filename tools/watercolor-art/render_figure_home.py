@@ -43,7 +43,8 @@ SKETCH = dict(opacity=0.55, reveal=0.5, fade=0.14, lower=0.45)   # SceneTheme.Pl
 FONT = Path("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc")
 POSTURE = {"walking": "走路", "standing": "站着", "resting": "歇着", "reading": "读书", "running": "跑步"}
 CLIP = {"idle_breathe": "呼吸", "nod": "点头", "look_around": "左右张望", "look_up_sky": "抬头看天", "deep_breath": "深呼吸",
-        "yawn": "打哈欠", "shift_weight": "换重心", "stretch": "伸懒腰"}
+        "yawn": "打哈欠", "shift_weight": "换重心", "stretch": "伸懒腰", "shrug": "耸肩", "scratch_head": "挠头",
+        "shade_eyes": "手搭凉棚远望", "kick_stone": "踢石子", "wipe_sweat": "擦汗"}
 INK = {False: (60, 52, 44), True: (226, 214, 196)}
 PAPER = {False: (246, 240, 228), True: (42, 36, 28)}
 

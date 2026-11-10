@@ -93,7 +93,8 @@ final class RigPoseSource: FigurePoseSource {
     static let stretchCapacity = 2
     static let stillCapacity = 16
     static let stageCapacity = 2
-    /// The seed of the clip player's blinks and breaths: fixed, so every device and view stretches alike.
+    /// The seed of the clip player's blinks and breaths: fixed, so every device and view stretches alike; also a DEBUG preview's
+    /// and a frozen posture's stage. A posture's moving stage is seeded by the second it starts (`Staged.seed(startingAt:)`).
     static let actionSeed: UInt32 = 1
     /// How long a cue (`FigureActionTriggers.Cue`) waits for a standing figure to play it (s); a session's end seen later than
     /// this after it is not cued (`FigureCueDetector.focusEndWindow`).
@@ -938,11 +939,26 @@ final class RigPoseSource: FigurePoseSource {
     }
 
     /// One figure's actions (`FigureActionStage`), its strip budget and its latest pose.
+    ///
+    /// - **Seed** (10 November 2026): a posture's stage that plays on (no DEBUG freeze) is seeded from the second it starts
+    ///   (`seed(startingAt:)`), so its picks, waits, blinks and breeze differ from one stage to the next instead of repeating the
+    ///   same order on every launch; the frames stay a function of the times asked for. A frozen stage (the UI tests' stills) and
+    ///   a DEBUG preview keep `RigPoseSource.actionSeed`.
+    /// - **A clock set back** (10 November 2026): the stage's clock never runs backwards, so before, a request more than a moment
+    ///   earlier than the stage's time (the device's clock set back by hand or by the network) drew the stage's last pose until
+    ///   the clock caught up: a figure frozen for as long as the clock went back. Now such a request moves the stage's clock
+    ///   on by the gap (`offset`), and the figure goes on from where it was (`clockSetBack`).
     struct Staged: Sendable {
+        /// How far (s) a request may lie before the stage's time and still draw the latest pose (a frame or two late); further
+        /// back, the stage goes on from where it was.
+        static let clockSetBack: Double = 0.25
+
         let parameters: WalkParameters
         let actions: FigureActions
         private(set) var stage: FigureActionStage
         private(set) var budget: FigureStripBudget = RigPoseSource.stripBudget
+        /// Added to a request's time to give the stage's: 0 until the clock is set back by more than `clockSetBack`.
+        private(set) var offset: Double = 0
         private var latest: (time: Double, pose: FigurePose)?
         /// The latest mesh frame (the Metal path), kept as `latest` is.
         private var latestMesh: (time: Double, frame: FigureMeshFrame)?
@@ -951,10 +967,25 @@ final class RigPoseSource: FigurePoseSource {
         init(parameters: WalkParameters, actions: FigureActions, firstTime: Double) {
             self.parameters = parameters
             self.actions = actions
+            let seed: UInt32
+            if case .posture = actions.program, actions.freezeAt == nil {
+                seed = Self.seed(startingAt: firstTime)
+            } else {
+                seed = RigPoseSource.actionSeed
+            }
             stage = FigureActionStage(
-                program: actions.program, parameters: parameters, clips: .bundled, states: FigureStates.bundled,
+                program: actions.program, parameters: parameters, clips: .bundled, states: FigureStates.bundled, seed: seed,
                 stripTolerance: RigPoseSource.stripTolerance, time: firstTime, freezeAt: actions.freezeAt
             )
+        }
+
+        /// A posture's seed for a stage starting at `time` (s on the renderer's clock): the whole second, mixed (Knuth's
+        /// multiplicative hash), never 0.
+        static func seed(startingAt time: Double) -> UInt32 {
+            guard time.isFinite, abs(time) < 1e15 else { return RigPoseSource.actionSeed }
+            let second = UInt32(truncatingIfNeeded: Int64(time.rounded(.down)))
+            let mixed = second &* 2_654_435_761
+            return mixed == 0 ? RigPoseSource.actionSeed : mixed
         }
 
         mutating func cue(_ cue: FigureActionTriggers.Cue) {
@@ -963,7 +994,7 @@ final class RigPoseSource: FigurePoseSource {
 
         /// The stage's trigger table stays quiet up to `time` (`FigureActionStage.quiet(until:)`).
         mutating func quiet(until time: Double) {
-            stage.quiet(until: time)
+            stage.quiet(until: time + offset)
         }
 
         /// The posture program: ends the posture.
@@ -971,15 +1002,26 @@ final class RigPoseSource: FigurePoseSource {
             stage.leave()
         }
 
+        /// The stage's time for a request at `time`: `time` moved by `offset`; a time more than `clockSetBack` before the stage's
+        /// moves the offset on, so the stage takes it as now.
+        private mutating func stageTime(_ time: Double) -> Double {
+            let t: Double = time + offset
+            if t.isFinite, t < stage.time - Self.clockSetBack {
+                offset += stage.time - t
+                return stage.time
+            }
+            return t
+        }
+
         /// The stage's skeleton at `time` (advanced as `pose(at:)` advances it), for a blend.
         mutating func frame(at time: Double) -> FigureRigFrame {
-            budget.advance(&stage, to: time)
+            budget.advance(&stage, to: stageTime(time))
             return stage.frame()
         }
 
         /// The stage at `time`, cut at the tolerance the budget's decisions on its grid up to then put in force.
         mutating func pose(at time: Double) -> FigurePose {
-            budget.advance(&stage, to: time)
+            budget.advance(&stage, to: stageTime(time))
             if let latest, latest.time == stage.time { return latest.pose }
             let pose: FigurePose = stage.pose(stripTolerance: budget.tolerance)
             latest = (stage.time, pose)
@@ -989,7 +1031,7 @@ final class RigPoseSource: FigurePoseSource {
         /// `pose(at:)` as a mesh frame (the Metal path; the budget's decisions are taken as for the strips, so the stage keeps
         /// the same grid).
         mutating func meshFrame(at time: Double) -> FigureMeshFrame {
-            budget.advance(&stage, to: time)
+            budget.advance(&stage, to: stageTime(time))
             if let latestMesh, latestMesh.time == stage.time { return latestMesh.frame }
             let frame: FigureMeshFrame = stage.meshFrame()
             latestMesh = (stage.time, frame)

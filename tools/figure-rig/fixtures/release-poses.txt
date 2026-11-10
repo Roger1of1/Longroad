@@ -5,20 +5,22 @@
 # docs/research/2026-11-04-shoe-specks.md: the shoes' strips in the frames a shoe creases; every other part and frame as before),
 # and, since 9 November 2026 (Roger: "现在首页还是没在动，你尝试让它动起来我看看"; SceneRendering 3.10.0), reading, which breathes
 # as standing does (its digests are standing's), running, which walks (its digests are walking's), and the two "home" cases,
-# Home opened on a standing or resting figure for 20 s: the breath and the trigger tables' first picks.
+# Home opened on a standing or resting figure for 20 s: the breath and the trigger tables' first picks. Since 10 November 2026 (Roger:
+# "不够在手机里活动度，感觉有时候卡住了也不确定"; SceneRendering 3.12.0) the moving standing, reading and resting cases and the two
+# "home" cases draw the deeper breath and the breeze, the stage seeded by the second it starts, and the new tables' picks.
 still standing 0ab52dc9c97d2fb2
-moving standing bf7eff4ddb11cebe
+moving standing 66ab0bf3132666cd
 still walking 211c2c26ab41d515
 moving walking fa9fe64bba7a6fb8
 still reading 0ab52dc9c97d2fb2
-moving reading bf7eff4ddb11cebe
+moving reading 66ab0bf3132666cd
 still running 211c2c26ab41d515
 moving running fa9fe64bba7a6fb8
 still resting 0ab52dc9c97d2fb2
-moving resting bf7eff4ddb11cebe
+moving resting 66ab0bf3132666cd
 walk gentle body 0 0607c6f827c72d2c
 walk uphill body 2 9782367e6a7ae027
 focus end, stretch and walk 3d611bba1945d7a0
 walk changing body cf78c2d45ce0893f
-home standing 20 s 2eee8205ce81073a
-home resting 20 s a128f6b2bccb8205
+home standing 20 s 2d897de044eac873
+home resting 20 s 7def605a8f868f3a

@@ -53,7 +53,10 @@ public struct FigureActionPlayer: Sendable {
     /// lab's, off by default): IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat.
     /// `idle` (the lab's, 0 by default: off): the layered idle's amplitude, small sines with unrelated periods on the head, the
     /// chest, the neck and the hip, less while walking (FORMAT.md, "Player"). `blinkShape` (the lab's): how a blink closes and
-    /// opens.
+    /// opens. `breath` (the lab's, 1 by default): the breath's depth, a factor on the chest's, the shoulders' and the head's
+    /// breathing. `breeze` (the lab's, 0 by default: off): a light breeze's strength, a slowly varying gust (`Automatic.gust`) that
+    /// lifts the scarf's tail back and waves it, and lifts the hair's tips (FORMAT.md, "Player"; Home's standing holds play with
+    /// both, `FigureActionStage.standingBreath` and `standingBreeze`).
     public struct Options: Sendable, Equatable {
         public var breathing: Bool
         public var blinks: Bool
@@ -62,9 +65,12 @@ public struct FigureActionPlayer: Sendable {
         public var c2Weights: Bool
         public var idle: Double
         public var blinkShape: BlinkShape
+        public var breath: Double
+        public var breeze: Double
 
         public init(breathing: Bool = true, blinks: Bool = true, springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]] = [:],
-                    gapFades: Bool = true, c2Weights: Bool = false, idle: Double = 0, blinkShape: BlinkShape = .even) {
+                    gapFades: Bool = true, c2Weights: Bool = false, idle: Double = 0, blinkShape: BlinkShape = .even,
+                    breath: Double = 1, breeze: Double = 0) {
             self.breathing = breathing
             self.blinks = blinks
             self.springs = springs
@@ -72,6 +78,8 @@ public struct FigureActionPlayer: Sendable {
             self.c2Weights = c2Weights
             self.idle = idle.isFinite ? max(0, idle) : 0
             self.blinkShape = blinkShape
+            self.breath = breath.isFinite ? max(0, breath) : 1
+            self.breeze = breeze.isFinite ? max(0, breeze) : 0
         }
     }
 
