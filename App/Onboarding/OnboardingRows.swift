@@ -213,20 +213,28 @@ private struct NumberedStep: View {
 
 /// 铅笔旁注（D-UI-9：Reenie Beanie 手写，每屏至多两处，从不承载必须读懂的信息）：钢笔蓝、逆时针转 4°。只是装饰，读屏不读。
 /// Reenie Beanie 没有中文字形：简体中文界面改用系统字（D-UI-10 第 17 条的引导一步：zh-Hans 的铅笔注用系统字面）。
+///
+/// In Chinese the note is printed as the detail pages' notes are (`HandNote`): upright, 14-pt Medium, pen blue (decided by the
+/// lead, 10 November 2026, design QA finding 20). It was a 20-pt system face tilted like the English hand, an imitation of
+/// handwriting that D-UI-14 says Chinese does not need, and far larger on the painting than the English note beside it in the
+/// other build (`onboarding-tour_zh-Hans_light_default`, `onboarding-finale_zh-Hans_light_default`, 9 November Mac round).
 struct OnboardingPencilNote: View {
     let text: Text
 
     var body: some View {
-        text
-            .notebookFont(font)
-            .foregroundStyle(NotebookColor.pen.color)
-            .fixedSize()
-            .rotationEffect(.degrees(-4))
-            .accessibilityHidden(true)
-    }
-
-    private var font: Font {
-        AppLanguage.current == .zhHans ? .title3 : NotebookFont.pencilNote
+        if AppLanguage.current == .zhHans {
+            text
+                .notebookText(.link)
+                .fixedSize()
+                .accessibilityHidden(true)
+        } else {
+            text
+                .notebookFont(NotebookFont.pencilNote)
+                .foregroundStyle(NotebookColor.pen.color)
+                .fixedSize()
+                .rotationEffect(.degrees(-4))
+                .accessibilityHidden(true)
+        }
     }
 }
 

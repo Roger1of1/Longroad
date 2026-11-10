@@ -177,6 +177,7 @@ struct HomePage: View {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: landing)
         }
         .scrollIndicators(.hidden)
+        .homeScrollClipped()
     }
 
     /// 会话条目与读数条目的时刻表：与画同一张（`SceneSchedule`：快照的转换时刻 ∪ 每分钟），换天气的那一刻天气条目与画一起换，
@@ -533,6 +534,7 @@ struct LockedHomePage: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+        .homeScrollClipped()
     }
 
     /// The session card (during a session), the lock card and, for a Home that never had a picture, the example link.
@@ -553,6 +555,24 @@ struct LockedHomePage: View {
                     .padding(.top, NotebookMetrics.pieceSpacing)
             }
         }
+    }
+}
+
+extension View {
+    /// Home's scrolling content stops at the top safe area (decided by the lead, 10 November 2026; design QA finding 5). A scroll
+    /// view shows its content through the bar above it, and Home has no bar of its own: once the page had scrolled (Notes open,
+    /// a session's entry brought into view) the painting's wash or the date line sat behind the status bar's clock, and in Dark
+    /// the white clock stood on the light daytime wash (`home-more_en_dark_default`, `focus_zh-Hans_light_default` of the
+    /// 9 November Mac round). Clipped to its own frame, which the layout keeps inside the safe area, the content ends in a
+    /// straight edge under the status bar, as under any opaque bar; the pad itself (paper, grid, margin rule) is the page's
+    /// background and still fills the strip, so at rest the screen is unchanged and the clock always sits on paper. No fade: a
+    /// fade is what failed the contrast audit at the footer.
+    ///
+    /// The figure's clock still counts that strip as in sight (`SceneViewport.viewport` stretches the scroll view's bounds to
+    /// the window's top), so a figure hidden there keeps walking unseen for the 62 pt of scroll it takes to leave it: no visual
+    /// effect, and SceneRendering's to change.
+    func homeScrollClipped() -> some View {
+        clipped()
     }
 }
 

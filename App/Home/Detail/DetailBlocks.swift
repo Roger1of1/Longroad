@@ -116,11 +116,17 @@ struct HeroValue: View {
 }
 
 /// 一条事实（样稿 `.facts div`）：小型大写的名、数（Mono 19）+ 单位、下面一行小字。数缺时写「—」。
+///
+/// A value of several numbers, each with its own unit (a duration, "7 h 20 m"), is given as `segments`: each number in the
+/// value face and its unit in the small unit style, as every other value on the pages and Home's weather value are set
+/// (decided by the lead, 10 November 2026, design QA finding 14: as one string in the value face, "7 h 20 min" drew its units
+/// as large as its digits). `value` is then what VoiceOver reads ("7 h 20 min").
 struct DetailFact {
     let label: Text
     let value: Text?
     let unit: Text?
     let note: Text?
+    var segments: [ReadoutValue.Segment]? = nil
 }
 
 /// 两列事实（样稿 `dl.facts`：上下各一条横线，列间一条竖线）；放不下就上下排。
@@ -158,10 +164,11 @@ struct DetailFacts: View {
     }
 }
 
-/// The facts side by side in equal columns when every cell fits at its ideal width (14 pt from the column's divider to the
-/// next cell), else one under the other, 10 pt apart: what the side-by-side `HStack` of full-width frames and the stacked
-/// `VStack` of the earlier `ViewThatFits` drew. The subviews alternate cell, divider, cell (`DetailFacts`); a divider spans its
-/// right-hand cell's height side by side and is drawn at no size when stacked.
+/// The facts side by side when every cell fits at its ideal width (14 pt from the column's divider to the next cell), else one
+/// under the other, 10 pt apart: what the side-by-side `HStack` of full-width frames and the stacked `VStack` of the earlier
+/// `ViewThatFits` drew. Side by side the columns are equal unless a cell needs more than its share (`columnWidths`). The
+/// subviews alternate cell, divider, cell (`DetailFacts`); a divider spans its right-hand cell's height side by side and is
+/// drawn at no size when stacked.
 private struct DetailFactsLayout: Layout {
     /// From a divider to the next cell's text.
     private static let columnGap: CGFloat = 14
@@ -204,25 +211,54 @@ private struct DetailFactsLayout: Layout {
             arrangement.size = CGSize(width: width, height: y)
             return arrangement
         }
-        let share: CGFloat = width / CGFloat(max(cells.count, 1))
+        let columns: [CGFloat] = Self.columnWidths(ideals: ideals, width: width)
+        var starts: [CGFloat] = []
+        var x: CGFloat = 0
         var height: CGFloat = 0
         var cellHeights: [Int: CGFloat] = [:]
         for (column, index) in cells.enumerated() {
             let inset: CGFloat = column == 0 ? 0 : Self.columnGap
-            let offer = ProposedViewSize(width: max(share - inset, 0), height: nil)
+            let offer = ProposedViewSize(width: max(columns[column] - inset, 0), height: nil)
             let cellHeight: CGFloat = subviews[index].sizeThatFits(offer).height
             arrangement.offers[index] = offer
-            arrangement.origins[index] = CGPoint(x: CGFloat(column) * share + inset, y: 0)
+            arrangement.origins[index] = CGPoint(x: x + inset, y: 0)
             cellHeights[index] = cellHeight
             height = max(height, cellHeight)
+            starts.append(x)
+            x += columns[column]
         }
         for index in subviews.indices where !index.isMultiple(of: 2) {
-            let column: CGFloat = CGFloat(index / 2 + 1)
+            let column: Int = index / 2 + 1
             arrangement.offers[index] = ProposedViewSize(width: NotebookMetrics.hairline, height: cellHeights[index + 1] ?? height)
-            arrangement.origins[index] = CGPoint(x: column * share, y: 0)
+            arrangement.origins[index] = CGPoint(x: column < starts.count ? starts[column] : width, y: 0)
         }
         arrangement.size = CGSize(width: width, height: height)
         return arrangement
+    }
+
+    /// The columns' widths side by side (the caller has checked that every cell fits at its ideal width): equal shares, unless
+    /// a cell needs more than its share (its ideal width, plus the gap after a divider). Such a cell takes what it needs and the
+    /// others share the rest, so a note that fits the row is not broken in an equal half while its neighbour has room to spare
+    /// ("At today's pace, by / 11:29 PM" on the road page, `detail-road_en_light_default` of the 9 November 2026 Mac round).
+    /// Two short facts keep their equal halves and the divider its place in the middle.
+    private static func columnWidths(ideals: [CGFloat], width: CGFloat) -> [CGFloat] {
+        let needs: [CGFloat] = ideals.indices.map { column in ideals[column] + (column == 0 ? 0 : columnGap) }
+        var widths: [CGFloat?] = Array(repeating: nil, count: needs.count)
+        var remaining: CGFloat = width
+        var open: Int = needs.count
+        var changed: Bool = true
+        while changed, open > 0 {
+            changed = false
+            let share: CGFloat = remaining / CGFloat(open)
+            for column in needs.indices where widths[column] == nil && needs[column] > share {
+                widths[column] = needs[column]
+                remaining -= needs[column]
+                open -= 1
+                changed = true
+            }
+        }
+        let share: CGFloat = open > 0 ? max(remaining, 0) / CGFloat(open) : 0
+        return widths.map { fixed in fixed ?? share }
     }
 }
 
@@ -258,18 +294,22 @@ private struct DetailFactCell: View {
             fact.label
                 .notebookText(.factLabel)
                 .fixedSize(horizontal: false, vertical: true)
-            RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
-                if let value = fact.value {
-                    value
-                        .notebookText(.factValue)
-                } else {
-                    Text(verbatim: "\u{2014}")
-                        .notebookText(.factValue, color: NotebookColor.ink3)
-                        .accessibilityHidden(true)
-                }
-                if let unit = fact.unit {
-                    unit
-                        .notebookText(.unit)
+            if let segments = fact.segments, !segments.isEmpty {
+                segmented(segments)
+            } else {
+                RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
+                    if let value = fact.value {
+                        value
+                            .notebookText(.factValue)
+                    } else {
+                        Text(verbatim: "\u{2014}")
+                            .notebookText(.factValue, color: NotebookColor.ink3)
+                            .accessibilityHidden(true)
+                    }
+                    if let unit = fact.unit {
+                        unit
+                            .notebookText(.unit)
+                    }
                 }
             }
             if let note = fact.note {
@@ -280,6 +320,27 @@ private struct DetailFactCell: View {
         }
         .padding(.trailing, 6)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The value as numbers with their units ("7 h 20 m"): 5 pt between the segments, 3 pt before a unit, on one line when it
+    /// fits, else one segment under the other (`RowOrColumnLayout`, as `HeroValue`). VoiceOver reads the fact's `value` in
+    /// their place.
+    private func segmented(_ segments: [ReadoutValue.Segment]) -> some View {
+        RowOrColumnLayout(rowSpacing: 5, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
+            ForEach(segments.indices, id: \.self) { index in
+                RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
+                    segments[index].number
+                        .notebookText(.factValue)
+                    if let unit = segments[index].unit {
+                        unit
+                            .notebookText(.unit)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(fact.value ?? Text(verbatim: ""))
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 

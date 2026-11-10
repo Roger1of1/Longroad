@@ -67,6 +67,8 @@ struct WhoopConnectPanel: View {
             .buttonStyle(.notebookLink(.regular))
             .disabled(model.isWorking)
             .accessibilityIdentifier(AccessibilityID.Onboarding.editCredentialsButton)
+            // The words start on the text column: the link style's own 6 pt is taken back, as for every other pen link.
+            .padding(.leading, -6)
         }
     }
 }

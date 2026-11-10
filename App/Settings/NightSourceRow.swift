@@ -129,6 +129,10 @@ struct NightSourceRow: View {
 }
 
 /// 两选一的一个词（样稿 `.opt`）：15 中等；选中的墨色、套铅笔圈，没选中的钢笔蓝；至少 44 高，按下垫 `pen-wash`。
+///
+/// The ring goes around the word and its padding, not around the 44-pt tap area (10 November 2026): around the tap area its ink
+/// was 44 pt tall in a 46-pt row and touched the printed rules above and below (`settings_*` of the 9 November Mac round).
+/// Around the word it is about 31 pt tall, 7 pt clear of each rule, and hugs the word as the mock's does.
 private struct RingChoiceButtonStyle: ButtonStyle {
     let isChosen: Bool
 
@@ -139,8 +143,8 @@ private struct RingChoiceButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 9)
             .padding(.vertical, 6)
-            .frame(minHeight: NotebookMetrics.minimumHitTarget)
             .pencilCircled(isChosen)
+            .frame(minHeight: NotebookMetrics.minimumHitTarget)
             .background {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(configuration.isPressed && !isChosen ? NotebookColor.penWash.color : Color.clear)

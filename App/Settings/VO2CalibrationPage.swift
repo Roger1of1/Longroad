@@ -33,7 +33,7 @@ struct VO2CalibrationPage: View {
                     CalibrationNumberField(label: Text("settings.vo2.title"), unit: "mL/kg/min") {
                         TextField(
                             "settings.vo2.title", value: $model.vo2Input, format: .number.precision(.fractionLength(0...1)),
-                            prompt: Text("settings.vo2.placeholder")
+                            prompt: CalibrationPrompt.text("settings.vo2.placeholder")
                         )
                             .keyboardType(.decimalPad)
                             .focused($editing)
@@ -83,6 +83,17 @@ struct VO2CalibrationPage: View {
             let range = AgeParameters.Metric.VO2Max.clampRange
             return Text("settings.vo2.outOfRange \(Int(range.lowerBound)) \(Int(range.upperBound))")
         }
+    }
+}
+
+/// The words an empty calibration field shows ("Not calibrated", "Default 60"): the setting's present state, so they are text
+/// to read, in the secondary ink (7.1:1 on a card, 5.8:1 at night). The system's placeholder grey drew them at about 1.7:1 on
+/// the card (`settings-vo2_*`, `settings-rhr_*` of the 9 November 2026 Mac round), under the 4.5:1 every text on a card keeps
+/// (`NotebookColorTests`); a typed value is in the full ink, so the two still differ.
+enum CalibrationPrompt {
+    @MainActor
+    static func text(_ key: LocalizedStringKey) -> Text {
+        Text(key).foregroundStyle(NotebookColor.ink2.color)
     }
 }
 

@@ -225,12 +225,16 @@ private struct RuledRowLayout<Value: View>: View {
         }
     }
 
+    /// The chevron closes the row: hung out by its trailing bearing, its ink ends where the rule and the values of rows without
+    /// a chevron end (`NotebookMetrics.chevronTrailingBearing`; centred in its frame it stopped about 6 pt short of them,
+    /// `settings-profile_*` of the 9 November 2026 Mac round).
     @ViewBuilder
     private var chevron: some View {
         if showsChevron {
             MarkImage(.chevron)
                 .frame(width: chevronSize, height: chevronSize)
                 .foregroundStyle(NotebookColor.ink3.color)
+                .padding(.trailing, -chevronSize * NotebookMetrics.chevronTrailingBearing)
                 .accessibilityHidden(true)
         }
     }

@@ -15,10 +15,16 @@ import VitalsCore
 ///   would say the same thing twice.
 /// - The note wraps rather than clips at large text sizes; place it in the layout's flow (or give it the width it may use),
 ///   not at a fixed point that the larger text would run past.
+/// - A note whose Chinese words are the label beside it is not drawn in Chinese (`repeatsLabelInChinese`; decided by the lead,
+///   10 November 2026, design QA finding 15). In English the hand sets a note apart from the printed label it echoes ("Your
+///   usual" over "Your usual range"); printed, the Chinese words stood twice within 25 pt in two inks ("你的平常范围" on the
+///   slope page, `detail-slope_zh-Hans_light_default` of the 9 November Mac round), and the note read as a second heading.
 struct HandNote: View {
     let text: Text
     /// The handwriting's tilt in English (degrees; Chinese is printed upright).
     var tilt: Double = -3
+    /// The note's Chinese words repeat the printed label beside it: nothing is drawn in Chinese.
+    var repeatsLabelInChinese: Bool = false
 
     @Environment(\.copyLanguage) private var language
 
@@ -31,8 +37,10 @@ struct HandNote: View {
     @ViewBuilder
     private var note: some View {
         if language == .zhHans {
-            text
-                .notebookText(.link)
+            if !repeatsLabelInChinese {
+                text
+                    .notebookText(.link)
+            }
         } else {
             text
                 .notebookText(.chartNote)
@@ -51,25 +59,31 @@ struct ChartNoteRow: View {
     /// The chart's trailing inset: the plot's last point is this far from the trailing edge.
     let trailingInset: CGFloat
     var pointsToEnd: Bool = true
+    /// The note's Chinese words repeat a printed label beside the chart (its legend): in Chinese the row, note and arrow, is not
+    /// drawn (`HandNote.repeatsLabelInChinese`).
+    var repeatsLabelInChinese: Bool = false
 
     @ScaledMetric(relativeTo: .title3) private var arrowWidth: CGFloat = 28
+    @Environment(\.copyLanguage) private var language
 
     /// The arrow mark's tip, as a fraction of its grid (`arrow-curved`, 48 × 55: the tip at 44.4, 53).
     private static let tipX: CGFloat = 44.4 / 48
     private static let aspect: CGFloat = 55 / 48
 
     var body: some View {
-        NoteArrowLayout(gap: 4) {
-            HandNote(text: note)
-                .padding(.top, 2)
-            if pointsToEnd {
-                MarkImage(.arrowCurved)
-                    .frame(width: arrowWidth, height: arrowWidth * Self.aspect)
-                    .foregroundStyle(NotebookColor.pen.color)
-                    .accessibilityHidden(true)
+        if !(repeatsLabelInChinese && language == .zhHans) {
+            NoteArrowLayout(gap: 4) {
+                HandNote(text: note)
+                    .padding(.top, 2)
+                if pointsToEnd {
+                    MarkImage(.arrowCurved)
+                        .frame(width: arrowWidth, height: arrowWidth * Self.aspect)
+                        .foregroundStyle(NotebookColor.pen.color)
+                        .accessibilityHidden(true)
+                }
             }
+            .padding(.trailing, max(trailingInset - arrowWidth * (1 - Self.tipX), 0))
         }
-        .padding(.trailing, max(trailingInset - arrowWidth * (1 - Self.tipX), 0))
     }
 }
 

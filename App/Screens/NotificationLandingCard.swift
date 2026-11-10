@@ -109,7 +109,9 @@ struct NotificationLandingCard: View {
         }
     }
 
-    /// "How do you feel?" with the check-in mark, as on Home's footer (decision 12, F14).
+    /// "How do you feel?" with the check-in mark, as on Home's footer (decision 12, F14). Moved out by the style's side padding,
+    /// so the mark starts on the text column that the title, the body and the two pills share (it sat 10 pt right of it,
+    /// `landingAcute_*` of the 9 November 2026 Mac round).
     private func checkInLink(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label {
@@ -120,6 +122,7 @@ struct NotificationLandingCard: View {
         }
         .buttonStyle(.notebookSecondary)
         .accessibilityIdentifier(AccessibilityID.Scene.landingCheckIn)
+        .padding(.leading, -NotebookSecondaryButtonStyle.sidePadding)
     }
 
     /// Useful / Not relevant（样稿 `.card-acts .pill`：最小宽 96）；一行放不下就上下排。On the card (D-UI-15), with no ruled lines

@@ -179,8 +179,8 @@ struct MethodsContentTests {
     func typicalRangeFollowsTheEngine() throws {
         let english = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.joined(separator: " ")
         let chinese = MethodsContent.sections.flatMap { $0.paragraphs(.zhHans) }.joined()
-        #expect(english.components(separatedBy: "about ±1–2 years with a VO2 max calibration and about ±4 years without one").count == 3)
-        #expect(chinese.components(separatedBy: "做过 VO2 max 校准时约 ±1–2 岁，没做时约 ±4 岁").count == 3)
+        #expect(english.components(separatedBy: "about ±1–2 years with a VO₂ max calibration and about ±4 years without one").count == 3)
+        #expect(chinese.components(separatedBy: "做过 VO₂ max 校准时约 ±1–2 岁，没做时约 ±4 岁").count == 3)
         #expect(!english.contains("±2–3") && !chinese.contains("±2–3"), "the 3.6.0 wording, from a fixture with cuff readings")
         // Spec 6.4's regression fixture (40-year-old man, about 1 SD better on each of the four signals): ±1.63 with a calibration,
         // ±4.23 without one (`AgeIntervalPropagatorTests.typicalInputsHalfWidth`).

@@ -30,7 +30,7 @@ struct SleepRHRReferencePage: View {
                     CalibrationNumberField(label: Text("settings.rhr.title"), unit: "bpm") {
                         TextField(
                             "settings.rhr.title", value: $model.rhrInput, format: .number.precision(.fractionLength(0)),
-                            prompt: Text(placeholder)
+                            prompt: CalibrationPrompt.text(placeholder)
                         )
                             .keyboardType(.numberPad)
                             .focused($editing)

@@ -87,7 +87,9 @@ private struct RoadReadingBody: View {
         readout.steps.map { steps in HeroValue(Text(steps, format: .number), unit: Text("home.unit.steps")) }
     }
 
-    /// 「Slept 7 h 20 min · 11:10 PM – 6:30 AM」；昨晚的还没进来写「—」与「Not in yet」。
+    /// 「Slept 7 h 20 m · 11:10 PM – 6:30 AM」；昨晚的还没进来写「—」与「Not in yet」。The hours and the minutes are each a number
+    /// with its unit in the small unit style, as Home's weather value is set ("4 h 10 m"); VoiceOver reads the duration as a
+    /// sentence writes it ("7 h 20 min").
     private var sleptFact: DetailFact {
         let parts: DurationParts? = model.sleptHours(drawn: drawn).flatMap(DurationParts.make(hours:))
         let window: ClosedRange<Date>? = model.sleepWindow(drawn: drawn)
@@ -96,8 +98,16 @@ private struct RoadReadingBody: View {
             value: parts.map(ReadoutText.duration),
             unit: nil,
             note: window.map { window in Text("detail.span \(ReadoutText.time(window.lowerBound)) \(ReadoutText.time(window.upperBound))") }
-                ?? (parts == nil ? Text("detail.notInYet") : nil)
+                ?? (parts == nil ? Text("detail.notInYet") : nil),
+            segments: parts.map(Self.durationSegments)
         )
+    }
+
+    private static func durationSegments(_ parts: DurationParts) -> [ReadoutValue.Segment] {
+        [
+            ReadoutValue.Segment(number: Text(parts.hours, format: .number), unit: Text("home.unit.hours")),
+            ReadoutValue.Segment(number: Text(parts.minutes, format: .number), unit: Text("home.unit.minutes")),
+        ]
     }
 
     /// 「By bedtime ~9,100 steps · At today's pace, by 11 PM」；推不出来（步速、习惯入睡缺一）写「—」。
