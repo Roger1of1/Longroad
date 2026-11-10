@@ -1,7 +1,8 @@
 # Figure animation: handoff
 
-Updated 10 November 2026 (Home's figure lively and never stuck: a deeper breath and a breeze between picks, picks every few
-seconds from more clips, the additive rule that popped `shift_weight`, a clock set back; "Home's figure lively and never stuck");
+Updated 10 November 2026 (the calm hands: five of Home's picks slowed where a hand was fast; "Calm hands"; before it, Home's figure
+lively and never stuck: a deeper breath and a breeze between picks, picks every few seconds from more clips, the additive rule
+that popped `shift_weight`, a clock set back; "Home's figure lively and never stuck");
 9 November 2026 (the figure visibly alive: every posture Home shows moves, picks within seconds; "The figure visibly
 alive"); 8 November 2026 (the integration and optimization pass: one moving-frame dispatch and one hold rule for both paths, the
 Metal player's decisions pure, each picture its own posture state, no whole-player copies; "Efficiency, measurement and CI");
@@ -64,7 +65,7 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Motion library | **Drafts** (30 October): 133 key poses compiled from recipes (`clips/pose-recipes/` → `clips/poses.json`; the editor's pose panel loads them) and 20 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, step forward and back, kick a stone, …), each with its use, key poses and the art it waits for; Roger has seen the first 15 | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), [`clips/POSES.md`](../../examples/character-parts-lab/clips/POSES.md), pages and GIFs in `docs/specs/ui-mocks/actions/library*`, `docs/specs/ui-mocks/poses/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **Since 4 November (Roger: "全面开干"; SceneRendering 3.8.0):** standing breathes (`idle_breathe` held, the layered idle at 1) with the trigger table over it (idle picks every 20–40 s, the stretch at a session's end while standing); resting breathes without picks; running and reading keep the drawn pose ([figure-alive notes](../research/2026-11-04-figure-alive.md)). **Since 9 November (SceneRendering 3.10.0, "The figure visibly alive"):** reading breathes as standing does (one stage, one table), running walks, resting has its own picks; first pick 2–6 s after Home appears or returns, then every 6–18 s. **Since 10 November (SceneRendering 3.12.0, "Home's figure lively and never stuck"):** a deeper breath and a breeze on the hold, the first pick within 1–3 s, then one after every 3–8 s of the hold (resting 2–5 s, then 5–12 s) from ten (seven) clips, never one twice in a row, `shift_weight` back; each stage seeded by the second it starts. **DEBUG preview** of any clip, the director or the standing figure's table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
+| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **Since 4 November (Roger: "全面开干"; SceneRendering 3.8.0):** standing breathes (`idle_breathe` held, the layered idle at 1) with the trigger table over it (idle picks every 20–40 s, the stretch at a session's end while standing); resting breathes without picks; running and reading keep the drawn pose ([figure-alive notes](../research/2026-11-04-figure-alive.md)). **Since 9 November (SceneRendering 3.10.0, "The figure visibly alive"):** reading breathes as standing does (one stage, one table), running walks, resting has its own picks; first pick 2–6 s after Home appears or returns, then every 6–18 s. **Since 10 November (SceneRendering 3.12.0, "Home's figure lively and never stuck"):** a deeper breath and a breeze on the hold, the first pick within 1–3 s, then one after every 3–8 s of the hold (resting 2–5 s, then 5–12 s) from ten (seven) clips, never one twice in a row, `shift_weight` back; each stage seeded by the second it starts. **The calm hands (SceneRendering 3.14.0, "Calm hands"):** the fast hands of `shade_eyes`, `wipe_sweat`, `yawn`, `stretch` and `scratch_head` slowed. **DEBUG preview** of any clip, the director or the standing figure's table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
 | Changing an action from Roger's words | **Platform done** (30 October, round 4): tune by words (`tools/motion.js` tune, apply, stats, audit with side-view checks), new actions from one sentence (beat sheets, `make`), age and mood styles, poses from words and from drawings (`tools/pose.js`), new figures from the illustrator's PSD (`tools/character.py`, retargeting, walks by age); the repo skill `.claude/skills/figure-motion/` runs every flow. Roger chose B for `sit_down` and `scratch_head`; `stretch_big_b2` waits on him | [prompt-to-motion.md](prompt-to-motion.md), [characters.md](characters.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
 
 ## How it fits together
@@ -317,7 +318,7 @@ own (`HomeLivelyTests.picksOverTheHold`).
 **Not fixed, for Roger:** some approved clips move a hand fast by design, and over the hold no faster than alone: the far hand's
 largest change of step in one frame is 52 PSD px in `shade_eyes` (at its start), 73 in `wipe_sweat`, 43 in `yawn` (the hand turning
 about 100° in 0.1 s as the arm goes up), 32 in `stretch`, 22 in `scratch_head`, against 1–21 for the other picks. Calming them is a
-clip tune Roger chooses (the figure-motion skill). Also, a posture's stage keeps the slope it started with until the posture changes, so
+clip tune Roger chooses (the figure-motion skill; done the same day, "Calm hands" below). Also, a posture's stage keeps the slope it started with until the posture changes, so
 on a day whose data changes the slope tier while Home is open the feet can stand a little off the new ground line (not a freeze; not
 measured on a device).
 
@@ -355,6 +356,56 @@ its own track still fading, `v2_look_sway_nod` (`t_nod` over a fading `t_sway`),
 
 **Media** ([`figure-lively/`](../specs/ui-mocks/figure-lively/README.md)): Home's figure before (TestFlight 1594.2) and now, 60 s
 standing and 30 s resting at Home's size by day, and a close-up on the night picture.
+
+## Calm hands (10 November 2026)
+
+Roger, 10 November 2026: "可以", to the recommendation of "Home's figure lively and never stuck" to slow the fast hand moves of
+five clips Home plays as idle picks ("slow them, it looks calmer"); he chose them as the canonical clips before they were made.
+SceneRendering 3.14.0; a lane's worktree off `claude/sleepy-meitner-fcf9up` at `6823efe7`, not pushed; it needs Roger's eyes, the
+Mac round and a look on the phone.
+
+**The rule.** The 1 November smoothness round slowed clips until no point stepped more than 95 PSD px between two 30 fps frames
+(about 100). That is too loose here: what showed was a hand flicking (its step changing a lot in one frame), and `stretch` (82 px)
+and `scratch_head` (77 px) already passed it. The same rule in form, on the measure the lively lane used
+(`HomeLivelyTests.largestKick`: a joint's change of step from one frame to the next, the clip alone from the stand): only the
+key-to-key stretches where it is over **20 PSD px** (about 2 pt on Home; the other picks give 1 to 21) are lengthened, a whole
+frame at a time, until none is; no pose, key or beat changes. A hand target's weight ramp is lengthened as one stretch: split, it
+moved the far hand's draw-order switch into the head's outline. `HomeLivelyTests.picksOverTheHold` now holds every product pick to
+21 PSD px on its own.
+
+| Clip | Largest change of step (PSD px) | Largest step (px) | Length | What is slower |
+| --- | --- | --- | --- | --- |
+| `shade_eyes` | 51.6 → 19.8 | 127 → 74 | 3.8 → 4.33 s | the swing up to the brow 0.43 → 0.77 s, the way down 0.53 → 0.73 s; behind the head again one frame later (outside its outline) |
+| `wipe_sweat` | 74.5 → 19.4 | 112 → 75 | 2.57 → 3.07 s | the rise to the brow 0.67 → 0.83 s, the drop after the wipe 0.43 → 0.77 s; behind the head one frame later |
+| `yawn` | 42.6 → 19.2 | 103 → 68 | 4.5 → 4.73 s | the hand's last move to the mouth (it turned about 100° in 0.1 s) 0.23 → 0.37 s; its release one frame and the drop two longer |
+| `stretch` | 32.0 → 19.7 | 82 → 82 | 3.5 → 3.6 s | the arms' first drop after the tremble 0.1 → 0.17 s, their settle a frame longer; the tremble as it was |
+| `scratch_head` | 22.1 → 19.1 | 77 → 73 | 3.13 → 3.23 s | the drop from the head 0.33 → 0.4 s, the settle a frame longer |
+
+Over Home's hold (the Swift player, `HOMELIVELY`): 20.0, 19.3, 19.7, 19.7 and 19.0 px. The lab's checks, the variants and the
+edit lists: `examples/character-parts-lab/clips/TUNING-LOG.md` (2026-11-10) and `docs/specs/ui-mocks/actions/tuning-examples/calm-hands/`;
+the clips before: `tuning-examples/sources/<clip>.before-2026-11-10.json`. Left as reported there: `stretch` gains one velocity
+break of 65 px/s (just over the smoothness tool's 60 px/s floor) where the far arm starts down, and `scratch_head`'s `stats` flags
+its last settle as four bones stopping together (the same settle as before, now counted as a move of its own because the drop's
+peak is lower).
+
+**Release's focus-end stretch is not this clip.** A walking or running figure at a focus session's end plays the frozen version 1
+stretch (`Sources/SceneRendering/Resources/figure-clip-stretch.json`, the lab's `tools/fixtures/clips-v1/stretch.json`), which is
+unchanged. It has the same fast hands, more so: 64.0 PSD px change of step and a 141 px step as the arms come down at about
+2.1 s (the library's `stretch` before 4 November measured the same). Calming it, or playing the library's calm stretch there, is
+a change to Release's focus end (the `focus end, stretch and walk` digest, `RigPoseSourceStretchTests`): Roger's call.
+
+**What moved** (everything else bit-identical): FigureRig's bundled `shade_eyes`, `wipe_sweat`, `yawn`, `stretch` and
+`scratch_head`; the lab goldens (`lab-clip-poses.json`: the sequences `scratch_standing`, `scratch_seated`, `stretch` and
+`opt_c2_weights`, which play these clips, from the frame each starts, and the three stills of each of the five clips, at fixed
+shares of its length; `lab-director.json`: `stretch_go`, `idle_picks`, `walk_scratch_stop`; the test bodies' goldens: their
+`scratch_standing` and `stretch` and the same stills); the mesh golden `stretch, hands highest` (its frame, picked by the hands'
+height, 57 → 58; `mesh-probe/MeshProbe.swift` also builds again against the per-body skeleton); `release-poses`: the two "home"
+cases, whose first 20 s pick some of these clips; the moving standing, reading and resting cases, every still, walking, running,
+the focus-end stretch and the walk's change of body as before. The lab's review pages and the review GIFs of the five clips are
+redrawn.
+
+**Media** ([`figure-calm-hands/`](../specs/ui-mocks/figure-calm-hands/README.md)): each clip before and after on Home's figure, a
+close-up at the app's 30 fps.
 
 ## Efficiency, measurement and CI
 
@@ -449,6 +500,10 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    - a. walk across and re-enter;
    - b. walk, stop to look, walk on (natural once the actions exist);
    - c. a moving ground.
+4. **The focus-end stretch's fast hands** (10 November 2026, "Calm hands"): the frozen version 1 stretch a walking figure plays at
+   a focus session's end flicks its hands as the arms come down (64 PSD px change of step in a frame, against 20 for Home's picks
+   now). Recommended: play the library's calm `stretch` there too (one stretch everywhere); it changes Release's focus end, so it
+   waits for Roger.
 
 ## Improvement backlog (known issues first)
 

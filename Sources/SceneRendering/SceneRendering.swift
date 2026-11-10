@@ -109,6 +109,16 @@ import SwiftUI
 /// (`figure-part-<id>-<key>.png`), on `Canvas` only. Only the app's DEBUG launch argument `-DVFigureBody <id>` sets one until the
 /// choice of body is wired (`SceneFigureBody.resolved(family:age:)`, FigureRig's `FigureBodyCatalog`). Without a body every
 /// build draws exactly as in 3.12.0 (`release-poses`: all cases as before).
+///
+/// 3.14.0 (10 November 2026, the calm hands; Roger's "可以" to slowing the fast hands of Home's picks; the figure-animation
+/// handoff, "Calm hands"): five of FigureRig's bundled clips that Home's figure plays move their hands more slowly where they were
+/// fast: `shade_eyes` and `wipe_sweat` (the hand's way up to the brow and down again), `yawn` (the hand's last move to the mouth),
+/// `stretch` (the arms' first drop from the top; the standing figure's focus-end cue and an idle pick) and `scratch_head` (the
+/// arm's drop from the head). Each key-to-key stretch where a joint's step changed by more than 20 PSD px (about 2 pt on Home) from
+/// one 30 fps frame to the next was lengthened by whole frames, until none does (the largest change 74.5 → 19.4 px); the poses
+/// and beats are the same, each clip 0.1–0.53 s longer. Unchanged: the frozen version 1 stretch a walking figure plays at a focus
+/// session's end (`FigureActionClips.stretch`), every other clip, the tables, the stills and the frame rate (`release-poses`:
+/// the two "home" cases changed, their first 20 s picking some of these clips; every other case as in 3.13.0).
 public enum SceneRendering {
-    public static let version = "3.13.0"
+    public static let version = "3.14.0"
 }

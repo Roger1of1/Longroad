@@ -18,6 +18,19 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- Calmer hands in five of the figure's small actions on Home (10 November 2026; Roger: "可以", to slowing the fast hands; the
+  figure-animation handoff, "Calm hands"): shading the eyes, wiping the brow, yawning, stretching and scratching the head keep
+  their poses and beats, but the hand no longer flicks up or drops in a frame or two; each takes 0.1 to 0.5 seconds longer. The
+  stretch a walking figure does when a focus session ends is unchanged. Renders: `docs/specs/ui-mocks/figure-calm-hands/`.
+  Changed outputs:
+  - SceneRendering 3.13.0 → 3.14.0: FigureRig's bundled `shade_eyes`, `wipe_sweat`, `yawn`, `stretch` and `scratch_head` are
+    slower where a joint's step changed by more than 20 PSD px between two 30 fps frames (largest 74.5 → 19.4 px). `release-poses`:
+    the two "home" cases changed, every other case as before. FigureRig goldens moved: the lab goldens' sequences that play these
+    clips (`scratch_standing`, `scratch_seated`, `stretch`, `opt_c2_weights`; the director's `stretch_go`, `idle_picks`,
+    `walk_scratch_stop`; the test bodies' `scratch_standing` and `stretch`) and the five clips' stills, and the mesh golden's
+    stretch pose (frame 57 → 58); every other golden, still and the walk's fingerprints unchanged. Tests moved:
+    `SceneRenderingPackageTests` (the version), `HomeLivelyTests.picksOverTheHold` (each pick at most 21 PSD px on its own). No
+    engine version, replay number or stored byte moved.
 - Home's figure lively and never stuck (10 November 2026; Roger on TestFlight 1594.2: "不够在手机里活动度，感觉有时候卡住了也不确定";
   the figure-animation handoff, "Home's figure lively and never stuck"): between its small actions the figure now breathes visibly
   and a light breeze, coming and going, leans and waves its scarf and stirs its hair, so it is never still on Home. It does its
