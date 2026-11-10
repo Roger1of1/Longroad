@@ -114,7 +114,8 @@ struct ShadowIsolationGuardTests {
                 "Sources/Ingestion/Reports/FigureAgeShadowLog.swift",
                 "Sources/Ingestion/Settlement/SettlementCoordinator.swift",
             ],
-            commentOnly: []
+            // The package's version note says the rule carries its own version.
+            commentOnly: ["Sources/Insights/Insights.swift"]
         ),
     ]
 
