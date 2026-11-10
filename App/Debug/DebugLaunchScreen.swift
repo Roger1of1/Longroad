@@ -235,6 +235,22 @@ enum DebugLaunchScreen: String {
     }
     #endif
 
+    /// `-DVMotion off` (DEBUG only, 10 November 2026): the notebook's motion stands still (`NotebookMotionMode.still`,
+    /// docs/specs/notebook-motion.md). Ink is there complete, numbers show their value, cards and sheets are in place from their
+    /// first frame, nothing blooms at launch, and every view the motion language touches is drawn by the same views as before
+    /// there was motion. The UI tests and the screenshot tour pass it on every launch (`LaunchScenario.motionPin`), with the
+    /// pinned clock and figure, so that screenshots and audits do not depend on when in an animation they were taken. Without
+    /// it a DEBUG build moves as Release does (`tools/run-simulator.sh`). Release always moves: false there.
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVMotion off
+    static var pinsMotion: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "DVMotion") == "off"
+        #else
+        false
+        #endif
+    }
+
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {
         #if DEBUG

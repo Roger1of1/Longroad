@@ -17,7 +17,13 @@ extension Never: View {
 
 public protocol DynamicProperty {}
 
-public protocol Animatable {}
+// `Animatable` as the SDK declares it (10 November 2026, the notebook's motion: the settling number is a `View & Animatable`):
+// a nonisolated requirement, so a main-actor view's `animatableData` has to be `nonisolated`, as on the Mac. Shapes and layouts
+// that declare none take `EmptyAnimatableData` through the constrained extension, as in the SDK (`SwiftUIMore5.swift`).
+public protocol Animatable {
+    associatedtype AnimatableData: VectorArithmetic
+    var animatableData: Self.AnimatableData { get set }
+}
 
 @MainActor @resultBuilder public struct ViewBuilder {
     public static func buildBlock() -> EmptyView { EmptyView() }

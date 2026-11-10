@@ -25,6 +25,9 @@ enum NotebookButtonTone: Sendable {
 ///   on it, on the sheet and on a night card).
 /// - Not available (disabled, or while it works): the label in `ink-2` and the outline in `edge`, no pen, so it no longer reads
 ///   as tappable; the words stay legible (at least 5.8:1 on every surface).
+///
+/// Motion (docs/specs/notebook-motion.md, "Stamps press"): it presses like a rubber stamp, `stampPress` below, and nothing else
+/// in this style belongs to the motion.
 struct NotebookPrimaryButtonStyle: ButtonStyle {
     var tone: NotebookButtonTone = .ink
 
@@ -59,6 +62,8 @@ private struct NotebookPrimaryButtonBody: View {
             .frame(minHeight: NotebookMetrics.buttonHeight)
             .background { outline }
             .contentShape(.rect)
+            // Motion: the press only (docs/specs/notebook-motion.md, "Stamps press").
+            .stampPress(configuration.isPressed && isEnabled)
     }
 
     /// The label's ink (and the outline's while the button can be tapped).
@@ -211,6 +216,8 @@ struct NotebookPillButtonStyle: ButtonStyle {
                     .strokeBorder(NotebookColor.pen.color, lineWidth: NotebookMetrics.hairline)
             }
             .contentShape(.rect)
+            // Motion: the press only (docs/specs/notebook-motion.md, "Stamps press").
+            .stampPress(configuration.isPressed)
     }
 }
 
@@ -259,6 +266,8 @@ private struct NotebookRowButtonBody: View {
         configuration.label
             .background { wash }
             .contentShape(.rect)
+            // Motion: the press only (docs/specs/notebook-motion.md, "Stamps press").
+            .stampPress(configuration.isPressed, as: .row)
     }
 
     @ViewBuilder
