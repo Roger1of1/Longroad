@@ -256,6 +256,8 @@ struct HomePicture: View {
     private static let frameLog: SceneFrameLog? = DebugLaunchScreen.frameLog
     /// The launch arguments' figure renderer (`-DVFigureRenderer metal`), read once.
     private static let figureRenderer: SceneFigureRenderer = DebugLaunchScreen.figureRenderer
+    /// The launch arguments' figure body (`-DVFigureBody <id>`), read once.
+    private static let figureBody: SceneFigureBody? = DebugLaunchScreen.figureBody
     #endif
 
     /// The chrome is resolved once per scheduled moment, for both the drawn snapshot and the parameters.
@@ -285,6 +287,9 @@ struct HomePicture: View {
         .environment(\.sceneFrameLog, Self.frameLog)
         // `-DVFigureRenderer metal`: the moving figure drawn by Metal on a display link (DEBUG only).
         .environment(\.sceneFigureRenderer, Self.figureRenderer)
+        // `-DVFigureBody <id>`: the figure drawn as another body (DEBUG only). The choice of body, once wired, sets the same
+        // environment value here (`SceneFigureBody.resolved(family:age:)`).
+        .environment(\.sceneFigureBody, Self.figureBody)
         #endif
         .id(model.sceneScheduleIdentity(drawn: drawn))
         .accessibilityElement(children: .contain)

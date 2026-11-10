@@ -24,6 +24,8 @@
 #                             `.figureRenderer`: -DVFigureClip, -DVFigureDirector, -DVFigureTriggers, -DVFigureAt, -DVFrameLog,
 #                             -DVFigureRenderer); in a shipping build one would swap Home's figure for a clip player, a console
 #                             frame logger or the Metal path
+#      DVFigureBody           Home's figure drawn as another body (`DebugLaunchScreen.figureBody`, `-DVFigureBody test_elder`):
+#                             a shipping build that read it would draw a body the person has not been given, or a TEST-ONLY one
 #      DVClock                the UI tests' pinned clock (`DebugClock`, `-DVClock <date>`): a shipping build that read it would
 #                             run the app at a fixed time
 #      DVLayoutWidth          Home laid out narrower, as Display Zoom lays it out (`DebugLaunchScreen.layoutWidth`,
@@ -31,6 +33,10 @@
 #                             draw the app in a narrow column
 #                             `BuildVariantGuardTests` fails when an app source reads a `DV…` launch argument not listed here
 #      AuditLabScreen, DebugScreen  the DEBUG-only screens (the audit lab, the developer's data page)
+#      LONGROAD-TEST-ONLY-FIGURE-BODY  the marker in every TEST-ONLY figure body's table (`App/Debug/FigureBodies/
+#                             figure-body-test_*.json`, tools/figure-rig/gen_art.py): project.yml leaves those files and their
+#                             images out of every configuration but Debug (EXCLUDED_SOURCE_FILE_NAMES); found in a shipping build,
+#                             the TEST-ONLY bodies (made from the first PSD's pixels, never art) would ship
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
 #    NSPrivacyAccessedAPITypes, every required-reason API category its executable references (Apple, "Describing use of required
@@ -57,7 +63,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVClock DVLayoutWidth AuditLabScreen DebugScreen)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.

@@ -19,7 +19,8 @@ import Foundation
 ///   clip of each cue it accepts (`accepts(_:)`), over the hold, which takes over again when the pick ends; a pick of the hold
 ///   itself only keeps it going. Nothing is picked or cued
 ///   once `leave()` is asked, and a pick still playing then is cut (faded out over its own fade), so it does not keep the next
-///   posture waiting. A posture whose hold is a standing loop plays with the layered idle at `standingIdle`.
+///   posture waiting. A posture whose hold is a standing loop plays with the layered idle at `standingIdle`, the breath at
+///   `standingBreath` and a light breeze at `standingBreeze` (10 November 2026), so it is never still between its picks.
 /// - **Time.** Decisions (play, release, fire) are taken on a grid of `tick` seconds from `startTime`, and the player or the
 ///   director is advanced to each grid time; `pose()` advances a copy from the last grid time to the time asked for. So the
 ///   same program, seed and times give the same poses, and the pose at a time does not depend on how often frames were asked
@@ -67,6 +68,14 @@ public struct FigureActionStage: Sendable {
     /// player review's recommendation (`idle: 1`, docs/research/2026-11-01-smooth-core-changes.md, item 3), which Roger took on
     /// 4 November 2026 ("全面开干"). A seated hold and the other programs play without it (0).
     public static let standingIdle = 1.0
+    /// The breath's depth (`FigureActionPlayer.Options.breath`) for a posture whose hold is a standing loop (Roger, 9 November
+    /// 2026, on TestFlight 1594.2: "不够在手机里活动度"): twice the lab's, so the shoulders and the hanging arms rise and fall
+    /// about 1.5 pt on Home with each breath (about 4 s) where they moved under 1 pt. A seated hold and the other programs: 1.
+    public static let standingBreath = 2.0
+    /// A light breeze (`FigureActionPlayer.Options.breeze`) over a posture whose hold is a standing loop, from the same day: the
+    /// scarf's tail leans back and waves slowly and the hair's tips lift in a gust that comes and goes over seconds, so Home's
+    /// figure is never still between its picks. A seated hold and the other programs: none (0).
+    public static let standingBreeze = 1.0
     /// The clip that sits the figure down before a seated clip, and the seated loop it chains to.
     public static let sitDown = "sit_down"
     public static let sitIdle = "sit_idle"
@@ -116,7 +125,8 @@ public struct FigureActionStage: Sendable {
     /// and breaths, the tour's waits and the idle picks; the director draws from its table's own seed.
     public init(
         program: Program, parameters: WalkParameters = WalkParameters(), clips: FigureClipLibrary = .bundled, states: FigureStates? = nil,
-        seed: UInt32 = 1, stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0, freezeAt: Double? = nil
+        seed: UInt32 = 1, stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0, freezeAt: Double? = nil,
+        body: FigureBody = .reference
     ) {
         self.program = program
         self.freezeAt = freezeAt.map { max(0, $0) }
@@ -126,9 +136,11 @@ public struct FigureActionStage: Sendable {
         var options = FigureActionPlayer.Options()
         if case .posture(let posture, _) = program, let hold = clips[posture.hold], hold.entryPosture != .seated {
             options.idle = Self.standingIdle
+            options.breath = Self.standingBreath
+            options.breeze = Self.standingBreeze
         }
         player = FigureActionPlayer(parameters: parameters, clips: clips, seed: seed, options: options, stripTolerance: stripTolerance,
-                                    time: time)
+                                    time: time, body: body)
         switch program {
         case .director:
             if let states {
@@ -244,7 +256,7 @@ public struct FigureActionStage: Sendable {
         withEngineNow { (p: FigureActionPlayer) -> FigurePose in
             let at: (x: Double, y: Double) = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
             let tolerance: Double = max(0.25, stripTolerance)
-            let layout: StripLayout = tolerance == p.stripTolerance ? p.layout : StripLayout(tolerance: tolerance, hairBends: true)
+            let layout: StripLayout = tolerance == p.stripTolerance ? p.layout : StripLayout(tolerance: tolerance, hairBends: true, body: p.body)
             return p.pose(layout: layout).moved(x: at.x, y: at.y)
         }
     }
@@ -479,6 +491,6 @@ extension FigureActionPlayer {
     /// `pose()` cut by another strip layout (another tolerance), for `FigureActionStage.pose(stripTolerance:)`: the same parts,
     /// attachments and draw order (`ActionStageTests` checks that the two agree on the player's own layout).
     func pose(layout: StripLayout) -> FigurePose {
-        Self.pose(interpolated(), flex: parameters.flex, layout: layout)
+        Self.pose(interpolated(), flex: parameters.flex, layout: layout, skeleton: skeleton)
     }
 }

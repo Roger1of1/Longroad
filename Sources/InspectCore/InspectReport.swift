@@ -14,7 +14,8 @@ import VitalsCore
 /// 8. SRI 与漏戴（阶段 7 Task 6）　9. 急性刻度诊断（阶段 7 Task 10）　10. 周期相位与门控（阶段 7 Task 12）　11. 跨源偏移与白天心率（阶段 7 Task 5）
 /// 12. 数据产品分布（阶段 7 Task 19 起）　13. Apple 夜间来源（车道 I）——第 8–13 节的编号由阶段 7 计划第 2 节按任务预留。
 /// 14. Apple night quality in shadow (research DQ-1, 2 November 2026).　15. Cycle temperature shift in shadow (research CY-1,
-/// 2 November 2026).　16. Unlabelled level shifts in shadow (research RD-2, 3 November 2026).
+/// 2 November 2026).　16. Unlabelled level shifts in shadow (research RD-2, 3 November 2026).　17. The figure's daily age in shadow
+/// (rule A, adopted on 10 November 2026; the real-data check before any UI).
 public enum InspectReport {
 
     /// 各章节的标题（`## ` 之后的文字），顺序即报告顺序。
@@ -35,6 +36,7 @@ public enum InspectReport {
         String(AppleNightShadowSection.title.dropFirst(3)),
         String(CycleTemperatureShadowSection.title.dropFirst(3)),
         String(LevelShiftShadowSection.title.dropFirst(3)),
+        String(FigureAgeSection.title.dropFirst(3)),
     ]
 
     public static func markdown(dataset: InspectDataset, options: InspectOptions = InspectOptions()) -> String {
@@ -57,6 +59,7 @@ public enum InspectReport {
             AppleNightShadowSection.render(analysis),
             CycleTemperatureShadowSection.render(analysis),
             LevelShiftShadowSection.render(analysis),
+            FigureAgeSection.render(analysis),
         ]
         return sections.joined(separator: "\n\n") + "\n"
     }

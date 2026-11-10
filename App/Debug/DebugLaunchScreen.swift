@@ -27,7 +27,8 @@ import SwiftUI
 /// The figure's actions on Home's picture (DEBUG only, 31 October 2026): `-DVFigureClip <clip>`, `-DVFigureDirector YES`,
 /// `-DVFigureTriggers YES` and `-DVFigureAt <seconds>`, see `figurePreview`. The moving figure's frame pacing (DEBUG only,
 /// 1 November 2026): `-DVFrameLog YES` or `-DVFrameLog <seconds>`, see `frameLog`. The moving figure drawn by Metal on a display
-/// link (DEBUG only, 3 November 2026): `-DVFigureRenderer metal`, see `figureRenderer`.
+/// link (DEBUG only, 3 November 2026): `-DVFigureRenderer metal`, see `figureRenderer`. Home's figure drawn as another body
+/// (DEBUG only, 10 November 2026): `-DVFigureBody <id>`, see `figureBody`.
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -198,6 +199,24 @@ enum DebugLaunchScreen: String {
     /// none of it (this property and Home's `.environment` line are `#if DEBUG`; `SceneFigureRenderer` is inert without them).
     static var figureRenderer: SceneFigureRenderer {
         UserDefaults.standard.string(forKey: "DVFigureRenderer").flatMap(SceneFigureRenderer.init(rawValue:)) ?? .canvas
+    }
+    #endif
+
+    #if DEBUG
+    /// The body Home's figure is drawn as (DEBUG only, 10 November 2026; docs/handoffs/characters.md, "Adding a figure to the
+    /// app"), for screenshots of a new age or build before the choice of body is wired: a body the app ships, or a TEST-ONLY one
+    /// from the app's own bundle (`App/Debug/FigureBodies`, which only the Debug configuration bundles). An id with no whole body
+    /// (its table and every image) draws the reference figure, as without the argument:
+    ///
+    ///     -DVFigureBody test_elder          the TEST-ONLY elder (test_child: the TEST-ONLY child)
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVFigureBody test_elder -DVFigureClip wave
+    ///
+    /// It goes with every other figure argument (a clip, the triggers, `-DVFigureAt`). Release builds compile none of it (this
+    /// property and Home's `.environment` line are `#if DEBUG`; `SceneFigureBody` is inert data without them); widgets keep the
+    /// reference figure.
+    static var figureBody: SceneFigureBody? {
+        UserDefaults.standard.string(forKey: "DVFigureBody").flatMap { SceneFigureBody.named($0, bundle: .main) }
     }
     #endif
 
