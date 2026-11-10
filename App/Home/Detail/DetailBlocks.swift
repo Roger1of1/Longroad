@@ -158,10 +158,11 @@ struct DetailFacts: View {
     }
 }
 
-/// The facts side by side in equal columns when every cell fits at its ideal width (14 pt from the column's divider to the
-/// next cell), else one under the other, 10 pt apart: what the side-by-side `HStack` of full-width frames and the stacked
-/// `VStack` of the earlier `ViewThatFits` drew. The subviews alternate cell, divider, cell (`DetailFacts`); a divider spans its
-/// right-hand cell's height side by side and is drawn at no size when stacked.
+/// The facts side by side when every cell fits at its ideal width (14 pt from the column's divider to the next cell), else one
+/// under the other, 10 pt apart: what the side-by-side `HStack` of full-width frames and the stacked `VStack` of the earlier
+/// `ViewThatFits` drew. Side by side the columns are equal unless a cell needs more than its share (`columnWidths`). The
+/// subviews alternate cell, divider, cell (`DetailFacts`); a divider spans its right-hand cell's height side by side and is
+/// drawn at no size when stacked.
 private struct DetailFactsLayout: Layout {
     /// From a divider to the next cell's text.
     private static let columnGap: CGFloat = 14
@@ -204,25 +205,54 @@ private struct DetailFactsLayout: Layout {
             arrangement.size = CGSize(width: width, height: y)
             return arrangement
         }
-        let share: CGFloat = width / CGFloat(max(cells.count, 1))
+        let columns: [CGFloat] = Self.columnWidths(ideals: ideals, width: width)
+        var starts: [CGFloat] = []
+        var x: CGFloat = 0
         var height: CGFloat = 0
         var cellHeights: [Int: CGFloat] = [:]
         for (column, index) in cells.enumerated() {
             let inset: CGFloat = column == 0 ? 0 : Self.columnGap
-            let offer = ProposedViewSize(width: max(share - inset, 0), height: nil)
+            let offer = ProposedViewSize(width: max(columns[column] - inset, 0), height: nil)
             let cellHeight: CGFloat = subviews[index].sizeThatFits(offer).height
             arrangement.offers[index] = offer
-            arrangement.origins[index] = CGPoint(x: CGFloat(column) * share + inset, y: 0)
+            arrangement.origins[index] = CGPoint(x: x + inset, y: 0)
             cellHeights[index] = cellHeight
             height = max(height, cellHeight)
+            starts.append(x)
+            x += columns[column]
         }
         for index in subviews.indices where !index.isMultiple(of: 2) {
-            let column: CGFloat = CGFloat(index / 2 + 1)
+            let column: Int = index / 2 + 1
             arrangement.offers[index] = ProposedViewSize(width: NotebookMetrics.hairline, height: cellHeights[index + 1] ?? height)
-            arrangement.origins[index] = CGPoint(x: column * share, y: 0)
+            arrangement.origins[index] = CGPoint(x: column < starts.count ? starts[column] : width, y: 0)
         }
         arrangement.size = CGSize(width: width, height: height)
         return arrangement
+    }
+
+    /// The columns' widths side by side (the caller has checked that every cell fits at its ideal width): equal shares, unless
+    /// a cell needs more than its share (its ideal width, plus the gap after a divider). Such a cell takes what it needs and the
+    /// others share the rest, so a note that fits the row is not broken in an equal half while its neighbour has room to spare
+    /// ("At today's pace, by / 11:29 PM" on the road page, `detail-road_en_light_default` of the 9 November 2026 Mac round).
+    /// Two short facts keep their equal halves and the divider its place in the middle.
+    private static func columnWidths(ideals: [CGFloat], width: CGFloat) -> [CGFloat] {
+        let needs: [CGFloat] = ideals.indices.map { column in ideals[column] + (column == 0 ? 0 : columnGap) }
+        var widths: [CGFloat?] = Array(repeating: nil, count: needs.count)
+        var remaining: CGFloat = width
+        var open: Int = needs.count
+        var changed: Bool = true
+        while changed, open > 0 {
+            changed = false
+            let share: CGFloat = remaining / CGFloat(open)
+            for column in needs.indices where widths[column] == nil && needs[column] > share {
+                widths[column] = needs[column]
+                remaining -= needs[column]
+                open -= 1
+                changed = true
+            }
+        }
+        let share: CGFloat = open > 0 ? max(remaining, 0) / CGFloat(open) : 0
+        return widths.map { fixed in fixed ?? share }
     }
 }
 
