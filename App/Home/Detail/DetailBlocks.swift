@@ -116,11 +116,17 @@ struct HeroValue: View {
 }
 
 /// 一条事实（样稿 `.facts div`）：小型大写的名、数（Mono 19）+ 单位、下面一行小字。数缺时写「—」。
+///
+/// A value of several numbers, each with its own unit (a duration, "7 h 20 m"), is given as `segments`: each number in the
+/// value face and its unit in the small unit style, as every other value on the pages and Home's weather value are set
+/// (decided by the lead, 10 November 2026, design QA finding 14: as one string in the value face, "7 h 20 min" drew its units
+/// as large as its digits). `value` is then what VoiceOver reads ("7 h 20 min").
 struct DetailFact {
     let label: Text
     let value: Text?
     let unit: Text?
     let note: Text?
+    var segments: [ReadoutValue.Segment]? = nil
 }
 
 /// 两列事实（样稿 `dl.facts`：上下各一条横线，列间一条竖线）；放不下就上下排。
@@ -288,18 +294,22 @@ private struct DetailFactCell: View {
             fact.label
                 .notebookText(.factLabel)
                 .fixedSize(horizontal: false, vertical: true)
-            RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
-                if let value = fact.value {
-                    value
-                        .notebookText(.factValue)
-                } else {
-                    Text(verbatim: "\u{2014}")
-                        .notebookText(.factValue, color: NotebookColor.ink3)
-                        .accessibilityHidden(true)
-                }
-                if let unit = fact.unit {
-                    unit
-                        .notebookText(.unit)
+            if let segments = fact.segments, !segments.isEmpty {
+                segmented(segments)
+            } else {
+                RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
+                    if let value = fact.value {
+                        value
+                            .notebookText(.factValue)
+                    } else {
+                        Text(verbatim: "\u{2014}")
+                            .notebookText(.factValue, color: NotebookColor.ink3)
+                            .accessibilityHidden(true)
+                    }
+                    if let unit = fact.unit {
+                        unit
+                            .notebookText(.unit)
+                    }
                 }
             }
             if let note = fact.note {
@@ -310,6 +320,27 @@ private struct DetailFactCell: View {
         }
         .padding(.trailing, 6)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The value as numbers with their units ("7 h 20 m"): 5 pt between the segments, 3 pt before a unit, on one line when it
+    /// fits, else one segment under the other (`RowOrColumnLayout`, as `HeroValue`). VoiceOver reads the fact's `value` in
+    /// their place.
+    private func segmented(_ segments: [ReadoutValue.Segment]) -> some View {
+        RowOrColumnLayout(rowSpacing: 5, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
+            ForEach(segments.indices, id: \.self) { index in
+                RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
+                    segments[index].number
+                        .notebookText(.factValue)
+                    if let unit = segments[index].unit {
+                        unit
+                            .notebookText(.unit)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(fact.value ?? Text(verbatim: ""))
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 
