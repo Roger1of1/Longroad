@@ -1149,3 +1149,41 @@ Install the new build over it, without deleting the app, the iPhone on a cable, 
   `engineRun` ___ (about one per night, plus the last week's extra copies), `dailyReport` ___
 - yesterday's report and an older one (a day's detail in Notes) read as before the update, tier and wording: □ yes　□ no ___
 - optional: export a backup again and import it after deleting the app: □ imports, with the same history　□ ___
+
+## 82. The figure's daily age on Roger's own store (shadow, 10 November 2026)
+
+Roger adopted the figure's daily age on 10 November 2026 (rule A of the
+[design note](plans/2026-11-10-figure-daily-age-design.md): last night's heart and sleep and yesterday's steps, each against his
+own normal; the best quarter of his own recent days a child's day, the hardest quarter an old-timer's day) and asked for a
+real-data check on his own store before any UI. Nothing in the app shows it: from a build with the shadow on, each morning's
+settlement records the level once (`figureAgeShadow` events), and `lr-inspect` section 17 replays the whole store through the same
+rule (`Insights.DailyFigureAge`). This item is that check. Record levels, counts, dates and agreement only, never a heart-rate, HRV
+or sleep value; the copied store and the report stay on the Mac and are deleted afterwards.
+
+Steps (the store copy is item 0c's and `tools/README.md`'s "真实数据核对"):
+1. Install a build of the branch being checked on the iPhone and sleep with the Watch as usual. The phone's own records start with
+   the next morning's settlement; the replay covers every earlier night too. Two weeks of mornings is the note's first look
+   (question 2: "revisit after two weeks on Roger's phone").
+2. The iPhone on a cable to the Mac, unlocked, Developer Mode on; swipe Longroad out of the app switcher, so the copied `-wal` and
+   the main file are one snapshot.
+3. On the Mac, in the repository:
+
+       tools/pull-device-store.sh
+       swift run -c release lr-inspect <the directory it printed> > report.md
+       sed -n '/^## 17\. /,$p' report.md
+
+   Add `--sex male|female --age <years>` to the second line only if the report's header says the engine never ran on the phone.
+4. Afterwards: `rm -rf <the directory it printed> report.md` (both hold health data).
+
+Record:
+- section 17's strip covers ___ days (to ___); levels: child ___, grown-up ___, old-timer ___, no level ___ (the lab: about
+  24 / 48 / 28 in every age band)
+- change rate ___% (the lab: about half the mornings); straight child ↔ old-timer jumps ___; longest run ___ days (___)
+- how the levels were decided: ranked ___, fixed cut ___, overrides ___ (strain ___, feeling unwell ___, travel ___)
+- the phone's records: ___ in the window; the replay differs on ___; each difference is a morning whose data changed later (late
+  Watch data, a correction, an update): □ yes　□ no ___
+- five mornings Roger remembers (after a night out, a short or late night, a lazy day, a good-sleep streak, a hard session): the
+  level section 17 gives each ___, the part its table names (heart, sleep length, bedtime, steps) ___, and whether it feels right:
+  □ yes　□ no ___
+- if the cycle is recorded in Health: old-timer days on luteal days ___ of ___, on the other days ___ of ___
+- Roger's call after two weeks: □ keep rule A　□ calmer (hysteresis, or 20 / 60 / 20; the note's question 2)　□ other ___
