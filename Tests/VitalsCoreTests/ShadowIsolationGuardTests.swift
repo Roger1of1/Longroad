@@ -6,9 +6,10 @@ import Testing
 ///
 /// - **Shadows.** RD-2's changepoint shadow (`LevelShiftShadow` on `OnlineChangepoint`), CY-1's temperature-anchored ovulation
 ///   detector (`TemperatureOvulationShadow`), DQ-1's Apple night quality gates (`AppleNightQualityShadow`), the Apple acute-gap
-///   candidates' parts (`AppleAcuteParts`, `AppleAcuteRoute`, `AppleGateMemory`; Stage A, lab tunings) and RD-1's band uncertainty
-///   (`SWCBandUncertainty`, whose list `IssuedReadinessGuardTests` keeps) are named, in every module linked into the app or the
-///   widget, only in the files listed here: where they are defined and, for RD-1, where they are recorded. A file in `commentOnly`
+///   candidates' parts (`AppleAcuteParts`, `AppleAcuteRoute`, `AppleGateMemory`; Stage A, lab tunings), RD-1's band uncertainty
+///   (`SWCBandUncertainty`, whose list `IssuedReadinessGuardTests` keeps) and the figure's daily age in phase 1 (`DailyFigureAge`,
+///   `FigureAgeLevel`, `FigureAgeShadow`) are named, in every module linked into the app or the widget, only in the files listed
+///   here: where they are defined and, for RD-1 and the figure's age, where they are recorded. A file in `commentOnly`
 ///   may mention one in a comment and nowhere else.
 /// - **Lab tunings.** Outside ModelEngine (which defines them and forwards them through `EngineRunner`), production code passes
 ///   only `.production`: no lab preset or constructor of `AcuteTuning`, `MenstrualTuning`, `LongTermInferenceSettings` or
@@ -94,6 +95,27 @@ struct ShadowIsolationGuardTests {
             allowed: IssuedReadinessGuardTests.shadowAllowed,
             commentOnly: []
         ),
+        // The figure's daily age, phase 1 (10 November 2026; design note docs/plans/2026-11-10-figure-daily-age-design.md): the
+        // rule, its level type and its shadow record are named only where they are defined, assembled and recorded, and in the
+        // settlement's one write call. Nothing that draws, says or notifies anything names them until phase 2 (the picture, the
+        // resolver, the week strip), which widens this list with Roger's go.
+        Shadow(
+            name: "The figure's daily age (phase 1)",
+            tokens: ["DailyFigureAge", "FigureAgeShadow", "figureAgeShadow", "FigureAgeLevel", "InsightsConstants.FigureAge"],
+            allowed: [
+                "Sources/VitalsCore/FigureAgeLevel.swift",
+                "Sources/Insights/Constants/InsightsConstants+FigureAge.swift",
+                "Sources/Insights/FigureAge/DailyFigureAge.swift",
+                "Sources/Insights/FigureAge/DailyFigureAge+Inputs.swift",
+                "Sources/Insights/FigureAge/DailyFigureAge+Parameters.swift",
+                "Sources/Insights/FigureAge/DailyFigureAge+Score.swift",
+                "Sources/Insights/FigureAge/FigureAgeShadow.swift",
+                "Sources/Ingestion/Reports/FigureAgeShadowAssembler.swift",
+                "Sources/Ingestion/Reports/FigureAgeShadowLog.swift",
+                "Sources/Ingestion/Settlement/SettlementCoordinator.swift",
+            ],
+            commentOnly: []
+        ),
     ]
 
     /// The lab tunings' argument labels: every code line outside ModelEngine that passes one is listed here, file by file.
@@ -129,10 +151,18 @@ struct ShadowIsolationGuardTests {
     ]
 
     /// The tuning types whose static members other than `production` are lab presets.
-    static let tuningTypes = ["AcuteTuning", "MenstrualTuning", "LongTermInferenceSettings", "LongTermTrendSettings", "CrossSourceRHRTuning"]
+    /// Since 10 November 2026 also the figure's daily age (`DailyFigureAge.Parameters`): the replay lab builds its variants from it,
+    /// production passes `.production` only.
+    static let tuningTypes = [
+        "AcuteTuning", "MenstrualTuning", "LongTermInferenceSettings", "LongTermTrendSettings", "CrossSourceRHRTuning",
+        "DailyFigureAge.Parameters",
+    ]
 
     /// A tuning type defined outside ModelEngine builds its presets in its own file.
-    static let tuningDefinitions = ["CrossSourceRHRTuning": "Sources/Ingestion/CrossSource/CrossSourceRHRTuning.swift"]
+    static let tuningDefinitions = [
+        "CrossSourceRHRTuning": "Sources/Ingestion/CrossSource/CrossSourceRHRTuning.swift",
+        "DailyFigureAge.Parameters": "Sources/Insights/FigureAge/DailyFigureAge+Parameters.swift",
+    ]
 
     // MARK: - Helpers
 
@@ -196,7 +226,9 @@ struct ShadowIsolationGuardTests {
                 Issue.record("\(shadow.name): \(file.path) names \(names); only \(shadow.allowed.sorted()) may")
             }
             // Premise: the guard sees the definition.
-            let defining = shadow.allowed.filter { $0.hasPrefix("Sources/ModelEngine/") || $0.hasPrefix("Sources/Ingestion/AppleNight/") }
+            let defining = shadow.allowed.filter {
+                $0.hasPrefix("Sources/ModelEngine/") || $0.hasPrefix("Sources/Ingestion/AppleNight/") || $0.hasPrefix("Sources/Insights/FigureAge/")
+            }
             #expect(!defining.isDisjoint(with: found), "premise: \(shadow.name)'s defining files are found")
         }
     }
