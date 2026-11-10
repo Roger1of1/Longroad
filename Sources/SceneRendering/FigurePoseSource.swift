@@ -1,6 +1,7 @@
 import FigureRig
 import Foundation
 import SceneEngine
+import Synchronization
 
 /// What the watercolor figure asks its pose source for, once per frame (or once for a still).
 struct FigurePoseRequest: Sendable, Equatable {
@@ -84,6 +85,22 @@ extension FigurePoseSource {
 /// the manifest draws (none in the bundled manifest since 9 November 2026).
 enum FigurePoseSources {
     static let current: any FigurePoseSource = RigPoseSource(triggers: triggers)
+
+    /// The pose source of `body`: `current` for the reference; another body's own `RigPoseSource` (the same trigger tables),
+    /// made once per body and kept, so its walks and stages live on from frame to frame. Only a `SceneFigureBody` in the
+    /// environment asks for another body (DEBUG `-DVFigureBody`, until the choice of body is wired).
+    static func source(for body: FigureBody) -> any FigurePoseSource {
+        guard !body.isReference else { return current }
+        return bodySources.withLock { sources -> RigPoseSource in
+            if let known = sources.first(where: { $0.body === body }) { return known }
+            let made = RigPoseSource(triggers: triggers, body: body)
+            sources.append(made)
+            return made
+        }
+    }
+
+    /// The other bodies' sources made so far.
+    private static let bodySources = Mutex<[RigPoseSource]>([])
 
     /// When the figure plays actions in the product (the figure-animation handoff, "Triggers"): the recommended tables, which
     /// Roger turned on on 4 November 2026 ("全面开干") and made livelier on 9 November 2026 ("现在首页还是没在动，你尝试让它动起来我

@@ -24,6 +24,8 @@
 #                             `.figureRenderer`: -DVFigureClip, -DVFigureDirector, -DVFigureTriggers, -DVFigureAt, -DVFrameLog,
 #                             -DVFigureRenderer); in a shipping build one would swap Home's figure for a clip player, a console
 #                             frame logger or the Metal path
+#      DVFigureBody           Home's figure drawn as another body (`DebugLaunchScreen.figureBody`, `-DVFigureBody test_elder`):
+#                             a shipping build that read it would draw a body the person has not been given, or a TEST-ONLY one
 #      DVClock                the UI tests' pinned clock (`DebugClock`, `-DVClock <date>`): a shipping build that read it would
 #                             run the app at a fixed time
 #      DVLayoutWidth          Home laid out narrower, as Display Zoom lays it out (`DebugLaunchScreen.layoutWidth`,
@@ -61,7 +63,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.

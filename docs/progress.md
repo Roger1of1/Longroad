@@ -253,6 +253,40 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Figures of other ages and builds in the app: a new body is data alone (10 November 2026, a lane of this branch; not pushed,
+  needs the Mac round).** Roger's plan of the evening before: one painted figure a week, the middle-aged man this week. Items 1–4
+  of [characters.md](handoffs/characters.md) "For the app (Swift)" are done; importing a PSD into the lab and running
+  `gen_art.py` and `build_figure_parts.py` is all it takes for a DEBUG build to draw it (that file, "Adding a figure to the app",
+  has the exact commands):
+  - **FigureRig, per body** (`FigureBody`, `.reference` by default everywhere): `RigSkeleton` is one instance per body with the
+    lab's character rules (the thigh from the drawn thighs, `kb` scaling the stand, the hand, the pivot band, the walk's lengths
+    and the player's steps; waist, eye, crown, hair pivot and tufts from the body's landmarks; its stand's hip height and drawn
+    lean); `ClipRetarget` ports `retargetMap`, `retargetClip` and `keepContacts` rule for rule (each clip retargeted once,
+    deformations dropped, the body's tempo); a body other than the reference is laid out and drawn in its own step 2 slots
+    (`PartPose.image`). The walks by age are presets (`WalkGait.middle`, `.older`, `.child`, `preset(forAge:)`).
+  - **Art tables and images per body:** `gen_art.py` writes `figure-body-<id>.json` (and `figure-bodies.json`, the shipping
+    bodies' index, empty today); `build_figure_parts.py` cuts `figure-part-<id>-<key>.png` on the reference's grid. A body that
+    ships goes into the packages' resources (about 125 KB of images each); the TEST-ONLY `test_elder` and `test_child` (ids
+    `test_…`) into `App/Debug/FigureBodies`, which `project.yml` leaves out of every configuration but Debug
+    (`EXCLUDED_SOURCE_FILE_NAMES`) and whose marker `tools/check-release-harness.sh` refuses in a shipping build.
+  - **The seam for the choice of body** (Roger's decisions of 9 and 10 November: the person picks the family, sex and look, in
+    onboarding and Settings, default from Health's sex; the day's age level, `child`/`middle`/`old`, comes from a daily score
+    being designed): `FigureBodyCatalog.resolve(family: String, age: FigureAge) -> FigureBodyCatalog.Entry` (the family's body at
+    that age, its nearest painted age, the younger of two as near, else the reference), `SceneFigureBody.resolved(family:age:)`
+    and `.environment(\.sceneFigureBody, …)` on `HomePicture`. Not wired: Release resolves to and draws the reference.
+  - **DEBUG:** `-DVFigureBody <id>` draws Home's figure as that body (with any other figure argument), on `Canvas` (the Metal
+    path stays the reference's); in the release harness's needles. SceneRendering 3.12.0 (a body in the environment draws it;
+    without one every build draws as 3.11.0).
+  - **Release unchanged:** the 428 figure tests that existed pass unchanged on 512 KB stacks (440 with the new ones), and the
+    app-probe's `release-poses` report all 16 cases as before. On the TEST-ONLY bodies the Swift rig matches the lab within
+    0.0008 px (walk, stand and slot meshes; measures within 1e-9) and the player within 0.0007 px on 20 sequences step for step
+    (the same events, slot swaps and locomotion) and 306 stills (`export_clip_poses.js --character`, `CharacterGoldenTests`;
+    `intake.py` regenerates and checks them). Previews through the app's pose source:
+    [`docs/specs/ui-mocks/characters/app/`](specs/ui-mocks/characters/app/) (walk, stand, rest, wave, sit; the reference beside
+    the two test bodies).
+  - **Mac:** the zero-warning builds of the four configurations, `SceneRenderingTests` (`FigureBodyRenderingTests` new, the
+    version pin 3.12.0), the release harness (the TEST-ONLY files absent from Release, Internal and Beta), and a look on Home with
+    `-DVFigureBody test_elder` (that `@` survives in the TEST-ONLY images' names, as in the reference's attachments).
 - **Roger's plan and answers, evening of 9 November 2026** (on "what is still missing"):
   - **Figures, one a week.** The illustrator paints one figure a week and Roger hands over its parts: the child is done (the
     figure in the app), the middle-aged man this week, the older man next week, then one sex, age or ethnicity at a time
