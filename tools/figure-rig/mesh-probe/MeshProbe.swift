@@ -528,7 +528,7 @@ public enum MeshProbe {
         GoldenPose(name: "walk, the other shoe's crease at push-off", clip: nil, frame: 22),
         GoldenPose(name: "sit_idle, sitting down (deepest knee fold)", clip: "sit_idle", frame: 42),
         GoldenPose(name: "pick_up, deepest bend", clip: "pick_up", frame: 27),
-        GoldenPose(name: "stretch, hands highest", clip: "stretch", frame: 57),
+        GoldenPose(name: "stretch, hands highest", clip: "stretch", frame: 58),
         GoldenPose(name: "wave, hand highest", clip: "wave", frame: 43),
     ]
 

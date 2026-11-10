@@ -401,6 +401,7 @@ that acts, else both); 腿 legs; 膝盖 the knee (thigh and shin); 脚 the foot;
 | Arcs | `arcs`: a point moves in a straight line over a move. | a breakdown off the line (`pose` with `blend`), FK instead of a linearly keyed target |
 | Slow in and slow out | `slow in and out`: a point's speed jumps within a 1/240 s step. | `ease` (softer), a key between, `retime` |
 | Timing | `timing`: a hand faster than about 4 m/s at life size. | `retime` the move |
+| Calm hands (Home's picks) | A joint's step changing by more than 20 PSD px (about 2 pt on Home) from one 30 fps frame to the next, the clip alone from the stand (`HomeLivelyTests.picksOverTheHold` holds every pick Home plays to it; 10 November 2026, the figure-animation handoff, "Calm hands"). | `retime` only the key-to-key stretch there, a whole frame at a time, a hand target's weight ramp as one stretch; then `audit --transitions` for a draw-order switch that now falls inside the head's outline (`order`) |
 | Weight shift | `weight`: the centre of mass outside the feet while standing; feet sliding or under the ground. | `offset` `hip.x` over the feet; foot pins |
 | Asymmetry | `asymmetry`: back-and-forth keys at even timing or the same size, or both arms in unison. | `vary`; `delay` one arm; a repeat's `vary` |
 | Moving holds | `moving holds`: nothing the clip keys moves for 0.3 s or more. | `micro`; `hold` with `drift` |

@@ -102,6 +102,9 @@ struct HomeLivelyTests {
             let a = Self.largestKick(played), b = Self.largestKick(alone)
             // The hold's breath, idle and breeze add well under 1 px; a pop where a pick starts or ends over it adds its size.
             #expect(a.px <= b.px + 3, "\(name): \(a.px) px at \(a.t) s over the hold, \(b.px) px on its own")
+            // The calm hands (10 November 2026, Roger: "可以"): no pick changes a joint's step by more than about 2 pt in one frame
+            // on its own (before: shade_eyes 51.6, wipe_sweat 74.5, yawn 42.6, stretch 32.0, scratch_head 22.1 PSD px).
+            #expect(b.px <= 2 * Self.point, "\(name): \(b.px) px at \(b.t) s on its own")
             // The feet stand where they stood before the pick (a kick's foot comes back).
             for ankle in [14, 16] {
                 let before = played[0].points[ankle], after = played[played.count - 1].points[ankle]

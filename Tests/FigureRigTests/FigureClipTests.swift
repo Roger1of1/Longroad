@@ -39,8 +39,8 @@ struct FigureClipTests {
         }
     }
 
-    /// Clips whose timing changed after the move to version 2: Roger's picks of 30 October 2026 (`sit_down`, `scratch_head`) and of
-    /// 4 November 2026 (the calmer `stretch`, a calmer `scratch_head` again).
+    /// Clips whose timing changed after the move to version 2: Roger's picks of 30 October 2026 (`sit_down`, `scratch_head`), of
+    /// 4 November 2026 (the calmer `stretch`, a calmer `scratch_head` again) and of 10 November 2026 (the calm hands of both).
     static let retuned: Set<String> = ["sit_down", "scratch_head", "stretch"]
 
     @Test("the frozen version 1 clips read as version 1, as before (the lab's tools/fixtures/clips-v1)")
