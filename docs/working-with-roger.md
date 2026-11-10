@@ -32,6 +32,9 @@ preference.
 - Parallel work is welcome: subagents and lanes on their own `claude/...` branches, reviewed and then integrated
   ("派出 subagent 同时做", "派出一个队伍去做清理"). Roger once asked to spend the session's budget within three hours.
 - Efficiency matters. Roger says "不高效" when a plan looks slow; choose the faster sound route and say why.
+- Who does what (Roger, 10 November 2026): execution goes to sub-agents (lanes) on the standard model; the main session's
+  stronger model is kept for the hard problems, new ideas and architecture, and for reviewing and merging the lanes' work.
+  Set the lanes' model explicitly when starting them; a lane otherwise inherits the main session's.
 - When Roger asks "你能直接帮我做吗", do it if the session can. If it cannot (Roger's Mac, App Store Connect, a GitHub
   setting this session's access cannot change), say so in one line and give the shortest path: one script, or numbered
   taps with the exact URL. `tools/run-simulator.sh` came from such a request.
