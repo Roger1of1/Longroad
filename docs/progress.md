@@ -253,6 +253,12 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Full Mac round on `59bff0a3` (`37677556`, 9 November 2026): green.** Compile step clean; `swift test` full suite 4,958 tests
+  in 768 suites passed (the 2 known issues); app and widget Debug, Release, Internal and Beta 0 warnings; the release harness
+  clean (24 needles); UI tests 99 run, 19 skipped (the 18 full-check audits, Roger's 全员检查 only, and the one skipped before),
+  0 failures; 178 screenshots, among them Roger's setup (`home-moreZoomed_*`, 320 pt at xL: every Notes text inside its card)
+  and the sky at 09:00, 18:00 and 22:00 in both appearances (`home-sky*`). This validates every 9 November lane on the Mac.
+  Next: a TestFlight build of `Longroad Beta` from this branch for Roger (not a merge into `main`).
 - **The store's indexes on the SQLite file, schema 6.0.0 reverted (9 November 2026; the data review's D5, Roger's approval
   "清理旧记录加索引"; the mechanism is ours; on the fix lane's branch, not pushed).** The Mac run of `SchemaV6Tests` below showed
   schema 6.0.0 hashing exactly like 5.0.0, so it could never migrate a 5.0.0 store. The same four indexes now live on the store
