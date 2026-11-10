@@ -93,6 +93,12 @@ public struct DayTrace: Sendable, Equatable {
     /// The reset the engine's step 0 applied before this day (spec 5.7: more than 14 missing days reset the detectors, more
     /// than 60 re-enter the cold start); the TS-6 realism tables count them (metric (b)).
     public let resetKind: ResetKind
+    /// The standardized innovations (`FeatureDailyOutput.standardizedInnovation`, clipped ±3) of the night's total sleep time and
+    /// sleep onset and of the row's own daytime steps: each against the person's own level and workday pattern. Read only by the
+    /// figure's daily-age preview (`DailyAgeEvaluation`, section 43); nil without a reading.
+    public let totalSleepInnovation: Double?
+    public let sleepOnsetInnovation: Double?
+    public let stepsInnovation: Double?
 
     public init(
         row: Int, night: Int, isScored: Bool, daytimeSpan: Int, layers: ActiveLayers, labels: Set<ContextLabel>,
@@ -107,7 +113,8 @@ public struct DayTrace: Sendable, Equatable {
         swcStateReset: Bool = false,
         rhrDeviation: Double? = nil,
         relabelsChanged: [Int: ContextLabel]? = nil, lnSDNN: Double? = nil, sdnnSampleCount: Int? = nil,
-        cusumGateWithheld: Bool = false, daytimeHeartZ: Double? = nil, resetKind: ResetKind = .none
+        cusumGateWithheld: Bool = false, daytimeHeartZ: Double? = nil, resetKind: ResetKind = .none,
+        totalSleepInnovation: Double? = nil, sleepOnsetInnovation: Double? = nil, stepsInnovation: Double? = nil
     ) {
         self.row = row
         self.night = night
@@ -156,6 +163,9 @@ public struct DayTrace: Sendable, Equatable {
         self.cusumGateWithheld = cusumGateWithheld
         self.daytimeHeartZ = daytimeHeartZ
         self.resetKind = resetKind
+        self.totalSleepInnovation = totalSleepInnovation
+        self.sleepOnsetInnovation = sleepOnsetInnovation
+        self.stepsInnovation = stepsInnovation
     }
 
     /// 生产档位（与结算同一条链：`StatusItem.tier`，带位置取引擎的持续带；AgeEngine 3.6.0）。TRAVEL、未打分、不可评估 → nil。
