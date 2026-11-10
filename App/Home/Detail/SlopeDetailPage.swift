@@ -691,11 +691,18 @@ struct TierScale: View {
 /// The current cell's value is "Today"; it carries no selected trait, as onboarding's `TourCell` (the cells cannot be tapped).
 /// The trait went in the 22 October round as a candidate for the page's "Hit area is too small" finding without an element; the
 /// finding stayed (23 October), and the weather page's audit narrowed it to the slope-only blocks (see `TierScale`).
+///
+/// The pen ring clears the cell's text (10 November 2026). The cell is about 64 × 72 pt and its words fill it, so the mock's
+/// ring, 3 / 2 pt beyond the cell, drew its ink inside the cell and through the tier word's lower corners ("Steady", "稳着来":
+/// `detail-slope_*` of the 9 November Mac round). The cell takes the tall ring `ringOutset` beyond itself on every side: the
+/// ink is then about 76 × 82 pt, 5 pt outside the cell, and its inner edge passes the widest word's corners with room to
+/// spare, 7 pt under the title and 13 pt above the value. The outset grows with the text, as the cell does.
 private struct TierCell: View {
     let tier: SlopeTier
     let isCurrent: Bool
 
     @ScaledMetric(relativeTo: .footnote) private var glyphWidth: CGFloat = 40
+    @ScaledMetric(relativeTo: .footnote) private var ringOutset: CGFloat = 8
 
     var body: some View {
         TierColumn {
@@ -716,7 +723,7 @@ private struct TierCell: View {
         .padding(.horizontal, 6 - TierColumn.slack / 2)
         .padding(.vertical, 6)
         .frame(minWidth: 64)
-        .pencilCircled(isCurrent)
+        .pencilCircled(isCurrent, tall: true, outset: CGSize(width: ringOutset, height: ringOutset))
         .accessibilityElement(children: .combine)
         .accessibilityValue(isCurrent ? Text("home.today.label.today") : Text(verbatim: ""))
     }
