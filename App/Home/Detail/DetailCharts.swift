@@ -457,8 +457,9 @@ struct StepsChart: View {
         if let first = actual.first, let last = actual.last {
             VStack(alignment: .leading, spacing: 0) {
                 // The margin note repeats the legend's "At today's pace" by the dashed line's end (D-UI-14; hidden from VoiceOver).
+                // Printed, as Chinese is, the note would be the legend's words a second time: not drawn in Chinese.
                 if projection?.last != nil {
-                    ChartNoteRow(note: Text("detail.legend.atPace"), trailingInset: insets.trailing)
+                    ChartNoteRow(note: Text("detail.legend.atPace"), trailingInset: insets.trailing, repeatsLabelInChinese: true)
                 }
                 plot(start: first.at, now: last)
                     .frame(height: 160)

@@ -338,7 +338,8 @@ private struct UsualRangeLine: View {
         let upper: Double = scale.position(of: figures.range.upperBound)
         VStack(alignment: .leading, spacing: 0) {
             FractionAnchorLayout(fraction: (lower + upper) / 2, insets: Self.insets) {
-                HandNote(text: Text("detail.slope.range.note"), tilt: -2)
+                // In Chinese the note's words are the label's just above ("你的平常范围"): not drawn there.
+                HandNote(text: Text("detail.slope.range.note"), tilt: -2, repeatsLabelInChinese: true)
             }
             drawing(scale: scale, lower: lower, upper: upper)
                 .frame(height: height)
