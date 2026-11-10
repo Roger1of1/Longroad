@@ -178,7 +178,70 @@ func placed(_ point: FigureJoints.Point, by pose: FigurePose, part: FigurePart) 
     return strip.transform.apply(x: point.x - box.x, y: point.y - box.y)
 }
 
+/// A TEST-ONLY body's table (`App/Debug/FigureBodies`, which only the app's Debug configuration bundles), from the repository
+/// (run.sh runs the probe there).
+func debugBodyURL(_ id: String) -> URL {
+    URL(fileURLWithPath: "App/Debug/FigureBodies").appendingPathComponent(FigureBody.resourceName(id) + ".json")
+}
+
+/// A PNG's size from its header, or nil.
+func pngSize(_ url: URL) -> (width: Int, height: Int)? {
+    guard let data = try? Data(contentsOf: url), data.count > 24 else { return nil }
+    let bytes = [UInt8](data.prefix(24))
+    func word(_ at: Int) -> Int { bytes[at..<at + 4].reduce(0) { $0 << 8 | Int($1) } }
+    return (word(16), word(20))
+}
+
+/// Another body through the app's pose source (`RigPoseSource(body:)`, as `-DVFigureBody` draws it): walking, standing with its
+/// picks and the drawn pose, every part one of the body's own images (`PartPose.image`), whose file `build_figure_parts.py` cut at
+/// the size the renderer draws it in (`FigurePartArt.bodyImagePixels`); and the reference still the reference.
+func checkBodies() {
+    for id in ["test_elder", "test_child"] {
+        guard let body = try? FigureBody.load(contentsOf: debugBodyURL(id)) else {
+            expect(false, "\(id): its table reads")
+            continue
+        }
+        let source = RigPoseSource(triggers: FigurePoseSources.triggers, body: body)
+        let keys = Set(body.imageKeys)
+        var poses: [FigurePose] = []
+        for (posture, from) in [(Posture.walking, 0.0), (.standing, 3.0), (.reading, 12.0), (.resting, 20.0)] {
+            for frame in 0..<60 {
+                poses.append(source.pose(for: request(sceneParameters(posture: posture), time: 900_000 + from + Double(frame) / 30)))
+            }
+        }
+        poses.append(source.pose(for: request(sceneParameters(posture: .walking), time: nil)))
+        poses.append(FigurePose.drawn(slopeDegrees: 5, body: body))
+        let named = poses.allSatisfy { pose in !pose.parts.isEmpty && pose.parts.allSatisfy { $0.image.map(keys.contains) ?? false } }
+        expect(named, "\(id): every part of its poses is one of its own images")
+        expect(poses.allSatisfy { $0.parts.allSatisfy { $0.strips.allSatisfy { $0.transform.tx.isFinite && $0.transform.ty.isFinite } } },
+               "\(id): finite strips")
+        // Its walk is its own: the older or the child's beat, on its legs.
+        let walk = source.walkParameters(for: request(sceneParameters(), time: 1))
+        expect(walk.gait == body.gait && walk.gait != WalkParameters.defaultGait, "\(id): walks its own walk")
+        var sized = 0
+        for key in keys {
+            let url = URL(fileURLWithPath: "App/Debug/FigureBodies").appendingPathComponent(FigureBody.imageResource(id, key) + ".png")
+            let pixels = FigurePartArt.bodyImagePixels(box: body.imageBox(key)!)
+            guard let size = pngSize(url) else {
+                expect(false, "\(id): no image for \(key)")
+                continue
+            }
+            if size.width == pixels.width && size.height == pixels.height { sized += 1 }
+        }
+        expect(sized == keys.count, "\(id): \(sized) of \(keys.count) images at the renderer's size")
+        print("app-probe check: \(id): \(poses.count) poses in its own \(keys.count) images, \(poses[0].parts.count) slots drawn")
+    }
+    expect(FigurePoseSources.source(for: .reference) as AnyObject === FigurePoseSources.current as AnyObject, "the reference's source is Release's")
+    // A body's image grid is the rule the reference's table was cut by (build_figure_parts.py's `scaled_grid`).
+    for part in FigurePart.allCases {
+        let entry = FigurePartArt.entry(part)
+        expect(FigurePartArt.bodyImagePixels(box: entry.box) == entry.image && FigurePartArt.bodyImageRect(box: entry.box) == FigurePartArt.imageRect(part),
+               "\(part): the body image grid is the reference's")
+    }
+}
+
 func check() -> Int32 {
+    checkBodies()
     // The mapping: the tiers' own values, the layout's slope, walk set C.
     for tier in 0..<5 {
         for slope in SlopeTier.allCases {
@@ -407,6 +470,7 @@ func check() -> Int32 {
     checkHold()
     checkEnergy()
     checkPictures()
+    checkHomeAlive()
     checkPicture()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
@@ -658,9 +722,12 @@ func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windo
 /// on the stage it drew, whether the figure draws the reading book (`WatercolorFigureStyle`'s rule), and the poses inside
 /// `windows` (seconds from the start), for tools/watercolor-art/render_figure_home.py. `before`: what Release played from 4 to
 /// 9 November 2026 (`novemberFourth`), the same frames as that build's with no gap in them.
-func exportHome(_ path: String, script: [(Posture, Double)], slope: SlopeTier, fps: Double, before: Bool, windows: [ClosedRange<Double>]) -> Int32 {
+func exportHome(_ path: String, script: [(Posture, Double)], slope: SlopeTier, fps: Double, before: Bool, windows: [ClosedRange<Double>],
+                body: FigureBody = .reference, clip: String? = nil) -> Int32 {
+    // `clip`: the DEBUG preview's actions instead of the postures (`-DVFigureClip`): the clip again and again through its chain.
+    let actions: FigureActions? = clip.map { FigureActions(program: .clip($0), freezeAt: nil) }
     let postures: FigurePostures = before ? novemberFourth.postures : .bundled
-    let source = RigPoseSource(triggers: before ? novemberFourth.triggers : FigurePoseSources.triggers, postures: postures)
+    let source = RigPoseSource(triggers: before ? novemberFourth.triggers : FigurePoseSources.triggers, postures: postures, body: body)
     let t0 = 800_000_000.0
     var frames: [[String: Any]] = []
     var picks: [String] = []
@@ -670,8 +737,10 @@ func exportHome(_ path: String, script: [(Posture, Double)], slope: SlopeTier, f
         let book: Bool = posture == .reading && postures.plan(Posture.reading.rawValue) == .drawn
         for _ in 0..<Int((seconds * fps).rounded()) {
             let t = Double(k) / fps
-            let pose = source.pose(for: request(sceneParameters(slope: slope, posture: posture), time: t0 + t))
-            let tops = staged ? stageTops(source) : []
+            var asked = request(sceneParameters(slope: slope, posture: posture), time: t0 + t)
+            asked.actions = actions
+            let pose = source.pose(for: asked)
+            let tops = staged || actions != nil ? stageTops(source) : []
             for name in tops where !last.contains(name) && name != "idle_breathe" { picks.append(String(format: "%@ at %.2f s", name, t)) }
             last = tops
             var frame: [String: Any] = ["t": (t * 1e4).rounded() / 1e4, "posture": posture.rawValue, "clips": tops, "book": book,
@@ -683,8 +752,8 @@ func exportHome(_ path: String, script: [(Posture, Double)], slope: SlopeTier, f
     }
     print("app-probe export-home\(before ? " --before" : ""): picks \(picks.isEmpty ? "none" : picks.joined(separator: ", "))")
     let document: [String: Any] = [
-        "state": "\(before ? "Release 4–9 November 2026" : "Release"), young body, \(slope) (\(slope.degrees)°), \(fps) fps",
-        "slopeDegrees": slope.degrees, "fps": fps, "before": before,
+        "state": "\(before ? "Release 4–9 November 2026" : "Release"), \(body.isReference ? "the young figure" : "the body \(body.id)"), young body, \(slope) (\(slope.degrees)°), \(fps) fps",
+        "slopeDegrees": slope.degrees, "fps": fps, "before": before, "body": body.id, "clip": clip ?? NSNull(),
         "script": script.map { ["posture": $0.0.rawValue, "seconds": $0.1] }, "picks": picks, "frames": frames,
     ]
     return write(document, to: path, what: "export-home")
@@ -1402,6 +1471,8 @@ func json(_ pose: FigurePose) -> [[String: Any]] {
         }
         var entry: [String: Any] = ["part": part.part.rawValue, "strips": strips]
         if let attachment = part.attachment { entry["attachment"] = attachment }
+        // Another body's slot: the image it draws (`PartPose.image`).
+        if let image = part.image { entry["image"] = image }
         return entry
     }
 }
@@ -2183,6 +2254,72 @@ func checkEnergy() {
         && FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.still.minimumInterval) == nil, "energy: the display link's 30, 15 or nothing")
 }
 
+/// Home's figure alive and never stuck (10 November 2026; Roger on TestFlight 1594.2: "不够在手机里活动度，感觉有时候卡住了也不确
+/// 定"), through Release's pose source:
+/// - **A clock set back** (the device's clock moved back by hand or by the network): before, a standing Home drew the stage's last
+///   pose until the clock caught up, a figure frozen for as long as the clock went back; now the stage goes on from where it was
+///   (`RigPoseSource.Staged.offset`): every frame after the set-back moves, and the first follows the last before it.
+/// - **A stage's seed** follows the second it starts (`RigPoseSource.Staged.seed(startingAt:)`): Home opened at another second picks
+///   in another order; the same times give the same frames; a frozen stage (the UI tests' stills) draws the same still whenever
+///   it starts.
+/// - **Never still**: over a minute of a standing Home, some joint moves at least 1 pt (10.5 PSD px) in every second.
+func checkHomeAlive() {
+    let t0 = 5_000.0
+    func standing(_ source: RigPoseSource, at time: Double, freezeAt: Double? = nil) -> FigurePose {
+        var r = request(sceneParameters(posture: .standing), time: time)
+        r.postureFreezeAt = freezeAt
+        return source.pose(for: r)
+    }
+    // A clock set back by a minute after 5 s of standing.
+    let product = RigPoseSource(triggers: FigurePoseSources.triggers)
+    var before: [FigurePose] = []
+    for k in 0..<150 { before.append(standing(product, at: t0 + Double(k) / 30)) }
+    var after: [FigurePose] = []
+    for k in 0..<90 { after.append(standing(product, at: t0 + 5 - 60 + Double(k) / 30)) }
+    let still = zip(after, after.dropFirst()).filter { $0 == $1 }.count
+    expect(still == 0, "home alive: \(still) of 89 frames after the clock was set back repeat the one before (frozen)")
+    let jump = hypot(torsoCentre(after[0]).x - torsoCentre(before.last!).x, torsoCentre(after[0]).y - torsoCentre(before.last!).y)
+    expect(jump < 5, "home alive: the first frame after the clock was set back follows the last before it (\(jump) px)")
+    // Seeds: the same times give the same frames; another second, other picks; a frozen stage, the same still.
+    func picks(startingAt start: Double) -> [String] {
+        let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+        var out: [String] = [], last: [String] = []
+        for k in 0..<(60 * 30) {
+            _ = standing(source, at: start + Double(k) / 30)
+            let tops = stageTops(source)
+            for name in tops where !last.contains(name) && name != "idle_breathe" { out.append(name) }
+            last = tops
+        }
+        return out
+    }
+    let here = picks(startingAt: t0), again = picks(startingAt: t0), elsewhere = picks(startingAt: t0 + 7)
+    expect(here == again, "home alive: the same times give the same picks")
+    expect(here != elsewhere, "home alive: Home opened at another second picks in another order (\(here) and \(elsewhere))")
+    let frozen = [t0, t0 + 7, t0 + 123].map { start in standing(RigPoseSource(triggers: FigurePoseSources.triggers), at: start, freezeAt: 0) }
+    expect(frozen.dropFirst().allSatisfy { $0 == frozen[0] }, "home alive: a frozen stage draws the same still whenever it starts")
+    // Never still: in every second of a minute of standing, some joint (the head, a hand, the scarf's tip) moves at least 1 pt.
+    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+    var points: [[FigureJoints.Point]] = []
+    for k in 0..<(60 * 30) {
+        _ = standing(source, at: t0 + Double(k) / 30)
+        guard let j = source.caches.withLock({ $0.stages.last?.stage.engineNow().joints() }) else { continue }
+        points.append([j.head, j.arms[0].hand, j.arms[1].hand, j.scarf[j.scarf.count - 1]])
+    }
+    var stillest = Double.infinity
+    for start in stride(from: 30, to: points.count - 30, by: 5) {
+        var most = 0.0
+        for joint in 0..<4 {
+            let xs = points[start..<(start + 30)].map { $0[joint].x }, ys = points[start..<(start + 30)].map { $0[joint].y }
+            most = max(most, hypot(xs.max()! - xs.min()!, ys.max()! - ys.min()!))
+        }
+        stillest = min(stillest, most)
+    }
+    expect(points.count == 60 * 30, "home alive: a stage every frame")
+    print(String(format: "home alive: picks in the first minute %@; the stillest second moves %.1f PSD px (%.2f pt)",
+                 here.joined(separator: ", "), stillest, stillest * 0.095))
+    expect(stillest >= 10.5, "home alive: some part moves at least 1 pt in every second (\(stillest) px)")
+}
+
 // MARK: - main
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -2274,7 +2411,8 @@ case "export-home" where arguments.count >= 3:
         guard parts.count == 2, let posture = Posture(rawValue: String(parts[0])), let seconds = Double(parts[1]) else { return nil }
         return (posture, seconds)
     }
-    var slope = SlopeTier.gentle, fps = 30.0, before = false, windows: [ClosedRange<Double>] = []
+    var slope = SlopeTier.gentle, fps = 30.0, before = false, windows: [ClosedRange<Double>] = [], body = FigureBody.reference
+    var clip: String?
     var rest = Array(arguments.dropFirst(3))
     while let argument = rest.first {
         rest.removeFirst()
@@ -2282,6 +2420,17 @@ case "export-home" where arguments.count >= 3:
         case "--slope": slope = rest.first.flatMap { SlopeTier(rawValue: $0) } ?? slope; if !rest.isEmpty { rest.removeFirst() }
         case "--fps": fps = rest.first.flatMap { Double($0) } ?? fps; if !rest.isEmpty { rest.removeFirst() }
         case "--before": before = true
+        case "--body":
+            // Another body's table (`figure-body-<id>.json`): FigureRig's bundle, else App/Debug/FigureBodies (TEST-ONLY bodies).
+            guard let id = rest.first, let found = FigureBody.bundled(id) ?? (try? FigureBody.load(contentsOf: debugBodyURL(id))) else {
+                print("export-home: --body names no body (FigureRig's resources or App/Debug/FigureBodies)")
+                exit(2)
+            }
+            body = found
+            rest.removeFirst()
+        case "--clip":
+            clip = rest.first
+            if !rest.isEmpty { rest.removeFirst() }
         default:
             let ends = argument.split(separator: "-").compactMap { Double($0) }
             if ends.count == 2 && ends[0] <= ends[1] { windows.append(ends[0]...ends[1]) }
@@ -2291,7 +2440,7 @@ case "export-home" where arguments.count >= 3:
         print("export-home: SCRIPT is postures and seconds, e.g. walking:3,standing:45")
         exit(2)
     }
-    exit(exportHome(arguments[1], script: script, slope: slope, fps: fps, before: before, windows: windows))
+    exit(exportHome(arguments[1], script: script, slope: slope, fps: fps, before: before, windows: windows, body: body, clip: clip))
 case "measure-alive":
     exit(measureAlive())
 case "export-layout" where arguments.count >= 2:
@@ -2301,6 +2450,6 @@ case "release-poses":
     for line in releasePoses() { print(line) }
     exit(0)
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [FROM-TO ...] | export-layout OUT.json")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [FROM-TO ...] | export-layout OUT.json")
     exit(2)
 }

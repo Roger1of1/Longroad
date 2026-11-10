@@ -1,0 +1,172 @@
+import Foundation
+
+/// Clips on another body (clips/FORMAT.md, "Characters and retargeting"; the lab's `retargetMap`, `retargetClip` and the player's
+/// `keepContacts`, ported rule for rule). Clips are written for the reference figure. On another body the player retargets each
+/// clip when it is added (`clip(_:)`), and keeps the feet of the legs a clip moves, and the hands a clip brings near the ground,
+/// where the reference's would be (`keepContacts`):
+/// - positions on the ground, the seat or the root, and root and hip.x, scale by `k`, the body's leg over the reference's;
+/// - hip.y (and a hip target's height in root or ground space) scales by the ratio of the two still stands' hip heights, so the
+///   reference's stand is the body's own stand and the ground stays the ground;
+/// - the spine's, the head's and the arms' rotations keep their difference from the still stand (offset by the body's stand minus
+///   the reference's: a body drawn stooped stays stooped and keeps its gaze); the legs keep their angles;
+/// - the shoulders' offsets scale by the chest's length; an IK target in the head's space by the head's size, in a bone's space
+///   by that bone's length; the stage's seat by `k`;
+/// - additive clips without a reference keep their rotations and scale their translations by `k`;
+/// - version 5 deformations are dropped: a lattice is fitted to one painting's pixels, so it does not carry to another body's art.
+/// On the reference nothing changes (the player has no retarget then).
+struct ClipRetarget: Sendable {
+    /// The body's leg over the reference's.
+    let k: Double
+    /// A target space's scale (the lab's `space`).
+    let space: [FigureClip.Space: Double]
+    /// The rotations kept against the still stand: channel index and the body's stand minus the reference's (degrees).
+    let offset: [(channel: Int, value: Double)]
+    /// The translations' scales: channel index and factor (root, hip, the shoulders).
+    let scale: [(channel: Int, value: Double)]
+    /// The hip's height ratio (`scale` of hip.y), for a hip target's height.
+    let hipY: Double
+
+    /// The rotations kept against the stand (the lab's `RETARGET_KEEP`).
+    static let kept: [FigureClip.Bone] = [.pelvis, .chest, .neck, .head, .uarm0, .farm0, .hand0, .uarm1, .farm1, .hand1]
+
+    /// The map for the body whose skeleton is `body`, against the reference, with the still stands of `parameters`' body and
+    /// spirit on level ground with the near foot in front (the lab's `retargetMap` over both rigs' `solve('standing', 0, true)`).
+    init(body C: RigSkeleton, parameters: WalkParameters) {
+        let Q = RigSkeleton.reference
+        let s = Self.stillStand(Q, parameters), s2 = Self.stillStand(C, parameters)
+        k = C.leg / Q.leg
+        var space: [FigureClip.Space: Double] = [
+            .ground: k, .root: k, .seat: k, .head: C.headSize / Q.headSize, .chest: C.chest / Q.chest, .pelvis: C.pelvis / Q.pelvis,
+            .neck: C.neck / Q.neck,
+        ]
+        for i in 0...1 {
+            let a = C.arms[i], b = Q.arms[i]
+            space[i == 0 ? .thigh0 : .thigh1] = C.thigh / Q.thigh
+            space[i == 0 ? .shin0 : .shin1] = C.shin / Q.shin
+            space[i == 0 ? .uarm0 : .uarm1] = a.upperArm / b.upperArm
+            space[i == 0 ? .farm0 : .farm1] = a.forearm / b.forearm
+            space[i == 0 ? .hand0 : .hand1] = C.hand / Q.hand
+        }
+        self.space = space
+        offset = Self.kept.map { bone in
+            let c = ChannelPose.index(bone, .rot)!
+            return (c, s2[c] - s[c])
+        }
+        typealias P = ChannelPose
+        hipY = s2[P.hipY] / s[P.hipY]
+        let chest = space[.chest]!
+        scale = [(P.rootX, k), (P.rootY, k), (P.hipX, k), (P.hipY, hipY), (P.shoulderX(0), chest), (P.shoulderY(0), chest),
+                 (P.shoulderX(1), chest), (P.shoulderY(1), chest)]
+    }
+
+    /// A still stand's channels (no time, no springs, no breath, the arms at their targets: the lab's `solve('standing', 0, true)`
+    /// decomposed at root 0).
+    static func stillStand(_ K: RigSkeleton, _ parameters: WalkParameters) -> ChannelPose {
+        var p = parameters
+        p.secondary = false
+        p.slopeDegrees = 0
+        var state = WalkState(slopeDegrees: 0)
+        let j = WalkSolver.step(&state, parameters: p, dt: 0, posture: .standing(front: 0), breathing: false, skeleton: K)
+        return ClipKinematics(K).decompose(j, rootX: 0, tangent: 0)
+    }
+
+    /// A pose of this body as the reference's channels (the inverse of the map), for `keepContacts`.
+    func toReference(_ p: ChannelPose) -> ChannelPose {
+        var out = p
+        for (c, d) in offset { out[c] -= d }
+        for (c, f) in scale { out[c] /= f }
+        return out
+    }
+
+    /// `clip` on the body (the lab's `retargetClip`).
+    func clip(_ c: FigureClip) -> FigureClip {
+        var out = c
+        func map(_ keys: inout [FigureClip.Key], _ f: (Double) -> Double, slope: Double) {
+            for i in keys.indices {
+                keys[i].v = f(keys[i].v)
+                if let tin = keys[i].tin { keys[i].tin = tin * slope }
+                if let tout = keys[i].tout { keys[i].tout = tout * slope }
+            }
+        }
+        let delta = c.mode == .additive && c.reference == nil
+        for (bone, channels) in c.bones {
+            for (channel, keys) in channels {
+                var keys = keys
+                let index = ChannelPose.index(bone, channel)!
+                if channel == .rot {
+                    guard !delta, let d = offset.first(where: { $0.channel == index })?.value, d != 0 else { continue }
+                    map(&keys, { $0 + d }, slope: 1)
+                } else {
+                    let f = scale.first { $0.channel == index }?.value ?? 1
+                    map(&keys, { $0 * f }, slope: f)
+                }
+                out.bones[bone]![channel] = keys
+            }
+        }
+        for (effector, target) in c.ik {
+            var t = target
+            let f = space[t.space] ?? k
+            if var x = t.x {
+                map(&x, { $0 * f }, slope: f)
+                t.x = x
+            }
+            // A hip's height above the ground, as hip.y.
+            let g = effector == .hip && t.space != .seat ? hipY : f
+            if var y = t.y {
+                map(&y, { $0 * g }, slope: g)
+                t.y = y
+            }
+            out.ik[effector] = t
+        }
+        if let seat = c.stageSeat {
+            out.stageSeat = FigureClip.Seat(x: seat.x * k, height: seat.height * k, depth: seat.depth * k)
+        }
+        out.deform = nil
+        return out
+    }
+
+    /// Each leg a clip moves (its thigh or shin owned, weight w) puts its foot where the reference's foot would be for this pose,
+    /// scaled by `k` from the hip and from the ground, so ground contacts hold on a body with other proportions or another stand;
+    /// an arm a clip moves does the same with its hand's end while the reference's is near the ground (fully within 0.08 units, not
+    /// at all from 0.35), so a hand that reaches the ground on the reference reaches it, and does not go through it, on the body
+    /// (the lab's `keepContacts`). The IK's soft reach starts no nearer than the reference's own reach (its limb's extension in
+    /// this pose), so a limb the reference holds straight is not bent by the softening. `p`: the composed channels, `j` the
+    /// body's joints from them; `own`: the bones the clips own, by `FigureClip.Bone.index`; `th`: the slope (degrees).
+    func keepContacts(_ p: ChannelPose, _ j: inout LabJoints, own: [Double], kin: ClipKinematics, slope th: Double, tangent: Double,
+                      legSoft: Double, armSoft: Double) {
+        typealias B = FigureClip.Bone
+        let reference = ClipKinematics.reference, R = RigSkeleton.reference
+        var refJoints: LabJoints?
+        func ref() -> LabJoints {
+            if let refJoints { return refJoints }
+            let r = reference.forward(toReference(p), tangent: tangent)
+            refJoints = r
+            return r
+        }
+        func extension_(_ a: Vec2, _ b: Vec2, _ length: Double) -> Double { min(1, hypot(b.x - a.x, b.y - a.y) / length) }
+        for i in 0...1 {
+            let w = max(own[B.thigh(i).index], own[B.shin(i).index])
+            guard w > 0 else { continue }
+            let rj = ref()
+            let c = reference.contact(rj.legs[i], support: th, ground: tangent), x = j.hip.x + (c.x - rj.hip.x) * k
+            let soft = max(legSoft, extension_(rj.hip, rj.legs[i].ankle, R.thigh + R.shin))
+            let foot = kin.foot(FootContact(x: x, y: x * tangent + (c.y - c.x * tangent) * k, roll: c.roll), support: th, ground: tangent)
+            kin.leg(&j, i, to: foot, weight: w, soft: soft)
+        }
+        for i in 0...1 {
+            let w = max(own[B.upperArm(i).index], own[(i == 0 ? B.farm0 : B.farm1).index])
+            guard w > 0 else { continue }
+            let rj = ref()
+            let h = rj.arms[i].hand, up = h.y - h.x * tangent, near = 1 - RigMath.smoother((up - 0.08) / 0.27)
+            guard near > 0 else { continue }
+            // The hand at the reference's angle, the elbow on the reference's side (its forearm turned counter-clockwise from the
+            // upper arm: forward), so it never flips.
+            let a = rj.arms[i]
+            let ccw = (a.elbow.x - a.shoulder.x) * (a.wrist.y - a.elbow.y) - (a.elbow.y - a.shoulder.y) * (a.wrist.x - a.elbow.x) > 0
+            let x = j.hip.x + (h.x - rj.hip.x) * k
+            let soft = max(armSoft, extension_(a.shoulder, a.wrist, R.arms[i].upperArm + R.arms[i].forearm))
+            kin.reach(&j, i, to: Vec2(x: x, y: x * tangent + up * k), weight: w * near, soft: soft, hand: true,
+                      rot: ClipKinematics.angleDown(a.wrist, a.hand), fold: ccw ? .forward : .back)
+        }
+    }
+}

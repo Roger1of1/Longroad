@@ -35,13 +35,25 @@ struct WatercolorFigureLayer: View {
     @Environment(\.sceneFrameLog) private var frameLog
     /// `canvas`, unless the app's DEBUG launch argument `-DVFigureRenderer metal` asks for the Metal path (`FigureMetalLayer`).
     @Environment(\.sceneFigureRenderer) private var figureRenderer
+    /// The body drawn (`SceneFigureBody`; nil, the reference): its own pose source and images. A body whose images are not all
+    /// found draws as the reference.
+    @Environment(\.sceneFigureBody) private var sceneFigureBody
     @Environment(\.displayScale) private var displayScale
+
+    /// Another body to draw, when the environment names one that is whole.
+    private var figureBody: SceneFigureBody? { sceneFigureBody.flatMap { $0.isComplete ? $0 : nil } }
+
+    /// The pose source drawn from: the given one (the reference's), or the environment's body's own.
+    private var source: any FigurePoseSource {
+        figureBody.map { FigurePoseSources.source(for: $0.body) } ?? poseSource
+    }
 
     var body: some View {
         if drivesLimbClock {
+            // The Metal path draws the reference's meshes only: another body stays on `Canvas`.
             if let metal = FigureMetalLayer(
-                renderer: figureRenderer, parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd,
-                actions: figurePreview?.actions, silhouette: silhouette, poseSource: poseSource, displayScale: displayScale,
+                renderer: figureBody == nil ? figureRenderer : .canvas, parameters: parameters, layout: layout, travel: travel,
+                focusEnd: focusEnd, actions: figurePreview?.actions, silhouette: silhouette, poseSource: source, displayScale: displayScale,
                 postureFreezeAt: figurePreview?.postureFreezeAt, picture: figurePicture, fallback: { AnyView(canvasClock) }
             ) {
                 metal
@@ -83,7 +95,7 @@ struct WatercolorFigureLayer: View {
     /// and the pose source says its pose does.
     private func settles(at date: Date) -> Bool {
         FigureHold.mayStop(
-            settled: poseSource.isSettled(request(time: date.timeIntervalSinceReferenceDate)), showsGround: layout.showsGround,
+            settled: source.isSettled(request(time: date.timeIntervalSinceReferenceDate)), showsGround: layout.showsGround,
             travel: travel, at: date
         )
     }
@@ -112,7 +124,7 @@ struct WatercolorFigureLayer: View {
         let poseRequest: FigurePoseRequest = request(time: time, resumesHold: resumesHold)
         let box: CGRect = placement.rect(WatercolorArt.figureCanvas)
         let anchor: CGRect = placement.rect(FigurePartArt.restBounds)
-        let source: any FigurePoseSource = poseSource
+        let source: any FigurePoseSource = self.source
         let pose: FigurePose = time == nil
             ? source.pose(for: poseRequest)
             : FigureSignposts.pose(parameters.posture.rawValue) { source.pose(for: poseRequest) }
@@ -124,7 +136,8 @@ struct WatercolorFigureLayer: View {
             theme: theme,
             silhouette: silhouette,
             frameLog: time == nil || !logs ? nil : frameLog,
-            frameTime: time
+            frameTime: time,
+            figureBody: figureBody
         )
         .overlay(alignment: .topLeading) {
             Color.clear

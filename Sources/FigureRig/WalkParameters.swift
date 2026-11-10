@@ -227,12 +227,51 @@ public struct WalkGait: Sendable, Equatable, Codable {
         rollIn: 0.14, heelRise: 0.545, strike: 20, push: -60, bobAmp: 0.048, bobPhase: 0.132, hipReach: 0.99, footReach: 0.996,
         hipSoft: 0.038, hipTrack: true, ikSoft: 0.997, lean: 2, leanSway: 0.8, armAmp: 26, elbow: 14, elbowSwing: 8)
 
-    /// The preset of a set's letter ("A", "B", "C"), as the lab's `walk` state names it.
+    // Walks by age (walk-variants.json `middle`, `older`, `child`; the lab README, "Walks by age"; 30 October 2026). Written in the
+    // reference figure's units, as A to C are: a body with other legs scales their lengths by its own (`FigureBody`). Roger has
+    // reviewed none of them; C stays the normal walk.
+
+    /// Middle-aged: a little steadier than C, a 1.12 s beat, somewhat shorter steps and less push-off, a little more knee and lean.
+    public static let middle = WalkGait(
+        cycle: 1.12, stepLen: 0.62, stride: 2.4, beta: 0.61, bias: -0.312, biasSlope: 1.95, lift: 0.24, liftBase: 0.03,
+        rollIn: 0.14, heelRise: 0.56, strike: 18, push: -54, bobAmp: 0.045, bobPhase: 0.132, hipReach: 0.985, footReach: 0.993,
+        hipSoft: 0.038, hipTrack: true, ikSoft: 0.994, lean: 3, leanSway: 0.7, armAmp: 23, elbow: 16, elbowSwing: 7)
+    /// Older: shorter steps, a slower beat, more knee bend, a forward lean and less arm swing.
+    public static let older = WalkGait(
+        cycle: 1.16, stepLen: 0.62, stride: 2.17, beta: 0.63, bias: -0.282, biasSlope: 1.95, lift: 0.18, liftBase: 0.03,
+        rollIn: 0.12, heelRise: 0.62, strike: 12, push: -42, bobAmp: 0.034, bobPhase: 0.132, hipReach: 0.965, footReach: 0.984,
+        hipSoft: 0.04, hipTrack: true, ikSoft: 0.984, lean: 6, leanSway: 0.5, armAmp: 15, elbow: 22, elbowSwing: 5)
+    /// A child: C's stride with a quicker beat (0.84 s), a higher swing and a livelier arm.
+    public static let child = WalkGait(
+        cycle: 0.84, stepLen: 0.62, stride: 2.47, beta: 0.59, bias: -0.321, biasSlope: 1.95, lift: 0.28, liftBase: 0.03,
+        rollIn: 0.14, heelRise: 0.545, strike: 18, push: -55, bobAmp: 0.05, bobPhase: 0.132, hipReach: 0.99, footReach: 0.996,
+        hipSoft: 0.038, hipTrack: true, ikSoft: 0.997, lean: 1, leanSway: 1, armAmp: 28, elbow: 12, elbowSwing: 8)
+
+    /// The preset a walk-variants.json key names, as the lab's `walk` state and character.json's `walk` name it: a set's letter
+    /// ("A", "B", "C", either case) or an age's walk ("middle", "older", "child").
     public static func preset(named name: String) -> WalkGait? {
+        switch name {
+        case "middle": return .middle
+        case "older": return .older
+        case "child": return .child
+        default: break
+        }
         switch name.uppercased() {
-        case "A": .a
-        case "B": .b
-        case "C": .c
+        case "A": return .a
+        case "B": return .b
+        case "C": return .c
+        default: return nil
+        }
+    }
+
+    /// The walk an age walks by default (walk-variants.json `byAge`; character.json's `walk` overrides it): `child`, `young` (C),
+    /// `middle`, `old`; nil for another name.
+    public static func preset(forAge age: String) -> WalkGait? {
+        switch age {
+        case "child": .child
+        case "young": .c
+        case "middle": .middle
+        case "old": .older
         default: nil
         }
     }

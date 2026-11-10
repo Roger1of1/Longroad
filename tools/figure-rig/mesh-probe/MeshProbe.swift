@@ -86,7 +86,7 @@ public enum MeshProbe {
                     let local = Vec2(x: x, y: y)
                     let point = StripLayout.rest(local, box: box)
                     out.append(Sample(partIndex: index, local: local, rest: point,
-                                      binding: hair ? FigureSkin.hairBinding(at: point) : FigureSkin.binding(part, at: point)))
+                                      binding: hair ? FigureSkin.hairBinding(at: point, .reference) : FigureSkin.binding(part, at: point, .reference)))
                 }
             }
         }
@@ -109,7 +109,7 @@ public enum MeshProbe {
         rig.advance(to: 8)
         return (first...(first - 1 + Int((seconds * rate).rounded()))).map { f in
             rig.advance(to: 8 + Double(f) / rate)
-            return Frame(time: Double(f) / rate, skin: FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex), strips: rig.pose(),
+            return Frame(time: Double(f) / rate, skin: FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex, skeleton: .reference), strips: rig.pose(),
                          mesh: rig.meshFrame())
         }
     }
@@ -133,10 +133,10 @@ public enum MeshProbe {
             let player = stage.engineNow()
             let frame = player.interpolated()
             let skin = FigureSkin(joints: frame.joints, flex: player.parameters.flex, hairRotation: frame.hairRotation,
-                                  tuftRotation: frame.tuftRotation)
+                                  tuftRotation: frame.tuftRotation, skeleton: .reference)
             out.append(Frame(time: Double(f) / rate, skin: skin,
                              strips: player.pose(layout: StripLayout(tolerance: budget.tolerance, hairBends: true)),
-                             mesh: FigureActionPlayer.meshFrame(frame, flex: player.parameters.flex, mesh: .standard)))
+                             mesh: FigureActionPlayer.meshFrame(frame, flex: player.parameters.flex, mesh: .standard, skeleton: .reference)))
         }
         return out
     }
@@ -213,10 +213,10 @@ public enum MeshProbe {
             }
             let advanceOnly = walk { _ in }
             let strips = walk { rig in sink &+= rig.pose().stripCount }
-            let bones = walk { rig in sink &+= FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex).bones.count }
+            let bones = walk { rig in sink &+= FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex, skeleton: .reference).bones.count }
             let placed = [lab, untrimmed, standard].map { m in
                 walk { rig in
-                    sink &+= m.place(FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex), into: buffer).count
+                    sink &+= m.place(FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex, skeleton: .reference), into: buffer).count
                 }
             }
             let frame = walk { rig in sink &+= rig.meshFrame(standard).items.count }
@@ -268,7 +268,7 @@ public enum MeshProbe {
         let box = FigureRigArt.box(part), hair = hairBends && part == .hair
         func place(_ q: Vec2) -> Vec2 {
             let rest = StripLayout.rest(q, box: box)
-            return skin.joints.toFigure.apply(skin.deform(rest, hair ? FigureSkin.hairBinding(at: rest) : FigureSkin.binding(part, at: rest)))
+            return skin.joints.toFigure.apply(skin.deform(rest, hair ? FigureSkin.hairBinding(at: rest, .reference) : FigureSkin.binding(part, at: rest, .reference)))
         }
         let p = place(local)
         return (place(local + Vec2(x: 1, y: 0)) - p).cross(place(local + Vec2(x: 0, y: 1)) - p)
@@ -491,7 +491,7 @@ public enum MeshProbe {
                     func exact(_ part: FigurePart, _ q: Vec2) -> Vec2 {
                         // A rigid part's binding is its one bone (`FigureSkin.binding`'s default).
                         let rest = RigSkeleton.rest(q)
-                        let binding = part == .hair ? FigureSkin.hairBinding(at: rest) : FigureSkin.binding(part, at: rest)
+                        let binding = part == .hair ? FigureSkin.hairBinding(at: rest, .reference) : FigureSkin.binding(part, at: rest, .reference)
                         return frame.skin.joints.toFigure.apply(frame.skin.deform(rest, binding))
                     }
                     for q in points {
@@ -528,7 +528,7 @@ public enum MeshProbe {
         GoldenPose(name: "walk, the other shoe's crease at push-off", clip: nil, frame: 22),
         GoldenPose(name: "sit_idle, sitting down (deepest knee fold)", clip: "sit_idle", frame: 42),
         GoldenPose(name: "pick_up, deepest bend", clip: "pick_up", frame: 27),
-        GoldenPose(name: "stretch, hands highest", clip: "stretch", frame: 57),
+        GoldenPose(name: "stretch, hands highest", clip: "stretch", frame: 58),
         GoldenPose(name: "wave, hand highest", clip: "wave", frame: 43),
     ]
 

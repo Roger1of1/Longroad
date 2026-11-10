@@ -35,12 +35,12 @@ public struct FigureTiling: Sendable, Equatable {
 extension FigureRig {
     /// The tiles `pose()` cuts the current frame into.
     public func tiling() -> FigureTiling {
-        layout.tiling(FigureSkin(joints: skeleton(), flex: parameters.flex))
+        layout.tiling(FigureSkin(joints: skeleton(), flex: parameters.flex, skeleton: body.skeleton))
     }
 
     /// The current frame drawn with `tiling`'s tiles (another frame's cut) instead of its own.
     public func pose(tiling: FigureTiling) -> FigurePose {
-        layout.placing(tiling).pose(FigureSkin(joints: skeleton(), flex: parameters.flex))
+        layout.placing(tiling).pose(FigureSkin(joints: skeleton(), flex: parameters.flex, skeleton: body.skeleton))
     }
 }
 
@@ -49,7 +49,8 @@ extension FigureActionPlayer {
     public func tiling(stripTolerance: Double? = nil) -> FigureTiling {
         let frame = interpolated()
         // The skin `FigureActionPlayer.pose(_:flex:layout:)` builds.
-        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
+        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation,
+                              skeleton: skeleton)
         return layout(stripTolerance).tiling(skin)
     }
 

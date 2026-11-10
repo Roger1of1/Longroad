@@ -55,6 +55,34 @@ struct WalkParametersTests {
         #expect(walk.loopSeconds == 1 && walk.cycleDuration == 1)
     }
 
+    @Test("the presets are walk-variants.json's sets, the walks by age among them, and byAge names them")
+    func labPresets() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let url = root.appendingPathComponent("examples/character-parts-lab/walk-variants.json")
+        struct File: Decodable {
+            let chosen: String
+            let variants: [String: WalkGait]
+            let byAge: [String: String]
+        }
+        let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: url))
+        #expect(Set(file.variants.keys) == ["A", "B", "C", "middle", "older", "child"])
+        for (name, gait) in file.variants {
+            #expect(WalkGait.preset(named: name) == gait, "\(name)")
+            #expect(gait.isWalkable, "\(name)")
+        }
+        #expect(WalkGait.preset(named: file.chosen) == WalkParameters.defaultGait)
+        for (age, name) in file.byAge {
+            #expect(WalkGait.preset(forAge: age) == WalkGait.preset(named: name), "\(age)")
+        }
+        #expect(WalkGait.preset(named: "c") == .c && WalkGait.preset(named: "Middle") == nil && WalkGait.preset(forAge: "teen") == nil)
+        // Each walks: a few cycles from rest stay finite and travel forward.
+        for gait in [WalkGait.middle, .older, .child] {
+            var rig = FigureRig(parameters: WalkParameters(gait: gait))
+            rig.advance(to: 3 * gait.cycle)
+            #expect(rig.distanceWalked > 0 && rig.joints().head.y.isFinite)
+        }
+    }
+
     @Test("explicit values win over the lab's rows; unknown keys are ignored")
     func explicitValues() throws {
         let p = try Self.decode(#"{"body": 4, "spineCurvature": 0.2, "spirit": 3, "footLift": 0.5, "slope": 3, "slopeDegrees": 7, "view": "anim"}"#)

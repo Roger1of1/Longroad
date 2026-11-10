@@ -462,8 +462,9 @@ function solve(posture, dt, still) {
 // for `scarf`, SPRING_DEFAULTS) replaces the walk's own numbers; without it the walk's are used, unchanged:
 // sway = spring(gain * vertical + gainX * horizontal chest acceleration, +-limit, half-life), wind = amplitude * sin(2 pi windFreq t -
 // windLag * segment), gravity turns each segment's rest direction towards straight down by gravity * (segment + 1) / 3, and mix
-// scales the sway and the wind.
-function scarf(J, chestF, dt, live, Ss, t, cfg) {
+// scales the sway and the wind. breeze (the action player's option breeze, BREEZE): each segment's turn in a breeze (degrees), added
+// to its sway and wind; null: none.
+function scarf(J, chestF, dt, live, Ss, t, cfg, breeze) {
   const chestMid = mul(add(J.spineMid, J.neck), 0.5);
   if (Ss.lastChest && dt > 0) { const v = mul(sub(chestMid, Ss.lastChest), 1 / dt); Ss.chestAcc = mul(sub(v, Ss.chestVel), 1 / dt); Ss.chestVel = v; }
   Ss.lastChest = chestMid;
@@ -475,7 +476,8 @@ function scarf(J, chestF, dt, live, Ss, t, cfg) {
   const knot = fromLocal(chestF, knotLocal);
   const pts = [knot]; const angs = [];
   for (let i = 0; i < 3; i++) {
-    const f = !live ? 0 : cfg ? cfg.wind * Math.sin(t * 2 * Math.PI * cfg.windFreq - i * cfg.windLag) : 4 * Math.sin(t * 2 * Math.PI * (state.loopT ? 1 / state.loopT : 1.4) - i * 0.9);
+    let f = !live ? 0 : cfg ? cfg.wind * Math.sin(t * 2 * Math.PI * cfg.windFreq - i * cfg.windLag) : 4 * Math.sin(t * 2 * Math.PI * (state.loopT ? 1 / state.loopT : 1.4) - i * 0.9);
+    if (breeze) f += breeze[i];
     let a0 = base;
     if (cfg && cfg.gravity) { const g = Math.min(1, cfg.gravity * (i + 1) / 3); a0 = base + wrapR(-Math.PI / 2 - base) * g; }
     const a = a0 + ((cfg && cfg.mix !== 1 ? (sway + f) * cfg.mix : sway + f) * (i + 1) / 3) * D2R;
@@ -1509,6 +1511,27 @@ function dampedSpring(s, target, f, z, dt) { const w = 2 * Math.PI * f; s.v += (
 // The layered idle (the player's option idle, opt-in; FORMAT.md, "Player"): small sines with mutually unrelated periods added like the
 // breath, so a standing or seated figure never visibly repeats or freezes: [channel, amplitude at idle 1 (degrees, or units), period s]
 const IDLE_LAYERS = [['head.rot', 0.6, 5.3], ['chest.rot', 0.4, 11.7], ['hip.x', 1 / 240, 7.9], ['neck.rot', 0.3, 3.7]];
+// A light breeze over a standing figure (the player's option breeze, opt-in; FORMAT.md, "Player"; 10 November 2026): a gust in 0..1
+// that rises and falls over seconds, from three sines with unrelated periods ([amplitude, period s]; the amplitudes sum to 1) and
+// seeded phases. The scarf's tail leans back with the gust (scarfLean degrees at a full gust, negative: the tip rises towards level,
+// the figure facing into the breeze) and waves slowly (scarfWave degrees, at least 40 % of it in a lull, at waveFreq Hz, waveLag
+// radians from one segment to the next); the hair's tips lift back with the gust (hairLean degrees about the crown) and flutter a
+// little (hairFlutter degrees at hairFreq Hz) through the hair's spring. All scaled by the option's strength
+const BREEZE = { gust: [[0.55, 7.3], [0.3, 4.1], [0.15, 13.9]], scarfLean: -9, scarfWave: 5, waveFreq: 0.55, waveLag: 0.8,
+  hairLean: -2.5, hairFlutter: 1.2, hairFreq: 0.9 };
+function breezeGust(t, ph) {
+  let s = 0;
+  for (let k = 0; k < BREEZE.gust.length; k++) s += BREEZE.gust[k][0] * Math.sin(2 * Math.PI * t / BREEZE.gust[k][1] + ph[k]);
+  return 0.5 + 0.5 * s;
+}
+function breezeScarf(t, ph, strength) {
+  const g = breezeGust(t, ph), wave = BREEZE.scarfWave * (0.4 + 0.6 * g), phase = ph[BREEZE.gust.length];
+  return [0, 1, 2].map(i => strength * (BREEZE.scarfLean * g + wave * Math.sin(2 * Math.PI * BREEZE.waveFreq * t - i * BREEZE.waveLag + phase)));
+}
+function breezeHair(t, ph) {
+  const g = breezeGust(t, ph);
+  return BREEZE.hairLean * g + BREEZE.hairFlutter * g * Math.sin(2 * Math.PI * BREEZE.hairFreq * t + ph[BREEZE.gust.length + 1]);
+}
 // The player's tunable numbers (FORMAT.md, "Player"): fades, the stop step, breathing, blinks, follow-through
 const PLAYER_DEFAULTS = {
   stopFade: 0.45, startFade: 0.4, stepLift: 0.1, standFront: 0.08, standBack: -0.22, tempo: 1,
@@ -1527,10 +1550,12 @@ function createActionPlayer(ART, WALKS, opts) {
   // gapFades: fades sized by the pose gap (on by default; false: every fade is the clip's own, as before 1 November 2026);
   // c2Weights: IK weights and foot locks ramp with the quintic smoother where a ramp leaves and arrives flat (off by default);
   // idle: the layered idle's amplitude (0, the default: off; 1: IDLE_LAYERS as written); blinkShape: 'even' (the default: half,
-  // closed, half over 30/40/30 % of 0.10-0.15 s) or 'asymmetric' (closing fast, opening slowly: 20/30/50 % of 0.16-0.24 s)
+  // closed, half over 30/40/30 % of 0.10-0.15 s) or 'asymmetric' (closing fast, opening slowly: 20/30/50 % of 0.16-0.24 s);
+  // breath: the breath's depth, a factor on breathChest, breathShoulder and breathHead (1, the default); breeze: a light breeze's
+  // strength (0, the default: off; 1: BREEZE as written; Home's standing holds, 10 November 2026)
   const o = Object.assign({ walk: WALKS.chosen || WALKS.recommended || 'A', body: 0, spirit: 1, slope: 0, seed: 1, clips: {},
     breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {}, gapFades: true, c2Weights: false, idle: 0,
-    blinkShape: 'even' }, PLAYER_DEFAULTS, opts || {});
+    blinkShape: 'even', breath: 1, breeze: 0 }, PLAYER_DEFAULTS, opts || {});
   if (o.gapFades === undefined) o.gapFades = true;
   if (o.blinkShape === undefined) o.blinkShape = 'even';
   if (!['even', 'asymmetric'].includes(o.blinkShape)) throw new Error(`blinkShape must be even or asymmetric, not ${o.blinkShape}`);
@@ -1913,9 +1938,11 @@ function createActionPlayer(ART, WALKS, opts) {
         if (inst.fadeIn) { inst.fadeIn.t += DT; if (inst.fadeIn.t >= inst.fadeIn.dur) inst.fadeIn = null; }
         if (inst.fadeOut) inst.fadeOut.t += DT;
       }
-      // Fully faded in: the instances under it on this track are covered and leave; fully faded out: it leaves
+      // Fully faded in: the instances under it on this track are covered and leave; fully faded out: it leaves. An additive clip
+      // covers nothing: it adds to what is under it (before 10 November 2026 it covered it too, so shift_weight over a held
+      // idle_breathe dropped the breath in one step as its fade in ended)
       const list = tracks[tr];
-      for (let k = list.length - 1; k > 0; k--) if (!list[k].fadeIn && !list[k].fadeOut) { list.splice(0, k); break; }
+      for (let k = list.length - 1; k > 0; k--) if (!list[k].fadeIn && !list[k].fadeOut && list[k].clip.layer.mode !== 'additive') { list.splice(0, k); break; }
       tracks[tr] = list.filter(i => !(i.fadeOut && i.fadeOut.t >= i.fadeOut.dur));
       const top = topOf(tr);
       if (top && !top.exiting && !top.held) {
@@ -1974,13 +2001,16 @@ function createActionPlayer(ART, WALKS, opts) {
 
   // ---------- Automatic secondary motion ----------
   // (Re)started by reset(): the generators, the breath and blink schedules, the follow-through springs and the final pose's scarf
-  let rngBlink, rngBreath, breath, blink, FT, S2, idlePhase;
+  let rngBlink, rngBreath, breath, blink, FT, S2, idlePhase, breezePhase;
   const uni = (rng, [a, b]) => a + (b - a) * rng();
   function initAuto() {
     rngBlink = mulberry32(o.seed); rngBreath = mulberry32((o.seed ^ 0x9E3779B9) >>> 0); rngExit = mulberry32((o.seed ^ 0x85EBCA6B) >>> 0);
     // The layered idle's phases, from a generator of their own (seed ^ 0x27D4EB2F), so the other draws are as before
     const rngIdle = mulberry32((o.seed ^ 0x27D4EB2F) >>> 0);
     idlePhase = IDLE_LAYERS.map(() => 2 * Math.PI * rngIdle());
+    // The breeze's phases (its gust's layers, the scarf's wave, the hair's flutter), from a generator of their own (seed ^ 0x165667B1)
+    const rngBreeze = mulberry32((o.seed ^ 0x165667B1) >>> 0);
+    breezePhase = Array.from({ length: BREEZE.gust.length + 2 }, () => 2 * Math.PI * rngBreeze());
     breath = { phase: 0, period: o.breathPeriod * (1 - o.breathJitter + 2 * o.breathJitter * rngBreath()) };
     blink = { next: uni(rngBlink, o.blinkFirst), start: -1, dur: 0, dbl: false };
     FT = { prev: null, farm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], hand: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }],
@@ -2062,7 +2092,7 @@ function createActionPlayer(ART, WALKS, opts) {
     if (o.secondary) P['head.rot'] += (own.head || 0) * (FT.head.x * cfg.head.mix);
     // Breathing: the chest lifts and opens, the shoulders rise, the head keeps its gaze; less while walking
     if (o.breathing) {
-      const b = (breathCurve(breath.phase) - 0.5) * (1 - (1 - o.breathWalking) * L.walkW);
+      const b = (breathCurve(breath.phase) - 0.5) * (1 - (1 - o.breathWalking) * L.walkW) * o.breath;
       P['chest.rot'] += o.breathChest * b; P['shoulder0.y'] += o.breathShoulder * b; P['shoulder1.y'] += o.breathShoulder * b;
       P['head.rot'] += o.breathHead * b;
     }
@@ -2155,8 +2185,10 @@ function createActionPlayer(ART, WALKS, opts) {
       cur.vN = vN; cur.vH = vH;
       // The head nods with the neck's vertical acceleration (heavier as a descent is braked) and lags the chest's turn
       follow(FT.head, S.head, S.head.gain * aN + S.head.turn * d(cur.chest, p.chest));
-      // The hair's tips lag the head: up (clockwise about the crown) as the head drops, back as it nods forward
-      follow(FT.hair, S.hair, S.hair.gain * aH + S.hair.turn * d(cur.head, p.head));
+      // The hair's tips lag the head: up (clockwise about the crown) as the head drops, back as it nods forward; in a breeze, lifted back
+      let hairDrive = S.hair.gain * aH + S.hair.turn * d(cur.head, p.head);
+      if (o.breeze > 0) hairDrive += o.breeze * breezeHair(time, breezePhase);
+      follow(FT.hair, S.hair, hairDrive);
       // Hair tufts (P2): the same drive, plus gravity holding their world direction as the head turns, plus a little wind
       for (const i of [0, 1]) {
         const s = S[`tuft${i}`], hang = s.gravity * (cur.head - rig.consts.REST_HEAD), wind = s.wind * Math.sin(2 * Math.PI * s.windFreq * time - s.windLag);
@@ -2166,7 +2198,7 @@ function createActionPlayer(ART, WALKS, opts) {
     FT.prev = cur;
     J.hairRot = o.secondary ? FT.hair.x * S.hair.mix : 0;
     J.tuftRot = o.secondary ? [FT.tuft[0].x * S.tuft0.mix, FT.tuft[1].x * S.tuft1.mix] : [0, 0];
-    K.scarf(J, J.chestF, DT, o.secondary, S2, time, S.scarf);
+    K.scarf(J, J.chestF, DT, o.secondary, S2, time, S.scarf, o.breeze > 0 && o.secondary ? breezeScarf(time, breezePhase, o.breeze) : null);
   }
 
   let frame = null;

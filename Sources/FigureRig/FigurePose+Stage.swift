@@ -19,7 +19,7 @@ extension PartPose {
     /// The key of the attachment's art (`<part>@<attachment>`, the parts lab's `art/attachments/<part>@<name>.png` and the app's
     /// `figure-part-<part>@<attachment>.png`), or nil when the part draws its own image or is hidden.
     public var attachmentKey: String? {
-        guard let attachment, attachment != Self.hidden, !attachment.isEmpty else { return nil }
+        guard image == nil, let attachment, attachment != Self.hidden, !attachment.isEmpty else { return nil }
         return Self.attachmentKey(part, attachment)
     }
 

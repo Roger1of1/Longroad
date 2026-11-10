@@ -411,7 +411,10 @@ public enum UserReplay {
                 sdnnSampleCount: sdnnReading(cycleID: rows[t].cycleID)?.sdnnSampleCount,
                 cusumGateWithheld: output.cusumGateWithheld,
                 daytimeHeartZ: output.baselineAuxiliaryZ?[.daytimeRestingHeartRate],
-                resetKind: reset
+                resetKind: reset,
+                totalSleepInnovation: output.features[.totalSleepTime]?.standardizedInnovation,
+                sleepOnsetInnovation: output.features[.sleepOnsetShift]?.standardizedInnovation,
+                stepsInnovation: output.features[.steps]?.standardizedInnovation
             ))
         }
         return UserRunTrace(

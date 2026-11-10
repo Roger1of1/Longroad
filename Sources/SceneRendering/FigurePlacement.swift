@@ -122,6 +122,25 @@ extension RigRect {
 
 extension FigurePartArt {
 
+    /// Another body's image of `box` (PSD px): its pixels on the canvas's grid scaled by `imageScale`, covering the box with a
+    /// transparent pixel all round, as tools/watercolor-art/build_figure_parts.py cuts it (`scaled_grid`): the image file's size.
+    static func bodyImagePixels(box: RigRect) -> PixelRect {
+        let x0: Int = Int((box.x * imageScale).rounded(.down)) - 1, y0: Int = Int((box.y * imageScale).rounded(.down)) - 1
+        let x1: Int = Int(((box.x + box.width) * imageScale).rounded(.up)) + 1
+        let y1: Int = Int(((box.y + box.height) * imageScale).rounded(.up)) + 1
+        return PixelRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+    }
+
+    /// Where another body's image of `box` lies in its own space (the image's box, which its strips' source rects are in), as
+    /// `imageRect(_:)` is for a part.
+    static func bodyImageRect(box: RigRect) -> RigRect {
+        let pixels: PixelRect = bodyImagePixels(box: box)
+        return RigRect(
+            x: Double(pixels.x) / imageScale - box.x, y: Double(pixels.y) / imageScale - box.y,
+            width: Double(pixels.width) / imageScale, height: Double(pixels.height) / imageScale
+        )
+    }
+
     /// Where a part's bundled image lies in its part space (PSD pixels): its cells of the scaled grid, brought back to the
     /// PSD's scale and measured from the part's box. A little larger than the box (the grid's rounding and a transparent
     /// pixel all round), so drawing it in this rect puts every pixel of the art where the PSD has it.
