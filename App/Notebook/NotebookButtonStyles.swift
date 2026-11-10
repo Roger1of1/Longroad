@@ -182,10 +182,17 @@ struct LinkChevron: View {
     }
 }
 
-/// 描边药丸：1 pt 钢笔蓝的框、圆角 4、钢笔蓝 15 中等的字，高至少 44（样稿 `.pill`：落点卡片的 Useful / Not relevant、详情页的 Show）。
+/// 描边药丸：1 pt 钢笔蓝的框、钢笔蓝 15 中等的字，高至少 44（样稿 `.pill`：落点卡片的 Useful / Not relevant、详情页的 Show）。
 /// 按下垫 `pen-wash`。`minWidth` 给落点卡片那一对（96）。
+///
+/// Its corners are the primary button's 8 pt (`cornerRadius`; decided by the lead, 10 November 2026, design QA finding 16): the
+/// mock's 4 pt is from 9 October, before the cards became 16-pt round, and beside the primary on the same card the two outlines
+/// read as two families. It stays the smaller sibling: a 1-pt line and 44 pt high.
 struct NotebookPillButtonStyle: ButtonStyle {
     var minWidth: CGFloat? = nil
+
+    /// The outline's corners: the primary button's.
+    static let cornerRadius: CGFloat = NotebookMetrics.actionStripButtonCornerRadius
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -196,11 +203,11 @@ struct NotebookPillButtonStyle: ButtonStyle {
             .padding(.vertical, 6)
             .frame(minWidth: minWidth, minHeight: NotebookMetrics.minimumHitTarget)
             .background {
-                RoundedRectangle(cornerRadius: NotebookMetrics.buttonCornerRadius)
+                RoundedRectangle(cornerRadius: Self.cornerRadius)
                     .fill(configuration.isPressed ? NotebookColor.penWash.color : Color.clear)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: NotebookMetrics.buttonCornerRadius)
+                RoundedRectangle(cornerRadius: Self.cornerRadius)
                     .strokeBorder(NotebookColor.pen.color, lineWidth: NotebookMetrics.hairline)
             }
             .contentShape(.rect)
