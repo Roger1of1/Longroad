@@ -42,17 +42,20 @@ extension FigureActionPlayer {
     }
 
     /// The still's frame (lab space: the still stand's root at x = 0) and the player whose spaces and layout made it.
-    /// `c2Weights`: the posing player's option of that name (its gap fades pose stills as it plays). `body`: whose still.
+    /// `c2Weights`: the posing player's option of that name (its gap fades pose stills as it plays). `body`: whose still; the clip
+    /// is retargeted onto another body unless `onBody` says it already is (a playing clip's, for the gap fades), and its own seat
+    /// with it (a seat given from outside is the body's already).
     static func stillFrame(
         of clip: FigureClip, at t: Double, parameters: WalkParameters, seat: FigureClip.Seat?, front: Int, stripTolerance: Double,
-        c2Weights: Bool = false, body: FigureBody
+        c2Weights: Bool = false, body: FigureBody, onBody: Bool = false
     ) -> (PlayerFrame, FigureActionPlayer) {
         var player = FigureActionPlayer(
             parameters: parameters, clips: FigureClipLibrary([clip]), options: Options(breathing: false, blinks: false, c2Weights: c2Weights),
-            stripTolerance: stripTolerance, body: body
+            stripTolerance: stripTolerance, body: body, clipsOnBody: onBody
         )
-        if let seat, isValid(seat) { player.seatPlace = seat } else { player.seatPlace = clip.stageSeat }
-        var evaluation = StillEvaluation(player: player, clip: PlayableClip(clip), front: front == 1 ? 1 : 0)
+        let playable = player.playable[clip.name] ?? PlayableClip(clip)
+        if let seat, isValid(seat) { player.seatPlace = seat } else { player.seatPlace = playable.clip.stageSeat }
+        var evaluation = StillEvaluation(player: player, clip: playable, front: front == 1 ? 1 : 0)
         return (evaluation.frame(at: t.isFinite ? t : 0), evaluation.player)
     }
 }
@@ -213,6 +216,9 @@ struct StillEvaluation {
             let foot = player.kin.foot(FootContact(x: c.x, y: c.y, roll: c.roll), support: th, ground: player.tangent)
             player.kin.leg(&j, i, to: foot, weight: w, soft: PlayerTuning.legSoft)
         }
+        // Another body: the clip's legs and its hands near the ground where the reference's are (the player's `keepContacts`).
+        player.retarget?.keepContacts(p, &j, own: own, kin: player.kin, slope: th, tangent: player.tangent, legSoft: PlayerTuning.legSoft,
+                                      armSoft: PlayerTuning.armSoft)
         for s in samples where s.effector.isFoot && active(s) {
             if upto == s.effector { return capture(s, p, j) }
             guard let tg = resolve(s, at: t, p, j, upto: upto) else { continue }

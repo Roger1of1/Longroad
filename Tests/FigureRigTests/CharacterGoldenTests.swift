@@ -142,6 +142,138 @@ struct CharacterGoldenTests {
         #expect(checked >= 40)
     }
 
+    /// The cases: each body's sequences (the indices into its fixture's).
+    static let sequenceCases: [(String, Int)] = CharacterFixture.bodies.flatMap { id in (0..<10).map { (id, $0) } }
+
+    @Test("the player plays the clips retargeted onto a body as the lab does, step for step", arguments: sequenceCases)
+    func sequence(_ id: String, _ index: Int) throws {
+        let fixture = try CharacterFixture.load(id), body = try CharacterFixture.body(id)
+        #expect(fixture.sequences.count == 10)
+        let sequence = fixture.sequences[index]
+        let gait = try #require(WalkGait.preset(named: fixture.player.walk))
+        var player = FigureActionPlayer(
+            parameters: WalkParameters(labBody: fixture.player.body, labSpirit: fixture.player.spirit, gait: gait, slopeDegrees: sequence.slopeDegrees),
+            clips: try fixture.library(), seed: sequence.seed, options: sequence.options?.options ?? FigureActionPlayer.Options(), body: body)
+        let start = sequence.script[0]
+        if start.op == "startWalking" {
+            player.placeWalking(at: start.x ?? 0, phase: start.phase ?? 0)
+        } else {
+            player.placeStanding(at: start.x ?? 0, front: start.front ?? 0)
+        }
+        var next = 1, samples = sequence.samples[...]
+        var events: [ClipFixture.EventRecord] = [], slots: [CharacterFixture.SlotAttachments] = [], locomotion: [ClipFixture.Locomotion] = []
+        var worstPoint = 0.0, worstAngle = 0.0
+        for step in 1...sequence.steps {
+            events += player.advance(to: Double(step) / FigureActionPlayer.stepRate).map {
+                ClipFixture.EventRecord(step: step, name: $0.name, source: $0.source, data: $0.data)
+            }
+            while next < sequence.script.count && sequence.script[next].step == step {
+                let c = sequence.script[next]
+                switch c.op {
+                case "play": player.play(clip: c.clip!, cut: (c.cut ?? []).map(ClipReplay.track))
+                case "release": player.release(track: ClipReplay.track(c.track))
+                case "stop": player.stopWalking()
+                case "walk": player.startWalking()
+                case "cut": player.cut(track: ClipReplay.track(c.track), fade: c.fade)
+                default: Issue.record("unknown command \(c.op)")
+                }
+                next += 1
+            }
+            let now = CharacterFixture.SlotAttachments(step: step, swaps: player.slotAttachments, order: ClipFixture.value(player.drawOrder))
+            if slots.last.map({ $0.swaps != now.swaps || $0.order != now.order }) ?? true { slots.append(now) }
+            let loco = ClipFixture.labName(player.locomotion)
+            if locomotion.last?.loco != loco { locomotion.append(ClipFixture.Locomotion(step: step, loco: loco)) }
+            guard let sample = samples.first, sample.step == step else { continue }
+            samples = samples.dropFirst()
+            let frame = player.current, j = frame.joints
+            var points = [ClipGoldenTests.distance(j.hip, sample.hip), ClipGoldenTests.distance(j.spineMid, sample.spineMid),
+                          ClipGoldenTests.distance(j.neck, sample.neck), ClipGoldenTests.distance(j.headBase, sample.headBase),
+                          ClipGoldenTests.distance(j.head, sample.head), abs(frame.channels[ChannelPose.rootX] * RigSkeleton.unit - sample.root)]
+            var angles = [abs(j.headAngle - sample.headAngleDeg), abs(frame.hairRotation - sample.hairRotDeg)]
+            for side in 0...1 {
+                let leg = j.legs[side], labLeg = sample.legs[side], arm = j.arms[side], labArm = sample.arms[side]
+                points += [ClipGoldenTests.distance(leg.knee, labLeg.knee), ClipGoldenTests.distance(leg.ankle, labLeg.ankle),
+                           abs(leg.miss * RigSkeleton.unit - labLeg.missPx), ClipGoldenTests.distance(arm.shoulder, labArm.shoulder),
+                           ClipGoldenTests.distance(arm.elbow, labArm.elbow), ClipGoldenTests.distance(arm.wrist, labArm.wrist),
+                           ClipGoldenTests.distance(arm.hand, labArm.hand)]
+                angles += [abs(leg.pitch - labLeg.pitchDeg), abs(leg.toe - labLeg.toeDeg)]
+            }
+            points += zip(j.tail, sample.tail).map { ClipGoldenTests.distance($0, $1) }
+            #expect((frame.look == nil) == (sample.look == nil), "\(id) \(sequence.name): look-at at step \(step)")
+            if let look = frame.look, let lab = sample.look {
+                points.append(ClipGoldenTests.distance(look.target, lab.target))
+                #expect(look.eyes == lab.eye, "\(id) \(sequence.name): the look's eyes at step \(step)")
+            }
+            worstPoint = max(worstPoint, points.max()!)
+            worstAngle = max(worstAngle, angles.max()!)
+        }
+        let name = "\(id) \(sequence.name)"
+        print("CHARACTERCLIP \(name): joints \(worstPoint) px, angles \(worstAngle)°")
+        #expect(samples.isEmpty, "\(name): \(samples.count) samples not reached")
+        #expect(worstPoint < ClipGoldenTests.pointTolerance, "\(name): largest joint difference \(worstPoint) px")
+        #expect(worstAngle < ClipGoldenTests.angleTolerance, "\(name): largest angle difference \(worstAngle)°")
+        #expect(events == sequence.events, "\(name): events differ")
+        if events != sequence.events, let first = zip(events, sequence.events).first(where: { $0 != $1 }) {
+            Issue.record("\(name): first differing event \(first.0), lab \(first.1)")
+        }
+        #expect(slots == sequence.slotAttachments, "\(name): slot attachments differ")
+        #expect(locomotion == sequence.locomotion, "\(name): locomotion differs")
+        // Drawn in the body's own slots: each part names an image the body's art has.
+        let pose = player.pose()
+        #expect(!pose.parts.isEmpty && pose.parts.allSatisfy { $0.image.map { body.art.image($0) != nil } ?? false }, "\(name): the body's images")
+    }
+
+    @Test("every clip's stills on a body: the lab's evalStatic with the clip retargeted", arguments: CharacterFixture.bodies)
+    func stills(_ id: String) throws {
+        let fixture = try CharacterFixture.load(id), body = try CharacterFixture.body(id), library = try fixture.library()
+        let gait = try #require(WalkGait.preset(named: fixture.player.walk))
+        #expect(Set(fixture.stills.map(\.clip)) == Set(library.names), "every clip has stills")
+        var worstPoint = 0.0
+        for lab in fixture.stills {
+            let clip = try #require(library[lab.clip])
+            let parameters = WalkParameters(labBody: 0, labSpirit: 1, gait: gait, slopeDegrees: lab.slopeDegrees)
+            let seat = lab.seat.map { FigureClip.Seat(x: $0["x"]!, height: $0["height"]!, depth: $0["depth"]!) }
+            let still = FigureActionPlayer.still(of: clip, at: lab.t, parameters: parameters, seat: seat, front: lab.front, body: body)
+            let (frame, _) = FigureActionPlayer.stillFrame(of: clip, at: lab.t, parameters: parameters, seat: seat, front: lab.front,
+                                                           stripTolerance: FigureRig.defaultStripTolerance, body: body)
+            let j = frame.joints, name = "\(id) \(lab.clip) at \(lab.t) s, \(lab.slopeDegrees)°, front \(lab.front)"
+            var points = [ClipGoldenTests.distance(j.hip, lab.hip), ClipGoldenTests.distance(j.neck, lab.neck),
+                          ClipGoldenTests.distance(j.head, lab.head), abs(frame.channels[ChannelPose.rootX] * RigSkeleton.unit - lab.root)]
+            for side in 0...1 {
+                points += [ClipGoldenTests.distance(j.legs[side].knee, lab.legs[side].knee), ClipGoldenTests.distance(j.legs[side].ankle, lab.legs[side].ankle),
+                           ClipGoldenTests.distance(j.arms[side].elbow, lab.arms[side].elbow), ClipGoldenTests.distance(j.arms[side].wrist, lab.arms[side].wrist),
+                           ClipGoldenTests.distance(j.arms[side].hand, lab.arms[side].hand)]
+            }
+            points += zip(j.tail, lab.tail).map { ClipGoldenTests.distance($0, $1) }
+            let worst = points.max()!
+            #expect(worst < ClipGoldenTests.pointTolerance, "\(name): a joint \(worst) px from the lab's")
+            worstPoint = max(worstPoint, worst)
+            #expect(still.slotAttachments == lab.slotSwaps, "\(name): slot attachments \(still.slotAttachments), lab \(lab.slotSwaps)")
+            #expect(ClipFixture.value(still.drawOrder) == lab.order, "\(name): draw order")
+            #expect(still.pose.parts.allSatisfy { $0.image != nil } && still.joints == FigureJoints(j), "\(name): the body's pose")
+        }
+        print("CHARACTERSTILLS \(id): \(fixture.stills.count) stills, joints \(worstPoint) px")
+    }
+
+    @Test("on a body the clips are retargeted once: deformations dropped, the seat scaled; the reference keeps them as written")
+    func retargetsOnce() throws {
+        let body = try CharacterFixture.body("test_elder")
+        let clip = try #require(FigureClipLibrary.bundled["sit_down"])
+        let player = FigureActionPlayer(clips: FigureClipLibrary([clip]), body: body), reference = FigureActionPlayer(clips: FigureClipLibrary([clip]))
+        #expect(reference.retarget == nil && reference.playable["sit_down"]?.clip == clip)
+        let retarget = try #require(player.retarget), on = try #require(player.playable["sit_down"]?.clip)
+        #expect(on == retarget.clip(clip) && on != clip)
+        if let seat = clip.stageSeat { #expect(abs(on.stageSeat!.height - seat.height * retarget.k) < 1e-12) }
+        // The gap fades' stills of a playing clip do not retarget it again.
+        let (once, _) = FigureActionPlayer.stillFrame(of: on, at: 1, parameters: player.parameters, seat: nil, front: 0,
+                                                      stripTolerance: FigureRig.defaultStripTolerance, body: body, onBody: true)
+        let (fresh, _) = FigureActionPlayer.stillFrame(of: clip, at: 1, parameters: player.parameters, seat: nil, front: 0,
+                                                       stripTolerance: FigureRig.defaultStripTolerance, body: body)
+        #expect(once.joints == fresh.joints)
+        let deformed = try FigureClip(json: Data(try CharacterFixture.load("test_elder").testClips["t_deform"]!.utf8))
+        #expect(deformed.deform != nil && retarget.clip(deformed).deform == nil)
+    }
+
     @Test("a malformed body file is refused, and the reference is never read from one")
     func refusals() throws {
         let good = try JSONSerialization.jsonObject(with: Data(contentsOf: CharacterFixture.bodyURL("test_child"))) as! [String: Any]

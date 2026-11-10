@@ -397,7 +397,8 @@ extension FigureActionPlayer {
         let key = "\(clip.name)|\(t)|\(front)|\(parameters.slopeDegrees)"
         if let hit = stillCache[key] { return hit }
         let (frame, _) = Self.stillFrame(of: clip, at: t, parameters: parameters, seat: nil, front: front,
-                                         stripTolerance: FigureRig.defaultStripTolerance, c2Weights: options.c2Weights, body: body)
+                                         stripTolerance: FigureRig.defaultStripTolerance, c2Weights: options.c2Weights, body: body,
+                                         onBody: true)
         let value = (joints: frame.joints, rootX: frame.channels[ChannelPose.rootX])
         stillCache[key] = value
         return value
@@ -533,11 +534,13 @@ extension FigureActionPlayer {
     /// Advances every instance: events, loops, fades; drops covered and faded-out instances; starts the top one's exit.
     mutating func stepActions(_ events: inout [Event]) {
         let dt = Self.dt
+        // Clip time: tempo 1 plays as written; another body's style may play slower (character.json `style.tempo`).
+        let clipStep = body.isReference ? dt : dt / body.tempo
         for tr in 0..<2 {
             for k in tracks[tr].indices {
                 var instance = tracks[tr][k]
                 let clip = instance.clip.clip, t0 = instance.t
-                var t1 = t0 + dt
+                var t1 = t0 + clipStep
                 func cross(_ a: Double, _ b: Double) {
                     for e in clip.events where e.t > a && e.t <= b {
                         events.append(Event(time: stepTime, name: e.name, source: clip.name, data: e.data))
@@ -819,6 +822,8 @@ extension FigureActionPlayer {
             let foot = kin.foot(FootContact(x: f.x, y: groundY(f.x) + f.lift, roll: f.roll), support: th, ground: tangent)
             kin.leg(&j, f.i, to: foot, weight: f.w, soft: Tuning.legSoft)
         }
+        // Another body: the feet of the legs the clips move, and the hands they bring near the ground, where the reference's are.
+        retarget?.keepContacts(p, &j, own: own, kin: kin, slope: th, tangent: tangent, legSoft: Tuning.legSoft, armSoft: Tuning.armSoft)
         for s in targets where s.effector.isFoot && s.weight > 0 {
             guard let tg = resolve(s, p, j) else { continue }
             let q = world(tg.origin, tg.x, tg.y)

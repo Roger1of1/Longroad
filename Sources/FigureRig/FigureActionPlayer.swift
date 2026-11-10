@@ -147,8 +147,10 @@ public struct FigureActionPlayer: Sendable {
     public internal(set) var time: Double
     /// The strip tolerance (PSD px), as `FigureRig`'s.
     public let stripTolerance: Double
-    /// The body it plays (the reference by default): every clip is written for the reference and retargeted onto another body.
+    /// The body it plays (the reference by default): every clip is written for the reference and retargeted onto another body
+    /// (`ClipRetarget`, nil for the reference), whose contacts it keeps.
     public let body: FigureBody
+    let retarget: ClipRetarget?
 
     let startTime: Double
     /// Steps since `startTime`, including those a long gap skipped; `current` is the frame after them, `previous` the one before.
@@ -187,10 +189,21 @@ public struct FigureActionPlayer: Sendable {
 
     /// A player standing at x = 0 (its near foot in front) at animation time `time`, with `clips` (default: the bundled
     /// ones). `seed` drives the blinks, the breaths and the weighted exits.
+    ///
+    /// `body`: the body it plays (another body's clips are retargeted onto it as they are added, and play at its tempo).
     public init(
         parameters: WalkParameters = WalkParameters(), clips: FigureClipLibrary = .bundled, seed: UInt32 = 1,
         options: Options = Options(), stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0,
         body: FigureBody = .reference
+    ) {
+        self.init(parameters: parameters, clips: clips, seed: seed, options: options, stripTolerance: stripTolerance, time: time,
+                  body: body, clipsOnBody: false)
+    }
+
+    /// `clipsOnBody`: the clips are already on the body (a still of a clip the player has retargeted), so they are not again.
+    init(
+        parameters: WalkParameters, clips: FigureClipLibrary, seed: UInt32 = 1, options: Options, stripTolerance: Double,
+        time: Double = 0, body: FigureBody, clipsOnBody: Bool
     ) {
         var walk = parameters.walkable
         walk.loopSeconds = nil
@@ -204,6 +217,7 @@ public struct FigureActionPlayer: Sendable {
         startTime = time
         self.stripTolerance = max(0.25, stripTolerance)
         self.body = body
+        retarget = body.isReference ? nil : ClipRetarget(body: body.skeleton, parameters: walk)
         layout = self.stripTolerance == FigureRig.defaultStripTolerance && body.isReference
             ? Self.defaultLayout : StripLayout(tolerance: self.stripTolerance, hairBends: true, body: body)
         tangent = tan(walk.slopeDegrees * RigMath.degree)
@@ -213,7 +227,7 @@ public struct FigureActionPlayer: Sendable {
         let empty = PlayerFrame.empty
         previous = empty
         current = empty
-        for clip in clips.clips.values { playable[clip.name] = PlayableClip(clip) }
+        for clip in clips.clips.values { playable[clip.name] = PlayableClip(clipsOnBody ? clip : onBody(clip)) }
         placeStanding()
     }
 
@@ -259,7 +273,7 @@ public struct FigureActionPlayer: Sendable {
     @discardableResult
     public mutating func play(clip: FigureClip, fade: Double? = nil, cut: [FigureClip.Track] = []) -> Bool {
         library.add(clip)
-        playable[clip.name] = PlayableClip(clip)
+        playable[clip.name] = PlayableClip(onBody(clip))
         stillCache = stillCache.filter { !$0.key.hasPrefix(clip.name + "|") }
         return play(clip: clip.name, fade: fade, cut: cut)
     }
@@ -283,6 +297,9 @@ public struct FigureActionPlayer: Sendable {
         cutTrack(track == .body ? 0 : 1, fade: Self.fade(fade), &events)
         pendingEvents += events
     }
+
+    /// `clip` on the player's body: retargeted onto another body (`ClipRetarget.clip`), as written on the reference.
+    func onBody(_ clip: FigureClip) -> FigureClip { retarget.map { $0.clip(clip) } ?? clip }
 
     /// A fade given by a caller: at least 0, and 0 when it is not finite.
     static func fade(_ fade: Double?) -> Double? { fade.map { $0.isFinite ? max(0, $0) : 0 } }
