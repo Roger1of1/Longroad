@@ -17,8 +17,9 @@ and Beta builds `.2` (`project.yml`). All uploads so far are version 1.0.0.
 | 918 | not recorded | not recorded | not recorded | Uploaded |
 | 945.2 | Beta (`Longroad Beta`) | not recorded | not recorded | Uploaded |
 | 1446.2 | Beta (`Longroad Beta`) | `1f5319ed` | 3 November 2026 | Uploaded from the Organizer (TestFlight Internal Only) after the command-line export failed without an App Store Connect account |
+| 1567.2 | Beta (`Longroad Beta`) | `7f087506` (`main`, Roger1of1/Longroad#5) | 9 November 2026 | Archived with `tools/testflight-upload.sh --archive-only` (no API key on the Mac), uploaded from the Organizer (TestFlight Internal Only); VALID, in beta testing for the internal groups `myself` and `team`, testers notified automatically |
+| 1594.2 | Beta (`Longroad Beta`) | `ed94b617` (`claude/sleepy-meitner-fcf9up`) | 9 November 2026 | Archived with `tools/testflight-upload.sh --archive-only`, uploaded from the Organizer (TestFlight Internal Only); VALID, in beta testing for the internal groups `myself` and `team`, testers notified automatically. Not a merge into `main`: the work branch after the full Mac round on `59bff0a3` |
 
 Not listed: `1.0.0 (1025.2)`, which progress records as being archived from `a6fe3d91` on 3 November 2026. 1025 is what a
 shallow clone counts for that commit (a full clone, like the Mac's, counts about 1429), so the number that reached App Store
 Connect is uncertain; it is below the floor either way.
-| 1567.2 | Beta (`Longroad Beta`) | `7f087506` (`main`, Roger1of1/Longroad#5) | 9 November 2026 | Archived with `tools/testflight-upload.sh --archive-only` (no API key on the Mac), uploaded from the Organizer (TestFlight Internal Only); VALID, in beta testing for the internal groups `myself` and `team`, testers notified automatically |
