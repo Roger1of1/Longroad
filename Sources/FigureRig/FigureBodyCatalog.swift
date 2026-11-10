@@ -73,12 +73,15 @@ public struct FigureBodyCatalog: Sendable, Equatable {
 
     /// The bodies the app ships (`Resources/figure-bodies.json`, written by tools/figure-rig/gen_art.py from the lab's registry;
     /// TEST-ONLY bodies are never in it) and the reference.
-    public static let bundled: FigureBodyCatalog = {
+    public static let bundled: FigureBodyCatalog = loadBundled()
+
+    /// Reads the bundled index; the reference alone when it is missing or does not read.
+    static func loadBundled() -> FigureBodyCatalog {
         guard let url = Bundle.module.url(forResource: "figure-bodies", withExtension: "json"),
               let data = try? Data(contentsOf: url), let catalog = try? FigureBodyCatalog(json: data)
         else { return .reference }
         return catalog
-    }()
+    }
 
     /// A catalog file (format `longroad-figure-bodies`, version 1: `bodies`, each `id`, `family`, `age`) and the reference. An
     /// entry with an age the catalog does not know is refused.

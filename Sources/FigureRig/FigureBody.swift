@@ -158,6 +158,23 @@ public final class FigureBody: Sendable {
         guard absent.isEmpty else { throw refuse("\(file.id): no image for \(absent.map(\.rawValue).joined(separator: ", "))") }
     }
 
+    /// The keys of the images a body drawn in its own slots draws (`PartPose.image`: `slot` or `slot.attachment`), sorted; none
+    /// for the reference, whose parts are `FigurePart`s.
+    public var imageKeys: [String] { art.images.keys.sorted() }
+
+    /// The box (PSD px) of the image `key`, the space its strips' source rects are in; nil for a key the body does not have.
+    public func imageBox(_ key: String) -> RigRect? { isReference ? nil : art.images[key]?.box }
+
+    /// The image file of `key` for the body `id`, as tools/watercolor-art/build_figure_parts.py names it (without the `.png`):
+    /// `figure-part-<id>-<key>`, the key's dot an `@` (`figure-part-middle-eye@open`).
+    public static func imageResource(_ id: String, _ key: String) -> String {
+        "figure-part-" + id + "-" + key.replacingOccurrences(of: ".", with: "@")
+    }
+
+    /// A point of the ground the body's drawn soles stand on (PSD px), for its drawn pose; nil for the reference (the renderer's
+    /// table has its own).
+    public var drawnGround: FigureJoints.Point? { art.ground.map { FigureJoints.Point(x: $0.x, y: $0.y) } }
+
     /// `parameters` walking this body's own walk (its `gait`; the body, the spirit and the slope as given).
     public func walking(_ parameters: WalkParameters) -> WalkParameters {
         var p = parameters

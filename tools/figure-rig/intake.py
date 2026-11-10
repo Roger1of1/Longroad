@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Take a delivery of new animation into the app in one command (the figure-animation handoff, "Dropping in new animation").
 
-    python3 -I tools/figure-rig/intake.py DELIVERY [--figure ID] [--replace] [--no-tests]   # take it in
+    python3 -I tools/figure-rig/intake.py DELIVERY [--figure ID [--title T] [--age A]] [--replace] [--no-tests]   # take it in
     python3 -I tools/figure-rig/intake.py --check                                             # CI: everything regenerates as committed
 
 DELIVERY is a folder holding any of:
@@ -230,6 +230,7 @@ def main():
     parser.add_argument('delivery', nargs='?', help='the delivery folder')
     parser.add_argument('--figure', help='register the delivered art as this new figure (tools/character.py add)')
     parser.add_argument('--title', help='the new figure\'s title (with --figure)')
+    parser.add_argument('--age', help='the new figure\'s age (with --figure): child, young, middle or old; picks its walk')
     parser.add_argument('--replace', action='store_true', help='let delivered clips replace lab clips of the same name')
     parser.add_argument('--no-tests', action='store_true', help='skip the Linux figure tests')
     parser.add_argument('--check', action='store_true', help='CI: change nothing, check that everything regenerates as committed')
@@ -256,7 +257,7 @@ def main():
         for name in pictures:
             shutil.copy(os.path.join(delivery, 'attachments', name), os.path.join(ATTACHMENTS, name))
     if sources and args.figure:
-        extra = ['--title', args.title] if args.title else []
+        extra = (['--title', args.title] if args.title else []) + (['--age', args.age] if args.age else [])
         run(python('examples/character-parts-lab/tools/character.py', 'add', *sources, '--name', args.figure, *extra),
             'art: the new figure %s (character.py add)' % args.figure)
         lab = read_json(POSTURES)
