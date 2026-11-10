@@ -1,0 +1,13 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "可以",
+  "source": "../sources/scratch_head.before-2026-11-10.json",
+  "edits": [
+    { "op": "retime", "from": 2.8, "to": 2.8667, "length": 0.1 },
+    { "op": "retime", "from": 2.4, "to": 2.7333, "length": 0.4 }
+  ],
+  "name": "scratch_head_calm_hands",
+  "title": "挠头（手放慢）",
+  "note": "scratch_head with its fast hand moves slowed (calm hands round, 10 November 2026; Roger's \"可以\" to slowing the fast hands of Home's picks; docs/handoffs/figure-animation.md, \"Calm hands\"): only the key-to-key stretches where a joint's step changed by more than 20 PSD px from one 30 fps frame to the next (the clip alone from the stand, as HomeLivelyTests measures it) were lengthened, a whole frame at a time. The far arm's drop from the head (2.40-2.73 s) takes 0.4 s instead of 0.33 s and its settle (2.80-2.87 s) one frame longer. The largest change of a joint's step 22.1 -> 19.1 px a frame; the poses, the contact, the strokes and their order are unchanged. The clip is 0.1 s longer. Before this round: the smoothness round's calm scratch (1 November 2026, adopted 4 November; tuning-examples/smooth/scratch_head_calm)."
+}

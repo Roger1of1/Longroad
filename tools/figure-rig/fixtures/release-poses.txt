@@ -3,6 +3,7 @@
 # except standing and resting, which breathe since Roger's answer of 4 November 2026 ("全面开干", claude/figure-alive), the
 # walking cases, whose creasing shoes are cut finer and meet without reach since 4 November 2026 (claude/shoe-specks,
 # docs/research/2026-11-04-shoe-specks.md: the shoes' strips in the frames a shoe creases; every other part and frame as before),
+<<<<<<< ours
 # the running cases, which run since 9 November 2026 (the run cycle, claude/run-cycle, docs/research/2026-11-09-run-cycle.md),
 # and resting and reading, which sit on the ground since 9 November 2026 (Roger: "全面开干", "继续优化"; claude/sit-ground,
 # docs/research/2026-11-09-sit-ground.md: their stills are the seat's and the book up, their first second sits down; every
@@ -34,3 +35,48 @@ walk changing body e9f2cc6cf8bc4318
 home standing 20 s 231705c8b7936c2f
 home resting 20 s a0c1cdc233125dfd
 home reading 45 s 7f86db80fd3f5143
+||||||| base
+# and, since 9 November 2026 (Roger: "现在首页还是没在动，你尝试让它动起来我看看"; SceneRendering 3.10.0), reading, which breathes
+# as standing does (its digests are standing's), running, which walks (its digests are walking's), and the two "home" cases,
+# Home opened on a standing or resting figure for 20 s: the breath and the trigger tables' first picks.
+still standing 0ab52dc9c97d2fb2
+moving standing bf7eff4ddb11cebe
+still walking 211c2c26ab41d515
+moving walking fa9fe64bba7a6fb8
+still reading 0ab52dc9c97d2fb2
+moving reading bf7eff4ddb11cebe
+still running 211c2c26ab41d515
+moving running fa9fe64bba7a6fb8
+still resting 0ab52dc9c97d2fb2
+moving resting bf7eff4ddb11cebe
+walk gentle body 0 0607c6f827c72d2c
+walk uphill body 2 9782367e6a7ae027
+focus end, stretch and walk 3d611bba1945d7a0
+walk changing body cf78c2d45ce0893f
+home standing 20 s 2eee8205ce81073a
+home resting 20 s a128f6b2bccb8205
+=======
+# and, since 9 November 2026 (Roger: "现在首页还是没在动，你尝试让它动起来我看看"; SceneRendering 3.10.0), reading, which breathes
+# as standing does (its digests are standing's), running, which walks (its digests are walking's), and the two "home" cases,
+# Home opened on a standing or resting figure for 20 s: the breath and the trigger tables' first picks. Since 10 November 2026 (Roger:
+# "不够在手机里活动度，感觉有时候卡住了也不确定"; SceneRendering 3.12.0) the moving standing, reading and resting cases and the two
+# "home" cases draw the deeper breath and the breeze, the stage seeded by the second it starts, and the new tables' picks. Since the
+# calm hands (10 November 2026, Roger: "可以"; SceneRendering 3.14.0) the two "home" cases play the slower shade_eyes, wipe_sweat,
+# yawn, stretch and scratch_head among their picks; every other case as before.
+still standing 0ab52dc9c97d2fb2
+moving standing 66ab0bf3132666cd
+still walking 211c2c26ab41d515
+moving walking fa9fe64bba7a6fb8
+still reading 0ab52dc9c97d2fb2
+moving reading 66ab0bf3132666cd
+still running 211c2c26ab41d515
+moving running fa9fe64bba7a6fb8
+still resting 0ab52dc9c97d2fb2
+moving resting 66ab0bf3132666cd
+walk gentle body 0 0607c6f827c72d2c
+walk uphill body 2 9782367e6a7ae027
+focus end, stretch and walk 3d611bba1945d7a0
+walk changing body cf78c2d45ce0893f
+home standing 20 s 6670523d452a230b
+home resting 20 s d3aa1aba1eb0318a
+>>>>>>> theirs

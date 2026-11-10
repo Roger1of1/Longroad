@@ -15,6 +15,9 @@ const NEAR_SCRATCH = JSON.parse(fs.readFileSync(path.join(EXAMPLES, 'sources', '
 // there too
 const OLD_STRETCH = JSON.parse(fs.readFileSync(path.join(EXAMPLES, 'sources', 'stretch.before-2026-11-04.json'), 'utf8'));
 const OLD_WAVE = JSON.parse(fs.readFileSync(path.join(EXAMPLES, 'sources', 'wave.before-2026-11-04.json'), 'utf8'));
+// The hand shading the eyes the order tests were written on; Roger took its calmer hands on 10 November 2026, and it is frozen there
+// too
+const OLD_SHADE = JSON.parse(fs.readFileSync(path.join(EXAMPLES, 'sources', 'shade_eyes.before-2026-11-10.json'), 'utf8'));
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok ${n} ${name}`); };
 const near = (a, b, eps, what) => assert(Math.abs(a - b) <= eps, `${what}: ${a} vs ${b}`);
@@ -194,10 +197,10 @@ test('vary and micro are seeded; moves are found where the actions move', () => 
   assert(moves.some(mv => mv.start >= 1.4 && mv.start <= 1.8 && mv.end >= 2.2), 'the release');
 });
 
-test('edit lists in the tuning examples reproduce their variants (and the transition fixes in transitions/, the smoothness variants in smooth/)', () => {
+test('edit lists in the tuning examples reproduce their variants (and the transition fixes in transitions/, the smoothness variants in smooth/, the calm hands in calm-hands/)', () => {
   const { loadEdits } = require('./motion.js');
   let n = 0;
-  for (const dir of [EXAMPLES, path.join(EXAMPLES, 'transitions'), path.join(EXAMPLES, 'smooth')]) {
+  for (const dir of [EXAMPLES, path.join(EXAMPLES, 'transitions'), path.join(EXAMPLES, 'smooth'), path.join(EXAMPLES, 'calm-hands')]) {
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.edits.json')) : [];
     for (const f of files) {
       const { clip, edits } = loadEdits(L, path.join(dir, f));
@@ -222,10 +225,10 @@ test('fade, ik, order and key: exact, refusing what they cannot do', () => {
   assert.strictEqual(MT.apply(k, { op: 'ik', effector: 'hand1', fold: 'none' }, L.ctx).clip.ik.hand1.fold, undefined);
   assert.throws(() => MT.apply(clips.cheer, { op: 'ik', effector: 'hand1', fold: 'back' }, L.ctx), /has no target/);
   // order: a range replaced, the order after it restored; null from 0 clears the track
-  const o = MT.apply(clips.shade_eyes, { op: 'order', at: 0.5, until: 2.9667, value: 'farHandFront' }, L.ctx).clip;
+  const o = MT.apply(OLD_SHADE, { op: 'order', at: 0.5, until: 2.9667, value: 'farHandFront' }, L.ctx).clip;
   assert.deepStrictEqual(o.order, [{ t: 0.5, v: 'farHandFront' }, { t: 2.9667, v: null }]);
-  assert.deepStrictEqual(MT.apply(clips.shade_eyes, { op: 'order', at: 0, value: null }, L.ctx).clip.order, []);
-  assert.throws(() => MT.apply(clips.shade_eyes, { op: 'order', at: 1, value: 'sideways' }, L.ctx), /value is/);
+  assert.deepStrictEqual(MT.apply(OLD_SHADE, { op: 'order', at: 0, value: null }, L.ctx).clip.order, []);
+  assert.throws(() => MT.apply(OLD_SHADE, { op: 'order', at: 1, value: 'sideways' }, L.ctx), /value is/);
   // swap: a part's attachment over a range, the one after it restored
   const sw = MT.apply(NEAR_SCRATCH, { op: 'swap', part: 'hand_near', at: 0.6, until: 2.1333, value: 'fist' }, L.ctx).clip;
   assert.deepStrictEqual(sw.swaps.hand_near, [{ t: 0.6, v: 'fist' }, { t: 2.1333, v: null }]);

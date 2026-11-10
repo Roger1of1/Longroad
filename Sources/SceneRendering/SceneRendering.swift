@@ -89,6 +89,7 @@ import SwiftUI
 /// appearances. Unchanged: full sketches (pencil on the page) and monochrome pictures, which keep the appearance's paper and
 /// ink (monochrome weather silhouettes follow the time: the sun by day, the moon by night); the figure's poses
 /// (`release-poses`), the layout and every engine output.
+<<<<<<< ours
 ///
 /// 3.12.0 (10 November 2026: the run-cycle branch's work of 9 November, `claude/run-cycle`, reconciled with 3.10.0 and 3.11.0;
 /// Roger: "全面开干", "继续优化", then, after a one-take video of every posture, "现在围巾动的很不自然，头发没必要动，可以减弱手脚关节
@@ -145,6 +146,45 @@ import SwiftUI
 /// walk's contact pose. 3.11.0's light by the time of day, the colour rule and the layout are unchanged, and the walk's
 /// skeleton is the lab's bit for bit but the scarf's tail (`release-poses`: every case changed, the tail being in every
 /// frame; the walking and standing cases by the tail and the picks' cadence alone).
+||||||| base
+=======
+///
+/// 3.12.0 (10 November 2026, Roger on TestFlight 1594.2: "不够在手机里活动度，感觉有时候卡住了也不确定"; the figure-animation handoff,
+/// "Home's figure lively and never stuck"): Home's standing, reading and resting figure is never still. Between its picks the hold
+/// breathes twice as deep (the shoulders and the hanging arms about 1.5 pt each breath) and a light breeze that comes and goes
+/// over seconds leans and waves the scarf's tail and lifts the hair (FigureRig's `FigureActionStage.standingBreath` and
+/// `standingBreeze`, the player's opt-in `breath` and `breeze`). The tables pick sooner, more often and from more clips, never the
+/// same twice in a row: standing and reading within 1–3 s, then after every 3–8 s of the hold, from ten calm actions with
+/// `shift_weight` back as a slow weight sway (an additive clip no longer drops the held breath under it, which popped the upper
+/// body about 5 pt); resting within 2–5 s, then after 5–12 s, from seven. A posture's stage is seeded by the second it starts
+/// (`RigPoseSource.Staged.seed(startingAt:)`), so Home does not repeat one order of picks on every launch; and a clock set back no
+/// longer freezes it (`Staged.offset`). Unchanged: walking, running, the stretch after a session, every still (widgets, Reduce Motion,
+/// critical heat), the stages frozen for the UI tests, the frame rate and its power policy (`release-poses`: the moving standing,
+/// reading and resting cases and the two Home cases changed, every other case as in 3.11.0).
+///
+/// 3.13.0 (10 November 2026, figures of other ages and builds; docs/handoffs/characters.md, "Adding a figure to the app"): the
+/// watercolor figure can be drawn as another body (`SceneFigureBody`, the environment's `sceneFigureBody`; FigureRig's
+/// `FigureBody`): its own walk on its legs, every clip retargeted onto it, its own painted slots
+/// (`figure-part-<id>-<key>.png`), on `Canvas` only. Only the app's DEBUG launch argument `-DVFigureBody <id>` sets one until the
+/// choice of body is wired (`SceneFigureBody.resolved(family:age:)`, FigureRig's `FigureBodyCatalog`). Without a body every
+/// build draws exactly as in 3.12.0 (`release-poses`: all cases as before).
+///
+/// 3.14.0 (10 November 2026, the calm hands; Roger's "可以" to slowing the fast hands of Home's picks; the figure-animation
+/// handoff, "Calm hands"): five of FigureRig's bundled clips that Home's figure plays move their hands more slowly where they were
+/// fast: `shade_eyes` and `wipe_sweat` (the hand's way up to the brow and down again), `yawn` (the hand's last move to the mouth),
+/// `stretch` (the arms' first drop from the top; the standing figure's focus-end cue and an idle pick) and `scratch_head` (the
+/// arm's drop from the head). Each key-to-key stretch where a joint's step changed by more than 20 PSD px (about 2 pt on Home) from
+/// one 30 fps frame to the next was lengthened by whole frames, until none does (the largest change 74.5 → 19.4 px); the poses
+/// and beats are the same, each clip 0.1–0.53 s longer. Unchanged: the frozen version 1 stretch a walking figure plays at a focus
+/// session's end (`FigureActionClips.stretch`), every other clip, the tables, the stills and the frame rate (`release-poses`:
+/// the two "home" cases changed, their first 20 s picking some of these clips; every other case as in 3.13.0).
+>>>>>>> theirs
 public enum SceneRendering {
+<<<<<<< ours
     public static let version = "3.12.0"
+||||||| base
+    public static let version = "3.11.0"
+=======
+    public static let version = "3.14.0"
+>>>>>>> theirs
 }

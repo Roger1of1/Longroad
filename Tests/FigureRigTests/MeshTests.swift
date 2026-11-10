@@ -37,7 +37,7 @@ struct MeshTests {
     static func skin(_ stage: FigureActionStage) -> (FigureSkin, Vec2) {
         let p = stage.engineNow(), frame = p.interpolated()
         let at = FigureGround.point(along: stage.offset(of: p), slopeDegrees: p.slopeDegrees)
-        return (FigureSkin(joints: frame.joints, flex: p.parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation),
+        return (FigureSkin(joints: frame.joints, flex: p.parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation, skeleton: .reference),
                 Vec2(x: at.x, y: at.y))
     }
 
@@ -54,7 +54,7 @@ struct MeshTests {
         let box = part.artBox
         func place(_ q: Vec2) -> Vec2 {
             let rest = StripLayout.rest(q, box: box)
-            let binding = part == .hair ? FigureSkin.hairBinding(at: rest) : FigureSkin.binding(part, at: rest)
+            let binding = part == .hair ? FigureSkin.hairBinding(at: rest, .reference) : FigureSkin.binding(part, at: rest, .reference)
             return skin.joints.toFigure.apply(skin.deform(rest, binding)) + offset
         }
         let p = place(local)
@@ -91,7 +91,7 @@ struct MeshTests {
             }
             var edges: [Int: [Bool]] = [:]   // undirected edge (low * n + high) -> its directions (low to high?)
             let paint = StripLayout.PaintIndex(FigureRigArt.paint(part.part))
-            let line = FigureSkin.restAxis(part.part) ?? FigureSkin.hairAxis!
+            let line = FigureSkin.restAxis(part.part, .reference) ?? FigureSkin.hairAxis(.reference)!
             let alongRows = abs(line.to.y - line.from.y) >= abs(line.to.x - line.from.x)
             var lastAlong = -1
             var t = part.indices.lowerBound
@@ -164,7 +164,7 @@ struct MeshTests {
             cases += 1
             var rig = FigureRig(parameters: fixture.parameters(labCase))
             rig.advance(to: Double(labMesh.step) / fixture.stepHz)
-            let frame = mesh.frame(FigureSkin(joints: rig.skeleton(), flex: 0.8))
+            let frame = mesh.frame(FigureSkin(joints: rig.skeleton(), flex: 0.8, skeleton: .reference))
             var worst = 0.0
             for part in mesh.parts {
                 let lab = try #require(labMesh.parts[part.part.rawValue])
@@ -389,7 +389,7 @@ struct MeshTests {
 
 extension FigureRig {
     /// The skin `meshFrame()` is made from.
-    var meshSkin: FigureSkin { FigureSkin(joints: skeleton(), flex: parameters.flex) }
+    var meshSkin: FigureSkin { FigureSkin(joints: skeleton(), flex: parameters.flex, skeleton: .reference) }
 }
 
 /// The standard mesh's vertices for a few poses (`tools/figure-rig/fixtures/mesh-poses.json`, written by

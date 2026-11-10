@@ -42,11 +42,25 @@
 #                                                               # walking, resting and reading on the ground, walking again
 #                                                               # (3, 20, 30 and 6 s), for render_figure_alive.py
 #   tools/figure-rig/app-probe/run.sh measure-alive             # what those holds cost at 30 and 15 fps (strips, frame time)
+<<<<<<< ours
 #   tools/figure-rig/app-probe/run.sh export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--pick CLIP] [FROM-TO ...]
 #                                                               # Release's figure through a posture script ("walking:3,reading:45"),
 #                                                               # or what Release played 4-9 November 2026 (--before), or every
 #                                                               # posture of clips picking one clip (--pick, to look at a candidate
 #                                                               # pick over a hold), for tools/watercolor-art/render_figure_home.py
+||||||| base
+#   tools/figure-rig/app-probe/run.sh export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [FROM-TO ...]
+#                                                               # Release's figure through a posture script ("walking:3,reading:45"),
+#                                                               # or what Release played 4-9 November 2026 (--before), for
+#                                                               # tools/watercolor-art/render_figure_home.py
+=======
+#   tools/figure-rig/app-probe/run.sh export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME]
+#       [FROM-TO ...]                                           # Release's figure through a posture script ("walking:3,reading:45"),
+#                                                               # or what Release played 4-9 November 2026 (--before), for
+#                                                               # tools/watercolor-art/render_figure_home.py; --body: another
+#                                                               # body (FigureRig's resources or App/Debug/FigureBodies); --clip:
+#                                                               # the DEBUG preview's clip instead of the postures
+>>>>>>> theirs
 #   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
 #   tools/figure-rig/app-probe/run.sh export-walk-change OUT.json [cut]
 #                                                               # Home's walk changing body at 0.8 s, blended (or cut, as before)

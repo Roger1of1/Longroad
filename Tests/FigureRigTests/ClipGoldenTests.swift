@@ -18,7 +18,7 @@ struct ClipGoldenTests {
         return hypot(w[0] - q[0], w[1] - q[1])
     }
 
-    static let sequenceCount = 18
+    static let sequenceCount = 19
 
     @Test("joints, events, attachments, look-at and locomotion follow the lab, step for step", arguments: 0..<sequenceCount)
     func sequence(_ index: Int) throws {
@@ -165,7 +165,7 @@ struct ClipGoldenTests {
             let clip = try #require(library[lab.clip])
             let parameters = WalkParameters(labBody: 0, labSpirit: 1, gait: .c, slopeDegrees: lab.slopeDegrees)
             let (frame, _) = FigureActionPlayer.stillFrame(of: clip, at: lab.t, parameters: parameters, seat: lab.seat, front: lab.front,
-                                                           stripTolerance: FigureRig.defaultStripTolerance)
+                                                           stripTolerance: FigureRig.defaultStripTolerance, body: .reference)
             let still = FigureActionPlayer.still(of: clip, at: lab.t, parameters: parameters, seat: lab.seat, front: lab.front)
             let j = frame.joints, name = "\(lab.clip) at \(lab.t) s, \(lab.slopeDegrees)°, front \(lab.front)"
             var points = [Self.distance(j.hip, lab.hip), Self.distance(j.spineMid, lab.spineMid), Self.distance(j.neck, lab.neck),

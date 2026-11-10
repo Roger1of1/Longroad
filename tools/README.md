@@ -146,5 +146,9 @@ rm -rf <那个目录> report.md
   changes a row, at most four). Section 16, unlabelled level shifts in shadow (RD-2): per series (sleeping RHR; ln RMSSD or
   ln SDNN) the nights used and skipped, the restarts and the changepoint alarms (date, direction, change start, size in SDs),
   each with the tier and the long-term layer's reports in the 56 nights after it (no values). Read it alone with
-  `sed -n '/^## 16\. /,$p' report.md`.
+  `sed -n '/^## 16\. /,/^## 17\. /p' report.md`. Section 17, the figure's daily age in shadow (rule A, adopted on 10 November
+  2026; `docs/field-validation.md` item 82): the shipped rule (`Insights.DailyFigureAge`) over section 3's replay, the last 90
+  days as a strip of levels (one character a day), the count of each level, the change rate, the run lengths, how and why each
+  level was decided, and per day the score's parts (heart, sleep length, bedtime, steps) in SDs of the person's own normal, beside
+  the levels the phone recorded at its own settlements (no values). Read it alone with `sed -n '/^## 17\. /,$p' report.md`.
 - 报告逻辑在 `Sources/InspectCore`（有测试），`Sources/lr-inspect` 只做参数解析与打印；两者都不进 app / widget。

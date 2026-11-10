@@ -186,26 +186,45 @@ struct StripLayout: Sendable {
     /// bone, in a frame where the hair turns against the head (`FigureSkin.hairTurns`; since 9 November 2026 only when a clip
     /// asks for it). Otherwise, and in the walk, it is one rigid strip on the head.
     let hairBends: Bool
+    /// The first PSD's parts (the reference figure); empty for a body drawn in its own slots.
     let parts: [Part]
+    /// A body drawn in its own step 2 slots (`FigureBody`, not the reference): its slots' lattices, which `pose(_:)` places
+    /// instead of `parts`; nil for the reference.
+    let bodySlots: [SlotSkin.Slot]?
     /// Tiles to place instead of cutting afresh (`placing(_:)`): the bending first-PSD parts it holds are placed from them; nil,
     /// every part is cut for its frame.
     var given: FigureTiling?
 
     /// `tolerance`: how far (px) a tile's map may stray from the lab's deformation before the tile splits (at least 0.25);
-    /// `levels`: how many times the largest tile may split; `hairBends`: see the property.
-    init(tolerance: Double = StripLayout.defaultTolerance, levels: Int = StripLayout.defaultLevels, hairBends: Bool = false) {
+    /// `levels`: how many times the largest tile may split; `hairBends`: see the property; `body`: whose art it cuts (the
+    /// reference's 20 parts, or another body's slots).
+    init(tolerance: Double = StripLayout.defaultTolerance, levels: Int = StripLayout.defaultLevels, hairBends: Bool = false,
+         body: FigureBody = .reference) {
         self.tolerance = max(0.25, tolerance)
         overlap = max(Self.minimumOverlap, self.tolerance)
         self.levels = max(0, levels)
         self.hairBends = hairBends
-        if self.levels == Self.defaultLevels {
+        if let lattices = body.slots {
+            parts = []
+            if self.levels == Self.defaultLevels {
+                bodySlots = hairBends ? lattices.bendingHair : lattices.rigidHair
+            } else {
+                bodySlots = SlotSkin.layOut(levels: self.levels, hairBends: hairBends, art: body.art, skeleton: body.skeleton)
+            }
+        } else if self.levels == Self.defaultLevels {
             parts = hairBends ? Self.defaultPartsBendingHair : Self.defaultParts
+            bodySlots = nil
         } else {
             parts = Self.layOut(levels: self.levels, hairBends: hairBends)
+            bodySlots = nil
         }
     }
 
-    /// The lattices depend only on the art, the levels and the hair; the default ones are built once.
+    /// Whether it cuts a body drawn in its own slots.
+    var drawsSlots: Bool { bodySlots != nil }
+
+    /// The lattices depend only on the art, the levels and the hair; the reference's default ones are built once (another
+    /// body's, with the body: `FigureBody.slots`).
     private static let defaultParts = layOut(levels: defaultLevels, hairBends: false)
     private static let defaultPartsBendingHair = layOut(levels: defaultLevels, hairBends: true)
 
@@ -222,12 +241,13 @@ struct StripLayout: Sendable {
         return RigAffine(a: 1 / u, b: 0, c: 0, d: -1 / u, tx: box.x / u, ty: -box.y / u)
     }
 
+    /// One of the first PSD's parts, on the reference's skeleton (only the reference is drawn in them).
     private static func layOut(_ part: FigurePart, levels: Int, hairBends: Bool) -> Part {
-        let hair = hairBends && part == .hair
-        let bone = FigureSkin.bends(part) || hair ? (hair ? FigureSkin.hairAxis : FigureSkin.restAxis(part)) : nil
+        let hair = hairBends && part == .hair, K = RigSkeleton.reference
+        let bone = FigureSkin.bends(part) || hair ? (hair ? FigureSkin.hairAxis(K) : FigureSkin.restAxis(part, K)) : nil
         return layOut(.part(part), rigid: FigureSkin.rigidBone(part), box: FigureRigArt.box(part), axis: bone, levels: levels,
                       mask: { FigureRigArt.paint(part) },
-                      binding: { hair ? FigureSkin.hairBinding(at: $0) : FigureSkin.binding(part, at: $0) })
+                      binding: { hair ? FigureSkin.hairBinding(at: $0, K) : FigureSkin.binding(part, at: $0, K) })
     }
 
     /// A lattice: one strip on `rigid` without a bending `bone` (PSD px, the line the tiles are laid along); else tiles over
@@ -331,15 +351,18 @@ struct StripLayout: Sendable {
 
     // MARK: - One frame
 
-    /// The frame's strips for every part, back to front.
+    /// The frame's strips for every part, back to front: the reference's 20 parts, or a body's own slots (each with its
+    /// default image; `PartPose.image`).
     func pose(_ skin: FigureSkin) -> FigurePose {
-        FigurePose(parts: parts.map { strips(for: $0, skin) })
+        if drawsSlots { return FigurePose(slotPose(skin, attachments: [:], order: nil)) }
+        return FigurePose(parts: parts.map { strips(for: $0, skin) })
     }
 
     /// The frame's strips with a version 5 deformation: the parts it deforms are cut afresh against the deformed rest points
-    /// (a rigid part on its `rigidLattice`), the others as `pose(_:)` cuts them, bit for bit. nil: `pose(_:)`.
+    /// (a rigid part on its `rigidLattice`), the others as `pose(_:)` cuts them, bit for bit. nil: `pose(_:)`. A body drawn in
+    /// its own slots is never deformed (a lattice is fitted to one painting's pixels; the player drops it on another body).
     func pose(_ skin: FigureSkin, deformation: FigureDeformation?) -> FigurePose {
-        guard let deformation else { return pose(skin) }
+        guard let deformation, !drawsSlots else { return pose(skin) }
         return FigurePose(parts: parts.map { layout in
             guard let part = layout.part, let terms = deformation.parts[part], !terms.isEmpty else { return strips(for: layout, skin) }
             let lattice = layout.bends ? layout : Self.rigidLattice(part, levels: levels)

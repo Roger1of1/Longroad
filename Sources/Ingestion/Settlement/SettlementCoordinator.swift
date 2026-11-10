@@ -800,6 +800,9 @@ public actor SettlementCoordinator {
     /// - `headline` 暂与年龄行同文；`advice` 阶段 3 空串（Task 15 的字幕另有来源）。
     /// - `kind`：临时结算（14:00 超时）、WHOOP 事后重算的修正、其余（日常结算与回填后的重结算）为正式——报告的 `settlementKind`，
     ///   也决定修订的原因（`ReportStickiness`）。
+    /// - The figure's daily age (10 November 2026, shadow only): after the row and the report, `FigureAgeShadowLog.record` writes the
+    ///   cycle's figure-age record when the engine output gives a level and the cycle has none yet (the skeleton path without an
+    ///   age engine, used only by tests, does not).
     private func writeSettlement(
         cycle: CycleRecord, mainSleep: SleepRecord, recovery: RecoveryRecord?,
         engine: EngineOutcome, daytime: DaytimeSummary, kind: SettlementKind, at timestamp: Date
@@ -913,6 +916,11 @@ public actor SettlementCoordinator {
         }
         if report != nil, written.events.isEmpty {
             await recordReportFailure(cycle: cycle, reason: "dailyReport 编码失败：结算照写、列取上屏的档或持续档", at: timestamp)
+        }
+        // The figure's daily age, shadow only (design note docs/plans/2026-11-10-figure-daily-age-design.md, phase 1): the cycle's
+        // first settlement with a level records it, later ones add nothing; it never stops the settlement and nothing shows it.
+        if let output = engine.output {
+            await FigureAgeShadowLog.record(cycle: cycle, row: row, output: output, kind: kind, at: timestamp, store: store)
         }
     }
 

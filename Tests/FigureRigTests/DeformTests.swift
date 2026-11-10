@@ -26,7 +26,7 @@ struct DeformTests {
         let weights = lab.weights.filter { $0 > 0 }
         #expect(terms.count == weights.count, "\(name): \(terms.count) shapes, lab \(weights.count)")
         for (term, weight) in zip(terms, weights) { #expect(abs(term.weight - weight) < 1e-4, "\(name): weight \(term.weight), lab \(weight)") }
-        let skin = FigureSkin(joints: frame.joints, flex: flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
+        let skin = FigureSkin(joints: frame.joints, flex: flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation, skeleton: .reference)
         let box = part.artBox, (nx, ny) = grid(part)
         #expect(lab.vertices == (nx + 1) * (ny + 1), "\(name): \(lab.vertices) vertices")
         var worst = 0.0
@@ -36,9 +36,9 @@ struct DeformTests {
                 let rest = StripLayout.rest(Vec2(x: box.width * Double(column) / Double(nx), y: box.height * Double(row) / Double(ny)), box: box)
                 let binding: FigureSkin.Binding
                 if part == .hair {
-                    binding = FigureSkin.hairBinding(at: rest)
+                    binding = FigureSkin.hairBinding(at: rest, .reference)
                 } else if FigureSkin.bends(part) {
-                    binding = FigureSkin.binding(part, at: rest)
+                    binding = FigureSkin.binding(part, at: rest, .reference)
                 } else {
                     var rigid = FigureSkin.Binding()
                     rigid.add(FigureSkin.rigidBone(part), 1)
@@ -88,7 +88,7 @@ struct DeformTests {
             let clip = try #require(library[lab.clip])
             let parameters = WalkParameters(labBody: 0, labSpirit: 1, gait: .c, slopeDegrees: lab.slopeDegrees)
             let (frame, player) = FigureActionPlayer.stillFrame(of: clip, at: lab.t, parameters: parameters, seat: lab.seat, front: lab.front,
-                                                                stripTolerance: FigureRig.defaultStripTolerance)
+                                                                stripTolerance: FigureRig.defaultStripTolerance, body: .reference)
             for (name, mesh) in lab.partMeshes! where !mesh.weights.allSatisfy({ $0 == 0 }) {
                 worst = max(worst, try Self.worstMiss(name, mesh, frame: frame, flex: player.parameters.flex))
             }
@@ -129,7 +129,7 @@ struct DeformTests {
             // The strips of a deformed part follow the deformation: each strip's corners land within the tolerance (and the
             // overlap) of the deformed and skinned point.
             let frame = a.current
-            let skin = FigureSkin(joints: frame.joints, flex: a.parameters.flex)
+            let skin = FigureSkin(joints: frame.joints, flex: a.parameters.flex, skeleton: .reference)
             for part in poseA.parts where deformation.parts[part.part] != nil {
                 let terms = deformation.parts[part.part]!, box = part.part.artBox
                 var binding = FigureSkin.Binding()
@@ -137,7 +137,7 @@ struct DeformTests {
                 for strip in part.strips {
                     let centre = Vec2(x: strip.source.x + strip.source.width / 2, y: strip.source.y + strip.source.height / 2)
                     let rest = StripLayout.rest(centre, box: box)
-                    let bound = FigureSkin.bends(part.part) ? FigureSkin.binding(part.part, at: rest) : binding
+                    let bound = FigureSkin.bends(part.part) ? FigureSkin.binding(part.part, at: rest, .reference) : binding
                     let want = frame.joints.toFigure.apply(skin.deform(rest, bound, displacedBy: FigureDeformation.displacement(terms, at: rest)))
                     let got = strip.transform.apply(centre)
                     #expect(hypot(got.x - want.x, got.y - want.y) < 2 * FigureRig.defaultStripTolerance + 1, "\(part.part): a strip strays")

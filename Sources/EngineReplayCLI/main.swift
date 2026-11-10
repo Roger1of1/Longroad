@@ -72,6 +72,10 @@ import Foundation
 // robustness rows; section 42, marker replay-results-apple-acute-gap-grid), holdout (42h., -holdout) and apple-gap-fresh (42f., -fresh,
 // seeds 20261102–04) confirm the cell the tuning seeds selected, read from the --output file's tuning section or given with
 // --selected <cell id> (no reselection); smoke is a small check of the tuning run.
+// --daily-age (the figure's daily age, 10 November 2026; a design lane's preview, lab only; design note
+// docs/plans/2026-11-10-figure-daily-age-design.md): the proposed daily level and four variants over the null and acute runs of the
+// Apple Watch and WHOOP-format panels, and the null runs of TS-6 V1a and V7; writes section 43 (marker replay-results-daily-age).
+// --preset full (default, tuning seeds), holdout or smoke; --apple-only skips the WHOOP-format panels; --no-realism skips V1a and V7.
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -163,6 +167,10 @@ if arguments.contains("--level-shift") {
 }
 if arguments.contains("--apple-acute-gap") {
     await runAppleAcuteGap(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--daily-age") {
+    await runDailyAge(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -754,6 +762,35 @@ func runLevelShift(arguments: [String]) async {
     }
     writeLine("done in \(clock.now - start)")
     emit(ReplayReport.levelShiftMarkdown(set, command: command), section: .rd2LevelShift, arguments: arguments)
+}
+
+/// `--daily-age`: the figure's daily age over the synthetic people (`DailyAgeEvaluation`; design note
+/// `docs/plans/2026-11-10-figure-daily-age-design.md`).
+func runDailyAge(arguments: [String]) async {
+    var configuration: ReplayConfiguration
+    switch value(after: "--preset", in: arguments) ?? "full" {
+    case "full": configuration = .full
+    case "holdout": configuration = .holdout
+    case "smoke": configuration = .smoke
+    case let other:
+        writeLine("--daily-age accepts full, holdout or smoke (got \(other))")
+        exit(2)
+    }
+    configuration.levelFreezeCaps = []
+    applyUsers(&configuration, arguments)
+    var panels = DailyAgeEvaluation.Panel.allCases
+    if arguments.contains("--apple-only") { panels.removeAll { !$0.isApple } }
+    if arguments.contains("--no-realism") { panels.removeAll(where: \.isRealism) }
+    let command = commandLine(arguments)
+    writeLine("Daily age preview: \(configuration.populationSeeds.count * configuration.usersPerSeed) users, panels "
+        + panels.map(\.rawValue).joined(separator: ", ") + ", \(configuration.calibrationSimulations) calibration paths…")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let set = await DailyAgeEvaluation.evaluate(configuration, panels: panels) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("done in \(clock.now - start)")
+    emit(ReplayReport.dailyAgeMarkdown(set, command: command), section: .dailyAge, arguments: arguments)
 }
 
 /// `--apple-acute-gap`: the Apple acute-gap grid (`AppleAcuteGapGrid`; preregistration

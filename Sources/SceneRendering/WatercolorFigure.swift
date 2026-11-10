@@ -19,11 +19,16 @@ struct WatercolorFigure: View {
     /// clock's date the pose was made for (s since the reference date). Nil: nothing is recorded.
     var frameLog: SceneFrameLog? = nil
     var frameTime: Double? = nil
+    /// Another body drawn in its own slots (the environment's `sceneFigureBody`), whose images its parts name
+    /// (`PartPose.image`); nil, the reference figure.
+    var figureBody: SceneFigureBody? = nil
 
     var body: some View {
         let book: FigureDrawing.Book? = style.holdsBook ? FigureDrawing.Book(theme: theme) : nil
+        let bodyImages: FigureBodyImageSet? = figureBody.map { FigureBodyImages.images(for: $0) }
         let drawing = FigureDrawing(
-            pose: pose, images: Self.partImages, attachments: Self.attachmentImages, placement: placement, book: book
+            pose: pose, images: Self.partImages, attachments: Self.attachmentImages, placement: placement, book: book,
+            bodyImages: bodyImages
         )
         let log: SceneFrameLog? = frameLog
         let time: Double? = frameTime
@@ -162,6 +167,8 @@ struct FigureDrawing {
     var attachments: [String: Image] = [:]
     let placement: FigurePlacement
     let book: Book?
+    /// Another body's images (`SceneFigureBody`): a part that names its image (`PartPose.image`) draws it, in its rect.
+    var bodyImages: FigureBodyImageSet? = nil
 
     /// How far each slice reaches past its edges on screen (points): 1.5 device pixels at @3x, 1 at @2x.
     static let seamOverlap: Double = 0.5
@@ -175,6 +182,17 @@ struct FigureDrawing {
         var bookDrawn = false
         let available: Set<String> = Set(attachments.keys)
         for part in pose.parts {
+            if let named = part.image {
+                // Another body's slot: its own image, in the image's own space.
+                if !part.isHidden, let set = bodyImages, let image = set.images[named], let rect = set.rects[named] {
+                    drawBody(part, image: context.resolve(image), in: CGRect(rect), context: context)
+                }
+                if part.part == .torso, !bookDrawn, let book {
+                    drawBook(book, context: context)
+                    bookDrawn = true
+                }
+                continue
+            }
             let key: String? = FigurePartArt.drawnAttachment(part, available: available)
             if !part.isHidden, let image = key.flatMap({ attachments[$0] }) ?? images[part.part] {
                 let resolved: GraphicsContext.ResolvedImage = context.resolve(image)
@@ -198,6 +216,17 @@ struct FigureDrawing {
         }
         if !bookDrawn, let book {
             drawBook(book, context: context)
+        }
+    }
+
+    /// Another body's slot image: its strips as a part's (several joined in a layer, a creasing shoe without reach; one drawn
+    /// straight, clipped to its slice).
+    private func drawBody(_ part: PartPose, image: GraphicsContext.ResolvedImage, in imageRect: CGRect, context: GraphicsContext) {
+        if part.strips.count > 1 {
+            let overlap: Double = part.creases ? 0 : Self.seamOverlap
+            Self.drawJoined(part.strips, of: image, in: imageRect, placement: placement, context: context, overlap: overlap)
+        } else if let strip = part.strips.first {
+            Self.draw(strip, of: image, in: imageRect, placement: placement, context: context)
         }
     }
 

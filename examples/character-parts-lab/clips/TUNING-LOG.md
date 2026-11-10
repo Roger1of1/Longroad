@@ -20,6 +20,7 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+<<<<<<< ours
 ## 2026-11-09 · `sit_ground_down`, `sit_ground_idle`, `read_ground_idle`, `sit_ground_up` (new) · "全面开干" / "继续优化"
 
 - Status: in Release (the postures manifest: resting and reading), not yet seen by Roger
@@ -67,6 +68,52 @@ Each entry:
 - Media: `docs/specs/ui-mocks/actions/sit-ground/` (Home as the app draws it, 5° and 18°), notes
   [docs/research/2026-11-09-sit-ground.md](../../../docs/research/2026-11-09-sit-ground.md)
 
+||||||| base
+=======
+## 2026-11-10 · shade_eyes, wipe_sweat, yawn, stretch, scratch_head (calm hands) · "可以"
+
+- Status: chosen: the five `*_calm_hands` variants are now the canonical clips (Roger chose before they were made: his "可以" of
+  10 November 2026 to the recommendation to slow the fast hands of these Home picks; the figure-animation handoff, "Calm hands")
+- Read as: the lively figure's lane measured, for every pick Home plays, the largest change of a joint's step from one 30 fps frame
+  to the next (`HomeLivelyTests.largestKick`, the clip alone from the stand): 1 to 21 PSD px for the other picks, but 51.6 in
+  `shade_eyes`, 74.5 in `wipe_sweat`, 42.6 in `yawn`, 32.0 in `stretch` and 22.1 in `scratch_head`, all at the far or near hand
+  (a hand flicked up or dropped). The 1 November rule (no point steps more than 95 px between two 30 fps frames) is too loose for
+  these: `stretch` (82 px) and `scratch_head` (77 px) already pass it, and the three that do not would need one or two frames each.
+  The rule taken instead, in the same form: lengthen only the key-to-key stretches where a joint's step changes by more than
+  20 PSD px from one frame to the next (about 2 pt on Home, the top of the other picks' range), a whole frame at a time, until
+  none does; no new poses or keys.
+- Before: `stats`: `shade_eyes` a weight warning at 2.92 s; `yawn` an even head sway; `stretch` its tremble notes and a weight
+  warning at 1.50 s; `scratch_head` the full-reach lint. `audit --transitions`: `shade_eyes` 2.4 (the shading hand over the brow
+  with its forearm behind the head), `wipe_sweat` 0.6, `scratch_head` 0.6, the others 0.0.
+- Variants (`docs/specs/ui-mocks/actions/tuning-examples/calm-hands/`, each with its `.edits.json`; found by a scratch search
+  that tried, at the worst frame, one or two more frames on each nearby stretch or a pair of them and kept the one that removed
+  most of the excess per frame):
+  - `shade_eyes_calm_hands`: the swing up to the brow 0.43 → 0.77 s, the way down 0.53 → 0.73 s; the hand goes back behind the head
+    one frame later (3.43 s), outside the head's outline (otherwise at its edge: the transition audit's draw-order check). +0.53 s.
+  - `wipe_sweat_calm_hands`: the rise to the brow 0.67 → 0.83 s, the drop after the wipe 0.43 → 0.77 s; behind the head one frame
+    later (2.0 s), as above. +0.5 s.
+  - `yawn_calm_hands`: the far hand's last move to the mouth (its target's ramp) 0.23 → 0.37 s, its release a frame longer, the
+    arm's drop two. +0.23 s.
+  - `stretch_calm_hands`: the arms' first drop after the tremble 0.1 → 0.17 s, their settle a frame longer; the tremble left as it
+    was (a first search slowed its last swing, which then read as an uneven tremble). +0.1 s.
+  - `scratch_head_calm_hands`: the drop from the head 0.33 → 0.4 s, the settle a frame longer. +0.1 s.
+  A hand target's weight ramp is lengthened as one stretch: a first search that split it moved the draw-order switches, so the
+  hand jumped in front of the head while 17 px inside its outline.
+- Checks: largest change of a joint's step 51.6 → 19.8, 74.5 → 19.4, 42.6 → 19.2, 32.0 → 19.7, 22.1 → 19.1 px; largest step
+  127 → 74, 112 → 75, 103 → 68, 82 → 82, 77 → 73 px. `smooth` (more points, every scene): jerk 1,289k → 317k, 2,099k → 603k,
+  2,005k → 733k, 652k → 584k, 794k → 619k; largest 30 fps step 139 → 82, 133 → 88, 138 → 89, 94 → 89, 90 → 90; pops 0; breaks
+  `shade_eyes` 1 → 0, `wipe_sweat` 1 → 0, `stretch` 0 → 1 (65 px/s at the far fingertips, just over the 60 px/s floor, where the
+  far arm starts down at 1.87 s), the others as before. `clip_check`: 0 errors, the same warnings. `stats`: the same warnings
+  (shifted in time) but one: `scratch_head`'s last settle (3.07–3.23 s) now counts as a move of its own, whose bones all end
+  at the clip's last key, as they did before; the drop's peak speed fell below the check's 15 % threshold for it (1,027 → 809°/s),
+  so it reads "4 bones stop within 0 frame". `audit`: all clean. `audit --transitions`: `shade_eyes` 2.4 → 2.1 (the same brow
+  finding, 72 frames instead of 70), `wipe_sweat` 0.6 → 0.6, `yawn` 0.0, `stretch` 0.0, `scratch_head` 0.6 → 0.6.
+- Judgement: the same actions, beats and poses; only the hands' fastest frames are spread over more frames. `shade_eyes` and
+  `wipe_sweat` lose a little snap on the way up (the brow is reached 0.33 and 0.17 s later); the others differ by a few frames.
+- Roger: "可以" (10 November 2026), before the variants were made; the before/after renders on Home's figure are for his look.
+- Media: `docs/specs/ui-mocks/figure-calm-hands/` (each clip before and after on Home's figure, at the app's 30 fps).
+
+>>>>>>> theirs
 ## 2026-11-01 · ten variants of nine clips (smoothness round) · "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画"
 
 - Status: chosen: `wipe_sweat_slow_reach`, `pick_up_slow_reach`, `kick_stone_soft_keys`, `shrug_soft_keys`, `sit_stretch_legs_eye_half`,

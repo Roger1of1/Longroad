@@ -24,7 +24,7 @@ struct StripMeasure {
 
     /// Each bending part's measure for the rig's current frame. `cellStep` measures the fit on every n-th painted cell.
     static func measure(_ rig: FigureRig, layout: StripLayout, cellStep: Int = 1) -> [FigurePart: StripMeasure] {
-        let skin = FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex)
+        let skin = FigureSkin(joints: rig.skeleton(), flex: rig.parameters.flex, skeleton: .reference)
         var result: [FigurePart: StripMeasure] = [:]
         for part in layout.parts where part.bends {
             let placed = layout.strips(for: part, skin).strips
@@ -70,7 +70,7 @@ struct StripMeasure {
                 let (i, j) = lattice(q)
                 guard i >= 0, i < part.along, j >= 0, j < part.across, owner[i * part.across + j] >= 0 else { continue }
                 let rest = StripLayout.rest(q, box: part.box)
-                let truth = toFigure.apply(skin.deform(rest, FigureSkin.binding(part.part!, at: rest)))
+                let truth = toFigure.apply(skin.deform(rest, FigureSkin.binding(part.part!, at: rest, .reference)))
                 m.fitError = max(m.fitError, (placed[owner[i * part.across + j]].transform.apply(q) - truth).length)
             }
         }
