@@ -1,10 +1,17 @@
 # The figure's daily age: today's state against the person's own normal
 
-*Design note, 10 November 2026, a design-and-simulation lane on `claude/sleepy-meitner-fcf9up`. **A proposal for Roger, nothing
-adopted:** no engine output, golden, fingerprint, string, storage, spec or UI changes. The simulation is lab code
-(`Sources/EngineReplayLab/DailyAge.swift`, `DailyAgeEvaluation.swift`, replay section 43) and its numbers are a Linux preview
-([replay-previews-linux.md](../replay-previews-linux.md), "10 November 2026: the figure's daily age"); official replay numbers come
-from macOS (CLAUDE.md). Wiring it into the app comes after Roger's answers to section 11.*
+*Design note, 10 November 2026, a design-and-simulation lane on `claude/sleepy-meitner-fcf9up`. **Status: adopted on 10 November
+2026; phase 1 in progress.** Roger answered "可以" to every recommendation of section 11 (docs/progress.md, "Takeover audit and
+fixes"). Phase 1 (no UI): the rule ships in Insights as `DailyFigureAge` (rules version 1.0.0; named so because FigureRig already has
+a `FigureAge`, the resolver's age scale) with the level `FigureAgeLevel` in VitalsCore; each morning's settlement records the level
+once, in shadow, as a `figureAgeShadow` event (a separate append-only record, not yet a `DailyReport` field, so no stored report is
+rebuilt and nothing reads it); lr-inspect section 17 replays a copied store through it
+([field validation](../field-validation.md), item 82); the spec carries the adopted decisions. The replay lab's section 43 now
+calls the shipped function (`Sources/EngineReplayLab/DailyAge.swift`, `DailyAgeEvaluation.swift`) and its numbers are unchanged
+(a Linux preview, [replay-previews-linux.md](../replay-previews-linux.md), "10 November 2026: the figure's daily age"; official
+replay numbers come from macOS, CLAUDE.md). Phase 2, after the real-data check and once a second age is painted: the level in the
+report and the picture, the resolver call, the week strip, the one-line reason and the Methods copy. Sections 1–12 below are the
+proposal as Roger answered it.*
 
 ## 1. Summary
 

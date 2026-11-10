@@ -89,7 +89,7 @@ struct LevelShiftShadowSectionTests {
         #expect(!text.contains("| # |"))
         let unprofiled = Section.render(rows: Self.rows(nights: 10, seed: 1), outputs: nil)
         #expect(unprofiled.hasSuffix("Skipped: no profile, so no replay (as in section 3), and the detector reads the labels the engine had on each night. Give `--sex` and `--age`."))
-        #expect(InspectReport.sectionTitles.last == String(Section.title.dropFirst(3)))
+        #expect(InspectReport.sectionTitles.contains(String(Section.title.dropFirst(3))))
     }
 
     @Test("Too few clean nights: both series still warming up after a hardware change; the nights not used by reason")

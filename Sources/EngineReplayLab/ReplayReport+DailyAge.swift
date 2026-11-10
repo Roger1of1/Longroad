@@ -1,9 +1,11 @@
 import Foundation
+import Insights
 import ModelEngine
 import VitalsCore
 
 /// Section 43 (`DailyAgeEvaluation`; `--daily-age`): the figure's daily age over the synthetic people, a design lane's preview
-/// (design note `docs/plans/2026-11-10-figure-daily-age-design.md`). Nothing is selected or adopted.
+/// (design note `docs/plans/2026-11-10-figure-daily-age-design.md`). Rule A was adopted on 10 November 2026 and ships as
+/// `Insights.DailyFigureAge`, which the lab calls; the variants stay lab only.
 extension ReplayReport {
 
     public static func dailyAgeMarkdown(_ set: DailyAgeEvaluation.SeedSet, command: String) -> String {
@@ -155,7 +157,7 @@ extension ReplayReport {
     static func dailyAgeRunInfo(_ set: DailyAgeEvaluation.SeedSet, command: String) -> String {
         let configuration = set.configuration
         var out = "### A. Run information\n\n"
-        out += "- Engine `ModelEngine` \(ModelEngine.version); rule `daily-age preview 1` (lab only, `DailyAgeRule`); command `\(command)`\n"
+        out += "- Engine `ModelEngine` \(ModelEngine.version); rule A = `Insights.DailyFigureAge` \(DailyFigureAge.version) (shipped since 10 November 2026; the lab's `DailyAgeRule` runs it and its variants); command `\(command)`\n"
         let seeds = configuration.populationSeeds.map(String.init).joined(separator: ", ")
         let users = configuration.populationSeeds.count * configuration.usersPerSeed
         out += "- Seeds \(seeds): \(users) users, \(fixed(set.personYears, 1)) person-years; "

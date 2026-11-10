@@ -2820,6 +2820,11 @@ Not run: no cell passed the selection and the minimum gain, so there is no selec
 > EngineReplayCLI --daily-age --preset full --output docs/replay-results.md`, which writes section 43 between the
 > `replay-results-daily-age` markers). The score reads libm only through the engine's outputs, so the Mac may differ in the last bits
 > and, rarely, in a borderline percentile (B3).
+>
+> **Re-run, 10 November 2026, after Roger adopted rule A:** the rule now ships in Insights (`DailyFigureAge` 1.0.0) and the lab calls
+> it (`DailyAgeRule` wraps its parameters; the variants are production with one change each). The tuning seeds were run before and
+> after the move on the same machine (Linux, release, Swift 6.2.4): the two outputs are identical line for line but for the run
+> information line below, which now names the shipped rule. Every number in this section is unchanged.
 
 **What the preview says** (tuning seeds 20260923–25, 120 people aged 22–60, 2–3 years each; Apple Watch only unless noted; the
 steady period, from the ninth week):
@@ -2859,7 +2864,7 @@ The CLI output follows, without its marker lines.
 
 ### 43.A. Run information
 
-- Engine `ModelEngine` 2.19.0; rule `daily-age preview 1` (lab only, `DailyAgeRule`); command `swift run -c release EngineReplayCLI --daily-age --preset full --output <scratch>`
+- Engine `ModelEngine` 2.19.0; rule A = `Insights.DailyFigureAge` 1.0.0 (shipped since 10 November 2026; the lab's `DailyAgeRule` runs it and its variants); command `swift run -c release EngineReplayCLI --daily-age --preset full --output <scratch>`
 - Seeds 20260923, 20260924, 20260925: 120 users, 298.7 person-years; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`; ages 22–60
 - Panels: Apple Watch only; WHOOP-format nights; Apple Watch only, TS-6 V1a (realistic wear); WHOOP-format nights, TS-6 V7 (every passing mechanism) (the same people; the realism panels run their null run only)
 - Proposed rule (A): score = 0.45 night + 0.35 sleep + 0.20 movement, renormalized over the parts present; night = 0.4 z(ln RMSSD) − 0.4 z(sleeping HR) − 0.2 max(0, z(breathing)), each against the lagged robust baseline (t−21…t−7), its negative side halved on a TRAINING night; sleep = 0.6 clip(innovation of total sleep, −2.5, +1.5) − 0.4 clip(innovation of bedtime, 0, 2.5); movement = clip(innovation of yesterday's steps, −2.5, +1.5); every z clipped ±3. Level: the percentile of today's score among the scored days without an override of the previous 56 calendar days (≥ 21 of them): < 25% old, ≥ 75% child; before that, a fixed cut: ≥ 0.25 child, ≤ -0.50 old. Cycle adjustment: on a LUTEAL night (people who record their cycle) the night part gains the amount by which the person's own luteal night parts in the history run below their other nights' (≥ 7 of each; never negative). Overrides: an acute yellow night or a red night in the last seven → old; FEELING_UNWELL or TRANSIENT_IMMUNE → old; TRAVEL → middle

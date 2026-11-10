@@ -1,4 +1,5 @@
 import Foundation
+import Insights
 import ModelEngine
 import VitalsCore
 
@@ -159,28 +160,18 @@ public enum DailyAgeEvaluation {
 
     // MARK: - From a run to mornings
 
-    /// The run's mornings in night order: one per row with a real night (placeholders and repeated nights skipped), with the
-    /// previous calendar night's row for yesterday's steps and the seven-night red window.
+    /// The run's mornings in night order: one per calendar night (placeholders and repeated nights skipped: the first row of a
+    /// night counts), read by the shipped `DailyFigureAge.mornings` (yesterday's steps from the previous calendar night's row, the
+    /// seven-night red window).
     public static func mornings(_ trace: UserRunTrace) -> [(night: Int, inputs: DailyAgeInputs)] {
-        var byNight: [Int: DayTrace] = [:]
-        for day in trace.days where byNight[day.night] == nil {
-            byNight[day.night] = day
-        }
-        let nights = byNight.keys.sorted()
-        var redNights: [Int] = []
-        var result: [(night: Int, inputs: DailyAgeInputs)] = []
-        for night in nights {
-            guard let day = byNight[night] else { continue }
-            if day.cusumIsRed { redNights.append(night) }
-            let recentRed = redNights.contains { $0 >= night - 6 && $0 <= night }
-            let inputs = DailyAgeInputs(
-                hrvZ: day.lnRMSSDZ, rhrZ: day.rhrZ, respiratoryZ: day.respiratoryZ, sleepDurationZ: day.totalSleepInnovation,
-                sleepOnsetZ: day.sleepOnsetInnovation, stepsZ: byNight[night - 1]?.stepsInnovation, labels: day.labels,
-                acuteIsYellow: day.isYellow, recentRed: recentRed
+        let nights = trace.days.map { day in
+            DailyFigureAge.Night(
+                day: day.night, hrvZ: day.lnRMSSDZ, rhrZ: day.rhrZ, respiratoryZ: day.respiratoryZ,
+                sleepDurationZ: day.totalSleepInnovation, sleepOnsetZ: day.sleepOnsetInnovation, stepsZ: day.stepsInnovation,
+                labels: day.labels, acuteIsYellow: day.isYellow, cusumIsRed: day.cusumIsRed
             )
-            result.append((night, inputs))
         }
-        return result
+        return DailyFigureAge.mornings(nights).map { (night: $0.day, inputs: $0.inputs) }
     }
 
     // MARK: - One user's counts

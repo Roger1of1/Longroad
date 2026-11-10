@@ -18,6 +18,9 @@ public enum Insights {
     /// (`DailyReportBuilder.bandUnavailableTier`; display only, `StatusItem` and the engines unchanged). Same bump: clock-minute
     /// wrapping returns 0, not 1440, for a tiny negative remainder (`BandCalculator.wrap`: the bedtime 7-night line, series
     /// means and the export median).
+    /// The figure's daily age (`DailyFigureAge`, 10 November 2026) carries its own rules version (`DailyFigureAge.version`),
+    /// recorded in each `FigureAgeShadow`: while no `DailyReport` or other data product reads it, a change to it bumps that version
+    /// only, so no stored report is rebuilt for it.
     /// Exception (2026-10-23, LP5 audit G7): values computed on read for the charts only, and never stored, exported or part of
     /// `DailyReport` (`SeriesPoint.rolling7`), do not bump the version; a bump would rebuild every stored report with an
     /// `engineUpgraded` revision (`ReportStickiness.versionsDiffer`). Under this exception G7 stopped the 7-night line at the
