@@ -18,7 +18,7 @@ struct RunMotionTests {
 
     /// The sole's points of a leg in lab space (heel, ball, toe tip), as the lab's `solePoints` takes them.
     static func soles(_ leg: LabJoints.Leg) -> [Vec2] {
-        typealias K = RigSkeleton
+        let K = RigSkeleton.reference
         let heel = leg.ankle - RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), leg.pitch)
         let ball = leg.ankle + RigMath.rotate(Vec2(x: K.ball, y: -K.ankleHeight), leg.pitch)
         let toe = ball + RigMath.rotate(Vec2(x: 0.25 * K.footLength, y: 0), leg.pitch + leg.toe)

@@ -11,6 +11,16 @@ let pose = rig.pose()                               // FigurePose, PSD pixels, f
 let still = FigureRig.settledPose(phase: 0.3, parameters: WalkParameters())   // widgets, Reduce Motion
 ```
 
+## Bodies (10 November 2026)
+
+The rig poses one body at a time (`FigureBody`; docs/handoffs/characters.md, "Adding a figure to the app"): `FigureBody.reference`,
+the first PSD, by default everywhere (`FigureRig(body:)`, `FigureActionPlayer(body:)`, `FigureActionStage(body:)`, the stills,
+`FigureRigFrame.drawn(body:)`), bit for bit as before; or another age or build read from `figure-body-<id>.json` (`gen_art.py`
+writes one per body the lab registers). `RigSkeleton` holds a body's measures (the lab's character rules); `ClipRetarget` maps the
+clips onto it (`retargetMap`, `retargetClip`, `keepContacts`); its poses name each slot's image (`PartPose.image`).
+`FigureBodyCatalog.resolve(family:age:)` is where the choice of body plugs in. Goldens on the TEST-ONLY bodies:
+`node tools/figure-rig/export_clip_poses.js --character test_elder` (and `test_child`), `CharacterGoldenTests`.
+
 ## Coordinates
 
 All in the PSD's pixels.

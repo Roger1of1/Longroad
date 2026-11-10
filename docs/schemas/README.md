@@ -203,7 +203,9 @@ is missing; `BackupContainerSchemaTests` pins it to production on the Mac.
 ## Not covered
 
 - **The other base64 payloads' own shapes**: event details by kind (an open set of about forty kinds, each with its writer's
-  coder: plain, sorted-keys or `CanonicalJSON`), the position ladder, scene snapshots, focus segments and cost, experiment units.
+  coder: plain, sorted-keys or `CanonicalJSON`; among them the shadow records `issuedReadiness`, `bandUncertainty` and, since 10
+  November 2026, `figureAgeShadow`, the figure's daily age, `CanonicalJSON` of `Insights.FigureAgeShadow`, which travels in every
+  backup and never in the wellness export), the position ladder, scene snapshots, focus segments and cost, experiment units.
   Each has its Codable type and, for engine outputs, its version and fingerprint tests; schemas for the event details are the
   next step (the observation records and the App Group values have theirs since 3 November 2026).
 - **Values the app stored before the App Group move** (25 September 2026) that a backup of that time could still carry

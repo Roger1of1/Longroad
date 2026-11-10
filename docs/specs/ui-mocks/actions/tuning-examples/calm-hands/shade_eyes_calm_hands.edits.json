@@ -1,0 +1,19 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "可以",
+  "source": "../sources/shade_eyes.before-2026-11-10.json",
+  "edits": [
+    { "op": "retime", "from": 3.1333, "to": 3.2, "length": 0.1 },
+    { "op": "retime", "from": 3.0333, "to": 3.0667, "length": 0.0667 },
+    { "op": "retime", "from": 2.8, "to": 3, "length": 0.3333 },
+    { "op": "retime", "from": 0.4333, "to": 0.6333, "length": 0.3667 },
+    { "op": "retime", "from": 0.3667, "to": 0.4, "length": 0.0667 },
+    { "op": "retime", "from": 0.2667, "to": 0.3333, "length": 0.1667 },
+    { "op": "retime", "from": 0.2, "to": 0.2667, "length": 0.1 },
+    { "op": "order", "at": 0.7333, "until": 3.4333, "value": "farHandFront" }
+  ],
+  "name": "shade_eyes_calm_hands",
+  "title": "手搭凉棚（手放慢）",
+  "note": "shade_eyes with its fast hand moves slowed (calm hands round, 10 November 2026; Roger's \"可以\" to slowing the fast hands of Home's picks; docs/handoffs/figure-animation.md, \"Calm hands\"): only the key-to-key stretches where a joint's step changed by more than 20 PSD px from one 30 fps frame to the next (the clip alone from the stand, as HomeLivelyTests measures it) were lengthened, a whole frame at a time, a hand target's weight ramp as one stretch. The far arm's swing up to the brow (0.20-0.63 s) takes 0.77 s instead of 0.43 s, the hand reaching the brow at 0.97 s instead of 0.63 s; its way down (2.80-3.33 s) 0.73 s instead of 0.53 s; and the hand goes back behind the head one frame later (3.43 s), while it is outside the head's outline. The largest change of a joint's step 51.6 -> 19.8 px a frame, the largest step 127 -> 74 px; the poses, the hold at the brow and the head's look are unchanged. The clip is 0.53 s longer."
+}

@@ -192,6 +192,9 @@ struct Automatic: Sendable {
     static let idleLayers: [(channel: Int, amplitude: Double, period: Double)] = [
         (ChannelPose.head, 0.6, 5.3), (ChannelPose.chest, 0.4, 11.7), (ChannelPose.hipX, 1 / 240, 7.9), (ChannelPose.neck, 0.3, 3.7),
     ]
+    /// The breeze's phases (radians, one per `Breeze.gustLayers`, then the scarf's sway), from a generator of their own
+    /// (seed ^ 0x165667B1), so every other draw is as before.
+    var breezePhase: [Double]
     var breathPhase = 0.0
     var breathPeriod: Double
     /// The next blink's start; the current blink's start (−1 between blinks), length and whether a second follows.
@@ -227,6 +230,8 @@ struct Automatic: Sendable {
         exitRandom = Mulberry32(seed: seed ^ 0x85EB_CA6B)
         var idleRandom = Mulberry32(seed: seed ^ 0x27D4_EB2F)
         idlePhase = Self.idleLayers.map { _ in 2 * Double.pi * idleRandom.next() }
+        var breezeRandom = Mulberry32(seed: seed ^ 0x1656_67B1)
+        breezePhase = (0..<(Breeze.gustLayers.count + 1)).map { _ in 2 * Double.pi * breezeRandom.next() }
         breathPeriod = 0
         blinkNext = 0
         breathPeriod = nextBreathPeriod()
@@ -301,13 +306,14 @@ extension FigureActionPlayer {
             reading.neckVelocity = vN
             reading.headVelocity = vH
             // The head nods with the neck's vertical acceleration (heavier as a descent is braked) and lags the chest's turn;
-            // the hair's tips lag the head: up (clockwise about the crown) as the head drops, back as it nods forward.
+            // the hair's tips lag the head: up (clockwise about the crown) as the head drops, back as it nods forward (the breeze
+            // does not move the hair: it moves only as the head moves, and by default not against it either, `mix` 0).
             follow(&auto.head, s[.head], s[.head].gain * aN + s[.head].turn * rate(reading.chest, p.chest))
             follow(&auto.hair, s[.hair], s[.hair].gain * aH + s[.hair].turn * rate(reading.head, p.head))
             // The hair tufts (P2): the same drive, plus gravity holding their world direction as the head turns, plus wind.
             for i in 0...1 {
                 let t = s[.tuft(i)]
-                let hang = t.gravity * (reading.head - RigSkeleton.restHeadAngle)
+                let hang = t.gravity * (reading.head - skeleton.restHeadAngle)
                 let wind = t.wind * sin(2 * Double.pi * t.windFrequency * clock - t.windLag)
                 let drive = max(-t.limit, min(t.limit, t.gain * aH + t.turn * rate(reading.head, p.head)))
                 auto.tuft[i].step(to: hang + wind + drive, frequency: t.stiffness, damping: t.damping, dt: dt)
@@ -317,9 +323,52 @@ extension FigureActionPlayer {
         frame.hairRotation = live ? auto.hair.x * s[.hair].mix : 0
         frame.tuftRotation = live ? Sides(auto.tuft.near.x * s[.tuft0].mix, auto.tuft.far.x * s[.tuft1].mix) : Sides(0, 0)
         let chest = RigSkeleton.Frame(origin: j.spineMid, tip: j.neck)
+        let K = skeleton
+        let breeze: (Double, Double, Double)? = options.breeze > 0 && live
+            ? Breeze.scarf(clock: clock, phases: auto.breezePhase, strength: options.breeze) : nil
         let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: chest, dt: dt, live: live, state: &auto.scarf,
-                                   clock: clock, settings: s[.scarf])
+                                   clock: clock, settings: s[.scarf], skeleton: K, breeze: breeze)
         frame.joints.tail = tail.points
         frame.joints.tailAngles = tail.angles
+    }
+}
+
+/// A light breeze over a figure holding a posture (the player's opt-in `Options.breeze`, the lab's `breeze`; FORMAT.md, "Player"):
+/// a gust that rises and falls slowly, from three sines with unrelated periods and seeded phases (`Automatic.breezePhase`), in
+/// 0…1. It moves the scarf's tail through the hanging scarf's own model (`ScarfModel.hang`; the two were reconciled on
+/// 10 November 2026): the breeze lifts the tail off where it hangs (the figure faces into it) and sways it slowly on top. The
+/// lift is never negative and is added after the back's line holds the segment, so the tail still never comes in front of the
+/// back. The hair is left alone: it moves only as the head moves (Roger, 9 November 2026: "头发没必要动"). Everything scales
+/// with the option's strength (Home's holds: `FigureActionStage.standingBreeze` and `seatedBreeze`).
+enum Breeze {
+    /// The gust's layers: amplitude (their sum is 1) and period (s).
+    static let gustLayers: [(amplitude: Double, period: Double)] = [(0.55, 7.3), (0.3, 4.1), (0.15, 13.9)]
+    /// The scarf tail's lift at a full gust (trail degrees at the tip's segment), its slow sway on top (between 0 and twice
+    /// `scarfWave` degrees at the tip's segment, `scarfWaveLull` of that in a lull), the sway's frequency (Hz) and its lag from
+    /// one segment to the next (radians); the knot's segment takes a third and the middle one two thirds of the tip's. With
+    /// these the tip moves at least 1.5 pt in every second on Home (about 3 pt on average) with no step changing by more than
+    /// 0.4 PSD px from one frame to the next: a slow sway, where the scarf before 9 November fluttered at 1.4 Hz.
+    static let scarfLean = 11.0
+    static let scarfWave = 6.0
+    static let scarfWaveLull = 0.85
+    static let scarfWaveFrequency = 0.6
+    static let scarfWaveLag = 0.6
+
+    /// The gust at `clock` (s), 0…1.
+    static func gust(clock: Double, phases: [Double]) -> Double {
+        var s = 0.0
+        for (k, layer) in gustLayers.enumerated() { s += layer.amplitude * sin(2 * Double.pi * clock / layer.period + phases[k]) }
+        return 0.5 + 0.5 * s
+    }
+
+    /// The scarf's three segments' lifts at `clock` (trail degrees, knot first; `ScarfModel.hang`'s `breeze`), at `strength`.
+    static func scarf(clock: Double, phases: [Double], strength: Double) -> (Double, Double, Double) {
+        let g = gust(clock: clock, phases: phases)
+        let wave = scarfWave * (scarfWaveLull + (1 - scarfWaveLull) * g), phase = phases[gustLayers.count]
+        func segment(_ i: Int) -> Double {
+            strength * (scarfLean * g + wave * (1 + sin(2 * Double.pi * scarfWaveFrequency * clock - Double(i) * scarfWaveLag + phase)))
+                * Double(i + 1) / 3
+        }
+        return (segment(0), segment(1), segment(2))
     }
 }

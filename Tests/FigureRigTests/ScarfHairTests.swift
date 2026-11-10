@@ -56,15 +56,25 @@ struct ScarfHairTests {
         return FigureActionStage(program: .posture(clips, triggers: nil), parameters: WalkParameters(slopeDegrees: slope), time: 0)
     }
 
-    @Test("at rest the tail rests on the back: standing, resting and reading on every slope tier; calm, no flap", arguments: slopes)
+    /// A player holding a posture's loop as the posture program plays it (the standing breath; the ground seat; the book up
+    /// after 5 s of the seat), without the stage's breeze: the hanging scarf alone. Advanced at 30 fps to `seconds`.
+    static func holding(_ posture: String, slope: Double, to seconds: Double, _ visit: (Double, FigureJoints) -> Void) {
+        var player = FigureActionPlayer(parameters: WalkParameters(slopeDegrees: slope), options: .init(idle: posture == "standing" ? 1 : 0))
+        player.play(clip: posture == "standing" ? "idle_breathe" : "sit_ground_down")
+        for k in 1...Int((seconds * 30).rounded()) {
+            if posture == "reading", k == 150 { player.play(clip: "read_ground_idle") }
+            player.advance(to: Double(k) / 30)
+            visit(Double(k) / 30, player.joints())
+        }
+    }
+
+    @Test("at rest, without a breeze, the tail rests on the back: standing, resting and reading on every slope tier; calm, no flap", arguments: slopes)
     func atRest(slope: Double) throws {
         for (posture, from) in [("standing", 2.0), ("resting", 8.0), ("reading", 10.0)] {
-            var stage = try Self.stage(posture, slope: slope)
             var previous: FigureJoints?
             var lo = [Double](repeating: 90, count: 3), hi = [Double](repeating: -90, count: 3), fastest = 0.0
             var relLo = lo, relHi = hi
-            GroundSitTests.advance(&stage, to: 30) { t, s in
-                let j = s.engineNow().joints()
+            Self.holding(posture, slope: slope, to: 30) { t, j in
                 defer { previous = j }
                 guard t >= from, let p = previous else { return }
                 let d = Self.trails(j), c = Self.chest(j)
@@ -79,6 +89,47 @@ struct ScarfHairTests {
                 #expect(relHi[i] - relLo[i] <= 6, "\(posture) \(slope)°: segment \(i) sways over \(relHi[i] - relLo[i])° against the back")
             }
             #expect(fastest <= 6, "\(posture) \(slope)°: \(fastest)°/s at rest")
+        }
+    }
+
+    @Test("in Home's breeze the tail lifts off the back and sways slowly: never in front of the back, within the breeze's lift, a sway and not a flap",
+          arguments: slopes)
+    func inTheBreeze(slope: Double) throws {
+        // The breeze's largest lift at the tip's segment (degrees): the lean at a full gust and twice the sway.
+        let lift = Breeze.scarfLean + 2 * Breeze.scarfWave
+        for (posture, from) in [("standing", 2.0), ("resting", 8.0), ("reading", 10.0)] {
+            var stage = try Self.stage(posture, slope: slope)
+            #expect(stage.engine.options.breeze == 1, "\(posture): the product's breeze")
+            var previous: FigureJoints?
+            var lo = [Double](repeating: 90, count: 3), hi = [Double](repeating: -90, count: 3), fastest = 0.0
+            var relLo = lo, relHi = hi
+            var clear = Double.infinity, turns = 0, direction = 0.0
+            GroundSitTests.advance(&stage, to: 40) { t, s in
+                let j = s.engineNow().joints()
+                defer { previous = j }
+                guard t >= from, let p = previous else { return }
+                let d = Self.trails(j), c = Self.chest(j)
+                for i in 0..<3 {
+                    lo[i] = min(lo[i], d[i]); hi[i] = max(hi[i], d[i])
+                    relLo[i] = min(relLo[i], d[i] - c); relHi[i] = max(relHi[i], d[i] - c)
+                }
+                fastest = max(fastest, Self.rates(p, j, dt: 1.0 / 30).tail)
+                clear = min(clear, Self.clearance(j))
+                // The tip's segment turning back: a sway turns about 1.2 times a second (0.6 Hz), the old flap 2.8 times.
+                let step = d[2] - Self.trails(p)[2]
+                if abs(step) > 0.01 {
+                    if direction != 0, (step > 0) != (direction > 0) { turns += 1 }
+                    direction = step
+                }
+            }
+            for i in 0..<3 {
+                let share = lift * Double(i + 1) / 3
+                #expect(lo[i] >= 0 && hi[i] <= 35 + share, "\(posture) \(slope)°: segment \(i) hangs \(lo[i])…\(hi[i])° from straight down")
+                #expect(relHi[i] - relLo[i] <= 6 + share, "\(posture) \(slope)°: segment \(i) sways over \(relHi[i] - relLo[i])° against the back")
+            }
+            #expect(clear >= 40, "\(posture) \(slope)°: the ribbon \(clear) px behind the chest's axis")
+            #expect(fastest <= 30, "\(posture) \(slope)°: \(fastest)°/s in the breeze")
+            #expect(Double(turns) <= 1.5 * (40 - from), "\(posture) \(slope)°: the tip turns back \(turns) times in \(40 - from) s")
         }
     }
 
@@ -172,7 +223,7 @@ struct ScarfHairTests {
             GroundSitTests.advance(&stage, to: 14) { _, s in
                 let p = s.engineNow()
                 #expect(p.hairRotation == 0 && p.tuftRotation.back == 0 && p.tuftRotation.front == 0, "\(posture)")
-                let skin = FigureSkin(joints: p.current.joints, flex: p.parameters.flex, hairRotation: p.hairRotation)
+                let skin = FigureSkin(joints: p.current.joints, flex: p.parameters.flex, hairRotation: p.hairRotation, skeleton: .reference)
                 #expect(skin.bones[BoneID.hair.rawValue] == skin.bones[BoneID.head.rawValue], "\(posture): the hair bone is the head's")
                 #expect(s.pose().parts.first { $0.part == .hair }!.strips.count == 1, "\(posture): the hair in one strip")
             }

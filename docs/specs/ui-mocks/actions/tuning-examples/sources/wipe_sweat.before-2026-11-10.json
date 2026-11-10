@@ -1,0 +1,171 @@
+{
+  "$schema": "./clip.schema.json",
+  "format": "longroad-clip",
+  "version": 2,
+  "name": "wipe_sweat",
+  "title": "擦汗",
+  "note": "wipe_sweat with a slower, longer reach (smoothness round, 1 November 2026; docs/research/2026-11-01-smooth-clip-variants.md). The arm's rise from rest to the brow (0.33-0.80 s) is retimed x1.4, so the hand arrives at 1.0 s instead of 0.8 s; and the far hand's target fades in over 0.33 s from 0.67 s, while the rising hand passes within about 60 px of the brow, instead of over 0.13 s from 0.67 s, when the hand was 250 px above it. The 816 px/s acceleration step at the IK switch goes without the player's c2Weights option. Everything after the contact plays as before, 0.2 s later. Adopted as wipe_sweat on 4 November 2026 (Roger: \"全面开干\", the smooth player review's recommendations; variant wipe_sweat_slow_reach, tuning-examples/smooth/; the previous file is tuning-examples/sources/wipe_sweat.before-2026-11-04.json).",
+  "duration": 2.5667,
+  "fps": 30,
+  "loop": null,
+  "layer": {
+    "track": "gesture",
+    "mode": "override",
+    "mask": { "chest": 0.6, "neck": 1, "head": 1, "shoulder1": 1, "uarm1": 1, "farm1": 1, "hand1": 1 }
+  },
+  "fade": { "in": 0.35, "out": 0.45 },
+  "entry": { "locomotion": "any" },
+  "exit": { "next": null },
+  "stage": { "slope": 0, "seat": null },
+  "bones": {
+    "chest": {
+      "rot": [
+        { "t": 0, "v": 0 },
+        { "t": 0.1667, "v": 0.108 },
+        { "t": 0.3667, "v": 1.8 },
+        { "t": 0.9333, "v": 1.2 },
+        { "t": 1.4333, "v": -1 },
+        { "t": 1.9, "v": 2.6 },
+        { "t": 2.3, "v": 0.6 },
+        { "t": 2.5667, "v": 0 }
+      ]
+    },
+    "neck": {
+      "rot": [
+        { "t": 0, "v": 0 },
+        { "t": 0.1667, "v": 0.18 },
+        { "t": 0.3667, "v": 3 },
+        { "t": 0.9333, "v": 4 },
+        { "t": 1.2333, "v": 1.5 },
+        { "t": 1.5, "v": -2 },
+        { "t": 1.9, "v": 3 },
+        { "t": 2.3, "v": 0.5 },
+        { "t": 2.5667, "v": 0 }
+      ]
+    },
+    "head": {
+      "rot": [
+        { "t": 0, "v": -3 },
+        { "t": 0.1667, "v": -2.58 },
+        { "t": 0.3667, "v": 4 },
+        { "t": 0.9333, "v": 3 },
+        { "t": 1.1667, "v": 7 },
+        { "t": 1.3667, "v": -2 },
+        { "t": 1.5333, "v": -7 },
+        { "t": 1.9, "v": 4 },
+        { "t": 2.2667, "v": -3.6 },
+        { "t": 2.5667, "v": -3 }
+      ]
+    },
+    "shoulder1": {
+      "x": [
+        { "t": 0, "v": 0.0048 },
+        { "t": 0.1667, "v": 0.0039 },
+        { "t": 1, "v": -0.01 },
+        { "t": 1.4333, "v": -0.008 },
+        { "t": 1.9, "v": 0.012 },
+        { "t": 2.5667, "v": 0.0048 }
+      ],
+      "y": [
+        { "t": 0, "v": 0 },
+        { "t": 0.1667, "v": -0.0007 },
+        { "t": 0.3333, "v": -0.012 },
+        { "t": 1, "v": 0.035 },
+        { "t": 1.4333, "v": 0.03 },
+        { "t": 1.9, "v": -0.024 },
+        { "t": 2.3, "v": 0.003 },
+        { "t": 2.5667, "v": 0 }
+      ]
+    },
+    "uarm1": {
+      "rot": [
+        { "t": 0, "v": 4 },
+        { "t": 0.1667, "v": 3.76 },
+        { "t": 0.3333, "v": 0 },
+        { "t": 0.5667, "v": 70 },
+        { "t": 0.8, "v": 160 },
+        { "t": 1, "v": 202 },
+        { "t": 1.3667, "v": 206 },
+        { "t": 1.5333, "v": 196 },
+        { "t": 1.6333, "v": 150 },
+        { "t": 1.7667, "v": 60 },
+        { "t": 1.9333, "v": -8 },
+        { "t": 2.2, "v": 6 },
+        { "t": 2.5667, "v": 4 }
+      ]
+    },
+    "farm1": {
+      "rot": [
+        { "t": 0, "v": 10 },
+        { "t": 0.1667, "v": 10.24 },
+        { "t": 0.3333, "v": 14 },
+        { "t": 0.5667, "v": 62 },
+        { "t": 0.8, "v": 40 },
+        { "t": 1, "v": -38 },
+        { "t": 1.3667, "v": -42 },
+        { "t": 1.5333, "v": -30 },
+        { "t": 1.6333, "v": 12 },
+        { "t": 1.7667, "v": 36 },
+        { "t": 1.9667, "v": 12 },
+        { "t": 2.2333, "v": 13 },
+        { "t": 2.5667, "v": 10 }
+      ]
+    },
+    "hand1": {
+      "rot": [
+        { "t": 0, "v": 6 },
+        { "t": 0.1667, "v": 6.36 },
+        { "t": 0.3667, "v": 12 },
+        { "t": 0.6, "v": -6 },
+        { "t": 1, "v": -8 },
+        { "t": 1.3667, "v": 6 },
+        { "t": 1.5333, "v": 30 },
+        { "t": 1.6667, "v": -22 },
+        { "t": 1.8, "v": -4 },
+        { "t": 1.9667, "v": 18 },
+        { "t": 2.2333, "v": 4 },
+        { "t": 2.5667, "v": 6 }
+      ]
+    }
+  },
+  "ik": {
+    "hand1": {
+      "space": "head",
+      "reach": "wrist",
+      "fold": "back",
+      "x": [
+        { "t": 1, "v": 0.44 },
+        { "t": 1.1667, "v": 0.38 },
+        { "t": 1.3667, "v": 0.24 },
+        { "t": 1.5333, "v": 0.62 }
+      ],
+      "y": [
+        { "t": 1, "v": 0.32 },
+        { "t": 1.2, "v": 0.4 },
+        { "t": 1.3667, "v": 0.46 },
+        { "t": 1.5333, "v": 0.32 }
+      ],
+      "rot": [
+        { "t": 1, "v": 100 },
+        { "t": 1.3667, "v": 122 },
+        { "t": 1.5333, "v": 92 }
+      ],
+      "weight": [
+        { "t": 0.6667, "v": 0 },
+        { "t": 0.8, "v": 0.3 },
+        { "t": 1, "v": 1 },
+        { "t": 1.4667, "v": 1 },
+        { "t": 1.6333, "v": 0 }
+      ]
+    }
+  },
+  "swaps": {},
+  "order": [
+    { "t": 0.7, "v": "farHandFront" },
+    { "t": 1.6333, "v": null }
+  ],
+  "events": [
+    { "t": 1, "name": "contact", "data": {"part": "hand_far"} },
+    { "t": 1.5, "name": "canInterrupt" }
+  ]
+}

@@ -135,7 +135,7 @@ struct RunGoldenTests {
             cases += 1
             let rig = Self.rig(fixture, c, to: mesh.step)
             let joints = rig.skeleton()
-            let skin = FigureSkin(joints: joints, flex: 0.8)
+            let skin = FigureSkin(joints: joints, flex: 0.8, skeleton: .reference)
             let pose = rig.pose()
             var worst = 0.0
             for part in FigurePart.allCases {
@@ -152,7 +152,7 @@ struct RunGoldenTests {
                         let placed: Vec2
                         if FigureSkin.bends(part) {
                             let rest = StripLayout.rest(local, box: box)
-                            placed = joints.toFigure.apply(skin.deform(rest, FigureSkin.binding(part, at: rest)))
+                            placed = joints.toFigure.apply(skin.deform(rest, FigureSkin.binding(part, at: rest, .reference)))
                         } else {
                             placed = rigid.apply(local)
                         }

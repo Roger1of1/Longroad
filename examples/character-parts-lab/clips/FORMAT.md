@@ -183,7 +183,9 @@ The pose is built from the bottom up:
 3. Breathing, then the IK targets, then the secondary motion (Player).
 
 An instance's weight is `smoother(fadeIn progress) · (1 − smoother(fadeOut progress))`, `smoother(x) = x³(6x² − 15x + 10)`.
-When an instance has fully faded in, the instances under it on its track are dropped. `root.x` keys are relative to the
+When an override instance has fully faded in, the instances under it on its track are dropped; an additive instance drops nothing,
+since it adds to what is under it (10 November 2026: before, `shift_weight` over a held `idle_breathe` dropped the breath in one
+step as its fade in ended, a pop of about 57 PSD px). `root.x` keys are relative to the
 instance's **anchor**: the composite pose's `root.x` when it started, minus the clip's own `root.x` at time 0, so chained clips
 keep the figure where it is.
 
@@ -398,7 +400,7 @@ or squeezes one below 0.3 at rest, or names a part the art lacks, and warns past
 
 ## Player
 
-`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights, idle, blinkShape })` in
+`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights, idle, blinkShape, breath, breeze })` in
 `lab/rig.js`. `c2Weights` (opt-in, 1 November 2026; Swift `Options.c2Weights`): an IK weight or a foot lock (`pins`) segment that is
 `smooth` and leaves and arrives flat (both slopes 0, as every 0 → 1 ramp has) follows the quintic `smoother` instead of the cubic, so
 the limb starts and ends its blend with no step in its acceleration; its middle is 25 % steeper (1.875 against 1.5 times the average
@@ -436,7 +438,15 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
 
 - **Breathing**: a breath of `4 s × (0.9 + 0.2 · r)` (`r` from the breath generator, drawn again at each breath, about 0.25 Hz);
   `b = breathCurve(phase) − 0.5`, the inhale taking 40 % of the breath; `chest −1.6° · b`, both shoulders `+0.03 · b` up the
-  chest, head `+1.2° · b` (the gaze stays), scaled by `1 − 0.7 · walkShare`.
+  chest, head `+1.2° · b` (the gaze stays), scaled by `1 − 0.7 · walkShare`. The option `breath` (1 by default; Swift
+  `Options.breath`; 10 November 2026) scales `b`: the app's standing holds on Home breathe at 2 (`FigureActionStage.standingBreath`).
+- **Breeze** (opt-in, the option `breeze`, 0 by default; Swift `Options.breeze`; 10 November 2026; the app's standing holds on Home
+  play it at 1, `FigureActionStage.standingBreeze`): a gust `g = 0.5 + 0.5 · (0.55 sin(2π t / 7.3 + φ0) + 0.30 sin(2π t / 4.1 + φ1)
+  + 0.15 sin(2π t / 13.9 + φ2))` in 0..1, rising and falling over seconds (`BREEZE`). The scarf's segment `i` turns by
+  `breeze · (−9° · g + 5° · (0.4 + 0.6 g) · sin(2π · 0.55 t − 0.8 i + φ3))`, added to its sway and wind (the tail leans back towards
+  level with the gust, the figure facing into the breeze, and waves slowly); the hair's spring is driven by a further
+  `breeze · (−2.5° · g + 1.2° · g · sin(2π · 0.9 t + φ4))` (the tips lift back and flutter). The phases are drawn when the player
+  starts from a mulberry32 of their own (seed `^ 0x165667B1`, five draws; the other draws are unchanged). Only with `secondary`.
 - **Layered idle** (opt-in, the option `idle`, 0 by default; Swift `Options.idle`; 1 November 2026): small sines with mutually
   unrelated periods, added like the breath, scaled by `idle × (1 − walkShare)`: head `0.6° · sin(2π t / 5.3 + φ0)`, chest
   `0.4° · sin(2π t / 11.7 + φ1)`, hip x `1 px · sin(2π t / 7.9 + φ2)`, neck `0.3° · sin(2π t / 3.7 + φ3)` (`IDLE_LAYERS`), the phases
@@ -565,6 +575,9 @@ the art set's names), `order`, `events`, the locomotion mode and the walk's shar
 or null) and `springs` (the substep's settings). Option **v2** `parts` (`v1` or `v2`) picks the art set the final rig draws.
 
 ## Characters and retargeting
+
+The app's player ports these rules (FigureRig's `ClipRetarget`, `FigureActionPlayer(body:)`, 10 November 2026), held to this lab
+on two test bodies by `tools/figure-rig/export_clip_poses.js --character <id>` (docs/handoffs/characters.md, "For the app").
 
 Added 30 October 2026 (`claude/character-rig`). Clips are written for one body, the **reference figure**: the illustrator's first
 PSD (`art/`, `young` in `characters/index.json`), whose units every number above is in. Another body (another age, another

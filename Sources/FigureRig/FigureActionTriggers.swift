@@ -7,9 +7,8 @@ import Foundation
 /// - **Idle**: while the figure idles in its hold with nothing else playing, it waits a time drawn uniformly from `idleWait`
 ///   (seconds), then plays one of `idle`, drawn by weight; the wait starts again when that action ends. The first wait of a stage,
 ///   and the first after the figure was away (the app in the background, the picture out of sight), is drawn from `firstWait`
-///   instead when the table has one, so a glance at Home sees the figure do something within a few seconds. A table that
-///   `variesPicks` never draws the clip it drew last while it has another: the same gesture twice in a row reads as a tic. The
-///   draws are seeded (`FigureIdleSchedule`).
+///   instead when the table has one, so a glance at Home sees the figure do something within a few seconds. The draws are seeded
+///   (`FigureIdleSchedule`), and no clip is drawn twice in a row while the table has another (10 November 2026).
 /// - **Cues**: a moment in the app (`Cue`) plays its clip, once per cue (`FigureCueDetector` finds them in what the scene draws).
 public struct FigureActionTriggers: Sendable, Hashable {
     /// A clip and its weight in a draw.
@@ -43,66 +42,72 @@ public struct FigureActionTriggers: Sendable, Hashable {
     public var cues: [Cue: String]
     /// How long a seated stretch lasts before `longSeated` (seconds).
     public var longSeatedSeconds: Double
-    /// Whether an idle draw leaves out the clip drawn last while the table has another choice (10 November 2026: with the fixed
-    /// seed a table of two drew the same gesture ten times running).
-    public var variesPicks: Bool
 
     public init(
         idleWait: ClosedRange<Double>, firstWait: ClosedRange<Double>? = nil, idle: [Pick], cues: [Cue: String] = [:],
-        longSeatedSeconds: Double = 25 * 60, variesPicks: Bool = false
+        longSeatedSeconds: Double = 25 * 60
     ) {
         self.idleWait = idleWait
         self.firstWait = firstWait
         self.idle = idle
         self.cues = cues
         self.longSeatedSeconds = longSeatedSeconds
-        self.variesPicks = variesPicks
     }
 
-    /// The standing figure's table (站着看路): Roger, 9 November 2026 ("现在首页还是没在动，你尝试让它动起来我看看"), calmer since
-    /// 10 November 2026 (alive at a glance, calm when watched). Within 2–5 s of Home showing the figure, then after every
-    /// 10–22 s of the breath alone (6–15 s on 9 November), a seeded pick of a calm action that keeps the feet where they are: a
-    /// look around (twice as often), a look up at the sky, a deep breath, a nod, never the same one twice in a row. Each moves
-    /// the head or the hands 5–17 pt on Home, where the breath alone moves them about 2–3 pt in 10 s. A stretch when a focus
-    /// session ends; a head scratch after 25 minutes seated, on a seated hold only (no bundled posture seats this table: a DEBUG
-    /// preview's, or another manifest's). The 4 November table waited 20–40 s from every start and return and drew the breath
-    /// itself a quarter of the time, so a fresh Home showed its first visible action after about a minute. `shift_weight` is
-    /// left out: started over the breath it pops the upper body about 57 PSD px (5 pt on Home) in one frame, 0.27 s in (the
-    /// additive clip over the held override; the figure-animation handoff, "The figure visibly alive"). Its looks and its
-    /// breath are standing clips of the whole body: none of them plays over a seat (`FigureActionStage.keepsSeat(_:over:)`).
+    /// The standing figure's table (站着看路; Home shares it with reading while reading stands too, `FigurePostureTriggers`).
+    /// Roger, 9 November 2026, on TestFlight 1594.2: the figure is "not active enough on the phone; it feels like it sometimes gets
+    /// stuck" ("不够在手机里活动度，感觉有时候卡住了也不确定"). Within 1–3 s of Home showing the figure, then every 3–8 s, a seeded
+    /// pick, never the same clip twice in a row (`FigureIdleSchedule`), of a calm action that keeps the feet where they are: a
+    /// look around and a slow shift of the weight (each twice as often), a look up at the sky, a deep breath, a nod, a shrug, a
+    /// head scratch, shading the eyes, kicking a pebble, and now and then a stretch. Between picks the breath is deeper and a
+    /// breeze moves the scarf and the hair (`FigureActionStage.standingBreath`, `standingBreeze`). A stretch when a focus session
+    /// ends; a head scratch after 25 minutes seated (on a seated hold only). Before (9 November 2026) the first pick came within
+    /// 2–5 s and the next every 6–15 s from four clips, so the figure spent about three quarters of every minute in the breath
+    /// alone; `shift_weight` was left out because it popped the upper body about 5 pt as it started over the breath, which the
+    /// player's additive rule fixes (an additive clip covers nothing, 10 November 2026).
+    /// Its picks are standing clips: none of them plays over a seat (`FigureActionStage.keepsSeat(_:over:)`).
     public static let recommended = FigureActionTriggers(
-        idleWait: 10...22,
-        firstWait: 2...5,
-        idle: [Pick("look_around", weight: 2), Pick("look_up_sky"), Pick("deep_breath"), Pick("nod")],
+        idleWait: 3...8,
+        firstWait: 1...3,
+        idle: [
+            Pick("look_around", weight: 2), Pick("shift_weight", weight: 2), Pick("look_up_sky"), Pick("deep_breath"), Pick("nod"),
+            Pick("shrug", weight: 0.75), Pick("scratch_head", weight: 0.75), Pick("shade_eyes", weight: 0.75),
+            Pick("kick_stone", weight: 0.5), Pick("stretch", weight: 0.25),
+        ],
         cues: [.focusEnded: "stretch", .longSeated: "scratch_head"],
-        longSeatedSeconds: 25 * 60,
-        variesPicks: true
+        longSeatedSeconds: 25 * 60
     )
 
-    /// The resting figure's table (歇着: before bed, after exercise, a Recover morning), on the ground seat since 10 November
-    /// 2026 (`sit_ground_idle`, whose own loop lets the gaze drift, leans and slides a hand on its knee). Only gestures measured
-    /// on that seat on every slope tier (`GroundSitTests.seatedPicks`: the hips and the feet stay, no elbow turns over, the face
-    /// and the near hand move at most 20 PSD px a frame, the far hand no faster than the same gesture moves it over the standing
-    /// breath): a small nod, within 3–6 s of the figure settling on the seat or coming back into sight, then, after every 18–40 s
-    /// of the seat alone, a yawn (the far hand to the mouth) and a nod in turn. No cue: a stretch starts from the stand, and the
-    /// long seat's head scratch, played over this seat, swings the far arm round behind the back in three frames (the seat holds
-    /// that hand on its knee until the scratch's own reach takes it: 170 PSD px in a frame, the elbow turned over).
+    /// The resting figure's table (歇着: before bed, after exercise, a Recover morning), seated on the ground since 10 November
+    /// 2026 (`sit_ground_idle`, whose own loop lets the gaze drift, leans and slides a hand on its knee). The standing table's
+    /// pace made calmer, as the main line's resting table had it: a pick within 2–5 s of the figure settling on the seat or
+    /// coming back into sight, then after every 5–12 s of the seat alone, never the same clip twice in a row. Only gestures that
+    /// are right for a seated figure and measured on that seat on every slope tier (`GroundSitTests.seatedPicks`: the hips and
+    /// the feet stay, no elbow turns over, no joint's step changes by more than about 2 pt in a frame): none that stands the
+    /// figure up or shifts its weight from foot to foot. The same deeper breath and breeze between picks
+    /// (`FigureActionStage.seatedBreath`, `seatedBreeze`). The picks are the main line's resting picks as a seated figure can
+    /// play them: a deep breath (twice as often), a look up at the sky and a look around, each a gesture of the chest, the neck
+    /// and the head alone (`seat_deep_breath`, `seat_look_up`, `seat_look_around`: the standing clips of those names are of the
+    /// whole body and would stand the figure up), and a nod. Left out: the shift of the weight (a standing sway), and the yawn
+    /// and the brow wipe, whose hand the seat holds on its knee (over the seat the yawn changes the far hand's step by 30 PSD px
+    /// between frames). No cue: a stretch starts from the stand.
     public static let resting = FigureActionTriggers(
-        idleWait: 18...40,
-        firstWait: 3...6,
-        idle: [Pick("nod", weight: 2), Pick("yawn")],
+        idleWait: 5...12,
+        firstWait: 2...5,
+        idle: [Pick("seat_deep_breath", weight: 2), Pick("seat_look_up"), Pick("seat_look_around"), Pick("nod", weight: 0.5)],
         cues: [:],
-        longSeatedSeconds: 25 * 60,
-        variesPicks: true
+        longSeatedSeconds: 25 * 60
     )
 
-    /// The reading figure's table (坐着读书), on the ground seat with the book up since 10 November 2026: its loop
-    /// (`read_ground_idle`) already tilts the head and turns a page now and then, and its far hand holds the book, so the table
-    /// adds one rare gesture of the head alone, a small nod over the page after every 30–55 s of reading (no first wait: the
-    /// sit-down, the book coming up and the first page turned are what a glance sees), and no cue.
+    /// The reading figure's table (坐着读书), seated on the ground with the book up since 10 November 2026: its loop
+    /// (`read_ground_idle`) already tilts the head and turns a page now and then, and its far hand holds the book. The resting
+    /// table's pace (2–5 s, then after every 5–12 s of reading alone, never the same clip twice in a row) with picks that suit
+    /// a reader: gestures of the head, the neck and the chest that leave the book where the hand holds it: a glance up from the
+    /// page (twice as often, `read_glance_up`), a nod at a line, a deep breath (`seat_deep_breath`). No cue.
     public static let reading = FigureActionTriggers(
-        idleWait: 30...55,
-        idle: [Pick("nod")],
+        idleWait: 5...12,
+        firstWait: 2...5,
+        idle: [Pick("read_glance_up", weight: 2), Pick("nod"), Pick("seat_deep_breath")],
         cues: [:],
         longSeatedSeconds: 25 * 60
     )
@@ -161,7 +166,8 @@ public struct FigurePostureTriggers: Sendable, Hashable {
 }
 
 /// The idle draws of a `FigureActionTriggers` table, seeded (mulberry32, as the player's blinks): when the next idle action is
-/// due and which clip it is. Pure and deterministic: the same seed and calls give the same picks.
+/// due and which clip it is. Pure and deterministic: the same seed and calls give the same picks. A clip is not drawn twice in a
+/// row while the table has another to draw (Roger, 9 November 2026: the figure should look alive, not stuck in one action).
 public struct FigureIdleSchedule: Sendable, Equatable {
     public let triggers: FigureActionTriggers
     var random: Mulberry32
@@ -170,7 +176,7 @@ public struct FigureIdleSchedule: Sendable, Equatable {
     /// Whether no idle action has been picked since the schedule was made or `refresh()`ed: its waits are then drawn from the
     /// table's `firstWait`.
     public internal(set) var isFresh = true
-    /// The clip drawn last, which a table that `variesPicks` leaves out of the next draw.
+    /// The clip picked last, which the next draw leaves out (nil before the first).
     public private(set) var lastPick: String?
 
     /// Armed at `time`: the first idle action is due after one first wait.
@@ -197,14 +203,12 @@ public struct FigureIdleSchedule: Sendable, Equatable {
         isFresh = true
     }
 
-    /// The idle clip to play at `time`, if one is due (the schedule then waits for `rearm`), drawn by weight; a table that
-    /// `variesPicks` draws among the clips other than the one drawn last, while it has any.
+    /// The idle clip to play at `time`, if one is due (the schedule then waits for `rearm`), drawn by weight from the table's
+    /// picks other than the one picked last (all of them when that one is the only clip).
     public mutating func pick(at time: Double) -> String? {
         guard let due, time >= due else { return nil }
         var choices = triggers.idle.filter { $0.weight > 0 && $0.weight.isFinite }
-        if triggers.variesPicks, let lastPick, choices.contains(where: { $0.clip != lastPick }) {
-            choices.removeAll { $0.clip == lastPick }
-        }
+        if let lastPick, choices.contains(where: { $0.clip != lastPick }) { choices.removeAll { $0.clip == lastPick } }
         guard let last = choices.last else {
             self.due = nil
             return nil
@@ -213,16 +217,16 @@ public struct FigureIdleSchedule: Sendable, Equatable {
         isFresh = false
         let total = choices.reduce(0) { $0 + $1.weight }
         var r = random.next() * total
-        var drawn: String = last.clip
+        var picked = last.clip
         for choice in choices {
             r -= choice.weight
             if r < 0 {
-                drawn = choice.clip
+                picked = choice.clip
                 break
             }
         }
-        lastPick = drawn
-        return drawn
+        lastPick = picked
+        return picked
     }
 }
 

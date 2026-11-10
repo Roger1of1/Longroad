@@ -97,7 +97,8 @@ extension WalkSolver {
     /// The gait in force for this step (the lab's `gaitInForce`): `want`, or the change from the gait before it under way. A new
     /// set starts a change from the gait in force now (a change under way is taken over from where it is), anchoring the feet
     /// where the constant gait has them before this step moves the hip and the phase.
-    static func gaitInForce(_ s: inout WalkState, want: WalkGait, dt: Double, parameters p: WalkParameters, slope th: Double) -> WalkGait {
+    static func gaitInForce(_ s: inout WalkState, want: WalkGait, dt: Double, parameters p: WalkParameters, slope th: Double,
+                            _ K: RigSkeleton) -> WalkGait {
         if s.gait.set == nil {
             s.gait.set = want
             s.gait.from = nil
@@ -105,7 +106,7 @@ extension WalkSolver {
         }
         if want != s.gait.set! {
             let now = s.gait.k >= 1 ? s.gait.set! : s.gait.gait(at: s.gait.k)
-            if !s.gait.anchored { anchorFeet(&s, gait(p, now, slope: th)) }
+            if !s.gait.anchored { anchorFeet(&s, gait(p, now, slope: th), K) }
             s.gait.feet.near.clean = false
             s.gait.feet.far.clean = false
             s.gait.from = now
@@ -117,7 +118,7 @@ extension WalkSolver {
     }
 
     /// The feet as the constant gait `g` has them now: anchors for the feet on the ground, take-offs for the feet in the air.
-    static func anchorFeet(_ s: inout WalkState, _ g: Gait) {
+    static func anchorFeet(_ s: inout WalkState, _ g: Gait, _ K: RigSkeleton) {
         s.gait.anchored = true
         let phases = [s.phase, (s.phase + 0.5).truncatingRemainder(dividingBy: 1)]
         for side in 0...1 {
@@ -126,7 +127,7 @@ extension WalkSolver {
             if p < g.stance {
                 hold.anchor = s.hipX + g.landing - g.distance * p
             } else {
-                hold.swing = takeOff(anchor: nil, u: 1, p, hipX: s.hipX, g, nil)
+                hold.swing = takeOff(anchor: nil, u: 1, p, hipX: s.hipX, g, nil, K)
             }
             s.gait.feet[side] = hold
         }
@@ -145,7 +146,8 @@ extension WalkSolver {
 
     /// Foot `side` at phase `p` while anchored (the lab's `footAnchored`). Landing (the phase wrapped while it swung): anchored
     /// where the heel came down, the gait's landing point a moment ago (the hip and the landing point taken back by the phase since).
-    static func anchoredFoot(_ state: inout GaitState, _ side: Int, _ p: Double, hipX: Double, _ g: Gait, _ rates: GaitRates) -> Foot {
+    static func anchoredFoot(_ state: inout GaitState, _ side: Int, _ p: Double, hipX: Double, _ g: Gait, _ rates: GaitRates,
+                             _ K: RigSkeleton) -> Foot {
         var hold = state.feet[side]
         defer { state.feet[side] = hold }
         if let last = hold.phase, p < last - 0.5, hold.swing != nil {
@@ -155,23 +157,23 @@ extension WalkSolver {
         }
         hold.phase = p
         if hold.swing == nil {
-            guard let anchor = hold.anchor else { return foot(p, hipX: hipX, g) }   // (never: a held foot stands or swings)
+            guard let anchor = hold.anchor else { return foot(p, hipX: hipX, g, K) }   // (never: a held foot stands or swings)
             let u = (hipX + g.landing - anchor) / (g.distance * g.stance)
-            if u < 1 { return stance(u * g.stance, hipX: hipX, g, anchor: anchor) }
-            hold.swing = takeOff(anchor: anchor, u: u, p, hipX: hipX, g, rates)
+            if u < 1 { return stance(u * g.stance, hipX: hipX, g, K, anchor: anchor) }
+            hold.swing = takeOff(anchor: anchor, u: u, p, hipX: hipX, g, rates, K)
         }
-        return swing(from: hold.swing!, p, hipX: hipX, g, landingRate: rates.landing)
+        return swing(from: hold.swing!, p, hipX: hipX, g, landingRate: rates.landing, K)
     }
 
     /// A foot leaving the ground, its stance `u` (≥ 1) of the way (the lab's `takeOff`): when it ended (the overshoot taken back at
     /// the stance's own rate), and from there as `TakeOff` holds it. Without an anchor (a change starting): the constant gait's
     /// take-off, `foot`'s. With one, while the gait changes: the stance's speed over the last `rates.dt` seconds (its length, its
     /// roll and its push change under the foot).
-    static func takeOff(anchor: Double?, u: Double, _ p: Double, hipX: Double, _ g: Gait, _ rates: GaitRates?) -> TakeOff {
+    static func takeOff(anchor: Double?, u: Double, _ p: Double, hipX: Double, _ g: Gait, _ rates: GaitRates?, _ K: RigSkeleton) -> TakeOff {
         let tn = g.tangent, b = g.stance, h = 1e-3
         guard let anchor, let rates else {
             let hipAtOff = hipX - g.distance * (p - b)
-            let s0 = stance(b - 1e-6, hipX: hipAtOff, g), s1 = stance(b - 1e-6 - h, hipX: hipAtOff, g)
+            let s0 = stance(b - 1e-6, hipX: hipAtOff, g, K), s1 = stance(b - 1e-6 - h, hipX: hipAtOff, g, K)
             let dAx = (s0.ankle.x - s1.ankle.x) / h, dAy = (s0.ankle.y - s1.ankle.y) / h
             return TakeOff(start: Vec2(x: s0.ankle.x - hipAtOff, y: s0.ankle.y - g.groundY(s0.ankle.x)), velocity: Vec2(x: dAx, y: dAy - tn * dAx),
                            pitch: s0.pitch, turn: (s0.pitch - s1.pitch) / h, toe: s0.toe, leftAt: b)
@@ -179,16 +181,16 @@ extension WalkSolver {
         let cycle = g.cycle, reach = g.distance * b
         let du = (g.distance / cycle + rates.landing - rates.reach * u) / reach   // the stance's progress per second
         let late = max(0, (u - 1) / du), leftAt = p - late / cycle, hipAtOff = hipX - g.distance / cycle * late
-        let s0 = stance(b - 1e-6, hipX: hipAtOff, g, anchor: anchor)
+        let s0 = stance(b - 1e-6, hipX: hipAtOff, g, K, anchor: anchor)
         let vx: Double, vy: Double, vp: Double
         if !rates.moving {
-            let s1 = stance(b - 1e-6 - h, hipX: hipAtOff, g, anchor: anchor)
+            let s1 = stance(b - 1e-6 - h, hipX: hipAtOff, g, K, anchor: anchor)
             vx = (s0.ankle.x - s1.ankle.x) / h - g.distance
             vy = (s0.ankle.y - s1.ankle.y) / h - tn * (s0.ankle.x - s1.ankle.x) / h
             vp = (s0.pitch - s1.pitch) / h
         } else {
             let d = rates.dt, before = rates.before
-            let s1 = stance((1 - du * d) * before.stance, hipX: hipAtOff, before, anchor: anchor)
+            let s1 = stance((1 - du * d) * before.stance, hipX: hipAtOff, before, K, anchor: anchor)
             let wx = (s0.ankle.x - s1.ankle.x) / d, wy = (s0.ankle.y - s1.ankle.y) / d
             vx = (wx - g.distance / cycle) * cycle
             vy = (wy - tn * wx) * cycle
@@ -200,10 +202,10 @@ extension WalkSolver {
 
     /// The swing from a kept take-off to where the gait in force lands the heel at the phase's wrap (the lab's `swingFrom`: `foot`'s
     /// curves). While the gait changes the landing point moves against the hip (`landingRate`): the end tangent takes that out.
-    static func swing(from s: TakeOff, _ p: Double, hipX: Double, _ g: Gait, landingRate: Double) -> Foot {
+    static func swing(from s: TakeOff, _ p: Double, hipX: Double, _ g: Gait, landingRate: Double, _ K: RigSkeleton) -> Foot {
         let th = g.slope, tn = g.tangent
         let sw = 1 - s.leftAt, u = (p - s.leftAt) / sw, pitchAtStrike = th + g.strike
-        let heel = RigMath.rotate(Vec2(x: RigSkeleton.heel, y: RigSkeleton.ankleHeight), pitchAtStrike)
+        let heel = RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), pitchAtStrike)
         let end = Vec2(x: g.landing + heel.x, y: heel.y - tn * heel.x)
         let rx = RigMath.hermite(s.start.x, end.x, s.velocity.x * sw, -(g.distance + landingRate * g.cycle) * sw, u)
         let ry = RigMath.hermite(s.start.y, end.y, s.velocity.y * sw, 0, u) + g.lift * lift(u, peak: g.liftPeak)

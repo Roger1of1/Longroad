@@ -201,7 +201,7 @@
         "recordedAt": { "description": "When the event was recorded.", "$ref": "#/$defs/timestamp" },
         "cycleID": { "description": "The cycle the event belongs to; empty for events tied to none (a night-source switch, a wellness export).", "type": "string" },
         "kind": {
-          "description": "The event type, an open set named by each writer (degraded, engineRun, finding, settlement, dailyReport, nightSourceSwitch, issuedReadiness, bandUncertainty, wellnessExport and others); Storage never checks it, so a new kind needs no schema change. The detail's shape is per kind.",
+          "description": "The event type, an open set named by each writer (degraded, engineRun, finding, settlement, dailyReport, nightSourceSwitch, issuedReadiness, bandUncertainty, figureAgeShadow, wellnessExport and others); Storage never checks it, so a new kind needs no schema change. The detail's shape is per kind.",
           "type": "string"
         },
         "detail": {

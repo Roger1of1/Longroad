@@ -24,9 +24,9 @@ struct ActionPlayerTests {
                 var s = WalkState(slopeDegrees: slope)
                 var worst = 0.0
                 for _ in 0..<120 {
-                    var j = WalkSolver.step(&s, parameters: p, dt: 1 / 240, posture: posture, breathing: false)
-                    for _ in 0..<3 { j = WalkSolver.step(&s, parameters: p, dt: 1 / 240, posture: posture, breathing: false) }
-                    let k = ClipKinematics.forward(ClipKinematics.decompose(j, rootX: s.hipX, tangent: tangent), tangent: tangent)
+                    var j = WalkSolver.step(&s, parameters: p, dt: 1 / 240, posture: posture, breathing: false, skeleton: .reference)
+                    for _ in 0..<3 { j = WalkSolver.step(&s, parameters: p, dt: 1 / 240, posture: posture, breathing: false, skeleton: .reference) }
+                    let k = ClipKinematics.reference.forward(ClipKinematics.reference.decompose(j, rootX: s.hipX, tangent: tangent), tangent: tangent)
                     let pairs = [(j.hip, k.hip), (j.spineMid, k.spineMid), (j.neck, k.neck), (j.headBase, k.headBase), (j.head, k.head)]
                         + (0...1).flatMap { i in [(j.legs[i].knee, k.legs[i].knee), (j.legs[i].ankle, k.legs[i].ankle),
                                                   (j.arms[i].shoulder, k.arms[i].shoulder), (j.arms[i].elbow, k.arms[i].elbow),
@@ -56,9 +56,9 @@ struct ActionPlayerTests {
             for roll in [-50.0, -10, 0, 12, 25] {
                 for lift in [0.0, 0.1] {
                     let y = 0.3 * tangent + lift
-                    let foot = ClipKinematics.foot(FootContact(x: 0.3, y: y, roll: roll), support: th, ground: tangent)
+                    let foot = ClipKinematics.reference.foot(FootContact(x: 0.3, y: y, roll: roll), support: th, ground: tangent)
                     let leg = LabJoints.Leg(knee: .zero, ankle: foot.ankle, pitch: foot.pitch, toe: foot.toe, miss: 0)
-                    let c = ClipKinematics.contact(leg, support: th, ground: tangent)
+                    let c = ClipKinematics.reference.contact(leg, support: th, ground: tangent)
                     let eps = lift > 0 && roll != 0 && abs(roll) < ClipKinematics.pivotBand ? 2e-5 : 1e-12
                     #expect(abs(c.x - 0.3) < eps && abs(c.y - y) < eps && abs(c.roll - roll) < 1e-12, "\(th)° roll \(roll) lift \(lift)")
                 }
@@ -71,7 +71,7 @@ struct ActionPlayerTests {
         func worst(lift: Double) -> Double {
             var w = 0.0, previous: Vec2?, velocity: Vec2?
             for k in 0...120 {
-                let a = ClipKinematics.foot(FootContact(x: 0.3, y: lift, roll: -25 + 200 * Double(k) / 240), support: 0, ground: 0).ankle
+                let a = ClipKinematics.reference.foot(FootContact(x: 0.3, y: lift, roll: -25 + 200 * Double(k) / 240), support: 0, ground: 0).ankle
                 if let p = previous {
                     let v = Vec2(x: (a.x - p.x) * 240, y: (a.y - p.y) * 240)
                     if let pv = velocity { w = max(w, hypot(v.x - pv.x, v.y - pv.y) * 240) }
@@ -168,7 +168,7 @@ struct ActionPlayerTests {
                         anchor[i] = nil
                         continue
                     }
-                    let c = ClipKinematics.contact(replay.player.current.joints.legs[i], support: th, ground: replay.player.tangent)
+                    let c = ClipKinematics.reference.contact(replay.player.current.joints.legs[i], support: th, ground: replay.player.tangent)
                     pinnedSteps[pin, default: 0] += 1
                     if let a = anchor[i] {
                         let slip = hypot(c.x - a.contact.x, c.y - a.contact.y) * RigSkeleton.unit
@@ -408,7 +408,7 @@ struct ActionPlayerCommandTests {
                 #expect(abs(player.loco.stand.hipX - 0.5) < 1e-9)
                 let stand = player.standContacts()
                 for i in 0...1 {
-                    let c = ClipKinematics.contact(player.current.joints.legs[i], support: slope, ground: player.tangent)
+                    let c = ClipKinematics.reference.contact(player.current.joints.legs[i], support: slope, ground: player.tangent)
                     #expect(abs(c.x - stand[i].x) < 1e-9, "\(slope)° front \(front): foot \(i) is \(c.x - stand[i].x) from the stand's")
                 }
                 // The kick resolves footBack to the foot behind, and the foot comes back where it stood.
@@ -423,10 +423,10 @@ struct ActionPlayerCommandTests {
             player.advance(to: 0.5)
             let standX = player.loco.stand.hipX
             player.play(clip: "t_nod")
-            var previous = player.current.joints.legs.map { ClipKinematics.contact($0, support: slope, ground: player.tangent) }, worst = 0.0
+            var previous = player.current.joints.legs.map { ClipKinematics.reference.contact($0, support: slope, ground: player.tangent) }, worst = 0.0
             for step in 1...480 {
                 player.advance(to: 0.5 + Double(step) / 240)
-                let feet = player.current.joints.legs.map { ClipKinematics.contact($0, support: slope, ground: player.tangent) }
+                let feet = player.current.joints.legs.map { ClipKinematics.reference.contact($0, support: slope, ground: player.tangent) }
                 for i in 0...1 { worst = max(worst, hypot(feet[i].x - previous[i].x, feet[i].y - previous[i].y) * RigSkeleton.unit) }
                 previous = feet
             }

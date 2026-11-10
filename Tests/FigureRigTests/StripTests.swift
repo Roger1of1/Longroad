@@ -35,7 +35,7 @@ struct StripTests {
     func coarser() {
         var rig = FigureRig(parameters: WalkParameters(labBody: 0, labSpirit: 0, slopeDegrees: 0))
         rig.advance(to: 4.3)
-        let skin = FigureSkin(joints: rig.skeleton(), flex: 0.8)
+        let skin = FigureSkin(joints: rig.skeleton(), flex: 0.8, skeleton: .reference)
         let fine = StripLayout(), coarse = StripLayout(tolerance: 4)
         #expect(coarse.overlap == 4 && fine.overlap == StripLayout.minimumOverlap)
         let count = { (layout: StripLayout) in layout.pose(skin).parts.reduce(0) { $0 + $1.strips.count } }
@@ -72,7 +72,7 @@ struct StripTests {
         let walk = WalkParameters()
         var rig = FigureRig(parameters: walk)
         rig.advance(to: 4.75 * walk.cycleDuration)   // the near leg in mid-swing, its knee bent about 70°
-        let skin = FigureSkin(joints: rig.skeleton(), flex: walk.flex)
+        let skin = FigureSkin(joints: rig.skeleton(), flex: walk.flex, skeleton: .reference)
         let layout = StripLayout()
         let shin = layout.parts.first { $0.part == .shinNear }!
         let torso = layout.parts.first { $0.part == .torso }!

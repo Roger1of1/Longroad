@@ -32,6 +32,7 @@
 | TS-6 realism variants (2 November 2026) | 40 / 40h / 40a / 40ah | Gate: V1a, V3–V6 and V7 (G3–G6) pass; V1, V2, V7a fail. Production rows reproduce section 37 (S0). Apple Watch V1a: detection 38.2% / 38.5% against 43.0% / 46.6%, red 1.45 / 1.59 against 1.73 / 1.78, resets 0.64 / 1.06 per person-year. WHOOP V7: detection 62.2% / 66.5% against 67.9% / 66.7% (real wear 56.8% / 61.7%). Every null row within every 37.Ω budget | Mac run of the four `--realism` presets with the next close-out; readings only, every follow-up is Roger's decision and its own preregistration |
 | RD-2 changepoint shadow (2 November 2026) | 41（LS1–LS3） | Tuning seeds, Apple Watch panel first. Null alarms 0.88 (RHR) and 0.26 (HRV) per person-year (WHOOP-format 1.39 / 0.93), highest for women who do not record their cycle (1.43). Apple steps found within 120 nights: HRV −0.20 ln 42% (chance 2%; SDNN-only watches 34%, where the long-term layer finds 0%), RHR −3 bpm 62% (chance 13%) against the long-term layer's 38%, median delay 28 against 45 nights. An unlabelled RHR +3 bpm step adds 17.5 red nights per 100 people in 8 weeks | Mac run of `--level-shift --preset full`; no decision (lab only); promotion is lane (c) |
 | Apple acute-gap grid (3 November 2026) | 42 / 42h / 42f（AA1–AA10） | Tuning seeds, Apple Watch panel. S0 holds (C0 1.73 red events, 43.0%), S2 0 of 4,800 WHOOP-format runs differ. **No change**: seven cells feasible, the best (C4b) +0.3 points, under the 2.0 minimum; no combination, no robustness run, holdout and fresh seeds not read. Near miss: the plain rule C1 δ 5 +10.6 points at 1.71 red events, failing only the drinking constraint (1.47 against 0.60) | Mac run of the three `--apple-acute-gap` presets; then Roger's decision by section 9 (no change expected) |
+| Figure's daily age (10 November 2026) | 43（D1–D10） | Tuning seeds, Apple Watch panel. The proposed rule gives 24 / 48 / 28 (child / middle / old) in every age band, sex and watch class; every person ≥ 10% at each level; 53% of mornings change. Old after 3+ drinks 63%, after a short night 68%; child in a good-sleep streak 46%; infection nights old 67% (null 27%). Luteal days old 33% against 24% for women who record their cycle (42% / 22% for those who do not). Holdout seeds within two points | Roger's answers to the design note's questions; no Mac run needed until a rule is chosen |
 
 
 
@@ -2808,3 +2809,349 @@ Not run: no cell passed the selection and the minimum gain, so there is no selec
 
 - Engine `ModelEngine` 2.19.0; command `swift run -c release EngineReplayCLI --apple-acute-gap --preset apple-gap-fresh --output <scratch>`
 - Not run: the tuning seeds selected no cell (section 42.AA8: `none`), so there is nothing to confirm (preregistration section 10). The fresh seeds were not read.
+
+## 10 November 2026: the figure's daily age (section 43; `--daily-age`)
+
+> **Not official numbers.** A Linux preview of a design lane's simulation ([the design note](plans/2026-11-10-figure-daily-age-design.md)),
+> run in a cloud session on a lane of the work branch `claude/sleepy-meitner-fcf9up` (ModelEngine 2.19.0, production unchanged;
+> Swift 6.2.4, Ubuntu 24.04; 797 s for the tuning seeds on four cores). The proposed rule and its variants are lab code
+> (`DailyAgeRule`, `DailyAgeEvaluation`); nothing is selected or adopted, and no engine output changes: the null and acute runs are
+> the lab's own, and the daily age only reads their day traces. Official numbers would come from Roger's Mac (`swift run -c release
+> EngineReplayCLI --daily-age --preset full --output docs/replay-results.md`, which writes section 43 between the
+> `replay-results-daily-age` markers). The score reads libm only through the engine's outputs, so the Mac may differ in the last bits
+> and, rarely, in a borderline percentile (B3).
+>
+> **Re-run, 10 November 2026, after Roger adopted rule A:** the rule now ships in Insights (`DailyFigureAge` 1.0.0) and the lab calls
+> it (`DailyAgeRule` wraps its parameters; the variants are production with one change each). The tuning seeds were run before and
+> after the move on the same machine (Linux, release, Swift 6.2.4): the two outputs are identical line for line but for the run
+> information line below, which now names the shipped rule. Every number in this section is unchanged.
+
+**What the preview says** (tuning seeds 20260923–25, 120 people aged 22–60, 2–3 years each; Apple Watch only unless noted; the
+steady period, from the ninth week):
+
+- **Everyone sees every level, whatever their age.** The split is 24% child, 48% middle, 28% old (overrides add old days to the
+  ranked 25 / 50 / 25), and it is the same for people aged 22–34, 35–47 and 48–60 (24 / 48 / 28, 24 / 47 / 28, 24 / 47 / 29), for
+  men and women and for each watch class, including the SDNN-only watches whose night part has no HRV. All 120 people have at least
+  10% of mornings at each level; 99% of 28-night windows hold all three; across people the child share runs 23–26% (P10–P90).
+- **It changes often.** The level differs from the day before on 53% of mornings, 8% jump straight between child and old; the
+  median run is one day, the mean 1.6, the 95th percentile 4; each person's longest run is a median of 10 days. The score's own
+  day-to-day correlation is 0.23.
+- **What a night does.** The morning after 3 or more drinks is old 63% of the time (child 3%), after 1–2 drinks 38%; after an
+  occasional late night 62%; after a short night (90 minutes under the person's own median) 68%. From the third night of a
+  good-sleep streak the day is a child's 46% of the time (old 9%). A TRAINING night stays neutral (24 / 57 / 19) because a hard
+  session's bad night counts half.
+- **Illness clusters.** Infection nights are old 67% of the time against 27% on the same nights without the infection; the first
+  night 47%; the two nights after 51%; vaccine nights 44%. Without the strain override (rule G) infection nights are old 57%.
+- **The cycle.** Women who record their cycle: luteal days old 33%, follicular 24% (36% / 22% without the cycle adjustment, rule
+  F). Women who do not record it, and so get no LUTEAL label: 42% / 22%.
+- **Not the slope in disguise.** On Go mornings the level is a child's 36% of the time, on Care mornings 17% (old 19% and 39%);
+  Steady mornings, 77% of all, spread 25 / 48 / 27.
+- **The first four weeks** (the fixed cut, ≥ +0.25 child, ≤ −0.50 old): 26 / 46 / 27; the first child's day and the first old day
+  come on night 3 (P90 nights 9 and 8).
+- **Variants.** Hysteresis (B) lowers the change rate only to 48% and adds child and old days; 20 / 60 / 20 (C) to 48%, with 5%
+  jumps; the fixed cut every day (D) spreads people almost as evenly (all 120 at ≥ 10% at each level); the night heart alone (E)
+  misses behaviour (old after a short night 38% instead of 68%).
+- **Realism.** TS-6 V1a (realistic Apple Watch wear) and V7 change nothing that matters: 24 / 48 / 28 and 54% change, 24 / 47 / 29
+  and 52%.
+- **Holdout seeds** (20260926–28, Apple Watch only, run separately and not written here): 24 / 48 / 28 with the same split in each
+  age band, 54% change, old after 3+ drinks 64%, after a short night 69%, infection nights 69% (null 27%), child in a good-sleep
+  streak 46%, luteal / follicular 32% / 24% (not recording: 40% / 22%).
+- No decision follows; the design note's questions are Roger's.
+
+The CLI output follows, without its marker lines.
+
+
+
+### 43.A. Run information
+
+- Engine `ModelEngine` 2.19.0; rule A = `Insights.DailyFigureAge` 1.0.0 (shipped since 10 November 2026; the lab's `DailyAgeRule` runs it and its variants); command `swift run -c release EngineReplayCLI --daily-age --preset full --output <scratch>`
+- Seeds 20260923, 20260924, 20260925: 120 users, 298.7 person-years; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`; ages 22–60
+- Panels: Apple Watch only; WHOOP-format nights; Apple Watch only, TS-6 V1a (realistic wear); WHOOP-format nights, TS-6 V7 (every passing mechanism) (the same people; the realism panels run their null run only)
+- Proposed rule (A): score = 0.45 night + 0.35 sleep + 0.20 movement, renormalized over the parts present; night = 0.4 z(ln RMSSD) − 0.4 z(sleeping HR) − 0.2 max(0, z(breathing)), each against the lagged robust baseline (t−21…t−7), its negative side halved on a TRAINING night; sleep = 0.6 clip(innovation of total sleep, −2.5, +1.5) − 0.4 clip(innovation of bedtime, 0, 2.5); movement = clip(innovation of yesterday's steps, −2.5, +1.5); every z clipped ±3. Level: the percentile of today's score among the scored days without an override of the previous 56 calendar days (≥ 21 of them): < 25% old, ≥ 75% child; before that, a fixed cut: ≥ 0.25 child, ≤ -0.50 old. Cycle adjustment: on a LUTEAL night (people who record their cycle) the night part gains the amount by which the person's own luteal night parts in the history run below their other nights' (≥ 7 of each; never negative). Overrides: an acute yellow night or a red night in the last seven → old; FEELING_UNWELL or TRANSIENT_IMMUNE → old; TRAVEL → middle
+- Periods: cold start = calendar nights 0–27 of the replay; steady = from night 56 (every table unless it says cold start). Windows: consecutive 28-night blocks of the steady period with ≥ 14 levelled days
+
+### 43.D1. How often each level shows (rule A, null run, steady period)
+
+**Apple Watch only.** Levelled mornings and their split; the share of consecutive mornings whose level changes (and that jump child ↔ old); run lengths (mean · median · P95 · longest); the 28-night windows holding all three levels; and, across people, the 10th–90th percentile of each person's child and old shares.
+
+| Group | People | Mornings | Child / middle / old | Change rate | Jumps | Runs (mean · median · P95 · max) | Windows with all three | Child share P10–P90 | Old share P10–P90 |
+|---|---|---|---|---|---|---|---|---|---|
+| Everyone | 120 | 79971 | 24% / 48% / 28% | 53% | 8% | 1.60 · 1 · 4 · 21 | 3513 (99%) | 23%–26% | 25%–31% |
+| · Aged 22–34 | 45 | 31361 | 24% / 48% / 28% | 53% | 8% | 1.61 · 1 · 4 · 15 | 1368 (99%) | 23%–26% | 25%–30% |
+| · Aged 35–47 | 40 | 25294 | 24% / 47% / 28% | 53% | 8% | 1.58 · 1 · 4 · 18 | 1134 (99%) | 23%–25% | 25%–31% |
+| · Aged 48–60 | 35 | 23316 | 24% / 47% / 29% | 53% | 8% | 1.62 · 1 · 4 · 21 | 1011 (99%) | 23%–26% | 26%–31% |
+| · Men | 60 | 40215 | 24% / 48% / 28% | 53% | 8% | 1.58 · 1 · 4 · 21 | 1786 (99%) | 23%–26% | 25%–30% |
+| · Women recording their cycle | 29 | 19140 | 25% / 48% / 27% | 53% | 8% | 1.61 · 1 · 4 · 16 | 837 (99%) | 24%–26% | 25%–30% |
+| · Women not recording it | 17 | 11771 | 24% / 47% / 29% | 51% | 7% | 1.69 · 1 · 4 · 18 | 496 (99%) | 23%–25% | 27%–31% |
+| · Women on hormonal contraception | 14 | 8845 | 24% / 47% / 28% | 54% | 8% | 1.58 · 1 · 4 · 17 | 394 (98%) | 24%–25% | 26%–31% |
+| · Series 12 / Ultra 4 (RMSSD) | 44 | 29434 | 24% / 47% / 29% | 53% | 8% | 1.59 · 1 · 4 · 16 | 1308 (99%) | 23%–26% | 25%–31% |
+| · Series 8–11 / Ultra 1–3 (SDNN only) | 57 | 38467 | 24% / 48% / 28% | 53% | 8% | 1.62 · 1 · 4 · 21 | 1672 (99%) | 23%–25% | 26%–30% |
+| · SE (SDNN only, no wrist temperature) | 19 | 12070 | 25% / 48% / 27% | 54% | 8% | 1.58 · 1 · 4 · 15 | 533 (99%) | 24%–26% | 25%–29% |
+
+**WHOOP-format nights.** Levelled mornings and their split; the share of consecutive mornings whose level changes (and that jump child ↔ old); run lengths (mean · median · P95 · longest); the 28-night windows holding all three levels; and, across people, the 10th–90th percentile of each person's child and old shares.
+
+| Group | People | Mornings | Child / middle / old | Change rate | Jumps | Runs (mean · median · P95 · max) | Windows with all three | Child share P10–P90 | Old share P10–P90 |
+|---|---|---|---|---|---|---|---|---|---|
+| Everyone | 120 | 92645 | 24% / 47% / 29% | 52% | 8% | 1.81 · 1 · 4 · 19 | 3508 (99%) | 23%–26% | 26%–32% |
+| · Aged 22–34 | 45 | 35912 | 24% / 47% / 29% | 52% | 8% | 1.79 · 1 · 4 · 17 | 1369 (99%) | 23%–26% | 26%–32% |
+| · Aged 35–47 | 40 | 30197 | 24% / 47% / 29% | 52% | 8% | 1.82 · 1 · 5 · 19 | 1132 (99%) | 22%–25% | 27%–32% |
+| · Aged 48–60 | 35 | 26536 | 24% / 47% / 29% | 52% | 8% | 1.81 · 1 · 5 · 15 | 1007 (99%) | 23%–26% | 26%–32% |
+| · Men | 60 | 47047 | 24% / 47% / 29% | 52% | 8% | 1.79 · 1 · 4 · 16 | 1790 (99%) | 23%–25% | 27%–32% |
+| · Women recording their cycle | 29 | 22368 | 25% / 48% / 28% | 52% | 7% | 1.81 · 1 · 4 · 17 | 842 (99%) | 23%–26% | 25%–29% |
+| · Women not recording it | 17 | 13015 | 23% / 46% / 31% | 49% | 7% | 1.91 · 1 · 5 · 18 | 491 (99%) | 22%–24% | 29%–33% |
+| · Women on hormonal contraception | 14 | 10215 | 24% / 48% / 28% | 53% | 8% | 1.77 · 1 · 4 · 19 | 385 (97%) | 24%–25% | 26%–31% |
+
+### 43.D2. Does everyone see every level? (rule A, null run, steady period)
+
+Per person: at least 10% of mornings at each level; every 28-night window holding a child's and an old person's day; the person's own change rate and longest run.
+
+| Panel | People | ≥ 10% at each level | Every window with a child's day | Every window with an old day | Every window with all three | Change rate P10–P90 | Longest run, median [max] |
+|---|---|---|---|---|---|---|---|
+| Apple Watch only | 120 | 120 (100%) | 102 (85%) | 111 (92%) | 94 (78%) | 50%–57% | 10 [21] |
+| WHOOP-format nights | 120 | 120 (100%) | 100 (83%) | 113 (94%) | 95 (79%) | 48%–55% | 11 [19] |
+
+### 43.D3. What a night does to the level (rule A)
+
+The morning after each kind of night, from the life plan (drinks, occasional late nights, trips, the cycle) and the rows the engine read (short nights and good-sleep streaks against the person's own previous 28 nights); the clusters come from the acute run, paired with the same nights of the null run. Steady period for the null-run rows.
+
+| Morning | Apple Watch only: mornings | child / middle / old | WHOOP-format nights: mornings | child / middle / old |
+|---|---|---|---|---|
+| Every morning (steady period) | 79971 | 24% / 48% / 28% | 92645 | 24% / 47% / 29% |
+| · without an override | 74897 | 26% / 49% / 25% | 85926 | 26% / 49% / 25% |
+| After 1–2 drinks (life plan) | 7014 | 11% / 50% / 38% | 8099 | 10% / 50% / 40% |
+| After 3 or more drinks | 10594 | 3% / 34% / 63% | 12528 | 2% / 31% / 68% |
+| After an occasional late night (≥ 60 min later, life plan) | 3885 | 5% / 33% / 62% | 4464 | 5% / 33% / 62% |
+| After a short night (≤ own 28-night median − 90 min) | 3907 | 2% / 30% / 68% | 3812 | 2% / 33% / 65% |
+| Third or later night of a good-sleep streak (≥ own median, on time, no drinks) | 3083 | 46% / 45% / 9% | 3953 | 46% / 44% / 10% |
+| After a TRAINING night (hard session) | 4877 | 24% / 57% / 19% | 14652 | 21% / 56% / 23% |
+| On a trip (life plan) | 4704 | 22% / 53% / 25% | 5148 | 22% / 50% / 28% |
+| Women not recording their cycle: luteal (weight ≥ 0.5) | 4079 | 14% / 44% / 42% | 4490 | 12% / 44% / 45% |
+| · the same women: follicular (weight < 0.1) | 6878 | 29% / 49% / 22% | 7646 | 30% / 47% / 23% |
+| Women recording their cycle: luteal | 6537 | 19% / 47% / 33% | 7682 | 18% / 47% / 34% |
+| · the same women: follicular | 11345 | 28% / 48% / 24% | 13212 | 28% / 48% / 24% |
+| Infection cluster nights (acute run) | 3708 | 5% / 28% / 67% | 3708 | 2% / 15% / 83% |
+| · the same nights in the null run | 2886 | 24% / 49% / 27% | 3358 | 23% / 48% / 29% |
+| · the cluster's first night (acute run) | 574 | 10% / 43% / 47% | 574 | 4% / 33% / 63% |
+| · the two nights after the cluster (acute run) | 1148 | 20% / 29% / 51% | 1148 | 12% / 16% / 72% |
+| Vaccine cluster nights (acute run) | 1560 | 12% / 44% / 44% | 1560 | 7% / 32% / 61% |
+| · the same nights in the null run | 1219 | 26% / 47% / 27% | 1404 | 24% / 47% / 29% |
+
+### 43.D4. The proposal beside four variants (null and acute runs)
+
+A is the proposal; B adds hysteresis 0.10 on the percentile (leaving yesterday's child or old level needs 10 points past its cut); C splits 20 / 60 / 20; D uses A's score with the fixed cut every day (no own history, no cycle adjustment); E ranks the night heart alone; F is A without the cycle adjustment; G is A without the strain override (an acute yellow night or a red night in the last seven scored like any other day). Old shares are the morning after the event; child for the good-sleep streak; the luteal columns are women who record their cycle (luteal / follicular).
+
+**Apple Watch only.**
+
+| Rule | Child / middle / old | Change rate | Jumps | Runs (mean · median · P95 · max) | Windows with all three | ≥ 10% at each level | Old after 3+ drinks | Old after a short night | Old after a late night | Child in a good-sleep streak | Old on infection nights | Old on the same nights, null | Old: luteal / follicular |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A: Proposed: night 0.45, sleep 0.35, movement 0.20; own 56 days, 25 / 50 / 25; cycle-adjusted | 24% / 48% / 28% | 53% | 8% | 1.60 · 1 · 4 · 21 | 99% | 120 (100%) | 63% | 68% | 62% | 46% | 67% | 27% | 33% / 24% |
+| B: A with hysteresis 0.10 on the percentile | 27% / 43% / 31% | 48% | 9% | 1.71 · 1 · 4 · 21 | 99% | 120 (100%) | 66% | 69% | 64% | 52% | 71% | 29% | 36% / 26% |
+| C: A with 20 / 60 / 20 | 20% / 57% / 24% | 48% | 5% | 1.71 · 1 · 4 · 20 | 97% | 120 (100%) | 56% | 62% | 55% | 39% | 62% | 23% | 28% / 20% |
+| D: A's score, the fixed cut every day (no own history, no cycle adjustment) | 24% / 48% / 28% | 52% | 8% | 1.61 · 1 · 4 · 18 | 99% | 120 (100%) | 67% | 68% | 63% | 47% | 69% | 27% | 35% / 21% |
+| E: Night heart only; own 56 days, 25 / 50 / 25; cycle-adjusted | 25% / 45% / 30% | 48% | 7% | 1.72 · 1 · 4 · 19 | 97% | 120 (100%) | 67% | 38% | 40% | 35% | 77% | 29% | 37% / 23% |
+| F: A without the cycle adjustment | 24% / 48% / 28% | 53% | 8% | 1.60 · 1 · 4 · 21 | 99% | 120 (100%) | 63% | 68% | 62% | 47% | 67% | 27% | 36% / 22% |
+| G: A without the strain override (acute yellow and red scored like any day) | 25% / 50% / 25% | 55% | 8% | 1.55 · 1 · 4 · 15 | 99% | 120 (100%) | 61% | 66% | 60% | 48% | 57% | 24% | 30% / 22% |
+
+**WHOOP-format nights.**
+
+| Rule | Child / middle / old | Change rate | Jumps | Runs (mean · median · P95 · max) | Windows with all three | ≥ 10% at each level | Old after 3+ drinks | Old after a short night | Old after a late night | Child in a good-sleep streak | Old on infection nights | Old on the same nights, null | Old: luteal / follicular |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A: Proposed: night 0.45, sleep 0.35, movement 0.20; own 56 days, 25 / 50 / 25; cycle-adjusted | 24% / 47% / 29% | 52% | 8% | 1.81 · 1 · 4 · 19 | 99% | 120 (100%) | 68% | 65% | 62% | 46% | 83% | 29% | 34% / 24% |
+| B: A with hysteresis 0.10 on the percentile | 27% / 41% / 32% | 47% | 9% | 1.97 · 1 · 5 · 20 | 99% | 120 (100%) | 70% | 67% | 64% | 52% | 86% | 32% | 38% / 26% |
+| C: A with 20 / 60 / 20 | 20% / 56% / 24% | 47% | 5% | 1.97 · 1 · 5 · 19 | 98% | 120 (100%) | 60% | 60% | 55% | 39% | 80% | 25% | 29% / 20% |
+| D: A's score, the fixed cut every day (no own history, no cycle adjustment) | 25% / 48% / 27% | 51% | 7% | 1.82 · 1 · 5 · 19 | 99% | 120 (100%) | 69% | 64% | 60% | 50% | 83% | 27% | 33% / 19% |
+| E: Night heart only; own 56 days, 25 / 50 / 25; cycle-adjusted | 24% / 46% / 29% | 46% | 6% | 1.96 · 1 · 5 · 20 | 97% | 120 (100%) | 68% | 39% | 41% | 34% | 88% | 29% | 37% / 23% |
+| F: A without the cycle adjustment | 24% / 47% / 29% | 52% | 8% | 1.81 · 1 · 4 · 19 | 99% | 120 (100%) | 68% | 66% | 62% | 46% | 83% | 29% | 38% / 22% |
+| G: A without the strain override (acute yellow and red scored like any day) | 25% / 50% / 25% | 54% | 8% | 1.74 · 1 · 4 · 17 | 99% | 120 (100%) | 65% | 64% | 59% | 48% | 69% | 25% | 30% / 22% |
+
+### 43.D5. The first four weeks and how levels are decided (rule A, null run)
+
+Cold start: mornings of nights 0–27 (a new watch with no history; a watch owner with Health history gets the 90-day backfill instead). The first child's and old person's day without an override, median night [P90]. The steady period's levels by how they were decided.
+
+| Panel | Cold-start mornings | Child / middle / old | First child's day | First old day | Steady: own history / fixed cut / override |
+|---|---|---|---|---|---|
+| Apple Watch only | 2625 | 26% / 46% / 27% | 3 [9] (120 people) | 3 [8] (120 people) | 94% / 0% / 6% |
+| WHOOP-format nights | 3153 | 27% / 48% / 25% | 2 [7] (120 people) | 2 [6] (120 people) | 93% / 0% / 7% |
+
+### 43.D6. The score itself (rule A, null run)
+
+Pooled over people: mean, SD and quartiles; the shares at or beyond the fixed cuts (≥ 0.25 / ≤ -0.50, what the fallback gives); and the median [P10–P90] across people of the score's lag-1 correlation on consecutive mornings. Scores after the cycle adjustment.
+
+| Panel | Period | Scores | Mean | SD | Q1 · median · Q3 | Child cut / old cut | Lag-1 correlation |
+|---|---|---|---|---|---|---|---|
+| Apple Watch only | Steady | 78933 | -0.14 | 0.59 | -0.50 · -0.09 · 0.27 | 26% / 25% | 0.23 [0.14–0.31] |
+| Apple Watch only | Cold start | 2617 | -0.16 | 0.63 | -0.56 · -0.12 · 0.28 | 27% / 28% | — |
+| WHOOP-format nights | Steady | 91966 | -0.10 | 0.58 | -0.46 · -0.06 · 0.30 | 28% / 23% | 0.28 [0.22–0.37] |
+| WHOOP-format nights | Cold start | 3152 | -0.14 | 0.60 | -0.51 · -0.11 · 0.29 | 27% / 25% | — |
+
+### 43.D7. The level beside the slope's tier on the same morning (rule A, null run, steady period)
+
+The slope and the figure's spirit read the sustained HRV band; the daily age adds last night and yesterday. Each row is one production tier: its mornings and their level split.
+
+| Tier | Apple Watch only: mornings | child / middle / old | WHOOP-format nights: mornings | child / middle / old |
+|---|---|---|---|---|
+| Go | 7519 | 36% / 45% / 19% | 13240 | 43% / 42% / 16% |
+| Steady | 61276 | 25% / 48% / 27% | 62026 | 24% / 48% / 28% |
+| Care | 7129 | 17% / 44% / 39% | 12434 | 11% / 44% / 45% |
+| Recover | 616 | 0% / 0% / 100% | 931 | 0% / 0% / 100% |
+| No tier | 3431 | 9% / 61% / 30% | 4014 | 10% / 64% / 25% |
+
+### 43.D8. Which line a day would get (rule A, null run, steady period)
+
+The stand-out part in the level's direction (its largest weighted contribution), or the override; a middle day is "usual". Shares within each level.
+
+| Panel | Level | Mornings | Night heart | Sleep length | Late bedtime | Yesterday's movement | Usual day | Override: strain | Override: unwell or vaccine | Override: travel |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Apple Watch only | Child | 19450 | 56% | 29% | 0% | 16% | 0% | 0% | 0% | 0% |
+| Apple Watch only | Middle | 38001 | 0% | 0% | 0% | 0% | 96% | 0% | 0% | 4% |
+| Apple Watch only | Old | 22520 | 52% | 20% | 6% | 5% | 0% | 16% | 0% | 0% |
+| WHOOP-format nights | Child | 22306 | 68% | 18% | 0% | 14% | 0% | 0% | 0% | 0% |
+| WHOOP-format nights | Middle | 43445 | 0% | 0% | 0% | 0% | 96% | 0% | 0% | 4% |
+| WHOOP-format nights | Old | 26894 | 55% | 16% | 5% | 6% | 0% | 19% | 0% | 0% |
+
+### 43.D9. TS-6 realism variants (rule A, null run, steady period)
+
+Each realism panel beside the production panel of the same path, on the same people: V1a makes Apple Watch wear a persistent, heterogeneous process; V7 combines every WHOOP-path mechanism that passed the realism gate (more nightly HRV noise, a less persistent skin temperature, more irregular and less weekly sleep, weaker weekend drinking).
+
+| Panel | People | Mornings | Unlevelled nights | Child / middle / old | Change rate | Runs (mean · median · P95 · max) | Windows with all three | ≥ 10% at each level |
+|---|---|---|---|---|---|---|---|---|
+| Apple Watch only | 120 | 79971 | 22% | 24% / 48% / 28% | 53% | 1.60 · 1 · 4 · 21 | 99% | 120 (100%) |
+| Apple Watch only, TS-6 V1a (realistic wear) | 120 | 76739 | 25% | 24% / 48% / 28% | 54% | 1.65 · 1 · 4 · 21 | 99% | 120 (100%) |
+| WHOOP-format nights | 120 | 92645 | 9% | 24% / 47% / 29% | 52% | 1.81 · 1 · 4 · 19 | 99% | 120 (100%) |
+| WHOOP-format nights, TS-6 V7 (every passing mechanism) | 120 | 92654 | 9% | 24% / 47% / 29% | 52% | 1.79 · 1 · 4 · 19 | 99% | 120 (100%) |
+
+### 43.D10. Per person (rule A, Apple Watch only, null run, steady period)
+
+<details><summary>120 people</summary>
+
+| Seed · user | Sex | Age | Cycle record | Watch | Mornings | Child / middle / old | Change rate | Longest run | Windows with all three |
+|---|---|---|---|---|---|---|---|---|---|
+| 20260923 · 0 | M | 47 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 837 | 23% / 49% / 28% | 51% | 14 | 34 (100%) |
+| 20260923 · 1 | M | 40 | Men | SE (SDNN only, no wrist temperature) | 764 | 24% / 46% / 30% | 55% | 10 | 28 (100%) |
+| 20260923 · 2 | M | 56 | Men | Series 12 / Ultra 4 (RMSSD) | 572 | 23% / 48% / 29% | 50% | 11 | 25 (100%) |
+| 20260923 · 3 | F | 51 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 609 | 26% / 47% / 28% | 54% | 9 | 32 (100%) |
+| 20260923 · 4 | M | 34 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 780 | 24% / 48% / 28% | 54% | 10 | 35 (100%) |
+| 20260923 · 5 | F | 47 | Women on hormonal contraception | Series 12 / Ultra 4 (RMSSD) | 697 | 23% / 46% / 31% | 50% | 10 | 31 (91%) |
+| 20260923 · 6 | F | 31 | Women on hormonal contraception | Series 8–11 / Ultra 1–3 (SDNN only) | 690 | 26% / 47% / 27% | 53% | 9 | 32 (97%) |
+| 20260923 · 7 | F | 38 | Women on hormonal contraception | Series 12 / Ultra 4 (RMSSD) | 442 | 26% / 47% / 27% | 55% | 7 | 23 (100%) |
+| 20260923 · 8 | F | 43 | Women recording their cycle | Series 8–11 / Ultra 1–3 (SDNN only) | 566 | 25% / 50% / 25% | 54% | 8 | 24 (96%) |
+| 20260923 · 9 | M | 54 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 548 | 24% / 46% / 30% | 51% | 7 | 26 (100%) |
+| 20260923 · 10 | F | 42 | Women on hormonal contraception | Series 12 / Ultra 4 (RMSSD) | 904 | 24% / 46% / 30% | 53% | 13 | 34 (100%) |
+| 20260923 · 11 | M | 32 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 670 | 24% / 51% / 25% | 54% | 9 | 34 (97%) |
+| 20260923 · 12 | F | 57 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 783 | 25% / 46% / 29% | 51% | 16 | 31 (97%) |
+| 20260923 · 13 | M | 46 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 631 | 23% / 48% / 29% | 52% | 11 | 32 (100%) |
+| 20260923 · 14 | M | 48 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 398 | 26% / 50% / 24% | 64% | 4 | 21 (100%) |
+| 20260923 · 15 | M | 49 | Men | Series 12 / Ultra 4 (RMSSD) | 863 | 24% / 47% / 30% | 53% | 10 | 33 (100%) |
+| 20260923 · 16 | M | 52 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 920 | 24% / 48% / 28% | 53% | 13 | 34 (97%) |
+| 20260923 · 17 | M | 52 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 695 | 23% / 50% / 27% | 51% | 9 | 31 (100%) |
+| 20260923 · 18 | M | 26 | Men | SE (SDNN only, no wrist temperature) | 553 | 26% / 47% / 27% | 57% | 9 | 28 (100%) |
+| 20260923 · 19 | F | 50 | Women on hormonal contraception | Series 8–11 / Ultra 1–3 (SDNN only) | 526 | 25% / 44% / 30% | 53% | 17 | 25 (100%) |
+| 20260923 · 20 | M | 44 | Men | Series 12 / Ultra 4 (RMSSD) | 618 | 24% / 47% / 30% | 55% | 15 | 29 (100%) |
+| 20260923 · 21 | F | 28 | Women on hormonal contraception | Series 12 / Ultra 4 (RMSSD) | 867 | 24% / 49% / 27% | 52% | 12 | 34 (100%) |
+| 20260923 · 22 | F | 37 | Women not recording it | Series 12 / Ultra 4 (RMSSD) | 526 | 24% / 49% / 27% | 51% | 9 | 25 (100%) |
+| 20260923 · 23 | M | 31 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 584 | 26% / 50% / 24% | 53% | 6 | 33 (100%) |
+| 20260923 · 24 | F | 41 | Women on hormonal contraception | Series 12 / Ultra 4 (RMSSD) | 506 | 25% / 48% / 28% | 53% | 9 | 24 (100%) |
+| 20260923 · 25 | M | 28 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 775 | 24% / 47% / 29% | 55% | 10 | 29 (100%) |
+| 20260923 · 26 | M | 58 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 626 | 25% / 48% / 27% | 50% | 9 | 25 (100%) |
+| 20260923 · 27 | F | 56 | Women recording their cycle | Series 8–11 / Ultra 1–3 (SDNN only) | 701 | 26% / 45% / 29% | 55% | 10 | 26 (96%) |
+| 20260923 · 28 | F | 43 | Women on hormonal contraception | SE (SDNN only, no wrist temperature) | 591 | 24% / 48% / 28% | 56% | 10 | 26 (100%) |
+| 20260923 · 29 | M | 55 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 608 | 25% / 45% / 30% | 53% | 9 | 27 (100%) |
+| 20260923 · 30 | M | 52 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 770 | 24% / 45% / 30% | 51% | 11 | 36 (100%) |
+| 20260923 · 31 | M | 27 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 694 | 24% / 46% / 29% | 56% | 9 | 33 (100%) |
+| 20260923 · 32 | F | 42 | Women recording their cycle | SE (SDNN only, no wrist temperature) | 638 | 25% / 50% / 25% | 51% | 11 | 28 (100%) |
+| 20260923 · 33 | F | 58 | Women not recording it | SE (SDNN only, no wrist temperature) | 747 | 23% / 47% / 30% | 49% | 15 | 29 (100%) |
+| 20260923 · 34 | M | 44 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 699 | 24% / 47% / 30% | 53% | 12 | 27 (100%) |
+| 20260923 · 35 | M | 23 | Men | Series 12 / Ultra 4 (RMSSD) | 764 | 25% / 46% / 29% | 57% | 12 | 30 (100%) |
+| 20260923 · 36 | F | 53 | Women recording their cycle | Series 8–11 / Ultra 1–3 (SDNN only) | 752 | 25% / 48% / 27% | 48% | 9 | 34 (97%) |
+| 20260923 · 37 | F | 32 | Women recording their cycle | SE (SDNN only, no wrist temperature) | 495 | 25% / 49% / 26% | 53% | 8 | 25 (100%) |
+| 20260923 · 38 | M | 24 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 753 | 24% / 45% / 30% | 54% | 10 | 29 (100%) |
+| 20260923 · 39 | F | 22 | Women recording their cycle | Series 8–11 / Ultra 1–3 (SDNN only) | 859 | 23% / 50% / 27% | 48% | 14 | 29 (94%) |
+| 20260924 · 0 | F | 30 | Women recording their cycle | SE (SDNN only, no wrist temperature) | 794 | 26% / 47% / 27% | 52% | 9 | 35 (100%) |
+| 20260924 · 1 | M | 26 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 869 | 22% / 49% / 29% | 49% | 9 | 33 (100%) |
+| 20260924 · 2 | F | 28 | Women recording their cycle | Series 8–11 / Ultra 1–3 (SDNN only) | 851 | 24% / 50% / 26% | 57% | 9 | 33 (97%) |
+| 20260924 · 3 | M | 41 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 579 | 22% / 49% / 28% | 51% | 13 | 26 (100%) |
+| 20260924 · 4 | M | 32 | Men | Series 12 / Ultra 4 (RMSSD) | 830 | 24% / 47% / 30% | 52% | 10 | 35 (100%) |
+| 20260924 · 5 | M | 52 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 638 | 25% / 47% / 28% | 60% | 8 | 30 (100%) |
+| 20260924 · 6 | F | 51 | Women not recording it | Series 12 / Ultra 4 (RMSSD) | 828 | 25% / 47% / 28% | 52% | 10 | 31 (100%) |
+| 20260924 · 7 | M | 24 | Men | Series 12 / Ultra 4 (RMSSD) | 686 | 26% / 48% / 26% | 59% | 9 | 34 (100%) |
+| 20260924 · 8 | F | 27 | Women not recording it | SE (SDNN only, no wrist temperature) | 502 | 25% / 48% / 27% | 55% | 8 | 24 (96%) |
+| 20260924 · 9 | F | 54 | Women not recording it | Series 12 / Ultra 4 (RMSSD) | 795 | 24% / 45% / 31% | 52% | 11 | 32 (100%) |
+| 20260924 · 10 | F | 46 | Women on hormonal contraception | Series 8–11 / Ultra 1–3 (SDNN only) | 764 | 24% / 50% / 26% | 54% | 15 | 27 (100%) |
+| 20260924 · 11 | F | 42 | Women not recording it | Series 12 / Ultra 4 (RMSSD) | 637 | 24% / 45% / 31% | 52% | 13 | 31 (97%) |
+| 20260924 · 12 | F | 60 | Women not recording it | SE (SDNN only, no wrist temperature) | 571 | 26% / 47% / 27% | 51% | 11 | 28 (100%) |
+| 20260924 · 13 | F | 57 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 512 | 24% / 48% / 28% | 51% | 9 | 24 (100%) |
+| 20260924 · 14 | F | 33 | Women recording their cycle | SE (SDNN only, no wrist temperature) | 884 | 25% / 47% / 27% | 53% | 12 | 33 (100%) |
+| 20260924 · 15 | F | 57 | Women on hormonal contraception | SE (SDNN only, no wrist temperature) | 461 | 25% / 48% / 27% | 60% | 8 | 25 (100%) |
+| 20260924 · 16 | M | 57 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 665 | 24% / 47% / 29% | 54% | 9 | 28 (100%) |
+| 20260924 · 17 | F | 39 | Women recording their cycle | SE (SDNN only, no wrist temperature) | 546 | 25% / 50% / 25% | 54% | 12 | 23 (92%) |
+| 20260924 · 18 | M | 49 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 478 | 23% / 46% / 31% | 56% | 8 | 22 (96%) |
+| 20260924 · 19 | F | 27 | Women not recording it | Series 8–11 / Ultra 1–3 (SDNN only) | 788 | 24% / 47% / 28% | 53% | 10 | 35 (100%) |
+| 20260924 · 20 | M | 40 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 494 | 24% / 48% / 28% | 54% | 10 | 25 (96%) |
+| 20260924 · 21 | M | 23 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 655 | 24% / 50% / 26% | 52% | 9 | 25 (100%) |
+| 20260924 · 22 | F | 29 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 433 | 24% / 51% / 25% | 49% | 8 | 21 (100%) |
+| 20260924 · 23 | M | 33 | Men | SE (SDNN only, no wrist temperature) | 484 | 25% / 48% / 26% | 57% | 7 | 25 (100%) |
+| 20260924 · 24 | M | 45 | Men | Series 12 / Ultra 4 (RMSSD) | 805 | 23% / 47% / 30% | 51% | 11 | 31 (100%) |
+| 20260924 · 25 | F | 33 | Women not recording it | Series 12 / Ultra 4 (RMSSD) | 943 | 23% / 48% / 29% | 54% | 10 | 36 (100%) |
+| 20260924 · 26 | F | 44 | Women recording their cycle | SE (SDNN only, no wrist temperature) | 706 | 24% / 50% / 26% | 51% | 12 | 29 (100%) |
+| 20260924 · 27 | M | 33 | Men | Series 12 / Ultra 4 (RMSSD) | 626 | 26% / 49% / 25% | 56% | 9 | 32 (97%) |
+| 20260924 · 28 | F | 36 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 644 | 26% / 49% / 25% | 54% | 9 | 35 (100%) |
+| 20260924 · 29 | F | 24 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 692 | 24% / 46% / 30% | 51% | 9 | 34 (100%) |
+| 20260924 · 30 | M | 41 | Men | Series 12 / Ultra 4 (RMSSD) | 453 | 26% / 48% / 26% | 54% | 11 | 25 (100%) |
+| 20260924 · 31 | M | 49 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 860 | 24% / 45% / 31% | 52% | 10 | 33 (97%) |
+| 20260924 · 32 | M | 27 | Men | Series 12 / Ultra 4 (RMSSD) | 497 | 25% / 50% / 25% | 55% | 10 | 25 (100%) |
+| 20260924 · 33 | F | 38 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 587 | 24% / 48% / 28% | 58% | 8 | 29 (100%) |
+| 20260924 · 34 | M | 57 | Men | Series 12 / Ultra 4 (RMSSD) | 919 | 24% / 45% / 31% | 52% | 12 | 36 (100%) |
+| 20260924 · 35 | F | 39 | Women recording their cycle | SE (SDNN only, no wrist temperature) | 849 | 24% / 47% / 29% | 52% | 14 | 37 (100%) |
+| 20260924 · 36 | F | 34 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 478 | 25% / 43% / 32% | 55% | 8 | 23 (96%) |
+| 20260924 · 37 | F | 47 | Women recording their cycle | Series 8–11 / Ultra 1–3 (SDNN only) | 511 | 23% / 50% / 26% | 55% | 11 | 26 (100%) |
+| 20260924 · 38 | F | 39 | Women on hormonal contraception | Series 12 / Ultra 4 (RMSSD) | 641 | 24% / 46% / 31% | 49% | 10 | 27 (100%) |
+| 20260924 · 39 | M | 28 | Men | Series 12 / Ultra 4 (RMSSD) | 842 | 23% / 50% / 26% | 54% | 11 | 35 (100%) |
+| 20260925 · 0 | M | 37 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 672 | 25% / 49% / 26% | 56% | 8 | 34 (100%) |
+| 20260925 · 1 | F | 42 | Women not recording it | Series 8–11 / Ultra 1–3 (SDNN only) | 552 | 23% / 51% / 26% | 53% | 9 | 26 (100%) |
+| 20260925 · 2 | M | 41 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 638 | 25% / 45% / 30% | 50% | 8 | 30 (100%) |
+| 20260925 · 3 | F | 30 | Women not recording it | SE (SDNN only, no wrist temperature) | 618 | 23% / 49% / 28% | 52% | 15 | 27 (96%) |
+| 20260925 · 4 | F | 27 | Women not recording it | Series 8–11 / Ultra 1–3 (SDNN only) | 683 | 22% / 49% / 28% | 46% | 9 | 31 (97%) |
+| 20260925 · 5 | M | 25 | Men | Series 12 / Ultra 4 (RMSSD) | 640 | 24% / 46% / 30% | 51% | 10 | 26 (100%) |
+| 20260925 · 6 | F | 34 | Women on hormonal contraception | SE (SDNN only, no wrist temperature) | 710 | 25% / 49% / 26% | 56% | 7 | 32 (100%) |
+| 20260925 · 7 | F | 58 | Women recording their cycle | Series 8–11 / Ultra 1–3 (SDNN only) | 564 | 25% / 49% / 26% | 52% | 8 | 26 (100%) |
+| 20260925 · 8 | F | 25 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 894 | 26% / 46% / 28% | 52% | 15 | 35 (97%) |
+| 20260925 · 9 | M | 60 | Men | Series 12 / Ultra 4 (RMSSD) | 748 | 24% / 47% / 29% | 53% | 10 | 34 (100%) |
+| 20260925 · 10 | F | 46 | Women not recording it | Series 8–11 / Ultra 1–3 (SDNN only) | 902 | 24% / 44% / 32% | 50% | 18 | 33 (100%) |
+| 20260925 · 11 | F | 22 | Women recording their cycle | Series 8–11 / Ultra 1–3 (SDNN only) | 687 | 27% / 45% / 28% | 51% | 10 | 33 (100%) |
+| 20260925 · 12 | M | 33 | Men | Series 12 / Ultra 4 (RMSSD) | 568 | 25% / 48% / 27% | 54% | 7 | 30 (100%) |
+| 20260925 · 13 | M | 55 | Men | Series 12 / Ultra 4 (RMSSD) | 657 | 23% / 49% / 28% | 51% | 11 | 28 (93%) |
+| 20260925 · 14 | F | 36 | Women on hormonal contraception | Series 8–11 / Ultra 1–3 (SDNN only) | 531 | 24% / 47% / 29% | 55% | 8 | 27 (96%) |
+| 20260925 · 15 | M | 45 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 582 | 25% / 46% / 29% | 59% | 8 | 31 (100%) |
+| 20260925 · 16 | M | 49 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 590 | 24% / 50% / 26% | 51% | 11 | 23 (96%) |
+| 20260925 · 17 | F | 36 | Women not recording it | Series 8–11 / Ultra 1–3 (SDNN only) | 709 | 24% / 47% / 29% | 53% | 11 | 27 (100%) |
+| 20260925 · 18 | M | 51 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 705 | 23% / 48% / 29% | 51% | 11 | 31 (100%) |
+| 20260925 · 19 | F | 25 | Women recording their cycle | Series 8–11 / Ultra 1–3 (SDNN only) | 554 | 25% / 47% / 28% | 52% | 7 | 27 (96%) |
+| 20260925 · 20 | M | 48 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 564 | 25% / 46% / 29% | 54% | 8 | 30 (100%) |
+| 20260925 · 21 | M | 53 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 967 | 23% / 48% / 29% | 52% | 21 | 36 (100%) |
+| 20260925 · 22 | M | 41 | Men | Series 12 / Ultra 4 (RMSSD) | 770 | 24% / 44% / 32% | 50% | 11 | 30 (100%) |
+| 20260925 · 23 | M | 40 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 445 | 24% / 51% / 24% | 62% | 7 | 22 (100%) |
+| 20260925 · 24 | M | 25 | Men | Series 12 / Ultra 4 (RMSSD) | 674 | 26% / 48% / 26% | 58% | 9 | 36 (100%) |
+| 20260925 · 25 | M | 38 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 579 | 25% / 50% / 26% | 56% | 12 | 29 (100%) |
+| 20260925 · 26 | M | 30 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 444 | 26% / 46% / 27% | 60% | 9 | 22 (100%) |
+| 20260925 · 27 | F | 46 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 611 | 25% / 45% / 31% | 52% | 10 | 25 (100%) |
+| 20260925 · 28 | F | 23 | Women not recording it | Series 8–11 / Ultra 1–3 (SDNN only) | 595 | 23% / 47% / 30% | 53% | 11 | 28 (100%) |
+| 20260925 · 29 | F | 32 | Women not recording it | Series 8–11 / Ultra 1–3 (SDNN only) | 696 | 23% / 46% / 31% | 49% | 13 | 26 (100%) |
+| 20260925 · 30 | F | 54 | Women recording their cycle | Series 12 / Ultra 4 (RMSSD) | 783 | 25% / 44% / 31% | 53% | 11 | 29 (100%) |
+| 20260925 · 31 | F | 26 | Women not recording it | Series 8–11 / Ultra 1–3 (SDNN only) | 679 | 22% / 47% / 31% | 46% | 11 | 27 (100%) |
+| 20260925 · 32 | M | 42 | Men | Series 12 / Ultra 4 (RMSSD) | 501 | 25% / 43% / 32% | 53% | 8 | 25 (100%) |
+| 20260925 · 33 | F | 24 | Women recording their cycle | SE (SDNN only, no wrist temperature) | 686 | 25% / 49% / 26% | 54% | 15 | 25 (100%) |
+| 20260925 · 34 | M | 52 | Men | Series 12 / Ultra 4 (RMSSD) | 422 | 26% / 51% / 23% | 60% | 5 | 24 (100%) |
+| 20260925 · 35 | M | 40 | Men | Series 12 / Ultra 4 (RMSSD) | 652 | 27% / 49% / 24% | 57% | 6 | 32 (100%) |
+| 20260925 · 36 | M | 23 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 940 | 23% / 50% / 27% | 51% | 10 | 37 (100%) |
+| 20260925 · 37 | F | 46 | Women on hormonal contraception | Series 12 / Ultra 4 (RMSSD) | 515 | 25% / 47% / 28% | 55% | 9 | 27 (96%) |
+| 20260925 · 38 | M | 22 | Men | Series 8–11 / Ultra 1–3 (SDNN only) | 955 | 24% / 46% / 29% | 52% | 11 | 37 (100%) |
+| 20260925 · 39 | F | 56 | Women recording their cycle | SE (SDNN only, no wrist temperature) | 471 | 27% / 48% / 25% | 59% | 5 | 26 (100%) |
+
+</details>
+
+### 43.N. Reading notes
+
+- Lab only, a design lane's preview: no engine output, existing section, scenario, data variant or random stream changes. The null and acute runs are bitwise the lab's `.appleNull` / `.appleAcute` and `.null` / `.acute`; the daily age only reads their day traces (three DLM innovations were added to the trace for it).
+- The percentile rule makes the long-run split 25 / 50 / 25 for every person by construction; what the tables test is how the levels are spread over time (change rate, runs, windows), what each kind of night does, how the fixed cut behaves before the history exists, and whether people of different ages, sexes and watches spread alike.
+- The events are the lab's: drinks, late nights, trips and the cycle come from the life plan; their effect sizes on the readings are the lab's assumptions (sources in sections 2–16 of `docs/replay-results.md`), not measurements.
+- Official replay numbers come from macOS (CLAUDE.md); the score reads libm only through the engine's own outputs, so a Mac run may differ in the last bits and, rarely, in a borderline percentile.

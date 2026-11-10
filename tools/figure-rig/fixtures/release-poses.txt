@@ -12,25 +12,29 @@
 # docs/research/2026-11-09-scarf-hair.md: the scarf's tail hangs and is drawn behind the near arm, the posture players' hair is
 # one rigid strip: every case changed, the tail being in every frame; the skeleton as before); and the run's arms since 9 November
 # 2026 (Roger: "跑步姿势的手臂摆动很不自然"; claude/run-arms, docs/research/2026-11-09-run-arms.md: the running cases changed, the
-# arms only; every other case as before). Since 10 November 2026 (the reconciliation of claude/run-cycle with the main line's
-# "figure visibly alive" of 9 November, SceneRendering 3.12.0) also the three "home" cases, Home opened on a standing or resting
-# figure for 20 s and on a reading one for 45 s: the breath, or the sit-down and the seat, and each posture's own table's first
-# pick (the main line's reading that stood and running that walked, 9 November, are not in this file any more: reading sits
-# and running runs).
+# arms only; every other case as before). On the main line meanwhile: since 10 November 2026 (Roger: "不够在手机里活动度，感觉有时候
+# 卡住了也不确定"; SceneRendering 3.12.0) the moving cases of a posture of clips and the "home" cases draw the deeper breath and
+# the breeze, the stage seeded by the second it starts, and the new tables' picks, and since the calm hands (10 November 2026,
+# Roger: "可以"; SceneRendering 3.14.0) the slower shade_eyes, wipe_sweat, yawn, stretch and scratch_head among them. Since the
+# two lines were reconciled (10 November 2026, claude/aesthetic-figure, SceneRendering 3.15.0): all of the above in one figure,
+# the breeze moving the hanging tail and no longer the hair, the seats breathing as deep as the stand, with three "home" cases,
+# Home opened on a standing or resting figure for 20 s and on a reading one for 45 s (the breath, or the sit-down and the seat,
+# and each posture's own table's first picks). The main line's reading that stood and running that walked (9 and 10 November)
+# are not in this file any more: reading sits and running runs.
 still standing 8299cc0a27bf766a
-moving standing 3dfca8c33b4a19bb
+moving standing 89e2128e5f965996
 still walking 2f6bf09380c6df82
 moving walking 97af8ca4c7b8f7d1
 still reading c256a0b630ff17f9
-moving reading 7eb8acaff0567cbd
+moving reading f79f6c24439a7430
 still running 1beb0aa739ff3c77
 moving running 8c6cfd1154c1e219
 still resting 67ab90c2ea16a7d9
-moving resting 7eb8acaff0567cbd
+moving resting f79f6c24439a7430
 walk gentle body 0 e8a45e1a16bf1ae7
 walk uphill body 2 815ab70c05cd85bb
 focus end, stretch and walk 4f199d771bdeb864
 walk changing body e9f2cc6cf8bc4318
-home standing 20 s 231705c8b7936c2f
-home resting 20 s a0c1cdc233125dfd
-home reading 45 s 7f86db80fd3f5143
+home standing 20 s e2eb80e422d955dd
+home resting 20 s 85d0646a5390cf16
+home reading 45 s 6b2aa4557f4ca130

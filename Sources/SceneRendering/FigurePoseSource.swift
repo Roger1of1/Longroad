@@ -1,6 +1,7 @@
 import FigureRig
 import Foundation
 import SceneEngine
+import Synchronization
 
 /// What the watercolor figure asks its pose source for, once per frame (or once for a still).
 struct FigurePoseRequest: Sendable, Equatable {
@@ -85,14 +86,32 @@ extension FigurePoseSource {
 enum FigurePoseSources {
     static let current: any FigurePoseSource = RigPoseSource(triggers: triggers)
 
+    /// The pose source of `body`: `current` for the reference; another body's own `RigPoseSource` (the same trigger tables),
+    /// made once per body and kept, so its walks and stages live on from frame to frame. Only a `SceneFigureBody` in the
+    /// environment asks for another body (DEBUG `-DVFigureBody`, until the choice of body is wired).
+    static func source(for body: FigureBody) -> any FigurePoseSource {
+        guard !body.isReference else { return current }
+        return bodySources.withLock { sources -> RigPoseSource in
+            if let known = sources.first(where: { $0.body === body }) { return known }
+            let made = RigPoseSource(triggers: triggers, body: body)
+            sources.append(made)
+            return made
+        }
+    }
+
+    /// The other bodies' sources made so far.
+    private static let bodySources = Mutex<[RigPoseSource]>([])
+
     /// When the figure plays actions in the product (the figure-animation handoff, "Triggers"): the recommended tables, which
     /// Roger turned on on 4 November 2026 ("全面开干") and made livelier on 9 November 2026 ("现在首页还是没在动，你尝试让它动起来我
-    /// 看看"), reconciled with the ground seat on 10 November 2026. `RigPoseSource` plays each posture's table over its hold:
-    /// standing (`FigureActionTriggers.recommended`) a calm pick within 2–5 s of Home showing the figure, then every 10–22 s (a
-    /// look around, a look up at the sky, a deep breath, a nod), and a stretch when a session ends while the figure stands (the
-    /// walk stretches by itself); resting and reading, seated on the ground (`.resting`, `.reading`), only gestures that keep the
-    /// seat, the hips and the feet where they are. No standing clip plays over a seat. nil turns them off. Widgets and Reduce
-    /// Motion keep their stills either way.
+    /// 看看") and again on 10 November 2026 ("不够在手机里活动度，感觉有时候卡住了也不确定"), reconciled with the ground seat the
+    /// same day. `RigPoseSource` plays each posture's table over its hold, which breathes deeper and plays a light breeze in the
+    /// scarf (`FigureActionStage.standingBreath`, `standingBreeze`, and the seat's `seatedBreath`, `seatedBreeze`): standing
+    /// (`FigureActionTriggers.recommended`) a calm pick within 1–3 s of Home showing the figure, then after every 3–8 s of the
+    /// hold, from ten clips, and a stretch when a session ends while the figure stands (the walk stretches by itself); resting
+    /// and reading, seated on the ground (`.resting`, `.reading`), within 2–5 s, then after every 5–12 s, only gestures that are
+    /// right for a seated figure and keep the seat, the hips and the feet where they are; never the same clip twice in a row.
+    /// No standing clip plays over a seat. nil turns them off. Widgets and Reduce Motion keep their stills either way.
     static let triggers: FigurePostureTriggers? = .recommended
 }
 

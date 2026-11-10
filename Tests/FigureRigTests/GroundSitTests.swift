@@ -163,7 +163,7 @@ struct GroundSitTests {
 
     // MARK: - The seated trigger tables (10 November 2026)
 
-    /// The middle of a part's first strip in figure space (the face, a hand), as `ActionStageTests.picksOverTheBreath` measures it.
+    /// The middle of a part's first strip in figure space (the face, a hand).
     static func centre(_ pose: FigurePose, _ part: FigurePart) -> (x: Double, y: Double) {
         let strip = pose.parts.first { $0.part == part }!.strips[0]
         return strip.transform.apply(x: strip.source.x + strip.source.width / 2, y: strip.source.y + strip.source.height / 2)
@@ -212,13 +212,17 @@ struct GroundSitTests {
         return out
     }
 
-    /// When `hold` is first held alone on the stage (the figure idles in it), advancing to `limit` seconds at most.
+    /// When `hold` is first held alone on the stage (the figure idles in it: its table's first wait starts there), advancing
+    /// the stage to that frame, or to `limit` seconds at most.
     static func settles(_ stage: inout FigureActionStage, in hold: String, within limit: Double) -> Double? {
-        var at: Double? = nil
-        Self.advance(&stage, to: limit) { t, s in
-            if at == nil, s.engine.playing.count == 1, s.engine.playing[0].clip == hold, s.engine.playing[0].held { at = t }
+        var k = Int(((stage.time - stage.startTime) * 30).rounded())
+        while Double(k) / 30 < limit - 1e-9 {
+            k += 1
+            stage.advance(to: stage.startTime + Double(k) / 30)
+            let playing = stage.engine.playing
+            if playing.count == 1, playing[0].clip == hold, playing[0].held { return Double(k) / 30 }
         }
-        return at
+        return nil
     }
 
     /// The seat settled: the sit-down done and the rest held (resting), the book up and the reading loop held (reading).
@@ -238,7 +242,8 @@ struct GroundSitTests {
                     let m = Self.layered(name, over: clips, slope: slope, settled: at)
                     let label = "\(name) over \(posture) on \(slope)°"
                     #expect(m.hips < 0.6 && m.feet < 0.5, "\(label): the hips move \(m.hips) px, the feet \(m.feet) px")
-                    // The main line's limit over the breath (`ActionStageTests.picksOverTheBreath`): the face and the near hand.
+                    // The face and the near hand: at most 20 PSD px in one frame (the main line's first limit over the breath;
+                    // the kick measure that replaced it holds the seated picks too, `HomeLivelyTests.picksOverTheSeat`).
                     #expect(m.face <= 20 && m.nearHand <= 20, "\(label): the face \(m.face) px, the near hand \(m.nearHand) px in one frame")
                     // The far hand, which the seat holds on its knee (or under the book) until a gesture's own reach takes it:
                     // no faster than the same gesture moves it standing, and never more than the book may move while reading.
@@ -258,7 +263,7 @@ struct GroundSitTests {
         for name in bodyClips + ["shift_weight", "stretch", "idle_breathe"] {
             #expect(!FigureActionStage.keepsSeat(FigureClipLibrary.bundled[name]!, over: seat), "\(name) starts from the stand on the seat's own track")
         }
-        for name in ["nod", "yawn", "read_ground_idle", "sit_ground_idle"] {
+        for name in ["nod", "seat_look_up", "seat_look_around", "seat_deep_breath", "read_glance_up", "read_ground_idle", "sit_ground_idle"] {
             #expect(FigureActionStage.keepsSeat(FigureClipLibrary.bundled[name]!, over: seat), "\(name) keeps the seat")
         }
         // Why: played over the seat all the same, each lifts the hips to the stand and drags the feet (425 to 430 px, 125 px).
@@ -320,7 +325,7 @@ struct GroundSitTests {
         return out
     }
 
-    @Test("resting picks a small nod soon after it settles on the seat, then a yawn and a nod in turn, calmly; again soon after it was away")
+    @Test("resting picks soon after it settles on the seat and again soon after it was away, only from its table")
     func restingPicks() {
         let table = FigureActionTriggers.resting
         var stage = Self.stage(Self.rest, triggers: table)
@@ -328,10 +333,9 @@ struct GroundSitTests {
         let seated = Self.settles(&stage, in: "sit_ground_idle", within: 3.5) ?? 3.1
         let picks = Self.picks(&stage, to: 300)
         let first = table.firstWait ?? table.idleWait
-        #expect(picks.first?.clip == "nod", "the first pick is the small one: \(picks.prefix(3))")
         #expect(picks.first.map { $0.at >= seated + first.lowerBound && $0.at <= seated + first.upperBound + 0.2 } == true,
                 "within the first wait of the seat (\(seated) s): \(picks.prefix(2))")
-        #expect(picks.count >= 7 && picks.allSatisfy { table.idle.map(\.clip).contains($0.clip) }, "\(picks)")
+        #expect(picks.count >= 12 && picks.allSatisfy { table.idle.map(\.clip).contains($0.clip) }, "\(picks)")
         for (a, b) in zip(picks, picks.dropFirst()) {
             #expect(a.clip != b.clip, "never the same gesture twice in a row: \(a) \(b)")
             #expect(b.at - a.at >= table.idleWait.lowerBound, "at least the idle wait of the seat alone between picks: \(a) \(b)")
@@ -349,43 +353,47 @@ struct GroundSitTests {
         #expect(stage.engine.playing.contains { $0.clip == "sit_ground_idle" }, "still on the seat")
     }
 
-    @Test("reading picks a rare nod over the page; a change between resting and reading cuts the old table's pick and waits an idle wait")
+    @Test("reading picks over the page at resting's pace; a change between resting and reading cuts the old table's pick and waits an idle wait")
     func readingPicksAndChangeOver() {
-        var reading = Self.stage(Self.read, triggers: .reading)
+        let table = FigureActionTriggers.reading
+        var reading = Self.stage(Self.read, triggers: table)
         // (the book is up about 6 s in: sit down, rest a moment, bring it up)
         let bookUp = Self.settles(&reading, in: "read_ground_idle", within: 8) ?? 6
         #expect(bookUp > 5 && bookUp < 7, "the book up \(bookUp) s in")
-        let nods = Self.picks(&reading, to: 240)
-        #expect(nods.allSatisfy { $0.clip == "nod" } && nods.count >= 3 && nods.count <= 7, "a rare nod: \(nods)")
-        #expect(nods.first.map { $0.at >= bookUp + FigureActionTriggers.reading.idleWait.lowerBound } == true, "no first wait: \(nods.prefix(1))")
-        for (a, b) in zip(nods, nods.dropFirst()) { #expect(b.at - a.at >= FigureActionTriggers.reading.idleWait.lowerBound) }
+        let picks = Self.picks(&reading, to: 240)
+        let first = table.firstWait ?? table.idleWait
+        #expect(picks.count >= 10 && picks.allSatisfy { table.idle.map(\.clip).contains($0.clip) }, "the reader's picks: \(picks)")
+        #expect(picks.first.map { $0.at >= bookUp + first.lowerBound && $0.at <= bookUp + first.upperBound + 0.2 } == true,
+                "within the first wait of the book coming up (\(bookUp) s): \(picks.prefix(1))")
+        for (a, b) in zip(picks, picks.dropFirst()) { #expect(b.at - a.at >= table.idleWait.lowerBound) }
 
-        // Resting, mid-yawn (the far hand at the mouth), changes to reading: the yawn is cut, the book comes up from the seat, and
-        // the reading table's first pick waits its idle wait.
+        // Resting, in the middle of a pick, changes to reading: the pick is cut, the book comes up from the seat, and the reading
+        // table's first pick waits its idle wait.
         var stage = Self.stage(Self.rest, triggers: .resting)
         let before = Self.picks(&stage, to: 120)
-        guard let yawn = before.first(where: { $0.clip == "yawn" }) else {
-            Issue.record("a yawn in two minutes of resting: \(before)")
+        // (the longest of resting's picks seen: the change comes well inside it)
+        guard let pick = before.max(by: { FigureClipLibrary.bundled[$0.clip]!.duration < FigureClipLibrary.bundled[$1.clip]!.duration }) else {
+            Issue.record("a pick in two minutes of resting: \(before)")
             return
         }
         var again = Self.stage(Self.rest, triggers: .resting)
-        Self.advance(&again, to: yawn.at + 1.6)
-        #expect(again.engine.playing.contains { $0.clip == "yawn" }, "mid-yawn")
+        Self.advance(&again, to: pick.at + min(1.6, FigureClipLibrary.bundled[pick.clip]!.duration / 2))
+        #expect(again.engine.playing.contains { $0.clip == pick.clip }, "in the middle of \(pick.clip)")
         let hip = again.engineNow().joints().hip, feet = Self.ankles(again)
         let changed = again.change(to: Self.read, triggers: .reading)
         #expect(changed && again.program == .posture(Self.read, triggers: .reading))
         let changedAt = again.time - again.startTime
-        var moved = 0.0, yawning = 0.0, stoodUp = false, later: [(String, Double)] = [], last: Set<String> = ["yawn"]
+        var moved = 0.0, cutAfter = 0.0, cut = false, stoodUp = false, later: [(String, Double)] = [], last: Set<String> = [pick.clip]
         Self.advance(&again, to: changedAt + 40) { t, s in
             let j = s.engineNow().joints()
             moved = max(moved, hypot(j.hip.x - hip.x, j.hip.y - hip.y), Self.apart(Self.ankles(s), feet))
             let now = Set(s.engine.playing.map(\.clip))
-            if now.contains("yawn"), !later.contains(where: { $0.0 == "yawn" }) { yawning = t - changedAt }
+            if now.contains(pick.clip), !cut { cutAfter = t - changedAt } else { cut = true }
             stoodUp = stoodUp || now.contains("sit_ground_up")
             for name in now.subtracting(last).subtracting(["sit_ground_idle", "read_ground_idle"]).sorted() { later.append((name, t - changedAt)) }
             last = now
         }
-        #expect(yawning <= 0.75, "the yawn fades out over its own fade (\(yawning) s), not carried on with the book")
+        #expect(cutAfter <= 0.75, "\(pick.clip) fades out over its own fade (\(cutAfter) s), not carried on with the book")
         #expect(moved < 0.5 && !stoodUp, "the hips and the feet stay through the change: \(moved) px")
         #expect(again.engine.playing.contains { $0.clip == "read_ground_idle" })
         #expect(later.first.map { $0.1 >= FigureActionTriggers.reading.idleWait.lowerBound } ?? true, "the next pick an idle wait after the change: \(later)")
