@@ -89,6 +89,19 @@ import SwiftUI
 /// appearances. Unchanged: full sketches (pencil on the page) and monochrome pictures, which keep the appearance's paper and
 /// ink (monochrome weather silhouettes follow the time: the sun by day, the moon by night); the figure's poses
 /// (`release-poses`), the layout and every engine output.
+///
+/// 3.12.0 (10 November 2026, Roger on TestFlight 1594.2: "不够在手机里活动度，感觉有时候卡住了也不确定"; the figure-animation handoff,
+/// "Home's figure lively and never stuck"): Home's standing, reading and resting figure is never still. Between its picks the hold
+/// breathes twice as deep (the shoulders and the hanging arms about 1.5 pt each breath) and a light breeze that comes and goes
+/// over seconds leans and waves the scarf's tail and lifts the hair (FigureRig's `FigureActionStage.standingBreath` and
+/// `standingBreeze`, the player's opt-in `breath` and `breeze`). The tables pick sooner, more often and from more clips, never the
+/// same twice in a row: standing and reading within 1–3 s, then after every 3–8 s of the hold, from ten calm actions with
+/// `shift_weight` back as a slow weight sway (an additive clip no longer drops the held breath under it, which popped the upper
+/// body about 5 pt); resting within 2–5 s, then after 5–12 s, from seven. A posture's stage is seeded by the second it starts
+/// (`RigPoseSource.Staged.seed(startingAt:)`), so Home does not repeat one order of picks on every launch; and a clock set back no
+/// longer freezes it (`Staged.offset`). Unchanged: walking, running, the stretch after a session, every still (widgets, Reduce Motion,
+/// critical heat), the stages frozen for the UI tests, the frame rate and its power policy (`release-poses`: the moving standing,
+/// reading and resting cases and the two Home cases changed, every other case as in 3.11.0).
 public enum SceneRendering {
-    public static let version = "3.11.0"
+    public static let version = "3.12.0"
 }

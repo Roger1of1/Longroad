@@ -407,6 +407,7 @@ func check() -> Int32 {
     checkHold()
     checkEnergy()
     checkPictures()
+    checkHomeAlive()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
     return failures == 0 ? 0 : 1
@@ -2180,6 +2181,72 @@ func checkEnergy() {
     expect(FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.full.minimumInterval) == .exactly(30)
         && FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.reduced.minimumInterval) == .exactly(15)
         && FigurePlayback.FrameRate.every(SceneEnergy.FrameRate.still.minimumInterval) == nil, "energy: the display link's 30, 15 or nothing")
+}
+
+/// Home's figure alive and never stuck (10 November 2026; Roger on TestFlight 1594.2: "不够在手机里活动度，感觉有时候卡住了也不确
+/// 定"), through Release's pose source:
+/// - **A clock set back** (the device's clock moved back by hand or by the network): before, a standing Home drew the stage's last
+///   pose until the clock caught up, a figure frozen for as long as the clock went back; now the stage goes on from where it was
+///   (`RigPoseSource.Staged.offset`): every frame after the set-back moves, and the first follows the last before it.
+/// - **A stage's seed** follows the second it starts (`RigPoseSource.Staged.seed(startingAt:)`): Home opened at another second picks
+///   in another order; the same times give the same frames; a frozen stage (the UI tests' stills) draws the same still whenever
+///   it starts.
+/// - **Never still**: over a minute of a standing Home, some joint moves at least 1 pt (10.5 PSD px) in every second.
+func checkHomeAlive() {
+    let t0 = 5_000.0
+    func standing(_ source: RigPoseSource, at time: Double, freezeAt: Double? = nil) -> FigurePose {
+        var r = request(sceneParameters(posture: .standing), time: time)
+        r.postureFreezeAt = freezeAt
+        return source.pose(for: r)
+    }
+    // A clock set back by a minute after 5 s of standing.
+    let product = RigPoseSource(triggers: FigurePoseSources.triggers)
+    var before: [FigurePose] = []
+    for k in 0..<150 { before.append(standing(product, at: t0 + Double(k) / 30)) }
+    var after: [FigurePose] = []
+    for k in 0..<90 { after.append(standing(product, at: t0 + 5 - 60 + Double(k) / 30)) }
+    let still = zip(after, after.dropFirst()).filter { $0 == $1 }.count
+    expect(still == 0, "home alive: \(still) of 89 frames after the clock was set back repeat the one before (frozen)")
+    let jump = hypot(torsoCentre(after[0]).x - torsoCentre(before.last!).x, torsoCentre(after[0]).y - torsoCentre(before.last!).y)
+    expect(jump < 5, "home alive: the first frame after the clock was set back follows the last before it (\(jump) px)")
+    // Seeds: the same times give the same frames; another second, other picks; a frozen stage, the same still.
+    func picks(startingAt start: Double) -> [String] {
+        let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+        var out: [String] = [], last: [String] = []
+        for k in 0..<(60 * 30) {
+            _ = standing(source, at: start + Double(k) / 30)
+            let tops = stageTops(source)
+            for name in tops where !last.contains(name) && name != "idle_breathe" { out.append(name) }
+            last = tops
+        }
+        return out
+    }
+    let here = picks(startingAt: t0), again = picks(startingAt: t0), elsewhere = picks(startingAt: t0 + 7)
+    expect(here == again, "home alive: the same times give the same picks")
+    expect(here != elsewhere, "home alive: Home opened at another second picks in another order (\(here) and \(elsewhere))")
+    let frozen = [t0, t0 + 7, t0 + 123].map { start in standing(RigPoseSource(triggers: FigurePoseSources.triggers), at: start, freezeAt: 0) }
+    expect(frozen.dropFirst().allSatisfy { $0 == frozen[0] }, "home alive: a frozen stage draws the same still whenever it starts")
+    // Never still: in every second of a minute of standing, some joint (the head, a hand, the scarf's tip) moves at least 1 pt.
+    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+    var points: [[FigureJoints.Point]] = []
+    for k in 0..<(60 * 30) {
+        _ = standing(source, at: t0 + Double(k) / 30)
+        guard let j = source.caches.withLock({ $0.stages.last?.stage.engineNow().joints() }) else { continue }
+        points.append([j.head, j.arms[0].hand, j.arms[1].hand, j.scarf[j.scarf.count - 1]])
+    }
+    var stillest = Double.infinity
+    for start in stride(from: 30, to: points.count - 30, by: 5) {
+        var most = 0.0
+        for joint in 0..<4 {
+            let xs = points[start..<(start + 30)].map { $0[joint].x }, ys = points[start..<(start + 30)].map { $0[joint].y }
+            most = max(most, hypot(xs.max()! - xs.min()!, ys.max()! - ys.min()!))
+        }
+        stillest = min(stillest, most)
+    }
+    expect(points.count == 60 * 30, "home alive: a stage every frame")
+    print(String(format: "home alive: picks in the first minute %@; the stillest second moves %.1f PSD px (%.2f pt)",
+                 here.joined(separator: ", "), stillest, stillest * 0.095))
+    expect(stillest >= 10.5, "home alive: some part moves at least 1 pt in every second (\(stillest) px)")
 }
 
 // MARK: - main
