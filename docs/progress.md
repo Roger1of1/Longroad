@@ -253,6 +253,18 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Roger's answer, 10 November 2026 ("可以"), to the lively figure and the daily-age questions:** the lively figure's motion
+  is approved (renders `docs/specs/ui-mocks/figure-lively/`); the fast hands inside `shade_eyes`, `wipe_sweat`, `yawn`, `stretch`
+  and `scratch_head` are to be slowed (the recommendation); and every recommendation of the daily-age design note, section 11,
+  is adopted: rule A (last night's heart and sleep and yesterday's steps against the person's own normal; the best quarter of
+  their own recent days a child's day, the hardest quarter an old person's day); about half the mornings changing, revisited
+  after two weeks on Roger's phone; strain nights force an old day (an exception to spec §7.4 / §10.6 for the figure's age
+  only); body age turned off keeps the figure at the middle age, one switch; set once each morning, nothing during the day in
+  v1; the names child / grown-up / old-timer (小孩 / 大人 / 老人); the current figure is the child level; a week strip and a
+  child's-day moment in the notebook layer, no streaks, badges or notifications; women who do not record their cycle accepted
+  for v1 with a Methods line; and a real-data check on Roger's own store before any UI. Next: a TestFlight from the Mac round on
+  `60feac04` when it is green (the lively figure); lanes for the slower hands and for the daily age's engine, its shadow
+  record and an lr-inspect section; the wiring and the week strip once a second age is painted.
 - **The three 10 November lanes merged and checked on Linux (`60feac04`).** The lively figure (`625ddf41`), the daily-age design
   (`d239a633`) and the figures of other ages (`3deb7c7a`) are in this branch. Both figure lanes had bumped SceneRendering to
   3.12.0: the lively figure keeps 3.12.0 and other bodies become 3.13.0 (version note, `SceneRenderingPackageTests`, CHANGELOG,
