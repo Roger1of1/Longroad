@@ -1,0 +1,406 @@
+import Foundation
+import Testing
+@testable import FigureRig
+
+/// Sitting on the ground (9 November 2026): the ground seat's clips (`sit_ground_down`, `sit_ground_idle`, `read_ground_idle`,
+/// `sit_ground_up`), the stage's posture program over them (the hold played over the seat the enter clip settles in, a seat
+/// reached after the posture was left released, resting and reading changing over without standing up), the contacts on every
+/// slope tier (the hips on the ground at their own x, the feet planted), and the seated trigger tables (10 November 2026): each
+/// pick measured over its own hold, no standing clip over a seat, and why the other candidates stay out.
+@Suite("Sitting on the ground")
+struct GroundSitTests {
+    static let rest = PostureManifestTests.groundRest
+    static let read = PostureManifestTests.groundRead
+    /// Home's slope tiers (SceneEngine's SlopeTier: flat, gentle, uphill, steep).
+    static let slopes: [Double] = [0, 5, 11, 18]
+    /// The hip joint's height above the ground at its own x when the hips rest on it (the clips' hip target, 0.31 units).
+    static let seated = 0.31 * 240
+
+    static func stage(_ clips: FigurePostures.Clips, slope: Double = 5, triggers: FigureActionTriggers? = nil) -> FigureActionStage {
+        FigureActionStage(program: .posture(clips, triggers: triggers), parameters: WalkParameters(slopeDegrees: slope), time: 0)
+    }
+
+    /// Advances `stage` at 30 fps to `seconds` after its start, calling `visit` with the time and the stage at every frame.
+    static func advance(_ stage: inout FigureActionStage, to seconds: Double, _ visit: (Double, FigureActionStage) -> Void = { _, _ in }) {
+        var k = Int(((stage.time - stage.startTime) * 30).rounded())
+        while Double(k) / 30 < seconds - 1e-9 {
+            k += 1
+            stage.advance(to: stage.startTime + Double(k) / 30)
+            visit(Double(k) / 30, stage)
+        }
+    }
+
+    /// The clips in the order they first came on top of the body track.
+    static func order(_ stage: inout FigureActionStage, to seconds: Double) -> [(clip: String, at: Double)] {
+        var out: [(String, Double)] = []
+        advance(&stage, to: seconds) { t, s in
+            if let top = s.engine.playing.last(where: { $0.track == .body })?.clip, out.last?.0 != top { out.append((top, t)) }
+        }
+        return out
+    }
+
+    /// The hip's height above the ground under it (figure space: PSD px, y down, the ground through the origin rising with the slope).
+    static func hipHeight(_ j: FigureJoints, slope: Double) -> Double {
+        -j.hip.x * tan(slope * .pi / 180) - j.hip.y
+    }
+
+    static func ankles(_ s: FigureActionStage) -> [FigureJoints.Point] {
+        let j = s.engineNow().joints()
+        return j.legs.map(\.ankle)
+    }
+
+    static func apart(_ a: [FigureJoints.Point], _ b: [FigureJoints.Point]) -> Double {
+        zip(a, b).map { hypot($0.x - $1.x, $0.y - $1.y) }.max() ?? 0
+    }
+
+    @Test("the ground seat's clips: bundled, no stage seat, seated holds that loop without a seam, the chain from the stand to the stand")
+    func clips() throws {
+        let lib = FigureClipLibrary.bundled
+        let down = try #require(lib["sit_ground_down"]), idle = try #require(lib["sit_ground_idle"])
+        let reading = try #require(lib["read_ground_idle"]), up = try #require(lib["sit_ground_up"])
+        for clip in [down, idle, reading, up] {
+            #expect(clip.stageSeat == nil, "\(clip.name): sits on the ground, not on a seat")
+            #expect(clip.ik[.hip]?.space == .ground, "\(clip.name): the hips' target is on the ground at their own x")
+            let chain = FigureActionStage.seatChain(of: clip)
+            #expect(chain.sitDown == FigureActionStage.groundSitDown && chain.sitIdle == FigureActionStage.groundSitIdle, "\(clip.name)")
+        }
+        #expect(down.entryPosture == .stand && down.exitPosture == .seated && down.next == "sit_ground_idle")
+        #expect(idle.entryPosture == .seated && idle.next == "sit_ground_up" && idle.loop?.cyclic == true)
+        #expect(reading.entryPosture == .seated && reading.next == "sit_ground_up" && reading.loop?.cyclic == true)
+        #expect(up.entryPosture == .seated && up.exitPosture == .stand && up.next == nil)
+        let stone = FigureActionStage.seatChain(of: try #require(lib["sit_idle"]))
+        #expect(stone.sitDown == FigureActionStage.sitDown && stone.sitIdle == FigureActionStage.sitIdle)
+    }
+
+    @Test("reading sits down on the ground, rests a moment, brings the book up; left, it stands up and stands")
+    func readingPosture() {
+        var stage = Self.stage(Self.read)
+        let seen = Self.order(&stage, to: 10)
+        #expect(seen.map(\.clip) == ["sit_ground_down", "sit_ground_idle", "read_ground_idle"], "\(seen)")
+        if seen.count == 3 {
+            let rested = seen[2].at - seen[1].at
+            #expect(rested >= FigureActionStage.sitBeforeClip && rested < FigureActionStage.sitBeforeClip + 0.5, "rests \(rested) s first")
+        }
+        #expect(stage.engine.locomotion == .standing && !stage.hasLeft)
+        stage.leave()
+        var stoodUp = false
+        Self.advance(&stage, to: 18) { _, s in stoodUp = stoodUp || s.engine.playing.contains { $0.clip == "sit_ground_up" } }
+        #expect(stoodUp && stage.hasLeft, "stood up and left")
+        #expect(abs(stage.groundDistance) < 1, "where it sat down: \(stage.groundDistance) px")
+    }
+
+    @Test("left while still sitting down, the figure stands up as soon as it sits: the seat is released, the book never comes up")
+    func leftWhileSittingDown() {
+        var stage = Self.stage(Self.read)
+        Self.advance(&stage, to: 1)
+        stage.leave()
+        var seen: [String] = []
+        Self.advance(&stage, to: 12) { _, s in
+            for p in s.engine.playing where !seen.contains(p.clip) { seen.append(p.clip) }
+        }
+        #expect(seen.contains("sit_ground_up") && !seen.contains("read_ground_idle"), "\(seen)")
+        #expect(stage.hasLeft, "left within 11 s")
+    }
+
+    @Test("resting and reading change over seated: the new hold over the old one, no stand-up, the hips and feet where they are")
+    func changeOver() {
+        var stage = Self.stage(Self.rest)
+        Self.advance(&stage, to: 8)
+        #expect(stage.engine.playing.last?.clip == "sit_ground_idle")
+        let hip = stage.engineNow().joints().hip, feet = Self.ankles(stage)
+        // (mutating calls outside the expectations: a macro's operands are immutable)
+        let toReading = stage.change(to: Self.read, triggers: nil)
+        #expect(toReading, "resting to reading")
+        var stoodUp = false, moved = 0.0
+        Self.advance(&stage, to: 14) { _, s in
+            stoodUp = stoodUp || s.engine.playing.contains { $0.clip == "sit_ground_up" }
+            let j = s.engineNow().joints()
+            moved = max(moved, hypot(j.hip.x - hip.x, j.hip.y - hip.y), Self.apart(Self.ankles(s), feet))
+        }
+        #expect(stage.engine.playing.last?.clip == "read_ground_idle" && !stoodUp, "\(stage.engine.playing.map(\.clip))")
+        #expect(moved < 0.5, "the hips and the feet stay: \(moved) px")
+        #expect(stage.program == .posture(Self.read, triggers: nil))
+        let back = stage.change(to: Self.rest, triggers: nil)
+        #expect(back, "and back")
+        Self.advance(&stage, to: 18)
+        #expect(stage.engine.playing.last?.clip == "sit_ground_idle")
+        // Not between postures of different seats, nor once left.
+        let toStanding = stage.change(to: PostureManifestTests.breathing, triggers: nil)
+        let toStone = stage.change(to: PostureManifestTests.sitting, triggers: nil)
+        #expect(!toStanding && !toStone)
+        stage.leave()
+        let afterLeaving = stage.change(to: Self.read, triggers: nil)
+        #expect(!afterLeaving)
+        var standing = FigureActionStage(program: .posture(PostureManifestTests.breathing), time: 0)
+        let fromStanding = standing.change(to: Self.rest, triggers: nil)
+        #expect(!fromStanding)
+    }
+
+    @Test("on every slope tier the hips rest on the ground at their own x and the feet stay planted, resting and reading")
+    func contacts() {
+        for slope in Self.slopes {
+            var stage = Self.stage(Self.rest, slope: slope)
+            Self.advance(&stage, to: 5)
+            let feet = Self.ankles(stage)
+            var low = Double.infinity, high = -Double.infinity, slip = 0.0
+            let check: (Double, FigureActionStage) -> Void = { _, s in
+                let h = Self.hipHeight(s.engineNow().joints(), slope: slope)
+                low = min(low, h)
+                high = max(high, h)
+                slip = max(slip, Self.apart(Self.ankles(s), feet))
+            }
+            Self.advance(&stage, to: 16, check)
+            _ = stage.change(to: Self.read, triggers: nil)
+            Self.advance(&stage, to: 32, check)
+            #expect(low > Self.seated - 0.6 && high < Self.seated + 0.6, "\(slope)°: the hip \(low)…\(high) px above the ground, \(Self.seated) seated")
+            #expect(slip < 0.5, "\(slope)°: the feet slip \(slip) px")
+            // Standing up, it stands where it sat down.
+            stage.leave()
+            Self.advance(&stage, to: 42)
+            #expect(stage.hasLeft && abs(stage.groundDistance) < 1, "\(slope)°: stood up where it sat (\(stage.groundDistance) px)")
+        }
+    }
+
+    // MARK: - The seated trigger tables (10 November 2026)
+
+    /// The middle of a part's first strip in figure space (the face, a hand), as `ActionStageTests.picksOverTheBreath` measures it.
+    static func centre(_ pose: FigurePose, _ part: FigurePart) -> (x: Double, y: Double) {
+        let strip = pose.parts.first { $0.part == part }!.strips[0]
+        return strip.transform.apply(x: strip.source.x + strip.source.width / 2, y: strip.source.y + strip.source.height / 2)
+    }
+
+    /// An elbow's turn from the upper arm to the forearm, degrees: negative folded forward (the hand towards the front, as every
+    /// pose of the seat holds it), 0 straight, positive turned over backwards.
+    static func elbow(_ arm: FigureJoints.Arm) -> Double {
+        let u = (x: arm.elbow.x - arm.shoulder.x, y: arm.elbow.y - arm.shoulder.y), v = (x: arm.wrist.x - arm.elbow.x, y: arm.wrist.y - arm.elbow.y)
+        return atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y) * 180 / .pi
+    }
+
+    /// What a clip does to the figure, played `over` a posture's hold on `slope` once the hold has settled (straight on the
+    /// stage's player, past the table and the stage's own guard, so that a clip that must not play can be measured too): how
+    /// far the hips leave their height and the feet their place, the largest move in one 30 fps frame of the face, of the near
+    /// hand and of the far hand's joint, and the elbows' range.
+    struct Layered {
+        var hips = 0.0, feet = 0.0, face = 0.0, nearHand = 0.0, farHand = 0.0
+        var elbows: (low: Double, high: Double) = (.infinity, -.infinity)
+    }
+
+    static func layered(_ name: String, over clips: FigurePostures.Clips, slope: Double, settled: Double) -> Layered {
+        var stage = Self.stage(clips, slope: slope)
+        Self.advance(&stage, to: settled)
+        let hip = Self.hipHeight(stage.engineNow().joints(), slope: slope), feet = Self.ankles(stage)
+        stage.player.play(clip: name)
+        var out = Layered()
+        var lastPose: FigurePose? = nil, lastHand: FigureJoints.Point? = nil
+        Self.advance(&stage, to: settled + FigureClipLibrary.bundled[name]!.duration + 1.5) { _, s in
+            let pose = s.pose(), j = s.engineNow().joints()
+            out.hips = max(out.hips, abs(Self.hipHeight(j, slope: slope) - hip))
+            out.feet = max(out.feet, Self.apart(Self.ankles(s), feet))
+            if let lastPose {
+                let f = (Self.centre(lastPose, .face), Self.centre(pose, .face)), h = (Self.centre(lastPose, .handNear), Self.centre(pose, .handNear))
+                out.face = max(out.face, hypot(f.1.x - f.0.x, f.1.y - f.0.y))
+                out.nearHand = max(out.nearHand, hypot(h.1.x - h.0.x, h.1.y - h.0.y))
+            }
+            if let lastHand { out.farHand = max(out.farHand, hypot(j.arms[1].hand.x - lastHand.x, j.arms[1].hand.y - lastHand.y)) }
+            for arm in j.arms {
+                let e = Self.elbow(arm)
+                out.elbows = (min(out.elbows.low, e), max(out.elbows.high, e))
+            }
+            lastPose = pose
+            lastHand = j.arms[1].hand
+        }
+        return out
+    }
+
+    /// When `hold` is first held alone on the stage (the figure idles in it), advancing to `limit` seconds at most.
+    static func settles(_ stage: inout FigureActionStage, in hold: String, within limit: Double) -> Double? {
+        var at: Double? = nil
+        Self.advance(&stage, to: limit) { t, s in
+            if at == nil, s.engine.playing.count == 1, s.engine.playing[0].clip == hold, s.engine.playing[0].held { at = t }
+        }
+        return at
+    }
+
+    /// The seat settled: the sit-down done and the rest held (resting), the book up and the reading loop held (reading).
+    static let settled: [(clips: FigurePostures.Clips, table: FigureActionTriggers, name: String, at: Double)] = [
+        (rest, .resting, "resting", 9), (read, .reading, "reading", 12),
+    ]
+    static let breathing = PostureManifestTests.breathing
+
+    @Test("every pick of the seated tables, over its own hold on every slope tier: the hips and the feet stay, no elbow turns over, no pop")
+    func seatedPicks() {
+        for (clips, table, posture, at) in Self.settled {
+            #expect(table.cues.isEmpty, "\(posture): no cue over the seat (a stretch starts from the stand; the scratch: `longSeatScratch`)")
+            for name in table.clips {
+                // The same gesture over the standing breath, which Release has played since 9 November: the far hand's own fastest.
+                let standing = Self.layered(name, over: Self.breathing, slope: 5, settled: 3)
+                for slope in Self.slopes {
+                    let m = Self.layered(name, over: clips, slope: slope, settled: at)
+                    let label = "\(name) over \(posture) on \(slope)°"
+                    #expect(m.hips < 0.6 && m.feet < 0.5, "\(label): the hips move \(m.hips) px, the feet \(m.feet) px")
+                    // The main line's limit over the breath (`ActionStageTests.picksOverTheBreath`): the face and the near hand.
+                    #expect(m.face <= 20 && m.nearHand <= 20, "\(label): the face \(m.face) px, the near hand \(m.nearHand) px in one frame")
+                    // The far hand, which the seat holds on its knee (or under the book) until a gesture's own reach takes it:
+                    // no faster than the same gesture moves it standing, and never more than the book may move while reading.
+                    #expect(m.farHand <= max(standing.farHand, 8) + 0.5, "\(label): the far hand \(m.farHand) px in one frame (standing \(standing.farHand))")
+                    if posture == "reading" { #expect(m.farHand <= 8, "\(label): the book's hand moves \(m.farHand) px in one frame") }
+                    // The arms stay folded forward, as the seat holds them: no elbow straightens or turns over.
+                    #expect(m.elbows.high < -20, "\(label): an elbow at \(m.elbows.high)° (negative: folded forward)")
+                }
+            }
+        }
+    }
+
+    @Test("no standing clip plays over a seat: the stage refuses the standing table's looks and breath, which would stand the figure up")
+    func standingClipsStayOffTheSeat() {
+        let seat = FigureClipLibrary.bundled["sit_ground_idle"]!
+        let bodyClips = ["look_around", "look_up_sky", "deep_breath"]
+        for name in bodyClips + ["shift_weight", "stretch", "idle_breathe"] {
+            #expect(!FigureActionStage.keepsSeat(FigureClipLibrary.bundled[name]!, over: seat), "\(name) starts from the stand on the seat's own track")
+        }
+        for name in ["nod", "yawn", "read_ground_idle", "sit_ground_idle"] {
+            #expect(FigureActionStage.keepsSeat(FigureClipLibrary.bundled[name]!, over: seat), "\(name) keeps the seat")
+        }
+        // Why: played over the seat all the same, each lifts the hips to the stand and drags the feet (425 to 430 px, 125 px).
+        for name in bodyClips {
+            let m = Self.layered(name, over: Self.rest, slope: 5, settled: 9)
+            #expect(m.hips > 100 && m.feet > 50, "\(name) over the seat: the hips \(m.hips) px, the feet \(m.feet) px")
+        }
+        // A seated posture given the standing table (as a manifest might): two minutes on the seat, none of them plays, and the
+        // seat holds; its nod, a gesture, may.
+        var stage = Self.stage(Self.rest, triggers: .recommended)
+        #expect(stage.engine.options.idle == 0, "no layered idle on a seated hold")
+        Self.advance(&stage, to: 8)
+        let hip = Self.hipHeight(stage.engineNow().joints(), slope: 5), feet = Self.ankles(stage)
+        var played: Set<String> = [], drift = 0.0, slip = 0.0
+        Self.advance(&stage, to: 128) { _, s in
+            for p in s.engine.playing { played.insert(p.clip) }
+            drift = max(drift, abs(Self.hipHeight(s.engineNow().joints(), slope: 5) - hip))
+            slip = max(slip, Self.apart(Self.ankles(s), feet))
+        }
+        #expect(played.isDisjoint(with: bodyClips), "no standing clip on the seat: \(played.sorted())")
+        #expect(played.contains("nod"), "a gesture of the table plays: \(played.sorted())")
+        #expect(drift < 0.6 && slip < 0.5, "the seat holds: the hips \(drift) px, the feet \(slip) px")
+    }
+
+    @Test("the long seat's head scratch stays out of the seated tables: over the ground seat the far arm turns over behind the back")
+    func longSeatScratch() {
+        #expect(FigureActionTriggers.resting.cues[.longSeated] == nil && FigureActionTriggers.reading.cues[.longSeated] == nil)
+        // Standing, where Roger chose it (31 October 2026), the far hand climbs to the head with the arm's own keys; over the
+        // seat, which holds that hand on its knee until the scratch's reach takes it, the hand crosses in three frames and the
+        // elbow turns over on the way (the sleeve shows behind the back).
+        let standing = Self.layered("scratch_head", over: Self.breathing, slope: 5, settled: 3)
+        for slope in Self.slopes {
+            let seated = Self.layered("scratch_head", over: Self.rest, slope: slope, settled: 9)
+            #expect(seated.hips < 0.6 && seated.feet < 0.5, "\(slope)°: the seat itself holds")
+            #expect(seated.farHand > 1.5 * standing.farHand, "\(slope)°: the far hand \(seated.farHand) px in one frame (standing \(standing.farHand))")
+            #expect(seated.elbows.high > 90, "\(slope)°: the far elbow turned over, \(seated.elbows.high)°")
+        }
+        // The cue itself still works for a table that names it (a seat-safe scratch can come back by data alone): the stage
+        // takes it on a seated hold, never a stretch.
+        let table = FigureActionTriggers(idleWait: 60...60, idle: [], cues: [.focusEnded: "stretch", .longSeated: "scratch_head"])
+        var stage = Self.stage(Self.rest, triggers: table)
+        Self.advance(&stage, to: 8)
+        #expect(stage.accepts(.longSeated) && !stage.accepts(.focusEnded))
+        stage.cue(.longSeated)
+        var scratched = false
+        Self.advance(&stage, to: 12) { _, s in scratched = scratched || s.engine.playing.contains { $0.clip == "scratch_head" } }
+        #expect(scratched, "a table's long-seat cue plays over the seat")
+    }
+
+    /// The clips other than a posture's own chain that start on the stage from now on, with the time (seconds from its start).
+    static func picks(_ stage: inout FigureActionStage, to seconds: Double) -> [(clip: String, at: Double)] {
+        let own: Set<String> = ["sit_ground_down", "sit_ground_idle", "read_ground_idle", "sit_ground_up"]
+        var out: [(String, Double)] = [], last: Set<String> = Set(stage.engine.playing.map(\.clip)).subtracting(own)
+        Self.advance(&stage, to: seconds) { t, s in
+            let now = Set(s.engine.playing.map(\.clip)).subtracting(own)
+            for name in now.subtracting(last).sorted() { out.append((name, t)) }
+            last = now
+        }
+        return out
+    }
+
+    @Test("resting picks a small nod soon after it settles on the seat, then a yawn and a nod in turn, calmly; again soon after it was away")
+    func restingPicks() {
+        let table = FigureActionTriggers.resting
+        var stage = Self.stage(Self.rest, triggers: table)
+        // The seat is reached when the sit-down has handed over to the rest (about 3.1 s); the first wait starts there.
+        let seated = Self.settles(&stage, in: "sit_ground_idle", within: 3.5) ?? 3.1
+        let picks = Self.picks(&stage, to: 300)
+        let first = table.firstWait ?? table.idleWait
+        #expect(picks.first?.clip == "nod", "the first pick is the small one: \(picks.prefix(3))")
+        #expect(picks.first.map { $0.at >= seated + first.lowerBound && $0.at <= seated + first.upperBound + 0.2 } == true,
+                "within the first wait of the seat (\(seated) s): \(picks.prefix(2))")
+        #expect(picks.count >= 7 && picks.allSatisfy { table.idle.map(\.clip).contains($0.clip) }, "\(picks)")
+        for (a, b) in zip(picks, picks.dropFirst()) {
+            #expect(a.clip != b.clip, "never the same gesture twice in a row: \(a) \(b)")
+            #expect(b.at - a.at >= table.idleWait.lowerBound, "at least the idle wait of the seat alone between picks: \(a) \(b)")
+        }
+        // Away for a minute (no frames) from a moment of the seat alone: seated still, and a first wait from the return.
+        var k = 0
+        while stage.engine.playing.count != 1, k < 300 {
+            k += 1
+            stage.advance(to: stage.time + 1.0 / 30)
+        }
+        stage.advance(to: stage.time + 60)
+        let back = stage.time - stage.startTime
+        let after = Self.picks(&stage, to: back + 8)
+        #expect(after.first.map { $0.at - back >= first.lowerBound && $0.at - back <= first.upperBound + 0.2 } == true, "soon after the return (\(back) s): \(after)")
+        #expect(stage.engine.playing.contains { $0.clip == "sit_ground_idle" }, "still on the seat")
+    }
+
+    @Test("reading picks a rare nod over the page; a change between resting and reading cuts the old table's pick and waits an idle wait")
+    func readingPicksAndChangeOver() {
+        var reading = Self.stage(Self.read, triggers: .reading)
+        // (the book is up about 6 s in: sit down, rest a moment, bring it up)
+        let bookUp = Self.settles(&reading, in: "read_ground_idle", within: 8) ?? 6
+        #expect(bookUp > 5 && bookUp < 7, "the book up \(bookUp) s in")
+        let nods = Self.picks(&reading, to: 240)
+        #expect(nods.allSatisfy { $0.clip == "nod" } && nods.count >= 3 && nods.count <= 7, "a rare nod: \(nods)")
+        #expect(nods.first.map { $0.at >= bookUp + FigureActionTriggers.reading.idleWait.lowerBound } == true, "no first wait: \(nods.prefix(1))")
+        for (a, b) in zip(nods, nods.dropFirst()) { #expect(b.at - a.at >= FigureActionTriggers.reading.idleWait.lowerBound) }
+
+        // Resting, mid-yawn (the far hand at the mouth), changes to reading: the yawn is cut, the book comes up from the seat, and
+        // the reading table's first pick waits its idle wait.
+        var stage = Self.stage(Self.rest, triggers: .resting)
+        let before = Self.picks(&stage, to: 120)
+        guard let yawn = before.first(where: { $0.clip == "yawn" }) else {
+            Issue.record("a yawn in two minutes of resting: \(before)")
+            return
+        }
+        var again = Self.stage(Self.rest, triggers: .resting)
+        Self.advance(&again, to: yawn.at + 1.6)
+        #expect(again.engine.playing.contains { $0.clip == "yawn" }, "mid-yawn")
+        let hip = again.engineNow().joints().hip, feet = Self.ankles(again)
+        let changed = again.change(to: Self.read, triggers: .reading)
+        #expect(changed && again.program == .posture(Self.read, triggers: .reading))
+        let changedAt = again.time - again.startTime
+        var moved = 0.0, yawning = 0.0, stoodUp = false, later: [(String, Double)] = [], last: Set<String> = ["yawn"]
+        Self.advance(&again, to: changedAt + 40) { t, s in
+            let j = s.engineNow().joints()
+            moved = max(moved, hypot(j.hip.x - hip.x, j.hip.y - hip.y), Self.apart(Self.ankles(s), feet))
+            let now = Set(s.engine.playing.map(\.clip))
+            if now.contains("yawn"), !later.contains(where: { $0.0 == "yawn" }) { yawning = t - changedAt }
+            stoodUp = stoodUp || now.contains("sit_ground_up")
+            for name in now.subtracting(last).subtracting(["sit_ground_idle", "read_ground_idle"]).sorted() { later.append((name, t - changedAt)) }
+            last = now
+        }
+        #expect(yawning <= 0.75, "the yawn fades out over its own fade (\(yawning) s), not carried on with the book")
+        #expect(moved < 0.5 && !stoodUp, "the hips and the feet stay through the change: \(moved) px")
+        #expect(again.engine.playing.contains { $0.clip == "read_ground_idle" })
+        #expect(later.first.map { $0.1 >= FigureActionTriggers.reading.idleWait.lowerBound } ?? true, "the next pick an idle wait after the change: \(later)")
+        // And back: the resting table again, its next pick an idle wait after the book is lowered.
+        let back = again.change(to: Self.rest, triggers: .resting)
+        #expect(back)
+        let backAt = again.time - again.startTime
+        let resting = Self.picks(&again, to: backAt + 60).filter { $0.at > backAt }
+        #expect(resting.first.map { $0.at - backAt >= FigureActionTriggers.resting.idleWait.lowerBound } == true, "\(resting)")
+    }
+
+    @Test("the clip program sits a ground clip down on the ground first (a DEBUG preview of read_ground_idle)")
+    func clipProgram() {
+        var stage = FigureActionStage(program: .clip("read_ground_idle"), time: 0)
+        let seen = Self.order(&stage, to: 8).map(\.clip)
+        #expect(Array(seen.prefix(3)) == ["sit_ground_down", "sit_ground_idle", "read_ground_idle"], "\(seen)")
+    }
+}

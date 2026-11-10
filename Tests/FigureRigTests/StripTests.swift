@@ -76,7 +76,8 @@ struct StripTests {
         let layout = StripLayout()
         let shin = layout.parts.first { $0.part == .shinNear }!
         let torso = layout.parts.first { $0.part == .torso }!
-        #expect(layout.leaves(for: shin, skin).contains { $0.size <= 2 })
+        // In px: a limb's lattice steps 4 px since 9 November 2026 (its folds are cut finer), 8 px for the torso.
+        #expect(layout.leaves(for: shin, skin).contains { Double($0.size) * shin.unit <= 16 })
         #expect(layout.leaves(for: torso, skin).contains { $0.size == 1 << StripLayout.defaultLevels })
     }
 }

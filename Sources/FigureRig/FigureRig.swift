@@ -25,8 +25,9 @@ public struct FigureRig: Sendable {
     /// and simulates only this last stretch, which settles the springs.
     public static let maxCatchUp = 2.0
 
-    /// The walk. A change applies from the next step: the slope eases over about a third of a second, as in the lab; the
-    /// rest switches at once.
+    /// The walk. A change applies from the next step: the slope eases over about a third of a second, as in the lab; a new gait
+    /// (the walk turning into the run, `WalkGait.run`, and back) eases in over `WalkSolver.gaitChange` (0.7 s) with the phase
+    /// running on and the feet on the ground where they landed; the rest switches at once.
     public var parameters: WalkParameters
     /// The strip tolerance (PSD px).
     public let stripTolerance: Double
@@ -93,6 +94,18 @@ public struct FigureRig: Sendable {
 
     /// The gait phase at the current time, in [0, 1): 0 when the near heel strikes.
     public var phase: Double { skeleton().phase }
+
+    /// Whether a change of gait is under way, or its feet are still anchored: the figure is not yet on its new gait's own steps.
+    public var isChangingGait: Bool { isEasingGait || state.gait.anchored }
+
+    /// Whether a change of gait is still easing the old gait into the new one (`WalkSolver.gaitChange`, 0.7 s from the change),
+    /// or a new gait waits for the next step to start one.
+    public var isEasingGait: Bool {
+        state.gait.k < 1 || (state.gait.set.map { $0 != parameters.walkable.gait } ?? false)
+    }
+
+    /// The gait in force and a change of gait under way (tests).
+    var gaitChange: WalkSolver.GaitState { state.gait }
 
     /// How far the figure has walked since the rig started, PSD px along the horizontal. Figure space travels with the hip,
     /// so a scene that keeps the feet planted moves the figure's origin by this much forward and `tan(slope)` times this much

@@ -52,7 +52,7 @@ struct FigureActionsRenderingTests {
         #expect(stretching == seated, "the preview's frame, not the stretch's")
     }
 
-    @Test("Without actions the walk and its stretch are as before; running walks and reading breathes as standing does; the product's tables are on")
+    @Test("Without actions the walk and its stretch are as before; running runs, resting and reading sit down on the ground; the product's tables are on")
     func unchanged() {
         let plain = RigPoseSource()
         let reference = RigPoseSource()
@@ -60,14 +60,18 @@ struct FigureActionsRenderingTests {
             let time = Self.t0 + Double(k) / 30
             #expect(plain.pose(for: Self.request(time: time)) == reference.pose(for: Self.request(time: time)))
         }
-        // 9 November 2026 (Roger: "现在首页还是没在动，你尝试让它动起来我看看"): no posture draws the still stride any more.
+        // 9 November 2026 (Roger: "现在首页还是没在动，你尝试让它动起来我看看", "全面开干", "继续优化"): no posture draws the still
+        // stride any more. Running runs (not the walk), resting and reading sit down on the ground (not the standing breath).
         for posture in Posture.allCases {
             #expect(RigPoseSource().pose(for: Self.request(posture: posture, time: Self.t0 + 2)) != Self.drawn, "\(posture) moves")
         }
+        #expect(plain.pose(for: Self.request(posture: .running, time: Self.t0 + 4, focusEnd: Self.t0 + 1.5)) != Self.drawn, "running runs")
         #expect(RigPoseSource().pose(for: Self.request(posture: .running, time: Self.t0 + 2))
-                == RigPoseSource().pose(for: Self.request(time: Self.t0 + 2)), "running walks the walk")
-        #expect(RigPoseSource().pose(for: Self.request(posture: .reading, time: Self.t0 + 2))
-                == RigPoseSource().pose(for: Self.request(posture: .standing, time: Self.t0 + 2)), "reading breathes as standing does")
+                != RigPoseSource().pose(for: Self.request(time: Self.t0 + 2)), "running is not the walk")
+        let standing = RigPoseSource().pose(for: Self.request(posture: .standing, time: Self.t0 + 2))
+        for posture in [Posture.reading, .resting] {
+            #expect(RigPoseSource().pose(for: Self.request(posture: posture, time: Self.t0 + 2)) != standing, "\(posture) sits down, it does not stand and breathe")
+        }
         #expect(FigurePoseSources.triggers == .recommended, "Roger turned the recommended tables on (4 and 9 November 2026)")
     }
 

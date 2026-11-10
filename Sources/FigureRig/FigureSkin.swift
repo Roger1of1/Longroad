@@ -110,11 +110,13 @@ struct LimbCurve {
 /// How each part follows the skeleton (the lab's `PARTS`) and the posed bones and curves for one frame.
 struct FigureSkin {
     /// Back to front, as the lab draws them (`lab/rig.js`, `PARTS` and `CLIP_PARTS`): far arm and leg, near leg, neck, torso,
-    /// near hand and arm, head, scarf. The head's parts keep the PSD's order: the eye white under the features (pupils, lids
-    /// and brows); drawn over them until 29 October 2026, it covered most of the pupil while walking.
+    /// the scarf's tail, near hand and arm, head, the scarf's collar. The head's parts keep the PSD's order: the eye white under
+    /// the features (pupils, lids and brows); drawn over them until 29 October 2026, it covered most of the pupil while walking.
+    /// The tail is behind the near arm since 9 November 2026: it hangs down the back (`ScarfModel`), where the near arm swings
+    /// in front of it (the PSD drew it over the arm, streaming back above it).
     static let drawOrder: [FigurePart] = [
         .handFar, .forearmFar, .upperArmFar, .shinFar, .thighFar, .shoeFar, .shinNear, .thighNear, .shoeNear, .neck, .torso,
-        .handNear, .upperArmNear, .forearmNear, .face, .eyeHighlight, .features, .hair, .scarfTail, .scarfCollar,
+        .scarfTail, .handNear, .upperArmNear, .forearmNear, .face, .eyeHighlight, .features, .hair, .scarfCollar,
     ]
 
     /// Bend zones, lab units: knee, elbow, waist and the scarf's joints (in tail segments).
@@ -289,6 +291,9 @@ struct FigureSkin {
 
     let joints: LabJoints
     let flex: Double
+    /// Whether the hair turns against the head this frame (a clip asking for its follow-through): otherwise the hair bone is
+    /// the head's, and a layout that bends the hair draws it as one rigid strip (`StripLayout.placed`).
+    let hairTurns: Bool
     private(set) var bones: [RigAffine] = []
     private(set) var curves: [LimbCurve] = []
 
@@ -299,6 +304,7 @@ struct FigureSkin {
         typealias K = RigSkeleton
         joints = j
         self.flex = flex
+        hairTurns = hairRotation != 0 && !hairRotation.isNaN
         func bone(_ r0: Vec2, _ r1: Vec2, _ p0: Vec2, _ p1: Vec2, stretch: Bool) -> RigAffine {
             RigAffine.bone(restStart: r0, restEnd: r1, start: p0, end: p1, stretch: stretch)
         }
@@ -309,7 +315,7 @@ struct FigureSkin {
         b[BoneID.neck.rawValue] = bone(K.restNeck, K.restHeadBase, j.neck, j.headBase, stretch: false)
         b[BoneID.head.rawValue] = bone(K.restHeadBase, K.restHeadBase + RigMath.up(K.restHeadAngle, K.headLength), j.headBase, j.head, stretch: false)
         let head = b[BoneID.head.rawValue]
-        if hairRotation != 0 && !hairRotation.isNaN {
+        if hairTurns {
             let c = head.apply(Self.hairPivot), k = cos(hairRotation * RigMath.degree), s = sin(hairRotation * RigMath.degree)
             b[BoneID.hair.rawValue] = head.then(RigAffine(a: k, b: s, c: -s, d: k, tx: c.x - k * c.x + s * c.y, ty: c.y - s * c.x - k * c.y))
         } else {

@@ -207,22 +207,33 @@ struct ActionStageTests {
         #expect(Self.tops(cued) == ["stretch"], "the cue's clip: \(Self.tops(cued))")
     }
 
-    @Test("the product's tables name bundled clips that keep the feet where they are; none picks the breath, which shows nothing")
+    @Test("the product's tables name bundled clips that keep the feet where they are; none picks the breath, which shows nothing; each posture of clips its own")
     func recommendedClips() {
-        let table = FigureActionTriggers.recommended
-        #expect(table.missingClips(in: .bundled).isEmpty && FigureActionTriggers.resting.missingClips(in: .bundled).isEmpty)
+        let table = FigureActionTriggers.recommended, resting = FigureActionTriggers.resting, reading = FigureActionTriggers.reading
+        for t in [table, resting, reading] { #expect(t.missingClips(in: .bundled).isEmpty) }
         #expect(table.clips == ["look_around", "look_up_sky", "deep_breath", "nod", "stretch", "scratch_head"])
-        #expect(FigureActionTriggers.resting.clips == ["deep_breath", "look_up_sky", "look_around", "yawn", "stretch"])
+        // The seated tables (10 November 2026): only gestures measured on the ground seat (GroundSitTests.seatedPicks), no cue.
+        #expect(resting.clips == ["nod", "yawn"] && reading.clips == ["nod"])
         let product = FigurePostureTriggers.recommended
-        #expect(product.table(for: "standing") == table && product.table(for: "reading") == table, "reading shares standing's stage")
-        #expect(product.table(for: "resting") == .resting && product.table(for: "walking") == nil && product.table(for: "running") == nil)
+        #expect(product.table(for: "standing") == table && product.table(for: "resting") == resting && product.table(for: "reading") == reading)
+        #expect(product.table(for: "walking") == nil && product.table(for: "running") == nil)
+        #expect(product.clips == ["deep_breath", "look_around", "look_up_sky", "nod", "scratch_head", "stretch", "yawn"])
         #expect(product.longSeatedSeconds == 25 * 60)
-        for t in [table, FigureActionTriggers.resting] {
+        for t in [table, resting, reading] {
             // Not the breath, which shows nothing; not shift_weight, which pops the upper body when it starts over the breath.
             #expect(!t.idle.contains { $0.clip == "idle_breathe" || $0.clip == "shift_weight" })
-            #expect(t.firstWait.map { $0.upperBound <= 6 } == true && t.idleWait.upperBound <= 24, "a glance sees a pick")
         }
-        for name in Set(table.idle.map(\.clip) + FigureActionTriggers.resting.idle.map(\.clip)).sorted() {
+        // Alive at a glance, calm when watched: standing and resting pick within 6 s of being seen, then no sooner than 10 s
+        // (standing) and 18 s (resting) apart; reading, whose own loop turns its pages, only now and then.
+        for t in [table, resting] { #expect(t.firstWait.map { $0.lowerBound >= 2 && $0.upperBound <= 6 } == true && t.variesPicks) }
+        #expect(table.idleWait == 10...22 && resting.idleWait.lowerBound >= 18 && resting.idleWait.upperBound <= 40)
+        #expect(reading.firstWait == nil && reading.idleWait.lowerBound >= 30, "reading: a rare pick")
+        // No standing clip of the whole body in a seated table: the stage would refuse it (`keepsSeat`), and the table does not ask.
+        let seat = FigureClipLibrary.bundled["sit_ground_idle"]!
+        for name in Set(resting.clips + reading.clips).sorted() {
+            #expect(FigureActionStage.keepsSeat(FigureClipLibrary.bundled[name]!, over: seat), "\(name) keeps the seat")
+        }
+        for name in Set(table.idle.map(\.clip) + resting.idle.map(\.clip) + reading.idle.map(\.clip)).sorted() {
             var stage = FigureActionStage(program: .clip(name), time: Self.t0)
             let clip = FigureClipLibrary.bundled[name]!
             Self.run(&stage, seconds: clip.duration + (clip.loop.map { $0.end - $0.start } ?? 0) + 1)
@@ -251,6 +262,47 @@ struct ActionStageTests {
         }
         #expect(counts["c"] == nil)
         #expect((counts["a"] ?? 0) > 2 * (counts["b"] ?? 0), "\(counts)")
+        #expect(a.lastPick != nil)
+    }
+
+    @Test("a table that varies its picks never draws the same clip twice in a row while it has another; by weight among the rest")
+    func variedPicks() {
+        func draws(_ table: FigureActionTriggers, seed: UInt32, count: Int) -> [String] {
+            var schedule = FigureIdleSchedule(triggers: table, seed: seed, time: 0)
+            var out: [String] = [], t = 0.0
+            for _ in 0..<count {
+                t = schedule.due!
+                out.append(schedule.pick(at: t)!)
+                schedule.rearm(at: t + 1)
+            }
+            return out
+        }
+        let four = FigureActionTriggers(idleWait: 1...2, idle: [.init("a", weight: 2), .init("b"), .init("c"), .init("d")], variesPicks: true)
+        let two = FigureActionTriggers(idleWait: 1...2, idle: [.init("a", weight: 2), .init("b")], variesPicks: true)
+        let one = FigureActionTriggers(idleWait: 1...2, idle: [.init("a")], variesPicks: true)
+        for seed in [UInt32(1), 2, 3, 77] {
+            let picks = draws(four, seed: seed, count: 300)
+            #expect(zip(picks, picks.dropFirst()).allSatisfy { $0 != $1 }, "seed \(seed): no repeat")
+            let counts = Dictionary(grouping: picks, by: { $0 }).mapValues(\.count)
+            #expect(Set(counts.keys) == ["a", "b", "c", "d"] && counts["a"]! > counts["b"]!, "seed \(seed): every clip, the heavier more often: \(counts)")
+            let turns = draws(two, seed: seed, count: 40)
+            #expect(zip(turns, turns.dropFirst()).allSatisfy { $0 != $1 }, "seed \(seed): two clips take turns")
+            #expect(draws(one, seed: seed, count: 5) == ["a", "a", "a", "a", "a"], "one clip may repeat: it has no other")
+        }
+        // The same table without the rule draws by weight alone, repeats included (the seed that drew ten nods running on 10 November).
+        var plain = two
+        plain.variesPicks = false
+        let streaks = draws(plain, seed: 1, count: 40)
+        #expect(zip(streaks, streaks.dropFirst()).contains { $0 == $1 })
+        // The product's standing table over five minutes: no pick twice in a row.
+        var stage = FigureActionStage(program: .posture(Self.breathing, triggers: .recommended), time: Self.t0)
+        var started: [String] = [], last: [String] = []
+        Self.play(&stage, seconds: 300) { _, s in
+            let tops = Self.tops(s)
+            for name in tops where !last.contains(name) && name != "idle_breathe" { started.append(name) }
+            last = tops
+        }
+        #expect(started.count >= 10 && zip(started, started.dropFirst()).allSatisfy { $0 != $1 }, "\(started)")
     }
 
     // MARK: - A posture with the trigger table (the product's standing figure, 4 November 2026)
@@ -379,7 +431,10 @@ struct ActionStageTests {
             let strip = pose.parts.first { $0.part == part }!.strips[0]
             return strip.transform.apply(x: strip.source.x + strip.source.width / 2, y: strip.source.y + strip.source.height / 2)
         }
-        let picks = Set(FigureActionTriggers.recommended.idle.map(\.clip) + FigureActionTriggers.resting.idle.map(\.clip)).sorted()
+        // (The seated tables' picks are measured over their own holds: GroundSitTests.seatedPicks. Every product pick is also
+        // held to the limit over the breath here, where a manifest may yet stand a posture with its table.)
+        let product = FigurePostureTriggers.recommended
+        let picks = Set(product.tables.values.flatMap { $0.idle.map(\.clip) }).sorted()
         for name in picks {
             let table = FigureActionTriggers(idleWait: 3...3, idle: [.init(name)])
             var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)

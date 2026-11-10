@@ -28,9 +28,11 @@ function createFigure(opts) {
   const ART = o.ART || loadArt(o.character ? { character: o.character } : {});
   const artDir = o.artDir || path.join(ROOT, 'art');
   const WALKS = o.WALKS || JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
-  // The player's final rig (its options: rig v2 slots, hair bending, limb flex 0.8), and a player for frames of clips
-  const player = R.createActionPlayer(ART, WALKS, Object.assign({ clips: o.clips || {}, parts: 'v2', seed: 1 }, o.player || {}));
-  const rig = player.rig, K = rig.kin;
+  // The player's final rig (its options: rig v2 slots, hair bending, limb flex 0.8), and a player for frames of clips. The scarf's tail
+  // as she painted it (springs.scarf.gravity 0): a sketch is fitted for its pose, and the app's tail, hanging down the back since
+  // 9 November 2026 (lab/rig.js, scarf), would hide the far arm raised behind the neck from the fit
+  const player = R.createActionPlayer(ART, WALKS, Object.assign({ clips: o.clips || {}, parts: 'v2', seed: 1, springs: { scarf: { gravity: 0 } } }, o.player || {}));
+  const rig = player.rig, K = rig.kin, scarfCfg = player.springs().scarf;
   // Every mesh by slot and attachment, and its image's alpha (a key in ART.images, or a first-PSD part)
   const imgCache = {};
   function alphaOf(key) {
@@ -163,9 +165,9 @@ function createFigure(opts) {
   function jointsFrom(P) {
     const Pf = Object.assign({}, R.RIG_CHANNELS.reduce((a, c) => (a[c] = 0, a), {}), P, { 'root.x': 0, 'root.y': 0 });
     const J = K.fk(Pf);
-    K.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+    K.scarf(J, J.chestF, 0, false, K.scarfState(), 0, scarfCfg);
     return J;
   }
-  return { ART, WALKS, player, rig, K, R, alphaOf, meshOf, slots, outlineOf, restPx, gridOf, bind, pose, labels, outlineIn, jointsOf, jointsFrom, groupOf, U };
+  return { ART, WALKS, player, rig, K, R, scarfCfg, alphaOf, meshOf, slots, outlineOf, restPx, gridOf, bind, pose, labels, outlineIn, jointsOf, jointsFrom, groupOf, U };
 }
 module.exports = { createFigure, GROUPS, groupOf, U };

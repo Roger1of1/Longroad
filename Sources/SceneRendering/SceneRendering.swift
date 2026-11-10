@@ -89,6 +89,62 @@ import SwiftUI
 /// appearances. Unchanged: full sketches (pencil on the page) and monochrome pictures, which keep the appearance's paper and
 /// ink (monochrome weather silhouettes follow the time: the sun by day, the moon by night); the figure's poses
 /// (`release-poses`), the layout and every engine output.
+///
+/// 3.12.0 (10 November 2026: the run-cycle branch's work of 9 November, `claude/run-cycle`, reconciled with 3.10.0 and 3.11.0;
+/// Roger: "全面开干", "继续优化", then, after a one-take video of every posture, "现在围巾动的很不自然，头发没必要动，可以减弱手脚关节
+/// 连接的线使其更加真实" and "跑步姿势的手臂摆动很不自然，其他的姿势都还好"): the running figure runs, resting and reading sit on
+/// the ground, and the picks are calmer.
+/// - **Running** (docs/research/2026-11-09-run-cycle.md) plays the procedural run (`FigurePostures.Plan.run`, FigureRig's walk
+///   with `WalkGait.run`: 171 steps a minute at Steady, a flight every step, the hip lowest at mid-stance, a forward lean)
+///   instead of 3.10.0's walk, on the same rigs, caches, frame rates and Metal path. Walking to running and back on screen
+///   changes the gait of the rig shown, easing one into the other over 0.7 s with the phase running on and the feet on the
+///   ground where they landed; leaving the run for another posture slows it to the walk on that rig first, then blends as the
+///   walk does; coming into it from another posture blends into a walk that speeds up into the run. Its arms swing against the
+///   legs from the shoulder (docs/research/2026-11-09-run-arms.md: the arm and elbow targets lead by the springs' own lag,
+///   `armLead`; each arm furthest back as its own foot lands, 60° from the shoulder, the elbow 79–93°, the hand from beside the
+///   hip to the chest; through a change of gait the arms read it 0.2 s ahead, `WalkSolver.armGait`). A session that ends while
+///   the figure runs plays no stretch (3.10.0's walking run stretched).
+/// - **Resting and reading sit on the ground** (docs/research/2026-11-09-sit-ground.md), the hillside under the figure's feet,
+///   instead of 3.10.0's standing breath. Moving, either posture sits down (`sit_ground_down`: the back foot steps up, the
+///   knees give, the hips go down behind the heels, a hand down for support, the hips land on the slope at their own x), then
+///   rests with the knees up and the forearms over them (`sit_ground_idle`) or, after a moment of that, brings the book up and
+///   reads (`read_ground_idle`: the head bowed, a page turned now and then); leaving, it stands up, pushing on the ground with
+///   the near hand (`sit_ground_up`), before the next posture blends in. Resting and reading change over seated (the seat's
+///   stage goes on with the other hold and table: no standing up between them). The reading book is drawn again, at the far
+///   hand, only while the posture is reading (`WatercolorFigureStyle`, `FigurePostures.readingHoldsBook`; 3.10.0's standing
+///   reading drew none).
+/// - **Picks** (`FigurePoseSources.triggers`, `FigurePostureTriggers.recommended`): the standing figure's first pick still comes
+///   2–5 s after its stage starts or the figure comes back into sight, then one every 10–22 s (6–15 s in 3.10.0: alive at a
+///   glance, calm when watched), from the same four (a look around, a look up at the sky, a deep breath, a nod). Resting and
+///   reading have their own tables of gestures that keep the seat (SEATED_PICKS). No standing clip plays over a seat
+///   (`FigureActionStage.keepsSeat(_:over:)`), whatever a table names: 3.10.0's resting picks (a deep breath, a look up, a
+///   look around) are standing clips of the whole body and would stand the figure up.
+/// - **Folds drawn whole**: a limb folding over at a bent joint (the run's knee in mid-swing, the seated knees and the coat)
+///   is cut finer and puts the strips its fold turns over first in the fold's layer (FigureRig's `StripLayout`), so their
+///   unpainted corners no longer cut holes or leave specks in the paint around them.
+/// - **The scarf hangs, the hair stays** (docs/research/2026-11-09-scarf-hair.md), in every posture, still and moving. The
+///   scarf's tail (FigureRig's `ScarfModel`, the lab's `scarf`) streamed back as the PSD paints it, swung on the chest's
+///   accelerations and flapped 4° at a fixed 1.4 Hz even standing or seated. It now hangs from the knot like a knitted tail:
+///   under gravity, resting on the back when the figure stands, sits or reads; trailing a little walking (about 13° from
+///   straight down at the tip) and about 40° running (the relative airflow); lagging and settling on critically damped
+///   springs, within about a second of a stop; never in front of the back's line, so never round to the face or the book;
+///   with a slow, light drift (1.5° at the tip, none in a widget loop). It is drawn behind the near arm (after the torso;
+///   `FigureSkin.drawOrder`); the collar stays on top. The hair no longer turns against the head (the action player's
+///   follow-through, mix 0; a clip may still ask for it), and the posture players draw it as one strip, as the walk always did.
+/// - **The joint lines softened** (docs/research/2026-11-09-joint-lines.md) in the part images (`Resources/figure-part-*.png`,
+///   from the parts lab's art through examples/character-parts-lab/tools/joint_lines.py): each part's own pencil outline
+///   across the limb at a joint end is faded into her paint where the moving figure lays it over the part it joins (the
+///   thighs' ends over the shins at the knees, the near forearm's over the upper arm at the elbow, the near upper arm's at the
+///   shoulder, most of the way; the ends the joined part covers all the way). Silhouettes and her clothing edges keep their
+///   lines. The part images' resampling no longer brightens the one-pixel ring just inside every edge. Only colours change:
+///   every alpha, paint mask, strip, mesh and pose is as before, on the `Canvas` path, the Metal path, the stills and the
+///   widgets alike.
+/// Stills (widgets, Reduce Motion, critical heat): standing the stand and walking the walk's contact pose, as in 3.11.0;
+/// resting the seat's first frame (`sit_ground_idle` at 0 s) instead of the stand; reading the book up (`read_ground_idle` at
+/// 2 s) instead of the stand without a book; running the settled run mid-flight (`RigPoseSource.runStillPhase`) instead of the
+/// walk's contact pose. 3.11.0's light by the time of day, the colour rule and the layout are unchanged, and the walk's
+/// skeleton is the lab's bit for bit but the scarf's tail (`release-poses`: every case changed, the tail being in every
+/// frame; the walking and standing cases by the tail and the picks' cadence alone).
 public enum SceneRendering {
-    public static let version = "3.11.0"
+    public static let version = "3.12.0"
 }

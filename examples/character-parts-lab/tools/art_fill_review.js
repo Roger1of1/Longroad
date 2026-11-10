@@ -123,7 +123,7 @@ function installPage(chars, WALKS) {
         J = o.J; swaps = o.swaps || {}; order = o.order ? c.rig.orderFor(o.order) : null;
       } else {
         J = c.K.fk(Object.assign({ 'root.x': 0, 'root.y': 0 }, spec.P));
-        c.K.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+        c.K.scarf(J, J.chestF, 0, false, c.K.scarfState(), 0);
         swaps = spec.poseSwaps ? swapsFor(spec.poseSwaps, 'v2') : {};
         order = spec.order ? c.rig.orderFor(spec.order) : null;
       }

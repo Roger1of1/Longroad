@@ -34,6 +34,16 @@ import Foundation
 /// nothing. The renderer then draws the shoe without its seam overlap. Every other frame, and every other part, is cut as
 /// before, bit for bit.
 ///
+/// **The limbs' folds** (9 November 2026, the run cycle and the ground seat). A thigh, shin, upper arm or forearm bent far past
+/// the walk's knee (the run's knee at 110–120° in mid-swing, the seated knees, hips and elbows) folds over itself the same way at
+/// the joint: tiles there turn over (their maps mirror the paint) or stretch several times. Reaching past its tile across the
+/// fold, a strip there carried paint off the limb (a frayed dark spike at the knee's front, specks on the sleeve) and its
+/// unpainted margin over its neighbours' paint, which it replaces in the layer (holes up to some 180 px in a seated thigh). So a
+/// frame where a limb's tile turns over (`StripPose.turnArea`, `PartPose.creases`) is cut and drawn as a creasing shoe's: tiles
+/// down to `creaseUnit`, reaching only as far as their seams need and at most `foldReach`, the turned-over ones first in the
+/// fold's layer, no seam overlap. The walk's limbs never turn a tile over (its knee squeezes the back of the thigh to 5 % of its
+/// area at most), so the walk, the stand and the stretch are cut as before, bit for bit (`LimbFoldTests`).
+///
 /// Measured over a settled cycle of seven walks (`StripTests`): about 270 strips a pose (262 before the shoes' crease cut; the
 /// normal walk, set C: 190–295), within 3.7 px of the lab's deformation (its own 22-px mesh strays up to 5 px from it), no seam
 /// left open.
@@ -47,6 +57,9 @@ struct StripLayout: Sendable {
     /// How far (px) a tile of a creasing shoe reaches past its sides at least (more where its twist needs it to meet its
     /// neighbours), unless the crease squeezes it under `StripPose.creaseArea`.
     static let creaseReach = 1.0
+    /// How far (px) a tile of a folding limb reaches past its sides at most (`foldsAtJoint`): reaching further across a fold, a
+    /// tile carries paint off the limb, or its unpainted margin over the paint.
+    static let foldReach = 2.0
     /// The default split tolerance (px).
     static let defaultTolerance = 2.0
     /// The least overlap (px) a tile's source reaches past its sides.
@@ -123,10 +136,13 @@ struct StripLayout: Sendable {
         /// The part-space rect a tile's source may cover: nil, the image's box (a rigid part's lattice for a deformation reaches
         /// `rigidReach` past it).
         var bounds: RigRect? = nil
-        /// The lattice step (px): `StripLayout.unit`, or `creaseUnit` for a shoe.
+        /// The lattice step (px): `StripLayout.unit`, or `creaseUnit` for a shoe or a limb.
         var unit = StripLayout.unit
         /// A shoe bending at the ball: its frames that crease are cut again finer and meet without reach (`StripLayout`).
         var creases = false
+        /// A limb bending at its joint: its frames that turn a tile over are cut again finer and meet without reach (`StripLayout`,
+        /// "The limbs' folds").
+        var folds = false
 
         var bends: Bool { paint != nil }
         var cornerCount: Int { (along + 1) * (across + 1) }
@@ -167,7 +183,8 @@ struct StripLayout: Sendable {
     let overlap: Double
     let levels: Int
     /// The hair bends with the action player's follow-through (the lab's `hairMesh`): tiles blending the head and the hair
-    /// bone. The walk keeps it one rigid strip.
+    /// bone, in a frame where the hair turns against the head (`FigureSkin.hairTurns`; since 9 November 2026 only when a clip
+    /// asks for it). Otherwise, and in the walk, it is one rigid strip on the head.
     let hairBends: Bool
     let parts: [Part]
     /// Tiles to place instead of cutting afresh (`placing(_:)`): the bending first-PSD parts it holds are placed from them; nil,
@@ -228,9 +245,10 @@ struct StripLayout: Sendable {
         let alongCells = mask.extent(along: axis)!, acrossCells = mask.extent(across: axis, alongCells: alongCells)!
         let alongFirst = Double(alongCells.lowerBound) * cell, alongLast = Double(alongCells.upperBound + 1) * cell
         let acrossFirst = Double(acrossCells.lowerBound) * cell, acrossLast = Double(acrossCells.upperBound + 1) * cell
-        // A shoe's lattice steps `creaseUnit` px, one level deeper, so that its largest tile is the same.
+        // A shoe's and a limb's lattice steps `creaseUnit` px, one level deeper, so that its largest tile is the same.
         let creases = Self.creasesAtBall(rigid)
-        let step = creases ? creaseUnit : unit
+        let folds = Self.foldsAtJoint(rigid)
+        let step = creases || folds ? creaseUnit : unit
         let deeper = Int((unit / step).rounded()).trailingZeroBitCount
         let base = 1 << (levels + deeper), baseSide = step * Double(base)
         let along = base * Int(((alongLast - alongFirst) / baseSide).rounded(.up))
@@ -238,7 +256,7 @@ struct StripLayout: Sendable {
         let origin = axis == .rows ? Vec2(x: acrossFirst, y: alongFirst) : Vec2(x: alongFirst, y: acrossFirst)
         let paint = PaintIndex(mask)
         let grid = Part(piece: piece, rigid: rigid, box: box, axis: axis, along: along, across: across, roots: [], paint: paint,
-                        origin: origin, restPoints: [], bindings: [], unit: step, creases: creases)
+                        origin: origin, restPoints: [], bindings: [], unit: step, creases: creases, folds: folds)
         var roots: [Leaf] = []
         for i in stride(from: 0, to: along, by: base) {
             for j in stride(from: 0, to: across, by: base) where paint.anyPaint(grid.rect(i, j, base, margin: 0)) {
@@ -257,11 +275,19 @@ struct StripLayout: Sendable {
             }
         }
         return Part(piece: piece, rigid: rigid, box: box, axis: axis, along: along, across: across, roots: roots, paint: paint,
-                    origin: origin, restPoints: restPoints, bindings: bindings, unit: step, creases: creases)
+                    origin: origin, restPoints: restPoints, bindings: bindings, unit: step, creases: creases, folds: folds)
     }
 
     /// Whether a part on `rigid` that bends is a shoe creasing at the ball (`FigureSkin.binding`): a foot bone.
     static func creasesAtBall(_ rigid: BoneID) -> Bool { rigid == .footNear || rigid == .footFar }
+
+    /// Whether a part on `rigid` that bends is a limb folding at its joint: a thigh, shin, upper arm or forearm bone.
+    static func foldsAtJoint(_ rigid: BoneID) -> Bool {
+        switch rigid {
+        case .thighNear, .thighFar, .shinNear, .shinFar, .upperArmNear, .upperArmFar, .forearmNear, .forearmFar: true
+        default: false
+        }
+    }
 
     // MARK: - Version 5: lattices for deformed rigid parts
 
@@ -333,7 +359,7 @@ struct StripLayout: Sendable {
     /// A lattice's strips this frame (a first-PSD part's or a step 2 image's).
     func placed(_ layout: Part, _ skin: FigureSkin) -> [StripPose] {
         let toFigure = skin.joints.toFigure
-        guard layout.bends else {
+        guard layout.bends && !Self.stillHair(layout, skin) else {
             let map = Self.partToRest(layout.box).then(skin.bone(layout.rigid)).then(toFigure)
             let whole = RigRect(x: 0, y: 0, width: layout.box.width, height: layout.box.height)
             return [StripPose(source: whole, transform: map)]
@@ -349,13 +375,17 @@ struct StripLayout: Sendable {
     func tiling(_ skin: FigureSkin) -> FigureTiling {
         let toFigure = skin.joints.toFigure
         var entries: [FigureTiling.Entry] = []
-        for layout in parts where layout.bends {
+        for layout in parts where layout.bends && !Self.stillHair(layout, skin) {
             guard let part = layout.part else { continue }
             var corners = CornerCache(layout, skin, toFigure)
             entries.append(FigureTiling.Entry(part: part, leaves: leaves(layout, &corners)))
         }
         return FigureTiling(entries: entries, levels: levels)
     }
+
+    /// Whether `layout` is the first PSD's hair laid out to bend in a frame where it does not turn against the head: one
+    /// rigid strip then (its tiles would all be the head's map).
+    static func stillHair(_ layout: Part, _ skin: FigureSkin) -> Bool { layout.part == .hair && !skin.hairTurns }
 
     /// This layout placing `tiling`'s tiles for the bending parts it holds (a tiling made with other `levels` is ignored),
     /// and cutting the others afresh.
@@ -375,19 +405,23 @@ struct StripLayout: Sendable {
         guard let paint = layout.paint else { return [] }
         var leaves: [Leaf] = []
         for root in layout.roots { split(root, layout, paint, layout.smallest, &corners, &leaves) }
-        // A shoe that creases this frame: cut again down to `creaseUnit` px, its tiles meeting without reach (see the type's
-        // notes). Whether it creases is read from the strips' own maps, as `PartPose.creases` reads it.
-        if layout.creases && leaves.contains(where: { area(of: $0, layout, &corners) < StripPose.creaseArea }) {
+        // A shoe that creases this frame, or a limb that folds: cut again down to `creaseUnit` px, its tiles meeting without
+        // reach (see the type's notes). Whether it creases or folds is read from the strips' own maps, as `PartPose.creases`
+        // reads it.
+        let bound: Double? = layout.creases ? StripPose.creaseArea : layout.folds ? StripPose.turnArea : nil
+        if let bound, leaves.contains(where: { area(of: $0, layout, &corners) < bound }) {
             var fine: [Leaf] = []
             for root in layout.roots { split(root, layout, paint, 1, &corners, &fine) }
             fine.sort { $0.i != $1.i ? $0.i < $1.i : $0.j < $1.j }
             let areas = fine.map { area(of: $0, layout, &corners) }
-            if let crease = areas.firstIndex(where: { $0 < StripPose.creaseArea }) {
+            if areas.contains(where: { $0 < bound }), let crease = areas.firstIndex(where: { $0 < StripPose.creaseArea }) {
                 // Each tile reaches as far as its twist needs to meet its neighbours (at least `creaseReach`, unless the
                 // crease squeezes it); a tile the fold turns over, not at all.
                 for k in fine.indices {
                     let need = seamNeed(fine[k], layout, &corners)
-                    fine[k].margin = areas[k] < Self.foldArea ? 0 : areas[k] < StripPose.creaseArea ? need : max(Self.creaseReach, need)
+                    let margin: Double = areas[k] < Self.foldArea ? 0 : areas[k] < StripPose.creaseArea ? need : max(Self.creaseReach, need)
+                    // A folding limb's tile reaches at most `foldReach` (its twist there can ask for several times that).
+                    fine[k].margin = layout.folds ? min(margin, Self.foldReach) : margin
                 }
                 // The tiles the fold turns over come first in the crease's layer (which starts at the first squeezed tile,
                 // `FigureDrawing.joinedLayers`): drawn after their neighbours, their unpainted corners would replace the

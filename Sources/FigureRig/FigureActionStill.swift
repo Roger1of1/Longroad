@@ -241,9 +241,10 @@ struct StillEvaluation {
             }
         }
         if upto != nil { return .capture(nil) }
+        // (the scarf hanging at rest, with the player's own scarf settings, as the lab's evalStatic hangs it)
         var scarf = ScarfModel.State()
         let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: RigSkeleton.Frame(origin: j.spineMid, tip: j.neck), dt: 0,
-                                   live: false, keep: false, state: &scarf, clock: 0, flutterRate: 1.4)
+                                   live: false, state: &scarf, clock: 0, settings: player.springBase[.scarf])
         j.tail = tail.points
         j.tailAngles = tail.angles
         j.phase = 0

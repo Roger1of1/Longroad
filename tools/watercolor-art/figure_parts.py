@@ -152,7 +152,9 @@ def strip_layers(pose, origin, scale: float, reach: float, antialiased: bool = T
 
 
 CREASE_AREA = 0.3   # FigureDrawing.creaseArea, StripPose.creaseArea
+TURN_AREA = 0.0     # StripPose.turnArea: a limb's strip turned over
 SHOES = ("shoe_near", "shoe_far")
+LIMBS = ("thigh_near", "thigh_far", "shin_near", "shin_far", "uarm_near", "uarm_far", "farm_near", "farm_far")
 
 
 def area_scale(strip) -> float:
@@ -162,10 +164,15 @@ def area_scale(strip) -> float:
 
 
 def creases(part) -> bool:
-    """`PartPose.creases`: a shoe in several strips, one squeezed under CREASE_AREA. FigureRig cuts its strips to meet on their
-    own then, and `FigureDrawing` draws them without the seam's reach (4 November 2026, docs/research/2026-11-04-shoe-specks.md)."""
+    """`PartPose.creases`: a shoe in several strips, one squeezed under CREASE_AREA, or (9 November 2026) a limb in several
+    strips, one turned over (under TURN_AREA). FigureRig cuts its strips to meet on their own then, and `FigureDrawing` draws them
+    without the seam's reach (docs/research/2026-11-04-shoe-specks.md, docs/research/2026-11-09-run-cycle.md)."""
     strips = part["strips"]
-    return part["part"] in SHOES and len(strips) > 1 and any(area_scale(s) < CREASE_AREA for s in strips)
+    if len(strips) < 2:
+        return False
+    if part["part"] in SHOES:
+        return any(area_scale(s) < CREASE_AREA for s in strips)
+    return part["part"] in LIMBS and any(area_scale(s) < TURN_AREA for s in strips)
 
 
 def seam_reach(part, reach: float) -> float:

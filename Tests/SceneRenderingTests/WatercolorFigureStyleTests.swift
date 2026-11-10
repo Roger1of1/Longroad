@@ -20,13 +20,19 @@ struct WatercolorFigureStyleTests {
         #expect(plain.layerOpacity == 0.8)
     }
 
-    @Test("A drawn reading figure holds a book; reading played by clips (the bundled manifest since 9 November 2026) and walking do not")
+    @Test("Reading holds a book seated on the ground (the bundled manifest) or drawn; reading that stands and breathes, and every other posture, do not")
     func book() {
+        #expect(WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading)).holdsBook, "the ground seat brings the book up")
         var drawn = FigurePostures.bundled
         drawn.figures["young"]?.postures["reading"] = .drawn
         #expect(WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading), postures: drawn).holdsBook)
-        #expect(!WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading)).holdsBook, "the stand hides the far hand")
-        #expect(!WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .walking)).holdsBook)
+        // Reading as Release played it for a day (9 November 2026): the standing breath, the far hand behind the near arm.
+        var standing = FigurePostures.bundled
+        standing.figures["young"]?.postures["reading"] = .clips(FigurePostures.Clips(hold: "idle_breathe"))
+        #expect(!WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading), postures: standing).holdsBook, "the stand hides the far hand")
+        for posture in Posture.allCases where posture != .reading {
+            #expect(!WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: posture)).holdsBook, "\(posture): the book only while reading")
+        }
     }
 }
 
