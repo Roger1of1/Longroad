@@ -18,6 +18,12 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- Home's figure lively and never stuck (10 November 2026; Roger on TestFlight 1594.2: "不够在手机里活动度，感觉有时候卡住了也不确定";
+  the figure-animation handoff, "Home's figure lively and never stuck"): between its small actions the figure now breathes visibly
+  and a light breeze, coming and going, leans and waves its scarf and stirs its hair, so it is never still on Home. It does its
+  first action within 1–3 seconds and then one after every 3–8 seconds of breathing (resting: 2–5, then 5–12), from ten calm actions
+  (resting: seven), never the same twice in a row and in another order each time Home opens; the shift of weight is back without
+  its jolt. A clock moved back no longer freezes it. Widgets and Reduce Motion are unchanged. Renders: `docs/specs/ui-mocks/figure-lively/`.
 - The figure on Home and in the widgets is drawn in color whenever the picture has any of today's data (9 November 2026; Roger,
   after TestFlight 1567.2, found the gray sketch lifeless while his body age calibrates: "只要有当天的数据，小人就用彩色画" was
   proposed and he said "可以"). The gray sketch is left for a day with no data at all: no sleep this morning, no steps today and no
@@ -259,6 +265,19 @@ and "RD-1".
   App assets: the four dark `*-recess-shadow` masks (an all-round soft inner edge); the light masks are byte-identical. No engine,
   snapshot, stored-format or fingerprint change; tests moved: `SceneRenderingPackageTests` (the version), the widget planner's
   expected dates (`SceneWidgetPlannerTests`), new `SceneDaylightTests` (also on Linux) and `SceneDaylightRenderingTests`.
+- SceneRendering 3.11.0 → 3.12.0 (10 November 2026, Home's figure lively and never stuck). What Release draws: the moving standing,
+  reading and resting figure plays its hold with the player's breath at 2 and a breeze at 1 (`FigureActionStage.standingBreath`,
+  `standingBreeze`), the new tables (`FigureActionTriggers.recommended`: first wait 1–3 s, then 3–8 s, ten picks; `resting`: 2–5 s,
+  then 5–12 s, seven picks; no clip twice in a row), and a posture's stage seeded by the second it starts (a frozen stage keeps seed
+  1). `release-poses`: the moving standing, reading and resting cases and the two "home" cases changed (the breath, the breeze, the
+  seed, the picks); every still, walking, running, the stretch after a session and the walk's change of body unchanged. FigureRig (no
+  version of its own; not an engine): the player's opt-in options `breath` and `breeze` (defaults: the lab's), an additive instance
+  no longer drops the instances under it (the lab golden `v2_look_sway_nod` moved by up to 0.46 px from step 1176, `t_nod` over a
+  fading `t_sway`; a new golden sequence `opt_home_breath_breeze`; every other golden, still and the walk's fingerprints unchanged),
+  `FigureIdleSchedule.lastPick`. Tests moved: `ActionStageTests` (the tables, the idle draws; `picksOverTheBreath` replaced by
+  `HomeLivelyTests.picksOverTheHold`), `ClipGoldenTests` (19 sequences), `SceneRenderingPackageTests` (the version), the comments of
+  `RigPoseSourcePostureTests.standingAlive`; new `HomeLivelyTests` and `RigPoseSourcePostureTests.stageClockAndSeed`. No engine
+  version, replay number or stored byte moved.
 - The engines review's no-output fixes (8 November 2026; E3, E4, E5, E7, E9, E10, E13, E14): None. No engine, Insights or lab
   output, version, `PlatformFingerprint` value, golden or stored byte moved; the replay lab's `--preset smoke`, `--comparators`,
   `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports are byte-identical before and after on Linux. ModelEngine

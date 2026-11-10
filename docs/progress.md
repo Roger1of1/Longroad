@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 9 November 2026 (TestFlight 1594.2 from the work branch `ed94b617` in beta testing, after the full Mac round on `59bff0a3` green; before that the store's four indexes moved onto the SQLite file and the schema back at 5.0.0, after schema 6.0.0 hashed like 5.0.0 on the Mac; before that the 9 November lanes merged; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; TestFlight 1567.2 in beta testing; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> Last updated: 10 November 2026 (Home's figure lively and never stuck, a lane not merged yet: a deeper breath and a breeze between picks, picks every few seconds from more clips, the additive pop and a clock set back fixed, SceneRendering 3.12.0; "Takeover audit and fixes"); 9 November 2026 (TestFlight 1594.2 from the work branch `ed94b617` in beta testing, after the full Mac round on `59bff0a3` green; before that the store's four indexes moved onto the SQLite file and the schema back at 5.0.0, after schema 6.0.0 hashed like 5.0.0 on the Mac; before that the 9 November lanes merged; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; TestFlight 1567.2 in beta testing; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
 > no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## The figure alive in Release (4 November 2026, branch `claude/figure-alive`)
@@ -253,6 +253,42 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Home's figure lively and never stuck (10 November 2026; a lane's worktree off `e02e92d8`, not pushed; SceneRendering 3.12.0).**
+  Roger on TestFlight 1.0.0 (1594.2, iPhone 17 Pro, Reduce Motion off), 9 November: "不够在手机里活动度，感觉有时候卡住了也不确定".
+  Full notes: the figure-animation handoff, "Home's figure lively and never stuck"; renders `docs/specs/ui-mocks/figure-lively/`.
+  - **Causes found** (Linux, Release's pose source through `app-probe run.sh export-home`, 30 fps, about 0.095 pt per PSD px):
+    (1) between picks the figure barely moved: 60 s of standing had picks at 4.0, 19.3, 35.3 and 51.5 s and the breath alone 73 % of
+    the time, the hands drifting 3–4 pt over 10 s and the scarf fluttering about 1.4 pt; (2) `shift_weight` popped: the player dropped
+    the clips under any instance that had fully faded in, additive or not, so the held breath vanished in one step (a 31 PSD px kick);
+    (3) a device clock set back froze the figure for as long as it went back (a stage ignores earlier times); (4) every stage had
+    seed 1, so each launch played the same picks at the same seconds.
+  - **Fixes:** the hold breathes twice as deep and plays a light breeze (FigureRig's `FigureActionStage.standingBreath` 2 and
+    `standingBreeze` 1; the player's opt-in `Options.breath` and `Options.breeze`, also in `lab/rig.js`): in every second some joint
+    moves at least 1.5 pt (the scarf's tip, 3.3 pt on average), the near shoulder at least 1.6 pt each breath, no joint's step changing
+    by more than 1.2 PSD px from frame to frame. An additive instance covers nothing (both players). The tables: standing and reading
+    within 1–3 s, then after every 3–8 s of the hold, ten picks (`look_around`, `shift_weight` 2 each; `look_up_sky`, `deep_breath`,
+    `nod`; `shrug`, `scratch_head`, `shade_eyes` 0.75; `kick_stone` 0.5; `stretch` 0.25); resting within 2–5 s, then after 5–12 s,
+    seven (`deep_breath` 2, `shift_weight` 1.5, `look_up_sky`, `look_around`, `yawn`, `wipe_sweat` 0.75, `nod` 0.5); never one clip
+    twice in a row (`FigureIdleSchedule.lastPick`). A posture's stage is seeded by the second it starts and goes on from where it was
+    after a clock set back (`RigPoseSource.Staged.seed(startingAt:)`, `offset`).
+  - **Audited, no defect:** the no-redraw rule (a posture's moving clips never settle), a frame's cost (at most 1.3 ms on Linux), the
+    return from the background, sheets, scrolling and Notes (the clock's pauses), posture changes, a data refresh (no stage reset), the
+    15 fps path; every pick over the hold kicks no more than on its own. **Left for Roger:** fast hand moves inside approved clips
+    (`shade_eyes`, `wipe_sweat`, `yawn`, `stretch`, `scratch_head`; a clip tune he chooses), and a stage that keeps its start's slope
+    through a data refresh until the posture changes (not measured on a device).
+  - **Unchanged:** walking, running, the stretch after a session, every still (widgets, Reduce Motion, critical heat), the UI tests'
+    frozen stages, Home's frame-rate policy (30 fps while any of the figure is in sight, 15 under Low Power Mode or serious heat, the
+    still at critical heat, nothing while inactive, under a full-height sheet or scrolled out of sight). Lab goldens: `v2_look_sway_nod`
+    moved by up to 0.46 px from step 1176 (the additive rule); new `opt_home_breath_breeze` (Swift within 0.0007 px); every other
+    golden and the walk's fingerprints unchanged. `release-poses`: the moving standing, reading and resting cases and the two "home"
+    cases changed, every other case unchanged.
+  - **Validation (Linux):** `tools/figure-rig/ci-tests.sh --small-stack` 432 tests passed; `app-probe run.sh check` all passed (with
+    the seams); `intake.py --check`, `test_player.js` (47), `test_motion_tune.js` (22), `test_smoothness.js` (11), `clip_check.js`
+    passed; `tools/linux-check/run.sh` 2,910 tests passed; `app-typecheck/run-all.sh` 0 errors and 0 warnings (SceneRenderingTests
+    included) but the 6 known UITests Linux gaps. **Needs:** Roger's eyes on the renders;
+    the Mac round (`SceneRenderingTests`: `RigPoseSourcePostureTests.stageClockAndSeed` and the version; the UI tests' screenshots
+    should not move, their stages are frozen); on the phone, `tools/figure-rig/measure-device.sh --phase home` and `--phase lowpower`
+    (CPU a second, the `pose` and `draw` signposts, hitches, energy impact on a standing Home) and a look at the breeze and the picks.
 - **Roger's plan and answers, evening of 9 November 2026** (on "what is still missing"):
   - **Figures, one a week.** The illustrator paints one figure a week and Roger hands over its parts: the child is done (the
     figure in the app), the middle-aged man this week, the older man next week, then one sex, age or ethnicity at a time
