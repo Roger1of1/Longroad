@@ -62,6 +62,11 @@ struct LaunchScenario {
     /// chosen after midnight, the date), so two rounds of the same commit took different screenshots. The clock runs on from there
     /// at the device's pace. A test that passes its own `-DVClock` keeps it.
     static let clockPin: [String] = ["-DVClock", "2026-10-15T10:30:00"]
+    /// The notebook's motion stands still (`-DVMotion off`, DEBUG; 10 November 2026, docs/specs/notebook-motion.md): ink is there
+    /// complete, numbers show their value, cards and sheets are in place from their first frame and nothing blooms at launch,
+    /// so a screenshot or an audit never catches a line half drawn or a number on its way. A test that passes its own
+    /// `-DVMotion` keeps it.
+    static let motionPin: [String] = ["-DVMotion", "off"]
 
     init(
         _ scenario: Scenario, language: String? = nil, contentSize: String? = nil, appearance: Appearance? = nil,
@@ -86,6 +91,7 @@ struct LaunchScenario {
         if let whoopConnect { arguments += ["-DVWhoopConnect", whoopConnect] }
         if !extraArguments.contains(Self.figurePin[0]) { arguments += Self.figurePin }
         if !extraArguments.contains(Self.clockPin[0]) { arguments += Self.clockPin }
+        if !extraArguments.contains(Self.motionPin[0]) { arguments += Self.motionPin }
         return arguments + extraArguments
     }
 }

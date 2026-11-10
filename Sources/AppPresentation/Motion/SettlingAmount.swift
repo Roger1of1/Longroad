@@ -21,13 +21,14 @@ public enum SettlingAmount {
         shown(value, progress: 0, startShare: startShare) != value
     }
 
-    /// A duration on its way to rest, in whole minutes split as the readout prints it. `keepsHours` holds the hours' place
-    /// while less than an hour is shown (4 h 10 m settles from 3 h 50 m; 1 h 2 m from 0 h 57 m), so the readout keeps its shape
-    /// while it moves.
-    public static func duration(minutes: Int, progress: Double, keepsHours: Bool) -> DurationParts {
-        let total: Int = max(shown(minutes, progress: progress), 0)
-        guard keepsHours || total >= 60 else { return DurationParts(hours: 0, minutes: total) }
-        return DurationParts(hours: total / 60, minutes: total % 60)
+    /// A duration on its way to rest, in whole minutes split as the readout prints it. It settles within its hour (4 h 55 m
+    /// from 4 h 31 m, 4 h 10 m from 4 h 0 m, 45 m from 41 m): the hours stand still and the minutes never show more digits than
+    /// they end with, so the readout keeps its shape while it moves.
+    public static func duration(minutes: Int, progress: Double) -> DurationParts {
+        let total: Int = max(minutes, 0)
+        let hours: Int = total / 60
+        let onTheWay: Int = max(shown(total, progress: progress), hours * 60)
+        return DurationParts(hours: hours, minutes: min(onTheWay, total) - hours * 60)
     }
 
     /// Which way a readout slides when its value changes from `old` to `new`: 1 up (it rose), -1 down, 0 for no change.

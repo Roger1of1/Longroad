@@ -29,6 +29,9 @@
 #      DVLayoutWidth          Home laid out narrower, as Display Zoom lays it out (`DebugLaunchScreen.layoutWidth`,
 #                             `-DVLayoutWidth 320`; the UI tests and the screenshot tour): a shipping build that read it would
 #                             draw the app in a narrow column
+#      DVMotion               the UI tests' still motion (`DebugLaunchScreen.pinsMotion`, `-DVMotion off`;
+#                             docs/specs/notebook-motion.md): a shipping build that read it could have its ink, numbers and
+#                             cards stand still
 #                             `BuildVariantGuardTests` fails when an app source reads a `DV…` launch argument not listed here
 #      AuditLabScreen, DebugScreen  the DEBUG-only screens (the audit lab, the developer's data page)
 #
@@ -57,7 +60,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVClock DVLayoutWidth AuditLabScreen DebugScreen)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVClock DVLayoutWidth DVMotion AuditLabScreen DebugScreen)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.

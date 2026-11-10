@@ -48,19 +48,26 @@ struct MotionMemoryTests {
         #expect(SettlingAmount.shown(100, progress: 0, startShare: 0.5) == 50)
     }
 
-    @Test("A duration settles in whole minutes and keeps its shape: 4 h 10 m from 3 h 50 m, 1 h 2 m from 0 h 57 m, 45 m from 41 m")
+    @Test("A duration settles within its hour and keeps its shape: 4 h 55 m from 4 h 31 m, 4 h 10 m from 4 h 0 m, 45 m from 41 m")
     func durationSettles() {
-        #expect(SettlingAmount.duration(minutes: 250, progress: 0, keepsHours: true) == DurationParts(hours: 3, minutes: 50))
-        #expect(SettlingAmount.duration(minutes: 250, progress: 1, keepsHours: true) == DurationParts(hours: 4, minutes: 10))
-        #expect(SettlingAmount.duration(minutes: 62, progress: 0, keepsHours: true) == DurationParts(hours: 0, minutes: 57))
-        #expect(SettlingAmount.duration(minutes: 62, progress: 1, keepsHours: true) == DurationParts(hours: 1, minutes: 2))
-        #expect(SettlingAmount.duration(minutes: 45, progress: 0, keepsHours: false) == DurationParts(hours: 0, minutes: 41))
-        #expect(SettlingAmount.duration(minutes: 45, progress: 1, keepsHours: false) == DurationParts(hours: 0, minutes: 45))
-        #expect(SettlingAmount.duration(minutes: 1, progress: 0, keepsHours: false) == DurationParts(hours: 0, minutes: 1))
-        // Every minute on the way reads as a time: minutes stay below 60.
-        for step in 0...50 {
-            let parts: DurationParts = SettlingAmount.duration(minutes: 250, progress: Double(step) / 50, keepsHours: true)
-            #expect((0..<60).contains(parts.minutes) && parts.hours * 60 + parts.minutes <= 250)
+        #expect(SettlingAmount.duration(minutes: 295, progress: 0) == DurationParts(hours: 4, minutes: 31))
+        #expect(SettlingAmount.duration(minutes: 295, progress: 1) == DurationParts(hours: 4, minutes: 55))
+        #expect(SettlingAmount.duration(minutes: 250, progress: 0) == DurationParts(hours: 4, minutes: 0), "92 % is 3 h 50 m: held at the hour")
+        #expect(SettlingAmount.duration(minutes: 250, progress: 1) == DurationParts(hours: 4, minutes: 10))
+        #expect(SettlingAmount.duration(minutes: 62, progress: 0) == DurationParts(hours: 1, minutes: 0))
+        #expect(SettlingAmount.duration(minutes: 62, progress: 1) == DurationParts(hours: 1, minutes: 2))
+        #expect(SettlingAmount.duration(minutes: 45, progress: 0) == DurationParts(hours: 0, minutes: 41))
+        #expect(SettlingAmount.duration(minutes: 45, progress: 1) == DurationParts(hours: 0, minutes: 45))
+        #expect(SettlingAmount.duration(minutes: 1, progress: 0) == DurationParts(hours: 0, minutes: 1))
+        #expect(SettlingAmount.duration(minutes: -5, progress: 0.5) == DurationParts(hours: 0, minutes: 0))
+        // The hours stand still, and the minutes never pass the ones they end on (no more digits than at rest).
+        for total in [45, 62, 250, 295, 719] {
+            let rest: DurationParts = SettlingAmount.duration(minutes: total, progress: 1)
+            #expect(rest == DurationParts(hours: total / 60, minutes: total % 60))
+            for step in 0...50 {
+                let parts: DurationParts = SettlingAmount.duration(minutes: total, progress: Double(step) / 50)
+                #expect(parts.hours == rest.hours && (0...rest.minutes).contains(parts.minutes), "\(total) at \(step)")
+            }
         }
     }
 
@@ -77,7 +84,9 @@ struct MotionMemoryTests {
     func ledgerEntries() {
         var ledger = MotionLedger()
         #expect(!ledger.holds("detail.slope.chart", 7) && ledger.fingerprint(at: "detail.slope.chart") == nil)
+        #expect(ledger.entry("detail.slope.chart", 7) == .first && !ledger.holds("detail.slope.chart", 7), "looking records nothing")
         #expect(ledger.record("detail.slope.chart", 7) == .first)
+        #expect(ledger.entry("detail.slope.chart", 7) == .same && ledger.entry("detail.slope.chart", 9) == .changed(from: 7))
         #expect(ledger.holds("detail.slope.chart", 7) && !ledger.holds("detail.slope.chart", 8))
         #expect(ledger.record("detail.slope.chart", 7) == .same, "scrolled back, or the sheet opened again: already written")
         #expect(ledger.record("detail.slope.chart", 8) == .changed(from: 7), "another night: it writes again")

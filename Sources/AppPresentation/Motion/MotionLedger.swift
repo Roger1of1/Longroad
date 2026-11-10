@@ -34,13 +34,19 @@ public struct MotionLedger: Sendable, Equatable {
         written[place]
     }
 
+    /// What recording `fingerprint` at `place` would find there, without recording it: a view looks before it draws, and
+    /// records when its ink is actually written.
+    public func entry(_ place: String, _ fingerprint: Int) -> Entry {
+        guard let previous = written[place] else { return .first }
+        return previous == fingerprint ? .same : .changed(from: previous)
+    }
+
     /// Records that `place` now holds `fingerprint`, and says what it held before.
     @discardableResult
     public mutating func record(_ place: String, _ fingerprint: Int) -> Entry {
-        let previous: Int? = written[place]
+        let found: Entry = entry(place, fingerprint)
         written[place] = fingerprint
-        guard let previous else { return .first }
-        return previous == fingerprint ? .same : .changed(from: previous)
+        return found
     }
 
     /// Forgets `place`, so that what it shows next counts as the first.

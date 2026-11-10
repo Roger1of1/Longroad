@@ -191,7 +191,7 @@ struct NotebookMotionTests {
         let button: Double = 120 * (1 - Stamp.pressedScale) / 2
         let row: Double = 370 * (1 - Stamp.rowPressedScale) / 2
         #expect(abs(button - row) < 1.2)
-        #expect(Stamp.pressedInk > 0 && Stamp.pressedInk < 0.5)
+        #expect(Stamp.pressedShade > 0 && Stamp.pressedShade <= 0.1, "a shade, not another colour")
     }
 
     @Test("The opening: the picture first, the verdict card 0.25 s later, then the summary and the two actions 35 ms apart, all at rest under 1.3 s")

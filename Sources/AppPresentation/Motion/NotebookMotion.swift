@@ -175,8 +175,9 @@ public enum NotebookMotion {
         public static let press = MotionCurve.easeOut(0.08)
         /// Release: a quick settle with no bounce.
         public static let release = MotionSpring(response: 0.25, dampingFraction: 1)
-        /// The ink a shade deeper while pressed: the pen colour mixed this far towards the writing ink.
-        public static let pressedInk: Double = 0.22
+        /// The ink a shade deeper while a button is pressed: this far towards black on the day's paper, towards white on the
+        /// night's, so the press reads as more ink on both and never as less contrast.
+        public static let pressedShade: Double = 0.05
     }
 
     // MARK: - The opening
