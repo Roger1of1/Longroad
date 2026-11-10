@@ -253,6 +253,13 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The foundation, adopted by Roger on 10 November 2026:** "我们的数据计算都是相对于自己（此刻，几小时前，几天前，几周前，一个月前……）
+  所以我们每个变量都要灵活，有代表性而且在组合里合理，这是整个app的foundation" (also a future advertising pitch). Spec §1 carries it;
+  the plan's new section 0 maps each part of the picture to its time scale and names the gap: nothing at a month or more is
+  relative to self, because body age compares with peers (new R8). He answered "基本同意" to the plan's proposals, so R3 (the
+  strain day), R4 (the age against the last 7 nights) and R6 (sleep debt as the weight carried) go to preregistration and
+  simulation. Started: Step C (item 1), the preregistration draft (item 2, R3, R4, R6; nothing runs before his approval of
+  it), and an audit of every visible variable's reference and time scale.
 - **Picture combinations: Roger's direction, 10 November 2026, written into the plan** ([2026-11-10-picture-combinations-plan.md](plans/2026-11-10-picture-combinations-plan.md); nothing built).
   - He asked whether the engines can really produce pictures such as an old man striding downhill or a child trudging up a
     hill. Today only half: the age and the slope can disagree (section 43.D7), but the spirit copies the slope's tier and no
