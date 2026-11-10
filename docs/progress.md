@@ -253,6 +253,12 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Full Mac round on `7ece488e` (`1bde5f3f`, 10 November 2026): green.** The lively figure, the figures of other ages and the
+  daily-age design: `swift test` full suite 4,989 tests in 773 suites passed (the 2 known issues); app and widget Debug, Release,
+  Internal and Beta 0 warnings; the release harness clean (26 needles, `DVFigureBody` among them, and the TEST-ONLY bodies absent
+  from Release, Internal and Beta); UI tests 99 run, 19 skipped (the 18 full-check audits and the one before), 0 failures; 178
+  screenshots. Next: TestFlight from `f9fca2d3` (this plus the calm hands, a clip-data change checked on Linux), archived on
+  Roger's Mac; the daily age's phase 1 (`8a629b8a`, the settlement's shadow write) waits for the next Mac round before a build.
 - **The figure's daily age, phase 1, no UI (10 November 2026, a lane from `6823efe7`; `9acd1e67`, `3e81a728`, `9e14a786`,
   `514c81a4`, `e0700fd5`, `af8b6bbc` and `fc36b1ee`; merged into this branch, no Mac round yet).** Roger's "可以" of the item below, the engine half:
   - **The rule** ships in Insights as `DailyFigureAge` (`Sources/Insights/FigureAge/`, rules version 1.0.0, its own version beside
