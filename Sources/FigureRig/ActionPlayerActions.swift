@@ -341,7 +341,7 @@ extension FigureActionPlayer {
     func frontNow() -> Int {
         guard let j = lastJoints else { return loco.standFront }
         let th = parameters.slopeDegrees
-        let x0 = ClipKinematics.contact(j.legs[0], support: th, ground: tangent).x, x1 = ClipKinematics.contact(j.legs[1], support: th, ground: tangent).x
+        let x0 = kin.contact(j.legs[0], support: th, ground: tangent).x, x1 = kin.contact(j.legs[1], support: th, ground: tangent).x
         return abs(x0 - x1) < 1e-9 ? loco.standFront : x0 > x1 ? 0 : 1
     }
 
@@ -397,7 +397,7 @@ extension FigureActionPlayer {
         let key = "\(clip.name)|\(t)|\(front)|\(parameters.slopeDegrees)"
         if let hit = stillCache[key] { return hit }
         let (frame, _) = Self.stillFrame(of: clip, at: t, parameters: parameters, seat: nil, front: front,
-                                         stripTolerance: FigureRig.defaultStripTolerance, c2Weights: options.c2Weights)
+                                         stripTolerance: FigureRig.defaultStripTolerance, c2Weights: options.c2Weights, body: body)
         let value = (joints: frame.joints, rootX: frame.channels[ChannelPose.rootX])
         stillCache[key] = value
         return value
@@ -441,7 +441,7 @@ extension FigureActionPlayer {
     func belowNow(track tr: Int, _ k: Int) -> (joints: LabJoints, rootX: Double)? {
         if k > 0 || (tr == 1 && !tracks[0].isEmpty) { return nil }
         let p = locomotionPose().channels
-        return (ClipKinematics.forward(p, tangent: tangent), p[ChannelPose.rootX])
+        return (kin.forward(p, tangent: tangent), p[ChannelPose.rootX])
     }
 
     /// A fade out as it begins (the lab's `exitFade`): at least `own`, long enough for the gap to what it fades to (the
@@ -476,8 +476,8 @@ extension FigureActionPlayer {
             var still = WalkState(slopeDegrees: parameters.slopeDegrees)
             var p = parameters
             p.secondary = false
-            let j = WalkSolver.step(&still, parameters: p, dt: 0, posture: .standing(front: 0), breathing: false)
-            standReference = ClipKinematics.decompose(j, rootX: 0, tangent: tangent)
+            let j = WalkSolver.step(&still, parameters: p, dt: 0, posture: .standing(front: 0), breathing: false, skeleton: skeleton)
+            standReference = kin.decompose(j, rootX: 0, tangent: tangent)
         }
         var reference = [Double](repeating: 0, count: ChannelPose.count)
         for (c, keys) in clip.channels { reference[c] = kind == .stand ? standReference![c] : FigureClip.value(of: keys, at: 0) }
@@ -586,16 +586,16 @@ extension FigureActionPlayer {
         case .root: return .level(x: p[ChannelPose.rootX])
         case .seat: return seatPlace.map { .seatTop(x: $0.x, y: groundY($0.x) + $0.height) }
         case .head:
-            return j.map { .frame(ClipKinematics.Axes($0.headBase, angle: $0.headAngle), turn: -($0.headAngle - RigSkeleton.restHeadAngle)) }
+            return j.map { .frame(ClipKinematics.Axes($0.headBase, angle: $0.headAngle), turn: -($0.headAngle - skeleton.restHeadAngle)) }
         case .chest:
             return j.map { j in
                 let a = ClipKinematics.angleUp(j.spineMid, j.neck)
-                return .frame(ClipKinematics.Axes(j.spineMid, angle: a), turn: -(a - RigSkeleton.restChestAngle))
+                return .frame(ClipKinematics.Axes(j.spineMid, angle: a), turn: -(a - skeleton.restChestAngle))
             }
         default:
             // Version 2 bone spaces: origin at the bone's start, y along it, x to its front.
             guard let j, let axes = ClipKinematics.boneFrame(space, j) else { return nil }
-            return .frame(axes, turn: ClipKinematics.boneTurn(space, j))
+            return .frame(axes, turn: kin.boneTurn(space, j))
         }
     }
 
@@ -630,13 +630,13 @@ extension FigureActionPlayer {
             return Instance.Capture(x: q.x, y: q.y, roll: 0)
         }
         if e.isFoot {
-            let c = ClipKinematics.contact(j!.legs[e.side], support: supportAngle(s.space), ground: tangent)
+            let c = kin.contact(j!.legs[e.side], support: supportAngle(s.space), ground: tangent)
             let q = local(origin, Vec2(x: c.x, y: c.y))
             return Instance.Capture(x: q.x, y: q.y, roll: c.roll)
         }
         if e == .look {
-            let eye = ClipKinematics.eye(headBase: j!.headBase, headAngle: j!.headAngle)
-            let g = ClipKinematics.gaze(j!.headAngle) * Double.pi / 180
+            let eye = kin.eye(headBase: j!.headBase, headAngle: j!.headAngle)
+            let g = kin.gaze(j!.headAngle) * Double.pi / 180
             let q = local(origin, Vec2(x: eye.x + cos(g), y: eye.y + sin(g)))
             return Instance.Capture(x: q.x, y: q.y, roll: 0)
         }
@@ -668,9 +668,9 @@ extension FigureActionPlayer {
         guard let tg = resolve(s, p, j) else { return }
         let point = world(tg.origin, tg.x, tg.y), side = s.effector.side
         if s.rot == nil && s.reach != .hand {
-            ClipKinematics.arm(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, fold: s.fold)
+            kin.arm(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, fold: s.fold)
         } else {
-            ClipKinematics.reach(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, hand: s.reach == .hand,
+            kin.reach(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, hand: s.reach == .hand,
                                  rot: s.rot.map { $0 + tg.origin.turn }, fold: s.fold)
         }
     }
@@ -788,8 +788,8 @@ extension FigureActionPlayer {
         if options.breathing {
             let b = (Automatic.breathCurve(auto.breathPhase) - 0.5) * (1 - (1 - Tuning.breathWalking) * base.walkShare)
             p[C.chest] += Tuning.breathChest * b
-            p[C.shoulderY(0)] += Tuning.breathShoulder * b
-            p[C.shoulderY(1)] += Tuning.breathShoulder * b
+            p[C.shoulderY(0)] += breathShoulder * b
+            p[C.shoulderY(1)] += breathShoulder * b
             p[C.head] += Tuning.breathHead * b
         }
         // The layered idle (opt-in): the sines, less while walking; the stand's pinned feet hold the legs.
@@ -806,7 +806,7 @@ extension FigureActionPlayer {
             p[C.hipX] = RigMath.lerp(p[C.hipX], q.x - p[C.rootX], s.weight)
             p[C.hipY] = RigMath.lerp(p[C.hipY], q.y - groundY(p[C.rootX]) - p[C.rootY], s.weight)
         }
-        var j = ClipKinematics.forward(p, tangent: tangent)
+        var j = kin.forward(p, tangent: tangent)
         for i in 0...1 {
             let bow = secondary ? auto.bow[i].x * springs[.bow(i)].mix : 0
             j.arms[i].bow = RigMath.lerp(base.bow[i], bow, own[FigureClip.Bone.upperArm(i).index])
@@ -816,14 +816,14 @@ extension FigureActionPlayer {
         let th = parameters.slopeDegrees
         let feet = loco.mode == .stand ? standPins(own: own, locks: locks) : base.feet
         for f in feet {
-            let foot = ClipKinematics.foot(FootContact(x: f.x, y: groundY(f.x) + f.lift, roll: f.roll), support: th, ground: tangent)
-            ClipKinematics.leg(&j, f.i, to: foot, weight: f.w, soft: Tuning.legSoft)
+            let foot = kin.foot(FootContact(x: f.x, y: groundY(f.x) + f.lift, roll: f.roll), support: th, ground: tangent)
+            kin.leg(&j, f.i, to: foot, weight: f.w, soft: Tuning.legSoft)
         }
         for s in targets where s.effector.isFoot && s.weight > 0 {
             guard let tg = resolve(s, p, j) else { continue }
             let q = world(tg.origin, tg.x, tg.y)
-            let foot = ClipKinematics.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: supportAngle(s.space), ground: tangent)
-            ClipKinematics.leg(&j, s.effector.side, to: foot, weight: s.weight, soft: Tuning.legSoft)
+            let foot = kin.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: supportAngle(s.space), ground: tangent)
+            kin.leg(&j, s.effector.side, to: foot, weight: s.weight, soft: Tuning.legSoft)
         }
         // Hands, and the look-at: hands in the head's or the neck's space follow the head after the look turns it.
         let looks = targets.filter { $0.effector == .look && $0.weight > 0 }
@@ -835,11 +835,11 @@ extension FigureActionPlayer {
             for s in looks {
                 guard let tg = resolve(s, p, j) else { continue }
                 let point = world(tg.origin, tg.x, tg.y)
-                let r = ClipKinematics.look(&p, neck: j.neck, at: point, weight: s.weight)
+                let r = kin.look(&p, neck: j.neck, at: point, weight: s.weight)
                 look = LookResult(target: point, weight: r.weight, error: r.error,
                                   eyes: s.eyes == false || r.weight < 0.5 || !r.eyesUp ? nil : "up")
             }
-            ClipKinematics.headFromChannels(&j, p)
+            kin.headFromChannels(&j, p)
             for s in targets where s.effector.isHand && s.weight > 0 && s.onHead { reachHand(&j, s, p) }
         }
         j.phase = loco.mode == .walk ? loco.walk.phase : 0

@@ -27,9 +27,8 @@ enum BoneID: Int, CaseIterable, Sendable {
 enum ChainID: Int, CaseIterable, Sendable {
     case legNear, legFar, armNear, armFar, torso
 
-    /// The chain's three joints at rest (lab space).
-    var rest: (Vec2, Vec2, Vec2) {
-        typealias K = RigSkeleton
+    /// The chain's three joints at rest on the skeleton `K` (lab space).
+    func rest(_ K: RigSkeleton) -> (Vec2, Vec2, Vec2) {
         switch self {
         case .legNear: return (K.restHip, K.restKnees.near, K.restAnkles.near)
         case .legFar: return (K.restHip, K.restKnees.far, K.restAnkles.far)
@@ -189,22 +188,22 @@ struct FigureSkin {
         }
     }
 
-    /// The rest bone of a bending part's own segment, PSD px (y down): its tiles are laid along it.
-    static func restAxis(_ part: FigurePart) -> (from: Vec2, to: Vec2)? {
-        typealias M = FigureRigArt.Landmark
+    /// The rest bone of a bending part's own segment on the skeleton `K`, PSD px (y down): its tiles are laid along it.
+    static func restAxis(_ part: FigurePart, _ K: RigSkeleton) -> (from: Vec2, to: Vec2)? {
+        func m(_ name: String) -> Vec2 { K.landmark(name) }
         switch part {
-        case .thighNear: return (M.hip, M.kneeN)
-        case .thighFar: return (M.hip, M.kneeF)
-        case .shinNear: return (M.kneeN, M.ankleN)
-        case .shinFar: return (M.kneeF, M.ankleF)
-        case .upperArmNear: return (M.shoulderN, M.elbowN)
-        case .upperArmFar: return (M.shoulderF, M.elbowF)
-        case .forearmNear: return (M.elbowN, M.wristN)
-        case .forearmFar: return (M.elbowF, M.wristF)
-        case .torso: return (M.hip, M.neckBase)
-        case .shoeNear: return (M.heelN, M.toeN)
-        case .shoeFar: return (M.heelF, M.toeF)
-        case .scarfTail: return (M.scarfKnot, M.scarfTip)
+        case .thighNear: return (m("hip"), m("kneeN"))
+        case .thighFar: return (m("hip"), m("kneeF"))
+        case .shinNear: return (m("kneeN"), m("ankleN"))
+        case .shinFar: return (m("kneeF"), m("ankleF"))
+        case .upperArmNear: return (m("shoulderN"), m("elbowN"))
+        case .upperArmFar: return (m("shoulderF"), m("elbowF"))
+        case .forearmNear: return (m("elbowN"), m("wristN"))
+        case .forearmFar: return (m("elbowF"), m("wristF"))
+        case .torso: return (m("hip"), m("neckBase"))
+        case .shoeNear: return (m("heelN"), m("toeN"))
+        case .shoeFar: return (m("heelF"), m("toeF"))
+        case .scarfTail: return (m("scarfKnot"), m("scarfTip"))
         default: return nil
         }
     }
@@ -212,24 +211,24 @@ struct FigureSkin {
     /// Distance of `p` along the bone `s → e` from `s` (the lab's `along`).
     private static func along(_ p: Vec2, _ s: Vec2, _ e: Vec2) -> Double { (p - s).dot((e - s).normalized) }
 
-    /// The place of the rest point `p` (lab space) on segment `segment` of `chain`'s rest bones (the lab's `chainParam`).
-    static func place(_ chain: ChainID, _ segment: Int, _ p: Vec2) -> CurvePlace {
-        let rest = chain.rest
+    /// The place of the rest point `p` (lab space) on segment `segment` of `chain`'s rest bones on the skeleton `K` (the lab's
+    /// `chainParam`).
+    static func place(_ chain: ChainID, _ segment: Int, _ p: Vec2, _ K: RigSkeleton) -> CurvePlace {
+        let rest = chain.rest(K)
         let a = segment == 0 ? rest.0 : rest.1, b = segment == 0 ? rest.1 : rest.2
         let direction = (b - a).normalized, d = p - a
         return CurvePlace(chain: chain, segment: segment, along: d.dot(direction), offset: direction.cross(d))
     }
 
-    /// The lab's mesh weights and curve place for a rest point `p` (lab space) of a bending part.
-    static func binding(_ part: FigurePart, at p: Vec2) -> Binding {
-        typealias K = RigSkeleton
+    /// The lab's mesh weights and curve place for a rest point `p` (lab space) of a bending part, on the skeleton `K`.
+    static func binding(_ part: FigurePart, at p: Vec2, _ K: RigSkeleton) -> Binding {
         func pair(_ a: BoneID, _ b: BoneID, _ w: Double, curve: CurvePlace?) -> Binding {
             var binding = Binding(curve: curve)
             binding.add(a, 1 - w)
             binding.add(b, w)
             return binding
         }
-        func onCurve(_ chain: ChainID, _ segment: Int) -> CurvePlace { place(chain, segment, p) }
+        func onCurve(_ chain: ChainID, _ segment: Int) -> CurvePlace { place(chain, segment, p, K) }
         switch part {
         case .forearmFar, .forearmNear:
             let side = part == .forearmNear ? 0 : 1, arm = K.arms[side]
@@ -271,14 +270,14 @@ struct FigureSkin {
         }
     }
 
-    /// Where the hair's follow-through turns: a point inside the top of the head (PSD px 940, 330), lab space.
-    static let hairPivot = RigSkeleton.rest(Vec2(x: 940, y: 330))
-    /// The line the hair's tiles are laid along (PSD px): from the crown down through the hair's box.
-    static let hairAxis: (from: Vec2, to: Vec2)? = (Vec2(x: 940, y: 330), Vec2(x: 940, y: 512))
+    /// The line the hair's tiles are laid along on the skeleton `K` (PSD px): from the hair's pivot down through the hair's box
+    /// (`RigSkeleton.hairAxis`).
+    static func hairAxis(_ K: RigSkeleton) -> (from: Vec2, to: Vec2)? { K.hairAxis }
 
-    /// The lab's `hairMesh` weights: points near the crown follow the head, points far from it the hair bone.
-    static func hairBinding(at p: Vec2) -> Binding {
-        let w = RigMath.ramp((p - hairPivot).length, 0.15, 0.75)
+    /// The lab's `hairMesh` weights: points near the crown (the skeleton's `hairPivot`) follow the head, points far from it the
+    /// hair bone.
+    static func hairBinding(at p: Vec2, _ K: RigSkeleton) -> Binding {
+        let w = RigMath.ramp((p - K.hairPivot).length, 0.15, 0.75)
         var binding = Binding()
         binding.add(.head, 1 - w)
         binding.add(.hair, w)
@@ -289,16 +288,18 @@ struct FigureSkin {
 
     let joints: LabJoints
     let flex: Double
+    /// The body's skeleton the bones are posed from.
+    let skeleton: RigSkeleton
     private(set) var bones: [RigAffine] = []
     private(set) var curves: [LimbCurve] = []
 
-    /// The posed bones and curves for `joints` (the lab's `bones(J)` and `chains(J)`). `hairRotation`: the action player's
-    /// hair follow-through, degrees counterclockwise about the crown (the lab's `J.hairRot`); `tuftRotation` the same for
-    /// the hair tufts (back, front; the lab's `J.tuftRot`).
-    init(joints j: LabJoints, flex: Double, hairRotation: Double = 0, tuftRotation: Sides<Double> = Sides(0, 0)) {
-        typealias K = RigSkeleton
+    /// The posed bones and curves for `joints` on the body whose skeleton is `skeleton` (the lab's `bones(J)` and `chains(J)`).
+    /// `hairRotation`: the action player's hair follow-through, degrees counterclockwise about the crown (the lab's
+    /// `J.hairRot`); `tuftRotation` the same for the hair tufts (back, front; the lab's `J.tuftRot`).
+    init(joints j: LabJoints, flex: Double, hairRotation: Double = 0, tuftRotation: Sides<Double> = Sides(0, 0), skeleton K: RigSkeleton) {
         joints = j
         self.flex = flex
+        skeleton = K
         func bone(_ r0: Vec2, _ r1: Vec2, _ p0: Vec2, _ p1: Vec2, stretch: Bool) -> RigAffine {
             RigAffine.bone(restStart: r0, restEnd: r1, start: p0, end: p1, stretch: stretch)
         }
@@ -310,7 +311,7 @@ struct FigureSkin {
         b[BoneID.head.rawValue] = bone(K.restHeadBase, K.restHeadBase + RigMath.up(K.restHeadAngle, K.headLength), j.headBase, j.head, stretch: false)
         let head = b[BoneID.head.rawValue]
         if hairRotation != 0 && !hairRotation.isNaN {
-            let c = head.apply(Self.hairPivot), k = cos(hairRotation * RigMath.degree), s = sin(hairRotation * RigMath.degree)
+            let c = head.apply(K.hairPivot), k = cos(hairRotation * RigMath.degree), s = sin(hairRotation * RigMath.degree)
             b[BoneID.hair.rawValue] = head.then(RigAffine(a: k, b: s, c: -s, d: k, tx: c.x - k * c.x + s * c.y, ty: c.y - s * c.x - k * c.y))
         } else {
             b[BoneID.hair.rawValue] = head
@@ -356,12 +357,12 @@ struct FigureSkin {
             switch chain {
             case .legNear, .legFar:
                 let leg = j.legs[chain == .legNear ? 0 : 1]
-                return LimbCurve(rest: chain.rest, posed: (j.hip, leg.knee, leg.ankle), bow: 0)
+                return LimbCurve(rest: chain.rest(K), posed: (j.hip, leg.knee, leg.ankle), bow: 0)
             case .armNear, .armFar:
                 let arm = j.arms[chain == .armNear ? 0 : 1]
-                return LimbCurve(rest: chain.rest, posed: (arm.shoulder, arm.elbow, arm.wrist), bow: arm.bow * flex)
+                return LimbCurve(rest: chain.rest(K), posed: (arm.shoulder, arm.elbow, arm.wrist), bow: arm.bow * flex)
             case .torso:
-                return LimbCurve(rest: chain.rest, posed: (j.hip, j.spineMid, j.neck), bow: 0)
+                return LimbCurve(rest: chain.rest(K), posed: (j.hip, j.spineMid, j.neck), bow: 0)
             }
         }
     }

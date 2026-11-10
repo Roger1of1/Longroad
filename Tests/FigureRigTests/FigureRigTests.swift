@@ -90,7 +90,7 @@ struct FigureRigTests {
     @Test("a value that is not a number poses without crashing: its strips are not finite, so nothing of them is drawn")
     func notANumber() {
         // A limb curve through a joint that is not finite has no point (it used to trap converting NaN to an index).
-        let curve = LimbCurve(rest: ChainID.legNear.rest, posed: (Vec2(x: .nan, y: 0), Vec2(x: 0, y: -1), Vec2(x: 0, y: -2)), bow: 0)
+        let curve = LimbCurve(rest: ChainID.legNear.rest(.reference), posed: (Vec2(x: .nan, y: 0), Vec2(x: 0, y: -1), Vec2(x: 0, y: -2)), bow: 0)
         #expect(curve.point(segment: 0, along: 0.3, offset: 0.1).x.isNaN)
         #expect(curve.point(segment: 1, along: .infinity, offset: 0).x.isNaN)
         var rig = FigureRig(parameters: WalkParameters(spineCurvature: .nan, slopeDegrees: .nan))
@@ -141,7 +141,7 @@ struct FigureRigTests {
             // Each ankle sits about the ankle's height above the tilted ground line y = −x·tan(slope), or higher in swing.
             let tangent = tan(slope * .pi / 180)
             let lowest = j.legs.map { -($0.ankle.y + $0.ankle.x * tangent) * cos(slope * .pi / 180) }.min()!
-            #expect(abs(lowest - RigSkeleton.ankleHeight * RigSkeleton.unit) < 12, "slope \(slope): \(lowest)")
+            #expect(abs(lowest - RigSkeleton.reference.ankleHeight * RigSkeleton.unit) < 12, "slope \(slope): \(lowest)")
         }
     }
 }

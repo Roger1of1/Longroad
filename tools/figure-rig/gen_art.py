@@ -216,6 +216,12 @@ def render(lab):
     w('    enum Landmark {')
     for key, (x, y) in landmarks.items():
         w('        static let %s = Vec2(x: %s, y: %s)' % (key, number(x), number(y)))
+    w('')
+    w('        /// The same by the lab\'s names, as another body\'s landmarks are read (`RigSkeleton`, `FigureBody`).')
+    w('        static let byName: [String: Vec2] = [')
+    for key in landmarks:
+        w('            "%s": %s,' % (key, key))
+    w('        ]')
     w('    }')
     w('')
     w('    /// The side of a painted cell (px).')

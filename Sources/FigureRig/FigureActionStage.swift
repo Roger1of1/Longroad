@@ -116,7 +116,8 @@ public struct FigureActionStage: Sendable {
     /// and breaths, the tour's waits and the idle picks; the director draws from its table's own seed.
     public init(
         program: Program, parameters: WalkParameters = WalkParameters(), clips: FigureClipLibrary = .bundled, states: FigureStates? = nil,
-        seed: UInt32 = 1, stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0, freezeAt: Double? = nil
+        seed: UInt32 = 1, stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0, freezeAt: Double? = nil,
+        body: FigureBody = .reference
     ) {
         self.program = program
         self.freezeAt = freezeAt.map { max(0, $0) }
@@ -128,7 +129,7 @@ public struct FigureActionStage: Sendable {
             options.idle = Self.standingIdle
         }
         player = FigureActionPlayer(parameters: parameters, clips: clips, seed: seed, options: options, stripTolerance: stripTolerance,
-                                    time: time)
+                                    time: time, body: body)
         switch program {
         case .director:
             if let states {
@@ -244,7 +245,7 @@ public struct FigureActionStage: Sendable {
         withEngineNow { (p: FigureActionPlayer) -> FigurePose in
             let at: (x: Double, y: Double) = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
             let tolerance: Double = max(0.25, stripTolerance)
-            let layout: StripLayout = tolerance == p.stripTolerance ? p.layout : StripLayout(tolerance: tolerance, hairBends: true)
+            let layout: StripLayout = tolerance == p.stripTolerance ? p.layout : StripLayout(tolerance: tolerance, hairBends: true, body: p.body)
             return p.pose(layout: layout).moved(x: at.x, y: at.y)
         }
     }
@@ -479,6 +480,6 @@ extension FigureActionPlayer {
     /// `pose()` cut by another strip layout (another tolerance), for `FigureActionStage.pose(stripTolerance:)`: the same parts,
     /// attachments and draw order (`ActionStageTests` checks that the two agree on the player's own layout).
     func pose(layout: StripLayout) -> FigurePose {
-        Self.pose(interpolated(), flex: parameters.flex, layout: layout)
+        Self.pose(interpolated(), flex: parameters.flex, layout: layout, skeleton: skeleton)
     }
 }
