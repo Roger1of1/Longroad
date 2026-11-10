@@ -253,8 +253,18 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The three 10 November lanes merged and checked on Linux (`60feac04`).** The lively figure (`625ddf41`), the daily-age design
+  (`d239a633`) and the figures of other ages (`3deb7c7a`) are in this branch. Both figure lanes had bumped SceneRendering to
+  3.12.0: the lively figure keeps 3.12.0 and other bodies become 3.13.0 (version note, `SceneRenderingPackageTests`, CHANGELOG,
+  characters.md). The scarf takes both the body's skeleton and the breeze (`ScarfModel.hang(…, skeleton:, breeze:)`), a posture's
+  stage both its start-second seed and its body. The test bodies' lab goldens were exported before the additive-layering rule
+  and were regenerated (`60feac04`): only `v2_look_sway_nod` moved, by at most 0.27 px, as on the reference. Linux on the merged
+  head: `ci-tests.sh --small-stack` 444 tests passed; `app-probe run.sh check` all passed ("release poses: 16 cases as before",
+  the lively figure's digests); `intake.py --check` clean; `gen_art.py --check` and `build_figure_parts.py --check` clean;
+  `app-typecheck/run-all.sh` status 0 (0 errors, 0 warnings, but the 6 known UITests Linux gaps); the daily-age lab tests 20
+  passed. A full Mac round on `60feac04` was started on Roger's Mac through Remote Control.
 - **Figures of other ages and builds in the app: a new body is data alone (10 November 2026, a lane merged into this branch;
-  needs the Mac round).** Roger's plan of the evening before: one painted figure a week, the middle-aged man this week. Items 1–4
+  in the Mac round on `60feac04`).** Roger's plan of the evening before: one painted figure a week, the middle-aged man this week. Items 1–4
   of [characters.md](handoffs/characters.md) "For the app (Swift)" are done; importing a PSD into the lab and running
   `gen_art.py` and `build_figure_parts.py` is all it takes for a DEBUG build to draw it (that file, "Adding a figure to the app",
   has the exact commands):
