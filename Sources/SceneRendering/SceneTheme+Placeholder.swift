@@ -116,70 +116,13 @@ extension SceneTheme {
         /// 雨天坡面「略沉」：沙色往更暗的冷色（浅色灰蓝、深色纸）掺的比例（规格 10.1「雨 = 云 + 雨丝，坡面颜色略沉」）。
         static let rainGroundShade: Double = 0.2
 
-        // MARK: 投影虚线与计时细线
+        // MARK: 投影虚线 (how it is drawn; where it and the focus track lie, and each family's composition, is
+        // `SceneLayoutMetrics`, which both renderers lay out with)
 
         static let projectionDash: [CGFloat] = [3, 4]
-        /// 投影虚线抬离坡线的距离（pt），免得压在 2.5 pt 的坡线上。
-        static let projectionLift: CGFloat = 4
         static let projectionLineWidth: CGFloat = 1.5
         static let projectionOpacity: Double = 0.85
         /// 投影终点小圆半径。
         static let projectionEndRadius: CGFloat = 2.5
-        /// 计时细线最短长度（× 小人高）：一段 5 分钟走动的 Δu 只有几 pt，短于此看不出在动。
-        static let trackMinLengthFraction: CGFloat = 0.9
-        /// 计时细线在坡线下方的距离（× 小人高），与坡线上方的投影虚线分开。
-        static let trackOffsetFraction: CGFloat = 0.16
-
-        // MARK: 各尺寸族的构图（x 按宽、y 按高、尺寸按短边的比例）
-
-        struct CanvasMetrics: Sendable, Equatable {
-            /// 坡起点（u = 0）的 x。
-            let slopeStartX: Double
-            /// 坡终点（u = 1）的 x 上限：坡太陡放不下时缩短坡长，**不改角度**。
-            let slopeEndX: Double
-            /// 坡脚（起点）的 y。
-            let baselineY: Double
-            /// 坡顶上方留给小人与边距的最小空白 y。
-            let topMarginY: Double
-            /// 小人高（× 短边）。
-            let figureSize: Double
-            /// 天气符号中心与边长。
-            let weatherCenterX: Double
-            let weatherCenterY: Double
-            let weatherSize: Double
-            /// 圆形族没有坡，小人放在固定中心（x, y 比例）。
-            let figureCenterX: Double
-            let figureCenterY: Double
-        }
-
-        static func metrics(for canvas: SceneCanvas) -> CanvasMetrics {
-            switch canvas {
-            case .systemSmall:
-                CanvasMetrics(
-                    slopeStartX: 0.12, slopeEndX: 0.80, baselineY: 0.84, topMarginY: 0.08, figureSize: 0.30,
-                    weatherCenterX: 0.84, weatherCenterY: 0.17, weatherSize: 0.20, figureCenterX: 0.5, figureCenterY: 0.5
-                )
-            case .systemMedium:
-                CanvasMetrics(
-                    slopeStartX: 0.08, slopeEndX: 0.80, baselineY: 0.84, topMarginY: 0.06, figureSize: 0.30,
-                    weatherCenterX: 0.91, weatherCenterY: 0.2, weatherSize: 0.22, figureCenterX: 0.5, figureCenterY: 0.5
-                )
-            case .accessoryRectangular:
-                CanvasMetrics(
-                    slopeStartX: 0.07, slopeEndX: 0.74, baselineY: 0.9, topMarginY: 0.04, figureSize: 0.5,
-                    weatherCenterX: 0.88, weatherCenterY: 0.3, weatherSize: 0.38, figureCenterX: 0.5, figureCenterY: 0.5
-                )
-            case .accessoryCircular:
-                CanvasMetrics(
-                    slopeStartX: 0.5, slopeEndX: 0.5, baselineY: 0.5, topMarginY: 0, figureSize: 0.52,
-                    weatherCenterX: 0.74, weatherCenterY: 0.24, weatherSize: 0.26, figureCenterX: 0.42, figureCenterY: 0.6
-                )
-            case .appScreen:
-                CanvasMetrics(
-                    slopeStartX: 0.1, slopeEndX: 0.84, baselineY: 0.7, topMarginY: 0.12, figureSize: 0.26,
-                    weatherCenterX: 0.82, weatherCenterY: 0.12, weatherSize: 0.2, figureCenterX: 0.5, figureCenterY: 0.5
-                )
-            }
-        }
     }
 }

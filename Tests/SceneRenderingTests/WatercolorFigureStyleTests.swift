@@ -73,6 +73,16 @@ struct WatercolorArtTests {
             #expect(WatercolorArt.image(name, dark: true) != nil, "\(name) dark")
         }
     }
+
+    @Test("The sky's sheets are the sizes the layout places them by (SkyPiece.Art.sheet), day and night")
+    func skySheets() throws {
+        for art in SkyPiece.Art.allCases {
+            for dark in [false, true] {
+                let image = try #require(WatercolorArt.image(art.rawValue, dark: dark), "\(art)")
+                #expect(CGFloat(image.width) == art.sheet.width && CGFloat(image.height) == art.sheet.height, "\(art) dark \(dark)")
+            }
+        }
+    }
 }
 
 /// The PSD's drawn pose (`RestPoseProvider`), until the skeleton lands.
@@ -194,7 +204,8 @@ struct FigurePlacementTests {
                 let head = placement.point(x: 0, y: -FigurePartArt.figureHeight)
                 #expect(isApproximatelyEqual(head.x, placement.origin.x, tolerance: 1e-9), "upright on \(slope)")
                 let drawn = Double(placement.origin.y - head.y)
-                #expect(isApproximatelyEqual(drawn, Double(layout.figureSize * WatercolorArt.figureHeightShare), tolerance: 1e-9))
+                #expect(isApproximatelyEqual(drawn, Double(layout.figureHeight), tolerance: 1e-9))
+                #expect(isApproximatelyEqual(drawn, Double(layout.figureSize) * SceneLayoutMetrics.figureHeight, tolerance: 1e-9))
             }
         }
     }

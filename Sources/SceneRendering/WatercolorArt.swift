@@ -13,29 +13,12 @@ import ImageIO
 /// (`Resources/watercolor-*.png`). The app, the widget and `swift test` read the same files through `Bundle.module`.
 enum WatercolorArt {
 
-    /// The drawn figure's height (the PSD's, `FigurePartArt.figureHeight`) as a multiple of the layout's figure box
-    /// (`PlaceholderLayout.figureSize`): the painting is all detail, and at the box's own height its face and hands were lost on
-    /// Home (the 24 October mock-ups at both sizes). The top of a steep slope still leaves room above the head
-    /// (`CanvasMetrics.topMarginY`).
-    static let figureHeightShare: CGFloat = 1.2
-
     /// The figure's drawing box around its ground point (figure space, PSD pixels): 0.8 of its drawn height to either side, 1.3
     /// above and 0.25 below, room for the longest stride, arm swing and lean a pose source gives. The figure's canvas ends here.
     static let figureCanvas: RigRect = {
         let height: Double = FigurePartArt.figureHeight
         return RigRect(x: -0.8 * height, y: -1.3 * height, width: 1.6 * height, height: 1.55 * height)
     }()
-
-    /// Weather art, as multiples of the layout's weather size, centred on the layout's weather centre (the cloud of a
-    /// cloudy sky enters from the right and covers half the sun, spec 10.1; the rain falls from under its cloud).
-    enum Weather {
-        static let sunWidth: CGFloat = 1.9
-        static let cloudyCloudWidth: CGFloat = 1.5
-        static let cloudyCloudOffset = CGVector(dx: 0.42, dy: 0.18)
-        static let rainCloudWidth: CGFloat = 1.8
-        static let rainWidth: CGFloat = 1.3
-        static let rainOffset = CGVector(dx: -0.05, dy: 0.62)
-    }
 
     /// The pencil that outlines the hill (points): the warm near-black of the figure's contours; chalky on the dark page.
     static func pencil(dark: Bool) -> SceneColor {

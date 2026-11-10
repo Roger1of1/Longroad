@@ -5,8 +5,8 @@ import SwiftUI
 /// figure on a hill, under a sky, sun, cloud and rain painted in the same manner (`WatercolorArt`).
 ///
 /// - Geometry is the placeholder's (`PlaceholderLayout`): the slope at its tier's screen angle, the figure's ground point on
-///   the line at u, the projection to û, the weather at its corner. Which parts show and their colours follow
-///   `PlaceholderPalette`. Only the drawing differs, so both renderers read every parameter the same way.
+///   the line at u, the projection to û, the weather in the half of the sky the figure is not in. Which parts show and their
+///   colours follow `PlaceholderPalette`. Only the drawing differs, so both renderers read every parameter the same way.
 /// - The figure is the illustrator's 20 parts in a pose from `poseSource` (`FigurePoseSources.current`: the skeleton's walk,
 ///   the PSD's drawn pose for the other postures), drawn strip by strip (`WatercolorFigure`); the source reads posture, body
 ///   and spirit.

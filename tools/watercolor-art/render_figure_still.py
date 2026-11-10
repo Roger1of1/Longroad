@@ -5,13 +5,13 @@ Usage (a Python with Pillow; run with -I):
     python3 -I tools/watercolor-art/render_figure_still.py [--out docs/specs/ui-mocks/walk/render-rest.png] [--u 0.62]
 
 It mirrors the app's drawing from the app's own files: the watercolor renderer (`WatercolorSceneView`: `PlaceholderLayout` with
-the app-screen metrics inside Home's scene insets, the sky and hill washes filled to the frame, the hill under the ground line,
-the pencil line, the projection's dashes, the sun at the weather place) and the figure in the PSD's drawn pose
-(`RestPoseProvider`: the 20 parts composed in the PSD's layer order by figure_parts.py) with its ground point (under the hip,
-`figure_parts.drawn_origin`) on the line at u and the height `WatercolorArt.figureHeightShare` of the layout's figure box.
-Then Home's frame (`WashFrame`): the rim's warm grey multiplied, the ragged edge, the recess's shadow and lip, on the aged pad.
-Drawn at @3x with the app's @3x masks and reduced to @2x. The state: a gentle slope (5 degrees), a clear sky, u = 0.62,
-projected 0.86.
+the app-screen metrics inside Home's scene insets, as scene_picture.py copies them; the sky and hill washes filled to the
+frame, the hill under the ground line, the pencil line, the projection's dashes, the sun at the weather place for where the
+figure stands) and the figure in the PSD's drawn pose (`RestPoseProvider`: the 20 parts composed in the PSD's layer order by
+figure_parts.py) with its ground point (under the hip, `figure_parts.drawn_origin`) on the line at u and the layout's drawn
+height. Then Home's frame (`WashFrame`): the rim's warm grey multiplied, the ragged edge, the recess's shadow and lip, on the
+aged pad. Drawn at @3x with the app's @3x masks and reduced to @2x. The state: a gentle slope (5 degrees), a clear sky,
+u = 0.62, projected 0.86.
 
 Not drawn: the pad's grid, grain and margin rule, and the text around the picture. Deterministic.
 """
@@ -28,22 +28,21 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import figure_parts  # noqa: E402
+import scene_picture  # noqa: E402
 
 RESOURCES = ROOT / "Sources" / "SceneRendering" / "Resources"
 ASSETS = ROOT / "App" / "Assets.xcassets"
 
-FRAME_PT = (386, 428)                      # WashMasks.home
-INSETS_PT = dict(top=22, leading=16, bottom=16, trailing=16)   # WashMasks.sceneInsets
-# App-screen canvas metrics (SceneTheme+Placeholder.swift, case .appScreen).
-M = dict(slopeStartX=0.1, slopeEndX=0.84, baselineY=0.7, topMarginY=0.12, figureSize=0.26,
-         weatherCenterX=0.82, weatherCenterY=0.12, weatherSize=0.2)
+FRAME_PT = scene_picture.HOME_FRAME         # WashMasks.home
+INSETS_PT = dict(zip(("top", "leading", "bottom", "trailing"), scene_picture.SCENE_INSETS))   # WashMasks.sceneInsets
+M = scene_picture.METRICS["appScreen"]     # SceneLayoutMetrics.metrics(for: .appScreen)
 SLOPE_DEG = 5.0                            # SceneConstants.Scene.Slope.gentleDegrees
-FIGURE_SHARE = 1.2                         # WatercolorArt.figureHeightShare
-SUN_WIDTH = 1.9                            # WatercolorArt.Weather.sunWidth
+FIGURE_SHARE = scene_picture.FIGURE_HEIGHT  # SceneLayoutMetrics.figureHeight
+SUN_WIDTH = scene_picture.SUN_WIDTH        # WatercolorSky.sunWidth
 PENCIL = {False: (0x3A, 0x2C, 0x26), True: (0xE2, 0xD6, 0xC4)}   # WatercolorArt.pencil(dark:)
 PENCIL_WIDTH, PENCIL_OPACITY = 1.6, 0.9
 OCHRE = {False: (0xB9, 0x8A, 0x4E), True: (0xB0, 0x8A, 0x55)}    # SceneTheme ochre (the projection)
-PROJECTION = dict(width=1.5, opacity=0.85, dash=(3, 4), lift=4, end=2.5)
+PROJECTION = dict(width=1.5, opacity=0.85, dash=(3, 4), lift=scene_picture.PROJECTION_LIFT, end=2.5)
 RIM = (150, 138, 126)                      # WashMasks.rimPigment
 PAD = {False: (0xF2, 0xEB, 0xDA), True: (0x2A, 0x24, 0x1C)}      # tokens.json paper
 RECESS_SHADOW = {False: (84, 62, 30, 0.42), True: (0, 0, 0, 0.7)}
@@ -78,25 +77,17 @@ def tint(alpha: Image.Image, rgba) -> Image.Image:
     return layer
 
 
+def layout() -> scene_picture.Layout:
+    """Home's layout (`PlaceholderLayout` inside Home's scene insets) on the slope `SLOPE_DEG`."""
+    return scene_picture.Layout(FRAME_PT, "appScreen", SLOPE_DEG, scene_picture.SCENE_INSETS)
+
+
 def backdrop(dark: bool, u: float, u_projected: float | None):
     """Home's picture without the figure, at @3x: the image, the ground point at u (points) and the figure's height (points)."""
     W, H = FRAME_PT[0] * K, FRAME_PT[1] * K
-    # PlaceholderLayout inside the insets.
-    lx, ly = INSETS_PT["leading"], INSETS_PT["top"]
-    lw = FRAME_PT[0] - INSETS_PT["leading"] - INSETS_PT["trailing"]
-    lh = FRAME_PT[1] - INSETS_PT["top"] - INSETS_PT["bottom"]
-    short = min(lw, lh)
-    box = short * M["figureSize"]
-    start_x = max(lw * M["slopeStartX"], box / 2)
-    end_x = min(lw * M["slopeEndX"], lw - box / 2)
-    base = lh * M["baselineY"]
-    tangent = math.tan(math.radians(SLOPE_DEG))
-    rise = max(base - lh * M["topMarginY"] - box, 0)
-    span = min(end_x - start_x, rise / tangent) if tangent > 1e-9 else end_x - start_x
-    g0 = (lx + start_x, ly + base)
-    g1 = (g0[0] + span, g0[1] - span * tangent)
-    point = lambda t: (g0[0] + (g1[0] - g0[0]) * t, g0[1] + (g1[1] - g0[1]) * t)
-    line = [(0, g0[1]), g0, g1, (FRAME_PT[0], g1[1])]
+    L = layout()
+    point = L.ground_point
+    line = L.ground_polyline
 
     pic = fill(art("sky-clear", dark), W, H)
     ground = Image.new("L", (W, H), 0)
@@ -104,19 +95,16 @@ def backdrop(dark: bool, u: float, u_projected: float | None):
     pic.paste(fill(art("hill", dark), W, H), (0, 0), ground)
 
     sun = art("sun", dark)
-    sun_w = short * M["weatherSize"] * SUN_WIDTH
+    sun_w = L.weather_size * SUN_WIDTH
     sun = sun.resize((round(sun_w * K), round(sun_w * K * sun.height / sun.width)), Image.LANCZOS)
-    cx, cy = lx + lw * M["weatherCenterX"], ly + lh * M["weatherCenterY"]
+    (cx, cy), _ = L.weather_place(u)
     pic.alpha_composite(sun, (round(cx * K - sun.width / 2), round(cy * K - sun.height / 2)))
 
     lines = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(lines)
     draw.line([(x * K, y * K) for x, y in line], fill=PENCIL[dark] + (round(255 * PENCIL_OPACITY),),
               width=round(PENCIL_WIDTH * K), joint="curve")
-    up = (-math.sin(math.radians(SLOPE_DEG)), -math.cos(math.radians(SLOPE_DEG)))
-    a, b = point(u), point(u_projected if u_projected is not None else u)
-    a = (a[0] + up[0] * PROJECTION["lift"], a[1] + up[1] * PROJECTION["lift"])
-    b = (b[0] + up[0] * PROJECTION["lift"], b[1] + up[1] * PROJECTION["lift"])
+    a, b = L.projection_segment(u, u_projected if u_projected is not None else u)
     length = math.hypot(b[0] - a[0], b[1] - a[1])
     # No projection (`u_projected` None, the scene's `projectedPosition` nil, or one at u): nothing drawn for it.
     if length > 1e-9:
@@ -131,7 +119,7 @@ def backdrop(dark: bool, u: float, u_projected: float | None):
         r = PROJECTION["end"] * K
         draw.ellipse((b[0] * K - r, b[1] * K - r, b[0] * K + r, b[1] * K + r), fill=ochre)
     pic.alpha_composite(lines)
-    return pic, point(u), box * FIGURE_SHARE
+    return pic, point(u), L.figure_height
 
 
 def finish(pic: Image.Image, dark: bool) -> Image.Image:

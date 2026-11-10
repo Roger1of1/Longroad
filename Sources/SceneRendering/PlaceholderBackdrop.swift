@@ -24,7 +24,7 @@ struct PlaceholderBackdrop: View {
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(palette.weatherGlyph.color)
                     .frame(width: layout.weatherSize, height: layout.weatherSize)
-                    .position(layout.weatherCenter)
+                    .position(layout.weatherPlace(figureAt: parameters.position).center)
             }
         }
     }
