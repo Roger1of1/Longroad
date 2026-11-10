@@ -199,24 +199,33 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     }
 }
 
-/// 套一个字样：字体、墨色（缺省是字样的墨色，调用方可以换）、按动态字体缩放的字距与行距。A style with a lining-figure role
-/// (`NotebookTextStyle.lining`) is drawn at its role's size scaled the same way (`NotebookFont.LiningRole`). Under Bold Text the
-/// role is read for the environment's `legibilityWeight` (`NotebookFont.role(for:_:)`): its face one bundled step heavier.
+/// 套一个字样：字体、墨色（缺省是字样的墨色，调用方可以换）、按动态字体缩放的字距与行距。Under Bold Text the role is read for
+/// the environment's weight (`NotebookFont.role(for:_:)`): its face one bundled step heavier.
+///
+/// A role that takes a font feature or a named fallback is drawn through CoreText at its size scaled the same way
+/// (`NotebookFont.typeset`, "Roles drawn through CoreText" in NotebookFont.swift): Reddit Mono with its plain zero, a style on
+/// a lining-figure role (`NotebookTextStyle.lining`) with lining figures, and in Chinese (the environment's locale) every
+/// Alegreya role with lining figures and the titles in their calmer Chinese weight and size.
 struct NotebookTextModifier: ViewModifier {
     let style: NotebookTextStyle
     let color: NotebookColor
+    /// What the style's role asks `NotebookFont.face` for (nil for none).
+    private let request: NotebookFont.Request?
     @ScaledMetric private var tracking: CGFloat
     @ScaledMetric private var lineSpacing: CGFloat
-    /// The lining-figure role's size at the current text size (0 for a style without one).
-    @ScaledMetric private var liningSize: CGFloat
+    /// The role's size at the current text size (0 without a request).
+    @ScaledMetric private var roleSize: CGFloat
     @Environment(\.legibilityWeight) private var legibilityWeight
+    @Environment(\.locale) private var locale
 
     init(style: NotebookTextStyle, color: NotebookColor? = nil) {
+        let request: NotebookFont.Request? = NotebookFont.request(of: { style.font })
         self.style = style
         self.color = color ?? style.color
+        self.request = request
         _tracking = ScaledMetric(wrappedValue: style.tracking, relativeTo: style.relativeTo)
         _lineSpacing = ScaledMetric(wrappedValue: style.lineSpacing, relativeTo: style.relativeTo)
-        _liningSize = ScaledMetric(wrappedValue: style.lining?.size ?? 0, relativeTo: style.relativeTo)
+        _roleSize = ScaledMetric(wrappedValue: request?.size ?? 0, relativeTo: request?.relativeTo ?? style.relativeTo)
     }
 
     func body(content: Content) -> some View {
@@ -228,21 +237,36 @@ struct NotebookTextModifier: ViewModifier {
     }
 
     private var font: Font {
-        NotebookFont.role(for: legibilityWeight) {
-            guard let lining = style.lining else { return style.font }
-            return lining.font(scaledSize: liningSize)
+        let chinese: Bool = NotebookFont.isChinese(locale)
+        return NotebookFont.role(for: legibilityWeight) {
+            NotebookFont.typeset(request, scaledSize: roleSize, lining: style.lining != nil, chinese: chinese) ?? style.font
         }
     }
 }
 
 /// A `NotebookFont` role set on its own, where a view takes the font but not the rest of a style (its own colour, no kerning):
-/// read for the environment's `legibilityWeight`, so Bold Text draws it one bundled face heavier (`NotebookFont.role(for:_:)`).
+/// read for the environment's weight, so Bold Text draws it one bundled face heavier (`NotebookFont.role(for:_:)`), and drawn
+/// through CoreText when it takes a font feature or a named fallback, as `NotebookTextModifier` draws a style's role.
 struct NotebookFontModifier: ViewModifier {
     let role: () -> Font
+    /// What the role asks `NotebookFont.face` for (nil for none: a system font), and its size at the current text size.
+    private let request: NotebookFont.Request?
+    @ScaledMetric private var roleSize: CGFloat
     @Environment(\.legibilityWeight) private var legibilityWeight
+    @Environment(\.locale) private var locale
+
+    init(role: @escaping () -> Font) {
+        let request: NotebookFont.Request? = NotebookFont.request(of: role)
+        self.role = role
+        self.request = request
+        _roleSize = ScaledMetric(wrappedValue: request?.size ?? 0, relativeTo: request?.relativeTo ?? .body)
+    }
 
     func body(content: Content) -> some View {
-        let font: Font = NotebookFont.role(for: legibilityWeight, role)
+        let chinese: Bool = NotebookFont.isChinese(locale)
+        let font: Font = NotebookFont.role(for: legibilityWeight) {
+            NotebookFont.typeset(request, scaledSize: roleSize, lining: false, chinese: chinese) ?? role()
+        }
         return content.font(font)
     }
 }

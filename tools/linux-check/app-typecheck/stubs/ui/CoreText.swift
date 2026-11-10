@@ -11,6 +11,11 @@ public let kCTFontFeatureSettingsAttribute: CFString = "NSCTFontFeatureSettingsA
 public let kCTFontOpenTypeFeatureTag: CFString = "CTFeatureOpenTypeTag"
 public let kCTFontOpenTypeFeatureValue: CFString = "CTFeatureOpenTypeValue"
 public func CTFontDescriptorCreateWithAttributes(_ attributes: CFDictionary) -> CTFontDescriptor { CTFontDescriptor() }
+// A named fallback tried before the system's own (the Chinese titles, `NotebookFont.typeset`). CTFontDescriptor.h:
+// `CTFontDescriptorRef CTFontDescriptorCreateWithNameAndSize(CFStringRef name, CGFloat size)` and
+// `const CFStringRef kCTFontCascadeListAttribute`, both iOS 3.2 and later.
+public let kCTFontCascadeListAttribute: CFString = "NSCTFontCascadeListAttribute"
+public func CTFontDescriptorCreateWithNameAndSize(_ name: CFString, _ size: CGFloat) -> CTFontDescriptor { CTFontDescriptor() }
 public func CTFontCreateWithFontDescriptor(_ descriptor: CTFontDescriptor, _ size: CGFloat, _ matrix: UnsafePointer<Int>?) -> CTFont {
     CTFont()
 }
