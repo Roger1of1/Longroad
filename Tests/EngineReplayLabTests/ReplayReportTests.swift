@@ -57,7 +57,8 @@ struct ReplayReportTests {
             .p7DaytimeGate, .p7DaytimeGateHoldout, .p7Cardio, .p7CardioHoldout, .p7AppleT37b, .p7AppleT37bHoldout, .p7AppleLoad, .p7AppleLoadHoldout,
             .p7Final, .p7FinalHoldout, .p7FinalApple, .p7FinalAppleHoldout, .acComparators, .acAppleGap,
             .realism, .realismHoldout, .realismApple, .realismAppleHoldout, .rd2LevelShift,
-            .appleAcuteGapGrid, .appleAcuteGapHoldout, .appleAcuteGapFresh, .dailyAge,
+            .appleAcuteGapGrid, .appleAcuteGapHoldout, .appleAcuteGapFresh, .dailyAge, .pictureCombinations,
+            .pictureCombinationsHoldout,
         ])
         for a in sections {
             for b in sections where a != b {
@@ -68,7 +69,7 @@ struct ReplayReportTests {
             "", "9.", "10.", "11.", "12.", "13.", "14.", "15.", "16.", "16h.", "17.", "17h.", "18.", "18h.", "19.", "19h.", "22.", "22h.", "20.", "20.4.", "20.5.", "20.5h.",
             "23.", "23h.", "24.", "24h.", "25.", "26.", "26h.", "27.", "27h.", "21.G.",
             "28.", "28h.", "29.", "29h.", "30.", "30h.", "21.Q.", "31.", "31h.", "30b.", "30bh.", "30bf.", "32.", "32h.", "33.", "33h.", "34.", "34h.", "35.", "35h.", "36.", "36h.", "37.", "37h.", "37a.", "37ah.", "38.", "39.",
-            "40.", "40h.", "40a.", "40ah.", "41.", "42.", "42h.", "42f.", "43.",
+            "40.", "40h.", "40a.", "40ah.", "41.", "42.", "42h.", "42f.", "43.", "44.", "44h.",
         ])
         #expect(Set(sections.map(\.headingPrefix)).count == sections.count)
         // 阶段 7 的节标记按计划「replay-results-p7-<任务号>」命名。

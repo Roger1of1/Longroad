@@ -76,6 +76,11 @@ import Foundation
 // docs/plans/2026-11-10-figure-daily-age-design.md): the proposed daily level and four variants over the null and acute runs of the
 // Apple Watch and WHOOP-format panels, and the null runs of TS-6 V1a and V7; writes section 43 (marker replay-results-daily-age).
 // --preset full (default, tuning seeds), holdout or smoke; --apple-only skips the WHOOP-format panels; --no-realism skips V1a and V7.
+// --picture-combinations (preregistration docs/plans/2026-11-10-picture-combinations-preregistration.md, a DRAFT: do not run before
+// Roger approves it): the downhill's candidates, the daily age's reference window and the strain day, with the common yardstick,
+// on the daily age's panels; writes section 44 (marker replay-results-picture-combinations) with --preset full (default, tuning
+// seeds: selects), or 44h. (-holdout) with --preset holdout --selected <A>,<B>,<C> (confirms, no reselection); smoke is a small
+// check; --apple-only and --no-realism as for --daily-age. Refuses to run without --approved (given only after the approval).
 // 命令行工具的标准输出与标准错误用 FileHandle（全局约束：库里不许 print）。
 
 func writeLine(_ text: String, to handle: FileHandle = .standardError) {
@@ -171,6 +176,10 @@ if arguments.contains("--apple-acute-gap") {
 }
 if arguments.contains("--daily-age") {
     await runDailyAge(arguments: arguments)
+    exit(0)
+}
+if arguments.contains("--picture-combinations") {
+    await runPictureCombinations(arguments: arguments)
     exit(0)
 }
 var configuration: ReplayConfiguration
@@ -791,6 +800,57 @@ func runDailyAge(arguments: [String]) async {
     }
     writeLine("done in \(clock.now - start)")
     emit(ReplayReport.dailyAgeMarkdown(set, command: command), section: .dailyAge, arguments: arguments)
+}
+
+/// `--picture-combinations`: the picture-combinations preregistration's run (`PictureCombinationsEvaluation`; preregistration
+/// `docs/plans/2026-11-10-picture-combinations-preregistration.md`, a draft: not to be run before Roger approves it).
+func runPictureCombinations(arguments: [String]) async {
+    // A speed bump for the preregistration's hard rule: no candidate runs over the populations before Roger fills in the draft's
+    // Approval line. The flag is given only by the commands of its section E, after that approval.
+    guard arguments.contains("--approved") else {
+        writeLine("--picture-combinations runs the candidates of a DRAFT preregistration "
+            + "(docs/plans/2026-11-10-picture-combinations-preregistration.md). Add --approved only once Roger has filled in "
+            + "its Approval line.")
+        exit(2)
+    }
+    var configuration: ReplayConfiguration
+    let preset = value(after: "--preset", in: arguments) ?? "full"
+    switch preset {
+    case "full": configuration = .full
+    case "holdout": configuration = .holdout
+    case "smoke": configuration = .smoke
+    case let other:
+        writeLine("--picture-combinations accepts full, holdout or smoke (got \(other))")
+        exit(2)
+    }
+    var confirming: PictureSelection?
+    if let argument = value(after: "--selected", in: arguments) {
+        guard let parsed = PictureSelection(argument: argument) else {
+            writeLine("--selected takes <A id>,<B id>,<C id>, for example G5,R7,C1 (got \(argument))")
+            exit(2)
+        }
+        confirming = parsed
+    }
+    if preset == "holdout", confirming == nil {
+        writeLine("--preset holdout confirms the tuning seeds' selection: give it with --selected <A>,<B>,<C>")
+        exit(2)
+    }
+    configuration.levelFreezeCaps = []
+    applyUsers(&configuration, arguments)
+    var panels = DailyAgeEvaluation.Panel.allCases
+    if arguments.contains("--apple-only") { panels.removeAll { !$0.isApple } }
+    if arguments.contains("--no-realism") { panels.removeAll(where: \.isRealism) }
+    let command = commandLine(arguments)
+    writeLine("Picture combinations: \(configuration.populationSeeds.count * configuration.usersPerSeed) users, panels "
+        + panels.map(\.rawValue).joined(separator: ", ") + "…")
+    let clock = ContinuousClock()
+    let start = clock.now
+    let set = await PictureCombinationsEvaluation.evaluate(configuration, panels: panels) { done, all in
+        if done % 10 == 0 || done == all { writeLine("  \(done)/\(all)") }
+    }
+    writeLine("done in \(clock.now - start)")
+    let section: ReplayReport.Section = confirming == nil ? .pictureCombinations : .pictureCombinationsHoldout
+    emit(ReplayReport.pictureCombinationsMarkdown(set, command: command, confirming: confirming), section: section, arguments: arguments)
 }
 
 /// `--apple-acute-gap`: the Apple acute-gap grid (`AppleAcuteGapGrid`; preregistration
