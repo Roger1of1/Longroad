@@ -155,6 +155,10 @@ public struct FigureActionPlayer: Sendable {
     public internal(set) var time: Double
     /// The strip tolerance (PSD px), as `FigureRig`'s.
     public let stripTolerance: Double
+    /// The body it plays (the reference by default): every clip is written for the reference and retargeted onto another body
+    /// (`ClipRetarget`, nil for the reference), whose contacts it keeps.
+    public let body: FigureBody
+    let retarget: ClipRetarget?
 
     let startTime: Double
     /// Steps since `startTime`, including those a long gap skipped; `current` is the frame after them, `previous` the one before.
@@ -193,9 +197,21 @@ public struct FigureActionPlayer: Sendable {
 
     /// A player standing at x = 0 (its near foot in front) at animation time `time`, with `clips` (default: the bundled
     /// ones). `seed` drives the blinks, the breaths and the weighted exits.
+    ///
+    /// `body`: the body it plays (another body's clips are retargeted onto it as they are added, and play at its tempo).
     public init(
         parameters: WalkParameters = WalkParameters(), clips: FigureClipLibrary = .bundled, seed: UInt32 = 1,
-        options: Options = Options(), stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0
+        options: Options = Options(), stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0,
+        body: FigureBody = .reference
+    ) {
+        self.init(parameters: parameters, clips: clips, seed: seed, options: options, stripTolerance: stripTolerance, time: time,
+                  body: body, clipsOnBody: false)
+    }
+
+    /// `clipsOnBody`: the clips are already on the body (a still of a clip the player has retargeted), so they are not again.
+    init(
+        parameters: WalkParameters, clips: FigureClipLibrary, seed: UInt32 = 1, options: Options, stripTolerance: Double,
+        time: Double = 0, body: FigureBody, clipsOnBody: Bool
     ) {
         var walk = parameters.walkable
         walk.loopSeconds = nil
@@ -208,8 +224,10 @@ public struct FigureActionPlayer: Sendable {
         self.time = time
         startTime = time
         self.stripTolerance = max(0.25, stripTolerance)
-        layout = self.stripTolerance == FigureRig.defaultStripTolerance
-            ? Self.defaultLayout : StripLayout(tolerance: self.stripTolerance, hairBends: true)
+        self.body = body
+        retarget = body.isReference ? nil : ClipRetarget(body: body.skeleton, parameters: walk)
+        layout = self.stripTolerance == FigureRig.defaultStripTolerance && body.isReference
+            ? Self.defaultLayout : StripLayout(tolerance: self.stripTolerance, hairBends: true, body: body)
         tangent = tan(walk.slopeDegrees * RigMath.degree)
         loco = Loco(slope: walk.slopeDegrees)
         auto = Automatic(seed: seed)
@@ -217,7 +235,7 @@ public struct FigureActionPlayer: Sendable {
         let empty = PlayerFrame.empty
         previous = empty
         current = empty
-        for clip in clips.clips.values { playable[clip.name] = PlayableClip(clip) }
+        for clip in clips.clips.values { playable[clip.name] = PlayableClip(clipsOnBody ? clip : onBody(clip)) }
         placeStanding()
     }
 
@@ -263,7 +281,7 @@ public struct FigureActionPlayer: Sendable {
     @discardableResult
     public mutating func play(clip: FigureClip, fade: Double? = nil, cut: [FigureClip.Track] = []) -> Bool {
         library.add(clip)
-        playable[clip.name] = PlayableClip(clip)
+        playable[clip.name] = PlayableClip(onBody(clip))
         stillCache = stillCache.filter { !$0.key.hasPrefix(clip.name + "|") }
         return play(clip: clip.name, fade: fade, cut: cut)
     }
@@ -287,6 +305,9 @@ public struct FigureActionPlayer: Sendable {
         cutTrack(track == .body ? 0 : 1, fade: Self.fade(fade), &events)
         pendingEvents += events
     }
+
+    /// `clip` on the player's body: retargeted onto another body (`ClipRetarget.clip`), as written on the reference.
+    func onBody(_ clip: FigureClip) -> FigureClip { retarget.map { $0.clip(clip) } ?? clip }
 
     /// A fade given by a caller: at least 0, and 0 when it is not finite.
     static func fade(_ fade: Double?) -> Double? { fade.map { $0.isFinite ? max(0, $0) : 0 } }
@@ -410,13 +431,18 @@ public struct FigureActionPlayer: Sendable {
     /// The figure now in the first PSD's 20 parts: every part once, back to front (a clip's draw order applied), each with its
     /// attachment.
     public func pose() -> FigurePose {
-        Self.pose(interpolated(), flex: parameters.flex, layout: layout)
+        Self.pose(interpolated(), flex: parameters.flex, layout: layout, skeleton: skeleton)
     }
 
     /// A frame drawn in the first PSD's parts: skinned and cut by `layout`, each part with its attachment, in the frame's draw
-    /// order. `pose()`, `pose(handingOverTo:weight:)`, `pose(layout:)` and the stills share it.
-    static func pose(_ frame: PlayerFrame, flex: Double, layout: StripLayout) -> FigurePose {
-        let skin = FigureSkin(joints: frame.joints, flex: flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
+    /// order. `pose()`, `pose(handingOverTo:weight:)`, `pose(layout:)` and the stills share it. A body drawn in its own slots is
+    /// drawn in them (`PartPose.image`), each slot's attachment's image, in the frame's draw order.
+    static func pose(_ frame: PlayerFrame, flex: Double, layout: StripLayout, skeleton: RigSkeleton) -> FigurePose {
+        let skin = FigureSkin(joints: frame.joints, flex: flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation,
+                              skeleton: skeleton)
+        if layout.drawsSlots {
+            return FigurePose(layout.slotPose(skin, attachments: frame.attachments(.slots), order: frame.drawOrder))
+        }
         var pose = layout.pose(skin, deformation: FigureDeformation(frame.deform))
         let attachments = frame.attachments(.firstPSD)
         for k in pose.parts.indices { pose.parts[k].attachment = attachments[pose.parts[k].part.rawValue] }
@@ -433,7 +459,8 @@ public struct FigureActionPlayer: Sendable {
     /// eyes and mouth on the head.
     public func slotPose() -> FigureSlotPose {
         let frame = interpolated()
-        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
+        let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation,
+                              skeleton: skeleton)
         return layout.slotPose(skin, attachments: frame.attachments(.slots), order: frame.drawOrder)
     }
 
@@ -445,7 +472,7 @@ public struct FigureActionPlayer: Sendable {
     /// hair is rigid); the attachments and the draw order are this frame's. A weight that is not finite counts as 1.
     public func pose(handingOverTo rig: FigureRig, weight: Double) -> FigurePose {
         let (frame, flex) = handOver(to: rig, weight: weight)
-        return Self.pose(frame, flex: flex, layout: layout)
+        return Self.pose(frame, flex: flex, layout: layout, skeleton: skeleton)
     }
 
     /// The frame and torso flex `pose(handingOverTo:weight:)` draws (and `meshFrame(handingOverTo:weight:mesh:)`).
@@ -567,7 +594,7 @@ struct PlayerFrame: Sendable {
     }
 
     static let empty = PlayerFrame(
-        joints: ClipKinematics.forward(ChannelPose(), tangent: 0), hairRotation: 0, tuftRotation: Sides(0, 0), channels: ChannelPose(),
+        joints: ClipKinematics.reference.forward(ChannelPose(), tangent: 0), hairRotation: 0, tuftRotation: Sides(0, 0), channels: ChannelPose(),
         swaps: SwapList(), blink: nil, look: nil, drawOrder: nil, walkShare: 0, springs: .defaults
     )
 }

@@ -61,38 +61,38 @@ enum WalkSolver {
 
     /// Stance: the heel strikes and rolls onto the flat foot, then the heel rises and the foot pivots on the ball, the toe
     /// staying on the ground.
-    static func stance(_ p: Double, hipX: Double, _ g: Gait) -> Foot {
+    static func stance(_ p: Double, hipX: Double, _ g: Gait, _ K: RigSkeleton) -> Foot {
         let th = g.slope
-        let c0 = 0.5 * g.distance * g.stance + g.bias, footLength = RigSkeleton.heel + RigSkeleton.ball
+        let c0 = 0.5 * g.distance * g.stance + g.bias, footLength = K.heel + K.ball
         let along = Vec2(x: cos(th * RigMath.degree), y: sin(th * RigMath.degree))
         let u = p / g.stance
         let hx = hipX + c0 - g.distance * g.stance * u
         let heelOnGround = Vec2(x: hx, y: g.groundY(hx))
         if u < g.heelRise {
             let pitch = th + g.strike * (1 - RigMath.smoother(u / g.rollIn))
-            return Foot(ankle: heelOnGround + RigMath.rotate(Vec2(x: RigSkeleton.heel, y: RigSkeleton.ankleHeight), pitch), pitch: pitch, toe: 0)
+            return Foot(ankle: heelOnGround + RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), pitch), pitch: pitch, toe: 0)
         }
         // Heel rise: starts from rest (quadratic) and turns fastest at toe-off, where the swing takes over.
         let k = (u - g.heelRise) / (1 - g.heelRise)
         let lift = g.push * k * k
         let ball = heelOnGround + along * footLength
-        return Foot(ankle: ball + RigMath.rotate(Vec2(x: -RigSkeleton.ball, y: RigSkeleton.ankleHeight), th + lift), pitch: th + lift, toe: -lift)
+        return Foot(ankle: ball + RigMath.rotate(Vec2(x: -K.ball, y: K.ankleHeight), th + lift), pitch: th + lift, toe: -lift)
     }
 
     /// One foot at phase `p`. Swing: the ankle relative to the hip (x) and to the ground (y), and the foot's pitch, are
     /// Hermite curves that start with the toe-off position and velocity and land with the ankle at rest on the ground.
-    static func foot(_ p: Double, hipX: Double, _ g: Gait) -> Foot {
-        if p < g.stance { return stance(p, hipX: hipX, g) }
+    static func foot(_ p: Double, hipX: Double, _ g: Gait, _ K: RigSkeleton) -> Foot {
+        if p < g.stance { return stance(p, hipX: hipX, g, K) }
         let th = g.slope, tn = g.tangent
         let u = (p - g.stance) / (1 - g.stance), sw = 1 - g.stance, h = 1e-3
         let hipAtOff = hipX - g.distance * (p - g.stance)
-        let s0 = stance(g.stance - 1e-6, hipX: hipAtOff, g), s1 = stance(g.stance - 1e-6 - h, hipX: hipAtOff, g)
+        let s0 = stance(g.stance - 1e-6, hipX: hipAtOff, g, K), s1 = stance(g.stance - 1e-6 - h, hipX: hipAtOff, g, K)
         let dAx = (s0.ankle.x - s1.ankle.x) / h, dAy = (s0.ankle.y - s1.ankle.y) / h, dP = (s0.pitch - s1.pitch) / h
         let start = Vec2(x: s0.ankle.x - hipAtOff, y: s0.ankle.y - g.groundY(s0.ankle.x))
         // The derivative with the hip held = the velocity relative to the hip; then per unit of u.
         let vStart = Vec2(x: dAx * sw, y: (dAy - tn * dAx) * sw)
         let c0 = 0.5 * g.distance * g.stance + g.bias, pitchAtStrike = th + g.strike
-        let heel = RigMath.rotate(Vec2(x: RigSkeleton.heel, y: RigSkeleton.ankleHeight), pitchAtStrike)
+        let heel = RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), pitchAtStrike)
         let end = Vec2(x: c0 + heel.x, y: heel.y - tn * heel.x)
         let rx = RigMath.hermite(start.x, end.x, vStart.x, -g.distance * sw, u)
         let ry = RigMath.hermite(start.y, end.y, vStart.y, 0, u) + g.lift * RigMath.bump(u)
@@ -116,9 +116,9 @@ enum WalkSolver {
 
     /// Moves the gait `steps` steps of `dt` ahead without simulating them, after a long gap: the hip, phase and clock advance
     /// and the slope arrives; the limb springs keep their state, the hip starts afresh at its target and the chest's velocity
-    /// memory is cleared, so the next steps start without a jolt.
-    static func fastForward(_ s: inout WalkState, parameters: WalkParameters, steps: Int, dt: Double) {
-        let p = parameters.walkable
+    /// memory is cleared, so the next steps start without a jolt. The walk's lengths are on `K`'s legs.
+    static func fastForward(_ s: inout WalkState, parameters: WalkParameters, steps: Int, dt: Double, skeleton K: RigSkeleton) {
+        let p = K.walking(parameters.walkable)
         let seconds = Double(steps) * dt, cycle = p.cycleDuration
         s.slopeShown = p.slopeDegrees
         s.hipX += gait(p, slope: s.slopeShown).distance / cycle * seconds
@@ -153,16 +153,17 @@ enum WalkSolver {
         var groundY: Double
     }
 
-    /// Advances `s` by `dt` seconds and returns the joints there. With `dt` 0 it only reads (the springs stay put). The gait's
-    /// divisors are read in range (`WalkParameters.walkable`), so no set built in code divides by zero.
-    static func step(_ s: inout WalkState, parameters p: WalkParameters, dt: Double) -> LabJoints {
-        step(&s, parameters: p, dt: dt, posture: .walking, breathing: true)
+    /// Advances `s` by `dt` seconds on the body whose skeleton is `K` and returns the joints there. With `dt` 0 it only reads
+    /// (the springs stay put). The gait's divisors are read in range (`WalkParameters.walkable`), so no set built in code divides
+    /// by zero; its lengths are on `K`'s legs (`RigSkeleton.walking`).
+    static func step(_ s: inout WalkState, parameters p: WalkParameters, dt: Double, skeleton K: RigSkeleton) -> LabJoints {
+        step(&s, parameters: p, dt: dt, posture: .walking, breathing: true, skeleton: K)
     }
 
     /// One step of a posture. `breathing` false is the lab's `breath: false`: the action player breathes for the figure itself.
-    static func step(_ s: inout WalkState, parameters: WalkParameters, dt: Double, posture: Posture, breathing: Bool) -> LabJoints {
-        typealias K = RigSkeleton
-        let p = parameters.walkable
+    static func step(_ s: inout WalkState, parameters: WalkParameters, dt: Double, posture: Posture, breathing: Bool,
+                     skeleton K: RigSkeleton) -> LabJoints {
+        let p = K.walking(parameters.walkable)
         if dt > 0 {
             s.slopeShown = RigMath.lerp(s.slopeShown, p.slopeDegrees, 1 - exp(-dt * 3))
             s.simT += dt
@@ -174,10 +175,10 @@ enum WalkSolver {
         case .walking:
             // Widget loop: every period must divide the loop, so breathing is off while walking.
             breath = looping || !breathing ? 0 : sin(s.simT * 2 * Double.pi / 3.6)
-            lower = walking(&s, parameters: p, dt: dt, slope: th)
+            lower = walking(&s, parameters: p, dt: dt, slope: th, K)
         case .standing(let front):
             breath = breathing ? sin(s.simT * 2 * Double.pi / 3.6) : 0
-            lower = standing(&s, front: front, slope: th, breath: breath)
+            lower = standing(&s, front: front, slope: th, breath: breath, K)
         }
         let phase = s.phase
         let hip = lower.hip
@@ -185,7 +186,13 @@ enum WalkSolver {
 
         // Lean split over hip, mid-spine and neck; the head cancels most of it.
         let total = kLean + lower.extraLean + K.artLean
-        let lean1 = total * K.leanSplit.hip, lean2 = lean1 + total * K.leanSplit.mid, lean3 = lean2 + total * K.leanSplit.neck
+        var lean1 = total * K.leanSplit.hip, lean2 = lean1 + total * K.leanSplit.mid, lean3 = lean2 + total * K.leanSplit.neck
+        // Another body keeps the lean it is drawn with (a stoop; the lab's `REST_LEAN`); the reference has none.
+        if let lean = K.restLean {
+            lean1 += lean.pelvis
+            lean2 += lean.pelvis + lean.chest
+            lean3 += lean.pelvis + lean.chest + lean.neck
+        }
         let spineMid = hip + RigMath.up(lean1, K.pelvis)
         let neck = spineMid + RigMath.up(lean2 + 0.6 * breath, K.chest)
         var headAngle = lean3 * K.headKeep - p.headPitchDegrees
@@ -238,7 +245,7 @@ enum WalkSolver {
             }
             let av = p.secondary ? s.arm[side].v : 0
             let local = K.shoulderLocal[side]
-            let shoulder = chest.point(a: local.x, b: local.y - 0.0012 * ua)
+            let shoulder = chest.point(a: local.x, b: local.y - K.shoulderFollow * ua)
             let el = max(2, elbowBend - RigMath.clamp(av * 0.06, -10, 10))
             let wristLag: Double, bow: Double
             if moving {
@@ -255,12 +262,12 @@ enum WalkSolver {
             let elbow = shoulder + RigMath.down(a0, drawn.upperArm)
             let wrist = elbow + RigMath.down(a0 + el, drawn.forearm)
             arms[side] = LabJoints.Arm(shoulder: shoulder, elbow: elbow, wrist: wrist,
-                                       hand: wrist + RigMath.down(a0 + el + 6 + wristLag, 0.2), bow: bow)
+                                       hand: wrist + RigMath.down(a0 + el + 6 + wristLag, K.hand), bow: bow)
         }
 
         let flutterRate = looping ? 1 / p.loopSeconds! : 1.4
         let tail = ScarfModel.hang(spineMid: spineMid, neck: neck, chest: chest, dt: dt, live: moving, keep: p.secondary,
-                                   state: &s.scarf, clock: s.simT, flutterRate: flutterRate)
+                                   state: &s.scarf, clock: s.simT, flutterRate: flutterRate, skeleton: K)
         return LabJoints(
             hip: hip, spineMid: spineMid, neck: neck, headBase: headBase, head: head, headAngle: headAngle,
             legs: legs, arms: arms, tail: tail.points, tailAngles: tail.angles, groundY: lower.groundY, phase: phase,
@@ -269,8 +276,7 @@ enum WalkSolver {
     }
 
     /// The walk's gait, hip height, lean and arm targets for one step.
-    private static func walking(_ s: inout WalkState, parameters p: WalkParameters, dt: Double, slope th: Double) -> Lower {
-        typealias K = RigSkeleton
+    private static func walking(_ s: inout WalkState, parameters p: WalkParameters, dt: Double, slope th: Double, _ K: RigSkeleton) -> Lower {
         let cycle = p.cycleDuration
         let g = gait(p, slope: th)
         if dt > 0 {
@@ -279,7 +285,7 @@ enum WalkSolver {
         }
         let phase = s.phase, hipX = s.hipX
         let pA = phase, pB = (phase + 0.5).truncatingRemainder(dividingBy: 1)
-        let feet = Sides(foot(pA, hipX: hipX, g), foot(pB, hipX: hipX, g))
+        let feet = Sides(foot(pA, hipX: hipX, g, K), foot(pB, hipX: hipX, g, K))
 
         // Hip height: the lowest of the wanted height and what both feet can reach, as a smooth minimum (no kink once per
         // step), then a very fast spring for the small remaining kinks (about 1/30 s, no visible lag); with `hipTrack` it
@@ -314,20 +320,20 @@ enum WalkSolver {
                      armTarget: armTarget, elbowTarget: elbowTarget, originX: hipX, groundY: g.groundY(hipX))
     }
 
-    /// The stand (the lab's `solve` for `standing`): both feet flat, `front` 0.08 ahead of the hip and the other 0.22 behind;
-    /// the hip sways 0.03 over 7 s and stays within reach of both feet; the head nods 2° over 9 s; the arms hang.
-    private static func standing(_ s: inout WalkState, front: Int, slope th: Double, breath: Double) -> Lower {
-        typealias K = RigSkeleton
+    /// The stand (the lab's `solve` for `standing`): both feet flat, `front` 0.08 ahead of the hip and the other 0.22 behind
+    /// (`RigSkeleton.standFeet`); the hip sways 0.03 over 7 s and stays within reach of both feet; the head nods 2° over 9 s; the
+    /// arms hang. Another body's lengths are on its legs (`RigSkeleton.kb`), its hip at its own stand's height.
+    private static func standing(_ s: inout WalkState, front: Int, slope th: Double, breath: Double, _ K: RigSkeleton) -> Lower {
         s.phase = 0
         let tangent = tan(th * RigMath.degree)
         let hipX = s.hipX
-        let hx = hipX + 0.03 * sin(s.simT * 2 * Double.pi / 7)
+        let hx = hipX + K.standSway * sin(s.simT * 2 * Double.pi / 7)
         func flat(_ x: Double) -> Foot {
             let heel = Vec2(x: x, y: x * tangent)
             return Foot(ankle: heel + RigMath.rotate(Vec2(x: K.heel, y: K.ankleHeight), th), pitch: th, toe: 0)
         }
-        let feet = Sides(flat(hipX + (front != 0 ? -0.22 : 0.08)), flat(hipX + (front != 0 ? 0.08 : -0.22)))
-        var hy = hx * tangent + K.ankleHeight + K.leg * 0.975 + 0.008 * breath
+        let feet = Sides(flat(hipX + (front != 0 ? K.standFeet.back : K.standFeet.front)), flat(hipX + (front != 0 ? K.standFeet.front : K.standFeet.back)))
+        var hy = hx * tangent + K.ankleHeight + K.leg * K.standHip + K.standBreath * breath
         for f in [feet.near, feet.far] {
             let dx = f.ankle.x - hx, r = K.leg * 0.995
             hy = min(hy, f.ankle.y + max(0, r * r - dx * dx).squareRoot())
@@ -351,8 +357,8 @@ enum WalkSolver {
         var speed: Double { distance / cycle }
     }
 
-    static func stepGeometry(_ parameters: WalkParameters, slope th: Double) -> StepGeometry {
-        let p = parameters.walkable
+    static func stepGeometry(_ parameters: WalkParameters, slope th: Double, skeleton K: RigSkeleton) -> StepGeometry {
+        let p = K.walking(parameters.walkable)
         let w = p.gait
         let d = 2 * w.stepLen * w.stride * p.strideScale * cos(th * RigMath.degree)
         return StepGeometry(cycle: p.cycleDuration, distance: d, stance: w.beta,
@@ -387,8 +393,7 @@ enum ScarfModel {
     /// The tail's centre line (knot, two joints, tip) and each segment's angle (radians). `live`: the sway's spring and the
     /// flutter run; `keep` without `live`: the spring holds its value (a read-only step). `clock` drives the flutter.
     static func hang(spineMid: Vec2, neck: Vec2, chest: RigSkeleton.Frame, dt: Double, live: Bool, keep: Bool,
-                     state s: inout State, clock: Double, flutterRate: Double) -> (points: [Vec2], angles: [Double]) {
-        typealias K = RigSkeleton
+                     state s: inout State, clock: Double, flutterRate: Double, skeleton K: RigSkeleton) -> (points: [Vec2], angles: [Double]) {
         let chestMid = (spineMid + neck) * 0.5
         if let last = s.lastChest, dt > 0 {
             let velocity = (chestMid - last) * (1 / dt)
@@ -424,8 +429,8 @@ enum ScarfModel {
     /// `breeze`: each segment's turn in a breeze (degrees, the player's `Options.breeze`, `Breeze.scarf`), added to its sway and
     /// flutter; nil: none (the lab's scarf as before).
     static func hang(spineMid: Vec2, neck: Vec2, chest: RigSkeleton.Frame, dt: Double, live: Bool, state s: inout State,
-                     clock: Double, settings c: SpringSettings, breeze: (Double, Double, Double)? = nil) -> (points: [Vec2], angles: [Double]) {
-        typealias K = RigSkeleton
+                     clock: Double, settings c: SpringSettings, skeleton K: RigSkeleton,
+                     breeze: (Double, Double, Double)? = nil) -> (points: [Vec2], angles: [Double]) {
         let chestMid = (spineMid + neck) * 0.5
         if let last = s.lastChest, dt > 0 {
             let velocity = (chestMid - last) * (1 / dt)

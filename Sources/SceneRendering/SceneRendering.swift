@@ -102,6 +102,13 @@ import SwiftUI
 /// longer freezes it (`Staged.offset`). Unchanged: walking, running, the stretch after a session, every still (widgets, Reduce Motion,
 /// critical heat), the stages frozen for the UI tests, the frame rate and its power policy (`release-poses`: the moving standing,
 /// reading and resting cases and the two Home cases changed, every other case as in 3.11.0).
+///
+/// 3.13.0 (10 November 2026, figures of other ages and builds; docs/handoffs/characters.md, "Adding a figure to the app"): the
+/// watercolor figure can be drawn as another body (`SceneFigureBody`, the environment's `sceneFigureBody`; FigureRig's
+/// `FigureBody`): its own walk on its legs, every clip retargeted onto it, its own painted slots
+/// (`figure-part-<id>-<key>.png`), on `Canvas` only. Only the app's DEBUG launch argument `-DVFigureBody <id>` sets one until the
+/// choice of body is wired (`SceneFigureBody.resolved(family:age:)`, FigureRig's `FigureBodyCatalog`). Without a body every
+/// build draws exactly as in 3.12.0 (`release-poses`: all cases as before).
 public enum SceneRendering {
-    public static let version = "3.12.0"
+    public static let version = "3.13.0"
 }

@@ -210,13 +210,13 @@ public struct FigureMesh: Sendable {
                         binding.add(FigureSkin.rigidBone(part), 1)
                         bindings.append(binding)
                     } else {
-                        bindings.append(hair ? FigureSkin.hairBinding(at: restPoint) : FigureSkin.binding(part, at: restPoint))
+                        bindings.append(hair ? FigureSkin.hairBinding(at: restPoint, .reference) : FigureSkin.binding(part, at: restPoint, .reference))
                     }
                 }
             }
 
             // The triangles, cell by cell along the bone (as the strips are ordered), each row of cells along it in turn.
-            let line = hair ? FigureSkin.hairAxis : FigureSkin.restAxis(part)
+            let line = hair ? FigureSkin.hairAxis(.reference) : FigureSkin.restAxis(part, .reference)
             let alongRows = line.map { abs($0.to.y - $0.from.y) >= abs($0.to.x - $0.from.x) } ?? true
             var rowStarts: [Int] = []
             var cellStarts = [Int32](repeating: -1, count: nx * ny)
@@ -434,12 +434,12 @@ public struct FigureMeshFrame: Sendable, Equatable {
 extension FigureRig {
     /// The current frame as mesh vertices: what `pose()` draws in strips.
     public func meshFrame(_ mesh: FigureMesh = .standard) -> FigureMeshFrame {
-        mesh.frame(FigureSkin(joints: skeleton(), flex: parameters.flex))
+        mesh.frame(FigureSkin(joints: skeleton(), flex: parameters.flex, skeleton: body.skeleton))
     }
 
     /// `frame` (two walks blended) as mesh vertices: what `pose(_:)` draws in strips.
     public func meshFrame(_ frame: FigureRigFrame, mesh: FigureMesh = .standard) -> FigureMeshFrame {
-        mesh.frame(FigureSkin(joints: frame.joints, flex: frame.flex))
+        mesh.frame(FigureSkin(joints: frame.joints, flex: frame.flex, skeleton: frame.body.skeleton))
     }
 }
 
@@ -447,25 +447,26 @@ extension FigureRigFrame {
     /// The skeleton as mesh vertices: what `pose(stripTolerance:)` draws in strips (every part its own art, the rig's order; a
     /// posture change's blend).
     public func meshFrame(_ mesh: FigureMesh = .standard) -> FigureMeshFrame {
-        mesh.frame(FigureSkin(joints: joints, flex: flex))
+        mesh.frame(FigureSkin(joints: joints, flex: flex, skeleton: body.skeleton))
     }
 }
 
 extension FigureActionPlayer {
     /// The figure now as mesh vertices: what `pose()` draws in strips (the same skeleton, attachments and draw order).
     public func meshFrame(_ mesh: FigureMesh = .standard) -> FigureMeshFrame {
-        Self.meshFrame(interpolated(), flex: parameters.flex, mesh: mesh)
+        Self.meshFrame(interpolated(), flex: parameters.flex, mesh: mesh, skeleton: skeleton)
     }
 
     /// The hand-over to `rig`'s walk as mesh vertices: what `pose(handingOverTo:weight:)` draws in strips.
     public func meshFrame(handingOverTo rig: FigureRig, weight: Double, mesh: FigureMesh = .standard) -> FigureMeshFrame {
         let (frame, flex) = handOver(to: rig, weight: weight)
-        return Self.meshFrame(frame, flex: flex, mesh: mesh)
+        return Self.meshFrame(frame, flex: flex, mesh: mesh, skeleton: skeleton)
     }
 
     /// A frame as mesh vertices, as `pose(_:flex:layout:)` draws it in strips (its version 5 deformation included).
-    static func meshFrame(_ frame: PlayerFrame, flex: Double, mesh: FigureMesh, offset: Vec2 = .zero) -> FigureMeshFrame {
-        let skin = FigureSkin(joints: frame.joints, flex: flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation)
+    static func meshFrame(_ frame: PlayerFrame, flex: Double, mesh: FigureMesh, offset: Vec2 = .zero, skeleton: RigSkeleton) -> FigureMeshFrame {
+        let skin = FigureSkin(joints: frame.joints, flex: flex, hairRotation: frame.hairRotation, tuftRotation: frame.tuftRotation,
+                              skeleton: skeleton)
         return mesh.frame(skin, attachments: frame.attachments(.firstPSD), order: frame.drawOrder, offset: offset,
                           deformation: FigureDeformation(frame.deform))
     }
@@ -476,7 +477,8 @@ extension FigureActionStage {
     public func meshFrame(_ mesh: FigureMesh = .standard) -> FigureMeshFrame {
         withEngineNow { (p: FigureActionPlayer) -> FigureMeshFrame in
             let at: (x: Double, y: Double) = FigureGround.point(along: offset(of: p), slopeDegrees: p.slopeDegrees)
-            return FigureActionPlayer.meshFrame(p.interpolated(), flex: p.parameters.flex, mesh: mesh, offset: Vec2(x: at.x, y: at.y))
+            return FigureActionPlayer.meshFrame(p.interpolated(), flex: p.parameters.flex, mesh: mesh, offset: Vec2(x: at.x, y: at.y),
+                                                skeleton: p.skeleton)
         }
     }
 }

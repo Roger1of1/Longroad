@@ -28,8 +28,8 @@ protocol FigureRendition: Sendable {
     static func of(_ staged: inout RigPoseSource.Staged, at time: Double) -> Self
     /// A posture change's blend of two skeletons (every part its own art, in the rig's order).
     static func of(blend: FigureRigFrame) -> Self
-    /// The PSD's drawn pose on a ground of `slopeDegrees`.
-    static func drawn(slopeDegrees: Double) -> Self
+    /// The drawn pose on a ground of `slopeDegrees`: the PSD's, or another body's own drawing.
+    static func drawn(slopeDegrees: Double, body: FigureBody) -> Self
 }
 
 extension FigurePose: FigureRendition {
@@ -53,8 +53,11 @@ extension FigurePose: FigureRendition {
         blend.pose(stripTolerance: RigPoseSource.stripTolerance)
     }
 
-    static func drawn(slopeDegrees: Double) -> FigurePose {
-        RestPoseProvider.pose(slopeDegrees: slopeDegrees)
+    static func drawn(slopeDegrees: Double, body: FigureBody) -> FigurePose {
+        guard !body.isReference else { return RestPoseProvider.pose(slopeDegrees: slopeDegrees) }
+        // Another body as it is drawn: every slot at its box (its rest skeleton), its origin under its drawn hip on its soles' line.
+        let ground = body.drawnGround ?? FigureJoints.Point(x: FigurePartArt.groundX, y: FigurePartArt.groundY)
+        return FigureRigFrame.drawn(ground: ground, slopeDegrees: slopeDegrees, body: body).pose(stripTolerance: RigPoseSource.stripTolerance)
     }
 }
 
@@ -80,8 +83,8 @@ extension FigureMeshFrame: FigureRendition {
     }
 
     /// The drawn pose reads only the slope. (A drawn pose that is not one strip a part, never with the bundled art, would be an
-    /// empty frame.)
-    static func drawn(slopeDegrees: Double) -> FigureMeshFrame {
+    /// empty frame.) The Metal path draws the reference only (`body` is not read).
+    static func drawn(slopeDegrees: Double, body: FigureBody) -> FigureMeshFrame {
         let mesh = FigureMesh.standard
         return mesh.frame(rigid: RestPoseProvider.pose(slopeDegrees: slopeDegrees))
             ?? FigureMeshFrame(positions: [SIMD2<Float>](repeating: .zero, count: mesh.vertexCount), items: [])

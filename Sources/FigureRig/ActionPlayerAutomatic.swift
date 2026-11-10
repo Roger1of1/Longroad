@@ -305,7 +305,7 @@ extension FigureActionPlayer {
             // The hair tufts (P2): the same drive, plus gravity holding their world direction as the head turns, plus wind.
             for i in 0...1 {
                 let t = s[.tuft(i)]
-                let hang = t.gravity * (reading.head - RigSkeleton.restHeadAngle)
+                let hang = t.gravity * (reading.head - skeleton.restHeadAngle)
                 let wind = t.wind * sin(2 * Double.pi * t.windFrequency * clock - t.windLag)
                 let drive = max(-t.limit, min(t.limit, t.gain * aH + t.turn * rate(reading.head, p.head)))
                 auto.tuft[i].step(to: hang + wind + drive, frequency: t.stiffness, damping: t.damping, dt: dt)
@@ -315,10 +315,11 @@ extension FigureActionPlayer {
         frame.hairRotation = live ? auto.hair.x * s[.hair].mix : 0
         frame.tuftRotation = live ? Sides(auto.tuft.near.x * s[.tuft0].mix, auto.tuft.far.x * s[.tuft1].mix) : Sides(0, 0)
         let chest = RigSkeleton.Frame(origin: j.spineMid, tip: j.neck)
+        let K = skeleton
         let breeze: (Double, Double, Double)? = options.breeze > 0 && live
             ? Breeze.scarf(clock: clock, phases: auto.breezePhase, strength: options.breeze) : nil
         let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: chest, dt: dt, live: live, state: &auto.scarf,
-                                   clock: clock, settings: s[.scarf], breeze: breeze)
+                                   clock: clock, settings: s[.scarf], skeleton: K, breeze: breeze)
         frame.joints.tail = tail.points
         frame.joints.tailAngles = tail.angles
     }

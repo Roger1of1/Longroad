@@ -682,6 +682,163 @@ function stills() {
 }
 
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(LAB, f))).digest('hex').slice(0, 16);
+
+// ---------- Another body (--character <id>; docs/handoffs/characters.md) ----------
+// The lab's registered body (characters/<id>/, as tools/load_art.js loads it, with the reference's landmarks), and on it: the rig's
+// measures (createRig's consts, the kinematics' arms), its walk from rest (its own walk set, walk-variants.json's byAge or
+// character.json's walk; 0° and 5°, joints every 32 steps for 4 s, its slots' skinned meshes at one step) and its stand, and the
+// player playing the clips retargeted onto it (one player drawing the body's own slots): the sequences below and every clip's
+// stills. Written to tools/figure-rig/fixtures/lab-character-<id>.json for FigureRigTests (`CharacterGoldenTests`), which hold
+// FigureBody, FigureRig and FigureActionPlayer on that body to the lab. The reference's fixtures are not touched.
+const CHARACTER = option('--character', null);
+const CHARACTER_SEQUENCES = ['walk_sit_stand_walk_5deg', 'scratch_standing', 'stretch', 'v2_look_sway_nod', 'v2_reach_order',
+  'v2_pins_exits', 'v3_steps', 'v3_seated', 'v4_cyclic_loops', 'v5_deform'];
+const WALK_STATE = { loopT: null, bake: false, flex: 0.8, arms: 'v2', body: 0, spirit: 1, speed: 1, secondary: true, joints: false,
+  skin: 'mesh', view: 'anim' };
+const meshesOf = (rig, names) => {
+  const parts = {};
+  for (const m of rig.meshes) {
+    if (names && !names.includes(m.name)) continue;
+    const pos = [];
+    for (let k = 0; k < m.n; k++) pos.push(r3(m.pos[2 * k] * U), r3(-m.pos[2 * k + 1] * U));
+    parts[m.name] = { image: m.image, vertices: m.n, positions: pos };
+  }
+  return parts;
+};
+function characterWalks(CART, walk) {
+  const out = [];
+  for (const [posture, slope, meshStep] of [['walking', 0, 880], ['walking', 5, 960], ['standing', 0, null]]) {
+    const rig = R.createRig(CART, WALKS, { ...WALK_STATE, walk, posture });
+    rig.setSlope(slope);
+    rig.reset();
+    const tn = Math.tan(slope * Math.PI / 180), samples = [];
+    let mesh = null;
+    for (let step = 1; step <= 960; step++) {
+      const J = rig.step(1, 1 / STEP_HZ);
+      if (step % 32 === 0) {
+        const hipX = posture === 'walking' ? J.hip.x : rig.getGait().hipX, gy = hipX * tn;
+        const F = p => [r3((p.x - hipX) * U), r3((gy - p.y) * U)];
+        samples.push({ step, phase: r5(J.phase), distance: r3(hipX * U), headAngleDeg: r5(J.headAngle),
+          hip: F(J.hip), spineMid: F(J.spineMid), neck: F(J.neck), headBase: F(J.headBase), head: F(J.head),
+          legs: J.leg.map(l => ({ knee: F(l.knee), ankle: F(l.ankle), pitchDeg: r5(l.pitch), toeDeg: r5(l.toe || 0) })),
+          arms: J.arm.map(a => ({ shoulder: F(a.shoulder), elbow: F(a.elbow), wrist: F(a.wrist), hand: F(a.hand), bowUnits: r5(a.bow || 0) })),
+          tail: J.tail.map(F) });
+      }
+      if (step === meshStep) {
+        rig.pose(J);
+        const hipX = J.hip.x, gy = hipX * tn, parts = {};
+        for (const m of rig.meshes) {
+          const pos = [];
+          for (let k = 0; k < m.n; k++) pos.push(r3((m.pos[2 * k] - hipX) * U), r3((gy - m.pos[2 * k + 1]) * U));
+          parts[m.name] = { image: m.image, vertices: m.n, positions: pos };
+        }
+        mesh = { step, parts };
+      }
+    }
+    out.push({ posture, slopeDegrees: slope, samples, mesh });
+  }
+  return out;
+}
+function runCharacter(seq, CART, player) {
+  const clips = LIBRARIES[seq.clips];
+  const opts = { ...player, slope: seq.slope, seed: seq.seed, clips, ...(seq.options || {}) };
+  const p = R.createActionPlayer(CART, WALKS, opts);
+  if (p.partSet !== 'v2' || !p.retargetMap) throw new Error('a body in its own slots, retargeted');
+  const script = [{ step: 0, ...seq.start }];
+  if (seq.start.op === 'startWalking') p.startWalking(seq.start.x, seq.start.phase); else p.startStanding(seq.start.x, seq.start.front);
+  const drive = seq.driver();
+  const samples = [], events = [], slotAttachments = [], locomotion = [], meshes = [];
+  let lastSlots = null, lastLoco = null, step = 0;
+  for (;;) {
+    const F = p.update(1 / STEP_HZ);
+    step++;
+    for (const e of F.events) events.push({ step, name: e.name, source: e.source, ...(e.data === undefined ? {} : { data: e.data }) });
+    const slots = JSON.stringify([Object.keys(F.swaps).sort().map(k => [k, F.swaps[k]]), F.order || null]);
+    if (slots !== lastSlots) { slotAttachments.push({ step, swaps: Object.fromEntries(JSON.parse(slots)[0]), order: F.order || null }); lastSlots = slots; }
+    if (F.loco !== lastLoco) { locomotion.push({ step, loco: F.loco }); lastLoco = F.loco; }
+    if (step % SAMPLE_EVERY === 0) {
+      const J = F.J;
+      samples.push({
+        step, root: r3(p.root * U), walkShare: r5(F.walkW), hairRotDeg: r5(J.hairRot || 0), tuftRotDeg: (J.tuftRot || [0, 0]).map(r5),
+        headAngleDeg: r5(J.headAngle), hip: P(J.hip), spineMid: P(J.spineMid), neck: P(J.neck), headBase: P(J.headBase), head: P(J.head),
+        legs: J.leg.map(l => ({ knee: P(l.knee), ankle: P(l.ankle), pitchDeg: r5(l.pitch), toeDeg: r5(l.toe || 0), missPx: r3(l.miss * U) })),
+        arms: J.arm.map(a => ({ shoulder: P(a.shoulder), elbow: P(a.elbow), wrist: P(a.wrist), hand: P(a.hand), bowUnits: r5(a.bow || 0) })),
+        tail: J.tail.map(P),
+        look: F.look ? { target: P(F.look.target), weight: r5(F.look.weight), errorDeg: r5(F.look.error), eye: F.look.eye || null } : null,
+      });
+    }
+    if ((seq.meshAt || []).includes(step)) { p.rig.pose(F.J); meshes.push({ step, parts: meshesOf(p.rig, MESH_SLOTS) }); }
+    const cmd = (op, o) => {
+      script.push({ step, op, ...(o || {}) });
+      if (op === 'play') p.play(o.clip, o.cut ? { cut: o.cut } : undefined); else if (op === 'release') p.release(o.track);
+      else if (op === 'stop') p.stop(); else if (op === 'walk') p.walk(); else if (op === 'cut') p.cut(o.track, o.fade);
+    };
+    if (drive(step, F.events, cmd, p)) break;
+    if (step >= MAX_STEPS) throw new Error(`${seq.name}: did not finish in ${MAX_STEPS} steps`);
+  }
+  return { name: seq.name, note: seq.note, clips: seq.clips, slopeDegrees: seq.slope, seed: seq.seed, options: seq.options || null, steps: step,
+    script, samples, events, slotAttachments, locomotion, slotMeshes: meshes };
+}
+function characterStills(CART, player) {
+  const clips = LIBRARIES.lab, out = [], players = {};
+  for (const slope of [0, 5]) players[slope] = R.createActionPlayer(CART, WALKS, { ...player, slope, seed: 1, clips });
+  for (const name of Object.keys(clips).sort()) {
+    const c = R.parseClip(clips[name]);
+    const v3 = Object.keys(c.ik).some(e => e === 'footFront' || e === 'footBack' || c.ik[e].relative !== undefined)
+      || Object.keys(c.pins || {}).some(k => k === 'footFront' || k === 'footBack');
+    const seated = Object.values(c.ik).some(t => t.space === 'seat');
+    const cases = [{ slope: 0, front: 0, seat: null }];
+    if (v3) cases.push({ slope: 5, front: 1, seat: null });
+    if (seated) cases.push({ slope: 0, front: 0, seat: STILL_SEAT });
+    for (const k of cases) for (const share of STILL_TIMES) {
+      const t = Math.round(c.duration * share * 1e4) / 1e4;
+      const o = players[k.slope].evalStatic(c, t, { front: k.front, ...(k.seat ? { seat: { ...k.seat } } : {}) });
+      out.push({
+        clip: name, t, slopeDegrees: k.slope, front: k.front, seat: k.seat, root: r3(o.P['root.x'] * U), ...jointsOf(o.J),
+        slotSwaps: Object.fromEntries(Object.keys(o.swaps).sort().map(n => [n, o.swaps[n]])), order: o.order || null,
+        look: o.look ? { target: P(o.look.target), weight: r5(o.look.weight), errorDeg: r5(o.look.error), eye: o.look.eye || null } : null,
+      });
+    }
+  }
+  return out;
+}
+function writeCharacter(id) {
+  const CART = loadArt({ character: id });
+  if (!CART.character) throw new Error(`${id} is the reference figure: its goldens are the default output`);
+  const info = CART.character, walk = info.walk || WALKS.byAge[info.age] || WALKS.chosen;
+  const player = { walk, body: 0, spirit: 1 };
+  const still = R.createRig(CART, WALKS, { ...WALK_STATE, walk, posture: 'standing' });
+  const C = still.consts, K = still.kin, V = v => [r5(v.x * U), r5(-v.y * U)];
+  const consts = {
+    THIGH: C.THIGH, SHIN: C.SHIN, LEG: C.LEG, KB: C.KB, HEEL: C.HEEL, ANK: C.ANK, BALL: C.BALL, PELVIS: C.PELVIS, CHEST: C.CHEST,
+    NECK: C.NECK, HAND: C.HAND, HEAD_SIZE: C.HEAD_SIZE, STAND_HIP: C.STAND_HIP, STAND_FEET: C.STAND_FEET, REST_LEAN: C.REST_LEAN,
+    REST_CHEST: C.REST_CHEST, REST_UARM0: C.REST_UARM0, REST_EYE: V(C.REST_EYE), TUFT_ROOT: C.TUFT_ROOT.map(V), WAIST: V(C.WAIST),
+    arms: K.ARM.map(a => ({ UARM: a.UARM, FARM: a.FARM })), shoulderLocal: K.shoulderLocal,
+  };
+  const out = path.resolve(option('--out', path.join(ROOT, 'tools', 'figure-rig', 'fixtures', `lab-character-${id}.json`)));
+  const sequences = SEQUENCES.filter(s => CHARACTER_SEQUENCES.includes(s.name)).map(s => runCharacter(s, CART, player));
+  const stillList = characterStills(CART, player);
+  const fixture = {
+    comment: `Golden frames of the parts lab on the body ${id} (characters/${id}/; lab/rig.js createRig and createActionPlayer, the clips retargeted onto it) for Tests/FigureRigTests (CharacterGoldenTests). Written by tools/figure-rig/export_clip_poses.js --character ${id}; do not edit.`,
+    sources: Object.fromEntries(['lab/rig.js', 'walk-variants.json', `characters/${id}/character.json`, `characters/${id}/landmarks.json`,
+      `characters/${id}/parts.json`, ...clipFiles.map(f => 'clips/' + f)].map(f => [f, sha(f)])),
+    character: id, stepHz: STEP_HZ, sampleEvery: SAMPLE_EVERY, player,
+    units: 'walks: figure space, PSD px (origin at the ground under the hip, x forward, y down); sequences and stills: world PSD px (x along the level from where the player started, y down); consts: lab units and degrees, REST_EYE, TUFT_ROOT and WAIST in PSD px',
+    consts, walks: characterWalks(CART, walk),
+    testClips: Object.fromEntries(TEST_CLIPS.map(c => [c.name, JSON.stringify(c)])),
+    sequences, stills: stillList,
+  };
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, JSON.stringify(fixture) + '\n');
+  console.log(`${id}: walk ${walk}, KB ${C.KB.toFixed(4)}, stills ${stillList.length}`);
+  for (const s of sequences) console.log(`${s.name}: ${s.steps} steps, ${s.samples.length} samples, ${s.events.length} events`);
+  console.log(`${out} (${fs.statSync(out).size.toLocaleString()} bytes)`);
+}
+if (CHARACTER) {
+  writeCharacter(CHARACTER);
+  process.exit(0);
+}
+
 const sequences = SEQUENCES.map(run);
 const stillList = stills();
 const fixture = {

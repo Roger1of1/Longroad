@@ -35,7 +35,7 @@ delete `claude/animation`**: a cleanup of stale branches removed it once (31 Oct
 | See actions in the app | DEBUG launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES`, `-DVFigureAt <s>` (alone: a posture's clips stop that long after they start; the UI tests pass `-DVFigureAt 0`); Release plays the stretch after a focus session, the breath of standing, reading and resting with each one's trigger table, and the walk for running (4 and 9 November 2026) | `Sources/SceneRendering/RigPoseSource.swift`, backlog item 4 |
 | Product triggers | on since 4 November 2026, per posture since 9 November 2026: `FigurePoseSources.triggers` is `FigurePostureTriggers.recommended` (standing and reading `FigureActionTriggers.recommended`, resting `.resting`), each played over its posture's hold (`FigureActionStage.Program.posture(_:triggers:)`); `nil` turns them off | `Sources/SceneRendering/FigurePoseSource.swift`, `Sources/FigureRig/FigureActionStage.swift` |
 | Make or change an action or pose from Roger's words | the repo skill `.claude/skills/figure-motion/` (on this branch); `node tools/motion.js make|tune|compare|audit`, `node tools/pose.js make|fit|save` | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/` |
-| Bring in a new figure or age | `/usr/bin/python3 tools/character.py add <psd> --name <id>`; every tool then takes `--character <id>` | [characters.md](characters.md) |
+| Bring in a new figure or age | `/usr/bin/python3 tools/character.py add <psd> --name <id> --age <age>`; every tool then takes `--character <id>`; then `gen_art.py` and `build_figure_parts.py`, and a DEBUG build draws it (`-DVFigureBody <id>`; 10 November 2026) | [characters.md](characters.md), "Adding a figure to the app" |
 | Bundle changed clips for Swift | `/usr/bin/python3 -I tools/figure-rig/sync_clips.py`, `node tools/figure-rig/export_clip_poses.js`, then the FigureRig tests; or all of it at once, `tools/figure-rig/intake.py` | `tools/figure-rig/` |
 | Say what a posture plays (walk, drawn pose, clips) | one entry in `examples/character-parts-lab/postures.json` (`FigurePostures`), then `intake.py` | "Dropping in new animation" below |
 | Take in a delivery (clips, art, postures) | `python3 -I tools/figure-rig/intake.py DELIVERY`; CI: `intake.py --check` | "Dropping in new animation" below |
@@ -218,8 +218,10 @@ with `run.sh release-poses` once Roger approves).
 **Still needs Roger's eyes and the Mac:** any manifest change (it changes what Release draws); new clips in the lab before they are
 wired; the Mac round (`SceneRenderingTests`, the UI tests' screenshots) and a look on a phone.
 
-**Not yet data alone:** a figure with art of its own (an age version) is registered in the lab and the manifest, but the app draws
-only the first PSD until FigureRig carries per-figure art tables (backlog item 10, "Swift plays one body"); the step 2 slots
+**Data alone since 10 November 2026:** a figure with art of its own (an age version) is registered in the lab, and
+`gen_art.py` and `build_figure_parts.py` give the app its tables and images; FigureRig measures it, walks it, retargets every clip
+onto it and draws it in its own slots, and a DEBUG build draws it on Home (`-DVFigureBody <id>`; [characters.md](characters.md),
+"Adding a figure to the app"). Release draws the first PSD until the choice of body is wired (`FigureBodyCatalog`). The reference's step 2 slots
 (`slotPose()`) are not drawn in the app. (The GPU mesh applies `deform` since the GPU lane's merge: `MeshDeformTests`.)
 
 ## The figure visibly alive (9 November 2026)
@@ -623,7 +625,9 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
      `tools/test_characters.js` since the 133-pose merge: the uphill and downhill walk poses are evaluated on level ground (test 6 and
      `character_check.js lint`), and `walk_down`'s pushing-off far toe is 3.4 px under the ground on the reference while a rebuilt
      rolled foot keeps its toe flat on another body (test 7). Both belong to the character tools.
-   - Swift plays one body: a new figure needs per-character art tables (`gen_art.py`) and retargeting in `FigureRig`
+   - **Done (10 November 2026):** Swift plays every body: per-character art tables (`gen_art.py`), the rig's per-body measures
+     and the clips' retargeting in `FigureRig` (`FigureBody`, `ClipRetarget`), the walks by age, and the DEBUG drawing on Home;
+     before that: a new figure needed per-character art tables (`gen_art.py`) and retargeting in `FigureRig`
      ([characters.md](characters.md)).
    - `wipe_sweat`: the audit's face crossing is tuned in two variants shown to Roger (`clips/TUNING-LOG.md`, 31 October); the age
      figures behind the styles and walks come from abstracts only.

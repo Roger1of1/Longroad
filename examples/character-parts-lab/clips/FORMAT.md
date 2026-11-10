@@ -542,6 +542,9 @@ or null) and `springs` (the substep's settings). Option **v2** `parts` (`v1` or 
 
 ## Characters and retargeting
 
+The app's player ports these rules (FigureRig's `ClipRetarget`, `FigureActionPlayer(body:)`, 10 November 2026), held to this lab
+on two test bodies by `tools/figure-rig/export_clip_poses.js --character <id>` (docs/handoffs/characters.md, "For the app").
+
 Added 30 October 2026 (`claude/character-rig`). Clips are written for one body, the **reference figure**: the illustrator's first
 PSD (`art/`, `young` in `characters/index.json`), whose units every number above is in. Another body (another age, another
 build: `characters/<id>/`, imported with `tools/character.py add`; [characters.md](../../../docs/handoffs/characters.md)) plays the

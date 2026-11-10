@@ -8,6 +8,10 @@ import Foundation
 /// skeleton between the last two steps, so any frame time gets a smooth pose. Nothing in the module reads a clock or a random
 /// source: the same parameters and the same sequence of times give the same poses, bit for bit.
 ///
+/// Bodies. The rig walks one body (`FigureBody`): the reference figure by default, exactly as before bodies existed; another
+/// body walks the same walk set on its own legs (the set's lengths scaled by its legs over the reference's), stands with its own
+/// stand and lean, and is drawn in its own slots (`PartPose.image`). Its own default walk is `FigureBody.walking(_:)`.
+///
 /// ```swift
 /// var rig = FigureRig(parameters: WalkParameters())
 /// rig.advance(to: seconds)        // animation time, never decreasing
@@ -32,6 +36,8 @@ public struct FigureRig: Sendable {
     public let stripTolerance: Double
     /// The animation time of the current pose (s).
     public private(set) var time: Double
+    /// The body that walks.
+    public let body: FigureBody
 
     private let startTime: Double
     private var state: WalkState
@@ -45,16 +51,20 @@ public struct FigureRig: Sendable {
     /// The most steps the rig counts (2⁶², well inside `Int`).
     private static let maxSteps = Double(1 << 62)
 
-    /// A rig at rest at `time`, about to start walking. `stripTolerance`: see `defaultStripTolerance` (at least 0.25 px).
-    public init(parameters: WalkParameters = WalkParameters(), stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0) {
+    /// A rig of `body` at rest at `time`, about to start walking. `stripTolerance`: see `defaultStripTolerance` (at least
+    /// 0.25 px).
+    public init(parameters: WalkParameters = WalkParameters(), stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0,
+                body: FigureBody = .reference) {
         self.parameters = parameters
         self.stripTolerance = max(0.25, stripTolerance)
         self.time = time
+        self.body = body
         startTime = time
-        layout = self.stripTolerance == Self.defaultStripTolerance ? Self.defaultLayout : StripLayout(tolerance: self.stripTolerance)
+        layout = self.stripTolerance == Self.defaultStripTolerance && body.isReference
+            ? Self.defaultLayout : StripLayout(tolerance: self.stripTolerance, body: body)
         state = WalkState(slopeDegrees: parameters.slopeDegrees)
         var peek = state
-        current = WalkSolver.step(&peek, parameters: parameters, dt: 0)
+        current = WalkSolver.step(&peek, parameters: parameters, dt: 0, skeleton: body.skeleton)
         previous = current
     }
 
@@ -71,19 +81,19 @@ public struct FigureRig: Sendable {
         let catchUp = Int(Self.maxCatchUp * Self.stepRate)
         if needed - steps > catchUp {
             let skipped = needed - steps - catchUp
-            WalkSolver.fastForward(&state, parameters: parameters, steps: skipped, dt: dt)
+            WalkSolver.fastForward(&state, parameters: parameters, steps: skipped, dt: dt, skeleton: body.skeleton)
             steps += skipped
         }
         while steps < needed {
             previous = current
-            current = WalkSolver.step(&state, parameters: parameters, dt: dt)
+            current = WalkSolver.step(&state, parameters: parameters, dt: dt, skeleton: body.skeleton)
             steps += 1
         }
     }
 
-    /// The figure at the current time: every part once, back to front.
+    /// The figure at the current time: every part once, back to front (another body: its slots, `PartPose.image`).
     public func pose() -> FigurePose {
-        layout.pose(FigureSkin(joints: skeleton(), flex: parameters.flex))
+        layout.pose(FigureSkin(joints: skeleton(), flex: parameters.flex, skeleton: body.skeleton))
     }
 
     /// The skeleton's joints at the current time, in figure space.
@@ -96,13 +106,15 @@ public struct FigureRig: Sendable {
 
     /// How far the figure has walked since the rig started, PSD px along the horizontal. Figure space travels with the hip,
     /// so a scene that keeps the feet planted moves the figure's origin by this much forward and `tan(slope)` times this much
-    /// up the hill (or scrolls the ground by it). It grows by `parameters.distancePerCycle` each cycle.
+    /// up the hill (or scrolls the ground by it). It grows by `parameters.distancePerCycle` each cycle (another body's:
+    /// `body.distancePerCycle(parameters)`).
     public var distanceWalked: Double { skeleton().hip.x * RigSkeleton.unit }
 
     /// A still frame at gait `phase` (0 = near heel strike), for widgets and Reduce Motion: the walk run from rest for
     /// `warmUpCycles` cycles, so the springs have settled, then sampled.
-    public static func settledPose(phase: Double, parameters: WalkParameters, stripTolerance: Double = FigureRig.defaultStripTolerance) -> FigurePose {
-        var rig = FigureRig(parameters: parameters, stripTolerance: stripTolerance)
+    public static func settledPose(phase: Double, parameters: WalkParameters, stripTolerance: Double = FigureRig.defaultStripTolerance,
+                                   body: FigureBody = .reference) -> FigurePose {
+        var rig = FigureRig(parameters: parameters, stripTolerance: stripTolerance, body: body)
         rig.advance(to: (Double(warmUpCycles) + phase - phase.rounded(.down)) * parameters.cycleDuration)
         return rig.pose()
     }

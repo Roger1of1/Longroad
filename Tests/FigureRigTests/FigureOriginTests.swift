@@ -22,8 +22,8 @@ struct FigureOriginTests {
 
     @Test("the drawn hip is the skeleton's root at rest")
     func drawnHip() {
-        #expect(FigureOrigin.drawnHip.x == RigSkeleton.restHip.x * RigSkeleton.unit)
-        #expect(FigureOrigin.drawnHip.y == -RigSkeleton.restHip.y * RigSkeleton.unit)
+        #expect(FigureOrigin.drawnHip.x == RigSkeleton.reference.restHip.x * RigSkeleton.unit)
+        #expect(FigureOrigin.drawnHip.y == -RigSkeleton.reference.restHip.y * RigSkeleton.unit)
     }
 
     /// Before 30 October 2026 the drawn pose's origin was the soles' midpoint, which put its hip 43.25 px behind the walk's.

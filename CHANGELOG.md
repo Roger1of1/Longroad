@@ -24,6 +24,15 @@ and "RD-1".
   first action within 1–3 seconds and then one after every 3–8 seconds of breathing (resting: 2–5, then 5–12), from ten calm actions
   (resting: seven), never the same twice in a row and in another order each time Home opens; the shift of weight is back without
   its jolt. A clock moved back no longer freezes it. Widgets and Reduce Motion are unchanged. Renders: `docs/specs/ui-mocks/figure-lively/`.
+- The app can draw the figure at other ages and builds (10 November 2026; Roger: one painted figure a week, the middle-aged man
+  first): a body imported into the parts lab reaches the app by regenerating two tables and its images, walks its own walk on its
+  own legs, plays every action fitted to its proportions, and is drawn in its own painted parts. Which figure a person sees is not
+  wired yet (their chosen family and the day's age level, Roger's decisions of 9 and 10 November): every build still draws the
+  first figure; a DEBUG launch argument shows another for screenshots. Changed outputs:
+  - SceneRendering 3.12.0 → 3.13.0: a body in the environment (`sceneFigureBody`, DEBUG only until wired) draws it; without one
+    every build draws as 3.12.0 (`release-poses` all as before). `SceneRenderingPackageTests` pins 3.13.0. No replay numbers
+    move.
+
 - The figure on Home and in the widgets is drawn in color whenever the picture has any of today's data (9 November 2026; Roger,
   after TestFlight 1567.2, found the gray sketch lifeless while his body age calibrates: "只要有当天的数据，小人就用彩色画" was
   proposed and he said "可以"). The gray sketch is left for a day with no data at all: no sleep this morning, no steps today and no

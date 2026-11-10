@@ -9,6 +9,9 @@ Usage (a Python with Pillow, and ffmpeg with libx264; run with -I):
         --out docs/specs/ui-mocks/actions/alive-2/standing-before-after.mp4 [--dark] [--slope 5] [--u 0.62] [--projected 0.86|none]
         [--sketch] [--scale 1.0] [--zoom] [--sheet SHEET.png] [--seconds 0-45]
 
+Another body (the probe's `export-home --body ID`, docs/handoffs/characters.md): each export names its body, and its panel draws
+that body's own images (figure_parts.use_body), so the reference and other bodies can stand side by side.
+
 Each panel is drawn as render_figure_alive.py draws Home (render_figure_still.py's picture at @3x: the sky and the hill for the
 appearance, `--dark` for the dark one; the ground line at `--slope` degrees; the figure strip by strip as `WatercolorFigure`
 draws it, attachments, hidden parts and the reading book included; then Home's frame on the pad), reduced to `--scale` pixels
@@ -44,7 +47,8 @@ FONT = Path("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc")
 POSTURE = {"walking": "走路", "standing": "站着", "resting": "歇着", "reading": "读书", "running": "跑步"}
 CLIP = {"idle_breathe": "呼吸", "nod": "点头", "look_around": "左右张望", "look_up_sky": "抬头看天", "deep_breath": "深呼吸",
         "yawn": "打哈欠", "shift_weight": "换重心", "stretch": "伸懒腰", "shrug": "耸肩", "scratch_head": "挠头",
-        "shade_eyes": "手搭凉棚远望", "kick_stone": "踢石子", "wipe_sweat": "擦汗"}
+        "shade_eyes": "手搭凉棚远望", "kick_stone": "踢石子", "wipe_sweat": "擦汗", "wave": "挥手", "sit_down": "坐下",
+        "sit_idle": "坐着", "stand_up": "站起来"}
 INK = {False: (60, 52, 44), True: (226, 214, 196)}
 PAPER = {False: (246, 240, 228), True: (42, 36, 28)}
 
@@ -182,6 +186,7 @@ def main() -> int:
         composed = Image.new("RGB", (width, height), paper)
         for i, frames in enumerate(panels):
             frame = frames[k]
+            figure_parts.use_body(documents[i].get("body"))
             pic = picture.frame(frame["pose"], bool(frame.get("book"))).crop(crop).resize(size, Image.LANCZOS)
             x = i * (size[0] + gap)
             composed.paste(pic, (x, 0))
