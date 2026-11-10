@@ -222,6 +222,8 @@ struct DoneMark: View {
                 .notebookText(.penCaption)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        // The check's ink starts on the line's left edge (`NotebookMetrics.checkLeadingBearing`).
+        .padding(.leading, -iconSize * NotebookMetrics.checkLeadingBearing)
         .frame(minHeight: NotebookMetrics.minimumHitTarget)
         .accessibilityElement(children: .combine)
     }

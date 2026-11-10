@@ -69,6 +69,12 @@ struct HatchedVeil: View {
 /// 「Tap to show」：首页隐藏着的读数旁的显出按钮（样稿 `.reveal`：46 × 20 的遮罩 + 钢笔蓝小型大写的字，隔 9，高 44）。
 /// 字与读屏标签（「Show body age」）由调用方给，标识也是（`scene.bodyAgeReveal`）；放进读数条目时用 `ReadoutEntry` 的
 /// `measureIsInteractive`，按钮才能在整行按钮之上单独点、单独被读屏读到。
+///
+/// The button is at least 44 pt tall to tap, but takes only its veil's height and 4 pt above and below in the row it sits in
+/// (`OverhangingTapTarget`), and its veil starts on the caller's left edge, the pressed wash reaching `washInset` beyond it
+/// (10 November 2026). As a 44-pt row it made Home's body-age card 16 pt taller than the entries beside it, with a loose gap
+/// under the sentence, and its veil sat 4 pt right of the text column (`home-more_*` of the 9 November Mac round); the mock's
+/// entry keeps one height, the tap area overlapping the lines around it.
 struct HatchedVeilRevealButton: View {
     let title: Text
     let spokenLabel: Text
@@ -77,29 +83,60 @@ struct HatchedVeilRevealButton: View {
     @ScaledMetric(relativeTo: .caption) private var veilWidth: CGFloat = 46
     @ScaledMetric(relativeTo: .caption) private var veilHeight: CGFloat = 20
 
+    /// The pressed wash reaches this far left of the veil.
+    private static let washInset: CGFloat = 4
+    /// The row the button takes: its content and this much above and below.
+    private static let rowMargin: CGFloat = 4
+
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 9) {
-                HatchedVeil()
-                    .frame(width: veilWidth, height: veilHeight)
-                // The words sit in a `LabelStampLayout` with no trailing piece, which reports up to 8 pt more than they need,
-                // so they are offered more than their own width: in the plain `HStack` they got exactly their width and the
-                // audit's pseudo-language pass flagged "Tap to show" as possibly clipped (Mac close-out of 22 October 2026).
-                // That slack replaces the old 6 pt trailing padding (the button grows by at most 2 pt; the veil and the words
-                // stay where they were). With it "Tap to show" passed (23 October). The audit lab found no effect of that slack
-                // on a link button's label, so the pass is probably the words leaving the `HStack` beside the veil (see
-                // `LabelStampLayout`); kept as it passes.
-                LabelStampLayout(alignment: .center, gap: 0) {
-                    title
-                        .notebookText(.penCaption)
-                        .fixedSize(horizontal: false, vertical: true)
+        OverhangingTapTarget(minimum: NotebookMetrics.minimumHitTarget, margin: Self.rowMargin) {
+            Button(action: action) {
+                HStack(spacing: 9) {
+                    HatchedVeil()
+                        .frame(width: veilWidth, height: veilHeight)
+                    // The words sit in a `LabelStampLayout` with no trailing piece, which reports up to 8 pt more than they
+                    // need, so they are offered more than their own width: in the plain `HStack` they got exactly their width
+                    // and the audit's pseudo-language pass flagged "Tap to show" as possibly clipped (Mac close-out of 22
+                    // October 2026). That slack replaces the old 6 pt trailing padding (the button grows by at most 2 pt; the
+                    // veil and the words stay where they were). With it "Tap to show" passed (23 October). The audit lab found
+                    // no effect of that slack on a link button's label, so the pass is probably the words leaving the `HStack`
+                    // beside the veil (see `LabelStampLayout`); kept as it passes.
+                    LabelStampLayout(alignment: .center, gap: 0) {
+                        title
+                            .notebookText(.penCaption)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .padding(.leading, Self.washInset)
+                // As tall as the tap target the layout offers (at least 44 pt), its content centred.
+                .frame(maxHeight: .infinity)
             }
-            .padding(.leading, 4)
-            .frame(minHeight: NotebookMetrics.minimumHitTarget)
+            .buttonStyle(NotebookVeilButtonStyle())
+            .accessibilityLabel(spokenLabel)
         }
-        .buttonStyle(NotebookVeilButtonStyle())
-        .accessibilityLabel(spokenLabel)
+        .padding(.leading, -Self.washInset)
+    }
+}
+
+/// Lets its one subview be at least `minimum` points tall to tap while taking, in the layout around it, only the subview's own
+/// height and `margin` above and below: the tap target then reaches past its row on both sides, centred on it. Once the
+/// subview's content is `minimum` tall or more (large text sizes), the row is the content's height, as a `minHeight` frame
+/// gives. The subview must accept the height it is offered (`.frame(maxHeight: .infinity)`).
+private struct OverhangingTapTarget: Layout {
+    let minimum: CGFloat
+    let margin: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        let content: CGSize = subview.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: content.width, height: min(content.height + 2 * margin, max(content.height, minimum)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let subview = subviews.first else { return }
+        let content: CGSize = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+        let target = ProposedViewSize(width: bounds.width, height: max(content.height, minimum))
+        subview.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: target)
     }
 }
 

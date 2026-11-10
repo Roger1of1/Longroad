@@ -85,8 +85,14 @@ private struct NotebookPrimaryButtonBody: View {
 }
 
 /// 次按钮：没有底、钢笔蓝字（锈红的那一个只在删除弹层），高 50、圆角 6、图标 22、隔 7；按下垫 `pen-wash`（样稿 `.secondary`）。
+/// Where it starts a line of its own under text (the strain alert card's "How do you feel?"), the caller moves it out by
+/// `sidePadding`, so its icon or first letter sits on the text's left edge and the pressed wash reaches beyond it, as the pen
+/// links are moved out by their 6 pt.
 struct NotebookSecondaryButtonStyle: ButtonStyle {
     var tone: NotebookButtonTone = .ink
+
+    /// The space either side of the label, inside the pressed wash.
+    static let sidePadding: CGFloat = 10
 
     func makeBody(configuration: Configuration) -> some View {
         NotebookSecondaryButtonBody(configuration: configuration, tone: tone)
@@ -105,7 +111,7 @@ private struct NotebookSecondaryButtonBody: View {
             .notebookFont(NotebookFont.secondaryButton)
             .foregroundStyle(tone == .rust ? NotebookColor.rust.color : NotebookColor.pen.color)
             .multilineTextAlignment(.leading)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, NotebookSecondaryButtonStyle.sidePadding)
             .padding(.vertical, 6)
             .frame(minHeight: NotebookMetrics.buttonHeight)
             .background {

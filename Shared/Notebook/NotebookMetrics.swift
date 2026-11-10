@@ -32,6 +32,12 @@ enum NotebookMetrics {
     static let smallIcon: CGFloat = 22
     static let chevron: CGFloat = 16
     static let linkChevron: CGFloat = 14
+    /// Side bearings of two marks, as a share of the frame they are drawn in: the white each glyph keeps inside its 32-unit
+    /// grid (`tools/notebook-icons`: the check's ink starts at 7.3 of 32, the chevron's ends at 20.3). A mark that starts or
+    /// ends a line of text is hung out by its bearing, so that its ink, not its frame, sits on the edge the text keeps: a check
+    /// that opens a line starts on the text column, a chevron that closes a row ends where the row's values end.
+    static let checkLeadingBearing: CGFloat = 0.2
+    static let chevronTrailingBearing: CGFloat = 0.33
     /// 详情页与弹层上沿的圆角。
     static let sheetCornerRadius: CGFloat = 26
     /// 主按钮：高 50、圆角 4。

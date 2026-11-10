@@ -133,8 +133,9 @@ private struct ReadoutEntryLayout<Measure: View>: View {
         .padding(.trailing, Self.trailingInset)
     }
 
-    /// The chevron's column ends this far in from the screen's edge, so the chevron (4 to 20 pt into its 34-pt column) ends 16 pt
-    /// inside the entry's card, as Home's text does (`NotebookMetrics.pieceTextTrailing`).
+    /// The chevron's column ends this far in from the screen's edge, so the chevron's frame (4 to 20 pt into its 34-pt column)
+    /// ends 16 pt inside the entry's card, as Home's text does (`NotebookMetrics.pieceTextTrailing`). The mark is hung out of
+    /// that frame by its trailing bearing (`chevron`), so its ink ends there, not about 6 pt short of it.
     private static var trailingInset: CGFloat { NotebookMetrics.pieceTextTrailing - 14 }
 
     /// 标签、时刻、置信刻痕（样稿 `.eb`：小型大写 12.5 + Reddit Mono 11，隔 9）。
@@ -180,6 +181,7 @@ private struct ReadoutEntryLayout<Measure: View>: View {
         MarkImage(.chevron)
             .frame(width: chevronSize, height: chevronSize)
             .foregroundStyle(NotebookColor.ink3.color)
+            .offset(x: chevronSize * NotebookMetrics.chevronTrailingBearing)
             .padding(.leading, 4)
             .frame(width: chevronColumn, alignment: .leading)
     }
