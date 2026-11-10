@@ -98,6 +98,7 @@
 | [2026-10-22-app-store-review-and-release.md](research/2026-10-22-app-store-review-and-release.md) | App Store review time and strictness, TestFlight and release options, new submission gates, and visibility of a new app; fact-checked against Apple's pages on 22 October 2026. Feeds the Apple-Watch-only release plan |
 | [2026-11-01-replay-realism.md](research/2026-11-01-replay-realism.md) | TS-6: the replay lab's synthetic users against open wearable data (LifeSnaps, sleep-accel): variability, tails, missing-night runs, weekly rhythm and between-person spread, with candidate generator changes for a later preregistration. Checks realism, not engine validity |
 | [2026-10-30-animation-tools-survey.md](research/2026-10-30-animation-tools-survey.md) | Open animation tools (DragonBones, Spine concepts, Rive, Godot, three.js, Theatre.js, OpenToonz, Synfig, Blender, Live2D, IK, secondary motion, video pose) for the action bench: what to adopt, ranked editor work, clip format v1.1 additions, licence limits |
+| [2026-11-10-self-relative-audit.md](research/2026-11-10-self-relative-audit.md) | For the "relative to you" pitch (spec §1, picture-combinations plan R8): what every visible variable is compared with (own window, population norm or fixed number), its time scale and cold start; 26 self, 5 partly, 8 not; the pitch table and honest wording for body age, the road and the other fixed comparisons. Facts only, nothing proposed |
 
 ## history/：已结束的记录
 

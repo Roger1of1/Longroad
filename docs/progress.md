@@ -253,6 +253,14 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The self-relative audit (10 November 2026, research only; [2026-11-10-self-relative-audit.md](research/2026-11-10-self-relative-audit.md)).**
+  For the pitch "all our calculations are relative to you": every visible variable, what it is compared with, its time scale
+  and its cold start, from the engines' constants. Of 39 variables, 26 compare the person only with their own past (20 of them on
+  a screen today), 5 partly (the sky's population model, the projection, posture, the walk minutes' fixed 8,000-step target, the
+  focus cost line's fixed drop minutes) and 8 not: body age (number, category, "what moves it", chart band) against peers, the
+  figure's build and opacity that still follow it in Release until phase 2, the road's position on a fixed sleep-and-steps ladder,
+  and micro-life. The note gives Roger a pitch table by time scale and two honest wordings for each fixed comparison; it proposes
+  no new comparison. No code, string, test or engine output changed.
 - **Roger narrowed it the same day (10 November 2026): "背包其实不需要，也不用比得过多，我的想法只是给你做个参考".** No backpack
   (R6 withdrawn); the "relative to yourself" idea guides the tuning of what exists and is not a mandate for a comparison at
   every time scale (R8, a months-scale reading against the person's own past, is a note only). Spec §1 now calls it a guiding
