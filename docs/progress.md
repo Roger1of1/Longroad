@@ -253,6 +253,22 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Roger's answers to the five questions, 9 November 2026 ("c，b，是的，按建议"):**
+  1. **Paper and cards keep following the phone's appearance (C).** No change: in Dark appearance the paper and cards are
+     dark and the picture follows the time of day (D-UI-17 as built).
+  2. **The figure's drawn age follows body state (B)**, with the two safeguards: it changes at most with the weekly body-age
+     update, and uses the person's real age until body age has calibrated. Proposed table, to confirm with Roger: start from
+     the real age's band (young under 35, middle 35–59, old 60+); AgeEngine's presentation category moves it one band
+     (displayed Δ ≤ −5, "younger": one band younger; ≥ +5, "older": one band older; clamped at the ends); body age turned
+     off in Settings: the real age's band.
+  3. **The person picks the figure (sex and look) themselves**, in onboarding and later in Settings; the default comes from
+     Health's biological sex.
+  4. **Deliveries match the first figure's file** (the illustrator works from it): the same canvas and walking pose, layers
+     named as the first PSD, a `pivots` layer (`docs/handoffs/characters.md`, "What to deliver").
+  5. **"Unstable" means the figure is not lively enough and sometimes seems stuck**, not crashes. A lane makes it livelier
+     (continuous breath and breeze, more frequent and varied picks, `shift_weight` without its pop) and audits what can
+     freeze or jump it on Home. A second lane builds the app's multi-figure groundwork (per-body art tables, rig measures,
+     retargeting, walk presets), with Release still drawing the first figure; wiring the choice above follows it.
 - **Roger's plan and answers, evening of 9 November 2026** (on "what is still missing"):
   - **Figures, one a week.** The illustrator paints one figure a week and Roger hands over its parts: the child is done (the
     figure in the app), the middle-aged man this week, the older man next week, then one sex, age or ethnicity at a time
