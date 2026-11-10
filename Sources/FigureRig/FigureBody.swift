@@ -25,8 +25,11 @@ public final class FigureBody: Sendable {
     public let id: String
     /// Its title in the lab (Chinese, as the lab's pickers show it).
     public let title: String
-    /// `child`, `young`, `middle` or `old`, or nil.
+    /// `child`, `young`, `middle` or `old` (`FigureAge`), or nil.
     public let age: String?
+    /// The figure it is an age of (character.json `family`: the person's sex and look, which they will pick themselves; Roger, 9
+    /// November 2026): `FigureBodyCatalog.referenceFamily` for the first PSD's figure and a body that names none.
+    public let family: String
     /// A body made for tests from the reference's own pixels (`tools/make_test_bodies.py`): never shipped, never art. Its files
     /// live where only DEBUG builds and the tests see them.
     public let isTestOnly: Bool
@@ -62,6 +65,7 @@ public final class FigureBody: Sendable {
         id = "young"
         title = "年轻"
         age = "young"
+        family = FigureBodyCatalog.referenceFamily
         isTestOnly = false
         walkName = "C"
         gait = WalkParameters.defaultGait
@@ -136,6 +140,7 @@ public final class FigureBody: Sendable {
         id = file.id
         title = file.title ?? file.id
         age = file.age
+        family = file.family ?? FigureBodyCatalog.referenceFamily
         isTestOnly = file.testOnly ?? false
         walkName = file.walk
         self.gait = gait
@@ -255,6 +260,7 @@ private struct FigureBodyFile: Decodable {
     let id: String
     let title: String?
     let age: String?
+    let family: String?
     let testOnly: Bool?
     let walk: String
     let style: Style?
