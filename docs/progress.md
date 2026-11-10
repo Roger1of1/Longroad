@@ -256,11 +256,12 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Roger's answers to the five questions, 9 November 2026 ("c，b，是的，按建议"):**
   1. **Paper and cards keep following the phone's appearance (C).** No change: in Dark appearance the paper and cards are
      dark and the picture follows the time of day (D-UI-17 as built).
-  2. **The figure's drawn age follows body state (B)**, with the two safeguards: it changes at most with the weekly body-age
-     update, and uses the person's real age until body age has calibrated. Proposed table, to confirm with Roger: start from
-     the real age's band (young under 35, middle 35–59, old 60+); AgeEngine's presentation category moves it one band
-     (displayed Δ ≤ −5, "younger": one band younger; ≥ +5, "older": one band older; clamped at the ends); body age turned
-     off in Settings: the real age's band.
+  2. **The figure's drawn age follows body state (B), relative to the person's own normal and day by day** (Roger,
+     10 November 2026: "年龄是相对自己身体状态的，每个人都不一样，而且每天都会变不要闲的单一，要有可玩性。年轻人不注意身体饮食也能
+     显示为老年，老年人健康相对自己也能活出小孩一天"). This replaces the first proposal (real-age bands moved by body age's
+     ±5 category, weekly): neither real age nor body age against peers decides the level. A design lane works out a daily
+     score from the signals already computed each day, relative to the person's own history, with a replay-lab preview of how
+     often each person sees each level (`docs/plans/2026-11-10-figure-daily-age-design.md`, to come).
   3. **The person picks the figure (sex and look) themselves**, in onboarding and later in Settings; the default comes from
      Health's biological sex.
   4. **Deliveries match the first figure's file** (the illustrator works from it): the same canvas and walking pose, layers
