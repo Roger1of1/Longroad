@@ -18,6 +18,24 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The figure's daily age, phase 1, no UI (10 November 2026; Roger said "可以" to every recommendation of the
+  [design note](docs/plans/2026-11-10-figure-daily-age-design.md)): the rule that will set the figure's age each morning (a child's,
+  a grown-up's or an old-timer's day, from last night's heart and sleep and yesterday's steps, each against the person's own
+  normal and ranked among their own recent days) now ships in Insights, and each morning's settlement records the level once, in
+  shadow. Nothing in the app shows it, says it or notifies it yet. `lr-inspect` section 17 replays a copied store through the rule
+  and prints the last 90 days as a strip with each day's parts, for the real-data check on Roger's own store (field validation item
+  82). The spec carries the adopted decisions, including the exception to §7.4 / §10.6 for the figure's age on strain nights.
+  Changed outputs:
+  - New: `DailyFigureAge.version` 1.0.0 (Insights; the replay lab's `daily-age preview 1` moved unchanged; constants in
+    `InsightsConstants.FigureAge`, pinned by `DailyFigureAgeTests`). `Insights.version` stays 1.4.0: no `DailyReport` or other
+    data product reads it, so no stored report is rebuilt.
+  - New stored record: `figureAgeShadow` events (`FigureAgeShadow` record version 1, `CanonicalJSON`, bytes pinned by
+    `FigureAgeShadowTests`), one per cycle from its first settlement with a level, never rewritten; additive, in the encrypted
+    backup with the event log (the backup schema's event-kind description lists it), never in the wellness export.
+  - The replay lab's section 43 now calls the shipped function: its numbers are unchanged (the Linux preview re-run gives the same
+    section line for line but for the run information line, which now names the shipped rule). No engine output, golden or
+    fingerprint moved.
+
 - Home's figure lively and never stuck (10 November 2026; Roger on TestFlight 1594.2: "不够在手机里活动度，感觉有时候卡住了也不确定";
   the figure-animation handoff, "Home's figure lively and never stuck"): between its small actions the figure now breathes visibly
   and a light breeze, coming and going, leans and waves its scarf and stirs its hair, so it is never still on Home. It does its

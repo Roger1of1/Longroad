@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 10 November 2026 (figures of other ages and builds in the app, a new body is data alone, Release unchanged, SceneRendering 3.13.0; the figure's daily age designed and simulated in the replay lab, section 43, a Linux preview, nothing adopted; Home's figure lively and never stuck, merged into this branch: a deeper breath and a breeze between picks, picks every few seconds from more clips, the additive pop and a clock set back fixed, SceneRendering 3.12.0; "Takeover audit and fixes"); 9 November 2026 (TestFlight 1594.2 from the work branch `ed94b617` in beta testing, after the full Mac round on `59bff0a3` green; before that the store's four indexes moved onto the SQLite file and the schema back at 5.0.0, after schema 6.0.0 hashed like 5.0.0 on the Mac; before that the 9 November lanes merged; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; TestFlight 1567.2 in beta testing; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
+> Last updated: 10 November 2026 (the figure's daily age, phase 1, no UI: the rule in Insights as `DailyFigureAge` 1.0.0, a shadow record each morning, lr-inspect section 17 for the real-data check, the spec updated, replay section 43 unchanged; figures of other ages and builds in the app, a new body is data alone, Release unchanged, SceneRendering 3.13.0; the figure's daily age designed and simulated in the replay lab, section 43, a Linux preview, nothing adopted; Home's figure lively and never stuck, merged into this branch: a deeper breath and a breeze between picks, picks every few seconds from more clips, the additive pop and a clock set back fixed, SceneRendering 3.12.0; "Takeover audit and fixes"); 9 November 2026 (TestFlight 1594.2 from the work branch `ed94b617` in beta testing, after the full Mac round on `59bff0a3` green; before that the store's four indexes moved onto the SQLite file and the schema back at 5.0.0, after schema 6.0.0 hashed like 5.0.0 on the Mac; before that the 9 November lanes merged; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; TestFlight 1567.2 in beta testing; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
 > no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## The figure alive in Release (4 November 2026, branch `claude/figure-alive`)
@@ -253,6 +253,54 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The figure's daily age, phase 1, no UI (10 November 2026, a lane from `6823efe7`; `9acd1e67`, `3e81a728`, `9e14a786`,
+  `514c81a4`, `e0700fd5`, `af8b6bbc` and this commit; not pushed, no Mac round yet).** Roger's "可以" of the item below, the engine half:
+  - **The rule** ships in Insights as `DailyFigureAge` (`Sources/Insights/FigureAge/`, rules version 1.0.0, its own version beside
+    `Insights.version`, which stays 1.4.0 because no report or other data product reads it, so no stored report is rebuilt). Rule A
+    unchanged: 0.45 heart, 0.35 sleep, 0.20 yesterday's steps, renormalized; the rank among the person's own scored days of the
+    previous 56 (≥ 21; the fixed cut before); the strain, unwell and travel overrides; the luteal adjustment. Constants in
+    `InsightsConstants.FigureAge`, each sourced to the note; the level `VitalsCore.FigureAgeLevel` (`child` / `middle` / `old`,
+    encoded by name, `ageRank` never encoded). Named `DailyFigureAge`, not the note's `FigureAge`, because FigureRig already has a
+    `FigureAge` (the resolver's age scale) and the app imports both. Pure and deterministic; today's outcome needs only the
+    mornings of the last 119 days (`lookbackDays` 118, checked against the full history on synthetic people). A reading that is not
+    finite counts as none (no effect on the lab, whose readings are all finite).
+  - **The replay lab calls it** (`DailyAgeRule` wraps `DailyFigureAge.Parameters`: rule A is `.production`, B–G production with
+    one change each; the lab's mornings are the shipped `DailyFigureAge.mornings`). Section 43 re-run on the tuning seeds (Linux,
+    release, 330 s before and 435 s after on four cores): the two outputs are identical line for line but for the run information line,
+    which now names the shipped rule and its version; every number of the section is unchanged (the preview's preamble says so).
+  - **The shadow record**: one `figureAgeShadow` event per cycle (`Insights.FigureAgeShadow`, record version 1, `CanonicalJSON`):
+    level, basis, reason, score and its parts, the luteal adjustment, percentile, history size, cycle, day, day index, settlement kind,
+    rule and engine versions; z-based parts only, no physiological value. `SettlementCoordinator.writeSettlement` calls
+    `FigureAgeShadowLog.record` after the row and the report: it reads the stored `engineRun` outputs of the cycles in the
+    look-back (each cycle's last, as Insights reads them; only days before today) and the fresh output, and appends the record in a
+    store call that checks again that the cycle has none. So each cycle keeps the level of its first settlement with a level and a
+    correction, late data or an upgrade never changes it (the stickiness of the shown tier); a morning without a level writes
+    nothing; a failure is logged and never stops the settlement. The backfill settles only the latest cycle, so the phone's records
+    start with the first morning on a build with the shadow (section 17's replay covers the earlier nights). The body-age switch is
+    not read here: the level is recorded either way and phase 2's display keeps the figure at the middle age when body age is off.
+    Additive: a new event kind; the encrypted backup carries it with the event log (the backup schema's event-kind description and
+    `docs/schemas/README.md` list it), the wellness export never. `ShadowIsolationGuardTests` keeps `DailyFigureAge`,
+    `FigureAgeLevel` and `FigureAgeShadow` out of everything that draws, says or notifies (phase 2 widens the list) and treats
+    `DailyFigureAge.Parameters` as a lab tuning (production passes `.production` only).
+  - **lr-inspect section 17** (`FigureAgeSection`): the rule over section 3's replay; for the last 90 days a strip (C child, M
+    grown-up, O old-timer, - no level; a second line marks the phone's own records: = same, x different), the count of each level,
+    the change rate and straight jumps, the run lengths, how each level was decided and why, the whole store's split, and a table
+    per day with the score's parts (heart, sleep length, bedtime, steps), the luteal adjustment, the labels and the phone's record.
+    **For Roger's store** (field validation item 82, the section's doc comment, `tools/README.md`): the iPhone on a cable, unlocked,
+    Longroad swiped away; `tools/pull-device-store.sh`; `swift run -c release lr-inspect <the printed directory> > report.md`;
+    `sed -n '/^## 17\. /,$p' report.md`; afterwards `rm -rf <the directory> report.md`.
+  - **Spec and docs**: the spec sections the note lists (§1, §6.1, §6.4, §7.4 and §10.6 with the exception for the figure's age
+    only, §10.1, §10.2's new axis one, §10.8, §11.1, §13, §14, §15, §16), the architecture's package table, data flow and version
+    table, the note's status line (adopted on 10 November 2026, phase 1 in progress).
+  - **Checks (Linux):** `tools/linux-check/run.sh` 2,950 tests passed, no failure, every existing golden and fingerprint
+    unchanged (new: `DailyFigureAgeTests` 16, `FigureAgeShadowTests` 4, `FigureAgeShadowAssemblerTests` 4; the lab's 11 daily-age
+    tests became 4 that check the lab runs the shipped function); `app-typecheck/run-all.sh` status 0 (0 errors, 0 warnings, AppCore, Storage, Ingestion, InspectCore and their tests included,
+    but for the 6 known UITests Linux gaps); `tools/strings.py
+    check` clean (no UI string).
+  - **Mac:** `FigureAgeShadowLogTests` (IngestionTests: one record per cycle, the backup round trip, the settlement path),
+    `FigureAgeSectionTests` (InspectCoreTests), the full suites and the zero-warning builds; then item 82 on Roger's iPhone with a
+    build of this branch, after about two weeks of mornings. **Next:** phase 2 after that check and once a second age is painted
+    (the level in the report and the snapshot, the resolver call, the week strip, the one-line reason, Methods).
 - **Roger's answer, 10 November 2026 ("可以"), to the lively figure and the daily-age questions:** the lively figure's motion
   is approved (renders `docs/specs/ui-mocks/figure-lively/`); the fast hands inside `shade_eyes`, `wipe_sweat`, `yawn`, `stretch`
   and `scratch_head` are to be slowed (the recommendation); and every recommendation of the daily-age design note, section 11,
