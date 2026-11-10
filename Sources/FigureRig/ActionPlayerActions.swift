@@ -564,9 +564,12 @@ extension FigureActionPlayer {
                 if instance.fadeOut != nil { instance.fadeOut!.t += dt }
                 tracks[tr][k] = instance
             }
-            // Fully faded in: the instances under it on this track are covered and leave; fully faded out: it leaves.
+            // Fully faded in: the instances under it on this track are covered and leave; fully faded out: it leaves. An additive
+            // clip covers nothing: it adds to what is under it (before 10 November 2026 it covered it too, so `shift_weight` over
+            // the held `idle_breathe` dropped the breath in one step as its fade in ended, a pop of about 57 PSD px).
             var list = tracks[tr]
-            for k in stride(from: list.count - 1, to: 0, by: -1) where list[k].fadeIn == nil && list[k].fadeOut == nil {
+            for k in stride(from: list.count - 1, to: 0, by: -1)
+            where list[k].fadeIn == nil && list[k].fadeOut == nil && list[k].clip.clip.mode != .additive {
                 list.removeFirst(k)
                 break
             }
@@ -784,9 +787,9 @@ extension FigureActionPlayer {
             }
             p[C.head] += own[FigureClip.Bone.head.index] * (auto.head.x * springs[.head].mix)
         }
-        // Breathing: the chest lifts and opens, the shoulders rise, the head keeps its gaze; less while walking.
+        // Breathing: the chest lifts and opens, the shoulders rise, the head keeps its gaze; less while walking; `breath` deep.
         if options.breathing {
-            let b = (Automatic.breathCurve(auto.breathPhase) - 0.5) * (1 - (1 - Tuning.breathWalking) * base.walkShare)
+            let b = (Automatic.breathCurve(auto.breathPhase) - 0.5) * (1 - (1 - Tuning.breathWalking) * base.walkShare) * options.breath
             p[C.chest] += Tuning.breathChest * b
             p[C.shoulderY(0)] += Tuning.breathShoulder * b
             p[C.shoulderY(1)] += Tuning.breathShoulder * b

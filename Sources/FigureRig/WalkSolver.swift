@@ -421,8 +421,10 @@ enum ScarfModel {
     /// `gain` × the chest's vertical plus `gainX` × its horizontal acceleration within ±`limit`, with `halfLife`; the flutter
     /// is `wind × sin(2π windFreq t − windLag × segment)`; `gravity` turns each segment's rest direction towards straight down
     /// by `gravity × (segment + 1) / 3`; `mix` scales the sway and the flutter. With the defaults it is the walk's scarf.
+    /// `breeze`: each segment's turn in a breeze (degrees, the player's `Options.breeze`, `Breeze.scarf`), added to its sway and
+    /// flutter; nil: none (the lab's scarf as before).
     static func hang(spineMid: Vec2, neck: Vec2, chest: RigSkeleton.Frame, dt: Double, live: Bool, state s: inout State,
-                     clock: Double, settings c: SpringSettings) -> (points: [Vec2], angles: [Double]) {
+                     clock: Double, settings c: SpringSettings, breeze: (Double, Double, Double)? = nil) -> (points: [Vec2], angles: [Double]) {
         typealias K = RigSkeleton
         let chestMid = (spineMid + neck) * 0.5
         if let last = s.lastChest, dt > 0 {
@@ -443,7 +445,8 @@ enum ScarfModel {
         points.reserveCapacity(4)
         angles.reserveCapacity(3)
         for i in 0..<3 {
-            let flutter = live ? c.wind * sin(clock * 2 * Double.pi * c.windFrequency - Double(i) * c.windLag) : 0
+            var flutter = live ? c.wind * sin(clock * 2 * Double.pi * c.windFrequency - Double(i) * c.windLag) : 0
+            if let breeze { flutter += i == 0 ? breeze.0 : i == 1 ? breeze.1 : breeze.2 }
             var a0 = base
             if c.gravity != 0 {
                 let g = min(1, c.gravity * Double(i + 1) / 3)

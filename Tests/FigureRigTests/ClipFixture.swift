@@ -135,6 +135,8 @@ struct ClipFixture: Decodable {
         let c2Weights: Bool?
         let idle: Double?
         let blinkShape: String?
+        let breath: Double?
+        let breeze: Double?
 
         /// As the Swift player's options.
         var options: FigureActionPlayer.Options {
@@ -143,6 +145,8 @@ struct ClipFixture: Decodable {
             if let c2Weights { o.c2Weights = c2Weights }
             if let idle { o.idle = idle }
             if let blinkShape { o.blinkShape = FigureActionPlayer.BlinkShape(rawValue: blinkShape)! }
+            if let breath { o.breath = breath }
+            if let breeze { o.breeze = breeze }
             return o
         }
     }
