@@ -1,10 +1,6 @@
 import Foundation
 import SceneEngine
 
-/// SceneEngine's weather, named apart from `WatercolorArt.Weather` (the weather art's sizes), which hides it inside
-/// `WatercolorArt` (and `SceneEngine.Weather` would name a member of the `SceneEngine` enum).
-typealias SkyWeather = Weather
-
 extension WatercolorArt {
 
     /// How the watercolor picture is lit at a time of day (UI decision D-UI-17, 9 November 2026; the shares are
@@ -50,7 +46,7 @@ extension WatercolorArt {
         }
 
         /// The glow's strength at `light` under `weather` (a blank sky lets it all through).
-        static func glowAmount(_ light: SceneDaylight, under weather: SkyWeather?) -> Double {
+        static func glowAmount(_ light: SceneDaylight, under weather: Weather?) -> Double {
             switch weather {
             case .cloudy: light.glow * cloudyGlowShare
             case .rain: light.glow * rainGlowShare
@@ -64,7 +60,7 @@ extension WatercolorArt {
         }
 
         /// The figure's multiply at `light` under `weather`: white by day.
-        static func figure(_ light: SceneDaylight, under weather: SkyWeather?) -> SceneColor {
+        static func figure(_ light: SceneDaylight, under weather: Weather?) -> SceneColor {
             let night: SceneColor = SceneColor.white.mixed(with: figureNight, by: light.night)
             let glow: SceneColor = SceneColor.white.mixed(with: figureGlow, by: glowAmount(light, under: weather))
             return SceneColor(red: night.red * glow.red, green: night.green * glow.green, blue: night.blue * glow.blue)

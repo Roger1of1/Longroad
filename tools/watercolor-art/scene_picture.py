@@ -1,0 +1,172 @@
+"""The picture's composition for Python tools (a module, not a script): where SceneRendering lays a scene out, copied from
+the Swift so the review renders are the app's picture.
+
+It mirrors, value for value:
+- `SceneLayoutMetrics` (`METRICS`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the focus track's lengths);
+- `PlaceholderLayout` (`Layout`): the slope at its tier's angle inside the scene's rect, shortened at that angle where the drawn
+  figure would not fit under the top margin; the ground point at u; the weather place, mirrored once the figure has passed
+  the middle (`weather_place`);
+- `WatercolorSky` (`sky_pieces`): which pieces a weather's sky is painted with and where each sheet is drawn.
+
+Change both sides together. `tools/figure-rig/app-probe/run.sh check` compares this module with the Swift over every family,
+slope tier and place (`check_scene_picture.py`), so a value changed on one side only fails there.
+
+`PICTURE_1` keeps the app screen's composition as it was until 10 November 2026 (SceneRendering 3.11.0), for before-and-after
+renders only. Standard library only.
+"""
+from __future__ import annotations
+
+import math
+
+# SceneLayoutMetrics.metrics(for:), by `SceneCanvas` raw value: x by the scene's width, y by its height, sizes by its shorter side.
+METRICS = {
+    "systemSmall": dict(slopeStartX=0.12, slopeEndX=0.80, baselineY=0.84, topMarginY=0.08, figureSize=0.30,
+                        weatherCenterX=0.84, weatherCenterY=0.17, weatherSize=0.20, figureCenterX=0.5, figureCenterY=0.5),
+    "systemMedium": dict(slopeStartX=0.08, slopeEndX=0.80, baselineY=0.84, topMarginY=0.06, figureSize=0.30,
+                         weatherCenterX=0.91, weatherCenterY=0.2, weatherSize=0.22, figureCenterX=0.5, figureCenterY=0.5),
+    "accessoryRectangular": dict(slopeStartX=0.07, slopeEndX=0.74, baselineY=0.9, topMarginY=0.04, figureSize=0.5,
+                                 weatherCenterX=0.88, weatherCenterY=0.3, weatherSize=0.38, figureCenterX=0.5, figureCenterY=0.5),
+    "accessoryCircular": dict(slopeStartX=0.5, slopeEndX=0.5, baselineY=0.5, topMarginY=0, figureSize=0.52,
+                              weatherCenterX=0.74, weatherCenterY=0.24, weatherSize=0.26, figureCenterX=0.42, figureCenterY=0.6),
+    "appScreen": dict(slopeStartX=0.215, slopeEndX=0.785, baselineY=0.82, topMarginY=0.12, figureSize=0.383,
+                      weatherCenterX=0.82, weatherCenterY=0.12, weatherSize=0.2, figureCenterX=0.5, figureCenterY=0.5),
+}
+FIGURE_HEIGHT = 1.2            # SceneLayoutMetrics.figureHeight: the drawn figure's height over its box
+FIGURE_HEADROOM = 1.08         # SceneLayoutMetrics.figureHeadroom: the hair's reach over the drawn height
+PROJECTION_LIFT = 4.0          # SceneLayoutMetrics.projectionLift (pt)
+TRACK_MIN_LENGTH = 0.9         # SceneLayoutMetrics.trackMinLengthFraction (x the figure box)
+TRACK_OFFSET = 0.16            # SceneLayoutMetrics.trackOffsetFraction (x the figure box)
+
+# The app screen until 10 November 2026: a figure 26 % of Home's frame tall on a ground line at 0.70, the top's room measured
+# from the figure box, the weather place fixed. Only for before-and-after renders.
+PICTURE_1 = dict(slopeStartX=0.1, slopeEndX=0.84, baselineY=0.7, topMarginY=0.12, figureSize=0.26,
+                 weatherCenterX=0.82, weatherCenterY=0.12, weatherSize=0.2, figureCenterX=0.5, figureCenterY=0.5)
+
+# SceneConstants.Scene.Slope (SceneEngine): the four tiers' screen angles, by `SlopeTier` raw value.
+SLOPE_DEGREES = dict(flat=0.0, gentle=5.0, uphill=11.0, steep=18.0)
+
+# SceneCanvas.referenceSize (pt).
+REFERENCE_SIZE = dict(systemSmall=(170, 170), systemMedium=(364, 170), accessoryRectangular=(172, 76), accessoryCircular=(76, 76),
+                      appScreen=(402, 874))
+
+# Home's frame and the onboarding example's (`WashMasks.home`, `WashMasks.tourExample`), and where the scene is laid out in
+# them (`WashMasks.sceneInsets`): points from the top, leading, bottom and trailing edges.
+HOME_FRAME = (386, 428)
+TOUR_FRAME = (386, 204)
+SCENE_INSETS = (22, 16, 16, 16)
+
+
+# WatercolorSky: the pieces' widths and places, as multiples of the layout's weather size, and each art's sheet (px).
+SUN_WIDTH = 1.9
+CLOUDY_CLOUD_WIDTH = 1.5
+CLOUDY_CLOUD_OFFSET = (0.42, 0.18)
+RAIN_CLOUD_WIDTH = 1.8
+RAIN_WIDTH = 1.3
+RAIN_OFFSET = (-0.05, 0.62)
+LIGHT_REACH = 0.47             # how far the sun's or the moon's paint reaches from its sheet's middle, x the sheet's width
+SHEET = dict(sun=(360, 360), moon=(360, 360), cloud=(420, 260), rain=(360, 220))
+# SkyPiece.Art.paint: the part of each sheet that holds all its paint (x, y, width, height, as shares of the sheet).
+PAINT = dict(sun=(0, 0, 1, 1), moon=(0, 0, 1, 1), cloud=(0.10, 0.10, 0.83, 0.84), rain=(0.10, 0.10, 0.74, 0.63))
+
+
+class Layout:
+    """`PlaceholderLayout(size:canvas:slope:insets:)`. `insets`: points (top, leading, bottom, trailing) inside `size`, as
+    `SceneLayoutInsets` holds them in fractions. `picture` 1 draws the app screen as it was (see `PICTURE_1`)."""
+
+    def __init__(self, size, canvas: str = "appScreen", slope_degrees: float = 5.0, insets=(0, 0, 0, 0), picture: int = 2):
+        top, leading, bottom, trailing = insets
+        whole = (max(size[0], 0), max(size[1], 0))
+        x0, y0 = leading, top
+        width, height = max(whole[0] - leading - trailing, 0), max(whole[1] - top - bottom, 0)
+        m = PICTURE_1 if picture == 1 and canvas == "appScreen" else METRICS[canvas]
+        short = min(width, height)
+        radians = math.radians(slope_degrees)
+        figure = short * m["figureSize"]
+        drawn = figure * FIGURE_HEIGHT
+        start_x = max(width * m["slopeStartX"], figure / 2)
+        end_x = min(width * m["slopeEndX"], width - figure / 2)
+        baseline = height * m["baselineY"]
+        nominal = max(end_x - start_x, 0)
+        room = figure if picture == 1 else drawn * FIGURE_HEADROOM
+        rise = max(baseline - height * m["topMarginY"] - room, 0)
+        tangent = math.tan(radians)
+        span = min(nominal, rise / tangent) if tangent > 1e-9 else nominal
+
+        self.size = whole
+        self.canvas = canvas
+        self.picture = picture
+        self.rect = (x0, y0, width, height)
+        self.slope_degrees = slope_degrees
+        self.slope_radians = radians
+        self.ground_start = (x0 + start_x, y0 + baseline)
+        self.ground_end = (x0 + start_x + span, y0 + baseline - span * tangent)
+        self.figure_size = figure
+        self.figure_height = drawn
+        self.scene_mid_x = x0 + width / 2
+        self.weather_center = (x0 + width * m["weatherCenterX"], y0 + height * m["weatherCenterY"])
+        self.weather_size = short * m["weatherSize"]
+        self.figure_center = (x0 + width * m["figureCenterX"], y0 + height * m["figureCenterY"])
+
+    @property
+    def shows_ground(self) -> bool:
+        return self.canvas != "accessoryCircular"
+
+    def ground_point(self, u: float):
+        """`groundPoint(at:)`: the point of the ground line at u, clamped to [0, 1]."""
+        t = min(max(u, 0.0), 1.0) if math.isfinite(u) else 0.0
+        (ax, ay), (bx, by) = self.ground_start, self.ground_end
+        return (ax + (bx - ax) * t, ay + (by - ay) * t)
+
+    def weather_place(self, u: float):
+        """`weatherPlace(figureAt:)`: the centre of the sky's piece and its side (1 at the weather place, -1 mirrored)."""
+        if self.picture == 1 or not self.shows_ground or not self.ground_point(u)[0] - self.scene_mid_x > 1e-6:
+            return self.weather_center, 1
+        return (2 * self.scene_mid_x - self.weather_center[0], self.weather_center[1]), -1
+
+    @property
+    def ground_polyline(self):
+        """`groundPolyline`: the level run-in, the slope, the level top, edge to edge of the canvas."""
+        return [(0, self.ground_start[1]), self.ground_start, self.ground_end, (self.size[0], self.ground_end[1])]
+
+    @property
+    def up_normal(self):
+        """`upNormal`: the unit vector square to the slope, toward the sky."""
+        return (-math.sin(self.slope_radians), -math.cos(self.slope_radians))
+
+    @property
+    def slope_direction(self):
+        """`slopeDirection`: the unit vector up the slope."""
+        return (math.cos(self.slope_radians), -math.sin(self.slope_radians))
+
+    def projection_segment(self, u: float, projected: float):
+        """`projectionSegment(from:to:)`: the dashes from u to the projection, lifted off the line."""
+        nx, ny = self.up_normal
+        a, b = self.ground_point(u), self.ground_point(projected)
+        return ((a[0] + nx * PROJECTION_LIFT, a[1] + ny * PROJECTION_LIFT), (b[0] + nx * PROJECTION_LIFT, b[1] + ny * PROJECTION_LIFT))
+
+
+def home_layout(slope: str | float = "gentle", picture: int = 2) -> Layout:
+    """Home's picture: the app screen's composition inside Home's frame."""
+    degrees = SLOPE_DEGREES[slope] if isinstance(slope, str) else slope
+    return Layout(HOME_FRAME, "appScreen", degrees, SCENE_INSETS, picture)
+
+
+def sky_piece(art: str, width: float, center):
+    """`SkyPiece(_:width:center:)`: the art's name and the rect (x, y, width, height) its sheet is drawn in."""
+    height = width * SHEET[art][1] / SHEET[art][0]
+    return art, (center[0] - width / 2, center[1] - height / 2, width, height)
+
+
+def sky_pieces(weather: str, layout: Layout, u: float):
+    """`WatercolorSky.pieces(_:in:figureAt:)`: the pieces of `weather`'s sky (clear, cloudy, rain) while the figure stands at
+    u, back to front; a clear or cloudy sky lists the sun and the moon at the same place."""
+    size = layout.weather_size
+    center, side = layout.weather_place(u)
+    light = [sky_piece("sun", size * SUN_WIDTH, center), sky_piece("moon", size * SUN_WIDTH, center)]
+    if weather == "clear":
+        return light
+    if weather == "cloudy":
+        beside = (center[0] + side * CLOUDY_CLOUD_OFFSET[0] * size, center[1] + CLOUDY_CLOUD_OFFSET[1] * size)
+        return light + [sky_piece("cloud", size * CLOUDY_CLOUD_WIDTH, beside)]
+    under = (center[0] + RAIN_OFFSET[0] * size, center[1] + RAIN_OFFSET[1] * size)
+    return [sky_piece("rain", size * RAIN_WIDTH, under), sky_piece("cloud", size * RAIN_CLOUD_WIDTH, center)]

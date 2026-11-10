@@ -2,7 +2,8 @@ import SceneEngine
 import SwiftUI
 
 /// The watercolor renderer's backdrop: the sky's wash for the weather, the hill's wash under the ground line, the line in
-/// pencil, the projection's dashes and the weather painted at the layout's weather place. Which parts show and in which
+/// pencil, the projection's dashes and the weather painted at the layout's weather place for where the figure stands
+/// (`PlaceholderLayout.weatherPlace(figureAt:)`). Which parts show and in which
 /// colours is still `PlaceholderPalette`'s decision (empty sky, dashed ground, monochrome, a rainy day's heavier hill), so the
 /// two renderers read the same parameters the same way; only the drawing differs.
 ///
@@ -182,49 +183,46 @@ struct WatercolorBackdrop: View {
 
     // MARK: - Weather
 
+    /// The sky's pieces for `weather`, back to front, each where `WatercolorSky` puts it: in the half of the sky the figure is
+    /// not in (`PlaceholderLayout.weatherPlace`).
     @ViewBuilder
     private func weatherArt(_ weather: Weather) -> some View {
-        let size: CGFloat = layout.weatherSize
-        let center: CGPoint = layout.weatherCenter
-        switch weather {
-        case .clear:
-            sunAndMoon(size: size, center: center)
-        case .cloudy:
-            sunAndMoon(size: size, center: center)
-            art("cloud", width: size * WatercolorArt.Weather.cloudyCloudWidth,
-                at: Self.offset(center, by: WatercolorArt.Weather.cloudyCloudOffset, size: size))
-        case .rain:
-            art("rain", width: size * WatercolorArt.Weather.rainWidth,
-                at: Self.offset(center, by: WatercolorArt.Weather.rainOffset, size: size))
-            art("cloud", width: size * WatercolorArt.Weather.rainCloudWidth, at: center)
+        let pieces: [SkyPiece] = WatercolorSky.pieces(weather, in: layout, figureAt: parameters.position)
+        ForEach(pieces.indices, id: \.self) { index in
+            let piece: SkyPiece = pieces[index]
+            switch piece.art {
+            case .sun: sun(in: piece.rect)
+            case .moon: moon(in: piece.rect)
+            case .cloud, .rain: art(piece.art, in: piece.rect)
+            }
         }
     }
 
-    /// A clear or cloudy sky's light at the weather place: the sun by day (warmer in the glow, sinking a little and fading at
-    /// dusk, rising at dawn), the moon by night; never both (`SceneDaylight`).
+    /// The sun by day: warmer in the twilight's glow, sinking a little and fading at dusk, rising at dawn. Never with the moon
+    /// (`SceneDaylight`).
     @ViewBuilder
-    private func sunAndMoon(size: CGFloat, center: CGPoint) -> some View {
-        let width: CGFloat = size * WatercolorArt.Weather.sunWidth
+    private func sun(in rect: CGRect) -> some View {
         if daylight.sun > 0 {
-            let drop: CGFloat = WatercolorArt.Daylight.sunDrop * size * CGFloat(1 - daylight.sun)
-            art("sun", width: width, at: CGPoint(x: center.x, y: center.y + drop), crossfades: false,
-                multiply: WatercolorArt.Daylight.sun(daylight))
+            let drop: CGFloat = WatercolorArt.Daylight.sunDrop * layout.weatherSize * CGFloat(1 - daylight.sun)
+            art(.sun, in: rect.offsetBy(dx: 0, dy: drop), crossfades: false, multiply: WatercolorArt.Daylight.sun(daylight))
                 .opacity(daylight.sun)
         }
+    }
+
+    /// The moon by night, in the sun's place.
+    @ViewBuilder
+    private func moon(in rect: CGRect) -> some View {
         if daylight.moon > 0 {
-            art("moon", width: width, at: center, crossfades: false)
+            art(.moon, in: rect, crossfades: false)
                 .opacity(daylight.moon)
         }
     }
 
-    /// One piece of weather art, `width` points wide, centred at `center`: the day's art with the night's over it at the night's
-    /// share (`crossfades`; the sun and the moon each have one), multiplied by `multiply`; an ink silhouette when monochrome.
+    /// One piece of weather art drawn in `rect`: the day's art with the night's over it at the night's share (`crossfades`; the
+    /// sun and the moon each have one), multiplied by `multiply`; an ink silhouette when monochrome.
     @ViewBuilder
-    private func art(
-        _ name: String, width: CGFloat, at center: CGPoint, crossfades: Bool = true, multiply: SceneColor = .white
-    ) -> some View {
-        if let image = WatercolorArt.image(name, dark: monochrome && isDark) {
-            let height: CGFloat = width * CGFloat(image.height) / CGFloat(max(image.width, 1))
+    private func art(_ piece: SkyPiece.Art, in rect: CGRect, crossfades: Bool = true, multiply: SceneColor = .white) -> some View {
+        if let image = WatercolorArt.image(piece.rawValue, dark: monochrome && isDark) {
             let picture = Image(decorative: image, scale: 1).resizable()
             Group {
                 if monochrome {
@@ -234,7 +232,7 @@ struct WatercolorBackdrop: View {
                 } else {
                     ZStack {
                         picture
-                        if crossfades, daylight.night > 0, let night = WatercolorArt.image(name, dark: true) {
+                        if crossfades, daylight.night > 0, let night = WatercolorArt.image(piece.rawValue, dark: true) {
                             Image(decorative: night, scale: 1)
                                 .resizable()
                                 .opacity(daylight.night)
@@ -243,8 +241,8 @@ struct WatercolorBackdrop: View {
                     .colorMultiply(multiply.color)
                 }
             }
-            .frame(width: width, height: height)
-            .position(center)
+            .frame(width: rect.width, height: rect.height)
+            .position(x: rect.midX, y: rect.midY)
         }
     }
 
@@ -254,10 +252,6 @@ struct WatercolorBackdrop: View {
         case .cloudy: "cloudy"
         case .rain: "rain"
         }
-    }
-
-    private static func offset(_ point: CGPoint, by vector: CGVector, size: CGFloat) -> CGPoint {
-        CGPoint(x: point.x + vector.dx * size, y: point.y + vector.dy * size)
     }
 
     /// Everything under the ground line, to the canvas's bottom edge.

@@ -1,9 +1,10 @@
 #!/bin/bash
-# The app's pure figure code (SceneRendering's FigurePartArt, FigurePlacement, FigurePoseSource, RigPoseSource,
+# The app's pure figure and picture code (SceneRendering's FigurePartArt, FigurePlacement, FigurePoseSource, RigPoseSource,
 # FigureActionClips, the Metal path's pure pieces RigPoseSource+Mesh and FigurePartArt+Mesh, the clock's hold SceneAnimationHold,
 # the one rule both paths stop by FigureHold,
-# SceneFocusTimer with its Travel, the power and heat policy SceneEnergy, SceneRenderingConstants with its Animation, and
-# FigureSignposts (no os here: the work alone), which import only Foundation,
+# SceneFocusTimer with its Travel, the power and heat policy SceneEnergy, SceneRenderingConstants with its Animation,
+# FigureSignposts (no os here: the work alone), and the picture's composition (PlaceholderLayout with SceneLayoutMetrics,
+# SceneCanvas, SceneLayoutInsets, WatercolorSky, SceneDaylight), which import only Foundation,
 # Synchronization, SceneEngine and FigureRig, with the bundled clip
 # Resources/figure-clip-stretch.json) built off the Mac, in a scratch SwiftPM package outside the repository
 # (FIGURE_PROBE_DIR, default $TMPDIR/longroad-figure-probe) with the repository's own files linked in, then main.swift run on
@@ -47,6 +48,8 @@
 #   tools/figure-rig/app-probe/run.sh export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]
 #                                                               # the sit chain within the strip budget (or the old rule)
 #                                                               # (both for tools/watercolor-art/render_figure_pair.py)
+#   tools/figure-rig/app-probe/run.sh export-layout OUT.json    # every family's layout (PlaceholderLayout, the weather place,
+#                                                               # the sky's pieces), for tools/watercolor-art/check_scene_picture.py
 #
 # SceneRendering itself builds only on macOS; its tests (SceneRenderingTests) hold the same checks for the Mac round.
 set -euo pipefail
@@ -60,7 +63,8 @@ for target in VitalsCore SceneEngine FigureRig; do
 done
 for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource RigPoseSource RigPoseSource+Mesh FigureActionClips \
     SceneAnimationHold FigureHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
-    FigureSignposts; do
+    FigureSignposts SceneCanvas SceneLayoutInsets SceneLayoutMetrics PlaceholderLayout FigurePlacement+Scene SceneDaylight \
+    SceneRenderingConstants+Daylight WatercolorSky; do
     ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
 done
 # The clips the app bundles (FigureActionClips reads them through Bundle.module, as SceneRendering does).
@@ -68,6 +72,8 @@ for clip in "$ROOT"/Sources/SceneRendering/Resources/figure-clip-*.json; do
     ln -sf "$clip" "$WORK/Sources/Probe/Resources/$(basename "$clip")"
 done
 ln -sf "$ROOT/tools/figure-rig/app-probe/main.swift" "$WORK/Sources/Probe/main.swift"
+# The picture's composition, light and life (picture 2, 10 November 2026), in a file of its own.
+ln -sf "$ROOT/tools/figure-rig/app-probe/picture.swift" "$WORK/Sources/Probe/picture.swift"
 cat > "$WORK/Package.swift" <<'MANIFEST'
 // swift-tools-version: 6.2
 import PackageDescription
@@ -98,6 +104,10 @@ fi
 cd "$ROOT"
 if [ "${1:-}" = check ]; then
     "$WORK/.build/release/Probe" check
+    # The Python tools' copy of the picture's composition (tools/watercolor-art/scene_picture.py) is the Swift's: every family's
+    # layout, weather place and sky pieces, value for value (standard library only).
+    "$WORK/.build/release/Probe" export-layout "$WORK/layout.json" > /dev/null
+    python3 -I "$ROOT/tools/watercolor-art/check_scene_picture.py" --layout "$WORK/layout.json"
     # The joined parts over two cycles of the app's walk, drawn as WatercolorFigure draws them (figure_parts.draw_pose): no
     # hole through the paint where a part folds, no outline laid down twice (tools/watercolor-art/check_figure_seams.py).
     if python3 -I -c "import PIL.Image" 2> /dev/null; then

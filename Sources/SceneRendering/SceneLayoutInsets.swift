@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 
 /// Where a picture's scene is laid out inside its canvas, as fractions of the canvas's height (top, bottom) and width (leading,

@@ -407,6 +407,7 @@ func check() -> Int32 {
     checkHold()
     checkEnergy()
     checkPictures()
+    checkPicture()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
     return failures == 0 ? 0 : 1
@@ -2293,10 +2294,13 @@ case "export-home" where arguments.count >= 3:
     exit(exportHome(arguments[1], script: script, slope: slope, fps: fps, before: before, windows: windows))
 case "measure-alive":
     exit(measureAlive())
+case "export-layout" where arguments.count >= 2:
+    // The picture's composition (picture.swift), for tools/watercolor-art/check_scene_picture.py.
+    exit(exportLayout(arguments[1]))
 case "release-poses":
     for line in releasePoses() { print(line) }
     exit(0)
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [FROM-TO ...]")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [FROM-TO ...] | export-layout OUT.json")
     exit(2)
 }

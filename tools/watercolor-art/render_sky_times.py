@@ -126,22 +126,9 @@ def gradient(h: int, w: int, horizon_y: float, dawn: bool) -> np.ndarray:
 
 
 def layout():
-    """`PlaceholderLayout` inside Home's scene insets (render_figure_still.backdrop's geometry)."""
-    lx, ly = still.INSETS_PT["leading"], still.INSETS_PT["top"]
-    lw = still.FRAME_PT[0] - still.INSETS_PT["leading"] - still.INSETS_PT["trailing"]
-    lh = still.FRAME_PT[1] - still.INSETS_PT["top"] - still.INSETS_PT["bottom"]
-    short = min(lw, lh)
-    box = short * still.M["figureSize"]
-    start_x = max(lw * still.M["slopeStartX"], box / 2)
-    end_x = min(lw * still.M["slopeEndX"], lw - box / 2)
-    base = lh * still.M["baselineY"]
-    tangent = math.tan(math.radians(still.SLOPE_DEG))
-    rise = max(base - lh * still.M["topMarginY"] - box, 0)
-    span = min(end_x - start_x, rise / tangent) if tangent > 1e-9 else end_x - start_x
-    g0 = (lx + start_x, ly + base)
-    g1 = (g0[0] + span, g0[1] - span * tangent)
-    line = [(0, g0[1]), g0, g1, (still.FRAME_PT[0], g1[1])]
-    return dict(lx=lx, ly=ly, lw=lw, lh=lh, short=short, box=box, g0=g0, g1=g1, line=line)
+    """`PlaceholderLayout` inside Home's scene insets (render_figure_still.layout, as scene_picture.py copies it)."""
+    L = still.layout()
+    return dict(layout=L, g0=L.ground_start, g1=L.ground_end, line=L.ground_polyline)
 
 
 def piece(name: str, light: dict, width_pt: float, center_pt, crossfades: bool = True) -> Image.Image:
@@ -201,8 +188,8 @@ def picture(minute: float, weather: str, u: float = 0.62, u_projected: float = 0
     pic = sky.copy()
     pic.paste(hill, (0, 0), ground)
 
-    size = L["short"] * still.M["weatherSize"]
-    center = (L["lx"] + L["lw"] * still.M["weatherCenterX"], L["ly"] + L["lh"] * still.M["weatherCenterY"])
+    size = L["layout"].weather_size
+    center, side = L["layout"].weather_place(u)
     if weather in ("clear", "cloudy"):
         if light["sun"] > 0:
             low = (center[0], center[1] + SUN_DROP * size * (1 - light["sun"]))
@@ -212,7 +199,7 @@ def picture(minute: float, weather: str, u: float = 0.62, u_projected: float = 0
         if light["moon"] > 0:
             pic.alpha_composite(fade(piece("moon", light, size * still.SUN_WIDTH, center, crossfades=False), light["moon"]))
     if weather == "cloudy":
-        pic.alpha_composite(piece("cloud", light, size * 1.5, (center[0] + 0.42 * size, center[1] + 0.18 * size)))
+        pic.alpha_composite(piece("cloud", light, size * 1.5, (center[0] + side * 0.42 * size, center[1] + 0.18 * size)))
     if weather == "rain":
         pic.alpha_composite(piece("rain", light, size * 1.3, (center[0] - 0.05 * size, center[1] + 0.62 * size)))
         pic.alpha_composite(piece("cloud", light, size * 1.8, center))
@@ -222,11 +209,8 @@ def picture(minute: float, weather: str, u: float = 0.62, u_projected: float = 0
     pencil = tuple(round(v) for v in mix(still.PENCIL[False], still.PENCIL[True], light["ink"]))
     draw.line([(x * K, y * K) for x, y in L["line"]], fill=pencil + (round(255 * still.PENCIL_OPACITY),),
               width=round(still.PENCIL_WIDTH * K), joint="curve")
-    point = lambda t: (L["g0"][0] + (L["g1"][0] - L["g0"][0]) * t, L["g0"][1] + (L["g1"][1] - L["g0"][1]) * t)
-    up = (-math.sin(math.radians(still.SLOPE_DEG)), -math.cos(math.radians(still.SLOPE_DEG)))
-    a, b = point(u), point(u_projected)
-    a = (a[0] + up[0] * still.PROJECTION["lift"], a[1] + up[1] * still.PROJECTION["lift"])
-    b = (b[0] + up[0] * still.PROJECTION["lift"], b[1] + up[1] * still.PROJECTION["lift"])
+    point = L["layout"].ground_point
+    a, b = L["layout"].projection_segment(u, u_projected)
     length = math.hypot(b[0] - a[0], b[1] - a[1])
     ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
     ochre = tuple(round(v) for v in mix(still.OCHRE[False], still.OCHRE[True], light["ink"])) \
@@ -241,7 +225,7 @@ def picture(minute: float, weather: str, u: float = 0.62, u_projected: float = 0
     draw.ellipse((b[0] * K - r, b[1] * K - r, b[0] * K + r, b[1] * K + r), fill=ochre)
     pic.alpha_composite(lines)
 
-    height_pt = L["box"] * still.FIGURE_SHARE
+    height_pt = L["layout"].figure_height
     figure, (gx, gy) = figure_parts.rest_figure(height_pt * K / figure_parts.TABLE["figureHeight"], still.SLOPE_DEG)
     figure = tint(tint(figure, FIGURE_NIGHT, night), FIGURE_GLOW, glow)
     foot = point(u)
