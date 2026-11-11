@@ -255,6 +255,11 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Merged head `adfdb625` (the daily age on screen) checked on Linux (11 November 2026):** `tools/linux-check/run.sh` 3,003
+  tests in 440 suites passed; `app-typecheck/run-all.sh` status 0 (0 errors, 0 warnings, but the 6 known UITests Linux gaps);
+  `tools/strings.py check` consistent. Running on lanes: the grown-up's import, and the older man's walk reworked on Roger's
+  word ("老人背后的那个手不用动，前面那个手应该提起拐杖去走": the far hand still, the cane lifted, swung and planted each step).
+  Next: merge both, one Mac round, a TestFlight build.
 - **The picture-combinations preregistration run on Linux (11 November 2026; a preview, not official numbers; section 44 and
   44h. in [replay-previews-linux.md](replay-previews-linux.md)).** Run as approved at `2d85783a`, in a lane's worktree off
   `claude/sleepy-meitner-fcf9up`, release build, four cores, each seed set once; the grid, objectives, metrics and tie rules
