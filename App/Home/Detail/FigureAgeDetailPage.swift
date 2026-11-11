@@ -117,6 +117,7 @@ private struct FigureAgeWeekStrip: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Detail.figureAgeWeek)
+        .inkWritesOnce(at: "detail.figureAge.week", data: MotionFingerprint.of(week.map { day in String(describing: day.level) }))
     }
 
     private func cell(_ day: FigureAgePage.Day, back: Int) -> some View {
@@ -132,7 +133,7 @@ private struct FigureAgeWeekStrip: View {
                 }
                 if day.isToday {
                     Circle()
-                        .stroke(NotebookColor.pen.color, lineWidth: 1.5)
+                        .inkStroke(NotebookColor.pen.color, lineWidth: 1.5, beat: .ring)
                         .frame(width: headSize + 10, height: headSize + 10)
                 }
             }

@@ -45,6 +45,8 @@ struct IndexPage<Content: View>: View {
                     IndexPageTitle(title: title, lead: lead)
                     content
                 }
+                // Laid down once per run of the app, the first time the page is opened (`Paper.travel`).
+                .arrivesOnce(at: "index." + identifier)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, 96)
             }

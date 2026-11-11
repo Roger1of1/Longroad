@@ -62,10 +62,12 @@ struct ChartNoteRow: View {
         NoteArrowLayout(gap: 4) {
             HandNote(text: note)
                 .padding(.top, 2)
+                .inkRevealed(beat: .noteWords)
             if pointsToEnd {
                 MarkImage(.arrowCurved)
                     .frame(width: arrowWidth, height: arrowWidth * Self.aspect)
                     .foregroundStyle(NotebookColor.pen.color)
+                    .inkRevealed(.diagonal, beat: .noteArrow)
                     .accessibilityHidden(true)
             }
         }
