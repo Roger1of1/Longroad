@@ -253,6 +253,47 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The older man, the illustrator's second figure (10 November 2026; docs/handoffs/characters.md, "An unnamed Procreate
+  export" and "Props held: the cane").** Roger delivered her older man as a Procreate PSD (not committed): 2571 × 1668, 35 layers
+  named "图层 86", "从选区", no `pivots` layer, in his own pose (stooped, mid-stride, the near hand forward on a cane). Done, in a
+  lane's worktree off `claude/sleepy-meitner-fcf9up` at `5dc662a4`, not pushed:
+  - **The importer reads an unnamed export** through a layer map (`extract_psd.py --map`, `character.py add --map --landmarks`;
+    format `longroad-layer-map`: each layer by index with its name as a check, several layers composited into one part, one layer
+    split by clip boxes, extra images kept, `skip`), so the middle-aged man needs only his own `deliveries/<id>/layers.json` and
+    `landmarks.json`. His: `examples/character-parts-lab/deliveries/old/`. Near and far from the draw order: his near leg is the back
+    one (pushing off), his near arm the front one (on the cane). Three hidden circles are a balance guide, not joint marks.
+  - **His skeleton** set by hand from the parts' overlaps and joint ends, tuned until the importer names no short joint end and no
+    far limb shorter than the near one (0 errors, 0 warnings); stand at 0.95 of the leg (a foot was 2.7 px off the ground in the toe
+    poses at 0.975). Measured: 1,119 px tall (0.96 of the reference), legs 1.11, torso 0.94, arms 1.08, head 0.88; drawn lean
+    against the reference: pelvis −6°, chest +14°, neck +25°. Registered as `old` (老人, age `old`, family `first`, the older walk,
+    tempo 1.15). Lints: 25 clips and 133 poses, no error of his own. Check sheet: `characters/old/check.jpg`.
+  - **A hand under the ground** (his far arm is drawn full length, the reference's short): `keepContacts` now rests a clip's hand
+    that would still go under the ground on it (lab and Swift); four lint errors gone (`crouch_tie_shoe`, three ground sits). The
+    reference and the test bodies are unchanged: no hand of theirs goes under.
+  - **The cane, version 1**: `character.json` `holds` (near hand, the `cane` prop slot, its tip, a pose against the chest standing
+    and walking). While held, the near arm keeps that pose whatever the walk or a clip does, the cane is rigid on the hand, the hand
+    keeps its drawn shape, and the hand turns the cane forward about the wrist when its tip would go under the ground. The poses
+    are calibrated (`character_check.js holds old --write`) so the tip touches at the lowest point of the bob: walking it rises
+    0–44 px per step, standing 0–16 px over the breath. Lab `lab/rig.js` (`holdArm`), Swift `RigSkeleton.holdArm` in `WalkSolver`,
+    the player's compose and its stills; `FigureBody` reads `holds` and refuses a malformed one; new slot `FigureSlot.cane`.
+  - **An older body's table**: `FigureActionTriggers.older` (standing and reading; `FigurePostureTriggers.forAge`): eight calm
+    picks every 4–10 s, without the pebble kick and the stretch, a deep breath at a focus session's end; resting keeps its table.
+  - **In the app as a body that ships**: `Sources/FigureRig/Resources/figure-body-old.json` (26,594 bytes), 35 images
+    `Sources/SceneRendering/Resources/figure-part-old-*.png` (208,321 bytes; about 34 KB of them stand-in copies), the index
+    `figure-bodies.json` lists him: about 235 KB added. A delivery's `torso` layer is no longer bundled (the slots draw chest and
+    pelvis). Release still draws the reference (`release-poses` as before); `-DVFigureBody old` (DEBUG) draws him. SceneRendering
+    3.14.0 → 3.15.0.
+  - **Goldens**: new `tools/figure-rig/fixtures/lab-character-old.json` (`CharacterGoldenTests` on `old`: walks, meshes, ten
+    sequences, 153 stills, all within 0.0008 px); the reference's and the test bodies' goldens bit for bit as before (only their
+    `sources` hashes of `lab/rig.js` moved).
+  - **Renders**: `docs/specs/ui-mocks/characters/old/` (the check sheet; the child and the older man side by side through the app's
+    pose source: walking, the standing hold with its picks, resting, single actions).
+  - **What the illustrator should paint or deliver differently**: named layers and a `pivots` layer (no map, no hand-set
+    landmarks), each part its own layer, half and closed eyes (he does not blink yet), the other mouths and far-hand shapes, both
+    shoes the same length, whether the hidden scarf tail is his, a dot at the cane's tip.
+  - **Needs the Mac**: the full round (`FigureRigTests`, `SceneRenderingTests` with the new `older` test and version 3.15.0, the app
+    and UI tests), and a look at `-DVFigureBody old` on a phone. A planted cane that steps is a later lane (the handoff says what it
+    needs).
 - **The self-relative audit (10 November 2026, research only; [2026-11-10-self-relative-audit.md](research/2026-11-10-self-relative-audit.md)).**
   For the pitch "all our calculations are relative to you": every visible variable, what it is compared with, its time scale
   and its cold start, from the engines' constants. Of 39 variables, 26 compare the person only with their own past (20 of them on
