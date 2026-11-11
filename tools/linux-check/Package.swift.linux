@@ -39,13 +39,15 @@ let ingestionTestSources: [String] = ((try? FileManager.default.contentsOfDirect
 
 let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 
-/// SceneRendering's files that import only Foundation and SceneEngine, and the tests that need nothing else.
+/// SceneRendering's files that import only Foundation, SceneEngine and FigureRig, and the tests that need nothing else.
 let pureSceneRendering = [
     "SceneDaylight.swift", "SceneRenderingConstants.swift", "SceneRenderingConstants+Daylight.swift",
     "SceneCanvas.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift", "PlaceholderLayout.swift", "WatercolorSky.swift",
+    "FigureGroundShadow.swift",
 ]
 let pureSceneRenderingTests = [
-    "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "WatercolorSkyTests.swift", "TestSupport.swift",
+    "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
+    "TestSupport.swift",
 ]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its
@@ -77,14 +79,16 @@ let package = Package(
         .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
         // SceneRendering's Foundation-only logic builds here and its tests run (the rest of SceneRendering is SwiftUI, Mac-only):
         // since D-UI-17 (9 November 2026) the picture's light by the time of day; since picture 2 (10 November 2026) the
-        // picture's composition (`PlaceholderLayout` with `SceneLayoutMetrics`, the sky's pieces `WatercolorSky`). The figure's
-        // own pure code is checked by tools/figure-rig/app-probe instead, which links it beside the rig.
+        // picture's composition (`PlaceholderLayout` with `SceneLayoutMetrics`, the sky's pieces `WatercolorSky`) and the pool
+        // of ground pigment under the figure (`FigureGroundShadow`, from a pose's contact with the ground). The figure's own
+        // pure code is checked by tools/figure-rig/app-probe instead, which links it beside the rig.
         .target(
-            name: "SceneRendering", dependencies: ["SceneEngine"], exclude: ["Resources"],
+            name: "SceneRendering", dependencies: ["SceneEngine", "FigureRig"], exclude: ["Resources"],
             sources: pureSceneRendering
         ),
         .testTarget(
-            name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine"], sources: pureSceneRenderingTests
+            name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "FigureRig"],
+            sources: pureSceneRenderingTests
         ),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),

@@ -4,11 +4,16 @@ the watercolor manner of the illustrator's figure until she paints them.
 
 Usage (a Python with numpy and Pillow; run with -I):
     python3 -I tools/watercolor-art/build_scene_art.py --out Sources/SceneRendering/Resources
+    python3 -I tools/watercolor-art/build_scene_art.py --check      # the package's resources are what this script writes
 
 What it writes: loose PNGs `watercolor-<name>.png` (and `watercolor-<name>-dark.png` where the dark theme differs), the
 SceneRendering package's resources, read through `Bundle.module` by `WatercolorArt` (so the app, the widget and
 `swift test` all draw the same art): sky-clear, sky-cloudy, sky-rain (light and dark), hill (light and dark), sun, cloud,
-rain (light and dark).
+rain (light and dark), the night's moon, and the figure's ground shadow.
+
+The ground shadow (picture 2, 10 November 2026) is not painted from nothing: it is a patch of the day's hill wash, its own
+pixels as the pigment and its own pooling and grain as the edge (`paint_shadow`), so it is the hill's paint laid down once
+more under the feet. When the illustrator paints the hill, this script cuts the shadow from her wash the same way.
 
 The figure is no longer made here: since 28 October 2026 it is the PSD's 20 parts (the parts lab), written by
 build_figure_parts.py. Until then this script also cut the PSD into five pieces (`watercolor-figure-*.png`, `figure.json`).
@@ -292,6 +297,59 @@ def hill(seed, theme):
     return out
 
 
+# The ground shadow's sheet (px): a pool hanging under a level line `SHADOW_LINE` px from the sheet's top (the ground line; the
+# few rows above it only feather the pool's upper edge). `WatercolorArt.Shadow` holds the same two numbers.
+SHADOW_SIZE = (96, 384)
+SHADOW_LINE = 8
+
+
+def paint_shadow(hill_light):
+    """The pool of darker ground pigment under the figure: a loaded brush stroke along the ground line, uneven, wet below.
+    `hill_light`: the day's hill wash (h x w x 3, 0..255). Returns RGBA float (straight alpha): the colour to multiply the
+    hill by, and how much of it.
+
+    Everything comes from the wash itself, no random source:
+    - the pigment is a band of the wash (twice the sheet's height, the wash's whole width, reduced to the sheet), glazed once
+      more over itself by half and cooled a little with the sky's own lavender, as a painter mixes a shadow from the ground's
+      colour and the sky's;
+    - how deep the stroke hangs along its length follows the patch's pooling, so it is not a lens;
+    - its lower edge is crisp where the patch's pigment pooled and soft where it bled, ragged by the patch's grain, with a
+      broken darker rim where a wet edge dried; its ends taper to nothing."""
+    h, w = SHADOW_SIZE
+    hh = hill_light.shape[0]
+    top = int(hh * 0.30)
+    patch = np.clip(np.round(hill_light[top: top + 2 * h]), 0, 255).astype(np.uint8)   # a band across the whole wash
+    patch = np.asarray(Image.fromarray(patch, mode="RGB").resize((w, h), Image.LANCZOS), np.float32)
+    lum = patch.mean(axis=2)
+
+    def unit(a):
+        lo, hi = np.percentile(a, 2), np.percentile(a, 98)
+        return np.clip((a - lo) / max(hi - lo, 1e-6), 0, 1)
+
+    pooled = unit(blur(lum, 14) - blur(lum, 60))                # the wash's pooling
+    grain = unit(lum - blur(lum, 2.0))                           # its granulation
+    along = unit(blur(lum, 18).mean(axis=0, keepdims=True) - blur(lum, 70).mean(axis=0, keepdims=True))
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    x = (xx + 0.5) / w * 2 - 1
+    y = yy - SHADOW_LINE
+    room = h - SHADOW_LINE
+    depth = room * 0.78 * np.clip(1 - np.abs(x) ** 2.0, 0, 1) ** 1.25 * (0.725 + 0.55 * along)
+    feather = 1.2 + 5.0 * unit(blur(pooled, 8))
+    edge = np.clip((depth - y + 0.30 * room * 0.35 * (0.6 * pooled + 0.4 * grain - 0.5)) / feather + 0.5, 0, 1)
+    shape = edge * edge * (3 - 2 * edge)
+    shape = shape * np.clip(y / 1.5 + 1.0, 0, 1) * np.clip(depth / 2.0, 0, 1)   # nothing above the line or past the ends
+    fall = np.clip(1 - y / np.maximum(depth, 1.0), 0, 1)
+    core = (0.45 + 0.55 * fall ** 0.8) * (0.6 + 0.4 * np.clip(1 - np.abs(x) ** 1.5, 0, 1))
+    inner = np.clip(shape - blur(shape, 4.0), 0, 1)
+    rim = inner / max(inner.max(), 1e-6) * np.clip(y / 5.0, 0, 1) * np.clip((pooled - 0.35) * 2.5, 0, 1)
+    density = shape * 0.95 * core * (1 - 0.45 * (pooled - 0.5)) * (1 - 0.15 * (grain - 0.5)) + 0.35 * rim * shape
+    pigment = patch / 255
+    pigment = pigment * (0.5 + 0.5 * pigment)                    # the same pigment once more, by half
+    lavender = np.array(LIGHT["lavender"], np.float32) / 255
+    pigment = pigment * (0.65 + 0.35 * lavender)                 # cooled with the sky's violet
+    return np.dstack([np.clip(pigment * 255, 0, 255), np.clip(density, 0, 1) * 255])
+
+
 def write_art(folder, name, light, dark=None):
     light.save(folder / f"watercolor-{name}.png", optimize=True)
     if dark is not None:
@@ -303,22 +361,52 @@ def to_image(a, alpha=False):
     return Image.fromarray(a, mode="RGBA" if alpha else "RGB")
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True)
-    args = ap.parse_args()
-    folder = Path(args.out)
+def build(folder: Path) -> None:
+    """Writes every piece of scene art into `folder`, replacing what is there."""
     folder.mkdir(parents=True, exist_ok=True)
     for stale in folder.glob("watercolor-*.png"):
         stale.unlink()
 
     for k, weather in enumerate(["clear", "cloudy", "rain"]):
         write_art(folder, f"sky-{weather}", to_image(sky(10 + k, LIGHT, weather)), to_image(sky(20 + k, DARK, weather)))
-    write_art(folder, "hill", to_image(hill(30, LIGHT)), to_image(hill(31, DARK)))
+    hill_light = hill(30, LIGHT)
+    write_art(folder, "hill", to_image(hill_light), to_image(hill(31, DARK)))
     write_art(folder, "sun", to_image(paint_sun(40, False), True), to_image(paint_sun(41, True), True))
     write_art(folder, "cloud", to_image(paint_cloud(50, False), True), to_image(paint_cloud(51, True), True))
     write_art(folder, "rain", to_image(paint_rain(60, False), True), to_image(paint_rain(61, True), True))
     write_art(folder, "moon", to_image(paint_moon(70), True))
+    write_art(folder, "shadow", to_image(paint_shadow(hill_light), True))
+
+
+def check(resources: Path) -> int:
+    """Builds the art into a scratch folder and compares it byte for byte with the package's resources."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as scratch:
+        build(Path(scratch))
+        made = {p.name: p.read_bytes() for p in sorted(Path(scratch).glob("watercolor-*.png"))}
+    kept = {p.name: p.read_bytes() for p in sorted(resources.glob("watercolor-*.png"))}
+    wrong = [name for name in sorted(set(made) | set(kept)) if made.get(name) != kept.get(name)]
+    for name in wrong:
+        state = "is not in the resources" if name not in kept else "is not written by this script" if name not in made else "differs"
+        print(f"build_scene_art --check: {name} {state}")
+    if wrong:
+        print(f"build_scene_art --check: {len(wrong)} of {len(set(made) | set(kept))} files differ; run with --out {resources}")
+        return 1
+    print(f"build_scene_art --check: {len(made)} files ({sum(len(b) for b in made.values()):,} bytes) match")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", help="the folder to write the art into (Sources/SceneRendering/Resources)")
+    ap.add_argument("--check", action="store_true", help="compare the package's resources with what this script writes")
+    args = ap.parse_args()
+    if args.check:
+        raise SystemExit(check(Path(__file__).resolve().parents[2] / "Sources" / "SceneRendering" / "Resources"))
+    if not args.out:
+        ap.error("--out or --check")
+    build(Path(args.out))
 
 
 if __name__ == "__main__":

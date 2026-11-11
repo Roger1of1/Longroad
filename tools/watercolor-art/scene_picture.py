@@ -6,7 +6,9 @@ It mirrors, value for value:
 - `PlaceholderLayout` (`Layout`): the slope at its tier's angle inside the scene's rect, shortened at that angle where the drawn
   figure would not fit under the top margin; the ground point at u; the weather place, mirrored once the figure has passed
   the middle (`weather_place`);
-- `WatercolorSky` (`sky_pieces`): which pieces a weather's sky is painted with and where each sheet is drawn.
+- `WatercolorSky` (`sky_pieces`): which pieces a weather's sky is painted with and where each sheet is drawn;
+- `FigureGroundShadow` (`shadow_cover`, `shadow_pool`, `shadow_lit`): the pool of ground pigment under the figure, from the
+  pose's contact with the ground and the light.
 
 Change both sides together. `tools/figure-rig/app-probe/run.sh check` compares this module with the Swift over every family,
 slope tier and place (`check_scene_picture.py`), so a value changed on one side only fails there.
@@ -170,3 +172,119 @@ def sky_pieces(weather: str, layout: Layout, u: float):
         return light + [sky_piece("cloud", size * CLOUDY_CLOUD_WIDTH, beside)]
     under = (center[0] + RAIN_OFFSET[0] * size, center[1] + RAIN_OFFSET[1] * size)
     return [sky_piece("rain", size * RAIN_WIDTH, under), sky_piece("cloud", size * RAIN_CLOUD_WIDTH, center)]
+
+
+# FigureGroundShadow.Rule: the pool under the figure, lengths as shares of the body's height.
+SHADOW = dict(contactFull=-0.010, contactNone=0.100, coverStep=1 / 256, coverMostSteps=2048, centerLowness=5, lengthBase=0.44,
+              lengthMargin=0.16, lengthLifted=0.7, depth=0.066, depthLifted=0.75, strengthLifted=0.45, opacity=0.9, dayShift=0.10,
+              glowStretch=0.8, glowSoftening=0.3, nightStrength=0.25, cloudyStrength=0.8, cloudyDirection=0.5, rainStrength=0.65,
+              blankStrength=0.9)
+# WatercolorArt.Shadow: the sprite's sheet (px) and the row of the ground line in it (tools/watercolor-art/build_scene_art.py).
+SHADOW_SHEET = (384, 96)
+SHADOW_LINE = 8
+
+
+def shadow_contact(height: float, body_height: float) -> float:
+    """`FigureGroundShadow.contact(height:bodyHeight:)`: 1 to 0 as a point of the pose rises through the contact band."""
+    if not body_height > 0 or not math.isfinite(height):
+        return 0.0
+    x = (height / body_height - SHADOW["contactFull"]) / (SHADOW["contactNone"] - SHADOW["contactFull"])
+    t = min(max(x, 0.0), 1.0)
+    return 1 - t * t * (3 - 2 * t)
+
+
+def shadow_cover(pose, slope_degrees: float, body_height: float):
+    """`FigureGroundShadow.cover(of:slopeDegrees:bodyHeight:)`: what a pose puts on the ground, as (weight, center, contact).
+    `pose`: parts back to front as tools/figure-rig/app-probe exports them ({"part", "strips": [[sx, sy, sw, sh, a, b, c, d, tx,
+    ty]]}, a hidden part with "attachment": "none"). The arithmetic is in the Swift's order, so the two agree to the last bits."""
+    if not (body_height > 0 and math.isfinite(body_height)):
+        return 0.0, 0.0, 0.0
+    tangent = math.tan(slope_degrees * math.pi / 180) if math.isfinite(slope_degrees) else 0.0
+    step = body_height * SHADOW["coverStep"]
+    top = body_height * SHADOW["contactNone"]
+    reach = step * SHADOW["coverMostSteps"]
+    outlines = []
+    lowest, first_step, last_step = math.inf, None, None
+    mass = mass_moment = 0.0
+    for part in pose:
+        if part.get("attachment") == "none":
+            continue
+        for sx, sy, sw, sh, a, b, c, d, tx, ty in part["strips"]:
+            corners = [(a * x + c * y + tx, b * x + d * y + ty) for x, y in ((sx, sy), (sx + sw, sy), (sx + sw, sy + sh), (sx, sy + sh))]
+            if not all(math.isfinite(v) for corner in corners for v in corner):
+                continue
+            xs = [px for px, _ in corners]
+            hs = [-px * tangent - py for px, py in corners]
+            if not (min(xs) > -reach and max(xs) < reach):
+                continue
+            # The strip's painted area, the heavier the lower its middle is.
+            low = max(1 - max((hs[0] + hs[1] + hs[2] + hs[3]) / 4, 0.0) / body_height, 0.0)
+            heavy = abs((a * d - b * c) * (sw * sh))
+            for _ in range(SHADOW["centerLowness"]):
+                heavy *= low
+            mass += heavy
+            mass_moment += heavy * ((xs[0] + xs[1] + xs[2] + xs[3]) / 4)
+            if not min(hs) < top:
+                continue
+            lowest = min(lowest, min(hs))
+            first, last = math.ceil(min(xs) / step - 0.5), math.floor(max(xs) / step - 0.5)
+            if first > last:
+                continue
+            first_step = first if first_step is None else min(first_step, first)
+            last_step = last if last_step is None else max(last_step, last)
+            outlines.append((xs, hs, first, last))
+    center = mass_moment / mass if mass > 0 else 0.0
+    strongest = shadow_contact(lowest, body_height)
+    if first_step is None:
+        return 0.0, center, strongest
+    heights = [math.inf] * (last_step - first_step + 1)
+    for xs, hs, first, last in outlines:
+        for index in range(first, last + 1):
+            position = (index + 0.5) * step
+            height = math.inf
+            for i in range(4):
+                x0, h0, x1, h1 = xs[i], hs[i], xs[(i + 1) % 4], hs[(i + 1) % 4]
+                if x0 == x1:
+                    if position == x0:
+                        height = min(height, h0, h1)
+                    continue
+                t = (position - x0) / (x1 - x0)
+                if 0 <= t <= 1:
+                    height = min(height, h0 + (h1 - h0) * t)
+            if height < heights[index - first_step]:
+                heights[index - first_step] = height
+    weight = 0.0
+    for height in heights:
+        weight += shadow_contact(height, body_height) * step
+    return weight, center, strongest
+
+
+def shadow_pool(cover, body_height: float) -> dict:
+    """`FigureGroundShadow.pool(over:bodyHeight:)`: center, length, depth (figure units) and strength."""
+    weight, center, contact = cover
+    height = max(body_height, 0.0)
+    contact = min(max(contact, 0.0), 1.0)
+    share = max(weight, 0.0) / height if height > 0 else 0.0
+    return dict(center=center,
+                length=height * max(SHADOW["lengthBase"], share + SHADOW["lengthMargin"])
+                * (SHADOW["lengthLifted"] + (1 - SHADOW["lengthLifted"]) * contact),
+                depth=height * SHADOW["depth"] * (SHADOW["depthLifted"] + (1 - SHADOW["depthLifted"]) * contact),
+                strength=SHADOW["strengthLifted"] + (1 - SHADOW["strengthLifted"]) * contact)
+
+
+def shadow_lit(pool: dict, side: float, glow: float, night: float, weather: str | None) -> dict:
+    """`FigureGroundShadow.lit(by:)`: the pool as the light shows it. `weather`: clear, cloudy, rain or None (a blank sky)."""
+    direction, weather_strength = {"clear": (1.0, 1.0), "cloudy": (SHADOW["cloudyDirection"], SHADOW["cloudyStrength"]),
+                                   "rain": (0.0, SHADOW["rainStrength"]), None: (0.0, SHADOW["blankStrength"])}[weather]
+    glow, night = min(max(glow, 0.0), 1.0), min(max(night, 0.0), 1.0)
+    away = -side * direction * (1 - night)
+    stretched = pool["length"] * (1 + SHADOW["glowStretch"] * glow * direction * (1 - night))
+    return dict(center=pool["center"] + away * (SHADOW["dayShift"] * pool["length"] + (stretched - pool["length"]) / 2),
+                length=stretched, depth=pool["depth"],
+                strength=pool["strength"] * weather_strength * (1 - SHADOW["glowSoftening"] * glow)
+                * (1 - (1 - SHADOW["nightStrength"]) * night))
+
+
+def shadow_opacity(pool: dict) -> float:
+    """`FigureGroundShadow.opacity`: the opacity the sprite is multiplied with."""
+    return min(max(pool["strength"] * SHADOW["opacity"], 0.0), 1.0)
