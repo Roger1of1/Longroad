@@ -34,7 +34,9 @@ sessions (the default `python3` has a broken Pillow).
    clip and pose, the walks, sitting down; GIFs). Show Roger the GIFs in the side panel, in plain Chinese.
 4. Commit `characters/<id>/` (it is the art, not a cache) and the sheets.
 
-If the drawing is **flat** (one layer, or layers not named as parts): it cannot be animated. The importer says so ("no layer is
+If the layers are **not named** (a Procreate export: "图层 86", "从选区", "新建组", every layer the whole canvas) but each part is
+still its own layer, it can be animated: map the layers by hand once, as for the older man ("An unnamed Procreate export",
+below). If the drawing is **flat** (one layer, or parts painted together in one layer): it cannot be animated. The importer says so ("no layer is
 named like a part ... a flat drawing cannot be animated; it can only be a pose reference"). A flat drawing can still be a **pose
 reference**: the pose lane's fitter (`tools/pose.js`, `clips/pose-recipes/`) fits the skeleton to a picture of a pose and
 writes a pose into `clips/poses.json`, which then plays on every body. Tell Roger plainly: to move, the figure has to be painted
@@ -63,6 +65,99 @@ $ /usr/bin/python3 tools/character.py check test_elder --quiet
 
 The warnings are her first PSD's own (the test bodies are made from it): the step 2 brief asks the illustrator to fix them.
 
+## An unnamed Procreate export (the older man, 10 November 2026)
+
+Roger delivered the illustrator's **older man** as a Procreate export: 2571 × 1668 as the contract asks, 35 layers, but none named
+as a part and no `pivots` layer, every layer's box the whole canvas, and the figure in **his own pose** (stooped, mid-stride, the
+near hand forward on a cane). Two files beside the PSD stand in for what the contract would have given; they are the whole
+difference, so the middle-aged man needs only his own two files:
+
+```sh
+cd examples/character-parts-lab
+# 1. Look at every layer (psd_read.py lists them; export each one's ink to a PNG and view them): what part is each?
+/usr/bin/python3 -I tools/psd_read.py ~/Downloads/figure.psd
+# 2. Write deliveries/<id>/layers.json (the layer map) and deliveries/<id>/landmarks.json (the skeleton), then check:
+/usr/bin/python3 -I tools/extract_psd.py ~/Downloads/figure.psd --map deliveries/old/layers.json --landmarks deliveries/old/landmarks.json --check
+# 3. Import, check, iterate on the landmarks until the check sheet is right (add --replace to import again)
+/usr/bin/python3 tools/character.py add ~/Downloads/figure.psd --map deliveries/old/layers.json \
+    --landmarks deliveries/old/landmarks.json --name old --title 老人 --age old --family first
+/usr/bin/python3 tools/character.py check old
+```
+
+- **The layer map** (`deliveries/old/layers.json`, format `longroad-layer-map`): every pixel layer by its index in `psd_read.py`'s
+  descendants order (groups counted, back to front), its name as a check (a map for another file, or a reordered one, is
+  refused), and what it is: a slot or `slot.attachment` (`thigh_near`, `hand_near.relaxed`), the first PSD's `torso` (the stand-ins
+  split it into chest and pelvis at the waist landmark), `cane` (a prop slot), `extra:<name>` (an image kept beside the parts,
+  `characters/<id>/extras/`, not drawn: the breath's two puffs), `skip`, or `group` for a group. Layers mapped to one key are
+  composited back to front (his torso is four layers: the sweater's lower part, its chest, the vest in grey and in colour). One
+  layer holding two parts is `split` by clip boxes (his pupil and mouth are one layer: `eye.open` above y 592, `mouth.smile`
+  below). `extract_psd.py` reads the map (`read_map`, `mapped_layers`); `character.py add --map` records it in character.json.
+- **Near and far** come from the draw order: the layer painted over the other is the near one. His back thigh is painted over his
+  front thigh, so his **near leg is the back leg** (pushing off, toe down) and the far leg is at heel strike; his front arm is
+  painted over the torso and the back arm under it, so his **near arm is the front arm** (on the cane). That is the reference's
+  gait at the other phase (the near arm swings with the far leg), so the walk and every clip play on him unchanged.
+- **The landmarks** (`deliveries/old/landmarks.json`, PSD px, keys starting with `_` are comments): the 15 pivots and the heels,
+  toes and eye, read off each part's ends and overlaps on a fine grid (each joint at the centre of the round ends two parts share),
+  then moved a few pixels until `--check` names no joint end that stops short and no far limb shorter than the near one (all
+  within 3 %). The crown, the hair's pivot, the tufts' roots and the scarf's tip are carried over by the importer. His three
+  hidden 95 px circles (at the head, the shoulder and the front thigh, on a near-vertical line) are a balance guide, not joint
+  marks: they sit on no joint. His foot is measured on the near shoe, the push-off one: its heel and toe sit on its sole.
+- **His stand** (`character.json` `stand.hipHeight` 0.95, the knees a little bent): with the reference's 0.975 his longer legs
+  (1.11 of the reference's) left a foot 2.7 px off the ground in the toe poses.
+
+What the check sheet (`characters/old/check.jpg`) shows: the skeleton inside every limb at rest; standing, walking, sitting, arms
+up, scratching, crouching, picking up and hands on knees all hold together, the near hand on the cane throughout. The importer's
+report: 0 errors, 0 warnings; notes for the stand-ins (the hands' other shapes, the eye's half, closed, up and smile, the yawn
+and content mouths are copies of the one drawn; the shoulder cap is cut from the upper arm and the chest). Lints: every clip and
+pose plays on him with no error of his own (25 clips, 133 poses).
+
+**What to ask the illustrator next time** (the middle-aged man, and any repaint): name the layers as the contract says and add a
+`pivots` layer (that removes both files above); keep each part in its own layer (the pupil and the mouth were one); paint the
+eye half-closed and closed (until then he does not blink: the stand-ins are copies), the yawn and content mouths and the far
+hand open and as a fist; keep both shoes the same length (his far shoe's sole is 151 px, the near one's 130); say whether the
+hidden long scarf tail is his (mapped `skip`: her picture has none; `scarf_tail.blown` in the map draws it); a dot at the cane's
+tip in the `pivots` layer would replace `holds.tip`.
+
+## Props held: the cane (version 1)
+
+A body may hold a prop in its near hand, declared as data in `character.json`:
+
+```json
+"holds": { "hand": "near", "prop": "cane", "tip": [1126, 1521],
+           "pose": { "stand": { "uarm": 2.81, "farm": -37.95, "hand": -11.4 }, "walk": { "uarm": 7.12, "farm": -33.63, "hand": -7.09 } } }
+```
+
+- `prop` is a prop slot the body has art for (`cane`: a rig v2 slot, optional, drawn just behind the near hand and **rigid on the
+  hand's bone**, as the cup and the book are); `tip` is its tip in the drawing (PSD px).
+- **The rule** (`lab/rig.js` `holdArm`, Swift `RigSkeleton.holdArm`): while a body holds a prop, its near arm does not swing and
+  does not follow a clip's near-arm channels, IK targets or hand swaps: it keeps one pose against the chest, the drawn upper arm,
+  forearm and hand (with the prop) each turned by the pose's angle, as the chest turns from the drawing. The walk uses the walk's
+  pose, the stand and every clip the stand's (the player blends them by its walk share). When the tip would go under the ground
+  (seated, crouching: the shoulder is lower), the hand with the prop turns forward about the wrist until the tip is on the ground,
+  ahead of the hand; it never goes through the ground.
+- **The poses are calibrated** by `node tools/character_check.js holds <id> --write`: at the still stand the prop is upright as
+  drawn, its tip on the ground as far ahead of the shoulder as in the drawing, the wrist above it and the elbow bent as the drawn
+  arm bends (a two-bone solution); then the whole arm turned about the shoulder so the tip touches the ground at **the lowest point
+  of the body's bob**, over twelve seconds of the breathing stand (the stand's pose) and six of the walk (the walk's), and is clear
+  of it elsewhere. On him: walking, the tip rises 0–44 px over each step and touches at the bottom of the bob; standing, 0–16 px over
+  the breath.
+- Where it runs: the lab's walk and stand (`solve`), the player's final pose (`compose`) and its stills (`evalStatic`); in Swift
+  `WalkSolver.step`, `FigureActionPlayer.compose`, `FigureActionPlayer.still`; `FigureBody` reads `holds` from the body's table
+  (gen_art.py copies it) and refuses one that is not in the near hand or names a prop slot without its image. The reference and
+  every body without `holds` are bit for bit as before (their goldens unchanged).
+- An older body's standing table (`FigureActionTriggers.older`, `FigurePostureTriggers.forAge`): calmer picks, every 4–10 s, from
+  a look around, a shift of the weight, a deep breath, a look up, a nod, a head scratch and shading the eyes with the far hand, a
+  shrug; without the pebble kick and the stretch (a stretch swings the cane off the ground with the chest), and a deep breath at a
+  focus session's end. Resting keeps its table (all its picks suit him). The walk's own stretch at a session's end is unchanged.
+
+**A planted cane** (a later lane): the cane's tip would stay on one spot of the ground while the body moves over it, and step:
+a contact for the tip like a foot's (a fourth contact in `keepContacts`, its own pins in the stand), the near arm solved by
+two-bone IK from the shoulder to the hand on the cane's top with the cane kept upright or leaning to the tip, a cane step in the
+older walk (the cane planted with the far foot's heel strike, lifted and swung forward in the near foot's swing, so it moves once
+per stride), the lints' foot rules for the tip (no sliding, never under the ground), and in Swift the same in `WalkSolver` and the
+player's locomotion. Clips that use the near hand would then let go of the cane (a hand target that replaces the hold for a while,
+the cane leaning on the body or the ground) or stay off the older body's tables, as now.
+
 ## What to deliver for a new age or build
 
 The same contract as the step 2 parts ([parts-v2-spec.md](../ui-artist/parts-v2-spec.md), sections 3–8), one set per body
@@ -78,6 +173,8 @@ The same contract as the step 2 parts ([parts-v2-spec.md](../ui-artist/parts-v2-
   other hand, eye and mouth attachments, `scarf_tail`, `scarf_collar` (a body without a scarf works; its scarf is not drawn), the
   toes, props and hair tufts. A group named like a part is that part (its line, colour and shading layers are composited, Multiply
   and clipping masks included); other names are skipped, so sketches can stay in the file.
+- **Props** (`cane`, `cup`, `book`) each in its own layer, named as the slot; a body that holds one gets `holds` in
+  character.json (above).
 - **A `pivots` layer**: a solid dot about 12 px across on each of the 15 pivots (head base, neck base, both shoulders, elbows and
   wrists, the waist, the hip, both knees and ankles, the scarf knot; optional the balls of the feet and the tufts' roots). They
   become the skeleton. Heel, toe, scarf tip, crown, eye and the hair's pivot are carried over from the first PSD by each part's
@@ -250,6 +347,11 @@ Previews of the two TEST-ONLY bodies through the app's pose source (Linux, compo
 contact sheet each, the reference beside them).
 
 ## Known limits
+
+- The older man (10 November 2026): the cane is held, not planted (version 1, above): walking, its tip lifts up to 44 px over each
+  step; seated or crouching, the hand turns the cane forward about the wrist (past the hand's joint limit, 105°, in `sit_idle`), and
+  in `pick_up` the cane points back along the ground with the chest. His eyes do not blink (no half or closed eye painted). The
+  importer bundles the stand-ins that are copies (eye, mouth, hands: about 34 KB of his 235 KB) as images of their own.
 
 - The pivot matcher expects the first PSD's pose (dots matched by least total distance to her places, scaled to the new figure's
   box). A body drawn in a very different pose needs a `landmarks.json` beside the PNGs instead.

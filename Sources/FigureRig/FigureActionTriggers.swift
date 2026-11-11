@@ -92,6 +92,23 @@ public struct FigureActionTriggers: Sendable, Hashable {
         longSeatedSeconds: 25 * 60
     )
 
+    /// The standing table of an older body (age `old`: the illustrator's older man, 10 November 2026), who stands stooped with
+    /// a cane in his near hand (character.json `holds`): calmer, after every 4–10 s of the hold (the first within 1–3 s), never
+    /// the same clip twice in a row: a look around and a slow shift of the weight (each twice as often), a deep breath (one and a
+    /// half), a look up at the sky, a nod, a head scratch and shading the eyes (both with the far hand), now and then a shrug.
+    /// Left out of `recommended`: kicking a pebble (a kick on a stooped body leaning on a cane) and the stretch (the far arm alone
+    /// goes up and the cane swings off the ground with the chest); a focus session's end plays a deep breath instead.
+    public static let older = FigureActionTriggers(
+        idleWait: 4...10,
+        firstWait: 1...3,
+        idle: [
+            Pick("look_around", weight: 2), Pick("shift_weight", weight: 2), Pick("deep_breath", weight: 1.5), Pick("look_up_sky"),
+            Pick("nod"), Pick("scratch_head", weight: 0.75), Pick("shade_eyes", weight: 0.75), Pick("shrug", weight: 0.5),
+        ],
+        cues: [.focusEnded: "deep_breath", .longSeated: "scratch_head"],
+        longSeatedSeconds: 25 * 60
+    )
+
     /// Every clip the table names, in a fixed order (idle picks, then the cues by name).
     public var clips: [String] {
         idle.map(\.clip) + Cue.allCases.compactMap { cues[$0] }
@@ -130,6 +147,19 @@ public struct FigurePostureTriggers: Sendable, Hashable {
     public static let recommended = FigurePostureTriggers([
         "standing": .recommended, "reading": .recommended, "resting": .resting,
     ])
+
+    /// The product's for an older body (age `old`): standing and reading play `FigureActionTriggers.older`; resting keeps
+    /// `FigureActionTriggers.resting`, whose picks (a deep breath, a shift of the weight, a look up, a look around, a yawn and
+    /// wiping the brow with the far hand, a nod) all suit a body leaning on a cane.
+    public static let older = FigurePostureTriggers([
+        "standing": .older, "reading": .older, "resting": .resting,
+    ])
+
+    /// The tables a body of `age` plays: an older body (`old`) plays `older` where these are the product's (`recommended`);
+    /// every other body, and any other tables, as they are.
+    public func forAge(_ age: String?) -> FigurePostureTriggers {
+        age == "old" && self == .recommended ? .older : self
+    }
 
     /// Every clip the tables name, once each, sorted.
     public var clips: [String] {

@@ -56,4 +56,14 @@ struct FigureBodyRenderingTests {
         let elder = SceneFigureBody(body: try Self.testBody("test_elder"), imagesIn: .main)
         #expect(!elder.isComplete)
     }
+
+    @Test("the older man ships whole: his table and every image in the bundles, his cane drawn, his calmer standing picks")
+    func older() throws {
+        let old = try #require(SceneFigureBody.bundled("old"))
+        #expect(old.isComplete && old.body.age == "old" && old.body.imageKeys.contains("cane"))
+        let source = try #require(FigurePoseSources.source(for: old.body) as? RigPoseSource)
+        #expect(source.triggers == FigurePoseSources.triggers?.forAge("old") && source.triggers?.table(for: "standing") == .older)
+        let pose = source.pose(for: Self.request(posture: .standing, time: 2_000))
+        #expect(pose.parts.contains { $0.image == "cane" })
+    }
 }

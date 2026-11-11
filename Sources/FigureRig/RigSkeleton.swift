@@ -30,6 +30,22 @@ final class RigSkeleton: Sendable {
         /// The lean the body stands with against the reference's drawing, per spine bone (pelvis, chest, neck; degrees, +
         /// forward; character.json `stand.lean`), or nil: measured from the drawing.
         let standLean: [Double]?
+        /// A prop held in the near hand (character.json `holds`): its tip in the drawing (PSD px) and the arm's pose against the
+        /// chest, standing and walking (degrees: the drawn upper arm, forearm and hand turned, + counterclockwise), or nil.
+        var holds: (tip: Vec2, stand: [Double], walk: [Double])? = nil
+    }
+
+    /// A prop the body holds in its near hand (the lab's `HOLD`, `holdArm`): while it holds it, the near arm keeps one pose
+    /// against the chest whatever the walk or a clip does with it (the drawn upper arm, forearm and hand, each turned by the
+    /// pose's angle, as the chest turns from the drawing; the stand's pose, the walk's while walking, blended by the walk's
+    /// share), the prop drawn rigidly with the hand, and when the prop's tip would go under the ground the hand with the prop
+    /// turns forward about the wrist until the tip is on it.
+    struct Hold: Sendable {
+        /// The prop's tip in the drawing, lab space.
+        let tip: Vec2
+        /// The pose against the chest, standing and walking: the upper arm's, the forearm's and the hand's turn (radians).
+        let stand: [Double]
+        let walk: [Double]
     }
 
     /// The landmarks the skeleton was measured from (PSD px, y down).
@@ -123,6 +139,10 @@ final class RigSkeleton: Sendable {
     /// The lean the body is drawn with against the reference's drawing (pelvis, chest, neck; degrees, + forward), which the
     /// stand and the walk keep (the lab's `REST_LEAN`): nil for the reference.
     let restLean: (pelvis: Double, chest: Double, neck: Double)?
+    /// The prop it holds in its near hand, or nil (the reference, and every body without `holds`).
+    let hold: Hold?
+    /// The chest's direction as drawn (radians from +x; the lab's `REST_CHEST_DIR`): what the held arm's turn is measured from.
+    let restChestDirection: Double
 
     // Rest geometry the parts follow (the lab's "Bones: rest (art) and posed").
     /// The rest foot direction (degrees, counterclockwise from +x), near and far.
@@ -243,6 +263,10 @@ final class RigSkeleton: Sendable {
         restAnkles = Sides(rest("ankleN"), rest("ankleF"))
 
         restChest = Frame(origin: restMid, tip: restNeck)
+        restChestDirection = atan2(restChest.e1.y, restChest.e1.x)
+        hold = character?.holds.map { h in
+            Hold(tip: Self.rest(h.tip), stand: h.stand.map { $0 * RigMath.degree }, walk: h.walk.map { $0 * RigMath.degree })
+        }
         let near = restChest.local(arms.near.shoulder)
         shoulderLocal = Sides(Vec2(x: near.a, y: near.b), Vec2(x: near.a, y: near.b - scaled(0.04)))
         let knot = restChest.local(rest("scarfKnot"))
@@ -301,6 +325,48 @@ final class RigSkeleton: Sendable {
         let mid = m["waist"] != nil ? p("waist") : hip + (neck - hip) * 0.47
         func a(_ from: Vec2, _ to: Vec2) -> Double { atan2(to.x - from.x, to.y - from.y) / RigMath.degree }
         return [a(hip, mid), a(mid, neck) - a(hip, mid), a(neck, head) - a(mid, neck)]
+    }
+
+    /// The held arm on the joints `j` (the lab's `holdArm`): with a prop held, the near arm's elbow, wrist and hand from its
+    /// shoulder and the chest as they are, its bow cleared; `walk` the walk's share (0 the stand's pose, 1 the walk's),
+    /// `tangent` the ground's slope (the ground is y = x × tangent). Without a prop `j` is unchanged.
+    func holdArm(_ j: inout LabJoints, walk w: Double, tangent: Double) {
+        guard let hold else { return }
+        func turn(_ v: Vec2, _ a: Double) -> Vec2 {
+            let c = cos(a), s = sin(a)
+            return Vec2(x: v.x * c - v.y * s, y: v.x * s + v.y * c)
+        }
+        let t = atan2(j.neck.y - j.spineMid.y, j.neck.x - j.spineMid.x) - restChestDirection
+        func pose(_ k: Int) -> Double { w != 0 ? RigMath.lerp(hold.stand[k], hold.walk[k], w) : hold.stand[k] }
+        let drawn = arms.near, along = (drawn.wrist - drawn.elbow).normalized
+        let upper = turn(drawn.elbow - drawn.shoulder, t + pose(0)), fore = turn(drawn.wrist - drawn.elbow, t + pose(1))
+        let handDirection = turn(along, t + pose(2)), tip = turn(hold.tip - drawn.wrist, t + pose(2))
+        let elbow = j.arms.near.shoulder + upper, wrist = elbow + fore
+        func over(_ a: Double) -> Double {
+            let q = wrist + turn(tip, a)
+            return q.y - q.x * tangent
+        }
+        var tilt = 0.0
+        if over(0) < 0 {
+            // The smallest forward turn of the hand about the wrist that puts the tip on the ground: steps of 0.1 rad to the
+            // first clear one (at most 3.2), then halving.
+            var lo = 0.0, hi = 0.0
+            var k = 0
+            while k < 32 && over(hi) < 0 {
+                lo = hi
+                hi += 0.1
+                k += 1
+            }
+            for _ in 0..<40 {
+                let m = 0.5 * (lo + hi)
+                if over(m) < 0 { lo = m } else { hi = m }
+            }
+            tilt = hi
+        }
+        j.arms.near.elbow = elbow
+        j.arms.near.wrist = wrist
+        j.arms.near.hand = wrist + turn(handDirection, tilt) * hand
+        j.arms.near.bow = 0
     }
 
     /// The landmark `name` (PSD px), which every body has (`FigureBody` checks the required ones when it reads a body).

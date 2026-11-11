@@ -168,5 +168,15 @@ struct ClipRetarget: Sendable {
             kin.reach(&j, i, to: Vec2(x: x, y: x * tangent + up * k), weight: w * near, soft: soft, hand: true,
                       rot: ClipKinematics.angleDown(a.wrist, a.hand), fold: ccw ? .forward : .back)
         }
+        // A hand the clip moves that would still go under the ground (an arm longer against the body than the reference's,
+        // whose hand stays clear of the ground there: the older man's far arm) rests on the ground instead, at its own angle, its
+        // elbow on its own side. A body whose hands stay above the ground is unchanged.
+        for i in 0...1 {
+            let w = max(own[B.upperArm(i).index], own[(i == 0 ? B.farm0 : B.farm1).index]), a = j.arms[i]
+            guard w > 0, a.hand.y < a.hand.x * tangent else { continue }
+            let ccw = (a.elbow.x - a.shoulder.x) * (a.wrist.y - a.elbow.y) - (a.elbow.y - a.shoulder.y) * (a.wrist.x - a.elbow.x) > 0
+            kin.reach(&j, i, to: Vec2(x: a.hand.x, y: a.hand.x * tangent), weight: w, soft: armSoft, hand: true,
+                      rot: ClipKinematics.angleDown(a.wrist, a.hand), fold: ccw ? .forward : .back)
+        }
     }
 }

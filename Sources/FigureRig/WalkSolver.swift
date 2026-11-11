@@ -265,6 +265,17 @@ enum WalkSolver {
                                        hand: wrist + RigMath.down(a0 + el + 6 + wristLag, K.hand), bow: bow)
         }
 
+        // A body holding a prop: the near arm on it (the stand's pose standing, the walk's walking).
+        if K.hold != nil {
+            var held = LabJoints(
+                hip: hip, spineMid: spineMid, neck: neck, headBase: headBase, head: head, headAngle: headAngle,
+                legs: legs, arms: arms, tail: [], tailAngles: [], groundY: lower.groundY, phase: phase, originX: lower.originX
+            )
+            let share: Double
+            if case .walking = posture { share = 1 } else { share = 0 }
+            K.holdArm(&held, walk: share, tangent: tan(th * RigMath.degree))
+            arms = held.arms
+        }
         let flutterRate = looping ? 1 / p.loopSeconds! : 1.4
         let tail = ScarfModel.hang(spineMid: spineMid, neck: neck, chest: chest, dt: dt, live: moving, keep: p.secondary,
                                    state: &s.scarf, clock: s.simT, flutterRate: flutterRate, skeleton: K)

@@ -21,6 +21,7 @@ public enum FigureSlot: String, CaseIterable, Sendable {
     case chest
     case cup
     case book
+    case cane
     case handNear = "hand_near"
     case upperArmNear = "uarm_near"
     case shoulderNear = "shoulder_near"
@@ -50,7 +51,7 @@ public enum FigureSlot: String, CaseIterable, Sendable {
     /// Drawn only when its art exists (the toe split, the props, the hair tufts).
     public var isOptional: Bool {
         switch self {
-        case .toeFar, .toeNear, .cup, .book, .hairTuftBack, .hairTuftFront: true
+        case .toeFar, .toeNear, .cup, .book, .cane, .hairTuftBack, .hairTuftFront: true
         default: false
         }
     }
@@ -71,7 +72,7 @@ public enum FigureSlot: String, CaseIterable, Sendable {
         case .shoeNear, .toeNear: .shoeNear
         case .neck: .neck
         case .pelvis, .chest: .torso
-        case .cup, .book, .handNear: .handNear
+        case .cup, .book, .cane, .handNear: .handNear
         case .upperArmNear, .shoulderNear: .upperArmNear
         case .forearmNear: .forearmNear
         case .face: .face
@@ -158,7 +159,7 @@ enum SlotSkin {
         case .toeNear: return .rigid(.toeNear)
         case .pelvis: return .waist(.pelvis)
         case .chest: return .waist(.chest)
-        case .cup, .book: return .rigid(.handNear)
+        case .cup, .book, .cane: return .rigid(.handNear)
         case .shoulderNear: return .rigid(.shoulderCap)
         case .eye, .mouth: return .rigid(.head)
         case .hairTuftBack: return .rigid(.tuftBack)
