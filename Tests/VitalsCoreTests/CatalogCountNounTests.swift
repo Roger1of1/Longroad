@@ -21,6 +21,7 @@ struct CatalogCountNounTests {
         "detail.bodyAge.gate.footnote %lld": "ReadoutConstants.gateWindowWeeks (8)",
         "detail.bodyAge.gate.needsRecent %lld": "ReadoutConstants.gateWindowWeeks (8)",
         "detail.energy.how %lld %@": "SceneConstants.Scene.CurrentEnergy.validity in hours (3)",
+        "detail.figureAge.day.ago %lld %@": "the week strip says Today and Yesterday itself; the count is 2 to 6 (FigureAgeWeekStrip)",
         "detail.road.how %lld": "ReadoutConstants.shortSleepHours (6)",
         "detail.slope.chart.a11y %lld": "one point per night of the 28-night window (MetricSeriesBuilder fills every day)",
         "detail.slope.chart.title %lld": "ReadoutConstants.hrvChartNights (28)",
