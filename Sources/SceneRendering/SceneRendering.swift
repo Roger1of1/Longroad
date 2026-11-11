@@ -218,7 +218,7 @@ import SwiftUI
 /// - **On every body Release draws** (3.16.0 to 3.18.0 resolve the morning's age to the child, the grown-up or the older man): the
 ///   run with its arms, the ground seat with the seated picks and tables, the hanging scarf in the breeze, the still hair and the
 ///   softened joint lines are the same on each, on its own skeleton. The grown-up's coat (the `skirt` slot, which follows both legs)
-///   runs and sits with him; the older man's stepping cane keeps its hold in the run and its tip on the ground on the seat.
+///   runs with him and pools on the ground behind his hips when he sits; the older man's stepping cane keeps its hold in the run, and he puts it down on the ground beside him to sit (his near hand free for the seat's clips and the book).
 /// Stills (widgets, Reduce Motion, critical heat): standing the stand and walking the walk's contact pose, as in 3.18.0;
 /// resting the seat's first frame (`sit_ground_idle` at 0 s) instead of the stand; reading the book up (`read_ground_idle` at
 /// 2 s) instead of the stand without a book; running the settled run mid-flight (`RigPoseSource.runStillPhase`) instead of the

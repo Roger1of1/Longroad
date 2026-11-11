@@ -397,13 +397,12 @@ has the entry ("Figure branches reconciled") with the numbers; the merge commit 
   with seat-safe picks at resting's pace; the breeze drives the hanging scarf, never the hair; everything per body (`FigureBody`,
   `RigSkeleton`, `ClipRetarget`).
 - **The cane with the run and the seat.** `RigSkeleton.holdArm` (and the lab's) is the last word on the near arm. Running, the
-  hold is the walk's pose (the run is the walk solver with another gait). Seated, the shoulder is lower, so the hand with the cane
-  turns forward about the wrist until the tip is on the ground: the cane is never under the ground (`GroundSitTests`). The older
+  hold is the walk's pose (the run is the walk solver with another gait). Seated, he puts the cane down: it lies on the ground beside his near foot and his hand is free (open question 5; `GroundSitTests`). The older
   body plays `FigurePostureTriggers.older`: his own standing table, and the seats' tables as they are (a standing pick over a seat
   is refused by the stage). The near hand never pushes off the ground when he sits down or stands up; the cane is his support.
 - **Three bodies in Release** (main line 3.16.0 to 3.18.0: the morning's age picks the body). Everything above runs on each, on its
   own skeleton. The older man's stepping cane keeps version 1's pose in the run (`WalkGait.isRun`; planted at a run's stride it would
-  vault him), his far arm, still in the walk, swings in the run, and on the seat the tip stays on or over the ground. The
+  vault him), his far arm, still in the walk, swings in the run, and on the seat the cane lies on the ground beside him. The
   grown-up's coat (`skirt`) follows both legs by the main line's binding in the run and on the ground seat. A hand that an IK target
   leaves under the ground (the grown-up's far hand at 0.7 s of `sit_ground_up`: his arm is longer against his body) is rested on the
   ground after the hands are reached (`ClipRetarget.restHands`; lab: the pass after `hands`).
@@ -556,21 +555,20 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    a focus session's end flicks its hands as the arms come down (64 PSD px change of step in a frame, against 20 for Home's picks
    now). Recommended: play the library's calm `stretch` there too (one stretch everywhere); it changes Release's focus end, so it
    waits for Roger.
-5. **The older man sitting and standing up with his cane** (11 November 2026): with the cane held, the near hand does not push off
-   the ground as `sit_ground_down` and `sit_ground_up` have it, and the cane turns forward until its tip is on the ground, ahead
-   of the hand. It is sane (never through the ground, nothing pops) but not drawn for: art may want the cane laid across the
-   knees when he sits, or planted beside him as he gets up. Nobody has seen it. Recommended: look first (`-DVFigureBody old`, the
-   resting and reading postures) and decide with the illustrator.
-6. **The grown-up's coat when he runs and sits, and the old man's cane across the gait change** (11 November 2026): the coat is the
-   main line's binding (the front panel on the thigh in front, the back on the thigh behind, the hem turned to the shins as the hip
-   flexes). On the ground seat with no seat drawn the trousers may show between the coat's hanging back and front, and at the run's
-   full stride the hem's front corner flares like a bell (the main line's own noted limits); nothing passes through the ground.
-   Recommended: look at `docs/specs/ui-mocks/actions/bodies-run-seat.jpg` and ask the illustrator for the coat's front and back
-   panels as two layers (`skirt_front`, `skirt_back`, already in her list). The older man's far arm and cane switch pose at the walk-run
-   change (still and planted to swinging and held) over the change of gait, not blended.
-   Seated, the older man's stooped back brings his head down to the cane in his near hand, and in reading the book is hidden
-   behind it (the contact sheet's bottom right): sane, nothing through the ground, but nobody has chosen it; laying the cane across his
-   knees when he sits would need a clip for his near arm.
+5. **The older man's cane when he sits** (11 November 2026; answered by the coordinator's review of the contact sheet, built): he
+   puts it down. As his hips sink (below 1.7 units above the ground) the near hand lowers it and the arm returns to the clips; seated
+   (hips within 0.5 units) the cane lies on the ground beside his near foot along the slope, its grip end 0.6 units ahead of the
+   ankle, tip and top on the ground (`LabJoints.caneDown`, `RigSkeleton.caneDownShare`, `BoneID.cane`; the lab's `caneDownShare`,
+   `b.cane`), his near hand free for the seat's clips and the book; rising, it is taken up again before he stands and the walk's
+   hold resumes. Seated stills show the cane lying. Open: it follows the hips' height, not a clip's beat, so a crouch (a
+   `crouch_tie_shoe` preview) lowers it partly; the lowering is not a drawn motion (a rigid turn, not a hand placing it).
+6. **The grown-up's coat when he sits** (11 November 2026; built): the back panel hangs from the hip, turned back by at most 28
+   degrees and then shortened along its hang until its hem rests on the ground (`FigureSkin.skirtTurn`, the lab's `hung`), so the
+   coat pools in a fold at the hips instead of standing out. Not clipped at the ground line: a clip would be a path on the
+   `Canvas` and the Metal path draws the reference only; the squash is bone-level and agrees in the lab and Swift. At the run's full
+   stride the hem's front corner still flares like a bell (the main line's note). Recommended: the coat's front and back panels as two
+   layers (`skirt_front`, `skirt_back`) from the illustrator, which would let the pooled hem be painted. Open and small: the
+   older man's far arm and cane switch pose at the walk-run change, not blended.
 
 ## Improvement backlog (known issues first)
 
