@@ -57,12 +57,19 @@ public struct FigureAgeShadow: Sendable, Equatable, Codable {
     public let percentile: Double?
     /// The scored days without an override among the previous 56 when the level was decided.
     public let historyDays: Int
+    /// true for a record written after the fact for the week strip (phase 2, 11 November 2026; `FigureAgeShadowLog.backfill`): a
+    /// settled cycle of the last seven that had none, because it settled before the build recorded levels or before its morning had
+    /// a level. Such a day was never shown, so recording it then makes it sticky from that moment; its level comes from the stored
+    /// outputs at that moment rather than at the cycle's own settlement, so lr-inspect leaves it out of its comparison of the
+    /// phone's records with the replay (section 17). nil (not encoded) for a record written at the settlement, so older records and
+    /// every morning's record encode as before.
+    public let backfilled: Bool?
 
     public init(
         recordVersion: Int = FigureAgeShadow.currentRecordVersion, rulesVersion: String = DailyFigureAge.version, engineVersion: String,
         cycleID: CycleID, day: LocalDay, dayIndex: Int, recordedAt: Date, settlementKind: SettlementKind, level: FigureAgeLevel,
         basis: DailyFigureAge.Basis, reason: DailyFigureAge.Reason, score: Double?, night: Double?, sleepLength: Double?,
-        bedtime: Double?, movement: Double?, cycleShift: Double?, percentile: Double?, historyDays: Int
+        bedtime: Double?, movement: Double?, cycleShift: Double?, percentile: Double?, historyDays: Int, backfilled: Bool? = nil
     ) {
         self.recordVersion = recordVersion
         self.rulesVersion = rulesVersion
@@ -83,19 +90,23 @@ public struct FigureAgeShadow: Sendable, Equatable, Codable {
         self.cycleShift = cycleShift
         self.percentile = percentile
         self.historyDays = historyDays
+        self.backfilled = backfilled == true ? true : nil
     }
+
+    /// Whether the week strip's backfill wrote it (`backfilled`).
+    public var isBackfilled: Bool { backfilled == true }
 
     /// The record of `outcome` for a cycle. Every number is finite by construction (the rule reads only finite readings).
     public init(
         outcome: DailyFigureAge.Outcome, cycleID: CycleID, day: LocalDay, recordedAt: Date, settlementKind: SettlementKind,
-        engineVersion: String
+        engineVersion: String, backfilled: Bool = false
     ) {
         self.init(
             engineVersion: engineVersion, cycleID: cycleID, day: day, dayIndex: outcome.day, recordedAt: recordedAt,
             settlementKind: settlementKind, level: outcome.level, basis: outcome.basis, reason: outcome.reason,
             score: outcome.score.value, night: outcome.score.night, sleepLength: outcome.score.sleepLength,
             bedtime: outcome.score.bedtime, movement: outcome.score.movement, cycleShift: outcome.cycleShift,
-            percentile: outcome.percentile, historyDays: outcome.historyCount
+            percentile: outcome.percentile, historyDays: outcome.historyCount, backfilled: backfilled
         )
     }
 

@@ -108,4 +108,39 @@ struct FigureAgeShadowAssemblerTests {
         ))
         #expect(strain.level == .old && strain.reason == .strain && strain.score != nil)
     }
+
+    // MARK: - The week strip's backfill (phase 2)
+
+    static func ids(_ numbers: [Int]) -> [CycleID] { numbers.map { CycleID("c\($0)") } }
+
+    @Test("Backfill: only the last seven settled cycles, only those without a record, oldest first; never more than seven")
+    func backfillPicksTheMissing() {
+        let settled = Self.ids(Array(1...12))
+        #expect(FigureAgeShadowAssembler.cyclesToBackfill(settled: settled, recorded: []) == Self.ids(Array(6...12)))
+        let recorded = Set(Self.ids([7, 12, 2]))
+        #expect(FigureAgeShadowAssembler.cyclesToBackfill(settled: settled, recorded: recorded) == Self.ids([6, 8, 9, 10, 11]))
+        #expect(FigureAgeShadowAssembler.cyclesToBackfill(settled: settled, recorded: Set(settled)).isEmpty)
+        // A cycle settled twice counts once; fewer than seven settled takes them all.
+        #expect(FigureAgeShadowAssembler.cyclesToBackfill(settled: Self.ids([1, 2, 1]), recorded: []) == Self.ids([1, 2]))
+        #expect(FigureAgeShadowAssembler.backfillCycles == 7)
+        #expect(FigureAgeShadowAssembler.cyclesToBackfill(settled: settled, recorded: [], limit: 0).isEmpty)
+    }
+
+    @Test("A backfilled record is the settlement's record marked backfilled; an ordinary one encodes without the key")
+    func backfilledRecord() throws {
+        let today = Self.output(140, rhrZ: -2, stepsZ: 1)
+        let plain = try #require(FigureAgeShadowAssembler.shadow(
+            output: today, earlier: Self.history, day: Self.day, recordedAt: Self.recordedAt, settlementKind: .final
+        ))
+        let filled = try #require(FigureAgeShadowAssembler.shadow(
+            output: today, earlier: Self.history, day: Self.day, recordedAt: Self.recordedAt, settlementKind: .final, backfilled: true
+        ))
+        #expect(!plain.isBackfilled && filled.isBackfilled)
+        #expect(filled.level == plain.level && filled.reason == plain.reason && filled.score == plain.score)
+        let plainJSON = String(decoding: try CanonicalJSON.encode(plain), as: UTF8.self)
+        let filledJSON = String(decoding: try CanonicalJSON.encode(filled), as: UTF8.self)
+        #expect(!plainJSON.contains("backfilled") && filledJSON.contains("\"backfilled\":true"))
+        #expect(try CanonicalJSON.decode(FigureAgeShadow.self, from: Data(filledJSON.utf8)) == filled)
+        #expect(try CanonicalJSON.decode(FigureAgeShadow.self, from: Data(plainJSON.utf8)).backfilled == nil)
+    }
 }

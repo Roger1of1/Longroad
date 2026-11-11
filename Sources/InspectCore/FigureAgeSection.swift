@@ -41,8 +41,16 @@ enum FigureAgeSection {
         let outcome: Age.Outcome?
         let recorded: FigureAgeShadow?
 
-        /// Whether the phone's record and the replay give the same level (nil without a record).
-        var agrees: Bool? { recorded.map { $0.level == outcome?.level } }
+        /// Whether the phone's record and the replay give the same level (nil without a record, and for a record the week strip
+        /// wrote after the fact: it was decided from the stored outputs of a later moment, so it would agree with the replay by
+        /// construction and say nothing about what the phone decided that morning).
+        var agrees: Bool? {
+            guard let recorded, !recorded.isBackfilled else { return nil }
+            return recorded.level == outcome?.level
+        }
+
+        /// A record the week strip's backfill wrote (phase 2, `FigureAgeShadow.backfilled`).
+        var isBackfilled: Bool { recorded?.isBackfilled == true }
     }
 
     struct Evaluation: Equatable {
@@ -180,7 +188,7 @@ enum FigureAgeSection {
         lines.append(
             "The last \(evaluation.days.count) days, \(span), oldest first, a space every seven days: C child, M grown-up (middle), "
                 + "O old-timer, - no level (no night or sleep reading). Below it the phone's own records: = the same level, x a "
-                + "different one, . none."
+                + "different one, b written later for the week strip (not compared), . none."
         )
         lines.append("")
         lines.append("```")
@@ -189,7 +197,7 @@ enum FigureAgeSection {
             switch day.agrees {
             case .some(true): "="
             case .some(false): "x"
-            case .none: "."
+            case .none: day.isBackfilled ? "b" : "."
             }
         })
         lines.append("```")
@@ -291,10 +299,15 @@ enum FigureAgeSection {
                 + "settlement with a level; days before the build have none, and the replay above covers them)."
         }
         let agree: Int = inWindow.filter { $0.agrees == true }.count
+        let compared: Int = inWindow.filter { $0.agrees != nil }.count
+        let backfilled: Int = inWindow.count - compared
         let outside: String = evaluation.recordedOutsideRows > 0
             ? "; \(evaluation.recordedOutsideRows) for cycles that are not rows of this replay" : ""
-        return "The phone's records: \(evaluation.recordedCount) in the store, \(inWindow.count) in this window; the replay agrees on "
-            + "\(agree) and differs on \(inWindow.count - agree)\(outside). A difference means the data changed after that morning "
+        let later: String = backfilled > 0
+            ? " (\(backfilled) of them written later for the week strip, b, left out of the comparison: decided from a later "
+                + "moment's outputs, they would agree by construction)" : ""
+        return "The phone's records: \(evaluation.recordedCount) in the store, \(inWindow.count) in this window\(later); the replay agrees on "
+            + "\(agree) and differs on \(compared - agree)\(outside). A difference means the data changed after that morning "
             + "(late Watch data, a correction, an engine upgrade): the record keeps what the phone decided then."
     }
 
@@ -320,7 +333,11 @@ enum FigureAgeSection {
         let labelText: String = labels.isEmpty ? "—" : labels.joined(separator: ", ")
         let phone: String
         if let recorded = day.recorded {
-            phone = day.agrees == true ? "same" : "\(levelName(recorded.level)) (differs)"
+            if day.isBackfilled {
+                phone = "\(levelName(recorded.level)) (backfilled)"
+            } else {
+                phone = day.agrees == true ? "same" : "\(levelName(recorded.level)) (differs)"
+            }
         } else {
             phone = "—"
         }
