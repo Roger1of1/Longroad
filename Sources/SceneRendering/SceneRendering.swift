@@ -126,6 +126,14 @@ import SwiftUI
 /// tip never under the ground), and an older body's pose source plays calmer standing picks (`FigurePostureTriggers.forAge`:
 /// `FigureActionTriggers.older`, without the kick and the stretch). Only the DEBUG launch argument `-DVFigureBody old` draws him
 /// until the choice of body is wired. Without a body every build draws exactly as in 3.14.0 (`release-poses`: all cases as before).
+///
+/// 3.16.0 (11 November 2026, the figure's daily age, phase 2; design note `docs/plans/2026-11-10-figure-daily-age-design.md`): the
+/// day's age picks the body every build draws. `SceneFigureBody.resolved(family:level:)` maps `SceneParameters.figureAge` (child,
+/// middle, old) to the catalog's age in the person's figure family, and Home and every widget family set it as `sceneFigureBody`,
+/// so the older man is drawn on old-timer's days (the reference on the others until more ages are painted); a sketched figure and
+/// parameters without an age draw the reference exactly as in 3.15.0 (`release-poses` unchanged). New: `SceneFigureHead` (the week
+/// strip's small heads), `FigureAgeOverride` (the beta preview, drawing only), and VoiceOver naming the day's age
+/// (`SceneVocabulary.figureAgeWord`).
 public enum SceneRendering {
-    public static let version = "3.15.0"
+    public static let version = "3.16.0"
 }

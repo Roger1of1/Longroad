@@ -184,7 +184,8 @@ public enum SceneTimelineBuilder {
 
 extension SceneParameters {
 
-    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行，其余字段原样（`spiritReading` included）。
+    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行，其余字段原样（`spiritReading` and `figureAge` included: the age is set once
+    /// each morning and nothing in the day's expansion moves it）。
     func replacing(
         weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String
     ) -> SceneParameters {
@@ -213,7 +214,8 @@ extension SceneParameters {
             subtitle: subtitle,
             ageLine: ageLine,
             sceneVersion: sceneVersion,
-            spiritReading: spiritReading
+            spiritReading: spiritReading,
+            figureAge: figureAge
         )
     }
 }

@@ -82,6 +82,27 @@ extension AppEnvironment: InsightsPort {
         }
     }
 
+    /// The figure's daily-age records (phase 2): the store's `figureAgeShadow` events, one per cycle (`FigureAgeShadowLog.records`).
+    /// `backfilling` (the "Today's age" page): first the last seven settled cycles that have none get one, once
+    /// (`FigureAgeShadowLog.backfill`). Body age off: none (the port's own guard, as for the weekly age). A failed read: none.
+    func figureAgeRecords(backfilling: Bool) async -> [FigureAgeShadow] {
+        guard !preferences.bodyAgeOptOut else { return [] }
+        #if DEBUG
+        if let canned = Self.uiTestReadouts {
+            return canned.figureAgeRecords
+        }
+        #endif
+        if backfilling {
+            await FigureAgeShadowLog.backfill(before: AppClock.now(), store: store)
+        }
+        do {
+            return try await FigureAgeShadowLog.records(store: store)
+        } catch {
+            logger.error("Reading the figure's age records failed: \(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
     func wellnessExport(audience: ExportAudience, days: ClosedRange<LocalDay>) async -> WellnessExport? {
         await insightsSlot.current?.wellnessExport(audience: audience, days: days)
     }

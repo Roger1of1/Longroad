@@ -18,6 +18,26 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The figure is drawn at the day's age (11 November 2026, the daily age's phase 2; Roger asked for "a complete version" once
+  figures of other ages were painted): each morning's recorded age picks the body on Home and every widget, so an old-timer's day
+  draws the older man with his cane, the other days the reference until more ages are painted; Home's summary line leads with the
+  age ("An old-timer's day"), Notes has "Today's age" with its reason, a page with the three parts in words and the last seven
+  days, and Methods a section; body age off keeps a grown-up's day and shows no age. The Beta and Internal builds add a
+  drawing-only "Figure preview (beta)"; the public Release build has none of it. Pending the Mac round. Changed outputs:
+  - SceneEngine 3.11.0 → 3.12.0: `SettlementFacts.figureAge` (the current cycle's recorded level) → `SceneParameters.figureAge`
+    (`.middle` when body age is off, nil while sketched), carried by the expansion. Both optional and not encoded when nil.
+    Goldens: `MorningTierGoldenTests.goldenHash` and `currentEnergyHash` unchanged (nil is bitwise 3.11.0 apart from
+    `sceneVersion`); new `FigureAgeSceneTests`; `SceneEnginePackageTests` (the version). Forecast fingerprints and replay numbers
+    unchanged.
+  - SceneRendering 3.15.0 → 3.16.0: the day's age resolves the drawn body (`SceneFigureBody.resolved(family:level:)`), the older
+    man on old-timer's days; a picture without an age draws as 3.15.0 (`release-poses` unchanged). New `SceneFigureHead`,
+    `FigureAgeOverride`; VoiceOver names the day's age. `SceneRenderingPackageTests` (the version), `SceneVocabularyTests` (the
+    catalog count).
+  - `figureAgeShadow` records: additive `backfilled` (written only by the week strip's one-time backfill of the last seven settled
+    cycles; absent otherwise, so existing records encode as before); record version 1 and `DailyFigureAge` 1.0.0 unchanged.
+  - `AppPreferences`: additive `figureFamily` (encoded only when not `first`; stored JSON unchanged; the App Group schema lists it).
+  - lr-inspect section 17: backfilled records show as `b` and are left out of the agreement count.
+
 - The figure's spirit follows the person's energy now (10 November 2026, LP4 Step C; Roger's go in the
   [picture-combinations plan](docs/plans/2026-11-10-picture-combinations-plan.md) §3): the head, the step and the cadence follow
   the latest answer to "How do you feel?" for up to 3 hours (cut by a recorded sleep and the 04:00 scene day), else the body's

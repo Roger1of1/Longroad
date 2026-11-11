@@ -40,6 +40,9 @@ public struct ExampleDay: Sendable, Equatable {
     public let scorecard: ForecastScorecard?
     public let todayDetail: SceneTodayDetail
     public let backfillProgress: BackfillProgress
+    /// The figure's daily-age records (phase 2), one per scripted morning (`Script.figureAges`); empty for "See an example", whose
+    /// figure keeps the reference.
+    public let figureAgeRecords: [FigureAgeShadow]
 
     /// The reports whose night anchor day falls in `days`, ascending; without `bodyAge` when body age is turned off (the same rule
     /// as `InsightsService`'s readers).
@@ -111,6 +114,10 @@ extension ExampleDay {
         public var hasScorecard = true
         /// The first backfill is still at the night history (first run); otherwise it finished long ago.
         public var backfilling = false
+        /// The figure's age on the last mornings, oldest first, the last one this morning's (the daily age's phase 2): each becomes a
+        /// record on the night of the matching report, and the last one the snapshot's level. Empty (the example and every older
+        /// scenario): no record and no level, the reference figure as before.
+        public var figureAges: [FigureAgeLevel?] = []
 
         public init() {}
     }
@@ -296,8 +303,41 @@ extension ExampleDay {
         func day() -> ExampleDay {
             ExampleDay(
                 snapshot: snapshot(), snapshotIsUnsettled: !settled, reports: reports(), series: allSeries(), ageWeekly: ageWeekly(),
-                scorecard: script.hasScorecard ? scorecard() : nil, todayDetail: todayDetail(), backfillProgress: backfillProgress()
+                scorecard: script.hasScorecard ? scorecard() : nil, todayDetail: todayDetail(), backfillProgress: backfillProgress(),
+                figureAgeRecords: figureAgeRecords()
             )
+        }
+
+        // MARK: The figure's age (phase 2)
+
+        /// One record per scripted age, on the nights of the last reports (the last age on last night's), each with a reason and
+        /// parts that fit its level: a child's day from a calm night, a grown-up's day about usual, an old-timer's day from a short
+        /// night.
+        func figureAgeRecords() -> [FigureAgeShadow] {
+            let nights: [LocalDay] = reports().filter { $0.settlementKind == .final }.map(\.day)
+            let ages = script.figureAges
+            guard !ages.isEmpty, !nights.isEmpty else { return [] }
+            var records: [FigureAgeShadow] = []
+            for (offset, level) in ages.enumerated() {
+                let index = nights.count - ages.count + offset
+                guard let level, index >= 0 else { continue }
+                let day = nights[index]
+                let daysAgo = Double(ages.count - 1 - offset)
+                let parts: (night: Double, length: Double, bedtime: Double, movement: Double, reason: DailyFigureAge.Reason) =
+                    switch level {
+                    case .child: (0.42, 0.18, 0, 0.04, .nightHeart)
+                    case .middle: (0.03, -0.04, 0, 0.02, .usual)
+                    case .old: (-0.12, -0.36, -0.05, 0.03, .sleepLength)
+                    }
+                records.append(FigureAgeShadow(
+                    engineVersion: "example", cycleID: cycleID(day), day: day, dayIndex: 1_000 + index,
+                    recordedAt: now.addingTimeInterval(-daysAgo * Self.day - script.hoursAwake * Self.hour + 10 * 60),
+                    settlementKind: .final, level: level, basis: .history, reason: parts.reason,
+                    score: parts.night + parts.length + parts.bedtime + parts.movement, night: parts.night, sleepLength: parts.length,
+                    bedtime: parts.bedtime, movement: parts.movement, cycleShift: nil, percentile: nil, historyDays: 40
+                ))
+            }
+            return records
         }
 
         // MARK: The picture
@@ -323,7 +363,7 @@ extension ExampleDay {
                 slopeTier: SlopeTier(tier: tier), position: script.position, projectedPosition: script.projectedPosition,
                 weather: current, body: .level, spirit: reading.spirit, posture: .walking, keyframePhase: 0,
                 sketch: script.sketch, figureOpacity: 1, subtitle: subtitle(), ageLine: "", sceneVersion: SceneEngine.version,
-                spiritReading: reading
+                spiritReading: reading, figureAge: script.figureAges.last ?? nil
             )
             return SceneSnapshot(
                 base: parameters, generatedAt: generatedAt, weatherTimeline: timeline, postureTimeline: [],

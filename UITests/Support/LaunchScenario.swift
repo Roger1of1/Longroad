@@ -18,6 +18,9 @@ struct LaunchScenario {
         case homeSteepRain
         /// Home's Notes with their longest values (12,345 steps, "Slept 10 h 43 min", "Clear until 11:59 PM"; 9 November 2026).
         case homeLongValues
+        /// Home on an old-timer's day with a week of recorded ages (the figure's daily age, phase 2, 11 November 2026): the
+        /// older man with his cane.
+        case homeOldTimer
     }
 
     /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the default, the next one up (the size of Roger's

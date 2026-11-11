@@ -5,6 +5,9 @@ import Foundation
 public enum MethodsTopic: String, Sendable, Equatable, CaseIterable {
     /// 画面怎么读（坡度、位置、天气、小人三个轴、线稿）。
     case readingTheScene
+    /// The figure's age each morning (the daily age's phase 2, 11 November 2026): what it reads, against the person's own recent
+    /// days, the fixed line of the first three weeks, the cycle recorded in Health.
+    case figureAge
     /// 数字从哪来（WHOOP、Apple 健康、全部在设备端算）。
     case dataSources
     /// 身体年龄怎么算：四个慢信号、每个值几岁、公式与区间、校准期的早期估计与四道门（Field Notebook 例外 E7、A10；样稿 § 10）。

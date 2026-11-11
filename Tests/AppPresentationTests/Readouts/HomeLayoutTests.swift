@@ -8,16 +8,18 @@ import VitalsCore
 @Suite("Readouts：首页版式 HomeLayout")
 struct HomeLayoutTests {
 
-    @Test("放行、空闲：五条（Energy after the weather since LP4 Step C; body age last），Start focus + How do you feel；首页隐藏年龄行或关闭身体年龄 → 四条")
+    @Test("Open, idle: six entries (Energy after the weather since LP4 Step C, today's age after it since phase 2; body age last); body age hidden on Home: five; body age off: four, no age")
     func openIdle() {
         let all = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: false, hidesAgeLine: false)
         #expect(all == HomeLayout.Layout(
-            entries: [.slope, .weather, .energy, .road, .bodyAge], showsValues: true, showsSessionEntry: false, primary: .startFocus, showsCheckIn: true,
-            showsSummary: true, showsNotes: true
+            entries: [.slope, .weather, .energy, .figureAge, .road, .bodyAge], showsValues: true, showsSessionEntry: false,
+            primary: .startFocus, showsCheckIn: true, showsSummary: true, showsNotes: true
         ))
-        for (optOut, hides) in [(true, false), (false, true), (true, true)] {
-            let three = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: optOut, hidesAgeLine: hides)
-            #expect(three.entries == [.slope, .weather, .energy, .road], "\(optOut) \(hides)")
+        #expect(HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: false, hidesAgeLine: true).entries
+            == [.slope, .weather, .energy, .figureAge, .road])
+        for hides in [false, true] {
+            let optedOut = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: true, hidesAgeLine: hides)
+            #expect(optedOut.entries == [.slope, .weather, .energy, .road], "one switch: no age entry while body age is off \(hides)")
         }
     }
 
@@ -51,8 +53,8 @@ struct HomeLayoutTests {
     func pendingEntitlement() {
         let layout = HomeLayout.layout(access: .pendingEntitlement, stage: .reading, bodyAgeOptOut: false, hidesAgeLine: true)
         #expect(layout == HomeLayout.Layout(
-            entries: [.slope, .weather, .energy, .road], showsValues: false, showsSessionEntry: false, primary: nil, showsCheckIn: false,
-            showsSummary: false, showsNotes: false
+            entries: [.slope, .weather, .energy, .figureAge, .road], showsValues: false, showsSessionEntry: false, primary: nil,
+            showsCheckIn: false, showsSummary: false, showsNotes: false
         ))
     }
 

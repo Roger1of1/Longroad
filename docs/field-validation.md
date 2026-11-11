@@ -1187,3 +1187,32 @@ Record:
   □ yes　□ no ___
 - if the cycle is recorded in Health: old-timer days on luteal days ___ of ___, on the other days ___ of ___
 - Roger's call after two weeks: □ keep rule A　□ calmer (hysteresis, or 20 / 60 / 20; the note's question 2)　□ other ___
+
+## 83. The figure's daily age on the phone: the picture, Notes and the preview (phase 2, 11 November 2026)
+
+Phase 2 draws the morning's recorded age on Home and the widgets and says it in Notes (design note
+`docs/plans/2026-11-10-figure-daily-age-design.md`; spec §10.2). With only the reference painted every age draws the reference, so
+this check needs a build with a second painted age (the older man, once imported) to see a different body; the words and the
+preview can be checked before. Record levels and words only, never a heart-rate, HRV or sleep value.
+
+Steps (a Beta or Internal build of the branch, on Roger's iPhone, after a morning's settlement):
+1. Home: the summary line leads with the day's age ("A child's day", "A grown-up's day" or "An old-timer's day"; Chinese
+   小孩的一天 / 大人的一天 / 老人的一天). Open Notes: "Today's age" says the same age and a one-line reason.
+2. Tap it: the page gives the reason, the three parts in words, the strip of the last seven days (today ringed, last) and the method
+   sentence. Days settled before this build show an age too once the page has been opened (written once, then fixed).
+3. The figure: on an old-timer's day with the older man painted, Home and a home-screen widget draw him; on other days the reference
+   (or the nearest painted age). VoiceOver on the picture names the day's age.
+4. Settings → Scene & focus → "Figure preview (beta)": tap through Child, Grown-up, Old-timer. Home's figure and the widgets (after
+   a moment) change; Notes and the summary line keep the recorded age. Leave it on Old-timer overnight: the next morning it reads
+   "Today" and the figure is the day's own age again.
+5. Turn body age off: the figure is a grown-up's day, Notes has no "Today's age", the summary line has no age, the preview row is
+   gone. Turn it back on.
+6. lr-inspect section 17 (item 82): the days the page backfilled show as b in the phone's line and are not compared.
+
+Record:
+- the summary line's age, the Notes entry's age and the figure agree: □ yes　□ no ___
+- the reason reads true for the night Roger remembers: □ yes　□ no ___
+- the week strip: ___ days with an age, ___ without; the letters tell two ages drawn by the same body apart: □ yes　□ no
+- the preview changes Home ___ and the widgets ___ (□ at once　□ within a minute　□ not), and is back to Today the next day: □ yes　□ no
+- body age off: grown-up, no entry, no age in the line, no preview row: □ yes　□ no ___
+- Home feels as crowded as before (only the summary line changed on the first screen): □ yes　□ no ___

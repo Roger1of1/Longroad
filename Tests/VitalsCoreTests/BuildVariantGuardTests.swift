@@ -77,13 +77,16 @@ struct BuildVariantGuardTests {
         #expect(Set(app) == ["App/BuildVariant.swift", "App/Intents/StartExerciseFocusIntent.swift"], "\(app)")
     }
 
-    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, the widget only in WidgetStoreAccess")
+    /// Since the daily age's phase 2 (11 November 2026) the beta builds' figure preview is compiled only under the flag, so the
+    /// public Release build has none of it: the app's `DrawnFigure.swift` holds the whole preview, the widget reads its key in
+    /// `WidgetStoreAccess`.
+    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant and DrawnFigure, the widget only in WidgetStoreAccess")
     func freeFlagReadInOnePlacePerTarget() throws {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
         #expect(packages.isEmpty, "package code reads the build flag: \(packages)")
         let targets = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"])
             .filter { $0.source.contains(Self.freeFlag) }.map(\.path)
-        #expect(Set(targets) == ["App/BuildVariant.swift", "Widget/WidgetStoreAccess.swift"], "\(targets)")
+        #expect(Set(targets) == ["App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "Widget/WidgetStoreAccess.swift"], "\(targets)")
     }
 
     @Test("The launch arguments that force the public and the purchase-free behaviour live in BuildVariant only, inside #if DEBUG")
@@ -108,6 +111,33 @@ struct BuildVariantGuardTests {
         )
         let needles = try #require(script.split(separator: "\n").first { $0.hasPrefix("NEEDLES=(") })
         #expect(needles.contains("DVPublicBuild") && needles.contains("DVFreeBuild"), "\(needles)")
+    }
+
+    /// The beta builds' figure preview (the daily age's phase 2, 11 November 2026) must be absent from the public Release build: every
+    /// code line that names it sits inside `#if LONGROAD_FREE`, in the two files that may read the flag, and the release harness
+    /// looks for the name in Release only (Beta and Internal carry it on purpose).
+    @Test("The figure preview is compiled only under LONGROAD_FREE, and the release harness looks for it in Release only")
+    func figurePreviewIsBetaOnly() throws {
+        let token = "FigureAgePreview"
+        let script = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
+        )
+        let lines = script.split(separator: "\n").map(String.init)
+        let releaseOnly = try #require(lines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
+        #expect(releaseOnly.contains(token))
+        let needles = try #require(lines.first { $0.hasPrefix("NEEDLES=(") })
+        #expect(!needles.contains(token), "Beta and Internal carry the preview on purpose: it is not a needle for every build")
+        var readers: Set<String> = []
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
+            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            for (index, line) in code.enumerated() where line.contains(token) && !line.hasPrefix("//") {
+                readers.insert(file.path)
+                let opening = try #require(code[..<index].lastIndex { $0.hasPrefix("#if") }, "\(file.path):\(index + 1)")
+                #expect(code[opening] == "#if LONGROAD_FREE", "\(file.path):\(index + 1)")
+                #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(file.path):\(index + 1)")
+            }
+        }
+        #expect(readers == ["App/Home/DrawnFigure.swift", "Widget/WidgetStoreAccess.swift"], "\(readers.sorted())")
     }
 
     @Test("The release harness check looks for every DEBUG launch argument the app's sources read (`forKey: \"DV…\"`, `\"-DV…\"`)")

@@ -46,6 +46,8 @@ public final class HomeReadoutsModel {
     private var scorecard: ForecastScorecard?
     private var detail: SceneTodayDetail?
     private var loadedSeries: [MetricID: MetricSeries] = [:]
+    /// The figure's daily-age records (phase 2): Home's "Today's age" line and its page's week strip.
+    private var figureAgeRecords: [FigureAgeShadow] = []
 
     @ObservationIgnored private let insightsPort: any InsightsPort
     @ObservationIgnored private let scenePort: any ScenePort
@@ -208,6 +210,20 @@ public final class HomeReadoutsModel {
         return SpiritReadout.make(snapshot: drawn, at: date)
     }
 
+    /// Today's age (the daily age's phase 2): the level the drawn snapshot draws and the record's reason; nil while readouts are not
+    /// admitted or body age is off (one switch: the age framing goes with it, and Notes has no entry).
+    public func figureAge(drawn: SceneSnapshot?) -> FigureAgeReadout.State? {
+        guard admitsReadouts, !bodyAgeOptOut else { return nil }
+        return FigureAgeReadout.make(drawn: drawn, records: figureAgeRecords)
+    }
+
+    /// The "Today's age" page: the reason, the three parts, the last seven days (read when the page opens, `loadDetail(.figureAge)`,
+    /// which first records the missing ones); nil while readouts are not admitted or body age is off.
+    public func figureAgePage(drawn: SceneSnapshot?) -> FigureAgePage? {
+        guard admitsReadouts, !bodyAgeOptOut else { return nil }
+        return FigureAgePage.make(drawn: drawn, records: figureAgeRecords, today: today)
+    }
+
     /// 预报记分卡（< 20 条可评分的标签时 nil）。
     public var forecastScorecard: ForecastScorecard? {
         admitsReadouts ? scorecard : nil
@@ -318,6 +334,7 @@ public final class HomeReadoutsModel {
         }
         scorecard = await experimentPort.forecastScorecard()
         detail = await scenePort.todayDetail()
+        figureAgeRecords = bodyAgeOptOut ? [] : await insightsPort.figureAgeRecords(backfilling: false)
         isLoaded = true
     }
 
@@ -361,6 +378,9 @@ public final class HomeReadoutsModel {
         case .energy:
             // The Energy page reads only the drawn snapshot (`energy(drawn:at:)`).
             break
+        case .figureAge:
+            // The week strip's first need: the missing records of the last seven settled cycles are written once, then read.
+            figureAgeRecords = bodyAgeOptOut ? [] : await insightsPort.figureAgeRecords(backfilling: true)
         }
     }
 
@@ -371,6 +391,7 @@ public final class HomeReadoutsModel {
         scorecard = nil
         detail = nil
         loadedSeries = [:]
+        figureAgeRecords = []
         isLoaded = false
         loadKey = nil
     }

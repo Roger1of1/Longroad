@@ -14,6 +14,9 @@ final class FakeInsightsPort: InsightsPort {
     var ageWeekly: AgeWeeklyEvent?
     var agreement: FeelAgreementReport?
     var digests: [Int: WeeklyDigest] = [:]
+    var figureAgeRecords: [FigureAgeShadow] = []
+    /// Records the backfill would add when asked (`figureAgeRecords(backfilling: true)` appends them once).
+    var backfillRecords: [FigureAgeShadow] = []
     private(set) var calls: [String] = []
     private(set) var seriesRequests: [(metric: MetricID, days: ClosedRange<LocalDay>)] = []
 
@@ -51,6 +54,15 @@ final class FakeInsightsPort: InsightsPort {
     func latestAgeWeekly() async -> AgeWeeklyEvent? {
         calls.append("latestAgeWeekly")
         return ageWeekly
+    }
+
+    func figureAgeRecords(backfilling: Bool) async -> [FigureAgeShadow] {
+        calls.append(backfilling ? "figureAgeRecords(backfilling)" : "figureAgeRecords")
+        if backfilling {
+            figureAgeRecords += backfillRecords
+            backfillRecords = []
+        }
+        return figureAgeRecords
     }
 
     func wellnessExport(audience: ExportAudience, days: ClosedRange<LocalDay>) async -> WellnessExport? {

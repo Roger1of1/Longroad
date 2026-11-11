@@ -76,7 +76,7 @@ struct MorningTierGoldenTests {
             weather: parameters.weather, body: parameters.body, spirit: parameters.spirit, posture: parameters.posture,
             keyframePhase: parameters.keyframePhase, sketch: parameters.sketch.union(addingSketch), figureOpacity: parameters.figureOpacity,
             subtitle: parameters.subtitle, ageLine: parameters.ageLine, sceneVersion: recordedVersion,
-            spiritReading: parameters.spiritReading
+            spiritReading: parameters.spiritReading, figureAge: parameters.figureAge
         )
         return try SceneSnapshotCodec.encode(SceneSnapshot(
             base: pinned, generatedAt: now, weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil,
