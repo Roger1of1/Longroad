@@ -76,6 +76,58 @@ def piece_layer(size, name: str, rect, night: float = 0.0, crossfades: bool = Tr
     return sheet
 
 
+def sheet_part(size, name: str, rect, part, night: float = 0.0, motion=(1.0, 0.0, 0.0, 0.0)) -> Image.Image:
+    """One part of a sky piece's sheet (`WatercolorBackdrop.art`'s `part` and `motion`) on a transparent sheet of `size` px: the whole
+    sheet, the sun inside or outside `SUN_DISC_CUT`, the moon without its stars or one star's disc; moved by (scale, degrees about
+    the sheet's middle, dx, dy points)."""
+    scale, degrees = motion[0], motion[1]
+    dx, dy = (motion[2] * K, motion[3] * K) if len(motion) > 2 else (0.0, 0.0)
+    x, y, w, h = (v * K for v in rect)
+    box = (max(1, round(w)), max(1, round(h)))
+    image = art(name).resize(box, Image.LANCZOS)
+    if name in ("cloud", "rain") and night > 0:
+        image = image.copy()
+        image.alpha_composite(sky_times.fade(art(name, True).resize(box, Image.LANCZOS), night))
+    yy, xx = np.mgrid[0:box[1], 0:box[0]].astype(np.float32)
+
+    def disc(cx, cy, r):
+        return np.clip((r - np.hypot(xx - cx, yy - cy)) + 0.5, 0, 1)
+
+    if part == "disc":
+        mask = disc(box[0] / 2, box[1] / 2, sp.SUN_DISC_CUT * box[0])
+    elif part == "rays":
+        mask = 1 - disc(box[0] / 2, box[1] / 2, sp.SUN_DISC_CUT * box[0])
+    elif part == "without_stars":
+        mask = np.ones(box[::-1], np.float32)
+        for sx, sy, r, _ in sp.STARS:
+            mask = mask * (1 - disc(sx * box[0], sy * box[1], r * box[0]))
+    elif isinstance(part, tuple) and part[0] == "star":
+        sx, sy, r, _ = sp.STARS[part[1]]
+        mask = disc(sx * box[0], sy * box[1], r * box[0])
+    else:
+        mask = None
+    if mask is not None:
+        a = np.asarray(image, np.float32).copy()
+        a[..., 3] *= mask
+        image = Image.fromarray(np.clip(np.round(a), 0, 255).astype(np.uint8), "RGBA")
+    if scale != 1.0 or degrees:
+        pad = round(0.2 * max(box))
+        canvas = Image.new("RGBA", (box[0] + 2 * pad, box[1] + 2 * pad), (0, 0, 0, 0))
+        canvas.paste(image, (pad, pad))
+        if scale != 1.0:
+            canvas = canvas.resize((round(canvas.width * scale), round(canvas.height * scale)), Image.BICUBIC)
+        if degrees:
+            canvas = canvas.rotate(-degrees, resample=Image.BICUBIC)        # SwiftUI turns clockwise, PIL counter-clockwise
+        left = round(x + w / 2 + dx - canvas.width / 2)
+        top = round(y + h / 2 + dy - canvas.height / 2)
+        sheet = Image.new("RGBA", size, (0, 0, 0, 0))
+        sheet.paste(canvas, (left, top))
+        return sheet
+    sheet = Image.new("RGBA", size, (0, 0, 0, 0))
+    sheet.paste(image, (round(x + dx), round(y + dy)))
+    return sheet
+
+
 def multiply_sprite(pic: Image.Image, sprite: Image.Image, center, length: float, depth: float, slope_degrees: float,
                     opacity: float, ground_polygon) -> Image.Image:
     """The ground shadow's sprite multiplied onto `pic` (RGBA, px): its ground line (row `sp.SHADOW_LINE` of the sheet) on the
@@ -201,6 +253,53 @@ class Picture:
                     sheet.alpha_composite(sky_times.fade(piece_layer(self.size, "moon", rect, crossfades=False), light["moon"]))
             else:
                 sheet.alpha_composite(piece_layer(self.size, name, rect, light["night"]))
+        return sheet
+
+    def sky_alive(self, elapsed: float) -> Image.Image:
+        """The sky's pieces `elapsed` seconds into the living sky (`SkyLife`, `WatercolorBackdrop.weatherLayers`), on a transparent
+        sheet: the rays breathe and turn about the sun's middle, the clouds drift and wrap, the rain slides down, the stars twinkle."""
+        sheet = Image.new("RGBA", self.size, (0, 0, 0, 0))
+        if self.weather is None:
+            return sheet
+        light = self.light
+        pieces = sp.sky_pieces(self.weather, self.layout, self.u)
+        cloud_rect = next((r for n, r in pieces if n == "cloud"), None)
+        dx, cloud_opacity = 0.0, 1.0
+        if cloud_rect is not None and self.weather != "clear":
+            paint = (cloud_rect[0] + 0.10 * cloud_rect[2], cloud_rect[2] * 0.83)      # SkyPiece.Art.paint of the cloud
+            dx, cloud_opacity = sp.life_cloud(elapsed, sp.RAIN_SPEED if self.weather == "rain" else sp.CLOUDY_SPEED,
+                                              paint[0] + paint[1] / 2, paint[1], sp.HOME_FRAME[0])
+        for name, rect in pieces:
+            if name == "sun":
+                if light["sun"] <= 0:
+                    continue
+                drop = sky_times.SUN_DROP * self.layout.weather_size * (1 - light["sun"])
+                moved = (rect[0], rect[1] + drop, rect[2], rect[3])
+                scale, degrees = sp.life_rays(elapsed)
+                parts = []
+                for part, motion in (("disc", (1.0, 0.0)), ("rays", (scale, degrees))):
+                    layer = sheet_part(self.size, "sun", moved, part, motion=motion)
+                    layer = sky_times.tint(layer, sky_times.SUNRISE_SUN if light["dawn"] else sky_times.SUN_GLOW, light["glow"])
+                    parts.append(layer)
+                for layer in parts:
+                    sheet.alpha_composite(sky_times.fade(layer, light["sun"]))
+            elif name == "moon":
+                if light["moon"] <= 0:
+                    continue
+                moon = Image.new("RGBA", self.size, (0, 0, 0, 0))
+                moon.alpha_composite(sheet_part(self.size, "moon", rect, "without_stars"))
+                for i in range(len(sp.STARS)):
+                    moon.alpha_composite(sky_times.fade(sheet_part(self.size, "moon", rect, ("star", i)), sp.life_star(i, elapsed)))
+                sheet.alpha_composite(sky_times.fade(moon, light["moon"]))
+            elif name == "cloud":
+                sheet.alpha_composite(sky_times.fade(sheet_part(self.size, "cloud", rect, "whole", night=light["night"], motion=(1, 0, dx, 0)),
+                                                     cloud_opacity))
+            else:
+                phase = sp.life_rain_phase(elapsed)
+                step = sp.RAIN_STEP * rect[3]
+                for dy, alpha in ((phase * step, 1 - phase), ((phase - 1) * step, phase)):
+                    layer = sheet_part(self.size, "rain", rect, "whole", night=light["night"], motion=(1, 0, dx, dy))
+                    sheet.alpha_composite(sky_times.fade(layer, cloud_opacity * alpha))
         return sheet
 
     def backdrop(self) -> Image.Image:
@@ -362,6 +461,41 @@ def command_shadow(args) -> int:
     return 0
 
 
+def command_sky(args) -> int:
+    """The living sky as a clip (GIF): the clear day (the rays breathe and turn), the cloudy day (the cloud drifts), the rain (the cloud
+    drifts, the rain falls) and the night (the stars twinkle), the top of Home's picture, `--seconds` long at `--fps`, real time
+    (`--speed` 1) or sped up. The figure is not drawn: the sky alone."""
+    panels = [("clear, day", "clear", 630), ("cloudy, day", "cloudy", 630), ("rain, day", "rain", 630), ("clear, night", "clear", 1320)]
+    pictures = [Picture("gentle", args.u_one, None, weather, minute) for _, weather, minute in panels]
+    backdrops = [p.washes().copy() for p in pictures]
+    for b, p in zip(backdrops, pictures):
+        b.alpha_composite(p.lines())
+    W, H = pictures[0].size
+    crop = (0, 0, W, round(H * 0.40))
+    font = label_font(15)
+    frames = []
+    count = int(args.seconds * args.fps)
+    for k in range(count):
+        elapsed = k / args.fps * args.speed
+        cells = []
+        for (title, _, _), picture, backdrop in zip(panels, pictures, backdrops):
+            frame = backdrop.copy()
+            frame.alpha_composite(picture.sky_alive(elapsed))
+            cell = still.finish(frame, False).crop(crop)
+            cell = cell.resize((round(cell.width * args.scale), round(cell.height * args.scale)), Image.LANCZOS)
+            ImageDraw.Draw(cell).text((6, 4), f"{title} · {elapsed:4.1f} s", font=font, fill=(40, 34, 30))
+            cells.append(cell)
+        cw, ch = cells[0].size
+        page = Image.new("RGB", (2 * cw, 2 * ch), (0xE6, 0xE1, 0xD6))
+        for i, cell in enumerate(cells):
+            page.paste(cell, ((i % 2) * cw, (i // 2) * ch))
+        frames.append(page.quantize(colors=args.colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    frames[0].save(args.out, save_all=True, append_images=frames[1:], duration=round(1000 / args.fps), loop=0, optimize=True)
+    print(f"{args.out}: {count} frames of {frames[0].size[0]} x {frames[0].size[1]}, {args.out.stat().st_size:,} bytes")
+    return 0
+
+
 def command_frames(args) -> int:
     """Frames of one export in a row per file, close up at the feet (or whole with --whole): how the pool moves under a
     step, a run, a sit."""
@@ -385,8 +519,8 @@ def command_frames(args) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=["stills", "skies", "shadow", "frames"])
-    parser.add_argument("--poses", type=Path, nargs="+", required=True, help="app-probe export-home JSONs")
+    parser.add_argument("command", choices=["stills", "skies", "shadow", "frames", "sky"])
+    parser.add_argument("--poses", type=Path, nargs="*", default=[], help="app-probe export-home JSONs (not needed by sky)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--weather", default="clear", choices=["clear", "cloudy", "rain"])
     parser.add_argument("--time", default="10:30", help="the local time the picture is lit at")
@@ -398,9 +532,13 @@ def main() -> int:
     parser.add_argument("--start", type=float, default=2.0, help="frames: the first second drawn")
     parser.add_argument("--end", type=float, default=3.0, help="frames: the last second drawn")
     parser.add_argument("--count", type=int, default=8, help="frames: how many, evenly spaced")
+    parser.add_argument("--seconds", type=float, default=12.0, help="sky: how long the clip runs")
+    parser.add_argument("--fps", type=float, default=6.0, help="sky: frames a second")
+    parser.add_argument("--speed", type=float, default=1.0, help="sky: seconds of the sky's life per second of the clip")
+    parser.add_argument("--colors", type=int, default=48, help="sky: the GIF's palette")
     parser.add_argument("--whole", action="store_true", help="frames: the whole picture instead of the feet")
     args = parser.parse_args()
-    commands = {"stills": command_stills, "skies": command_skies, "shadow": command_shadow, "frames": command_frames}
+    commands = {"stills": command_stills, "skies": command_skies, "shadow": command_shadow, "frames": command_frames, "sky": command_sky}
     return commands[args.command](args)
 
 

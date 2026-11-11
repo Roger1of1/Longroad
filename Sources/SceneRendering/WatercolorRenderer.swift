@@ -41,6 +41,8 @@ struct WatercolorSceneView: View {
     let context: SceneRenderContext
     let theme: SceneTheme
     var poseSource: any FigurePoseSource = FigurePoseSources.current
+    /// When this picture appeared: the living sky's clock starts there (`SkyLife`), at its rest phase.
+    @State private var skyStart = Date()
 
     var body: some View {
         GeometryReader { proxy in
@@ -66,7 +68,8 @@ struct WatercolorSceneView: View {
                     if context.layers.contains(.backdrop) {
                         WatercolorBackdrop(
                             parameters: parameters, layout: layout, palette: palette, theme: theme, daylight: context.daylight,
-                            fillsBlankSky: !(context.sketchesOnPage && !palette.paintsWash), placeBlend: placeBlend
+                            fillsBlankSky: !(context.sketchesOnPage && !palette.paintsWash), placeBlend: placeBlend,
+                            skyStart: context.animatesLimbs ? skyStart : nil
                         )
                         if layout.showsGround, let timer = context.focusTimer {
                             PlaceholderTimerTrack(timer: timer, anchor: parameters.position, layout: layout, color: palette.track)

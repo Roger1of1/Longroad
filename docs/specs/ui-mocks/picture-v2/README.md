@@ -12,6 +12,7 @@ stand-in washes only; nothing generated.
 | `slopes-night-dark-pad.jpg` | The same tiers at 22:00 on the dark pad, before and after. |
 | `skies-day-dusk-night.jpg` | Clear, cloudy and rain at 10:30, 18:00 and 22:00, before and after. |
 | `shadow-close-up.jpg` | The feet close up: a walk with and without the pool, a stand by day, at dusk (longer, lighter), at night, under cloud and rain, and with the sun ahead or behind. |
+| `sky-life.gif` | The living sky, real time, 12 s at 6 frames a second (the app draws up to 30): the clear sun's rays breathe and turn, the cloudy sky's cloud drifts, the rain falls under its drifting cloud, the night's stars twinkle. A GIF palette dulls the colors; the figure is not drawn. |
 | `running-and-seated.jpg` | Release's `running` and `resting` postures through two seconds. |
 
 Limits: Release's manifest draws `running` and `resting` as the walk and a stand, so these are not a real run or a figure seated
@@ -26,4 +27,5 @@ Regenerate (a Python with numpy and Pillow, run with -I):
     python3 -I tools/watercolor-art/render_picture.py stills --poses /tmp/walk-{flat,gentle,uphill,steep}.json --dark --time 22:00 --u 0.5 --out slopes-night-dark-pad.jpg
     python3 -I tools/watercolor-art/render_picture.py skies --poses /tmp/walk-gentle.json --out skies-day-dusk-night.jpg
     python3 -I tools/watercolor-art/render_picture.py shadow --poses /tmp/walk-gentle.json /tmp/standing-gentle.json --out shadow-close-up.jpg
+    python3 -I tools/watercolor-art/render_picture.py sky --out sky-life.gif --seconds 12 --fps 6      # no poses needed
     python3 -I tools/watercolor-art/render_picture.py frames --poses /tmp/running-gentle.json /tmp/resting-gentle.json --start 2 --end 4 --count 6 --whole --out running-and-seated.jpg

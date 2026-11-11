@@ -288,3 +288,44 @@ def shadow_lit(pool: dict, side: float, glow: float, night: float, weather: str 
 def shadow_opacity(pool: dict) -> float:
     """`FigureGroundShadow.opacity`: the opacity the sprite is multiplied with."""
     return min(max(pool["strength"] * SHADOW["opacity"], 0.0), 1.0)
+
+
+# SkyLife.swift: the living sky (11 November 2026), every value a function of the seconds since the sky began; 0 is the sky as painted.
+RAY_BREATH, RAY_BREATH_PERIOD, RAY_TURN_DEGREES, RAY_TURN_PERIOD = 0.06, 6.0, 2.0, 20.0
+SUN_DISC_CUT = 0.245
+CLOUDY_SPEED, RAIN_SPEED, CLOUD_FADE = 1.4, 1.0, 0.6
+RAIN_PERIOD, RAIN_STEP = 1.2, 0.2
+STARS = [(0.17, 0.42, 0.055, 3.1), (0.30, 0.76, 0.045, 4.3), (0.10, 0.66, 0.040, 5.2)]   # x, y, radius, period
+STAR_DIMMEST = 0.55
+
+
+def _clean(elapsed: float) -> float:
+    return max(elapsed, 0.0) if math.isfinite(elapsed) else 0.0
+
+
+def _smooth(x: float) -> float:
+    t = min(max(x, 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def life_rays(elapsed: float):
+    t = _clean(elapsed)
+    return 1 + RAY_BREATH * math.sin(2 * math.pi * t / RAY_BREATH_PERIOD), RAY_TURN_DEGREES * math.sin(2 * math.pi * t / RAY_TURN_PERIOD)
+
+
+def life_cloud(elapsed: float, speed: float, rest_center: float, width: float, frame_width: float):
+    """`SkyLife.cloud`: (how far the cloud has drifted in points, how much of it shows)."""
+    span = frame_width + width
+    start = rest_center + width / 2
+    along = (start + speed * _clean(elapsed)) % span
+    fade = width * CLOUD_FADE
+    return along - start, _smooth(along / fade) * _smooth((span - along) / fade)
+
+
+def life_rain_phase(elapsed: float) -> float:
+    return (_clean(elapsed) / RAIN_PERIOD) % 1.0
+
+
+def life_star(index: int, elapsed: float) -> float:
+    s = math.sin(math.pi * _clean(elapsed) / STARS[index][3])
+    return 1 - (1 - STAR_DIMMEST) * s * s
