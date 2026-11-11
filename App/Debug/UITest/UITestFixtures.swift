@@ -48,11 +48,25 @@ enum UITestFixtures {
         }
     }
 
-    /// 一张普通的画：缓坡、晴、走在半路（`SceneSamples` 的样例参数，不另造数值）。
+    /// 一张普通的画：缓坡、晴、走在半路（`SceneSamples` 的样例参数，不另造数值）。Since LP4 Step C (SceneEngine 3.11.0) it carries
+    /// a steady energy estimated from the body (no answer today), so the Energy entry reads "Steady energy · Estimated" and the
+    /// figure keeps the Steady vector it drew before: the picture of every scenario is unchanged.
     static func snapshot(at now: Date) -> SceneSnapshot {
-        SceneSnapshot(
-            base: SceneSamples.parameters(slope: .gentle, position: 0.45, projectedPosition: 0.7, weather: .clear, posture: .walking),
-            generatedAt: now, weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil
+        let sample = SceneSamples.parameters(slope: .gentle, position: 0.45, projectedPosition: 0.7, weather: .clear, posture: .walking)
+        let energy = CurrentEnergyInputs(
+            reports: [], knownSleepStarts: [], horizon: now.addingTimeInterval(12 * 3_600),
+            predicted: [SpiritTransition(at: now.addingTimeInterval(-4 * 3_600), band: .steady)]
+        )
+        let reading: SpiritReading = energy.drawnReading(at: now)
+        let base = SceneParameters(
+            slopeTier: sample.slopeTier, position: sample.position, projectedPosition: sample.projectedPosition, weather: sample.weather,
+            body: sample.body, spirit: reading.spirit, posture: sample.posture, keyframePhase: sample.keyframePhase, sketch: sample.sketch,
+            figureOpacity: sample.figureOpacity, subtitle: sample.subtitle, ageLine: sample.ageLine, sceneVersion: sample.sceneVersion,
+            spiritReading: reading
+        )
+        return SceneSnapshot(
+            base: base, generatedAt: now, weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil,
+            eveningSubtitle: nil, currentEnergyInputs: energy
         )
     }
 

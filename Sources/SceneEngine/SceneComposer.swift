@@ -8,7 +8,7 @@ import VitalsCore
 ///
 /// | 情况 | 标志 | 其余 |
 /// |---|---|---|
-/// | PENDING / UNSCORABLE / 临时 / TRAVEL / 状态档缺失 | `dashedGround` | 坡角与精神头取 Steady，天空照常 |
+/// | PENDING / UNSCORABLE / 临时 / TRAVEL / 状态档缺失 | `dashedGround` | 坡角取 Steady（精神头在 `.morningTier` 下也取 Steady；`.currentEnergy` 下照常跟此刻的精力），天空照常 |
 /// | 睡眠记录缺失 | `dashedGround` + `emptySky` | 睡眠项按睡够 = 0 出发，天气置 nil |
 /// | No step sample today (Health data unreadable, or not synced since waking) | — | u = 0, no projection |
 /// | None of today's data: no main sleep this morning, no steps, no scored settlement (3.10.0) | `figureSketch` | u = 0 (no steps) |
@@ -34,11 +34,19 @@ public enum SceneComposer {
             sketch.insert(.dashedGround)
         }
         let slopeTier = SlopeTier(tier: tier)
-        // Spirit (LP4): `.morningTier` (the default) keeps the coupled mapping above, bit-identical; `.currentEnergy` (Step C, not yet
-        // switched on) draws the current-energy reading and never reads the slope's tier. A missing spirit sets no sketch flag.
-        let spirit: Spirit = switch inputs.spiritPolicy {
-        case .morningTier: SpiritMapper.spirit(for: tier)
-        case .currentEnergy: spiritReading(inputs).spirit
+        // Spirit (LP4): `.morningTier` (the `SceneInputs` default, the rollback) keeps the coupled mapping above, bit-identical to
+        // 3.10.0; `.currentEnergy` (production since Step C, 3.11.0) draws the current-energy reading under the strain-day ceiling
+        // and never reads the slope's tier. A missing spirit sets no sketch flag.
+        let spirit: Spirit
+        let reading: SpiritReading?
+        switch inputs.spiritPolicy {
+        case .morningTier:
+            spirit = SpiritMapper.spirit(for: tier)
+            reading = nil
+        case .currentEnergy:
+            let drawn = drawnSpiritReading(inputs)
+            spirit = drawn.spirit
+            reading = drawn
         }
 
         // 睡眠记录缺失：虚线 + 天空空白，睡眠项从 0 出发。
@@ -106,7 +114,8 @@ public enum SceneComposer {
             figureOpacity: facts.bodyAgeOptOut ? 1 : figureOpacity(halfWidth: facts.ageHalfWidth),
             subtitle: inputs.subtitle,
             ageLine: facts.bodyAgeOptOut ? "" : facts.ageLine,
-            sceneVersion: SceneEngine.version
+            sceneVersion: SceneEngine.version,
+            spiritReading: reading
         )
     }
 
@@ -124,12 +133,19 @@ public enum SceneComposer {
 
     // MARK: - Current energy (LP4)
 
-    /// The current-energy reading these inputs give (`CurrentEnergyPolicy.reading` with the build's fallback): what `.currentEnergy`
-    /// draws, and what AppCore shows as the shadow reading under `.morningTier` (LP4 Step B). The prediction is used only when the
+    /// The current-energy reading these inputs give (`CurrentEnergyPolicy.reading` with the build's fallback), before the strain-day
+    /// ceiling: the policy's reading, which AppCore keeps as the shadow reading (LP4 Step B) and the check-ins record. The prediction is used only when the
     /// sky is drawn (`facts.hasSleepRecord`, the same gate that blanks the weather), so spirit is predicted exactly when the sky is.
     /// The same values travel in the snapshot (`CurrentEnergyInputs`, `SceneSnapshot.currentEnergyInputs`).
     public static func spiritReading(_ inputs: SceneInputs) -> SpiritReading {
         CurrentEnergyInputs(inputs).reading(at: inputs.now)
+    }
+
+    /// What `.currentEnergy` draws (Step C, 3.11.0): `spiritReading(_:)` under the strain-day ceiling
+    /// (`CurrentEnergyInputs.drawnReading(at:)`; on an acute yellow or red day never above steady). The snapshot's expansion
+    /// takes the same reading at later instants from `SceneSnapshot.currentEnergyInputs`.
+    public static func drawnSpiritReading(_ inputs: SceneInputs) -> SpiritReading {
+        CurrentEnergyInputs(inputs).drawnReading(at: inputs.now)
     }
 
     // MARK: - 投影

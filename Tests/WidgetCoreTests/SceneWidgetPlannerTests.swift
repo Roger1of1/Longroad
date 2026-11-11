@@ -229,6 +229,44 @@ struct SceneWidgetPlannerTests {
         #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12, language: .zhHans) == .ageLine("校准中"))
     }
 
+    @Test("LP4 Step C: the widget changes the spirit on time with the app asleep (an answer's end, a predicted change), with the age line hidden too; placeholders are not assessed")
+    func spiritChangesOnTime() {
+        let report = CurrentEnergyReport(
+            value: 5, observedAt: Fixture.at(hour: 9.5), availableAt: Fixture.at(hour: 9.5), surface: "app", questionVersion: 1,
+            recordID: "r1"
+        )
+        let inputs = CurrentEnergyInputs(
+            reports: [report], knownSleepStarts: [], horizon: Fixture.at(day: 1, hour: 4),
+            predicted: [SpiritTransition(at: Fixture.at(hour: 7), band: .steady), SpiritTransition(at: Fixture.at(hour: 18), band: .low)]
+        )
+        let drawn = inputs.drawnReading(at: Fixture.at(hour: 10))
+        let plain = Fixture.base()
+        let base = SceneParameters(
+            slopeTier: plain.slopeTier, position: plain.position, projectedPosition: plain.projectedPosition, weather: plain.weather,
+            body: plain.body, spirit: drawn.spirit, posture: plain.posture, keyframePhase: plain.keyframePhase, sketch: plain.sketch,
+            figureOpacity: plain.figureOpacity, subtitle: plain.subtitle, ageLine: plain.ageLine, sceneVersion: plain.sceneVersion,
+            spiritReading: drawn
+        )
+        let snapshot = SceneSnapshot(
+            base: base, generatedAt: Fixture.at(hour: 10), weatherTimeline: [], postureTimeline: [], eveningEntryAt: Fixture.at(hour: 20),
+            ageLineUntil: nil, eveningSubtitle: nil, currentEnergyInputs: inputs
+        )
+        for hides in [false, true] {
+            let timeline = SceneWidgetPlanner.timeline(
+                snapshot: snapshot, focus: nil, ageLineFlagUntil: nil, hidesAgeLine: hides, now: Fixture.at(hour: 10.1),
+                calendar: Fixture.calendar
+            )
+            let spiritAt: (Double) -> SpiritBand? = { hour in
+                timeline.entries.last { $0.date <= Fixture.at(hour: hour) }?.parameters.spiritReading?.band
+            }
+            #expect(timeline.entries.contains { $0.date == Fixture.at(hour: 12.5) }, "the answer's end, \(hides)")
+            #expect(timeline.entries.contains { $0.date == Fixture.at(hour: 18) }, "the predicted change, \(hides)")
+            #expect(spiritAt(11) == .high && spiritAt(13) == .steady && spiritAt(19) == .low, "\(hides)")
+            #expect(timeline.entries.first { $0.date == Fixture.at(hour: 12.5) }?.parameters.spirit == SpiritBand.steady.spirit)
+        }
+        #expect(SceneWidgetPlaceholder.parameters.spiritReading == .notAssessed)
+    }
+
     @Test("同一快照两次展开逐条相同（确定性）")
     func deterministic() {
         let snapshot = Fixture.snapshot(

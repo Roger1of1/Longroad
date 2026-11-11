@@ -3,7 +3,7 @@
 Date: 22 October 2026 (revised 23 October 2026 after review)
 Lane: LP4 + LP6 (design only; no production code)
 Base: `77d408c` (Field Notebook branch head with the 14 October research merged)
-Status: **proposal for Roger's review.** Nothing here is adopted. **30 October 2026:** LP4-D10 changed to "predicted" by Roger; Steps A and B are built (no visible change); Step C waits for his go — see the [addendum](#addendum-30-october-2026-lp4-d10-changed-to-predicted-steps-a-and-b-built). Engine output, storage, UI and the specification are unchanged on this branch. Decisions are numbered LP4-D1…LP4-D16 so they do not clash with existing rulings (R-…, D-UI-…).
+Status: **proposal for Roger's review.** Nothing here is adopted. **30 October 2026:** LP4-D10 changed to "predicted" by Roger; Steps A and B are built (no visible change); Step C waits for his go — see the [addendum](#addendum-30-october-2026-lp4-d10-changed-to-predicted-steps-a-and-b-built). **10 November 2026: Step C built** (SceneEngine 3.11.0, Roger's go in the [picture-combinations plan](2026-11-10-picture-combinations-plan.md) §3), pending the Mac round and the 6f check on Roger's store; see the [Step C addendum](#addendum-10-november-2026-step-c-built). Engine output, storage, UI and the specification are unchanged on this branch. Decisions are numbered LP4-D1…LP4-D16 so they do not clash with existing rulings (R-…, D-UI-…).
 
 Version note (23 October 2026, lanes integration): this design was written on `77d408c` (SceneEngine 3.6.0). On `claude/lanes-integration` SceneEngine is 3.8.0 (3.7.0 = LP2's typed labels, 3.8.0 = LP1's nap-aware forecast), and neither changes the slope, spirit or body composition. Read "bit-identical to 3.6.0" and "goldens recorded on 3.6.0" as "on the SceneEngine version current when Step A starts" (3.8.0 if LP1 and LP2 merge first), and Step C's "SceneEngine 3.7.0" as the next free version (3.9.0 at the earliest). No design choice changes.
 
@@ -315,3 +315,52 @@ UI tests and tour (Mac round): new launch scenarios `homeMixedAxes` (steep + hig
 - Every scene snapshot carries the reading's inputs undrawn (`SceneSnapshot.currentEnergyInputs`, `CurrentEnergyInputs`: the scene day's answers, recorded sleep starts, the 04:00 horizon and the predicted timeline gated by the sky). This also gives Step C the snapshot timeline of deviation 4. The policy's rules carry their own version (`SceneConstants.Scene.CurrentEnergy.rulesVersion`, 1), because changing them in shadow moves no engine version.
 - The check-in's exposure, taken when the check-in opens from the picture Home draws, adds the shadow spirit (`CheckInExposure.shadowSpirit`): the drawn snapshot's reading at the opening (source reported / predicted / unknown, band, the earlier answer and its times), the body's prediction alone and the rules version. It reads only what that snapshot knew, so the answer being given (stored after the opening) and anything recorded later never take part. Older check-ins, line art, the locked picture and snapshots without the inputs record none.
 - `SpiritShadowEvaluation` (Insights, `lp4-spirit-shadow 1.0.0`; the rules were fixed in code before any answer was read) pairs each explicit energy answer with its shadow reading and with the morning-tier spirit the figure wore, on the same answers. It reports, per source and for the Step C picture and the body's prediction alone, exact matches on LP4-D5's bands, the mean ordinal error, the bias and the confusion table; a group is readable from 20 pairs. lr-inspect prints it as section 6f, after the freshness table (6e).
+
+## Addendum, 10 November 2026: Step C built
+
+Roger's go: [picture-combinations plan](2026-11-10-picture-combinations-plan.md) §3 (item 1). Built on a work branch, not yet
+validated on the Mac and not shipped: before it ships, the Mac round, then the reading of lr-inspect section 6f on Roger's store
+(plan §3 step 1; if the Step C picture is not at least as close to the answers as the morning tier, the numbers go to Roger first).
+The open choices keep their defaults: validity 3 hours cut by a recorded sleep and the 04:00 scene day (LP4-D2–D4), the band
+mapping 1 / 2 / 3 / 4–5 (LP4-D5), the fallback `.predicted` (30 October), no fade (LP4-D3).
+
+**What switched.** The composition root composes with `SpiritPolicy.currentEnergy` (`App/AppEnvironment.swift`; `.morningTier`
+there is the rollback). SceneEngine 3.11.0: `SceneParameters.spiritReading` (the drawn reading; nil under `.morningTier`),
+`SettlementFacts.isAcuteStrain`, `CurrentEnergyInputs.ceiling`, `drawnReading(at:)` and `changeTimes(from:until:)`,
+`SpiritReading.uncappedBand`, `capped(at:)` and `notAssessed`; the expansion draws the reading at every entry and adds its change
+instants. AppCore: `SceneInputsBuilder.isAcuteStrain` (the report's sustained tier is Recover), `ReloadBudget.Reason.checkIn` with
+`AppCoreConstants.Reload.dailyCheckInCap = 3` (`dailyTotalTarget` 33), `TriggerHub.checkInRecorded(withEnergy:)`, the no-data
+frame's `notAssessed` reading, the debug page's one-line reading. Surfaces: the Energy entry and page (`SpiritReadout`,
+`HomeLayout.Entry.energy`, after the weather, idle only), VoiceOver (`SceneVocabulary.spiritWord(for:language:)` and the unknown
+word), the widgets and lock-screen families through the same expansion and label, the widget placeholder's `notAssessed`
+reading. The Live Activity has no spirit channel (LP4-D12) and is unchanged. Spec §1, §10.1, §10.2, §10.6 and §15, the Methods
+page, `docs/specs/ui-scene-elements.md`.
+
+**Decided differently from the design, with the reason:**
+
+1. **Strain days (LP4-D14).** The design's default was no override. Plan row R3 (agreed in principle by Roger on 10 November)
+   replaces it: on an acute yellow or red day the spirit follows current energy but is drawn never above steady
+   (`SceneConstants.Scene.CurrentEnergy.strainCeiling`, one named constant), and the Energy readout says so. It is a display rule
+   applied after the policy: the shadow reading the check-ins record and `rulesVersion` are unchanged, and the drawn reading keeps
+   the policy's band in `uncappedBand`.
+2. **Deviation 4, the timeline.** No separate `spiritTimeline` field: the snapshot's `currentEnergyInputs` (31 October) already
+   holds the answers, the sleep starts, the horizon and the predicted transitions, so the expansion recomputes the reading at each
+   entry from them (`drawnReading(at:)`) and takes its change instants from `changeTimes`. One source of truth; the additive
+   encoding is the new optional `ceiling` key.
+3. **`SceneParameters.spiritReading` has a default (nil).** The design wanted no default so every site must pass it. The copy
+   sites (`SceneTimelineBuilder`, `SceneParameters+Frame`, `SceneWidgetPlanner` twice) pass it and are tested; the line-art
+   sites pass `notAssessed`; illustrations keep nil (the legacy word), as §5.4 says.
+4. **The unknown word** is "spirits not known yet" / 「精神头还不知道」 instead of "spirits not noted": with the predicted fallback,
+   unknown means there is neither an answer nor an estimate, so "not noted" would mislead. The readout says "Not known yet".
+5. **The check-in reload** is not sent as `.foreground` while the app is open (unlike the settlement and posture reloads,
+   30 October 2026): LP4-D16's cap of 3 a day holds as decided. Over the cap the snapshot is written and the next permitted
+   reload carries it.
+6. **The Energy page** shows the band, its source and time, until when it holds, how it is figured and the data sources; it does
+   not list the day's answers (§7). The answers stay in the check-in history.
+
+**Versions and fingerprints.** SceneEngine 3.10.0 → 3.11.0. `MorningTierGoldenTests.goldenHash` (the `.morningTier` grid, recorded
+before Step A) is unchanged and still passes with every LP4 input populated; `currentEnergyHash` is new (the same grid under
+`.currentEnergy`, recorded on Linux from the grid, which avoids libm). The forecast fingerprints are unchanged. No storage
+schema change; the snapshot payload gains optional keys only (`spiritReading`, `uncappedBand`, `ceiling`; `SettlementFacts.isAcuteStrain`
+is encoded only when true), and older payloads decode and expand as before.
+

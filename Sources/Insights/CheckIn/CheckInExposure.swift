@@ -23,7 +23,7 @@ public struct CheckInExposure: Sendable, Equatable, Codable, Hashable {
 
     /// The four render vectors the figure's spirit can wear, named by the band that draws them (SceneEngine `SpiritBand`, same raw
     /// values: high = the Go vector, steady = Steady, low = Care, drained = Recover). Under today's morning-tier policy the vector
-    /// follows this morning's status tier; under LP4 Step C it would follow the current-energy reading. `sceneVersion` tells which.
+    /// follows this morning's status tier; from LP4 Step C (SceneEngine 3.11.0) it follows the current-energy reading. `sceneVersion` tells which.
     public enum Spirit: String, Sendable, Codable, CaseIterable, Hashable {
         case high
         case steady

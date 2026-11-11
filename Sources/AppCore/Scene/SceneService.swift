@@ -70,11 +70,13 @@ public actor SceneService {
     private let defaults: SharedDefaults
     /// LP3: saves the forecast each written snapshot issues (`recordIssuedForecast`).
     private let issuedForecasts: IssuedForecastRecorder
-    /// LP4: how the figure's spirit is chosen (`SceneInputs.spiritPolicy`). `.morningTier` (the default) keeps today's coupled
-    /// picture; `.currentEnergy` is Step C and waits for Roger's go.
+    /// LP4: how the figure's spirit is chosen (`SceneInputs.spiritPolicy`). The composition root passes `.currentEnergy` since
+    /// Step C (SceneEngine 3.11.0, 10 November 2026); `.morningTier` (the parameter's default, kept for tests and as the rollback)
+    /// is the coupled picture of 3.10.0.
     private let spiritPolicy: SpiritPolicy
-    /// LP4 Step B: the current-energy reading of the last written snapshot's inputs (`SceneComposer.spiritReading`), computed under
-    /// every policy and never drawn under `.morningTier`. In memory only; nil before the first write.
+    /// LP4 Step B: the current-energy reading of the last written snapshot's inputs (`SceneComposer.spiritReading`, before the
+    /// strain-day ceiling), computed under every policy; drawn (capped) under `.currentEnergy`. In memory only; nil before the first
+    /// write.
     private var lastShadowSpiritReading: SpiritReading?
     /// Whether the app is in the foreground now (type doc "Widget reloads").
     private let appInForeground: @Sendable () -> Bool
@@ -94,7 +96,8 @@ public actor SceneService {
     ///   nil 时字幕只有系统状态句（`eveningSubtitle` 恒 nil）。
     /// - `writeFence`：数据删除的写入栅栏（类型注释）；生产由组合根与数据删除服务共用一个。缺省一个没人推进的（恒放行）。
     /// - `language`：快照里的字的语言（没有缺省值：漏传是编译错误）。
-    /// - `spiritPolicy` (LP4): how spirit is chosen; default `.morningTier`, the picture as before. Step C passes `.currentEnergy`.
+    /// - `spiritPolicy` (LP4): how spirit is chosen; default `.morningTier` (the 3.10.0 picture, the rollback). The composition root
+    ///   passes `.currentEnergy` since Step C.
     /// - `appInForeground`: whether the app is in the foreground (type doc "Widget reloads"); production passes the composition
     ///   root's foreground flag. Default false (every reload counted as in the background).
     public init(
@@ -151,7 +154,9 @@ public actor SceneService {
     }
 
     /// 位置 / 姿态刷新：查日内桶、推进识别状态（final buckets once, the last hour again, type doc）、合成、写快照、按预算 reload,
-    /// for `postureOrPosition` only when the widget would draw something else (type doc "Widget reloads").
+    /// for `postureOrPosition` only when the widget would draw something else (type doc "Widget reloads"). After a check-in with an
+    /// energy answer the hub passes `.checkIn` (LP4 Step C, LP4-D16): the reload always goes through the check-in's own daily cap
+    /// (`ReloadBudget`), and over it the snapshot is still written, so the app redraws at once.
     /// 识别判定的运动结束记在识别状态的 `lastExerciseEnd` 里（`ActivityRecognizer.advance`），会话服务的兜底检查读它收尾，
     /// 这里不另设返回值——两条收尾路径只剩一条，且那一条带「晚于会话开始」守卫。
     public func refreshPosition(reason: ReloadBudget.Reason) async throws {
@@ -252,7 +257,7 @@ public actor SceneService {
     static func budgetReason(for reason: ReloadBudget.Reason, appInForeground: Bool) -> ReloadBudget.Reason {
         switch reason {
         case .settlement, .postureOrPosition: appInForeground ? .foreground : reason
-        case .sessionStart, .sessionEnd, .exerciseEnd, .ageLine, .foreground: reason
+        case .sessionStart, .sessionEnd, .exerciseEnd, .ageLine, .foreground, .checkIn: reason
         }
     }
 

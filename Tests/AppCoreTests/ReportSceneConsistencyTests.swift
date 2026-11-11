@@ -41,7 +41,7 @@ struct ReportSceneConsistencyTests {
         )
     }
 
-    static func compose(_ facts: SettlementFacts) -> SceneParameters {
+    static func compose(_ facts: SettlementFacts, spiritPolicy: SpiritPolicy = .morningTier) -> SceneParameters {
         let now = Fixture.at(day: 0, hour: 10)
         return SceneComposer.compose(SceneInputs(
             facts: facts, ladder: Fixture.ladder, stepsNow: 6_000, stepRatePerMinute120: 10,
@@ -50,7 +50,7 @@ struct ReportSceneConsistencyTests {
                 lastExerciseEnd: nil, lastHeartRateAt: now
             ),
             exerciseRecovery: 0, weather: .clear, body: BodyShapeState(), session: nil, subtitle: "", now: now,
-            habitualBedtime: now.addingTimeInterval(13 * 3_600)
+            habitualBedtime: now.addingTimeInterval(13 * 3_600), spiritPolicy: spiritPolicy
         ))
     }
 
@@ -73,6 +73,24 @@ struct ReportSceneConsistencyTests {
             if report.displayTier == nil {
                 #expect(scene.slopeTier == .gentle && scene.sketch.contains(.dashedGround), "显示档 nil（haze 全）→ 虚线坡、Steady")
             }
+        }
+    }
+
+    @Test("LP4 Step C (.currentEnergy, no answer, no forecast): slope and sketch as the report, spirit unknown whatever the tier; a Recover sustained tier marks a strain day",
+          arguments: ReportSceneConsistencyTests.hazeCases.indices)
+    func currentEnergyKeepsTheReportInvariant(index: Int) throws {
+        let settlement = try Self.contrarySettlement()
+        for tier in StatusTier.allCases {
+            let report = Self.report(haze: Self.hazeCases[index].facts, tier: tier)
+            let facts = SceneInputsBuilder.facts(settlement: settlement, report: report, freshness: .current, language: .zhHans)
+            let scene = Self.compose(facts, spiritPolicy: .currentEnergy)
+            #expect(scene.slopeTier == SlopeTier(tier: report.displayTier), "\(Self.hazeCases[index].name) \(tier)")
+            #expect(scene.sketch == InsightsHazeParityTests.sketch(for: report.haze), "\(Self.hazeCases[index].name) \(tier)")
+            #expect(scene.spirit == SceneConstants.Scene.SpiritByTier.steady)
+            #expect(scene.spiritReading == SpiritReading(source: .unknown, noReport: .notReported))
+            #expect(facts.isAcuteStrain == (report.readiness?.sustainedTier == .recover))
+            let stale = SceneInputsBuilder.facts(settlement: settlement, report: report, freshness: .stale, language: .zhHans)
+            #expect(!stale.isAcuteStrain, "a stale settlement is no strain day")
         }
     }
 

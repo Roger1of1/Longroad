@@ -41,8 +41,8 @@ public enum MethodsContent {
                 zhHans: "天空是接下来一到三小时的精神预报（晴、多云、下雨），不是真实天气，也不是明天。"
             ),
             LocalizedCopy(
-                en: "The figure itself has three dimensions: build (changes over months and reflects the gap between your baseline age and your actual age, not your age itself), energy (this morning's status), and posture (what you're doing right now).",
-                zhHans: "小人本身有三个轴：体型（几个月才变，表达基准年龄与实际年龄的差值，不表达绝对年龄）、精神头（今晨的状态）、姿态（你此刻在做什么）。"
+                en: "The figure itself has three dimensions: build (changes over months and reflects the gap between your baseline age and your actual age, not your age itself), energy (how much energy you have right now: your latest answer to “How do you feel?” for up to three hours, otherwise an estimate from your sleep and the time of day, the same forecast as the sky; on a day your body is recovering it stays steady at most), and posture (what you're doing right now). The slope doesn't follow your energy: it shows this week against your own month.",
+                zhHans: "小人本身有三个轴：体型（几个月才变，表达基准年龄与实际年龄的差值，不表达绝对年龄）、精神头（你此刻的精力：最近一次「感觉怎样？」的回答，最多管三小时；没有回答时按你的睡眠和时段估计，和天空是同一个预报；身体在恢复的日子里最多保持平稳）、姿态（你此刻在做什么）。坡度不跟着精力变：它表达这一周与你自己这个月相比。"
             ),
             LocalizedCopy(
                 en: "When the figure or the slope is drawn as an unfinished sketch, data is incomplete or still calibrating. The app never passes off old values as today's.",
