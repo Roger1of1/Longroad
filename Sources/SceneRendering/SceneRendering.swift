@@ -141,6 +141,15 @@ import SwiftUI
 /// `SlotSkin.skirtBinding`: its front on the thigh in front, its back on the thigh behind, its hem hanging from the knees when
 /// the hips flex), so walking opens the coat and sitting lays it on the lap. His far arm, which she did not paint, is a stand-in
 /// (the near arm copied to the far side, darker). A grown-up's day draws him (the wiring of 3.16.0 resolves the first family's middle age to him). Without a body every build draws exactly as before (`release-poses`: all cases as before).
+///
+/// 3.18.0 (11 November 2026, the older man's cane steps; Roger: "老人背后的那个手不用动，前面那个手应该提起拐杖去走"; docs/handoffs/
+/// characters.md, "Props held: the cane (version 2)"): the older man (`old`, drawn on old-timer's days) walks with his cane as a
+/// third contact. It moves with his far leg: lifted a little, swung forward and planted with that foot's heel strike, its tip then
+/// on one spot of the ground while he moves over it (it moves with Home's in-place ground as a planted foot does), leaning from
+/// forward to back; standing, it stays planted ahead of him while the breath moves the body. His near arm reaches the cane's top by
+/// two-bone IK from the shoulder (FigureRig's `RigSkeleton.plantArm`, the body table's `holds.plant`); his far arm keeps its drawn
+/// pose behind his back in the walk and the stand (`arms.far` "still"), and his clips move it from there. The reference and every
+/// other body draw exactly as in 3.17.0 (`release-poses`: all cases as before).
 public enum SceneRendering {
-    public static let version = "3.17.0"
+    public static let version = "3.18.0"
 }

@@ -4,7 +4,8 @@
 //   node tools/character_check.js lint <id> [--quiet]   # every clip in clips/ and every pose in clips/poses.json on the body
 //   node tools/character_check.js image <id> <out.png>  # the parts at rest with the pivots and the skeleton, and key poses
 //   node tools/character_check.js sheets <out dir> [ids]   # contact sheets of every clip and pose, each body beside the reference
-//   node tools/character_check.js holds <id> [--write]   # a body holding a prop: the arm's turn that rests the tip on the ground
+//   node tools/character_check.js holds <id> [--write]   # a body holding a prop: the arm's turn that rests the tip on the ground;
+//                                                        # a planted prop's numbers (holds.plant)
 // The lints are tools/clip_check.js's (planted feet that slide, a foot or hand under the ground or a seat, hips in the seat, legs
 // short of their targets, a hand target at full reach), played on the body; a finding that the reference figure has too is marked
 // "(also on the reference)". Poses: each pose of clips/poses.json held as a clip; a foot the reference has on the ground must be on
@@ -69,7 +70,8 @@ function holds(id, write) {
   const hold = ART.character.holds;
   if (!hold) throw new Error(`${id} holds nothing (character.json has no holds)`);
   const D = 180 / Math.PI, U = 240;
-  const make = (stand, walk) => { const A = JSON.parse(JSON.stringify(ART)); A.character.holds = { ...hold, pose: { stand, walk: walk || stand } }; return R.createActionPlayer(A, WALKS, { clips: {}, parts: 'v2' }); };
+  // (version 1's pose alone: a planted prop, holds.plant, is left out here and reported below)
+  const make = (stand, walk) => { const A = JSON.parse(JSON.stringify(ART)); A.character.holds = { hand: hold.hand, prop: hold.prop, tip: hold.tip, pose: { stand, walk: walk || stand } }; return R.createActionPlayer(A, WALKS, { clips: {}, parts: 'v2' }); };
   const frames = player => {
     const out = [];
     player.setSlope(0);
@@ -114,14 +116,46 @@ function holds(id, write) {
     + `(the still stand put the tip on the ground; the bob's lowest point turned the arm ${r2(worst.stand * D)}° standing, ${r2(worst.walk * D)}° walking).`,
   `  Tip over the ground: walking ${h.walk[0].toFixed(1)} to ${h.walk[1].toFixed(1)} px (lifted by the ground in ${h.walk[2]} of 180 frames), `
     + `standing ${h.stand[0].toFixed(1)} to ${h.stand[1].toFixed(1)} px (${h.stand[2]} of 360).`];
+  if (hold.plant) lines.push(plantReport(ART));
   if (write) {
     const f = path.join(ROOT, characters().characters.find(c => c.id === id).dir, 'character.json');
     const info = JSON.parse(fs.readFileSync(f, 'utf8'));
-    info.holds = { hand: hold.hand, prop: hold.prop, tip: hold.tip, pose };
+    info.holds = { hand: hold.hand, prop: hold.prop, tip: hold.tip, pose, ...(hold.plant ? { plant: hold.plant } : {}) };
     fs.writeFileSync(f, JSON.stringify(info, null, 1) + '\n');
     lines.push(`  written to ${path.relative(ROOT, f)}`);
   }
   return lines.join('\n');
+}
+
+// A planted prop (holds.plant, lab/rig.js plantArm), on the action player as the app plays it, on level ground and on 5°: the stand
+// for 12 s, the walk for 6 s at each of the five body rows' strides, a stop and a start; how far the tip slid while on the ground
+// (0: planted), its highest point, the prop's lean, the elbow's bend, the wrist's turn against the forearm, the grip's distance
+// from the shoulder (a share of the arm), and whether version 1's arm ever took over (planted below 1)
+function plantReport(ART) {
+  const U = 240, out = {}, note = (k, v) => { const s = out[k] || (out[k] = [Infinity, -Infinity]); s[0] = Math.min(s[0], v); s[1] = Math.max(s[1], v); };
+  for (const slope of [0, 5]) for (const body of [0, 1, 2, 3, 4]) {
+    const p = R.createActionPlayer(ART, WALKS, { clips: {}, parts: 'v2', body }), K = p.rig.kin, A = K.ARM[0];
+    p.setSlope(slope);
+    let last = null;
+    const take = (tag, F) => {
+      const J = F.J, a = J.arm[0], tip = J.held.tip, h = tip.y - p.rig.groundY(tip.x);
+      if (last && last.h < 1e-9 && h < 1e-9) note('slide', Math.abs(tip.x - last.x) * U);
+      note(`${tag} lift`, h * U); note(`${tag} lean`, J.held.lean * 180 / Math.PI); note('planted', J.held.planted);
+      note(`${tag} elbow`, K.wrapD(K.angDown(a.elbow, a.wrist) - K.angDown(a.shoulder, a.elbow)));
+      note(`${tag} wrist`, K.wrapD(K.angDown(a.wrist, a.hand) - K.angDown(a.elbow, a.wrist)));
+      note(`${tag} grip`, Math.hypot(a.wrist.x - a.shoulder.x, a.wrist.y - a.shoulder.y) / (A.UARM + A.FARM));
+      last = { x: tip.x, h };
+    };
+    p.startStanding(0);
+    for (let k = 0; k < 360; k++) take('stand', p.update(1 / 30));
+    p.walk();
+    for (let k = 0; k < 240; k++) { const F = p.update(1 / 30); take(F.loco === 'walk' ? 'walk' : 'start', F); }
+    p.stop();
+    for (let k = 0; k < 60; k++) { const F = p.update(1 / 30); take(F.loco === 'stand' ? 'stand' : 'stop', F); }
+  }
+  const f = (k, d) => out[k] ? `${out[k][0].toFixed(d)} to ${out[k][1].toFixed(d)}` : '-';
+  return [`  Planted (holds.plant, with the ${ART.character.holds.plant.with} leg): the tip slid ${f('slide', 3)} px on the ground; planted ${f('planted', 2)}.`,
+    ...['stand', 'walk', 'start', 'stop'].map(t => `  ${t}: tip ${f(t + ' lift', 1)} px up, lean ${f(t + ' lean', 1)}°, elbow ${f(t + ' elbow', 1)}°, wrist ${f(t + ' wrist', 1)}°, grip ${f(t + ' grip', 3)} of the arm`)].join('\n');
 }
 
 // ---------- lint ----------

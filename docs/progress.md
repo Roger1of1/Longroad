@@ -4,7 +4,8 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 11 November 2026 (the illustrator's grown-up imported from her next Procreate export, his long coat a new `skirt` slot that follows both legs, his far arm a stand-in, in the app as a body that ships and DEBUG draws, Release unchanged, SceneRendering 3.17.0; the figure's daily age, phase 2, built on a lane: the morning's recorded age on Home and the
+> Last updated: 11 November 2026 (the older man's cane steps with his far leg, planted where it lands, and his back hand keeps
+> still, built on a lane, SceneRendering 3.18.0, pending the Mac round; the illustrator's grown-up imported from her next Procreate export, his long coat a new `skirt` slot that follows both legs, his far arm a stand-in, in the app as a body that ships and DEBUG draws, Release unchanged, SceneRendering 3.17.0; the figure's daily age, phase 2, built on a lane: the morning's recorded age on Home and the
 > widgets, Home's summary line and a "Today's age" Notes entry and page with the week strip, the Methods section, a beta-only
 > preview, SceneEngine 3.12.0, pending the Mac round; "Takeover audit and fixes"); 10 November 2026 (the illustrator's older man imported from an unnamed Procreate export, holding his cane, in the app as a body that ships and DEBUG draws, Release unchanged, SceneRendering 3.15.0; LP4 Step C built on a lane, the figure's spirit follows current energy, SceneEngine 3.11.0, pending the Mac round and the 6f check; the picture-combinations preregistration approved by Roger (11 November) and previewed on Linux, section 44: no downhill, today's reference window and strain override stay, nothing adopted, the Mac run next; the picture-combinations plan: spirit from current energy and a downhill approved for the plan, pinned rules to revisit; TestFlight 1622.2 archived, awaiting Roger's upload; the figure's daily age, phase 1, no UI: the rule in Insights as `DailyFigureAge` 1.0.0, a shadow record each morning, lr-inspect section 17 for the real-data check, the spec updated, replay section 43 unchanged; the calm hands: five of Home's picks slowed where a hand flicked, the canonical clips, SceneRendering 3.14.0, merged; figures of other ages and builds in the app, a new body is data alone, Release unchanged, SceneRendering 3.13.0; the figure's daily age designed and simulated in the replay lab, section 43, a Linux preview, nothing adopted; Home's figure lively and never stuck, merged into this branch: a deeper breath and a breeze between picks, picks every few seconds from more clips, the additive pop and a clock set back fixed, SceneRendering 3.12.0; "Takeover audit and fixes"); 9 November 2026 (TestFlight 1594.2 from the work branch `ed94b617` in beta testing, after the full Mac round on `59bff0a3` green; before that the store's four indexes moved onto the SQLite file and the schema back at 5.0.0, after schema 6.0.0 hashed like 5.0.0 on the Mac; before that the 9 November lanes merged; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; TestFlight 1567.2 in beta testing; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
 > no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
@@ -255,6 +256,51 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The older man's cane steps; his back hand keeps still (11 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at
+  `93da9843`; no Mac round yet).** Roger, of his walk: "老人背后的那个手不用动，前面那个手应该提起拐杖去走". Details:
+  [characters.md](handoffs/characters.md), "Props held: the cane (version 2, a step of its own) and the still far arm".
+  - **The cane is a third contact of the walk** (`character.json` `holds.plant`): it moves with the far leg, the leg opposite its
+    hand (the two-point cane gait; also the arm's own pattern in a walk), lands with that foot's heel strike, stays on one spot of
+    the ground for 45 % of the cycle (it lifts a little before that foot's toe-off, so it is mostly under or ahead of him), leaning
+    from 14° forward to 8° back as he passes over it, then lifts 34 px and swings one stride forward. Planted, the tip is a point of
+    the ground (it moves with Home's in-place ground as a planted foot does; 0 px of slide in every check). Standing, it stays
+    planted 200 px ahead of the stand's root at the drawing's 8° lean; the breath moves the body, not the tip. Stops and starts
+    blend the two plans by the walk's weight with a small lift over the way, so the cane takes one step to its spot; no pop.
+  - **The near arm works the cane**: two-bone IK from the shoulder to the grip, the elbow on its drawn side (bending 25–82° in the
+    walk), the hand and cane turned together to the lean; where the grip would be out of comfortable reach the lean eases towards the
+    arm's line (no jump), and version 1's held pose stays the fallback when the body comes down onto the cane (a deep crouch).
+  - **The far arm is still** (`character.json` `arms.far: "still"`): walking and standing, it keeps its drawn pose behind his back
+    against the chest; the clips are retargeted against that stand, so the standing hold keeps it there, and the clips that use the
+    far hand on purpose (the head scratch and shading the eyes on the older table, the yawn and wiping the brow on resting's) still
+    reach.
+  - **Where**: lab `lab/rig.js` (`plantPlan`, `plantArm`, `stillArm`, the player's `plantNow`), Swift `RigSkeleton` (the same three),
+    `WalkSolver.step`, `FigureActionPlayer.plantNow` and its compose and stills; `FigureBody` reads and checks `arms` and
+    `holds.plant`; `gen_art.py` carries `arms`. `node tools/character_check.js holds old` reports the planted cane's numbers.
+  - **Still looks wrong** (none on his tables): `wave`, `pick_up`, `crouch_tie_shoe`, `hands_on_knees` keep the near hand on the
+    cane; `crouch_tie_shoe` and `pick_up` hand the arm to version 1's quickly as he crouches onto the cane (two lint warnings, the near
+    wrist); the step clips slide the tip; `stretch` and `cheer` lift the far arm about 30° less high than on the reference.
+  - **A lab bug fixed on the way**: a stance-named clip's exit still was retargeted twice on another body (its gap fade read twice
+    the body's offsets); the Swift player was right. The reference and the test bodies are bit for bit as before.
+  - **Goldens**: `tools/figure-rig/fixtures/lab-character-old.json` regenerated (`CharacterGoldenTests`: walks, ten sequences, 153
+    stills within 0.0008 px); `lab-clip-poses.json`, `lab-director.json`, `lab-character-test_elder.json` and
+    `lab-character-test_child.json` equal to the committed ones but for their `sources` hash of `lab/rig.js`. SceneRendering
+    3.16.0 → 3.18.0 (3.17.0 is the grown-up's lane): `release-poses` all as before.
+  - **Validated on Linux**: `tools/figure-rig/ci-tests.sh --small-stack` 471 tests passed (512 KB stacks; `old`'s goldens within
+    0.0008 px; `FigureBody` refuses a malformed `arms` or `holds.plant`); `app-probe/run.sh check` all passed ("release poses: 16
+    cases as before"; `old`: 242 poses in his own 35 images); `intake.py --check --no-tests`, `gen_art.py --check`,
+    `build_figure_parts.py --check`; the lab's `test_player.js` (47), `test_characters.js` (9, the stepping cane's test new: no
+    slide, landing with the far heel strike, no tip jump through a stop and a start at 240 Hz on 0° and 5°, the elbow and wrist
+    within the rig's limits, the still far arm, the far-hand clips reaching the head), `tools/test_character.py` (9), `clip_check.js`
+    (0 errors), `test_smoothness.js` (11); `character_check.js lint old`: 0 errors, 3 warnings (the two crouches' near wrist, and
+    `sit_stretch_legs`' far hand at full reach as before); `app-typecheck/run-all.sh` status 0 (0 errors, 0 warnings but the 6 known
+    UITests Linux gaps). The lab's pages that inline `lab/rig.js` (`lab/build.py --review --actions`) are not rebuilt here, to keep
+    the merge with the grown-up's lane simple: rebuild them once both are in.
+  - **Renders for Roger** ([`docs/specs/ui-mocks/characters/old/`](specs/ui-mocks/characters/old/), captions in Chinese, through
+    the app's pose source): `walk.mp4` (之前 / 现在, 8 s), `stand.mp4` (之前 / 现在, 15 s), `walk-cane-close.mp4` with
+    `walk-cane-close-sheet.jpg` (two cycles close up), `walk-with-boy.mp4` (小孩 / 老人), each with a sheet; `rest`, `look_around`,
+    `scratch_head`, `shade_eyes` and `check.jpg` re-rendered for the new arm.
+  - **Needs the Mac**: the full round (`FigureRigTests`, `SceneRenderingTests` with version 3.18.0), and a look at an old-timer's day
+    on a phone (`homeOldTimer`, or `-DVFigureBody old`).
 - **The grown-up and his coat (11 November 2026; docs/handoffs/characters.md, "The grown-up and his coat").** Roger delivered the
   illustrator's next Procreate PSD (not committed): 2571 × 1668, 97 unnamed layers, a Display P3 profile. Its visible layers are
   the grown-up (Roger: 中年), standing upright in a side view in a long belted coat and a scarf; it also holds the young man's

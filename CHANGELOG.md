@@ -18,6 +18,16 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The older man walks with his cane (11 November 2026; Roger: "老人背后的那个手不用动，前面那个手应该提起拐杖去走"): the cane moves with
+  his far leg, lifted a little, swung forward and planted with that foot's step, its tip on one spot of the ground while he passes
+  over it; standing, it stays planted in front of him; his near arm reaches the cane's top and works it, and his back hand stays
+  still behind his back. Details: docs/handoffs/characters.md, "Props held: the cane (version 2)". Renders:
+  `docs/specs/ui-mocks/characters/old/`. Pending the Mac round. Changed outputs:
+  - SceneRendering 3.16.0 → 3.18.0 (3.17.0 is the grown-up man's lane): the older man's poses (FigureRig's `RigSkeleton.plantArm`,
+    `plantPlan`, `stillArm`; `figure-body-old.json` gains `arms` and `holds.plant`). `release-poses`: all cases as before. FigureRig
+    goldens: `lab-character-old.json` regenerated; the reference's and the test bodies' unchanged (their source hashes only). Tests
+    moved: `SceneRenderingPackageTests` (the version). No engine version, replay number or stored byte moved.
+
 - The figure is drawn at the day's age (11 November 2026, the daily age's phase 2; Roger asked for "a complete version" once
   figures of other ages were painted): each morning's recorded age picks the body on Home and every widget, so an old-timer's day
   draws the older man with his cane, the other days the reference until more ages are painted; Home's summary line leads with the

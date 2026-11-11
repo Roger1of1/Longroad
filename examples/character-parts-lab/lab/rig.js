@@ -343,6 +343,97 @@ function holdGap(J, w) {
   for (let k = 0; k < 50; k++) { const m = 0.5 * (lo + hi); if ((holdOver(J, m, w) < 0) === under) lo = m; else hi = m; }
   return hi;
 }
+// A planted prop (character.json `holds.plant`, version 2; Roger, 11 November 2026, of the older man: "前面那个手应该提起拐杖去走", the
+// front hand lifts the cane and walks with it): { with: 'far' or 'near' (the leg it steps with), stance (the share of the walk's
+// cycle its tip stands), ahead (PSD px: where the tip stands ahead of the walk's hip in the middle of its stance), lift (PSD px:
+// the tip's height in the middle of its swing), tilt: [at the landing, at the lift] (degrees, + forward: the tip ahead of the hand),
+// stand: { ahead (PSD px ahead of the stand's root), tilt } }. The tip is a third contact of the walk: it lands with that leg's heel
+// strike, stays on its spot of the ground while the body moves over it (as a planted foot does: hipX - D p is constant through a
+// cycle), leaning from the first tilt to the second, then lifts and swings one stride forward in an arc to land again; standing, it
+// stays on one spot ahead of the stand's root (the stand's sway and the breath move the body, not the tip). The near arm reaches
+// the grip by two-bone IK from the shoulder, the elbow on the drawn arm's side, the hand and the prop turned together to the prop's
+// lean (plantArm); a shoulder that a clip takes too far lifts the tip a little, one that comes down onto the grip hands over to
+// version 1's arm (holdArm). Without `plant`, version 1 as before.
+const PLANT = HOLD && HOLD.plant ? (q => ({ side: q.with === 'near' ? 0 : 1, stance: q.stance, ahead: q.ahead / U, lift: q.lift / U,
+  tilt: [q.tilt[0] * D2R, q.tilt[1] * D2R], stand: { ahead: q.stand.ahead / U, tilt: q.stand.tilt * D2R } }))(HOLD.plant) : null;
+if (PLANT && !['far', 'near'].includes(HOLD.plant.with)) throw new Error(`holds.plant.with must be 'far' or 'near', not ${HOLD.plant.with}`);
+if (PLANT && !(PLANT.stance > 0 && PLANT.stance < 1)) throw new Error(`holds.plant.stance must be between 0 and 1, not ${HOLD.plant.stance}`);
+// The prop from the hand's grip (the drawn wrist) to its tip: its length and its drawn direction (radians)
+const PROP = HOLD ? sub(HOLD_TIP, ARM[0].w) : null, PROP_LEN = PROP ? len(PROP) : 0, PROP_DIR = PROP ? Math.atan2(PROP.y, PROP.x) : 0;
+// The planted arm: where the grip at the plan's lean would be further from the shoulder than PLANT_REACH[1] less PLANT_SOFT of the
+// arm's length, the prop leans towards the lean that puts its grip nearest the shoulder (in line with it), by e² / (e² + k²) of the
+// way for an excess e, k PLANT_SOFT of the arm: it eases in, so the lean never jumps; the arm reaches the grip by ik2 with its soft
+// reach from PLANT_REACH[1] (the elbow never snaps straight), so a shoulder further from the tip than the prop and the arm together
+// lifts the tip a little off its spot instead (a crouch keeps the prop planted, the hand on its top). Where the grip comes nearer
+// the shoulder than PLANT_REACH[0] of the arm (the elbow folded to its limit), or the shoulder nearer the tip than the prop less the
+// reach, the arm fades into version 1's, over PLANT_FOLD of the arm and PLANT_BAND (units).
+const PLANT_REACH = [0.2, 0.96], PLANT_SOFT = 0.05, PLANT_FOLD = 0.1, PLANT_BAND = 0.15;
+// The elbow's side as the near arm is drawn: +1 counter-clockwise of shoulder -> wrist (ik2's bend)
+const HOLD_FOLD = (A => (A.w.x - A.s.x) * (A.e.y - A.s.y) - (A.w.y - A.s.y) * (A.e.x - A.s.x) > 0 ? 1 : -1)(ARM[0]);
+// Where the planted tip is meant to be, { x (world), lift (above the ground there), tilt (radians) }: walking, at the gait's hipX
+// and phase with the stride D; standing, ahead of the stand's root hipX
+function plantPlan(walking, hipX, phase, D) {
+  if (!walking) return { x: hipX + PLANT.stand.ahead, lift: 0, tilt: PLANT.stand.tilt };
+  const p = (phase + (PLANT.side ? 0.5 : 0)) % 1, b = PLANT.stance, t0 = PLANT.tilt[0], t1 = PLANT.tilt[1];
+  const x = hipX - D * p + PLANT.ahead + 0.5 * D * b;   // where it landed this cycle (`ahead` of the hip in the stance's middle)
+  if (p < b) return { x, lift: 0, tilt: t0 + (t1 - t0) * (p / b) };
+  // the swing: forward one stride (no speed at either end), lifted, the lean back to the landing's at the stance's rate at both ends
+  const u = (p - b) / (1 - b), m = (t1 - t0) / b * (1 - b);
+  return { x: x + D * smoother(u), lift: PLANT.lift * bump(u), tilt: hermite(t1, t0, m, m, u) };
+}
+// The planted arm on a pose J (its chest and near shoulder as they are) for a plan q (plantPlan's, or the player's blend of two),
+// w the walk's weight for version 1's arm under it. J.held gains `planted` (1: the tip on its spot; 0: version 1's arm) and `lean`.
+function plantArm(J, q, w) {
+  holdArm(J, w);
+  if (!PLANT || !q) return J;
+  const a = J.arm[0], S = a.shoulder, A = ARM[0], reach = A.UARM + A.FARM, far = PLANT_REACH[1] * reach, near = PLANT_REACH[0] * reach;
+  const T = { x: q.x, y: groundY(q.x) + q.lift }, D = sub(T, S), d = len(D);
+  // The grip with the prop leaning by f; the lean that puts it nearest the shoulder (g, the prop in line with it)
+  const grip = f => ({ x: T.x - PROP_LEN * Math.sin(f), y: T.y + PROP_LEN * Math.cos(f) });
+  const W0 = grip(q.tilt), r0 = len(sub(W0, S));
+  const wp = smoother((d - (PROP_LEN - far)) / PLANT_BAND) * smoother((r0 - near) / (PLANT_FOLD * reach));
+  J.held.planted = wp;
+  if (!(wp > 0)) return J;
+  const g = Math.atan2(D.x, -D.y), k = PLANT_SOFT * reach, hi = far - k;
+  let f = q.tilt;
+  if (r0 > hi) { const e = r0 - hi; f += wrapR(g - f) * (e * e / (e * e + k * k)); }
+  const s = ik2(S, grip(f), A.UARM, A.FARM, HOLD_FOLD, PLANT_REACH[1]), turn = f - Math.PI / 2 - PROP_DIR, along = norm(sub(A.w, A.e));
+  if (wp >= 1) {
+    a.elbow = s.mid; a.wrist = s.end; a.hand = add(s.end, mul(rotR(along, turn), HAND));
+    J.held = { tip: add(s.end, rotR(PROP, turn)), tilt: 0, planted: 1, lean: f };
+    return J;
+  }
+  // Partly planted: each segment's angle between version 1's and the planted arm's; the tip kept on or over the ground (as version 1)
+  const ang = v => Math.atan2(v.y, v.x), mix = (p0, p1) => p0 + wrapR(p1 - p0) * wp;
+  const ue = mix(ang(sub(a.elbow, S)), ang(sub(s.mid, S))), fw = mix(ang(sub(a.wrist, a.elbow)), ang(sub(s.end, s.mid)));
+  const hd = mix(ang(sub(a.hand, a.wrist)), ang(along) + turn) - ang(along);
+  a.elbow = add(S, { x: A.UARM * Math.cos(ue), y: A.UARM * Math.sin(ue) });
+  a.wrist = add(a.elbow, { x: A.FARM * Math.cos(fw), y: A.FARM * Math.sin(fw) });
+  const over = t => { const p = add(a.wrist, rotR(PROP, hd + t)); return p.y - groundY(p.x); };
+  let tilt = 0;
+  if (over(0) < -1e-9) {
+    let lo = 0, hi = 0;
+    for (let k = 0; k < 32 && over(hi) < 0; k++) { lo = hi; hi += 0.1; }
+    for (let k = 0; k < 40; k++) { const m = 0.5 * (lo + hi); if (over(m) < 0) lo = m; else hi = m; }
+    tilt = hi;
+  }
+  a.hand = add(a.wrist, mul(rotR(along, hd + tilt), HAND));
+  J.held = { tip: add(a.wrist, rotR(PROP, hd + tilt)), tilt, planted: wp, lean: f };
+  return J;
+}
+// The far arm still (character.json `arms.far`: 'still'; Roger, 11 November 2026: "老人背后的那个手不用动", the older man's back hand
+// need not move): in the walk and the stand the far arm keeps its drawn pose against the chest (the drawn upper arm, forearm and
+// hand turned as the chest turns from the drawing), with no swing, follow-through or bow; the player retargets its clips against
+// this stand, so a clip moves the far arm from there, and a clip with a far-hand target (the head scratch, shading the eyes)
+// reaches it as before. 'swing', the default, swings it with the walk.
+const FAR_ARM = CHAR && CHAR.arms && CHAR.arms.far !== undefined ? CHAR.arms.far : 'swing';
+if (!['swing', 'still'].includes(FAR_ARM)) throw new Error(`arms.far must be 'swing' or 'still', not ${FAR_ARM}`);
+const FAR_STILL = FAR_ARM === 'still';
+// The drawn far arm from the shoulder S on a chest turned by t (radians) from the drawing
+function stillArm(S, t) {
+  const A = ARM[1], elbow = add(S, rotR(sub(A.e, A.s), t)), wrist = add(elbow, rotR(sub(A.w, A.e), t));
+  return { shoulder: S, elbow, wrist, hand: add(wrist, mul(rotR(norm(sub(A.w, A.e)), t), HAND)), bow: 0 };
+}
 const restTailDir = norm(sub(R('scarfTip'), R('scarfKnot')));
 const tailLen = len(sub(R('scarfTip'), R('scarfKnot')));
 // The art's head is the head at 'level body, Steady, walking'
@@ -495,6 +586,8 @@ function solve(posture, dt, still) {
   J.arm = [0, 1].map(i => {
     const A = ARM[i];
     let shoulder = fromLocal(chestF, shoulderLocal[i]);
+    // A body whose far arm is still (character.json `arms.far`) walks and stands with it as drawn against the chest
+    if (FAR_STILL && i === 1 && posture !== 'running') return stillArm(shoulder, Math.atan2(J.neck.y - J.spineMid.y, J.neck.x - J.spineMid.x) - REST_CHEST_DIR);
     if (B.cane && i === 1 && posture !== 'running') {
       const tipX = J.leg[0].ankle.x + 0.5, tip = { x: tipX, y: groundY(tipX) };
       const top = add(tip, up(6, 1.2));
@@ -519,7 +612,8 @@ function solve(posture, dt, still) {
     return { shoulder, elbow, wrist, hand: add(wrist, down(a0 + el + 6 + wl, HAND)), bow };
   });
   if (!B.cane || posture === 'running') J.cane = null;
-  if (HOLD) holdArm(J, posture === 'standing' ? 0 : 1);
+  // A held prop: version 1's pose, or planted (holds.plant) where the walk's phase or the stand's root puts its tip
+  if (HOLD) { const walking = posture !== 'standing'; plantArm(J, PLANT ? plantPlan(walking, hipX, phase, walking ? J.D : 0) : null, walking ? 1 : 0); }
   scarf(J, chestF, dt, state.secondary && !still, S, simT);
   return J;
 }
@@ -1097,8 +1191,9 @@ return {
     WAIST: restMid, Z_WAIST, REST_CHEST, REST_UARM0, REST_EYE, LOOK, TUFT_ROOT, STAND_FEET,
     // Characters: the hand's length, the head's size (head base to crown), the leg against the reference's, the drawn lean kept
     HAND, HEAD_SIZE, KB, REST_LEAN, STAND_HIP,
-    // A prop held (character.json `holds`), or null; the near arm's hold (holdArm) applies it to a pose
-    HOLD,
+    // A prop held (character.json `holds`), or null; the near arm's hold (holdArm) applies it to a pose; its planted step
+    // (holds.plant, units and radians), or null; whether the far arm is still (arms.far)
+    HOLD, PLANT, FAR_STILL,
     // The drawn hands' reach past the wrist (near, far): the fingertips (`hand` above is the palm)
     HAND_TIP },
   // Characters: the art's `character` (characters/<id>/character.json, with the reference's landmarks), or null for the reference
@@ -1106,7 +1201,7 @@ return {
   gaitInfo, setGait, getGait: () => ({ hipX, phase, simT }),
   // The action player's kinematics (clips/FORMAT.md)
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
-    scarf, ARM, shoulderLocal, holdArm, holdGap,
+    scarf, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan,
     // Rig v2
     BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
     jointAngle: rigJointAngle,
@@ -1866,6 +1961,20 @@ function createActionPlayer(ART, WALKS, opts) {
     if (cands.length > 1) P['hip.y'] = lerp(P['hip.y'], Math.min(P['hip.y'], hy - groundY(P['root.x']) - P['root.y']), edge);
     return { P, walkW: 1 - ws, bow: [0, 1].map(i => lerp(loco.walkJ.arm[i].bow, loco.standJ.arm[i].bow, ws)), feet };
   }
+  // A planted prop (character.json `holds.plant`): where the locomotion puts its tip in this substep. Walking, the walk's step at
+  // its phase; standing, planted ahead of the stand's root (a clip that moves the root takes it along by the share it owns the
+  // root, ownRoot, rootX the root it gives); in a stop or a start, the two blended by the walk's weight w, the tip lifted over the
+  // way between them (up to the step's lift, the more the further apart they are), so it steps to its new spot instead of sliding
+  const PLANTED = rig.consts.PLANT;
+  function plantNow(w, rootX, ownRoot) {
+    if (!PLANTED) return null;
+    const st = loco.mode === 'walk' ? null : K.plantPlan(false, lerp(rigStand.getGait().hipX, rootX, ownRoot), 0, 0);
+    if (loco.mode === 'stand') return st;
+    const g = rigWalk.getGait(), wk = K.plantPlan(true, g.hipX, g.phase, rigWalk.gaitInfo().D);
+    if (!st) return wk;
+    const dx = wk.x - st.x, h = PLANTED.lift;
+    return { x: lerp(st.x, wk.x, w), lift: lerp(st.lift, wk.lift, w) + 4 * w * (1 - w) * h * dx * dx / (dx * dx + h * h), tilt: lerp(st.tilt, wk.tilt, w) };
+  }
 
   // ---------- Actions: clip instances on tracks, crossfades, loops, events ----------
   const tracks = Object.fromEntries(CLIP_TRACKS.map(t => [t, []]));
@@ -1963,7 +2072,11 @@ function createActionPlayer(ART, WALKS, opts) {
     // Version 3: a clip that names its feet by stance plays with them named by side, front being the foot in front now
     const front = stanceClip(clip, 0) === clip ? null : frontNow();
     const next = pickNext(clip), nextClip = next && clips[next];
-    const inst = { clip: front === null ? clip : stanceClip(clip, front), name, front, t: 0, fadeIn: { t: 0, dur: fade === undefined ? fadeInFor(clip, front || 0) : fade }, fadeOut: null,
+    // (the clip with its feet named by side is the retargeted clip still: its exit's still must not retarget it again, which on
+    // another body left that still twice the body's offsets, 11 November 2026; the Swift player was right)
+    const sided = front === null ? clip : stanceClip(clip, front);
+    if (sided !== clip && retargeted.has(clip)) retargeted.add(sided);
+    const inst = { clip: sided, name, front, t: 0, fadeIn: { t: 0, dur: fade === undefined ? fadeInFor(clip, front || 0) : fade }, fadeOut: null,
       anchorX: P['root.x'] - r0, held: !!clip.loop, wrapped: false, exiting: false, cap: {}, act: {}, next, ref: referenceOf(clip), out: fadeOutFor(clip, nextClip, front || 0) };
     if (!seat && usesSeat(clip) && clip.stage.seat) seat = { x: inst.anchorX + clip.stage.seat.x, height: clip.stage.seat.height, depth: clip.stage.seat.depth };
     // A character: the clip with its feet named by side is the retargeted clip still, so the stills its exit fade is measured on
@@ -2257,8 +2370,9 @@ function createActionPlayer(ART, WALKS, opts) {
       K.headFromChannels(J, P);
       hands(onHead);
     }
-    // A body holding a prop (character.json `holds`): the near arm on it, whatever the walk and the clips did, its hand as drawn
-    if (HELD) { K.holdArm(J, L.walkW); delete swaps.hand_near; }
+    // A body holding a prop (character.json `holds`): the near arm on it, whatever the walk and the clips did, its hand as drawn;
+    // a planted prop where the locomotion puts its tip (plantNow)
+    if (HELD) { K.plantArm(J, plantNow(L.walkW, P['root.x'], own.root || 0), L.walkW); delete swaps.hand_near; }
     // Swaps in this art set's names (SWAP_ALIASES); then the blink unless a clip shows its own eyes; then the look's eyes (v2)
     const sw = swapsFor(swaps, SET), bl = blinkState();
     if (SET === 'v1') { if (bl && !('features' in sw)) { sw.features = bl; if (!('eye_hi' in sw)) sw.eye_hi = bl === 'eyesHalf' ? 'eyesHalf' : 'none'; } }
@@ -2464,7 +2578,7 @@ function createActionPlayer(ART, WALKS, opts) {
           if (early) return early;
         }
         if (upto) return { cap: null };
-        if (HELD) K.holdArm(J, 0);
+        if (HELD) K.plantArm(J, PLANTED ? K.plantPlan(false, lerp(0, P['root.x'], ownMask.root || 0), 0, 0) : null, 0);
         K.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
         const raw = {};
         for (const [part, v] of Object.entries(smp.swaps)) if (v !== null && !(HELD && part === 'hand_near')) raw[part] = v;

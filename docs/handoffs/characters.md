@@ -199,6 +199,67 @@ reference pictures.
    coat: a sleeve whose elbow bends far (the stretch, waving) shows its cut ends.
 7. Say whether the hidden `男生` group in her file is meant as a repaint (it is the first PSD's painting, unchanged) and export
    **in sRGB** if Procreate offers it (the importer converts Display P3 either way).
+## Props held: the cane (version 2, a step of its own) and the still far arm
+
+Since 11 November 2026 (Roger, of the older man's walk: "老人背后的那个手不用动，前面那个手应该提起拐杖去走", the back hand need not
+move, the front hand should lift the cane and walk with it) the older man's cane steps and his far arm keeps still. Both are data in
+`character.json`, carried into the app's body table by `gen_art.py` (`arms`, `holds.plant`); version 1 (below) stays as the arm's
+fallback and as the rule for a body whose `holds` has no `plant`.
+
+```json
+"arms": { "far": "still" },
+"holds": { "hand": "near", "prop": "cane", "tip": [1126, 1521], "pose": { … version 1 … },
+           "plant": { "with": "far", "stance": 0.45, "ahead": 60, "lift": 34, "tilt": [14, -8],
+                      "stand": { "ahead": 200, "tilt": 8 } } }
+```
+
+- **The gait** (`plant.with`, `stance`): the cane moves with the leg opposite its hand, the far leg, and lands with that foot's heel
+  strike: the two-point cane gait clinicians teach (the cane in the hand opposite the weaker leg, the two advancing and landing
+  together), and the arm's own pattern in any walk (the near arm swings forward with the far leg), so from the side the arm works
+  as it would swing. It stands for 45 % of the cycle from its landing (the far foot stands 63 %): the cane lifts a little before
+  that foot's toe-off, so a stooped man's cane spends most of the cycle under him or ahead of him rather than trailing behind
+  (with 63 % it ended about 220 px behind the shoulder). One step per stride, about 0.6 s planted and 0.6 s in the air on Home's
+  older walk.
+- **The tip** (`lab/rig.js` `plantPlan`, Swift `RigSkeleton.plantPlan`): planted, it is a point of the ground, `hipX − D·p` plus
+  `ahead` (PSD px ahead of the hip in the stance's middle) and half the stance's travel, constant while it stands, so it moves with
+  Home's in-place ground exactly as a planted foot does and never slides. In the swing it goes one stride forward (`D`, the quintic
+  ease: no speed at either end) in an arc `lift` px high in the middle (the feet's bump). The lean (`tilt`, degrees, + forward: the
+  tip ahead of the hand) runs from 14° at the landing to −8° at the lift while it stands, and back in the swing at the same rate at
+  both ends (a Hermite), so the cane turns over its tip as the body passes. Standing (`stand`), it stays 200 px ahead of the stand's
+  root (not its swaying hip) at 8°, as the drawing leans it; the breath and the sway move the body, not the tip.
+- **The arm** (`plantArm`): the grip (the drawn wrist on the cane) is where the lean puts it over the tip; the near arm reaches it
+  by two-bone IK from the shoulder, the elbow on the side it is drawn (back), its reach softened from 0.96 of the arm (`PLANT_REACH`)
+  so it never snaps straight; the hand and the cane turn together to the lean (the cane slot is rigid on the hand). Where the grip at
+  the plan's lean would be further than 0.91 of the arm, the lean eases towards the cane in line with the shoulder (`PLANT_SOFT`,
+  by e² / (e² + k²): no jump), and a shoulder further from the tip than the cane and the arm together lifts the tip a little. On the
+  walk the elbow bends 25–82°, the wrist turns 15–52° against the forearm (the rig's limits are 155° and ±90°), the grip stays 0.76–
+  0.98 of the arm from the shoulder (`node tools/character_check.js holds old` prints these for the stand, the walk, a start and a
+  stop on level ground and 5°, every body row's stride).
+- **Stops and starts** (the player's `plantNow`, Swift `FigureActionPlayer.plantNow`): the walk's plan and the stand's are blended
+  by the walk's weight, as the locomotion's channels are, and the tip lifted over the way between them (up to the step's lift, the
+  more the further apart: `4w(1 − w) · lift · dx² / (dx² + lift²)`), so the cane takes one small step to its standing spot instead
+  of sliding. A clip that moves the root (the step clips) takes the stand's spot along by the share it owns the root.
+- **Clips**: the hold still overrides every clip's near arm, its IK targets and its hand swaps. Sitting keeps the cane planted, the
+  hand on its top (it looks natural: an old man seated with his hands on his cane). Where the grip would come within 0.2 of the arm
+  from the shoulder (the elbow at its limit: a deep crouch onto the cane) or the shoulder nearer the tip than the cane less the
+  reach, the arm fades into version 1's (`PLANT_FOLD`, `PLANT_BAND`).
+- **The still far arm** (`arms.far`: `still`, default `swing`; `stillArm`, Swift `RigSkeleton.stillArm`): in the walk and the stand
+  the far arm keeps its drawn pose against the chest, the hand behind his back, turned only as the chest turns (the breath's small
+  movement shows), with no swing, follow-through or bow. The player retargets every clip against this stand (`retargetMap`'s
+  offsets: the still stand's far arm minus the reference's), so the standing hold (`idle_breathe`) keeps the hand behind the back
+  and a clip moves the far arm from there; the clips that use the far hand on purpose still play and reach where they reach on
+  the reference: the head scratch, shading the eyes (both on the older standing table), the yawn and wiping the brow (resting), by
+  their hand targets.
+- **What still looks wrong** (none of these is on his tables): `wave`, `pick_up`, `crouch_tie_shoe` and `hands_on_knees` keep the
+  near hand on the cane instead of doing what the clip's hand does; in `crouch_tie_shoe` and `pick_up` the body comes down onto the
+  cane's top and the arm hands over to version 1's quickly (a lint warning: the near wrist's speed jumps by about 5,300 and 3,800
+  px/s in one 1/240 s step); in `step_forward` and `step_back` the tip slides along with the step instead of stepping; `stretch` and
+  `cheer` raise the far arm about 30° less high than the reference does (their arms have no targets, so they move from the hand
+  behind the back). A clip that uses the near hand would need it to let go of the cane (a hand target that replaces the hold for a
+  while, the cane leaning on the body or the ground).
+- **Fixed on the way** (the lab only; the Swift player was right): a clip whose feet are named by stance (`footFront`, `footBack`)
+  was retargeted twice when its exit measured its last still, so on another body the gap fade read that still with twice the body's
+  offsets. Bit for bit no change on the reference and the test bodies; it showed on the older man once his far arm moved.
 
 ## Props held: the cane (version 1)
 
@@ -232,13 +293,9 @@ A body may hold a prop in its near hand, declared as data in `character.json`:
   shrug; without the pebble kick and the stretch (a stretch swings the cane off the ground with the chest), and a deep breath at a
   focus session's end. Resting keeps its table (all its picks suit him). The walk's own stretch at a session's end is unchanged.
 
-**A planted cane** (a later lane): the cane's tip would stay on one spot of the ground while the body moves over it, and step:
-a contact for the tip like a foot's (a fourth contact in `keepContacts`, its own pins in the stand), the near arm solved by
-two-bone IK from the shoulder to the hand on the cane's top with the cane kept upright or leaning to the tip, a cane step in the
-older walk (the cane planted with the far foot's heel strike, lifted and swung forward in the near foot's swing, so it moves once
-per stride), the lints' foot rules for the tip (no sliding, never under the ground), and in Swift the same in `WalkSolver` and the
-player's locomotion. Clips that use the near hand would then let go of the cane (a hand target that replaces the hold for a while,
-the cane leaning on the body or the ground) or stay off the older body's tables, as now.
+**The planted cane** this section once sketched for a later lane is version 2, above. Still open: the lints' foot rules for the tip
+(`tools/test_characters.js` holds them for the walk and the stand: no sliding, never under the ground), and a near hand that lets go
+of the cane for a clip.
 
 ## What to deliver for a new age or build
 
@@ -438,9 +495,9 @@ contact sheet each, the reference beside them).
   painted); the coat's limits are in "The grown-up and his coat" (a bell-like hem at full stride, a soft corner at the hip line,
   the trousers under the thighs when seated with no seat drawn). The skirt slot is drawn on `Canvas`; the Metal path draws the
   reference only, as for every other body.
-- The older man (10 November 2026): the cane is held, not planted (version 1, above): walking, its tip lifts up to 44 px over each
-  step; seated or crouching, the hand turns the cane forward about the wrist (past the hand's joint limit, 105°, in `sit_idle`), and
-  in `pick_up` the cane points back along the ground with the chest. His eyes do not blink (no half or closed eye painted). The
+- The older man (11 November 2026): the cane steps and plants (version 2, above); the clips that use the near hand keep it on the
+  cane, a deep crouch hands the arm to version 1's quickly, and the step clips slide the tip (the list above). His eyes do not
+  blink (no half or closed eye painted). The
   importer bundles the stand-ins that are copies (eye, mouth, hands: about 34 KB of his 235 KB) as images of their own.
 
 - The pivot matcher expects the first PSD's pose (dots matched by least total distance to her places, scaled to the new figure's
