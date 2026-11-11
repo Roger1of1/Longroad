@@ -38,6 +38,8 @@ final class RigSkeleton: Sendable {
         /// Whether the far arm keeps its drawn pose against the chest in the walk and the stand (character.json `arms.far`
         /// "still"; the default "swing" swings it with the walk).
         var farArmStill = false
+        /// The bottom of a long coat's skirt image in the drawing (PSD y), or nil: how far its back hangs from the hip.
+        var skirtBottom: Double? = nil
     }
 
     /// A held prop that steps (character.json `holds.plant`, version 2; the lab's `PLANT`, Roger of the older man, 11 November
@@ -189,6 +191,9 @@ final class RigSkeleton: Sendable {
     let holdFold: Double
     /// Whether the far arm keeps its drawn pose against the chest in the walk and the stand (the lab's `FAR_STILL`).
     let farArmStill: Bool
+    /// How far the coat's skirt hangs from the hip (lab units), or 0 without one: the back panel, hung from the hip when seated, is
+    /// turned back about the hip until its hem is on the ground (`FigureSkin`).
+    let skirtHem: Double
     /// The chest's direction as drawn (radians from +x; the lab's `REST_CHEST_DIR`): what the held arm's turn is measured from.
     let restChestDirection: Double
 
@@ -317,6 +322,8 @@ final class RigSkeleton: Sendable {
                  plant: character?.plant)
         }
         hold = held
+        let hipY = rest("hip").y
+        skirtHem = character?.skirtBottom.map { hipY - Self.rest(Vec2(x: 0, y: $0)).y } ?? 0
         let drawnNear = arms.near
         prop = held.map { $0.tip - drawnNear.wrist } ?? .zero
         propLength = held != nil ? prop.length : 0

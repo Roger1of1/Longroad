@@ -965,7 +965,19 @@ function bones(J) {
   const sF = ramp(dot2(sub(J.leg[0].knee, J.leg[1].knee), fwd_), -SKIRT_CROSS, SKIRT_CROSS);
   const flexion = [0, 1].map(i => { const d = sub(J.leg[i].knee, J.hip); return Math.atan2(dot2(d, fwd_), -dot2(d, up_)) / D2R; });
   const low = [0, 1].map(i => mix(b['thigh' + i], b['shin' + i], ramp(flexion[i], SKIRT_HANG[0], SKIRT_HANG[1])));
-  const hung = (x, y) => [x + J.hip.x - restHip.x, y + J.hip.y - restHip.y];   // the rest pose carried with the hip, unturned: hanging
+  let hung = (x, y) => [x + J.hip.x - restHip.x, y + J.hip.y - restHip.y];   // the rest pose carried with the hip, unturned: hanging
+  if (SKIRT_HEM > 0) {
+    // A coat's back that would hang below the ground (seated on it): turned back about the hip, by the least turn that puts its hem
+    // on the ground behind; a bisection of 40 halvings over a quarter turn
+    const over = t => J.hip.y - SKIRT_HEM * Math.cos(t) - groundY(J.hip.x - SKIRT_HEM * Math.sin(t));
+    if (over(0) < 0) {
+      let lo = 0, hi = Math.PI / 2;
+      if (over(hi) < 0) lo = hi;
+      else for (let k = 0; k < 40; k++) { const m = 0.5 * (lo + hi); if (over(m) < 0) lo = m; else hi = m; }
+      const c = Math.cos(hi), s = Math.sin(hi);
+      hung = (x, y) => [J.hip.x + c * (x - restHip.x) + s * (y - restHip.y), J.hip.y - s * (x - restHip.x) + c * (y - restHip.y)];
+    }
+  }
   const back = [0, 1].map(i => mix(b['thigh' + i], hung, ramp(flexion[i], SKIRT_SIT[0], SKIRT_SIT[1])));
   b.skirtF = mix(b.thigh1, b.thigh0, sF); b.skirtB = mix(back[0], back[1], sF);
   b.skirtFL = mix(low[1], low[0], sF); b.skirtBL = mix(low[0], low[1], sF);
@@ -1104,6 +1116,7 @@ const skirtMesh = box => {
 const V1_RULES = Object.fromEntries(PARTS);
 // An image by key: ART.images (stand-ins and step 2 art, build.py and tools/load_art.js) or a first-PSD part of that name
 const imageOf = k => (ART.images && ART.images[k]) || (ART.parts && ART.parts[k] ? { bbox: ART.parts[k].bbox, src: ART.parts[k].src } : null);
+const SKIRT_HEM = (k => k ? restHip.y + k.bbox[3] / U : 0)(imageOf('skirt'));   // how far a coat's skirt hangs from the hip (units), or 0
 const hasToe = [!!imageOf('toe_near'), !!imageOf('toe_far')];
 const V2_RULES = {
   shoe_far: hasToe[1] ? { rigid: 'foot1' } : V1_RULES.shoe_far, toe_far: { rigid: 'toe1' },

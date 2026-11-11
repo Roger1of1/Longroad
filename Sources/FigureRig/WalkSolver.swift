@@ -341,7 +341,7 @@ enum WalkSolver {
         return LabJoints(
             hip: hip, spineMid: spineMid, neck: neck, headBase: headBase, head: head, headAngle: headAngle,
             legs: legs, arms: arms, tail: tail.points, tailAngles: tail.angles, groundY: lower.groundY, phase: phase,
-            originX: lower.originX
+            originX: lower.originX, tangent: tan(th * RigMath.degree)
         )
     }
 

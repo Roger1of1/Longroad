@@ -381,7 +381,30 @@ struct FigureSkin {
             b[BoneID.thigh(side).rawValue].mixed(b[BoneID.shin(side).rawValue], RigMath.ramp(flexion[side], Self.skirtHang.from, Self.skirtHang.to))
         }
         // the rest pose carried with the hip, unturned: hanging
-        let hung = RigAffine(a: 1, b: 0, c: 0, d: 1, tx: j.hip.x - K.restHip.x, ty: j.hip.y - K.restHip.y)
+        var hung = RigAffine(a: 1, b: 0, c: 0, d: 1, tx: j.hip.x - K.restHip.x, ty: j.hip.y - K.restHip.y)
+        if K.skirtHem > 0 {
+            // A coat's back that would hang below the ground (seated on it): turned back about the hip, by the least turn that puts
+            // its hem on the ground behind (the lab's `hung`); a bisection of 40 halvings over a quarter turn.
+            let hem = K.skirtHem
+            func over(_ turn: Double) -> Double {
+                let ground = j.groundY + j.tangent * (j.hip.x - hem * sin(turn) - j.originX)
+                return j.hip.y - hem * cos(turn) - ground
+            }
+            if over(0) < 0 {
+                var lo = 0.0, hi = Double.pi / 2
+                if over(hi) < 0 {
+                    lo = hi
+                } else {
+                    for _ in 0..<40 {
+                        let mid = 0.5 * (lo + hi)
+                        if over(mid) < 0 { lo = mid } else { hi = mid }
+                    }
+                }
+                let turn = hi, c = cos(turn), s = sin(turn)
+                hung = RigAffine(a: c, b: -s, c: s, d: c, tx: j.hip.x - (c * K.restHip.x + s * K.restHip.y),
+                                 ty: j.hip.y - (-s * K.restHip.x + c * K.restHip.y))
+            }
+        }
         let back = [0, 1].map { side -> RigAffine in
             b[BoneID.thigh(side).rawValue].mixed(hung, RigMath.ramp(flexion[side], Self.skirtSit.from, Self.skirtSit.to))
         }
