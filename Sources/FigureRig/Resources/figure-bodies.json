@@ -1,0 +1,17 @@
+{
+ "format": "longroad-figure-bodies",
+ "version": 1,
+ "comment": "The bodies the app ships besides the reference (FigureBodyCatalog.bundled). Written by tools/figure-rig/gen_art.py from the lab's characters/index.json; do not edit.",
+ "bodies": [
+  {
+   "id": "middle",
+   "family": "first",
+   "age": "middle"
+  },
+  {
+   "id": "old",
+   "family": "first",
+   "age": "old"
+  }
+ ]
+}

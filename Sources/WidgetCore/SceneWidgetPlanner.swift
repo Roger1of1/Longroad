@@ -150,7 +150,8 @@ public enum SceneWidgetPlanner {
             figureOpacity: base.figureOpacity,
             subtitle: base.subtitle,
             ageLine: base.ageLine,
-            sceneVersion: base.sceneVersion
+            sceneVersion: base.sceneVersion,
+            spiritReading: base.spiritReading
         )
     }
 
@@ -171,7 +172,11 @@ public enum SceneWidgetPlanner {
                 figureOpacity: base.figureOpacity,
                 subtitle: base.subtitle,
                 ageLine: "",
-                sceneVersion: base.sceneVersion
+                sceneVersion: base.sceneVersion,
+                // LP4 Step C: the reading stays, so the expansion keeps changing the spirit on time (`SceneTimelineBuilder`).
+                spiritReading: base.spiritReading,
+                // The daily age's phase 2 (SceneEngine 3.12.0): the day's age stays, so the widget draws the day's body.
+                figureAge: base.figureAge
             ),
             ageLineUntil: nil
         )

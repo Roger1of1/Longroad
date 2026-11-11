@@ -1,0 +1,653 @@
+{
+ "format": "longroad-figure-body",
+ "version": 1,
+ "comment": "Written by tools/figure-rig/gen_art.py from examples/character-parts-lab/characters/test_child; do not edit.",
+ "marker": "LONGROAD-TEST-ONLY-FIGURE-BODY",
+ "id": "test_child",
+ "title": "测试：儿童",
+ "age": "child",
+ "family": "first",
+ "testOnly": true,
+ "walk": "child",
+ "style": {
+  "spirit": 1,
+  "tempo": 0.95
+ },
+ "stand": {},
+ "canvas": [
+  2571,
+  1668
+ ],
+ "ground": [
+  844.25,
+  1449.0
+ ],
+ "landmarks": {
+  "shoulderF": [
+   892.3,
+   928.0
+  ],
+  "ankleF": [
+   681.0,
+   1379.2
+  ],
+  "kneeN": [
+   915.2,
+   1302.4
+  ],
+  "kneeF": [
+   792.3,
+   1284.5
+  ],
+  "ankleN": [
+   988.2,
+   1420.2
+  ],
+  "elbowF": [
+   918.0,
+   1027.0
+  ],
+  "elbowN": [
+   774.9,
+   991.7
+  ],
+  "wristF": [
+   984.7,
+   1101.6
+  ],
+  "wristN": [
+   708.9,
+   1119.1
+  ],
+  "headBase": [
+   894.4,
+   811.1
+  ],
+  "neckBase": [
+   887.4,
+   853.1
+  ],
+  "hip": [
+   816.0,
+   1159.7
+  ],
+  "waist": [
+   849.6,
+   1015.6
+  ],
+  "scarfKnot": [
+   827.9,
+   865.0
+  ],
+  "shoulderN": [
+   858.7,
+   888.8
+  ],
+  "heelN": [
+   978.6,
+   1456.0
+  ],
+  "toeN": [
+   1061.7,
+   1428.5
+  ],
+  "heelF": [
+   657.3,
+   1383.1
+  ],
+  "toeF": [
+   698.3,
+   1443.2
+  ],
+  "scarfTip": [
+   641.0,
+   972.1
+  ],
+  "hairPivot": [
+   905.0,
+   665.9
+  ],
+  "tuftBack": [
+   825.8,
+   702.8
+  ],
+  "tuftFront": [
+   984.2,
+   665.9
+  ],
+  "eye": [
+   957.8,
+   763.6
+  ],
+  "crown": [
+   905.5,
+   628.0
+  ]
+ },
+ "images": {
+  "chest": {
+   "bbox": [
+    767,
+    837,
+    923,
+    1037
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 39,
+    "rows": 50,
+    "hex": "000007e00000001fe00000007ff0000001ffff000003ffff80000fffff80003fffff00007ffffe0001fffffc0007fffffc000ffffff8003ffffff000ffffffe001ffffffc007ffffff801fffffff003ffffffe00fffffffc01fffffff807fffffff00fffffffe03fffffffc07fffffff80ffffffff03fffffffe07fffffffc1ffffffff83ffffffff0ffffffffe1ffffffff87ffffffff0ffffffffe3ffffffffc7ffffffff8ffffffffe3ffffffffc7ffffffff8ffffffffe3ffffffffc7ffffffff8fffffffff1ffffffffc1ffffffff803fffffff0007fffffe00007ffffc00000ffff8000001ffe00000001fc00000000380"
+   }
+  },
+  "eye.closed": {
+   "bbox": [
+    928,
+    712,
+    972,
+    775
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 11,
+    "rows": 16,
+    "hex": "ffdfffff80f000000000000000000000000c07c1f83f"
+   }
+  },
+  "eye.half": {
+   "bbox": [
+    928,
+    712,
+    974,
+    782
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 12,
+    "rows": 18,
+    "hex": "ffcffeffe01e00000000000000000c07e0fe1ff1ff0ff0ff07e01c"
+   }
+  },
+  "eye.open": {
+   "bbox": [
+    928,
+    712,
+    974,
+    782
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 12,
+    "rows": 18,
+    "hex": "ffcffeffe01e00000000003e07e07e0fe1ff1ff1ff0ff0ff07e01c"
+   }
+  },
+  "eye.smile": {
+   "bbox": [
+    928,
+    712,
+    974,
+    782
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 12,
+    "rows": 18,
+    "hex": "ffcffeffe01e00000000003e07e07e0fe1ff1ff1ff0ff0ff07e01c"
+   }
+  },
+  "eye.up": {
+   "bbox": [
+    928,
+    712,
+    974,
+    782
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 12,
+    "rows": 18,
+    "hex": "ffcffeffe01e00000000003e07e07e0fe1ff1ff1ff0ff0ff07e01c"
+   }
+  },
+  "face": {
+   "bbox": [
+    844,
+    694,
+    1006,
+    841
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 41,
+    "rows": 37,
+    "hex": "0000007fc0000001fff0000003fff8000007fffc00000fffff00000fffff80001fffffc0001fffffe0001ffffff0001ffffff8001ffffffc001ffffffe001fffffff001fffffff80ffffffffc0ffffffffe0fffffffff87fffffffffbffffffffffffffffffffffffffffffffffffffffbfffffffffcfffffffffe7fffffffff1fffffffff0fffffffff83ffffffffc0ffffffffe03ffffffff003fffffff000fffffff8003ffffffc0007fffffc0001fffffe00003ffff0000001ff0000"
+   }
+  },
+  "farm_far": {
+   "bbox": [
+    897,
+    1001,
+    1007,
+    1128
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 28,
+    "rows": 32,
+    "hex": "1fc00003fe00007ff0000fff8000fffc000fffc000fffe000ffff000ffff800ffffc00ffffe00fffff00fffff807ffffc07ffffc03ffffe03fffff01fffff80fffffc0fffffe07fffff03fffff01fffff00ffffe007fffe007fffc003fffc001fff80007ff00003fe00001fc00000780"
+   }
+  },
+  "farm_near": {
+   "bbox": [
+    680,
+    954,
+    814,
+    1137
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 34,
+    "rows": 46,
+    "hex": "000007f8000007ff800003fff00001fffe0000ffff80003fffe0001ffffc000fffff0003ffffc001fffff000fffffc003fffff001fffffc00fffffe003fffff801fffffc00ffffff003fffff801fffffe00ffffff003fffffc01fffffe007fffff803fffffc00ffffff007fffff801fffffe00ffffff003fffffc01fffffe007fffff803fffffc00ffffff003fffff800fffffe003fffff000fffffc003ffffe0007ffff8001ffffe0001ffff00003fffc00007ffe000007ff8000007fc0000007e0000"
+   }
+  },
+  "hair": {
+   "bbox": [
+    800,
+    628,
+    1011,
+    826
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 53,
+    "rows": 50,
+    "hex": "0000000fffc000000007ffffc0000001ffffff8000003ffffffe000007fffffff80000ffffffffc0000fffffffff0001fffffffff8001fffffffffc003ffffffffff003ffffffffffc03fffffffffff03fffffffffff83fffffffffffc3fffffffffffe3ffffffffffff3ffffffffffffbffffffffffffdfffffffffffffffffffffffffefffffffffff7f7ffffffffff3f3ffffffffff1f1ffffffffff0f8fffffffffe0787ffffffffe0183ffffffffe0001ffffffffe0000ffffffffc00007fffffffc00003fffffff800001fffffff0000007ffc3ff8000003ff80ffe000000ffc07ff0000007fe01ff8000001ff003f8000000ff800000000003fc00000000000ff000000000003fc00000000001fe000000000003f800000000000fe000000000003f800000000000fe000000000003f000000000000f8000000000003c000000000000c000000000"
+   }
+  },
+  "hand_far.fist": {
+   "bbox": [
+    969,
+    1087,
+    1036,
+    1159
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 17,
+    "rows": 18,
+    "hex": "3e003ffc3fff9fffeffffffffffffffffe7fff3fff8fffe3fff0fff83ffc0ffe03ff00ff001f0"
+   }
+  },
+  "hand_far.open": {
+   "bbox": [
+    969,
+    1087,
+    1036,
+    1159
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 17,
+    "rows": 18,
+    "hex": "3e003ffc3fff9fffeffffffffffffffffe7fff3fff8fffe3fff0fff83ffc0ffe03ff00ff001f0"
+   }
+  },
+  "hand_far.relaxed": {
+   "bbox": [
+    969,
+    1087,
+    1036,
+    1159
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 17,
+    "rows": 18,
+    "hex": "3e003ffc3fff9fffeffffffffffffffffe7fff3fff8fffe3fff0fff83ffc0ffe03ff00ff001f0"
+   }
+  },
+  "hand_near.fist": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 16,
+    "rows": 22,
+    "hex": "01f003fe07fe07ff0fff1fff3fff7fff7ffefffefffefffefffefffefffcfffcfffcffb87f803f000f000400"
+   }
+  },
+  "hand_near.hold": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 16,
+    "rows": 22,
+    "hex": "01f003fe07fe07ff0fff1fff3fff7fff7ffefffefffefffefffefffefffcfffcfffcffb87f803f000f000400"
+   }
+  },
+  "hand_near.open": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 16,
+    "rows": 22,
+    "hex": "01f003fe07fe07ff0fff1fff3fff7fff7ffefffefffefffefffefffefffcfffcfffcffb87f803f000f000400"
+   }
+  },
+  "hand_near.palm_up": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 16,
+    "rows": 22,
+    "hex": "01f003fe07fe07ff0fff1fff3fff7fff7ffefffefffefffefffefffefffcfffcfffcffb87f803f000f000400"
+   }
+  },
+  "hand_near.relaxed": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 16,
+    "rows": 22,
+    "hex": "01f003fe07fe07ff0fff1fff3fff7fff7ffefffefffefffefffefffefffcfffcfffcffb87f803f000f000400"
+   }
+  },
+  "hand_near.scratch": {
+   "bbox": [
+    667,
+    1106,
+    729,
+    1191
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 16,
+    "rows": 22,
+    "hex": "01f003fe07fe07ff0fff1fff3fff7fff7ffefffefffefffefffefffefffcfffcfffcffb87f803f000f000400"
+   }
+  },
+  "mouth.content": {
+   "bbox": [
+    954,
+    805,
+    986,
+    819
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 8,
+    "rows": 4,
+    "hex": "e3ff7e0c"
+   }
+  },
+  "mouth.smile": {
+   "bbox": [
+    954,
+    805,
+    986,
+    819
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 8,
+    "rows": 4,
+    "hex": "e3ff7e0c"
+   }
+  },
+  "mouth.yawn": {
+   "bbox": [
+    954,
+    805,
+    986,
+    819
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 8,
+    "rows": 4,
+    "hex": "e3ff7e0c"
+   }
+  },
+  "neck": {
+   "bbox": [
+    868,
+    802,
+    918,
+    860
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 13,
+    "rows": 15,
+    "hex": "3fc3ff1ff8ffeffffffffffffefff7ffbff9ffc7fe3fe0fe0"
+   }
+  },
+  "pelvis": {
+   "bbox": [
+    743,
+    972,
+    907,
+    1219
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 41,
+    "rows": 62,
+    "hex": "00f000000000ff800000007ffc0000003ffff000003fffff80001ffffffc000ffffffff007ffffffff07ffffffff83ffffffffc1ffffffffe1fffffffff0fffffffff87ffffffffc3ffffffffc3ffffffffe1fffffffff0fffffffff87ffffffffc7ffffffffe3fffffffff1fffffffff8fffffffffc7ffffffffe7fffffffff3fffffffff9fffffffffcfffffffffc7ffffffffe3fffffffff3fffffffff9fffffffffcfffffffffe7fffffffffbfffffffffdfffffffffeffffffffff7fffffffffbfffffffffdfffffffffeffffffffff7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcfffffffffc7ffffffff81ffffffff007ffffffe0007fffff80000fffff800003ffffc00001ffffc000007fffc000000fff80000001fe00000"
+   }
+  },
+  "scarf_collar": {
+   "bbox": [
+    804,
+    802,
+    938,
+    888
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 34,
+    "rows": 22,
+    "hex": "7c0000003fc000000ffc000003ffc000007ffe00001ffff00007ffff8000ffffff003fffffff1ffffffff7fffffffdffffffff7ffffffffffffffffffffffffbfffffffeffffffff3fffffffcffffffff3fe000ffce000007f00000003c"
+   }
+  },
+  "scarf_tail.blown": {
+   "bbox": [
+    634,
+    851,
+    863,
+    1009
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 58,
+    "rows": 40,
+    "hex": "00000000003ff80000000001ffffe000000007fffffc0000001fffffff0000003fffffcf800000fffffffc000000ffffffff000001ffffffffc00001ffffffffc00000fffffffff00000fffffffff00000fffffffff000007fffffffe000003fffffffe000003fffffffc000001fffffffc000000fffffffc0000007ffffffc0000003ffffffc0000000ffffffc00000007fffffe00000003fffffe00000000fffffe000000003fffff000000000fffff0000000003ffff0000000000ffff80000000003fffc0000000000fffc00000000001ffe000000000007ff000000000000fffe00000000003fff800000000007fff00000000000fffe00000000001fffc00000000003fff800000000007ffe000000000003ff8000000000001fe000000000"
+   }
+  },
+  "shin_far": {
+   "bbox": [
+    672,
+    1269,
+    815,
+    1390
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 36,
+    "rows": 31,
+    "hex": "000000ff8000003ffc00000fffe00003ffff00007ffff0000fffff0001fffff0003fffff0007fffff000ffffff000fffffe001fffffe003fffffc003fffff8007ffffe0007ffffc000fffff8001ffffe0001ffffc0007ffff00007fffe0000ffff80001fffe00007fffc00007fff00000fffc00000fff800000ffe000000ff00000007e0000000100000000"
+   }
+  },
+  "shin_near": {
+   "bbox": [
+    871,
+    1273,
+    1001,
+    1429
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 33,
+    "rows": 39,
+    "hex": "00ff000000ffc00000fff000007ffc00003fff00001fffc0000fffe00107fff80083fffc0001ffff0000ffff80007fffe0003ffff0001ffffc0007fffe0003ffff8001ffffc0007ffff0003ffff8000ffffc0007fffe0001ffff80007fffc0001ffff00007fff80001fffc00007ffe00001fff800007ffc00000ffe000003ff8000007fc000003ff000000ff8000007fe000001ff0000007f8000003f8000000fc"
+   }
+  },
+  "shoe_far": {
+   "bbox": [
+    653,
+    1364,
+    699,
+    1442
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 12,
+    "rows": 20,
+    "hex": "1f03f8ffcffeffeffeffe7fe7fe3fe1fe1fe0fe0fe0fe07e03f03f01f007"
+   }
+  },
+  "shoe_near": {
+   "bbox": [
+    972,
+    1407,
+    1061,
+    1456
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 23,
+    "rows": 13,
+    "hex": "0f00007f0001ffff87ffffffffffffffff9ffffe3ffff87fffc07ffe00ff0000fc0000e0000"
+   }
+  },
+  "shoulder_near": {
+   "bbox": [
+    810,
+    840,
+    907,
+    937
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 25,
+    "rows": 25,
+    "hex": "003f00003fe0003ffc003fff003fffc01ffff01ffff81ffffe0fffff0fffff8fffffcfffffeffffff7fffffbfffffdfffffe7fffff3fffff1fffff87ffff81ffff807fff801fff8003ff000000000"
+   }
+  },
+  "thigh_far": {
+   "bbox": [
+    756,
+    1160,
+    885,
+    1321
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 33,
+    "rows": 41,
+    "hex": "0000fff00003fffc0003ffff0007ffffc007ffffe007fffff003fffffc01fffffe01ffffff00ffffffc07fffffe07ffffff03ffffff03ffffff81ffffffc1ffffffc0ffffffe07fffffe07ffffff03ffffff83ffffff81ffffffc1ffffffc0ffffffe07fffffe07ffffff03ffffff01ffffff00ffffff807fffff803fffff801fffff800fffffc007ffffc003ffffc000ffffc0007fffc0001fff800007ff800000ff8000000e000000"
+   }
+  },
+  "thigh_near": {
+   "bbox": [
+    774,
+    1118,
+    948,
+    1337
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 44,
+    "rows": 55,
+    "hex": "0ffc00000001fff80000003fffe0000007ffff8000007ffffc00000fffffe00000ffffff00000ffffff80000ffffff80000ffffffc0000ffffffe0000ffffffe0000fffffff0000fffffff8000fffffff8000fffffffc000fffffffe000fffffffe0007fffffff0007fffffff8003fffffff8001fffffffc001fffffffc000fffffffe000fffffffe0007fffffff0003fffffff0003fffffff8001fffffffc000fffffffc000fffffffe0007ffffffe0003ffffffe0001fffffff0000fffffff00007ffffff80007ffffff80003ffffffc0001ffffffc0000ffffffc00007fffffe00003fffffe00001fffffe00000ffffff000007fffff000003fffff000001fffff000000fffff000000ffffe0000007fffe0000001fffe0000000fffc00000007ffc00000001ff8000000003f0"
+   }
+  },
+  "uarm_far": {
+   "bbox": [
+    870,
+    898,
+    950,
+    1056
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 20,
+    "rows": 40,
+    "hex": "1fc001fc003fe003ff007ff007ff007ff80fff80fff80fff80fff80fffc0fffc0fffc0fffe0fffe0fffe0ffff0ffff0ffff8ffff8ffff87fffc7fffc7fffc7fffc3fffe3fffe3fffe3ffff1ffff1ffff0ffff07fff07fff03fff01fff00ffe007fc001f0"
+   }
+  },
+  "uarm_near": {
+   "bbox": [
+    745,
+    859,
+    893,
+    1024
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 37,
+    "rows": 42,
+    "hex": "0000001fe0000003ff8000007ffe000007fff00000ffff80000ffffc0000ffffe0000fffff0001fffff8001fffffc001fffffc001fffffe000fffffe000ffffff000ffffff000ffffff000ffffff000ffffff8007fffff8007fffff8007fffff8003fffff8003fffffc003fffffc001fffffc001fffffc001fffffc000fffffe0007ffffe0007ffffe0003ffffe0001fffff0000fffff00007ffff00003ffff00001ffff00000ffff800007fff800001fff8000007ff8000001ff80000003f0000000"
+   }
+  }
+ },
+ "slots": {
+  "eye": {
+   "default": "open",
+   "attachments": [
+    "open",
+    "half",
+    "closed"
+   ]
+  },
+  "hand_far": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed"
+   ]
+  },
+  "hand_near": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed"
+   ]
+  },
+  "mouth": {
+   "default": "smile",
+   "attachments": [
+    "smile"
+   ]
+  },
+  "scarf_tail": {
+   "default": "blown",
+   "attachments": [
+    "blown"
+   ]
+  }
+ }
+}

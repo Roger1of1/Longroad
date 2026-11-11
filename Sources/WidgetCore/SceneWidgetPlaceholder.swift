@@ -57,6 +57,8 @@ public enum SceneWidgetPlaceholder: String, Sendable, Equatable, CaseIterable {
         figureOpacity: 1,
         subtitle: "",
         ageLine: "",
-        sceneVersion: SceneEngine.version
+        sceneVersion: SceneEngine.version,
+        // LP4 Step C: line art shows no data, so VoiceOver never calls its spirit "steady" (design §5.4).
+        spiritReading: SpiritReading.notAssessed
     )
 }

@@ -159,7 +159,7 @@ extension FigureSkin {
     func deform(_ p: Vec2, _ binding: Binding, displacedBy displacement: Vec2) -> Vec2 {
         let moved = p + displacement
         var b = binding
-        if let c = binding.curve { b.curve = Self.place(c.chain, c.segment, moved) }
+        if let c = binding.curve { b.curve = Self.place(c.chain, c.segment, moved, skeleton) }
         return deform(moved, b)
     }
 }

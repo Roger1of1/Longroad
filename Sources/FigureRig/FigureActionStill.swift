@@ -27,31 +27,35 @@ extension FigureActionPlayer {
     /// player's are.
     public static func still(
         of clip: FigureClip, at t: Double, parameters: WalkParameters = WalkParameters(), seat: FigureClip.Seat? = nil,
-        front: Int = 0, stripTolerance: Double = FigureRig.defaultStripTolerance
+        front: Int = 0, stripTolerance: Double = FigureRig.defaultStripTolerance, body: FigureBody = .reference
     ) -> FigureActionStill {
-        let (frame, player) = stillFrame(of: clip, at: t, parameters: parameters, seat: seat, front: front, stripTolerance: stripTolerance)
+        let (frame, player) = stillFrame(of: clip, at: t, parameters: parameters, seat: seat, front: front, stripTolerance: stripTolerance,
+                                         body: body)
         let attachments = frame.attachments(.firstPSD)
         let look = frame.look.map {
             Look(x: $0.target.x * RigSkeleton.unit, y: -$0.target.y * RigSkeleton.unit, weight: $0.weight, error: $0.error, eyes: $0.eyes)
         }
         return FigureActionStill(
-            pose: pose(frame, flex: player.parameters.flex, layout: player.layout), joints: FigureJoints(frame.joints),
+            pose: pose(frame, flex: player.parameters.flex, layout: player.layout, skeleton: player.skeleton), joints: FigureJoints(frame.joints),
             attachments: attachments, slotAttachments: frame.attachments(.slots), drawOrder: frame.drawOrder, look: look
         )
     }
 
     /// The still's frame (lab space: the still stand's root at x = 0) and the player whose spaces and layout made it.
-    /// `c2Weights`: the posing player's option of that name (its gap fades pose stills as it plays).
+    /// `c2Weights`: the posing player's option of that name (its gap fades pose stills as it plays). `body`: whose still; the clip
+    /// is retargeted onto another body unless `onBody` says it already is (a playing clip's, for the gap fades), and its own seat
+    /// with it (a seat given from outside is the body's already).
     static func stillFrame(
         of clip: FigureClip, at t: Double, parameters: WalkParameters, seat: FigureClip.Seat?, front: Int, stripTolerance: Double,
-        c2Weights: Bool = false
+        c2Weights: Bool = false, body: FigureBody, onBody: Bool = false
     ) -> (PlayerFrame, FigureActionPlayer) {
         var player = FigureActionPlayer(
             parameters: parameters, clips: FigureClipLibrary([clip]), options: Options(breathing: false, blinks: false, c2Weights: c2Weights),
-            stripTolerance: stripTolerance
+            stripTolerance: stripTolerance, body: body, clipsOnBody: onBody
         )
-        if let seat, isValid(seat) { player.seatPlace = seat } else { player.seatPlace = clip.stageSeat }
-        var evaluation = StillEvaluation(player: player, clip: PlayableClip(clip), front: front == 1 ? 1 : 0)
+        let playable = player.playable[clip.name] ?? PlayableClip(clip)
+        if let seat, isValid(seat) { player.seatPlace = seat } else { player.seatPlace = playable.clip.stageSeat }
+        var evaluation = StillEvaluation(player: player, clip: playable, front: front == 1 ? 1 : 0)
         return (evaluation.frame(at: t.isFinite ? t : 0), evaluation.player)
     }
 }
@@ -84,11 +88,11 @@ struct StillEvaluation {
         var p = player.parameters
         p.secondary = false
         var state = WalkState(slopeDegrees: p.slopeDegrees)
-        let stand = WalkSolver.step(&state, parameters: p, dt: 0, posture: .standing(front: front), breathing: false)
-        base = ClipKinematics.decompose(stand, rootX: 0, tangent: player.tangent)
-        let tangent = player.tangent
+        let stand = WalkSolver.step(&state, parameters: p, dt: 0, posture: .standing(front: front), breathing: false, skeleton: player.skeleton)
+        base = player.kin.decompose(stand, rootX: 0, tangent: player.tangent)
+        let tangent = player.tangent, standFeet = player.skeleton.standFeet
         contacts = Sides(0, 1).map { i -> FootContact in
-            let x = i == front ? RigSkeleton.standFeet.front : RigSkeleton.standFeet.back
+            let x = i == front ? standFeet.front : standFeet.back
             return FootContact(x: x, y: x * tangent, roll: 0)
         }
         if clip.clip.mode == .override { for (b, m) in clip.maskBones { own[b] = m } }
@@ -99,7 +103,7 @@ struct StillEvaluation {
     /// The pose at `t`.
     mutating func frame(at t: Double) -> PlayerFrame {
         guard case .frame(let frame) = pose(at: t, upto: nil) else {
-            let j = ClipKinematics.forward(base, tangent: player.tangent)
+            let j = player.kin.forward(base, tangent: player.tangent)
             return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: base, swaps: SwapList(), blink: nil,
                                look: nil, drawOrder: nil, walkShare: 0, springs: .defaults)
         }
@@ -173,9 +177,9 @@ struct StillEvaluation {
     func reachHand(_ j: inout LabJoints, _ s: TargetSample, _ tg: (origin: SpaceOrigin, x: Double, y: Double, roll: Double)) {
         let point = player.world(tg.origin, tg.x, tg.y), side = s.effector.side
         if s.rot == nil && s.reach != .hand {
-            ClipKinematics.arm(&j, side, to: point, weight: s.weight, soft: PlayerTuning.armSoft, fold: s.fold)
+            player.kin.arm(&j, side, to: point, weight: s.weight, soft: PlayerTuning.armSoft, fold: s.fold)
         } else {
-            ClipKinematics.reach(&j, side, to: point, weight: s.weight, soft: PlayerTuning.armSoft, hand: s.reach == .hand,
+            player.kin.reach(&j, side, to: point, weight: s.weight, soft: PlayerTuning.armSoft, hand: s.reach == .hand,
                                  rot: s.rot.map { $0 + tg.origin.turn }, fold: s.fold)
         }
     }
@@ -200,7 +204,7 @@ struct StillEvaluation {
             p[C.hipX] = RigMath.lerp(p[C.hipX], q.x - p[C.rootX], s.weight)
             p[C.hipY] = RigMath.lerp(p[C.hipY], q.y - player.groundY(p[C.rootX]) - p[C.rootY], s.weight)
         }
-        var j = ClipKinematics.forward(p, tangent: player.tangent)
+        var j = player.kin.forward(p, tangent: player.tangent)
         let th = player.parameters.slopeDegrees
         let c2 = player.options.c2Weights
         let locks = pins.map { (side: $0.side, value: min(1, max(0, FigureClip.value(of: $0.keys, at: t, seam: clip.seam, weight: c2))), weight: 1.0) }
@@ -209,15 +213,18 @@ struct StillEvaluation {
             var w = 1 - max(own[FigureClip.Bone.thigh(i).index], own[FigureClip.Bone.shin(i).index])
             for lock in locks where lock.side == i { w = RigMath.lerp(w, lock.value, lock.weight) }
             guard w > 0 else { continue }
-            let foot = ClipKinematics.foot(FootContact(x: c.x, y: c.y, roll: c.roll), support: th, ground: player.tangent)
-            ClipKinematics.leg(&j, i, to: foot, weight: w, soft: PlayerTuning.legSoft)
+            let foot = player.kin.foot(FootContact(x: c.x, y: c.y, roll: c.roll), support: th, ground: player.tangent)
+            player.kin.leg(&j, i, to: foot, weight: w, soft: PlayerTuning.legSoft)
         }
+        // Another body: the clip's legs and its hands near the ground where the reference's are (the player's `keepContacts`).
+        player.retarget?.keepContacts(p, &j, own: own, kin: player.kin, slope: th, tangent: player.tangent, legSoft: PlayerTuning.legSoft,
+                                      armSoft: PlayerTuning.armSoft)
         for s in samples where s.effector.isFoot && active(s) {
             if upto == s.effector { return capture(s, p, j) }
             guard let tg = resolve(s, at: t, p, j, upto: upto) else { continue }
             let q = player.world(tg.origin, tg.x, tg.y)
-            let foot = ClipKinematics.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: player.supportAngle(s.space), ground: player.tangent)
-            ClipKinematics.leg(&j, s.effector.side, to: foot, weight: s.weight, soft: PlayerTuning.legSoft)
+            let foot = player.kin.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: player.supportAngle(s.space), ground: player.tangent)
+            player.kin.leg(&j, s.effector.side, to: foot, weight: s.weight, soft: PlayerTuning.legSoft)
         }
         // Hands, and the look-at: hands in the head's or the neck's space follow the head after the look turns it.
         let hasLook = samples.contains { $0.effector == .look && active($0) }
@@ -231,24 +238,28 @@ struct StillEvaluation {
                 if upto == s.effector { return capture(s, p, j) }
                 guard let tg = resolve(s, at: t, p, j, upto: upto) else { continue }
                 let point = player.world(tg.origin, tg.x, tg.y)
-                let r = ClipKinematics.look(&p, neck: j.neck, at: point, weight: s.weight)
+                let r = player.kin.look(&p, neck: j.neck, at: point, weight: s.weight)
                 look = LookResult(target: point, weight: r.weight, error: r.error, eyes: s.eyes == false || r.weight < 0.5 || !r.eyesUp ? nil : "up")
             }
-            ClipKinematics.headFromChannels(&j, p)
+            player.kin.headFromChannels(&j, p)
             for s in samples where s.effector.isHand && active(s) && s.onHead {
                 if upto == s.effector { return capture(s, p, j) }
                 if let tg = resolve(s, at: t, p, j, upto: upto) { reachHand(&j, s, tg) }
             }
         }
         if upto != nil { return .capture(nil) }
+        // A body holding a prop: the near arm on it, the stand's pose, or planted ahead of the still stand's root (a clip that
+        // moves the root takes it along).
+        let plan = player.skeleton.plantPlan(walking: false, hipX: RigMath.lerp(0, p[C.rootX], own[FigureClip.Bone.root.index]), phase: 0, distance: 0)
+        player.skeleton.plantArm(&j, plan: plan, walk: 0, tangent: player.tangent)
         var scarf = ScarfModel.State()
         let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: RigSkeleton.Frame(origin: j.spineMid, tip: j.neck), dt: 0,
-                                   live: false, keep: false, state: &scarf, clock: 0, flutterRate: 1.4)
+                                   live: false, keep: false, state: &scarf, clock: 0, flutterRate: 1.4, skeleton: player.skeleton)
         j.tail = tail.points
         j.tailAngles = tail.angles
         j.phase = 0
         var swaps = SwapList()
-        for (slot, keys) in clip.swaps {
+        for (slot, keys) in clip.swaps where !(player.skeleton.hold != nil && slot == FigureSlot.handNear.rawValue) {
             if let v = FigureClip.value(of: keys, at: t) { swaps.set(slot, v) }
         }
         let order = clip.clip.order.isEmpty ? nil : FigureClip.value(of: clip.clip.order, at: t)

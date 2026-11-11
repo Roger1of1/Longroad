@@ -116,14 +116,14 @@ struct RigPoseSourcePostureTests {
         #expect(worst <= 1.5 * walkStep + 1, "the largest step \(worst) px against the walk's \(walkStep) px")
         let drawn = RestPoseProvider().pose(for: Self.request(posture: .standing, time: Self.t0))
         #expect(run[30 + 60] != drawn && run[30 + 61] != run[30 + 60], "standing breathes, frame by frame")
-        // The blend's half second and the first wait's shortest (2 s): the breath alone (9 November 2026; 20 s before).
+        // The blend's half second and the first wait's shortest (1 s since 10 November 2026; 2 s on 9 November, 20 s before): the breath
+        // alone.
         let breath = RigPoseSource(triggers: nil)
         let alone = Self.frames(breath, [(.walking, 30), (.standing, 600)])
         let first = FigureActionTriggers.recommended.firstWait ?? FigureActionTriggers.recommended.idleWait
         let quietUntil = 30 + Int(((0.5 + first.lowerBound) * 30).rounded(.down))
         #expect(Array(run[30..<quietUntil]) == Array(alone[30..<quietUntil]), "no pick during the change or before a first wait")
-        // A pick plays within 6 s (2–5 s from the end of the blend; with the fixed seed a look up at the sky at 2.6 s): the
-        // frames leave the breath-only figure's.
+        // A pick plays within 6 s (1–3 s from the end of the blend): the frames leave the breath-only figure's.
         #expect(Array(run[quietUntil..<(30 + 180)]) != Array(alone[quietUntil..<(30 + 180)]), "a pick plays within 6 s")
         // Back to walking: the walk alone within a second and a half of being asked for, from the breath and from the middle of
         // a pick (cut, faded out over its own fade, before the blend).
@@ -132,6 +132,40 @@ struct RigPoseSourcePostureTests {
             _ = Self.frames(back, [(.walking, 30), (.standing, standing), (.walking, 45)])
             let walking: Bool = back.caches.withLock { c in c.transition == nil && c.shown?.source.kind == .walk }
             #expect(walking, "the walk alone 1.5 s after it is asked for, after \(standing / 30) s standing")
+        }
+    }
+
+    @Test("a clock set back does not freeze a standing Home; each stage is seeded by the second it starts, a frozen one as before")
+    func stageClockAndSeed() {
+        // Before 10 November 2026 a request more than a moment before the stage's time drew its last pose until the clock caught
+        // up: here a minute of the same frame.
+        let product = RigPoseSource(triggers: .recommended)
+        let before = Self.frames(product, [(.standing, 150)])
+        var after: [FigurePose] = []
+        for k in 0..<90 { after.append(product.pose(for: Self.request(posture: .standing, time: Self.t0 + 5 - 60 + Double(k) / 30))) }
+        #expect(zip(after, after.dropFirst()).allSatisfy { $0 != $1 }, "every frame after the clock went back moves")
+        if let last = before.last, let p = Self.torso(last), let q = Self.torso(after[0]) {
+            #expect(hypot(q.x - p.x, q.y - p.y) < 5, "the figure goes on from where it was")
+        }
+        let offset: Double = product.caches.withLock { $0.stages.last?.offset ?? 0 }
+        #expect(abs(offset - 60) < 1, "the stage's clock moved on by the set-back: \(offset) s")
+        // Seeds: the second a stage starts; a frozen stage (the UI tests' `-DVFigureAt`) keeps the fixed one.
+        #expect(RigPoseSource.Staged.seed(startingAt: Self.t0) == RigPoseSource.Staged.seed(startingAt: Self.t0 + 0.9))
+        #expect(RigPoseSource.Staged.seed(startingAt: Self.t0) != RigPoseSource.Staged.seed(startingAt: Self.t0 + 1))
+        #expect(RigPoseSource.Staged.seed(startingAt: .nan) == RigPoseSource.actionSeed)
+        if case .clips(let clips) = product.plan(for: Self.request(posture: .standing, time: Self.t0)) {
+            let moving = RigPoseSource.Staged(
+                parameters: WalkParameters(), actions: FigureActions(program: .posture(clips, triggers: .recommended), freezeAt: nil),
+                firstTime: Self.t0
+            )
+            let frozen = RigPoseSource.Staged(
+                parameters: WalkParameters(), actions: FigureActions(program: .posture(clips, triggers: .recommended), freezeAt: 0),
+                firstTime: Self.t0
+            )
+            #expect(moving.stage.engine.seed == RigPoseSource.Staged.seed(startingAt: Self.t0))
+            #expect(frozen.stage.engine.seed == RigPoseSource.actionSeed)
+        } else {
+            Issue.record("standing plays clips")
         }
     }
 

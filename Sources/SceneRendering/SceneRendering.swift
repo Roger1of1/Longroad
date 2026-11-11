@@ -89,6 +89,67 @@ import SwiftUI
 /// appearances. Unchanged: full sketches (pencil on the page) and monochrome pictures, which keep the appearance's paper and
 /// ink (monochrome weather silhouettes follow the time: the sun by day, the moon by night); the figure's poses
 /// (`release-poses`), the layout and every engine output.
+///
+/// 3.12.0 (10 November 2026, Roger on TestFlight 1594.2: "不够在手机里活动度，感觉有时候卡住了也不确定"; the figure-animation handoff,
+/// "Home's figure lively and never stuck"): Home's standing, reading and resting figure is never still. Between its picks the hold
+/// breathes twice as deep (the shoulders and the hanging arms about 1.5 pt each breath) and a light breeze that comes and goes
+/// over seconds leans and waves the scarf's tail and lifts the hair (FigureRig's `FigureActionStage.standingBreath` and
+/// `standingBreeze`, the player's opt-in `breath` and `breeze`). The tables pick sooner, more often and from more clips, never the
+/// same twice in a row: standing and reading within 1–3 s, then after every 3–8 s of the hold, from ten calm actions with
+/// `shift_weight` back as a slow weight sway (an additive clip no longer drops the held breath under it, which popped the upper
+/// body about 5 pt); resting within 2–5 s, then after 5–12 s, from seven. A posture's stage is seeded by the second it starts
+/// (`RigPoseSource.Staged.seed(startingAt:)`), so Home does not repeat one order of picks on every launch; and a clock set back no
+/// longer freezes it (`Staged.offset`). Unchanged: walking, running, the stretch after a session, every still (widgets, Reduce Motion,
+/// critical heat), the stages frozen for the UI tests, the frame rate and its power policy (`release-poses`: the moving standing,
+/// reading and resting cases and the two Home cases changed, every other case as in 3.11.0).
+///
+/// 3.13.0 (10 November 2026, figures of other ages and builds; docs/handoffs/characters.md, "Adding a figure to the app"): the
+/// watercolor figure can be drawn as another body (`SceneFigureBody`, the environment's `sceneFigureBody`; FigureRig's
+/// `FigureBody`): its own walk on its legs, every clip retargeted onto it, its own painted slots
+/// (`figure-part-<id>-<key>.png`), on `Canvas` only. Only the app's DEBUG launch argument `-DVFigureBody <id>` sets one until the
+/// choice of body is wired (`SceneFigureBody.resolved(family:age:)`, FigureRig's `FigureBodyCatalog`). Without a body every
+/// build draws exactly as in 3.12.0 (`release-poses`: all cases as before).
+///
+/// 3.14.0 (10 November 2026, the calm hands; Roger's "可以" to slowing the fast hands of Home's picks; the figure-animation
+/// handoff, "Calm hands"): five of FigureRig's bundled clips that Home's figure plays move their hands more slowly where they were
+/// fast: `shade_eyes` and `wipe_sweat` (the hand's way up to the brow and down again), `yawn` (the hand's last move to the mouth),
+/// `stretch` (the arms' first drop from the top; the standing figure's focus-end cue and an idle pick) and `scratch_head` (the
+/// arm's drop from the head). Each key-to-key stretch where a joint's step changed by more than 20 PSD px (about 2 pt on Home) from
+/// one 30 fps frame to the next was lengthened by whole frames, until none does (the largest change 74.5 → 19.4 px); the poses
+/// and beats are the same, each clip 0.1–0.53 s longer. Unchanged: the frozen version 1 stretch a walking figure plays at a focus
+/// session's end (`FigureActionClips.stretch`), every other clip, the tables, the stills and the frame rate (`release-poses`:
+/// the two "home" cases changed, their first 20 s picking some of these clips; every other case as in 3.13.0).
+///
+/// 3.15.0 (10 November 2026, the older man; docs/handoffs/characters.md, "The older man"): the illustrator's older man ships as
+/// a body (FigureRig's `figure-body-old.json` and his images `figure-part-old-<key>.png`), with a prop slot, the cane, held in his
+/// near hand (character.json `holds`: the near arm keeps one pose against the chest, the cane drawn rigidly with the hand, its
+/// tip never under the ground), and an older body's pose source plays calmer standing picks (`FigurePostureTriggers.forAge`:
+/// `FigureActionTriggers.older`, without the kick and the stretch). Only the DEBUG launch argument `-DVFigureBody old` draws him
+/// until the choice of body is wired. Without a body every build draws exactly as in 3.14.0 (`release-poses`: all cases as before).
+///
+/// 3.16.0 (11 November 2026, the figure's daily age, phase 2; design note `docs/plans/2026-11-10-figure-daily-age-design.md`): the
+/// day's age picks the body every build draws. `SceneFigureBody.resolved(family:level:)` maps `SceneParameters.figureAge` (child,
+/// middle, old) to the catalog's age in the person's figure family, and Home and every widget family set it as `sceneFigureBody`,
+/// so the older man is drawn on old-timer's days (the reference on the others until more ages are painted); a sketched figure and
+/// parameters without an age draw the reference exactly as in 3.15.0 (`release-poses` unchanged). New: `SceneFigureHead` (the week
+/// strip's small heads), `FigureAgeOverride` (the beta preview, drawing only), and VoiceOver naming the day's age
+/// (`SceneVocabulary.figureAgeWord`).
+///
+/// 3.17.0 (11 November 2026, the grown-up; docs/handoffs/characters.md, "The grown-up and his coat"): the illustrator's grown-up ships as a body (FigureRig's `figure-body-middle.json` and his
+/// images `figure-part-middle-<key>.png`, the first family's middle age), in a long coat: a new optional slot, `skirt` (the
+/// coat's part below the hips), is drawn over the legs and under the pelvis and follows both legs (FigureRig's
+/// `SlotSkin.skirtBinding`: its front on the thigh in front, its back on the thigh behind, its hem hanging from the knees when
+/// the hips flex), so walking opens the coat and sitting lays it on the lap. His far arm, which she did not paint, is a stand-in
+/// (the near arm copied to the far side, darker). A grown-up's day draws him (the wiring of 3.16.0 resolves the first family's middle age to him). Without a body every build draws exactly as before (`release-poses`: all cases as before).
+///
+/// 3.18.0 (11 November 2026, the older man's cane steps; Roger: "老人背后的那个手不用动，前面那个手应该提起拐杖去走"; docs/handoffs/
+/// characters.md, "Props held: the cane (version 2)"): the older man (`old`, drawn on old-timer's days) walks with his cane as a
+/// third contact. It moves with his far leg: lifted a little, swung forward and planted with that foot's heel strike, its tip then
+/// on one spot of the ground while he moves over it (it moves with Home's in-place ground as a planted foot does), leaning from
+/// forward to back; standing, it stays planted ahead of him while the breath moves the body. His near arm reaches the cane's top by
+/// two-bone IK from the shoulder (FigureRig's `RigSkeleton.plantArm`, the body table's `holds.plant`); his far arm keeps its drawn
+/// pose behind his back in the walk and the stand (`arms.far` "still"), and his clips move it from there. The reference and every
+/// other body draw exactly as in 3.17.0 (`release-poses`: all cases as before).
 public enum SceneRendering {
-    public static let version = "3.11.0"
+    public static let version = "3.18.0"
 }

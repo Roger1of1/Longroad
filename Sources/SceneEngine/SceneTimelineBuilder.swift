@@ -9,6 +9,10 @@ import Foundation
 /// `eveningSubtitle` 为 nil（旧快照）时与 3.2.0 逐位相同。
 /// 3.9.0: the snapshot's `basePostureTimeline` gives the posture where no session interval applies (change points: the latest
 /// interval started), and its starts are entry times; without it (nil) the expansion is bitwise as 3.8.0.
+/// 3.11.0 (LP4 Step C): a snapshot whose base carries a spirit reading (composed under `.currentEnergy`) and its current-energy inputs
+/// draws the reading at each entry's time (`CurrentEnergyInputs.drawnReading(at:)`: an answer's end, a predicted change, the scene
+/// day's end), and those instants are entry times (`CurrentEnergyInputs.changeTimes`), so the spirit changes on time with the app
+/// asleep. A base without a reading (`.morningTier`, older snapshots) keeps its spirit for the whole expansion, bitwise as 3.10.0.
 /// 相邻两条参数与标志都相同的后一条去掉（WidgetKit 重画同一张画没有意义），总数封顶 `SceneConstants.Scene.Timeline.maxEntries`。
 public enum SceneTimelineBuilder {
 
@@ -48,13 +52,23 @@ public enum SceneTimelineBuilder {
     ) -> SceneParameters {
         let base = snapshot.base
         let position = position(at: time, base: base, intervals: intervals, origin: snapshot.generatedAt)
+        let reading = spiritReading(at: time, snapshot: snapshot)
         return base.replacing(
             weather: weather(at: time, base: base, transitions: snapshot.weatherTimeline),
             posture: posture(at: time, base: base, intervals: intervals, baseIntervals: baseIntervals),
             position: position,
             projectedPosition: SceneComposer.visibleProjection(base.projectedPosition, position: position),
-            subtitle: subtitle(at: time, snapshot: snapshot)
+            subtitle: subtitle(at: time, snapshot: snapshot),
+            spirit: reading?.spirit ?? base.spirit,
+            spiritReading: reading ?? base.spiritReading
         )
+    }
+
+    /// 3.11.0: the drawn spirit reading at `time` when the snapshot follows current energy (its base carries a reading and the
+    /// snapshot its inputs); nil otherwise (the base's spirit holds).
+    static func spiritReading(at time: Date, snapshot: SceneSnapshot) -> SpiritReading? {
+        guard snapshot.base.spiritReading != nil, let inputs = snapshot.currentEnergyInputs else { return nil }
+        return inputs.drawnReading(at: time)
     }
 
     /// 字幕行：`eveningEntryAt` 起（含）用 `eveningSubtitle`，它为 nil 或还没到 20:00 时沿用基参数的。The subtitle of
@@ -161,15 +175,30 @@ public enum SceneTimelineBuilder {
         if let ageLineUntil = snapshot.ageLineUntil {
             times.insert(ageLineUntil)
         }
+        if snapshot.base.spiritReading != nil, let inputs = snapshot.currentEnergyInputs {
+            times.formUnion(inputs.changeTimes(from: from, until: until))
+        }
         return times.filter { $0 >= from && $0 <= until }.sorted()
     }
 }
 
 extension SceneParameters {
 
-    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行，其余字段原样。
+    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行，其余字段原样（`spiritReading` and `figureAge` included: the age is set once
+    /// each morning and nothing in the day's expansion moves it）。
     func replacing(
         weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String
+    ) -> SceneParameters {
+        replacing(
+            weather: weather, posture: posture, position: position, projectedPosition: projectedPosition, subtitle: subtitle,
+            spirit: spirit, spiritReading: spiritReading
+        )
+    }
+
+    /// The same, with the spirit and its reading as well (3.11.0, the expansion of a snapshot that follows current energy).
+    func replacing(
+        weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String, spirit: Spirit,
+        spiritReading: SpiritReading?
     ) -> SceneParameters {
         SceneParameters(
             slopeTier: slopeTier,
@@ -184,7 +213,9 @@ extension SceneParameters {
             figureOpacity: figureOpacity,
             subtitle: subtitle,
             ageLine: ageLine,
-            sceneVersion: sceneVersion
+            sceneVersion: sceneVersion,
+            spiritReading: spiritReading,
+            figureAge: figureAge
         )
     }
 }

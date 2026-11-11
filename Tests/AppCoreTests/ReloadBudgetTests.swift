@@ -53,6 +53,24 @@ struct ReloadBudgetTests {
         #expect(await budget.totalToday() == 8)
     }
 
+    @Test("LP4-D16: check-in reloads are capped at 3 a local day, without the 10-minute spacing; the next day resets them")
+    func checkInCap() async {
+        let clock = TestClock(Fixture.at(day: 0, hour: 9))
+        let budget = makeBudget(clock: clock)
+        #expect(AppCoreConstants.Reload.dailyCheckInCap == 3)
+        for _ in 0..<3 {
+            #expect(await budget.permit(.checkIn) != nil)
+            clock.advance(by: 60)
+        }
+        #expect(await budget.permit(.checkIn) == nil, "the 4th check-in reload of the day is refused")
+        #expect(await budget.permit(.postureOrPosition) != nil, "other reasons are not affected")
+        #expect(await budget.countsToday()[.checkIn] == 3)
+        clock.advance(by: 24 * 3_600)
+        #expect(await budget.permit(.checkIn) != nil)
+        #expect(SceneService.budgetReason(for: .checkIn, appInForeground: true) == .checkIn)
+        #expect(SceneService.budgetReason(for: .checkIn, appInForeground: false) == .checkIn)
+    }
+
     @Test("预算：跨当地日计数重置，且 10 分钟锚点一起清零")
     func resetsAcrossLocalDay() async {
         let clock = TestClock(Fixture.at(day: 0, hour: 23.9))

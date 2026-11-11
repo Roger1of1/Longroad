@@ -29,14 +29,20 @@ public struct PartPose: Sendable, Equatable {
     /// on the same PSD canvas, `art/attachments/<part>@<name>.png` (in the part's box, or in a box of its own placed by the
     /// part's strip map). A renderer without that attachment draws the part's own image.
     public var attachment: String?
+    /// A body drawn in its own step 2 slots (a `FigureBody` other than the reference): the image this part draws, a key of the
+    /// body's art (`slot` or `slot.attachment`, as `eye.open`, `chest`; its box is the art's), with `part` the first PSD's part
+    /// the slot stands for (the pelvis and the chest for the torso, the eye and the mouth for the features; `FigureSlot.part`)
+    /// and `attachment` only `hidden` or nil. Nil for the reference's parts: the part's own image or its attachment.
+    public var image: String?
 
     /// The attachment name that hides a part.
     public static let hidden = "none"
 
-    public init(part: FigurePart, strips: [StripPose], attachment: String? = nil) {
+    public init(part: FigurePart, strips: [StripPose], attachment: String? = nil, image: String? = nil) {
         self.part = part
         self.strips = strips
         self.attachment = attachment
+        self.image = image
     }
 
     /// Whether the part is hidden this frame.

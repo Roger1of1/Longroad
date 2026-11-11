@@ -41,11 +41,21 @@ extension SceneConstants.Scene {
         /// Confidence low; never calibrated (θ is, so θ_d follows the person's θ).
         public static let drainedThetaOffset: Double = 0.08
 
+        /// Strain days (Step C, 10 November 2026; plan `docs/plans/2026-11-10-picture-combinations-plan.md` §5 row R3, agreed in
+        /// principle by Roger): on an acute yellow or red day (`SettlementFacts.isAcuteStrain`) the figure's spirit still follows
+        /// current energy, reported or predicted, but is drawn never above this band — the middle one, steady (LP6's three bands:
+        /// 1–2 / 3 / 4–5). The slope stays steep (strain is what the slope means that day). A bouncing figure on a strain night has
+        /// no honest story; a figure with the energy of an ordinary day does. A display rule applied to the policy's reading
+        /// (`SpiritReading.capped(at:)`, `CurrentEnergyInputs.drawnReading(at:)`), not part of the policy: `rulesVersion` and the
+        /// shadow reading the check-ins record are unchanged by it.
+        public static let strainCeiling: SpiritBand = .steady
+
         /// The version of the rules above and in `CurrentEnergyPolicy` (validity, corrections, the sleep and horizon cuts, the LP4-D5
         /// band mapping, the predicted band rule and `CurrentEnergyPolicy.fallback`). Recorded with every check-in's shadow reading
         /// (31 October 2026, `CheckInExposure.ShadowSpirit.rulesVersion`) so that readings made under different rules are never
         /// pooled; while the policy only runs in shadow a change to it moves no SceneEngine version, so this number is the record.
-        /// Bump it with any change to those rules; switching the policy on (Step C) alone does not change them.
+        /// Bump it with any change to those rules; switching the policy on (Step C) alone does not change them, and neither does the
+        /// strain-day ceiling (`strainCeiling`, a display rule applied after the policy).
         public static let rulesVersion: Int = 1
     }
 }

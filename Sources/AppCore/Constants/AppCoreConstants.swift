@@ -19,9 +19,13 @@ public enum AppCoreConstants {
         /// 结算引起的 reload 每日 ≤ 3 次（规格 10.6 / 15「结算 1–3 次/日」；Task 12 把上限做成硬预算，超出的结算只写快照不 reload，
         /// 下一次放行的姿态刷新自然带上新快照）。
         public static let dailySettlementCap = 3
-        /// 合计目标 ≤ 30 次/日（规格 10.6「合计 ≤ 30 次/日，在 WidgetKit 40–70 次/日预算内」）。会话开始 / 结束、运动结束、
+        /// Reloads after a check-in with an energy answer, at most 3 per local day (LP4-D16, Step C, 10 November 2026; spec 10.6):
+        /// the figure's spirit follows the answer, so the widget gets it at once. Over the cap the snapshot is still written (the app
+        /// redraws at once) and the next permitted posture or settlement reload carries it to the widget.
+        public static let dailyCheckInCap = 3
+        /// 合计目标 ≤ 33 次/日（规格 10.6「合计 ≤ 33 次/日，在 WidgetKit 40–70 次/日预算内」; 30 until LP4 Step C added the check-in's 3）。会话开始 / 结束、运动结束、
         /// 年龄行不设单项上限（一天不会有几十场会话），超过合计目标只记日志，不阻断——会话的 reload 不能丢。
-        public static let dailyTotalTarget = 30
+        public static let dailyTotalTarget = 33
         /// App Group UserDefaults 里预算计数的键。
         public static let defaultsKey = "scene.reloadBudget"
         /// Ruled value, the spec gives none (30 October 2026, `docs/research/2026-10-30-update-latency.md`): a posture or position

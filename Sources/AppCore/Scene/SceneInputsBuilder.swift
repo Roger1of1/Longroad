@@ -17,8 +17,12 @@ public enum SceneInputsBuilder {
     /// 年龄行：结算存的是冻结的存储形，这里按 `language` 渲染成显示的那一行（`AgeLine.display`，阶段 5 copy-en，裁定 R-P5-A6）。
     /// `bodyAgeOptOut`（阶段 7 Task 7，`AppPreferences.bodyAgeOptOut`）：年龄行空、事实位带上关闭（场景锁体型、不画年龄的线稿）；
     /// 结算里的年龄照旧（后台照算，关了再开历史都在）。
+    /// `figureAge` (SceneEngine 3.12.0, the daily age's phase 2): the level of the settlement's cycle's `figureAgeShadow` record
+    /// (`SceneService` reads it; never recomputed for display). It reaches the facts only while the settlement is current: a pending
+    /// or stale picture keeps the reference figure, as its slope keeps the steady line.
     public static func facts(
-        settlement: DailySettlementSnapshot, freshness: SettlementFreshness, language: CopyLanguage, bodyAgeOptOut: Bool = false
+        settlement: DailySettlementSnapshot, freshness: SettlementFreshness, language: CopyLanguage, bodyAgeOptOut: Bool = false,
+        figureAge: FigureAgeLevel? = nil
     ) -> SettlementFacts {
         let isScored: Bool
         let isProvisional: Bool
@@ -48,7 +52,8 @@ public enum SceneInputsBuilder {
             ageHalfWidth: max(0, (settlement.baselineAgeUpper - settlement.baselineAgeLower) / 2),
             ageLine: bodyAgeOptOut ? "" : AgeLine.display(storedText: settlement.ageLine, language: language),
             isTravel: settlement.contextLabels.contains(ContextLabel.travel.rawValue),
-            bodyAgeOptOut: bodyAgeOptOut
+            bodyAgeOptOut: bodyAgeOptOut,
+            figureAge: freshness == .current ? figureAge : nil
         )
     }
 
@@ -64,10 +69,12 @@ public enum SceneInputsBuilder {
     /// 没有报告（旧周期、报告核心没建成或还没落）→ 与 `facts(settlement:freshness:language:bodyAgeOptOut:)` 相同：两边都是结算写的那一档。
     public static func facts(
         settlement: DailySettlementSnapshot, report: DailyReport?, freshness: SettlementFreshness, language: CopyLanguage,
-        bodyAgeOptOut: Bool = false
+        bodyAgeOptOut: Bool = false, figureAge: FigureAgeLevel? = nil
     ) -> SettlementFacts {
         guard let report else {
-            return facts(settlement: settlement, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut)
+            return facts(
+                settlement: settlement, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut, figureAge: figureAge
+            )
         }
         let reasons = Set(report.haze.reasons)
         var isProvisional = reasons.contains(.awaitingScore)
@@ -96,8 +103,18 @@ public enum SceneInputsBuilder {
             ageHalfWidth: max(0, (settlement.baselineAgeUpper - settlement.baselineAgeLower) / 2),
             ageLine: bodyAgeOptOut ? "" : AgeLine.display(storedText: settlement.ageLine, language: language),
             isTravel: reasons.contains(.travelNotAssessed),
-            bodyAgeOptOut: bodyAgeOptOut
+            bodyAgeOptOut: bodyAgeOptOut,
+            isAcuteStrain: freshness == .current && isAcuteStrain(report),
+            figureAge: freshness == .current ? figureAge : nil
         )
+    }
+
+    /// An acute yellow or red day (LP4 Step C, SceneEngine 3.11.0; plan `docs/plans/2026-11-10-picture-combinations-plan.md` row R3):
+    /// the report's sustained tier is Recover, which only the acute layer's yellow or a confirmed red gives (`StatusItem.tier`; band
+    /// tiers are go, steady or care). Read from the current settlement's own report only; a report with no readiness (haze-full)
+    /// is not a strain day. The figure's spirit is then drawn never above `SceneConstants.Scene.CurrentEnergy.strainCeiling`.
+    public static func isAcuteStrain(_ report: DailyReport) -> Bool {
+        report.readiness?.sustainedTier == .recover
     }
 
     /// 新鲜度判定：`latestCycle` 是库里 `start` 最新的周期（nil = 库里没周期）；比结算的周期新 → 今晨待打分；

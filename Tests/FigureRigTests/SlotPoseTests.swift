@@ -14,7 +14,7 @@ struct SlotPoseTests {
         case .rigid: return (1, 1)
         case .part(let part): if !FigureSkin.bends(part) { return (1, 1) }; (cell, most) = (22, 28)
         case .waist: (cell, most) = (10, 64)
-        case .hair: (cell, most) = (22, 28)
+        case .hair, .skirt: (cell, most) = (22, 28)
         }
         return (max(2, min(most, Int((box.width / cell).rounded(.up)))), max(2, min(most, Int((box.height / cell).rounded(.up)))))
     }
@@ -29,7 +29,7 @@ struct SlotPoseTests {
                 replay.advance(to: Double(mesh.step) / FigureActionPlayer.stepRate, everyStep: true)
                 let frame = replay.player.current
                 let skin = FigureSkin(joints: frame.joints, flex: replay.player.parameters.flex, hairRotation: frame.hairRotation,
-                                      tuftRotation: frame.tuftRotation)
+                                      tuftRotation: frame.tuftRotation, skeleton: .reference)
                 for (name, lab) in mesh.parts {
                     let slot = try #require(FigureSlot(rawValue: String(name.prefix { $0 != "." })), "\(name)")
                     let box = try #require(FigureSlot.imageBox(lab.image), "\(lab.image)")
@@ -47,10 +47,11 @@ struct SlotPoseTests {
                             switch rule {
                             case .rigid(let bone): placed = skin.bone(bone).apply(rest)
                             case .part(let part):
-                                placed = FigureSkin.bends(part) ? skin.deform(rest, FigureSkin.binding(part, at: rest))
+                                placed = FigureSkin.bends(part) ? skin.deform(rest, FigureSkin.binding(part, at: rest, .reference))
                                     : skin.bone(FigureSkin.rigidBone(part)).apply(rest)
-                            case .waist: placed = skin.deform(rest, SlotSkin.waistBinding(at: rest))
-                            case .hair: placed = skin.deform(rest, FigureSkin.hairBinding(at: rest))
+                            case .waist: placed = skin.deform(rest, SlotSkin.waistBinding(at: rest, .reference))
+                            case .hair: placed = skin.deform(rest, FigureSkin.hairBinding(at: rest, .reference))
+                            case .skirt: placed = skin.deform(rest, SlotSkin.skirtBinding(at: rest, box: box, .reference))
                             }
                             let world = ClipGoldenTests.world(placed)
                             let miss = hypot(world[0] - lab.positions[2 * k], world[1] - lab.positions[2 * k + 1])

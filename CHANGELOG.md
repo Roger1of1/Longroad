@@ -18,6 +18,126 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The older man walks with his cane (11 November 2026; Roger: "老人背后的那个手不用动，前面那个手应该提起拐杖去走"): the cane moves with
+  his far leg, lifted a little, swung forward and planted with that foot's step, its tip on one spot of the ground while he passes
+  over it; standing, it stays planted in front of him; his near arm reaches the cane's top and works it, and his back hand stays
+  still behind his back. Details: docs/handoffs/characters.md, "Props held: the cane (version 2)". Renders:
+  `docs/specs/ui-mocks/characters/old/`. Pending the Mac round. Changed outputs:
+  - SceneRendering 3.16.0 → 3.18.0 (3.17.0 is the grown-up man's lane): the older man's poses (FigureRig's `RigSkeleton.plantArm`,
+    `plantPlan`, `stillArm`; `figure-body-old.json` gains `arms` and `holds.plant`). `release-poses`: all cases as before. FigureRig
+    goldens: `lab-character-old.json` regenerated; the reference's and the test bodies' unchanged (their source hashes only). Tests
+    moved: `SceneRenderingPackageTests` (the version). No engine version, replay number or stored byte moved.
+
+- The figure is drawn at the day's age (11 November 2026, the daily age's phase 2; Roger asked for "a complete version" once
+  figures of other ages were painted): each morning's recorded age picks the body on Home and every widget, so an old-timer's day
+  draws the older man with his cane, the other days the reference until more ages are painted; Home's summary line leads with the
+  age ("An old-timer's day"), Notes has "Today's age" with its reason, a page with the three parts in words and the last seven
+  days, and Methods a section; body age off keeps a grown-up's day and shows no age. The Beta and Internal builds add a
+  drawing-only "Figure preview (beta)"; the public Release build has none of it. Pending the Mac round. Changed outputs:
+  - SceneEngine 3.11.0 → 3.12.0: `SettlementFacts.figureAge` (the current cycle's recorded level) → `SceneParameters.figureAge`
+    (`.middle` when body age is off, nil while sketched), carried by the expansion. Both optional and not encoded when nil.
+    Goldens: `MorningTierGoldenTests.goldenHash` and `currentEnergyHash` unchanged (nil is bitwise 3.11.0 apart from
+    `sceneVersion`); new `FigureAgeSceneTests`; `SceneEnginePackageTests` (the version). Forecast fingerprints and replay numbers
+    unchanged.
+  - SceneRendering 3.15.0 → 3.16.0: the day's age resolves the drawn body (`SceneFigureBody.resolved(family:level:)`), the older
+    man on old-timer's days; a picture without an age draws as 3.15.0 (`release-poses` unchanged). New `SceneFigureHead`,
+    `FigureAgeOverride`; VoiceOver names the day's age. `SceneRenderingPackageTests` (the version), `SceneVocabularyTests` (the
+    catalog count).
+  - `figureAgeShadow` records: additive `backfilled` (written only by the week strip's one-time backfill of the last seven settled
+    cycles; absent otherwise, so existing records encode as before); record version 1 and `DailyFigureAge` 1.0.0 unchanged.
+  - `AppPreferences`: additive `figureFamily` (encoded only when not `first`; stored JSON unchanged; the App Group schema lists it).
+  - lr-inspect section 17: backfilled records show as `b` and are left out of the agreement count.
+
+- The illustrator's grown-up (11 November 2026; Roger: 中年): standing upright in a long coat, he plays every walk, pose and action
+  of the first figure, and his coat moves with his legs: it opens over each stride, lies on the lap and hangs from the knees when he
+  sits, and hangs from the hips when he crouches. His far arm, which she did not paint, is a darker copy of the near one until she
+  does. He ships in the app's bundles (about 232 KB), the first family's middle age, but only the DEBUG launch argument
+  `-DVFigureBody middle` draws him until the choice of body is wired; Release draws the first figure as before. Details:
+  docs/handoffs/characters.md, "The grown-up and his coat". Renders: `docs/specs/ui-mocks/characters/middle/`.
+  Changed outputs:
+  - SceneRendering 3.15.0 → 3.17.0 (3.16.0 is the wiring of the choice of body, on its own branch): a new body that ships
+    (`figure-body-middle.json`, `figure-part-middle-*.png`) and a new optional slot `skirt` (FigureRig's `FigureSlot.skirt`,
+    `SlotSkin.skirtBinding`, four blended bones in `FigureSkin`, a fourth bone in a binding). `release-poses`: all cases as before.
+    FigureRig goldens: new `lab-character-middle.json` (with the skirt's meshes in eight stills); the reference's, the test bodies'
+    and the older man's unchanged (their source hashes only). The lab no longer retargets a playing clip twice when it sizes its
+    exit fade (no committed golden moved). Tests moved: `SceneRenderingPackageTests` (the version), `CharacterGoldenTests` and
+    `FigureBodyCatalogTests` (the bundled catalog's middle age is him), `FigureBodyRenderingTests` (the bundled catalog's painted
+    ages; a latent failure since the older man shipped). No engine version, replay number or stored byte moved.
+- The figure's spirit follows the person's energy now (10 November 2026, LP4 Step C; Roger's go in the
+  [picture-combinations plan](docs/plans/2026-11-10-picture-combinations-plan.md) §3): the head, the step and the cadence follow
+  the latest answer to "How do you feel?" for up to 3 hours (cut by a recorded sleep and the 04:00 scene day), else the body's
+  estimate from the sky's forecast, else unknown (the steady figure, "not known yet" in words), no longer the morning's slope
+  tier; on an acute yellow or red day never above steady (plan row R3). It changes on time in the app and the widgets with the
+  app asleep; an energy answer reloads the widget (at most 3 a day). Home's Notes gain an Energy entry and page ("Estimated" for
+  the body's estimate). The slope is unchanged. Pending the Mac round and the 6f check on Roger's store. Changed outputs:
+  - SceneEngine 3.10.0 → 3.11.0: production composes with `SpiritPolicy.currentEnergy`, so `SceneParameters.spirit` follows the
+    current-energy reading under the strain-day ceiling (`SceneConstants.Scene.CurrentEnergy.strainCeiling`, `.steady`), and the
+    expansion changes it at an answer's end, each predicted change and the scene day's end. New optional encoded fields:
+    `SceneParameters.spiritReading`, `SpiritReading.uncappedBand`, `CurrentEnergyInputs.ceiling`, `SettlementFacts.isAcuteStrain`
+    (only when true); older payloads decode and expand as before. Goldens: `MorningTierGoldenTests.goldenHash` unchanged (the
+    `.morningTier` rollback reproduces 3.10.0 bit for bit apart from `sceneVersion`); new `currentEnergyHash` beside it;
+    `SceneEnginePackageTests` (the version). Forecast fingerprints and replay numbers unchanged. `CurrentEnergyPolicy.rulesVersion`
+    stays 1 (the ceiling is a display rule after the policy; the shadow reading the check-ins record is unchanged).
+  - AppCore: `ReloadBudget.Reason.checkIn` (new stored reason name in the reload counts and `sceneReload` events),
+    `dailyCheckInCap` 3, `dailyTotalTarget` 30 → 33. No storage schema change.
+
+- The illustrator's older man (10 November 2026): her second figure, stooped and walking with a cane, plays every walk, pose and
+  action of the first, holds his cane in his near hand throughout (its tip never under the ground) and has calmer standing picks.
+  He ships in the app's bundles (about 235 KB) but only the DEBUG launch argument `-DVFigureBody old` draws him until the choice of
+  body is wired; Release draws the first figure as before. Details: docs/handoffs/characters.md, "An unnamed Procreate export" and
+  "Props held". Renders: `docs/specs/ui-mocks/characters/old/`.
+  Changed outputs:
+  - SceneRendering 3.14.0 → 3.15.0: a new body that ships (`figure-body-old.json`, `figure-part-old-*.png`), the prop slot `cane`,
+    a held prop's arm (`RigSkeleton.holdArm`), an older body's standing table (`FigureActionTriggers.older`). `release-poses`: all
+    cases as before. FigureRig goldens: new `lab-character-old.json`; the reference's and the test bodies' unchanged (their source
+    hashes only). Tests moved: `SceneRenderingPackageTests` (the version), `CharacterGoldenTests` (the bodies, now with `old`). No
+    engine version, replay number or stored byte moved.
+- Calmer hands in five of the figure's small actions on Home (10 November 2026; Roger: "可以", to slowing the fast hands; the
+  figure-animation handoff, "Calm hands"): shading the eyes, wiping the brow, yawning, stretching and scratching the head keep
+  their poses and beats, but the hand no longer flicks up or drops in a frame or two; each takes 0.1 to 0.5 seconds longer. The
+  stretch a walking figure does when a focus session ends is unchanged. Renders: `docs/specs/ui-mocks/figure-calm-hands/`.
+  Changed outputs:
+  - SceneRendering 3.13.0 → 3.14.0: FigureRig's bundled `shade_eyes`, `wipe_sweat`, `yawn`, `stretch` and `scratch_head` are
+    slower where a joint's step changed by more than 20 PSD px between two 30 fps frames (largest 74.5 → 19.4 px). `release-poses`:
+    the two "home" cases changed, every other case as before. FigureRig goldens moved: the lab goldens' sequences that play these
+    clips (`scratch_standing`, `scratch_seated`, `stretch`, `opt_c2_weights`; the director's `stretch_go`, `idle_picks`,
+    `walk_scratch_stop`; the test bodies' `scratch_standing` and `stretch`) and the five clips' stills, and the mesh golden's
+    stretch pose (frame 57 → 58); every other golden, still and the walk's fingerprints unchanged. Tests moved:
+    `SceneRenderingPackageTests` (the version), `HomeLivelyTests.picksOverTheHold` (each pick at most 21 PSD px on its own). No
+    engine version, replay number or stored byte moved.
+- The figure's daily age, phase 1, no UI (10 November 2026; Roger said "可以" to every recommendation of the
+  [design note](docs/plans/2026-11-10-figure-daily-age-design.md)): the rule that will set the figure's age each morning (a child's,
+  a grown-up's or an old-timer's day, from last night's heart and sleep and yesterday's steps, each against the person's own
+  normal and ranked among their own recent days) now ships in Insights, and each morning's settlement records the level once, in
+  shadow. Nothing in the app shows it, says it or notifies it yet. `lr-inspect` section 17 replays a copied store through the rule
+  and prints the last 90 days as a strip with each day's parts, for the real-data check on Roger's own store (field validation item
+  82). The spec carries the adopted decisions, including the exception to §7.4 / §10.6 for the figure's age on strain nights.
+  Changed outputs:
+  - New: `DailyFigureAge.version` 1.0.0 (Insights; the replay lab's `daily-age preview 1` moved unchanged; constants in
+    `InsightsConstants.FigureAge`, pinned by `DailyFigureAgeTests`). `Insights.version` stays 1.4.0: no `DailyReport` or other
+    data product reads it, so no stored report is rebuilt.
+  - New stored record: `figureAgeShadow` events (`FigureAgeShadow` record version 1, `CanonicalJSON`, bytes pinned by
+    `FigureAgeShadowTests`), one per cycle from its first settlement with a level, never rewritten; additive, in the encrypted
+    backup with the event log (the backup schema's event-kind description lists it), never in the wellness export.
+  - The replay lab's section 43 now calls the shipped function: its numbers are unchanged (the Linux preview re-run gives the same
+    section line for line but for the run information line, which now names the shipped rule). No engine output, golden or
+    fingerprint moved.
+
+- Home's figure lively and never stuck (10 November 2026; Roger on TestFlight 1594.2: "不够在手机里活动度，感觉有时候卡住了也不确定";
+  the figure-animation handoff, "Home's figure lively and never stuck"): between its small actions the figure now breathes visibly
+  and a light breeze, coming and going, leans and waves its scarf and stirs its hair, so it is never still on Home. It does its
+  first action within 1–3 seconds and then one after every 3–8 seconds of breathing (resting: 2–5, then 5–12), from ten calm actions
+  (resting: seven), never the same twice in a row and in another order each time Home opens; the shift of weight is back without
+  its jolt. A clock moved back no longer freezes it. Widgets and Reduce Motion are unchanged. Renders: `docs/specs/ui-mocks/figure-lively/`.
+- The app can draw the figure at other ages and builds (10 November 2026; Roger: one painted figure a week, the middle-aged man
+  first): a body imported into the parts lab reaches the app by regenerating two tables and its images, walks its own walk on its
+  own legs, plays every action fitted to its proportions, and is drawn in its own painted parts. Which figure a person sees is not
+  wired yet (their chosen family and the day's age level, Roger's decisions of 9 and 10 November): every build still draws the
+  first figure; a DEBUG launch argument shows another for screenshots. Changed outputs:
+  - SceneRendering 3.12.0 → 3.13.0: a body in the environment (`sceneFigureBody`, DEBUG only until wired) draws it; without one
+    every build draws as 3.12.0 (`release-poses` all as before). `SceneRenderingPackageTests` pins 3.13.0. No replay numbers
+    move.
+
 - The figure on Home and in the widgets is drawn in color whenever the picture has any of today's data (9 November 2026; Roger,
   after TestFlight 1567.2, found the gray sketch lifeless while his body age calibrates: "只要有当天的数据，小人就用彩色画" was
   proposed and he said "可以"). The gray sketch is left for a day with no data at all: no sleep this morning, no steps today and no
@@ -259,6 +379,19 @@ and "RD-1".
   App assets: the four dark `*-recess-shadow` masks (an all-round soft inner edge); the light masks are byte-identical. No engine,
   snapshot, stored-format or fingerprint change; tests moved: `SceneRenderingPackageTests` (the version), the widget planner's
   expected dates (`SceneWidgetPlannerTests`), new `SceneDaylightTests` (also on Linux) and `SceneDaylightRenderingTests`.
+- SceneRendering 3.11.0 → 3.12.0 (10 November 2026, Home's figure lively and never stuck). What Release draws: the moving standing,
+  reading and resting figure plays its hold with the player's breath at 2 and a breeze at 1 (`FigureActionStage.standingBreath`,
+  `standingBreeze`), the new tables (`FigureActionTriggers.recommended`: first wait 1–3 s, then 3–8 s, ten picks; `resting`: 2–5 s,
+  then 5–12 s, seven picks; no clip twice in a row), and a posture's stage seeded by the second it starts (a frozen stage keeps seed
+  1). `release-poses`: the moving standing, reading and resting cases and the two "home" cases changed (the breath, the breeze, the
+  seed, the picks); every still, walking, running, the stretch after a session and the walk's change of body unchanged. FigureRig (no
+  version of its own; not an engine): the player's opt-in options `breath` and `breeze` (defaults: the lab's), an additive instance
+  no longer drops the instances under it (the lab golden `v2_look_sway_nod` moved by up to 0.46 px from step 1176, `t_nod` over a
+  fading `t_sway`; a new golden sequence `opt_home_breath_breeze`; every other golden, still and the walk's fingerprints unchanged),
+  `FigureIdleSchedule.lastPick`. Tests moved: `ActionStageTests` (the tables, the idle draws; `picksOverTheBreath` replaced by
+  `HomeLivelyTests.picksOverTheHold`), `ClipGoldenTests` (19 sequences), `SceneRenderingPackageTests` (the version), the comments of
+  `RigPoseSourcePostureTests.standingAlive`; new `HomeLivelyTests` and `RigPoseSourcePostureTests.stageClockAndSeed`. No engine
+  version, replay number or stored byte moved.
 - The engines review's no-output fixes (8 November 2026; E3, E4, E5, E7, E9, E10, E13, E14): None. No engine, Insights or lab
   output, version, `PlatformFingerprint` value, golden or stored byte moved; the replay lab's `--preset smoke`, `--comparators`,
   `--acute-gap`, `--level-shift` and `--apple-acute-gap` smoke reports are byte-identical before and after on Linux. ModelEngine

@@ -31,6 +31,13 @@ What it writes:
   pixels on the scaled grid, the PSD's layer order, the drawn figure's height, a point of the ground its soles stand on, and
   the attachments' boxes).
 - `tools/watercolor-art/figure-parts.json`: the same table for the Python tools (render_figure_still.py, the mock-ups).
+- Every other body in the lab's registry (`characters/index.json`; docs/handoffs/characters.md, "Adding a figure to the app"):
+  its step 2 images (its own layers over the stand-ins the importer made for it, as tools/figure-rig/gen_art.py lists them in
+  its `figure-body-<id>.json`) resampled the same way, as `figure-part-<id>-<key>.png` (`<key>` the lab's `slot` or
+  `slot.attachment` with `@` for the dot: `figure-part-middle-eye@open.png`): in `Sources/SceneRendering/Resources` for a body
+  that ships, in `App/Debug/FigureBodies` for a TEST-ONLY one (bundled only by the app's Debug configuration). The renderer
+  finds each image's place from its box by the same grid (`FigureBodyImages`). The reference's 20 parts and attachments are
+  the names without a `-` after `figure-part-`.
 
 The scale: the figure is drawn largest on Home on a 440-pt-wide iPhone (Pro Max): the 386 : 428 frame is 424 pt wide there, the
 scene inside its insets about 389 pt, so the layout's figure box is 0.26 x 389 = 101 pt and the figure (1.2 x the box,
@@ -81,6 +88,15 @@ IMAGE_SCALE = 0.375
 MARGIN = 1
 # Ink: the threshold the five-piece figure's build used for its frame and feet.
 INK_ALPHA = 40
+
+# Other bodies (see the header): the lab's registry, and where a TEST-ONLY body's images go.
+CHARACTERS = ROOT / "examples" / "character-parts-lab" / "characters"
+DEBUG_BODIES = ROOT / "App" / "Debug" / "FigureBodies"
+
+
+def is_reference_image(path: Path) -> bool:
+    """A reference image (`figure-part-<part>` or `figure-part-<part>@<attachment>`), not another body's (`figure-part-<id>-<key>`)."""
+    return "-" not in path.stem[len("figure-part-"):]
 
 # `FigurePart` (Sources/FigureRig/FigurePose.swift): raw value -> case name.
 CASES = {
@@ -264,6 +280,71 @@ def build(table, sources, attachments=None):
     return images, record
 
 
+# --- other bodies -----------------------------------------------------------------------------------------------------------
+
+def body_images():
+    """{path: image} for every registered body other than the reference (see the header)."""
+    registry = json.loads((CHARACTERS / "index.json").read_text()) if (CHARACTERS / "index.json").exists() else {"characters": []}
+    out = {}
+    for entry in registry["characters"]:
+        cid = entry["id"]
+        if cid == registry.get("default", "young"):
+            continue
+        if not cid.replace("_", "").isalnum() or cid != cid.lower():
+            raise SystemExit(f"{cid}: a body's id is lowercase letters, digits and underscores (its images are named by it)")
+        folder = CHARACTERS.parent / entry["dir"]
+        info = json.loads((folder / "character.json").read_text())
+        art = (folder / (info.get("art") or ".")).resolve()
+        meta = json.loads((art / "parts.json").read_text())
+        if meta.get("version") != 2:
+            raise SystemExit(f"{cid}: the app draws another body in its step 2 slots; its parts.json is version {meta.get('version')}")
+        sources = {}
+        for key, m in (meta.get("images") or {}).items():
+            if (art / f"{key}.png").exists():
+                sources[key] = (art / f"{key}.png", m["bbox"])
+        standins = art / "standins" / "parts.json"
+        if standins.exists():
+            table = json.loads(standins.read_text())
+            for key, m in list(table["images"].items()) + list((table.get("fills") or {}).items()):
+                if key not in sources:
+                    sources[key] = (art / "standins" / f"{key}.png", m["bbox"])
+        folder_out = DEBUG_BODIES if entry.get("testOnly") else RESOURCES
+        # a delivery's whole-sweater or features layer is split into slots by the stand-ins; the app draws the slots, not the
+        # layer (tools/figure-rig/gen_art.py WHOLE_LAYERS)
+        for key in sorted(k for k in sources if k not in ("torso", "features", "eye_hi")):
+            path, box = sources[key]
+            image = Image.open(path).convert("RGBA")
+            if image.size != (box[2] - box[0], box[3] - box[1]):
+                raise SystemExit(f"{cid} {key}: image {image.size} does not match its box {box}")
+            name = f"figure-part-{cid}-{key.replace('.', '@')}.png"
+            out[folder_out / name] = resample(image, box, scaled_grid(box))
+    return out
+
+
+def existing_body_images():
+    found = [p for p in RESOURCES.glob("figure-part-*.png") if not is_reference_image(p)]
+    if DEBUG_BODIES.is_dir():
+        found += sorted(DEBUG_BODIES.glob("figure-part-*.png"))
+    return sorted(found)
+
+
+def check_bodies(images) -> list:
+    problems = []
+    for path, image in images.items():
+        if not path.exists():
+            problems.append(f"missing {path.relative_to(ROOT)}")
+            continue
+        found = Image.open(path)
+        if found.mode != "RGBA" or found.size != image.size:
+            problems.append(f"{path.name}: {found.mode} {found.size}, expected RGBA {image.size}")
+            continue
+        delta = np.abs(np.asarray(found, np.int16) - np.asarray(image, np.int16)).max()
+        if delta:
+            problems.append(f"{path.name}: pixels differ (largest channel difference {delta})")
+    problems += [f"stale {p.relative_to(ROOT)}" for p in existing_body_images() if p not in images]
+    return problems
+
+
 # --- the tables ---------------------------------------------------------------------------------------------------------------
 
 def number(value) -> str:
@@ -396,8 +477,11 @@ def check(images, record) -> int:
         delta = np.abs(np.asarray(found, np.int16) - np.asarray(image, np.int16)).max()
         if delta:
             problems.append(f"{path.name}: pixels differ (largest channel difference {delta})")
-    stale = sorted(p.name for p in RESOURCES.glob("figure-part-*.png") if p.stem[len("figure-part-"):] not in images)
+    stale = sorted(p.name for p in RESOURCES.glob("figure-part-*.png")
+                   if is_reference_image(p) and p.stem[len("figure-part-"):] not in images)
     problems += [f"stale {name}" for name in stale]
+    bodies = body_images()
+    problems += check_bodies(bodies)
     for path, text in ((SWIFT_TABLE, swift_table(record)), (JSON_TABLE, json_table(record))):
         if not path.exists() or path.read_text() != text:
             problems.append(f"{path.relative_to(ROOT)} differs from what the script writes")
@@ -412,7 +496,8 @@ def check(images, record) -> int:
     total = sum((RESOURCES / f"figure-part-{name}.png").stat().st_size for name in parts)
     extra = sum((RESOURCES / f"figure-part-{name}.png").stat().st_size for name in extras)
     print(f"build_figure_parts --check: {len(parts)} part images ({total:,} bytes) and {len(extras)} attachments "
-          f"({extra:,} bytes), FigurePartArt.swift and figure-parts.json match")
+          f"({extra:,} bytes), FigurePartArt.swift and figure-parts.json match; {len(bodies)} images of other bodies "
+          f"({sum(p.stat().st_size for p in bodies):,} bytes) match")
     return 0
 
 
@@ -436,7 +521,8 @@ def main() -> int:
         return check(images, record)
 
     for stale in RESOURCES.glob("figure-part-*.png"):
-        stale.unlink()
+        if is_reference_image(stale):
+            stale.unlink()
     for name, image in images.items():
         image.save(RESOURCES / f"figure-part-{name}.png", optimize=True)
     SWIFT_TABLE.write_text(swift_table(record))
@@ -448,6 +534,16 @@ def main() -> int:
     print(f"{len(parts)} part images at {IMAGE_SCALE} image px per PSD px, {total:,} bytes; {len(extras)} attachments "
           f"({', '.join(sorted(extras))}), {extra:,} bytes; figure height {record['figureHeight']} PSD px, "
           f"ground {record['ground']}")
+    bodies = body_images()
+    for stale in existing_body_images():
+        if stale not in bodies:
+            stale.unlink()
+    for path, image in bodies.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        image.save(path, optimize=True)
+    shipped = [p for p in bodies if p.parent == RESOURCES]
+    print(f"{len(bodies)} images of other bodies ({sum(p.stat().st_size for p in bodies):,} bytes; "
+          f"{len(shipped)} shipped, {len(bodies) - len(shipped)} TEST-ONLY in {DEBUG_BODIES.relative_to(ROOT)})")
     return 0
 
 

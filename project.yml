@@ -164,6 +164,14 @@ targets:
         # `Shared/Intents/` 的 `LiveActivityIntent`（开始 / 结束专注、自评）编进 app 与 widget 两个 target，由系统在 app 进程执行；
         # 执行体 `App/Intents/FocusIntentHandler.swift` 只在 app target 里，`perform()` 靠这个条件只在 app 里调它（阶段 3 Task 14）。
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LONGROAD_APP"
+        # The TEST-ONLY figure bodies (10 November 2026; docs/handoffs/characters.md): `App/Debug/FigureBodies/` holds their tables
+        # (`figure-body-test_*.json`) and images (`figure-part-test_*-*.png`), written by tools/figure-rig/gen_art.py and
+        # tools/watercolor-art/build_figure_parts.py, for the DEBUG launch argument `-DVFigureBody`. Every configuration leaves them
+        # out by name; Debug alone (below) bundles them. tools/check-release-harness.sh refuses their marker in a shipping build.
+        EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_*"
+      configs:
+        Debug:
+          EXCLUDED_SOURCE_FILE_NAMES: ""
 
   LongroadWidget:
     type: app-extension
