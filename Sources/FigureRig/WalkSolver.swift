@@ -278,6 +278,14 @@ enum WalkSolver {
         )
         let moving = p.secondary && dt > 0
         for side in 0...1 {
+            // A body whose far arm is still (character.json `arms.far`) walks and stands with it as drawn against the chest; in the
+            // run (the lab: not `running`) it swings with the run.
+            if side == 1 && K.farArmStill && !p.gait.isRun {
+                let local = K.shoulderLocal.far
+                arms.far = K.stillArm(shoulder: chest.point(a: local.x, b: local.y),
+                                      chestTurn: atan2(neck.y - spineMid.y, neck.x - spineMid.x) - K.restChestDirection)
+                continue
+            }
             let drawn = K.arms[side]
             let ua: Double, elbowBend: Double
             if moving {
@@ -314,15 +322,18 @@ enum WalkSolver {
                                        hand: wrist + RigMath.down(a0 + el + 6 + wristLag, K.hand), bow: bow)
         }
 
-        // A body holding a prop: the near arm on it (the stand's pose standing, the walk's walking and running).
+        // A body holding a prop: the near arm on it (the stand's pose standing, the walk's walking and running), or planted where the walk's
+        // phase or the stand's root puts its tip (`holds.plant`).
         if K.hold != nil {
             var held = LabJoints(
                 hip: hip, spineMid: spineMid, neck: neck, headBase: headBase, head: head, headAngle: headAngle,
                 legs: legs, arms: arms, tail: [], tailAngles: [], groundY: lower.groundY, phase: phase, originX: lower.originX
             )
-            let share: Double
-            if case .walking = posture { share = 1 } else { share = 0 }
-            K.holdArm(&held, walk: share, tangent: tan(th * RigMath.degree))
+            let walking: Bool
+            if case .walking = posture { walking = true } else { walking = false }
+            // (in the run the cane keeps version 1's pose: planted at a run's stride it would vault the old man)
+            let plan = p.gait.isRun ? nil : K.plantPlan(walking: walking, hipX: s.hipX, phase: phase, distance: walking ? gait(p, slope: th).distance : 0)
+            K.plantArm(&held, plan: plan, walk: walking ? 1 : 0, tangent: tan(th * RigMath.degree))
             arms = held.arms
         }
         let tail = ScarfModel.hang(spineMid: spineMid, neck: neck, chest: chest, dt: dt, live: moving, state: &s.scarf, clock: s.simT,
@@ -626,5 +637,12 @@ enum ScarfModel {
             return smoothMax(RigMath.lerp(drawn, free, c.gravity), backLine, softness)
         }
         return (targets, backLine)
+    }
+}
+
+extension ScarfModel {
+    /// A turn in radians, in [−π, π) (the lab's `wrapR`), which the held and planted arm (`RigSkeleton.plantArm`) mixes by.
+    static func wrapRadians(_ d: Double) -> Double {
+        (d.truncatingRemainder(dividingBy: 2 * Double.pi) + 3 * Double.pi).truncatingRemainder(dividingBy: 2 * Double.pi) - Double.pi
     }
 }

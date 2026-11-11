@@ -160,6 +160,12 @@ public final class SceneScreenModel {
         chrome.drawsLastScene ? snapshot : nil
     }
 
+    /// The person's figure family (the daily age's phase 2; `AppPreferences.figureFamily`): Home's picture draws the day's age
+    /// (`SceneParameters.figureAge`) in it.
+    public var figureFamily: String {
+        settingsPort.homePreferences.figureFamily
+    }
+
     /// `drawnSnapshot(under:)` under the chrome now, for a view that needs nothing else from it.
     public var drawnSnapshot: SceneSnapshot? {
         drawnSnapshot(under: chrome)

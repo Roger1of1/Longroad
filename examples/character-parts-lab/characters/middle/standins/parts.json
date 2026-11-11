@@ -1,0 +1,262 @@
+{
+ "version": 2,
+ "standIns": true,
+ "note": "Stand-ins made by tools/make_standins.py from this character's own parts for what its delivery lacks. Not final art.",
+ "canvas": [
+  2571,
+  1668
+ ],
+ "images": {
+  "chest": {
+   "bbox": [
+    845,
+    348,
+    1051,
+    708
+   ],
+   "from": "torso above the waist, fading out across the waist band"
+  },
+  "eye.closed": {
+   "bbox": [
+    974,
+    192,
+    1036,
+    247
+   ],
+   "from": "copy of eye.open"
+  },
+  "eye.half": {
+   "bbox": [
+    974,
+    192,
+    1036,
+    247
+   ],
+   "from": "copy of eye.open"
+  },
+  "eye.smile": {
+   "bbox": [
+    974,
+    192,
+    1036,
+    247
+   ],
+   "from": "copy of eye.open"
+  },
+  "eye.up": {
+   "bbox": [
+    974,
+    192,
+    1036,
+    247
+   ],
+   "from": "copy of eye.open"
+  },
+  "farm_far": {
+   "bbox": [
+    880,
+    642,
+    1006,
+    964
+   ],
+   "from": "copy of farm_near, moved to the far shoulder and shaded as the first PSD's far farm",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "farm_near"
+    ],
+    "method": "the near arm's part (her paint) moved by the far shoulder's offset from the near one and its colour multiplied by the first PSD's far-over-near ratio for that part, as her far arm is drawn darker",
+    "replacedBy": "farm_far"
+   }
+  },
+  "hand_far.fist": {
+   "bbox": [
+    910,
+    931,
+    999,
+    1081
+   ],
+   "from": "copy of hand_far.relaxed"
+  },
+  "hand_far.open": {
+   "bbox": [
+    910,
+    931,
+    999,
+    1081
+   ],
+   "from": "copy of hand_far.relaxed"
+  },
+  "hand_far.relaxed": {
+   "bbox": [
+    910,
+    931,
+    999,
+    1081
+   ],
+   "from": "copy of hand_near.relaxed, moved to the far shoulder and shaded as the first PSD's far hand",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "hand_near.relaxed"
+    ],
+    "method": "the near arm's part (her paint) moved by the far shoulder's offset from the near one and its colour multiplied by the first PSD's far-over-near ratio for that part, as her far arm is drawn darker",
+    "replacedBy": "hand_far.relaxed"
+   }
+  },
+  "hand_near.fist": {
+   "bbox": [
+    918,
+    925,
+    1007,
+    1075
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.hold": {
+   "bbox": [
+    918,
+    925,
+    1007,
+    1075
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.open": {
+   "bbox": [
+    918,
+    925,
+    1007,
+    1075
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.palm_up": {
+   "bbox": [
+    918,
+    925,
+    1007,
+    1075
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.scratch": {
+   "bbox": [
+    918,
+    925,
+    1007,
+    1075
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "mouth.content": {
+   "bbox": [
+    992,
+    294,
+    1023,
+    301
+   ],
+   "from": "copy of mouth.smile"
+  },
+  "mouth.yawn": {
+   "bbox": [
+    992,
+    294,
+    1023,
+    301
+   ],
+   "from": "copy of mouth.smile"
+  },
+  "pelvis": {
+   "bbox": [
+    835,
+    647,
+    1051,
+    850
+   ],
+   "from": "torso from the hip line to the waist (no seat: the skirt covers it)"
+  },
+  "shoulder_near": {
+   "bbox": [
+    866,
+    382,
+    1026,
+    542
+   ],
+   "from": "soft round cap of the paint at the near shoulder (uarm_near over torso)"
+  },
+  "skirt": {
+   "bbox": [
+    752,
+    824,
+    1052,
+    1323
+   ],
+   "from": "torso below the hip line (a long coat or a dress), from 0.1 units above it",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "torso"
+    ],
+    "method": "the delivery's torso (a long coat) cut across the pelvis's axis at the hip (the pelvis fading out over 0.05 units above it): below the line (and 0.1 units above it, under the pelvis) the skirt, whose part below the hip follows the thigh in front and the thigh behind (lab/rig.js skirtMesh); above it the pelvis and the chest, without the seat",
+    "replacedBy": "skirt"
+   }
+  },
+  "uarm_far": {
+   "bbox": [
+    877,
+    401,
+    998,
+    735
+   ],
+   "from": "copy of uarm_near, moved to the far shoulder and shaded as the first PSD's far uarm",
+   "interim": {
+    "interim": true,
+    "sources": [
+     "uarm_near"
+    ],
+    "method": "the near arm's part (her paint) moved by the far shoulder's offset from the near one and its colour multiplied by the first PSD's far-over-near ratio for that part, as her far arm is drawn darker",
+    "replacedBy": "uarm_far"
+   }
+  }
+ },
+ "slots": {
+  "hand_near": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed",
+    "open",
+    "fist",
+    "scratch",
+    "hold",
+    "palm_up"
+   ]
+  },
+  "hand_far": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed",
+    "open",
+    "fist"
+   ]
+  },
+  "eye": {
+   "default": "open",
+   "attachments": [
+    "open",
+    "half",
+    "closed",
+    "up",
+    "smile"
+   ]
+  },
+  "mouth": {
+   "default": "smile",
+   "attachments": [
+    "smile",
+    "yawn",
+    "content"
+   ]
+  }
+ }
+}

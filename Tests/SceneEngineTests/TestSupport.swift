@@ -115,14 +115,15 @@ enum SceneFixtures {
         ageLine: String = "比实际 −3 岁 (35–39)",
         isTravel: Bool = false,
         bodyAgeOptOut: Bool = false,
-        isAcuteStrain: Bool = false
+        isAcuteStrain: Bool = false,
+        figureAge: FigureAgeLevel? = nil
     ) -> SettlementFacts {
         SettlementFacts(
             statusTier: statusTier, isProvisional: isProvisional, isScored: isScored,
             hasSleepRecord: hasSleepRecord, watchWornYesterday: watchWornYesterday,
             isAgeCalibrating: isAgeCalibrating, ageDisplayDelta: ageDisplayDelta,
             ageHalfWidth: ageHalfWidth, ageLine: ageLine, isTravel: isTravel, bodyAgeOptOut: bodyAgeOptOut,
-            isAcuteStrain: isAcuteStrain
+            isAcuteStrain: isAcuteStrain, figureAge: figureAge
         )
     }
 

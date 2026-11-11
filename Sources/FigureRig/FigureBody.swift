@@ -140,6 +140,22 @@ public final class FigureBody: Sendable {
                   FigureSlot(rawValue: holds.prop)?.isOptional == true, images[holds.prop] != nil
             else { throw refuse("\(file.id): holds is not a prop with its image held in the near hand") }
             character.holds = (Vec2(x: holds.tip[0], y: holds.tip[1]), holds.pose.stand.angles, holds.pose.walk.angles)
+            if let plant = holds.plant {
+                let numbers = [plant.stance, plant.ahead, plant.lift, plant.stand.ahead, plant.stand.tilt] + plant.tilt
+                guard plant.with == "far" || plant.with == "near", plant.tilt.count == 2, numbers.allSatisfy(\.isFinite),
+                      plant.stance > 0, plant.stance < 1
+                else { throw refuse("\(file.id): holds.plant is not a step of its prop") }
+                let unit = RigSkeleton.unit
+                character.plant = RigSkeleton.Plant(
+                    side: plant.with == "near" ? 0 : 1, stance: plant.stance, ahead: plant.ahead / unit, lift: plant.lift / unit,
+                    tilt: (plant.tilt[0] * RigMath.degree, plant.tilt[1] * RigMath.degree),
+                    standAhead: plant.stand.ahead / unit, standTilt: plant.stand.tilt * RigMath.degree
+                )
+            }
+        }
+        if let far = file.arms?.far {
+            guard far == "still" || far == "swing" else { throw refuse("\(file.id): arms.far is neither still nor swing") }
+            character.farArmStill = far == "still"
         }
         let skeleton = RigSkeleton(landmarks: landmarks, character: character)
         id = file.id
@@ -292,10 +308,34 @@ private struct FigureBodyFile: Decodable {
             let walk: Pose
         }
 
+        /// Its step (version 2): the leg it steps with ("far" or "near"), the share of the cycle it stands, where it stands ahead
+        /// of the hip in the stance's middle and its tip's lift (PSD px), its lean at the landing and at the lift (degrees), and
+        /// standing, where it stands ahead of the stand's root (PSD px) and its lean.
+        struct Plant: Decodable {
+            struct Stand: Decodable {
+                let ahead: Double
+                let tilt: Double
+            }
+
+            let with: String
+            let stance: Double
+            let ahead: Double
+            let lift: Double
+            let tilt: [Double]
+            let stand: Stand
+        }
+
         let hand: String
         let prop: String
         let tip: [Double]
         let pose: Poses
+        let plant: Plant?
+    }
+
+    /// How the arms move in the walk and the stand (character.json `arms`): the far arm "still" (as drawn against the chest) or
+    /// "swing" (the default).
+    struct Arms: Decodable {
+        let far: String?
     }
 
     let format: String
@@ -308,6 +348,7 @@ private struct FigureBodyFile: Decodable {
     let walk: String
     let style: Style?
     let stand: Stand?
+    let arms: Arms?
     let holds: Holds?
     let canvas: [Double]?
     let ground: [Double]?

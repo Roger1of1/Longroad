@@ -95,15 +95,19 @@ struct ShadowIsolationGuardTests {
             allowed: IssuedReadinessGuardTests.shadowAllowed,
             commentOnly: []
         ),
-        // The figure's daily age, phase 1 (10 November 2026; design note docs/plans/2026-11-10-figure-daily-age-design.md): the
-        // rule, its level type and its shadow record are named only where they are defined, assembled and recorded, and in the
-        // settlement's one write call. Nothing that draws, says or notifies anything names them until phase 2 (the picture, the
-        // resolver, the week strip), which widens this list with Roger's go.
+        // The figure's daily age (design note docs/plans/2026-11-10-figure-daily-age-design.md). Phase 1 (10 November 2026) kept
+        // the rule, its level and its record out of everything that draws, says or notifies; phase 2 (11 November 2026, Roger's
+        // "a complete version") draws and says the level, so the level (`FigureAgeLevel`) is a picture type like `StatusTier` and
+        // is no longer guarded. Two guards remain. The rule is run only where the settlement records it (and the week strip's
+        // backfill, which records it once): the picture and the words read the record, never a recomputation. The record is
+        // named only where it is written, read for the picture, and shown.
         Shadow(
-            name: "The figure's daily age (phase 1)",
-            tokens: ["DailyFigureAge", "FigureAgeShadow", "figureAgeShadow", "FigureAgeLevel", "InsightsConstants.FigureAge"],
+            name: "The figure's daily age rule (decided at the settlement, never recomputed for display)",
+            tokens: [
+                "DailyFigureAge.today", "DailyFigureAge.outcomes", "DailyFigureAge.mornings", "DailyFigureAge.Night",
+                "DailyFigureAge.Parameters", "DailyFigureAge.score", "InsightsConstants.FigureAge", "FigureAgeShadowAssembler",
+            ],
             allowed: [
-                "Sources/VitalsCore/FigureAgeLevel.swift",
                 "Sources/Insights/Constants/InsightsConstants+FigureAge.swift",
                 "Sources/Insights/FigureAge/DailyFigureAge.swift",
                 "Sources/Insights/FigureAge/DailyFigureAge+Inputs.swift",
@@ -112,10 +116,36 @@ struct ShadowIsolationGuardTests {
                 "Sources/Insights/FigureAge/FigureAgeShadow.swift",
                 "Sources/Ingestion/Reports/FigureAgeShadowAssembler.swift",
                 "Sources/Ingestion/Reports/FigureAgeShadowLog.swift",
-                "Sources/Ingestion/Settlement/SettlementCoordinator.swift",
             ],
-            // The package's version note says the rule carries its own version.
-            commentOnly: ["Sources/Insights/Insights.swift"]
+            commentOnly: []
+        ),
+        Shadow(
+            name: "The figure's daily-age record (written at the settlement, read where it is drawn and shown)",
+            tokens: ["FigureAgeShadow", "figureAgeShadow"],
+            allowed: [
+                "Sources/Insights/FigureAge/DailyFigureAge.swift",
+                "Sources/Insights/FigureAge/DailyFigureAge+Score.swift",
+                "Sources/Insights/FigureAge/FigureAgeShadow.swift",
+                "Sources/Ingestion/Reports/FigureAgeShadowAssembler.swift",
+                "Sources/Ingestion/Reports/FigureAgeShadowLog.swift",
+                "Sources/Ingestion/Settlement/SettlementCoordinator.swift",
+                // The picture: the current cycle's level into the scene's facts.
+                "Sources/AppCore/Scene/SceneService.swift",
+                // The words: Home's "Today's age" entry, its page and the week strip.
+                "Sources/AppPresentation/Ports/InsightsPort.swift",
+                "Sources/AppPresentation/Home/HomeReadoutsModel.swift",
+                "Sources/AppPresentation/Readouts/FigureAgeReadout.swift",
+                "Sources/AppPresentation/Example/ExampleDay.swift",
+                "Sources/AppPresentation/Example/ExampleHome.swift",
+                "App/Ports/AppEnvironment+InsightsPort.swift",
+            ],
+            // Doc comments that say where the level comes from.
+            commentOnly: [
+                "Sources/Insights/Insights.swift",
+                "Sources/SceneEngine/SceneEngine.swift",
+                "Sources/SceneEngine/SettlementFacts.swift",
+                "Sources/AppCore/Scene/SceneInputsBuilder.swift",
+            ]
         ),
     ]
 

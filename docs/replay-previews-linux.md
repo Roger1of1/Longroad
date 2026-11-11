@@ -33,6 +33,7 @@
 | RD-2 changepoint shadow (2 November 2026) | 41（LS1–LS3） | Tuning seeds, Apple Watch panel first. Null alarms 0.88 (RHR) and 0.26 (HRV) per person-year (WHOOP-format 1.39 / 0.93), highest for women who do not record their cycle (1.43). Apple steps found within 120 nights: HRV −0.20 ln 42% (chance 2%; SDNN-only watches 34%, where the long-term layer finds 0%), RHR −3 bpm 62% (chance 13%) against the long-term layer's 38%, median delay 28 against 45 nights. An unlabelled RHR +3 bpm step adds 17.5 red nights per 100 people in 8 weeks | Mac run of `--level-shift --preset full`; no decision (lab only); promotion is lane (c) |
 | Apple acute-gap grid (3 November 2026) | 42 / 42h / 42f（AA1–AA10） | Tuning seeds, Apple Watch panel. S0 holds (C0 1.73 red events, 43.0%), S2 0 of 4,800 WHOOP-format runs differ. **No change**: seven cells feasible, the best (C4b) +0.3 points, under the 2.0 minimum; no combination, no robustness run, holdout and fresh seeds not read. Near miss: the plain rule C1 δ 5 +10.6 points at 1.71 red events, failing only the drinking constraint (1.47 against 0.60) | Mac run of the three `--apple-acute-gap` presets; then Roger's decision by section 9 (no change expected) |
 | Figure's daily age (10 November 2026) | 43（D1–D10） | Tuning seeds, Apple Watch panel. The proposed rule gives 24 / 48 / 28 (child / middle / old) in every age band, sex and watch class; every person ≥ 10% at each level; 53% of mornings change. Old after 3+ drinks 63%, after a short night 68%; child in a good-sleep streak 46%; infection nights old 67% (null 27%). Luteal days old 33% against 24% for women who record their cycle (42% / 22% for those who do not). Holdout seeds within two points | Roger's answers to the design note's questions; no Mac run needed until a rule is chosen |
+| Picture combinations (11 November 2026) | 44 / 44h（PA1–N） | Preregistered and approved; tuning seeds select, holdout confirms; Apple Watch panel binding; S0–S3 hold, no never-cell morning. **A, downhill: none** (A0): no candidate reaches 5% of mornings, the best G3 (Go held 3 mornings) 2.8% / 2.5%. **B, reference window: R0 stays**: R7 selected (I(age; tier) 0.0002 against 0.0096 bits, every check passed) but not confirmed: on the holdout a child's day on the two nights after an infection cluster is 24% against R0's 17% (bound + 5 points). **C, strain day: C0 recommended** on both seed sets (C1's strain mornings 0 / 58 / 42 and 0 / 57 / 43, old under 50%). Today's picture: 5 distinct pictures per four weeks | Mac run of both presets for the official numbers; each part is Roger's decision (section E.5); as previewed, nothing changes |
 
 
 
@@ -3155,3 +3156,316 @@ Each realism panel beside the production panel of the same path, on the same peo
 - The percentile rule makes the long-run split 25 / 50 / 25 for every person by construction; what the tables test is how the levels are spread over time (change rate, runs, windows), what each kind of night does, how the fixed cut behaves before the history exists, and whether people of different ages, sexes and watches spread alike.
 - The events are the lab's: drinks, late nights, trips and the cycle come from the life plan; their effect sizes on the readings are the lab's assumptions (sources in sections 2–16 of `docs/replay-results.md`), not measurements.
 - Official replay numbers come from macOS (CLAUDE.md); the score reads libm only through the engine's own outputs, so a Mac run may differ in the last bits and, rarely, in a borderline percentile.
+
+## 11 November 2026: the picture combinations (section 44; `--picture-combinations`)
+
+> **Not official numbers.** A Linux preview of [the picture-combinations preregistration](plans/2026-11-10-picture-combinations-preregistration.md)
+> (approved by Roger on 11 November 2026, commit `2d85783a`), run in a cloud session on a lane of the work branch
+> `claude/sleepy-meitner-fcf9up` at `2d85783a` (ModelEngine 2.19.0, `DailyFigureAge` 1.0.0, production unchanged; Swift 6.2.4,
+> Ubuntu 24.04, `tools/linux-check/Package.swift.linux`, release build; 347 s for the tuning seeds and 376 s for the holdout seeds
+> on four cores). The grid, objectives, metrics and tie rules were committed and approved before any run and were not changed
+> after these results; each seed set ran once, in this order (section E.6):
+>
+> ```sh
+> swift run -c release EngineReplayCLI --picture-combinations --approved --preset full --output pc-tuning.md
+> swift run -c release EngineReplayCLI --picture-combinations --approved --preset holdout --selected A0,R7,C0 --output pc-holdout.md
+> ```
+>
+> `pc-tuning.md` and `pc-holdout.md` are scratch files outside the repository; the second command carries the selection the
+> first printed (44.N). Official numbers come from Roger's Mac (the same two commands with `--output docs/replay-results.md`, the
+> holdout with the Mac's own printed selection), which write section 44 and 44h. between the `replay-results-picture-combinations`
+> and `-holdout` markers. No candidate runs the engine (they read the production run's day traces), so the Mac can differ only
+> through the engine's own last bits (B3); the closest verdict, the holdout's failing check in B, is at least a point past its
+> bound.
+
+**What the preview says** (the Apple Watch panel, which binds, unless noted; the steady period, from night 56; tuning seeds
+20260923–25 and holdout seeds 20260926–28, 120 people aged 22–60 each):
+
+- **The checks hold.** S1–S3 hold on both seed sets: no downhill morning of any candidate on any panel is off a production Go
+  morning, on an acute yellow night or within seven nights of a red one; downhill ≤ Go; C1 leaves every other morning's split
+  (25 / 50 / 25) as C0 has it. S0, read by hand: 44.PB2's R0 column is section 43.D3's rule A row on the same seeds (old after 3+
+  drinks 63%, after a short night 68%, after a late night 62%, after a TRAINING night 19%, on infection nights 67%; child in a
+  good-sleep streak 46%, on the two nights after a cluster 20%). No morning falls in the never cell (a child on the steep slope).
+- **A, the downhill: none (A0).** No candidate reaches the 5–10% of mornings that O1 and O2 ask, so the tie rule gives A0 and the
+  holdout has nothing to confirm. On Apple Watch data the Go tier itself is only about a tenth of the mornings (the flat's three
+  cells in 44.PD2: 9.8%; holdout 8.9%) and comes in short runs: the most generous candidate, G3 (Go held three mornings), marks
+  2.8% of mornings (median person 2.1%, P10–P90 0.7–6.0%; holdout 2.5% and 2.1%), about three Go mornings in ten; G5 0.9%, G7
+  0.3%. The margin family is rarer still (M1 0.7%, M1.5 0.1%, M2 0.0%): the 7-day mean seldom clears the band's upper edge by
+  another half-width. The other objectives are not what fails: every group within 2.1 points, no violation, G3's and G5's median
+  run 2 mornings. The behaviour gate changes almost nothing (G3b 2.8%): a behaviour finding is rarely open on those mornings. On
+  the WHOOP-format panel (reported, not binding) G3 would mark 7.0% (holdout 6.9%), where Go is more common (section 43.D7: 14% of
+  mornings against 9%).
+- **B, the age's reference window: R7 selected on the tuning seeds, not confirmed on the holdout; R0 stays.** On the tuning seeds
+  both alternatives cut the age's dependence on the slope far below the bound of 0.75 × R0's: I(age; tier) is 0.0096 bits for R0,
+  0.0002 for R7 (2% of R0's) and 0.0020 for RH (21%). Under R0 a child shows on 37% of Go mornings and 18% of Care mornings (old
+  18% and 36%); under R7 on 26% of each (old 24% and 27%), so the slope says almost nothing about the age. Every face-validity
+  check passed (R7 against R0: old after 3+ drinks 60% / 63%, after a short night 70% / 68%, after a late night 62% / 62%, child
+  in a good-sleep streak 45% / 46%, old after a TRAINING night 20% / 19%, old on infection nights 62% / 67%, child on the two
+  nights after a cluster 23% / 20%), and the tie rule picked R7, the lower mutual information. On the holdout R7 keeps the
+  dependence low (0.0003 against 0.0081 bits, bound 0.85 ×) and passes six of the seven checks, but **a child's day on the two
+  nights after an infection cluster rises to 24% against R0's 17%**, at least six points where the bound allows five (44h.PB2).
+  By B.7 the selection is not confirmed and today's rule stays. RH passed every check on the holdout (21% on that row), but the
+  holdout confirms the tuning selection only and allows no reselection; trying RH, or a 7-night reference that keeps a sick week
+  out, would be a new preregistration with new seeds.
+- **Why that check moves** (a reading, not tested here): the 7-night reference leaves out acute yellow nights and the baseline's
+  excluded labels only, so an infection's other nights enter it and pull it down; the nights after the cluster are then read
+  against a sick week and look better than usual. The infection nights themselves drift the same way, within their bound (old
+  62% against 67%; holdout 63% against 69%).
+- **C, the strain day: C0 recommended, and the holdout agrees.** Under C1 the strain mornings split 0 / 58 / 42 (child / middle /
+  old; holdout 0 / 57 / 43): old falls below the 50% that C.5 asks, so the run recommends keeping the forced old day. Most strain
+  mornings are the six nights after a red night (7,029 of 8,843; holdout 7,368 of 9,358), and there the score is mostly ordinary
+  (62% middle on both seed sets); C1 keeps 83% old on acute yellow nights (holdout 81%) and 52% on red nights (51%). So C1 would
+  make most of a strain week look like an ordinary day, which is what C.5 was written to catch. The decision is Roger's (C.6).
+- **The yardstick.** Today's picture (A0, R0, C0) shows a person a median of 5 distinct pictures in four weeks (P10–P90 3–7; on
+  WHOOP-format nights 6, 4–8), in 10 of the 15 cells: without a downhill its three cells cannot appear, the never cell does not,
+  and a middle-aged figure on the steep slope needs C1. One picture dominates: the gentle slope with the middle age, 38% of
+  mornings (holdout 39%); the gentle slope holds 80% of mornings, the flat about 10%, the uphill 9%, the steep 0.8%. I(age;
+  slope) over the whole picture is 0.0250 bits (holdout 0.0244); with R7 it would be 0.0153 (0.0165), a smaller cut than in PB1
+  because the steep slope and every strain morning stay old under any B rule. R7 would move about two points of mornings into the
+  cells where the age and the slope disagree (a good week but a hard night 1.9% → 2.5%; a week below usual but a good night
+  1.6% → 2.3%) and out of those where they agree (the flat with a child 3.5% → 2.5%, the uphill with an old figure 3.6% → 2.9%),
+  without changing the coverage (5 pictures per four weeks). With R7 not confirmed, today's picture is the one these rows describe.
+- **Realism (reported).** TS-6 V1a and V7 tell the same story: no downhill to report; I(age; tier) R0 → R7 0.0093 → 0.0002 and
+  0.0360 → 0.0001 (holdout 0.0070 → 0.0003 and 0.0383 → 0.0001); coverage as on their production panels.
+- **In one line.** On this lab's people the preregistration ends with today's picture: no downhill on Apple Watch data (Go is too
+  rare and too short for 5–10% of mornings), today's reference window (the 7-night reference frees the age from the slope but,
+  on the holdout, makes the mornings after an infection a child's day too often), and the strain day kept old (scored, it would
+  look mostly ordinary). Nothing is adopted; each part is Roger's decision (section E.5), after the Mac's official numbers.
+
+The CLI output follows (the tuning section, then the holdout section), without its marker lines.
+
+### 44.A. Run information
+
+- Preregistered in `docs/plans/2026-11-10-picture-combinations-preregistration.md`, unchanged. Engine `ModelEngine` 2.19.0; the age = `Insights.DailyFigureAge` 1.0.0 with the parameters of parts B and C; command `swift run -c release EngineReplayCLI --picture-combinations --approved --preset full --output pc-tuning.md`
+- Seeds 20260923, 20260924, 20260925: 120 users; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`
+- Panels: Apple Watch only; WHOOP-format nights; Apple Watch only, TS-6 V1a (realistic wear); WHOOP-format nights, TS-6 V7 (every passing mechanism). Binding: Apple Watch only; the others are reported
+- Steady period from night 56; the downhill's share is of the steady mornings with a production tier
+- Tuning seeds: the run selects by the registered tie rules (sections A.6, B.6) and reports C.5's recommendation
+
+### 44.PA1. The downhill's candidates (null run, steady period; Apple Watch only binding)
+
+| Id | Candidate | Share of mornings | Median person (P10–P90) | Largest group gap (points) | Run: median · P90 | Violations | WHOOP-format share | O1 O2 O3 O4 O5 |
+|---|---|---|---|---|---|---|---|---|
+| A0 | No downhill | 0.0% | 0.0% (0.0%–0.0%) | 0.0 | — · — | 0 | 0.0% | control |
+| G3 | Go held 3 mornings | 2.8% | 2.1% (0.7%–6.0%) | 2.1 | 2.0 · 5 | 0 | 7.0% | ✗ ✗ ✓ ✓ ✓ |
+| G5 | Go held 5 mornings | 0.9% | 0.5% (0.0%–2.1%) | 0.8 | 2.0 · 4 | 0 | 3.2% | ✗ ✗ ✓ ✓ ✓ |
+| G7 | Go held 7 mornings | 0.3% | 0.0% (0.0%–0.7%) | 0.2 | 1.0 · 3 | 0 | 1.3% | ✗ ✗ ✓ ✓ ✗ |
+| M1 | 7-day mean > upper edge + 1 half-widths (hysteresis ±0.1) | 0.7% | 0.4% (0.0%–2.0%) | 0.8 | 1.0 · 3 | 0 | 1.3% | ✗ ✗ ✓ ✓ ✗ |
+| M1.5 | 7-day mean > upper edge + 1.5 half-widths (hysteresis ±0.1) | 0.1% | 0.0% (0.0%–0.6%) | 0.2 | 1.0 · 2 | 0 | 0.2% | ✗ ✗ ✓ ✓ ✗ |
+| M2 | 7-day mean > upper edge + 2 half-widths (hysteresis ±0.1) | 0.0% | 0.0% (0.0%–0.0%) | 0.1 | 1.0 · 2 | 0 | 0.0% | ✗ ✗ ✓ ✓ ✗ |
+| G3b | Go held 3 mornings, no behaviour finding | 2.8% | 2.1% (0.7%–5.9%) | 2.0 | 2.0 · 5 | 0 | 6.9% | ✗ ✗ ✓ ✓ ✓ |
+| G5b | Go held 5 mornings, no behaviour finding | 0.8% | 0.5% (0.0%–2.1%) | 0.8 | 2.0 · 4 | 0 | 3.2% | ✗ ✗ ✓ ✓ ✓ |
+| G7b | Go held 7 mornings, no behaviour finding | 0.3% | 0.0% (0.0%–0.7%) | 0.3 | 1.0 · 3 | 0 | 1.3% | ✗ ✗ ✓ ✓ ✗ |
+| M1b | 7-day mean > upper edge + 1 half-widths (hysteresis ±0.1), no behaviour finding | 0.7% | 0.4% (0.0%–2.0%) | 0.8 | 1.0 · 2 | 0 | 1.3% | ✗ ✗ ✓ ✓ ✗ |
+| M1.5b | 7-day mean > upper edge + 1.5 half-widths (hysteresis ±0.1), no behaviour finding | 0.1% | 0.0% (0.0%–0.6%) | 0.2 | 1.0 · 2 | 0 | 0.2% | ✗ ✗ ✓ ✓ ✗ |
+| M2b | 7-day mean > upper edge + 2 half-widths (hysteresis ±0.1), no behaviour finding | 0.0% | 0.0% (0.0%–0.0%) | 0.1 | 1.0 · 2 | 0 | 0.0% | ✗ ✗ ✓ ✓ ✗ |
+
+O1 pooled share in 5–10%; O2 median person in 5–10%, P10 ≥ 2.0%, P90 ≤ 15.0%; O3 every binding group (three age bands, men and women, three Apple Watch classes; ≥ 10 people) within 2.5 points of everyone; O4 no downhill on a morning that is not Go, is acute yellow or within seven nights of a red night; O5 median run ≥ 2 mornings.
+
+### 44.PA2. The selected downhill by group, before and after, and the age on its mornings
+
+No candidate is selected: no downhill.
+
+### 44.PB1. The age's reference window: dependence on the slope (null run, steady period, Apple Watch only)
+
+| Rule | I(age; tier), bits | Child on Go · Steady · Care | Old on Go · Steady · Care | Child / middle / old overall | Lowers dependence |
+|---|---|---|---|---|---|
+| R0: Today: night heart against nights t−21…t−7 (production) | 0.0096 | 37% · 26% · 18% | 18% · 25% · 36% | 26% / 49% / 25% | reference |
+| R7: Night heart against the person's own last 7 nights | 0.0002 | 26% · 26% · 26% | 24% · 25% · 27% | 26% / 49% / 25% | ✓ |
+| RH: Half-way: the reference centre between the two | 0.0020 | 30% · 26% · 22% | 21% · 25% · 30% | 26% / 49% / 25% | ✓ |
+
+The tier is the production slope's (no downhill), on the mornings that are not strain mornings (acute yellow, or a red night in the last seven: the override makes them old under every rule here, and every Recover morning is one). Lowers dependence: I(age; tier) ≤ 0.75 × R0's.
+
+### 44.PB2. Face validity against today's rule (Apple Watch only; null and acute runs)
+
+| Night | Level | Bound | R0 | R7 | RH |
+|---|---|---|---|---|---|
+| After 3 or more drinks | Old | ≥ R0 − 10 points | 63% | 60% ✓ | 61% ✓ |
+| After a short night (≤ own 28-night median − 90 min) | Old | ≥ R0 − 10 points | 68% | 70% ✓ | 71% ✓ |
+| After an occasional late night (≥ 60 min later, life plan) | Old | ≥ R0 − 10 points | 62% | 62% ✓ | 63% ✓ |
+| Third or later night of a good-sleep streak (≥ own median, on time, no drinks) | Child | ≥ R0 − 10 points | 46% | 45% ✓ | 46% ✓ |
+| After a TRAINING night (hard session) | Old | ≤ R0 + 5 points | 19% | 20% ✓ | 20% ✓ |
+| Infection cluster nights (acute run) | Old | ≥ R0 − 10 points | 67% | 62% ✓ | 64% ✓ |
+| · the two nights after the cluster (acute run) | Child | ≤ R0 + 5 points | 20% | 23% ✓ | 20% ✓ |
+
+### 44.PC1. The strain day: the age on and after strain nights (Apple Watch only; null and acute runs, steady period)
+
+| Rule | Acute yellow nights | Red nights | The six nights after a red | Every strain morning | Other mornings | C.5 recommends |
+|---|---|---|---|---|---|---|
+| C0: Strain day forced old (production) | 0% / 0% / 100% (541) | 0% / 0% / 100% (1273) | 0% / 0% / 100% (7029) | 0% / 0% / 100% | 25% / 50% / 25% | — |
+| C1: Strain day: the score decides, never a child | 0% / 17% / 83% (541) | 0% / 48% / 52% (1273) | 0% / 62% / 38% (7029) | 0% / 58% / 42% | 25% / 50% / 25% | C0 |
+
+Child / middle / old (mornings). C.5: recommend C1 when its strain mornings stay old ≥ 50% and reach middle ≥ 20% (child is 0 by construction); the decision is Roger's.
+
+### 44.PD1. The common yardstick: coverage and independence (null run, steady period)
+
+| Panel | Choice | Distinct pictures per 4 weeks: median (P10–P90) | Cells seen | Mornings in never cells | I(age; slope), bits |
+|---|---|---|---|---|---|
+| Apple Watch only | Today | 5 (3–7) | 10 of 15 | 0 | 0.0250 |
+| Apple Watch only | Proposed A0,R7,C0 | 5 (3–8) | 10 of 15 | 0 | 0.0153 |
+| WHOOP-format nights | Today | 6 (4–8) | 10 of 15 | 0 | 0.0576 |
+| WHOOP-format nights | Proposed A0,R7,C0 | 6 (4–8) | 10 of 15 | 0 | 0.0198 |
+| Apple Watch only, TS-6 V1a (realistic wear) | Today | 5 (3–7) | 10 of 15 | 0 | 0.0235 |
+| Apple Watch only, TS-6 V1a (realistic wear) | Proposed A0,R7,C0 | 5 (3–8) | 10 of 15 | 0 | 0.0141 |
+| WHOOP-format nights, TS-6 V7 (every passing mechanism) | Today | 6 (4–8) | 10 of 15 | 0 | 0.0566 |
+| WHOOP-format nights, TS-6 V7 (every passing mechanism) | Proposed A0,R7,C0 | 7 (5–9) | 10 of 15 | 0 | 0.0203 |
+
+A picture = the figure's age × the slope (downhill, flat, gentle, uphill, steep); mornings without an age or a tier are left out. Windows: consecutive 28-night blocks of the steady period with ≥ 14 such mornings.
+
+### 44.PD2. The sense table: every cell, its story, and how often it shows (Apple Watch only)
+
+| Slope | Age | Story | Today | Proposed |
+|---|---|---|---|---|
+| Downhill | Child | A clearly strong week and a good night: the easiest day. | 0.0% | 0.0% |
+| Downhill | Middle | A clearly strong week; last night was ordinary. | 0.0% | 0.0% |
+| Downhill | Old | A clearly strong week, but a short or hard night: tired legs on a kind road. | 0.0% | 0.0% |
+| Flat (Go) | Child | A good week and a better night than usual. | 3.5% | 2.5% |
+| Flat (Go) | Middle | A good week, an ordinary night. | 4.4% | 4.8% |
+| Flat (Go) | Old | A good week, but a short or hard night. | 1.9% | 2.5% |
+| Gentle (Steady) | Child | An ordinary week and a better night than usual. | 19.9% | 19.9% |
+| Gentle (Steady) | Middle | An ordinary week, an ordinary night (the most common picture). | 38.4% | 38.2% |
+| Gentle (Steady) | Old | An ordinary week and a short or hard night. | 21.8% | 21.9% |
+| Uphill (Care) | Child | A week below the person's usual, but last night went well. | 1.6% | 2.3% |
+| Uphill (Care) | Middle | A week below usual, an ordinary night. | 4.1% | 4.2% |
+| Uphill (Care) | Old | A week below usual and a hard night. | 3.6% | 2.9% |
+| Steep (Recover) | Child | Never: strain tonight (acute yellow or red); no child's day has an honest story. | 0.0% | 0.0% |
+| Steep (Recover) | Middle | Strain tonight, yet an ordinary score (C1 only): the body is working on something. | 0.0% | 0.0% |
+| Steep (Recover) | Old | Strain tonight: the hardest picture. | 0.8% | 0.8% |
+
+### 44.PR. Robustness: the TS-6 realism variants (null run only; reported)
+
+| Panel | Selected downhill: share · median run | I(age; tier): R0 → selected reference |
+|---|---|---|
+| Apple Watch only, TS-6 V1a (realistic wear) | none | 0.0093 → 0.0002 |
+| WHOOP-format nights, TS-6 V7 (every passing mechanism) | none | 0.0360 → 0.0001 |
+
+### 44.S. Structural checks (a failure is a defect, not a result)
+
+- S1 every downhill morning is a production Go morning, never acute yellow and never within seven nights of a red night (every candidate, every panel): holds
+- S2 the downhill only splits Go mornings (downhill ≤ Go for every candidate and panel; section 37's tiers and budgets are the production engine's, unchanged): holds
+- S3 C1 leaves every morning that is not a strain morning as C0 has it (the other mornings' split, Apple Watch only): holds
+
+### 44.N. Selection and reading notes
+
+- A (tie rule A.6): no candidate meets every objective: no downhill
+- B (tie rule B.6): R7, Night heart against the person's own last 7 nights
+- C (C.5, recommendation only; Roger decides): C0, Strain day forced old (production)
+- Holdout command: `--picture-combinations --preset holdout --selected A0,R7,C0`
+- Nothing here changes what a person sees: adopting any part is Roger's decision, then a version bump with its fingerprints (preregistration section E).
+
+### 44h.A. Run information
+
+- Preregistered in `docs/plans/2026-11-10-picture-combinations-preregistration.md`, unchanged. Engine `ModelEngine` 2.19.0; the age = `Insights.DailyFigureAge` 1.0.0 with the parameters of parts B and C; command `swift run -c release EngineReplayCLI --picture-combinations --approved --preset holdout --selected A0,R7,C0 --output pc-holdout.md`
+- Seeds 20260926, 20260927, 20260928: 120 users; 730–1095 nights per user; AR(1) calibration 10000 paths; population `phase7`
+- Panels: Apple Watch only; WHOOP-format nights; Apple Watch only, TS-6 V1a (realistic wear); WHOOP-format nights, TS-6 V7 (every passing mechanism). Binding: Apple Watch only; the others are reported
+- Steady period from night 56; the downhill's share is of the steady mornings with a production tier
+- Confirmation of the tuning seeds' selection `A0,R7,C0` (sections A.7 and B.7); nothing is reselected on these seeds
+
+### 44h.PA1. The downhill's candidates (null run, steady period; Apple Watch only binding)
+
+| Id | Candidate | Share of mornings | Median person (P10–P90) | Largest group gap (points) | Run: median · P90 | Violations | WHOOP-format share | O1 O2 O3 O4 O5 |
+|---|---|---|---|---|---|---|---|---|
+| A0 | No downhill | 0.0% | 0.0% (0.0%–0.0%) | 0.0 | — · — | 0 | 0.0% | control |
+| G3 | Go held 3 mornings | 2.5% | 2.1% (1.0%–4.2%) | 1.6 | 2.0 · 4 | 0 | 6.9% | ✗ ✗ ✓ ✓ ✓ |
+| G5 | Go held 5 mornings | 0.7% | 0.5% (0.0%–1.7%) | 0.6 | 2.0 · 4 | 0 | 3.2% | ✗ ✗ ✓ ✓ ✓ |
+| G7 | Go held 7 mornings | 0.2% | 0.1% (0.0%–0.5%) | 0.2 | 1.0 · 3 | 0 | 1.3% | ✗ ✗ ✓ ✓ ✗ |
+| M1 | 7-day mean > upper edge + 1 half-widths (hysteresis ±0.1) | 0.5% | 0.3% (0.0%–1.3%) | 0.6 | 1.0 · 3 | 0 | 1.3% | ✗ ✗ ✓ ✓ ✗ |
+| M1.5 | 7-day mean > upper edge + 1.5 half-widths (hysteresis ±0.1) | 0.1% | 0.0% (0.0%–0.3%) | 0.1 | 1.0 · 2 | 0 | 0.2% | ✗ ✗ ✓ ✓ ✗ |
+| M2 | 7-day mean > upper edge + 2 half-widths (hysteresis ±0.1) | 0.0% | 0.0% (0.0%–0.0%) | 0.0 | 1.0 · 2 | 0 | 0.0% | ✗ ✗ ✓ ✓ ✗ |
+| G3b | Go held 3 mornings, no behaviour finding | 2.5% | 2.1% (1.0%–4.2%) | 1.6 | 2.0 · 4 | 0 | 6.9% | ✗ ✗ ✓ ✓ ✓ |
+| G5b | Go held 5 mornings, no behaviour finding | 0.7% | 0.5% (0.0%–1.7%) | 0.6 | 2.0 · 4 | 0 | 3.2% | ✗ ✗ ✓ ✓ ✓ |
+| G7b | Go held 7 mornings, no behaviour finding | 0.2% | 0.1% (0.0%–0.5%) | 0.2 | 1.0 · 3 | 0 | 1.3% | ✗ ✗ ✓ ✓ ✗ |
+| M1b | 7-day mean > upper edge + 1 half-widths (hysteresis ±0.1), no behaviour finding | 0.4% | 0.3% (0.0%–1.3%) | 0.6 | 1.0 · 3 | 0 | 1.3% | ✗ ✗ ✓ ✓ ✗ |
+| M1.5b | 7-day mean > upper edge + 1.5 half-widths (hysteresis ±0.1), no behaviour finding | 0.1% | 0.0% (0.0%–0.3%) | 0.1 | 1.0 · 2 | 0 | 0.2% | ✗ ✗ ✓ ✓ ✗ |
+| M2b | 7-day mean > upper edge + 2 half-widths (hysteresis ±0.1), no behaviour finding | 0.0% | 0.0% (0.0%–0.0%) | 0.0 | 1.0 · 2 | 0 | 0.0% | ✗ ✗ ✓ ✓ ✗ |
+
+O1 pooled share in 4–11%; O2 median person in 4–11%, P10 ≥ 1.5%, P90 ≤ 17.0%; O3 every binding group (three age bands, men and women, three Apple Watch classes; ≥ 10 people) within 3.5 points of everyone; O4 no downhill on a morning that is not Go, is acute yellow or within seven nights of a red night; O5 median run ≥ 2 mornings.
+
+### 44h.PA2. The selected downhill by group, before and after, and the age on its mornings
+
+No candidate is selected: no downhill.
+
+### 44h.PB1. The age's reference window: dependence on the slope (null run, steady period, Apple Watch only)
+
+| Rule | I(age; tier), bits | Child on Go · Steady · Care | Old on Go · Steady · Care | Child / middle / old overall | Lowers dependence |
+|---|---|---|---|---|---|
+| R0: Today: night heart against nights t−21…t−7 (production) | 0.0081 | 36% · 26% · 17% | 18% · 25% · 35% | 26% / 49% / 25% | reference |
+| R7: Night heart against the person's own last 7 nights | 0.0003 | 27% · 26% · 26% | 24% · 25% · 28% | 26% / 49% / 25% | ✓ |
+| RH: Half-way: the reference centre between the two | 0.0019 | 30% · 26% · 22% | 21% · 25% · 30% | 26% / 49% / 25% | ✓ |
+
+The tier is the production slope's (no downhill), on the mornings that are not strain mornings (acute yellow, or a red night in the last seven: the override makes them old under every rule here, and every Recover morning is one). Lowers dependence: I(age; tier) ≤ 0.85 × R0's.
+
+### 44h.PB2. Face validity against today's rule (Apple Watch only; null and acute runs)
+
+| Night | Level | Bound | R0 | R7 | RH |
+|---|---|---|---|---|---|
+| After 3 or more drinks | Old | ≥ R0 − 10 points | 64% | 61% ✓ | 62% ✓ |
+| After a short night (≤ own 28-night median − 90 min) | Old | ≥ R0 − 10 points | 69% | 71% ✓ | 71% ✓ |
+| After an occasional late night (≥ 60 min later, life plan) | Old | ≥ R0 − 10 points | 62% | 63% ✓ | 63% ✓ |
+| Third or later night of a good-sleep streak (≥ own median, on time, no drinks) | Child | ≥ R0 − 10 points | 46% | 45% ✓ | 47% ✓ |
+| After a TRAINING night (hard session) | Old | ≤ R0 + 5 points | 19% | 19% ✓ | 20% ✓ |
+| Infection cluster nights (acute run) | Old | ≥ R0 − 10 points | 69% | 63% ✓ | 66% ✓ |
+| · the two nights after the cluster (acute run) | Child | ≤ R0 + 5 points | 17% | 24% ✗ | 21% ✓ |
+
+### 44h.PC1. The strain day: the age on and after strain nights (Apple Watch only; null and acute runs, steady period)
+
+| Rule | Acute yellow nights | Red nights | The six nights after a red | Every strain morning | Other mornings | C.5 recommends |
+|---|---|---|---|---|---|---|
+| C0: Strain day forced old (production) | 0% / 0% / 100% (650) | 0% / 0% / 100% (1340) | 0% / 0% / 100% (7368) | 0% / 0% / 100% | 25% / 50% / 25% | — |
+| C1: Strain day: the score decides, never a child | 0% / 19% / 81% (650) | 0% / 49% / 51% (1340) | 0% / 62% / 38% (7368) | 0% / 57% / 43% | 25% / 50% / 25% | C0 |
+
+Child / middle / old (mornings). C.5: recommend C1 when its strain mornings stay old ≥ 50% and reach middle ≥ 20% (child is 0 by construction); the decision is Roger's.
+
+### 44h.PD1. The common yardstick: coverage and independence (null run, steady period)
+
+| Panel | Choice | Distinct pictures per 4 weeks: median (P10–P90) | Cells seen | Mornings in never cells | I(age; slope), bits |
+|---|---|---|---|---|---|
+| Apple Watch only | Today | 5 (3–7) | 10 of 15 | 0 | 0.0244 |
+| Apple Watch only | Proposed A0,R7,C0 | 5 (3–7) | 10 of 15 | 0 | 0.0165 |
+| WHOOP-format nights | Today | 6 (4–8) | 10 of 15 | 0 | 0.0596 |
+| WHOOP-format nights | Proposed A0,R7,C0 | 6 (4–8) | 10 of 15 | 0 | 0.0216 |
+| Apple Watch only, TS-6 V1a (realistic wear) | Today | 5 (3–7) | 10 of 15 | 0 | 0.0225 |
+| Apple Watch only, TS-6 V1a (realistic wear) | Proposed A0,R7,C0 | 5 (3–7) | 10 of 15 | 0 | 0.0157 |
+| WHOOP-format nights, TS-6 V7 (every passing mechanism) | Today | 6 (5–8) | 10 of 15 | 0 | 0.0597 |
+| WHOOP-format nights, TS-6 V7 (every passing mechanism) | Proposed A0,R7,C0 | 7 (5–8) | 10 of 15 | 0 | 0.0209 |
+
+A picture = the figure's age × the slope (downhill, flat, gentle, uphill, steep); mornings without an age or a tier are left out. Windows: consecutive 28-night blocks of the steady period with ≥ 14 such mornings.
+
+### 44h.PD2. The sense table: every cell, its story, and how often it shows (Apple Watch only)
+
+| Slope | Age | Story | Today | Proposed |
+|---|---|---|---|---|
+| Downhill | Child | A clearly strong week and a good night: the easiest day. | 0.0% | 0.0% |
+| Downhill | Middle | A clearly strong week; last night was ordinary. | 0.0% | 0.0% |
+| Downhill | Old | A clearly strong week, but a short or hard night: tired legs on a kind road. | 0.0% | 0.0% |
+| Flat (Go) | Child | A good week and a better night than usual. | 3.1% | 2.4% |
+| Flat (Go) | Middle | A good week, an ordinary night. | 4.1% | 4.3% |
+| Flat (Go) | Old | A good week, but a short or hard night. | 1.7% | 2.3% |
+| Gentle (Steady) | Child | An ordinary week and a better night than usual. | 20.3% | 20.3% |
+| Gentle (Steady) | Middle | An ordinary week, an ordinary night (the most common picture). | 39.0% | 38.9% |
+| Gentle (Steady) | Old | An ordinary week and a short or hard night. | 22.3% | 22.4% |
+| Uphill (Care) | Child | A week below the person's usual, but last night went well. | 1.4% | 2.1% |
+| Uphill (Care) | Middle | A week below usual, an ordinary night. | 3.9% | 3.8% |
+| Uphill (Care) | Old | A week below usual and a hard night. | 3.3% | 2.6% |
+| Steep (Recover) | Child | Never: strain tonight (acute yellow or red); no child's day has an honest story. | 0.0% | 0.0% |
+| Steep (Recover) | Middle | Strain tonight, yet an ordinary score (C1 only): the body is working on something. | 0.0% | 0.0% |
+| Steep (Recover) | Old | Strain tonight: the hardest picture. | 0.9% | 0.9% |
+
+### 44h.PR. Robustness: the TS-6 realism variants (null run only; reported)
+
+| Panel | Selected downhill: share · median run | I(age; tier): R0 → selected reference |
+|---|---|---|
+| Apple Watch only, TS-6 V1a (realistic wear) | none | 0.0070 → 0.0003 |
+| WHOOP-format nights, TS-6 V7 (every passing mechanism) | none | 0.0383 → 0.0001 |
+
+### 44h.S. Structural checks (a failure is a defect, not a result)
+
+- S1 every downhill morning is a production Go morning, never acute yellow and never within seven nights of a red night (every candidate, every panel): holds
+- S2 the downhill only splits Go mornings (downhill ≤ Go for every candidate and panel; section 37's tiers and budgets are the production engine's, unchanged): holds
+- S3 C1 leaves every morning that is not a strain morning as C0 has it (the other mornings' split, Apple Watch only): holds
+
+### 44h.N. Selection and reading notes
+
+- A: no downhill was selected
+- B: **the selected reference fails its confirmation (B.7): R0 stays**
+- Nothing here changes what a person sees: adopting any part is Roger's decision, then a version bump with its fingerprints (preregistration section E).

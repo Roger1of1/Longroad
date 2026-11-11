@@ -852,8 +852,11 @@ extension FigureActionPlayer {
             kin.headFromChannels(&j, p)
             for s in targets where s.effector.isHand && s.weight > 0 && s.onHead { reachHand(&j, s, p) }
         }
-        // A body holding a prop: the near arm on it, whatever the walk and the clips did (the lab's `holdArm`).
-        skeleton.holdArm(&j, walk: base.walkShare, tangent: tangent)
+        retarget?.restHands(&j, kin: kin, tangent: tangent, armSoft: Tuning.armSoft)
+        // A body holding a prop: the near arm on it, whatever the walk and the clips did (the lab's `holdArm`), planted where the
+        // locomotion puts its tip (`plantNow`).
+        let plan = plantNow(walkShare: base.walkShare, rootX: p[C.rootX], ownRoot: own[FigureClip.Bone.root.index])
+        skeleton.plantArm(&j, plan: plan, walk: base.walkShare, tangent: tangent)
         j.phase = loco.mode == .walk ? loco.walk.phase : 0
         return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps,
                            blink: auto.blinkState(clock: clock, shape: options.blinkShape), look: look, drawOrder: drawOrder, walkShare: base.walkShare,

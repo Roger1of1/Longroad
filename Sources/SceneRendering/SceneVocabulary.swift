@@ -57,7 +57,14 @@ public enum SceneVocabulary {
         return spiritWord(band, language: language)
     }
 
-    /// 旁白读整张画：坡度词、天气、小人在做什么、走到哪一段、精神头、前方有无虚线、线稿态。
+    /// The figure's age today (the daily age's phase 2, SceneEngine 3.12.0): "a child's day", "a grown-up's day", "an old-timer's
+    /// day", the words of Home's summary line. Never a number, never "younger" or "older" (body age's peer words).
+    public static func figureAgeWord(_ level: FigureAgeLevel, language: CopyLanguage) -> String {
+        figureAge(level).text(language)
+    }
+
+    /// 旁白读整张画：坡度词、天气、小人在做什么、走到哪一段、精神头、前方有无虚线、线稿态。 Since the daily age's phase 2 the day's age
+    /// follows the spirit when the parameters carry one (`SceneParameters.figureAge`), so VoiceOver hears what the picture shows.
     /// While the figure is sketched (`figureSketch`) the position word is left out: since SceneEngine 3.10.0 (9 November 2026) the
     /// flag means the picture has none of today's data and the figure sits at the start, which is not data. Body-age calibration no
     /// longer sketches the figure, so its real position is read (closes LP5 audit gap G6 for the label; no change to this function).
@@ -71,6 +78,9 @@ public enum SceneVocabulary {
             parts.append(positionWord(parameters.position, language: language))
         }
         parts.append(spiritWord(for: parameters, language: language))
+        if let level = parameters.figureAge {
+            parts.append(figureAgeWord(level, language: language))
+        }
         if parameters.projectedPosition != nil {
             parts.append(Words.projection.text(language))
         }
@@ -102,6 +112,7 @@ public enum SceneVocabulary {
         entries += PositionBand.allCases.map { CopyEntry("scene.position.\($0.rawValue)", position($0)) }
         entries += SpiritBand.allCases.map { CopyEntry("scene.spirit.\($0.rawValue)", spirit($0)) }
         entries.append(CopyEntry("scene.spirit.unknown", Words.spiritUnknown))
+        entries += FigureAgeLevel.allCases.map { CopyEntry("scene.figureAge.\($0.rawValue)", figureAge($0)) }
         return entries + [
             CopyEntry("scene.figure", Words.figure),
             CopyEntry("scene.projection", Words.projection),
@@ -214,6 +225,14 @@ public enum SceneVocabulary {
         case .steady: LocalizedCopy(en: "spirits steady", zhHans: "精神头平稳")
         case .low: LocalizedCopy(en: "spirits a bit low", zhHans: "精神头有点低")
         case .drained: LocalizedCopy(en: "spirits low", zhHans: "精神头很低")
+        }
+    }
+
+    private static func figureAge(_ level: FigureAgeLevel) -> LocalizedCopy {
+        switch level {
+        case .child: LocalizedCopy(en: "a child's day", zhHans: "小孩的一天")
+        case .middle: LocalizedCopy(en: "a grown-up's day", zhHans: "大人的一天")
+        case .old: LocalizedCopy(en: "an old-timer's day", zhHans: "老人的一天")
         }
     }
 

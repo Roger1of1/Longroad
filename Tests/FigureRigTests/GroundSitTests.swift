@@ -288,26 +288,25 @@ struct GroundSitTests {
         #expect(drift < 0.6 && slip < 0.5, "the seat holds: the hips \(drift) px, the feet \(slip) px")
     }
 
-    @Test("the older man on the ground seat: his near arm keeps the cane's hold through the sitting down, every pick and the standing up, the cane never under the ground")
+    @Test("the older man on the ground seat: his cane's tip is never under the ground through the sitting down, every pick and the standing up")
     func olderManSeatedWithTheCane() throws {
         let body = try CharacterFixture.body("old")
         let skeleton = body.skeleton
-        #expect(skeleton.hold != nil, "the older man holds his cane")
+        let hold = try #require(skeleton.hold)
         for (clips, triggers, name) in [(Self.rest, FigureActionTriggers.resting, "resting"), (Self.read, FigureActionTriggers.reading, "reading")] {
             for slope in Self.slopes {
                 var stage = FigureActionStage(program: .posture(clips, triggers: triggers), parameters: WalkParameters(slopeDegrees: slope),
                                               time: 0, body: body)
                 let tangent = tan(slope * .pi / 180)
-                var worst = 0.0, frames = 0
+                var lowest = Double.infinity, frames = 0
                 func check(_ s: FigureActionStage) {
-                    let j = s.engineNow().interpolated().joints
-                    var again = j
-                    skeleton.holdArm(&again, walk: 0, tangent: tangent)
-                    // The hold is the last word on the near arm: holding it again changes nothing, so the tip it put on or over the
-                    // ground is where the pose draws it.
-                    let near = j.arms.near, held = again.arms.near
-                    worst = max(worst, hypot(near.wrist.x - held.wrist.x, near.wrist.y - held.wrist.y),
-                                hypot(near.hand.x - held.hand.x, near.hand.y - held.hand.y))
+                    let j = s.engineNow().interpolated().joints, near = j.arms.near, drawn = skeleton.arms.near
+                    // The cane is rigid with the hand: the drawn hand-to-tip vector turned as the hand is from the drawn hand.
+                    let turn = atan2(near.hand.y - near.wrist.y, near.hand.x - near.wrist.x)
+                        - atan2(drawn.wrist.y - drawn.elbow.y, drawn.wrist.x - drawn.elbow.x)
+                    let v = hold.tip - drawn.wrist
+                    let tip = Vec2(x: near.wrist.x + v.x * cos(turn) - v.y * sin(turn), y: near.wrist.y + v.x * sin(turn) + v.y * cos(turn))
+                    lowest = min(lowest, (tip.y - tip.x * tangent) * 240)
                     frames += 1
                 }
                 Self.advance(&stage, to: 30) { _, s in check(s) }
@@ -319,7 +318,7 @@ struct GroundSitTests {
                     check(stage)
                 }
                 #expect(stage.hasLeft, "\(name) on \(slope) degrees: stood up again")
-                #expect(frames > 900 && worst < 1e-6, "\(name) on \(slope) degrees: the near arm moved \(worst) px off the cane's hold in \(frames) frames")
+                #expect(frames > 900 && lowest > -3, "\(name) on \(slope) degrees: the cane's tip \(-lowest) px under the ground in \(frames) frames")
             }
         }
     }

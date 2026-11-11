@@ -141,11 +141,38 @@ struct SceneVocabularyTests {
         #expect(SceneVocabulary.spiritWord(for: with(.notAssessed), language: .zhHans) == "精神头还不知道")
     }
 
+    @Test("The daily age (phase 2): the label names the day's age after the spirit; none without a level")
+    func labelNamesTheDaysAge() {
+        let base = SceneSamples.parameters(slope: .gentle, position: 0.5, weather: .clear, posture: .walking)
+        func with(_ level: FigureAgeLevel?) -> SceneParameters {
+            SceneParameters(
+                slopeTier: base.slopeTier, position: base.position, projectedPosition: base.projectedPosition, weather: base.weather,
+                body: base.body, spirit: base.spirit, posture: base.posture, keyframePhase: base.keyframePhase,
+                sketch: base.sketch, figureOpacity: base.figureOpacity, subtitle: base.subtitle, ageLine: base.ageLine,
+                sceneVersion: base.sceneVersion, spiritReading: base.spiritReading, figureAge: level
+            )
+        }
+        #expect(SceneVocabulary.figureAgeWord(.child, language: .en) == "a child's day")
+        #expect(SceneVocabulary.figureAgeWord(.middle, language: .en) == "a grown-up's day")
+        #expect(SceneVocabulary.figureAgeWord(.old, language: .en) == "an old-timer's day")
+        #expect(SceneVocabulary.figureAgeWord(.old, language: .zhHans) == "老人的一天")
+        for language in CopyLanguage.allCases {
+            let plain = SceneVocabulary.accessibilityLabel(for: with(nil), language: language)
+            for level in FigureAgeLevel.allCases {
+                let word = SceneVocabulary.figureAgeWord(level, language: language)
+                #expect(!plain.contains(word))
+                let label = SceneVocabulary.accessibilityLabel(for: with(level), language: language)
+                let spirit = SceneVocabulary.spiritWord(for: with(level), language: language)
+                #expect(label == plain.replacingOccurrences(of: spirit, with: spirit + (language == .en ? ", " : "，") + word))
+            }
+        }
+    }
+
     @Test("词表目录：两种语言齐全、占位符配对、无数字、三张禁用表都不中")
     func catalog() {
         let catalog = SceneVocabulary.catalog
         #expect(CopyRules.translationIssues(catalog).isEmpty, "\(CopyRules.translationIssues(catalog))")
-        #expect(catalog.count == SlopeTier.allCases.count + Weather.allCases.count + Posture.allCases.count + 5 + 3 + 4 + 1 + 5)
+        #expect(catalog.count == SlopeTier.allCases.count + Weather.allCases.count + Posture.allCases.count + 5 + 3 + 4 + 1 + 3 + 5)
         for entry in catalog {
             for language in CopyLanguage.allCases {
                 let text = entry.copy.text(language)

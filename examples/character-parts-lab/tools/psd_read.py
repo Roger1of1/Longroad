@@ -14,7 +14,8 @@ third-party packages, CLAUDE.md).
 What it reads: version 1 PSD (and version 2 PSB) in 8-bit RGB or grayscale; each layer's pixels from raw, RLE (PackBits) or ZIP
 channel data (with or without prediction); the layer's place on the canvas (top, left, bottom, right); its name (the Unicode name
 block `luni` when present, else the Pascal name in the system's legacy encoding); the hidden flag; opacity, blend mode and
-clipping; the user mask (applied to alpha); and the group tree from the section dividers (`lsct` / `lsdk`). Groups composite their
+clipping; the user mask (applied to alpha); the group tree from the section dividers (`lsct` / `lsdk`); and the name of the colour
+profile the file carries (`Psd.icc_name`: Procreate exports "Display P3"). Groups composite their
 visible children with Normal or Multiply blending, opacity and clipping masks; other blend modes draw as Normal and are reported in
 `Layer.warnings`. Not read: 16- and 32-bit files, CMYK and Lab, adjustment layers' effects, layer styles, vector and smart objects
 beyond their rendered pixels. Build-time tool, never shipped.
@@ -226,6 +227,7 @@ class Psd:
     def __init__(self):
         self.width = self.height = self.depth = self.mode = self.n_channels = 0
         self.version = 1
+        self.icc_name = None   # the colour profile's description, when the file carries one ("Display P3" from Procreate)
         self.root = Layer()
         self.root.kind, self.root.name = "group", ""
         self._flat = None
@@ -297,8 +299,36 @@ def read_layer_record(r, psb):
     return L
 
 
+def icc_name(resources):
+    """The description of the colour profile the file carries (image resource 1039, an ICC profile's `desc` tag, version 2 `desc`
+    or version 4 `mluc`), e.g. "Display P3" from Procreate or "sRGB IEC61966-2.1"; None when it has none or it cannot be read."""
+    p = 0
+    try:
+        while p + 12 <= len(resources) and resources[p:p + 4] == b"8BIM":
+            rid, n = struct.unpack(">H", resources[p + 4:p + 6])[0], resources[p + 6]
+            q = p + 7 + n + ((1 + n) % 2)
+            size = struct.unpack(">I", resources[q:q + 4])[0]
+            body = resources[q + 4:q + 4 + size]
+            if rid == 1039 and len(body) > 132:
+                for k in range(struct.unpack(">I", body[128:132])[0]):
+                    sig, o, s = struct.unpack(">4sII", body[132 + 12 * k:144 + 12 * k])
+                    if sig != b"desc":
+                        continue
+                    t = body[o:o + s]
+                    if t[:4] == b"desc":
+                        return t[12:12 + struct.unpack(">I", t[8:12])[0]].rstrip(b"\0").decode("latin-1")
+                    if t[:4] == b"mluc":
+                        length, at = struct.unpack(">II", t[20:28])
+                        return t[at:at + length].decode("utf-16-be")
+            p = q + 4 + size + size % 2
+    except (struct.error, UnicodeDecodeError, IndexError):
+        return None
+    return None
+
+
 def read_psd(path):
-    """Read a PSD (or PSB) file: the canvas size and the layer tree with every layer's pixels."""
+    """Read a PSD (or PSB) file: the canvas size, its colour profile's name (`icc_name`) and the layer tree with every layer's
+    pixels."""
     data = Path(path).read_bytes()
     r = Reader(data)
     if r.take(4) != b"8BPS":
@@ -315,7 +345,7 @@ def read_psd(path):
     if psd.mode not in (1, 3):
         raise PsdError(f"{path}: colour mode {psd.mode}; export RGB")
     r.take(r.u32())          # colour mode data
-    r.take(r.u32())          # image resources
+    psd.icc_name = icc_name(r.take(r.u32()))   # image resources: only the colour profile's name is read
     lm_len = r.u64() if psb else r.u32()
     lm_end = r.p + lm_len
     records = []
@@ -401,7 +431,8 @@ def main(argv):
     if len(argv) != 1:
         sys.exit("usage: psd_read.py file.psd")
     psd = read_psd(argv[0])
-    print(f"{argv[0]}: {psd.width} x {psd.height}, {sum(1 for _ in psd.descendants())} layers (back to front)")
+    profile = f", colour profile {psd.icc_name}" if psd.icc_name else ""
+    print(f"{argv[0]}: {psd.width} x {psd.height}{profile}, {sum(1 for _ in psd.descendants())} layers (back to front)")
     for l in psd.descendants():
         depth = l.path.count("/")
         flag = "" if l.visible else "  (hidden)"

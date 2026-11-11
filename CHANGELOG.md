@@ -21,15 +21,60 @@ and "RD-1".
 - The two figure lines in one (10–11 November 2026; branch `claude/aesthetic-figure`, not merged; Roger: "全面开干", "继续优化", and
   on the one-take tour "围巾动的很不自然，头发没必要动", "手脚关节连接的线使其更加真实", "跑步姿势的手臂摆动很不自然"): the running figure runs,
   resting and reading sit on the ground with gestures that suit a seat, the scarf hangs and sways in the breeze, the hair stays still,
-  the joint lines are softened, and the older man's cane goes with the run and the seat. Details: docs/progress.md, "Figure
+  the joint lines are softened, and the older man's cane and the grown-up's coat go with the run and the seat, on every body Release draws. Details: docs/progress.md, "Figure
   branches reconciled". Changed outputs:
-  - SceneRendering 3.15.0 → 3.16.0: `FigurePostures.Plan.run`, the ground seat's clips and the four seated picks, per-posture
+  - SceneRendering 3.18.0 → 3.19.0: `FigurePostures.Plan.run`, the ground seat's clips and the four seated picks, per-posture
     trigger tables (`FigurePostureTriggers`), `ScarfModel` (the hanging scarf) and the breeze through it, softened joint lines in the
     part images (the reference's and the older man's), `FigurePostureTriggers.older` (the older man's standing table, the seats'
     tables as they are). `release-poses`: the moving posture cases, the stills and the home cases changed; the older man's merge
     moved none. FigureRig goldens moved: `lab-clip-poses`, `lab-director`, `lab-character-{test_child,test_elder,old}` (the run
     cases added), the mesh golden. Tests moved: `SceneRenderingPackageTests` (the version), `HomeLivelyTests`, `GroundSitTests`,
     `CharacterGoldenTests`, `SceneAnimationHoldTests`. No engine version, replay number or stored byte moved.
+- The older man walks with his cane (11 November 2026; Roger: "老人背后的那个手不用动，前面那个手应该提起拐杖去走"): the cane moves with
+  his far leg, lifted a little, swung forward and planted with that foot's step, its tip on one spot of the ground while he passes
+  over it; standing, it stays planted in front of him; his near arm reaches the cane's top and works it, and his back hand stays
+  still behind his back. Details: docs/handoffs/characters.md, "Props held: the cane (version 2)". Renders:
+  `docs/specs/ui-mocks/characters/old/`. Pending the Mac round. Changed outputs:
+  - SceneRendering 3.16.0 → 3.18.0 (3.17.0 is the grown-up man's lane): the older man's poses (FigureRig's `RigSkeleton.plantArm`,
+    `plantPlan`, `stillArm`; `figure-body-old.json` gains `arms` and `holds.plant`). `release-poses`: all cases as before. FigureRig
+    goldens: `lab-character-old.json` regenerated; the reference's and the test bodies' unchanged (their source hashes only). Tests
+    moved: `SceneRenderingPackageTests` (the version). No engine version, replay number or stored byte moved.
+
+- The figure is drawn at the day's age (11 November 2026, the daily age's phase 2; Roger asked for "a complete version" once
+  figures of other ages were painted): each morning's recorded age picks the body on Home and every widget, so an old-timer's day
+  draws the older man with his cane, the other days the reference until more ages are painted; Home's summary line leads with the
+  age ("An old-timer's day"), Notes has "Today's age" with its reason, a page with the three parts in words and the last seven
+  days, and Methods a section; body age off keeps a grown-up's day and shows no age. The Beta and Internal builds add a
+  drawing-only "Figure preview (beta)"; the public Release build has none of it. Pending the Mac round. Changed outputs:
+  - SceneEngine 3.11.0 → 3.12.0: `SettlementFacts.figureAge` (the current cycle's recorded level) → `SceneParameters.figureAge`
+    (`.middle` when body age is off, nil while sketched), carried by the expansion. Both optional and not encoded when nil.
+    Goldens: `MorningTierGoldenTests.goldenHash` and `currentEnergyHash` unchanged (nil is bitwise 3.11.0 apart from
+    `sceneVersion`); new `FigureAgeSceneTests`; `SceneEnginePackageTests` (the version). Forecast fingerprints and replay numbers
+    unchanged.
+  - SceneRendering 3.15.0 → 3.16.0: the day's age resolves the drawn body (`SceneFigureBody.resolved(family:level:)`), the older
+    man on old-timer's days; a picture without an age draws as 3.15.0 (`release-poses` unchanged). New `SceneFigureHead`,
+    `FigureAgeOverride`; VoiceOver names the day's age. `SceneRenderingPackageTests` (the version), `SceneVocabularyTests` (the
+    catalog count).
+  - `figureAgeShadow` records: additive `backfilled` (written only by the week strip's one-time backfill of the last seven settled
+    cycles; absent otherwise, so existing records encode as before); record version 1 and `DailyFigureAge` 1.0.0 unchanged.
+  - `AppPreferences`: additive `figureFamily` (encoded only when not `first`; stored JSON unchanged; the App Group schema lists it).
+  - lr-inspect section 17: backfilled records show as `b` and are left out of the agreement count.
+
+- The illustrator's grown-up (11 November 2026; Roger: 中年): standing upright in a long coat, he plays every walk, pose and action
+  of the first figure, and his coat moves with his legs: it opens over each stride, lies on the lap and hangs from the knees when he
+  sits, and hangs from the hips when he crouches. His far arm, which she did not paint, is a darker copy of the near one until she
+  does. He ships in the app's bundles (about 232 KB), the first family's middle age, but only the DEBUG launch argument
+  `-DVFigureBody middle` draws him until the choice of body is wired; Release draws the first figure as before. Details:
+  docs/handoffs/characters.md, "The grown-up and his coat". Renders: `docs/specs/ui-mocks/characters/middle/`.
+  Changed outputs:
+  - SceneRendering 3.15.0 → 3.17.0 (3.16.0 is the wiring of the choice of body, on its own branch): a new body that ships
+    (`figure-body-middle.json`, `figure-part-middle-*.png`) and a new optional slot `skirt` (FigureRig's `FigureSlot.skirt`,
+    `SlotSkin.skirtBinding`, four blended bones in `FigureSkin`, a fourth bone in a binding). `release-poses`: all cases as before.
+    FigureRig goldens: new `lab-character-middle.json` (with the skirt's meshes in eight stills); the reference's, the test bodies'
+    and the older man's unchanged (their source hashes only). The lab no longer retargets a playing clip twice when it sizes its
+    exit fade (no committed golden moved). Tests moved: `SceneRenderingPackageTests` (the version), `CharacterGoldenTests` and
+    `FigureBodyCatalogTests` (the bundled catalog's middle age is him), `FigureBodyRenderingTests` (the bundled catalog's painted
+    ages; a latent failure since the older man shipped). No engine version, replay number or stored byte moved.
 - The figure's spirit follows the person's energy now (10 November 2026, LP4 Step C; Roger's go in the
   [picture-combinations plan](docs/plans/2026-11-10-picture-combinations-plan.md) §3): the head, the step and the cadence follow
   the latest answer to "How do you feel?" for up to 3 hours (cut by a recorded sleep and the 04:00 scene day), else the body's

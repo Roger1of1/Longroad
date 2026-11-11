@@ -18,7 +18,8 @@
 to its section 11):** the figure's age is no longer the months-long body age: it is **today against the person's own recent
 days**, a child's, a grown-up's or an old-timer's day, set each morning from last night's heart and sleep and yesterday's steps
 (section 10.2). Body age stays what it is, a weekly estimate against peers, in the readouts. Phase 1 (10 November 2026) computes
-and records the daily age in shadow only; the picture changes in phase 2.
+and records the daily age in shadow only; phase 2 (11 November 2026, built, pending the Mac round) draws the recorded age on Home
+and the widgets and says it in Home's summary line and Notes ("A child's day", "A grown-up's day", "An old-timer's day").
 
 **Guiding direction, 10 November 2026 (Roger: "我们的数据计算都是相对于自己（此刻，几小时前，几天前，几周前，一个月前……）所以我们每个
 变量都要灵活，有代表性而且在组合里合理，这是整个app的foundation"):** every quantity the app shows is the person against
@@ -377,7 +378,9 @@ and earlier keep the blood pressure entries they were computed with, and the eng
   calibration no longer locks the figure (the daily age needs its own 21 days of history, with a fixed cut before). **One
   switch:** turning body age off in Settings also keeps the figure at the middle age (a grown-up's day) every day; there is no
   separate switch for the figure's age. The daily age is still computed and recorded in the background, as body age is, and shows
-  again when the switch is turned back on. Phase 2 wires these into the picture; phase 1 (10 November 2026) changes nothing drawn.
+  again when the switch is turned back on. Phase 2 (11 November 2026) wires these into the picture: with body age off the scene's
+  composer draws a grown-up's day whatever the record says (`SceneComposer.figureAge`), and Home's "Today's age" entry, its page
+  and the summary line's age are not shown; the record is still written every morning.
 - **首页隐藏年龄行**（`hidesAgeLine`，设置里「Hide body age on Home」；D-UI-10 第 3 条）：只拿掉 app 首页的身体年龄条目，组件里点小人也不出年龄行；体型、报告与后台计算不变。
 - **VO2 max 样本**（同日，缺陷 16）：锻炼气温 ≥ 30 °C、样本时刻落在该锻炼结束前后 2 小时内的估计**剔除**（不校正，样本值不改，剔除留痕；Arngrímsson 2004 热环境 VO2max −4%，对可穿戴是推断）；单样本 SD 按人估——近 180 天相邻样本差的 1.4826 × MAD / √2，≥ 8 个样本才用，夹 [1.2, 3.0]，否则 1.2——只影响区间。
 
@@ -776,9 +779,20 @@ the text after this block is kept as the record of the earlier rule until phase 
 - **The current figure** is the child level for now (Roger calls it the child; the lab's registry `young`): the resolver maps
   `child` to the first family's current body until a younger child is painted and a fourth level is added.
 - **Phases.** Phase 1 (10 November 2026): the rule, its shadow record (`figureAgeShadow`, one per cycle, shown nowhere) and lr-inspect
-  section 17 for a real-data check on Roger's own store. Phase 2, after that check and once a second age is painted: the level in
-  the report and the snapshot, the resolver `(family, level) → painted body`, a week strip of seven small heads and a child's-day
-  moment in the notebook layer (no streaks, badges or notifications), the one-line reason and the Methods copy.
+  section 17 for a real-data check on Roger's own store. Phase 2 (built 11 November 2026, pending the Mac round; Roger asked on 10
+  November for "a complete version" now that figures of other ages are painted): the level travels from the cycle's record (never
+  recomputed for display) through `SettlementFacts.figureAge` to `SceneParameters.figureAge` and the stored snapshot (SceneEngine
+  3.12.0), so the widgets draw it with the app asleep; Home and the widgets resolve `(family, level) → painted body`
+  (`SceneFigureBody.resolved(family:level:)`: child → child, middle → middle, old → old on the catalog's scale, the family's nearest
+  painted age, else the reference; with only the reference painted every level draws the reference); the family is a stored setting
+  (`AppPreferences.figureFamily`, default `first`, no picker yet). The no-data sketch keeps the reference; so do a stale or pending
+  picture (no record for the current cycle reaches the facts). Home's summary line leads with the day's age in words; Notes has one
+  entry, "Today's age", with the record's one-line reason, opening a page with the three parts in words (better than, about or
+  below your usual; no numbers), a strip of the last seven days (a small head of each day's body and a one-letter label, today
+  ringed) and one method sentence; VoiceOver names the day's age. The strip's first need records, once, the last seven settled
+  cycles that have none (marked `backfilled`; from then on sticky). The Beta and Internal builds add "Figure preview (beta)" in
+  Settings, an age drawn instead of today's for the rest of the day, never recorded, absent from the public Release build. Not
+  built yet: the child's-day moment (section 8 item 3 of the design note) and a family picker.
 
 **轴一：体型（几个月才变）= 周更基准年龄相对实际年龄的差值 Δ（第 6.4 节）**（the rule before 10 November 2026, replaced above）
 
@@ -1089,7 +1103,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 | 昨夜没有主睡眠记录（WHOOP 或 Apple） | 坡面虚线 + 天空空白 + 小人从起点出发（睡眠项按睡够计） | 全：没有睡眠记录 |
 | 快照超过 36 h | 坡面虚线 | 全：陈旧 |
 | Apple Watch 昨日佩戴不足 / HealthKit 读不到 / 无手表来源 | 画面不变：小人照常上色，位置按今天的步数走；今天还没有任何步数样本时停在起点、不画投影（2026-11-09 Roger 裁定，SceneEngine 3.10.0；原为「小人线稿，位置停在起点」） | 部分：佩戴不足 / Apple 数据读不到 |
-| 基准年龄校准中（第 6.4 节） | (Since 10 November 2026 the figure's age follows the daily age, not body age: phase 2 removes this lock.) 体型锁持平，小人照常上色（2026-11-09 Roger 裁定：「只要有当天的数据，小人就用彩色画」，「校准中」只在身体年龄那一条上标；原为「小人线稿」）；组件里点小人显示"校准中"；app 首页条目给早期估计（第 6.4 节） | 部分：年龄校准中 |
+| 基准年龄校准中（第 6.4 节） | (Since 10 November 2026 the figure's age follows the daily age, not body age: since phase 2, 11 November 2026, the figure is drawn at the day's recorded age while body age calibrates; the lock stays only on the build κ.) 体型锁持平，小人照常上色（2026-11-09 Roger 裁定：「只要有当天的数据，小人就用彩色画」，「校准中」只在身体年龄那一条上标；原为「小人线稿」）；组件里点小人显示"校准中"；app 首页条目给早期估计（第 6.4 节） | 部分：年龄校准中 |
 | 还没有任何结算（新装第一天、只戴 Apple Watch 还没打过分、WHOOP 未连接；2026-09-26，车道 I T36） | 照画：位置与姿态来自 Apple 白天数据（位置用参照阶梯，第一份结算后换成本人的）；坡面虚线、体型锁、没有档位与年龄行，天空看库里有没有今晨主睡眠；有今晨主睡眠或今天的步数时小人照常上色，两样都没有时是下一行的小人线稿（2026-11-09） | — |
 | 今天什么数据都没有：没有今晨主睡眠、今天没有任何步数样本、也没有打过分的结算（新装第一天还没有数据；app 里还没有快照、权益锁定或未判定时画同一张全线稿） | 小人线稿（灰色：只有描边、无填色、描完一半），停在起点（2026-11-09 Roger 裁定：灰色线稿只留给完全没有数据的时候；校准中、佩戴不足都不再画线稿） | — |
 | 年龄区间半宽 > 3 岁 | 不透明度 0.7（10.2） | — |
@@ -1171,7 +1185,8 @@ Longroad.xcworkspace
     ├── AgeEngine         — HR 表、Δ_base、区间传播、滞后、微生命换算、寿命表
     ├── SceneEngine       — 坡度 / 位置 / 精神头 / 预报 / 姿态 → SceneParameters；两过程模型与天气时刻表、活动识别判定、体型平滑、线稿态；纯值语义、确定性
     │                       (since 10 November 2026 Insights computes the figure's daily age, `DailyFigureAge`, and SceneEngine maps
-    │                       its level into the picture in phase 2; the level type `FigureAgeLevel` lives in VitalsCore)
+    │                       its level into the picture since phase 2, 11 November 2026, `SceneParameters.figureAge`; the level
+    │                       type `FigureAgeLevel` lives in VitalsCore)
     ├── FocusSession      — 会话状态机（读 / 走 / 运动，开始与结束规则，节奏表，兜底）、专注成本四量、自评；纯值语义，不依赖 ActivityKit
     ├── ActionEngine      — 触发、动作库、选择、反习惯化、文案轮换；载体映射（第 8.2 节）
     ├── Experiment        — 按读段随机化两个因子、日志、中心化回归、Newey-West、置信序列
@@ -1349,8 +1364,12 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 - **The figure's daily age** (adopted 10 November 2026): unit tests of the rule with its constants pinned and the look-back proved
   exact (`DailyFigureAgeTests`), the shadow record's canonical bytes (`FigureAgeShadowTests`), the settlement's record from stored
   outputs (`FigureAgeShadowAssemblerTests`, `FigureAgeShadowLogTests`: one per cycle, in backups), lr-inspect section 17
-  (`FigureAgeSectionTests`) and the replay lab's section 43, which calls the same function. Phase 2 replaces the body-tier
-  snapshots with figure family × age × posture snapshots and adds the daily age's goldens through the snapshot.
+  (`FigureAgeSectionTests`) and the replay lab's section 43, which calls the same function. Phase 2 (11 November 2026): the
+  composition with and without a level (nil bitwise 3.11.0, `FigureAgeSceneTests`), the additive snapshot encoding, the backfill
+  (`FigureAgeShadowAssemblerTests`, `FigureAgeShadowLogTests`), the readout and page models (`FigureAgeReadoutTests`), the body
+  mapping and the preview's override (`FigureAgeBodyTests`), the widgets' planner and the family seam (`SceneWidgetPlannerTests`,
+  `FigureFamilySeamTests`), and a UI-test scenario on an old-timer's day (`homeOldTimer`, the screenshot tour's `home-oldTimer`
+  and `detail-figureAge`). Figure family × age × posture snapshots wait for painted ages.
 - **WHOOP client 测试**：录制的 v2 JSON fixtures（含三种 score_state）；token 刷新并发只成功一次。
 
 ---

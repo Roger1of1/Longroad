@@ -120,6 +120,9 @@ enum AccessibilityID {
         static func page(_ rawValue: String) -> String { "detail." + rawValue }
         /// 身体年龄校准中的一道门（`detail.calibrationGate.<key>`；后缀是 `CalibrationChecklist.Gate` 的 rawValue）。
         static func calibrationGate(_ rawValue: String) -> String { "detail.calibrationGate." + rawValue }
+        /// The "Today's age" page's week strip, and one of its days (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
+        static let figureAgeWeek = "detail.figureAgeWeek"
+        static func figureAgeDay(_ index: Int) -> String { "detail.figureAgeDay." + String(index) }
     }
 
     /// 「我的感觉」（2026-10-08）。

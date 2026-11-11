@@ -127,7 +127,32 @@ import SwiftUI
 /// `FigureActionTriggers.older`, without the kick and the stretch). Only the DEBUG launch argument `-DVFigureBody old` draws him
 /// until the choice of body is wired. Without a body every build draws exactly as in 3.14.0 (`release-poses`: all cases as before).
 ///
-/// 3.16.0 (10–11 November 2026: the run-cycle branch's work of 9 November, `claude/run-cycle`, reconciled with 3.12.0 to 3.15.0 on
+/// 3.16.0 (11 November 2026, the figure's daily age, phase 2; design note `docs/plans/2026-11-10-figure-daily-age-design.md`): the
+/// day's age picks the body every build draws. `SceneFigureBody.resolved(family:level:)` maps `SceneParameters.figureAge` (child,
+/// middle, old) to the catalog's age in the person's figure family, and Home and every widget family set it as `sceneFigureBody`,
+/// so the older man is drawn on old-timer's days (the reference on the others until more ages are painted); a sketched figure and
+/// parameters without an age draw the reference exactly as in 3.15.0 (`release-poses` unchanged). New: `SceneFigureHead` (the week
+/// strip's small heads), `FigureAgeOverride` (the beta preview, drawing only), and VoiceOver naming the day's age
+/// (`SceneVocabulary.figureAgeWord`).
+///
+/// 3.17.0 (11 November 2026, the grown-up; docs/handoffs/characters.md, "The grown-up and his coat"): the illustrator's grown-up ships as a body (FigureRig's `figure-body-middle.json` and his
+/// images `figure-part-middle-<key>.png`, the first family's middle age), in a long coat: a new optional slot, `skirt` (the
+/// coat's part below the hips), is drawn over the legs and under the pelvis and follows both legs (FigureRig's
+/// `SlotSkin.skirtBinding`: its front on the thigh in front, its back on the thigh behind, its hem hanging from the knees when
+/// the hips flex), so walking opens the coat and sitting lays it on the lap. His far arm, which she did not paint, is a stand-in
+/// (the near arm copied to the far side, darker). A grown-up's day draws him (the wiring of 3.16.0 resolves the first family's middle age to him). Without a body every build draws exactly as before (`release-poses`: all cases as before).
+///
+/// 3.18.0 (11 November 2026, the older man's cane steps; Roger: "老人背后的那个手不用动，前面那个手应该提起拐杖去走"; docs/handoffs/
+/// characters.md, "Props held: the cane (version 2)"): the older man (`old`, drawn on old-timer's days) walks with his cane as a
+/// third contact. It moves with his far leg: lifted a little, swung forward and planted with that foot's heel strike, its tip then
+/// on one spot of the ground while he moves over it (it moves with Home's in-place ground as a planted foot does), leaning from
+/// forward to back; standing, it stays planted ahead of him while the breath moves the body. His near arm reaches the cane's top by
+/// two-bone IK from the shoulder (FigureRig's `RigSkeleton.plantArm`, the body table's `holds.plant`); his far arm keeps its drawn
+/// pose behind his back in the walk and the stand (`arms.far` "still"), and his clips move it from there. The reference and every
+/// other body draw exactly as in 3.17.0 (`release-poses`: all cases as before).
+public enum SceneRendering {
+///
+/// 3.19.0 (10–11 November 2026: the run-cycle branch's work of 9 November, `claude/run-cycle`, reconciled with 3.12.0 to 3.18.0 on
 /// `claude/aesthetic-figure`; Roger: "全面开干", "继续优化", then, after a one-take video of every posture, "现在围巾动的很不自然，
 /// 头发没必要动，可以减弱手脚关节连接的线使其更加真实" and "跑步姿势的手臂摆动很不自然，其他的姿势都还好"): the running figure
 /// runs, resting and reading sit on the ground, the scarf hangs and sways in 3.12.0's breeze, the hair stays, and the joint lines
@@ -191,12 +216,16 @@ import SwiftUI
 ///   turns forward about the wrist until the cane's tip is on the ground, as the hold always does for a lower shoulder, so the
 ///   cane is never under the ground. His standing hold plays 3.15.0's calmer table (`FigureActionTriggers.older`); his reading
 ///   plays the reading table of the seat (standing picks would be refused over the seat), his resting the resting one.
-/// Stills (widgets, Reduce Motion, critical heat): standing the stand and walking the walk's contact pose, as in 3.15.0;
+/// - **On every body Release draws** (3.16.0 to 3.18.0 resolve the morning's age to the child, the grown-up or the older man): the
+///   run with its arms, the ground seat with the seated picks and tables, the hanging scarf in the breeze, the still hair and the
+///   softened joint lines are the same on each, on its own skeleton. The grown-up's coat (the `skirt` slot, which follows both legs)
+///   runs and sits with him; the older man's stepping cane keeps its hold in the run and its tip on the ground on the seat.
+/// Stills (widgets, Reduce Motion, critical heat): standing the stand and walking the walk's contact pose, as in 3.18.0;
 /// resting the seat's first frame (`sit_ground_idle` at 0 s) instead of the stand; reading the book up (`read_ground_idle` at
 /// 2 s) instead of the stand without a book; running the settled run mid-flight (`RigPoseSource.runStillPhase`) instead of the
 /// walk's contact pose. 3.11.0's light by the time of day, the colour rule, the layout and the 30 fps cap are unchanged, and the
 /// walk's skeleton is the lab's bit for bit but the scarf's tail (`release-poses`: every case changed, the tail being in every
 /// frame; the walking and standing cases by the tail alone).
 public enum SceneRendering {
-    public static let version = "3.16.0"
+    public static let version = "3.19.0"
 }

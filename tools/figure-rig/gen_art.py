@@ -344,7 +344,9 @@ def body_record(lab, entry, walks):
         'id': cid, 'title': info.get('title') or entry.get('title') or cid, 'age': info.get('age') or entry.get('age'),
         'family': info.get('family') or entry.get('family') or DEFAULT_FAMILY, 'testOnly': test_only,
         'walk': walk, 'style': info.get('style') or {}, 'stand': info.get('stand') or {},
-        # a prop held in the near hand (character.json `holds`: the hand, the prop's slot, its tip, the arm's poses), if any
+        # how the arms move in the walk and the stand (character.json `arms`: the far arm "still"), if given
+        **({'arms': info['arms']} if info.get('arms') else {}),
+        # a prop held in the near hand (character.json `holds`: the hand, the prop's slot, its tip, the arm's poses, its step), if any
         **({'holds': info['holds']} if info.get('holds') else {}),
         'canvas': meta.get('canvas'), 'ground': ground,
         'landmarks': json.load(open(os.path.join(art, 'landmarks.json'), encoding='utf-8')),

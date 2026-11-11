@@ -35,6 +35,9 @@ struct SceneFocusSection: View {
             // 身体年龄关掉时首页本来就没有那一条，这一项只在开着时有意义。
             if model.showsBodyAge {
                 TickBoxRow(title: Text("settings.sceneFocus.hideAgeLine"), isOn: $model.hidesAgeLine)
+                // The beta builds' figure preview (the daily age's phase 2): nothing in the public Release build. Body age off keeps
+                // the figure a grown-up (one switch), so the row is there only while body age is on.
+                DrawnFigure.settingsRow
             }
             // 节的标识放在总在的那一行（年龄一项会随身体年龄消失）。
             TickBoxRow(title: Text("settings.sceneFocus.selfRating"), isOn: $model.selfRatingEnabled)

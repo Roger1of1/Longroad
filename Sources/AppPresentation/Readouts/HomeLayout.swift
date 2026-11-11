@@ -3,7 +3,8 @@ import Foundation
 
 /// 首页此刻画哪些读数条目、哪颗主按钮（D-UI-10 第 3、11 条；批评 C18、G1、G2）。纯函数，表驱动测试逐格查。
 ///
-/// - **条目**：坡度、天气、精力 (Energy, LP4 Step C, after the weather and only while idle, like the slope)、今天的路、身体年龄（this order since 23 October 2026: Roger asked for Home to lead with the one-line
+/// - **条目**：坡度、天气、精力 (Energy, LP4 Step C, after the weather and only while idle, like the slope)、today's age (the daily
+///   age's phase 2, after the energy, idle only, gone while body age is off)、今天的路、身体年龄（this order since 23 October 2026: Roger asked for Home to lead with the one-line
 ///   verdict under the picture, and the weekly, veiled body age at the bottom; since D-UI-14 all four are full entries in the
 ///   Notes section）。身体年龄：关闭身体年龄（`bodyAgeOptOut`）或「首页隐藏年龄行」（`hidesAgeLine`）时没有这一条
 ///  （第 3 条；首页没有这一条，便没有进身体年龄详情页的入口）。
@@ -24,6 +25,9 @@ public enum HomeLayout {
         case road
         /// The figure's energy now (LP4 Step C, 10 November 2026; LP4-D7): after the weather, idle only (`SpiritReadout`).
         case energy
+        /// Today's age (the daily age's phase 2, 11 November 2026): after the energy, idle only, and not while body age is off
+        /// (one switch, spec §6.4: the age framing goes with it) (`FigureAgeReadout`).
+        case figureAge
     }
 
     public enum Access: Sendable, Equatable {
@@ -107,7 +111,7 @@ public enum HomeLayout {
             case .released?, .early?: return false
             case .calibrating?, nil: return true
             }
-        case .road, .energy:
+        case .road, .energy, .figureAge:
             return false
         }
     }
@@ -137,7 +141,10 @@ public enum HomeLayout {
     static func entries(stage: SessionStage, bodyAgeOptOut: Bool, hidesAgeLine: Bool) -> [Entry] {
         let bodyAge = showsBodyAge(bodyAgeOptOut: bodyAgeOptOut, hidesAgeLine: hidesAgeLine)
         switch stage {
-        case .idle: return bodyAge ? [.slope, .weather, .energy, .road, .bodyAge] : [.slope, .weather, .energy, .road]
+        case .idle:
+            var idle: [Entry] = bodyAgeOptOut ? [.slope, .weather, .energy, .road] : [.slope, .weather, .energy, .figureAge, .road]
+            if bodyAge { idle.append(.bodyAge) }
+            return idle
         case .reading, .exercising: return [.weather, .road]
         case .walking: return [.weather]
         }

@@ -237,6 +237,10 @@ public struct WalkGait: Sendable, Equatable, Codable {
     public var followThrough: Double = 1
     public var armLead: Double = 0
 
+    /// Whether this is the run's gait, the run on a body's legs included (a body scales the gait's lengths, so it is not equal to
+    /// `WalkGait.run`): a flight through the swing (`airReach`) and the arms leading their springs' lag (`armLead`), which no walk set has.
+    public var isRun: Bool { airReach > 0 && armLead > 0 }
+
     /// A: the lab as it was (version 5, reviewed by Roger on 24 October 2026).
     public static let a = WalkGait(
         cycle: 1.18, stepLen: 0.62, stride: 1.9, beta: 0.6, bias: 0.06, biasSlope: 0, lift: 0.16, liftBase: 0.03,

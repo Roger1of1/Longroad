@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extract_psd  # noqa: E402
 import make_standins  # noqa: E402
 import make_test_bodies  # noqa: E402
+import psd_read  # noqa: E402
 from test_psd_read import write_psd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -189,6 +190,53 @@ class CharacterImportTest(unittest.TestCase):
     def test_hungarian(self):
         cost = np.array([[4, 1, 3], [2, 0, 5], [3, 2, 2]], float)
         self.assertEqual(extract_psd.hungarian(cost), [1, 0, 2])
+
+    def test_display_p3_and_a_hidden_far_arm(self):
+        """A Procreate export carries a Display P3 profile: its name is read and the colours are converted to sRGB. A side view
+        without the far arm imports, and the stand-ins copy the near arm to the far side, darker, marked interim."""
+        # The conversion: P3's red is outside sRGB (clipped to sRGB's red), grey stays grey, an sRGB colour sent to P3 comes back
+        px = np.array([[[255, 0, 0, 255], [128, 128, 128, 200], [0, 0, 0, 0]]], np.uint8)
+        out = extract_psd.p3_to_srgb(px)
+        self.assertEqual(out[0, 0].tolist(), [255, 0, 0, 255])
+        self.assertEqual(out[0, 1].tolist(), [128, 128, 128, 200])
+        dec = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+        enc = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+        coat = np.array([229, 196, 126]) / 255.0   # the first PSD's sweater, sRGB
+        p3 = np.round(enc(np.linalg.solve(extract_psd.P3_TO_SRGB, dec(coat))) * 255).astype(np.uint8)
+        back = extract_psd.p3_to_srgb(np.array([[[*p3, 255]]], np.uint8))[0, 0, :3]
+        self.assertLessEqual(int(np.abs(back.astype(int) - np.round(coat * 255).astype(int)).max()), 1)
+        # A side view: the delivery's PSD without the far arm, its file carrying a Display P3 profile (image resource 1039)
+        layers = [l for l in layers_of(self.folder) if not l["name"].startswith(("uarm_far", "farm_far", "hand_far"))]
+        psd = self.dir / "side.psd"
+        write_psd(psd, *extract_psd.CANVAS, layers)
+        desc = b"desc" + bytes(4) + (len(b"Display P3") + 1).to_bytes(4, "big") + b"Display P3\0"
+        icc = bytearray(128) + (1).to_bytes(4, "big") + b"desc" + (144).to_bytes(4, "big") + len(desc).to_bytes(4, "big") + desc
+        block = b"8BIM" + (1039).to_bytes(2, "big") + b"\0\0" + len(icc).to_bytes(4, "big") + bytes(icc) + bytes(len(icc) % 2)
+        data = psd.read_bytes()
+        self.assertEqual(data[26:34], bytes(8))   # no colour mode data, no image resources
+        psd.write_bytes(data[:30] + len(block).to_bytes(4, "big") + block + data[34:])
+        self.assertEqual(psd_read.read_psd(psd).icc_name, "Display P3")
+        rep = extract_psd.Report()
+        images, lm, _ = extract_psd.extract([str(psd)], rep)
+        self.assertEqual(rep.errors, [])
+        self.assertTrue(any("Display P3" in n for n in rep.notes) and any("no far arm" in n for n in rep.notes), rep.notes)
+        f_images, _, _ = self.extract([self.folder])
+        a, b = images["thigh_near"][0], f_images["thigh_near"][0]
+        self.assertTrue(np.array_equal(a[..., :3], extract_psd.p3_to_srgb(b)[..., :3]))
+        out = self.dir / "side"
+        extract_psd.write(out, images, lm, extract_psd.CANVAS)
+        st, manifest = make_standins.build_character(out)
+        for key, near in [("uarm_far", "uarm_near"), ("farm_far", "farm_near"), ("hand_far.relaxed", "hand_near.relaxed")]:
+            self.assertIn(key, st)
+            entry = manifest["images"][key]
+            self.assertEqual(entry["interim"]["sources"], [near])
+            self.assertTrue(entry["interim"]["interim"])
+        self.assertEqual(manifest["slots"]["hand_far"]["attachments"], ["relaxed", "open", "fist"])
+        # Darker, as the first PSD's far upper arm is drawn
+        shade = make_standins.far_shade("uarm")
+        self.assertTrue((shade < 1).all() and (shade > 0.7).all())
+        far, near = np.asarray(st["uarm_far"][0], float), np.asarray(Image.open(out / "uarm_near.png").convert("RGBA"), float)
+        self.assertLess(far[..., :3][far[..., 3] > 250].mean(), near[..., :3][near[..., 3] > 250].mean())
 
     def test_slot_table_matches_the_rig(self):
         js = "const R=require('./lab/rig.js');console.log(JSON.stringify(R.RIG_SLOTS.map(s=>[s.slot,s.attachments||[]])))"

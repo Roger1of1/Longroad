@@ -310,6 +310,26 @@ extension FigureActionPlayer {
         return LocoPose(channels: p, walkShare: 1 - ws, bow: bow, feet: feet)
     }
 
+    /// Where a planted prop's tip is in this step (the lab's `plantNow`), or nil without one. Walking, the walk's step at its
+    /// phase; standing, planted ahead of the stand's root (a clip that moves the root takes it along by the share it owns the root,
+    /// `ownRoot`, `rootX` the root it gives); in a stop or a start the two blended by the walk's share `w`, the tip lifted over
+    /// the way between them (up to the step's lift, the more the further apart they are), so it steps to its new spot.
+    func plantNow(walkShare w: Double, rootX: Double, ownRoot: Double) -> RigSkeleton.PlantPlan? {
+        let K = skeleton
+        guard let plant = K.hold?.plant else { return nil }
+        let stand = loco.mode == .walk ? nil : K.plantPlan(walking: false, hipX: RigMath.lerp(loco.stand.hipX, rootX, ownRoot), phase: 0, distance: 0)
+        if loco.mode == .stand { return stand }
+        // The run (no lab counterpart: the lab's player walks): the cane keeps version 1's pose, as `WalkSolver.step` has it.
+        if parameters.gait.isRun { return nil }
+        let distance = WalkSolver.stepGeometry(parameters, slope: parameters.slopeDegrees, skeleton: K).distance
+        guard let walk = K.plantPlan(walking: true, hipX: loco.walk.hipX, phase: loco.walk.phase, distance: distance) else { return nil }
+        guard let stand else { return walk }
+        let dx = walk.x - stand.x, h = plant.lift
+        return RigSkeleton.PlantPlan(x: RigMath.lerp(stand.x, walk.x, w),
+                                     lift: RigMath.lerp(stand.lift, walk.lift, w) + 4 * w * (1 - w) * h * dx * dx / (dx * dx + h * h),
+                                     tilt: RigMath.lerp(stand.tilt, walk.tilt, w))
+    }
+
     /// Where the stand's feet are meant to be (the lab's `standContacts`, rig v2): flat on the ground at its hip plus
     /// the skeleton's `standFeet` (front, back). The stand solver's own legs miss them slightly (its knee IK is soft), so the player
     /// pins standing feet here: exactly, through the stand's sway, and at the points the stop's and the start's pins use, so no

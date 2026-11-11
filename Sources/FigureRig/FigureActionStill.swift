@@ -248,8 +248,10 @@ struct StillEvaluation {
             }
         }
         if upto != nil { return .capture(nil) }
-        // A body holding a prop: the near arm on it, the stand's pose.
-        player.skeleton.holdArm(&j, walk: 0, tangent: player.tangent)
+        // A body holding a prop: the near arm on it, the stand's pose, or planted ahead of the still stand's root (a clip that
+        // moves the root takes it along).
+        let plan = player.skeleton.plantPlan(walking: false, hipX: RigMath.lerp(0, p[C.rootX], own[FigureClip.Bone.root.index]), phase: 0, distance: 0)
+        player.skeleton.plantArm(&j, plan: plan, walk: 0, tangent: player.tangent)
         // (the scarf hanging at rest, with the player's own scarf settings, as the lab's evalStatic hangs it)
         var scarf = ScarfModel.State()
         let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: RigSkeleton.Frame(origin: j.spineMid, tip: j.neck), dt: 0,

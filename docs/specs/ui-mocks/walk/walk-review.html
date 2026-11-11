@@ -113,13 +113,15 @@ const RIG_MOVES = b => b === 'root' || b === 'hip' || b === 'shoulder0' || b ===
 const RIG_CHANNELS = RIG_BONES.flatMap(b => RIG_MOVES(b) ? [b + '.x', b + '.y'] : [b + '.rot']);
 // Rig v2: the step 2 parts' slots (docs/ui-artist/parts-v2-spec.md, section 4), back to front: the base draw order. A slot shows one
 // image at a time, its current attachment (default first); `optional` slots are drawn only when their art exists (the toe split,
-// the P2 props and hair tufts). Images are named `slot` or `slot.attachment`; a slot's default may also be the bare `slot` image.
+// the P2 props and hair tufts, a long coat's skirt). Images are named `slot` or `slot.attachment`; a slot's default may also be the
+// bare `slot` image. `skirt` (11 November 2026, the grown-up's long coat): the part of a coat or a dress below the hips, drawn over
+// the legs and under the pelvis, its lower part following the thigh in front and the thigh behind (skirtMesh).
 const RIG_SLOTS = [
   { slot: 'hand_far', attachments: ['relaxed', 'open', 'fist'], default: 'relaxed' },
   { slot: 'farm_far' }, { slot: 'uarm_far' }, { slot: 'shin_far' }, { slot: 'thigh_far' },
   { slot: 'shoe_far' }, { slot: 'toe_far', optional: true },
   { slot: 'shin_near' }, { slot: 'thigh_near' }, { slot: 'shoe_near' }, { slot: 'toe_near', optional: true },
-  { slot: 'neck' }, { slot: 'pelvis' }, { slot: 'chest' },
+  { slot: 'neck' }, { slot: 'skirt', optional: true }, { slot: 'pelvis' }, { slot: 'chest' },
   { slot: 'cup', optional: true }, { slot: 'book', attachments: ['open', 'closed'], default: 'open', optional: true },
   { slot: 'cane', optional: true },
   { slot: 'hand_near', attachments: ['relaxed', 'open', 'fist', 'scratch', 'hold', 'palm_up'], default: 'relaxed' },
@@ -683,6 +685,22 @@ function bones(J) {
     b['farm' + i] = boneT(A.e, A.w, a.elbow, a.wrist, false);
     b['hand' + i] = boneT(A.w, add(A.w, sub(A.w, A.e)), a.wrist, add(a.wrist, mul(norm(sub(a.hand, a.wrist)), len(sub(A.w, A.e)))), false);
   });
+  // Rig v2, a skirt's legs (skirtMesh). skirtF: the thigh whose knee is ahead along the pelvis's forward direction, skirtB the
+  // other, each the two thighs' maps blended by how far one knee is ahead of the other, so they trade places smoothly where the
+  // legs pass (SKIRT_CROSS units either side) and are one map when the knees are level; skirtB turns to hang from the hip unturned
+  // as that thigh comes up (SKIRT_SIT degrees of the hip's flexion), so seated or crouching the coat's back hangs down from the
+  // hips instead of folding over them. skirtFL, skirtBL: the same for the hem below the knees, each leg's thigh map turned towards
+  // its shin's as the thigh comes up (SKIRT_HANG): walking, the hem stays on the thighs; seated or crouching, it hangs from the
+  // knees along the shins.
+  const mix = (f, g, k) => (x, y) => { const p = f(x, y), q = g(x, y); return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; };
+  const up_ = norm(sub(J.spineMid, J.hip)), fwd_ = { x: up_.y, y: -up_.x };
+  const sF = ramp(dot2(sub(J.leg[0].knee, J.leg[1].knee), fwd_), -SKIRT_CROSS, SKIRT_CROSS);
+  const flexion = [0, 1].map(i => { const d = sub(J.leg[i].knee, J.hip); return Math.atan2(dot2(d, fwd_), -dot2(d, up_)) / D2R; });
+  const low = [0, 1].map(i => mix(b['thigh' + i], b['shin' + i], ramp(flexion[i], SKIRT_HANG[0], SKIRT_HANG[1])));
+  const hung = (x, y) => [x + J.hip.x - restHip.x, y + J.hip.y - restHip.y];   // the rest pose carried with the hip, unturned: hanging
+  const back = [0, 1].map(i => mix(b['thigh' + i], hung, ramp(flexion[i], SKIRT_SIT[0], SKIRT_SIT[1])));
+  b.skirtF = mix(b.thigh1, b.thigh0, sF); b.skirtB = mix(back[0], back[1], sF);
+  b.skirtFL = mix(low[1], low[0], sF); b.skirtBL = mix(low[0], low[1], sF);
   for (let i = 0; i < 3; i++) b['tail' + i] = boneT(restTailPts[i], restTailPts[i + 1], J.tail[i], J.tail[i + 1], false);
   b.tailRigid = boneT(restTailPts[0], restTailPts[3], J.tail[0], add(J.tail[0], { x: Math.cos(J.tailAng[1]) * tailLen, y: Math.sin(J.tailAng[1]) * tailLen }), false);
   // Rig v2. The shoulder cap (cap0): at the near shoulder, turned with the chest plus capGain of the upper arm's turn against the
@@ -796,6 +814,24 @@ const PARTS = [
 // The shoes keep the crease at the ball until the toe split exists, then shoe and toe are rigid on foot and toe.
 const Z_WAIST = 0.06;
 const waistMesh = p => { const d = along(p, restHip, restNeck) - PELVIS; const w = ramp(d, -Z_WAIST, Z_WAIST); return [['pelvis', 1 - w], ['chest', w]]; };
+// A skirt (a long coat's part below the hips; 11 November 2026): above the hip line it moves with the pelvis (the pelvis's image
+// covers it there); below, the legs' share rises smoothly over SKIRT_DEPTH of the thigh's length; across its width the front
+// follows the thigh in front (skirtF) and the back the thigh behind (skirtB), blended over the middle SKIRT_BAND of its width, so
+// the coat opens over a stride, closes as the legs pass and lies on the lap when both thighs come up; below the knees (within
+// Z_KNEE of them, as a thigh's mesh) the hem takes the legs' hanging maps (skirtFL, skirtBL). At most four bones a point: the
+// legs' share is whole before the knees' band begins.
+const SKIRT_DEPTH = 0.25, SKIRT_BAND = 0.6, SKIRT_CROSS = 0.08, SKIRT_HANG = [40, 80], SKIRT_SIT = [45, 105];
+const skirtMesh = box => {
+  const u = norm(sub(restMid, restHip)), f = { x: u.y, y: -u.x }, depth = q => -dot2(sub(q, restHip), u), fore = q => dot2(sub(q, restHip), f);
+  const thigh = (len(sub(restLeg[0].k, restHip)) + len(sub(restLeg[1].k, restHip))) / 2, knee = (depth(restLeg[0].k) + depth(restLeg[1].k)) / 2;
+  const corners = [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]]].map(([x, y]) => fore({ x: x / U, y: -y / U }));
+  const lo = Math.min(...corners), hi = Math.max(...corners), mid = (lo + hi) / 2, half = SKIRT_BAND * (hi - lo) / 2;
+  return p => {
+    const legs = ramp(depth(p), 0, SKIRT_DEPTH * thigh), front = ramp(fore(p), mid - half, mid + half), hem = ramp(depth(p) - knee, -Z_KNEE, Z_KNEE);
+    return [['pelvis', 1 - legs], ['skirtF', legs * front * (1 - hem)], ['skirtB', legs * (1 - front) * (1 - hem)],
+      ['skirtFL', legs * front * hem], ['skirtBL', legs * (1 - front) * hem]].filter(([, w]) => w > 0);
+  };
+};
 const V1_RULES = Object.fromEntries(PARTS);
 // An image by key: ART.images (stand-ins and step 2 art, build.py and tools/load_art.js) or a first-PSD part of that name
 const imageOf = k => (ART.images && ART.images[k]) || (ART.parts && ART.parts[k] ? { bbox: ART.parts[k].bbox, src: ART.parts[k].src } : null);
@@ -804,6 +840,7 @@ const V2_RULES = {
   shoe_far: hasToe[1] ? { rigid: 'foot1' } : V1_RULES.shoe_far, toe_far: { rigid: 'toe1' },
   shoe_near: hasToe[0] ? { rigid: 'foot0' } : V1_RULES.shoe_near, toe_near: { rigid: 'toe0' },
   pelvis: { rigid: 'pelvis', mesh: waistMesh, cell: 10, maxCells: 64 }, chest: { rigid: 'chest', mesh: waistMesh, cell: 10, maxCells: 64 },
+  ...(imageOf('skirt') ? { skirt: { rigid: 'pelvis', mesh: skirtMesh(imageOf('skirt').bbox) } } : {}),
   cup: { rigid: 'hand0' }, book: { rigid: 'hand0' }, cane: { rigid: 'hand0' }, shoulder_near: { rigid: 'cap0' },
   eye: { rigid: 'head' }, mouth: { rigid: 'head' }, hair_tuft_back: { rigid: 'tuft0' }, hair_tuft_front: { rigid: 'tuft1' },
 };
@@ -2019,6 +2056,10 @@ function createActionPlayer(ART, WALKS, opts) {
     const inst = { clip: front === null ? clip : stanceClip(clip, front), name, front, t: 0, fadeIn: { t: 0, dur: fade === undefined ? fadeInFor(clip, front || 0) : fade }, fadeOut: null,
       anchorX: P['root.x'] - r0, held: !!clip.loop, wrapped: false, exiting: false, cap: {}, act: {}, next, ref: referenceOf(clip), out: fadeOutFor(clip, nextClip, front || 0) };
     if (!seat && usesSeat(clip) && clip.stage.seat) seat = { x: inst.anchorX + clip.stage.seat.x, height: clip.stage.seat.height, depth: clip.stage.seat.depth };
+    // A character: the clip with its feet named by side is the retargeted clip still, so the stills its exit fade is measured on
+    // (stillOf, evalStatic) do not retarget it a second time (11 November 2026: on the grown-up, whose legs are 1.36 of the
+    // reference's, the doubled scale made a 1-unit gap and a longer fade than the app's; Swift's stills never retargeted it again)
+    if (inst.clip !== clip && retargeted.has(clip)) retargeted.add(inst.clip);
     tracks[clip.layer.track].push(inst);
     events.push({ t: time, name: 'clipStart', source: name });
     return inst;

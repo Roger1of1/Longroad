@@ -2,7 +2,7 @@
 
 Date: 10 November 2026. Base: `claude/sleepy-meitner-fcf9up` at `55437cd2` (ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine
 3.10.0, Insights 1.4.0, `DailyFigureAge` 1.0.0).
-Status: **DRAFT, awaiting Roger's approval.** Nothing in sections A–E runs over the replay populations until the Approval line at
+Status: **Approved by Roger on 11 November 2026** (see Approval at the end); runs follow section E.7. Was: draft. Nothing in sections A–E runs over the replay populations until the Approval line at
 the end is filled in. The measuring instruments (section E.4) are built and tested on small hand-made traces only; **no candidate
 has been run over any replay population**, and no number in this document comes from a run of a candidate. The numbers quoted
 come from the shipped rule's own section 43 (Linux preview) and from section 37.
@@ -342,5 +342,5 @@ Never run for this work: any command that writes another flag's section of `docs
 
 ## Approval
 
-Approval: ____________________ (Roger; date). Until this line is filled in, this preregistration is a draft and nothing in
-sections A–E runs over the replay populations.
+Approval: **Roger, 11 November 2026** ("可以啊，按照要求计划继续做", in answer to "回一句'可以'，我就让 Opus 开始跑"). Approved as
+written; the grid, the objectives and the tie rules above are fixed from this commit on. Sections A–E may now run.

@@ -47,12 +47,15 @@ U = 240
 
 # The step 2 slots, back to front (lab/rig.js RIG_SLOTS; tools/test_character.py checks the two agree): attachments (default first),
 # the delivery batch, and whether a body needs it to be animated at all. Slots the rig can stand in for (make_standins.py) are not
-# required: chest and pelvis (from a `torso`), the shoulder cap, the hand, eye and mouth attachments (copies of the default).
+# required: chest and pelvis (from a `torso`), the shoulder cap, the hand, eye and mouth attachments (copies of the default). The
+# far arm (`uarm_far`, `farm_far`, `hand_far`) may be left out when the near one is drawn: a side view hides it behind the body,
+# and the stand-ins copy the near arm to the far side, darker. `skirt` (optional): the part of a long coat or a dress below the
+# hips, which follows both thighs (lab/rig.js `skirtMesh`); the stand-ins cut it from a `torso` that reaches below the knees.
 SLOTS = [
     ("hand_far", ["relaxed", "open", "fist"], "1B", True), ("farm_far", [], "1A", True), ("uarm_far", [], "1A", True),
     ("shin_far", [], "1A", True), ("thigh_far", [], "1A", True), ("shoe_far", [], "fix", True), ("toe_far", [], "1C", False),
     ("shin_near", [], "fix", True), ("thigh_near", [], "fix", True), ("shoe_near", [], "fix", True), ("toe_near", [], "1C", False),
-    ("neck", [], "fix", True), ("pelvis", [], "1A", True), ("chest", [], "1A", True),
+    ("neck", [], "fix", True), ("skirt", [], "P3", False), ("pelvis", [], "1A", True), ("chest", [], "1A", True),
     ("cup", [], "P2", False), ("book", ["open", "closed"], "P2", False), ("cane", [], "P3", False),
     ("hand_near", ["relaxed", "open", "fist", "scratch", "hold", "palm_up"], "1B", True),
     ("uarm_near", [], "fix", True), ("shoulder_near", [], "1B", False), ("farm_near", [], "fix", True),
@@ -65,6 +68,13 @@ SLOT = {s[0]: {"attachments": s[1], "batch": s[2], "required": s[3]} for s in SL
 # The first PSD's layers, which a delivery may still use: the whole sweater (stand-ins split it into chest and pelvis), and the eye,
 # brow and mouth in one layer with the eye white (stand-ins split them into eye.* and mouth.*)
 V1_NAMES = {"torso": "chest and pelvis", "features": "eye and mouth", "eye_hi": "the eye white"}
+# The far arm's slots and the near ones the stand-ins copy them from (a side view that hides the far arm)
+FAR_ARM = {"uarm_far": "uarm_near", "farm_far": "farm_near", "hand_far": "hand_near"}
+# Display P3 (D65, Procreate's default profile) to sRGB, on linear light: the P3 primaries to XYZ, then XYZ to the sRGB primaries;
+# both spaces use the sRGB transfer curve. The first PSD's parts (art/) are sRGB, and the app draws the parts' PNGs as sRGB.
+P3_TO_XYZ = np.array([[0.4865709, 0.2656677, 0.1982173], [0.2289746, 0.6917385, 0.0792869], [0.0, 0.0451134, 1.0439444]])
+XYZ_TO_SRGB = np.array([[3.2404542, -1.5371385, -0.4985314], [-0.9692660, 1.8760108, 0.0415560], [0.0556434, -0.2040259, 1.0572252]])
+P3_TO_SRGB = XYZ_TO_SRGB @ P3_TO_XYZ
 # The pivot dots (spec section 3; numbered as in docs/ui-artist/parts-v2/00-pivots.jpg) and the landmarks they become. Optional:
 # the toe split's balls and the hair tufts' roots.
 PIVOTS = [("head_base", "headBase"), ("neck_base", "neckBase"), ("shoulder_near", "shoulderN"), ("elbow_near", "elbowN"),
@@ -116,6 +126,19 @@ def crop(rgba, box):
         return None, None
     x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
     return rgba[y0:y1, x0:x1].copy(), [box[0] + x0, box[1] + y0, box[0] + x1, box[1] + y1]
+
+
+def p3_to_srgb(rgba):
+    """An image's colours from Display P3 numbers to sRGB numbers (alpha kept; colours outside sRGB clipped). The illustrator's
+    Procreate exports carry a Display P3 profile, and read as sRGB their colours look a little duller than she painted them: the
+    男生 group of her 11 November 2026 file, the first PSD's painting in P3, matches the parts in art/ to one level after this."""
+    c = rgba[..., :3].astype(np.float64) / 255.0
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    out = np.clip(lin @ P3_TO_SRGB.T, 0.0, 1.0)
+    enc = np.where(out <= 0.0031308, out * 12.92, 1.055 * out ** (1 / 2.4) - 0.055)
+    res = rgba.copy()
+    res[..., :3] = np.round(enc * 255.0).astype(np.uint8)
+    return res
 
 
 def halve(rgba, box):
@@ -193,6 +216,7 @@ def read_inputs(paths, rep, layer_map=None):
     layers, canvas, given_landmarks = {}, None, None
     for p in map(Path, paths):
         found = []   # (name, rgba, box, hidden)
+        p3 = False   # a PSD with a Display P3 profile: its colours are converted to sRGB (`pick`)
         if p.is_dir():
             for png in sorted(p.glob("*.png")):
                 im = np.asarray(Image.open(png).convert("RGBA"))
@@ -207,6 +231,9 @@ def read_inputs(paths, rep, layer_map=None):
                 given_landmarks = json.loads(lm.read_text())
         else:
             psd = psd_read.read_psd(p)
+            p3 = bool(psd.icc_name and "P3" in psd.icc_name)
+            if p3:
+                rep.notes.append(f"{p.name}: colour profile {psd.icc_name}: colours converted to sRGB (the first PSD's and the app's)")
             size = (psd.width, psd.height)
             canvas = canvas or size
             if size != canvas:
@@ -236,7 +263,7 @@ def read_inputs(paths, rep, layer_map=None):
                 rep.notes.append(f"{p.name}: layers named by the layer map ({len(found)} images)")
         for name, rgba, box, hidden in found:
             if name.startswith("extra:"):
-                layers[name] = {"rgba": rgba, "box": box, "hidden": hidden, "source": p.name}
+                layers[name] = {"rgba": rgba, "box": box, "hidden": hidden, "source": p.name, "p3": p3}
                 continue
             if not NAME.match(name):
                 rep.notes.append(f"skipped '{name}' ({p.name}): not a lowercase ASCII layer name")
@@ -250,7 +277,7 @@ def read_inputs(paths, rep, layer_map=None):
             if name in layers:
                 rep.errors.append(f"'{name}' twice ({layers[name]['source']} and {p.name})")
                 continue
-            layers[name] = {"rgba": rgba, "box": box, "hidden": hidden, "source": p.name}
+            layers[name] = {"rgba": rgba, "box": box, "hidden": hidden, "source": p.name, "p3": p3}
     return layers, canvas, given_landmarks
 
 
@@ -266,6 +293,8 @@ def pick(layers, canvas, rep):
         rgba, box = crop(L["rgba"], L["box"])
         if rgba is not None and scale2:
             rgba, box = halve(rgba, box)
+        if rgba is not None and L.get("p3") and name != "pivots":
+            rgba = p3_to_srgb(rgba)
         if name == "pivots":
             pivots = (rgba, box)
             continue
@@ -563,6 +592,8 @@ def past(images, lm, part, pivot, toward, scale):
 def validate(images, lm, rep, scale):
     have = {k for k in images if not k.startswith("extra:")}
     slots = {k.split(".")[0] for k in have}
+    # No far arm at all and the whole near arm: a side view that hides the far arm behind the body (make_standins.py copies it)
+    hidden_far_arm = not slots & set(FAR_ARM) and set(FAR_ARM.values()) <= slots
     for slot, info in SLOT.items():
         if not info["required"] or slot in slots:
             continue
@@ -570,7 +601,11 @@ def validate(images, lm, rep, scale):
             continue
         if slot in ("eye", "mouth") and "features" in have:
             continue
+        if slot in FAR_ARM and hidden_far_arm:
+            continue
         rep.errors.append(f"missing layer '{slot}' (batch {info['batch']})")
+    if hidden_far_arm:
+        rep.notes.append("no far arm (hidden behind the body): stand-ins copy the near arm to the far side, darker")
     for slot, info in SLOT.items():
         if info["attachments"] and slot in slots:
             miss = [a for a in info["attachments"] if f"{slot}.{a}" not in have]

@@ -312,7 +312,7 @@ applies to `features` and `eye_hi` only when no clip shows its own eyes.
 
 **v2 slots.** `swaps` may also key the step 2 slots (`lab/rig.js` `RIG_SLOTS`, in the base draw order): `hand_far` (relaxed, open,
 fist), `farm_far`, `uarm_far`, `shin_far`, `thigh_far`, `shoe_far`, `toe_far`, `shin_near`, `thigh_near`, `shoe_near`, `toe_near`,
-`neck`, `pelvis`, `chest`, `cup`, `book` (open, closed), `hand_near` (relaxed, open, fist, scratch, hold, palm_up), `uarm_near`,
+`neck`, `skirt` (a long coat's part below the hips, optional), `pelvis`, `chest`, `cup`, `book` (open, closed), `cane`, `hand_near` (relaxed, open, fist, scratch, hold, palm_up), `uarm_near`,
 `shoulder_near`, `farm_near`, `face`, `eye` (open, half, closed, up, smile), `mouth` (smile, yawn, content), `hair_tuft_back`,
 `hair`, `hair_tuft_front`, `scarf_tail` (blown, hang), `scarf_collar`; the first attachment is the default. The image of an
 attachment is `art/<slot>.<attachment>.png` (the default may be `art/<slot>.png`), with stand-ins in `art/standins/` until the art

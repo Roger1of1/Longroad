@@ -267,6 +267,32 @@ struct SceneWidgetPlannerTests {
         #expect(SceneWidgetPlaceholder.parameters.spiritReading == .notAssessed)
     }
 
+    @Test("The daily age (SceneEngine 3.12.0): every planned entry carries the snapshot's age, with the age line hidden too; placeholders none")
+    func plannerCarriesTheDaysAge() {
+        let plain = Fixture.base()
+        let base = SceneParameters(
+            slopeTier: plain.slopeTier, position: plain.position, projectedPosition: plain.projectedPosition, weather: plain.weather,
+            body: plain.body, spirit: plain.spirit, posture: plain.posture, keyframePhase: plain.keyframePhase, sketch: plain.sketch,
+            figureOpacity: plain.figureOpacity, subtitle: plain.subtitle, ageLine: plain.ageLine, sceneVersion: plain.sceneVersion,
+            spiritReading: plain.spiritReading, figureAge: .old
+        )
+        let snapshot = SceneSnapshot(
+            base: base, generatedAt: Fixture.at(hour: 10), weatherTimeline: [WeatherTransition(at: Fixture.at(hour: 13), weather: .cloudy)],
+            postureTimeline: Fixture.readingPostures(from: Fixture.at(hour: 11)), eveningEntryAt: Fixture.at(hour: 20), ageLineUntil: nil,
+            eveningSubtitle: nil
+        )
+        for hides in [false, true] {
+            let timeline = SceneWidgetPlanner.timeline(
+                snapshot: snapshot, focus: nil, ageLineFlagUntil: nil, hidesAgeLine: hides, now: Fixture.at(hour: 10.1),
+                calendar: Fixture.calendar
+            )
+            #expect(timeline.entries.count > 1, "\(hides)")
+            #expect(timeline.entries.allSatisfy { $0.parameters.figureAge == .old }, "\(hides)")
+        }
+        #expect(SceneWidgetPlaceholder.parameters.figureAge == nil)
+        #expect(SceneWidgetEntry.gallery(at: Fixture.at(hour: 10)).parameters.figureAge == nil)
+    }
+
     @Test("同一快照两次展开逐条相同（确定性）")
     func deterministic() {
         let snapshot = Fixture.snapshot(

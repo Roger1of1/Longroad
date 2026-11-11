@@ -1,0 +1,91 @@
+{
+ "format": "longroad-character",
+ "version": 1,
+ "id": "middle",
+ "title": "大人",
+ "age": "middle",
+ "note": "The illustrator's grown-up (Roger, 11 November 2026; Roger calls him 中年): an unnamed Procreate export mapped by deliveries/middle/layers.json, his skeleton set by hand in deliveries/middle/landmarks.json. Standing upright in a side view, a long yellow coat with a belt and a red scarf; only the near arm painted (the far arm a stand-in), the coat's part below the hips the skirt slot.",
+ "family": "first",
+ "art": ".",
+ "walk": "middle",
+ "style": {
+  "spirit": 1,
+  "tempo": 1.05
+ },
+ "stand": {
+  "hipHeight": 0.95,
+  "lean": [
+   0,
+   -3,
+   13
+  ]
+ },
+ "source": {
+  "files": [
+   "figure.psd"
+  ],
+  "imported": "2026-11-11",
+  "layerMap": "deliveries/middle/layers.json",
+  "landmarks": "deliveries/middle/landmarks.json",
+  "warnings": 2,
+  "standIns": [
+   "chest",
+   "eye.closed",
+   "eye.half",
+   "eye.smile",
+   "eye.up",
+   "farm_far",
+   "hand_far.fist",
+   "hand_far.open",
+   "hand_far.relaxed",
+   "hand_near.fist",
+   "hand_near.hold",
+   "hand_near.open",
+   "hand_near.palm_up",
+   "hand_near.scratch",
+   "mouth.content",
+   "mouth.yawn",
+   "pelvis",
+   "shoulder_near",
+   "skirt",
+   "uarm_far"
+  ]
+ },
+ "measured": {
+  "heightPx": 1478,
+  "headPx": 212,
+  "headsTall": 6.97,
+  "units": {
+   "thigh": 1.275,
+   "shin": 1.35,
+   "leg": 2.624,
+   "pelvis": 0.667,
+   "chest": 1.482,
+   "neck": 0.189,
+   "arm": [
+    2.054,
+    2.054
+   ],
+   "hand": 0.272,
+   "standHip": 2.833
+  },
+  "ratios": {
+   "height": 1.265,
+   "leg": 1.362,
+   "torso": 1.099,
+   "arm": 1.36,
+   "head": 1.024,
+   "legShareOfHeight": 1.076
+  },
+  "restLeanDeg": [
+   0,
+   -3,
+   13
+  ],
+  "standFeet": [
+   0.109,
+   -0.3
+  ],
+  "standHipShare": 0.95
+ }
+}

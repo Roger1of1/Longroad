@@ -24,6 +24,7 @@ extension HomeReadouts {
             slopeSince: readouts.slopeSince(drawn: drawn).flatMap { $0.startDate(in: calendar) },
             weather: readouts.weather(drawn: drawn, at: date) ?? .waiting,
             energy: readouts.energy(drawn: drawn, at: date) ?? .waiting,
+            figureAge: readouts.figureAge(drawn: drawn) ?? .waiting,
             bodyAge: readouts.bodyAge(drawn: drawn),
             road: RoadReadout.make(
                 parameters: parameters, stepsNow: detail?.stepsNow, sleptHours: readouts.sleptHours(drawn: drawn), firstRun: firstRun
