@@ -12,6 +12,8 @@ struct HomeReadouts {
     let weather: WeatherReadout.State
     /// The figure's energy now (LP4 Step C): the reading the picture draws.
     let energy: SpiritReadout.State
+    /// Today's age (the daily age's phase 2): the age the picture draws and the morning record's reason.
+    let figureAge: FigureAgeReadout.State
     /// 身体年龄；还没读、关闭或不能出数为 nil。
     let bodyAge: BodyAgeFigures.State?
     let road: RoadReadout.State
@@ -73,6 +75,8 @@ struct HomeEntries: View {
                 RoadEntry(state: readouts.road, stamp: readouts.stamp) { onOpen(.road) }
             case .energy:
                 EnergyEntry(state: readouts.energy) { onOpen(.energy) }
+            case .figureAge:
+                FigureAgeEntry(state: readouts.figureAge) { onOpen(.figureAge) }
             }
         } else {
             NotYetEntry(entry: entry)
@@ -89,6 +93,7 @@ extension HomeLayout.Entry {
         case .bodyAge: "home.entry.bodyAge.label"
         case .road: "home.entry.road.label"
         case .energy: "home.entry.energy.label"
+        case .figureAge: "home.entry.figureAge.label"
         }
     }
 
@@ -100,6 +105,7 @@ extension HomeLayout.Entry {
         case .bodyAge: .bodyAge
         case .road: .todaysRoad
         case .energy: .checkIn
+        case .figureAge: .person
         }
     }
 
@@ -116,6 +122,7 @@ extension HomeLayout.Entry {
         case .road: 9
         case .bodyAge: 10
         case .energy: 11
+        case .figureAge: 12
         }
     }
 }
@@ -308,6 +315,34 @@ private struct EnergyEntry: View {
                 pendingMark: .checkIn, label: Text(HomeLayout.Entry.energy.labelKey), title: Text("home.entry.pending"),
                 context: Text("home.energy.wait.context"), identifier: HomeLayout.Entry.energy.identifier,
                 pieceSeed: HomeLayout.Entry.energy.pieceSeed, action: action
+            )
+        }
+    }
+}
+
+// MARK: - Today's age (the daily age's phase 2)
+
+/// Today's age (11 November 2026): "A child's day", "A grown-up's day" or "An old-timer's day", with the morning record's one-line
+/// reason under it ("Your heart was calmer than usual last night."); no number, no years. Before this morning's age is set:
+/// "Not set yet". The page opens the reason, the three parts, the last seven days and how it is set.
+private struct FigureAgeEntry: View {
+    let state: FigureAgeReadout.State
+    let action: () -> Void
+
+    var body: some View {
+        switch state {
+        case .reading(let readout):
+            ReadoutEntry(
+                mark: .person, label: Text(HomeLayout.Entry.figureAge.labelKey), title: Text(ReadoutText.figureAgeTitle(readout.level)),
+                identifier: HomeLayout.Entry.figureAge.identifier, pieceSeed: HomeLayout.Entry.figureAge.pieceSeed, action: action
+            ) {
+                ReadoutMeasure(value: ReadoutValue(segments: []), context: Text(ReadoutText.figureAgeReason(readout)))
+            }
+        case .waiting:
+            ReadoutEntry(
+                pendingMark: .person, label: Text(HomeLayout.Entry.figureAge.labelKey), title: Text("home.figureAge.pending"),
+                context: Text("home.figureAge.pending.context"), identifier: HomeLayout.Entry.figureAge.identifier,
+                pieceSeed: HomeLayout.Entry.figureAge.pieceSeed, action: action
             )
         }
     }

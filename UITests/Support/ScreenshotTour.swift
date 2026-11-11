@@ -251,6 +251,13 @@ enum ScreenshotTour {
         ),
         Stop(name: "detail-road", scenario: .homeCalibrated, screen: "detailRoad", anchor: AccessibilityID.Detail.page("road")),
         Stop(name: "detail-firstRun", scenario: .homeFirstRun, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope")),
+        // The figure's daily age (phase 2, 11 November 2026): Home on an old-timer's day (the summary line leads with it; DEBUG
+        // draws the old level as the TEST-ONLY elder) and the "Today's age" page with its week strip, light and dark.
+        Stop(name: "home-oldTimer", scenario: .homeOldTimer, anchor: AccessibilityID.Scene.summary, alsoDark: true),
+        Stop(
+            name: "detail-figureAge", scenario: .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek,
+            alsoDark: true
+        ),
     ]
 
     /// The picture's light through the day (D-UI-17, Roger, 9 November 2026: "按真实时间"): Home on the calm sample day (clear

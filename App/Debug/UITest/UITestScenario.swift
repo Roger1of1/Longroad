@@ -32,6 +32,10 @@ enum UITestScenario: String {
     /// 100 % of the road, 10 h 43 min asleep, clear until 11:59 PM (13 h 29 m away, at the UI tests' 10:30 clock) and then
     /// cloudy (`UITestReadouts.longValues`).
     case homeLongValues
+    /// Home on an old-timer's day (the figure's daily age, phase 2, 11 November 2026): the calibrated day with a week of recorded
+    /// ages ending on an old-timer's day from a short night (`UITestReadouts.oldTimer`). DEBUG resolves the old level to the
+    /// TEST-ONLY elder (`FigureBodyChoice`), so the screenshots show the path from the record to a painted body.
+    case homeOldTimer
 
     /// 启动参数 `-DVUITest x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: UITestScenario? {

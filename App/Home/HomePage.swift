@@ -31,7 +31,7 @@ struct HomeFrame {
         )
         let summary: HomeSummary = HomeSummary.make(
             access: access, isLoaded: values.isLoaded, slope: values.slope, weather: values.weather, road: values.road,
-            entries: layout.entries
+            entries: layout.entries, figureAge: values.figureAge
         )
         return HomeFrame(
             layout: layout, panel: panel, readouts: values, summary: summary, verdict: scene.verdictLine(under: chrome),
@@ -259,6 +259,15 @@ struct HomePicture: View {
     private static let figureBody: SceneFigureBody? = DebugLaunchScreen.figureBody
     #endif
 
+    /// The body drawn at `date`: DEBUG's `-DVFigureBody <id>` when given, else the day's age in the person's family
+    /// (`DrawnFigure.body`; the example keeps the reference, its snapshot has no age, and takes no preview).
+    private func figureBody(for parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
+        #if DEBUG
+        if let chosen = Self.figureBody { return chosen }
+        #endif
+        return DrawnFigure.body(for: parameters, family: model.figureFamily, at: date, previews: fixedTime == nil)
+    }
+
     /// The chrome is resolved once per scheduled moment, for both the drawn snapshot and the parameters.
     var body: some View {
         let drawn: SceneSnapshot? = model.drawnSnapshot
@@ -278,7 +287,10 @@ struct HomePicture: View {
                     )
                 )
             }
+            // The day's body (the daily age's phase 2): the drawn age in the person's figure family (`DrawnFigure`).
+            .environment(\.sceneFigureBody, figureBody(for: parameters, at: date))
         }
+        .modifier(DrawnFigure.Refresh())
         #if DEBUG
         // `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`: the figure's actions on this picture (DEBUG only).
         .environment(\.sceneFigurePreview, Self.figurePreview)
@@ -286,9 +298,6 @@ struct HomePicture: View {
         .environment(\.sceneFrameLog, Self.frameLog)
         // `-DVFigureRenderer metal`: the moving figure drawn by Metal on a display link (DEBUG only).
         .environment(\.sceneFigureRenderer, Self.figureRenderer)
-        // `-DVFigureBody <id>`: the figure drawn as another body (DEBUG only). The choice of body, once wired, sets the same
-        // environment value here (`SceneFigureBody.resolved(family:age:)`).
-        .environment(\.sceneFigureBody, Self.figureBody)
         #endif
         .id(model.sceneScheduleIdentity(drawn: drawn))
         .accessibilityElement(children: .contain)
