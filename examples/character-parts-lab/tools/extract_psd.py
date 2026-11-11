@@ -2,7 +2,8 @@
 """Cut the illustrator's layered art into the rig's parts, by layer name (docs/ui-artist/parts-v2-spec.md, sections 3, 7 and 8).
 
     /usr/bin/python3 examples/character-parts-lab/tools/extract_psd.py longroad-body.psd [longroad-hands.psd ...] [--out DIR] [--check]
-    /usr/bin/python3 examples/character-parts-lab/tools/extract_psd.py --v1 first.psd     # the first PSD (unnamed layers, by index)
+    /usr/bin/python3 examples/character-parts-lab/tools/extract_psd.py --v1 first.psd     # the first PSD (unnamed layers, by index),
+                                                                                          # into art/original/ (then tools/joint_lines.py)
     /usr/bin/python3 examples/character-parts-lab/tools/extract_psd.py figure.psd --map layers.json --landmarks landmarks.json --check
 
 Inputs: one or more PSDs on the same canvas, or a folder of PNGs (one per layer, each the whole canvas, named `<layer>.png`; a
@@ -694,9 +695,10 @@ def extract(paths, rep, layer_map=None, landmarks=None):
 
 
 def extract_v1(path):
-    """The first PSD (unnamed layers): parts by index, each placed on the canvas by its offset."""
+    """The first PSD (unnamed layers): parts by index, each placed on the canvas by its offset. Her parts go to art/original/;
+    tools/joint_lines.py makes art/<part>.png from them (the joint lines softened, 9 November 2026), which the rest reads."""
     psd = psd_read.read_psd(path)
-    ART.mkdir(exist_ok=True)
+    (ART / "original").mkdir(parents=True, exist_ok=True)
     meta = {}
     for i, layer in enumerate(psd.descendants()):
         name = V1_INDEX.get(i)
@@ -711,10 +713,11 @@ def extract_v1(path):
             a[:, 1110:, 3] = 0  # a stray speck far right of the sweater
         ys, xs = np.nonzero(a[:, :, 3] > 8)
         x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
-        Image.fromarray(a[y0:y1, x0:x1]).save(ART / f"{name}.png")
+        Image.fromarray(a[y0:y1, x0:x1]).save(ART / "original" / f"{name}.png")
         meta[name] = {"bbox": [x0, y0, x1, y1], "layerIndex": i}
     (ART / "parts.json").write_text(json.dumps({"canvas": [psd.width, psd.height], "parts": meta}, indent=1) + "\n")
-    print(f"{len(meta)} parts -> {ART}")
+    print(f"{len(meta)} parts -> {ART / 'original'}; next: tools/joint_lines.py, tools/make_standins.py, "
+          "tools/watercolor-art/build_figure_parts.py")
 
 
 def main():

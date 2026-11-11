@@ -26,7 +26,8 @@ public struct FigureActionTriggers: Sendable, Hashable {
     public enum Cue: String, Sendable, CaseIterable {
         /// A focus session has just ended.
         case focusEnded
-        /// The figure has been seated (reading) for `longSeatedSeconds` without a break.
+        /// The figure has been seated (resting or reading on the ground, since 9 November 2026) for `longSeatedSeconds` without
+        /// a break.
         case longSeated
     }
 
@@ -64,6 +65,7 @@ public struct FigureActionTriggers: Sendable, Hashable {
     /// 2–5 s and the next every 6–15 s from four clips, so the figure spent about three quarters of every minute in the breath
     /// alone; `shift_weight` was left out because it popped the upper body about 5 pt as it started over the breath, which the
     /// player's additive rule fixes (an additive clip covers nothing, 10 November 2026).
+    /// Its picks are standing clips: none of them plays over a seat (`FigureActionStage.keepsSeat(_:over:)`).
     public static let recommended = FigureActionTriggers(
         idleWait: 3...8,
         firstWait: 1...3,
@@ -76,19 +78,37 @@ public struct FigureActionTriggers: Sendable, Hashable {
         longSeatedSeconds: 25 * 60
     )
 
-    /// The resting figure's table (歇着: before bed, after exercise, a Recover morning): calmer, the same feet kept. Within
-    /// 2–5 s of Home showing the figure, then every 5–12 s, never the same clip twice in a row: a deep breath (twice as often),
-    /// a slow shift of the weight, a look up at the sky, a look around, a yawn, wiping the brow, a nod. The same deeper breath and
-    /// breeze between picks. A stretch when a focus session ends. Before (9 November 2026): within 3–6 s, then every 8–18 s, from
-    /// four clips.
+    /// The resting figure's table (歇着: before bed, after exercise, a Recover morning), seated on the ground since 10 November
+    /// 2026 (`sit_ground_idle`, whose own loop lets the gaze drift, leans and slides a hand on its knee). The standing table's
+    /// pace made calmer, as the main line's resting table had it: a pick within 2–5 s of the figure settling on the seat or
+    /// coming back into sight, then after every 5–12 s of the seat alone, never the same clip twice in a row. Only gestures that
+    /// are right for a seated figure and measured on that seat on every slope tier (`GroundSitTests.seatedPicks`: the hips and
+    /// the feet stay, no elbow turns over, no joint's step changes by more than about 2 pt in a frame): none that stands the
+    /// figure up or shifts its weight from foot to foot. The same deeper breath and breeze between picks
+    /// (`FigureActionStage.seatedBreath`, `seatedBreeze`). The picks are the main line's resting picks as a seated figure can
+    /// play them: a deep breath (twice as often), a look up at the sky and a look around, each a gesture of the chest, the neck
+    /// and the head alone (`seat_deep_breath`, `seat_look_up`, `seat_look_around`: the standing clips of those names are of the
+    /// whole body and would stand the figure up), and a nod. Left out: the shift of the weight (a standing sway), and the yawn
+    /// and the brow wipe, whose hand the seat holds on its knee (over the seat the yawn changes the far hand's step by 30 PSD px
+    /// between frames). No cue: a stretch starts from the stand.
     public static let resting = FigureActionTriggers(
         idleWait: 5...12,
         firstWait: 2...5,
-        idle: [
-            Pick("deep_breath", weight: 2), Pick("shift_weight", weight: 1.5), Pick("look_up_sky"), Pick("look_around"), Pick("yawn"),
-            Pick("wipe_sweat", weight: 0.75), Pick("nod", weight: 0.5),
-        ],
-        cues: [.focusEnded: "stretch"],
+        idle: [Pick("seat_deep_breath", weight: 2), Pick("seat_look_up"), Pick("seat_look_around"), Pick("nod", weight: 0.5)],
+        cues: [:],
+        longSeatedSeconds: 25 * 60
+    )
+
+    /// The reading figure's table (坐着读书), seated on the ground with the book up since 10 November 2026: its loop
+    /// (`read_ground_idle`) already tilts the head and turns a page now and then, and its far hand holds the book. The resting
+    /// table's pace (2–5 s, then after every 5–12 s of reading alone, never the same clip twice in a row) with picks that suit
+    /// a reader: gestures of the head, the neck and the chest that leave the book where the hand holds it: a glance up from the
+    /// page (twice as often, `read_glance_up`), a nod at a line, a deep breath (`seat_deep_breath`). No cue.
+    public static let reading = FigureActionTriggers(
+        idleWait: 5...12,
+        firstWait: 2...5,
+        idle: [Pick("read_glance_up", weight: 2), Pick("nod"), Pick("seat_deep_breath")],
+        cues: [:],
         longSeatedSeconds: 25 * 60
     )
 
@@ -123,7 +143,8 @@ public struct FigureActionTriggers: Sendable, Hashable {
 /// Which trigger table each of the scene's postures plays over its clips (postures by their `Posture` raw values; a posture
 /// without one only holds its loop). SceneRendering's `RigPoseSource` gives a posture's stage its table
 /// (`FigureActionStage.Program.posture(_:triggers:)`); two postures with the same clips and the same table share one stage, so a
-/// change between them is no change at all.
+/// change between them is no change at all, and two of the same seat (resting and reading on the ground) change over on one
+/// stage, which takes the new posture's table (`FigureActionStage.change(to:triggers:)`).
 public struct FigurePostureTriggers: Sendable, Hashable {
     /// The tables by posture.
     public var tables: [String: FigureActionTriggers]
@@ -142,17 +163,20 @@ public struct FigurePostureTriggers: Sendable, Hashable {
         FigurePostureTriggers(["standing": table])
     }
 
-    /// The product's (Roger, 9 November 2026): standing and reading (which stands until the art has a seat) play
-    /// `FigureActionTriggers.recommended`, resting `FigureActionTriggers.resting`.
+    /// The product's (Roger, 9 November 2026; reconciled with the ground seat on 10 November 2026): each posture of clips its own
+    /// table. Standing `FigureActionTriggers.recommended`; resting, seated on the ground, `.resting`; reading, seated with the
+    /// book, `.reading`.
     public static let recommended = FigurePostureTriggers([
-        "standing": .recommended, "reading": .recommended, "resting": .resting,
+        "standing": .recommended, "resting": .resting, "reading": .reading,
     ])
 
-    /// The product's for an older body (age `old`): standing and reading play `FigureActionTriggers.older`; resting keeps
-    /// `FigureActionTriggers.resting`, whose picks (a deep breath, a shift of the weight, a look up, a look around, a yawn and
-    /// wiping the brow with the far hand, a nod) all suit a body leaning on a cane.
+    /// The product's for an older body (age `old`): standing plays `FigureActionTriggers.older`. Resting and reading keep the
+    /// product's tables: they sit on the ground, and only gestures of the chest, the neck and the head keep the seat (the stage
+    /// refuses a standing pick over it, `FigureActionStage.keepsSeat(_:over:)`), which `older`'s standing picks are not. Their
+    /// picks never reach with the near hand, which holds the cane (and when the seat lowers the shoulder, the hand with the cane
+    /// turns forward until the cane's tip is on the ground: `RigSkeleton.holdArm`).
     public static let older = FigurePostureTriggers([
-        "standing": .older, "reading": .older, "resting": .resting,
+        "standing": .older, "resting": .resting, "reading": .reading,
     ])
 
     /// The tables a body of `age` plays: an older body (`old`) plays `older` where these are the product's (`recommended`);

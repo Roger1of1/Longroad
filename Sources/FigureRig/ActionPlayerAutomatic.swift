@@ -44,7 +44,9 @@ struct SpringSettings: Sendable, Equatable {
     var windFrequency = 0.0
     var windLag = 0.0
     var halfLife = 0.0
-    var gainX = 0.0
+    var lag = 0.0
+    var drag = 0.0
+    var tie = 0.0
     var mix = 1.0
 
     subscript(_ field: FigureClip.SpringField) -> Double {
@@ -60,7 +62,9 @@ struct SpringSettings: Sendable, Equatable {
             case .windFreq: windFrequency
             case .windLag: windLag
             case .halfLife: halfLife
-            case .gainX: gainX
+            case .lag: lag
+            case .drag: drag
+            case .tie: tie
             }
         }
         set {
@@ -75,18 +79,22 @@ struct SpringSettings: Sendable, Equatable {
             case .windFreq: windFrequency = newValue
             case .windLag: windLag = newValue
             case .halfLife: halfLife = newValue
-            case .gainX: gainX = newValue
+            case .lag: lag = newValue
+            case .drag: drag = newValue
+            case .tie: tie = newValue
             }
         }
     }
 
-    init(_ fields: [FigureClip.SpringField: Double]) {
+    init(_ fields: [FigureClip.SpringField: Double], mix: Double = 1) {
         for (field, value) in fields { self[field] = value }
+        self.mix = mix
     }
 }
 
-/// The player's springs, one settings per `FigureClip.SpringName` (the lab's `SPRING_DEFAULTS`, the version 1 numbers, so a
-/// version 1 clip plays as before).
+/// The player's springs, one settings per `FigureClip.SpringName` (the lab's `SPRING_DEFAULTS`). Since 9 November 2026 the
+/// hair and the tufts move rigidly with the head (`mix` 0; a clip may ask for their follow-through) and the scarf is
+/// `ScarfModel`'s (it hangs).
 struct SpringTable: Sendable, Equatable {
     var springs: [SpringSettings]
 
@@ -101,15 +109,16 @@ struct SpringTable: Sendable, Equatable {
         case .hand0, .hand1: SpringSettings([.stiffness: 3, .damping: 0.45, .gain: -0.07, .limit: 22])
         case .bow0, .bow1: SpringSettings([.stiffness: 3, .damping: 0.6, .gain: -0.0005, .limit: 0.06])
         case .head: SpringSettings([.stiffness: 2.5, .damping: 0.5, .gain: 0.3, .turn: -0.03, .limit: 6])
-        case .hair: SpringSettings([.stiffness: 2.2, .damping: 0.3, .gain: 0.2, .turn: 0.025, .limit: 6])
+        case .hair: SpringSettings([.stiffness: 2.2, .damping: 0.3, .gain: 0.2, .turn: 0.025, .limit: 6], mix: 0)
         case .scarf:
-            SpringSettings([.halfLife: 0.18, .gain: 0.9, .gainX: -0.5, .limit: 10, .gravity: 0, .wind: 4, .windFreq: 1.4, .windLag: 0.9])
+            SpringSettings([.halfLife: 0.24, .lag: 0.3, .gain: 0.5, .limit: 20, .drag: 0.02, .gravity: 1, .tie: 0.35, .wind: 1.5,
+                            .windFreq: 0.13])
         case .tuft0:
             SpringSettings([.stiffness: 2.8, .damping: 0.25, .gain: 0.25, .turn: 0.04, .limit: 14, .gravity: 0.3, .wind: 1.5,
-                            .windFreq: 1.1, .windLag: 0])
+                            .windFreq: 1.1, .windLag: 0], mix: 0)
         case .tuft1:
             SpringSettings([.stiffness: 3.2, .damping: 0.3, .gain: 0.2, .turn: 0.03, .limit: 10, .gravity: 0.2, .wind: 1,
-                            .windFreq: 1.3, .windLag: 0.7])
+                            .windFreq: 1.3, .windLag: 0.7], mix: 0)
         }
     })
 
@@ -183,8 +192,8 @@ struct Automatic: Sendable {
     static let idleLayers: [(channel: Int, amplitude: Double, period: Double)] = [
         (ChannelPose.head, 0.6, 5.3), (ChannelPose.chest, 0.4, 11.7), (ChannelPose.hipX, 1 / 240, 7.9), (ChannelPose.neck, 0.3, 3.7),
     ]
-    /// The breeze's phases (radians, one per `Breeze.gustLayers`, then the scarf's wave and the hair's flutter), from a generator
-    /// of their own (seed ^ 0x165667B1), so every other draw is as before.
+    /// The breeze's phases (radians, one per `Breeze.gustLayers`, then the scarf's sway), from a generator of their own
+    /// (seed ^ 0x165667B1), so every other draw is as before.
     var breezePhase: [Double]
     var breathPhase = 0.0
     var breathPeriod: Double
@@ -222,7 +231,7 @@ struct Automatic: Sendable {
         var idleRandom = Mulberry32(seed: seed ^ 0x27D4_EB2F)
         idlePhase = Self.idleLayers.map { _ in 2 * Double.pi * idleRandom.next() }
         var breezeRandom = Mulberry32(seed: seed ^ 0x1656_67B1)
-        breezePhase = (0..<(Breeze.gustLayers.count + 2)).map { _ in 2 * Double.pi * breezeRandom.next() }
+        breezePhase = (0..<(Breeze.gustLayers.count + 1)).map { _ in 2 * Double.pi * breezeRandom.next() }
         breathPeriod = 0
         blinkNext = 0
         breathPeriod = nextBreathPeriod()
@@ -297,11 +306,10 @@ extension FigureActionPlayer {
             reading.neckVelocity = vN
             reading.headVelocity = vH
             // The head nods with the neck's vertical acceleration (heavier as a descent is braked) and lags the chest's turn;
-            // the hair's tips lag the head: up (clockwise about the crown) as the head drops, back as it nods forward.
+            // the hair's tips lag the head: up (clockwise about the crown) as the head drops, back as it nods forward (the breeze
+            // does not move the hair: it moves only as the head moves, and by default not against it either, `mix` 0).
             follow(&auto.head, s[.head], s[.head].gain * aN + s[.head].turn * rate(reading.chest, p.chest))
-            var hairDrive = s[.hair].gain * aH + s[.hair].turn * rate(reading.head, p.head)
-            if options.breeze > 0 { hairDrive += options.breeze * Breeze.hair(clock: clock, phases: auto.breezePhase) }
-            follow(&auto.hair, s[.hair], hairDrive)
+            follow(&auto.hair, s[.hair], s[.hair].gain * aH + s[.hair].turn * rate(reading.head, p.head))
             // The hair tufts (P2): the same drive, plus gravity holding their world direction as the head turns, plus wind.
             for i in 0...1 {
                 let t = s[.tuft(i)]
@@ -325,25 +333,26 @@ extension FigureActionPlayer {
     }
 }
 
-/// A light breeze over a standing figure (the player's opt-in `Options.breeze`, the lab's `breeze`; FORMAT.md, "Player"): a gust
-/// that rises and falls slowly, from three sines with unrelated periods and seeded phases (`Automatic.breezePhase`), in 0…1. The
-/// scarf's tail leans back with the gust (towards level: the figure faces into the breeze) and waves slowly, more in a gust,
-/// over the walk's own fast flutter; the hair's tips lift back with the gust and flutter a little, through the hair's spring.
-/// Everything scales with the option's strength (Home's standing holds: `FigureActionStage.standingBreeze`, 1).
+/// A light breeze over a figure holding a posture (the player's opt-in `Options.breeze`, the lab's `breeze`; FORMAT.md, "Player"):
+/// a gust that rises and falls slowly, from three sines with unrelated periods and seeded phases (`Automatic.breezePhase`), in
+/// 0…1. It moves the scarf's tail through the hanging scarf's own model (`ScarfModel.hang`; the two were reconciled on
+/// 10 November 2026): the breeze lifts the tail off where it hangs (the figure faces into it) and sways it slowly on top. The
+/// lift is never negative and is added after the back's line holds the segment, so the tail still never comes in front of the
+/// back. The hair is left alone: it moves only as the head moves (Roger, 9 November 2026: "头发没必要动"). Everything scales
+/// with the option's strength (Home's holds: `FigureActionStage.standingBreeze` and `seatedBreeze`).
 enum Breeze {
     /// The gust's layers: amplitude (their sum is 1) and period (s).
     static let gustLayers: [(amplitude: Double, period: Double)] = [(0.55, 7.3), (0.3, 4.1), (0.15, 13.9)]
-    /// The scarf tail's lean at a full gust (degrees at the tip's segment, negative: the tip rises towards level, as the
-    /// walk's sway turns it), its slow wave's amplitude (degrees, at least 40 % of it in a lull), frequency (Hz) and the lag
-    /// from one segment to the next (radians).
-    static let scarfLean = -9.0
-    static let scarfWave = 5.0
-    static let scarfWaveFrequency = 0.55
-    static let scarfWaveLag = 0.8
-    /// The hair's tips at a full gust (degrees about the crown, negative: blown back and up) and their flutter (degrees, Hz).
-    static let hairLean = -2.5
-    static let hairFlutter = 1.2
-    static let hairFlutterFrequency = 0.9
+    /// The scarf tail's lift at a full gust (trail degrees at the tip's segment), its slow sway on top (between 0 and twice
+    /// `scarfWave` degrees at the tip's segment, `scarfWaveLull` of that in a lull), the sway's frequency (Hz) and its lag from
+    /// one segment to the next (radians); the knot's segment takes a third and the middle one two thirds of the tip's. With
+    /// these the tip moves at least 1.5 pt in every second on Home (about 3 pt on average) with no step changing by more than
+    /// 0.4 PSD px from one frame to the next: a slow sway, where the scarf before 9 November fluttered at 1.4 Hz.
+    static let scarfLean = 11.0
+    static let scarfWave = 6.0
+    static let scarfWaveLull = 0.85
+    static let scarfWaveFrequency = 0.6
+    static let scarfWaveLag = 0.6
 
     /// The gust at `clock` (s), 0…1.
     static func gust(clock: Double, phases: [Double]) -> Double {
@@ -352,19 +361,14 @@ enum Breeze {
         return 0.5 + 0.5 * s
     }
 
-    /// The scarf's three segments' turns at `clock` (degrees, added to its sway and flutter), at `strength`.
+    /// The scarf's three segments' lifts at `clock` (trail degrees, knot first; `ScarfModel.hang`'s `breeze`), at `strength`.
     static func scarf(clock: Double, phases: [Double], strength: Double) -> (Double, Double, Double) {
         let g = gust(clock: clock, phases: phases)
-        let wave = scarfWave * (0.4 + 0.6 * g), phase = phases[gustLayers.count]
+        let wave = scarfWave * (scarfWaveLull + (1 - scarfWaveLull) * g), phase = phases[gustLayers.count]
         func segment(_ i: Int) -> Double {
-            strength * (scarfLean * g + wave * sin(2 * Double.pi * scarfWaveFrequency * clock - Double(i) * scarfWaveLag + phase))
+            strength * (scarfLean * g + wave * (1 + sin(2 * Double.pi * scarfWaveFrequency * clock - Double(i) * scarfWaveLag + phase)))
+                * Double(i + 1) / 3
         }
         return (segment(0), segment(1), segment(2))
-    }
-
-    /// The hair spring's added drive at `clock` (degrees, at strength 1).
-    static func hair(clock: Double, phases: [Double]) -> Double {
-        let g = gust(clock: clock, phases: phases)
-        return hairLean * g + hairFlutter * g * sin(2 * Double.pi * hairFlutterFrequency * clock + phases[gustLayers.count + 1])
     }
 }

@@ -76,9 +76,11 @@ test('every operation keeps every clip valid (the parser and the JSON Schema)', 
       assert(k.t <= c.duration + 1e-9, `${name} ${e.op}: key past the end`);
     }
   }
-  // Each operation applies to most clips (the library's subtle ones, such as idle_breathe, may have no move to wind up)
+  // Each operation applies to most clips (the library's subtle ones, such as idle_breathe, may have no move to wind up). Counted
+  // by clip, as the message says: a clip may refuse an operation's every variant (a gesture of the head alone, such as nod and the
+  // seated picks of 10 November 2026, has no arm to wind up, whatever the wind-up).
   for (const e of CHANGING) {
-    const mine = refused.filter(x => x.split(' ')[1] === `${e.op}:`).length;
+    const mine = new Set(refused.filter(x => x.split(' ')[1] === `${e.op}:`).map(x => x.split(' ')[0])).size;
     assert(mine <= names.length / 4, `${e.op} refused ${mine} of ${names.length} clips:\n${refused.join('\n')}`);
   }
   for (const x of refused) console.log(`   refused, as it should: ${x}`);

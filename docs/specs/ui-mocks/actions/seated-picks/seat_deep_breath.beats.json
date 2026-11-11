@@ -1,0 +1,15 @@
+{
+  "format": "longroad-motion-beats", "version": 1,
+  "prompt": "坐着深深吸一口气，再慢慢呼出来（只动头、颈和胸，手脚和坐姿不变；看书时也能做）",
+  "name": "seat_deep_breath", "title": "坐着深呼吸",
+  "note": "A seated figure's deep breath (10 November 2026, the figure branches reconciled): deep_breath's head, neck and chest alone, about 0.8 of its size, as an additive gesture over the ground seat (resting, or reading with the book: the hands stay where the seat holds them), without its arms. A little breath out first, then a long breath in: the chest lifts and opens, the chin comes up, the eyes half close and then close at the top; a short moving hold; a long breath out that lets the chest and the head sink a little past rest, the eyes opening; settle. The player's own breathing goes on underneath.",
+  "reference": "deep_breath", "labels": ["站着深呼吸", "坐着深呼吸"],
+  "start": "stand",
+  "beats": [
+    { "pose": { "chest.rot": 1.3, "neck.rot": 1, "head.rot": -0.6 }, "at": 0.35, "hold": 0.2, "eye": "half" },
+    { "pose": { "chest.rot": -6, "neck.rot": -2.8, "head.rot": -11 }, "at": 2.5, "eye": "closed" },
+    { "adjust": { "chest.rot": -1.5, "neck.rot": 0.6, "head.rot": 2.4 }, "after": 0.7 },
+    { "pose": { "chest.rot": 2, "neck.rot": 1.8, "head.rot": 1.5 }, "at": 5.2, "hold": 0.1, "eye": null },
+    { "pose": "rest", "after": 0.6 }
+  ]
+}

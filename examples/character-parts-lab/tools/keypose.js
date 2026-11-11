@@ -67,7 +67,7 @@ function resolveClip(arg, clips) {
 }
 // A clip's frame at its own time t as the player plays it from the stand (the joints, swaps, order and deformation then)
 function clipFrame(F, clips, name, t) {
-  const pl = R.createActionPlayer(F.ART, F.WALKS, { clips, parts: 'v2', seed: 1 });
+  const pl = R.createActionPlayer(F.ART, F.WALKS, { clips, parts: 'v2', seed: 1, springs: { scarf: F.scarfCfg } });   // (the figure's scarf: as painted)
   pl.startStanding(0); pl.play(name);
   const track = R.parseClip(clips[name]).layer.track;
   let fr = null;
@@ -128,7 +128,7 @@ function withChannels(F, J, delta) {
   const J2 = F.K.fk(P);
   J2.hairRot = J.hairRot; J2.tuftRot = J.tuftRot;
   J2.arm.forEach((a, i) => { a.bow = J.arm[i].bow; });
-  F.K.scarf(J2, J2.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+  F.K.scarf(J2, J2.chestF, 0, false, F.K.scarfState(), 0, F.scarfCfg);
   return J2;
 }
 // The whole fit. o: { skeleton: 'fit' | 'clip', clip, at, clips, parts, hints (default true), truth (a truth doc), swaps, adopt }
@@ -201,7 +201,7 @@ function testSketch(F, name, recipe, clipSet) {
     const J2 = F.K.fk(P);
     J2.hairRot = cf.J.hairRot; J2.tuftRot = cf.J.tuftRot;
     J2.arm.forEach((a, i) => { a.bow = cf.J.arm[i].bow; });
-    F.K.scarf(J2, J2.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+    F.K.scarf(J2, J2.chestF, 0, false, F.K.scarfState(), 0, F.scarfCfg);
     J = J2;
   }
   const out = makeTestSketch(F, pm, Object.assign({ J, swaps: cf.swaps, order: cf.order, image: `${name}.png`, note: `test sketch "${name}": ${p.note} (tools/keypose.js testsketch)` }, p));

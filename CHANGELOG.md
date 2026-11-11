@@ -18,6 +18,18 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The two figure lines in one (10–11 November 2026; branch `claude/aesthetic-figure`, not merged; Roger: "全面开干", "继续优化", and
+  on the one-take tour "围巾动的很不自然，头发没必要动", "手脚关节连接的线使其更加真实", "跑步姿势的手臂摆动很不自然"): the running figure runs,
+  resting and reading sit on the ground with gestures that suit a seat, the scarf hangs and sways in the breeze, the hair stays still,
+  the joint lines are softened, and the older man's cane and the grown-up's coat go with the run and the seat, on every body Release draws. Details: docs/progress.md, "Figure
+  branches reconciled". Changed outputs:
+  - SceneRendering 3.18.0 → 3.19.0: `FigurePostures.Plan.run`, the ground seat's clips and the four seated picks, per-posture
+    trigger tables (`FigurePostureTriggers`), `ScarfModel` (the hanging scarf) and the breeze through it, softened joint lines in the
+    part images (the reference's and the older man's), `FigurePostureTriggers.older` (the older man's standing table, the seats'
+    tables as they are). `release-poses`: the moving posture cases, the stills and the home cases changed; the older man's merge
+    moved none. FigureRig goldens moved: `lab-clip-poses`, `lab-director`, `lab-character-{test_child,test_elder,old}` (the run
+    cases added), the mesh golden. Tests moved: `SceneRenderingPackageTests` (the version), `HomeLivelyTests`, `GroundSitTests`,
+    `CharacterGoldenTests`, `SceneAnimationHoldTests`. No engine version, replay number or stored byte moved.
 - The older man walks with his cane (11 November 2026; Roger: "老人背后的那个手不用动，前面那个手应该提起拐杖去走"): the cane moves with
   his far leg, lifted a little, swung forward and planted with that foot's step, its tip on one spot of the ground while he passes
   over it; standing, it stays planted in front of him; his near arm reaches the cane's top and works it, and his back hand stays
@@ -398,6 +410,21 @@ and "RD-1".
   gains public API only (`FeatureRow.effectiveLabels(relabel:)` and `replacingNightReadings`, `HardwareChangeFloor.index`,
   `RobustBaseline.rollingMedian` and `isBaselineEligible`, `EngineRunner.swcOverrides`); `FeatureRow`'s properties are settable
   inside ModelEngine only.
+- SceneRendering 3.11.0 → 3.12.0 (9 November 2026, the run's arms; `claude/run-arms`; Roger: "跑步姿势的手臂摆动很不自然"): the
+  running figure's arms. FigureRig's `WalkGait.run` gains `armLead` (the arm's and the elbow's targets lead by their springs' lag,
+  so the arms swing against the legs) and new arm values (the swing mostly behind the body, the elbow 79–93°, the hand from the hip
+  to the chest); a change of gait to or from the run has the arms read it 0.2 s ahead (`WalkSolver.armGait`). The walk sets lack
+  the key and play as before: the lab's walk, meshes, metrics and player fingerprints are unchanged, `run` and `runMeshes` moved
+  (arms only: every other joint and mesh bit for bit), `lab-run-poses.json` regenerated (`RunGoldenTests`), and `release-poses`
+  changed for the two running cases only. No engine output, stored byte or replay number moves. Details:
+  `docs/research/2026-11-09-run-arms.md`.
+- SceneRendering 3.10.0 → 3.11.0 (9 November 2026, the joint lines; `claude/joint-lines`): the figure's part images change in
+  colour only. The parts' own outlines across the limb at the knees, the near elbow and the near shoulder are faded into her paint
+  where the moving figure lays them over the part they join, and the outlines of the ends the joined part covers all the way
+  (examples/character-parts-lab/tools/joint_lines.py, from her parts kept in `art/original/`); the resampling no longer brightens
+  the ring just inside every edge. Every alpha, paint mask, strip and pose is unchanged: the `release-poses` digests, FigureRig's
+  goldens and the seam check's numbers stay; the stand-ins and the app's part images and attachments are regenerated. No engine
+  output, fingerprint or replay number moves. Details: `docs/research/2026-11-09-joint-lines.md`.
 - The player's integration pass (8 November 2026): None. SceneRendering stays 3.9.0: the `release-poses` digests, the hold
   replays and every FigureRig golden are unchanged (`app-probe check`, the figure tests). Not drawing changes: the energy state is
   read again when the app becomes active; a hand-over is found in the background where it was found on the main thread (the same

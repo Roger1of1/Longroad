@@ -61,18 +61,20 @@ struct CharacterGoldenTests {
         #expect(legs.contains(K.kb) && K.kb != 1, "\(id): legs \(K.kb) of the reference's")
     }
 
-    @Test("a body walks its own walk on its legs and stands its own stand, within 0.01 px of the lab", arguments: CharacterFixture.bodies)
+    @Test("a body walks its own walk and runs the run on its legs and stands its own stand, within 0.01 px of the lab", arguments: CharacterFixture.bodies)
     func walks(_ id: String) throws {
         let fixture = try CharacterFixture.load(id), body = try CharacterFixture.body(id)
-        #expect(fixture.walks.count == 3)
+        #expect(fixture.walks.map(\.posture) == ["walking", "walking", "standing", "running", "running"])
         for walk in fixture.walks {
-            let p = WalkParameters(labBody: fixture.player.body, labSpirit: fixture.player.spirit, gait: body.gait, slopeDegrees: walk.slopeDegrees)
+            // (the run is every body's, `WalkGait.run`: its lengths go on the body's legs in the solver, as the walk's do)
+            let p = WalkParameters(labBody: fixture.player.body, labSpirit: fixture.player.spirit,
+                                   gait: walk.posture == "running" ? .run : body.gait, slopeDegrees: walk.slopeDegrees)
             var rig = FigureRig(parameters: p, body: body)
             var state = WalkState(slopeDegrees: walk.slopeDegrees), standing = LabJoints?.none, steps = 0
             var worst = 0.0, worstScalar = 0.0
             for sample in walk.samples {
                 let lab: LabJoints
-                if walk.posture == "walking" {
+                if walk.posture != "standing" {
                     rig.advance(to: Double(sample.step) / fixture.stepHz)
                     lab = rig.skeleton()
                     worst = max(worst, abs(rig.distanceWalked - sample.distance))

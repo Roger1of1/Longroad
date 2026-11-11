@@ -9,9 +9,12 @@
 //
 // Scenes (played at 240 Hz as the app's player steps, decisions on the 30 fps grid): every clip in the contexts of the transition
 // audit (tools/motion/transitions.js scenesFor, with its timings: walk in, stop on a foot plant, act, stand 0.45 s, walk on; a
-// gesture over the walk; a seated clip after sit_down and 1.5 s of sit_idle, then sit_idle and stand_up; the sit chain), except
+// gesture over the walk; a seated clip after its sit chain's sit down and 1.5 s of its rest loop, then the loop and the stand up; the
+// sit chains, on the stone and on the ground), except
 // that a held loop is released only after it has wrapped twice (so every loop seam is crossed twice); and three baselines: the
-// walk (4.5 s), the stand (6.5 s), and the walk stopping on a foot plant, standing 1.45 s and starting again, with no clip.
+// walk (4.5 s), the stand (6.5 s), and the walk stopping on a foot plant, standing 1.45 s and starting again, with no clip; and
+// since 9 November 2026 two scenes of the rig itself (lab/rig.js, the scene's running posture): the run (4.5 s) and the walk
+// changing into the run at 1.5 s and back at 3.5 s (5.5 s; each change of gait a transition, 'walk -> run' and 'run -> walk').
 //
 // Points (PSD px, 240 a rig unit; the figure is 1168 px tall, 1 px about 1.5 mm at life size): every joint (hip, waist, neck, head
 // base, head, shoulders, elbows, wrists, knees, ankles), the hand's palm and fingertips, the heel, ball and toe tip, the eye and
@@ -115,11 +118,34 @@ const BASELINES = [
   { kind: 'baseWalk', name: null, label: 'the walk, 4.5 s' },
   { kind: 'baseStand', name: null, label: 'the stand, 6.5 s' },
   { kind: 'baseStopStart', name: null, label: 'the walk stopping on a foot plant, standing 1.45 s, starting again' },
+  { kind: 'baseRun', name: null, label: 'the run, 4.5 s' },
+  { kind: 'baseWalkRun', name: null, label: 'the walk changing into the run and back, 5.5 s' },
 ];
+// The rig's own scenes (the run): [seconds, [[at, posture], ...]] from a settled walk or run (walk set C, young, Steady, 5°)
+const RIG_SCENES = { baseRun: [4.5, [[0, 'running']]], baseWalkRun: [5.5, [[0, 'walking'], [1.5, 'running'], [3.5, 'walking']]] };
+// One rig scene at 240 Hz, as playScene records the player's: the frames' root is the hip's travel (the app draws the run in place,
+// as the walk), and each change of gait a boundary over GAIT_CHANGE seconds from its step
+function playRigScene(L, scene, o) {
+  const [seconds, changes] = RIG_SCENES[scene.kind];
+  const rig = L.R.createRig(L.ART, L.WALKS, { walk: L.WALKS.chosen, parts: 'v2', posture: changes[0][1], body: 0, spirit: 1, secondary: !o || o.secondary !== false });
+  rig.setSlope(5); rig.reset(); rig.step(RATE * 6, 1 / RATE);
+  const frames = [], bounds = [];
+  const n = Math.round(seconds * RATE);
+  for (let k = 0; k < n; k++) {
+    for (const [at, posture] of changes.slice(1)) if (k === Math.round(at * RATE)) {
+      bounds.push({ kind: 'gait', i0: k, i1: k + Math.round(0.7 * RATE), T0: k / RATE, T1: k / RATE + 0.7, where: `${rig.state.posture === 'walking' ? 'walk' : 'run'} -> ${posture === 'walking' ? 'walk' : 'run'}` });
+      rig.state.posture = posture;
+    }
+    const J = rig.step(1, 1 / RATE);
+    frames.push({ T: k / RATE, J, root: rig.getGait().hipX, loco: 'walk', order: null, swaps: {}, look: null, walkW: 1, tr: {} });
+  }
+  return { player: { rig }, frames, events: [], walkIn: 0, clips: {}, slope: 5, scene, rigBounds: bounds };
+}
 // One scene at 240 Hz, every substep kept: { T, J, root, loco, order, swaps, look, walkW, tr }; transitions.js's playScene, with a
 // held loop released after `loops` wraps (and at least transitions.js's hold), the baselines, and o.secondary (false: the
 // follow-through springs off, for the ablation). Events carry k, the index of the frame their update produced.
 function playScene(L, clips, scene, o) {
+  if (RIG_SCENES[scene.kind]) return playRigScene(L, scene, o);
   const R = L.R, parsed = {};
   for (const [k, v] of Object.entries(clips)) parsed[k] = v.layer ? v : R.parseClip(v);
   // L.playerOptions: more player options (motion.js --player)
@@ -136,7 +162,7 @@ function playScene(L, clips, scene, o) {
     if (kind === 'baseStand') return now < 6.5;
     if (phase === 'walkIn' && now >= walkIn) {
       phase = 'act';
-      if (kind === 'seat' || kind === 'seated') player.play('sit_down');
+      if (kind === 'seat' || kind === 'seated') player.play((scene.chain || TR.SEAT_CHAINS.seat)[0]);
       else if (kind === 'standGesture' || kind === 'baseStopStart') player.stop();
       else { player.play(name); played = true; }
     }
@@ -147,7 +173,7 @@ function playScene(L, clips, scene, o) {
       }
       for (const i of top) {
         const c = parsed[i.name], held = now - heldSince[i.name];
-        if (kind === 'seated' && i.name === 'sit_idle' && !played) { if (held >= AT.sitBefore) { player.play(name); played = true; delete heldSince[i.name]; delete wraps[i.name]; } }
+        if (kind === 'seated' && i.name === (scene.chain || TR.SEAT_CHAINS.seat)[1] && !played) { if (held >= AT.sitBefore) { player.play(name); played = true; delete heldSince[i.name]; delete wraps[i.name]; } }
         else if (wraps[i.name] >= loops && held >= AT.hold) { player.release(c.layer.track); delete heldSince[i.name]; delete wraps[i.name]; }
       }
       if (kind === 'walk') {
@@ -171,7 +197,8 @@ function playScene(L, clips, scene, o) {
 }
 // The scenes of one clip: transitions.js's contexts (the sit chain's three clips share one scene)
 function scenesOf(L, clip) {
-  return TR.scenesFor(L.R.parseClip(clip)).map(s => ({ ...s, name: clip.name, key: s.kind === 'seat' ? 'seat' : `${s.kind}:${clip.name}` }));
+  // (the stone's sit chain shares the scene 'seat', the ground's 'seat:ground')
+  return TR.scenesFor(L.R.parseClip(clip)).map(s => ({ ...s, name: clip.name, key: s.kind === 'seat' ? (s.chain === TR.SEAT_CHAINS.ground ? 'seat:ground' : 'seat') : `${s.kind}:${clip.name}` }));
 }
 
 // ---------- Small helpers ----------
@@ -619,9 +646,9 @@ function measureLibrary(L, opts) {
   const run = (scene) => {
     if (sceneCache[scene.key]) return sceneCache[scene.key];
     const rec = playScene(L, clips, scene, {}), rec0 = o.ablation ? playScene(L, clips, scene, { secondary: false }) : null;
-    const A = analyse(L, rec, rec0, { walkLegs: scene.kind === 'baseWalk' });
+    const A = analyse(L, rec, rec0, { walkLegs: scene.kind === 'baseWalk' || !!RIG_SCENES[scene.kind] });
     A.scene = scene;
-    A.bounds = scene.kind === 'baseWalk' || scene.kind === 'baseStand' ? [] : TR.boundariesOf(rec, scene.name).map(b => ({ ...b, where: WHERE(b) }));
+    A.bounds = rec.rigBounds ? rec.rigBounds : scene.kind === 'baseWalk' || scene.kind === 'baseStand' ? [] : TR.boundariesOf(rec, scene.name).map(b => ({ ...b, where: WHERE(b) }));
     sceneCache[scene.key] = A;
     result.scenes.push(A);
     o.log(`${scene.key}: ${A.n} substeps, ${A.pops.length} pops, ${A.c1.length} C1 breaks`);

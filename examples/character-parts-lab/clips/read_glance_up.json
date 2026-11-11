@@ -1,0 +1,65 @@
+{
+  "$schema": "./clip.schema.json",
+  "format": "longroad-clip",
+  "version": 2,
+  "name": "read_glance_up",
+  "title": "看书时抬头看一眼",
+  "note": "A reader's glance up from the page (10 November 2026, the figure branches reconciled): an additive gesture of the head, the neck and the chest over read_ground_idle, whose bowed head (about 18 degrees) it lifts to level; the book stays where the far hand holds it. The head comes up with the neck, the chest straightening a little behind them; a moving hold looking out over the book, the gaze shifting once; then back down to the page, the head leading. Composed from a beat sheet (tools/motion.js compose): pose at 0.767 s, adjust at 1.467 s, adjust at 2.067 s, rest at 2.867 s.",
+  "duration": 3.3,
+  "fps": 30,
+  "loop": null,
+  "layer": {
+    "track": "gesture",
+    "mode": "additive",
+    "reference": "stand",
+    "mask": { "chest": 1, "neck": 1, "head": 1 }
+  },
+  "fade": { "in": 0.12, "out": 0.2 },
+  "entry": { "locomotion": "any" },
+  "exit": { "next": null },
+  "stage": { "slope": 0, "seat": null },
+  "bones": {
+    "chest": {
+      "rot": [
+        { "t": 0, "v": 0 },
+        { "t": 0.0667, "v": 0 },
+        { "t": 0.3, "v": 0.25 },
+        { "t": 0.8333, "v": -2.5 },
+        { "t": 1.5333, "v": -2.2 },
+        { "t": 2.1333, "v": -2.2 },
+        { "t": 2.9333, "v": 0.176 },
+        { "t": 3.2, "v": 0 }
+      ]
+    },
+    "neck": {
+      "rot": [
+        { "t": 0, "v": 0 },
+        { "t": 0.1, "v": 0 },
+        { "t": 0.3333, "v": 0.7 },
+        { "t": 0.8667, "v": -7 },
+        { "t": 1.5667, "v": -6.2 },
+        { "t": 2.1667, "v": -6.7 },
+        { "t": 2.9667, "v": 0.67 },
+        { "t": 3.2333, "v": 0 }
+      ]
+    },
+    "head": {
+      "rot": [
+        { "t": 0, "v": -3 },
+        { "t": 0.1667, "v": -3 },
+        { "t": 0.4, "v": -0.8 },
+        { "t": 0.9333, "v": -25 },
+        { "t": 1.6333, "v": -22 },
+        { "t": 2.2333, "v": -23.8 },
+        { "t": 3.0333, "v": -0.504 },
+        { "t": 3.3, "v": -3 }
+      ]
+    }
+  },
+  "ik": {},
+  "swaps": {},
+  "order": [],
+  "events": [
+    { "t": 2.0667, "name": "canInterrupt" }
+  ]
+}

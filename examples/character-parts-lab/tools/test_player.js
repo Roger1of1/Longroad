@@ -117,19 +117,28 @@ test('stop and start: the hip never jumps, planted feet never slide', () => {
 });
 
 test('every clip plays to its end from a walk, with its chain, on 0° and 5°', () => {
+  const { seatChainOf } = require('./clip_check.js');
   for (const slope of [0, 5]) for (const name of Object.keys(CLIPS)) {
     const p = R.createActionPlayer(ART, WALKS, { slope, clips: CLIPS, seed: 1 });
-    p.startWalking(-4); p.play(name);
+    // A clip seated on the ground (9 November 2026: its feet are where the ground seat put them, not under a stand) plays as the app
+    // plays it: after its sit chain's sit down, over the seat it settles in
+    const c = CLIPS[name], ground = c.entry.posture === 'seated' && !c.stage.seat, [down, seat] = seatChainOf(c);
+    let leadIn = ground && name !== seat;
+    p.startWalking(-4); p.play(ground ? down : name);
     let t = 0, releaseAt = null, started = [];
     while (t < 20) {
       const F = p.update(1 / 30); t += 1 / 30;
-      for (const e of F.events) if (e.name === 'clipStart') { started.push(e.source); if (CLIPS[e.source].loop) releaseAt = t + 1; }
+      for (const e of F.events) if (e.name === 'clipStart') {
+        started.push(e.source);
+        if (leadIn && e.source === seat) { p.play(name); leadIn = false; } else if (CLIPS[e.source].loop) releaseAt = t + 1;
+      }
       if (releaseAt !== null && t >= releaseAt) { p.release(); releaseAt = null; }
       for (const l of F.J.leg) assert(l.miss * 240 < 2, `${name} ${slope}°: a foot misses its target by ${(l.miss * 240).toFixed(1)} px`);
       if (!p.busy() && p.loco === 'stand' && started.length) break;
     }
     assert(!p.busy(), `${name} never finished`);
-    const chain = [name]; for (let c = CLIPS[name]; c.exit && c.exit.next; c = CLIPS[c.exit.next]) chain.push(c.exit.next);
+    let chain = [name]; for (let c = CLIPS[name]; c.exit && c.exit.next; c = CLIPS[c.exit.next]) chain.push(c.exit.next);
+    if (ground) chain = [down, ...(name === seat ? [] : [seat]), ...chain];
     assert.deepStrictEqual(started, chain, `${name}: played ${started.join(' > ')}`);
   }
 });
@@ -168,18 +177,34 @@ test('blinks: on schedule, 100-150 ms, and a clip showing its own eyes wins', ()
 // ball to the heel near flat (footFromContact, PIVOT_BAND), so the start's stepping foot no longer breaks the knee's speed (557 px/s)
 // where its roll crosses 0. Only feet in the air with a roll within 15 degrees of flat change (the stepping feet of the stops and the
 // starts); feet on the ground, the walk, its meshes and metrics, and every frame before the first stop are as they were.
+// walk, meshes, 9 November 2026 (the run; were 561849b1… and 66227aed…): the lab's unreviewed version-5 run left these cases for
+// fingerprints of its own (run, runMeshes: the run on four slopes, three bodies and spirits, and the walk changing into the run and
+// back). Over the walk and stand cases that remain, the code before the run (claude/sleepy-meitner-fcf9up at 61eb5240) gives the same
+// two hashes: the walk, its meshes and its metrics are bit for bit as they were.
+// walk, meshes, player, run, runMeshes, 9 November 2026 (the scarf and the hair, docs/research/2026-11-09-scarf-hair.md; were
+// 28055922…, 115d7b3b…, fb0d1f25…, cde19e80…, 34c9ecfe…): the scarf's tail hangs (lab/rig.js, scarf) instead of streaming back with a
+// flutter, and the player's hair and tufts move rigidly with the head. Over every walk, run and stand case and the player through a
+// stop, the ground seat, a scratch and a start, every joint but the tail's and every part's mesh but scarf_tail's and hair's are bit
+// for bit as they were (a comparison of the two rigs, 27,840 poses); the metrics are unchanged.
+// run, runMeshes, 9 November 2026 (the run's arms, docs/research/2026-11-09-run-arms.md; were 74770728… and 158a6596…): the run's arms
+// swing on the legs' phase (walk-variants.json `runs.run`: armLead and new arm keys), and read a change of gait to or from the run a
+// little ahead (`armGait`). Over the run's, the walk's, the stand's and the
+// change of gait's cases, every joint but the arms' (shoulder, elbow, wrist, hand, bow) and every part's mesh but the arms' are bit
+// for bit as they were (a comparison of the two rigs, 26 cases of 1,200 steps); walk, meshes, metrics and player are unchanged.
 const GOLDEN = {
-  walk: '561849b174d1067a441a0e5d5a82260d03c972cec643d93519f66b1a3cdfe88a',
-  meshes: '66227aed035bc26454bcfa21975f0cba4c76e93642d7bb3c5f95c029a5d38d06',
+  walk: '53cee1ec772b5dd304c7b543f4ab288c982bd7150c8f12ad9c83ce586ce5b9d4',
+  meshes: '255aea019dc7ecc0c3e1051141dba295f6b9335d0fa8a623828ad631b9f1f385',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
-  player: 'fb0d1f25b920dbe2155f583607fe5e10972cc97ebf1402ebb52bf034ee90cba2',
+  player: 'ab6d2cfcaa4e6874525566c60c52c792288cba88708d5303480e05e43d99460a',
+  run: '01e9db1b59d427364f5833422b373cdcce2559588c625c207789bedc45fc6208',
+  runMeshes: 'a0cd444b94977a3c408ab65672939ed3bca01192ecfd9adca1bd7d413c721a32',
 };
-const SCARF0 = () => ({ tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } });
+const SCARF0 = () => ({ last: null, vel: null, acc: null, seg: null });   // a fresh scarf state (rig.kin.scarfState())
 const clipOf = (name, extra) => R.parseClip(Object.assign({ format: 'longroad-clip', version: 2, name, duration: 2, fade: { in: 0, out: 0 }, entry: { locomotion: 'any' },
   layer: { track: 'gesture' } }, extra));
 const KIN = R.createRig(ART, WALKS).kin;
 
-test('rig v2 leaves the walk, its meshes and its metrics bit for bit as they were; the version 1 clips play as recorded', () => {
+test('rig v2 and the run leave the walk, its meshes and its metrics bit for bit as they were; the version 1 clips play as recorded', () => {
   const h = H.all();
   for (const k of Object.keys(GOLDEN)) assert.strictEqual(h[k], GOLDEN[k], `the ${k} fingerprint changed`);
 });
@@ -294,7 +319,9 @@ test('rig v2 slots: v1 by default; the v2 set draws the step 2 slots from stand-
   assert(!b2.shoe_near.wMesh && b2.shoe_far.wMesh, 'the near shoe turns rigid once its toe is a part; the far shoe keeps its crease');
   // Draw order: the base order, an arrangement by name or object, the v1 arrangement unchanged for the v1 parts
   assert.deepStrictEqual(rig.orderFor('nearArmFront').slice(-7), ['hair', 'uarm_near', 'shoulder_near', 'farm_near', 'hand_near', 'scarf_tail', 'scarf_collar']);
-  assert.deepStrictEqual(v1.orderFor(R.CLIP_ORDERS.nearArmFront).slice(-6), ['hair', 'uarm_near', 'farm_near', 'hand_near', 'scarf_tail', 'scarf_collar']);
+  // (the first PSD's scarf tail is drawn behind the near arm since 9 November 2026: it hangs down the back)
+  assert.deepStrictEqual(v1.orderFor(R.CLIP_ORDERS.nearArmFront).slice(-5), ['hair', 'uarm_near', 'farm_near', 'hand_near', 'scarf_collar']);
+  assert.deepStrictEqual(v1.baseOrder().slice(10, 14), ['torso', 'scarf_tail', 'hand_near', 'uarm_near']);
   assert.deepStrictEqual(rig.orderFor({ move: ['cup'], before: 'hand_near' }), rig.baseOrder(), 'an absent part is skipped');
   assert.deepStrictEqual(R.orderParts(['a', 'b', 'c', 'd'], [{ move: ['d'], before: 'b' }, { move: ['a'], after: 'c' }]), ['d', 'b', 'c', 'a']);
 });
@@ -400,17 +427,25 @@ test('foot locks per clip (pins) replace the stand\'s automatic pin', () => {
   assert(x(free, 0) - x(stand, 0) > 0.2, 'an unlocked foot moves with the hip');
 });
 
-test('springs: per clip and global, deterministic; gravity hangs the scarf; mix scales the motion', () => {
+test('springs: per clip and global, deterministic; the scarf hangs (gravity 0: as painted); the hair still unless a mix asks', () => {
   const calm = clipOf('calm', { duration: 3, springs: { scarf: { gravity: 1, wind: 0 }, farm0: { stiffness: 1.5, mix: [{ t: 0, v: 0.5 }] } } });
   const run = (o, clip) => { const p = R.createActionPlayer(ART, WALKS, Object.assign({ clips: { calm }, slope: 5, seed: 9 }, o)); p.startWalking(0); if (clip) p.play('calm');
     const out = []; for (let i = 0; i < 90; i++) { const F = p.update(1 / 30); out.push(JSON.stringify([F.J.tail, F.J.hairRot, F.J.tuftRot, F.J.arm[0].wrist])); } return out; };
   assert.deepStrictEqual(run({}, true), run({}, true), 'not deterministic');
   assert.notDeepStrictEqual(run({}, true), run({}, false), 'clip springs changed nothing');
-  assert.notDeepStrictEqual(run({ springs: { hair: { stiffness: 4 } } }, false), run({}, false), 'global springs changed nothing');
+  // (9 November 2026: the hair and the tufts move rigidly with the head, mix 0; a mix above 0 brings their follow-through back)
+  assert.deepStrictEqual(run({ springs: { hair: { stiffness: 4 } } }, false), run({}, false), 'the hair moved without a mix');
+  assert.notDeepStrictEqual(run({ springs: { hair: { mix: 1 } } }, false), run({}, false), 'global springs changed nothing');
+  for (const line of run({}, true)) { const [, hair, tufts] = JSON.parse(line); assert(hair === 0 && tufts[0] === 0 && tufts[1] === 0, 'the hair turned against the head'); }
+  const trailOf = a => -a * 180 / Math.PI - 90;
   const p = R.createActionPlayer(ART, WALKS, { clips: { calm }, slope: 0 }); p.startStanding(0); p.play('calm');
   let F; for (let i = 0; i < 60; i++) F = p.update(1 / 30);
-  near(F.J.tailAng[2], -Math.PI / 2, 0.02, 'the scarf tail hangs');
+  for (const a of F.J.tailAng) assert(trailOf(a) >= 0 && trailOf(a) <= 30, `the scarf's tail rests on the back (${trailOf(a).toFixed(1)}° from straight down)`);
   assert.strictEqual(F.springs.scarf.gravity, 1); assert.deepStrictEqual(p.springs().scarf, R.SPRING_DEFAULTS.scarf);
+  // gravity 0: the painted tail, turning with the chest (about 60° back from straight down when the chest stands as drawn)
+  const q = R.createActionPlayer(ART, WALKS, { slope: 0, springs: { scarf: { gravity: 0 } } }); q.startStanding(0);
+  for (let i = 0; i < 60; i++) F = q.update(1 / 30);
+  for (const a of F.J.tailAng) assert(trailOf(a) > 40 && trailOf(a) < 75, `gravity 0 keeps the painted direction (${trailOf(a).toFixed(1)}°)`);
 });
 
 test('weighted exit.next is drawn from the seed: the same seed, the same pick; the weights show over many seeds', () => {
@@ -650,19 +685,23 @@ test('an additive clip hands nothing to the stand: its root offset fades out ove
 });
 
 test('the version 3 clips move a foot from either stand, on 0° and 5°: no miss, no foot gliding on the ground, steps hand over', () => {
-  // kick_stone, step_back, step_forward, shift_weight from a stand; sit_stretch_legs from sit_idle (sit_down first), as the app plays them
+  // kick_stone, step_back, step_forward, shift_weight from a stand; sit_stretch_legs from sit_idle (sit_down first), as the app plays them;
+  // the ground seat's sit_ground_down and sit_ground_up (9 November 2026) as the chain from the stand to the stand, a second on the seat
   const V3 = Object.keys(CLIPS).filter(n => R.clipMinVersion(CLIPS[n]).version === 3);
-  assert.deepStrictEqual(V3.sort(), ['kick_stone', 'shift_weight', 'sit_stretch_legs', 'step_back', 'step_forward']);
+  assert.deepStrictEqual(V3.sort(), ['kick_stone', 'shift_weight', 'sit_ground_down', 'sit_ground_up', 'sit_stretch_legs', 'step_back', 'step_forward']);
   for (const name of V3) for (const slope of [0, 5]) for (const front of [0, 1]) {
-    const p = R.createActionPlayer(ART, WALKS, { slope, clips: CLIPS, seed: 5 }), seated = CLIPS[name].entry.posture === 'seated';
+    const p = R.createActionPlayer(ART, WALKS, { slope, clips: CLIPS, seed: 5 }), ground = name.startsWith('sit_ground_');
+    const seated = !ground && CLIPS[name].entry.posture === 'seated';
     p.startStanding(0, front);
-    p.play(seated ? 'sit_down' : name);
+    p.play(ground ? 'sit_ground_down' : seated ? 'sit_down' : name);
     const tan = Math.tan(slope * Math.PI / 180), what = `${name} ${slope}° front ${front}`;
-    let prev = null, glide = [0, 0], worstMiss = 0, played = false, loops = 0;
+    let prev = null, glide = [0, 0], worstMiss = 0, played = false, loops = 0, releaseAt = null;
     for (let i = 0; i < 240 * 16 && !(played && !p.busy()); i++) {
       const F = p.update(1 / 240), c = feetOf(F, slope);
+      if (releaseAt !== null && i >= releaseAt) { p.release(); releaseAt = null; }
       for (const e of F.events) {
         if (e.name === 'clipStart' && e.source === name) played = true;
+        if (ground && e.name === 'clipStart' && e.source === 'sit_ground_idle') releaseAt = i + 240;
         if (e.name === 'loopStart' && e.source === 'sit_idle' && ++loops === 1 && !played) p.play(name);
         if (e.name === 'loopStart' && e.source === 'sit_idle' && played) p.release();
       }

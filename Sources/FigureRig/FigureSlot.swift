@@ -167,7 +167,8 @@ enum SlotSkin {
         case .skirt: return .skirt
         case .pelvis: return .waist(.pelvis)
         case .chest: return .waist(.chest)
-        case .cup, .book, .cane: return .rigid(.handNear)
+        case .cup, .book: return .rigid(.handNear)
+        case .cane: return .rigid(.cane)
         case .shoulderNear: return .rigid(.shoulderCap)
         case .eye, .mouth: return .rigid(.head)
         case .hairTuftBack: return .rigid(.tuftBack)
