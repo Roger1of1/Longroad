@@ -225,6 +225,28 @@ import SwiftUI
 /// walk's contact pose. 3.11.0's light by the time of day, the colour rule, the layout and the 30 fps cap are unchanged, and the
 /// walk's skeleton is the lab's bit for bit but the scarf's tail (`release-poses`: every case changed, the tail being in every
 /// frame; the walking and standing cases by the tail alone).
+///
+/// 3.20.0 (10–11 November 2026, picture 2, branch `claude/aesthetic-picture` merged on `claude/aesthetic`; Roger: "现在用你的判断来
+/// 升级审美与动画", "主要显得顶尖设计而且没有ai味道"; D-UI-18; docs/research/2026-11-10-picture-v2.md): the figure is the subject of
+/// Home's picture, it stands on the ground with a shadow, and the sky moves gently.
+/// - **Composition** (`SceneLayoutMetrics`, Foundation only, checked on Linux and in the app probe): on Home the child stands 34 % of
+///   the frame's height (26 % before), its feet on a ground line a fifth of the way up, on a road over the middle 52 % of the scene;
+///   every body is drawn at one common scale (`FigureBodyFit`), so the grown-up stands 41 % and the older man 34 %, as the
+///   illustrator drew them. The top of a slope leaves room for the drawn figure's hair (`figureHeadroom`). The sky's piece (sun,
+///   moon, cloud, rain) keeps to the half of the sky the figure is not in (`PlaceholderLayout.weatherPlace(figureAt:)`) and moves
+///   across with a 1.6 s eased cross-dissolve (`WeatherPlaceDissolve`, `WeatherPlaceClock`), never a jump; widgets, Reduce Motion,
+///   critical heat and a paused host show the new place at once. The figure keeps 21 pt inside Home's frame and clear of the sky's
+///   pieces in every posture (the app probe's picture check, all three bodies).
+/// - **A pool of ground pigment under the feet** (`FigureGroundShadow`, `WatercolorGroundShadow`, `Resources/watercolor-shadow.png`
+///   from the hill wash): read from the pose's ground contact, so it follows a stand, a walk, a run and the ground seat, lengthens
+///   with the older man's planted cane and turns away from the sun as the sky's piece changes sides; longer at dusk, almost none at
+///   night, lighter under cloud and rain. One sprite: widgets and stills draw it too.
+/// - **The living sky** (`SkyLife`, `SkyLifeClock`, `WatercolorBackdrop`), procedural on the painted sheets: the sun's rays breathe
+///   (±6 % over 6 s) and turn (±2° over 20 s) round a still disc; a cloud sways ±6 pt about its own place (40 s, 52 s with rain), so
+///   it always half covers the sun; rain slides down; at night three stars dim to 55 % and back (3.1, 4.3, 5.2 s). A function of the
+///   seconds since the sky began, on the picture's own clock (`SceneAnimationClock`), so the frame-rate policy and the 30 fps cap are
+///   unchanged; widgets, Reduce Motion and critical heat draw its rest phase.
+/// `release-poses` unchanged (figure space); the pictures of Home, the widgets and the onboarding example move.
 public enum SceneRendering {
-    public static let version = "3.19.0"
+    public static let version = "3.20.0"
 }

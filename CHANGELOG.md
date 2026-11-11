@@ -18,6 +18,17 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- Art direction v2 (10–11 November 2026; branch `claude/aesthetic`, not merged; Roger: "现在用你的判断来升级审美与动画（包括人物和app
+  UI）", "主要显得顶尖设计而且没有ai味道"; D-UI-18): the figure is the subject of Home's picture with a pool of ground pigment under
+  its feet, the sky's piece dissolves across instead of jumping, the sky moves gently; the notebook's motion language (ink writes,
+  paper settles, stamps press, hero numbers settle, one opening; off under Reduce Motion and in the UI tests' still mode,
+  docs/specs/notebook-motion.md); eighteen craft fixes from a design QA pass (docs/research/2026-11-10-design-qa.md). Pending the
+  Mac round. Changed outputs:
+  - SceneRendering 3.19.0 → 3.20.0: the picture's composition (`SceneLayoutMetrics`, one common body scale `FigureBodyFit`), the
+    ground shadow, the weather place's dissolve, the living sky. `release-poses`: none moved. Tests moved: `SceneRenderingPackageTests`
+    (the version), `PlaceholderLayoutTests`; new `WatercolorSkyTests`, `FigureGroundShadowTests`, `WeatherPlaceDissolveTests`,
+    `SkyLifeTests`, AppPresentation's `NotebookMotionTests` and `MotionMemoryTests`. No engine version, replay number or stored byte
+    moved; the UI-test screenshots of Home, the widgets and the onboarding example move (the composition), the others must not.
 - The two figure lines in one (10–11 November 2026; branch `claude/aesthetic-figure`, not merged; Roger: "全面开干", "继续优化", and
   on the one-take tour "围巾动的很不自然，头发没必要动", "手脚关节连接的线使其更加真实", "跑步姿势的手臂摆动很不自然"): the running figure runs,
   resting and reading sit on the ground with gestures that suit a seat, the scarf hangs and sways in the breeze, the hair stays still,

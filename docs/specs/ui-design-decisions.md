@@ -286,6 +286,66 @@
   the season, though not the hemisphere); whether the figure's night light is wanted; whether a Light-appearance night picture
   wants the same soft edge on the light pad.
 
+## D-UI-18 Raised by craft: the figure is the picture's subject; paint breathes, ink writes, paper settles (10–11 November 2026)
+
+- **Request:** Roger, 10 November 2026: "现在用你的判断来升级审美与动画（包括人物和app UI）" ("upgrade the aesthetics and the
+  animation, the figure and the app's UI, by your own judgment"), "你觉得不合理的地方规矩也能改" ("rules you find unreasonable
+  may change too"), "主要显得顶尖设计而且没有ai味道" ("above all it should read as top-tier design, with no AI flavour"); on
+  11 November, "按之前的思路" to carry the plan on.
+- **The lead's reading** (the Claude session that leads the figure's animation; every decision below is the lead's under that
+  mandate and is Roger's to overrule):
+  1. The Field Notebook (D-UI-9, 12, 14, 15) is distinctive and was iterated by Roger. It is not restyled.
+  2. What reads as machine-made is elsewhere: the picture (an empty sky over a slab of ground with a small figure, on scenery
+     that is procedural stand-in art); an interface in which everything appears at once and nothing behaves like a material;
+     and small craft defects (edges that miss each other, marks drawn through words, uneven weights between the languages).
+  3. "No AI flavour" is met by craft and restraint, not by more effects: each material moves in one way, nothing bounces, glows
+     or loops for show, and no image is generated. D-UI-2 holds: only procedural work on the illustrator's pixels and on the
+     stand-in washes, until she paints the scenery.
+- **Decisions:**
+  1. **Picture 2: the figure is the subject** (SceneRendering 3.20.0; [picture 2 notes](../research/2026-11-10-picture-v2.md)).
+     On Home the child stands 34 % of the frame's height (26 % before) on a ground line a fifth of the way up, so the hill is a
+     band and the sky has room. Every body is drawn at one scale, so the grown-up (41 %) stands taller than the child as the
+     illustrator drew them: height is the first cue of age, and the daily age changes the body from one morning to the next. The
+     sky's piece keeps to the half of the sky the figure is not in and moves across with a soft dissolve, never a jump. A pool
+     of ground pigment from the hill wash lies under the feet. The sky moves gently: the sun's rays breathe and turn, a cloud
+     sways about its place but always half covers the sun (the weather must stay readable), rain falls, stars dim and return.
+     No new code-drawn scenery.
+  2. **The figure's postures** (SceneRendering 3.19.0). Running plays a run with arms swinging from the shoulder. Resting and
+     reading sit on the ground, the book in hand only while reading, with picks that suit a seated figure. The scarf hangs from
+     its knot and moves in the breeze; the hair stays with the head (Roger, 9 November 2026: "围巾动的很不自然，头发没必要动");
+     the lines where the parts join are softened. Standing keeps the lively tables Roger approved on 10 November. All of it on
+     the child, the grown-up (his coat lies on the ground when he sits) and the older man (his cane in the run and on the seat).
+  3. **The notebook's motion language** ([notebook-motion.md](notebook-motion.md), `NotebookMotion`): three materials, one
+     behaviour each, everything else still.
+     - *Paint breathes:* only the picture moves continuously.
+     - *Ink writes:* what the pen drew appears as written, once (a chart's line in about 0.7 s, then its marks, then the margin
+       note and its arrow), and then stays.
+     - *Paper settles:* cards and sheets arrive over 6 pt on a critically damped spring of about 0.38 s, rows 35 ms apart;
+       nothing overshoots.
+     - *Stamps press:* the pen-outlined buttons scale to 0.97 under the finger, their ink a shade deeper.
+     - *Measured numbers settle:* a card's hero readout comes to rest from 92 % of its value in 0.45 s; small numbers and ages
+       do not animate (an age is an identity, not a measurement).
+     - *One orchestrated moment:* the opening on a cold launch (the picture blooms like a wash, then the verdict and the actions
+       are laid down), under 1.3 s, behind one modifier so it moves with Home's layout.
+     - Reduce Motion turns all of it off; the UI tests run in a still mode (`-DVMotion off`), so their screenshots do not move.
+  4. **Craft.** The design QA pass over every screenshot ([design QA note](../research/2026-11-10-design-qa.md)): 23 findings,
+     18 fixed, nine judgment calls decided there with their reasons.
+- **A hard limit, not open to the lead's judgment:** the picture draws at most 30 frames a second (D-UI-16, "上限是30帧率").
+  The lead proposed up to 60 while someone is watching; Roger, 10 November 2026: "这个不能改，这是硬限制" ("this cannot
+  change; it is a hard limit"). Nothing here changes the picture's frame-rate policy (30 fps while the figure is in sight, 15
+  under Low Power Mode or serious heat, a still at critical heat, nothing while out of sight), and the notebook's motion never
+  drives or speeds the picture's clock.
+- **Withdrawn by the lead:** calmer standing picks (every 10–22 s). Roger had found the figure "不够在手机里活动度，感觉有时候卡住了"
+  on TestFlight 1594.2 and approved the lively tables on 10 November; those stand.
+- **Not done, on purpose:** a figure that answers a tap. Home's layout and what its picture's parts open are under discussion
+  between Roger and the main-line session (10 November 2026: Home "有点不知所云", no visual focus; proposals up to a full-screen
+  picture with tappable parts), and a response of the figure belongs with that decision.
+- **For the illustrator** (D-UI-2: the final scenery is hers): her brief's fourth batch lists the whole scenery (four skies, the
+  ground and its line, the sun as disc and rays, the moon and stars, clouds near and far, rain, far ridges, grass and stones, a
+  rock to sit on), a hanging scarf tail and the five rating figures without hat and backpack. It waits for Roger's word on
+  timing. Also wanted from her (figure-animation handoff): the grown-up's coat as front and back panels, the older man seated
+  with his cane.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。
