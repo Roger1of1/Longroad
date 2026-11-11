@@ -4,6 +4,7 @@ import VitalsCore
 
 /// 详情页底部的「数据来源」行（D-UI-10 第 9 条，A7；调研地图 map-ports-coverage 第 8d 节）。纯函数，照实写：
 ///
+/// - Energy (LP4 Step C): the same inputs as the weather (its estimate is the sky's forecast); the answers are the app's own.
 /// - 每页列它真正用到的输入，来源按统一样式契约（`MetricStyleCatalog.style(for:nightSource:)`）与场景服务读的东西：
 ///   - 坡度：夜间 HRV、睡眠心率（夜间来源）。不列白天心率（坡度不用它）。
 ///   - 天气：起床时刻与昨晚的睡眠（夜间来源）；锻炼（Apple Watch，夜间来源是 WHOOP 时 WHOOP 的锻炼也用）；白天心率（Apple Watch）。
@@ -67,7 +68,8 @@ public enum DataSourceRows {
                 (source(of: .hrv, nightSource: nightSource), .overnightHRV),
                 (source(of: .sleepingHeartRate, nightSource: nightSource), .sleepingHeartRate),
             ]
-        case .weather:
+        case .weather, .energy:
+            // The Energy page's estimate comes from the same forecast as the sky (LP4 Step C); answers are the app's own.
             var list: [(Source, Input)] = [
                 (source(of: .bedtime, nightSource: nightSource), .wakeTime),
                 (source(of: .sleepDuration, nightSource: nightSource), .lastNightsSleep),

@@ -310,15 +310,34 @@ extension ExampleDay {
                 WeatherTransition(at: now.addingTimeInterval(step.hoursFromNow * Self.hour), weather: step.weather)
             }
             let current: Weather? = script.weather.last { $0.hoursFromNow <= 0 }?.weather
+            let generatedAt = now.addingTimeInterval(-5 * 60)
+            // LP4 Step C: the sample has no energy answer, so the figure follows the body's estimate, which is low exactly when
+            // it rains and high when it is clear (the predicted band rule); a Recover morning caps it at steady (plan row R3).
+            let energy = CurrentEnergyInputs(
+                reports: [], knownSleepStarts: [], horizon: now.addingTimeInterval(18 * Self.hour),
+                predicted: current == nil ? [] : timeline.map { SpiritTransition(at: $0.at, band: Self.estimatedBand($0.weather)) },
+                ceiling: tier == .recover ? SceneConstants.Scene.CurrentEnergy.strainCeiling : nil
+            )
+            let reading: SpiritReading = energy.drawnReading(at: now)
             let parameters = SceneParameters(
                 slopeTier: SlopeTier(tier: tier), position: script.position, projectedPosition: script.projectedPosition,
-                weather: current, body: .level, spirit: SpiritMapper.spirit(for: tier), posture: .walking, keyframePhase: 0,
-                sketch: script.sketch, figureOpacity: 1, subtitle: subtitle(), ageLine: "", sceneVersion: SceneEngine.version
+                weather: current, body: .level, spirit: reading.spirit, posture: .walking, keyframePhase: 0,
+                sketch: script.sketch, figureOpacity: 1, subtitle: subtitle(), ageLine: "", sceneVersion: SceneEngine.version,
+                spiritReading: reading
             )
             return SceneSnapshot(
-                base: parameters, generatedAt: now.addingTimeInterval(-5 * 60), weatherTimeline: timeline, postureTimeline: [],
-                eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil
+                base: parameters, generatedAt: generatedAt, weatherTimeline: timeline, postureTimeline: [],
+                eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil, currentEnergyInputs: energy
             )
+        }
+
+        /// The sample's estimated energy band under a sky (the predicted band rule: a trough exactly when it rains).
+        static func estimatedBand(_ weather: Weather) -> SpiritBand {
+            switch weather {
+            case .clear: .high
+            case .cloudy: .steady
+            case .rain: .low
+            }
         }
 
         /// The subtitle line (`SubtitleComposer`): the waiting sentence before any settlement or while last night is pending

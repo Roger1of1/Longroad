@@ -202,6 +202,12 @@ public final class HomeReadoutsModel {
         return WeatherReadout.make(snapshot: drawn, at: date, forecastEnd: detail?.forecastEnd, stripHours: stripHours)
     }
 
+    /// The Energy readout (LP4 Step C): the reading the drawn snapshot gives at `date`; nil while readouts are not admitted.
+    public func energy(drawn: SceneSnapshot?, at date: Date) -> SpiritReadout.State? {
+        guard admitsReadouts else { return nil }
+        return SpiritReadout.make(snapshot: drawn, at: date)
+    }
+
     /// 预报记分卡（< 20 条可评分的标签时 nil）。
     public var forecastScorecard: ForecastScorecard? {
         admitsReadouts ? scorecard : nil
@@ -352,6 +358,9 @@ public final class HomeReadoutsModel {
         case .road:
             loadedSeries[.bedtime] = await insightsPort.series(.bedtime, days: TodayReport.lookup(today: today))
             detail = await scenePort.todayDetail()
+        case .energy:
+            // The Energy page reads only the drawn snapshot (`energy(drawn:at:)`).
+            break
         }
     }
 
