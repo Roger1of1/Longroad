@@ -61,8 +61,15 @@ import Foundation
 /// snapshot's `currentEnergyInputs` (with the new `ceiling`), adding entries where it changes, so the app and the widgets change the
 /// spirit on time with the app asleep. The `.morningTier` policy still composes and expands bitwise as 3.10.0 apart from
 /// `sceneVersion` (`MorningTierGoldenTests`); the slope, sky, body, posture, position and the forecast are unchanged.
+/// 3.12.0 (11 November 2026, the figure's daily age, phase 2; design note `docs/plans/2026-11-10-figure-daily-age-design.md`, Roger's
+/// "可以" of 10 November and his request of the same day for "a complete version"): `SettlementFacts.figureAge` (the current cycle's
+/// recorded `figureAgeShadow` level, read by AppCore, never recomputed) becomes `SceneParameters.figureAge` (`SceneComposer.figureAge`:
+/// a grown-up's day when body age is off; nil while the figure is the no-data sketch), and the expansion carries it unchanged all day,
+/// so the app and the widgets draw the day's body from the stored snapshot. Both fields are optional and not encoded when nil:
+/// facts without a level compose and expand bitwise as 3.11.0 apart from `sceneVersion` (`MorningTierGoldenTests`,
+/// `FigureAgeSceneTests`). The spirit, slope, sky, body, posture, position and the forecast are unchanged.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.11.0"
+    public static let version = "3.12.0"
 }

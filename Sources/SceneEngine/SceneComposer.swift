@@ -15,6 +15,7 @@ import VitalsCore
 /// | 基准年龄校准中 | `lockedBody` | 体型持平; the figure is in color (3.10.0) |
 /// | 用户关闭身体年龄（阶段 7 Task 7） | `lockedBody` | 体型持平、不透明度全实、年龄行空 |
 /// | 天气缺失 | `emptySky` | |
+/// | The figure's age (3.12.0) | — | `figureAge` from the morning's record; grown-up when body age is off; nil while sketched |
 ///
 /// 3.10.0 (9 November 2026, Roger: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"):
 /// the figure is a sketch only when the picture has none of today's data (`hasTodayData`). Body-age calibration keeps the body lock
@@ -115,8 +116,21 @@ public enum SceneComposer {
             subtitle: inputs.subtitle,
             ageLine: facts.bodyAgeOptOut ? "" : facts.ageLine,
             sceneVersion: SceneEngine.version,
-            spiritReading: reading
+            spiritReading: reading,
+            figureAge: figureAge(facts: facts, sketch: sketch)
         )
+    }
+
+    // MARK: - The figure's age (3.12.0)
+
+    /// The age the figure is drawn at today (the daily age's phase 2, design note `docs/plans/2026-11-10-figure-daily-age-design.md`;
+    /// Roger's answers, 10 November 2026): the morning's recorded level (`facts.figureAge`), fixed for the day; with body age turned
+    /// off a grown-up's day (`.middle`, one switch, spec §6.4); none while the figure is the no-data sketch (`figureSketch`: the
+    /// reference figure, as before) or when there is no record. It reads neither the spirit nor the slope's tier, and nothing reads
+    /// it back: the two axes stay independent.
+    public static func figureAge(facts: SettlementFacts, sketch: SketchFlags) -> FigureAgeLevel? {
+        guard let level = facts.figureAge, !sketch.contains(.figureSketch) else { return nil }
+        return facts.bodyAgeOptOut ? .middle : level
     }
 
     // MARK: - Today's data (3.10.0)

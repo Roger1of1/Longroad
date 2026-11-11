@@ -33,6 +33,13 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
     /// `ReadinessSummary.sustainedTier` of a current settlement). The slope stays steep as it was; the figure's spirit is drawn
     /// never above `SceneConstants.Scene.CurrentEnergy.strainCeiling`. Older encodings lack the key and decode false.
     public let isAcuteStrain: Bool
+    /// The figure's age today (SceneEngine 3.12.0, the daily age's phase 2; design note
+    /// `docs/plans/2026-11-10-figure-daily-age-design.md` §10): the level of the current cycle's `figureAgeShadow` record, the one the
+    /// settlement decided once that morning (AppCore reads it; it is never recomputed for display). nil: no record for the cycle yet
+    /// (no level that morning, an unsettled or stale picture, a build before phase 2). The composer turns it into
+    /// `SceneParameters.figureAge` (body age off keeps a grown-up's day; a sketched figure has none). It never reads the spirit, and
+    /// the spirit never reads it. Older encodings lack the key and decode nil; nil is not encoded.
+    public let figureAge: FigureAgeLevel?
 
     public init(
         statusTier: StatusTier?,
@@ -46,7 +53,8 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         ageLine: String,
         isTravel: Bool,
         bodyAgeOptOut: Bool = false,
-        isAcuteStrain: Bool = false
+        isAcuteStrain: Bool = false,
+        figureAge: FigureAgeLevel? = nil
     ) {
         self.statusTier = statusTier
         self.isProvisional = isProvisional
@@ -60,11 +68,12 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         self.isTravel = isTravel
         self.bodyAgeOptOut = bodyAgeOptOut
         self.isAcuteStrain = isAcuteStrain
+        self.figureAge = figureAge
     }
 
     private enum CodingKeys: String, CodingKey {
         case statusTier, isProvisional, isScored, hasSleepRecord, watchWornYesterday, isAgeCalibrating, ageDisplayDelta, ageHalfWidth
-        case ageLine, isTravel, bodyAgeOptOut, isAcuteStrain
+        case ageLine, isTravel, bodyAgeOptOut, isAcuteStrain, figureAge
     }
 
     public init(from decoder: any Decoder) throws {
@@ -81,6 +90,7 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         isTravel = try container.decode(Bool.self, forKey: .isTravel)
         bodyAgeOptOut = try container.decodeIfPresent(Bool.self, forKey: .bodyAgeOptOut) ?? false
         isAcuteStrain = try container.decodeIfPresent(Bool.self, forKey: .isAcuteStrain) ?? false
+        figureAge = try container.decodeIfPresent(FigureAgeLevel.self, forKey: .figureAge)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -99,6 +109,8 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         if bodyAgeOptOut { try container.encode(bodyAgeOptOut, forKey: .bodyAgeOptOut) }
         // false is not encoded either: facts of an ordinary day encode as before 3.11.0.
         if isAcuteStrain { try container.encode(isAcuteStrain, forKey: .isAcuteStrain) }
+        // nil is not encoded: facts without a level encode as before 3.12.0.
+        try container.encodeIfPresent(figureAge, forKey: .figureAge)
     }
 
     /// 状态档是否可用于坡度与精神头：临时结算、未 SCORED、TRAVEL 都按「缺档」处理（规格 10.6 线稿态表第一行）。Public since 3.9.0: the
