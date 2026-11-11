@@ -253,6 +253,13 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **Merged head `d41d573f` checked on Linux (10 November 2026):** Step C (SceneEngine 3.11.0), the preregistration's
+  instruments and the audit together: `tools/linux-check/run.sh` 2,993 tests in 439 suites passed; `app-typecheck/run-all.sh`
+  status 0 (0 errors, 0 warnings, but the 6 known UITests Linux gaps); `tools/strings.py check` consistent. No Mac round yet on
+  Step C or on the daily age's phase 1. Running on lanes: the older man's import (the delivered PSD has unnamed layers, no
+  `pivots` layer and a cane; the middle-aged man's file arrived as a macOS alias and is to be sent again) and the daily age's
+  phase 2 (the level on screen, a Notes entry, a week strip, a beta-only preview switch). TestFlight 1622.2 was archived but
+  not uploaded; the next build supersedes it.
 - **LP4 Step C built (10 November 2026, lane branch `worktree-agent-ac6b2e4e232adce2b`; Roger's go in the
   [picture-combinations plan](plans/2026-11-10-picture-combinations-plan.md) §3, item 1).** The figure's spirit follows the
   person's energy now: the latest answer to "How do you feel?" for up to 3 hours (cut by a recorded sleep and the 04:00 scene
