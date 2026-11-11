@@ -3,8 +3,8 @@ import Foundation
 /// The living sky (picture 2, 11 November 2026): the slow motion of the painted sky's pieces, all procedural on the existing art.
 /// - **The sun's rays breathe**: their length (the scale of the rays about the sun's middle) ±6 % over 6 s, and turn ±2° over 20 s.
 ///   The disc stays still; the art's rays start clear of it (`Art.sunDiscRadius`).
-/// - **The clouds drift** to the right at 1.0 to 1.4 pt/s (the cloud of a cloudy sky 1.4, the rain's cloud 1.0, with its rain), and
-///   wrap softly: a cloud that reaches the edge of the wash fades out as it goes and comes in from the other edge, fading in.
+/// - **The clouds sway** about their own places, 6 pt either way over 40 s (the cloud of a cloudy sky) or 52 s (the rain's cloud, with
+///   its rain), eased: they never leave the sun they half cover.
 /// - **The rain falls**: each stroke slides down by `rainStep` of the rain sheet's height every `rainPeriod`, as one copy fades out
 ///   at the bottom and the next fades in at the top.
 /// - **The night's stars twinkle** softly: each of the moon's three stars dims to `starDimmest` of its opacity and back, each at
@@ -36,26 +36,17 @@ enum SkyLife {
 
     // MARK: - The clouds
 
-    /// A cloud's speed (points a second) in a cloudy sky and in the rain.
-    static let cloudySpeed: Double = 1.4
-    static let rainSpeed: Double = 1.0
-    /// The share of a cloud's width over which it fades at the wash's edge.
-    static let cloudFade: Double = 0.6
+    /// A cloud sways about its own place, to the right and back: `cloudSway` points either way over `cloudySwayPeriod` (the cloudy
+    /// sky's cloud) or `rainSwayPeriod` (the rain's cloud, with its rain), eased (a sine). It never leaves its place by more than
+    /// that, so the cloud keeps half covering the sun where it is painted: the weather stays readable.
+    static let cloudSway: Double = 6
+    static let cloudySwayPeriod: Double = 40
+    static let rainSwayPeriod: Double = 52
 
-    /// Where a cloud at `restCenter` (x, points) of width `width` has drifted to after `elapsed`, in a frame `frameWidth` wide: how far
-    /// it has moved from its rest place, and how much of it shows (0 to 1). The cloud's path runs from just outside the left edge
-    /// to just outside the right one and wraps; at both ends it has faded out, so the wrap is never seen.
-    static func cloud(
-        elapsed: Double, speed: Double, restCenter: Double, width: Double, frameWidth: Double
-    ) -> (dx: Double, opacity: Double) {
-        let span: Double = frameWidth + width
-        guard span > 0, width > 0, restCenter.isFinite else { return (0, 1) }
-        let start: Double = restCenter + width / 2
-        var along: Double = (start + speed * clean(elapsed)).truncatingRemainder(dividingBy: span)
-        if along < 0 { along += span }
-        let fade: Double = width * cloudFade
-        let opacity: Double = smooth(along / fade) * smooth((span - along) / fade)
-        return (along - start, opacity)
+    /// How far a cloud has swayed from its place (points, positive to the right) after `elapsed`.
+    static func cloud(elapsed: Double, period: Double) -> Double {
+        guard period > 0 else { return 0 }
+        return cloudSway * sin(2 * .pi * clean(elapsed) / period)
     }
 
     // MARK: - The rain

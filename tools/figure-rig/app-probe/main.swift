@@ -2462,6 +2462,11 @@ case "export-home" where arguments.count >= 3:
         exit(2)
     }
     exit(exportHome(arguments[1], script: script, slope: slope, fps: fps, before: before, windows: windows, body: body, clip: clip))
+case "check-picture":
+    // Only the picture's composition and the shadows (picture.swift): the quick loop for retuning SceneLayoutMetrics.
+    checkPicture()
+    print(failures == 0 ? "check-picture: all passed" : "check-picture: \(failures) failed")
+    exit(failures == 0 ? 0 : 1)
 case "measure-alive":
     exit(measureAlive())
 case "export-layout" where arguments.count >= 2:

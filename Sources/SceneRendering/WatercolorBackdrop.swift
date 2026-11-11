@@ -226,7 +226,7 @@ struct WatercolorBackdrop: View {
     @ViewBuilder
     private func weatherPieces(_ weather: Weather, side: CGFloat, elapsed: Double?) -> some View {
         let pieces: [SkyPiece] = WatercolorSky.pieces(weather, in: layout, at: layout.weatherPlace(side: side))
-        // The cloud the rain falls from drifts with its rain.
+        // The cloud the rain falls from sways with its rain.
         let drift: (dx: Double, opacity: Double) = Self.drift(of: pieces, weather: weather, elapsed: elapsed, frameWidth: Double(layout.size.width))
         ZStack(alignment: .topLeading) {
             ForEach(pieces.indices, id: \.self) { index in
@@ -244,15 +244,13 @@ struct WatercolorBackdrop: View {
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
     }
 
-    /// How far the sky's cloud has drifted (points) and how much of it shows; none at rest and in a clear sky.
+    /// How far the sky's cloud has swayed from its place (points) and how much of it shows (always all): none at rest and in a clear
+    /// sky.
     static func drift(
         of pieces: [SkyPiece], weather: Weather, elapsed: Double?, frameWidth: Double
     ) -> (dx: Double, opacity: Double) {
-        guard let elapsed, weather != .clear, let cloud = pieces.first(where: { $0.art == .cloud }) else { return (0, 1) }
-        return SkyLife.cloud(
-            elapsed: elapsed, speed: weather == .rain ? SkyLife.rainSpeed : SkyLife.cloudySpeed, restCenter: Double(cloud.paintRect.midX),
-            width: Double(cloud.paintRect.width), frameWidth: frameWidth
-        )
+        guard let elapsed, weather != .clear else { return (0, 1) }
+        return (SkyLife.cloud(elapsed: elapsed, period: weather == .rain ? SkyLife.rainSwayPeriod : SkyLife.cloudySwayPeriod), 1)
     }
 
     /// The sun by day: warmer in the twilight's glow, sinking a little and fading at dusk, rising at dawn. Never with the moon

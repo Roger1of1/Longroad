@@ -8,8 +8,9 @@ import Foundation
 /// Mac (`tools/linux-check/run.sh`, `tools/figure-rig/app-probe/run.sh check`).
 ///
 /// The app screen (picture 2, 10 November 2026; Roger asked for the aesthetics to be raised, and the picture read as an empty
-/// sky over a slab with a small figure): the figure is the subject. On Home's 386 x 428 pt frame it stands 38 % of the frame's
-/// height tall (it was 26 %; 36 and 40 % were rendered beside it), its feet on a ground line a fifth of the way up from the
+/// sky over a slab with a small figure): the figure is the subject. On Home's 386 x 428 pt frame the child stands 34 % of the frame's
+/// height tall (it was 26 %; 38 % was the first picture 2, until the grown-up's long coat and taller stretch asked for room: the
+/// composition is tuned for the largest body, and all bundled bodies share one scale, `FigureBodyFit`), its feet on a ground line a fifth of the way up from the
 /// bottom (`baselineY` 0.82 of the scene's rect; it was 0.70), so the sky's wash has the room and the hill is a band, not a slab.
 /// The Home Screen widgets already drew the figure 36 % of their height tall and keep their proportions; the onboarding example
 /// is the medium widget's picture set in a frame.
@@ -60,13 +61,15 @@ enum SceneLayoutMetrics {
                 weatherCenterX: 0.74, weatherCenterY: 0.24, weatherSize: 0.26, figureCenterX: 0.42, figureCenterY: 0.6
             )
         case .appScreen:
-            // Picture 2: `figureSize` 0.383 of Home's 354-pt scene is a 135.6-pt box, the drawn figure 162.7 pt (38 % of the
-            // 428-pt frame). The road runs the middle 57 % of the scene (202 pt), the same distance from both sides, so u = 0.5
-            // is the picture's middle and, at either end, the arm the figure stretches out after a focus session (0.44 of its
-            // height ahead of its ground point) still ends 21 pt inside the frame, clear of the wash's ragged edge.
+            // Picture 2: `figureSize` 0.345 of Home's 354-pt scene is a 122.1-pt box, the drawn figure 146.6 pt (34 % of the
+            // 428-pt frame) for the child; the grown-up in her long coat (1.19 of the child's height, 1.24 ahead in the stretch)
+            // is drawn at the same scale, 174 pt. The road runs the middle 52 % of the scene (185 pt), the same distance from both
+            // sides, so u = 0.5 is the picture's middle and, at either end, the arm the grown-up stretches out after a focus
+            // session still ends 21 pt inside the frame, clear of the wash's ragged edge. The sky's piece is a little smaller
+            // (`weatherSize` 0.185) and further right so her stretch clears it (8.9 pt at its closest).
             CanvasMetrics(
-                slopeStartX: 0.215, slopeEndX: 0.785, baselineY: 0.82, topMarginY: 0.12, figureSize: 0.383,
-                weatherCenterX: 0.82, weatherCenterY: 0.12, weatherSize: 0.2, figureCenterX: 0.5, figureCenterY: 0.5
+                slopeStartX: 0.239, slopeEndX: 0.761, baselineY: 0.82, topMarginY: 0.12, figureSize: 0.345,
+                weatherCenterX: 0.84, weatherCenterY: 0.12, weatherSize: 0.185, figureCenterX: 0.5, figureCenterY: 0.5
             )
         }
     }
@@ -75,12 +78,13 @@ enum SceneLayoutMetrics {
     /// (`PlaceholderLayout.figureSize`): the painting is all detail, and at the box's own height its face and hands were lost on
     /// Home (the 24 October mock-ups at both sizes).
     static let figureHeight: Double = 1.2
-    /// How far above its ground point a walking or standing figure reaches, as a multiple of its drawn height: the hair rises
-    /// to 1.07 of it at the top of a step or a breath (measured over the four slope tiers, `tools/figure-rig/app-probe`). The
+    /// How far above its ground point a walking or standing figure reaches, as a multiple of the reference's drawn height: the
+    /// child's hair rises to 1.07 of it at the top of a step or a breath, the grown-up's 1.28 (1.19 taller, `FigureBodyFit`), measured
+    /// over the four slope tiers (`tools/figure-rig/app-probe`). The
     /// top of a slope leaves this much room under the top margin, so the head never leaves the picture; until picture 2 the room
     /// was the figure box's, a sixth less than the drawn figure, and on a steep slope the head left a widget at the end of the
     /// road.
-    static let figureHeadroom: Double = 1.08
+    static let figureHeadroom: Double = 1.29
 
     /// 投影虚线抬离坡线的距离（pt），免得压在 2.5 pt 的坡线上。
     static let projectionLift: CGFloat = 4

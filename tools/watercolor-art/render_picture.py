@@ -155,7 +155,8 @@ class Picture:
     (minutes after midnight), in the composition of `picture` (2, or 1 for before)."""
 
     def __init__(self, slope: str = "gentle", u: float = 0.62, projected: float | None = None, weather: str | None = "clear",
-                 minute: float = 630, picture: int = 2):
+                 minute: float = 630, picture: int = 2, body_scale: float = 1.0, body_height: float = 1.0):
+        self.body_scale, self.body_height = body_scale, body_height
         self.slope, self.u, self.projected, self.weather, self.minute, self.version = slope, u, projected, weather, minute, picture
         self.layout = sp.home_layout(slope, picture)
         self.light = sky_times.daylight(minute)
@@ -257,18 +258,15 @@ class Picture:
 
     def sky_alive(self, elapsed: float) -> Image.Image:
         """The sky's pieces `elapsed` seconds into the living sky (`SkyLife`, `WatercolorBackdrop.weatherLayers`), on a transparent
-        sheet: the rays breathe and turn about the sun's middle, the clouds drift and wrap, the rain slides down, the stars twinkle."""
+        sheet: the rays breathe and turn about the sun's middle, the clouds sway, the rain slides down, the stars twinkle."""
         sheet = Image.new("RGBA", self.size, (0, 0, 0, 0))
         if self.weather is None:
             return sheet
         light = self.light
         pieces = sp.sky_pieces(self.weather, self.layout, self.u)
-        cloud_rect = next((r for n, r in pieces if n == "cloud"), None)
         dx, cloud_opacity = 0.0, 1.0
-        if cloud_rect is not None and self.weather != "clear":
-            paint = (cloud_rect[0] + 0.10 * cloud_rect[2], cloud_rect[2] * 0.83)      # SkyPiece.Art.paint of the cloud
-            dx, cloud_opacity = sp.life_cloud(elapsed, sp.RAIN_SPEED if self.weather == "rain" else sp.CLOUDY_SPEED,
-                                              paint[0] + paint[1] / 2, paint[1], sp.HOME_FRAME[0])
+        if self.weather != "clear":
+            dx = sp.life_cloud(elapsed, sp.RAIN_SWAY_PERIOD if self.weather == "rain" else sp.CLOUDY_SWAY_PERIOD)
         for name, rect in pieces:
             if name == "sun":
                 if light["sun"] <= 0:
@@ -314,11 +312,12 @@ class Picture:
     @property
     def unit(self) -> float:
         """Pixels per PSD pixel of the figure (`FigurePlacement.scene`)."""
-        return self.layout.figure_height * K / BODY_UNITS
+        return self.layout.figure_height * self.body_scale * K / BODY_UNITS
 
     def shadow(self, pose) -> dict:
         """The pool under `pose` in this picture's light (`FigureGroundShadow`)."""
-        pool = sp.shadow_pool(sp.shadow_cover(pose, self.layout.slope_degrees, BODY_UNITS), BODY_UNITS)
+        height = BODY_UNITS * self.body_height
+        pool = sp.shadow_pool(sp.shadow_cover(pose, self.layout.slope_degrees, height), height)
         return sp.shadow_lit(pool, self.side, self.light["glow"], self.light["night"], self.weather)
 
     def figure_light(self, figure: Image.Image) -> Image.Image:
@@ -330,7 +329,7 @@ class Picture:
         pic = (backdrop if backdrop is not None else self.backdrop()).copy()
         foot = self.layout.ground_point(self.u)
         origin = (foot[0] * K, foot[1] * K)
-        if shadow if shadow is not None else self.version == 2:
+        if shadow if shadow is not None else self.version in (2, 3):
             pool = self.shadow(pose)
             tangent = math.tan(self.layout.slope_radians)
             cx = origin[0] + pool["center"] * self.unit
@@ -358,6 +357,7 @@ class Picture:
 def load_poses(path: Path) -> dict:
     """An app-probe export-home document: its frames with poses, and its slope tier's name."""
     document = json.loads(path.read_text())
+    figure_parts.use_body(document.get("body"))          # another body's own images (export-home --body ID), else the reference's
     frames = [f for f in document["frames"] if "pose" in f]
     return dict(slope=SLOPE_NAME[float(document["slopeDegrees"])], frames=frames, fps=document.get("fps", 30))
 
@@ -461,9 +461,30 @@ def command_shadow(args) -> int:
     return 0
 
 
+def command_bodies(args) -> int:
+    """The three bodies Release draws on Home, side by side: before (the first picture 2: the child 38 % of the frame, each body at
+    its own scale so the grown-up fits the child's clearances, 0.806 of the child's) and after (one common scale, the child 34 %),
+    by day on the gentle slope, at 15 %, 50 % and 85 % of the road. `--poses` is the child's walk, then the grown-up's, then the
+    older man's (export-home --body)."""
+    bodies = [("child", 1.0, 1.0, 1.0), ("grown-up", 0.806, 1.0, 1.189), ("older man", 1.0, 1.0, 0.992)]
+    rows = []
+    for version, label in ((3, "before"), (2, "after")):
+        row = []
+        for path, (name, fit, _, height) in zip(args.poses, bodies):
+            poses = load_poses(path)
+            for u in (0.15, 0.5, 0.85):
+                picture = Picture("gentle", u, None, "clear", minute_of(args.time), version,
+                                  body_scale=fit if version == 3 else 1.0, body_height=height)
+                share = 100 * picture.layout.figure_height * (fit if version == 3 else 1.0) * (height if name != "child" else 1.0) / sp.HOME_FRAME[1]
+                row.append((picture.framed(pose_at(poses, args.at), args.dark), f"{label} · {name} · u {round(u * 100)} % · {share:.0f} % of the frame"))
+        rows.append(row)
+    sheet(rows[:1] and [rows[0][i:i + 3] for i in range(0, 9, 3)] + [rows[1][i:i + 3] for i in range(0, 9, 3)], args.out, args.scale)
+    return 0
+
+
 def command_sky(args) -> int:
-    """The living sky as a clip (GIF): the clear day (the rays breathe and turn), the cloudy day (the cloud drifts), the rain (the cloud
-    drifts, the rain falls) and the night (the stars twinkle), the top of Home's picture, `--seconds` long at `--fps`, real time
+    """The living sky as a clip (GIF): the clear day (the rays breathe and turn), the cloudy day (the cloud sways), the rain (the cloud
+    sways, the rain falls) and the night (the stars twinkle), the top of Home's picture, `--seconds` long at `--fps`, real time
     (`--speed` 1) or sped up. The figure is not drawn: the sky alone."""
     panels = [("clear, day", "clear", 630), ("cloudy, day", "cloudy", 630), ("rain, day", "rain", 630), ("clear, night", "clear", 1320)]
     pictures = [Picture("gentle", args.u_one, None, weather, minute) for _, weather, minute in panels]
@@ -519,7 +540,7 @@ def command_frames(args) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=["stills", "skies", "shadow", "frames", "sky"])
+    parser.add_argument("command", choices=["stills", "skies", "shadow", "frames", "sky", "bodies"])
     parser.add_argument("--poses", type=Path, nargs="*", default=[], help="app-probe export-home JSONs (not needed by sky)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--weather", default="clear", choices=["clear", "cloudy", "rain"])
@@ -538,7 +559,7 @@ def main() -> int:
     parser.add_argument("--colors", type=int, default=48, help="sky: the GIF's palette")
     parser.add_argument("--whole", action="store_true", help="frames: the whole picture instead of the feet")
     args = parser.parse_args()
-    commands = {"stills": command_stills, "skies": command_skies, "shadow": command_shadow, "frames": command_frames, "sky": command_sky}
+    commands = {"stills": command_stills, "skies": command_skies, "shadow": command_shadow, "frames": command_frames, "sky": command_sky, "bodies": command_bodies}
     return commands[args.command](args)
 
 

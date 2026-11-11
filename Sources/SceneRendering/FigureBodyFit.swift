@@ -2,19 +2,19 @@ import FigureRig
 import Foundation
 import Synchronization
 
-/// How tall each body is drawn against the reference, and the scale that keeps every body inside Home's composition (picture 2,
-/// 11 November 2026).
+/// How tall each body is drawn against the reference, and what that asks of Home's composition (picture 2, 11 November 2026).
 ///
-/// The composition (`SceneLayoutMetrics`: the figure 38 % of the frame's height, the road's ends 21 pt inside the frame, the arm of
-/// the stretch 25 pt from the sky's pieces) is set for the reference, the child. The grown-up `middle` is drawn on the same pixel
-/// scale and stands 1.19 of the child's height (her long coat, the new `skirt` slot), and the stretch with the arms out and
-/// overhead, her highest and furthest frame, rises 1.19 and reaches ahead 1.24 of the child's. At the same scale that stretch touched the sun and left the frame by 4 pt. Each body
-/// is therefore placed at `scale(of:)`: by its reach (the larger of the two), so no frame of any posture goes further than the reference's.
-/// A body never grows: the older man (0.99 of the child's height, 0.97 up and 0.89 ahead, stooped over his cane) is placed as painted.
+/// **One scale for every bundled body.** Height is the strongest cue of age, and the daily age swaps the body from one morning to
+/// the next, so the bodies keep the illustrator's proportions: the child (the reference), the grown-up `middle` (1.19 of the
+/// child's height, in her long coat) and the older man `old` (0.99, stooped over his cane) are all drawn at the layout's own scale
+/// (`SceneLayoutMetrics.appScreen`). The composition is tuned for the largest body: the grown-up's furthest frame (`maxReach`, the
+/// stretch after a focus session with the arms out and overhead: 1.19 of the child's up, 1.24 ahead) keeps every clearance (21 pt
+/// inside the frame, clear of the sky's pieces, the stretch not touching them), so the smaller bodies keep them with room to spare.
+/// `tools/figure-rig/app-probe/run.sh check` holds all three to it, and this table to the frames it measures (within 1.5 %).
 ///
-/// The numbers are measured over every posture's frames (`tools/figure-rig/app-probe/run.sh check` prints them and holds this
-/// table to them within 1.5 %), so a new bundled body gets a row. A body without one is read from its own drawing
-/// (`FigurePose.drawn`: every part at its box), which overstates a body's reach a little: it errs small, never out of the frame.
+/// A bundled body gets a row here. A body without one is read from its own drawing (`FigurePose.drawn`: every part at its box),
+/// which overstates its reach a little, and is drawn at the scale that brings it to `maxReach`, never larger than the layout's:
+/// it errs small, never out of the frame.
 enum FigureBodyFit {
 
     /// A body's drawn height over the reference's (a stand, over the ground line), and its reach (the highest frame of any
@@ -42,10 +42,15 @@ enum FigureBodyFit {
     /// shares of it.
     static func heightRatio(of body: FigureBody?) -> Double { fit(of: body).height }
 
-    /// The scale a body is placed at on Home: 1, or less for a body that reaches higher than the reference.
+    /// The furthest any bundled body reaches, over the reference's: what the composition is tuned for.
+    static var maxReach: Double { max(1, measured.values.map(\.reach).max() ?? 1) }
+
+    /// The scale a body is placed at on Home, on top of the layout's: 1 for the reference and for every bundled body (one common
+    /// scale), less for a body that is not in the table and reaches further than the largest of them.
     static func scale(of body: FigureBody?) -> Double {
+        guard let body, !body.isReference, measured[body.id] == nil else { return 1 }
         let reach: Double = fit(of: body).reach
-        return reach > 1 ? 1 / reach : 1
+        return reach > maxReach ? maxReach / reach : 1
     }
 
     /// A body's drawn pose over the reference's, by the height of the highest paint.

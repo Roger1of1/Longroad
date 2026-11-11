@@ -30,11 +30,11 @@ METRICS = {
                                  weatherCenterX=0.88, weatherCenterY=0.3, weatherSize=0.38, figureCenterX=0.5, figureCenterY=0.5),
     "accessoryCircular": dict(slopeStartX=0.5, slopeEndX=0.5, baselineY=0.5, topMarginY=0, figureSize=0.52,
                               weatherCenterX=0.74, weatherCenterY=0.24, weatherSize=0.26, figureCenterX=0.42, figureCenterY=0.6),
-    "appScreen": dict(slopeStartX=0.215, slopeEndX=0.785, baselineY=0.82, topMarginY=0.12, figureSize=0.383,
-                      weatherCenterX=0.82, weatherCenterY=0.12, weatherSize=0.2, figureCenterX=0.5, figureCenterY=0.5),
+    "appScreen": dict(slopeStartX=0.239, slopeEndX=0.761, baselineY=0.82, topMarginY=0.12, figureSize=0.345,
+                      weatherCenterX=0.84, weatherCenterY=0.12, weatherSize=0.185, figureCenterX=0.5, figureCenterY=0.5),
 }
 FIGURE_HEIGHT = 1.2            # SceneLayoutMetrics.figureHeight: the drawn figure's height over its box
-FIGURE_HEADROOM = 1.08         # SceneLayoutMetrics.figureHeadroom: the hair's reach over the drawn height
+FIGURE_HEADROOM = 1.29         # SceneLayoutMetrics.figureHeadroom: the hair's reach over the drawn height
 PROJECTION_LIFT = 4.0          # SceneLayoutMetrics.projectionLift (pt)
 TRACK_MIN_LENGTH = 0.9         # SceneLayoutMetrics.trackMinLengthFraction (x the figure box)
 TRACK_OFFSET = 0.16            # SceneLayoutMetrics.trackOffsetFraction (x the figure box)
@@ -43,6 +43,11 @@ TRACK_OFFSET = 0.16            # SceneLayoutMetrics.trackOffsetFraction (x the f
 # from the figure box, the weather place fixed. Only for before-and-after renders.
 PICTURE_1 = dict(slopeStartX=0.1, slopeEndX=0.84, baselineY=0.7, topMarginY=0.12, figureSize=0.26,
                  weatherCenterX=0.82, weatherCenterY=0.12, weatherSize=0.2, figureCenterX=0.5, figureCenterY=0.5)
+
+# The first picture 2 (10 November 2026, picture 3 here): the child 38 % of the frame, the road the middle 57 %, headroom 1.08, each body
+# fitted to the child's reach by its own scale. Only for before-and-after renders of the common scale (11 November 2026).
+PICTURE_2A = dict(slopeStartX=0.215, slopeEndX=0.785, baselineY=0.82, topMarginY=0.12, figureSize=0.383,
+                  weatherCenterX=0.82, weatherCenterY=0.12, weatherSize=0.2, figureCenterX=0.5, figureCenterY=0.5)
 
 # SceneConstants.Scene.Slope (SceneEngine): the four tiers' screen angles, by `SlopeTier` raw value.
 SLOPE_DEGREES = dict(flat=0.0, gentle=5.0, uphill=11.0, steep=18.0)
@@ -80,7 +85,7 @@ class Layout:
         whole = (max(size[0], 0), max(size[1], 0))
         x0, y0 = leading, top
         width, height = max(whole[0] - leading - trailing, 0), max(whole[1] - top - bottom, 0)
-        m = PICTURE_1 if picture == 1 and canvas == "appScreen" else METRICS[canvas]
+        m = PICTURE_1 if picture == 1 and canvas == "appScreen" else PICTURE_2A if picture == 3 and canvas == "appScreen" else METRICS[canvas]
         short = min(width, height)
         radians = math.radians(slope_degrees)
         figure = short * m["figureSize"]
@@ -89,7 +94,7 @@ class Layout:
         end_x = min(width * m["slopeEndX"], width - figure / 2)
         baseline = height * m["baselineY"]
         nominal = max(end_x - start_x, 0)
-        room = figure if picture == 1 else drawn * FIGURE_HEADROOM
+        room = figure if picture == 1 else drawn * (1.08 if picture == 3 else FIGURE_HEADROOM)
         rise = max(baseline - height * m["topMarginY"] - room, 0)
         tangent = math.tan(radians)
         span = min(nominal, rise / tangent) if tangent > 1e-9 else nominal
@@ -293,7 +298,7 @@ def shadow_opacity(pool: dict) -> float:
 # SkyLife.swift: the living sky (11 November 2026), every value a function of the seconds since the sky began; 0 is the sky as painted.
 RAY_BREATH, RAY_BREATH_PERIOD, RAY_TURN_DEGREES, RAY_TURN_PERIOD = 0.06, 6.0, 2.0, 20.0
 SUN_DISC_CUT = 0.245
-CLOUDY_SPEED, RAIN_SPEED, CLOUD_FADE = 1.4, 1.0, 0.6
+CLOUD_SWAY, CLOUDY_SWAY_PERIOD, RAIN_SWAY_PERIOD = 6.0, 40.0, 52.0
 RAIN_PERIOD, RAIN_STEP = 1.2, 0.2
 STARS = [(0.17, 0.42, 0.055, 3.1), (0.30, 0.76, 0.045, 4.3), (0.10, 0.66, 0.040, 5.2)]   # x, y, radius, period
 STAR_DIMMEST = 0.55
@@ -303,23 +308,14 @@ def _clean(elapsed: float) -> float:
     return max(elapsed, 0.0) if math.isfinite(elapsed) else 0.0
 
 
-def _smooth(x: float) -> float:
-    t = min(max(x, 0.0), 1.0)
-    return t * t * (3 - 2 * t)
-
-
 def life_rays(elapsed: float):
     t = _clean(elapsed)
     return 1 + RAY_BREATH * math.sin(2 * math.pi * t / RAY_BREATH_PERIOD), RAY_TURN_DEGREES * math.sin(2 * math.pi * t / RAY_TURN_PERIOD)
 
 
-def life_cloud(elapsed: float, speed: float, rest_center: float, width: float, frame_width: float):
-    """`SkyLife.cloud`: (how far the cloud has drifted in points, how much of it shows)."""
-    span = frame_width + width
-    start = rest_center + width / 2
-    along = (start + speed * _clean(elapsed)) % span
-    fade = width * CLOUD_FADE
-    return along - start, _smooth(along / fade) * _smooth((span - along) / fade)
+def life_cloud(elapsed: float, period: float) -> float:
+    """`SkyLife.cloud`: how far a cloud has swayed from its place, in points."""
+    return CLOUD_SWAY * math.sin(2 * math.pi * _clean(elapsed) / period) if period > 0 else 0.0
 
 
 def life_rain_phase(elapsed: float) -> float:

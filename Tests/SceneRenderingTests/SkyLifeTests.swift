@@ -8,14 +8,12 @@ struct SkyLifeTests {
 
     private static let frame = 1.0 / 30
 
-    @Test("At rest (elapsed 0) the sky is as painted: rays unscaled and unturned, clouds where they lie, rain unmoved, stars full")
+    @Test("At rest (elapsed 0) the sky is as painted: rays unscaled and unturned, clouds where they are painted, rain unmoved, stars full")
     func rest() {
         let rays = SkyLife.rays(elapsed: 0)
         #expect(rays.scale == 1 && rays.degrees == 0)
-        let cloud = SkyLife.cloud(elapsed: 0, speed: SkyLife.cloudySpeed, restCenter: 336, width: 106, frameWidth: 386)
-        #expect(cloud.dx == 0 && cloud.opacity == 1)
-        let left = SkyLife.cloud(elapsed: 0, speed: SkyLife.rainSpeed, restCenter: 50, width: 127, frameWidth: 386)
-        #expect(left.dx == 0 && left.opacity == 1, "the mirrored place's cloud too")
+        #expect(SkyLife.cloud(elapsed: 0, period: SkyLife.cloudySwayPeriod) == 0)
+        #expect(SkyLife.cloud(elapsed: 0, period: SkyLife.rainSwayPeriod) == 0)
         #expect(SkyLife.rainPhase(elapsed: 0) == 0)
         for index in SkyLife.stars.indices { #expect(SkyLife.starOpacity(index, elapsed: 0) == 1) }
         // Anything that is not a time is the rest.
@@ -39,37 +37,24 @@ struct SkyLifeTests {
         #expect(isApproximatelyEqual(SkyLife.rays(elapsed: 20).degrees, 0, tolerance: 1e-9), "one turn is 20 s")
     }
 
-    @Test("A cloud drifts 1 to 1.4 pt/s to the right, fades out at the wash's right edge and comes in at the left; nothing jumps")
+    @Test("A cloud sways about its own place, 6 pt either way over its period, eased: never further, never a step")
     func clouds() {
-        for (speed, center, width) in [(SkyLife.cloudySpeed, 336.0, 106.0), (SkyLife.rainSpeed, 306.0, 127.0)] {
-            #expect(speed >= 1 && speed <= 2)
-            let frameWidth = 386.0
-            var last = SkyLife.cloud(elapsed: 0, speed: speed, restCenter: center, width: width, frameWidth: frameWidth)
-            var wrapped = false
-            var shown = 0.0
-            for step in 1...(400 * 30) {
-                let now = SkyLife.cloud(elapsed: Double(step) * Self.frame, speed: speed, restCenter: center, width: width, frameWidth: frameWidth)
-                #expect(now.opacity >= 0 && now.opacity <= 1)
-                let moved = now.dx - last.dx
-                if moved < 0 {
-                    // The wrap: both sides of it are faded out entirely.
-                    wrapped = true
-                    #expect(last.opacity < 0.001 && now.opacity < 0.001, "the wrap is never seen")
-                } else {
-                    #expect(isApproximatelyEqual(moved, speed * Self.frame, tolerance: 1e-6), "a steady drift")
-                    #expect(abs(now.opacity - last.opacity) < 0.02, "fades softly")
-                }
-                shown = max(shown, now.opacity)
+        for period in [SkyLife.cloudySwayPeriod, SkyLife.rainSwayPeriod] {
+            var most = 0.0, least = 0.0, last = 0.0
+            for step in 1...(Int(period) * 3 * 30) {
+                let now = SkyLife.cloud(elapsed: Double(step) * Self.frame, period: period)
+                most = max(most, now)
+                least = min(least, now)
+                #expect(abs(now) <= SkyLife.cloudSway + 1e-9, "never off its place by more than 6 pt")
+                #expect(abs(now - last) < 0.035, "at most 0.035 pt a frame: about 1 pt/s at the fastest")
                 last = now
             }
-            #expect(wrapped && shown == 1)
+            #expect(isApproximatelyEqual(most, 6, tolerance: 1e-3) && isApproximatelyEqual(least, -6, tolerance: 1e-3))
+            #expect(isApproximatelyEqual(SkyLife.cloud(elapsed: period, period: period), 0, tolerance: 1e-9), "back to its place each period")
+            #expect(isApproximatelyEqual(SkyLife.cloud(elapsed: period / 4, period: period), 6, tolerance: 1e-9))
         }
-        // Still on its way a little later: the same time gives the same place.
-        let a = SkyLife.cloud(elapsed: 17.3, speed: 1.4, restCenter: 336, width: 106, frameWidth: 386)
-        let b = SkyLife.cloud(elapsed: 17.3, speed: 1.4, restCenter: 336, width: 106, frameWidth: 386)
-        #expect(a.dx == b.dx && a.opacity == b.opacity)
-        // Degenerate frames draw the cloud where it lies.
-        #expect(SkyLife.cloud(elapsed: 9, speed: 1, restCenter: 10, width: 0, frameWidth: 100).dx == 0)
+        #expect(SkyLife.cloud(elapsed: 9, period: 40) == SkyLife.cloud(elapsed: 9, period: 40), "the same time, the same place")
+        #expect(SkyLife.cloud(elapsed: 9, period: 0) == 0 && SkyLife.cloud(elapsed: .nan, period: 40) == 0)
     }
 
     @Test("The rain's phase runs 0 up to 1 every 1.2 s and wraps; a copy's slide is a fifth of the sheet a period")
