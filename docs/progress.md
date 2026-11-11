@@ -33,7 +33,7 @@ together) and the app probe's commands and usage (both kept). **Not done on purp
 Home's layout, under discussion between Roger and the main-line session). **For the illustrator:** her brief's fourth batch (the
 scenery, a hanging scarf tail, the five rating figures) waits for Roger's word on timing.
 
-**Checks on Linux** (this branch's head): see the commit that records them. **Needs the Mac round** (the main-line session runs it;
+**Checks on Linux** (head `8ea69f81`, private check directories): `tools/linux-check/run.sh` 3,095 tests in 452 suites passed; `tools/figure-rig/ci-tests.sh --small-stack` 506 tests in 89 suites passed; `app-probe/run.sh check` all passed ("release poses: 17 cases as before", the picture check on all three bodies, `check_scene_picture` 28 layouts and 25,620 values, the seams); `app-typecheck/run-all.sh` status 0 (0 errors and 0 warnings but the 6 known UITests Linux gaps); `tools/strings.py check` and `intake.py --check --no-tests` clean. The final picture: the road over 47 % of the scene (the older man's cane kept within his own reach, 67 pt ahead), the child 34 %, the grown-up 41 %, the older man 34 % of Home's frame. **Needs the Mac round** (the main-line session runs it;
 nothing here has run on a device): the full suites with the zero-warning builds; `SceneRenderingTests` (the 3.20.0 pin,
 `HomeLivelyTests`, the picture's and the sky's tests), `FigureRigTests`, `AppPresentationTests`; the UI tests, where only the
 pictures of Home, the widgets and the onboarding example should move (the composition), every other screenshot identical (the
