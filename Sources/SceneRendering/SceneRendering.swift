@@ -230,8 +230,8 @@ import SwiftUI
 /// 升级审美与动画", "主要显得顶尖设计而且没有ai味道"; D-UI-18; docs/research/2026-11-10-picture-v2.md): the figure is the subject of
 /// Home's picture, it stands on the ground with a shadow, and the sky moves gently.
 /// - **Composition** (`SceneLayoutMetrics`, Foundation only, checked on Linux and in the app probe): on Home the child stands 34 % of
-///   the frame's height (26 % before), its feet on a ground line a fifth of the way up, on a road over the middle 52 % of the scene;
-///   every body is drawn at one common scale (`FigureBodyFit`), so the grown-up stands 41 % and the older man 34 %, as the
+///   the frame's height (26 % before), its feet on a ground line a fifth of the way up, on a road over the middle 47 % of the scene
+///   (the furthest frame of any body in any posture, the older man's cane included, keeps 21 pt inside the frame); every body is drawn at one common scale (`FigureBodyFit`), so the grown-up stands 41 % and the older man 34 %, as the
 ///   illustrator drew them. The top of a slope leaves room for the drawn figure's hair (`figureHeadroom`). The sky's piece (sun,
 ///   moon, cloud, rain) keeps to the half of the sky the figure is not in (`PlaceholderLayout.weatherPlace(figureAt:)`) and moves
 ///   across with a 1.6 s eased cross-dissolve (`WeatherPlaceDissolve`, `WeatherPlaceClock`), never a jump; widgets, Reduce Motion,
