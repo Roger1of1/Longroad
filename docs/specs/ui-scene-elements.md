@@ -17,7 +17,8 @@
 | 元素 | 画面上是什么 | 代表什么 | 多久变 | 缺数据时 |
 |---|---|---|---|---|
 | 基准年龄 Δ 与区间（底层） | 不直接画；驱动体型、不透明度、年龄行 | 按慢指标折算，比同龄同性别典型人年轻或老几岁 | 每周 | 校准中：app 首页条目给早期估计（Early estimate + 一道刻痕，A10），组件年龄行「校准中」，体型锁持平，小人线稿 |
-| 体型 | 脊柱前倾、步幅、背包、拄杖 | 几个月尺度上身体偏年轻还是偏老 | 每周挪一小步，约 3 个月看得出 | 持平档 |
+| The figure's age (since 11 November 2026, the daily age's phase 2) | Which painting of the person's figure family is drawn: a child, a grown-up or an old-timer (with only the reference painted, the reference every day) | Today against the person's own recent days: last night's heart and sleep, yesterday's steps | Set once each morning at settlement, fixed for the day | No record (no level that morning, a stale or pending picture) or the no-data sketch: the reference figure; body age off: a grown-up every day |
+| 体型 | 脊柱前倾、步幅、背包、拄杖 | 几个月尺度上身体偏年轻还是偏老（since 10 November 2026 the figure's age above replaces it in the picture; only κ is still drawn） | 每周挪一小步，约 3 个月看得出 | 持平档 |
 | 不透明度 α | 小人从略虚到全实（0.7–1.0） | 身体年龄估计的把握 | 每周 | 线稿时改用 0.55 |
 | 坡度 | 坡角 0° / 5° / 11° / 18° | 今天身体的阻力，和自己最近 4 周比 | 每天结算一次，上屏后当天不变 | 缓坡 5° + 虚线 |
 | 精神头 | 眼睛高光、抬头或低头、抬脚高度、步频 | The person's energy now (since LP4 Step C, 10 November 2026; until then the slope's tier): the latest answer to "How do you feel?" while valid, else the body's estimate | At an answer, at its end (3 h, a recorded sleep, 04:00) and at each predicted change; on time in the widgets | The Steady vector; text says "not known yet" |
@@ -85,6 +86,32 @@
 | 组件占位线稿与锁定 | 一张全线稿 +「打开 Longroad」 | 今天还画不出来 | 按具体情形 | 本身就是缺数据的画法 |
 
 ## 逐项说明
+
+### 日尺度：the figure's age (the daily age, phase 2, 11 November 2026)
+
+**On the picture**: the figure is the person's figure family painted at today's age, a child, a grown-up or an old-timer
+(`SceneParameters.figureAge`, resolved by `SceneFigureBody.resolved(family:level:)`; the family is `AppPreferences.figureFamily`,
+default the illustrator's first figure). Painted so far: the reference (the child of Roger's words); an older man is being
+imported; a middle-aged man comes later. A level with no painting of its own draws the nearest painted age, so today every level
+draws the reference. The widgets draw the same body from the stored snapshot (every family, the Lock Screen's in one ink); the
+onboarding example keeps the reference.
+
+**In words**: Home's summary line leads with it ("A child's day · Gentle slope · Clear · 62% of today's road"); Notes has "Today's
+age" with the morning record's one-line reason ("Your heart was calmer than usual last night."), opening a page with the three
+parts (better than, about or below your usual, no numbers), the last seven days as small heads with a one-letter label (C / G / O,
+小 / 大 / 老), today ringed, and one method sentence. VoiceOver adds "a child's day" (小孩的一天) after the spirit.
+
+**What it stands for**: today against the person's own recent days, never their birthday, body age or other people (design note
+`docs/plans/2026-11-10-figure-daily-age-design.md`, rule A; spec §10.2).
+
+**How often**: once each morning, at the cycle's first settlement with a level, recorded (`figureAgeShadow`) and never changed
+after; nothing moves it during the day. The week strip's first need records, once, the last seven settled cycles that had none.
+
+**Without data**: no record for the current cycle (no level that morning, a stale or pending picture) or the no-data sketch: the
+reference figure. Body age off: a grown-up's day every day, and no age in Notes or the summary line.
+
+**Beta builds only**: Settings' "Figure preview (beta)" draws another age for the rest of the day (Home and widgets), never
+recorded; the public Release build has none of it.
 
 ### 月尺度：小人的身板与虚实
 
