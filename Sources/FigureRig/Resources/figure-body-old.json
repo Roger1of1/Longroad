@@ -1,0 +1,666 @@
+{
+ "format": "longroad-figure-body",
+ "version": 1,
+ "comment": "Written by tools/figure-rig/gen_art.py from examples/character-parts-lab/characters/old; do not edit.",
+ "id": "old",
+ "title": "老人",
+ "age": "old",
+ "family": "first",
+ "testOnly": false,
+ "walk": "older",
+ "style": {
+  "spirit": 1,
+  "tempo": 1.15
+ },
+ "stand": {
+  "hipHeight": 0.95
+ },
+ "holds": {
+  "hand": "near",
+  "prop": "cane",
+  "tip": [
+   1126,
+   1521
+  ],
+  "pose": {
+   "stand": {
+    "uarm": 2.81,
+    "farm": -37.95,
+    "hand": -11.4
+   },
+   "walk": {
+    "uarm": 7.12,
+    "farm": -33.63,
+    "hand": -7.09
+   }
+  }
+ },
+ "canvas": [
+  2571,
+  1668
+ ],
+ "ground": [
+  821.25,
+  1514.0
+ ],
+ "landmarks": {
+  "hip": [
+   808.0,
+   1032.0
+  ],
+  "waist": [
+   835.0,
+   830.0
+  ],
+  "neckBase": [
+   919.0,
+   612.0
+  ],
+  "headBase": [
+   949.0,
+   579.0
+  ],
+  "shoulderN": [
+   875.0,
+   690.0
+  ],
+  "elbowN": [
+   865.0,
+   888.0
+  ],
+  "wristN": [
+   1045.0,
+   955.0
+  ],
+  "shoulderF": [
+   876.0,
+   679.0
+  ],
+  "elbowF": [
+   712.0,
+   790.0
+  ],
+  "wristF": [
+   655.0,
+   975.0
+  ],
+  "kneeN": [
+   806.0,
+   1286.0
+  ],
+  "ankleN": [
+   583.0,
+   1392.0
+  ],
+  "heelN": [
+   515.0,
+   1412.0
+  ],
+  "toeN": [
+   595.0,
+   1515.0
+  ],
+  "kneeF": [
+   1010.0,
+   1195.0
+  ],
+  "ankleF": [
+   1066.0,
+   1442.0
+  ],
+  "heelF": [
+   1038.0,
+   1507.0
+  ],
+  "toeF": [
+   1185.0,
+   1490.0
+  ],
+  "scarfKnot": [
+   850.0,
+   590.0
+  ],
+  "eye": [
+   1048.0,
+   562.0
+  ],
+  "hairPivot": [
+   1037.5,
+   431.9
+  ],
+  "tuftBack": [
+   941.4,
+   436.0
+  ],
+  "tuftFront": [
+   1118.0,
+   465.4
+  ],
+  "crown": [
+   1021.0,
+   396.0
+  ],
+  "scarfTip": [
+   792.3630136986301,
+   647.6369863013699
+  ]
+ },
+ "images": {
+  "cane": {
+   "bbox": [
+    1059,
+    951,
+    1208,
+    1524
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 38,
+    "rows": 144,
+    "hex": "0003ff8000007fffd00007fffff0007fffffc003ffffff821ffffffe00fffffffc03fffffff81ffffffff0ffff07ffe3fffc07ff8ff3f807fe3f8fe00ffcfe3f800ff3e0fe000f8f03f8001e000fe00078003f80000000fe00000003f80000000fe00000003f80000000fe00000003f80000000fe00000003f80000000fe00000003f80000000fe00000003f80000000fe00000003f80000000fe00000003f80000000fe00000003f80000000fe00000003f80000000fe00000003f80000000fe00000003f80000000fe00000001f800000007e00000001f800000007e00000001f800000007e00000001f800000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000007f00000001fc00000003f00000000fc00000003f00000000fc00000003f00000000fc00000003f00000000fc00000003f00000000fc00000003f00000000fc00000003f00000000fc00000003f00000000fc00000003f00000000fc00000003f00000000fc00000003f00000000fe00000003f80000001fe00000003f80000000fc00000003f00000000300000"
+   }
+  },
+  "chest": {
+   "bbox": [
+    668,
+    559,
+    967,
+    869
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 75,
+    "rows": 78,
+    "hex": "00000000000007800000000000000007fc0000000000000003ffc000000000000001fffc000000000000007fff800000000000003ffff80000000000001fffff0000000000000ffffff0000000000003fffffe000000000001ffffffe00000000000fffffffe00000000003fffffffc0000000001ffffffffc0000000007ffffffffc000000001fffffffffc000000007fffffffffc00000003ffffffffffe0000000ffffffffffff0000003ffffffffffff000000ffffffffffffe000003ffffffffffffc00000fffffffffffffc00003fffffffffffff80000ffffffffffffff00003fffffffffffffe0000ffffffffffffffc0001ffffffffffffff80007ffffffffffffff0001ffffffffffffffe0007ffffffffffffff8000fffffffffffffff0003ffffffffffffffe0007ffffffffffffffc001fffffffffffffff8007fffffffffffffff000fffffffffffffffe003fffffffffffffffc00ffffffffffffffff801ffffffffffffffff007fffffffffffffffc00ffffffffffffffff803ffffffffffffffff007fffffffffffffffe01ffffffffffffffffc03ffffffffffffffff00ffffffffffffffffe01ffffffffffffffffc03ffffffffffffffff80fffffffffffffffff01ffffffffffffffffe07ffffffffffffffffc0fffffffffffffffff01ffffffffffffffffe07ffffffffffffffffc0fffffffffffffffff83fffffffffffffffff07ffffffffffffffffe0fffffffffffffffff83fffffffffffffffff07ffffffffffffffffe03ffffffffffffffffc00ffffffffffffffff8001ffffffffffffffe00003fffffffffffffc000007ffffffffffff0000000fffffffffffe00000003ffffffffffc000000007fffffffff8000000000fffffffff00000000001fffffffc000000000003ffffff8000000000000ffffff00000000000001ffffe000000000000003fffc0000000000000007ff80000000000000001ff000000000000000003e000000000000000000000"
+   }
+  },
+  "eye.closed": {
+   "bbox": [
+    1029,
+    516,
+    1089,
+    574
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 15,
+    "rows": 15,
+    "hex": "3f01ff83ff803fc01fc00fc00ffc0ffe0ffe03fe03fc07f007e003800"
+   }
+  },
+  "eye.half": {
+   "bbox": [
+    1029,
+    516,
+    1089,
+    574
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 15,
+    "rows": 15,
+    "hex": "3f01ff83ff803fc01fc00fc00ffc0ffe0ffe03fe03fc07f007e003800"
+   }
+  },
+  "eye.open": {
+   "bbox": [
+    1029,
+    516,
+    1089,
+    574
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 15,
+    "rows": 15,
+    "hex": "3f01ff83ff803fc01fc00fc00ffc0ffe0ffe03fe03fc07f007e003800"
+   }
+  },
+  "eye.smile": {
+   "bbox": [
+    1029,
+    516,
+    1089,
+    574
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 15,
+    "rows": 15,
+    "hex": "3f01ff83ff803fc01fc00fc00ffc0ffe0ffe03fe03fc07f007e003800"
+   }
+  },
+  "eye.up": {
+   "bbox": [
+    1029,
+    516,
+    1089,
+    574
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 15,
+    "rows": 15,
+    "hex": "3f01ff83ff803fc01fc00fc00ffc0ffe0ffe03fe03fc07f007e003800"
+   }
+  },
+  "face": {
+   "bbox": [
+    924,
+    441,
+    1114,
+    652
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 48,
+    "rows": 53,
+    "hex": "0000007ff800000003ffff8000000fffffe000003ffffff00000fffffff80001fffffffc0007fffffffe000ffffffffe001ffffffffe003ffffffffe007ffffffffe3fffffffffff7fffffffffff7ffffffffffffffffffffffffffffffffffefffffffffffefffffffffffefffffffffffefffffffffffcfffffffffffcfffffffffffc7ffffffffff87ffffffffff87ffffffffff03ffffffffff00fffffffffe007ffffffffe003ffffffffc003ffffffffc003ffffffff8003ffffffff8003ffffffff8001ffffffff0001ffffffff0000ffffffff0000ffffffff00007fffffff00007fffffff80003fffffff80001fffffff80000fffffff00000ffffff8000007ffffe0000003ffffc0000003ffff80000001ffff80000000ffff000000003ffe000000001ffc000000000ff80000000003f80000000000f00000"
+   }
+  },
+  "farm_far": {
+   "bbox": [
+    602,
+    728,
+    772,
+    1029
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 43,
+    "rows": 76,
+    "hex": "000003fe00000003fff0000000ffff8000007ffff800001fffff800003fffff80000ffffff80001ffffff00007ffffff0000ffffffe0003ffffffe0007ffffffc001fffffffc003fffffff800ffffffff001fffffffe003fffffffc00ffffffff801ffffffff007fffffffe00ffffffffc01ffffffff803fffffffe00ffffffffc01ffffffff003fffffffe007fffffff801ffffffff003fffffffc007fffffff001fffffffe003fffffffc007fffffff001fffffffc003fffffff8007fffffff001fffffffc003fffffff8007fffffff000fffffffe003fffffff8007fffffff000fffffffe001fffffffc007fffffff000fffffffe001fffffffc003fffffff8007fffffff000fffffffe003fffffff8007fffffff000fffffffe001fffffffc003fffffff8007fffffff000fffffffe001fffffffc003fffffff8007fffffff000fffffffe001fffffffc003fffffff8007fffffff000fffffffc001fffffff8003fffffff80000007ffe000000000fc000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "farm_near": {
+   "bbox": [
+    804,
+    839,
+    1102,
+    1034
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 75,
+    "rows": 49,
+    "hex": "0007fc0000000000000007ffe000000000000003fffe00000000000001fffff00000000000007fffff0000000000001ffffff0000000000007ffffff800000000001fffffff800000000007fffffffc0000000000ffffffffc0000000001ffffffffe0000000007fffffffff000000000ffffffffff800000001ffffffffffe00000003fffffffffff80000007fffffffffffe000000fffffffffffffc00001ffffffffffffffc0003fffffffffffffffc007ffffffffffffffffc0fffffffffffffffff80fffffffffffffffff01ffffffffffffffffc01ffffffffffffffff801ffffffffffffffff001fffffffffffffffe001fffffffffffffff8001fffffffffffffff0000ffffffffffffffe0000ffffffffffffff800007fffffffffffff000003ffffffffffffe000003ffffffffffffc000001ffffffffffff0000000fffffffffffe00000003ffffffffffc00000001ffffffffff800000000ffffffffff0000000007ffffffffc0000000003ffffffff80000000001ffffffff00000000000fffffffe000000000003ffffff8000000000001ffffff0000000000000fffffe00000000000001ffffc000000000000007fff80000000000000007fe000000000000000001c000"
+   }
+  },
+  "hair": {
+   "bbox": [
+    900,
+    396,
+    1142,
+    572
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 61,
+    "rows": 44,
+    "hex": "00001ffffc000000000fffffff00000001ffffffff000000ffffffffff00001ffffffffffe0001fffffffffffc001ffffffffffff000ffffffffffffc00fffffffffffff00fffffffffffffc07fffffffffffff07fffffffffffff83fffffffffffffe3ffffffffffffff1ffffffffffffffcffffffffffffffe7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffff7ffffffffffffffbffffffffffffff9ff8fffffffff3fc7f87fffffffe1fc3fc3fffffffc0fc1fc1fffffff00780fe0ffffffc003c03f03ffffc0000c01fc1ffe000000000fe0ffe0000000007f07ff0000000001fc3ff0000000000ff0ff80000000007f87fc0000000001f41fc00000000007607e00000000003a01f0000000000080000000000000040000000000000"
+   }
+  },
+  "hand_far.fist": {
+   "bbox": [
+    604,
+    916,
+    699,
+    1070
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 24,
+    "rows": 39,
+    "hex": "01fe0003fe001ffe00ffff00ffff00ffff00ffff00ffff80ffff80ffffc0ffffc0ffffe0ffffe07ffff07ffff07ffff87ffff87ffffc7ffffc7ffffe7ffffe7ffffe7fffff7fffff7fffff7fffff7fffff7ffffe7fffe07ffff07ffff07ffff87ffff83ffffc3ffffc1ffffc07fff801ffe0000380"
+   }
+  },
+  "hand_far.open": {
+   "bbox": [
+    604,
+    916,
+    699,
+    1070
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 24,
+    "rows": 39,
+    "hex": "01fe0003fe001ffe00ffff00ffff00ffff00ffff00ffff80ffff80ffffc0ffffc0ffffe0ffffe07ffff07ffff07ffff87ffff87ffffc7ffffc7ffffe7ffffe7ffffe7fffff7fffff7fffff7fffff7fffff7ffffe7fffe07ffff07ffff07ffff87ffff83ffffc3ffffc1ffffc07fff801ffe0000380"
+   }
+  },
+  "hand_far.relaxed": {
+   "bbox": [
+    604,
+    916,
+    699,
+    1070
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 24,
+    "rows": 39,
+    "hex": "01fe0003fe001ffe00ffff00ffff00ffff00ffff00ffff80ffff80ffffc0ffffc0ffffe0ffffe07ffff07ffff07ffff87ffff87ffffc7ffffc7ffffe7ffffe7ffffe7fffff7fffff7fffff7fffff7fffff7ffffe7fffe07ffff07ffff07ffff87ffff83ffffc3ffffc1ffffc07fff801ffe0000380"
+   }
+  },
+  "hand_near.fist": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 39,
+    "rows": 23,
+    "hex": "00000ff8000001fff800003ffff00003ffffe007ffffff87cfffffffff9fffffffff3ffffffffffffffffffffffffffffffffffffffffffffffff7ffffffffcfffffffff9fffffffff1ffffffffc7ffffffff8fffffffff0ffffffffc01fffffff80003ffffe000003fff80000003fe00"
+   }
+  },
+  "hand_near.hold": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 39,
+    "rows": 23,
+    "hex": "00000ff8000001fff800003ffff00003ffffe007ffffff87cfffffffff9fffffffff3ffffffffffffffffffffffffffffffffffffffffffffffff7ffffffffcfffffffff9fffffffff1ffffffffc7ffffffff8fffffffff0ffffffffc01fffffff80003ffffe000003fff80000003fe00"
+   }
+  },
+  "hand_near.open": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 39,
+    "rows": 23,
+    "hex": "00000ff8000001fff800003ffff00003ffffe007ffffff87cfffffffff9fffffffff3ffffffffffffffffffffffffffffffffffffffffffffffff7ffffffffcfffffffff9fffffffff1ffffffffc7ffffffff8fffffffff0ffffffffc01fffffff80003ffffe000003fff80000003fe00"
+   }
+  },
+  "hand_near.palm_up": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 39,
+    "rows": 23,
+    "hex": "00000ff8000001fff800003ffff00003ffffe007ffffff87cfffffffff9fffffffff3ffffffffffffffffffffffffffffffffffffffffffffffff7ffffffffcfffffffff9fffffffff1ffffffffc7ffffffff8fffffffff0ffffffffc01fffffff80003ffffe000003fff80000003fe00"
+   }
+  },
+  "hand_near.relaxed": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 39,
+    "rows": 23,
+    "hex": "00000ff8000001fff800003ffff00003ffffe007ffffff87cfffffffff9fffffffff3ffffffffffffffffffffffffffffffffffffffffffffffff7ffffffffcfffffffff9fffffffff1ffffffffc7ffffffff8fffffffff0ffffffffc01fffffff80003ffffe000003fff80000003fe00"
+   }
+  },
+  "hand_near.scratch": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 39,
+    "rows": 23,
+    "hex": "00000ff8000001fff800003ffff00003ffffe007ffffff87cfffffffff9fffffffff3ffffffffffffffffffffffffffffffffffffffffffffffff7ffffffffcfffffffff9fffffffff1ffffffffc7ffffffff8fffffffff0ffffffffc01fffffff80003ffffe000003fff80000003fe00"
+   }
+  },
+  "mouth.content": {
+   "bbox": [
+    1020,
+    615,
+    1048,
+    630
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 7,
+    "rows": 4,
+    "hex": "fdfdf8e"
+   }
+  },
+  "mouth.smile": {
+   "bbox": [
+    1020,
+    615,
+    1048,
+    630
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 7,
+    "rows": 4,
+    "hex": "fdfdf8e"
+   }
+  },
+  "mouth.yawn": {
+   "bbox": [
+    1020,
+    615,
+    1048,
+    630
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 7,
+    "rows": 4,
+    "hex": "fdfdf8e"
+   }
+  },
+  "neck": {
+   "bbox": [
+    875,
+    534,
+    985,
+    658
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 28,
+    "rows": 31,
+    "hex": "0000e000003f000007f00000ff00001ff00003ff80007ff8000fff8001fffe003fffe007fffe00ffffe00ffffe01fffff07fffff77ffffffffffffeffffffeffffffeffffffe7fffffc7fffff03ffffe00ffffc007fff8003fff0001ffe0000ffc00007f800001f000000e000"
+   }
+  },
+  "pelvis": {
+   "bbox": [
+    637,
+    754,
+    966,
+    1115
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 83,
+    "rows": 91,
+    "hex": "000f00000000000000000003fe0000000000000000007ffc00000000000000001ffff00000000000000003ffffe0000000000000007fffffc00000000000001fffffff80000000000003ffffffff000000000000fffffffffc00000000001ffffffffff80000000003fffffffffff000000000ffffffffffffe00000001fffffffffffff80000003ffffffffffffff000000fffffffffffffffe00001ffffffffffffffffc0003fffffffffffffffff000fffffffffffffffffe001fffffffffffffffffc003fffffffffffffffff0007ffffffffffffffffe000fffffffffffffffffc003fffffffffffffffff8007fffffffffffffffff000fffffffffffffffffe001fffffffffffffffffc003fffffffffffffffff000fffffffffffffffffe001fffffffffffffffffc003fffffffffffffffff8007fffffffffffffffff000fffffffffffffffffe003fffffffffffffffffc007fffffffffffffffff800ffffffffffffffffff001fffffffffffffffffe003fffffffffffffffffe007fffffffffffffffffc00ffffffffffffffffff801ffffffffffffffffff007fffffffffffffffffe00ffffffffffffffffffc01ffffffffffffffffff803ffffffffffffffffff007fffffffffffffffffe00ffffffffffffffffffe03ffffffffffffffffffc07ffffffffffffffffff80fffffffffffffffffff01ffffffffffffffffffe03ffffffffffffffffffe47ffffffffffffffffffc4fffffffffffffffffff89fffffffffffffffffff13fffffffffffffffffff17ffffffffffffffffffe2fffffffffffffffffffc5fffffffffffffffffff8bfffffffffffffffffff07fffffffffffffffffff0fffffffffffffffffffe0fffffffffffffffffffc3fffffffffffffffffff87fffffffffffffffffff0fffffffffffffffffffe0fffffffffffffffffff80ffffffffffffffffffe01ffffffffffffffffff800fffffffffffffffffe0003ffffffffffffffff80007fffffffffffffffe0000ffffffffffffffff80001fffffffffffffffc00001fffffffffffffff000003ffffffffffffff8000007fffffffffffffe0000007fffffffffffff0000000fffffffffffffc0000000ffffffffffffe00000001ffffffffffff000000003fffffffffff0000000003fffffffffe00000000003ffffffffe000000000007ffffffff0000000000007fffffffe0000000000007fffffffc000000000000ffffffff8000000000000fe007fff000000000000070003ffe000000000000000001ffc000000000000000000000000000000"
+   }
+  },
+  "scarf_collar": {
+   "bbox": [
+    816,
+    497,
+    1007,
+    691
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 48,
+    "rows": 49,
+    "hex": "0001e00000000003f00000000007f00000000007f80000000007fc000000000ffc000000000ffe000000000fff000000001fff000000001fff800000001fffc00000007fffc0000000ffffe0000001fffff0000003fffff8000007fffff800000ffffffc00001ffffffe00003fffffff00007fffffff0000ffffffff8000ffffffffc000ffffffffe000fffffffff000fffffffff8003ffffffffc0007fffffffe0001ffffffff00003fffffff80000fffffffe00003fffffff00000fffffff800007ffffffc00001ffffffe00000fffffff000003ffffff000001ffffff0000007fffff0000003ffffe0000001ffffc0000000ffff800000007fff000000007ffe000000003ff8000000001ff0000000001fe0000000000fe00000000007c00000000001800"
+   }
+  },
+  "shin_far": {
+   "bbox": [
+    950,
+    1140,
+    1106,
+    1475
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 39,
+    "rows": 84,
+    "hex": "0007f80000003ffc000001fffc00000ffffc00003ffffc0000fffffc0001fffffc0007fffffc001ffffff8003ffffff0007ffffff001ffffffe003ffffffc007ffffff800fffffff001ffffffe003ffffffe007ffffffc01fffffff803fffffff007ffffffe00fffffffc01fffffffc03fffffff80ffffffff01fffffffe03fffffffc07fffffff80ffffffff01fffffffe03fffffffe07fffffffc0ffffffff81ffffffff03fffffffe07fffffffc0ffffffff81ffffffff83ffffffff03fffffffe07fffffffc0ffffffff81ffffffff03fffffffe03fffffffc07fffffff807fffffff00ffffffff00fffffffe01fffffffc01fffffff803fffffff003ffffffe007ffffffc007ffffff800fffffff001ffffffe001ffffffc003ffffff8003ffffff8007ffffff0007fffffe000ffffffc000ffffff8001ffffff0003fffffe0003fffffe0007fffffc0007fffff80007fffff8000ffffff0000fffffe0000fffffc0001fffffc0001fffff80001fffff00003ffffe00007ffffc00007ffff80000ffffe00000ffff800001fffe000001ffe0000000fe00"
+   }
+  },
+  "shin_near": {
+   "bbox": [
+    548,
+    1218,
+    865,
+    1430
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 80,
+    "rows": 53,
+    "hex": "000000000000000ff0000000000000000ffffc00000000000003fffffe0000000000003fffffffc00000000001ffffffffe00000000007fffffffff0000000001ffffffffff8000000007ffffffffff800000000fffffffffffc00000001fffffffffffe00000007fffffffffffe0000000ffffffffffffe0000001ffffffffffffe0000003ffffffffffffe0000007ffffffffffffe000000fffffffffffffe000001fffffffffffffe000007fffffffffffffe00000ffffffffffffffe00001ffffffffffffffc00003ffffffffffffffc0000fffffffffffffff80001fffffffffffffff00003fffffffffffffff00007ffffffffffffffe0000fffffffffffffff80001fffffffffffffff00003ffffffffffffff800007fffffffffffffe00000ffffffffffffff800001fffffffffffffe000001fffffffffffff8000003ffffffffffffe000000fffffffffffff0000001ffffffffffffc0000003fffffffffffe00000007fffffffffff80000000fffffffffffc00000000fffffffffff000000000ffffffffffc000000000fffffffffe0000000000fffffffff00000000000ffffffff8000000000007ffffffe0000000000007ffffff00000000000003fffff800000000000003ffffc000000000000001ffff8000000000000001fffe0000000000000000fffc00000000000000007ff000000000000000003fc000000000000000001f80000000000000000"
+   }
+  },
+  "shoe_far": {
+   "bbox": [
+    1028,
+    1409,
+    1187,
+    1512
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 40,
+    "rows": 26,
+    "hex": "38000000007800000000700000000000000000000004000000061f0000001e3fc000007fffe000007ffff800007ffff800007ffffc0000ffffff0000ffffff8000ffffffe000fffffff800ffffffff00fffffffff0fffffffffefffffffffffffffffffffffffffffffffffffffe7ffffffff87ffe7fffe03ff807ff001f00000000"
+   }
+  },
+  "shoe_near": {
+   "bbox": [
+    509,
+    1346,
+    604,
+    1518
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 24,
+    "rows": 43,
+    "hex": "00001e00000e00020e001f8000ffc003ffe00ffff01fffe07fffe07fffe0fffff8fffffefffffefffffffffffffffffe7ffffe3ffffe1ffffe0ffffe07fffe03fffc00fffc00fffc00fffc00fff800fff8007ff8007ff8007ff8007ff8003ff8003ffc003ffc001ffc000ffc000ffc0007fe0001fe0001fe00007e00003e00001e"
+   }
+  },
+  "shoulder_near": {
+   "bbox": [
+    802,
+    617,
+    948,
+    763
+   ],
+   "standIn": true,
+   "paint": {
+    "columns": 37,
+    "rows": 37,
+    "hex": "0003fc000000fffe00001ffffc0003fffff0003fffffc003ffffff003ffffffc03fffffff01fffffffc1fffffffe0ffffffff8ffffffffc7ffffffff3ffffffffbffffffffdffffffffefffffffff7ffffffffbffffffffdffffffffefffffffff7ffffffff9ffffffffcffffffffe7fffffffe3ffffffff0ffffffff87fffffff81fffffff807ffffffc01ffffffc007fffffc001fffffc0007ffff80000ffff800001ffe0000000000000"
+   }
+  },
+  "thigh_far": {
+   "bbox": [
+    714,
+    932,
+    1067,
+    1252
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 89,
+    "rows": 80,
+    "hex": "0000001f000000000000000000001fe0000000000000000007fff800000000000000000ffffe00000000000000001fffffc0000000000000001ffffff0000000000000001ffffffc000000000000001fffffff800000000000001fffffffe00000000000001ffffffff80000000000000fffffffff0000000000000fffffffffc000000000000ffffffffff000000000000ffffffffffc000000000007ffffffffff000000000007ffffffffffe00000000007fffffffffff80000000003fffffffffffe0000000003ffffffffffff8000000001ffffffffffffe000000001fffffffffffff800000000ffffffffffffff00000000ffffffffffffffc00000007ffffffffffffff00000007ffffffffffffffc0000003fffffffffffffff0000001fffffffffffffffc000000ffffffffffffffff0000007fffffffffffffffc000007ffffffffffffffff000003ffffffffffffffffc00001fffffffffffffffff00000fffffffffffffffffc00007fffffffffffffffff00003fffffffffffffffffc0001ffffffffffffffffff0000ffffffffffffffffffc0007ffffffffffffffffff0003ffffffffffffffffffc001fffffffffffffffffff000fffffffffffffffffffc007ffffffffffffffffffe003fffffffffffffffffff800fffffffffffffffffffe007fffffffffffffffffff001fffffffffffffffffffc00ffffffffffffffffffff003fffffffffffffffffff801fffffffffffffffffffe003fffffffffffffffffff801fffffffffffffffffffe007fffffffffffffffffff000fffffffffffffffffffc003ffffffffffffffffffe0007ffffffffffffffffff8000ffffffffffffffffffc0003fffffffffffffffffe00007fffffffffffffffff80001fffffffffffffffffc00007ffffffffffffffffe00000fffffffffffffffff000003ffffffffffffffff8000003fffffffffffffffc0000003ffffffffffffffe00000003ffffffffffffff000000007fffffffffffff800000000fffffffffffffc000000001ffffffffffffe0000000003ffffffffffff00000000003fffffffffff80000000000fffffffffff800000000000ffffffffff8000000000001fffffffff80000000000003ffffffffc00000000000003fffffffc000000000000007ffffffc000000000000000ffffff80000000000000000fffff000000000000000000fffe00000000000000000003fc000"
+   }
+  },
+  "thigh_near": {
+   "bbox": [
+    712,
+    948,
+    941,
+    1334
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 58,
+    "rows": 97,
+    "hex": "00000fe000000000001ffe00000000003fffe0000000003fffff000000003fffffe00000001ffffffe0000000fffffffc0000007fffffff8000003ffffffff800001fffffffff800007fffffffff80003ffffffffff0001fffffffffff0007ffffffffffe001fffffffffffc007fffffffffff803ffffffffffff00ffffffffffffe03ffffffffffff80fffffffffffff03ffffffffffffe0fffffffffffffc3fffffffffffff0fffffffffffffe3fffffffffffff9ffffffffffffff7fffffffffffff9fffffffffffffe7fffffffffffff9fffffffffffffe7fffffffffffffbfffffffffffffeffffffffffffff3fffffffffffffcffffffffffffff3fffffffffffffc7fffffffffffff1fffffffffffff87ffffffffffffe1fffffffffffff87ffffffffffffe1fffffffffffff87ffffffffffffc1fffffffffffff07ffffffffffffc1fffffffffffff07ffffffffffff81ffffffffffffe03ffffffffffff80ffffffffffffc03ffffffffffff00ffffffffffffc03ffffffffffff00ffffffffffff803fffffffffffe00ffffffffffff803fffffffffffc00ffffffffffff003fffffffffffc00fffffffffffe003fffffffffff800fffffffffffe003fffffffffff800fffffffffffc003fffffffffff000fffffffffffc003ffffffffffe000fffffffffff8003ffffffffffe000fffffffffff0003ffffffffffc000fffffffffff0003ffffffffff8000ffffffffffe0003ffffffffff00007fffffffffc0001fffffffffe00007fffffffff80001fffffffffc00003fffffffff00000fffffffff800003ffffffffe00000fffffffff000001ffffffff8000007fffffffe000001ffffffff0000007fffffffc000000fffffffe0000001fffffff00000007ffffff80000000ffffffc00000000fffffe000000001fffff0000000001ffff80000000003fff800000000003ff80000000000007000000000"
+   }
+  },
+  "uarm_far": {
+   "bbox": [
+    651,
+    605,
+    933,
+    855
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 71,
+    "rows": 63,
+    "hex": "0000000000000ff000000000000000fff800000000000007fff80000000000003ffffc000000000001fffff8000000000007fffff800000000003ffffff80000000000fffffff80000000007fffffff8000000001ffffffff000000000fffffffff000000003ffffffffe00000001fffffffffc00000007fffffffffc0000003ffffffffff8000000fffffffffff0000003ffffffffffe000001fffffffffffc000007fffffffffff800001fffffffffffe00000ffffffffffffc00003ffffffffffff80001ffffffffffffe00007ffffffffffff80001ffffffffffffe00007ffffffffffff00001ffffffffffffc0000ffffffffffffe00003ffffffffffff800007fffffffffffc00003fffffffffffe00000ffffffffffff800001fffffffffffe00000ffffffffffff800001fffffffffffe000007fffffffffff800001fffffffffffe000003fffffffffff800000fffffffffffc000001fffffffffff0000007ffffffffffc000000fffffffffff0000003ffffffffffc0000007ffffffffff0000000ffffffffffc0000001ffffffffff00000003fffffffff800000007ffffffffe00000000fffffffff800000000ffffffffe000000001ffffffff8000000001fffffffc0000000003fffffff80000000003ffffffe00000000003ffffff000000000003fffffc000000000007fffff0000000000003ffffc0000000000003ffff00000000000003fffc00000000000003fff000000000000000ff8000000000000000780000000000000"
+   }
+  },
+  "uarm_near": {
+   "bbox": [
+    800,
+    631,
+    946,
+    943
+   ],
+   "standIn": false,
+   "paint": {
+    "columns": 37,
+    "rows": 78,
+    "hex": "0001fff800001ffff00003ffffc0003fffff0001fffffc001ffffff001ffffffc00ffffffe00fffffff807ffffffc07ffffffe03fffffff01fffffff80fffffffc0fffffffc07ffffffe03fffffff01fffffff81fffffff80fffffffc07ffffffe03fffffff01fffffff81fffffff80fffffffc07ffffffe03fffffff01fffffff80fffffffc0fffffffe07fffffff03fffffff81fffffffc0fffffffe0ffffffff07fffffff03fffffff81fffffffc0fffffffe07fffffff03fffffff83fffffffc1fffffffe0ffffffff07fffffff83fffffffc3fffffffe1ffffffff0ffffffff87fffffffc3fffffffc1fffffffe0ffffffff07fffffff83fffffffc1fffffffe0ffffffff07fffffff83fffffffc1fffffffe0ffffffff07fffffff83fffffffc1fffffffe0ffffffff07fffffff03fffffff80fffffffc07ffffffe03fffffff00fffffff807ffffffc03ffffffc00ffffffe003fffffe000fffffe0001ffffc00003fff0000"
+   }
+  }
+ },
+ "slots": {
+  "eye": {
+   "default": "open",
+   "attachments": [
+    "open"
+   ]
+  },
+  "hand_far": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed"
+   ]
+  },
+  "hand_near": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed"
+   ]
+  },
+  "mouth": {
+   "default": "smile",
+   "attachments": [
+    "smile"
+   ]
+  }
+ }
+}

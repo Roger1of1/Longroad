@@ -184,6 +184,17 @@ func debugBodyURL(_ id: String) -> URL {
     URL(fileURLWithPath: "App/Debug/FigureBodies").appendingPathComponent(FigureBody.resourceName(id) + ".json")
 }
 
+/// A body's table from the repository: a TEST-ONLY body's (`debugBodyURL`), else a shipping body's in FigureRig's resources.
+func bodyURL(_ id: String) -> URL {
+    id.hasPrefix("test_") ? debugBodyURL(id)
+        : URL(fileURLWithPath: "Sources/FigureRig/Resources").appendingPathComponent(FigureBody.resourceName(id) + ".json")
+}
+
+/// Where a body's images are: App/Debug/FigureBodies for a TEST-ONLY body, SceneRendering's resources for one that ships.
+func bodyImageFolder(_ id: String) -> URL {
+    URL(fileURLWithPath: id.hasPrefix("test_") ? "App/Debug/FigureBodies" : "Sources/SceneRendering/Resources")
+}
+
 /// A PNG's size from its header, or nil.
 func pngSize(_ url: URL) -> (width: Int, height: Int)? {
     guard let data = try? Data(contentsOf: url), data.count > 24 else { return nil }
@@ -196,12 +207,12 @@ func pngSize(_ url: URL) -> (width: Int, height: Int)? {
 /// picks and the drawn pose, every part one of the body's own images (`PartPose.image`), whose file `build_figure_parts.py` cut at
 /// the size the renderer draws it in (`FigurePartArt.bodyImagePixels`); and the reference still the reference.
 func checkBodies() {
-    for id in ["test_elder", "test_child"] {
-        guard let body = try? FigureBody.load(contentsOf: debugBodyURL(id)) else {
+    for id in ["test_elder", "test_child", "old"] {
+        guard let body = try? FigureBody.load(contentsOf: bodyURL(id)) else {
             expect(false, "\(id): its table reads")
             continue
         }
-        let source = RigPoseSource(triggers: FigurePoseSources.triggers, body: body)
+        let source = RigPoseSource(triggers: FigurePoseSources.triggers?.forAge(body.age), body: body)
         let keys = Set(body.imageKeys)
         var poses: [FigurePose] = []
         for (posture, from) in [(Posture.walking, 0.0), (.standing, 3.0), (.reading, 12.0), (.resting, 20.0)] {
@@ -220,7 +231,7 @@ func checkBodies() {
         expect(walk.gait == body.gait && walk.gait != WalkParameters.defaultGait, "\(id): walks its own walk")
         var sized = 0
         for key in keys {
-            let url = URL(fileURLWithPath: "App/Debug/FigureBodies").appendingPathComponent(FigureBody.imageResource(id, key) + ".png")
+            let url = bodyImageFolder(id).appendingPathComponent(FigureBody.imageResource(id, key) + ".png")
             let pixels = FigurePartArt.bodyImagePixels(box: body.imageBox(key)!)
             guard let size = pngSize(url) else {
                 expect(false, "\(id): no image for \(key)")
@@ -726,7 +737,7 @@ func exportHome(_ path: String, script: [(Posture, Double)], slope: SlopeTier, f
     // `clip`: the DEBUG preview's actions instead of the postures (`-DVFigureClip`): the clip again and again through its chain.
     let actions: FigureActions? = clip.map { FigureActions(program: .clip($0), freezeAt: nil) }
     let postures: FigurePostures = before ? novemberFourth.postures : .bundled
-    let source = RigPoseSource(triggers: before ? novemberFourth.triggers : FigurePoseSources.triggers, postures: postures, body: body)
+    let source = RigPoseSource(triggers: before ? novemberFourth.triggers : FigurePoseSources.triggers?.forAge(body.age), postures: postures, body: body)
     let t0 = 800_000_000.0
     var frames: [[String: Any]] = []
     var picks: [String] = []
@@ -2421,7 +2432,7 @@ case "export-home" where arguments.count >= 3:
         case "--before": before = true
         case "--body":
             // Another body's table (`figure-body-<id>.json`): FigureRig's bundle, else App/Debug/FigureBodies (TEST-ONLY bodies).
-            guard let id = rest.first, let found = FigureBody.bundled(id) ?? (try? FigureBody.load(contentsOf: debugBodyURL(id))) else {
+            guard let id = rest.first, let found = FigureBody.bundled(id) ?? (try? FigureBody.load(contentsOf: bodyURL(id))) else {
                 print("export-home: --body names no body (FigureRig's resources or App/Debug/FigureBodies)")
                 exit(2)
             }

@@ -86,14 +86,15 @@ extension FigurePoseSource {
 enum FigurePoseSources {
     static let current: any FigurePoseSource = RigPoseSource(triggers: triggers)
 
-    /// The pose source of `body`: `current` for the reference; another body's own `RigPoseSource` (the same trigger tables),
-    /// made once per body and kept, so its walks and stages live on from frame to frame. Only a `SceneFigureBody` in the
-    /// environment asks for another body (DEBUG `-DVFigureBody`, until the choice of body is wired).
+    /// The pose source of `body`: `current` for the reference; another body's own `RigPoseSource` (the same trigger tables, an
+    /// older body's calmer standing picks: `FigurePostureTriggers.forAge`), made once per body and kept, so its walks and stages
+    /// live on from frame to frame. Only a `SceneFigureBody` in the environment asks for another body (DEBUG `-DVFigureBody`,
+    /// until the choice of body is wired).
     static func source(for body: FigureBody) -> any FigurePoseSource {
         guard !body.isReference else { return current }
         return bodySources.withLock { sources -> RigPoseSource in
             if let known = sources.first(where: { $0.body === body }) { return known }
-            let made = RigPoseSource(triggers: triggers, body: body)
+            let made = RigPoseSource(triggers: triggers?.forAge(body.age), body: body)
             sources.append(made)
             return made
         }

@@ -133,10 +133,15 @@ public final class FigureBody: Sendable {
         )
         let lean = file.stand?.lean
         if let lean, lean.count != 3 || !lean.allSatisfy(\.isFinite) { throw refuse("\(file.id): stand.lean is not three angles") }
-        let skeleton = RigSkeleton(
-            landmarks: landmarks,
-            character: RigSkeleton.Character(reference: FigureRigArt.Landmark.byName, standHip: file.stand?.hipHeight, standLean: lean)
-        )
+        var character = RigSkeleton.Character(reference: FigureRigArt.Landmark.byName, standHip: file.stand?.hipHeight, standLean: lean)
+        if let holds = file.holds {
+            let angles = holds.pose.stand.angles + holds.pose.walk.angles
+            guard holds.hand == "near", holds.tip.count == 2, (holds.tip + angles).allSatisfy(\.isFinite),
+                  FigureSlot(rawValue: holds.prop)?.isOptional == true, images[holds.prop] != nil
+            else { throw refuse("\(file.id): holds is not a prop with its image held in the near hand") }
+            character.holds = (Vec2(x: holds.tip[0], y: holds.tip[1]), holds.pose.stand.angles, holds.pose.walk.angles)
+        }
+        let skeleton = RigSkeleton(landmarks: landmarks, character: character)
         id = file.id
         title = file.title ?? file.id
         age = file.age
@@ -272,6 +277,27 @@ private struct FigureBodyFile: Decodable {
         let lean: [Double]?
     }
 
+    /// A prop held (character.json `holds`): the hand (only "near"), the prop's slot, its tip in the drawing (PSD px) and the
+    /// arm's pose against the chest standing and walking (degrees).
+    struct Holds: Decodable {
+        struct Pose: Decodable {
+            let uarm: Double
+            let farm: Double
+            let hand: Double
+            var angles: [Double] { [uarm, farm, hand] }
+        }
+
+        struct Poses: Decodable {
+            let stand: Pose
+            let walk: Pose
+        }
+
+        let hand: String
+        let prop: String
+        let tip: [Double]
+        let pose: Poses
+    }
+
     let format: String
     let version: Int
     let id: String
@@ -282,6 +308,7 @@ private struct FigureBodyFile: Decodable {
     let walk: String
     let style: Style?
     let stand: Stand?
+    let holds: Holds?
     let canvas: [Double]?
     let ground: [Double]?
     let landmarks: [String: [Double]]

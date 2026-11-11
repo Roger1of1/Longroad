@@ -36,6 +36,17 @@ and "RD-1".
   - AppCore: `ReloadBudget.Reason.checkIn` (new stored reason name in the reload counts and `sceneReload` events),
     `dailyCheckInCap` 3, `dailyTotalTarget` 30 → 33. No storage schema change.
 
+- The illustrator's older man (10 November 2026): her second figure, stooped and walking with a cane, plays every walk, pose and
+  action of the first, holds his cane in his near hand throughout (its tip never under the ground) and has calmer standing picks.
+  He ships in the app's bundles (about 235 KB) but only the DEBUG launch argument `-DVFigureBody old` draws him until the choice of
+  body is wired; Release draws the first figure as before. Details: docs/handoffs/characters.md, "An unnamed Procreate export" and
+  "Props held". Renders: `docs/specs/ui-mocks/characters/old/`.
+  Changed outputs:
+  - SceneRendering 3.14.0 → 3.15.0: a new body that ships (`figure-body-old.json`, `figure-part-old-*.png`), the prop slot `cane`,
+    a held prop's arm (`RigSkeleton.holdArm`), an older body's standing table (`FigureActionTriggers.older`). `release-poses`: all
+    cases as before. FigureRig goldens: new `lab-character-old.json`; the reference's and the test bodies' unchanged (their source
+    hashes only). Tests moved: `SceneRenderingPackageTests` (the version), `CharacterGoldenTests` (the bodies, now with `old`). No
+    engine version, replay number or stored byte moved.
 - Calmer hands in five of the figure's small actions on Home (10 November 2026; Roger: "可以", to slowing the fast hands; the
   figure-animation handoff, "Calm hands"): shading the eyes, wiping the brow, yawning, stretching and scratching the head keep
   their poses and beats, but the hand no longer flicks up or drops in a frame or two; each takes 0.1 to 0.5 seconds longer. The

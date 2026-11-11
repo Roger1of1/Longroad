@@ -4,6 +4,7 @@
 //   node tools/character_check.js lint <id> [--quiet]   # every clip in clips/ and every pose in clips/poses.json on the body
 //   node tools/character_check.js image <id> <out.png>  # the parts at rest with the pivots and the skeleton, and key poses
 //   node tools/character_check.js sheets <out dir> [ids]   # contact sheets of every clip and pose, each body beside the reference
+//   node tools/character_check.js holds <id> [--write]   # a body holding a prop: the arm's turn that rests the tip on the ground
 // The lints are tools/clip_check.js's (planted feet that slide, a foot or hand under the ground or a seat, hips in the seat, legs
 // short of their targets, a hand target at full reach), played on the body; a finding that the reference figure has too is marked
 // "(also on the reference)". Poses: each pose of clips/poses.json held as a clip; a foot the reference has on the ground must be on
@@ -51,6 +52,76 @@ function measure(id) {
     restLeanDeg: C.REST_LEAN ? C.REST_LEAN.map(x => Math.round(x * 10) / 10) : null,
     standFeet: C.STAND_FEET.map(r3), standHipShare: C.STAND_HIP,
   };
+}
+
+// ---------- holds ----------
+// A body holding a prop (character.json `holds`, lab/rig.js holdArm): the near arm's pose against the chest (holds.pose: the
+// drawn upper arm, forearm and hand each turned by an angle, degrees), set in two steps, on the action player as the app plays it,
+// on level ground:
+// 1. at its still stand, the prop upright as drawn, its tip on the ground as far ahead of the shoulder as in the drawing, the
+//    wrist under it and the elbow found by the two-bone solution that bends as the drawn arm bends;
+// 2. the whole arm then turned about the shoulder by the most its tip needs to touch the ground at the lowest point of the
+//    body's bob: over twelve seconds of its breathing stand for the stand's pose, over six seconds of its walk for the walk's
+//    (the player blends the two by its walk weight), so it touches there and is clear elsewhere.
+// --write stores the poses in character.json (holds.pose.stand and .walk, degrees to 0.01).
+function holds(id, write) {
+  const ART = loadArt({ character: id });
+  const hold = ART.character.holds;
+  if (!hold) throw new Error(`${id} holds nothing (character.json has no holds)`);
+  const D = 180 / Math.PI, U = 240;
+  const make = (stand, walk) => { const A = JSON.parse(JSON.stringify(ART)); A.character.holds = { ...hold, pose: { stand, walk: walk || stand } }; return R.createActionPlayer(A, WALKS, { clips: {}, parts: 'v2' }); };
+  const frames = player => {
+    const out = [];
+    player.setSlope(0);
+    player.startWalking(0);
+    for (let k = 0; k < 180; k++) out.push(['walk', player.update(1 / 30).J]);
+    player.startStanding(0);
+    for (let k = 0; k < 360; k++) out.push(['stand', player.update(1 / 30).J]);
+    return out;
+  };
+  // 1. the still stand
+  const p0 = make({ uarm: 0, farm: 0, hand: 0 }), K = p0.rig.kin, C = p0.rig.consts, A = K.ARM[0], L = ART.landmarks;
+  p0.setSlope(0); p0.startStanding(0);
+  const J = p0.evalStatic({ format: R.CLIP_FORMAT, version: 1, name: 'still', duration: 1, bones: {} }, 0).J;
+  const t0 = -(K.angUp(J.spineMid, J.neck) - C.REST_CHEST) / D;             // the chest's turn from the drawing (radians, + ccw)
+  const S = J.arm[0].shoulder, tip = { x: hold.tip[0] / U, y: -hold.tip[1] / U }, ang = v => Math.atan2(v.y, v.x);
+  const rot = (v, a) => ({ x: v.x * Math.cos(a) - v.y * Math.sin(a), y: v.x * Math.sin(a) + v.y * Math.cos(a) });
+  const T = { x: S.x + (hold.tip[0] - L.shoulderN[0]) / U, y: p0.rig.groundY(0) };
+  const wt = { x: tip.x - A.w.x, y: tip.y - A.w.y }, W = { x: T.x - wt.x, y: T.y - wt.y };   // the prop upright as drawn
+  const d = Math.min(Math.hypot(W.x - S.x, W.y - S.y), 0.999 * (A.UARM + A.FARM));
+  const phi = Math.acos(Math.max(-1, Math.min(1, (A.UARM * A.UARM + d * d - A.FARM * A.FARM) / (2 * A.UARM * d))));
+  const drawnBend = Math.sign((A.e.x - A.s.x) * (A.w.y - A.e.y) - (A.e.y - A.s.y) * (A.w.x - A.e.x));
+  const base = ang({ x: W.x - S.x, y: W.y - S.y });
+  const elbowAt = sgn => ({ x: S.x + A.UARM * Math.cos(base + sgn * phi), y: S.y + A.UARM * Math.sin(base + sgn * phi) });
+  const bendOf = E => Math.sign((E.x - S.x) * (W.y - E.y) - (E.y - S.y) * (W.x - E.x));
+  const E = bendOf(elbowAt(1)) === drawnBend ? elbowAt(1) : elbowAt(-1);
+  const Wd = { x: E.x + (W.x - E.x) * 1, y: E.y + (W.y - E.y) * 1 };
+  const pose1 = { uarm: (ang({ x: E.x - S.x, y: E.y - S.y }) - ang({ x: A.e.x - A.s.x, y: A.e.y - A.s.y }) - t0) * D,
+    farm: (ang({ x: Wd.x - E.x, y: Wd.y - E.y }) - ang({ x: A.w.x - A.e.x, y: A.w.y - A.e.y }) - t0) * D, hand: -t0 * D };
+  // 2. the lowest point of the bob, standing and walking
+  const p1 = make(pose1);
+  const worst = { walk: -Infinity, stand: -Infinity };
+  for (const [k, Jf] of frames(p1)) worst[k] = Math.max(worst[k], p1.rig.kin.holdGap(Jf, k === 'walk' ? 1 : 0));
+  const r2 = x => Math.round(x * 100) / 100;
+  const turned = g => ({ uarm: r2(pose1.uarm + g * D), farm: r2(pose1.farm + g * D), hand: r2(pose1.hand + g * D) });
+  const pose = { stand: turned(worst.stand), walk: turned(worst.walk) };
+  // the check: the tip's height over the ground through the same frames with the stored poses (px), and how often the ground lifted it
+  const p2 = make(pose.stand, pose.walk);
+  const h = { walk: [Infinity, -Infinity, 0], stand: [Infinity, -Infinity, 0] };
+  for (const [k, Jf] of frames(p2)) { const y = (Jf.held.tip.y - p2.rig.groundY(Jf.held.tip.x)) * U; h[k][0] = Math.min(h[k][0], y); h[k][1] = Math.max(h[k][1], y); if (Jf.held.tilt > 0) h[k][2]++; }
+  const show = q => `upper arm ${q.uarm}°, forearm ${q.farm}°, hand ${q.hand}°`;
+  const lines = [`${id} holds a ${hold.prop} in the ${hold.hand} hand. Its pose against the chest: standing ${show(pose.stand)}; walking ${show(pose.walk)} `
+    + `(the still stand put the tip on the ground; the bob's lowest point turned the arm ${r2(worst.stand * D)}° standing, ${r2(worst.walk * D)}° walking).`,
+  `  Tip over the ground: walking ${h.walk[0].toFixed(1)} to ${h.walk[1].toFixed(1)} px (lifted by the ground in ${h.walk[2]} of 180 frames), `
+    + `standing ${h.stand[0].toFixed(1)} to ${h.stand[1].toFixed(1)} px (${h.stand[2]} of 360).`];
+  if (write) {
+    const f = path.join(ROOT, characters().characters.find(c => c.id === id).dir, 'character.json');
+    const info = JSON.parse(fs.readFileSync(f, 'utf8'));
+    info.holds = { hand: hold.hand, prop: hold.prop, tip: hold.tip, pose };
+    fs.writeFileSync(f, JSON.stringify(info, null, 1) + '\n');
+    lines.push(`  written to ${path.relative(ROOT, f)}`);
+  }
+  return lines.join('\n');
 }
 
 // ---------- lint ----------
@@ -173,6 +244,7 @@ if (require.main === module) {
   const [cmd, ...args] = process.argv.slice(2);
   (async () => {
     if (cmd === 'measure') console.log(JSON.stringify(measure(args[0]), null, 1));
+    else if (cmd === 'holds') console.log(holds(args[0], args.includes('--write')));
     else if (cmd === 'lint') { const L = lint(args[0], args.includes('--quiet')); console.log(L.text); process.exitCode = L.bad ? 1 : 0; }
     else if (cmd === 'image') console.log(await image(args[0], path.resolve(args[1])));
     else if (cmd === 'sheets') for (const f of await sheets(path.resolve(args[0]), args.slice(1))) console.log(f);

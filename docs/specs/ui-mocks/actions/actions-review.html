@@ -122,6 +122,7 @@ const RIG_SLOTS = [
   { slot: 'shin_near' }, { slot: 'thigh_near' }, { slot: 'shoe_near' }, { slot: 'toe_near', optional: true },
   { slot: 'neck' }, { slot: 'pelvis' }, { slot: 'chest' },
   { slot: 'cup', optional: true }, { slot: 'book', attachments: ['open', 'closed'], default: 'open', optional: true },
+  { slot: 'cane', optional: true },
   { slot: 'hand_near', attachments: ['relaxed', 'open', 'fist', 'scratch', 'hold', 'palm_up'], default: 'relaxed' },
   { slot: 'uarm_near' }, { slot: 'shoulder_near' }, { slot: 'farm_near' },
   { slot: 'face' }, { slot: 'eye', attachments: ['open', 'half', 'closed', 'up', 'smile'], default: 'open' },
@@ -369,6 +370,68 @@ const fromLocal = (F, l) => add(F.o, add(mul(F.e1, l.a), mul(F.e2, l.b)));
 // Round 3: the art draws the far shoulder forward and low (that pose's perspective); in side view both shoulders share one point, otherwise the far hand always seems to reach forward
 const shoulderLocal = [toLocal(restChestF, ARM[0].s), (l => ({ a: l.a, b: l.b - (CHAR ? 0.04 * KB : 0.04) }))(toLocal(restChestF, ARM[0].s))];
 const knotLocal = toLocal(restChestF, R('scarfKnot'));
+// A prop held (character.json `holds`; clips/FORMAT.md, "Characters and retargeting"): { hand: 'near', prop, tip: [x, y] (the
+// prop's tip in the drawing, PSD px), pose: { stand, walk } each { uarm, farm, hand } (degrees, + counter-clockwise: forward) }.
+// While a body holds a prop, its near arm keeps one pose against the chest, whatever the walk or a clip does with it: the drawn
+// upper arm, forearm and hand (the hand with its prop) each turned by the pose's angle from the drawing, as the chest turns from
+// the drawing; the stand's pose, the walk's while walking (the player blends them by its walk weight). Each is set so the tip rests
+// on the ground at the lowest point of the body's bob there (tools/character_check.js holds). The prop is drawn rigidly
+// with the hand (its slot is rigid on hand0); when the tip would go under the ground (a seated or crouching body, whose shoulder is
+// lower), the hand with its prop turns forward about the wrist until the tip is on the ground, ahead of the hand. Only the near hand
+// holds (version 1). The reference and every body without `holds` are unchanged.
+const HOLD = CHAR && CHAR.holds ? CHAR.holds : null;
+if (HOLD && HOLD.hand !== 'near') throw new Error(`holds.hand must be 'near' (version 1), not ${HOLD.hand}`);
+const HOLD_TIP = HOLD ? { x: HOLD.tip[0] / U, y: -HOLD.tip[1] / U } : null;
+const holdPose = q => ['uarm', 'farm', 'hand'].map(k => ((q && q[k]) || 0) * D2R);
+const HOLD_POSE = HOLD ? [holdPose(HOLD.pose && HOLD.pose.stand), holdPose(HOLD.pose && HOLD.pose.walk)] : null;
+const REST_CHEST_DIR = Math.atan2(restChestF.e1.y, restChestF.e1.x);
+const rotR = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }; };
+// The held arm's segments from the shoulder at the chest's turn t (radians), w the walk's weight (0 the stand's pose, 1 the
+// walk's): shoulder -> elbow, elbow -> wrist, the hand's direction, wrist -> tip
+function holdSegments(t, w) {
+  const A = ARM[0], q = [0, 1, 2].map(k => w ? lerp(HOLD_POSE[0][k], HOLD_POSE[1][k], w) : HOLD_POSE[0][k]);
+  return { e: rotR(sub(A.e, A.s), t + q[0]), w: rotR(sub(A.w, A.e), t + q[1]),
+    h: rotR(norm(sub(A.w, A.e)), t + q[2]), tip: rotR(sub(HOLD_TIP, A.w), t + q[2]) };
+}
+// How far the tip is over the ground (units) with the arm turned by `lift` (radians) about the shoulder, in the pose J
+function holdOver(J, lift, w) {
+  const t = Math.atan2(J.neck.y - J.spineMid.y, J.neck.x - J.spineMid.x) - REST_CHEST_DIR, g = holdSegments(t, w);
+  const q = add(J.arm[0].shoulder, rotR(add(add(g.e, g.w), g.tip), lift));
+  return q.y - groundY(q.x);
+}
+// The held arm on a pose J (its chest and near shoulder as they are): elbow, wrist and hand set, the bow cleared; J.held: the tip
+// and the tilt (radians, + forward) the ground gave the hand about the wrist (0 when the tip is clear of it)
+function holdArm(J, w) {
+  if (!HOLD) return J;
+  const a = J.arm[0], S = a.shoulder;
+  const g = holdSegments(Math.atan2(J.neck.y - J.spineMid.y, J.neck.x - J.spineMid.x) - REST_CHEST_DIR, w);
+  a.elbow = add(S, g.e);
+  a.wrist = add(a.elbow, g.w);
+  const over = t => { const q = add(a.wrist, rotR(g.tip, t)); return q.y - groundY(q.x); };
+  let tilt = 0;
+  if (over(0) < 0) {
+    // the smallest forward turn of the hand about the wrist that puts the tip on the ground: steps of 0.1 rad to the first clear
+    // one (at most 3.2), then halving
+    let lo = 0, hi = 0;
+    for (let k = 0; k < 32 && over(hi) < 0; k++) { lo = hi; hi += 0.1; }
+    for (let k = 0; k < 40; k++) { const m = 0.5 * (lo + hi); if (over(m) < 0) lo = m; else hi = m; }
+    tilt = hi;
+  }
+  a.hand = add(a.wrist, mul(rotR(g.h, tilt), HAND));
+  a.bow = 0;
+  J.held = { tip: add(a.wrist, rotR(g.tip, tilt)), tilt };
+  return J;
+}
+// The turn about the shoulder (radians, + forward) that puts the held tip exactly on the ground in the pose J (negative: the tip is
+// clear of it: the turn back that lowers it onto the ground, or -0.8 rad when none within that does). For calibrating `pose`.
+function holdGap(J, w) {
+  const under = holdOver(J, 0, w) < 0, dir = under ? 0.1 : -0.1;
+  let lo = 0, hi = 0;
+  for (let k = 0; k < 8 && (holdOver(J, hi, w) < 0) === under; k++) { lo = hi; hi += dir; }
+  if ((holdOver(J, hi, w) < 0) === under) return under ? hi : -0.8;
+  for (let k = 0; k < 50; k++) { const m = 0.5 * (lo + hi); if ((holdOver(J, m, w) < 0) === under) lo = m; else hi = m; }
+  return hi;
+}
 const restTailDir = norm(sub(R('scarfTip'), R('scarfKnot')));
 const tailLen = len(sub(R('scarfTip'), R('scarfKnot')));
 // The art's head is the head at 'level body, Steady, walking'
@@ -545,6 +608,7 @@ function solve(posture, dt, still) {
     return { shoulder, elbow, wrist, hand: add(wrist, down(a0 + el + 6 + wl, HAND)), bow };
   });
   if (!B.cane || posture === 'running') J.cane = null;
+  if (HOLD) holdArm(J, posture === 'standing' ? 0 : 1);
   scarf(J, chestF, dt, state.secondary && !still, S, simT);
   return J;
 }
@@ -741,7 +805,7 @@ const V2_RULES = {
   shoe_far: hasToe[1] ? { rigid: 'foot1' } : V1_RULES.shoe_far, toe_far: { rigid: 'toe1' },
   shoe_near: hasToe[0] ? { rigid: 'foot0' } : V1_RULES.shoe_near, toe_near: { rigid: 'toe0' },
   pelvis: { rigid: 'pelvis', mesh: waistMesh, cell: 10, maxCells: 64 }, chest: { rigid: 'chest', mesh: waistMesh, cell: 10, maxCells: 64 },
-  cup: { rigid: 'hand0' }, book: { rigid: 'hand0' }, shoulder_near: { rigid: 'cap0' },
+  cup: { rigid: 'hand0' }, book: { rigid: 'hand0' }, cane: { rigid: 'hand0' }, shoulder_near: { rigid: 'cap0' },
   eye: { rigid: 'head' }, mouth: { rigid: 'head' }, hair_tuft_back: { rigid: 'tuft0' }, hair_tuft_front: { rigid: 'tuft1' },
 };
 // The slots this art draws: each attachment's image (the real art wins over a stand-in; the default may be the bare slot image)
@@ -1087,6 +1151,8 @@ return {
     WAIST: restMid, Z_WAIST, REST_CHEST, REST_UARM0, REST_EYE, LOOK, TUFT_ROOT, STAND_FEET,
     // Characters: the hand's length, the head's size (head base to crown), the leg against the reference's, the drawn lean kept
     HAND, HEAD_SIZE, KB, REST_LEAN, STAND_HIP,
+    // A prop held (character.json `holds`), or null; the near arm's hold (holdArm) applies it to a pose
+    HOLD,
     // The drawn hands' reach past the wrist (near, far): the fingertips (`hand` above is the palm)
     HAND_TIP },
   // Characters: the art's `character` (characters/<id>/character.json, with the reference's landmarks), or null for the reference
@@ -1094,7 +1160,7 @@ return {
   gaitInfo, setGait, getGait: () => ({ hipX, phase, simT }),
   // The action player's kinematics (clips/FORMAT.md)
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
-    scarf, ARM, shoulderLocal,
+    scarf, ARM, shoulderLocal, holdArm, holdGap,
     // Rig v2
     BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
     jointAngle: rigJointAngle,
@@ -1655,6 +1721,7 @@ function createActionPlayer(ART, WALKS, opts) {
   const rigStand = createRig(ART, WALKS, { ...common, posture: 'standing' });
   const rig = createRig(ART, WALKS, { ...common, posture: 'standing', hairMesh: true, parts: o.parts, capGain: o.capGain });   // final pose: kinematics, scarf, skinning
   const SET = rig.partSet;
+  const HELD = !!rig.consts.HOLD;   // the body holds a prop in its near hand (character.json `holds`)
   const springBase = {};
   for (const n of SPRING_NAMES) springBase[n] = Object.assign({}, SPRING_DEFAULTS[n], o.springs[n] || {});
   const rigStill = createRig(ART, WALKS, { ...common, posture: 'standing' });               // the still stand under evalStatic
@@ -1704,6 +1771,15 @@ function createActionPlayer(ART, WALKS, opts) {
       const x = J.hip.x + (h.x - ref().hip.x) * RT.k;
       const soft = Math.max(o.armSoft, extension(A.shoulder, A.wrist, RA[i].UARM + RA[i].FARM));
       K.armReach(J, i, { x, y: groundY(x) + up * RT.k }, w * near, soft, { hand: true, rot: K.angDown(A.wrist, A.hand), fold: ccw ? 'forward' : 'back' });
+    }
+    // A hand the clip moves that would still go under the ground (an arm longer against the body than the reference's, whose hand
+    // stays clear of the ground there: the older man's far arm) rests on the ground instead, at its own angle, its elbow on its own
+    // side. A body whose hands stay above the ground is unchanged.
+    for (const i of [0, 1]) {
+      const w = Math.max(own[`uarm${i}`] || 0, own[`farm${i}`] || 0), A = J.arm[i];
+      if (!(w > 0) || !(A.hand.y < groundY(A.hand.x))) continue;
+      const ccw = (A.elbow.x - A.shoulder.x) * (A.wrist.y - A.elbow.y) - (A.elbow.y - A.shoulder.y) * (A.wrist.x - A.elbow.x) > 0;
+      K.armReach(J, i, { x: A.hand.x, y: groundY(A.hand.x) }, w, o.armSoft, { hand: true, rot: K.angDown(A.wrist, A.hand), fold: ccw ? 'forward' : 'back' });
     }
   }
   const clips = {};
@@ -2231,6 +2307,8 @@ function createActionPlayer(ART, WALKS, opts) {
       K.headFromChannels(J, P);
       hands(onHead);
     }
+    // A body holding a prop (character.json `holds`): the near arm on it, whatever the walk and the clips did, its hand as drawn
+    if (HELD) { K.holdArm(J, L.walkW); delete swaps.hand_near; }
     // Swaps in this art set's names (SWAP_ALIASES); then the blink unless a clip shows its own eyes; then the look's eyes (v2)
     const sw = swapsFor(swaps, SET), bl = blinkState();
     if (SET === 'v1') { if (bl && !('features' in sw)) { sw.features = bl; if (!('eye_hi' in sw)) sw.eye_hi = bl === 'eyesHalf' ? 'eyesHalf' : 'none'; } }
@@ -2436,9 +2514,10 @@ function createActionPlayer(ART, WALKS, opts) {
           if (early) return early;
         }
         if (upto) return { cap: null };
+        if (HELD) K.holdArm(J, 0);
         K.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
         const raw = {};
-        for (const [part, v] of Object.entries(smp.swaps)) if (v !== null) raw[part] = v;
+        for (const [part, v] of Object.entries(smp.swaps)) if (v !== null && !(HELD && part === 'hand_near')) raw[part] = v;
         const swaps = swapsFor(raw, SET);
         if (SET === 'v2' && look && look.eye && !('eye' in swaps)) swaps.eye = look.eye;
         const res = { P, J, swaps, order: smp.order, look };

@@ -10,6 +10,12 @@
    "dir": "characters/young"
   },
   {
+   "id": "old",
+   "title": "老人",
+   "age": "old",
+   "dir": "characters/old"
+  },
+  {
    "id": "test_child",
    "title": "测试：儿童",
    "age": "child",
