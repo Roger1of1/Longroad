@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Longroad motion v1: timing demo</title>
+<style>
+:root {
+  --paper: #f6ecc4; --piece: #fffdf6; --ink: #26231c; --ink2: #5b5648; --rule: #d9cfa8; --pen: #1f4fa3;
+  --wash: #d7e3ef; --line: rgba(38, 35, 28, .16);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1b1a16; --piece: #26241e; --ink: #efe9d6; --ink2: #b3ac98; --rule: #3a372d; --pen: #8fb4f0;
+    --wash: #2a3a4d; --line: rgba(239, 233, 214, .16);
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1b1a16; --piece: #26241e; --ink: #efe9d6; --ink2: #b3ac98; --rule: #3a372d; --pen: #8fb4f0;
+  --wash: #2a3a4d; --line: rgba(239, 233, 214, .16);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 0 0 2px; }
+p { margin: 0 0 10px; color: var(--ink2); }
+.bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 12px 0 20px; font-size: 14px; }
+section { background: var(--piece); border: 1px solid var(--rule); border-radius: 4px; padding: 14px 16px 16px; margin: 0 0 16px; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+button { font: inherit; color: var(--ink); background: transparent; border: 1.5px solid var(--ink); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+button.small { padding: 3px 10px; font-size: 14px; }
+.stage { margin-top: 10px; min-height: 120px; }
+.nums { font: 300 44px/1.1 ui-monospace, "SF Mono", Menlo, monospace; }
+.nums small { font-size: 18px; color: var(--ink2); }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.note { font-family: "Bradley Hand", "Segoe Print", cursive; color: var(--pen); font-size: 18px; transform: rotate(-3deg); display: inline-block; }
+.row { background: var(--paper); border: 1px solid var(--rule); border-radius: 3px; padding: 10px 12px; margin-bottom: 6px; }
+.small-print { font-size: 13px; color: var(--ink2); }
+.timing { font: 12px ui-monospace, Menlo, monospace; color: var(--ink2); }
+.stamp { display: inline-block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Motion v1</h1>
+  <p>Paint breathes, ink writes, paper settles. Everything else is still. These are the numbers of <code>NotebookMotion</code>
+  (<code>Sources/AppPresentation/Motion</code>), run in a browser. Nothing loops, nothing bounces, nothing counts up from zero.</p>
+  <div class="bar">
+    <button class="small" id="theme">Light / dark</button>
+    <label><input type="checkbox" id="reduce"> Reduce Motion (everything becomes the plain 0.15 s fade or nothing)</label>
+  </div>
+
+  <section id="ink">
+    <div class="head"><h2>Ink writes</h2><button class="small" data-replay="ink">Replay</button></div>
+    <p>A chart's line is ruled in 0.7 s; then its dots and projection; then the margin note and its arrow, 0.25 s after the line. Once written it stays.</p>
+    <div class="stage">
+      <div id="inkNote" style="height:34px;text-align:right;padding-right:34px"><span class="note">your best week</span></div>
+      <svg viewBox="0 0 400 130" role="img" aria-label="A chart: a line, dots and a dotted projection">
+        <path id="inkWash" d="M20 70 L380 62 L380 98 L20 106 Z" fill="var(--wash)"/>
+        <line x1="20" y1="120" x2="380" y2="120" stroke="var(--rule)" stroke-width="1.2"/>
+        <g id="inkDots" fill="var(--ink2)"></g>
+        <path id="inkLine" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+              d="M20 92 C60 80 80 96 120 84 S190 58 230 70 S300 40 330 44"/>
+        <path id="inkProj" fill="none" stroke="var(--pen)" stroke-width="1.5" stroke-dasharray="3 3" d="M330 44 C350 40 365 34 378 30"/>
+        <circle id="inkEnd" cx="330" cy="44" r="4.5" fill="var(--pen)" stroke="var(--piece)" stroke-width="1.5"/>
+        <circle id="inkProjEnd" cx="378" cy="30" r="3" fill="var(--piece)" stroke="var(--pen)" stroke-width="1.5"/>
+        <path id="inkArrow" fill="none" stroke="var(--pen)" stroke-width="1.4" stroke-linecap="round" d="M368 -8 C378 4 372 18 330 36"/>
+      </svg>
+    </div>
+    <div class="timing">wash 0 s &middot; line 0-0.70 s &middot; dots 0.70-0.90 s &middot; projection 0.70-1.05 s &middot; its mark 1.05-1.25 s &middot; note 0.95-1.30 s &middot; arrow 1.15-1.45 s</div>
+  </section>
+
+  <section id="number">
+    <div class="head"><h2>Measured numbers settle</h2><button class="small" data-replay="number">Replay</button></div>
+    <p>A card's hero readout comes to rest from 92&nbsp;% of its value in 0.45&nbsp;s. Its pen marks wait for it. Small numbers never animate.</p>
+    <div class="stage">
+      <div class="nums"><span id="numSteps">6,240</span> <small>steps</small></div>
+      <div class="nums"><span id="numH">4</span> <small>h</small> <span id="numM">10</span> <small>m</small></div>
+      <svg viewBox="0 0 200 14" style="width:200px"><path id="numUnderline" d="M2 8 C40 4 90 11 140 6 S190 8 198 5" fill="none" stroke="var(--ink2)" stroke-width="2" stroke-linecap="round"/></svg>
+      <div class="small-print">Under the number: the underline starts 0.45 s in (when the number has settled) and takes 0.3 s. A duration settles within its hour.</div>
+    </div>
+    <div class="timing">92 % to 100 % &middot; 0.45 s &middot; cubic-bezier(0.16, 1, 0.3, 1)</div>
+  </section>
+
+  <section id="paper">
+    <div class="head"><h2>Paper settles</h2><button class="small" data-replay="paper">Replay</button></div>
+    <p>Cards and sheets arrive over 6&nbsp;pt on a critically damped spring of about 0.38&nbsp;s. Rows of an unfold are 35&nbsp;ms apart. Nothing overshoots.</p>
+    <div class="stage" id="rows">
+      <div class="row">Slope</div><div class="row">Weather</div><div class="row">Today's road</div><div class="row">Body age</div><div class="row">Energy</div><div class="row">Today's age</div>
+    </div>
+    <div style="margin-top:8px"><button class="small" id="fold">Fold (0.2 s, no order)</button></div>
+    <div class="timing">spring response 0.38 s, damping 1 &middot; rows i &times; 35 ms (the 8th and later together) &middot; fold ease-out 0.2 s</div>
+  </section>
+
+  <section id="stamp">
+    <div class="head"><h2>Stamps press</h2></div>
+    <p>A pen-outlined button goes to 0.97 with a deeper ink under the finger (80&nbsp;ms), and settles back on release on a spring with no bounce. Rows go to 0.985. Press and hold below.</p>
+    <div class="stage">
+      <span class="stamp" id="stampBtn"><button>Start focus</button></span>
+      <span class="stamp" id="stampRow" style="display:block;margin-top:10px"><div class="row" style="margin:0">A tappable row</div></span>
+    </div>
+    <div class="timing">button 0.97 &middot; row 0.985 &middot; press ease-out 0.08 s &middot; release spring response 0.25 s, damping 1</div>
+  </section>
+
+  <section id="opening">
+    <div class="head"><h2>The opening</h2><button class="small" data-replay="opening">Replay</button></div>
+    <p>On a cold launch only. The picture blooms (0.7&nbsp;s, from scale 0.985); the verdict card follows after 0.25&nbsp;s; the summary and the two actions are 35&nbsp;ms apart. All at rest in under 1.3&nbsp;s. It waits at most 0.35&nbsp;s for data.</p>
+    <div class="stage" style="min-height:230px">
+      <div id="opPicture" style="height:90px;border-radius:30px 40px 24px 36px;background:linear-gradient(#e9c98a,#9bb9c9)"></div>
+      <div id="opVerdict" class="row" style="margin-top:10px">Today: a gentle slope. A good day for a walk.</div>
+      <div id="opSummary" class="small-print" style="padding:0 12px">Slope gentle, clear until 8 PM, 6,240 steps so far.</div>
+      <div style="margin-top:8px;display:flex;gap:10px">
+        <button id="opA1">Start focus</button><button id="opA2">How do you feel?</button>
+      </div>
+    </div>
+    <div class="timing" id="opTiming">picture 0 s &middot; verdict 0.25 s &middot; summary 0.285 s &middot; action 0.32 s &middot; action 0.355 s &middot; at rest by about 0.8 s</div>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+  // The same numbers as NotebookMotion (Sources/AppPresentation/Motion/NotebookMotion.swift).
+  var N = {
+    ink: { stroke: 0.7, projection: 0.35, marks: 0.2, noteGap: 0.25, noteWords: 0.35, noteArrowGap: 0.2, noteArrow: 0.3, mark: 0.3 },
+    number: { startShare: 0.92, settle: 0.45 },
+    paper: { response: 0.38, travel: 6, rowGap: 0.035, staggeredRows: 8, fold: 0.2 },
+    stamp: { pressed: 0.97, rowPressed: 0.985, press: 0.08, release: 0.25 },
+    opening: { bloom: 0.7, bloomScale: 0.985, cardLead: 0.25, partGap: 0.035 }
+  };
+  var easeOut = [0.22, 0.61, 0.36, 1], strong = [0.16, 1, 0.3, 1];
+  var reduce = false;
+
+  function bez(s, a, b) { var r = 1 - s; return 3 * r * r * s * a + 3 * r * s * s * b + s * s * s; }
+  function curve(c, f) {
+    if (f <= 0) return 0; if (f >= 1) return 1;
+    var lo = 0, hi = 1;
+    for (var i = 0; i < 40; i++) { var m = (lo + hi) / 2; if (bez(m, c[0], c[2]) < f) lo = m; else hi = m; }
+    return bez((lo + hi) / 2, c[1], c[3]);
+  }
+  // Critically damped spring from rest: 1 - (1 + wt) e^-wt, w = 2 pi / response.
+  function spring(response, t) { if (t <= 0) return 0; var w = 2 * Math.PI / response; return 1 - (1 + w * t) * Math.exp(-w * t); }
+
+  var running = {};
+  function play(key, frame, total) {
+    if (running[key]) cancelAnimationFrame(running[key]);
+    var t0 = null;
+    function step(now) {
+      if (t0 === null) t0 = now;
+      var t = (now - t0) / 1000;
+      frame(t);
+      if (t < total) running[key] = requestAnimationFrame(step); else { frame(total + 1); running[key] = 0; }
+    }
+    running[key] = requestAnimationFrame(step);
+  }
+  function $(id) { return document.getElementById(id); }
+  function clamp(x) { return Math.max(0, Math.min(1, x)); }
+
+  // Ink -------------------------------------------------------------------------------------------------------------
+  var dots = $("inkDots"), pts = [[28, 96], [52, 84], [76, 99], [100, 88], [124, 82], [148, 90], [172, 70], [196, 72], [220, 64], [244, 76], [268, 60], [292, 54], [316, 50]];
+  pts.forEach(function (p) { var c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); c.setAttribute("r", 2); dots.appendChild(c); });
+  var line = $("inkLine"), proj = $("inkProj"), arrow = $("inkArrow"), L = line.getTotalLength(), A = arrow.getTotalLength();
+  function setDash(el, len, share) { el.style.strokeDasharray = el.dataset.dash || (len + " " + len); el.style.strokeDashoffset = (1 - share) * len; }
+  function inkFrame(t) {
+    var o = N.ink, done = t > 100;
+    var ink = function (start, dur, c) { return done || reduce ? 1 : curve(c || easeOut, (t - start) / dur); };
+    $("inkWash").style.opacity = ink(0, 0.3);
+    setDash(line, L, ink(0, o.stroke));
+    var marks = ink(o.stroke, o.marks);
+    dots.style.opacity = marks; $("inkEnd").style.opacity = marks;
+    var pr = ink(o.stroke, o.projection);
+    // The dotted projection keeps its dots in place while it grows: reveal it with a mask-like clip.
+    proj.style.strokeDasharray = "3 3"; proj.style.opacity = pr > 0 ? 1 : 0;
+    proj.style.clipPath = "inset(0 " + ((1 - pr) * 100) + "% 0 0)";
+    $("inkProjEnd").style.opacity = ink(o.stroke + o.projection, o.marks);
+    var noteAt = o.stroke + o.noteGap, words = ink(noteAt, o.noteWords);
+    $("inkNote").firstChild.style.clipPath = "inset(0 " + ((1 - words) * 100) + "% 0 0)";
+    setDash(arrow, A, ink(noteAt + o.noteArrowGap, o.noteArrow));
+  }
+  function inkReplay() { if (reduce) { inkFrame(1000); return; } play("ink", inkFrame, 1.6); }
+
+  // Numbers ---------------------------------------------------------------------------------------------------------
+  function fmt(n) { return n.toLocaleString("en-US"); }
+  function numFrame(t) {
+    var p = reduce || t > 100 ? 1 : curve(strong, t / N.number.settle);
+    var steps = 6240, start = Math.round(steps * N.number.startShare);
+    $("numSteps").textContent = fmt(Math.round(start + (steps - start) * p));
+    var total = 250, hours = 4, s0 = Math.round(total * N.number.startShare);
+    var m = Math.max(Math.round(s0 + (total - s0) * p), hours * 60);   // settles within its hour
+    $("numM").textContent = String(m - hours * 60);
+    var u = $("numUnderline"), len = u.getTotalLength(), q = reduce || t > 100 ? 1 : curve(easeOut, (t - N.number.settle) / N.ink.mark);
+    u.style.strokeDasharray = len; u.style.strokeDashoffset = (1 - q) * len;
+  }
+  function numReplay() { if (reduce) { numFrame(1000); return; } play("number", numFrame, 0.9); }
+
+  // Paper -----------------------------------------------------------------------------------------------------------
+  var rows = Array.prototype.slice.call($("rows").children);
+  function rowFrame(t) {
+    rows.forEach(function (r, i) {
+      var delay = N.paper.rowGap * Math.min(i, N.paper.staggeredRows - 1);
+      var p = reduce ? clamp((t - delay) / 0.15) : (t > 100 ? 1 : spring(N.paper.response, t - delay));
+      r.style.opacity = clamp(p * 1.4); r.style.transform = reduce ? "none" : "translateY(" + ((1 - p) * N.paper.travel) + "px)";
+    });
+  }
+  function rowsReplay() { play("paper", rowFrame, 1.2); }
+  $("fold").addEventListener("click", function () {
+    play("fold", function (t) { var p = reduce ? clamp(t / 0.15) : curve(easeOut, t / N.paper.fold); rows.forEach(function (r) { r.style.opacity = 1 - p; }); }, 0.3);
+  });
+
+  // Stamps ----------------------------------------------------------------------------------------------------------
+  function stamp(el, scale, deepen) {
+    var cur = 1, t0 = 0, from = 1, to = 1, raf = 0, down = false;
+    function go(target, dur, isSpring) {
+      from = cur; to = target; t0 = performance.now(); cancelAnimationFrame(raf);
+      (function tick(now) {
+        var t = (now - t0) / 1000;
+        var p = isSpring ? spring(N.stamp.release, t) : curve(easeOut, t / N.stamp.press);
+        cur = from + (to - from) * p;
+        el.style.transform = reduce ? "none" : "scale(" + cur + ")";
+        if (deepen) el.firstChild.style.filter = "contrast(" + (1 + (1 - cur) / (1 - scale) * 0.35) + ")";
+        if ((isSpring ? t < 0.8 : t < dur)) raf = requestAnimationFrame(tick);
+      })(t0);
+    }
+    function press() { if (down) return; down = true; go(scale, N.stamp.press, false); }
+    function lift() { if (!down) return; down = false; go(1, 0, true); }
+    el.addEventListener("pointerdown", press);
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { el.addEventListener(e, lift); });
+  }
+  stamp($("stampBtn"), N.stamp.pressed, true);
+  stamp($("stampRow"), N.stamp.rowPressed, false);
+
+  // Opening ---------------------------------------------------------------------------------------------------------
+  var parts = [["opPicture", 0], ["opVerdict", 1], ["opSummary", 2], ["opA1", 3], ["opA2", 4]];
+  function lead(i) { return i === 0 ? 0 : N.opening.cardLead + N.opening.partGap * (i - 1); }
+  function openFrame(t) {
+    parts.forEach(function (p, i) {
+      var el = $(p[0]), s = t - lead(i);
+      if (reduce) { el.style.opacity = 1; el.style.transform = "none"; return; }
+      if (i === 0) { var b = curve(easeOut, s / N.opening.bloom); el.style.opacity = b; el.style.transform = "scale(" + (N.opening.bloomScale + (1 - N.opening.bloomScale) * b) + ")"; }
+      else { var k = spring(N.paper.response, s); el.style.opacity = clamp(k * 1.4); el.style.transform = "translateY(" + ((1 - k) * N.paper.travel) + "px)"; }
+    });
+  }
+  function openReplay() { if (reduce) { openFrame(1000); return; } play("opening", openFrame, 1.3); }
+
+  // Wiring ----------------------------------------------------------------------------------------------------------
+  var replays = { ink: inkReplay, number: numReplay, paper: rowsReplay, opening: openReplay };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-replay]"), function (b) {
+    b.addEventListener("click", function () { replays[b.dataset.replay](); });
+  });
+  var mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  reduce = mq.matches; $("reduce").checked = reduce;
+  $("reduce").addEventListener("change", function () { reduce = this.checked; Object.keys(replays).forEach(function (k) { replays[k](); }); });
+  $("theme").addEventListener("click", function () {
+    var root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+  // Show every behaviour once on load, as the app would on a first visit.
+  Object.keys(replays).forEach(function (k) { replays[k](); });
+})();
+</script>
+</body>
+</html>
