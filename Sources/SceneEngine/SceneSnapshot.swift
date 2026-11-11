@@ -14,6 +14,10 @@ import Foundation
 /// Nothing in the expansion reads them (`SceneTimelineBuilder`), so every snapshot draws and expands as before; under today's
 /// `.morningTier` policy they are the shadow: the check-in's exposure takes the reading from them at the check-in's opening
 /// (`spiritReading(at:)`). Absent in older snapshots (nil).
+///
+/// 3.11.0 (LP4 Step C): when `base.spiritReading` is set (production, `.currentEnergy`), the expansion draws the spirit from these
+/// inputs at every entry (`CurrentEnergyInputs.drawnReading(at:)`, with the strain-day `ceiling`), so they are the snapshot's spirit
+/// timeline (LP4 addendum, deviation 4). The encoding is unchanged apart from the new optional keys (`spiritReading`, `ceiling`).
 public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// `SceneComposer.compose` 在 `generatedAt` 的结果。
     public let base: SceneParameters
@@ -73,9 +77,9 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         )
     }
 
-    /// The current-energy reading at `date` from the inputs this snapshot was composed with (`CurrentEnergyInputs.reading(at:)`): what
-    /// the figure's spirit shows at `date` under `.currentEnergy`, from nothing recorded after `generatedAt`. nil when the snapshot
-    /// carries no inputs (older snapshots).
+    /// The current-energy policy's reading at `date` from the inputs this snapshot was composed with (`CurrentEnergyInputs.reading(at:)`),
+    /// before the strain-day ceiling (the drawn one is `SceneTimelineBuilder.parameters(at:snapshot:).spiritReading`), from nothing
+    /// recorded after `generatedAt`. nil when the snapshot carries no inputs (older snapshots).
     public func spiritReading(at date: Date) -> SpiritReading? {
         currentEnergyInputs?.reading(at: date)
     }

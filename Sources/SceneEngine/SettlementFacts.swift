@@ -28,6 +28,11 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
     /// 用户在设置里关闭了身体年龄（阶段 7 Task 7，`AppPreferences.bodyAgeOptOut`）：体型锁持平、不画年龄的线稿（不是「校准中」）、
     /// 年龄行空。年龄照常在后台算（再打开时历史都在）。旧编码没有这个键，解出 false。
     public let bodyAgeOptOut: Bool
+    /// An acute yellow or red day (SceneEngine 3.11.0, LP4 Step C; plan row R3): the night's sustained tier is Recover, which only
+    /// the acute layer's yellow or confirmed red gives (`StatusItem.tier`; AppCore reads it from the report's
+    /// `ReadinessSummary.sustainedTier` of a current settlement). The slope stays steep as it was; the figure's spirit is drawn
+    /// never above `SceneConstants.Scene.CurrentEnergy.strainCeiling`. Older encodings lack the key and decode false.
+    public let isAcuteStrain: Bool
 
     public init(
         statusTier: StatusTier?,
@@ -40,7 +45,8 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         ageHalfWidth: Double,
         ageLine: String,
         isTravel: Bool,
-        bodyAgeOptOut: Bool = false
+        bodyAgeOptOut: Bool = false,
+        isAcuteStrain: Bool = false
     ) {
         self.statusTier = statusTier
         self.isProvisional = isProvisional
@@ -53,11 +59,12 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         self.ageLine = ageLine
         self.isTravel = isTravel
         self.bodyAgeOptOut = bodyAgeOptOut
+        self.isAcuteStrain = isAcuteStrain
     }
 
     private enum CodingKeys: String, CodingKey {
         case statusTier, isProvisional, isScored, hasSleepRecord, watchWornYesterday, isAgeCalibrating, ageDisplayDelta, ageHalfWidth
-        case ageLine, isTravel, bodyAgeOptOut
+        case ageLine, isTravel, bodyAgeOptOut, isAcuteStrain
     }
 
     public init(from decoder: any Decoder) throws {
@@ -73,6 +80,7 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         ageLine = try container.decode(String.self, forKey: .ageLine)
         isTravel = try container.decode(Bool.self, forKey: .isTravel)
         bodyAgeOptOut = try container.decodeIfPresent(Bool.self, forKey: .bodyAgeOptOut) ?? false
+        isAcuteStrain = try container.decodeIfPresent(Bool.self, forKey: .isAcuteStrain) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -89,6 +97,8 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         try container.encode(isTravel, forKey: .isTravel)
         // false 不编码：没关的用户与 3.3.0 的编码逐字节相同。
         if bodyAgeOptOut { try container.encode(bodyAgeOptOut, forKey: .bodyAgeOptOut) }
+        // false is not encoded either: facts of an ordinary day encode as before 3.11.0.
+        if isAcuteStrain { try container.encode(isAcuteStrain, forKey: .isAcuteStrain) }
     }
 
     /// 状态档是否可用于坡度与精神头：临时结算、未 SCORED、TRAVEL 都按「缺档」处理（规格 10.6 线稿态表第一行）。Public since 3.9.0: the

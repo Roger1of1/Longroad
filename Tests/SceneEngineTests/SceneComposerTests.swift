@@ -61,7 +61,7 @@ struct SlopeAndSpiritTests {
         #expect(go.slopeTier == .flat && go.slopeDegrees == 0)
     }
 
-    @Test("精神头四档与 nil：nil → Steady；合成时与坡度同源")
+    @Test("Legacy .morningTier policy (the fixtures' default): spirit four tiers and nil → Steady, from the same tier as the slope")
     func spiritTiers() {
         #expect(SpiritMapper.spirit(for: .go) == SceneConstants.Scene.SpiritByTier.go)
         #expect(SpiritMapper.spirit(for: .steady) == SceneConstants.Scene.SpiritByTier.steady)
