@@ -79,11 +79,21 @@ struct HomePage: View {
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
+    /// The Notes rows of this opening have been told to arrive (`HomeNotesUnfold`); true: they are simply there (the example).
+    var notesRowsArrived: Bool = true
     /// The example's marker and way out in place of Settings and Home's actions (`ExampleHomeScreen`); nil on the person's own
     /// Home.
     var example: HomeExampleChrome? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The cold-launch opening (docs/specs/notebook-motion.md, "The opening"): begun when Home's first data is read or after
+    /// `Opening.longestWait`. Played once per run of the app (each part remembers it), and never for the example.
+    @State private var opening = HomeOpening()
+
+    /// What the opening's parts are handed: nil for the example's Home, which is simply there.
+    private var openingForParts: HomeOpening? {
+        example == nil ? opening : nil
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -93,6 +103,11 @@ struct HomePage: View {
                 }
                 .onChange(of: sessionScrollRequests) {
                     scroll(proxy, to: Self.sessionAnchor, anchor: .bottom)
+                }
+                .task {
+                    // Never held up by a slow store: the opening starts at the latest after `Opening.longestWait`.
+                    try? await Task.sleep(for: .seconds(NotebookMotion.Opening.longestWait))
+                    opening.begin()
                 }
                 .onAppear {
                     // Home can appear with Notes already open (the DEBUG `homeMore` screen opens it while Home is still
@@ -138,7 +153,7 @@ struct HomePage: View {
                 ExampleHomeFooter(chrome: example)
             } else {
                 HomeTextTimeline(model: model, restarts: false) { date in
-                    HomeFooter(layout: homeLayout(date), actions: actions)
+                    HomeFooter(layout: homeLayout(date), actions: actions, opening: openingForParts)
                 }
             }
         }
@@ -169,6 +184,7 @@ struct HomePage: View {
                     .transition(.opacity)
                 }
                 HomePicture(model: model, fixedTime: example?.time)
+                    .openingPart(.picture, of: openingForParts)
                     .padding(.horizontal, HomePicture.horizontalInset)
                 // The verdict on its paper piece 12 pt under the picture, then the Notes entries (D-UI-14 mock A2, D-UI-15).
                 entriesTimeline
@@ -193,8 +209,9 @@ struct HomePage: View {
 
     private func homeBody(at date: Date) -> HomeBody {
         HomeBody(
-            state: homeFrame(date), notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop,
-            noted: noted, actions: actions, onSessionShown: { sessionScrollRequests += 1 }
+            state: homeFrame(date), notesExpanded: notesExpanded, notesRowsArrived: notesRowsArrived, bodyAgeRevealed: bodyAgeRevealed,
+            mentionsWhoop: mentionsWhoop, noted: noted, actions: actions, opening: openingForParts,
+            onDataRead: { opening.begin() }, onSessionShown: { sessionScrollRequests += 1 }
         )
     }
 }
@@ -215,6 +232,8 @@ struct HomeActions {
     let rateSegment: (SegmentRatingPrompt, SelfRating, ClosedRange<Date>) -> Void
     /// Opens "See an example" (`HomeFrame.offersExample`).
     let seeExample: () -> Void
+    /// The Notes rows have appeared on the page: they may arrive (`HomeNotesUnfold.rowsAppeared`).
+    var notesRowsAppeared: () -> Void = {}
 }
 
 /// 首页的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
@@ -317,12 +336,19 @@ struct HomePicture: View {
 private struct HomeBody: View {
     let state: HomeFrame
     let notesExpanded: Bool
+    let notesRowsArrived: Bool
     let bodyAgeRevealed: Bool
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
+    /// Home's opening, or nil (the example).
+    let opening: HomeOpening?
+    /// Home's first data has been read: the opening may begin.
+    let onDataRead: () -> Void
     /// The session entry came up or changed its stretch (Home scrolls it into view, `HomePage.sessionAnchor`).
     let onSessionShown: () -> Void
+
+    @Environment(\.notebookMotion) private var motion
 
     /// VoiceOver moves to the first entry when the toggle opens the section (the toggle's value says it is open).
     @AccessibilityFocusState private var firstEntryFocused: Bool
@@ -346,12 +372,22 @@ private struct HomeBody: View {
                 HomeEntries(
                     entries: state.layout.entries, showsValues: state.layout.showsValues && state.readouts.isLoaded,
                     readouts: state.readouts, bodyAgeRevealed: bodyAgeRevealed, onRevealBodyAge: actions.revealBodyAge,
-                    onOpen: actions.openDetail, firstEntryFocus: $firstEntryFocused
+                    onOpen: actions.openDetail, firstEntryFocus: $firstEntryFocused, rowsArrived: notesRowsArrived,
+                    onRowsAppeared: actions.notesRowsAppeared
                 )
                 .padding(.top, NotebookMetrics.pieceSpacing)
-                .transition(.opacity)
+                .transition(notesTransition)
             }
         }
+        .onChange(of: state.readouts.isLoaded, initial: true) { _, isLoaded in
+            if isLoaded { onDataRead() }
+        }
+    }
+
+    /// The Notes section folds away by fading out; it unfolds row by row (`paperRow`), so in full motion it has no fade of its own
+    /// on the way in.
+    private var notesTransition: AnyTransition {
+        motion == .full ? .asymmetric(insertion: .identity, removal: .opacity) : .opacity
     }
 
     /// The verdict's card and what is on it (15 pt of card above the verdict, 4 under the toggle). Until the first settled picture
@@ -373,6 +409,7 @@ private struct HomeBody: View {
                 // card's own 15 pt, as the verdict does, so the card does not open on an empty band (Roger's iPhone, 9 November 2026).
                 HomeSummaryLine(summary: state.summary)
                     .padding(.top, state.verdict == nil && !state.offersExample ? 0 : 10)
+                    .openingPart(.summary, of: opening)
             }
             if let panel = sessionPanel {
                 SessionEntry(
@@ -395,6 +432,7 @@ private struct HomeBody: View {
         .padding(.trailing, NotebookMetrics.pieceTextTrailing - NotebookMetrics.trailingGutter)
         .frame(maxWidth: .infinity, alignment: .leading)
         .notebookPiece(seed: Self.pieceSeed, outset: NotebookMetrics.homePieceOutset)
+        .openingPart(.verdict, of: opening)
         .id(HomePage.verdictAnchor)
     }
 
@@ -428,12 +466,15 @@ private struct HomeBody: View {
 struct HomeFooter: View {
     let layout: HomeLayout.Layout
     let actions: HomeActions
+    /// Home's opening, or nil: the strip arrives with the first action, the check-in link with the second.
+    var opening: HomeOpening? = nil
 
     var body: some View {
         if layout.primary != nil || layout.showsCheckIn {
             HomeActionStrip(identifier: AccessibilityID.Scene.bottomLinks) {
                 buttons
             }
+            .openingPart(.firstAction, of: opening)
         }
     }
 
@@ -452,6 +493,7 @@ struct HomeFooter: View {
             }
             .buttonStyle(.notebookSecondary)
             .accessibilityIdentifier(AccessibilityID.Scene.checkInLink)
+            .openingPart(.secondAction, of: opening)
         }
     }
 }

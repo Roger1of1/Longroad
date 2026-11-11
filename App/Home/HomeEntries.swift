@@ -47,18 +47,25 @@ struct HomeEntries: View {
     let onOpen: (HomeLayout.Entry) -> Void
     /// VoiceOver focus on the first entry (`HomeBody` moves it there when the section opens from the toggle).
     let firstEntryFocus: AccessibilityFocusState<Bool>.Binding
+    /// The rows have been told to arrive, one after another (`paperRow`); true: they are simply there (the example).
+    var rowsArrived: Bool = true
+    /// The rows are on the page and may arrive.
+    var onRowsAppeared: () -> Void = {}
 
     var body: some View {
         VStack(spacing: NotebookMetrics.pieceSpacing) {
-            ForEach(entries, id: \.self) { entry in
-                if entry == entries.first {
-                    row(entry)
+            ForEach(entries.indices, id: \.self) { index in
+                if index == 0 {
+                    row(entries[index])
                         .accessibilityFocused(firstEntryFocus)
+                        .paperRow(index, arrived: rowsArrived)
                 } else {
-                    row(entry)
+                    row(entries[index])
+                        .paperRow(index, arrived: rowsArrived)
                 }
             }
         }
+        .onAppear(perform: onRowsAppeared)
     }
 
     @ViewBuilder
