@@ -1,8 +1,8 @@
 # Figure animation: handoff
 
-Updated 10 November 2026 (the figure branches reconciled on `claude/aesthetic-figure`: the main line's lively, never-stuck,
+Updated 11 November 2026 (the figure branches reconciled on `claude/aesthetic-figure`: the main line's lively, never-stuck,
 calm-handed figure of any body and `claude/run-cycle`'s run, ground seat, scarf, hair, joint lines and run arms in one line,
-SceneRendering 3.15.0; "Figure branches reconciled"; the calm hands: five of Home's picks slowed where a hand was fast; "Calm
+SceneRendering 3.16.0, with the older man's cane of 3.15.0; "Figure branches reconciled"; the calm hands: five of Home's picks slowed where a hand was fast; "Calm
 hands"; before it, Home's figure lively and never stuck: a deeper breath and a breeze between picks, picks every few seconds from
 more clips, the additive rule that popped `shift_weight`, a clock set back; "Home's figure lively and never stuck");
 9 November 2026 (the figure visibly alive: every posture Home shows moves, picks within
@@ -84,7 +84,7 @@ Decisions are in [D-UI-16](../specs/ui-design-decisions.md) (and D-UI-13 for the
 | First clips | Prototypes on rig v2 with stand-ins cut from her parts (chest over pelvis at the waist, a scratching hand, closed eyes): `sit_down` → `sit_idle` → `stand_up`, `scratch_head`, `stretch` | `examples/character-parts-lab/clips/`, GIFs in `docs/specs/ui-mocks/actions/` |
 | Motion library | **Drafts** (30 October): 133 key poses compiled from recipes (`clips/pose-recipes/` → `clips/poses.json`; the editor's pose panel loads them) and 20 common actions (breathe, nod, wave, yawn, look up, shade the eyes, cheer, pick up, tie a shoe, step forward and back, kick a stone, …), each with its use, key poses and the art it waits for; Roger has seen the first 15 | [`clips/LIBRARY.md`](../../examples/character-parts-lab/clips/LIBRARY.md), [`clips/POSES.md`](../../examples/character-parts-lab/clips/POSES.md), pages and GIFs in `docs/specs/ui-mocks/actions/library*`, `docs/specs/ui-mocks/poses/` |
 | Illustrator's step 2 parts brief | Written and published privately for Roger; **waits on three answers from Roger** (below), then he forwards it | `docs/ui-artist/step2-parts-v2.html` (Chinese), `parts-v2-spec.md` (English), `parts-v2/` |
-| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **Since 4 November (Roger: "全面开干"; SceneRendering 3.8.0):** standing breathes (`idle_breathe` held, the layered idle at 1) with the trigger table over it (idle picks every 20–40 s, the stretch at a session's end while standing); resting breathed without picks and running and reading kept the drawn pose until 9 November ([figure-alive notes](../research/2026-11-04-figure-alive.md)). **Since 9 November (Roger: "继续优化"; SceneRendering 3.10.0):** resting and reading sit on the ground (`claude/sit-ground`, [sit-on-the-ground notes](../research/2026-11-09-sit-ground.md)); running runs: the procedural run (`WalkGait.run`), a change of gait from and to the walk with the feet planted (`claude/run-cycle`, [run-cycle notes](../research/2026-11-09-run-cycle.md)); folding limbs keep their paint whole (the fold's turned-over strips first). **Since 10 November (SceneRendering 3.12.0, "Home's figure lively and never stuck"):** a deeper breath and a breeze on the hold, the standing figure's first pick within 1–3 s, then one after every 3–8 s of the hold from ten clips, never one twice in a row, `shift_weight` back; each stage seeded by the second it starts. **The calm hands (SceneRendering 3.14.0, "Calm hands"):** the fast hands of `shade_eyes`, `wipe_sweat`, `yawn`, `stretch` and `scratch_head` slowed. **The two lines reconciled (SceneRendering 3.15.0, "Figure branches reconciled"):** each posture of clips plays its own trigger table: standing the lively table as it is; resting and reading, seated on the ground, at the pace 3.12.0 gave resting (2–5 s, then after every 5–12 s of the seat alone) with gestures that are right for a seated figure and keep the seat, the same deeper breath and breeze; no standing clip plays over a seat; the breeze moves the scarf through its hanging model and leaves the hair alone. **DEBUG preview** of any clip, the director or the standing figure's table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
+| Actions in the app | **Release: the stretch at a focus session's end** (Roger, 30 October, D-UI-16; `main`'s `RigPoseSource` path, from Home's `focusEnd`): the version 1 stretch Roger approved, played by the merged player, every part its own art as on `main`. **Since 4 November (Roger: "全面开干"; SceneRendering 3.8.0):** standing breathes (`idle_breathe` held, the layered idle at 1) with the trigger table over it (idle picks every 20–40 s, the stretch at a session's end while standing); resting breathed without picks and running and reading kept the drawn pose until 9 November ([figure-alive notes](../research/2026-11-04-figure-alive.md)). **Since 9 November (Roger: "继续优化"; SceneRendering 3.10.0):** resting and reading sit on the ground (`claude/sit-ground`, [sit-on-the-ground notes](../research/2026-11-09-sit-ground.md)); running runs: the procedural run (`WalkGait.run`), a change of gait from and to the walk with the feet planted (`claude/run-cycle`, [run-cycle notes](../research/2026-11-09-run-cycle.md)); folding limbs keep their paint whole (the fold's turned-over strips first). **Since 10 November (SceneRendering 3.12.0, "Home's figure lively and never stuck"):** a deeper breath and a breeze on the hold, the standing figure's first pick within 1–3 s, then one after every 3–8 s of the hold from ten clips, never one twice in a row, `shift_weight` back; each stage seeded by the second it starts. **The calm hands (SceneRendering 3.14.0, "Calm hands"):** the fast hands of `shade_eyes`, `wipe_sweat`, `yawn`, `stretch` and `scratch_head` slowed. **The two lines reconciled (SceneRendering 3.16.0, "Figure branches reconciled"):** each posture of clips plays its own trigger table: standing the lively table as it is; resting and reading, seated on the ground, at the pace 3.12.0 gave resting (2–5 s, then after every 5–12 s of the seat alone) with gestures that are right for a seated figure and keep the seat, the same deeper breath and breeze; no standing clip plays over a seat; the breeze moves the scarf through its hanging model and leaves the hair alone. **DEBUG preview** of any clip, the director or the standing figure's table on Home (`-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`; 31 October, `claude/app-actions`) with the eye attachments and a strip budget | `Sources/FigureRig/FigureActionStage.swift`, `Sources/SceneRendering/RigPoseSource.swift`, `FigureActionClips.swift`; `tools/figure-rig/README.md` ("In the app") |
 | Changing an action from Roger's words | **Platform done** (30 October, round 4): tune by words (`tools/motion.js` tune, apply, stats, audit with side-view checks), new actions from one sentence (beat sheets, `make`), age and mood styles, poses from words and from drawings (`tools/pose.js`), new figures from the illustrator's PSD (`tools/character.py`, retargeting, walks by age); the repo skill `.claude/skills/figure-motion/` runs every flow. Roger chose B for `sit_down` and `scratch_head`; `stretch_big_b2` waits on him | [prompt-to-motion.md](prompt-to-motion.md), [characters.md](characters.md), `examples/character-parts-lab/clips/TUNING-LOG.md` |
 
 ## How it fits together
@@ -386,6 +386,23 @@ its own track still fading, `v2_look_sway_nod` (`t_nod` over a fading `t_sway`),
 **Media** ([`figure-lively/`](../specs/ui-mocks/figure-lively/README.md)): Home's figure before (TestFlight 1594.2) and now, 60 s
 standing and 30 s resting at Home's size by day, and a close-up on the night picture.
 
+## Figure branches reconciled (10–11 November 2026)
+
+`claude/aesthetic-figure` holds both lines: the main line's lively, never-stuck, calm-handed figure of any body and the older man
+with his cane, and `claude/run-cycle`'s run, ground seat, hanging scarf, still hair, softened joint lines and run arms. Progress
+has the entry ("Figure branches reconciled") with the numbers; the merge commit messages (`54aa7619`, `905b24db`, and the merge of
+`cc7e8e46`) record each decision.
+
+- Standing keeps the main line's table, breath and breeze; running plays the run on any body; resting and reading sit on the ground
+  with seat-safe picks at resting's pace; the breeze drives the hanging scarf, never the hair; everything per body (`FigureBody`,
+  `RigSkeleton`, `ClipRetarget`).
+- **The cane with the run and the seat.** `RigSkeleton.holdArm` (and the lab's) is the last word on the near arm. Running, the
+  hold is the walk's pose (the run is the walk solver with another gait). Seated, the shoulder is lower, so the hand with the cane
+  turns forward about the wrist until the tip is on the ground: the cane is never under the ground (`GroundSitTests`). The older
+  body plays `FigurePostureTriggers.older`: his own standing table, and the seats' tables as they are (a standing pick over a seat
+  is refused by the stage). The near hand never pushes off the ground when he sits down or stands up; the cane is his support.
+- Open question (see below, 5).
+
 ## Calm hands (10 November 2026)
 
 Roger, 10 November 2026: "可以", to the recommendation of "Home's figure lively and never stuck" to slow the fast hand moves of
@@ -533,6 +550,11 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    a focus session's end flicks its hands as the arms come down (64 PSD px change of step in a frame, against 20 for Home's picks
    now). Recommended: play the library's calm `stretch` there too (one stretch everywhere); it changes Release's focus end, so it
    waits for Roger.
+5. **The older man sitting and standing up with his cane** (11 November 2026): with the cane held, the near hand does not push off
+   the ground as `sit_ground_down` and `sit_ground_up` have it, and the cane turns forward until its tip is on the ground, ahead
+   of the hand. It is sane (never through the ground, nothing pops) but not drawn for: art may want the cane laid across the
+   knees when he sits, or planted beside him as he gets up. Nobody has seen it. Recommended: look first (`-DVFigureBody old`, the
+   resting and reading postures) and decide with the illustrator.
 
 ## Improvement backlog (known issues first)
 

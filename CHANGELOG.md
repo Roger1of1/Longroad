@@ -18,6 +18,18 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The two figure lines in one (10–11 November 2026; branch `claude/aesthetic-figure`, not merged; Roger: "全面开干", "继续优化", and
+  on the one-take tour "围巾动的很不自然，头发没必要动", "手脚关节连接的线使其更加真实", "跑步姿势的手臂摆动很不自然"): the running figure runs,
+  resting and reading sit on the ground with gestures that suit a seat, the scarf hangs and sways in the breeze, the hair stays still,
+  the joint lines are softened, and the older man's cane goes with the run and the seat. Details: docs/progress.md, "Figure
+  branches reconciled". Changed outputs:
+  - SceneRendering 3.15.0 → 3.16.0: `FigurePostures.Plan.run`, the ground seat's clips and the four seated picks, per-posture
+    trigger tables (`FigurePostureTriggers`), `ScarfModel` (the hanging scarf) and the breeze through it, softened joint lines in the
+    part images (the reference's and the older man's), `FigurePostureTriggers.older` (the older man's standing table, the seats'
+    tables as they are). `release-poses`: the moving posture cases, the stills and the home cases changed; the older man's merge
+    moved none. FigureRig goldens moved: `lab-clip-poses`, `lab-director`, `lab-character-{test_child,test_elder,old}` (the run
+    cases added), the mesh golden. Tests moved: `SceneRenderingPackageTests` (the version), `HomeLivelyTests`, `GroundSitTests`,
+    `CharacterGoldenTests`, `SceneAnimationHoldTests`. No engine version, replay number or stored byte moved.
 - The figure's spirit follows the person's energy now (10 November 2026, LP4 Step C; Roger's go in the
   [picture-combinations plan](docs/plans/2026-11-10-picture-combinations-plan.md) §3): the head, the step and the cadence follow
   the latest answer to "How do you feel?" for up to 3 hours (cut by a recorded sleep and the 04:00 scene day), else the body's
