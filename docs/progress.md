@@ -255,6 +255,29 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The picture-combinations preregistration run on Linux (11 November 2026; a preview, not official numbers; section 44 and
+  44h. in [replay-previews-linux.md](replay-previews-linux.md)).** Run as approved at `2d85783a`, in a lane's worktree off
+  `claude/sleepy-meitner-fcf9up`, release build, four cores, each seed set once; the grid, objectives, metrics and tie rules
+  unchanged: `swift run -c release EngineReplayCLI --picture-combinations --approved --preset full --output <scratch>` (347 s),
+  then `swift run -c release EngineReplayCLI --picture-combinations --approved --preset holdout --selected A0,R7,C0 --output
+  <scratch>` (376 s). S0–S3 hold; no morning in the never cell; no instrument defect found.
+  - **Selection `A0,R7,C0`; the holdout confirms A and C and not B, so the picture stays today's (A0, R0, C0).**
+  - **A, the downhill: none (A0).** No candidate reaches 5–10% of mornings on Apple Watch data, where Go is about a tenth of the
+    mornings and comes in short runs: the best, G3 (Go held 3 mornings), marks 2.8% (holdout 2.5%); the margin family at most
+    0.7%. Nothing to confirm. (WHOOP-format, reported only: G3 7.0%.)
+  - **B, the age's reference window: R7 selected, not confirmed; R0 stays.** On the tuning seeds R7 cuts I(age; tier) from 0.0096
+    to 0.0002 bits (a child on 26% of Go, Steady and Care mornings alike, against 37% / 26% / 18%) and passes every face-validity
+    check. On the holdout it keeps the dependence low (0.0003 against 0.0081) but a child's day on the two nights after an
+    infection cluster rises to 24% against R0's 17% (bound R0 + 5), so B.7 fails. No reselection (RH passed the holdout but was
+    not selected); another reference would be a new preregistration with new seeds.
+  - **C, the strain day: C0 recommended, and the holdout agrees.** Under C1 the strain mornings are 0 / 58 / 42 child / middle /
+    old (holdout 0 / 57 / 43), old under the 50% C.5 asks; the six nights after a red, most strain mornings, are 62% middle.
+  - The yardstick, today's picture: a median of 5 distinct pictures per four weeks (P10–P90 3–7), 10 of the 15 cells, I(age;
+    slope) 0.0250 bits; the gentle slope with the middle age is 38% of mornings.
+  - **Nothing is adopted:** each part needs Roger's decision on the result (preregistration section E.5); as previewed, no part
+    would change what a person sees. **Next:** the Mac run of both presets for the official section 44 and 44h. (section E.6,
+    `--output docs/replay-results.md`, the holdout with the Mac's own printed selection), then each part explained to Roger in
+    plain Chinese (E.7).
 - **The figure's daily age, phase 2: the prototype shows it (11 November 2026, a lane from `d41d573f`; no Mac round yet).** Roger
   asked on 10 November for "a complete version" now that figures of other ages are painted; all of the design note's recommendations
   stand ([design note](plans/2026-11-10-figure-daily-age-design.md), sections 8–11).
