@@ -307,6 +307,23 @@ struct CharacterGoldenTests {
         let pose: [String: Any] = ["stand": ["uarm": 1, "farm": 2, "hand": 3], "walk": ["uarm": 1, "farm": 2, "hand": 3]]
         #expect(refused { $0["holds"] = ["hand": "near", "prop": "cane", "tip": [1, 2], "pose": pose] })   // test_child has no cane
         #expect(refused { $0["holds"] = ["hand": "near", "prop": "face", "tip": [1, 2], "pose": pose] })
+        // The far arm in the walk and the stand: "still" or "swing".
+        #expect(!refused { $0["arms"] = ["far": "swing"] })
+        #expect(refused { $0["arms"] = ["far": "wave"] })
+        // A held prop's step (the older man's cane, `holds.plant`): a leg to step with, a stance within the cycle, two leans.
+        let old = try JSONSerialization.jsonObject(with: Data(contentsOf: CharacterFixture.bodyURL("old"))) as! [String: Any]
+        func stepRefused(_ change: (inout [String: Any]) -> Void) -> Bool {
+            var file = old, holds = old["holds"] as! [String: Any], plant = holds["plant"] as! [String: Any]
+            change(&plant)
+            holds["plant"] = plant
+            file["holds"] = holds
+            let data = try! JSONSerialization.data(withJSONObject: file)
+            return (try? FigureBody(json: data)) == nil
+        }
+        #expect(!stepRefused { _ in })
+        #expect(stepRefused { $0["with"] = "left" })
+        #expect(stepRefused { $0["stance"] = 1.2 })
+        #expect(stepRefused { $0["tilt"] = [10] })
         // A TEST-ONLY body carries the marker the release check refuses in a shipping build.
         #expect(good["marker"] as? String == "LONGROAD-TEST-ONLY-FIGURE-BODY" && good["testOnly"] as? Bool == true)
     }
