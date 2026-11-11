@@ -1350,6 +1350,420 @@
         }
       }
     },
+    "detail.energy.how %lld %@" : {
+      "comment" : "Energy page: how the figure's energy is figured.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answer to “How do you feel?” counts for %lld hours, or until a recorded sleep or %@, whichever comes first. Without one, the figure follows an estimate from your sleep and the time of day, the same forecast as the sky. On a day your body is recovering it is kept steady at most. The slope does not change with it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你对“感觉怎样？”的回答管 %lld 小时，到记录到的下一次睡眠或 %@ 为止，以先到的为准。没有回答时，小人跟着按你的睡眠和时段做的估计走，和天空是同一个预报。身体在恢复的日子里，它最多保持平稳。坡度不跟着它变。"
+          }
+        }
+      }
+    },
+    "detail.energy.lead.estimated" : {
+      "comment" : "Energy page lead: the energy is estimated.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recent answer, so this is estimated from your sleep and the time of day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近没有回答，所以这是按你的睡眠和时段估计的。"
+          }
+        }
+      }
+    },
+    "detail.energy.lead.expired" : {
+      "comment" : "Energy page lead: the answer expired and there is no estimate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your last answer has expired, and there is no estimate without last night's sleep."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一次的回答已过时效，没有昨晚的睡眠也估计不了。"
+          }
+        }
+      }
+    },
+    "detail.energy.lead.heldBack" : {
+      "comment" : "Energy page lead on a strain day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your body is recovering today, so the figure is kept steady at most."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天身体在恢复，所以小人最多保持平稳。"
+          }
+        }
+      }
+    },
+    "detail.energy.lead.reported" : {
+      "comment" : "Energy page lead: the energy is the person's answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your answer. The figure walks with this energy until it expires."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你的回答。到时效结束前，小人都按这份精力走。"
+          }
+        }
+      }
+    },
+    "detail.energy.lead.unknown" : {
+      "comment" : "Energy page lead: nothing to follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer yet today, and no estimate without last night's sleep."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天还没有回答，没有昨晚的睡眠也估计不了。"
+          }
+        }
+      }
+    },
+    "detail.figureAge.about" : {
+      "comment" : "Today's age page: a part about the person's usual.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和平常差不多"
+          }
+        }
+      }
+    },
+    "detail.figureAge.below" : {
+      "comment" : "Today's age page: a part below the person's usual.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常差一些"
+          }
+        }
+      }
+    },
+    "detail.figureAge.better" : {
+      "comment" : "Today's age page: a part better than the person's usual.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Better than your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常好"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.ago %lld %@" : {
+      "comment" : "Week strip, spoken: an earlier day's age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld days ago, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 天前，%2$@"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.today %@" : {
+      "comment" : "Week strip, spoken: today's age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today, %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天，%@"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.yesterday %@" : {
+      "comment" : "Week strip, spoken: yesterday's age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday, %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天，%@"
+          }
+        }
+      }
+    },
+    "detail.figureAge.how" : {
+      "comment" : "Today's age page: the method sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Against your own recent days, never your birthday or other people. Set once each morning and kept all day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和你自己最近的日子比，不看生日，也不和别人比。每天早上定一次，当天不变。"
+          }
+        }
+      }
+    },
+    "detail.figureAge.letter.child" : {
+      "comment" : "Week strip label under a child's head (one letter).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小"
+          }
+        }
+      }
+    },
+    "detail.figureAge.letter.middle" : {
+      "comment" : "Week strip label under a grown-up's head (one letter).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "G"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大"
+          }
+        }
+      }
+    },
+    "detail.figureAge.letter.none" : {
+      "comment" : "Week strip label for a day without an age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "–"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "–"
+          }
+        }
+      }
+    },
+    "detail.figureAge.letter.old" : {
+      "comment" : "Week strip label under an old-timer's head (one letter).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "老"
+          }
+        }
+      }
+    },
+    "detail.figureAge.none" : {
+      "comment" : "Week strip, spoken: a day without an age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No age set"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有定年龄"
+          }
+        }
+      }
+    },
+    "detail.figureAge.part.heart" : {
+      "comment" : "Today's age page: the night's heart part.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night's heart"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚的心跳"
+          }
+        }
+      }
+    },
+    "detail.figureAge.part.movement" : {
+      "comment" : "Today's age page: yesterday's steps part.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday's movement"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天的活动"
+          }
+        }
+      }
+    },
+    "detail.figureAge.part.sleep" : {
+      "comment" : "Today's age page: the sleep part.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night's sleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚的睡眠"
+          }
+        }
+      }
+    },
+    "detail.figureAge.parts" : {
+      "comment" : "Today's age page: heading of the three parts.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Against your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和你的平常比"
+          }
+        }
+      }
+    },
+    "detail.figureAge.week" : {
+      "comment" : "Today's age page: heading of the week strip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last seven days"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近七天"
+          }
+        }
+      }
+    },
     "detail.firstRun.history.body" : {
       "comment" : "Under the history line on the first-run detail page.",
       "extractionState" : "manual",
@@ -4551,6 +4965,258 @@
         }
       }
     },
+    "home.energy.band.drained" : {
+      "comment" : "Energy entry sentence: the figure's energy band now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low on energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力不足"
+          }
+        }
+      }
+    },
+    "home.energy.band.high" : {
+      "comment" : "Energy entry sentence: the figure's energy band now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plenty of energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力充沛"
+          }
+        }
+      }
+    },
+    "home.energy.band.low" : {
+      "comment" : "Energy entry sentence: the figure's energy band now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A little low on energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力有点不足"
+          }
+        }
+      }
+    },
+    "home.energy.band.steady" : {
+      "comment" : "Energy entry sentence: the figure's energy band now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steady energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力平稳"
+          }
+        }
+      }
+    },
+    "home.energy.estimated" : {
+      "comment" : "Energy entry stamp: the energy is estimated from the body, not answered.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "估计"
+          }
+        }
+      }
+    },
+    "home.energy.estimated.until %@" : {
+      "comment" : "Energy entry line: the estimate and until when it holds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your sleep and the time of day, until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按你的睡眠和时段估计，到 %@ 为止"
+          }
+        }
+      }
+    },
+    "home.energy.expired %@" : {
+      "comment" : "Energy entry line: the last answer's time, no longer counted.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noted %@ · expired"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 记下 · 已过时效"
+          }
+        }
+      }
+    },
+    "home.energy.heldBack" : {
+      "comment" : "Energy entry line on a strain day: the figure's energy is capped at steady.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept steady today while your body recovers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天身体在恢复，小人最多保持平稳"
+          }
+        }
+      }
+    },
+    "home.energy.noted %@" : {
+      "comment" : "Energy entry stamp: when the person answered How do you feel.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noted %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 记下"
+          }
+        }
+      }
+    },
+    "home.energy.noted.now" : {
+      "comment" : "Energy entry stamp when the answer's time is unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已记下"
+          }
+        }
+      }
+    },
+    "home.energy.unknown" : {
+      "comment" : "Energy entry sentence: neither an answer nor an estimate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not known yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还不知道"
+          }
+        }
+      }
+    },
+    "home.energy.unknown.context" : {
+      "comment" : "Energy entry line when energy is not known: where to answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer “How do you feel?” and the figure follows"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答“感觉怎样？”，小人就跟着变"
+          }
+        }
+      }
+    },
+    "home.energy.until %@" : {
+      "comment" : "Energy entry line: until when the answer counts.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到 %@ 为止"
+          }
+        }
+      }
+    },
+    "home.energy.wait.context" : {
+      "comment" : "Energy entry line while it waits for data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follows your answers and last night's sleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟着你的回答和昨晚的睡眠"
+          }
+        }
+      }
+    },
     "home.entry.bodyAge.label" : {
       "comment" : "Small-caps label of the Body age entry on Home and its detail page.",
       "extractionState" : "manual",
@@ -4565,6 +5231,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "身体年龄"
+          }
+        }
+      }
+    },
+    "home.entry.energy.label" : {
+      "comment" : "Energy entry label on Home and its detail page (LP4 Step C).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力"
+          }
+        }
+      }
+    },
+    "home.entry.figureAge.label" : {
+      "comment" : "Notes entry label: the figure's age today (the daily age, phase 2).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's age"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的年龄"
           }
         }
       }
@@ -4637,6 +5339,330 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "天气"
+          }
+        }
+      }
+    },
+    "home.figureAge.child" : {
+      "comment" : "Today's age entry and page title: a child's day (playful, never a verdict).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A child's day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小孩的一天"
+          }
+        }
+      }
+    },
+    "home.figureAge.middle" : {
+      "comment" : "Today's age entry and page title: a grown-up's day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A grown-up's day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大人的一天"
+          }
+        }
+      }
+    },
+    "home.figureAge.old" : {
+      "comment" : "Today's age entry and page title: an old-timer's day (playful, never a verdict).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An old-timer's day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "老人的一天"
+          }
+        }
+      }
+    },
+    "home.figureAge.pending" : {
+      "comment" : "Today's age entry before this morning's age is set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not set yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没定"
+          }
+        }
+      }
+    },
+    "home.figureAge.pending.context" : {
+      "comment" : "Today's age entry line before this morning's age is set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set each morning once last night is in."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天早上昨晚的数据进来后定一次。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.child.movement" : {
+      "comment" : "Today's age reason: a child's day from yesterday's steps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You moved more than usual yesterday."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天比平常走得多。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.child.nightHeart" : {
+      "comment" : "Today's age reason: a child's day from last night's heart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your heart was calmer than usual last night."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚心跳比平常更平稳。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.child.sleepLength" : {
+      "comment" : "Today's age reason: a child's day from sleep length.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You slept longer than usual."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常多睡了一会儿。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.child.usual" : {
+      "comment" : "Today's age reason: a child's day with no single stand-out part.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A lighter day than usual."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常轻松一些。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.middle.travel" : {
+      "comment" : "Today's age reason: travel makes a grown-up's day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're travelling, so today isn't compared."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在路上，今天不作比较。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.middle.usual" : {
+      "comment" : "Today's age reason: a grown-up's day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About your usual."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和平常差不多。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.old.lateBedtime" : {
+      "comment" : "Today's age reason: an old-timer's day from a later bedtime.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A later night than usual."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚比平常睡得晚。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.old.movement" : {
+      "comment" : "Today's age reason: an old-timer's day from yesterday's steps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday was quieter than usual."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天比平常动得少。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.old.nightHeart" : {
+      "comment" : "Today's age reason: an old-timer's day from last night's heart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your heart ran above its usual last night. Take it gently."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚心率比平常高，慢慢来。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.old.sleepLength" : {
+      "comment" : "Today's age reason: an old-timer's day from a short night.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A shorter night than usual."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚比平常睡得少。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.old.strain" : {
+      "comment" : "Today's age reason: the strain override (the wording approved for the alert).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your nights point to extra strain. An easy day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这几晚显示身体负荷偏大，今天放轻松。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.old.unwell" : {
+      "comment" : "Today's age reason: the person marked feeling unwell.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You said you're not feeling well. Rest is the plan."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你说身体不适，今天以休息为主。"
+          }
+        }
+      }
+    },
+    "home.figureAge.reason.old.usual" : {
+      "comment" : "Today's age reason: an old-timer's day with no single stand-out part.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A heavier day than usual. Take it gently."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常吃力一些，慢慢来。"
           }
         }
       }
@@ -9988,6 +11014,60 @@
         }
       }
     },
+    "scene.summary.age.child" : {
+      "comment" : "Home's summary line, first part: today's age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A child's day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小孩的一天"
+          }
+        }
+      }
+    },
+    "scene.summary.age.middle" : {
+      "comment" : "Home's summary line, first part: today's age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A grown-up's day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大人的一天"
+          }
+        }
+      }
+    },
+    "scene.summary.age.old" : {
+      "comment" : "Home's summary line, first part: today's age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An old-timer's day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "老人的一天"
+          }
+        }
+      }
+    },
     "scene.summary.join %@ %@" : {
       "comment" : "Home's summary line: joins two parts (Gentle slope · Clear).",
       "extractionState" : "manual",
@@ -10308,6 +11388,132 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "版本"
+          }
+        }
+      }
+    },
+    "settings.agePreview.child" : {
+      "comment" : "Beta builds only: the preview draws a child.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Child"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小孩"
+          }
+        }
+      }
+    },
+    "settings.agePreview.footer" : {
+      "comment" : "Beta builds only: what the preview does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draws the figure at another age for the rest of today. Nothing is recorded."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天剩下的时间把小人画成另一个年龄，不记录任何东西。"
+          }
+        }
+      }
+    },
+    "settings.agePreview.hint" : {
+      "comment" : "Beta builds only: VoiceOver hint of the preview row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes the preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换预览"
+          }
+        }
+      }
+    },
+    "settings.agePreview.middle" : {
+      "comment" : "Beta builds only: the preview draws a grown-up.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grown-up"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大人"
+          }
+        }
+      }
+    },
+    "settings.agePreview.old" : {
+      "comment" : "Beta builds only: the preview draws an old-timer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Old-timer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "老人"
+          }
+        }
+      }
+    },
+    "settings.agePreview.title" : {
+      "comment" : "Beta builds only: the figure drawn at another age for today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figure preview (beta)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小人预览（测试版）"
+          }
+        }
+      }
+    },
+    "settings.agePreview.today" : {
+      "comment" : "Beta builds only: the preview follows today's age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
           }
         }
       }

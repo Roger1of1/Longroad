@@ -41,12 +41,26 @@ public enum MethodsContent {
                 zhHans: "天空是接下来一到三小时的精神预报（晴、多云、下雨），不是真实天气，也不是明天。"
             ),
             LocalizedCopy(
-                en: "The figure itself has three dimensions: build (changes over months and reflects the gap between your baseline age and your actual age, not your age itself), energy (this morning's status), and posture (what you're doing right now).",
-                zhHans: "小人本身有三个轴：体型（几个月才变，表达基准年龄与实际年龄的差值，不表达绝对年龄）、精神头（今晨的状态）、姿态（你此刻在做什么）。"
+                en: "The figure itself has three dimensions: age (each morning a child's, a grown-up's or an old-timer's day, today against your own recent days; see the next section), energy (how much energy you have right now: your latest answer to “How do you feel?” for up to three hours, otherwise an estimate from your sleep and the time of day, the same forecast as the sky; on a day your body is recovering it stays steady at most), and posture (what you're doing right now). The slope doesn't follow your energy: it shows this week against your own month.",
+                zhHans: "小人本身有三个轴：年龄（每天早上定：小孩的一天、大人的一天或老人的一天，是今天和你自己最近的日子比；见下一节）、精神头（你此刻的精力：最近一次「感觉怎样？」的回答，最多管三小时；没有回答时按你的睡眠和时段估计，和天空是同一个预报；身体在恢复的日子里最多保持平稳）、姿态（你此刻在做什么）。坡度不跟着精力变：它表达这一周与你自己这个月相比。"
             ),
             LocalizedCopy(
                 en: "When the figure or the slope is drawn as an unfinished sketch, data is incomplete or still calibrating. The app never passes off old values as today's.",
                 zhHans: "小人或坡面画成没描完的线稿，说明数据不全或还在校准：app 绝不用旧值冒充今天的值。"
+            ),
+        ]),
+        MethodsSection(topic: .figureAge, title: LocalizedCopy(en: "The figure's age each morning", zhHans: "小人每天早上的年龄"), paragraphs: [
+            LocalizedCopy(
+                en: "Each morning, once last night is in, the figure is drawn as a child, a grown-up or an old-timer. It reads three things you already have: last night's heart (sleeping heart rate, overnight HRV where your watch records it, and breathing when it runs above usual), last night's sleep (how long, and a later bedtime than usual), and yesterday's steps. Each is compared only with your own usual, never with your birthday, your body age or other people.",
+                zhHans: "每天早上，昨晚的数据进来之后，小人会画成小孩、大人或老人。它读你已经有的三样东西：昨晚的心跳（睡眠心率、手表记录时的夜间 HRV、比平常高时的呼吸）、昨晚的睡眠（睡了多久、是不是比平常睡得晚）和昨天的步数。每一样只和你自己的平常比，不看生日、不看身体年龄，也不和别人比。"
+            ),
+            LocalizedCopy(
+                en: "Your best quarter of recent days is a child's day, the hardest quarter an old-timer's day, and the rest a grown-up's day, ranked against your own days of the last eight weeks. For your first three weeks a fixed line stands in until there are enough of your own days. Nights that point to extra strain, or a day you mark as feeling unwell, make an old-timer's day; travelling makes a grown-up's day, because those nights aren't compared. The age is set once each morning and stays the same all day, and it is a picture of your days, not a measurement.",
+                zhHans: "你最近日子里最好的四分之一是小孩的一天，最吃力的四分之一是老人的一天，其余是大人的一天，都和你自己最近八周的日子排。头三周你自己的日子还不够，先用一条固定的线。几晚显示身体负荷偏大、或你标了身体不适的那天，是老人的一天；出行的日子是大人的一天，因为那几晚不作比较。年龄每天早上定一次，当天不变；它是你这些日子的一幅画，不是测量。"
+            ),
+            LocalizedCopy(
+                en: "If you have a menstrual cycle, recording it in the Health app makes the figure fairer to it: heart rate runs a little higher in the second half of the cycle, and the app can only allow for that when it knows the phase. Turning body age off in Settings also keeps the figure a grown-up every day.",
+                zhHans: "如果你有月经周期，在健康 app 里记录它会让小人对它更公平：周期后半段心率会略高一些，app 只有知道处在哪个阶段时才能把它算进去。在设置里关掉身体年龄，小人也会每天都是大人。"
             ),
         ]),
         MethodsSection(topic: .dataSources, title: LocalizedCopy(en: "Where the numbers come from", zhHans: "数字从哪来"), paragraphs: [

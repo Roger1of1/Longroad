@@ -51,8 +51,25 @@ import Foundation
 /// none of today's data, are bitwise 3.9.0 apart from `sceneVersion` (`FigureColorTests.unchangedOutsideTheDecision`). The expansion
 /// (`SceneTimelineBuilder`) is unchanged, but it adds a focus walk's Δu whenever the figure is not sketched, so a calibrating user's
 /// figure now walks during a walking segment (LP5 audit gap G6). The forecast, the recognizer and the snapshot encoding are unchanged.
+/// 3.11.0 (10 November 2026, LP4 Step C; Roger's go in `docs/plans/2026-11-10-picture-combinations-plan.md` §3; design
+/// `docs/plans/2026-10-22-lp4-scene-axes-design.md` and its 30 October addendum): the figure's spirit follows current energy. Production
+/// composes with `SpiritPolicy.currentEnergy`: spirit is the latest explicit energy answer while it is valid (3 hours, cut by a
+/// recorded sleep and the 04:00 scene day; LP4-D5's bands), else the body's prediction from the sky's forecast (`.predicted`), else
+/// unknown (the Steady vector), and never the slope's tier. On an acute yellow or red day (`SettlementFacts.isAcuteStrain`) the drawn
+/// band is never above steady (`SceneConstants.Scene.CurrentEnergy.strainCeiling`, plan row R3); the slope stays steep.
+/// `SceneParameters.spiritReading` carries the reading (nil under `.morningTier`), and the expansion takes it at each entry from the
+/// snapshot's `currentEnergyInputs` (with the new `ceiling`), adding entries where it changes, so the app and the widgets change the
+/// spirit on time with the app asleep. The `.morningTier` policy still composes and expands bitwise as 3.10.0 apart from
+/// `sceneVersion` (`MorningTierGoldenTests`); the slope, sky, body, posture, position and the forecast are unchanged.
+/// 3.12.0 (11 November 2026, the figure's daily age, phase 2; design note `docs/plans/2026-11-10-figure-daily-age-design.md`, Roger's
+/// "可以" of 10 November and his request of the same day for "a complete version"): `SettlementFacts.figureAge` (the current cycle's
+/// recorded `figureAgeShadow` level, read by AppCore, never recomputed) becomes `SceneParameters.figureAge` (`SceneComposer.figureAge`:
+/// a grown-up's day when body age is off; nil while the figure is the no-data sketch), and the expansion carries it unchanged all day,
+/// so the app and the widgets draw the day's body from the stored snapshot. Both fields are optional and not encoded when nil:
+/// facts without a level compose and expand bitwise as 3.11.0 apart from `sceneVersion` (`MorningTierGoldenTests`,
+/// `FigureAgeSceneTests`). The spirit, slope, sky, body, posture, position and the forecast are unchanged.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.10.0"
+    public static let version = "3.12.0"
 }

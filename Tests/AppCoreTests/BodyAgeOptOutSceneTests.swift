@@ -40,4 +40,34 @@ struct BodyAgeOptOutSceneTests {
         #expect(reopened.ageLine == "比实际 −3 岁 (35–39)")
         #expect(reopened == SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans))
     }
+
+    @Test("The figure's age (phase 2): the record's level reaches a current settlement's facts only; body age off draws a grown-up")
+    func figureAgeFacts() throws {
+        let settlement = try Fixture.settlement()
+        let current = SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .en, figureAge: .old)
+        #expect(current.figureAge == .old)
+        #expect(SceneInputsBuilder.facts(settlement: settlement, freshness: .stale, language: .en, figureAge: .old).figureAge == nil)
+        let pending = SceneInputsBuilder.facts(
+            settlement: settlement, freshness: .pendingNewerCycle(hasSleepRecord: true), language: .en, figureAge: .child
+        )
+        #expect(pending.figureAge == nil)
+        #expect(SceneInputsBuilder.facts(settlement: settlement, report: nil, freshness: .current, language: .en, figureAge: .child)
+            .figureAge == .child)
+        // No record: as before.
+        #expect(SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .en).figureAge == nil)
+        let optedOut = SceneInputsBuilder.facts(
+            settlement: settlement, freshness: .current, language: .en, bodyAgeOptOut: true, figureAge: .old
+        )
+        let parameters = SceneComposer.compose(SceneInputs(
+            facts: optedOut, ladder: MicrolifeLadder(sleepMicrolives: 0, sleepMinimum: 0, stepKnots: [0, 10_000], microliveKnots: [0, 1]),
+            stepsNow: 5_000, stepRatePerMinute120: nil,
+            activity: ActivityRecognizerState(
+                current: .sedentary, candidate: nil, candidateBuckets: 0, exitGraceRemaining: 0, stateSince: nil,
+                lastExerciseEnd: nil, lastHeartRateAt: nil
+            ),
+            exerciseRecovery: 0, weather: .clear, body: BodyShapeState(), session: nil, subtitle: "", now: Fixture.at(day: 0, hour: 10),
+            habitualBedtime: nil
+        ))
+        #expect(parameters.figureAge == .middle, "one switch: body age off keeps a grown-up's day")
+    }
 }

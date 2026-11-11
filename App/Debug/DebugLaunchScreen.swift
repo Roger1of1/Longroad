@@ -54,6 +54,8 @@ enum DebugLaunchScreen: String {
     case detailWeather
     case detailBodyAge
     case detailRoad
+    /// The "Today's age" page (the daily age's phase 2; the screenshot tour's `detail-figureAge`).
+    case detailFigureAge
     /// Home with its Notes section open (D-UI-14): the readout entries unfolded under the summary line, as after a tap on "Notes"
     /// (UI tests, the accessibility audit and the screenshot tour).
     case homeMore
@@ -299,6 +301,7 @@ enum DebugLaunchScreen: String {
         case .detailWeather: .weather
         case .detailBodyAge: .bodyAge
         case .detailRoad: .road
+        case .detailFigureAge: .figureAge
         default: nil
         }
     }

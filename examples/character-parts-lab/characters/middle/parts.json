@@ -1,0 +1,171 @@
+{
+ "version": 2,
+ "canvas": [
+  2571,
+  1668
+ ],
+ "images": {
+  "eye.open": {
+   "bbox": [
+    974,
+    192,
+    1036,
+    247
+   ]
+  },
+  "face": {
+   "bbox": [
+    868,
+    116,
+    1052,
+    328
+   ]
+  },
+  "farm_near": {
+   "bbox": [
+    888,
+    636,
+    1014,
+    958
+   ]
+  },
+  "hair": {
+   "bbox": [
+    833,
+    78,
+    1066,
+    286
+   ]
+  },
+  "hand_near.relaxed": {
+   "bbox": [
+    918,
+    925,
+    1007,
+    1075
+   ]
+  },
+  "mouth.smile": {
+   "bbox": [
+    992,
+    294,
+    1023,
+    301
+   ]
+  },
+  "neck": {
+   "bbox": [
+    887,
+    246,
+    963,
+    351
+   ]
+  },
+  "scarf_collar": {
+   "bbox": [
+    835,
+    274,
+    1025,
+    397
+   ]
+  },
+  "scarf_tail.blown": {
+   "bbox": [
+    639,
+    367,
+    924,
+    746
+   ]
+  },
+  "shin_far": {
+   "bbox": [
+    845,
+    1110,
+    960,
+    1491
+   ]
+  },
+  "shin_near": {
+   "bbox": [
+    850,
+    1112,
+    969,
+    1493
+   ]
+  },
+  "shoe_far": {
+   "bbox": [
+    883,
+    1452,
+    1039,
+    1560
+   ]
+  },
+  "shoe_near": {
+   "bbox": [
+    883,
+    1452,
+    1039,
+    1560
+   ]
+  },
+  "thigh_far": {
+   "bbox": [
+    858,
+    796,
+    1038,
+    1184
+   ]
+  },
+  "thigh_near": {
+   "bbox": [
+    855,
+    799,
+    1031,
+    1190
+   ]
+  },
+  "torso": {
+   "bbox": [
+    752,
+    348,
+    1052,
+    1323
+   ]
+  },
+  "uarm_near": {
+   "bbox": [
+    885,
+    395,
+    1006,
+    729
+   ]
+  }
+ },
+ "slots": {
+  "eye": {
+   "default": "open",
+   "attachments": [
+    "open"
+   ]
+  },
+  "hand_near": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed"
+   ]
+  },
+  "mouth": {
+   "default": "smile",
+   "attachments": [
+    "smile"
+   ]
+  },
+  "scarf_tail": {
+   "default": "blown",
+   "attachments": [
+    "blown"
+   ]
+  }
+ }
+}

@@ -40,6 +40,13 @@
 #                             figure-body-test_*.json`, tools/figure-rig/gen_art.py): project.yml leaves those files and their
 #                             images out of every configuration but Debug (EXCLUDED_SOURCE_FILE_NAMES); found in a shipping build,
 #                             the TEST-ONLY bodies (made from the first PSD's pixels, never art) would ship
+#    Release only (RELEASE_ONLY_NEEDLES): what the Beta and Internal builds compile in on purpose and the public App Store build
+#    must not contain:
+#      FigureAgePreview       the beta builds' figure preview (the daily age's phase 2, 11 November 2026): the app's
+#                             `FigureAgePreviewSetting` / `FigureAgePreviewRow` and the App Group key `LongroadFigureAgePreview`
+#                             the app and the widget read, all under `#if LONGROAD_FREE` (`App/Home/DrawnFigure.swift`,
+#                             `Widget/WidgetStoreAccess.swift`); found in Release, the public build would let a person draw an age
+#                             their days did not give
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
 #    NSPrivacyAccessedAPITypes, every required-reason API category its executable references (Apple, "Describing use of required
@@ -67,6 +74,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion)
+# Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
+RELEASE_ONLY_NEEDLES=(FigureAgePreview)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
@@ -149,8 +158,12 @@ products_dir() {
 }
 
 check_needles() {
-  local config=$1 app=$2 needle hits status file
-  for needle in "${NEEDLES[@]}"; do
+  local config=$1 app=$2 needle hits status file needles
+  needles=("${NEEDLES[@]}")
+  if [ "${config}" = Release ]; then
+    needles+=("${RELEASE_ONLY_NEEDLES[@]}")
+  fi
+  for needle in "${needles[@]}"; do
     status=0
     hits=$(grep -r -l -a -F -- "${needle}" "${app}") || status=$?
     if [ "${status}" = 0 ]; then
@@ -271,7 +284,11 @@ for config in ${CONFIGS}; do
   check_needles "${config}" "${app}"
   check_manifests "${config}" "${app}"
   if [ "${FINDINGS}" = "${before}" ]; then
-    echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete)"
+    if [ "${config}" = Release ]; then
+      echo "   ${config}: clean ($((${#NEEDLES[@]} + ${#RELEASE_ONLY_NEEDLES[@]})) needles absent; privacy manifests complete)"
+    else
+      echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete)"
+    fi
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"
 done

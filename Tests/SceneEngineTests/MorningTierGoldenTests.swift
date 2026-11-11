@@ -68,13 +68,15 @@ struct MorningTierGoldenTests {
     static let recordedVersion = "3.8.0"
 
     /// The snapshot bytes the app would write for this composition (no timelines; generated at `now`), under `recordedVersion`.
-    /// `addingSketch`: flags put back before encoding (the 3.9.0 calibration sketch, `hash(_:legacyCalibrationSketch:)`).
+    /// `addingSketch`: flags put back before encoding (the 3.9.0 calibration sketch, `hash(_:legacyCalibrationSketch:)`). The spirit
+    /// reading is kept (nil under `.morningTier`, so those bytes are the recorded ones).
     static func bytes(_ parameters: SceneParameters, at now: Date, addingSketch: SketchFlags = []) throws -> Data {
         let pinned = SceneParameters(
             slopeTier: parameters.slopeTier, position: parameters.position, projectedPosition: parameters.projectedPosition,
             weather: parameters.weather, body: parameters.body, spirit: parameters.spirit, posture: parameters.posture,
             keyframePhase: parameters.keyframePhase, sketch: parameters.sketch.union(addingSketch), figureOpacity: parameters.figureOpacity,
-            subtitle: parameters.subtitle, ageLine: parameters.ageLine, sceneVersion: recordedVersion
+            subtitle: parameters.subtitle, ageLine: parameters.ageLine, sceneVersion: recordedVersion,
+            spiritReading: parameters.spiritReading, figureAge: parameters.figureAge
         )
         return try SceneSnapshotCodec.encode(SceneSnapshot(
             base: pinned, generatedAt: now, weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil,
@@ -175,6 +177,28 @@ struct MorningTierGoldenTests {
             #expect(switched.body == legacy.body && switched.position == legacy.position, "\(name)")
             #expect(switched.figureOpacity == legacy.figureOpacity && switched.ageLine == legacy.ageLine, "\(name)")
             #expect(switched.sceneVersion == legacy.sceneVersion, "\(name)")
+        }
+    }
+
+    // MARK: - LP4 Step C (SceneEngine 3.11.0): the .currentEnergy fingerprint next to the legacy one
+
+    /// The grid under `.currentEnergy` with every LP4 input populated (`withCurrentEnergy`), FNV-1a 64 of the same snapshot bytes
+    /// (version pinned as above, the spirit reading included). Computed on Linux on 10 November 2026 from this source; the grid stays
+    /// off libm (the prediction is given as transitions), so the bytes are the same on macOS; the Mac round confirms it.
+    static let currentEnergyHash: UInt64 = 0x78c6_9e49_69b0_6a02
+
+    @Test("Step C: the grid under .currentEnergy composes to its recorded bytes; the .morningTier rollback still gives the legacy hash")
+    func currentEnergyGolden() throws {
+        let switched = Self.grid().map { ($0.name, Self.withCurrentEnergy($0.inputs, policy: .currentEnergy)) }
+        let hash = try Self.hash(switched)
+        #expect(hash == Self.currentEnergyHash, "0x\(String(hash, radix: 16))")
+        #expect(hash != Self.goldenHash)
+        let rollback = Self.grid().map { ($0.name, Self.withCurrentEnergy($0.inputs, policy: .morningTier)) }
+        #expect(try Self.hash(rollback) == Self.goldenHash)
+        // Every switched case draws the answer's reading (drained, valid for another 2 h 50 min) and carries it.
+        for (name, inputs) in switched {
+            let composed = SceneComposer.compose(inputs)
+            #expect(composed.spiritReading?.source == .reported && composed.spiritReading?.band == .drained, "\(name)")
         }
     }
 

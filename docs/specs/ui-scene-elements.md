@@ -2,6 +2,8 @@
 
 > 2026-10-08 整理：四路读代码与规格、每路一名核查员逐条对代码，再汇总（云端设计会话的工作流产出）。全部定义取自 app 已有的代码与规格，本文**没有新增定义**；要新加的定义以后记在 `ui-design-decisions.md`，标「新增」。
 
+> **10 November 2026 (SceneEngine 3.11.0, LP4 Step C, Roger's go in `docs/plans/2026-11-10-picture-combinations-plan.md` §3):** the figure's spirit follows the person's energy **now** (an answer to "How do you feel?" for up to 3 hours, else the body's estimate from the sky's forecast, else unknown), no longer the morning's slope tier; on an acute yellow or red day it is never above steady. It changes during the day, on time in the widgets. The 精神头 section and the overview row below say how; "一天的状态看坡度和小人的精神头" in the next paragraph now holds for the slope only.
+
 > **9 November 2026 (SceneEngine 3.10.0, Roger's decision after TestFlight 1567.2: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"; spec 10.6).** The figure sketch (`figureSketch`) now has one source: the picture has none of today's data (no main sleep this morning, no step sample today, no scored settlement; `SceneComposer.hasTodayData`), plus the all-sketch pictures with no snapshot, locked or entitlement pending. Body-age calibration (also in every unsettled snapshot) only locks the body (`lockedBody`): the figure is in color, walks a focus session's walking segments, and VoiceOver reads its position. Low watch wear yesterday changes nothing in the picture (the report's partial haze still says it in the details); without step samples the figure is in color at u = 0 with no projection. Wherever this document says calibration or low wear sketches the figure, freezes Δu or silences the position word (the overview rows, sections 小人线稿与体型锁, 位置 u, 虚线投影, 专注会话, 旁白, and open item 8 below), read it with this rule; open item 8 and LP5 audit gap G6 are closed. The sketch keeps the 0.55 layer opacity and still sits at the start.
 
 画面是一面山坡：一面坡、坡上一个小人、天上的天气、最下面一行字。每个元素只表达一种时间尺度。**几个月**的变化看小人的体型和虚实，年龄数字也属于这一层（组件里点小人出 3 秒年龄行；app 里在画面之外的首页身体年龄条目——默认遮住——与详情页，2026-10-09 起，A4）。**一天**的状态看坡度和小人的精神头，早上结算后当天不变，字幕行里的日动作也在这一层。**几个小时**的变化看天气（晴、多云、雨）、小人在坡上的位置和他前方的虚线投影。**此刻**看小人的姿态和专注计时。数据不够时，画面画成「没画完」的样子，表示「还不知道」：坡画成虚线，天空留白，小人画成线稿。画面绝不拿旧值冒充今天。画面上只有三种数字或字（app 的读数区在画面之外出数字，D-UI-8，不算在这里）：组件里点小人后出现 3 秒的年龄行、「走 N 分钟」这类动作参数、Live Activity 上的钟点。
@@ -15,16 +17,17 @@
 | 元素 | 画面上是什么 | 代表什么 | 多久变 | 缺数据时 |
 |---|---|---|---|---|
 | 基准年龄 Δ 与区间（底层） | 不直接画；驱动体型、不透明度、年龄行 | 按慢指标折算，比同龄同性别典型人年轻或老几岁 | 每周 | 校准中：app 首页条目给早期估计（Early estimate + 一道刻痕，A10），组件年龄行「校准中」，体型锁持平，小人线稿 |
-| 体型 | 脊柱前倾、步幅、背包、拄杖 | 几个月尺度上身体偏年轻还是偏老 | 每周挪一小步，约 3 个月看得出 | 持平档 |
+| The figure's age (since 11 November 2026, the daily age's phase 2) | Which painting of the person's figure family is drawn: a child, a grown-up or an old-timer (today: the older man on old-timer's days, the reference otherwise) | Today against the person's own recent days: last night's heart and sleep, yesterday's steps | Set once each morning at settlement, fixed for the day | No record (no level that morning, a stale or pending picture) or the no-data sketch: the reference figure; body age off: a grown-up every day |
+| 体型 | 脊柱前倾、步幅、背包、拄杖 | 几个月尺度上身体偏年轻还是偏老（since 10 November 2026 the figure's age above replaces it in the picture; only κ is still drawn） | 每周挪一小步，约 3 个月看得出 | 持平档 |
 | 不透明度 α | 小人从略虚到全实（0.7–1.0） | 身体年龄估计的把握 | 每周 | 线稿时改用 0.55 |
 | 坡度 | 坡角 0° / 5° / 11° / 18° | 今天身体的阻力，和自己最近 4 周比 | 每天结算一次，上屏后当天不变 | 缓坡 5° + 虚线 |
-| 精神头 | 眼睛高光、抬头或低头、抬脚高度、步频 | 与坡度同一档：人今天精不精神 | 同坡度 | 按 Steady |
+| 精神头 | 眼睛高光、抬头或低头、抬脚高度、步频 | The person's energy now (since LP4 Step C, 10 November 2026; until then the slope's tier): the latest answer to "How do you feel?" while valid, else the body's estimate | At an answer, at its end (3 h, a recorded sleep, 04:00) and at each predicted change; on time in the widgets | The Steady vector; text says "not known yet" |
 | 线稿态总览 | 四个标志：坡面虚线、天空空白、小人线稿、体型锁 | 今天哪部分还不知道 | 随结算和场景刷新 | 本身就是缺数据的画法 |
 | 坡面虚线 | 细、淡、不填色的 5° 虚线坡 | 今天的坡还没判断 | 随快照 | — |
 | 小人线稿与体型锁 | 半透明、下半身淡出的小人；体型固定持平 | 小人身上的数据暂时不可信 | 随快照 | — |
 | 陈旧、待打分、组件过期 | 退回虚线坡、空天空、线稿小人，字幕换成系统句 | 画面上的判断不是今天的 | 36 h、新周期、当地 04:00 | — |
 | 「有点不对劲」 | 无独立画面；possible 把平地收成缓坡，likely 画陡坡 | 夜间几项指标偏离你的平常范围 | 每次结算 | 缺的通道不计 |
-| 急性黄 / 红 | 无独立画面；陡坡 + Recover 精神头 + 静坐画歇着；红色另发推送 | 像身体在对抗感染一类的负荷 | 每晚 | 7 日窗不足时是虚线，不是陡坡 |
+| 急性黄 / 红 | 无独立画面；陡坡 + 静坐画歇着; the spirit follows current energy but never above steady (LP4 Step C, plan row R3)；红色另发推送 | 像身体在对抗感染一类的负荷 | 每晚 | 7 日窗不足时是虚线，不是陡坡 |
 | 置信 | 无独立画面；只有 low 会把平地、上坡收成缓坡 | 今天的判断有多大把握 | 每次结算 | haze 为全时没有置信 |
 | 当日冻结与修订 | 无独立画面 | 已上屏的坡当天不改，修订只记在详情层 | 每次重算 | — |
 | 晴 | 右上角一枚固定的太阳 | 接下来至少 90 分钟头脑清醒 | 按时刻表在 5 分钟格上换 | 天空空白 |
@@ -83,6 +86,32 @@
 | 组件占位线稿与锁定 | 一张全线稿 +「打开 Longroad」 | 今天还画不出来 | 按具体情形 | 本身就是缺数据的画法 |
 
 ## 逐项说明
+
+### 日尺度：the figure's age (the daily age, phase 2, 11 November 2026)
+
+**On the picture**: the figure is the person's figure family painted at today's age, a child, a grown-up or an old-timer
+(`SceneParameters.figureAge`, resolved by `SceneFigureBody.resolved(family:level:)`; the family is `AppPreferences.figureFamily`,
+default the illustrator's first figure). Painted so far: the reference (the child of Roger's words) and the older man with his cane
+(`old`); a middle-aged man comes later. A level with no painting of its own draws the nearest painted age (the younger of two as
+near), so an old-timer's day draws the older man and a grown-up's or child's day the reference. The widgets draw the same body from the stored snapshot (every family, the Lock Screen's in one ink); the
+onboarding example keeps the reference.
+
+**In words**: Home's summary line leads with it ("A child's day · Gentle slope · Clear · 62% of today's road"); Notes has "Today's
+age" with the morning record's one-line reason ("Your heart was calmer than usual last night."), opening a page with the three
+parts (better than, about or below your usual, no numbers), the last seven days as small heads with a one-letter label (C / G / O,
+小 / 大 / 老), today ringed, and one method sentence. VoiceOver adds "a child's day" (小孩的一天) after the spirit.
+
+**What it stands for**: today against the person's own recent days, never their birthday, body age or other people (design note
+`docs/plans/2026-11-10-figure-daily-age-design.md`, rule A; spec §10.2).
+
+**How often**: once each morning, at the cycle's first settlement with a level, recorded (`figureAgeShadow`) and never changed
+after; nothing moves it during the day. The week strip's first need records, once, the last seven settled cycles that had none.
+
+**Without data**: no record for the current cycle (no level that morning, a stale or pending picture) or the no-data sketch: the
+reference figure. Body age off: a grown-up's day every day, and no age in Notes or the summary line.
+
+**Beta builds only**: Settings' "Figure preview (beta)" draws another age for the rest of the day (Home and widgets), never
+recorded; the public Release build has none of it.
 
 ### 月尺度：小人的身板与虚实
 
@@ -417,12 +446,14 @@
   - 步频 → 关键帧相位的速度。
 - 按 D-UI-3，最终美术由程序转动手绘切件来表达四档，不画多套。
 
-**代表什么**：同一个人今天是精神抖擞还是拖着腿。它和坡度来自同一档：坡画的是路，精神头画的是人，合起来读作「路很陡，他也确实累了」。
+**代表什么** (LP4 Step C, SceneEngine 3.11.0, 10 November 2026): how much energy the person has **now**. Until then it was the slope's tier (原文：「它和坡度来自同一档……合起来读作『路很陡，他也确实累了』」). The slope is this week against the person's month; the spirit is this hour, so "a steep road, and a second wind this afternoon" can be drawn, and so can "a flat road, and a heavy evening".
 
-**白话算法**：不另外算，直接照抄今天坡度那一档。平地对应最精神：抬头、眼睛亮、步子轻快。陡坡对应最没劲：低头、眼神暗、拖着腿、走得慢。
+**白话算法**: if the person answered the energy question of "How do you feel?" in the last 3 hours (and has not slept since, and it is not past 4 AM), the figure shows that answer: 1 drained, 2 low, 3 steady, 4–5 high. Otherwise it shows an estimate from the body, from the same forecast as the sky: low or drained exactly when it rains, high when it is clear. With neither (no sleep record this morning, so no forecast) it is unknown and draws the steady vector. On an acute yellow or red day it is never above steady. Head up, bright eyes and light steps for high; head down, dull eyes and dragging feet for drained.
 
 **精确算法**：
-- SpiritMapper.spirit(for: effectiveStatusTier)。它和 SlopeTier 用同一个 effectiveStatusTier（报告显示档，且非临时、已打分、非 TRAVEL）；为 nil 时取 Steady。
+- `SceneComposer.compose` under `SpiritPolicy.currentEnergy` (the composition root's since Step C): `spirit` = `CurrentEnergyInputs.drawnReading(at: now).spirit`, the reading of `CurrentEnergyPolicy.reading` (newest valid answer, `validity` 3 h, cut by `knownSleepStarts` and `spiritHorizon`, corrections within 5 min; else the predicted timeline `CurrentEnergyPolicy.predictedTimeline` gated by `facts.hasSleepRecord`; else unknown) capped by `SpiritReading.capped(at:)` at `SceneConstants.Scene.CurrentEnergy.strainCeiling` (`.steady`) when `facts.isAcuteStrain`. `SceneParameters.spiritReading` carries the drawn reading (source reported / predicted / unknown, band, value, times, `uncappedBand` when capped). The slope's tier is never read. `SpiritBand.spirit` maps the band to the four vectors; unknown draws Steady.
+- The expansion (`SceneTimelineBuilder`) takes the reading at every entry from `SceneSnapshot.currentEnergyInputs` and adds `CurrentEnergyInputs.changeTimes` (answers' ends and availability, predicted changes, the horizon) as entry times, so widgets change the spirit on time.
+- The rollback `SpiritPolicy.morningTier` keeps `SpiritMapper.spirit(for: effectiveStatusTier)` (nil → Steady) bit for bit as SceneEngine 3.10.0, with `spiritReading == nil` (`MorningTierGoldenTests`).
 - 四档数值在 SceneConstants.Scene.SpiritByTier 里，是初值，属于产品判断，置信低。
 - 步频只进 KeyframeClock：
   - 相位 φ = (t × cadenceScale × 基准频率) mod 1，t = timeIntervalSinceReferenceDate。
@@ -431,9 +462,9 @@
 - app 屏最短帧间隔 1/30 s。组件里 keyframePhase 恒为 0。
 - 开了「减弱动态效果」（Reduce Motion）时，SceneRenderContext.resolved 关掉肢体动画和连续位移：animatesLimbs = false，起伏为 0，呼吸缩放为 1。
 
-**更新节奏**：与坡度相同，每天结算定一次，首次上屏后当天粘住。步频动画只在 app 满屏逐帧播放。
+**更新节奏**: at each refresh (a check-in with an energy answer refreshes at once and reloads the widget, at most 3 times a day, LP4-D16), and between refreshes at the instants the snapshot carries (an answer's end, each predicted change, the 04:00 scene day end), in the app and the widgets alike. 步频动画只在 app 满屏逐帧播放。
 
-**缺数据**：状态档缺失时取 Steady（0.8 / +3° / 0.85 / 1.00），同时坡面画虚线。缺失情形包括：等待打分、无法评分、TRAVEL、带未建立、7 日窗不足、结算陈旧、组件占位。小人是线稿时，精神头参数照算，但人物图层改用线稿的淡度。
+**缺数据**: the slope's missing states (waiting for a score, unscorable, TRAVEL, band not established, thin 7-day window, stale settlement) no longer touch the spirit. No valid answer → the estimate; no estimate either → unknown, the Steady vector (0.8 / +3° / 0.85 / 1.00) and the words "not known yet", never "steady". Placeholders and the no-data frame carry `SpiritReading.notAssessed` (same words). A missing spirit sets no line-art flag. 小人是线稿时，精神头参数照算，但人物图层改用线稿的淡度。
 
 **代码位置**：`Sources/SceneEngine/SpiritMapper.swift:8`；`Sources/SceneEngine/Spirit.swift:4`；`Sources/SceneEngine/SceneConstants+Scene.swift:69`、`:71`、`:73`、`:75`；`Sources/SceneEngine/SceneComposer.swift:31`；`Sources/SceneRendering/PlaceholderFigureStyle.swift:51`、`:52`、`:55`、`:63`、`:64`；`Sources/SceneRendering/SceneTheme+Placeholder.swift:73`、`:84`、`:86`、`:93`、`:95`；`Sources/SceneRendering/SceneRenderContext.swift:52`；`Sources/AppCore/KeyframeClock.swift:21`；`Sources/AppCore/AppCoreConstants+Screen.swift:13`、`:22`
 
@@ -2297,7 +2328,7 @@
 2. 天气：「晴 / 多云 / 下雨」（英文 Clear / Cloudy / Rain）。
 3. 小人在做什么，如「小人在走路」。
 4. 位置三档：「刚出发 / 走到半路 / 快到坡顶」，以 u = 1/3、2/3 为界。
-5. 精神头四档：「精神头足 / 平稳 / 有点低 / 很低」。
+5. 精神头四档：「精神头足 / 平稳 / 有点低 / 很低」, and since LP4 Step C "spirits not known yet" / 「精神头还不知道」 when unknown or not assessed.
 6. 「前方有一段虚线」（有投影时）。
 7. 「坡还没定」（坡面虚线时）。
 8. 「小人还是线稿」（小人是线稿时）。
@@ -2313,7 +2344,7 @@
   - 坡度词总是先读。
   - 有天气且不是 emptySky 时才读天气。
   - 小人是线稿时不读位置。
-  - 精神头：四档 Spirit 精确匹配；匹配不上时，按眼睛亮度取最近的一档。
+  - 精神头: from `SceneParameters.spiritReading` when present (`SceneVocabulary.spiritWord(for:language:)`: the band's word, the unknown word without a band; a predicted band reads like a reported one, the Energy readout says "estimated"); without a reading (the rollback, snapshots before 3.11.0, illustrations), 四档 Spirit 精确匹配；匹配不上时，按眼睛亮度取最近的一档。
   - 体型不读。年龄只在「显示年龄」动作里给出。
 - 整张画是一个读屏元素（children: .ignore）。坡下的计时细线不发声；分层叠画时，只有背景层发声。
 - 专注进度：
@@ -2487,9 +2518,9 @@
 
 ### 一、同一个数画了好几遍（重叠与冗余）
 
-1. **显示档同时驱动四样东西**：坡度、精神头、静坐 ≥ 10 分钟时的「歇着」（三个条件之一）、专注节奏表（Go 50/5、Steady 40/5、Care 30/10、Recover 25/10）。
-   - 坡画路、精神头画人，这是有意的双重表达。
-   - accessoryCircular 没有坡，只剩精神头能读出档位。accessoryInline 没有小人，只剩坡度词。精神头四档在圆形组件里必须单独读得出来。
+1. **显示档同时驱动三样东西** (four until LP4 Step C took the spirit off it, 10 November 2026)：坡度、静坐 ≥ 10 分钟时的「歇着」（三个条件之一）、专注节奏表（Go 50/5、Steady 40/5、Care 30/10、Recover 25/10）。
+   - The spirit follows current energy instead; the double reading "steep road, tired figure" is now only drawn when the energy really is low.
+   - accessoryCircular 没有坡; since Step C its figure shows the energy now, not the morning tier, and acute days show there only through the weather and the resting pose.accessoryInline 没有小人，只剩坡度词。精神头四档在圆形组件里必须单独读得出来。
 2. **不读显示档的两样东西**：
    - 动作 D 的「带下」来源读引擎的逐日带位置，不经滞回，也不经显示规则（R-A5）。
    - 动作引擎的「急性激活」= 当夜黄灯，或 7 天内有未撤销的红色。它和 likely 接近，但多了黄灯。

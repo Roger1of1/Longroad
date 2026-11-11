@@ -33,6 +33,8 @@ enum UITestReadouts {
             script = .steepRain
         case .homeLongValues:
             script = longValues
+        case .homeOldTimer:
+            script = oldTimer
         }
         return ExampleDay.make(script, at: now, calendar: calendar, language: language)
     }
@@ -41,6 +43,15 @@ enum UITestReadouts {
     /// and pushed the pencil notes past their cards): 12,345 steps at 100 % of the road, 10 h 43 min asleep (11 h in bed), and
     /// clear for 13 h 29 min, until 11:59 PM at the UI tests' 10:30 clock, then cloudy ("Then cloudy" beside the strip). Not a
     /// sample anyone sees: the screenshot tour's `home-moreLong` and `home-moreZoomed` stops and `LayoutDefectTests` use it.
+    /// The calibrated day as an old-timer's day (the figure's daily age, phase 2): the last seven mornings recorded as child,
+    /// grown-up, grown-up, old-timer, child, grown-up and, this morning, old-timer (a shorter night than usual). Not a sample anyone
+    /// sees: the screenshot tour's `home-oldTimer` and `detail-figureAge` stops and `HomeTests` use it.
+    static var oldTimer: ExampleDay.Script {
+        var script = ExampleDay.Script.calibrated
+        script.figureAges = [.child, .middle, .middle, .old, .child, .middle, .old]
+        return script
+    }
+
     static var longValues: ExampleDay.Script {
         var script = ExampleDay.Script.calibrated
         script.steps = 12_345

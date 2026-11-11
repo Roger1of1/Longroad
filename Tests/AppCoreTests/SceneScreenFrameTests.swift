@@ -57,6 +57,25 @@ struct SceneScreenFrameTests {
         #expect(SceneScreenFrame.noData.keyframePhase == 0)
     }
 
+    @Test("LP4 Step C: the no-data frame carries the not-assessed reading (never \"steady\" in words), with or without a session; the frame keeps a snapshot's reading")
+    func noDataIsNotAssessed() {
+        let start = Date(timeIntervalSinceReferenceDate: 10_000.25)
+        #expect(SceneScreenFrame.noData.spiritReading == .notAssessed)
+        let session = FocusSessionMachine.start(kind: .reading, at: start, statusTier: nil, rhythm: Rhythm(readingMinutes: 40, walkingMinutes: 5), id: UUID())
+        #expect(SceneScreenFrame.noDataParameters(at: start, session: session).spiritReading == .notAssessed)
+        #expect(SceneScreenFrame.noDataParameters(at: start).spiritReading == .notAssessed)
+        let reading = SpiritReading(source: .reported, band: .high, value: 4, observedAt: start, expiresAt: start.addingTimeInterval(3_600))
+        let base = Self.parameters(posture: .walking, spirit: Self.go, keyframePhase: 0)
+        let withReading = SceneParameters(
+            slopeTier: base.slopeTier, position: base.position, projectedPosition: base.projectedPosition, weather: base.weather,
+            body: base.body, spirit: base.spirit, posture: base.posture, keyframePhase: base.keyframePhase, sketch: base.sketch,
+            figureOpacity: base.figureOpacity, subtitle: base.subtitle, ageLine: base.ageLine, sceneVersion: base.sceneVersion,
+            spiritReading: reading
+        )
+        let frame = SceneScreenFrame.parameters(snapshot: Self.snapshot(base: withReading, generatedAt: start), at: start)
+        #expect(frame.spiritReading == reading)
+    }
+
     @Test("帧取时间线在该时刻的姿态：会话读段内画翻书")
     func frameFollowsTimeline() {
         let start = Date(timeIntervalSinceReferenceDate: 10_000)

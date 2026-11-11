@@ -802,6 +802,21 @@ function characterStills(CART, player) {
   }
   return out;
 }
+// A body with a skirt (a long coat; lab/rig.js skirtMesh): its skirt's mesh in the stills where the hem hangs from the knees or the
+// legs part (seated, crouching, bent over, a leg stretched or kicked), each a still of the lab's evalStatic posed by the player's
+// rig. The walks' meshes already hold it walking.
+const SKIRT_STILLS = [['sit_idle', 0.5, true], ['sit_stretch_legs', 0.45, true], ['sit_down', 0.8, false], ['crouch_tie_shoe', 0.4, false],
+  ['pick_up', 0.3, false], ['hands_on_knees', 0.5, false], ['kick_stone', 0.4, false], ['step_forward', 0.5, false]];
+function skirtStills(CART, player) {
+  const clips = LIBRARIES.lab, p = R.createActionPlayer(CART, WALKS, { ...player, slope: 0, seed: 1, clips });
+  if (!p.rig.meshes.some(m => m.name === 'skirt')) return null;
+  return SKIRT_STILLS.filter(([name]) => clips[name]).map(([name, share, seated]) => {
+    const c = R.parseClip(clips[name]), t = Math.round(c.duration * share * 1e4) / 1e4;
+    const o = p.evalStatic(c, t, { front: 0, ...(seated ? { seat: { ...STILL_SEAT } } : {}) });
+    p.rig.pose(o.J);
+    return { clip: name, t, slopeDegrees: 0, front: 0, seat: seated ? STILL_SEAT : null, mesh: meshesOf(p.rig, ['skirt']).skirt };
+  });
+}
 function writeCharacter(id) {
   const CART = loadArt({ character: id });
   if (!CART.character) throw new Error(`${id} is the reference figure: its goldens are the default output`);
@@ -828,9 +843,11 @@ function writeCharacter(id) {
     testClips: Object.fromEntries(TEST_CLIPS.map(c => [c.name, JSON.stringify(c)])),
     sequences, stills: stillList,
   };
+  const skirt = skirtStills(CART, player);
+  if (skirt) fixture.skirtStills = skirt;
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(fixture) + '\n');
-  console.log(`${id}: walk ${walk}, KB ${C.KB.toFixed(4)}, stills ${stillList.length}`);
+  console.log(`${id}: walk ${walk}, KB ${C.KB.toFixed(4)}, stills ${stillList.length}${skirt ? `, skirt stills ${skirt.length}` : ''}`);
   for (const s of sequences) console.log(`${s.name}: ${s.steps} steps, ${s.samples.length} samples, ${s.events.length} events`);
   console.log(`${out} (${fs.statSync(out).size.toLocaleString()} bytes)`);
 }

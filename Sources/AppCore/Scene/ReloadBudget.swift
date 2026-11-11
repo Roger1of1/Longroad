@@ -7,6 +7,7 @@ import os
 /// |---|---|
 /// | `postureOrPosition` | 距上次放行 ≥ 10 分钟 **且** 当日 < 24 次才放行 |
 /// | `settlement` | 当日 < 3 次才放行（规格「结算 1–3 次/日」做成硬上限） |
+/// | `checkIn` | After a check-in with an energy answer (LP4 Step C): fewer than 3 that local day (LP4-D16, a hard cap) |
 /// | `sessionStart` / `sessionEnd` / `exerciseEnd` / `ageLine` | 总放行，只计数 |
 /// | `foreground` | Always, counted; not in the daily total target |
 ///
@@ -30,6 +31,8 @@ public actor ReloadBudget {
         case ageLine
         /// A settlement or posture / position reload while the app is in the foreground (type doc).
         case foreground
+        /// A check-in with an energy answer (LP4 Step C, SceneEngine 3.11.0): the figure's spirit follows it (LP4-D16).
+        case checkIn
     }
 
     private let defaults: SharedDefaults
@@ -76,6 +79,11 @@ public actor ReloadBudget {
         case .settlement:
             if state.counts[reason.rawValue, default: 0] >= AppCoreConstants.Reload.dailySettlementCap {
                 logger.notice("结算 reload 当日已达 \(AppCoreConstants.Reload.dailySettlementCap) 次，跳过")
+                return nil
+            }
+        case .checkIn:
+            if state.counts[reason.rawValue, default: 0] >= AppCoreConstants.Reload.dailyCheckInCap {
+                logger.notice("Check-in reload: \(AppCoreConstants.Reload.dailyCheckInCap) already today, skipped")
                 return nil
             }
         case .sessionStart, .sessionEnd, .exerciseEnd, .ageLine, .foreground:

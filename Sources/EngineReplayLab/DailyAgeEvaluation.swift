@@ -242,7 +242,8 @@ public enum DailyAgeEvaluation {
         for day in trace.days where labelsByNight[day.night] == nil {
             labelsByNight[day.night] = day.labels
         }
-        for day in trace.days where sleepByNight[day.night] == nil {
+        // A hand-made trace may carry no rows (the unit tests); a replay trace always has the row of each day.
+        for day in trace.days where sleepByNight[day.night] == nil && trace.rows.indices.contains(day.row) {
             let row = trace.rows[day.row]
             guard let seconds = row.totalSleepTime else { continue }
             var onset: Double?

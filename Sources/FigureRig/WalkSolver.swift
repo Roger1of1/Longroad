@@ -229,6 +229,13 @@ enum WalkSolver {
         )
         let moving = p.secondary && dt > 0
         for side in 0...1 {
+            // A body whose far arm is still (character.json `arms.far`) walks and stands with it as drawn against the chest.
+            if side == 1 && K.farArmStill {
+                let local = K.shoulderLocal.far
+                arms.far = K.stillArm(shoulder: chest.point(a: local.x, b: local.y),
+                                      chestTurn: atan2(neck.y - spineMid.y, neck.x - spineMid.x) - K.restChestDirection)
+                continue
+            }
             let drawn = K.arms[side]
             let ua: Double, elbowBend: Double
             if moving {
@@ -265,6 +272,19 @@ enum WalkSolver {
                                        hand: wrist + RigMath.down(a0 + el + 6 + wristLag, K.hand), bow: bow)
         }
 
+        // A body holding a prop: the near arm on it (the stand's pose standing, the walk's walking), or planted where the walk's
+        // phase or the stand's root puts its tip (`holds.plant`).
+        if K.hold != nil {
+            var held = LabJoints(
+                hip: hip, spineMid: spineMid, neck: neck, headBase: headBase, head: head, headAngle: headAngle,
+                legs: legs, arms: arms, tail: [], tailAngles: [], groundY: lower.groundY, phase: phase, originX: lower.originX
+            )
+            let walking: Bool
+            if case .walking = posture { walking = true } else { walking = false }
+            let plan = K.plantPlan(walking: walking, hipX: s.hipX, phase: phase, distance: walking ? gait(p, slope: th).distance : 0)
+            K.plantArm(&held, plan: plan, walk: walking ? 1 : 0, tangent: tan(th * RigMath.degree))
+            arms = held.arms
+        }
         let flutterRate = looping ? 1 / p.loopSeconds! : 1.4
         let tail = ScarfModel.hang(spineMid: spineMid, neck: neck, chest: chest, dt: dt, live: moving, keep: p.secondary,
                                    state: &s.scarf, clock: s.simT, flutterRate: flutterRate, skeleton: K)

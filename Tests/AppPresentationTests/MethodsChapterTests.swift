@@ -36,13 +36,15 @@ struct MethodsChapterTests {
         }
     }
 
-    @Test("编号与样稿对得上：§ 9 记分卡、§ 10 身体年龄怎么算、§ 22 个人实验，一共 22 节")
+    /// The mock's numbering plus one since the daily age's section (§ 2, 11 November 2026) joined the picture chapter.
+    @Test("Numbering: § 2 the figure's age, § 10 the scorecard, § 11 how body age is figured, § 23 the personal experiment; 23 sections")
     func numbersMatchTheMock() {
         let entries = Self.pageEntries
-        #expect(entries.count == 22)
-        #expect(entries.firstIndex(of: .forecastScorecard).map { $0 + 1 } == 9)
-        #expect(entries.firstIndex(of: .topic(.howBodyAgeIsFigured)).map { $0 + 1 } == 10)
-        #expect(entries.firstIndex(of: .experiment).map { $0 + 1 } == 22)
+        #expect(entries.count == 23)
+        #expect(entries.firstIndex(of: .topic(.figureAge)).map { $0 + 1 } == 2)
+        #expect(entries.firstIndex(of: .forecastScorecard).map { $0 + 1 } == 10)
+        #expect(entries.firstIndex(of: .topic(.howBodyAgeIsFigured)).map { $0 + 1 } == 11)
+        #expect(entries.firstIndex(of: .experiment).map { $0 + 1 } == 23)
         #expect(entries.first == .topic(.readingTheScene))
     }
 }

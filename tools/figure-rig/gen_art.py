@@ -276,6 +276,7 @@ TEST_ONLY_PREFIX = 'test_'
 # are `first`, the default.
 DEFAULT_FAMILY = 'first'
 INK_ALPHA = 40       # a shoe's ink, as tools/watercolor-art/build_figure_parts.py finds the drawn soles
+WHOLE_LAYERS = {'torso', 'features', 'eye_hi'}   # layers the stand-ins split into slots (tools/watercolor-art/build_figure_parts.py too)
 
 
 def registry(lab):
@@ -310,6 +311,9 @@ def body_record(lab, entry, walks):
     if not test_only and cid.startswith(TEST_ONLY_PREFIX):
         sys.exit('%s: an id starting with %s is for TEST-ONLY bodies' % (cid, TEST_ONLY_PREFIX))
     images, slots = slot_images(lab, meta, art)
+    # A delivery's whole-sweater or features layer (the first PSD's names, extract_psd.py V1_NAMES) is split into slots by the
+    # stand-ins; the app draws the slots, not the layer
+    images = {k: v for k, v in images.items() if k not in WHOLE_LAYERS}
     for slot, m in (meta.get('slots') or {}).items():
         slots[slot] = (m.get('default'), list(m.get('attachments') or []))
     walk = info.get('walk') or walks.get('byAge', {}).get(info.get('age')) or walks.get('chosen')
@@ -340,6 +344,10 @@ def body_record(lab, entry, walks):
         'id': cid, 'title': info.get('title') or entry.get('title') or cid, 'age': info.get('age') or entry.get('age'),
         'family': info.get('family') or entry.get('family') or DEFAULT_FAMILY, 'testOnly': test_only,
         'walk': walk, 'style': info.get('style') or {}, 'stand': info.get('stand') or {},
+        # how the arms move in the walk and the stand (character.json `arms`: the far arm "still"), if given
+        **({'arms': info['arms']} if info.get('arms') else {}),
+        # a prop held in the near hand (character.json `holds`: the hand, the prop's slot, its tip, the arm's poses, its step), if any
+        **({'holds': info['holds']} if info.get('holds') else {}),
         'canvas': meta.get('canvas'), 'ground': ground,
         'landmarks': json.load(open(os.path.join(art, 'landmarks.json'), encoding='utf-8')),
         'images': out_images,

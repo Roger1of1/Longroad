@@ -33,7 +33,10 @@ stand-ins, never final art: no AI and no new painting, only her paint moved, mas
 A character (`--dir`, art in parts.json version 2 from tools/extract_psd.py) gets stand-ins only for the step 2 images its delivery
 lacks: chest and pelvis from a `torso` layer (split at its `waist` landmark), the shoulder cap from its upper arm and chest, and the
 missing hand, eye and mouth attachments as copies of the default (eye and mouth from the first PSD's `features` and `eye_hi` by the
-method above when the delivery has those instead). They go to `<dir>/standins/`.
+method above when the delivery has those instead). They go to `<dir>/standins/`. Two more for a side view (the grown-up, 11
+November 2026), each marked `interim` with its sources and method: a `torso` that reaches below the knees (a long coat) gives the
+`skirt` slot, its part below the hip line (the pelvis then ends there, fading into it, without the seat); and a delivery without
+the far arm gets the near arm's upper arm, forearm and hand copied to the far shoulder and shaded as the first PSD's far arm is.
 
 Deterministic: the same parts give the same pixels. A real image in art/ (named as in the spec, art/<slot>.<attachment>.png) wins
 over its stand-in when the pages and tools load the art. Needs Pillow and NumPy (build-time only).
@@ -58,6 +61,13 @@ U = 240                 # rig unit, PSD px (lab/rig.js)
 PELVIS_SHARE = 0.47     # lab/rig.js: PELVIS = 0.47 of hip -> neck base; the waist joint
 Z_WAIST = 0.06          # lab/rig.js: the waist blend, +-0.06 units either side of the waist
 CAP_R, CAP_SOFT = 74, 16
+SKIRT_OVER = 0.1        # rig units of a long coat's paint the skirt keeps above the hip line, hidden under the pelvis
+SKIRT_FADE = 0.05       # rig units over which the pelvis fades out above the hip line, into the skirt's same paint
+SKIRT_METHOD = ("the delivery's torso (a long coat) cut across the pelvis's axis at the hip (the pelvis fading out over 0.05 units above it): below the line (and 0.1 units above "
+                "it, under the pelvis) the skirt, whose part below the hip follows the thigh in front and the thigh behind "
+                "(lab/rig.js skirtMesh); above it the pelvis and the chest, without the seat")
+FAR_ARM_METHOD = ("the near arm's part (her paint) moved by the far shoulder's offset from the near one and its colour multiplied "
+                  "by the first PSD's far-over-near ratio for that part, as her far arm is drawn darker")
 EYE_SPLIT = 90          # features rows above: brow and eye; below: mouth
 # The upper lid in the features layer, PSD px from its box (as makeEyeStandIns in lab/figure-gl.js)
 LID = {"x0": 12, "x1": 56, "top": 30, "bottom": 77, "lid0": 31, "lid1": 45}
@@ -124,9 +134,11 @@ def to_image(cv, a):
     return Image.fromarray(np.round(np.clip(out, 0, 1) * 255).astype(np.uint8), "RGBA"), [x0 + cv.ox, y0 + cv.oy, x1 + cv.ox, y1 + cv.oy]
 
 
-def torso_split(cv, L, scale=1.0):
-    """chest and pelvis from the torso, with the seat from the near thigh's paint (a character: at its waist landmark, sizes by scale)."""
-    torso = cv.part("torso")
+def torso_split(cv, L, scale=1.0, torso=None, seat=True):
+    """chest and pelvis from the torso, with the seat from the near thigh's paint (a character: at its waist landmark, sizes by scale).
+    torso: the torso's paint to split (default the `torso` image); seat=False leaves the seat out (a long coat: its skirt is the
+    seat)."""
+    torso = cv.part("torso") if torso is None else torso
     hip, neck = np.array(L["hip"], float), np.array(L["neckBase"], float)
     axis = (neck - hip) / np.linalg.norm(neck - hip)
     waist = np.array(L["waist"], float) if "waist" in L else hip + PELVIS_SHARE * (neck - hip)
@@ -137,6 +149,8 @@ def torso_split(cv, L, scale=1.0):
     # The pelvis stays opaque under the whole band and a little past it, then ends softly under the chest
     top = 2 * band + 8
     pelvis_top = masked(torso, 1 - smoothstep((d - (top - 8)) / 8))
+    if not seat:
+        return chest, pelvis_top, waist
     # The seat: the near thigh's own paint round the hip, behind the thigh's axis (the buttock), under the torso
     knee = np.array(L["kneeN"], float)
     t = (knee - hip) / np.linalg.norm(knee - hip)
@@ -318,6 +332,55 @@ def build():
     return out, manifest, meta
 
 
+def skirt_split(cv, L, scale):
+    """A torso that reaches below the knees (a long coat, a dress) as (the torso above the hip line, the skirt): cut across the
+    pelvis's axis (hip -> waist) at the hip, the upper part fading out over the SKIRT_FADE units above the line. The skirt keeps
+    SKIRT_OVER units of paint above the line, under the pelvis and moving with it (lab/rig.js `skirtMesh` binds it to the pelvis
+    there), so the cut never shows: the same paint blends into itself."""
+    torso = cv.part("torso")
+    hip, waist = np.array(L["hip"], float), np.array(L["waist"], float)
+    up = (waist - hip) / np.linalg.norm(waist - hip)
+    X, Y = cv.grid()
+    depth = -((X - hip[0]) * up[0] + (Y - hip[1]) * up[1])            # px below the hip along the pelvis, + down
+    fade = SKIRT_FADE * U * scale
+    return (masked(torso, 1 - smoothstep((depth + fade) / fade)),
+            masked(torso, (depth >= -SKIRT_OVER * U * scale).astype(np.float64)))
+
+
+def long_garment(meta, L):
+    """Whether the delivery's torso is a long coat or a dress: its paint reaches below both knees."""
+    box = meta["images"].get("torso", {}).get("bbox")
+    return bool(box) and "waist" in L and box[3] > max(L["kneeN"][1], L["kneeF"][1])
+
+
+def shifted(a, dx, dy):
+    """A canvas window's array moved by whole px (dx right, dy down), zero where nothing moves in."""
+    out = np.zeros_like(a)
+    h, w = a.shape[:2]
+    ys, yd = (slice(0, h - dy), slice(dy, h)) if dy >= 0 else (slice(-dy, h), slice(0, h + dy))
+    xs, xd = (slice(0, w - dx), slice(dx, w)) if dx >= 0 else (slice(-dx, w), slice(0, w + dx))
+    out[yd, xd] = a[ys, xs]
+    return out
+
+
+def far_shade(slot):
+    """How much darker the first PSD draws a far limb than the near one: the far part's mean colour over the near one's, per channel
+    (her opaque pixels; art/). The far arm's stand-ins are the near arm's paint times this."""
+    def mean(name):
+        a = np.asarray(Image.open(ART / f"{name}.png").convert("RGBA"), np.float64)
+        return a[..., :3][a[..., 3] > 250].mean(axis=0)
+    return np.clip(mean(f"{slot}_far") / mean(f"{slot}_near"), 0.0, 1.0)
+
+
+def far_arm(cv, L, near_key, slot):
+    """The near arm's part copied to the far side: moved by the far shoulder's offset from the near one (the far arm's landmarks are
+    the near arm's moved by it) and shaded as the first PSD's far arm is (far_shade)."""
+    dx, dy = (int(round(L["shoulderF"][i] - L["shoulderN"][i])) for i in (0, 1))
+    a = shifted(cv.part(near_key), dx, dy)
+    a[..., :3] *= far_shade(slot)
+    return a
+
+
 def build_character(art):
     """Stand-ins for what a character's delivery (parts.json version 2) lacks; see the module's docstring."""
     meta = json.loads((art / "parts.json").read_text())
@@ -327,26 +390,44 @@ def build_character(art):
     scale = span(L) / span(ref)          # the upper arm against the first PSD's: sizes the cap and the waist band
     have = set(meta["images"])
     cv = Canvas(meta, art, "images")
-    images, notes = {}, {}
+    images, notes, interim = {}, {}, {}
     if not {"chest", "pelvis"} <= have and "torso" in have:
-        chest, pelvis, waist = torso_split(cv, L, scale)
-        images["chest"], notes["chest"] = chest, "torso above the waist, fading out across the waist band"
-        images["pelvis"], notes["pelvis"] = pelvis, "torso below the waist, plus the seat from thigh_near's paint"
+        if "skirt" not in have and long_garment(meta, L):
+            # A long coat or a dress: the part below the hip line is the skirt, which follows both thighs; the pelvis ends at the
+            # hip without a seat (the skirt covers it)
+            upper, skirt = skirt_split(cv, L, scale)
+            chest, pelvis, waist = torso_split(cv, L, scale, torso=upper, seat=False)
+            images["skirt"], notes["skirt"] = skirt, "torso below the hip line (a long coat or a dress), from 0.1 units above it"
+            interim["skirt"] = {"interim": True, "sources": ["torso"], "method": SKIRT_METHOD, "replacedBy": "skirt"}
+            images["chest"], notes["chest"] = chest, "torso above the waist, fading out across the waist band"
+            images["pelvis"], notes["pelvis"] = pelvis, "torso from the hip line to the waist (no seat: the skirt covers it)"
+        else:
+            chest, pelvis, waist = torso_split(cv, L, scale)
+            images["chest"], notes["chest"] = chest, "torso above the waist, fading out across the waist band"
+            images["pelvis"], notes["pelvis"] = pelvis, "torso below the waist, plus the seat from thigh_near's paint"
     if "shoulder_near" not in have and "uarm_near" in have:
         body = "chest" if "chest" in have else "torso"
         if body in have:
             images["shoulder_near"] = shoulder_cap(cv, L, body, scale)
             notes["shoulder_near"] = f"soft round cap of the paint at the near shoulder (uarm_near over {body})"
+    # A side view that hides the far arm behind the body (extract_psd.py FAR_ARM): the near arm copied to the far side, darker
+    slots_have = {k.split(".")[0] for k in have}
+    if not slots_have & {"uarm_far", "farm_far", "hand_far"} and {"uarm_near", "farm_near", "hand_near"} <= slots_have:
+        for far, near, slot in [("uarm_far", "uarm_near", "uarm"), ("farm_far", "farm_near", "farm"),
+                                ("hand_far.relaxed", "hand_near.relaxed", "hand")]:
+            images[far] = far_arm(cv, L, near, slot)
+            notes[far] = f"copy of {near}, moved to the far shoulder and shaded as the first PSD's far {slot}"
+            interim[far] = {"interim": True, "sources": [near], "method": FAR_ARM_METHOD, "replacedBy": far}
     slots = {}
     for slot, names in {**HANDS, "eye": EYES, "mouth": MOUTHS}.items():
         default = f"{slot}.{names[0]}"
-        if default not in have:
+        if default not in have and default not in images:
             continue
         slots[slot] = {"default": names[0], "attachments": names}
         for n in names[1:]:
             k = f"{slot}.{n}"
             if k not in have:
-                images[k], notes[k] = cv.part(default), f"copy of {default}"
+                images[k], notes[k] = (cv.part(default) if default in have else images[default]), f"copy of {default}"
     if "features" in have and "eye_hi" in have and not any(k.startswith(("eye.", "mouth.")) for k in have):
         eyes, mouths, _ = face_parts(cv)
         for n, a in eyes.items():
@@ -365,7 +446,8 @@ def build_character(art):
         "standIns": True,
         "note": "Stand-ins made by tools/make_standins.py from this character's own parts for what its delivery lacks. Not final art.",
         "canvas": meta["canvas"],
-        "images": {k: {"bbox": box, "from": notes[k]} for k, (im, box) in sorted(out.items())},
+        "images": {k: dict({"bbox": box, "from": notes[k]}, **({"interim": interim[k]} if k in interim else {}))
+                   for k, (im, box) in sorted(out.items())},
         "slots": slots,
     }
     return out, manifest

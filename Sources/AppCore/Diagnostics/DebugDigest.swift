@@ -68,6 +68,7 @@ public enum DebugDigest {
                 value: "\(number(base.spirit.eyeBrightness, 2)) / \(number(base.spirit.headPitchDegrees, 0))° / "
                     + "\(number(base.spirit.footLift, 2)) / \(number(base.spirit.cadenceScale, 2))"
             ),
+            DebugRow(label: "精神头读数", value: spiritSummary(base.spiritReading, timeZone: timeZone)),
             DebugRow(label: "姿态", value: base.posture.rawValue),
             DebugRow(label: "线稿态", value: sketchNames(base.sketch)),
             DebugRow(label: "不透明度", value: number(base.figureOpacity, 2)),
