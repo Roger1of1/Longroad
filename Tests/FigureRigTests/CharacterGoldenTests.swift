@@ -3,8 +3,8 @@ import Testing
 @testable import FigureRig
 
 /// Another body against the parts lab (`createRig` on an art with `character`; docs/handoffs/characters.md): the TEST-ONLY bodies
-/// `test_elder` and `test_child` read from the tables gen_art.py writes for them, measured, walking and standing as the lab's rig
-/// does on them, and their own slots skinned as the lab skins them.
+/// `test_elder` and `test_child` and the older man `old` (who holds a cane) read from the tables gen_art.py writes for them,
+/// measured, walking and standing as the lab's rig does on them, and their own slots skinned as the lab skins them.
 @Suite("Bodies match the parts lab")
 struct CharacterGoldenTests {
     static let pointTolerance = 0.01
@@ -15,13 +15,18 @@ struct CharacterGoldenTests {
     @Test("a body's file reads: its id, age, family, walk, style, and its art's slots", arguments: CharacterFixture.bodies)
     func reads(_ id: String) throws {
         let body = try CharacterFixture.body(id)
-        #expect(body.id == id && body.isTestOnly && !body.isReference && body.family == FigureBodyCatalog.referenceFamily)
-        let elder = id == "test_elder"
+        #expect(body.id == id && body.isTestOnly == id.hasPrefix("test_") && !body.isReference && body.family == FigureBodyCatalog.referenceFamily)
+        let elder = id != "test_child"
         #expect(body.age == (elder ? "old" : "child"))
         #expect(body.walkName == (elder ? "older" : "child") && body.gait == WalkGait.preset(named: body.walkName))
         #expect(body.tempo == (elder ? 1.15 : 0.95) && body.spirit == 1)
+        // Only the older man holds a prop: the cane, in his near hand, drawn in its own slot.
+        #expect((body.skeleton.hold != nil) == (id == "old"))
+        #expect(body.slots!.bendingHair.contains { $0.slot == .cane } == (id == "old"))
         let slots = Set(try #require(body.slots).bendingHair.map(\.slot))
-        #expect(slots.isSuperset(of: [.pelvis, .chest, .eye, .mouth, .shoulderNear, .hair, .scarfTail, .scarfCollar]), "\(slots)")
+        #expect(slots.isSuperset(of: [.pelvis, .chest, .eye, .mouth, .shoulderNear, .hair, .scarfCollar]), "\(slots)")
+        // The older man's scarf tail is hidden in his file (his picture has none): no tail slot.
+        #expect(slots.contains(.scarfTail) == (id != "old"), "\(slots)")
         // Its eye has the five attachments, its own painted ones and the stand-ins.
         let eye = try #require(body.slots?.bendingHair.first { $0.slot == .eye })
         #expect(Set(eye.images.keys) == ["open", "half", "closed", "up", "smile"])
@@ -48,7 +53,8 @@ struct CharacterGoldenTests {
             ("near shoulder a", K.shoulderLocal.near.x, c.shoulderLocal[0].a), ("far shoulder b", K.shoulderLocal.far.y, c.shoulderLocal[1].b),
         ]
         for (name, swift, lab) in pairs { #expect(abs(swift - lab) < 1e-9, "\(id) \(name): \(swift), the lab \(lab)") }
-        #expect(K.kb < 1 && K.kb > 0.5, "\(id): a smaller body")
+        // The test bodies are smaller than the reference; the older man's legs are drawn longer.
+        #expect(id == "old" ? K.kb > 1 && K.kb < 1.3 : K.kb < 1 && K.kb > 0.5, "\(id): legs \(K.kb) of the reference's")
     }
 
     @Test("a body walks its own walk on its legs and stands its own stand, within 0.01 px of the lab", arguments: CharacterFixture.bodies)
@@ -297,6 +303,10 @@ struct CharacterGoldenTests {
             $0["images"] = i
         })
         #expect(refused { $0["stand"] = ["lean": [1, 2]] })
+        // A prop held: only in the near hand, only a prop slot the body has an image for.
+        let pose: [String: Any] = ["stand": ["uarm": 1, "farm": 2, "hand": 3], "walk": ["uarm": 1, "farm": 2, "hand": 3]]
+        #expect(refused { $0["holds"] = ["hand": "near", "prop": "cane", "tip": [1, 2], "pose": pose] })   // test_child has no cane
+        #expect(refused { $0["holds"] = ["hand": "near", "prop": "face", "tip": [1, 2], "pose": pose] })
         // A TEST-ONLY body carries the marker the release check refuses in a shipping build.
         #expect(good["marker"] as? String == "LONGROAD-TEST-ONLY-FIGURE-BODY" && good["testOnly"] as? Bool == true)
     }
@@ -339,8 +349,10 @@ struct FigureBodyCatalogTests {
         #expect(FigureBodyCatalog.bundled.entries.allSatisfy { !$0.id.hasPrefix("test_") })
         #expect(FigureBodyCatalog.bundled.resolve(family: "first", age: .middle).id == "young")   // until a middle-aged body ships
         #expect(FigureBody.bundled("young") === FigureBody.reference && FigureBody.bundled("test_elder") == nil)
+        // The older man ships: the first family's old age resolves to him in the bundled catalog (Release does not ask yet).
+        #expect(FigureBodyCatalog.bundled.resolve(family: "first", age: .old).id == "old" && FigureBody.bundled("old")?.id == "old")
         // A catalog of loaded bodies: the test bodies by their own families and ages.
-        let bodies = try CharacterFixture.bodies.map(CharacterFixture.body)
+        let bodies = try CharacterFixture.testBodies.map(CharacterFixture.body)
         let catalog = FigureBodyCatalog(bodies: bodies)
         #expect(catalog.resolve(family: "first", age: .old).id == "test_elder")
         #expect(catalog.resolve(family: "first", age: .child).id == "test_child")

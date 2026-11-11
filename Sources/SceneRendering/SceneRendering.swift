@@ -119,6 +119,13 @@ import SwiftUI
 /// and beats are the same, each clip 0.1–0.53 s longer. Unchanged: the frozen version 1 stretch a walking figure plays at a focus
 /// session's end (`FigureActionClips.stretch`), every other clip, the tables, the stills and the frame rate (`release-poses`:
 /// the two "home" cases changed, their first 20 s picking some of these clips; every other case as in 3.13.0).
+///
+/// 3.15.0 (10 November 2026, the older man; docs/handoffs/characters.md, "The older man"): the illustrator's older man ships as
+/// a body (FigureRig's `figure-body-old.json` and his images `figure-part-old-<key>.png`), with a prop slot, the cane, held in his
+/// near hand (character.json `holds`: the near arm keeps one pose against the chest, the cane drawn rigidly with the hand, its
+/// tip never under the ground), and an older body's pose source plays calmer standing picks (`FigurePostureTriggers.forAge`:
+/// `FigureActionTriggers.older`, without the kick and the stretch). Only the DEBUG launch argument `-DVFigureBody old` draws him
+/// until the choice of body is wired. Without a body every build draws exactly as in 3.14.0 (`release-poses`: all cases as before).
 public enum SceneRendering {
-    public static let version = "3.14.0"
+    public static let version = "3.15.0"
 }

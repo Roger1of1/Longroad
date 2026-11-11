@@ -64,8 +64,9 @@ GENERATED = ['Sources/FigureRig/Resources', 'Sources/FigureRig/FigureRigArt.swif
 
 
 # The bodies the Swift player's retargeting is held to the lab on (Tests/FigureRigTests, CharacterGoldenTests): the TEST-ONLY
-# bodies, whose goldens tools/figure-rig/fixtures/lab-character-<id>.json are regenerated with the reference's.
-GOLDEN_BODIES = ['test_elder', 'test_child']
+# bodies and the older man (who holds a cane), whose goldens tools/figure-rig/fixtures/lab-character-<id>.json are regenerated
+# with the reference's.
+GOLDEN_BODIES = ['test_elder', 'test_child', 'old']
 
 
 def run(args, what, cwd=ROOT, quiet=False):
@@ -178,7 +179,7 @@ def regenerate():
     run(['node', 'tools/figure-rig/export_clip_poses.js'], 'the Swift player\'s lab goldens (export_clip_poses.js)')
     for body in GOLDEN_BODIES:
         run(['node', 'tools/figure-rig/export_clip_poses.js', '--character', body],
-            'the lab goldens on the TEST-ONLY body %s (export_clip_poses.js --character)' % body)
+            'the lab goldens on the body %s (export_clip_poses.js --character)' % body)
 
 
 def tests(skip):
