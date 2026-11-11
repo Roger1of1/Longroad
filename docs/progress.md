@@ -44,6 +44,21 @@ and Roger. SceneRendering **3.19.0**, one note after the main line's 3.18.0 (the
   passed (17 release-pose cases as before; the seam and speck checks clean); `intake.py`, `gen_art.py`, `build_figure_parts.py`
   and `sync_clips.py` `--check` clean; the lab tests (test_player 47, test_motion_tune 22, test_smoothness 11, clip_check,
   test_characters 9, test_run 7, test_scarf 8) pass; `tools/linux-check/run.sh` 3028 tests in 444 suites passed (no bitwise-fingerprint failure on this run); `tools/linux-check/app-typecheck/run-all.sh` status 0. Linux cannot verify the Metal path, SwiftUI, a phone's look, the UI tests or the macOS fingerprints.
+- **Third merge of the main line (11 November 2026, `4243a8a4`: the daily age's second phase, the grown-up's coat, the stepping cane;
+  SceneRendering 3.19.0)**: Release now draws the child, the grown-up or the older man by the morning's age, so everything above runs
+  on all three (contact sheet: `docs/specs/ui-mocks/actions/bodies-run-seat.jpg`: each walking, running, resting and reading on
+  the gentle slope). Judgment calls: (1) the older man's cane keeps version 1's pose in the run and his far arm swings in it
+  (`WalkGait.isRun`, as a body scales the gait's lengths); on the seat the cane's tip stays on or over the ground (measured by
+  `GroundSitTests`); (2) the grown-up's coat hung below the hillside when he sat, so its back panel is turned back about the hip
+  until the hem is on the ground (`FigureSkin`, the lab's `hung`; `LabJoints.tangent`, `RigSkeleton.skirtHem`); (3) the grown-up's far
+  hand under the ground at 0.7 s of `sit_ground_up` rests on it (`ClipRetarget.restHands`); (4) the seated 30 fps fold check allows one
+  hole pixel in a pose (the reading page turn at 35.3 s). Moved: `lab-clip-poses`, `lab-director`, `lab-character-*` (four bodies,
+  the run and the grown-up's seat), the grown-up's and the older man's part images; `release-poses` none (17 cases as before); the
+  tour videos are byte for byte as before (the child is unchanged). Checks: `ci-tests.sh --small-stack` 506 tests in 89 suites;
+  `linux-check/run.sh` 3038 tests in 444 suites (private `LINUX_CHECK_DIR`: the default `/tmp/longroad-linux-check` is shared with
+  other sessions and was overwritten mid-run once); app-probe `check` all passed; `app-typecheck/run-all.sh` status 0; the lab
+  tests and the four `--check` tools clean. Needs art or the Mac: the coat's panels as two layers, the older man's seated pose with the
+  cane (handoff, open questions 5 and 6); the Mac round as below.
 - **The Mac round must check**: `SceneRenderingTests` (HomeLivelyTests and the version pin 3.19.0), `FigureRigTests`, the UI
   tests, a look on a phone at the run, the seat (resting and reading) and, with `-DVFigureBody old`, the older man running,
   sitting and standing up with his cane.
