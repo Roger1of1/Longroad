@@ -27,6 +27,9 @@ struct WatercolorFigureLayer: View {
     let theme: SceneTheme
     let silhouette: SceneColor?
     let poseSource: any FigurePoseSource
+    /// Picture 2: the figure's light and the ground its shadow falls on (`WatercolorPictureLife`). The default draws the figure
+    /// alone, unlit.
+    var life = WatercolorPictureLife()
 
     @Environment(\.sceneFigurePreview) private var figurePreview
     /// The picture this figure is drawn in (`FigurePicture`; Home sets one), for its moving requests.
@@ -56,7 +59,10 @@ struct WatercolorFigureLayer: View {
                 focusEnd: focusEnd, actions: figurePreview?.actions, silhouette: silhouette, poseSource: source, displayScale: displayScale,
                 postureFreezeAt: figurePreview?.postureFreezeAt, picture: figurePicture, fallback: { AnyView(canvasClock) }
             ) {
+                // The Metal path (DEBUG) draws the figure's frames itself: the pool under it is the still's.
+                life.shadow(under: source.pose(for: request(time: nil)), at: parameters.position, layout: layout, body: figureBody?.body)
                 metal
+                    .colorMultiply(life.light.color)
             } else {
                 canvasClock
             }
@@ -120,7 +126,7 @@ struct WatercolorFigureLayer: View {
     /// `resumesHold`: the first frame after the clock held one (`FigurePoseRequest.resumesHold`). `logs`: a tick of the clock, which
     /// the frame log records (not the held frame drawn again).
     private func figure(at position: Double, time: TimeInterval?, resumesHold: Bool = false, logs: Bool = true) -> some View {
-        let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
+        let placement: FigurePlacement = FigurePlacement.scene(layout, at: position, bodyScale: FigureBodyFit.scale(of: figureBody?.body))
         let poseRequest: FigurePoseRequest = request(time: time, resumesHold: resumesHold)
         let box: CGRect = placement.rect(WatercolorArt.figureCanvas)
         let anchor: CGRect = placement.rect(FigurePartArt.restBounds)
@@ -128,7 +134,7 @@ struct WatercolorFigureLayer: View {
         let pose: FigurePose = time == nil
             ? source.pose(for: poseRequest)
             : FigureSignposts.pose(parameters.posture.rawValue) { source.pose(for: poseRequest) }
-        return WatercolorFigure(
+        let drawn = WatercolorFigure(
             pose: pose,
             style: WatercolorFigureStyle(parameters: parameters),
             placement: placement.relative(to: box.origin),
@@ -139,6 +145,8 @@ struct WatercolorFigureLayer: View {
             frameTime: time,
             figureBody: figureBody
         )
+        // Always applied (white by day and in a sketch), so the figure's identity and its clock never change with the light.
+        .colorMultiply(life.light.color)
         .overlay(alignment: .topLeading) {
             Color.clear
                 .frame(width: anchor.width, height: anchor.height)
@@ -148,6 +156,11 @@ struct WatercolorFigureLayer: View {
                 .allowsHitTesting(false)
         }
         .position(x: box.midX, y: box.midY)
+        // Picture 2: under the figure's parts, the pool of ground pigment this frame's pose leaves.
+        return ZStack(alignment: .topLeading) {
+            life.shadow(under: pose, at: position, layout: layout, body: figureBody?.body)
+            drawn
+        }
     }
 }
 

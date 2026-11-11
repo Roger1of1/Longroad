@@ -55,8 +55,12 @@ func exportLayout(_ path: String) -> Int32 {
         for slope in SlopeTier.allCases {
             let layout = frame.layout(slope)
             let washed: Bool = frame.name == PictureFrame.home.name || frame.name == PictureFrame.tour.name
-            let poses: [FigurePose] = !washed ? [] : frame.canvas == .appScreen
-                ? picturePoses(slope).everyday + picturePoses(slope).stretch : picturePoses(slope).stills
+            // Every body Release draws: the reach holds the child's, the grown-up's and the older man's figures.
+            let poses: [(pose: FigurePose, bodyScale: Double)] = !washed ? [] : pictureBodies.flatMap { body in
+                let made = picturePoses(slope, body: body)
+                let poses: [FigurePose] = frame.canvas == .appScreen ? made.everyday + made.stretch : made.stills
+                return poses.map { (pose: $0, bodyScale: FigureBodyFit.scale(of: body)) }
+            }
             var road: [[String: Any]] = []
             for step in 0...20 {
                 let u = Double(step) / 20
@@ -70,7 +74,10 @@ func exportLayout(_ path: String) -> Int32 {
                     "u": u, "ground": point(layout.groundPoint(at: u)), "weather": point(place.center), "side": Double(place.side),
                     "skies": skies, "figureUnit": placement.pointsPerUnit, "figureOrigin": point(placement.origin),
                 ]
-                let parts: [CGRect] = poses.flatMap { $0.parts.compactMap { drawnBounds($0, placement) } }
+                let parts: [CGRect] = poses.flatMap { entry in
+                    let placed = FigurePlacement.scene(layout, at: u, bodyScale: entry.bodyScale)
+                    return entry.pose.parts.compactMap { drawnBounds($0, placed) }
+                }
                 if let first = parts.first {
                     entry["reach"] = rect(parts.dropFirst().reduce(first) { $0.union($1) })
                 }
@@ -137,27 +144,44 @@ private func clearance(of parts: [CGRect], from pieces: [SkyPiece], sunDrop: CGF
 /// The poses Release plays on `slope`, as Home's clock asks for them at 30 fps. Everyday: a walk for over two steps, 20 s of
 /// standing, of resting and of reading with their picks (a look around, a look up at the sky, a nod, a deep breath, a yawn).
 /// The stretch: a focus session's end, the arms out and overhead, and the step back into the walk. And every posture's still.
-private func picturePoses(_ slope: SlopeTier) -> (everyday: [FigurePose], stretch: [FigurePose], stills: [FigurePose]) {
-    if let made = madePicturePoses[slope] { return made }
+/// With `body` (a bundled body's table: the grown-up `middle` with her long coat, the older man `old` with his cane), the poses
+/// of that body through the app's pose source (as `-DVFigureBody` draws it, its triggers for its age); nil, the reference.
+private func picturePoses(
+    _ slope: SlopeTier, body: FigureBody? = nil
+) -> (everyday: [FigurePose], stretch: [FigurePose], stills: [FigurePose]) {
+    let key = "\(slope.rawValue)/\(body?.id ?? "reference")"
+    if let made = madePicturePoses[key] { return made }
     let t0 = 800_000_000.0
+    func source() -> RigPoseSource {
+        RigPoseSource(
+            triggers: body.map { FigurePoseSources.triggers?.forAge($0.age) } ?? FigurePoseSources.triggers, body: body ?? .reference
+        )
+    }
     var everyday: [FigurePose] = []
     for (posture, seconds) in [(Posture.walking, 2.4), (.standing, 20), (.resting, 20), (.reading, 20)] {
-        let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+        let source = source()
         for k in 0..<Int(seconds * 30) {
             everyday.append(source.pose(for: request(sceneParameters(slope: slope, posture: posture), time: t0 + Double(k) / 30)))
         }
     }
-    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+    let source = source()
     let stretch: [FigurePose] = (0..<Int(6.0 * 30)).map { k in
         source.pose(for: request(sceneParameters(slope: slope), time: t0 + Double(k) / 30, focusEnd: t0))
     }
-    let stills = Posture.allCases.map { RigPoseSource().pose(for: request(sceneParameters(slope: slope, posture: $0), time: nil)) }
-    madePicturePoses[slope] = (everyday, stretch, stills)
+    let stills = Posture.allCases.map {
+        RigPoseSource(body: body ?? .reference).pose(for: request(sceneParameters(slope: slope, posture: $0), time: nil))
+    }
+    madePicturePoses[key] = (everyday, stretch, stills)
     return (everyday, stretch, stills)
 }
 
-/// `picturePoses(_:)`, made once per slope tier.
-nonisolated(unsafe) private var madePicturePoses: [SlopeTier: (everyday: [FigurePose], stretch: [FigurePose], stills: [FigurePose])] = [:]
+/// `picturePoses(_:body:)`, made once per slope tier and body.
+nonisolated(unsafe) private var madePicturePoses: [String: (everyday: [FigurePose], stretch: [FigurePose], stills: [FigurePose])] = [:]
+
+/// The bodies Release draws on Home: the reference (the child), then the grown-up and the older man by the day's age.
+private let pictureBodies: [FigureBody?] = [nil] + ["middle", "old"].compactMap { id in
+    try? FigureBody.load(contentsOf: bodyURL(id))
+}
 
 /// The picture's composition, checked with the figure Release draws (the layout's own rules are `PlaceholderLayoutTests`):
 /// - On Home, on every slope tier and at every twentieth of the road, every frame of the walking, standing, resting and
@@ -174,12 +198,14 @@ func checkPicture() {
     var leastInside = CGFloat.infinity, leastApart = CGFloat.infinity, leastStretch = CGFloat.infinity, leastStill = CGFloat.infinity
     var whereInside = "", whereApart = "", whereStretch = ""
     for slope in SlopeTier.allCases {
-        let poses = picturePoses(slope)
+      for body in pictureBodies {
+        let who: String = body?.id ?? "reference"
+        let poses = picturePoses(slope, body: body)
         let layout = home.layout(slope)
         let paint = CGRect(origin: .zero, size: home.size).insetBy(dx: inside, dy: inside)
         for step in 0...20 {
             let u = Double(step) / 20
-            let placement = FigurePlacement.scene(layout, at: u)
+            let placement = FigurePlacement.scene(layout, at: u, bodyScale: FigureBodyFit.scale(of: body))
             let skies = weathers.map { WatercolorSky.pieces($0.weather, in: layout, figureAt: u) }
             for (stretching, frames) in [(false, poses.everyday), (true, poses.stretch)] {
                 for (index, pose) in frames.enumerated() {
@@ -188,17 +214,17 @@ func checkPicture() {
                         let room = min(part.minX - paint.minX, paint.maxX - part.maxX, part.minY - paint.minY)
                         if room < leastInside {
                             leastInside = room
-                            whereInside = "\(slope), u = \(u), \(stretching ? "the stretch's" : "everyday") frame \(index)"
+                            whereInside = "\(who), \(slope), u = \(u), \(stretching ? "the stretch's" : "everyday") frame \(index)"
                         }
                     }
                     for (sky, pieces) in zip(weathers, skies) {
                         let least = clearance(of: parts, from: pieces, sunDrop: sunDrop * layout.weatherSize)
                         if stretching, least < leastStretch {
                             leastStretch = least
-                            whereStretch = "\(sky.name), \(slope), u = \(u), frame \(index)"
+                            whereStretch = "\(who), \(sky.name), \(slope), u = \(u), frame \(index)"
                         } else if !stretching, least < leastApart {
                             leastApart = least
-                            whereApart = "\(sky.name), \(slope), u = \(u), frame \(index)"
+                            whereApart = "\(who), \(sky.name), \(slope), u = \(u), frame \(index)"
                         }
                     }
                 }
@@ -210,23 +236,66 @@ func checkPicture() {
             let canvas = CGRect(origin: .zero, size: frame.size)
             for step in 0...20 {
                 let u = Double(step) / 20
-                let placement = FigurePlacement.scene(layout, at: u)
+                let placement = FigurePlacement.scene(layout, at: u, bodyScale: FigureBodyFit.scale(of: body))
                 for pose in poses.stills {
                     let parts: [CGRect] = pose.parts.compactMap { drawnBounds($0, placement) }
                     for part in parts {
                         expect(part.minY >= canvas.minY && part.minX >= canvas.minX && part.maxX <= canvas.maxX,
-                               "picture: a still leaves the \(frame.name) canvas on \(slope) at u = \(u): \(part)")
+                               "picture: a still of \(who) leaves the \(frame.name) canvas on \(slope) at u = \(u): \(part)")
                     }
                     for (name, weather) in weathers {
                         let pieces = WatercolorSky.pieces(weather, in: layout, figureAt: u)
                         let least = clearance(of: parts, from: pieces, sunDrop: sunDrop * layout.weatherSize)
                         leastStill = min(leastStill, least)
-                        expect(least >= stillApart, "picture: a still meets the \(name) sky in \(frame.name) on \(slope) at u = \(u): \(least) pt")
+                        expect(least >= stillApart, "picture: a still of \(who) meets the \(name) sky in \(frame.name) on \(slope) at u = \(u): \(least) pt")
                     }
                 }
             }
         }
+      }
     }
+    // How tall each body stands on Home (hair to sole, points, level road, u = 0.5) and how high its hair rises in any posture
+    // frame, against the reference's 162.7 pt: the composition's numbers hold for each body's own height and reach.
+    var heights: [String] = []
+    for body in pictureBodies {
+        let layout = home.layout(.flat)
+        let placement = FigurePlacement.scene(layout, at: 0.5, bodyScale: FigureBodyFit.scale(of: body))
+        let frames = picturePoses(.flat, body: body)
+        var tallest = 0.0, still = 0.0
+        for pose in frames.everyday + frames.stretch {
+            let top = pose.parts.compactMap { drawnBounds($0, placement) }.map { Double(placement.origin.y - $0.minY) }.max() ?? 0
+            tallest = max(tallest, top)
+        }
+        for pose in frames.stills {
+            let top = pose.parts.compactMap { drawnBounds($0, placement) }.map { Double(placement.origin.y - $0.minY) }.max() ?? 0
+            still = max(still, top)
+        }
+        if let body {
+            // The table's row against what the frames measure (this body's highest frame and stand, over the reference's).
+            let standing = frames.stills[Posture.allCases.firstIndex(of: .standing) ?? 0]
+            let topOfStand = standing.parts.compactMap { drawnBounds($0, placement) }.map { Double(placement.origin.y - $0.minY) }.max() ?? 0
+            let referenceFrames = picturePoses(.flat, body: nil)
+            let referencePlacement = FigurePlacement.scene(layout, at: 0.5)
+            // How far a set of frames reaches from the ground point: up (the hair, the arms overhead) and ahead (the arm
+            // stretched out after a focus session), in points at the reference's scale.
+            func reach(_ poses: [FigurePose], _ placement: FigurePlacement) -> (up: Double, ahead: Double) {
+                let rects = poses.flatMap { $0.parts.compactMap { drawnBounds($0, placement) } }
+                return (rects.map { Double(placement.origin.y - $0.minY) }.max() ?? 0, rects.map { Double($0.maxX - placement.origin.x) }.max() ?? 0)
+            }
+            let own = reach(frames.everyday + frames.stretch, placement)
+            let theirs = reach(referenceFrames.everyday + referenceFrames.stretch, referencePlacement)
+            let scale = FigureBodyFit.scale(of: body)
+            let measuredReach = max(own.up / scale / theirs.up, own.ahead / scale / theirs.ahead)
+            print(String(format: "picture: %@ reaches %.3f up and %.3f ahead of the reference's", body.id, own.up / scale / theirs.up, own.ahead / scale / theirs.ahead))
+            let referenceStand = referenceFrames.stills[Posture.allCases.firstIndex(of: .standing) ?? 0]
+            let measuredHeight = topOfStand / scale / (referenceStand.parts.compactMap { drawnBounds($0, referencePlacement) }.map { Double(referencePlacement.origin.y - $0.minY) }.max() ?? 1)
+            expect(abs(measuredReach - FigureBodyFit.fit(of: body).reach) < 0.015, "picture: \(body.id)'s reach is \(measuredReach) of the reference's, FigureBodyFit.measured has \(FigureBodyFit.fit(of: body).reach)")
+            expect(abs(measuredHeight - FigureBodyFit.fit(of: body).height) < 0.015, "picture: \(body.id)'s height is \(measuredHeight) of the reference's, FigureBodyFit.measured has \(FigureBodyFit.fit(of: body).height)")
+        }
+        heights.append(String(format: "%@ %.1f pt (highest frame %.1f; height %.3f and reach %.3f of the reference's, placed at %.3f)", body?.id ?? "reference", still, tallest, FigureBodyFit.fit(of: body).height, FigureBodyFit.fit(of: body).reach, FigureBodyFit.scale(of: body)))
+    }
+    checkShadows()
+    print("picture: bodies' stills stand " + heights.joined(separator: ", "))
     expect(leastInside >= 0, "picture: the figure comes within \(inside + leastInside) pt of Home's frame (\(whereInside))")
     expect(leastApart >= apart, "picture: the figure comes within \(leastApart) pt of the sky's pieces on Home (\(whereApart))")
     expect(leastStretch > 0, "picture: the stretch touches the sky's pieces on Home (\(whereStretch))")
@@ -234,4 +303,66 @@ func checkPicture() {
                  + "the stretch %.1f pt (%@); a widget's still %.1f pt",
                  Double(inside + leastInside), whereInside, Double(leastApart), whereApart, Double(leastStretch), whereStretch,
                  Double(leastStill)))
+}
+
+// MARK: - check: the pool of ground pigment under each body
+
+/// The contact shadow (`FigureGroundShadow`) under every body Release draws, on every slope tier, through the walk and the stand:
+/// the coat's hem (the grown-up's `skirt`) hangs clear of the ground band so it widens nothing, and the older man's cane, whose
+/// tip touches the ground ahead of his feet, lies inside the pool the feet make (no pool of its own: the tip would be a few
+/// points of ground, and a second pool would read as a second shadow). Reports what it measured.
+private func checkShadows() {
+    var report: [String] = []
+    for body in pictureBodies {
+        let who: String = body?.id ?? "reference"
+        let bodyHeight = FigurePartArt.figureHeight * FigureBodyFit.heightRatio(of: body)
+        var hemLowest = Double.infinity, tipOutside = 0.0, tipFrames = 0, shortest = Double.infinity, longest = 0.0, weakest = 1.0
+        var centerLeast = Double.infinity, centerMost = -Double.infinity
+        for slope in SlopeTier.allCases {
+            let tangent = tan(slope.degrees * .pi / 180)
+            let made = picturePoses(slope, body: body)
+            for pose in made.everyday.prefix(72) + made.everyday.suffix(1) + made.stills {
+                let cover = FigureGroundShadow.cover(of: pose, slopeDegrees: slope.degrees, bodyHeight: bodyHeight)
+                let pool = FigureGroundShadow.pool(over: cover, bodyHeight: bodyHeight)
+                shortest = min(shortest, pool.length / bodyHeight)
+                longest = max(longest, pool.length / bodyHeight)
+                weakest = min(weakest, pool.strength)
+                centerLeast = min(centerLeast, pool.center / bodyHeight)
+                centerMost = max(centerMost, pool.center / bodyHeight)
+                for part in pose.parts where !part.isHidden {
+                    let lowest = part.strips.flatMap { strip -> [Double] in
+                        let r = strip.source
+                        return [(r.x, r.y), (r.x + r.width, r.y), (r.x + r.width, r.y + r.height), (r.x, r.y + r.height)].map {
+                            let p = strip.transform.apply(x: $0.0, y: $0.1)
+                            return -p.x * tangent - p.y
+                        }
+                    }.min() ?? .infinity
+                    if part.image == "skirt" { hemLowest = min(hemLowest, lowest / bodyHeight) }
+                    if part.image == "cane" {
+                        // Where the cane's lowest corner stands, when it is on the ground.
+                        for strip in part.strips {
+                            let r = strip.source
+                            for corner in [(r.x, r.y + r.height), (r.x + r.width, r.y + r.height)] {
+                                let p = strip.transform.apply(x: corner.0, y: corner.1)
+                                if abs((-p.x * tangent - p.y) - lowest) < 1e-6, lowest < 0.02 * bodyHeight {
+                                    tipFrames += 1
+                                    tipOutside = max(tipOutside, abs(p.x - pool.center) - pool.length / 2)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if hemLowest.isFinite {
+            expect(hemLowest >= FigureGroundShadow.Rule.contactNone, "picture: the coat's hem comes down to \(hemLowest) of the height over the ground, into the contact band")
+            report.append(String(format: "%@'s hem stays %.2f of the height over the ground", who, hemLowest))
+        }
+        if tipFrames > 0 {
+            expect(tipOutside <= 0, "picture: the cane's tip lies \(tipOutside) units outside the pool")
+            report.append("\(who)'s cane tip on the ground in \(tipFrames) frames, always inside the pool")
+        }
+        report.append(String(format: "%@'s pool %.2f to %.2f of the height long, strength at least %.2f, middle %.3f to %.3f", who, shortest, longest, weakest, centerLeast, centerMost))
+    }
+    print("picture: " + report.joined(separator: "; "))
 }

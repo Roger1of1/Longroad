@@ -5,9 +5,9 @@ extension FigurePlacement {
 
     /// The figure in a scene: the layout's drawn height tall (`PlaceholderLayout.figureHeight`), its ground point on the ground
     /// line at u (clamped to the line), or, where the family has no ground, the drawn figure's bounds centred in the layout's
-    /// figure box.
-    static func scene(_ layout: PlaceholderLayout, at position: Double) -> FigurePlacement {
-        let height = Double(layout.figureHeight)
+    /// figure box. `bodyScale`: `FigureBodyFit.scale(of:)`, 1 for the reference.
+    static func scene(_ layout: PlaceholderLayout, at position: Double, bodyScale: Double = 1) -> FigurePlacement {
+        let height = Double(layout.figureHeight) * bodyScale
         let unit: Double = FigurePartArt.figureHeight > 0 ? height / FigurePartArt.figureHeight : 0
         guard layout.showsGround else {
             let box: CGRect = layout.figureFrame(at: position)

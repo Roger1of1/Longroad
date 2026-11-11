@@ -181,7 +181,7 @@ public struct SafeAreaRegions: OptionSet, Sendable {
 
 public enum TextAlignment: Sendable { case leading, center, trailing }
 
-public enum BlendMode: Sendable { case normal, multiply, screen }
+public enum BlendMode: Sendable { case normal, multiply, screen, destinationOut }
 
 public enum ColorScheme: Sendable, Equatable { case light, dark }
 

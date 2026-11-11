@@ -20,6 +20,13 @@ enum WatercolorArt {
         return RigRect(x: -0.8 * height, y: -1.3 * height, width: 1.6 * height, height: 1.55 * height)
     }()
 
+    /// The figure's ground shadow (`watercolor-shadow`, cut from the hill's wash by tools/watercolor-art/build_scene_art.py):
+    /// its sheet (px) and the row of the ground line in it; the pool hangs under that row.
+    enum Shadow {
+        static let sheet = CGSize(width: 384, height: 96)
+        static let line: CGFloat = 8
+    }
+
     /// The pencil that outlines the hill (points): the warm near-black of the figure's contours; chalky on the dark page.
     static func pencil(dark: Bool) -> SceneColor {
         dark ? SceneColor(hex: 0xE2D6C4) : SceneColor(hex: 0x3A2C26)
@@ -66,8 +73,8 @@ enum WatercolorArt {
     }
 
     /// Every piece of scene art the renderer draws (light files; the dark ones are optional). The moon shows only at night
-    /// (D-UI-17), so it has one file.
-    static let sceneArtNames: [String] = ["sky-clear", "sky-cloudy", "sky-rain", "hill", "sun", "cloud", "rain", "moon"]
+    /// (D-UI-17), so it has one file; so does the figure's ground shadow, which is multiplied over either hill.
+    static let sceneArtNames: [String] = ["sky-clear", "sky-cloudy", "sky-rain", "hill", "sun", "cloud", "rain", "moon", "shadow"]
 
     /// Every resource the renderer needs: the scene's light art and the figure's parts.
     static let allResourceNames: [String] = sceneArtNames.map { "watercolor-" + $0 }

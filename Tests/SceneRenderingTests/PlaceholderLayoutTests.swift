@@ -127,18 +127,18 @@ struct PlaceholderLayoutTests {
         PlaceholderLayout(size: homeSize, canvas: .appScreen, slope: slope, insets: homeInsets)
     }
 
-    @Test("On Home the figure is the subject: 38 % of the frame's height, its feet a fifth of the way up, the road centred")
+    @Test("On Home the figure is the subject: 34 % of the frame's height, its feet a fifth of the way up, the road centred")
     func homeComposition() {
         for slope in SlopeTier.allCases {
             let layout = Self.home(slope)
             let share = Double(layout.figureHeight / Self.homeSize.height)
-            #expect(isApproximatelyEqual(share, 0.38, tolerance: 0.002), "\(slope): the figure's share \(share)")
+            #expect(isApproximatelyEqual(share, 0.342, tolerance: 0.002), "\(slope): the figure's share \(share)")
             #expect(isApproximatelyEqual(Double(layout.figureHeight), Double(layout.figureSize) * SceneLayoutMetrics.figureHeight, tolerance: 1e-9))
             // The road starts on the ground line a fifth of the way up the frame (0.82 of the scene's rect).
             #expect(isApproximatelyEqual(Double(layout.groundStart.y / Self.homeSize.height), 0.8, tolerance: 0.005), "\(slope)")
             // The road keeps its whole length on every tier (nothing is shortened for the head on Home): the middle 57 % of the
             // scene, so u = 0.5 is the picture's middle.
-            #expect(isApproximatelyEqual(Double(layout.groundEnd.x - layout.groundStart.x), 0.57 * 354, tolerance: 1e-6), "\(slope)")
+            #expect(isApproximatelyEqual(Double(layout.groundEnd.x - layout.groundStart.x), 0.522 * 354, tolerance: 1e-6), "\(slope)")
             #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 0.5).x), Double(Self.homeSize.width) / 2, tolerance: 1e-6), "\(slope)")
         }
     }
