@@ -2855,6 +2855,9 @@ case "check-picture":
     checkPicture()
     print(failures == 0 ? "check-picture: all passed" : "check-picture: \(failures) failed")
     exit(failures == 0 ? 0 : 1)
+case "export-layout" where arguments.count >= 2:
+    // Every family's layout, for tools/watercolor-art/check_scene_picture.py (picture.swift); `run.sh check` runs that script on it.
+    exit(exportLayout(arguments[1]))
 case "release-poses":
     for line in releasePoses() { print(line) }
     exit(0)
