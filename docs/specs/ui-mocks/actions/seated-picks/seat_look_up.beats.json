@@ -1,0 +1,14 @@
+{
+  "format": "longroad-motion-beats", "version": 1,
+  "prompt": "坐在地上歇着，抬头看看天（只动头、颈和胸，手脚和坐姿不变）",
+  "name": "seat_look_up", "title": "坐着抬头看天",
+  "note": "A seated figure's look up at the sky (10 November 2026, the figure branches reconciled): look_up_sky's head, neck and chest alone, about 0.6 of its size, as an additive gesture, so the ground seat keeps the hips, the feet and the hands where it holds them. The head tips back with the neck, the chest opening a little behind them; a moving hold that drifts as if following a cloud, a squint at the bright sky, then the eyes up; the head leads the way down.",
+  "reference": "look_up_sky", "labels": ["站着抬头看天", "坐着抬头看天"],
+  "start": "stand",
+  "beats": [
+    { "pose": { "chest.rot": -4.6, "neck.rot": -10, "head.rot": -20 }, "at": 1.0 },
+    { "adjust": { "head.rot": 2.4, "neck.rot": 0.8, "chest.rot": 0.4 }, "after": 0.55, "eye": "half" },
+    { "adjust": { "head.rot": -2.8, "neck.rot": -1, "chest.rot": -0.3 }, "after": 0.9, "eye": "up" },
+    { "pose": "rest", "after": 0.8, "eye": null }
+  ]
+}

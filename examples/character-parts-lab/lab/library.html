@@ -277,7 +277,7 @@ function drawPoses() {
     if (!gl.ready()) { requestAnimationFrame(render); return; }
     for (const [img, p] of imgs) {
       const J = K.fk(Object.assign({ 'root.x': 0, 'root.y': 0 }, p.P));
-      K.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+      K.scarf(J, J.chestF, 0, false, K.scarfState(), 0);
       const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const g = c2.getContext('2d');
       const ox = W * 0.42, oy = H - 14;
       g.strokeStyle = 'rgba(58,44,38,0.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, oy); g.lineTo(W - 8, oy); g.stroke();

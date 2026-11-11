@@ -33,10 +33,12 @@ What it does, in order, stopping at the first problem (nothing in the repository
      --filter FigureRigTests; skipped with --no-tests);
   6. prints what changed (git status of the generated paths) and what still needs Roger's eyes.
 
---check changes nothing: the clips check, every generator's --check, the goldens regenerated to a scratch file and compared
-with the committed ones, and the lab's player tests. Exits 1 on any difference. Standard library only (build_figure_parts.py
-needs numpy and Pillow, the lab tools Node); build-time only, never shipped. Without numpy and Pillow the part images are
-skipped with a note, unless LONGROAD_REQUIRE_IMAGING=1 (CI, .github/workflows/figure-linux.yml): then a skip is a failure.
+--check changes nothing: the clips check, every generator's --check (the art's in the order it is made: the parts with their
+joint lines softened, examples/character-parts-lab/tools/joint_lines.py; the stand-ins, make_standins.py; the app's images), the
+goldens regenerated to a scratch file and compared with the committed ones, and the lab's player tests. Exits 1 on any
+difference. Standard library only (joint_lines.py, make_standins.py and build_figure_parts.py need numpy and Pillow, the lab
+tools Node); build-time only, never shipped. Without numpy and Pillow the art's checks are skipped with a note, unless
+LONGROAD_REQUIRE_IMAGING=1 (CI, .github/workflows/figure-linux.yml): then a skip is a failure.
 """
 import argparse
 import json
@@ -205,9 +207,13 @@ def check():
     run(python('tools/figure-rig/sync_clips.py', '--check'), 'the bundled clips and postures manifest (sync_clips.py --check)')
     run(python('tools/figure-rig/gen_art.py', '--check'), 'the rig\'s art table (gen_art.py --check)')
     if has_imaging():
+        # The parts' art in the order it is made (9 November 2026): her parts with the joint lines softened, the stand-ins
+        # derived from them, the app's images from both.
+        run(python('examples/character-parts-lab/tools/joint_lines.py', '--check'), 'the parts with the joint lines softened (joint_lines.py --check)')
+        run(python('examples/character-parts-lab/tools/make_standins.py', '--check'), 'the rig v2 stand-ins (make_standins.py --check)')
         run(python('tools/watercolor-art/build_figure_parts.py', '--check'), 'the app\'s part images and table (build_figure_parts.py --check)')
     else:
-        skip_without_imaging('build_figure_parts.py --check')
+        skip_without_imaging('joint_lines.py, make_standins.py and build_figure_parts.py --check')
     with tempfile.TemporaryDirectory() as scratch:
         out, director = os.path.join(scratch, 'clips.json'), os.path.join(scratch, 'director.json')
         run(['node', 'tools/figure-rig/export_clip_poses.js', '--out', out, '--director', director], 'the lab goldens, regenerated to a scratch file')

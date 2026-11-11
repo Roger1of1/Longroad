@@ -41,7 +41,7 @@ struct FigureMetalRenderingTests {
                 "widgets and Reduce Motion: a still")
         #expect(!FigureMetalLayer.wants(renderer: .metal, drivesLimbClock: true, style: walking, silhouette: SceneColor(hex: 0x000000),
                                         poseSource: source), "a silhouette")
-        // The book, which only a drawn reading figure holds (reading breathes without one since 9 November 2026).
+        // The book (a drawn reading figure's here; the bundled manifest's reading, seated on the ground, holds it too).
         var drawnReading = FigurePostures.bundled
         drawnReading.figures["young"]?.postures["reading"] = .drawn
         let reading = WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading), postures: drawnReading)

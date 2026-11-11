@@ -207,31 +207,37 @@ struct ActionStageTests {
         #expect(Self.tops(cued) == ["stretch"], "the cue's clip: \(Self.tops(cued))")
     }
 
-    @Test("the product's tables name bundled clips that keep the feet where they are and end by themselves; none picks the breath")
+    @Test("the product's tables name bundled clips that end by themselves and none picks the breath; each posture of clips its own: the standing one keeps the feet, the seated ones the seat")
     func recommendedClips() {
-        let table = FigureActionTriggers.recommended
-        #expect(table.missingClips(in: .bundled).isEmpty && FigureActionTriggers.resting.missingClips(in: .bundled).isEmpty)
+        let table = FigureActionTriggers.recommended, resting = FigureActionTriggers.resting, reading = FigureActionTriggers.reading
+        for t in [table, resting, reading] { #expect(t.missingClips(in: .bundled).isEmpty) }
         #expect(table.idle.map(\.clip) == [
             "look_around", "shift_weight", "look_up_sky", "deep_breath", "nod", "shrug", "scratch_head", "shade_eyes", "kick_stone", "stretch",
         ])
-        #expect(FigureActionTriggers.resting.idle.map(\.clip) == [
-            "deep_breath", "shift_weight", "look_up_sky", "look_around", "yawn", "wipe_sweat", "nod",
-        ])
-        #expect(table.cues == [.focusEnded: "stretch", .longSeated: "scratch_head"] && FigureActionTriggers.resting.cues == [.focusEnded: "stretch"])
+        #expect(table.cues == [.focusEnded: "stretch", .longSeated: "scratch_head"])
+        // The seated tables (10 November 2026): only gestures right for a seated figure, measured on the ground seat
+        // (GroundSitTests.seatedPicks), so no shift of the weight from foot to foot; no cue (a stretch starts from the stand).
+        for t in [resting, reading] { #expect(t.cues.isEmpty && !t.idle.contains { $0.clip == "shift_weight" }) }
         let product = FigurePostureTriggers.recommended
-        #expect(product.table(for: "standing") == table && product.table(for: "reading") == table, "reading shares standing's stage")
-        #expect(product.table(for: "resting") == .resting && product.table(for: "walking") == nil && product.table(for: "running") == nil)
+        #expect(product.table(for: "standing") == table && product.table(for: "resting") == resting && product.table(for: "reading") == reading)
+        #expect(product.table(for: "walking") == nil && product.table(for: "running") == nil)
+        #expect(product.clips == Array(Set(table.clips + resting.clips + reading.clips)).sorted())
         #expect(product.longSeatedSeconds == 25 * 60)
-        // Roger, 9 November 2026 ("不够在手机里活动度"): standing and reading pick within 1–3 s, then after 3–8 s of the breath;
-        // resting calmer.
+        // Roger, 9 November 2026 ("不够在手机里活动度"): standing picks within 1–3 s, then after 3–8 s of the breath; the seated
+        // postures calmer, at the pace the main line gave resting.
         #expect(table.firstWait == 1...3 && table.idleWait == 3...8)
-        #expect(FigureActionTriggers.resting.firstWait == 2...5 && FigureActionTriggers.resting.idleWait == 5...12)
-        for t in [table, FigureActionTriggers.resting] {
+        for t in [resting, reading] { #expect(t.firstWait == 2...5 && t.idleWait == 5...12) }
+        for t in [table, resting, reading] {
             // Not the breath, which shows nothing.
             #expect(!t.idle.contains { $0.clip == "idle_breathe" })
             #expect(t.firstWait.map { $0.upperBound <= 5 } == true && t.idleWait.upperBound <= 12, "a glance sees a pick")
         }
-        for name in Set(table.idle.map(\.clip) + FigureActionTriggers.resting.idle.map(\.clip)).sorted() {
+        // No standing clip of the whole body in a seated table: the stage would refuse it (`keepsSeat`), and the table does not ask.
+        let seat = FigureClipLibrary.bundled["sit_ground_idle"]!
+        for name in Set(resting.clips + reading.clips).sorted() {
+            #expect(FigureActionStage.keepsSeat(FigureClipLibrary.bundled[name]!, over: seat), "\(name) keeps the seat")
+        }
+        for name in Set(table.idle.map(\.clip) + resting.idle.map(\.clip) + reading.idle.map(\.clip)).sorted() {
             let clip = FigureClipLibrary.bundled[name]!
             // A pick that held a loop would hold the figure in it for good: the posture program releases only its own hold.
             #expect(clip.loop == nil, "\(name) ends by itself")
@@ -241,7 +247,7 @@ struct ActionStageTests {
         }
     }
 
-    @Test("an older body's tables: calmer standing picks without the kick and the stretch, the near hand never asked for, resting as it is")
+    @Test("an older body's tables: calmer standing picks without the kick and the stretch, the near hand never asked for, the seats' tables as they are")
     func olderTables() {
         let older = FigureActionTriggers.older
         #expect(older.missingClips(in: .bundled).isEmpty)
@@ -249,14 +255,16 @@ struct ActionStageTests {
         #expect(older.cues == [.focusEnded: "deep_breath", .longSeated: "scratch_head"] && older.idleWait == 4...10 && older.firstWait == 1...3)
         // The older man holds his cane in the near hand: no pick reaches with it (an IK target on hand0); a near-hand swap (the
         // shrug's open palm) is dropped while the hand holds the cane (the player's `holds`).
-        for name in older.clips + FigureActionTriggers.resting.clips where name != "stretch" {
+        for name in older.clips + FigureActionTriggers.resting.clips + FigureActionTriggers.reading.clips where name != "stretch" {
             let clip = FigureClipLibrary.bundled[name]!
             #expect(clip.loop == nil, "\(name) ends by itself")
             #expect(clip.ik[.hand0] == nil, "\(name) reaches with the near hand")
         }
         let product = FigurePostureTriggers.recommended
         #expect(product.forAge("old") == .older && product.forAge("young") == product && product.forAge(nil) == product)
-        #expect(FigurePostureTriggers.older.table(for: "standing") == older && FigurePostureTriggers.older.table(for: "reading") == older)
+        #expect(FigurePostureTriggers.older.table(for: "standing") == older)
+        // (reading and resting sit on the ground: the seat-safe picks, not the standing ones the stage would refuse)
+        #expect(FigurePostureTriggers.older.table(for: "reading") == .reading)
         #expect(FigurePostureTriggers.older.table(for: "resting") == .resting)
         // Tables other than the product's are kept as they are, whatever the age.
         let one = FigurePostureTriggers.standing(.resting)

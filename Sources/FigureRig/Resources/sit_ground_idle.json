@@ -1,0 +1,233 @@
+{
+  "$schema": "./clip.schema.json",
+  "format": "longroad-clip",
+  "version": 4,
+  "name": "sit_ground_idle",
+  "title": "坐在地上歇一会儿",
+  "note": "Seated on the ground (no seat: the hips on the slope behind the feet), knees up, the forearms resting over the knees; a cyclic 10 s loop of small moves over the player's breath: the gaze drifts out and up to the sky and back, the back leans in and out once, the near hand slides a little on its knee. The hips, feet and hands are IK targets in ground and thigh spaces, so the figure sits on any slope (the hip 0.31 units above the ground at its own x).",
+  "duration": 10,
+  "fps": 30,
+  "loop": { "start": 0, "end": 10, "cyclic": true },
+  "layer": {
+    "track": "body",
+    "mode": "override",
+    "mask": { "hip": 1, "pelvis": 1, "chest": 1, "neck": 1, "head": 1, "shoulder0": 1, "uarm0": 1, "farm0": 1, "hand0": 1, "shoulder1": 1, "uarm1": 1, "farm1": 1, "hand1": 1 }
+  },
+  "fade": { "in": 0.3, "out": 0.3 },
+  "entry": { "locomotion": "stand", "posture": "seated" },
+  "exit": { "next": "sit_ground_up", "posture": "seated" },
+  "stage": { "slope": 0, "seat": null },
+  "bones": {
+    "hip": {
+      "x": [
+        { "t": 0, "v": -0.55 }
+      ],
+      "y": [
+        { "t": 0, "v": 0.31 }
+      ]
+    },
+    "pelvis": {
+      "rot": [
+        { "t": 0, "v": 5 },
+        { "t": 1.2, "v": 4.3 },
+        { "t": 2.8, "v": 3.4 },
+        { "t": 4.2, "v": 2.9 },
+        { "t": 5.2667, "v": 3.6 },
+        { "t": 6.5333, "v": 5.6 },
+        { "t": 7.9333, "v": 6.9 },
+        { "t": 9, "v": 6.3 },
+        { "t": 10, "v": 5 }
+      ]
+    },
+    "chest": {
+      "rot": [
+        { "t": 0, "v": 3 },
+        { "t": 1.3333, "v": 2.2 },
+        { "t": 3, "v": 1.3 },
+        { "t": 4.3333, "v": 1 },
+        { "t": 5.4667, "v": 1.8 },
+        { "t": 6.6667, "v": 3.6 },
+        { "t": 8.0667, "v": 4.6 },
+        { "t": 9.1333, "v": 4 },
+        { "t": 10, "v": 3 }
+      ]
+    },
+    "neck": {
+      "rot": [
+        { "t": 0, "v": -2 },
+        { "t": 1.1333, "v": -4 },
+        { "t": 2.6667, "v": -6.5 },
+        { "t": 3.9333, "v": -6 },
+        { "t": 5, "v": -7 },
+        { "t": 6.1333, "v": -4 },
+        { "t": 7.5333, "v": -0.5 },
+        { "t": 8.7333, "v": 0.5 },
+        { "t": 10, "v": -2 }
+      ]
+    },
+    "head": {
+      "rot": [
+        { "t": 0, "v": -6 },
+        { "t": 1, "v": -10 },
+        { "t": 1.8667, "v": -13 },
+        { "t": 2.4667, "v": -15 },
+        { "t": 3.4667, "v": -13 },
+        { "t": 4.2667, "v": -16 },
+        { "t": 5, "v": -14.5 },
+        { "t": 6.0667, "v": -8 },
+        { "t": 6.8, "v": -4.5 },
+        { "t": 7.4, "v": -2 },
+        { "t": 8, "v": -0.5 },
+        { "t": 8.6, "v": 0 },
+        { "t": 9.4, "v": -3 },
+        { "t": 10, "v": -6 }
+      ]
+    },
+    "shoulder0": {
+      "y": [
+        { "t": 0, "v": 0 },
+        { "t": 1.3333, "v": 0.004 },
+        { "t": 3.8667, "v": 0.014 },
+        { "t": 4.9333, "v": 0.016 },
+        { "t": 6.3333, "v": 0.006 },
+        { "t": 8, "v": -0.003 },
+        { "t": 9, "v": -0.004 },
+        { "t": 10, "v": 0 }
+      ]
+    },
+    "shoulder1": {
+      "y": [
+        { "t": 0, "v": 0 },
+        { "t": 1.4667, "v": 0.004 },
+        { "t": 4, "v": 0.013 },
+        { "t": 5.0667, "v": 0.015 },
+        { "t": 6.4667, "v": 0.005 },
+        { "t": 8.1333, "v": -0.003 },
+        { "t": 9.1333, "v": -0.004 },
+        { "t": 10, "v": 0 }
+      ]
+    },
+    "uarm0": {
+      "rot": [
+        { "t": 0, "v": -13.6985 }
+      ]
+    },
+    "farm0": {
+      "rot": [
+        { "t": 0, "v": 106.2245 }
+      ]
+    },
+    "hand0": {
+      "rot": [
+        { "t": 0, "v": 6 }
+      ]
+    },
+    "uarm1": {
+      "rot": [
+        { "t": 0, "v": 4.9077 }
+      ]
+    },
+    "farm1": {
+      "rot": [
+        { "t": 0, "v": 77.4644 }
+      ]
+    },
+    "hand1": {
+      "rot": [
+        { "t": 0, "v": 6 }
+      ]
+    }
+  },
+  "ik": {
+    "hip": {
+      "space": "ground",
+      "x": [
+        { "t": 0, "v": -0.55 }
+      ],
+      "y": [
+        { "t": 0, "v": 0.31 }
+      ],
+      "weight": [
+        { "t": 0, "v": 1 }
+      ]
+    },
+    "footFront": {
+      "space": "ground",
+      "x": [
+        { "t": 0, "v": 0.4 }
+      ],
+      "y": [
+        { "t": 0, "v": 0 }
+      ],
+      "roll": [
+        { "t": 0, "v": 0 }
+      ],
+      "weight": [
+        { "t": 0, "v": 1 }
+      ]
+    },
+    "footBack": {
+      "space": "ground",
+      "x": [
+        { "t": 0, "v": 0.3 }
+      ],
+      "y": [
+        { "t": 0, "v": 0 }
+      ],
+      "roll": [
+        { "t": 0, "v": 0 }
+      ],
+      "weight": [
+        { "t": 0, "v": 1 }
+      ]
+    },
+    "hand0": {
+      "space": "thigh0",
+      "reach": "hand",
+      "fold": "forward",
+      "x": [
+        { "t": 0, "v": -0.1 },
+        { "t": 5, "v": -0.1 },
+        { "t": 5.7333, "v": -0.05 },
+        { "t": 6.3333, "v": -0.065 },
+        { "t": 6.8667, "v": -0.09 },
+        { "t": 7.4, "v": -0.1 },
+        { "t": 10, "v": -0.1 }
+      ],
+      "y": [
+        { "t": 0, "v": 1.15 },
+        { "t": 5, "v": 1.15 },
+        { "t": 5.7333, "v": 1.11 },
+        { "t": 6.3333, "v": 1.12 },
+        { "t": 6.8667, "v": 1.142 },
+        { "t": 7.4, "v": 1.15 },
+        { "t": 10, "v": 1.15 }
+      ],
+      "weight": [
+        { "t": 0, "v": 1 }
+      ]
+    },
+    "hand1": {
+      "space": "thigh1",
+      "reach": "hand",
+      "fold": "forward",
+      "x": [
+        { "t": 0, "v": -0.15 },
+        { "t": 3.3333, "v": -0.17 },
+        { "t": 6.6667, "v": -0.138 },
+        { "t": 10, "v": -0.15 }
+      ],
+      "y": [
+        { "t": 0, "v": 1.16 }
+      ],
+      "weight": [
+        { "t": 0, "v": 1 }
+      ]
+    }
+  },
+  "swaps": {},
+  "order": [],
+  "events": [
+    { "t": 0, "name": "canInterrupt" }
+  ]
+}

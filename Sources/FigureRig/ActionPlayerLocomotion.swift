@@ -319,6 +319,8 @@ extension FigureActionPlayer {
         guard let plant = K.hold?.plant else { return nil }
         let stand = loco.mode == .walk ? nil : K.plantPlan(walking: false, hipX: RigMath.lerp(loco.stand.hipX, rootX, ownRoot), phase: 0, distance: 0)
         if loco.mode == .stand { return stand }
+        // The run (no lab counterpart: the lab's player walks): the cane keeps version 1's pose, as `WalkSolver.step` has it.
+        if parameters.gait.isRun { return nil }
         let distance = WalkSolver.stepGeometry(parameters, slope: parameters.slopeDegrees, skeleton: K).distance
         guard let walk = K.plantPlan(walking: true, hipX: loco.walk.hipX, phase: loco.walk.phase, distance: distance) else { return nil }
         guard let stand else { return walk }

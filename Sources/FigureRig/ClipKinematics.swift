@@ -96,7 +96,7 @@ struct ClipKinematics: Sendable {
             return LabJoints.Arm(shoulder: shoulder, elbow: elbow, wrist: wrist, hand: wrist + RigMath.down(a2, K.hand), bow: 0)
         }
         return LabJoints(hip: hip, spineMid: spineMid, neck: neck, headBase: headBase, head: head, headAngle: headAngle,
-                         legs: legs, arms: arms, tail: [], tailAngles: [], groundY: rootX * tangent, phase: 0, originX: rootX)
+                         legs: legs, arms: arms, tail: [], tailAngles: [], groundY: rootX * tangent, phase: 0, originX: rootX, tangent: tangent)
     }
 
     /// The channels of any joints (the lab's `kin.decompose`), with the root at `rootX` on the ground: the walk's and the

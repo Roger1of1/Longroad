@@ -17,7 +17,7 @@ function installPosePage(chars, WALKS) {
   const ch = id => C[id || Object.keys(C)[0]] || (() => { throw new Error(`no character ${id}`); })();
   function jointsOf(c, P) {
     const J = c.K.fk(Object.assign({ 'root.x': 0, 'root.y': 0 }, P));
-    c.K.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+    c.K.scarf(J, J.chestF, 0, false, c.K.scarfState(), 0);
     return J;
   }
   // The figure's extent from its skinned parts (their boxes, so a little generous), and the seat's

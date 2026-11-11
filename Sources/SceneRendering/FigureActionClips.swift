@@ -11,8 +11,8 @@ import Foundation
 /// current clips, version 2 and 3 (the stretch among them, retuned), are FigureRig's bundle (`FigureClipLibrary.bundled`), which
 /// the DEBUG previews and the trigger table play; the app's stretch moves to it when Roger chooses (`claude/animation-main`,
 /// 31 October 2026). SceneRenderingTests and `tools/figure-rig/app-probe/run.sh check` compare this copy with the frozen one.
-/// Sitting down to read waits for a seated drawing with a book from the illustrator, and the head scratch during long reading
-/// for a reading pose on the skeleton.
+/// Sitting down to rest and to read (on the ground, 9 November 2026) are the bundle's clips too, played by the postures manifest,
+/// not files of this kind.
 enum FigureActionClips {
     /// The stretch at a focus session's end: 3 s, from the stand, on the body track.
     static let stretch: FigureClip? = clip(named: "stretch")

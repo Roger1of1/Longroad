@@ -179,4 +179,17 @@ struct ClipRetarget: Sendable {
                       rot: ClipKinematics.angleDown(a.wrist, a.hand), fold: ccw ? .forward : .back)
         }
     }
+
+    /// A hand an IK target leaves under the ground once the hands are reached (the grown-up's far arm as `sit_ground_up` fades
+    /// its target out: `keepContacts` only sees the arms a clip's bones move) rests on the ground instead, at its own angle, its
+    /// elbow on its own side (the lab's pass after the hands).
+    func restHands(_ j: inout LabJoints, kin: ClipKinematics, tangent: Double, armSoft: Double) {
+        for i in 0...1 {
+            let a = j.arms[i]
+            guard a.hand.y < a.hand.x * tangent else { continue }
+            let ccw = (a.elbow.x - a.shoulder.x) * (a.wrist.y - a.elbow.y) - (a.elbow.y - a.shoulder.y) * (a.wrist.x - a.elbow.x) > 0
+            kin.reach(&j, i, to: Vec2(x: a.hand.x, y: a.hand.x * tangent), weight: 1, soft: armSoft, hand: true,
+                      rot: ClipKinematics.angleDown(a.wrist, a.hand), fold: ccw ? .forward : .back)
+        }
+    }
 }

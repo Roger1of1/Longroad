@@ -1,0 +1,14 @@
+{
+  "format": "longroad-motion-beats", "version": 1,
+  "prompt": "坐着看书，抬头看一眼前面，再低头接着看（只动头、颈和胸，书和手不动）",
+  "name": "read_glance_up", "title": "看书时抬头看一眼",
+  "note": "A reader's glance up from the page (10 November 2026, the figure branches reconciled): an additive gesture of the head, the neck and the chest over read_ground_idle, whose bowed head (about 18 degrees) it lifts to level; the book stays where the far hand holds it. The head comes up with the neck, the chest straightening a little behind them; a moving hold looking out over the book, the gaze shifting once; then back down to the page, the head leading.",
+  "reference": "nod", "labels": ["点头", "看书时抬头看一眼"],
+  "start": "stand",
+  "beats": [
+    { "pose": { "chest.rot": -2.5, "neck.rot": -7, "head.rot": -25 }, "at": 0.75 },
+    { "adjust": { "head.rot": 3, "neck.rot": 0.8, "chest.rot": 0.3 }, "after": 0.7 },
+    { "adjust": { "head.rot": -1.8, "neck.rot": -0.5 }, "after": 0.6 },
+    { "pose": "rest", "after": 0.8 }
+  ]
+}

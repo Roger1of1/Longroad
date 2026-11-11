@@ -150,10 +150,13 @@ function clipStats(L, clip, opts) {
   }
   if (below > 1) add('warning', 'weight', `a foot goes ${fmt(below, 1)} px into the ground (first deepest at ${fmt(belowAt)} s)`);
   slide.forEach((s, i) => { if (s > 1) add('warning', 'weight', `the ${i ? 'far' : 'near'} foot slides ${fmt(s, 1)} px while on the ground: feet in contact stay put (a foot pin)`); });
-  // Weight over the feet while standing (not seated): the centre of mass against the span of the feet on the ground
+  // Weight over the feet while standing (not seated): the centre of mass against the span of the feet on the ground. Seated on the
+  // seat, or on the ground (the hips within 0.06 units of resting on it, the pose maker's buttocks contact: the hip 0.31 above the
+  // ground at its own x), the weight is on the seat; a hand whose drawn fingertips touch the ground supports it too
   let worst = null;
   for (const f of F) {
-    const J = f.J, seat = rec.seat, seated = seat && J.hip.x <= seat.x + 0.1 && J.hip.x >= seat.x - seat.depth - 0.1 && J.hip.y < gY(seat.x) + seat.height + 0.6;
+    const J = f.J, seat = rec.seat, seated = (seat && J.hip.x <= seat.x + 0.1 && J.hip.x >= seat.x - seat.depth - 0.1 && J.hip.y < gY(seat.x) + seat.height + 0.6)
+      || J.hip.y - gY(J.hip.x) < 0.31 + 0.06;
     if (seated) continue;
     const get = (p, i) => { const [a, b] = p.split('.'); return b ? J[a][i][b] : J[a]; };
     let mx = 0, m = 0;
@@ -161,6 +164,7 @@ function clipStats(L, clip, opts) {
     mx /= m;
     const xs = [];
     for (const i of [0, 1]) for (const p of Object.values(footPts(J.leg[i]))) if ((p.y - gY(p.x)) * U < 3) xs.push(p.x);
+    for (const i of [0, 1]) { const tip = rec.player.rig.kin.handTip(J, i); if ((tip.y - gY(tip.x)) * U < 6) xs.push(tip.x); }
     if (!xs.length) continue;
     const out = mx < Math.min(...xs) ? mx - Math.min(...xs) : mx > Math.max(...xs) ? mx - Math.max(...xs) : 0;
     if (Math.abs(out) * U > 12 && (!worst || Math.abs(out) > Math.abs(worst.out))) worst = { out, t: f.t };

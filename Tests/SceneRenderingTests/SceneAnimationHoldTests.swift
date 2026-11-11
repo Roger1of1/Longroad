@@ -38,14 +38,6 @@ struct SceneAnimationHoldTests {
 
     private static let t0 = 3_000.0
 
-    /// The bundled manifest with reading drawn, as until 9 November 2026: the hold is for a posture that does not move, and no
-    /// posture of the bundled manifest is one any more (`releaseNeverHolds`).
-    static let drawnReading: FigurePostures = {
-        var manifest = FigurePostures.bundled
-        manifest.figures["young"]?.postures["reading"] = .drawn
-        return manifest
-    }()
-
     private static func request(_ step: Step, time: Double) -> FigurePoseRequest {
         var request = FigurePoseRequest(
             parameters: SceneSamples.parameters(slope: step.slope, bodyTier: step.bodyTier, posture: step.posture),
@@ -128,17 +120,29 @@ struct SceneAnimationHoldTests {
         return out
     }
 
+    /// The bundled manifest with reading and resting drawing the drawn pose, as before 9 November 2026 (they sit on the ground
+    /// since): the script's held frames. The hold is for a posture that does not move, and no posture of the bundled manifest
+    /// is one any more (`releaseNeverHolds`).
+    static let drawnSeats: FigurePostures = {
+        var manifest = FigurePostures.bundled
+        manifest.figures["young"]?.postures["reading"] = .drawn
+        manifest.figures["young"]?.postures["resting"] = .drawn
+        return manifest
+    }()
+
     @Test("every frame drawn is the frame drawn before; every frame left out is the frame on screen; most drawn-pose frames are left out")
     func replayMatches() {
-        let product = Self.replay { RigPoseSource(postures: Self.drawnReading) }
+        let product = Self.replay { RigPoseSource(postures: Self.drawnSeats) }
         #expect(product.mismatches.isEmpty, "\(product.mismatches.prefix(5))")
-        // The postures that draw the drawn pose (reading here); standing and resting breathe since 4 November 2026.
-        let drawn = Self.drawnReading
-        let staticFrames: Int = Self.script.filter { !$0.hidden && !$0.travels && drawn.plan($0.posture.rawValue) == .drawn }
+        // The postures that draw the drawn pose (here reading and resting); standing breathes since 4 November 2026.
+        let staticFrames: Int = Self.script.filter { !$0.hidden && !$0.travels && Self.drawnSeats.plan($0.posture.rawValue) == .drawn }
             .reduce(0) { $0 + max(0, $1.frames - 20) }
         #expect(product.skipped >= staticFrames, "\(product.skipped) left out, at least \(staticFrames) expected")
-        let prompt = Self.replay({ RigPoseSource(postures: Self.drawnReading) }, stale: 1)
+        let prompt = Self.replay({ RigPoseSource(postures: Self.drawnSeats) }, stale: 1)
         #expect(prompt.mismatches.isEmpty && prompt.skipped == product.skipped)
+        // The bundled manifest: every posture in the script moves (the seats on the ground too), and every frame matches.
+        let bundled = Self.replay { RigPoseSource() }
+        #expect(bundled.mismatches.isEmpty && bundled.skipped == 0, "\(bundled.mismatches.prefix(5)), \(bundled.skipped) left out")
     }
 
     @Test("Release since 9 November 2026: every posture moves, so the clock leaves nothing out and draws every frame as before")
@@ -149,19 +153,19 @@ struct SceneAnimationHoldTests {
 
     @Test("without resumesHold the walk after a held pose would cut instead of blending")
     func flagIsNeeded() {
-        #expect(!Self.replay({ RigPoseSource(postures: Self.drawnReading) }, stale: 0).mismatches.isEmpty)
+        #expect(!Self.replay({ RigPoseSource(postures: Self.drawnSeats) }, stale: 0).mismatches.isEmpty)
     }
 
     @Test("with the trigger table on or a posture of clips the replay matches, and those figures keep their frames")
     func otherSources() {
-        let product = Self.replay { RigPoseSource(postures: Self.drawnReading) }
-        let triggered = Self.replay { RigPoseSource(triggers: .recommended, postures: Self.drawnReading) }
+        let product = Self.replay { RigPoseSource(postures: Self.drawnSeats) }
+        let triggered = Self.replay { RigPoseSource(triggers: .recommended, postures: Self.drawnSeats) }
         #expect(triggered.mismatches.isEmpty, "\(triggered.mismatches.prefix(5))")
         // The table plays over the standing figure's breath, which moves with it or without it, and a drawn reading figure
         // holds either way (its long-seated cue waits for a seated hold): the same frames left out.
         #expect(triggered.skipped > 0 && triggered.skipped == product.skipped)
         let clips = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
-        var manifest = FigurePostures.builtIn
+        var manifest = Self.drawnSeats
         manifest.figures["young"]?.postures["reading"] = .clips(clips)
         let seated = manifest.checked(against: .bundled)
         let sitting = Self.replay { RigPoseSource(postures: seated) }
@@ -171,7 +175,7 @@ struct SceneAnimationHoldTests {
 
     @Test("the Metal path's display link stops by the same rule: the same frames left out, every drawn mesh frame as before")
     func meshHold() throws {
-        let every = RigPoseSource(postures: Self.drawnReading), held = RigPoseSource(postures: Self.drawnReading)
+        let every = RigPoseSource(postures: Self.drawnSeats), held = RigPoseSource(postures: Self.drawnSeats)
         for source in [every, held] {
             guard let clip = source.stretch else { continue }
             for step in Self.script { source.prepareHandover(RigPoseSource.parameters(for: Self.request(step, time: Self.t0)), clip: clip) }
@@ -209,12 +213,13 @@ struct SceneAnimationHoldTests {
                 heldKey = now.holds && !step.travels ? key : nil
             }
         }
-        #expect(skipped == Self.replay { RigPoseSource(postures: Self.drawnReading) }.skipped)
+        #expect(skipped == Self.replay { RigPoseSource(postures: Self.drawnSeats) }.skipped)
     }
 
     @Test("what settles: the drawn pose once its posture change is over, a posture's clips or a preview at a DEBUG freeze; never the walk, moving actions or moving clips")
     func settles() {
-        let source = RigPoseSource(postures: Self.drawnReading)
+        // The drawn pose: reading as it drew before 9 November 2026 (it sits on the ground since).
+        let source = RigPoseSource(postures: Self.drawnSeats)
         let reading = Self.request(Step(posture: .reading, frames: 1), time: Self.t0)
         _ = source.pose(for: reading)
         #expect(source.isSettled(reading), "the drawn pose, no posture change")
@@ -242,7 +247,7 @@ struct SceneAnimationHoldTests {
         #expect(source.isSettled(stopped), "a preview past its freeze holds")
         stopped.time = Self.t0 + 6
         #expect(source.pose(for: stopped) == stoppedPose && stoppedPose != early, "and shows the frozen frame later on")
-        let tabled = RigPoseSource(triggers: .recommended, postures: Self.drawnReading)
+        let tabled = RigPoseSource(triggers: .recommended, postures: Self.drawnSeats)
         _ = tabled.pose(for: reading)
         #expect(tabled.isSettled(reading), "a drawn reading figure holds with the table on: its long-seated cue waits for a seated hold")
         #expect(!RestPoseProvider().isSettled(reading), "the protocol's default: every frame is asked for")

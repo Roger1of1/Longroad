@@ -50,7 +50,7 @@ async function openRigPage(browser, opts) {
       render(spec) {
         const { rig, c, fig } = setup(spec.parts || 'v1', spec.skin || 'mesh'), K = rig.kin;
         let J = spec.J;
-        if (!J) { const base = K.decompose(rig.solve('standing', 0, true), 0); J = K.fk(Object.assign(base, spec.P || {})); K.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0); }
+        if (!J) { const base = K.decompose(rig.solve('standing', 0, true), 0); J = K.fk(Object.assign(base, spec.P || {})); K.scarf(J, J.chestF, 0, false, K.scarfState(), 0); }
         const B = rig.pose(J), v = spec.view;
         fig.draw(v.scale, v.ox, v.oy, spec.mode || 0, null, { swaps: spec.swaps || {}, order: spec.order || null, bones: B });
         const gl = fig.gl, w = c.width, h = c.height, buf = new Uint8Array(w * h * 4);

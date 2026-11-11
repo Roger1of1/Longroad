@@ -39,6 +39,9 @@ struct LabJoints: Sendable, Equatable {
     var phase: Double
     /// Figure space's origin along x (lab units): the walk's hip (`hip.x`); the action player's root, the figure's ground point.
     var originX: Double
+    /// The ground's slope (the tangent of its angle, rising forward) where the skeleton stands: the ground is `groundY + tangent × (x − originX)`.
+    /// Set by the walk and the action player; a skeleton that does not know it (the rest pose) has 0.
+    var tangent: Double = 0
 
     /// Lab space to figure space: PSD px, origin at the ground under `originX` (the walk: under the hip), x forward, y down.
     var toFigure: RigAffine {
@@ -87,7 +90,7 @@ struct LabJoints: Sendable, Equatable {
             headBase: mix(a.headBase, b.headBase), head: mix(a.head, b.head), headAngle: mix(a.headAngle, b.headAngle),
             legs: legs, arms: arms,
             tail: zip(a.tail, b.tail).map { mix($0, $1) }, tailAngles: zip(a.tailAngles, b.tailAngles).map { mix($0, $1) },
-            groundY: mix(a.groundY, b.groundY), phase: phase, originX: mix(a.originX, b.originX)
+            groundY: mix(a.groundY, b.groundY), phase: phase, originX: mix(a.originX, b.originX), tangent: mix(a.tangent, b.tangent)
         )
     }
 }

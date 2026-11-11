@@ -852,6 +852,7 @@ extension FigureActionPlayer {
             kin.headFromChannels(&j, p)
             for s in targets where s.effector.isHand && s.weight > 0 && s.onHead { reachHand(&j, s, p) }
         }
+        retarget?.restHands(&j, kin: kin, tangent: tangent, armSoft: Tuning.armSoft)
         // A body holding a prop: the near arm on it, whatever the walk and the clips did (the lab's `holdArm`), planted where the
         // locomotion puts its tip (`plantNow`).
         let plan = plantNow(walkShare: base.walkShare, rootX: p[C.rootX], ownRoot: own[FigureClip.Bone.root.index])

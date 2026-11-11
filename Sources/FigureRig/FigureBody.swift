@@ -157,6 +157,7 @@ public final class FigureBody: Sendable {
             guard far == "still" || far == "swing" else { throw refuse("\(file.id): arms.far is neither still nor swing") }
             character.farArmStill = far == "still"
         }
+        if let skirt = images[FigureSlot.skirt.rawValue] { character.skirtBottom = skirt.box.y + skirt.box.height }
         let skeleton = RigSkeleton(landmarks: landmarks, character: character)
         id = file.id
         title = file.title ?? file.id

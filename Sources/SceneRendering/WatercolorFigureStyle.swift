@@ -9,7 +9,7 @@ import SceneEngine
 ///
 /// | Parameter | Watercolor figure |
 /// |---|---|
-/// | posture reading | a book in the far hand, where the manifest draws reading (not the bundled one since 9 November 2026) |
+/// | posture reading | a book in the far hand, where reading holds one (`FigurePostures.readingHoldsBook`: seated on the ground, the bundled manifest's since 10 November 2026, or drawn; not where it stands and breathes) |
 /// | opacity | the whole figure (a sketch fades instead) |
 /// | sketch | colourless, the lower half faded, as the placeholder's sketch |
 ///
@@ -22,11 +22,13 @@ struct WatercolorFigureStyle: Sendable, Equatable {
     /// The whole figure's opacity.
     let layerOpacity: Double
 
-    /// `postures`: what each posture plays (the bundled manifest). The book belongs to the drawn reading pose, whose far hand
-    /// holds it up; reading played by clips (since 9 November 2026: the standing breath, the far hand hanging behind the near
-    /// arm, the picks swinging it) holds none until a reading clip raises it.
+    /// `postures`: what each posture plays (the bundled manifest). The book is drawn only while the posture is reading, and only
+    /// where reading holds one (`FigurePostures.readingHoldsBook`): the bundled manifest's reading sits on the ground and
+    /// brings it up at the far hand (`read_ground_idle`); the drawn reading pose holds it up too. Reading that stands and
+    /// breathes (Release's for a day, 9 November 2026: the far hand hanging behind the near arm, the picks swinging it) holds
+    /// none.
     init(parameters: SceneParameters, postures: FigurePostures = .bundled) {
-        holdsBook = parameters.posture == .reading && postures.plan(Posture.reading.rawValue) == .drawn
+        holdsBook = parameters.posture == .reading && postures.readingHoldsBook()
         isSketch = parameters.sketch.contains(.figureSketch)
         layerOpacity = isSketch ? SceneTheme.Placeholder.sketchFigureOpacity : Self.unit(parameters.figureOpacity)
     }

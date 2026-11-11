@@ -4,7 +4,7 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 11 November 2026 (the older man's cane steps with his far leg, planted where it lands, and his back hand keeps
+> Last updated: 11 November 2026 (the figure branches reconciled on `claude/aesthetic-figure` with the main line `4243a8a4`: the run, the ground seat, the hanging scarf and the still hair on all three bodies, SceneRendering 3.19.0, one note after the main line's 3.18.0, not merged into the main line; the older man's cane steps with his far leg, planted where it lands, and his back hand keeps
 > still, built on a lane, SceneRendering 3.18.0, pending the Mac round; the illustrator's grown-up imported from her next Procreate export, his long coat a new `skirt` slot that follows both legs, his far arm a stand-in, in the app as a body that ships and DEBUG draws, Release unchanged, SceneRendering 3.17.0; the figure's daily age, phase 2, built on a lane: the morning's recorded age on Home and the
 > widgets, Home's summary line and a "Today's age" Notes entry and page with the week strip, the Methods section, a beta-only
 > preview, SceneEngine 3.12.0, pending the Mac round; "Takeover audit and fixes"); 10 November 2026 (the illustrator's older man imported from an unnamed Procreate export, holding his cane, in the app as a body that ships and DEBUG draws, Release unchanged, SceneRendering 3.15.0; LP4 Step C built on a lane, the figure's spirit follows current energy, SceneEngine 3.11.0, pending the Mac round and the 6f check; the picture-combinations preregistration approved by Roger (11 November) and previewed on Linux, section 44: no downhill, today's reference window and strain override stay, nothing adopted, the Mac run next; the picture-combinations plan: spirit from current energy and a downhill approved for the plan, pinned rules to revisit; TestFlight 1622.2 archived, awaiting Roger's upload; the figure's daily age, phase 1, no UI: the rule in Insights as `DailyFigureAge` 1.0.0, a shadow record each morning, lr-inspect section 17 for the real-data check, the spec updated, replay section 43 unchanged; the calm hands: five of Home's picks slowed where a hand flicked, the canonical clips, SceneRendering 3.14.0, merged; figures of other ages and builds in the app, a new body is data alone, Release unchanged, SceneRendering 3.13.0; the figure's daily age designed and simulated in the replay lab, section 43, a Linux preview, nothing adopted; Home's figure lively and never stuck, merged into this branch: a deeper breath and a breeze between picks, picks every few seconds from more clips, the additive pop and a clock set back fixed, SceneRendering 3.12.0; "Takeover audit and fixes"); 9 November 2026 (TestFlight 1594.2 from the work branch `ed94b617` in beta testing, after the full Mac round on `59bff0a3` green; before that the store's four indexes moved onto the SQLite file and the schema back at 5.0.0, after schema 6.0.0 hashed like 5.0.0 on the Mac; before that the 9 November lanes merged; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; TestFlight 1567.2 in beta testing; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
@@ -20,6 +20,137 @@ Applied: the detail pages (ink, settling heroes), the sheets (`DetailSheetFrame`
 Settings and onboarding pages (paper arrival once), landing cards (down 14 pt, flick away), Home (the opening behind
 `openingPart`, Notes rows 35 ms apart, the verdict's words as paper). **Pending the Mac round**: nothing of it has run on a device;
 every still-mode screenshot must be unchanged (see "What the Mac round must check" in the spec).
+
+## Figure branches reconciled (10–11 November 2026, branch `claude/aesthetic-figure`)
+
+`claude/aesthetic-figure` is the main line (`claude/sleepy-meitner-fcf9up`, now `cc7e8e46`) plus `claude/run-cycle`, merged in
+three steps (`54aa7619`, `905b24db`, and the merge of `cc7e8e46`). Not merged into the main line: that waits for the Mac round
+and Roger. SceneRendering **3.19.0**, one note after the main line's 3.18.0 (the older man's cane steps). Every decision is also in the merge commit messages.
+
+- **What each posture plays** (any body, each on its own skeleton): *standing* the main line's lively table, breath 2 and breeze 1
+  exactly (1–3 s, then 3–8 s, ten picks); an older body plays the older man's calmer table (4–10 s, eight picks). *Running* the
+  run (`WalkGait.run`, run arms) on any body, the cane held in the walk's pose. *Resting* and *reading* sit on the ground at
+  resting's pace (a pick within 2–5 s, then after every 5–12 s of the seat alone, never one clip twice): resting `seat_deep_breath`
+  (2), `seat_look_up`, `seat_look_around`, `nod` (0.5); reading `read_glance_up` (2), `nod`, `seat_deep_breath`; the four seated
+  picks are new gestures of the chest, neck and head, which Roger has not seen. The seats breathe at 2 with the breeze at 1
+  (`FigureActionStage.seatedBreath`, `seatedBreeze`; HomeLivelyTests holds them to the never-stuck measure). The breeze drives the
+  hanging scarf, never the hair; the calm-hands clips are the main line's; Release draws the reference body.
+- **Judgment calls** (this step): (1) the cane hold goes with the run: the walk solver's hold share is 1 for the walking posture,
+  which the run is, as the lab's `holdArm(J, posture === 'standing' ? 0 : 1)`. (2) The cane goes with the ground seat: `holdArm`
+  turns the hand with the cane forward until the tip is on the ground, so the cane is never under it (measured by
+  `GroundSitTests.olderManSeatedWithTheCane`: the near arm is the hold's, to 1e-6 px, through the sitting down, every pick and the
+  standing up, on all four slopes). The near hand's support when sitting down and standing up is dropped (the cane is the
+  support): an open question in the figure-animation handoff. (3) The older man's reading table is this line's seated reading
+  table, not the main line's standing `older` table, whose picks the stage refuses over a seat (`FigurePostureTriggers.older`:
+  standing `.older`, resting `.resting`, reading `.reading`). (4) `seatedBreath` stays 2 (an experiment to 1 was reverted: every
+  document and HomeLivelyTests say 2, and the suite passes at 2). (5) LP4 Step C, Insights daily age and the replay-lab work are
+  the main line's, untouched.
+- **Versions**: SceneRendering 3.19.0 (`SceneRendering.swift`, the pin in `SceneRenderingPackageTests`, CHANGELOG, the handoff).
+  SceneEngine, Insights and the stored bytes are the main line's. No replay number moved.
+- **Moved by this branch**: goldens `lab-character-test_child.json`, `lab-character-test_elder.json` and `lab-character-old.json`
+  (the run cases added; the older man's with the cane in the run), `lab-clip-poses.json` and `lab-director.json` (the lab
+  changes), the older man's part images `figure-part-old-*.png` (joint lines softened). `release-poses.txt`: no case moved by the
+  older man's merge (17 cases as before this step; the cases this branch moved are in the steps above).
+- **Checks on Linux**: `tools/figure-rig/ci-tests.sh --small-stack` 499 tests in 88 suites passed; app-probe `check` all
+  passed (17 release-pose cases as before; the seam and speck checks clean); `intake.py`, `gen_art.py`, `build_figure_parts.py`
+  and `sync_clips.py` `--check` clean; the lab tests (test_player 47, test_motion_tune 22, test_smoothness 11, clip_check,
+  test_characters 9, test_run 7, test_scarf 8) pass; `tools/linux-check/run.sh` 3028 tests in 444 suites passed (no bitwise-fingerprint failure on this run); `tools/linux-check/app-typecheck/run-all.sh` status 0. Linux cannot verify the Metal path, SwiftUI, a phone's look, the UI tests or the macOS fingerprints.
+- **Third merge of the main line (11 November 2026, `4243a8a4`: the daily age's second phase, the grown-up's coat, the stepping cane;
+  SceneRendering 3.19.0)**: Release now draws the child, the grown-up or the older man by the morning's age, so everything above runs
+  on all three (contact sheet: `docs/specs/ui-mocks/actions/bodies-run-seat.jpg`: each walking, running, resting and reading on
+  the gentle slope). Judgment calls: (1) the older man's cane keeps version 1's pose in the run and his far arm swings in it
+  (`WalkGait.isRun`, as a body scales the gait's lengths); on the seat the cane's tip stays on or over the ground (measured by
+  `GroundSitTests`); (2) the grown-up's coat hung below the hillside when he sat, so its back panel is turned back about the hip
+  until the hem is on the ground (`FigureSkin`, the lab's `hung`; `LabJoints.tangent`, `RigSkeleton.skirtHem`); (3) the grown-up's far
+  hand under the ground at 0.7 s of `sit_ground_up` rests on it (`ClipRetarget.restHands`); (4) the seated 30 fps fold check allows one
+  hole pixel in a pose (the reading page turn at 35.3 s). Moved: `lab-clip-poses`, `lab-director`, `lab-character-*` (four bodies,
+  the run and the grown-up's seat), the grown-up's and the older man's part images; `release-poses` none (17 cases as before); the
+  tour videos are byte for byte as before (the child is unchanged). Checks: `ci-tests.sh --small-stack` 506 tests in 89 suites;
+  `linux-check/run.sh` 3038 tests in 444 suites (private `LINUX_CHECK_DIR`: the default `/tmp/longroad-linux-check` is shared with
+  other sessions and was overwritten mid-run once); app-probe `check` all passed; `app-typecheck/run-all.sh` status 0; the lab
+  tests and the four `--check` tools clean. Needs art or the Mac: the coat's panels as two layers, the older man's seated pose with the
+  cane (handoff, open questions 5 and 6); the Mac round as below.
+- **The Mac round must check**: `SceneRenderingTests` (HomeLivelyTests and the version pin 3.19.0), `FigureRigTests`, the UI
+  tests, a look on a phone at the run, the seat (resting and reading) and, with `-DVFigureBody old`, the older man running,
+  sitting and standing up with his cane.
+
+## Roger's look at the one-take tour: the scarf, the hair, the joint lines (9 November 2026, branch `claude/run-cycle`)
+
+Roger, after the one-take close-up (`docs/specs/ui-mocks/actions/tour/`): "现在围巾动的很不自然，头发没必要动，可以减弱手脚关节连接的线使其
+更加真实". Two lanes, merged here as one SceneRendering 3.11.0 (`72b10f35`); not in `main`; no Mac round yet.
+- **The scarf** (`claude/scarf-hair`, `docs/research/2026-11-09-scarf-hair.md`; lab `scarf`, Swift `ScarfModel`): the tail hangs
+  from the knot under gravity on three segments that ease without bounce (0.24 s at the knot, +30 % a segment), trails with the
+  relative airflow (drag 0.02: about 13° at the tip walking, 38° running), takes half of the knot's smoothed acceleration within
+  ±20°, keeps 0.35 of the painted direction at the knot, never swings in front of the back's line (so never to the face or the
+  book), and drifts slowly (two unrelated sines, 1.5° at the tip; none in widget loops); drawn behind the near arm. At rest up to
+  39°/s → at most 4.3°/s; walking/running 64/83 → 4.7/9.9°/s; ground sit-down/stand-up 132/157 → 67/107°/s (never faster than the
+  chest's own turn); settles 0–1.14 s after a stop (before: never). Every joint but the tail is bit for bit over 27,840 lab poses;
+  `release-poses` changed in every case (the tail is in every frame). Open: a hanging tail painted by the illustrator
+  (`scarf_tail.hang`) would read better than her streaming tail bent down (its curl turns towards the body).
+- **The hair**: moves only with the head (the follow-through's mix 0 by default; a clip may still ask for it); up to 50° against
+  the head → 0°.
+- **The joint lines** (`claude/joint-lines`, `docs/research/2026-11-09-joint-lines.md`; `examples/character-parts-lab/tools/
+  joint_lines.py`, her untouched parts in `art/original/`): each part's own pencil outline across the limb at a joint end is faded
+  into the colour just inside it (mirrored inward so the watercolour texture continues), only where Release's poses lay that end
+  over the part it joins (22 poses, `art/joint-poses.json`): ends on top 85 %, covered ends fully. Colours only (every alpha, mask,
+  strip, mesh and pose unchanged). Darkness on 86 tour poses: near knee −67 %, far knee −49 %, near elbow −78 %, far elbow −41 %,
+  near shoulder −14 %; kept edges (cuffs, shoe tops, hems) within ±6 %. `build_figure_parts.py`'s resampling no longer brightens a
+  one-pixel ring inside every edge (up to 22/255). Open: a faint light edge may remain on a phone (an alpha feather would need the
+  stand-in masks and goldens regenerated); the widget banks predate it (`tools/widget-bake/bake.sh --install` rebuilds them).
+- **Checks on the merged head (Linux):** FigureRig and VitalsCore 443 passed; `app-probe check` all passed (release poses 14 cases
+  as before; seams: no holes, no specks; the folds within the allowed); the lab tests (with `test_scarf.js` and `test_run.js`) and
+  `pose.js check` pass; `intake.py --check` regenerates everything as committed (with `joint_lines --check` and `make_standins
+  --check`). Media: `docs/specs/ui-mocks/actions/scarf-hair/` (`tour-before-after.mp4`, `stop-sit-slow.mp4`) and
+  `docs/specs/ui-mocks/actions/joint-lines/` (`tour-compare.mp4`, per-joint pictures).
+- **The run's arms** (Roger: "跑步姿势的手臂摆动很不自然，其他的姿势都还好"; `claude/run-arms`, merged here; SceneRendering 3.12.0;
+  `docs/research/2026-11-09-run-arms.md`): the run drove its arms through the walk's springs (half-lives 0.07 s and 0.09 s), which
+  at the run's 0.70 s cycle lag the swing by 49° and 60°: the arms ran about a quarter cycle off the legs (arm–leg correlation
+  −0.02, the walk −0.90), the elbow bent most on the way back, and the hand paddled a 132 px loop in front of the belly up to 0.88
+  of shoulder height, never behind the body. A new gait key `armLead` (0 for every walk set, 1 for the run) leads the arm and
+  elbow targets by the springs' own lag; the run's `armAmp` 30, `armOffset` −19.3, `elbow` 80, `elbowSwing` 6, `followThrough`
+  0.2: a 60° swing (48° back to 12° forward) against the legs, elbows 79–93°, the hand from the hip (0.10) to the chest (0.68),
+  the forearm 15° above level at the front. Walk ↔ run: the arms change gait 0.2 s ahead of the legs (`armGait`; a hand's largest
+  step per 30 fps frame 86 → 75 px). Only the arms' joints and meshes changed; `release-poses` moved only in the two running cases.
+  Checks (Linux, the lane): FigureRig and VitalsCore 444, `ci-tests.sh --small-stack` 443, `app-probe check` (no hole or speck on
+  an arm), `app-typecheck` status 0, the lab tests, `motion.js audit`, `intake.py --check`. Media:
+  `docs/specs/ui-mocks/actions/run-arms/`.
+- **Next:** the main line's Mac round on this branch, then `main` and TestFlight.
+
+## Resting, reading and running move (9 November 2026, branch `claude/run-cycle`)
+
+Roger, 9 November: "继续优化". After `main` took the figure alive (#5, `7f087506`), two postures were still the PSD's still:
+`resting` and `reading` (Home's picture has nothing to sit on) and `running` (no run cycle). Two lanes, merged here on top of the
+main line (`2e33f4a0` merged in); one SceneRendering 3.10.0 for both; not in `main`; no Mac round yet.
+- **Running** (`14a47944`, `1de88b1b`, `docs/research/2026-11-09-run-cycle.md`): a procedural run in the lab rig and the Swift port,
+  equal within 0.01 px (joints) and 0.02 px (meshes) on six golden cases (`RunGoldenTests`). Young body, Steady, 5°: 171 steps a
+  minute (151–182 across spirits), duty 0.36, 0.10 s of flight a step with the feet 9–14 px clear, about 2.9 m/s at life size,
+  lean 5–7° (9–11° at 18°), arm swing 57°, elbows 76–100°, knees to 113°. Every body, spirit and slope: planted feet slide at
+  most 0.73 px, flight clearance at least 4.7 px, the loop seam 0 px. The walk's fingerprints are unchanged. `running` plays the
+  run; walking ↔ running eases over 0.7 s with the feet planted (leaving the run, the figure slows to a walk first); widgets and
+  Reduce Motion show a run still mid-flight. Toe bend at push-off 40° instead of 45° in the run (it removed one stray shoe pixel
+  at 11° and 18°).
+- **Sitting on the ground** (`586fe289`, `docs/research/2026-11-09-sit-ground.md`): new clips `sit_ground_down` (3.3 s, a hand
+  behind the hips), `sit_ground_idle` (10 s cyclic loop, knees up), `sit_ground_up` (3.3 s, the near hand pushing off),
+  `read_ground_idle` (1.3 s + a 12 s loop: the book up, head bowed, a page turned now and then). `resting` sits and rests;
+  `reading` sits and reads with the renderer's book at the far hand; switching between them stays seated
+  (`FigureActionStage.change(to:)`). The trigger table's long-seated head scratch plays on a seated figure; no standing pick plays
+  over a seat. No format addition (the hips are a ground-space target; the book and the page turn chest-space targets). App probe at
+  0°/5°/11°/18°: hips 74.40 px above the ground, foot slip 0.00 px. Lab: transitions audit 0.0, side view clean, 0 pops.
+- **Fold artefacts** (`4cad0c17`): a thigh, shin or arm folded far enough that a strip turns over is cut finer (4 px tiles reaching
+  at most 2 px), flipped strips drawn first, no seam overlap; the walk never folds that far, so it is byte for byte unchanged (41
+  exports compared) and the walking and standing digests stay. Run thigh holes 1–14 px a case → 0; the seated knee spike at the
+  deepest point of sitting down and standing up 12,663–23,937 hole px → 125–330, stray paint 17k–39k → 0.8k–3.8k; seated coat
+  specks 3,779–8,316 hole px → 0. `app-probe check` draws these cases and fails on the old code (the deepest seat folds may keep up
+  to 6 hole px and 40 speck px per part and pose, today's residue).
+- **Cost (Linux):** running 461 strips a frame, 0.45 ms; resting/reading about 400–450 strips, 0.9–1.2 ms (walking 187 strips,
+  about 0.25 ms). The phone round should measure these.
+- **Open for Roger:** the book is small and appears or disappears at the posture change; under the UI tests' pin (`-DVFigureAt 0`)
+  resting and reading stop at the stand frame (screenshots show the figure standing); a seat in the art would allow sitting on a
+  stone or bench later.
+- **Checks (Linux, by the lanes):** FigureRig and VitalsCore filter (428), `ci-tests.sh --small-stack` (427), `app-probe check`,
+  `app-typecheck/run-all.sh` status 0, the lab tests (with the new `test_run.js`), `motion.js audit`, `intake.py --check`,
+  `sync_clips.py --check`; `smooth --compare` 4 worse, the calm clips' known trade.
+- **Next:** the main line's Mac round on this branch (or after merging it into the work branch), then `main` and TestFlight.
 
 ## The figure alive in Release (4 November 2026, branch `claude/figure-alive`)
 

@@ -75,8 +75,9 @@ const TEST_CLIPS = [
     },
     swaps: { mouth: K([1, 'yawn'], [2, null]), eye: K([2.3, 'smile'], [2.7, null]) },
     springs: {
-      head: { stiffness: 1.5, mix: K([0, 1], [1.5, 2], [3, 1]) }, hair: { damping: 0.15, gain: 0.4 }, scarf: { gravity: 0.5, wind: 8, mix: K([0, 1.5]) },
-      tuft0: { wind: 3 }, farm0: { gain: -0.2, limit: 20 },
+      // (the hair and the tufts are rigid with the head by default since 9 November 2026: this clip asks for their follow-through)
+      head: { stiffness: 1.5, mix: K([0, 1], [1.5, 2], [3, 1]) }, hair: { damping: 0.15, gain: 0.4, mix: K([0, 1]) }, scarf: { gravity: 0.5, wind: 8, mix: K([0, 1.5]) },
+      tuft0: { wind: 3, mix: K([0, 1]) }, farm0: { gain: -0.2, limit: 20 },
     },
     events: [{ t: 1, name: 'xGaze' }],
   },
@@ -707,7 +708,8 @@ const meshesOf = (rig, names) => {
 };
 function characterWalks(CART, walk) {
   const out = [];
-  for (const [posture, slope, meshStep] of [['walking', 0, 880], ['walking', 5, 960], ['standing', 0, null]]) {
+  // (running, 10 November 2026: the run's lengths on the body's legs, walk-variants.json `runs` through the rig's scaleWalk)
+  for (const [posture, slope, meshStep] of [['walking', 0, 880], ['walking', 5, 960], ['standing', 0, null], ['running', 0, null], ['running', 5, null]]) {
     const rig = R.createRig(CART, WALKS, { ...WALK_STATE, walk, posture });
     rig.setSlope(slope);
     rig.reset();
@@ -716,7 +718,7 @@ function characterWalks(CART, walk) {
     for (let step = 1; step <= 960; step++) {
       const J = rig.step(1, 1 / STEP_HZ);
       if (step % 32 === 0) {
-        const hipX = posture === 'walking' ? J.hip.x : rig.getGait().hipX, gy = hipX * tn;
+        const hipX = posture !== 'standing' ? J.hip.x : rig.getGait().hipX, gy = hipX * tn;
         const F = p => [r3((p.x - hipX) * U), r3((gy - p.y) * U)];
         samples.push({ step, phase: r5(J.phase), distance: r3(hipX * U), headAngleDeg: r5(J.headAngle),
           hip: F(J.hip), spineMid: F(J.spineMid), neck: F(J.neck), headBase: F(J.headBase), head: F(J.head),
