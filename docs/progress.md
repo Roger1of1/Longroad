@@ -253,6 +253,11 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The picture-combinations preregistration approved (Roger, 11 November 2026: "可以啊，按照要求计划继续做").** The Approval
+  line is filled in and the grid is fixed from this commit; the Linux preview (tuning seeds, then the holdout with the printed
+  selection) runs next, then the Mac for official numbers. Also that evening: the grown-up's file arrived (a zip; the earlier
+  uploads were a macOS alias and a text clipping). It holds the grown-up man (standing, far arm and leg not painted, a long coat
+  over the thighs) and, hidden, a girl in the boy's pose; a lane imports both, with stand-ins for the grown-up's missing parts.
 - **The older man, the illustrator's second figure (10 November 2026; docs/handoffs/characters.md, "An unnamed Procreate
   export" and "Props held: the cane").** Roger delivered her older man as a Procreate PSD (not committed): 2571 × 1668, 35 layers
   named "图层 86", "从选区", no `pivots` layer, in his own pose (stooped, mid-stride, the near hand forward on a cane). Done, in a
