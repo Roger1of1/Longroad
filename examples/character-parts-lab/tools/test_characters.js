@@ -134,6 +134,35 @@ test('the test bodies are registered TEST-ONLY and pass the lints on every clip 
   }
 });
 
+test('a body holding a prop (holds): the near arm keeps its pose against the chest, the tip stays on or over the ground, the hand stays relaxed', () => {
+  const ART = loadArt({ character: 'old' }), hold = ART.character.holds;
+  assert(hold && hold.hand === 'near' && hold.prop === 'cane' && ART.images.cane, 'old holds the cane');
+  const p = R.createActionPlayer(ART, WALKS, { clips: CLIPS, parts: 'v2' }), K = p.rig.kin, U = 240;
+  assert(p.rig.slots.some(s => s.slot === 'cane'), 'the cane is drawn');
+  const shape = J => { const a = J.arm[0], c = K.angUp(J.spineMid, J.neck), r = q => K.wrapD(q + c);   // angDown and angUp turn opposite ways
+    return [r(K.angDown(a.shoulder, a.elbow)), r(K.angDown(a.elbow, a.wrist)), Math.hypot(a.wrist.x - a.shoulder.x, a.wrist.y - a.shoulder.y)]; };
+  p.setSlope(0); p.startStanding(0);
+  let first = null, low = Infinity;
+  for (let k = 0; k < 120; k++) {
+    const F = p.update(1 / 30), s = shape(F.J);
+    first = first || s;
+    s.forEach((v, i) => assert(Math.abs(v - first[i]) < 1e-6, `the held arm keeps its pose against the chest (${i}: ${v} vs ${first[i]})`));
+    low = Math.min(low, (F.J.held.tip.y - p.rig.groundY(F.J.held.tip.x)) * U);
+  }
+  assert(low > -1e-6 && low < 0.5, `standing, the tip touches the ground at its lowest (${low} px)`);
+  // Through clips that move the near arm and crouch: the arm stays on the cane, the tip never under the ground, the hand as drawn
+  for (const name of ['wave', 'scratch_head', 'sit_down', 'crouch_tie_shoe', 'pick_up']) {
+    p.startStanding(0); p.play(name);
+    for (let k = 0; k < 240 && p.busy(); k++) {
+      const F = p.update(1 / 30), tip = F.J.held.tip;
+      assert(tip.y - p.rig.groundY(tip.x) > -1e-6, `${name}: the tip under the ground at step ${k}`);
+      assert(!('hand_near' in F.swaps), `${name}: the held hand swapped`);
+    }
+  }
+  // The reference and the test bodies hold nothing
+  for (const id of ['young', 'test_elder', 'test_child']) assert.strictEqual(R.createRig(loadArt(id === 'young' ? {} : { character: id }), WALKS).consts.HOLD, null, id);
+});
+
 test('walk variants by age: C is untouched, each age has a walk, the older walk is shorter, slower and swings less', () => {
   const V = WALKS.variants;
   assert.deepStrictEqual(Object.keys(V).slice(0, 3), ['A', 'B', 'C']);

@@ -327,7 +327,9 @@ def body_images():
                 if key not in sources:
                     sources[key] = (art / "standins" / f"{key}.png", m["bbox"])
         folder_out = DEBUG_BODIES if entry.get("testOnly") else RESOURCES
-        for key in sorted(sources):
+        # a delivery's whole-sweater or features layer is split into slots by the stand-ins; the app draws the slots, not the
+        # layer (tools/figure-rig/gen_art.py WHOLE_LAYERS)
+        for key in sorted(k for k in sources if k not in ("torso", "features", "eye_hi")):
             path, box = sources[key]
             image = Image.open(path).convert("RGBA")
             if image.size != (box[2] - box[0], box[3] - box[1]):

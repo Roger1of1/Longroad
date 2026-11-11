@@ -314,6 +314,17 @@ enum WalkSolver {
                                        hand: wrist + RigMath.down(a0 + el + 6 + wristLag, K.hand), bow: bow)
         }
 
+        // A body holding a prop: the near arm on it (the stand's pose standing, the walk's walking and running).
+        if K.hold != nil {
+            var held = LabJoints(
+                hip: hip, spineMid: spineMid, neck: neck, headBase: headBase, head: head, headAngle: headAngle,
+                legs: legs, arms: arms, tail: [], tailAngles: [], groundY: lower.groundY, phase: phase, originX: lower.originX
+            )
+            let share: Double
+            if case .walking = posture { share = 1 } else { share = 0 }
+            K.holdArm(&held, walk: share, tangent: tan(th * RigMath.degree))
+            arms = held.arms
+        }
         let tail = ScarfModel.hang(spineMid: spineMid, neck: neck, chest: chest, dt: dt, live: moving, state: &s.scarf, clock: s.simT,
                                    drift: !looping, settings: SpringTable.defaults[.scarf], seed: lower.velocity, skeleton: K)
         return LabJoints(

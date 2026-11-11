@@ -331,6 +331,143 @@ Roger handed the whole project to a new session ("详细了解……能 debug，
 starts at `claude/animation` (`e16a630`, a superset of `main`), so one Mac round validates the animation and these fixes together.
 Six read-only audits (animation, AppCore and Ingestion, the presentation layer, the engines, storage and data sources, tooling and
 docs) were traced through their callers; each fix below was checked against the code before it was made.
+- **The older man, the illustrator's second figure (10 November 2026; docs/handoffs/characters.md, "An unnamed Procreate
+  export" and "Props held: the cane").** Roger delivered her older man as a Procreate PSD (not committed): 2571 × 1668, 35 layers
+  named "图层 86", "从选区", no `pivots` layer, in his own pose (stooped, mid-stride, the near hand forward on a cane). Done, in a
+  lane's worktree off `claude/sleepy-meitner-fcf9up` at `5dc662a4`, not pushed:
+  - **The importer reads an unnamed export** through a layer map (`extract_psd.py --map`, `character.py add --map --landmarks`;
+    format `longroad-layer-map`: each layer by index with its name as a check, several layers composited into one part, one layer
+    split by clip boxes, extra images kept, `skip`), so the middle-aged man needs only his own `deliveries/<id>/layers.json` and
+    `landmarks.json`. His: `examples/character-parts-lab/deliveries/old/`. Near and far from the draw order: his near leg is the back
+    one (pushing off), his near arm the front one (on the cane). Three hidden circles are a balance guide, not joint marks.
+  - **His skeleton** set by hand from the parts' overlaps and joint ends, tuned until the importer names no short joint end and no
+    far limb shorter than the near one (0 errors, 0 warnings); stand at 0.95 of the leg (a foot was 2.7 px off the ground in the toe
+    poses at 0.975). Measured: 1,119 px tall (0.96 of the reference), legs 1.11, torso 0.94, arms 1.08, head 0.88; drawn lean
+    against the reference: pelvis −6°, chest +14°, neck +25°. Registered as `old` (老人, age `old`, family `first`, the older walk,
+    tempo 1.15). Lints: 25 clips and 133 poses, no error of his own. Check sheet: `characters/old/check.jpg`.
+  - **A hand under the ground** (his far arm is drawn full length, the reference's short): `keepContacts` now rests a clip's hand
+    that would still go under the ground on it (lab and Swift); four lint errors gone (`crouch_tie_shoe`, three ground sits). The
+    reference and the test bodies are unchanged: no hand of theirs goes under.
+  - **The cane, version 1**: `character.json` `holds` (near hand, the `cane` prop slot, its tip, a pose against the chest standing
+    and walking). While held, the near arm keeps that pose whatever the walk or a clip does, the cane is rigid on the hand, the hand
+    keeps its drawn shape, and the hand turns the cane forward about the wrist when its tip would go under the ground. The poses
+    are calibrated (`character_check.js holds old --write`) so the tip touches at the lowest point of the bob: walking it rises
+    0–44 px per step, standing 0–16 px over the breath. Lab `lab/rig.js` (`holdArm`), Swift `RigSkeleton.holdArm` in `WalkSolver`,
+    the player's compose and its stills; `FigureBody` reads `holds` and refuses a malformed one; new slot `FigureSlot.cane`.
+  - **An older body's table**: `FigureActionTriggers.older` (standing and reading; `FigurePostureTriggers.forAge`): eight calm
+    picks every 4–10 s, without the pebble kick and the stretch, a deep breath at a focus session's end; resting keeps its table.
+  - **In the app as a body that ships**: `Sources/FigureRig/Resources/figure-body-old.json` (26,594 bytes), 35 images
+    `Sources/SceneRendering/Resources/figure-part-old-*.png` (208,321 bytes; about 34 KB of them stand-in copies), the index
+    `figure-bodies.json` lists him: about 235 KB added. A delivery's `torso` layer is no longer bundled (the slots draw chest and
+    pelvis). Release still draws the reference (`release-poses` as before); `-DVFigureBody old` (DEBUG) draws him. SceneRendering
+    3.14.0 → 3.15.0.
+  - **Goldens**: new `tools/figure-rig/fixtures/lab-character-old.json` (`CharacterGoldenTests` on `old`: walks, meshes, ten
+    sequences, 153 stills, all within 0.0008 px); the reference's and the test bodies' goldens bit for bit as before (only their
+    `sources` hashes of `lab/rig.js` moved).
+  - **Renders**: `docs/specs/ui-mocks/characters/old/` (the check sheet; the child and the older man side by side through the app's
+    pose source: walking, the standing hold with its picks, resting, single actions).
+  - **What the illustrator should paint or deliver differently**: named layers and a `pivots` layer (no map, no hand-set
+    landmarks), each part its own layer, half and closed eyes (he does not blink yet), the other mouths and far-hand shapes, both
+    shoes the same length, whether the hidden scarf tail is his, a dot at the cane's tip.
+  - **Validated on Linux**: `tools/figure-rig/ci-tests.sh --small-stack` (FigureRig on 512 KB stacks, `old`'s goldens within
+    0.0008 px), `app-probe/run.sh check` ("release poses: 16 cases as before"; `old`: 242 poses in his own 35 images),
+    `intake.py --check --no-tests`, `gen_art.py --check`, `build_figure_parts.py --check`, the lab's `test_player.js`,
+    `test_characters.js`, `test_character.py`, `test_psd_read.py`, `clip_check.js`, `tools/linux-check/run.sh` (2,951 tests) and
+    `app-typecheck/run-all.sh` (0 errors, 0 warnings but the 6 known UITests gaps). The lab's pages rebuilt (`lab/build.py
+    --review --actions`: the editor's 人物 picker has him).
+  - **Needs the Mac**: the full round (`FigureRigTests`, `SceneRenderingTests` with the new `older` test and version 3.15.0, the app
+    and UI tests), and a look at `-DVFigureBody old` on a phone. A planted cane that steps is a later lane (the handoff says what it
+    needs).
+- **Merged head `d41d573f` checked on Linux (10 November 2026):** Step C (SceneEngine 3.11.0), the preregistration's
+  instruments and the audit together: `tools/linux-check/run.sh` 2,993 tests in 439 suites passed; `app-typecheck/run-all.sh`
+  status 0 (0 errors, 0 warnings, but the 6 known UITests Linux gaps); `tools/strings.py check` consistent. No Mac round yet on
+  Step C or on the daily age's phase 1. Running on lanes: the older man's import (the delivered PSD has unnamed layers, no
+  `pivots` layer and a cane; the middle-aged man's file arrived as a macOS alias and is to be sent again) and the daily age's
+  phase 2 (the level on screen, a Notes entry, a week strip, a beta-only preview switch). TestFlight 1622.2 was archived but
+  not uploaded; the next build supersedes it.
+- **LP4 Step C built (10 November 2026, lane branch `worktree-agent-ac6b2e4e232adce2b`; Roger's go in the
+  [picture-combinations plan](plans/2026-11-10-picture-combinations-plan.md) §3, item 1).** The figure's spirit follows the
+  person's energy now: the latest answer to "How do you feel?" for up to 3 hours (cut by a recorded sleep and the 04:00 scene
+  day), else the body's estimate from the sky's forecast, else unknown (the steady figure, "not known yet"), never the morning's
+  slope tier. On an acute yellow or red day it is never above steady (plan row R3, one constant,
+  `SceneConstants.Scene.CurrentEnergy.strainCeiling`); the slope stays steep. SceneEngine 3.11.0: the composition root passes
+  `SpiritPolicy.currentEnergy`; `SceneParameters.spiritReading`; the expansion draws the reading at every entry from
+  `SceneSnapshot.currentEnergyInputs` and adds its change instants, so the app and the widgets change the spirit on time with the
+  app asleep (deviation 4 without a second timeline field). AppCore: `ReloadBudget.Reason.checkIn` capped at 3 a day (LP4-D16),
+  `SettlementFacts.isAcuteStrain` from the report's sustained tier, the no-data frame and the widget placeholder carry
+  `SpiritReading.notAssessed`. Surfaces: a fifth Notes entry "Energy" after the weather and its page ("Noted 2:40 PM" or
+  "Estimated", until when, "kept steady" on a strain day), VoiceOver from the reading with "spirits not known yet", the example
+  and the UI-test scene carry an estimated reading (the UI-test figure keeps its steady vector). Spec §1, §10.1, §10.2, §10.6,
+  §15, the Methods page, `ui-scene-elements.md`, D-UI-8's note, architecture versions and the LP4 design's Step C addendum
+  (six decisions taken differently from the design, each with its reason). The `.morningTier` golden is unchanged; a
+  `.currentEnergy` golden is new. Linux (11 November 2026): linux-check 2,970 tests green; the app type-check 0 errors and
+  0 warnings but the 6 known UITests Linux gaps; the figure-rig CI 464 tests and the app probe's check clean; `strings.py check`
+  clean (21 new keys in English and Simplified Chinese). **Next:** the Mac round (AppCore, AppPresentation, WidgetCore, SceneRendering and UI tests; screenshots now show the
+  Energy entry), then lr-inspect 6f on Roger's store before it ships (plan §3 step 1), then TestFlight and a week on his phone.
+  R3's replay check of the split is still to preregister with the downhill and R4.
+- **The picture-combinations preregistration, drafted (10 November 2026; awaiting Roger's approval; nothing run)**
+  ([2026-11-10-picture-combinations-preregistration.md](plans/2026-11-10-picture-combinations-preregistration.md)).
+  - Three parts, kept small as Roger asked ("不用比得过多"). **A, a downhill** (plan item 2): 12 candidates and a control (the Go
+    tier held 3, 5 or 7 mornings; the 7-day ln rMSSD above the band's upper edge by 1, 1.5 or 2 half-widths with the tier's 0.1
+    hysteresis; each with and without "no behaviour finding open"); objectives 5–10% of mornings pooled and per person, every
+    age band, sex and Apple Watch class within 2.5 points, never on an acute yellow night or within seven nights of a red one,
+    median run ≥ 2; the simplest feasible wins, none → no downhill. **B, the daily age's heart reference** (R4): today's
+    t−21…t−7, the person's own last 7 nights, and half-way, as `DailyFigureAge.Parameters` variants; I(age; tier) ≤ 0.75 × today's
+    with section 43's face-validity checks within 10 points (5 for training and after an infection); R7 on a near tie, none →
+    today's rule. **C, the strain day** (R3): forced old against "score decides, never a child"; the run recommends C1 only if
+    old stays ≥ 50% and middle reaches ≥ 20% on strain mornings; Roger decides. The common yardstick: distinct age × slope
+    pictures per four weeks, mutual information, and the sense table (the never cell: a child on the steep slope). Tuning seeds
+    select, holdout seeds confirm, realism variants reported; Linux preview, then the Mac.
+  - The instruments are built and tested on hand-made traces only (`PictureCombinations*.swift`,
+    `ReplayReport+PictureCombinations.swift`, section 44 and 44h. markers; the two variant parameters in
+    `Sources/Insights/FigureAge/` are off in production, so `DailyFigureAge` 1.0.0's outputs, goldens and fingerprints are
+    unchanged). `--picture-combinations` refuses to run without `--approved`. No candidate has been run over any replay
+    population. Linux check green.
+  - Next: Roger's approval line, then the commands of the draft's section E.6.
+- **The self-relative audit (10 November 2026, research only; [2026-11-10-self-relative-audit.md](research/2026-11-10-self-relative-audit.md)).**
+  For the pitch "all our calculations are relative to you": every visible variable, what it is compared with, its time scale
+  and its cold start, from the engines' constants. Of 39 variables, 26 compare the person only with their own past (20 of them on
+  a screen today), 5 partly (the sky's population model, the projection, posture, the walk minutes' fixed 8,000-step target, the
+  focus cost line's fixed drop minutes) and 8 not: body age (number, category, "what moves it", chart band) against peers, the
+  figure's build and opacity that still follow it in Release until phase 2, the road's position on a fixed sleep-and-steps ladder,
+  and micro-life. The note gives Roger a pitch table by time scale and two honest wordings for each fixed comparison; it proposes
+  no new comparison. No code, string, test or engine output changed.
+- **Roger narrowed it the same day (10 November 2026): "背包其实不需要，也不用比得过多，我的想法只是给你做个参考".** No backpack
+  (R6 withdrawn); the "relative to yourself" idea guides the tuning of what exists and is not a mandate for a comparison at
+  every time scale (R8, a months-scale reading against the person's own past, is a note only). Spec §1 now calls it a guiding
+  direction. Still going: Step C (item 1); the preregistration draft, now the downhill, the age's reference window (R4) and
+  the strain day (R3) only; the audit, cut down to an inventory and the pitch's honest wording.
+- **The foundation, adopted by Roger on 10 November 2026:** "我们的数据计算都是相对于自己（此刻，几小时前，几天前，几周前，一个月前……）
+  所以我们每个变量都要灵活，有代表性而且在组合里合理，这是整个app的foundation" (also a future advertising pitch). Spec §1 carries it;
+  the plan's new section 0 maps each part of the picture to its time scale and names the gap: nothing at a month or more is
+  relative to self, because body age compares with peers (new R8). He answered "基本同意" to the plan's proposals, so R3 (the
+  strain day), R4 (the age against the last 7 nights) and R6 (sleep debt as the weight carried) go to preregistration and
+  simulation. Started: Step C (item 1), the preregistration draft (item 2, R3, R4, R6; nothing runs before his approval of
+  it), and an audit of every visible variable's reference and time scale.
+- **Picture combinations: Roger's direction, 10 November 2026, written into the plan** ([2026-11-10-picture-combinations-plan.md](plans/2026-11-10-picture-combinations-plan.md); nothing built).
+  - He asked whether the engines can really produce pictures such as an old man striding downhill or a child trudging up a
+    hill. Today only half: the age and the slope can disagree (section 43.D7), but the spirit copies the slope's tier and no
+    slope goes down.
+  - **Approved for the plan** ("这两个可以，写到计划里"): (1) spirit follows current energy, LP4 Step C, with lr-inspect 6f on his
+    own store as a check before it ships, no longer a gate; (2) a downhill for a week clearly better than the person's usual,
+    preregistered and simulated before any picture work.
+  - **The principle** ("我现在主要是要尽可能打出最多的组合同时背后的科学依据要makesense所以过去钉死的一些规则也要酌情修改"): as many
+    combinations as the science supports, and pinned rules may be revised. The plan measures it (coverage, independence and a
+    one-line story for every cell), organizes the parts by time scale (month, week, last night, now), and lists the pinned
+    rules to revisit, R1–R7, each awaiting his word: the strain day's triple override (R3), the age's reference window
+    against the last 7 nights (R4), no within-band slope angles (R5, no change recommended), sleep debt as the weight the
+    figure carries (R6), the build after painted ages (R7).
+- **Home direction, under discussion (Roger, 10 November 2026; nothing decided, nothing built).** His words: Home is hard to
+  read ("有点不知所云"), a tap leads to pages without a visual focus, some people dislike notebook-style apps, and much
+  information makes it worse; his idea: make the first three large components transparent and let the background show the
+  state. Claude's proposal back: no cards on Home at all (the picture as the whole screen, one sentence on the sky, one
+  button), the picture's parts tappable (the figure: why today's age; the sky: the energy forecast; the slope: recovery), the
+  notebook's paper and handwriting only one level down. Open with Roger: which three components he means; the one thing he
+  wants to know within two seconds of opening; how much notebook stays on Home. Next when he wants it: three static mock-ups
+  side by side (today, his idea, the tappable version) before any code.
+- **TestFlight 1.0.0 (1622.2) archived from `f9fca2d3` on Roger's Mac (10 November 2026)**, scheme `Longroad Beta`, in the
+  Organizer for Roger to distribute (TestFlight Internal Only). It carries the lively figure, the calm hands and the
+  multi-figure groundwork. The `builds.md` row follows once App Store Connect shows it.
 - **Full Mac round on `7ece488e` (`1bde5f3f`, 10 November 2026): green.** The lively figure, the figures of other ages and the
   daily-age design: `swift test` full suite 4,989 tests in 773 suites passed (the 2 known issues); app and widget Debug, Release,
   Internal and Beta 0 warnings; the release harness clean (26 needles, `DVFigureBody` among them, and the TEST-ONLY bodies absent

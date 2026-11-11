@@ -60,5 +60,13 @@ extension InsightsConstants {
         /// A confirmed red night in the last this many nights, today included (the report's "likely" period), or an acute yellow
         /// night, makes the day old: an exception to spec §7.4 / §10.6 for the figure's age only (Roger, 10 November 2026).
         public static let redWindowNights = 7
+
+        // MARK: Lab only: the picture-combinations preregistration (draft; `Parameters.heartReferenceWeight`)
+
+        /// The recent reference of part B: the previous this many calendar days, and the reference nights a z needs among them.
+        /// Production reads neither (its weight is 0). Not part of rule A; a value here is a new version only once a variant is
+        /// adopted.
+        public static let recentReferenceNights = 7
+        public static let recentReferenceMinimum = 4
     }
 }

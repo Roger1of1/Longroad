@@ -248,6 +248,8 @@ struct StillEvaluation {
             }
         }
         if upto != nil { return .capture(nil) }
+        // A body holding a prop: the near arm on it, the stand's pose.
+        player.skeleton.holdArm(&j, walk: 0, tangent: player.tangent)
         // (the scarf hanging at rest, with the player's own scarf settings, as the lab's evalStatic hangs it)
         var scarf = ScarfModel.State()
         let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: RigSkeleton.Frame(origin: j.spineMid, tip: j.neck), dt: 0,
@@ -256,7 +258,7 @@ struct StillEvaluation {
         j.tailAngles = tail.angles
         j.phase = 0
         var swaps = SwapList()
-        for (slot, keys) in clip.swaps {
+        for (slot, keys) in clip.swaps where !(player.skeleton.hold != nil && slot == FigureSlot.handNear.rawValue) {
             if let v = FigureClip.value(of: keys, at: t) { swaps.set(slot, v) }
         }
         let order = clip.clip.order.isEmpty ? nil : FigureClip.value(of: clip.clip.order, at: t)

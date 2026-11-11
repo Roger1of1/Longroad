@@ -4,6 +4,7 @@
     /usr/bin/python3 examples/character-parts-lab/tools/extract_psd.py longroad-body.psd [longroad-hands.psd ...] [--out DIR] [--check]
     /usr/bin/python3 examples/character-parts-lab/tools/extract_psd.py --v1 first.psd     # the first PSD (unnamed layers, by index),
                                                                                           # into art/original/ (then tools/joint_lines.py)
+    /usr/bin/python3 examples/character-parts-lab/tools/extract_psd.py figure.psd --map layers.json --landmarks landmarks.json --check
 
 Inputs: one or more PSDs on the same canvas, or a folder of PNGs (one per layer, each the whole canvas, named `<layer>.png`; a
 `landmarks.json` there may stand in for the `pivots` layer). Layers are matched by name, `slot` or `slot.attachment` in lowercase
@@ -11,6 +12,15 @@ ASCII (`hand_near.open`); a group named like a part is that part, its visible ch
 layers count; other names (Procreate's "图层 3", sketches, references) are skipped and listed. The `pivots` layer's dots become the
 skeleton's landmarks; the points the rig needs that are not dots (heel, toe, scarf tip, crown, eye, hair pivot, tuft roots) are
 carried over from the first PSD by each part's box. `--check` validates (section 7) without writing.
+
+A PSD whose layers are not named as parts (a Procreate export: "图层 86", "从选区", "新建组") takes a layer map instead (`--map`, format
+`longroad-layer-map`; docs/handoffs/characters.md, "An unnamed Procreate export"): every pixel layer by its index in the file's
+descendants order (groups counted, as `psd_read.py` lists them), with its name as a check, and what it is (`slot`,
+`slot.attachment`, `torso`, `features`, `eye_hi`, `extra:<name>` for an image kept beside the parts, `skip`, or `group` for a
+group; `split` lists several of these with clip boxes when one layer holds two parts). Layers mapped to
+one key are composited back to front; a `clip` box [x0, y0, x1, y1] keeps only that part of a layer (one layer holding two parts).
+Such a file has no `pivots` layer: `--landmarks` gives the skeleton's landmarks (a JSON object, canvas px; keys starting with `_`
+are comments), as a folder's landmarks.json does.
 
 Writes `<out>/<layer>.png` (cropped to its pixels), `<out>/parts.json` version 2 ({version, canvas, images: {key: {bbox}}, slots:
 {slot: {default, attachments}}}) and `<out>/landmarks.json`. `tools/character.py add` runs this for a new body and then fills in
@@ -43,7 +53,7 @@ SLOTS = [
     ("shin_far", [], "1A", True), ("thigh_far", [], "1A", True), ("shoe_far", [], "fix", True), ("toe_far", [], "1C", False),
     ("shin_near", [], "fix", True), ("thigh_near", [], "fix", True), ("shoe_near", [], "fix", True), ("toe_near", [], "1C", False),
     ("neck", [], "fix", True), ("pelvis", [], "1A", True), ("chest", [], "1A", True),
-    ("cup", [], "P2", False), ("book", ["open", "closed"], "P2", False),
+    ("cup", [], "P2", False), ("book", ["open", "closed"], "P2", False), ("cane", [], "P3", False),
     ("hand_near", ["relaxed", "open", "fist", "scratch", "hold", "palm_up"], "1B", True),
     ("uarm_near", [], "fix", True), ("shoulder_near", [], "1B", False), ("farm_near", [], "fix", True),
     ("face", [], "fix", True), ("eye", ["open", "half", "closed", "up", "smile"], "1B", True),
@@ -124,8 +134,62 @@ def halve(rgba, box):
     return crop(out, [x0 // 2, y0 // 2, x0 // 2 + w // 2, y0 // 2 + h // 2])
 
 
-def read_inputs(paths, rep):
-    """The named layers of the inputs: {name: {rgba, box, hidden, source}}, the canvas size, and landmarks.json if a folder has one."""
+MAP_KEYS = {"torso", "features", "eye_hi"}
+
+
+def read_map(path):
+    """A layer map (format longroad-layer-map): {index: {name, to, clip?, note?}}, the indices as ints."""
+    m = json.loads(Path(path).read_text())
+    if m.get("format") != "longroad-layer-map":
+        raise SystemExit(f"{path}: not a layer map (format longroad-layer-map)")
+    return {int(k): v for k, v in m["layers"].items()}
+
+
+def mapped_layers(psd, p, layer_map, rep):
+    """The layers of an unnamed PSD named by its layer map: [(key, rgba, box, hidden)], each key's layers composited back to front
+    (hidden ones too: the map chose them)."""
+    import copy
+    by_key, listed = {}, set()
+    for i, l in enumerate(psd.descendants()):
+        e = layer_map.get(i)
+        if e is None:
+            if l.kind == "pixel":
+                rep.errors.append(f"{p.name}: layer {i} '{l.path}' is not in the layer map (map it, or map it to 'skip')")
+            continue
+        listed.add(i)
+        if e.get("name") is not None and e["name"] != l.name:
+            rep.errors.append(f"{p.name}: layer {i} is '{l.name}', the map says '{e['name']}': another file or another layer order")
+            continue
+        for piece in e.get("split", [e]):   # `split`: one layer holding several parts, each kept by its clip box
+            to = piece["to"]
+            if to == "skip" or l.kind == "group" and to == "group":
+                continue
+            m = NAME.match(to)
+            if not ((to.startswith("extra:") and NAME.match(to[6:])) or (m and (m.group(1) in SLOT or to in MAP_KEYS))):
+                rep.errors.append(f"{p.name}: layer {i} maps to '{to}': not a slot, slot.attachment, torso, features, eye_hi, extra:<name> or skip")
+                continue
+            part = l
+            if "clip" in piece:
+                x0, y0, x1, y1 = piece["clip"]
+                part = copy.copy(l)
+                w, h = l.right - l.left, l.bottom - l.top
+                al = l.channels.get(-1, np.full((h, w), 255, np.uint8)).copy()
+                yy, xx = np.mgrid[l.top:l.bottom, l.left:l.right]
+                al[~((xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1))] = 0
+                part.channels = {**l.channels, -1: al}
+            by_key.setdefault(to, []).append(part)
+    for i in sorted(set(layer_map) - listed):
+        rep.errors.append(f"{p.name}: the map lists layer {i}, which the file does not have")
+    found = []
+    for key, ls in by_key.items():
+        rgba, box = psd_read.composite_layers(ls, include_hidden=True)
+        found.append((key, rgba, list(box) if box is not None else [0, 0, 0, 0], False))
+    return found
+
+
+def read_inputs(paths, rep, layer_map=None):
+    """The named layers of the inputs: {name: {rgba, box, hidden, source}}, the canvas size, and landmarks.json if a folder has one.
+    With a layer map (an unnamed PSD) the PSD's layers are named by the map instead of their own names."""
     layers, canvas, given_landmarks = {}, None, None
     for p in map(Path, paths):
         found = []   # (name, rgba, box, hidden)
@@ -165,8 +229,15 @@ def read_inputs(paths, rep):
                     for w in l.warnings:
                         rep.warnings.append(f"{p.name}: '{l.path}': {w}")
                     found.append((l.name, rgba, box, not l.visible))
-            walk(psd.layers)
+            if layer_map is None:
+                walk(psd.layers)
+            else:
+                found = mapped_layers(psd, p, layer_map, rep)
+                rep.notes.append(f"{p.name}: layers named by the layer map ({len(found)} images)")
         for name, rgba, box, hidden in found:
+            if name.startswith("extra:"):
+                layers[name] = {"rgba": rgba, "box": box, "hidden": hidden, "source": p.name}
+                continue
             if not NAME.match(name):
                 rep.notes.append(f"skipped '{name}' ({p.name}): not a lowercase ASCII layer name")
                 continue
@@ -197,6 +268,9 @@ def pick(layers, canvas, rep):
             rgba, box = halve(rgba, box)
         if name == "pivots":
             pivots = (rgba, box)
+            continue
+        if name.startswith("extra:") and rgba is not None:
+            images[name] = (rgba, box)
             continue
         if rgba is None:
             rep.errors.append(f"'{name}' is empty")
@@ -330,9 +404,12 @@ def reference():
     return lm, boxes
 
 
+PROPS = ("cup", "book", "cane")
+
+
 def body_box(images):
-    """The union of the body's images (everything but props)."""
-    bs = [b for k, (a, b) in images.items() if k.split(".")[0] not in ("cup", "book")]
+    """The union of the body's images (everything but props and extras)."""
+    bs = [b for k, (a, b) in images.items() if k.split(".")[0] not in PROPS and not k.startswith("extra:")]
     return [min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)]
 
 
@@ -484,7 +561,7 @@ def past(images, lm, part, pivot, toward, scale):
 
 
 def validate(images, lm, rep, scale):
-    have = set(images)
+    have = {k for k in images if not k.startswith("extra:")}
     slots = {k.split(".")[0] for k in have}
     for slot, info in SLOT.items():
         if not info["required"] or slot in slots:
@@ -536,9 +613,17 @@ def validate(images, lm, rep, scale):
 
 def write(out, images, lm, canvas):
     out.mkdir(parents=True, exist_ok=True)
-    for old in out.glob("*.png"):
+    for old in list(out.glob("*.png")) + list(out.glob("extras/*.png")):
         old.unlink()
     meta = {"version": 2, "canvas": list(CANVAS), "images": {}, "slots": {}}
+    extras = {k[6:]: v for k, v in images.items() if k.startswith("extra:")}
+    images = {k: v for k, v in images.items() if not k.startswith("extra:")}
+    if extras:   # images of the character that are not parts of the rig (the breath's puffs): kept beside the parts, not drawn
+        (out / "extras").mkdir(exist_ok=True)
+        meta["extras"] = {}
+        for k, (a, b) in sorted(extras.items()):
+            Image.fromarray(a, "RGBA").save(out / "extras" / f"{k}.png", optimize=False, compress_level=9)
+            meta["extras"][k] = {"bbox": [int(v) for v in b]}
     for k, (a, b) in sorted(images.items()):
         Image.fromarray(a, "RGBA").save(out / f"{k}.png", optimize=False, compress_level=9)
         meta["images"][k] = {"bbox": [int(v) for v in b]}
@@ -555,9 +640,12 @@ def write(out, images, lm, canvas):
 SLOT_ORDER = {a: i for s in SLOTS for i, a in enumerate(s[1])}
 
 
-def extract(paths, rep):
-    """Read, pick, find the landmarks and validate: (images, landmarks, scale)."""
-    layers, canvas, given = read_inputs(paths, rep)
+def extract(paths, rep, layer_map=None, landmarks=None):
+    """Read, pick, find the landmarks and validate: (images, landmarks, scale). layer_map: an unnamed PSD's layers by index
+    (read_map); landmarks: a landmarks file in place of the pivots layer."""
+    layers, canvas, given = read_inputs(paths, rep, layer_map)
+    if landmarks:
+        given = {k: v for k, v in json.loads(Path(landmarks).read_text()).items() if not k.startswith("_")}
     if canvas is None:
         rep.errors.append("no layers read")
         return {}, {}, 1.0
@@ -603,11 +691,13 @@ def main():
     ap.add_argument("--out", type=Path, default=ART, help="where to write the parts (default: art/)")
     ap.add_argument("--check", action="store_true", help="validate only (spec section 7), write nothing")
     ap.add_argument("--v1", action="store_true", help="the first PSD: unnamed layers picked by index")
+    ap.add_argument("--map", help="a layer map (longroad-layer-map) naming an unnamed PSD's layers by index")
+    ap.add_argument("--landmarks", help="the skeleton's landmarks (JSON, canvas px) for a file without a pivots layer")
     a = ap.parse_args()
     if a.v1:
         return extract_v1(a.inputs[0])
     rep = Report()
-    images, lm, _ = extract(a.inputs, rep)
+    images, lm, _ = extract(a.inputs, rep, read_map(a.map) if a.map else None, a.landmarks)
     for line in rep.lines():
         print(line)
     if rep.errors:

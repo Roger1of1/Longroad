@@ -8,16 +8,16 @@ import VitalsCore
 @Suite("Readouts：首页版式 HomeLayout")
 struct HomeLayoutTests {
 
-    @Test("放行、空闲：四条（body age last, 23 October 2026），Start focus + How do you feel；首页隐藏年龄行或关闭身体年龄 → 三条")
+    @Test("放行、空闲：五条（Energy after the weather since LP4 Step C; body age last），Start focus + How do you feel；首页隐藏年龄行或关闭身体年龄 → 四条")
     func openIdle() {
         let all = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: false, hidesAgeLine: false)
         #expect(all == HomeLayout.Layout(
-            entries: [.slope, .weather, .road, .bodyAge], showsValues: true, showsSessionEntry: false, primary: .startFocus, showsCheckIn: true,
+            entries: [.slope, .weather, .energy, .road, .bodyAge], showsValues: true, showsSessionEntry: false, primary: .startFocus, showsCheckIn: true,
             showsSummary: true, showsNotes: true
         ))
         for (optOut, hides) in [(true, false), (false, true), (true, true)] {
             let three = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: optOut, hidesAgeLine: hides)
-            #expect(three.entries == [.slope, .weather, .road], "\(optOut) \(hides)")
+            #expect(three.entries == [.slope, .weather, .energy, .road], "\(optOut) \(hides)")
         }
     }
 
@@ -51,7 +51,7 @@ struct HomeLayoutTests {
     func pendingEntitlement() {
         let layout = HomeLayout.layout(access: .pendingEntitlement, stage: .reading, bodyAgeOptOut: false, hidesAgeLine: true)
         #expect(layout == HomeLayout.Layout(
-            entries: [.slope, .weather, .road], showsValues: false, showsSessionEntry: false, primary: nil, showsCheckIn: false,
+            entries: [.slope, .weather, .energy, .road], showsValues: false, showsSessionEntry: false, primary: nil, showsCheckIn: false,
             showsSummary: false, showsNotes: false
         ))
     }

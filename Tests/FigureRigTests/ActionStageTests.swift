@@ -247,6 +247,30 @@ struct ActionStageTests {
         }
     }
 
+    @Test("an older body's tables: calmer standing picks without the kick and the stretch, the near hand never asked for, the seats' tables as they are")
+    func olderTables() {
+        let older = FigureActionTriggers.older
+        #expect(older.missingClips(in: .bundled).isEmpty)
+        #expect(older.idle.map(\.clip) == ["look_around", "shift_weight", "deep_breath", "look_up_sky", "nod", "scratch_head", "shade_eyes", "shrug"])
+        #expect(older.cues == [.focusEnded: "deep_breath", .longSeated: "scratch_head"] && older.idleWait == 4...10 && older.firstWait == 1...3)
+        // The older man holds his cane in the near hand: no pick reaches with it (an IK target on hand0); a near-hand swap (the
+        // shrug's open palm) is dropped while the hand holds the cane (the player's `holds`).
+        for name in older.clips + FigureActionTriggers.resting.clips + FigureActionTriggers.reading.clips where name != "stretch" {
+            let clip = FigureClipLibrary.bundled[name]!
+            #expect(clip.loop == nil, "\(name) ends by itself")
+            #expect(clip.ik[.hand0] == nil, "\(name) reaches with the near hand")
+        }
+        let product = FigurePostureTriggers.recommended
+        #expect(product.forAge("old") == .older && product.forAge("young") == product && product.forAge(nil) == product)
+        #expect(FigurePostureTriggers.older.table(for: "standing") == older)
+        // (reading and resting sit on the ground: the seat-safe picks, not the standing ones the stage would refuse)
+        #expect(FigurePostureTriggers.older.table(for: "reading") == .reading)
+        #expect(FigurePostureTriggers.older.table(for: "resting") == .resting)
+        // Tables other than the product's are kept as they are, whatever the age.
+        let one = FigurePostureTriggers.standing(.resting)
+        #expect(one.forAge("old") == one)
+    }
+
     @Test("idle draws: seeded, within the wait, by weight, never the same clip twice in a row while there is another")
     func idleSchedule() {
         let table = FigureActionTriggers(

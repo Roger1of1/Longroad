@@ -26,6 +26,12 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     public let ageLine: String
     /// `SceneEngine.version`。
     public let sceneVersion: String
+    /// What the figure's spirit means (LP4 Step C, SceneEngine 3.11.0): the current-energy reading `spirit` draws — a valid answer, else
+    /// the body's prediction (`.predicted`, "estimated" in text), else unknown — under the strain-day ceiling. nil = the legacy
+    /// meaning: spirit is the morning tier's (`.morningTier` compositions, snapshots before 3.11.0, illustrations such as the widget
+    /// gallery and `SceneSamples`); text surfaces then name the band nearest to `spirit`. Line-art frames carry
+    /// `SpiritReading.notAssessed`. Optional and not encoded when nil, so older payloads decode as nil.
+    public let spiritReading: SpiritReading?
 
     public init(
         slopeTier: SlopeTier,
@@ -40,7 +46,8 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         figureOpacity: Double,
         subtitle: String,
         ageLine: String,
-        sceneVersion: String
+        sceneVersion: String,
+        spiritReading: SpiritReading? = nil
     ) {
         self.slopeTier = slopeTier
         self.position = position
@@ -55,6 +62,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         self.subtitle = subtitle
         self.ageLine = ageLine
         self.sceneVersion = sceneVersion
+        self.spiritReading = spiritReading
     }
 
     /// 坡角（屏幕视角，度）：坡度档的派生量（`SlopeTier.degrees`，坡度表只在 `SceneConstants.Scene.Slope` 一处），不单独存储、不进编码。

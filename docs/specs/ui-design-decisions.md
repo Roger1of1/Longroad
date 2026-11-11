@@ -92,6 +92,10 @@
   - 阶段 6 的场景屏（T9）与外框要按新的版式重做；具体版式、图标风格待定（下一条）。
 - **语言**（Roger 2026-10-09 补）：「全英文」= 默认英文；设计稿一律英文；简体中文本地化保留为第二语言（规格 11.8 不变）。
 - **待定**：版式与视觉风格方向。
+- **10 November 2026 (LP4 Step C, LP4-D7 at its default):** the figure's spirit gets its readout, a fifth Notes entry
+  "Energy" after the weather (idle only, like the slope) with its own page: the band in words, "Noted 2:40 PM" for an answer or
+  "Estimated" for the body's prediction, until when it holds, and on a strain day that the figure is kept steady. No number is
+  shown for the answer and the measure is `privacySensitive`. The summary line under the verdict is unchanged.
 
 ## D-UI-9 app 外框风格定为 A「Field Notebook」（2026-10-09）
 

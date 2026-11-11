@@ -6,7 +6,7 @@ import VitalsCore
 
 /// 「我的感觉」（2026-10-08）：组合根遵守 `CheckInPort`，转给只建一次的两个服务（`feelCheckIns`、`userStateTags`）。入口只有 app 场景屏的
 /// 底部「我的感觉」（`CheckInEntry.app`）；「今天」按此刻的当地日（与打卡自己记的时区同一口径）。A recorded check-in refreshes the
-/// scene at once through the current hub (`TriggerHub.checkInRecorded()`, 30 October 2026) and Home redraws. The exposure is what
+/// scene at once through the current hub (`TriggerHub.checkInRecorded(withEnergy:)`, 30 October 2026) and Home redraws. The exposure is what
 /// Home drew when the sheet opened (`SceneScreenModel.checkInExposure(at:)`, LP6 protocol section 3).
 extension AppEnvironment: CheckInPort {
 
@@ -18,7 +18,8 @@ extension AppEnvironment: CheckInPort {
         _ = try await feelCheckIns.record(feel: feel, energy: energy, entry: .app, exposure: exposure, at: now())
         // The refresh does not hold up the sheet: it closes on the answer.
         Task {
-            await self.hub?.checkInRecorded()
+            // An energy answer changes the figure's spirit (LP4 Step C): it reloads the widget as a check-in (LP4-D16).
+            await self.hub?.checkInRecorded(withEnergy: energy != nil)
             self.sceneRefreshed()
         }
     }

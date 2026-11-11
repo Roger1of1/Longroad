@@ -1,6 +1,10 @@
 import SceneEngine
 import VitalsCore
 
+/// SceneEngine's public `SpiritBand` under a name the nested `SceneVocabulary.SpiritBand` does not shadow (`SceneEngine.SpiritBand`
+/// would name a member of the `SceneEngine` enum).
+public typealias CurrentEnergyBand = SpiritBand
+
 /// 场景的文字说法：accessoryInline 的坡度词（规格 10.6「平地 / 缓坡 / 上坡 / 陡坡」）、旁白标签与自评五档的读法。
 /// 只有词，没有度量数字（规格 10.6「无数字原则」；测试逐字核对）。每个词两种语言（阶段 5 copy-en），语言由调用方给
 ///（视图里取 `EnvironmentValues.copyLanguage`）。
@@ -38,6 +42,21 @@ public enum SceneVocabulary {
         self.spirit(SpiritBand(spirit)).text(language)
     }
 
+    /// The spirit word for the band of a current-energy reading (LP4 Step C, SceneEngine 3.11.0): the same four words.
+    public static func spiritWord(_ band: CurrentEnergyBand, language: CopyLanguage) -> String {
+        self.spirit(SpiritBand(band)).text(language)
+    }
+
+    /// The spirit part of the label (LP4 Step C): from the reading when the parameters carry one (the band's word; "not known yet"
+    /// when unknown or not assessed, never "steady", although the picture draws the Steady vector), else the legacy inference from
+    /// the render vector (`.morningTier` snapshots, snapshots before 3.11.0, illustrations). A predicted band reads like a reported
+    /// one: the picture does not tell them apart either, and the Energy readout says "estimated".
+    public static func spiritWord(for parameters: SceneParameters, language: CopyLanguage) -> String {
+        guard let reading = parameters.spiritReading else { return spiritWord(parameters.spirit, language: language) }
+        guard let band = reading.band else { return Words.spiritUnknown.text(language) }
+        return spiritWord(band, language: language)
+    }
+
     /// 旁白读整张画：坡度词、天气、小人在做什么、走到哪一段、精神头、前方有无虚线、线稿态。
     /// While the figure is sketched (`figureSketch`) the position word is left out: since SceneEngine 3.10.0 (9 November 2026) the
     /// flag means the picture has none of today's data and the figure sits at the start, which is not data. Body-age calibration no
@@ -51,7 +70,7 @@ public enum SceneVocabulary {
         if !parameters.sketch.contains(.figureSketch) {
             parts.append(positionWord(parameters.position, language: language))
         }
-        parts.append(spiritWord(parameters.spirit, language: language))
+        parts.append(spiritWord(for: parameters, language: language))
         if parameters.projectedPosition != nil {
             parts.append(Words.projection.text(language))
         }
@@ -82,6 +101,7 @@ public enum SceneVocabulary {
         entries += (1...5).map { CopyEntry("scene.rating.\($0)", rating($0)) }
         entries += PositionBand.allCases.map { CopyEntry("scene.position.\($0.rawValue)", position($0)) }
         entries += SpiritBand.allCases.map { CopyEntry("scene.spirit.\($0.rawValue)", spirit($0)) }
+        entries.append(CopyEntry("scene.spirit.unknown", Words.spiritUnknown))
         return entries + [
             CopyEntry("scene.figure", Words.figure),
             CopyEntry("scene.projection", Words.projection),
@@ -146,7 +166,8 @@ public enum SceneVocabulary {
         }
     }
 
-    /// 精神头四档（旁白）：与坡度同出今晨状态档（规格 10.2 轴二）。
+    /// 精神头四档（旁白）. Since LP4 Step C (SceneEngine 3.11.0) they name the current-energy band (`SceneEngine.SpiritBand`), no
+    /// longer this morning's tier; the render-vector inference below stays for parameters without a reading.
     private enum SpiritBand: String, CaseIterable {
         case high
         case steady
@@ -159,6 +180,15 @@ public enum SceneVocabulary {
             (.low, SceneConstants.Scene.SpiritByTier.care),
             (.drained, SceneConstants.Scene.SpiritByTier.recover),
         ]
+
+        init(_ band: CurrentEnergyBand) {
+            switch band {
+            case .high: self = .high
+            case .steady: self = .steady
+            case .low: self = .low
+            case .drained: self = .drained
+            }
+        }
 
         init(_ spirit: Spirit) {
             if let exact = Self.table.first(where: { $0.spirit == spirit }) {
@@ -193,5 +223,7 @@ public enum SceneVocabulary {
         static let slopeNotSet = LocalizedCopy(en: "Slope not set yet", zhHans: "坡还没定")
         static let figureSketch = LocalizedCopy(en: "figure still a sketch", zhHans: "小人还是线稿")
         static let separator = LocalizedCopy(en: ", ", zhHans: "，")
+        /// LP4 Step C: no energy answer is valid and the body gives no estimate (no forecast), or line art (design §4.4).
+        static let spiritUnknown = LocalizedCopy(en: "spirits not known yet", zhHans: "精神头还不知道")
     }
 }

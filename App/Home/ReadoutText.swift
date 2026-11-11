@@ -153,6 +153,48 @@ enum ReadoutText {
         weather.map(NotebookMark.weather) ?? .pending
     }
 
+    // MARK: - Energy (LP4 Step C)
+
+    /// The figure's energy band in words (the Energy entry's sentence and its page's title).
+    static func energyBand(_ band: SpiritBand) -> LocalizedStringKey {
+        switch band {
+        case .high: "home.energy.band.high"
+        case .steady: "home.energy.band.steady"
+        case .low: "home.energy.band.low"
+        case .drained: "home.energy.band.drained"
+        }
+    }
+
+    /// The record time: "Noted 2:40 PM" for an answer, "Estimated" for the body's prediction (LP4: text must say so).
+    static func energyStamp(_ source: SpiritReadout.Source) -> Text {
+        switch source {
+        case .reported(_, let observedAt?):
+            Text("home.energy.noted \(observedAt, format: .dateTime.hour().minute())")
+        case .reported(_, nil):
+            Text("home.energy.noted.now")
+        case .estimated:
+            Text("home.energy.estimated")
+        }
+    }
+
+    /// The line under the sentence: until when it holds, and on a strain day that the figure is kept steady.
+    static func energyContext(_ readout: SpiritReadout) -> Text? {
+        if readout.heldBack { return Text("home.energy.heldBack") }
+        guard let until = readout.until else { return nil }
+        switch readout.source {
+        case .reported:
+            return Text("home.energy.until \(until, format: .dateTime.hour().minute())")
+        case .estimated:
+            return Text("home.energy.estimated.until \(until, format: .dateTime.hour().minute())")
+        }
+    }
+
+    /// Neither an answer nor an estimate: the expired answer's time if there was one today, else where to answer.
+    static func energyUnknownContext(lastAnswerAt: Date?) -> Text {
+        guard let lastAnswerAt else { return Text("home.energy.unknown.context") }
+        return Text("home.energy.expired \(lastAnswerAt, format: .dateTime.hour().minute())")
+    }
+
     // MARK: - 身体年龄
 
     /// 标题按呈现类别（D-UI-10 第 7 条，R-P7-33：差 4 年以内说持平）。

@@ -96,8 +96,17 @@ public enum SceneInputsBuilder {
             ageHalfWidth: max(0, (settlement.baselineAgeUpper - settlement.baselineAgeLower) / 2),
             ageLine: bodyAgeOptOut ? "" : AgeLine.display(storedText: settlement.ageLine, language: language),
             isTravel: reasons.contains(.travelNotAssessed),
-            bodyAgeOptOut: bodyAgeOptOut
+            bodyAgeOptOut: bodyAgeOptOut,
+            isAcuteStrain: freshness == .current && isAcuteStrain(report)
         )
+    }
+
+    /// An acute yellow or red day (LP4 Step C, SceneEngine 3.11.0; plan `docs/plans/2026-11-10-picture-combinations-plan.md` row R3):
+    /// the report's sustained tier is Recover, which only the acute layer's yellow or a confirmed red gives (`StatusItem.tier`; band
+    /// tiers are go, steady or care). Read from the current settlement's own report only; a report with no readiness (haze-full)
+    /// is not a strain day. The figure's spirit is then drawn never above `SceneConstants.Scene.CurrentEnergy.strainCeiling`.
+    public static func isAcuteStrain(_ report: DailyReport) -> Bool {
+        report.readiness?.sustainedTier == .recover
     }
 
     /// 新鲜度判定：`latestCycle` 是库里 `start` 最新的周期（nil = 库里没周期）；比结算的周期新 → 今晨待打分；

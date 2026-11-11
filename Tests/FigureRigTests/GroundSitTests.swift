@@ -288,6 +288,42 @@ struct GroundSitTests {
         #expect(drift < 0.6 && slip < 0.5, "the seat holds: the hips \(drift) px, the feet \(slip) px")
     }
 
+    @Test("the older man on the ground seat: his near arm keeps the cane's hold through the sitting down, every pick and the standing up, the cane never under the ground")
+    func olderManSeatedWithTheCane() throws {
+        let body = try CharacterFixture.body("old")
+        let skeleton = body.skeleton
+        #expect(skeleton.hold != nil, "the older man holds his cane")
+        for (clips, triggers, name) in [(Self.rest, FigureActionTriggers.resting, "resting"), (Self.read, FigureActionTriggers.reading, "reading")] {
+            for slope in Self.slopes {
+                var stage = FigureActionStage(program: .posture(clips, triggers: triggers), parameters: WalkParameters(slopeDegrees: slope),
+                                              time: 0, body: body)
+                let tangent = tan(slope * .pi / 180)
+                var worst = 0.0, frames = 0
+                func check(_ s: FigureActionStage) {
+                    let j = s.engineNow().interpolated().joints
+                    var again = j
+                    skeleton.holdArm(&again, walk: 0, tangent: tangent)
+                    // The hold is the last word on the near arm: holding it again changes nothing, so the tip it put on or over the
+                    // ground is where the pose draws it.
+                    let near = j.arms.near, held = again.arms.near
+                    worst = max(worst, hypot(near.wrist.x - held.wrist.x, near.wrist.y - held.wrist.y),
+                                hypot(near.hand.x - held.hand.x, near.hand.y - held.hand.y))
+                    frames += 1
+                }
+                Self.advance(&stage, to: 30) { _, s in check(s) }
+                stage.leave()
+                var guardSeconds = 0.0
+                while !stage.hasLeft && guardSeconds < 12 {
+                    guardSeconds += 1.0 / 30
+                    stage.advance(to: stage.time + 1.0 / 30)
+                    check(stage)
+                }
+                #expect(stage.hasLeft, "\(name) on \(slope) degrees: stood up again")
+                #expect(frames > 900 && worst < 1e-6, "\(name) on \(slope) degrees: the near arm moved \(worst) px off the cane's hold in \(frames) frames")
+            }
+        }
+    }
+
     @Test("the long seat's head scratch stays out of the seated tables: over the ground seat the far arm turns over behind the back")
     func longSeatScratch() {
         #expect(FigureActionTriggers.resting.cues[.longSeated] == nil && FigureActionTriggers.reading.cues[.longSeated] == nil)

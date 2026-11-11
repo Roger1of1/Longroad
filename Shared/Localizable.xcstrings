@@ -1350,6 +1350,114 @@
         }
       }
     },
+    "detail.energy.how %lld %@" : {
+      "comment" : "Energy page: how the figure's energy is figured.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answer to “How do you feel?” counts for %lld hours, or until a recorded sleep or %@, whichever comes first. Without one, the figure follows an estimate from your sleep and the time of day, the same forecast as the sky. On a day your body is recovering it is kept steady at most. The slope does not change with it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你对“感觉怎样？”的回答管 %lld 小时，到记录到的下一次睡眠或 %@ 为止，以先到的为准。没有回答时，小人跟着按你的睡眠和时段做的估计走，和天空是同一个预报。身体在恢复的日子里，它最多保持平稳。坡度不跟着它变。"
+          }
+        }
+      }
+    },
+    "detail.energy.lead.estimated" : {
+      "comment" : "Energy page lead: the energy is estimated.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recent answer, so this is estimated from your sleep and the time of day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近没有回答，所以这是按你的睡眠和时段估计的。"
+          }
+        }
+      }
+    },
+    "detail.energy.lead.expired" : {
+      "comment" : "Energy page lead: the answer expired and there is no estimate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your last answer has expired, and there is no estimate without last night's sleep."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一次的回答已过时效，没有昨晚的睡眠也估计不了。"
+          }
+        }
+      }
+    },
+    "detail.energy.lead.heldBack" : {
+      "comment" : "Energy page lead on a strain day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your body is recovering today, so the figure is kept steady at most."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天身体在恢复，所以小人最多保持平稳。"
+          }
+        }
+      }
+    },
+    "detail.energy.lead.reported" : {
+      "comment" : "Energy page lead: the energy is the person's answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your answer. The figure walks with this energy until it expires."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你的回答。到时效结束前，小人都按这份精力走。"
+          }
+        }
+      }
+    },
+    "detail.energy.lead.unknown" : {
+      "comment" : "Energy page lead: nothing to follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer yet today, and no estimate without last night's sleep."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天还没有回答，没有昨晚的睡眠也估计不了。"
+          }
+        }
+      }
+    },
     "detail.firstRun.history.body" : {
       "comment" : "Under the history line on the first-run detail page.",
       "extractionState" : "manual",
@@ -4551,6 +4659,258 @@
         }
       }
     },
+    "home.energy.band.drained" : {
+      "comment" : "Energy entry sentence: the figure's energy band now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low on energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力不足"
+          }
+        }
+      }
+    },
+    "home.energy.band.high" : {
+      "comment" : "Energy entry sentence: the figure's energy band now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plenty of energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力充沛"
+          }
+        }
+      }
+    },
+    "home.energy.band.low" : {
+      "comment" : "Energy entry sentence: the figure's energy band now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A little low on energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力有点不足"
+          }
+        }
+      }
+    },
+    "home.energy.band.steady" : {
+      "comment" : "Energy entry sentence: the figure's energy band now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steady energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力平稳"
+          }
+        }
+      }
+    },
+    "home.energy.estimated" : {
+      "comment" : "Energy entry stamp: the energy is estimated from the body, not answered.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "估计"
+          }
+        }
+      }
+    },
+    "home.energy.estimated.until %@" : {
+      "comment" : "Energy entry line: the estimate and until when it holds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your sleep and the time of day, until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按你的睡眠和时段估计，到 %@ 为止"
+          }
+        }
+      }
+    },
+    "home.energy.expired %@" : {
+      "comment" : "Energy entry line: the last answer's time, no longer counted.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noted %@ · expired"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 记下 · 已过时效"
+          }
+        }
+      }
+    },
+    "home.energy.heldBack" : {
+      "comment" : "Energy entry line on a strain day: the figure's energy is capped at steady.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept steady today while your body recovers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天身体在恢复，小人最多保持平稳"
+          }
+        }
+      }
+    },
+    "home.energy.noted %@" : {
+      "comment" : "Energy entry stamp: when the person answered How do you feel.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noted %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 记下"
+          }
+        }
+      }
+    },
+    "home.energy.noted.now" : {
+      "comment" : "Energy entry stamp when the answer's time is unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已记下"
+          }
+        }
+      }
+    },
+    "home.energy.unknown" : {
+      "comment" : "Energy entry sentence: neither an answer nor an estimate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not known yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还不知道"
+          }
+        }
+      }
+    },
+    "home.energy.unknown.context" : {
+      "comment" : "Energy entry line when energy is not known: where to answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer “How do you feel?” and the figure follows"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答“感觉怎样？”，小人就跟着变"
+          }
+        }
+      }
+    },
+    "home.energy.until %@" : {
+      "comment" : "Energy entry line: until when the answer counts.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到 %@ 为止"
+          }
+        }
+      }
+    },
+    "home.energy.wait.context" : {
+      "comment" : "Energy entry line while it waits for data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follows your answers and last night's sleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟着你的回答和昨晚的睡眠"
+          }
+        }
+      }
+    },
     "home.entry.bodyAge.label" : {
       "comment" : "Small-caps label of the Body age entry on Home and its detail page.",
       "extractionState" : "manual",
@@ -4565,6 +4925,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "身体年龄"
+          }
+        }
+      }
+    },
+    "home.entry.energy.label" : {
+      "comment" : "Energy entry label on Home and its detail page (LP4 Step C).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力"
           }
         }
       }

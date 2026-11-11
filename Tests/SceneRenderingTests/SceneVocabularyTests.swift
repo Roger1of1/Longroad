@@ -111,11 +111,41 @@ struct SceneVocabularyTests {
         }
     }
 
+    @Test("LP4 Step C: the spirit word follows the reading (unknown and line art never say steady); without one, the vector")
+    func spiritWordFollowsReading() {
+        let base = SceneSamples.parameters(slope: .steep, position: 0.5, weather: .clear, posture: .walking)
+        func with(_ reading: SpiritReading?) -> SceneParameters {
+            SceneParameters(
+                slopeTier: base.slopeTier, position: base.position, projectedPosition: base.projectedPosition, weather: base.weather,
+                body: base.body, spirit: reading?.spirit ?? base.spirit, posture: base.posture, keyframePhase: base.keyframePhase,
+                sketch: base.sketch, figureOpacity: base.figureOpacity, subtitle: base.subtitle, ageLine: base.ageLine,
+                sceneVersion: base.sceneVersion, spiritReading: reading
+            )
+        }
+        for language in CopyLanguage.allCases {
+            let steady = SceneVocabulary.spiritWord(SceneConstants.Scene.SpiritByTier.steady, language: language)
+            let unknown = SceneVocabulary.spiritWord(for: with(SpiritReading(source: .unknown, noReport: .notReported)), language: language)
+            #expect(unknown != steady)
+            #expect(SceneVocabulary.spiritWord(for: with(.notAssessed), language: language) == unknown)
+            let high = SceneVocabulary.spiritWord(for: with(SpiritReading(source: .predicted, band: .high)), language: language)
+            #expect(high == SceneVocabulary.spiritWord(SceneConstants.Scene.SpiritByTier.go, language: language))
+            #expect(SceneVocabulary.spiritWord(for: with(nil), language: language) == SceneVocabulary.spiritWord(base.spirit, language: language))
+            for band in CurrentEnergyBand.allCases {
+                #expect(SceneVocabulary.spiritWord(band, language: language) == SceneVocabulary.spiritWord(band.spirit, language: language))
+            }
+            // The steep slope with high spirits reads as both.
+            let label = SceneVocabulary.accessibilityLabel(for: with(SpiritReading(source: .reported, band: .high, value: 5)), language: language)
+            #expect(label.contains(high) && label.hasPrefix(SceneVocabulary.slopeWord(.steep, language: language)))
+        }
+        #expect(SceneVocabulary.spiritWord(for: with(.notAssessed), language: .en) == "spirits not known yet")
+        #expect(SceneVocabulary.spiritWord(for: with(.notAssessed), language: .zhHans) == "精神头还不知道")
+    }
+
     @Test("词表目录：两种语言齐全、占位符配对、无数字、三张禁用表都不中")
     func catalog() {
         let catalog = SceneVocabulary.catalog
         #expect(CopyRules.translationIssues(catalog).isEmpty, "\(CopyRules.translationIssues(catalog))")
-        #expect(catalog.count == SlopeTier.allCases.count + Weather.allCases.count + Posture.allCases.count + 5 + 3 + 4 + 5)
+        #expect(catalog.count == SlopeTier.allCases.count + Weather.allCases.count + Posture.allCases.count + 5 + 3 + 4 + 1 + 5)
         for entry in catalog {
             for language in CopyLanguage.allCases {
                 let text = entry.copy.text(language)

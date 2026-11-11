@@ -120,7 +120,14 @@ import SwiftUI
 /// session's end (`FigureActionClips.stretch`), every other clip, the tables, the stills and the frame rate (`release-poses`:
 /// the two "home" cases changed, their first 20 s picking some of these clips; every other case as in 3.13.0).
 ///
-/// 3.15.0 (10 November 2026: the run-cycle branch's work of 9 November, `claude/run-cycle`, reconciled with 3.12.0 to 3.14.0 on
+/// 3.15.0 (10 November 2026, the older man; docs/handoffs/characters.md, "The older man"): the illustrator's older man ships as
+/// a body (FigureRig's `figure-body-old.json` and his images `figure-part-old-<key>.png`), with a prop slot, the cane, held in his
+/// near hand (character.json `holds`: the near arm keeps one pose against the chest, the cane drawn rigidly with the hand, its
+/// tip never under the ground), and an older body's pose source plays calmer standing picks (`FigurePostureTriggers.forAge`:
+/// `FigureActionTriggers.older`, without the kick and the stretch). Only the DEBUG launch argument `-DVFigureBody old` draws him
+/// until the choice of body is wired. Without a body every build draws exactly as in 3.14.0 (`release-poses`: all cases as before).
+///
+/// 3.16.0 (10–11 November 2026: the run-cycle branch's work of 9 November, `claude/run-cycle`, reconciled with 3.12.0 to 3.15.0 on
 /// `claude/aesthetic-figure`; Roger: "全面开干", "继续优化", then, after a one-take video of every posture, "现在围巾动的很不自然，
 /// 头发没必要动，可以减弱手脚关节连接的线使其更加真实" and "跑步姿势的手臂摆动很不自然，其他的姿势都还好"): the running figure
 /// runs, resting and reading sit on the ground, the scarf hangs and sways in 3.12.0's breeze, the hair stays, and the joint lines
@@ -179,12 +186,17 @@ import SwiftUI
 ///   lines. The part images' resampling no longer brightens the one-pixel ring just inside every edge. Only colours change:
 ///   every alpha, paint mask, strip, mesh and pose is as before, on the `Canvas` path, the Metal path, the stills and the
 ///   widgets alike.
-/// Stills (widgets, Reduce Motion, critical heat): standing the stand and walking the walk's contact pose, as in 3.14.0;
+/// - **The older man's cane** (3.15.0) goes on with the new postures: running, his near arm keeps the walk's pose on the cane
+///   (`RigSkeleton.holdArm`, the run being the walk's solver with another gait); resting and reading, his hand with the cane
+///   turns forward about the wrist until the cane's tip is on the ground, as the hold always does for a lower shoulder, so the
+///   cane is never under the ground. His standing hold plays 3.15.0's calmer table (`FigureActionTriggers.older`); his reading
+///   plays the reading table of the seat (standing picks would be refused over the seat), his resting the resting one.
+/// Stills (widgets, Reduce Motion, critical heat): standing the stand and walking the walk's contact pose, as in 3.15.0;
 /// resting the seat's first frame (`sit_ground_idle` at 0 s) instead of the stand; reading the book up (`read_ground_idle` at
 /// 2 s) instead of the stand without a book; running the settled run mid-flight (`RigPoseSource.runStillPhase`) instead of the
 /// walk's contact pose. 3.11.0's light by the time of day, the colour rule, the layout and the 30 fps cap are unchanged, and the
 /// walk's skeleton is the lab's bit for bit but the scarf's tail (`release-poses`: every case changed, the tail being in every
 /// frame; the walking and standing cases by the tail alone).
 public enum SceneRendering {
-    public static let version = "3.15.0"
+    public static let version = "3.16.0"
 }
