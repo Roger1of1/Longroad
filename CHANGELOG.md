@@ -18,6 +18,24 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md), "Body age without blood pressure"
 and "RD-1".
 
+- The figure's spirit follows the person's energy now (10 November 2026, LP4 Step C; Roger's go in the
+  [picture-combinations plan](docs/plans/2026-11-10-picture-combinations-plan.md) §3): the head, the step and the cadence follow
+  the latest answer to "How do you feel?" for up to 3 hours (cut by a recorded sleep and the 04:00 scene day), else the body's
+  estimate from the sky's forecast, else unknown (the steady figure, "not known yet" in words), no longer the morning's slope
+  tier; on an acute yellow or red day never above steady (plan row R3). It changes on time in the app and the widgets with the
+  app asleep; an energy answer reloads the widget (at most 3 a day). Home's Notes gain an Energy entry and page ("Estimated" for
+  the body's estimate). The slope is unchanged. Pending the Mac round and the 6f check on Roger's store. Changed outputs:
+  - SceneEngine 3.10.0 → 3.11.0: production composes with `SpiritPolicy.currentEnergy`, so `SceneParameters.spirit` follows the
+    current-energy reading under the strain-day ceiling (`SceneConstants.Scene.CurrentEnergy.strainCeiling`, `.steady`), and the
+    expansion changes it at an answer's end, each predicted change and the scene day's end. New optional encoded fields:
+    `SceneParameters.spiritReading`, `SpiritReading.uncappedBand`, `CurrentEnergyInputs.ceiling`, `SettlementFacts.isAcuteStrain`
+    (only when true); older payloads decode and expand as before. Goldens: `MorningTierGoldenTests.goldenHash` unchanged (the
+    `.morningTier` rollback reproduces 3.10.0 bit for bit apart from `sceneVersion`); new `currentEnergyHash` beside it;
+    `SceneEnginePackageTests` (the version). Forecast fingerprints and replay numbers unchanged. `CurrentEnergyPolicy.rulesVersion`
+    stays 1 (the ceiling is a display rule after the policy; the shadow reading the check-ins record is unchanged).
+  - AppCore: `ReloadBudget.Reason.checkIn` (new stored reason name in the reload counts and `sceneReload` events),
+    `dailyCheckInCap` 3, `dailyTotalTarget` 30 → 33. No storage schema change.
+
 - Calmer hands in five of the figure's small actions on Home (10 November 2026; Roger: "可以", to slowing the fast hands; the
   figure-animation handoff, "Calm hands"): shading the eyes, wiping the brow, yawning, stretching and scratching the head keep
   their poses and beats, but the hand no longer flicks up or drops in a frame or two; each takes 0.1 to 0.5 seconds longer. The
