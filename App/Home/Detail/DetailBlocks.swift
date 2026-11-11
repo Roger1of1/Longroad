@@ -47,6 +47,7 @@ struct DetailFigure: View {
             MarkImage(emphasis.mark, stretches: true)
                 .frame(height: emphasis.height * markScale)
                 .foregroundStyle(NotebookColor.ink2.color)
+                .inkRevealed(beat: .underline)
                 .offset(y: 2 * markScale)
                 .accessibilityHidden(true)
         }
@@ -84,20 +85,33 @@ enum HeroEmphasis {
 /// below `smallestNumberScale`, rather than break between its digits.
 struct HeroValue: View {
     let segments: [ReadoutValue.Segment]
+    /// For each segment, its number on the way to rest (`SettlingNumber`); nil: that number stays as it is. Empty: none settles.
+    /// Only used inside a readout that settles (`settles(at:value:)`); anywhere else the numbers are the plain text.
+    let onTheWay: [((Double) -> Text)?]
 
-    init(_ number: Text, unit: Text? = nil) {
+    init(_ number: Text, unit: Text? = nil, onTheWay: ((Double) -> Text)? = nil) {
         self.segments = [ReadoutValue.Segment(number: number, unit: unit)]
+        self.onTheWay = [onTheWay]
     }
 
-    init(segments: [ReadoutValue.Segment]) {
+    init(segments: [ReadoutValue.Segment], onTheWay: [((Double) -> Text)?] = []) {
         self.segments = segments
+        self.onTheWay = onTheWay
+    }
+
+    /// A whole number that settles on its value (6,240 steps; 46 ms) when its card is read (`settles(at:value:)`).
+    init(settling value: Int, unit: Text? = nil) {
+        let onTheWay: (Double) -> Text = { (progress: Double) -> Text in
+            Text(SettlingAmount.shown(value, progress: progress), format: .number)
+        }
+        self.init(Text(value, format: .number), unit: unit, onTheWay: onTheWay)
     }
 
     var body: some View {
         RowOrColumnLayout(rowSpacing: 6, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
             ForEach(segments.indices, id: \.self) { index in
                 RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
-                    segments[index].number
+                    SettlingNumber(number: segments[index].number, onTheWay: index < onTheWay.count ? onTheWay[index] : nil)
                         .notebookText(.heroValue)
                         .lineLimit(1)
                         .minimumScaleFactor(Self.smallestNumberScale)

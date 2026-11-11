@@ -51,6 +51,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 VStack(alignment: .leading, spacing: 0) {
                     content
                 }
+                .arrivesOnce(at: "onboarding." + identifier)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 6)
                 .padding(.bottom, 26)

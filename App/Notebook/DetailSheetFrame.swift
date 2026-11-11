@@ -102,6 +102,8 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
         .padding(.leading, NotebookMetrics.textLeading)
         .padding(.trailing, NotebookMetrics.sheetTextTrailing)
         .padding(.bottom, 72)
+        // The paper rises as the sheet arrives, and what is written on it waits for it (`Paper.sheetRise`, `Paper.sheetLead`).
+        .sheetPaper()
     }
 }
 

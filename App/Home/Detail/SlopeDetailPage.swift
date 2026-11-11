@@ -66,7 +66,9 @@ private struct SlopeReadingBody: View {
                 TierScale(current: readout.slope)
                     .padding(.bottom, 18)
                 DetailFigure(value: hero, caption: caption, confidence: confidence, emphasis: .doubleUnderline)
+                    .settles(at: "detail.slope.hero", value: readout.milliseconds.map { value in Int(value.rounded()) } ?? 0)
             }
+            .inkWritesOnce(at: "detail.slope.headline", data: MotionFingerprint.of(readout.slope, readout.confidenceMarks ?? 0))
             DetailPiece(seed: SlopePieces.facts) {
                 if let figures = SlopeFigures(readout) {
                     UsualRangeSection(figures: figures, bandWord: readout.bandWord)
@@ -90,7 +92,7 @@ private struct SlopeReadingBody: View {
 
     private var hero: HeroValue? {
         readout.milliseconds.map { value in
-            HeroValue(Text(Int(value.rounded()), format: .number), unit: Text("home.unit.ms"))
+            HeroValue(settling: Int(value.rounded()), unit: Text("home.unit.ms"))
         }
     }
 

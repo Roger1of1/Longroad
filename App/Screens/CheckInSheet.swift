@@ -20,6 +20,8 @@ struct CheckInSheet: View {
     @State private var model: CheckInModel
     /// 打开的时刻：只用于页眉的时刻戳（时段小字按此刻算，见 `saveNote(picked:at:)`）。
     @State private var openedAt = Date()
+    /// When the check-in was kept (the success tap is felt then).
+    @State private var savedAt: Date?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -42,6 +44,9 @@ struct CheckInSheet: View {
             sheetContent
         }
         .presentationDetents([.large])
+        .choiceFeedback(model.feel)
+        .choiceFeedback(model.energy)
+        .savedFeedback(savedAt)
         .task { await model.load() }
     }
 
@@ -124,7 +129,10 @@ struct CheckInSheet: View {
             saveLayout {
                 Button {
                     Task {
-                        if await model.record() { dismiss() }
+                        if await model.record() {
+                            savedAt = Date()
+                            dismiss()
+                        }
                     }
                 } label: {
                     Text("scene.checkIn.save")

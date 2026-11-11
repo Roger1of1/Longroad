@@ -18,6 +18,7 @@ struct PencilCircle: View {
     var body: some View {
         MarkImage(isTall ? .ringTall : .ring, stretches: true)
             .foregroundStyle(NotebookColor.pen.color)
+            .inkRevealed(.ring, beat: .ring)
             .accessibilityHidden(true)
     }
 }

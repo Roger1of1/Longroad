@@ -107,10 +107,12 @@ struct TodayLine: View {
         }
     }
 
+    /// The verdict's words; when they change (the evening's subtitle, a new notice) the old ones fade and the new ones settle in.
     private func line(_ text: Text) -> some View {
         text
             .notebookText(.homeVerdict)
             .fixedSize(horizontal: false, vertical: true)
+            .changesAsPaper(at: "home.verdict", content: MotionFingerprint.of(String(describing: state)))
     }
 }
 

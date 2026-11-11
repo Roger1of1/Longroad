@@ -16,12 +16,15 @@ enum PaperArrivalStyle: Sendable, Equatable {
     case words
     /// The picture at the opening: opacity with a slight growth (`Opening.bloom`, `Opening.bloomScale`), a wash laid on paper.
     case bloom
+    /// A landing card that is put on Home's page: it comes down `Paper.landingTravel` from above.
+    case landing
 
     /// How far below its place the piece starts, in points.
     var travel: CGFloat {
         switch self {
         case .card: CGFloat(NotebookMotion.Paper.travel)
         case .words: CGFloat(NotebookMotion.Paper.changeTravel)
+        case .landing: -CGFloat(NotebookMotion.Paper.landingTravel)
         case .bloom: 0
         }
     }
@@ -217,5 +220,76 @@ extension View {
         } else {
             self
         }
+    }
+}
+
+extension View {
+    /// A landing card that can be flicked away (docs/specs/notebook-motion.md, "Paper settles"): dragged sideways it follows
+    /// the finger and fades; let go past `Paper.flickDistance` (or thrown past `Paper.flickThrow` of its width) it leaves and
+    /// `onFlick` is called, the same as closing it without an answer; let go short of that it settles back. A drag that is
+    /// mostly vertical is left to the page's scrolling (`Paper.flickSlope`). Only in full motion; `isEnabled` false (the card
+    /// has been answered) leaves it where it is.
+    func flickedAway(isEnabled: Bool, onFlick: @escaping () -> Void) -> some View {
+        modifier(FlickAway(isEnabled: isEnabled, onFlick: onFlick))
+    }
+}
+
+private struct FlickAway: ViewModifier {
+    let isEnabled: Bool
+    let onFlick: () -> Void
+
+    @Environment(\.notebookMotion) private var motion
+    /// How far the card is dragged sideways, in points.
+    @State private var dragged: CGFloat = 0
+    @State private var width: CGFloat = 0
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if motion == .full {
+            content
+                .offset(x: dragged)
+                .opacity(1 - min(abs(dragged) / max(width, 1), 1) * 0.6)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.width
+                } action: { newWidth in
+                    width = newWidth
+                }
+                .simultaneousGesture(drag)
+        } else {
+            content
+        }
+    }
+
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { (value: DragGesture.Value) in
+                guard isEnabled else { return }
+                let sideways: Bool = NotebookMotion.Paper.dragsSideways(dx: Double(value.translation.width), dy: Double(value.translation.height))
+                if sideways || dragged != 0 {
+                    dragged = value.translation.width
+                }
+            }
+            .onEnded { (value: DragGesture.Value) in
+                guard isEnabled, dragged != 0 else { return }
+                let flicks: Bool = NotebookMotion.Paper.flicksAway(
+                    translation: Double(value.translation.width), predicted: Double(value.predictedEndTranslation.width), width: Double(width)
+                )
+                if flicks {
+                    let direction: CGFloat = value.translation.width < 0 ? -1 : 1
+                    withAnimation(NotebookMotion.Paper.fold.animation) {
+                        dragged = direction * width
+                    }
+                    // It is gone when the fold is done.
+                    let leave: Duration = .seconds(NotebookMotion.Paper.fold.duration)
+                    Task { @MainActor in
+                        try? await Task.sleep(for: leave)
+                        onFlick()
+                    }
+                } else {
+                    withAnimation(NotebookMotion.Paper.settle.animation) {
+                        dragged = 0
+                    }
+                }
+            }
     }
 }

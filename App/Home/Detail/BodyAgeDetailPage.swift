@@ -131,6 +131,8 @@ private struct BodyAgeHeadBlock: View {
             DetailFigure(
                 value: hero(figures), caption: Text(isEarly ? earlyCaption : caption), confidence: earlyMarks(isEarly), emphasis: .underline
             )
+                // An age is not a measurement coming to rest: its figure stays still; only the pen marks under it are written.
+                .inkWritesOnce(at: "detail.bodyAge.headline", data: MotionFingerprint.of(isEarly))
                 .privacySensitive()
         } else {
             VeilBox(onShow: onShow)

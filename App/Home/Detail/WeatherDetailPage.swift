@@ -61,7 +61,10 @@ private struct WeatherForecastBody: View {
             DetailPiece(seed: DetailPieces.headline) {
                 DetailPageTitle(title)
                 DetailFigure(value: hero, caption: Text(ReadoutText.weatherCaption(readout)), confidence: nil, emphasis: .underline)
+                    // A countdown: it settles once and then runs down by itself, so its value is not a change in place.
+                    .settles(at: "detail.weather.hero", value: 0)
             }
+            .inkWritesOnce(at: "detail.weather.headline", data: MotionFingerprint.of(hero != nil))
             DetailPiece(seed: DetailPieces.facts, startsWithSection: facts.isEmpty) {
                 if !facts.isEmpty {
                     DetailFacts(facts: facts, rules: [])
@@ -82,9 +85,14 @@ private struct WeatherForecastBody: View {
     private var hero: HeroValue? {
         guard let remaining = readout.remaining, let parts = DurationParts.make(countdown: remaining) else { return nil }
         let minutes = ReadoutValue.Segment(number: Text(parts.minutes, format: .number), unit: Text("home.unit.minutes"))
-        guard parts.hours > 0 else { return HeroValue(segments: [minutes]) }
+        // The minutes settle within their hour (`SettlingAmount.duration`); the hours stand still.
+        let total: Int = parts.hours * 60 + parts.minutes
+        let minutesOnTheWay: (Double) -> Text = { (progress: Double) -> Text in
+            Text(SettlingAmount.duration(minutes: total, progress: progress).minutes, format: .number)
+        }
+        guard parts.hours > 0 else { return HeroValue(segments: [minutes], onTheWay: [minutesOnTheWay]) }
         let hours = ReadoutValue.Segment(number: Text(parts.hours, format: .number), unit: Text("home.unit.hours"))
-        return HeroValue(segments: [hours, minutes])
+        return HeroValue(segments: [hours, minutes], onTheWay: [nil, minutesOnTheWay])
     }
 
     /// 接下来两次换天气：「Then cloudy 2:10 PM · Until 8:00 PM」「Then rain 7:50 PM · Into the evening」。

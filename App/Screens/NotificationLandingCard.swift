@@ -53,6 +53,9 @@ struct NotificationLandingCard: View {
         }
         .privacySensitive()
         .accessibilityIdentifier(AccessibilityID.Scene.landingCard)
+        // Put on the page once per notification: it comes down from above, and can be flicked away until it is answered.
+        .arrivesOnce(at: "home.landing", content: MotionFingerprint.of(landing.notificationID), rule: .newContent, style: .landing)
+        .flickedAway(isEnabled: answer == nil, onFlick: onDismiss)
         .task(id: answer) { await commit(answer) }
     }
 

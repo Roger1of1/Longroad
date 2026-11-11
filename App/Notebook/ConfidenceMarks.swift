@@ -46,6 +46,7 @@ struct ConfidenceMarks: View {
                 .fill(NotebookColor.pen.color.opacity(0.22))
         }
         .frame(width: height * TallyBars.aspectRatio(count: maximum), height: height)
+        .inkRevealed(beat: .tally, tallyMarks: maximum)
     }
 }
 

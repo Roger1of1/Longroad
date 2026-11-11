@@ -66,7 +66,9 @@ private struct RoadReadingBody: View {
             DetailPiece(seed: DetailPieces.headline) {
                 DetailPageTitle(title)
                 DetailFigure(value: hero, caption: Text("detail.road.caption"), confidence: nil, emphasis: .underline)
+                    .settles(at: "detail.road.hero", value: readout.steps ?? 0)
             }
+            .inkWritesOnce(at: "detail.road.headline", data: MotionFingerprint.of(readout.steps != nil))
             DetailPiece(seed: DetailPieces.facts) {
                 DetailFacts(facts: [sleptFact, bedtimeFact], rules: [])
             }
@@ -84,7 +86,7 @@ private struct RoadReadingBody: View {
     }
 
     private var hero: HeroValue? {
-        readout.steps.map { steps in HeroValue(Text(steps, format: .number), unit: Text("home.unit.steps")) }
+        readout.steps.map { steps in HeroValue(settling: steps, unit: Text("home.unit.steps")) }
     }
 
     /// 「Slept 7 h 20 m · 11:10 PM – 6:30 AM」；昨晚的还没进来写「—」与「Not in yet」。The hours and the minutes are each a number

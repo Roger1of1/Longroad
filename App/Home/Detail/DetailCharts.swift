@@ -39,7 +39,13 @@ struct NightsChart: View {
                     .accessibilityLabel(Text("detail.slope.chart.a11y \(nights.count)"))
                     .accessibilityValue(spokenValue)
             }
+            .inkWritesOnce(at: "detail.slope.chart", data: inkData)
         }
+    }
+
+    /// What the ink shows: the nights' span and the line's last value. A new night writes it anew; scrolling back does not.
+    private var inkData: Int {
+        MotionFingerprint.of(nights.count, nights.last?.day, nights.last?.rolling7 ?? 0)
     }
 
     /// The 7-night line's course: its first and last values with their nights ("7-night average: 44 ms on Oct 5, 46 ms on
@@ -100,18 +106,22 @@ struct NightsChart: View {
         return ZStack {
             ChartBand(upper: upper, lower: lower, insets: Self.insets)
                 .fill(NotebookColor.washBand.color)
+                .inkSetDown(.wash)
             ChartGrid(ticks: ticks.map { scale.position(of: $0) }, insets: Self.insets)
             ChartDots(points: dots, radius: 2, insets: Self.insets)
                 .fill(NotebookColor.ink2.color)
+                .inkSetDown(.marks)
             ChartDots(points: flagged, radius: 2, insets: Self.insets)
                 .stroke(NotebookColor.ink3.color, lineWidth: 1)
+                .inkSetDown(.marks)
             ForEach(runs.indices, id: \.self) { run in
                 HandDrawnLine(points: runs[run], insets: Self.insets, seed: UInt64(run) + 99)
-                    .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                    .inkStroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             }
             ChartEndDot(point: end, insets: Self.insets)
             ChartLabels(labels: tickLabels(ticks, scale: scale) + dayLabels, insets: Self.insets, style: .stamp)
             ChartLabels(labels: endLabel(end), insets: Self.insets, style: .factValue, color: NotebookColor.pen)
+                .inkSetDown(.marks)
         }
     }
 
@@ -179,6 +189,7 @@ struct ChartEndDot: View {
                 ChartDots(points: [point], radius: 4.5, insets: insets)
                     .stroke(NotebookColor.piece.color, lineWidth: 1.5)
             }
+            .inkSetDown(.marks)
         }
     }
 }
@@ -201,20 +212,24 @@ struct ForecastChart: View {
                 ForEach(segments.indices, id: \.self) { index in
                     ChartBlock(x0: segments[index].lower, x1: segments[index].upper, y0: 0, y1: 1, insets: Self.insets)
                         .fill(WeatherWash.color(segments[index].weather))
+                        .inkSetDown(.wash)
                 }
                 HandDrawnLine(points: Self.vertical(at: 0), insets: Self.insets, smooth: false, seed: 13, amplitude: 0.4)
-                    .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    .inkStroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                 if let mark = transition {
                     HandDrawnLine(points: Self.vertical(at: mark), insets: Self.insets, smooth: false, seed: 14, amplitude: 0.4)
-                        .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+                        .inkStroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.2, lineCap: .round), beat: .projection)
                 }
                 ChartLabels(labels: segmentLabels(segments, plotWidth: plotWidth), insets: Self.insets, style: .sectionCaption,
                             color: NotebookColor.ink)
+                    .inkSetDown(.wash)
                 ChartLabels(labels: edgeLabels, insets: Self.insets, style: .stamp)
                 ChartLabels(labels: markLabels, insets: Self.insets, style: .stamp, color: NotebookColor.pen)
+                    .inkSetDown(.projectionMarks)
             }
         }
         .frame(height: 96)
+        .inkWritesOnce(at: "detail.weather.chart", data: MotionFingerprint.of(segments.map { String(describing: $0.weather) }))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("detail.weather.chart.a11y"))
         .accessibilityValue(spokenValue)
@@ -305,6 +320,7 @@ struct WeeklyAgeChart: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("detail.bodyAge.chart.a11y \(ReadoutConstants.bodyAgeChartWeeks)"))
                 .accessibilityValue(spokenValue)
+                .inkWritesOnce(at: "detail.bodyAge.chart", data: MotionFingerprint.of(weeks.count, weeks.last?.day, weeks.last?.value ?? 0))
         }
     }
 
@@ -352,14 +368,16 @@ struct WeeklyAgeChart: View {
         let referenceY: Double = scale.position(of: reference)
         return ZStack {
             HatchedBand(shape: ChartBand(upper: upper, lower: lower, insets: Self.insets))
+                .inkSetDown(.wash)
             ChartGrid(ticks: [], insets: Self.insets)
             ChartHLine(y: referenceY, insets: Self.insets)
                 .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             HandDrawnLine(points: line, insets: Self.insets, seed: 51)
-                .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                .inkStroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             ChartEndDot(point: line.last, insets: Self.insets)
             ChartLabels(labels: referenceLabels(referenceY) + dayLabels, insets: Self.insets, style: .stamp)
             ChartLabels(labels: endLabel(line.last), insets: Self.insets, style: .factValue, color: NotebookColor.pen)
+                .inkSetDown(.marks)
         }
     }
 
@@ -467,6 +485,7 @@ struct StepsChart: View {
                     .accessibilityLabel(Text("detail.road.chart.a11y"))
                     .accessibilityValue(spokenValue(now: last))
             }
+            .inkWritesOnce(at: "detail.road.chart", data: MotionFingerprint.of(first.at, projection != nil))
         }
     }
 
@@ -497,22 +516,26 @@ struct StepsChart: View {
         return ZStack {
             ChartArea(points: actualPoints, insets: insets)
                 .fill(NotebookColor.penWash.color)
+                .inkSetDown(.wash)
             ChartGrid(ticks: ticks.map { yScale.position(of: $0) }, insets: insets)
             HandDrawnLine(points: projected, insets: insets, smooth: false, seed: 22)
-                .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                .inkStroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]), beat: .projection)
             HandDrawnLine(points: actualPoints, insets: insets, smooth: false, seed: 21)
-                .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                .inkStroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             ChartEndDot(point: actualPoints.last, insets: insets)
             if let projectedEnd = projected.last {
                 ChartDots(points: [projectedEnd], radius: 3, insets: insets)
                     .fill(NotebookColor.piece.color)
+                    .inkSetDown(.projectionMarks)
                 ChartDots(points: [projectedEnd], radius: 3, insets: insets)
                     .stroke(NotebookColor.pen.color, lineWidth: 1.5)
+                    .inkSetDown(.projectionMarks)
             }
             ChartLabels(labels: tickLabels(ticks, scale: yScale) + timeLabels(start: start, now: now.at, end: end, xScale: xScale),
                         insets: insets, style: .stamp)
             ChartLabels(labels: valueLabels(actualPoints.last, projectedEnd: projected.last), insets: insets, style: .factValue,
                         color: NotebookColor.pen)
+                .inkSetDown(.projectionMarks)
         }
     }
 
