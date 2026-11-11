@@ -22,7 +22,7 @@ import math
 
 # SceneLayoutMetrics.metrics(for:), by `SceneCanvas` raw value: x by the scene's width, y by its height, sizes by its shorter side.
 METRICS = {
-    "systemSmall": dict(slopeStartX=0.12, slopeEndX=0.80, baselineY=0.84, topMarginY=0.08, figureSize=0.30,
+    "systemSmall": dict(slopeStartX=0.12, slopeEndX=0.72, baselineY=0.84, topMarginY=0.08, figureSize=0.30,
                         weatherCenterX=0.84, weatherCenterY=0.17, weatherSize=0.20, figureCenterX=0.5, figureCenterY=0.5),
     "systemMedium": dict(slopeStartX=0.08, slopeEndX=0.80, baselineY=0.84, topMarginY=0.06, figureSize=0.30,
                          weatherCenterX=0.91, weatherCenterY=0.2, weatherSize=0.22, figureCenterX=0.5, figureCenterY=0.5),
@@ -30,7 +30,7 @@ METRICS = {
                                  weatherCenterX=0.88, weatherCenterY=0.3, weatherSize=0.38, figureCenterX=0.5, figureCenterY=0.5),
     "accessoryCircular": dict(slopeStartX=0.5, slopeEndX=0.5, baselineY=0.5, topMarginY=0, figureSize=0.52,
                               weatherCenterX=0.74, weatherCenterY=0.24, weatherSize=0.26, figureCenterX=0.42, figureCenterY=0.6),
-    "appScreen": dict(slopeStartX=0.239, slopeEndX=0.761, baselineY=0.82, topMarginY=0.12, figureSize=0.345,
+    "appScreen": dict(slopeStartX=0.267, slopeEndX=0.733, baselineY=0.82, topMarginY=0.12, figureSize=0.345,
                       weatherCenterX=0.84, weatherCenterY=0.12, weatherSize=0.185, figureCenterX=0.5, figureCenterY=0.5),
 }
 FIGURE_HEIGHT = 1.2            # SceneLayoutMetrics.figureHeight: the drawn figure's height over its box
@@ -214,6 +214,9 @@ def shadow_cover(pose, slope_degrees: float, body_height: float):
     for part in pose:
         if part.get("attachment") == "none":
             continue
+        image = part.get("image") or ""
+        if any(image == name or image.startswith(name + ".") for name in ("skirt", "cane")):
+            continue            # FigureGroundShadow.bearsOnGround: a coat's hem and a cane are not what touches the ground
         for sx, sy, sw, sh, a, b, c, d, tx, ty in part["strips"]:
             corners = [(a * x + c * y + tx, b * x + d * y + ty) for x, y in ((sx, sy), (sx + sw, sy), (sx + sw, sy + sh), (sx, sy + sh))]
             if not all(math.isfinite(v) for corner in corners for v in corner):

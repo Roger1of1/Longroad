@@ -432,6 +432,26 @@ final class RigSkeleton: Sendable {
         j.arms.near.bow = 0
     }
 
+    /// How far the held prop is laid on the ground (the lab's `caneDown`): 0 held while the hips are high, 1 lying beside the near
+    /// foot once the hips are within half a unit of the ground (seated on it), eased between as they sink and rise: the near hand
+    /// lowers the prop as the figure sits down and takes it up again as it rises.
+    func caneDownShare(_ j: LabJoints) -> Double {
+        guard hold != nil else { return 0 }
+        let height = j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))
+        return 1 - RigMath.ramp(height, 0.5, 1.7)
+    }
+
+    /// The near arm on the joints `j` blended from the held arm to `free` (what the clips and the walk gave it) by the laid prop's
+    /// share `w`, and `j.caneDown` set.
+    func releaseProp(_ j: inout LabJoints, free: LabJoints.Arm, share w: Double) {
+        guard w > 0 else { return }
+        let held = j.arms.near
+        j.arms.near = LabJoints.Arm(shoulder: held.shoulder, elbow: RigMath.lerp(held.elbow, free.elbow, w),
+                                    wrist: RigMath.lerp(held.wrist, free.wrist, w), hand: RigMath.lerp(held.hand, free.hand, w),
+                                    bow: RigMath.lerp(held.bow, free.bow, w))
+        j.caneDown = w
+    }
+
     /// `v` turned counterclockwise by `a` radians (the lab's `rotR`).
     static func turned(_ v: Vec2, _ a: Double) -> Vec2 {
         let c = cos(a), s = sin(a)

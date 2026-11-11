@@ -114,6 +114,17 @@ struct FigureGroundShadow: Sendable, Equatable {
         return 1 - t * t * (3 - 2 * t)
     }
 
+    /// Whether a part of the pose touches the ground as the body does: the feet, and the hips, legs and body seated. Not what hangs
+    /// from the body or is put down: the grown-up's coat (`skirt`: its hem rests on the ground when she sits, on purpose) and the
+    /// older man's cane (`cane`: its tip is planted in the walk, inside the feet's pool anyway, and it lies on the ground beside
+    /// him when he sits). A hem is cloth and a cane a thin stick: each would stretch the pool into a second shadow, and the
+    /// cane's none at all (the faintest would still be a blob under a line).
+    static func bearsOnGround(_ part: PartPose) -> Bool {
+        guard let image = part.image else { return true }
+        for name in ["skirt", "cane"] where image == name || image.hasPrefix(name + ".") { return false }
+        return true
+    }
+
     /// What a pose puts on a slope of `slopeDegrees` (the ground line through the origin, rising the way the figure walks),
     /// for a body `bodyHeight` units tall. Hidden parts count for nothing.
     ///
@@ -129,7 +140,7 @@ struct FigureGroundShadow: Sendable, Equatable {
         var outlines: [(outline: Outline, first: Int, last: Int)] = []
         var lowest = Double.infinity, firstStep = Int.max, lastStep = Int.min
         var mass = 0.0, massMoment = 0.0
-        for part in pose.parts where !part.isHidden {
+        for part in pose.parts where !part.isHidden && Self.bearsOnGround(part) {
             for strip in part.strips {
                 guard let outline = Outline(strip, tangent: tangent), outline.minX > -reach, outline.maxX < reach else { continue }
                 // The strip's painted area, the heavier the lower its middle is.

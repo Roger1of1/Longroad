@@ -288,8 +288,8 @@ struct GroundSitTests {
         #expect(drift < 0.6 && slip < 0.5, "the seat holds: the hips \(drift) px, the feet \(slip) px")
     }
 
-    @Test("the older man on the ground seat: his cane's tip is never under the ground through the sitting down, every pick and the standing up")
-    func olderManSeatedWithTheCane() throws {
+    @Test("the older man puts his cane down to sit on the ground: held through the walk, lying on the ground beside his foot while seated, taken up again to stand")
+    func olderManLaysTheCaneDown() throws {
         let body = try CharacterFixture.body("old")
         let skeleton = body.skeleton
         let hold = try #require(skeleton.hold)
@@ -297,17 +297,20 @@ struct GroundSitTests {
             for slope in Self.slopes {
                 var stage = FigureActionStage(program: .posture(clips, triggers: triggers), parameters: WalkParameters(slopeDegrees: slope),
                                               time: 0, body: body)
-                let tangent = tan(slope * .pi / 180)
-                var lowest = Double.infinity, frames = 0
+                var first = -1.0, laidFrames = 0, worstGap = 0.0, frames = 0, last = 0.0
                 func check(_ s: FigureActionStage) {
-                    let j = s.engineNow().interpolated().joints, near = j.arms.near, drawn = skeleton.arms.near
-                    // The cane is rigid with the hand: the drawn hand-to-tip vector turned as the hand is from the drawn hand.
-                    let turn = atan2(near.hand.y - near.wrist.y, near.hand.x - near.wrist.x)
-                        - atan2(drawn.wrist.y - drawn.elbow.y, drawn.wrist.x - drawn.elbow.x)
-                    let v = hold.tip - drawn.wrist
-                    let tip = Vec2(x: near.wrist.x + v.x * cos(turn) - v.y * sin(turn), y: near.wrist.y + v.x * sin(turn) + v.y * cos(turn))
-                    lowest = min(lowest, (tip.y - tip.x * tangent) * 240)
+                    let j = s.engineNow().interpolated().joints
+                    if first < 0 { first = j.caneDown }
+                    last = j.caneDown
                     frames += 1
+                    guard j.caneDown > 0.999 else { return }
+                    laidFrames += 1
+                    // Where the laid cane's grip end and tip are, through the bone the skin gives it: on the ground, never under it.
+                    let skin = FigureSkin(joints: j, flex: 0, skeleton: skeleton)
+                    let m = skin.bones[BoneID.cane.rawValue]
+                    // The tip is on the ground; the top is up and never behind the near foot's heel by more than the lean allows.
+                    let tip = m.apply(hold.tip), ground = j.groundY + j.tangent * (tip.x - j.originX)
+                    worstGap = max(worstGap, abs(tip.y - ground) * 240)
                 }
                 Self.advance(&stage, to: 30) { _, s in check(s) }
                 stage.leave()
@@ -318,7 +321,9 @@ struct GroundSitTests {
                     check(stage)
                 }
                 #expect(stage.hasLeft, "\(name) on \(slope) degrees: stood up again")
-                #expect(frames > 900 && lowest > -3, "\(name) on \(slope) degrees: the cane's tip \(-lowest) px under the ground in \(frames) frames")
+                #expect(first < 0.01 && last < 0.01, "\(name) on \(slope) degrees: held when he starts (\(first)) and when he has stood (\(last))")
+                #expect(laidFrames > 300, "\(name) on \(slope) degrees: the cane lies down while he sits (\(laidFrames) frames)")
+                #expect(worstGap < 12, "\(name) on \(slope) degrees: the leaning cane's tip \(worstGap) px off the ground")
             }
         }
     }

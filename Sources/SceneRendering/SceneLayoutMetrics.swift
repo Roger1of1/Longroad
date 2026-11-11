@@ -42,7 +42,7 @@ enum SceneLayoutMetrics {
         switch canvas {
         case .systemSmall:
             CanvasMetrics(
-                slopeStartX: 0.12, slopeEndX: 0.80, baselineY: 0.84, topMarginY: 0.08, figureSize: 0.30,
+                slopeStartX: 0.12, slopeEndX: 0.72, baselineY: 0.84, topMarginY: 0.08, figureSize: 0.30,
                 weatherCenterX: 0.84, weatherCenterY: 0.17, weatherSize: 0.20, figureCenterX: 0.5, figureCenterY: 0.5
             )
         case .systemMedium:
@@ -63,12 +63,12 @@ enum SceneLayoutMetrics {
         case .appScreen:
             // Picture 2: `figureSize` 0.345 of Home's 354-pt scene is a 122.1-pt box, the drawn figure 146.6 pt (34 % of the
             // 428-pt frame) for the child; the grown-up in her long coat (1.19 of the child's height, 1.24 ahead in the stretch)
-            // is drawn at the same scale, 174 pt. The road runs the middle 52 % of the scene (185 pt), the same distance from both
-            // sides, so u = 0.5 is the picture's middle and, at either end, the arm the grown-up stretches out after a focus
-            // session still ends 21 pt inside the frame, clear of the wash's ragged edge. The sky's piece is a little smaller
-            // (`weatherSize` 0.185) and further right so her stretch clears it (8.9 pt at its closest).
+            // is drawn at the same scale, 174 pt. The road runs the middle 47 % of the scene (165 pt), the same distance from both
+            // sides, so u = 0.5 is the picture's middle and, at either end, the furthest any body reaches (on the steepest slope the
+            // older man's everyday frames, then the grown-up's stretch 0.54 of the child's height ahead) still ends 21 pt inside the frame, clear of the wash's ragged edge. The sky's piece is a little smaller
+            // (`weatherSize` 0.185) and further right so her stretch clears it (10.8 pt at its closest).
             CanvasMetrics(
-                slopeStartX: 0.239, slopeEndX: 0.761, baselineY: 0.82, topMarginY: 0.12, figureSize: 0.345,
+                slopeStartX: 0.267, slopeEndX: 0.733, baselineY: 0.82, topMarginY: 0.12, figureSize: 0.345,
                 weatherCenterX: 0.84, weatherCenterY: 0.12, weatherSize: 0.185, figureCenterX: 0.5, figureCenterY: 0.5
             )
         }

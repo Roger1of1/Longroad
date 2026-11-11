@@ -274,6 +274,10 @@ struct SwapList: Sendable, Equatable {
         if values.updateValue(value, forKey: key) == nil { keys.append(key) }
     }
 
+    mutating func remove(_ key: String) {
+        if values.removeValue(forKey: key) != nil { keys.removeAll { $0 == key } }
+    }
+
     var pairs: [(String, String)] { keys.map { ($0, values[$0]!) } }
 }
 
@@ -694,7 +698,6 @@ extension FigureActionPlayer {
         var targets: [TargetSample] = []
         var swaps = SwapList()
         // A body holding a prop keeps its near hand as drawn, on the prop.
-        let holds = skeleton.hold != nil
         var drawOrder: FigureClip.DrawOrder?
         var locks: [(side: Int, value: Double, weight: Double)] = []
         var springList: [(settings: [(FigureClip.SpringName, [(FigureClip.SpringField?, Double)])], weight: Double)] = []
@@ -742,7 +745,7 @@ extension FigureActionPlayer {
                     if clipWeight <= 0 { tracks[tr][k].captures[e.index] = nil }
                 }
                 if w >= 0.5 {
-                    for (slot, keys) in clip.swaps where !(holds && slot == FigureSlot.handNear.rawValue) {
+                    for (slot, keys) in clip.swaps {
                         if let v = FigureClip.value(of: keys, at: t) { swaps.set(slot, v) }
                     }
                     if !clip.clip.order.isEmpty, let v = FigureClip.value(of: clip.clip.order, at: t) { drawOrder = v }
@@ -856,7 +859,12 @@ extension FigureActionPlayer {
         // A body holding a prop: the near arm on it, whatever the walk and the clips did (the lab's `holdArm`), planted where the
         // locomotion puts its tip (`plantNow`).
         let plan = plantNow(walkShare: base.walkShare, rootX: p[C.rootX], ownRoot: own[FigureClip.Bone.root.index])
+        let free = j.arms.near
         skeleton.plantArm(&j, plan: plan, walk: base.walkShare, tangent: tangent)
+        // The prop laid down while the figure sits on the ground: the near arm is the clips' again, and so is its hand.
+        let laid = skeleton.caneDownShare(j)
+        skeleton.releaseProp(&j, free: free, share: laid)
+        if skeleton.hold != nil && laid < 0.5 { swaps.remove(FigureSlot.handNear.rawValue) }
         j.phase = loco.mode == .walk ? loco.walk.phase : 0
         return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps,
                            blink: auto.blinkState(clock: clock, shape: options.blinkShape), look: look, drawOrder: drawOrder, walkShare: base.walkShare,

@@ -138,7 +138,7 @@ struct PlaceholderLayoutTests {
             #expect(isApproximatelyEqual(Double(layout.groundStart.y / Self.homeSize.height), 0.8, tolerance: 0.005), "\(slope)")
             // The road keeps its whole length on every tier (nothing is shortened for the head on Home): the middle 57 % of the
             // scene, so u = 0.5 is the picture's middle.
-            #expect(isApproximatelyEqual(Double(layout.groundEnd.x - layout.groundStart.x), 0.522 * 354, tolerance: 1e-6), "\(slope)")
+            #expect(isApproximatelyEqual(Double(layout.groundEnd.x - layout.groundStart.x), 0.466 * 354, tolerance: 1e-6), "\(slope)")
             #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 0.5).x), Double(Self.homeSize.width) / 2, tolerance: 1e-6), "\(slope)")
         }
     }

@@ -337,6 +337,16 @@ function holdArm(J, w) {
 }
 // The turn about the shoulder (radians, + forward) that puts the held tip exactly on the ground in the pose J (negative: the tip is
 // clear of it: the turn back that lowers it onto the ground, or -0.8 rad when none within that does). For calibrating `pose`.
+// How far the held prop lies on the ground (RigSkeleton.caneDownShare): 0 held while the hips are high, 1 beside the near foot once
+// they are within half a unit of the ground, eased between
+function caneDownShare(J) { return HOLD ? 1 - ramp(J.hip.y - groundY(J.hip.x), 0.5, 1.7) : 0; }
+// The near arm blended from the held arm to `free` by the laid prop's share w, and J.caneDown set
+function releaseProp(J, free, w) {
+  if (!(w > 0)) return;
+  const h = J.arm[0], m = (p, q) => ({ x: p.x + (q.x - p.x) * w, y: p.y + (q.y - p.y) * w });
+  J.arm[0] = { ...h, elbow: m(h.elbow, free.elbow), wrist: m(h.wrist, free.wrist), hand: m(h.hand, free.hand), bow: h.bow + (free.bow - h.bow) * w };
+  J.caneDown = w;
+}
 function holdGap(J, w) {
   const under = holdOver(J, 0, w) < 0, dir = under ? 0.1 : -0.1;
   let lo = 0, hi = 0;
@@ -953,6 +963,19 @@ function bones(J) {
     b['farm' + i] = boneT(A.e, A.w, a.elbow, a.wrist, false);
     b['hand' + i] = boneT(A.w, add(A.w, sub(A.w, A.e)), a.wrist, add(a.wrist, mul(norm(sub(a.hand, a.wrist)), len(sub(A.w, A.e)))), false);
   });
+  // The held prop: the near hand's map, or the prop standing behind the seated figure (J.caneDown): its tip on the ground behind the
+  // hips, its top leaning in towards the back, a rigid turn of the drawn prop; the two placements blended by
+  // turning and moving the prop, not by mixing their matrices
+  b.cane = b.hand0;
+  if (HOLD && J.caneDown > 0) {
+    const tipX = J.hip.x - CANE_BEHIND, ground = groundY(tipX), lean = CANE_LEAN;
+    const tip = { x: tipX, y: ground }, grip = { x: tip.x + PROP_LEN * Math.sin(lean), y: tip.y + PROP_LEN * Math.cos(lean) }, g0 = ARM[0].w;
+    const turn = Math.atan2(tip.y - grip.y, tip.x - grip.x) - PROP_DIR, held = b.hand0, w = J.caneDown;
+    const hg = held(g0.x, g0.y), hTurn = Math.atan2(held(g0.x + 1, g0.y)[1] - hg[1], held(g0.x + 1, g0.y)[0] - hg[0]);
+    const angle = hTurn + wrapR(turn - hTurn) * w, px = hg[0] + (grip.x - hg[0]) * w, py = hg[1] + (grip.y - hg[1]) * w;
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    b.cane = (x, y) => [px + ca * (x - g0.x) - sa * (y - g0.y), py + sa * (x - g0.x) + ca * (y - g0.y)];
+  }
   // Rig v2, a skirt's legs (skirtMesh). skirtF: the thigh whose knee is ahead along the pelvis's forward direction, skirtB the
   // other, each the two thighs' maps blended by how far one knee is ahead of the other, so they trade places smoothly where the
   // legs pass (SKIRT_CROSS units either side) and are one map when the knees are level; skirtB turns to hang from the hip unturned
@@ -967,15 +990,19 @@ function bones(J) {
   const low = [0, 1].map(i => mix(b['thigh' + i], b['shin' + i], ramp(flexion[i], SKIRT_HANG[0], SKIRT_HANG[1])));
   let hung = (x, y) => [x + J.hip.x - restHip.x, y + J.hip.y - restHip.y];   // the rest pose carried with the hip, unturned: hanging
   if (SKIRT_HEM > 0) {
-    // A coat's back that would hang below the ground (seated on it): turned back about the hip, by the least turn that puts its hem
-    // on the ground behind; a bisection of 40 halvings over a quarter turn
-    const over = t => J.hip.y - SKIRT_HEM * Math.cos(t) - groundY(J.hip.x - SKIRT_HEM * Math.sin(t));
-    if (over(0) < 0) {
-      let lo = 0, hi = Math.PI / 2;
-      if (over(hi) < 0) lo = hi;
-      else for (let k = 0; k < 40; k++) { const m = 0.5 * (lo + hi); if (over(m) < 0) lo = m; else hi = m; }
-      const c = Math.cos(hi), s = Math.sin(hi);
-      hung = (x, y) => [J.hip.x + c * (x - restHip.x) + s * (y - restHip.y), J.hip.y - s * (x - restHip.x) + c * (y - restHip.y)];
+    // A coat's back that would hang below the ground (seated on it): turned back about the hip by at most SKIRT_TURN, then shortened
+    // along its hang until its hem is on the ground, so the coat pools in a fold at the hips instead of standing out behind;
+    // a bisection of 40 halvings each
+    const over = (t, k) => J.hip.y - SKIRT_HEM * k * Math.cos(t) - groundY(J.hip.x - SKIRT_HEM * k * Math.sin(t));
+    if (over(0, 1) < 0) {
+      let lo = 0, hi = SKIRT_TURN;
+      if (over(hi, 1) < 0) lo = hi;
+      else for (let k = 0; k < 40; k++) { const m = 0.5 * (lo + hi); if (over(m, 1) < 0) lo = m; else hi = m; }
+      const t = hi;
+      let k = 1;
+      if (over(t, 1) < 0) { let l = 0, h = 1; for (let n = 0; n < 40; n++) { const m = 0.5 * (l + h); if (over(t, m) < 0) h = m; else l = m; } k = l; }
+      const c = Math.cos(t), s = Math.sin(t);
+      hung = (x, y) => [J.hip.x + c * (x - restHip.x) + s * k * (y - restHip.y), J.hip.y - s * (x - restHip.x) + c * k * (y - restHip.y)];
     }
   }
   const back = [0, 1].map(i => mix(b['thigh' + i], hung, ramp(flexion[i], SKIRT_SIT[0], SKIRT_SIT[1])));
@@ -1101,6 +1128,8 @@ const waistMesh = p => { const d = along(p, restHip, restNeck) - PELVIS; const w
 // the coat opens over a stride, closes as the legs pass and lies on the lap when both thighs come up; below the knees (within
 // Z_KNEE of them, as a thigh's mesh) the hem takes the legs' hanging maps (skirtFL, skirtBL). At most four bones a point: the
 // legs' share is whole before the knees' band begins.
+const SKIRT_TURN = 28 * D2R;   // the most a seated coat's back turns back about the hip
+const CANE_BEHIND = 0.65, CANE_LEAN = 5 * D2R;   // a prop put down: its tip behind the hips, and how far its top leans in towards the back
 const SKIRT_DEPTH = 0.25, SKIRT_BAND = 0.6, SKIRT_CROSS = 0.08, SKIRT_HANG = [40, 80], SKIRT_SIT = [45, 105];
 const skirtMesh = box => {
   const u = norm(sub(restMid, restHip)), f = { x: u.y, y: -u.x }, depth = q => -dot2(sub(q, restHip), u), fore = q => dot2(sub(q, restHip), f);
@@ -1123,7 +1152,7 @@ const V2_RULES = {
   shoe_near: hasToe[0] ? { rigid: 'foot0' } : V1_RULES.shoe_near, toe_near: { rigid: 'toe0' },
   pelvis: { rigid: 'pelvis', mesh: waistMesh, cell: 10, maxCells: 64 }, chest: { rigid: 'chest', mesh: waistMesh, cell: 10, maxCells: 64 },
   ...(imageOf('skirt') ? { skirt: { rigid: 'pelvis', mesh: skirtMesh(imageOf('skirt').bbox) } } : {}),
-  cup: { rigid: 'hand0' }, book: { rigid: 'hand0' }, cane: { rigid: 'hand0' }, shoulder_near: { rigid: 'cap0' },
+  cup: { rigid: 'hand0' }, book: { rigid: 'hand0' }, cane: { rigid: 'cane' }, shoulder_near: { rigid: 'cap0' },
   eye: { rigid: 'head' }, mouth: { rigid: 'head' }, hair_tuft_back: { rigid: 'tuft0' }, hair_tuft_front: { rigid: 'tuft1' },
 };
 // The slots this art draws: each attachment's image (the real art wins over a stand-in; the default may be the bare slot image)
@@ -1484,7 +1513,7 @@ return {
   gaitInfo, setGait, getGait: () => ({ hipX, phase, simT, gaitK: G.k, anchored }), RUN_SETS, gaitCfg: () => gaitCfg(G.set || WALK_SETS[state.walk], BODY[state.body], SPIRIT[state.spirit], slopeShown),
   // The action player's kinematics (clips/FORMAT.md)
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
-    scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan,
+    scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan, caneDownShare, releaseProp,
     // Rig v2
     BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
     jointAngle: rigJointAngle,
@@ -2667,7 +2696,13 @@ function createActionPlayer(ART, WALKS, opts) {
     }
     // A body holding a prop (character.json `holds`): the near arm on it, whatever the walk and the clips did, its hand as drawn;
     // a planted prop where the locomotion puts its tip (plantNow)
-    if (HELD) { K.plantArm(J, plantNow(L.walkW, P['root.x'], own.root || 0), L.walkW); delete swaps.hand_near; }
+    if (HELD) {
+      const free = { ...J.arm[0] };
+      K.plantArm(J, plantNow(L.walkW, P['root.x'], own.root || 0), L.walkW);
+      const laid = K.caneDownShare(J);   // the prop laid down while the figure sits on the ground: the near arm and hand are the clips' again
+      K.releaseProp(J, free, laid);
+      if (laid < 0.5) delete swaps.hand_near;
+    }
     // Swaps in this art set's names (SWAP_ALIASES); then the blink unless a clip shows its own eyes; then the look's eyes (v2)
     const sw = swapsFor(swaps, SET), bl = blinkState();
     if (SET === 'v1') { if (bl && !('features' in sw)) { sw.features = bl; if (!('eye_hi' in sw)) sw.eye_hi = bl === 'eyesHalf' ? 'eyesHalf' : 'none'; } }
@@ -2872,10 +2907,16 @@ function createActionPlayer(ART, WALKS, opts) {
           if (early) return early;
         }
         if (upto) return { cap: null };
-        if (HELD) K.plantArm(J, PLANTED ? K.plantPlan(false, lerp(0, P['root.x'], ownMask.root || 0), 0, 0) : null, 0);
+        let laid = 0;
+        if (HELD) {
+          const free = { ...J.arm[0] };
+          K.plantArm(J, PLANTED ? K.plantPlan(false, lerp(0, P['root.x'], ownMask.root || 0), 0, 0) : null, 0);
+          laid = K.caneDownShare(J);
+          K.releaseProp(J, free, laid);
+        }
         K.scarf(J, J.chestF, 0, false, K.scarfState(), 0, springBase.scarf);
         const raw = {};
-        for (const [part, v] of Object.entries(smp.swaps)) if (v !== null && !(HELD && part === 'hand_near')) raw[part] = v;
+        for (const [part, v] of Object.entries(smp.swaps)) if (v !== null && !(HELD && laid < 0.5 && part === 'hand_near')) raw[part] = v;
         const swaps = swapsFor(raw, SET);
         if (SET === 'v2' && look && look.eye && !('eye' in swaps)) swaps.eye = look.eye;
         const res = { P, J, swaps, order: smp.order, look };

@@ -7,8 +7,9 @@ import Synchronization
 /// **One scale for every bundled body.** Height is the strongest cue of age, and the daily age swaps the body from one morning to
 /// the next, so the bodies keep the illustrator's proportions: the child (the reference), the grown-up `middle` (1.19 of the
 /// child's height, in her long coat) and the older man `old` (0.99, stooped over his cane) are all drawn at the layout's own scale
-/// (`SceneLayoutMetrics.appScreen`). The composition is tuned for the largest body: the grown-up's furthest frame (`maxReach`, the
-/// stretch after a focus session with the arms out and overhead: 1.19 of the child's up, 1.24 ahead) keeps every clearance (21 pt
+/// (`SceneLayoutMetrics.appScreen`). The composition is tuned for the largest body: the grown-up's furthest frame (`maxReach`: the
+/// grown-up's stretch after a focus session with the arms out and overhead, 1.19 of the child's up and 1.24 ahead; the older man's cane
+/// stays within the body's own reach in every posture, 1.04 ahead: standing behind him when he sits, not lying 1.69 ahead) keeps every clearance (21 pt
 /// inside the frame, clear of the sky's pieces, the stretch not touching them), so the smaller bodies keep them with room to spare.
 /// `tools/figure-rig/app-probe/run.sh check` holds all three to it, and this table to the frames it measures (within 1.5 %).
 ///
@@ -27,7 +28,7 @@ enum FigureBodyFit {
     /// The bundled bodies', measured by the probe.
     static let measured: [String: Fit] = [
         "middle": Fit(height: 1.189, reach: 1.240),
-        "old": Fit(height: 0.992, reach: 0.966),
+        "old": Fit(height: 0.992, reach: 1.041),
     ]
 
     /// The fit of `body` (the reference and nil: 1, 1).
