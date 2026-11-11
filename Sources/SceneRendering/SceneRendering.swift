@@ -134,6 +134,13 @@ import SwiftUI
 /// parameters without an age draw the reference exactly as in 3.15.0 (`release-poses` unchanged). New: `SceneFigureHead` (the week
 /// strip's small heads), `FigureAgeOverride` (the beta preview, drawing only), and VoiceOver naming the day's age
 /// (`SceneVocabulary.figureAgeWord`).
+///
+/// 3.17.0 (11 November 2026, the grown-up; docs/handoffs/characters.md, "The grown-up and his coat"): the illustrator's grown-up ships as a body (FigureRig's `figure-body-middle.json` and his
+/// images `figure-part-middle-<key>.png`, the first family's middle age), in a long coat: a new optional slot, `skirt` (the
+/// coat's part below the hips), is drawn over the legs and under the pelvis and follows both legs (FigureRig's
+/// `SlotSkin.skirtBinding`: its front on the thigh in front, its back on the thigh behind, its hem hanging from the knees when
+/// the hips flex), so walking opens the coat and sitting lays it on the lap. His far arm, which she did not paint, is a stand-in
+/// (the near arm copied to the far side, darker). A grown-up's day draws him (the wiring of 3.16.0 resolves the first family's middle age to him). Without a body every build draws exactly as before (`release-poses`: all cases as before).
 public enum SceneRendering {
-    public static let version = "3.16.0"
+    public static let version = "3.17.0"
 }

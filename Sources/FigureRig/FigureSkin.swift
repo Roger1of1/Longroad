@@ -13,6 +13,11 @@ enum BoneID: Int, CaseIterable, Sendable {
     /// the upper arm's turn against the chest; and the hair tufts (`tuft0` back, `tuft1` front), the head's map turned about
     /// each tuft's root by the action player's tuft rotation.
     case shoulderCap, tuftBack, tuftFront
+    /// Rig v2, a skirt's legs (the lab's `skirtF`, `skirtB`, `skirtFL`, `skirtBL`; `SlotSkin.skirtBinding`): the thigh whose knee
+    /// is ahead along the pelvis's forward direction and the thigh behind, each the two thighs' maps blended by how far one knee is
+    /// ahead of the other (`skirtCross`), the one behind turned to hang from the hip unturned as the hip flexes (`skirtSit`); and the
+    /// same for the hem below the knees, each leg's thigh map turned towards its shin's as the hip flexes (`skirtHang`).
+    case skirtFront, skirtBack, skirtFrontHem, skirtBackHem
 
     static func thigh(_ side: Int) -> BoneID { side == 0 ? .thighNear : .thighFar }
     static func shin(_ side: Int) -> BoneID { side == 0 ? .shinNear : .shinFar }
@@ -116,6 +121,15 @@ struct FigureSkin {
         .handNear, .upperArmNear, .forearmNear, .face, .eyeHighlight, .features, .hair, .scarfTail, .scarfCollar,
     ]
 
+    /// A skirt's legs (the lab's `SKIRT_CROSS`, `SKIRT_HANG`): how far one knee is ahead of the other (lab units, either side) over
+    /// which the front and back thighs trade places, and the hip's flexion (degrees) over which the hem turns from hanging on the
+    /// thigh to hanging from the knee along the shin.
+    static let skirtCross = 0.08
+    static let skirtHang = (from: 40.0, to: 80.0)
+    /// The hip's flexion (degrees, the lab's `SKIRT_SIT`) over which the coat's back turns from the thigh behind to hanging from
+    /// the hip (its rest pose carried with the hip, unturned): seated or crouching it hangs down instead of folding over the hips.
+    static let skirtSit = (from: 45.0, to: 105.0)
+
     /// Bend zones, lab units: knee, elbow, waist and the scarf's joints (in tail segments).
     static let kneeZone = 0.22
     static let elbowZone = 0.16
@@ -125,10 +139,10 @@ struct FigureSkin {
     /// A part's rest point (lab space) as the deformation reads it: the bones it blends (weights summing to 1) and, for a
     /// limb, its place on the limb's curve.
     struct Binding: Sendable {
-        /// Up to three bones (as `BoneID` raw values) with positive weights (the scarf's tail blends three); `count` of them
-        /// are used, and `total` is their weights' sum.
-        private(set) var bones: (Int, Int, Int) = (0, 0, 0)
-        private(set) var weights: (Double, Double, Double) = (0, 0, 0)
+        /// Up to four bones (as `BoneID` raw values) with positive weights (the scarf's tail blends three, a skirt's hem at the
+        /// knees four); `count` of them are used, and `total` is their weights' sum.
+        private(set) var bones: (Int, Int, Int, Int) = (0, 0, 0, 0)
+        private(set) var weights: (Double, Double, Double, Double) = (0, 0, 0, 0)
         private(set) var count = 0
         private(set) var total = 0.0
         var curve: CurvePlace?
@@ -137,13 +151,14 @@ struct FigureSkin {
             self.curve = curve
         }
 
-        /// Adds a bone, unless its weight is 0 or less (the lab skips those).
+        /// Adds a bone, unless its weight is 0 or less (the lab skips those) or four are bound already (no rule binds more).
         mutating func add(_ bone: BoneID, _ weight: Double) {
-            guard weight > 0 else { return }
+            guard weight > 0, count < 4 else { return }
             switch count {
             case 0: bones.0 = bone.rawValue; weights.0 = weight
             case 1: bones.1 = bone.rawValue; weights.1 = weight
-            default: bones.2 = bone.rawValue; weights.2 = weight
+            case 2: bones.2 = bone.rawValue; weights.2 = weight
+            default: bones.3 = bone.rawValue; weights.3 = weight
             }
             count += 1
             total += weight
@@ -347,6 +362,27 @@ struct FigureSkin {
             b[BoneID.hand(side).rawValue] = bone(drawn.wrist, drawn.wrist + (drawn.wrist - drawn.elbow), arm.wrist,
                                                  arm.wrist + (arm.hand - arm.wrist).normalized * forearm, stretch: false)
         }
+        // Rig v2, a skirt's legs (the lab's `bones`): the two thighs' maps blended by how far the near knee is ahead of the far
+        // one along the pelvis's forward direction (the one behind turned to hang from the hip as its hip flexes), and for the hem each
+        // thigh's map turned towards its shin's as the hip flexes.
+        let up = (j.spineMid - j.hip).normalized, forward = Vec2(x: up.y, y: -up.x)
+        let ahead = RigMath.ramp((j.legs.near.knee - j.legs.far.knee).dot(forward), -Self.skirtCross, Self.skirtCross)
+        let flexion = [0, 1].map { side -> Double in
+            let d = j.legs[side].knee - j.hip
+            return atan2(d.dot(forward), -d.dot(up)) / RigMath.degree
+        }
+        let hem = [0, 1].map { side -> RigAffine in
+            b[BoneID.thigh(side).rawValue].mixed(b[BoneID.shin(side).rawValue], RigMath.ramp(flexion[side], Self.skirtHang.from, Self.skirtHang.to))
+        }
+        // the rest pose carried with the hip, unturned: hanging
+        let hung = RigAffine(a: 1, b: 0, c: 0, d: 1, tx: j.hip.x - K.restHip.x, ty: j.hip.y - K.restHip.y)
+        let back = [0, 1].map { side -> RigAffine in
+            b[BoneID.thigh(side).rawValue].mixed(hung, RigMath.ramp(flexion[side], Self.skirtSit.from, Self.skirtSit.to))
+        }
+        b[BoneID.skirtFront.rawValue] = b[BoneID.thighFar.rawValue].mixed(b[BoneID.thighNear.rawValue], ahead)
+        b[BoneID.skirtBack.rawValue] = back[0].mixed(back[1], ahead)
+        b[BoneID.skirtFrontHem.rawValue] = hem[1].mixed(hem[0], ahead)
+        b[BoneID.skirtBackHem.rawValue] = hem[0].mixed(hem[1], ahead)
         let tailIDs: [BoneID] = [.tail0, .tail1, .tail2]
         for i in 0..<3 { b[tailIDs[i].rawValue] = bone(K.restTailPoints[i], K.restTailPoints[i + 1], j.tail[i], j.tail[i + 1], stretch: false) }
         let rigidTip = j.tail[0] + Vec2(x: cos(j.tailAngles[1]) * K.tailLength, y: sin(j.tailAngles[1]) * K.tailLength)
@@ -372,7 +408,7 @@ struct FigureSkin {
     /// Where the rest point `p` (lab space) of a part lands (lab space): its bones blended, then, on a limb, `flex` of the way
     /// onto the limb's curve (the lab's `skin` with mesh bending).
     func deform(_ p: Vec2, _ binding: Binding) -> Vec2 {
-        // Unrolled over the (at most three) bones: this runs for every tile corner of every frame.
+        // Unrolled over the (at most four) bones: this runs for every tile corner of every frame.
         let m0 = bones[binding.bones.0], w0 = binding.weights.0
         var x = (m0.a * p.x + m0.c * p.y + m0.tx) * w0, y = (m0.b * p.x + m0.d * p.y + m0.ty) * w0
         if binding.count > 1 {
@@ -384,6 +420,11 @@ struct FigureSkin {
             let m2 = bones[binding.bones.2], w2 = binding.weights.2
             x += (m2.a * p.x + m2.c * p.y + m2.tx) * w2
             y += (m2.b * p.x + m2.d * p.y + m2.ty) * w2
+        }
+        if binding.count > 3 {
+            let m3 = bones[binding.bones.3], w3 = binding.weights.3
+            x += (m3.a * p.x + m3.c * p.y + m3.tx) * w3
+            y += (m3.b * p.x + m3.d * p.y + m3.ty) * w3
         }
         var result = Vec2(x: x / binding.total, y: y / binding.total)
         if let c = binding.curve, flex > 0 {

@@ -38,6 +38,21 @@ and "RD-1".
   - `AppPreferences`: additive `figureFamily` (encoded only when not `first`; stored JSON unchanged; the App Group schema lists it).
   - lr-inspect section 17: backfilled records show as `b` and are left out of the agreement count.
 
+- The illustrator's grown-up (11 November 2026; Roger: 中年): standing upright in a long coat, he plays every walk, pose and action
+  of the first figure, and his coat moves with his legs: it opens over each stride, lies on the lap and hangs from the knees when he
+  sits, and hangs from the hips when he crouches. His far arm, which she did not paint, is a darker copy of the near one until she
+  does. He ships in the app's bundles (about 232 KB), the first family's middle age, but only the DEBUG launch argument
+  `-DVFigureBody middle` draws him until the choice of body is wired; Release draws the first figure as before. Details:
+  docs/handoffs/characters.md, "The grown-up and his coat". Renders: `docs/specs/ui-mocks/characters/middle/`.
+  Changed outputs:
+  - SceneRendering 3.15.0 → 3.17.0 (3.16.0 is the wiring of the choice of body, on its own branch): a new body that ships
+    (`figure-body-middle.json`, `figure-part-middle-*.png`) and a new optional slot `skirt` (FigureRig's `FigureSlot.skirt`,
+    `SlotSkin.skirtBinding`, four blended bones in `FigureSkin`, a fourth bone in a binding). `release-poses`: all cases as before.
+    FigureRig goldens: new `lab-character-middle.json` (with the skirt's meshes in eight stills); the reference's, the test bodies'
+    and the older man's unchanged (their source hashes only). The lab no longer retargets a playing clip twice when it sizes its
+    exit fade (no committed golden moved). Tests moved: `SceneRenderingPackageTests` (the version), `CharacterGoldenTests` and
+    `FigureBodyCatalogTests` (the bundled catalog's middle age is him), `FigureBodyRenderingTests` (the bundled catalog's painted
+    ages; a latent failure since the older man shipped). No engine version, replay number or stored byte moved.
 - The figure's spirit follows the person's energy now (10 November 2026, LP4 Step C; Roger's go in the
   [picture-combinations plan](docs/plans/2026-11-10-picture-combinations-plan.md) §3): the head, the step and the cadence follow
   the latest answer to "How do you feel?" for up to 3 hours (cut by a recorded sleep and the 04:00 scene day), else the body's

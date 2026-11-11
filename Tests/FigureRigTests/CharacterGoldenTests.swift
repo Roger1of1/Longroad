@@ -3,8 +3,9 @@ import Testing
 @testable import FigureRig
 
 /// Another body against the parts lab (`createRig` on an art with `character`; docs/handoffs/characters.md): the TEST-ONLY bodies
-/// `test_elder` and `test_child` and the older man `old` (who holds a cane) read from the tables gen_art.py writes for them,
-/// measured, walking and standing as the lab's rig does on them, and their own slots skinned as the lab skins them.
+/// `test_elder` and `test_child`, the older man `old` (who holds a cane) and the grown-up `middle` (whose long coat's skirt follows
+/// both legs) read from the tables gen_art.py writes for them, measured, walking and standing as the lab's rig does on them, and
+/// their own slots skinned as the lab skins them.
 @Suite("Bodies match the parts lab")
 struct CharacterGoldenTests {
     static let pointTolerance = 0.01
@@ -16,10 +17,12 @@ struct CharacterGoldenTests {
     func reads(_ id: String) throws {
         let body = try CharacterFixture.body(id)
         #expect(body.id == id && body.isTestOnly == id.hasPrefix("test_") && !body.isReference && body.family == FigureBodyCatalog.referenceFamily)
-        let elder = id != "test_child"
-        #expect(body.age == (elder ? "old" : "child"))
-        #expect(body.walkName == (elder ? "older" : "child") && body.gait == WalkGait.preset(named: body.walkName))
-        #expect(body.tempo == (elder ? 1.15 : 0.95) && body.spirit == 1)
+        let age = ["test_child": "child", "middle": "middle"][id] ?? "old"
+        #expect(body.age == age)
+        #expect(body.walkName == ["child": "child", "middle": "middle"][age, default: "older"] && body.gait == WalkGait.preset(named: body.walkName))
+        #expect(body.tempo == ["child": 0.95, "middle": 1.05][age, default: 1.15] && body.spirit == 1)
+        // Only the grown-up wears a long coat: its part below the hips is the skirt slot.
+        #expect(body.slots!.bendingHair.contains { $0.slot == .skirt } == (id == "middle"))
         // Only the older man holds a prop: the cane, in his near hand, drawn in its own slot.
         #expect((body.skeleton.hold != nil) == (id == "old"))
         #expect(body.slots!.bendingHair.contains { $0.slot == .cane } == (id == "old"))
@@ -53,8 +56,9 @@ struct CharacterGoldenTests {
             ("near shoulder a", K.shoulderLocal.near.x, c.shoulderLocal[0].a), ("far shoulder b", K.shoulderLocal.far.y, c.shoulderLocal[1].b),
         ]
         for (name, swift, lab) in pairs { #expect(abs(swift - lab) < 1e-9, "\(id) \(name): \(swift), the lab \(lab)") }
-        // The test bodies are smaller than the reference; the older man's legs are drawn longer.
-        #expect(id == "old" ? K.kb > 1 && K.kb < 1.3 : K.kb < 1 && K.kb > 0.5, "\(id): legs \(K.kb) of the reference's")
+        // The test bodies are smaller than the reference; the older man's legs are drawn longer, the grown-up's longer still.
+        let legs: ClosedRange<Double> = ["old": 1...1.3, "middle": 1.3...1.45][id] ?? 0.5...1
+        #expect(legs.contains(K.kb) && K.kb != 1, "\(id): legs \(K.kb) of the reference's")
     }
 
     @Test("a body walks its own walk on its legs and stands its own stand, within 0.01 px of the lab", arguments: CharacterFixture.bodies)
@@ -131,6 +135,7 @@ struct CharacterGoldenTests {
                                 : skin.bone(FigureSkin.rigidBone(part)).apply(rest)
                         case .waist: placed = skin.deform(rest, SlotSkin.waistBinding(at: rest, K))
                         case .hair: placed = skin.deform(rest, FigureSkin.hairBinding(at: rest, K))
+                        case .skirt: placed = skin.deform(rest, SlotSkin.skirtBinding(at: rest, box: box, K))
                         }
                         let q = joints.toFigure.apply(placed)
                         worst = max(worst, hypot(q.x - lab.positions[2 * k], q.y - lab.positions[2 * k + 1]))
@@ -146,6 +151,42 @@ struct CharacterGoldenTests {
             #expect(pose.parts.allSatisfy { part in part.strips.allSatisfy { $0.transform.tx.isFinite } && !part.strips.isEmpty })
         }
         #expect(checked >= 40)
+    }
+
+    @Test("a skirt hangs from the knees seated and crouching, bends over and kicks as the lab skins it, within 0.02 px")
+    func skirtStills() throws {
+        let fixture = try CharacterFixture.load("middle"), body = try CharacterFixture.body("middle"), library = try fixture.library()
+        let gait = try #require(WalkGait.preset(named: fixture.player.walk)), K = body.skeleton
+        let stills = try #require(fixture.skirtStills)
+        #expect(stills.count >= 6)
+        let box = try #require(body.art.image("skirt")?.box)
+        let (nx, ny) = SlotPoseTests.grid(.skirt, box)
+        var worst = 0.0, hanging = 0
+        for lab in stills {
+            let clip = try #require(library[lab.clip])
+            let parameters = WalkParameters(labBody: 0, labSpirit: 1, gait: gait, slopeDegrees: lab.slopeDegrees)
+            let seat = lab.seat.map { FigureClip.Seat(x: $0["x"]!, height: $0["height"]!, depth: $0["depth"]!) }
+            let (frame, _) = FigureActionPlayer.stillFrame(of: clip, at: lab.t, parameters: parameters, seat: seat, front: lab.front,
+                                                           stripTolerance: FigureRig.defaultStripTolerance, body: body)
+            let skin = FigureSkin(joints: frame.joints, flex: parameters.flex, hairRotation: frame.hairRotation,
+                                  tuftRotation: frame.tuftRotation, skeleton: K)
+            #expect(lab.mesh.vertices == (nx + 1) * (ny + 1), "\(lab.clip): \(lab.mesh.vertices) vertices, \(nx) × \(ny) cells")
+            guard lab.mesh.vertices == (nx + 1) * (ny + 1) else { continue }
+            for row in 0...ny {
+                for column in 0...nx {
+                    let k = row * (nx + 1) + column
+                    let rest = StripLayout.rest(Vec2(x: box.width * Double(column) / Double(nx), y: box.height * Double(row) / Double(ny)), box: box)
+                    let binding = SlotSkin.skirtBinding(at: rest, box: box, K)
+                    if binding.count == 4 { hanging += 1 }
+                    let world = ClipGoldenTests.world(skin.deform(rest, binding))
+                    worst = max(worst, hypot(world[0] - lab.mesh.positions[2 * k], world[1] - lab.mesh.positions[2 * k + 1]))
+                }
+            }
+        }
+        print("CHARACTERSKIRT middle: \(stills.count) stills, \(worst) px")
+        #expect(worst < Self.meshTolerance, "the skirt: largest mesh difference \(worst) px")
+        // The hem's band at the knees blends four bones (the thighs in front and behind, and their hanging maps).
+        #expect(hanging > 0)
     }
 
     /// The cases: each body's sequences (the indices into its fixture's).
@@ -347,10 +388,12 @@ struct FigureBodyCatalogTests {
             }
         }
         #expect(FigureBodyCatalog.bundled.entries.allSatisfy { !$0.id.hasPrefix("test_") })
-        #expect(FigureBodyCatalog.bundled.resolve(family: "first", age: .middle).id == "young")   // until a middle-aged body ships
         #expect(FigureBody.bundled("young") === FigureBody.reference && FigureBody.bundled("test_elder") == nil)
-        // The older man ships: the first family's old age resolves to him in the bundled catalog (Release does not ask yet).
+        // The older man and the grown-up ship: the first family's old and middle ages resolve to them in the bundled catalog
+        // (Release does not ask yet), its child age to the reference, the nearest painted age.
         #expect(FigureBodyCatalog.bundled.resolve(family: "first", age: .old).id == "old" && FigureBody.bundled("old")?.id == "old")
+        #expect(FigureBodyCatalog.bundled.resolve(family: "first", age: .middle).id == "middle" && FigureBody.bundled("middle")?.id == "middle")
+        #expect(FigureBodyCatalog.bundled.resolve(family: "first", age: .child).id == FigureBody.reference.id)
         // A catalog of loaded bodies: the test bodies by their own families and ages.
         let bodies = try CharacterFixture.testBodies.map(CharacterFixture.body)
         let catalog = FigureBodyCatalog(bodies: bodies)

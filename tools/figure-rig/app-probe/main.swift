@@ -207,7 +207,7 @@ func pngSize(_ url: URL) -> (width: Int, height: Int)? {
 /// picks and the drawn pose, every part one of the body's own images (`PartPose.image`), whose file `build_figure_parts.py` cut at
 /// the size the renderer draws it in (`FigurePartArt.bodyImagePixels`); and the reference still the reference.
 func checkBodies() {
-    for id in ["test_elder", "test_child", "old"] {
+    for id in ["test_elder", "test_child", "old", "middle"] {
         guard let body = try? FigureBody.load(contentsOf: bodyURL(id)) else {
             expect(false, "\(id): its table reads")
             continue
@@ -226,7 +226,17 @@ func checkBodies() {
         expect(named, "\(id): every part of its poses is one of its own images")
         expect(poses.allSatisfy { $0.parts.allSatisfy { $0.strips.allSatisfy { $0.transform.tx.isFinite && $0.transform.ty.isFinite } } },
                "\(id): finite strips")
-        // Its walk is its own: the older or the child's beat, on its legs.
+        // A long coat's skirt (the grown-up): drawn in every pose, over the near leg and under the pelvis.
+        if keys.contains("skirt") {
+            let ordered = poses.allSatisfy { pose in
+                let images = pose.parts.compactMap(\.image)
+                guard let skirt = images.firstIndex(of: "skirt"), let thigh = images.firstIndex(of: "thigh_near"),
+                      let pelvis = images.firstIndex(of: "pelvis") else { return false }
+                return thigh < skirt && skirt < pelvis
+            }
+            expect(ordered, "\(id): the skirt in every pose, between the near thigh and the pelvis")
+        }
+        // Its walk is its own: the older, middle or the child's beat, on its legs.
         let walk = source.walkParameters(for: request(sceneParameters(), time: 1))
         expect(walk.gait == body.gait && walk.gait != WalkParameters.defaultGait, "\(id): walks its own walk")
         var sized = 0

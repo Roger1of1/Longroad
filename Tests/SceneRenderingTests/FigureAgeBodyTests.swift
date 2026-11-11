@@ -37,12 +37,13 @@ struct FigureAgeBodyTests {
         #expect(SceneFigureBody.resolved(family: "first", level: .old, catalog: missing) == nil)
     }
 
-    @Test("The shipped catalog: an old-timer's day draws the older man with his cane; grown-up's and child's days the reference")
-    func shippedOlderMan() throws {
+    @Test("The shipped catalog: an old-timer's day draws the older man with his cane, a grown-up's day the grown-up in his coat, a child's day the reference")
+    func shippedAges() throws {
         let old = try #require(SceneFigureBody.resolved(family: "first", level: .old))
         #expect(old.body.id == "old" && old.isComplete && old.body.imageKeys.contains("cane"))
         #expect(SceneFigureBody.resolved(family: "first", level: .old)?.body === old.body, "loaded once")
-        #expect(SceneFigureBody.resolved(family: "first", level: .middle) == nil)
+        let grownUp = try #require(SceneFigureBody.resolved(family: "first", level: .middle))
+        #expect(grownUp.body.id == "middle" && grownUp.isComplete && grownUp.body.imageKeys.contains("skirt"))
         #expect(SceneFigureBody.resolved(family: "first", level: .child) == nil)
         #expect(SceneFigureBody.resolved(family: "first", level: nil) == nil)
     }

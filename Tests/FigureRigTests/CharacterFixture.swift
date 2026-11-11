@@ -7,7 +7,8 @@ import Foundation
 /// step), and the lab's player on it with every clip retargeted (sequences and stills, as `ClipFixture`'s, in the step 2 slots'
 /// names). The bodies are the TEST-ONLY `test_elder` and `test_child`, whose tables (`figure-body-<id>.json`) live in
 /// App/Debug/FigureBodies, and the illustrator's older man, `old` (10 November 2026), who ships (Sources/FigureRig/Resources)
-/// and holds a cane in his near hand (character.json `holds`).
+/// and holds a cane in his near hand (character.json `holds`), and her grown-up, `middle` (11 November 2026), who ships and wears
+/// a long coat whose part below the hips is the `skirt` slot (`skirtStills`: its mesh where the hem hangs from the knees).
 struct CharacterFixture: Decodable {
     struct Consts: Decodable {
         struct Arm: Decodable {
@@ -159,6 +160,16 @@ struct CharacterFixture: Decodable {
         let spirit: Int
     }
 
+    /// A body with a skirt: the skirt's skinned mesh (world PSD px) in a still of a clip (the lab's evalStatic, posed).
+    struct SkirtStill: Decodable {
+        let clip: String
+        let t: Double
+        let slopeDegrees: Double
+        let front: Int
+        let seat: [String: Double]?
+        let mesh: MeshPart
+    }
+
     let character: String
     let stepHz: Double
     let player: Player
@@ -167,9 +178,11 @@ struct CharacterFixture: Decodable {
     let testClips: [String: String]
     let sequences: [Sequence]
     let stills: [Still]
+    /// A body with a skirt only (nil otherwise).
+    let skirtStills: [SkirtStill]?
 
-    /// The bodies the fixtures are made on: the TEST-ONLY ones and the older man.
-    static let bodies = ["test_elder", "test_child", "old"]
+    /// The bodies the fixtures are made on: the TEST-ONLY ones, the older man and the grown-up.
+    static let bodies = ["test_elder", "test_child", "old", "middle"]
     /// The TEST-ONLY ones.
     static let testBodies = ["test_elder", "test_child"]
 
