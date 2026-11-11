@@ -568,6 +568,9 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    Recommended: look at `docs/specs/ui-mocks/actions/bodies-run-seat.jpg` and ask the illustrator for the coat's front and back
    panels as two layers (`skirt_front`, `skirt_back`, already in her list). The older man's far arm and cane switch pose at the walk-run
    change (still and planted to swinging and held) over the change of gait, not blended.
+   Seated, the older man's stooped back brings his head down to the cane in his near hand, and in reading the book is hidden
+   behind it (the contact sheet's bottom right): sane, nothing through the ground, but nobody has chosen it; laying the cane across his
+   knees when he sits would need a clip for his near arm.
 
 ## Improvement backlog (known issues first)
 

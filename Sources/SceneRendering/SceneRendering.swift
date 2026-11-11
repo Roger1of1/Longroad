@@ -150,7 +150,6 @@ import SwiftUI
 /// two-bone IK from the shoulder (FigureRig's `RigSkeleton.plantArm`, the body table's `holds.plant`); his far arm keeps its drawn
 /// pose behind his back in the walk and the stand (`arms.far` "still"), and his clips move it from there. The reference and every
 /// other body draw exactly as in 3.17.0 (`release-poses`: all cases as before).
-public enum SceneRendering {
 ///
 /// 3.19.0 (10–11 November 2026: the run-cycle branch's work of 9 November, `claude/run-cycle`, reconciled with 3.12.0 to 3.18.0 on
 /// `claude/aesthetic-figure`; Roger: "全面开干", "继续优化", then, after a one-take video of every posture, "现在围巾动的很不自然，
