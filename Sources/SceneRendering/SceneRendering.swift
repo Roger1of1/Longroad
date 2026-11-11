@@ -126,6 +126,15 @@ import SwiftUI
 /// tip never under the ground), and an older body's pose source plays calmer standing picks (`FigurePostureTriggers.forAge`:
 /// `FigureActionTriggers.older`, without the kick and the stretch). Only the DEBUG launch argument `-DVFigureBody old` draws him
 /// until the choice of body is wired. Without a body every build draws exactly as in 3.14.0 (`release-poses`: all cases as before).
+///
+/// 3.17.0 (11 November 2026, the grown-up; docs/handoffs/characters.md, "The grown-up and his coat"; 3.16.0 is the wiring of the
+/// choice of body, on its own branch): the illustrator's grown-up ships as a body (FigureRig's `figure-body-middle.json` and his
+/// images `figure-part-middle-<key>.png`, the first family's middle age), in a long coat: a new optional slot, `skirt` (the
+/// coat's part below the hips), is drawn over the legs and under the pelvis and follows both legs (FigureRig's
+/// `SlotSkin.skirtBinding`: its front on the thigh in front, its back on the thigh behind, its hem hanging from the knees when
+/// the hips flex), so walking opens the coat and sitting lays it on the lap. His far arm, which she did not paint, is a stand-in
+/// (the near arm copied to the far side, darker). Only the DEBUG launch argument `-DVFigureBody middle` draws him until the choice
+/// of body is wired. Without a body every build draws exactly as before (`release-poses`: all cases as before).
 public enum SceneRendering {
-    public static let version = "3.15.0"
+    public static let version = "3.17.0"
 }

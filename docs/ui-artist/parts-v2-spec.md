@@ -168,6 +168,7 @@ chosen by the clip.
 | `thigh_near` | `.thighNear` | | `thigh0` | fix | as v1 | top to 80 px, contour |
 | `shoe_near` (`toe_near`) | `.shoeNear` (`.toeNear`, new) | | `foot0` (`toe0`) | fix (1C) | as v1 | optional split |
 | `neck` | `.neck` | | `neck` | fix | as v1 | ends to 30 px |
+| `skirt` | `.skirt` (new, 11 November 2026) | | `pelvis` above the hip; below it the thigh in front and the thigh behind, the hem hanging from the knees when seated | P3 | a long coat's or dress's part below the hips | optional: a body in a long coat or a dress (the grown-up; docs/handoffs/characters.md) |
 | `pelvis` | `.pelvis` (new) | (P2 `seated`) | `pelvis`, ⑩ hip → ⑨ waist | 1A | about 260 × 360 | new: lower sweater, hem, trousers' seat |
 | `chest` | `.chest` (new) | | `chest`, ⑨ waist → ② neck base | 1A | about 260 × 330 | new: upper sweater; replaces `torso` |
 | `hand_near.relaxed` `.open` `.fist` `.scratch` `.hold` `.palm_up` | `hand_near` → `.handNear` | relaxed, open, fist, scratch, hold, palm_up | `hand0`, ⑤ | 1B | about 93 × 127 (open up to 120 × 150) | relaxed = the v1 hand |

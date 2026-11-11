@@ -70,7 +70,7 @@ The warnings are her first PSD's own (the test bodies are made from it): the ste
 Roger delivered the illustrator's **older man** as a Procreate export: 2571 × 1668 as the contract asks, 35 layers, but none named
 as a part and no `pivots` layer, every layer's box the whole canvas, and the figure in **his own pose** (stooped, mid-stride, the
 near hand forward on a cane). Two files beside the PSD stand in for what the contract would have given; they are the whole
-difference, so the middle-aged man needs only his own two files:
+difference, so the middle-aged man needs only his own two files (he did: "The grown-up and his coat", below):
 
 ```sh
 cd examples/character-parts-lab
@@ -117,6 +117,88 @@ eye half-closed and closed (until then he does not blink: the stand-ins are copi
 hand open and as a fist; keep both shoes the same length (his far shoe's sole is 151 px, the near one's 130); say whether the
 hidden long scarf tail is his (mapped `skip`: her picture has none; `scarf_tail.blown` in the map draws it); a dot at the cane's
 tip in the `pivots` layer would replace `holds.tip`.
+
+## The grown-up and his coat (11 November 2026)
+
+Roger delivered the illustrator's next file (`figure.psd`, not committed): 2571 × 1668, 97 layers, unnamed, with a **Display P3**
+colour profile. The visible layers are **the grown-up** (Roger: 中年), imported as `middle` (大人, age `middle`, family `first`,
+the `middle` walk, tempo 1.05): standing upright in a side view, the feet together, a long yellow coat with a belt reaching below
+the knees, a red scarf with a long tail. His two files are `deliveries/middle/layers.json` and `deliveries/middle/landmarks.json`:
+
+```sh
+cd examples/character-parts-lab
+/usr/bin/python3 tools/character.py add ~/Downloads/figure.psd --map deliveries/middle/layers.json \
+    --landmarks deliveries/middle/landmarks.json --name middle --title 大人 --age middle --family first
+/usr/bin/python3 tools/character.py check middle
+```
+
+What else the file holds (all mapped `skip`): the hidden group `男生`, which is **the first PSD's painting itself**, not a repaint
+(the same 20 layers at the same places, every layer's alpha identical; only the two scarf layers sit under the head's group
+instead of over it, and the colours are stored as Display P3 numbers: converted to sRGB they match `art/` within one level), so the
+reference is unchanged; a girl figure (`女生`) that Roger chose not to import; an earlier painting of the young man; a close-up
+of him shading his eyes; pencil sketches, among them the grown-up walking in his coat (layer 88, the pose to paint next); and
+reference pictures.
+
+- **Colour.** `psd_read.py` now reads the file's profile name (`Psd.icc_name`) and `extract_psd.py` converts a Display P3 file's
+  colours to sRGB (`p3_to_srgb`), as the first PSD's parts and the app's PNGs are. The older man was imported before this: his
+  images hold P3 numbers read as sRGB, a few levels duller than she painted them (3 to 7 levels on average). Importing him again
+  (`character.py add … --replace`, his map and landmarks as above) fixes it; only colours change, not his geometry or goldens.
+- **Near and far.** The darker leg (layers 63, 64, in the first PSD's far-thigh colour) is painted under the lighter one, a few
+  px behind it: it is **her far leg**, used as painted. The two shoes are the same pixels (the far one hidden behind the near).
+  **Only the near arm is painted**: the far arm is a stand-in (`make_standins.py`, marked `interim`): the near upper arm, forearm
+  and hand moved to the far shoulder (8 px back, 6 down, where `landmarks.json` puts the far arm's pivots) and darkened by the
+  first PSD's own far-over-near ratio for each part (upper arm about 0.86, forearm 0.89, hand about 1.0, as hers). The importer
+  accepts a delivery without the far arm when the whole near arm is there (a note, not an error).
+- **His skeleton** (`landmarks.json`): each joint at the middle of the overlap two parts share, the waist at the belt, the hip
+  50 px below the top of his thighs' paint (under the coat). Two warnings stay, both his file's: joint ends shorter than the spec asks (the
+  thighs' and the knees' ends are under the coat; the elbow's overlap is 93 px where the spec asks 140), and 7 px of holes in the
+  scarf tail. **His stand** (`character.json` `stand`): `lean` [0, −3, 13], because he is drawn upright while the reference is
+  drawn leaning 13° forward mid-stride, so the drawn-lean rule would stand him leaning back 13°; his pelvis takes the reference's
+  stand angles and his chest and neck keep their drawn bends. `hipHeight` 0.95 (at 0.975 the far foot was 6 px over the ground in
+  six toe poses). Measured: 1,478 px tall (1.26 of the reference), 7.0 heads tall; legs 1.36, torso 1.10, arms 1.36, head 1.02.
+  Lints: 25 clips with no error of his own (4 warnings), 133 poses with no contact error.
+- **The coat.** Layers 67, 68 and 69 (the coat to the hem, its upper part, the belt) are his `torso`. A torso that reaches below
+  the knees is a long garment, and the stand-ins cut it at the hip line across the pelvis's axis: above it the chest and the
+  pelvis (no seat; the pelvis fades out over 0.05 units into the same paint below), below it a new optional slot, **`skirt`**
+  (with 0.1 units of paint above the line, under the pelvis). The slot (`lab/rig.js` `RIG_SLOTS` and `skirtMesh`; Swift
+  `FigureSlot.skirt`, `SlotSkin.skirtBinding`, four blended bones in `FigureSkin`) is drawn after the legs and the neck, under the
+  pelvis. Above the hip line it moves with the pelvis; below it the legs take over within a quarter of the thigh's length; across
+  its width its front follows the thigh in front and its back the thigh behind (the two thighs' maps blended by how far one knee
+  is ahead of the other, so they trade places smoothly where the legs pass); the hem below the knees turns to hang from the knees
+  along the shins as the hip flexes past 40–80°, and the back turns to hang from the hip, unturned, as the hip flexes past
+  45–105°. How it reads (`docs/specs/ui-mocks/characters/middle/`): walking, the coat opens into an A over each stride and closes
+  as the legs pass, as her walking sketch draws it; seated, it lies on the lap, hangs from the knees and drapes over the seat
+  behind; crouching or picking up, its back hangs from the hips to the heels; kicking and stepping, it follows the moving leg. The
+  legs never show through it on the renders. Limits: at full stride the hem's front corner flares like a bell; the coat's front
+  bends at the hip line, a soft corner; seated with no seat drawn (the DEBUG clip preview), the trousers show under the thighs
+  between the hanging back and the hanging front; in a deep crouch a faint crease where the coat's back crosses its front.
+- **A lab bug the goldens found on him.** The lab's player retargeted a playing clip a second time when it measured the clip's
+  exit fade on a still (a clip with its feet named by stance is a new object, which the "already retargeted" set did not hold).
+  With his legs 1.36 of the reference's the doubled scale made a 1-unit gap and a 0.58 s fade where the app's player (which never
+  retargets twice) faded in 0.4 s; fixed in `lab/rig.js` (`startInstance`). The reference and the other bodies are unchanged (their
+  gaps stayed under the threshold; their goldens are bit for bit as before).
+- **In the app**: `figure-body-middle.json` (25,091 bytes) and 36 images `figure-part-middle-*.png` (206,710 bytes; about 56 KB of
+  them stand-in copies), about 232 KB. The bundled catalog's first family now has a middle age: `resolve(family: "first", age:
+  .middle)` is him. Release draws the reference until the choice of body is wired; `-DVFigureBody middle` (DEBUG) draws him.
+
+**What to ask the illustrator** (for the grown-up, and any figure in a long coat or a dress):
+1. **The far arm** as its own layers (upper arm, forearm, hand), even though mostly hidden: it shows in front of the coat in
+   every walking step and in the far-hand actions (shading the eyes, the head scratch). Until then it is a darker copy of the near
+   arm. Name them `uarm_far`, `farm_far`, `hand_far`.
+2. **The coat's lower part as its own layer** (`skirt`: from just above the hips to the hem), and the upper coat (`torso`, or
+   `chest` and `pelvis`) ending a little below the hip with its edge painted to lie over it. Better still, the skirt's front and
+   back panels as two layers (`skirt_front`, `skirt_back`): the rig already moves the front with the thigh in front and the back
+   with the thigh behind, and two panels would let the front overlap the back with her own edge instead of one sheet stretching.
+3. **A walking pose like the first figure's** (near leg at heel strike, far leg pushing off, near arm back; her sketch in layer 88
+   is that pose in the coat): the rig fits a figure drawn standing, but the coat's look in a stride is then the rig's, not hers.
+4. **Named layers and a `pivots` layer** (the contract above): that removes both his hand-made files.
+5. **The far shoe a little darker** than the near one, as she painted the far leg; the eye **half-closed and closed** (he cannot
+   blink yet) and the yawn and content **mouths**; the near hand **open, as a fist, scratching, holding and palm up**; the pupil and
+   the mouth in **separate layers** (one layer here, split by boxes).
+6. **Joint ends** long enough past the elbow (about 70 px each way at his size) and round at the knee and the hip, even under the
+   coat: a sleeve whose elbow bends far (the stretch, waving) shows its cut ends.
+7. Say whether the hidden `男生` group in her file is meant as a repaint (it is the first PSD's painting, unchanged) and export
+   **in sRGB** if Procreate offers it (the importer converts Display P3 either way).
 
 ## Props held: the cane (version 1)
 
@@ -171,7 +253,8 @@ The same contract as the step 2 parts ([parts-v2-spec.md](../ui-artist/parts-v2-
   `thigh_far`, `shoe_far`, `shin_near`, `thigh_near`, `shoe_near`, `neck`, `pelvis`, `chest` (or one `torso`, split at the waist
   for her), `hand_near`, `uarm_near`, `farm_near`, `face`, `eye` (`eye.open` …), `mouth`, `hair`; optional: `shoulder_near`, the
   other hand, eye and mouth attachments, `scarf_tail`, `scarf_collar` (a body without a scarf works; its scarf is not drawn), the
-  toes, props and hair tufts. A group named like a part is that part (its line, colour and shading layers are composited, Multiply
+  toes, props and hair tufts, and `skirt` (a long coat's or a dress's part below the hips, which follows both legs: "The grown-up
+  and his coat"). A group named like a part is that part (its line, colour and shading layers are composited, Multiply
   and clipping masks included); other names are skipped, so sketches can stay in the file.
 - **Props** (`cane`, `cup`, `book`) each in its own layer, named as the slot; a body that holds one gets `holds` in
   character.json (above).
@@ -325,7 +408,9 @@ the figure tests unchanged on 512 KB stacks and the app-probe's `release-poses` 
    nearest painted age on the scale child < young < middle < old, the younger of two as near, else the reference), with
    `SceneFigureBody.resolved(family:age:catalog:) -> SceneFigureBody?` and `.environment(\.sceneFigureBody, …)` on Home's
    picture beside the DEBUG override (`HomePicture`). Until then `-DVFigureBody <id>` (DEBUG) draws a chosen body, and every
-   build resolves to the reference.
+   build resolves to the reference. Painted so far in the first family (11 November 2026): the reference (young, Roger's 小孩),
+   the grown-up (`middle`, 大人) and the older man (`old`, 老人), one for each level of the day's age; in the bundled catalog `child` and
+   `young` resolve to the reference, `middle` to the grown-up, `old` to the older man.
 
 Left for later (also "Known limits"): the widgets, the onboarding example and the sketch's mask keep the reference's bounds and
 draw the reference; a body drawn in the first PSD's 20 parts (not in step 2 slots) is not read; the Metal path; the reading book
@@ -338,6 +423,10 @@ contact sheet each, the reference beside them).
 
 ## Known limits
 
+- The grown-up (11 November 2026): his far arm is a darker copy of the near one and he does not blink (no half or closed eye
+  painted); the coat's limits are in "The grown-up and his coat" (a bell-like hem at full stride, a soft corner at the hip line,
+  the trousers under the thighs when seated with no seat drawn). The skirt slot is drawn on `Canvas`; the Metal path draws the
+  reference only, as for every other body.
 - The older man (10 November 2026): the cane is held, not planted (version 1, above): walking, its tip lifts up to 44 px over each
   step; seated or crouching, the hand turns the cane forward about the wrist (past the hand's joint limit, 105°, in `sit_idle`), and
   in `pick_up` the cane points back along the ground with the chest. His eyes do not blink (no half or closed eye painted). The

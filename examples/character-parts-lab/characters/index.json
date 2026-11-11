@@ -10,6 +10,12 @@
    "dir": "characters/young"
   },
   {
+   "id": "middle",
+   "title": "大人",
+   "age": "middle",
+   "dir": "characters/middle"
+  },
+  {
    "id": "old",
    "title": "老人",
    "age": "old",

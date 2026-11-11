@@ -64,9 +64,9 @@ GENERATED = ['Sources/FigureRig/Resources', 'Sources/FigureRig/FigureRigArt.swif
 
 
 # The bodies the Swift player's retargeting is held to the lab on (Tests/FigureRigTests, CharacterGoldenTests): the TEST-ONLY
-# bodies and the older man (who holds a cane), whose goldens tools/figure-rig/fixtures/lab-character-<id>.json are regenerated
-# with the reference's.
-GOLDEN_BODIES = ['test_elder', 'test_child', 'old']
+# bodies, the older man (who holds a cane) and the grown-up (whose long coat's skirt follows both legs), whose goldens
+# tools/figure-rig/fixtures/lab-character-<id>.json are regenerated with the reference's.
+GOLDEN_BODIES = ['test_elder', 'test_child', 'old', 'middle']
 
 
 def run(args, what, cwd=ROOT, quiet=False):
