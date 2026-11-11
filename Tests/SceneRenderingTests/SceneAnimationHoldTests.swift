@@ -213,13 +213,13 @@ struct SceneAnimationHoldTests {
                 heldKey = now.holds && !step.travels ? key : nil
             }
         }
-        #expect(skipped == Self.replay { RigPoseSource() }.skipped)
-        // (with the bundled manifest nothing in the script holds; the drawn seats' replay holds the drawn frames, as before)
+        #expect(skipped == Self.replay { RigPoseSource(postures: Self.drawnSeats) }.skipped)
     }
 
     @Test("what settles: the drawn pose once its posture change is over, a posture's clips or a preview at a DEBUG freeze; never the walk, moving actions or moving clips")
     func settles() {
-        #expect(skipped == Self.replay { RigPoseSource(postures: Self.drawnSeats) }.skipped)
+        // The drawn pose: reading as it drew before 9 November 2026 (it sits on the ground since).
+        let source = RigPoseSource(postures: Self.drawnSeats)
         let reading = Self.request(Step(posture: .reading, frames: 1), time: Self.t0)
         _ = source.pose(for: reading)
         #expect(source.isSettled(reading), "the drawn pose, no posture change")

@@ -439,14 +439,19 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
 - **Breathing**: a breath of `4 s × (0.9 + 0.2 · r)` (`r` from the breath generator, drawn again at each breath, about 0.25 Hz);
   `b = breathCurve(phase) − 0.5`, the inhale taking 40 % of the breath; `chest −1.6° · b`, both shoulders `+0.03 · b` up the
   chest, head `+1.2° · b` (the gaze stays), scaled by `1 − 0.7 · walkShare`. The option `breath` (1 by default; Swift
-  `Options.breath`; 10 November 2026) scales `b`: the app's standing holds on Home breathe at 2 (`FigureActionStage.standingBreath`).
-- **Breeze** (opt-in, the option `breeze`, 0 by default; Swift `Options.breeze`; 10 November 2026; the app's standing holds on Home
-  play it at 1, `FigureActionStage.standingBreeze`): a gust `g = 0.5 + 0.5 · (0.55 sin(2π t / 7.3 + φ0) + 0.30 sin(2π t / 4.1 + φ1)
-  + 0.15 sin(2π t / 13.9 + φ2))` in 0..1, rising and falling over seconds (`BREEZE`). The scarf's segment `i` turns by
-  `breeze · (−9° · g + 5° · (0.4 + 0.6 g) · sin(2π · 0.55 t − 0.8 i + φ3))`, added to its sway and wind (the tail leans back towards
-  level with the gust, the figure facing into the breeze, and waves slowly); the hair's spring is driven by a further
-  `breeze · (−2.5° · g + 1.2° · g · sin(2π · 0.9 t + φ4))` (the tips lift back and flutter). The phases are drawn when the player
-  starts from a mulberry32 of their own (seed `^ 0x165667B1`, five draws; the other draws are unchanged). Only with `secondary`.
+  `Options.breath`; 10 November 2026) scales `b`: the app's standing and seated holds on Home breathe at 2
+  (`FigureActionStage.standingBreath`, `seatedBreath`).
+- **Breeze** (opt-in, the option `breeze`, 0 by default; Swift `Options.breeze`; 10 November 2026; the app's standing and seated
+  holds on Home play it at 1, `FigureActionStage.standingBreeze`, `seatedBreeze`): a gust `g = 0.5 + 0.5 · (0.55 sin(2π t / 7.3 + φ0)
+  + 0.30 sin(2π t / 4.1 + φ1) + 0.15 sin(2π t / 13.9 + φ2))` in 0..1, rising and falling over seconds (`BREEZE`). It moves the
+  scarf's tail through the hanging scarf's own model (`scarf`; the two were reconciled on 10 November 2026): segment `i` (0 the
+  knot's, 2 the tip's) is lifted off where it hangs by `breeze · (11° · g + 6° · (0.85 + 0.15 g) · (1 + sin(2π · 0.6 t − 0.6 i +
+  φ3))) · (i + 1) / 3` trail degrees, added after the segment's spring and the back's line: the figure faces into the breeze, the
+  tail lifts off its back with the gust and sways slowly on top, and since the lift is never negative it still never comes in front
+  of the back. The hair is left alone: it moves only as the head moves (Roger, 9 November 2026: "头发没必要动"). The phases are
+  drawn when the player starts from a mulberry32 of their own (seed `^ 0x165667B1`, four draws; the other draws are unchanged).
+  Only with `secondary`. (Before the reconciliation the breeze leaned the streaming tail 9° and waved it 5° at 0.55 Hz over a
+  1.4 Hz flutter, and lifted the hair's tips.)
 - **Layered idle** (opt-in, the option `idle`, 0 by default; Swift `Options.idle`; 1 November 2026): small sines with mutually
   unrelated periods, added like the breath, scaled by `idle × (1 − walkShare)`: head `0.6° · sin(2π t / 5.3 + φ0)`, chest
   `0.4° · sin(2π t / 11.7 + φ1)`, hip x `1 px · sin(2π t / 7.9 + φ2)`, neck `0.3° · sin(2π t / 3.7 + φ3)` (`IDLE_LAYERS`), the phases
