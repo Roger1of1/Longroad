@@ -105,7 +105,14 @@ struct PlaceholderLayout: Sendable, Equatable {
     /// The family without a ground (the circular one) keeps the weather place: its figure does not move.
     func weatherPlace(figureAt u: Double) -> WeatherPlace {
         // A figure on the middle itself (Home's u = 0.5, within rounding) counts as not past it.
-        guard showsGround, groundPoint(at: u).x - sceneMidX > 1e-6 else { return WeatherPlace(center: weatherCenter, side: 1) }
+        guard showsGround, groundPoint(at: u).x - sceneMidX > 1e-6 else { return weatherPlace(side: 1) }
+        return weatherPlace(side: -1)
+    }
+
+    /// The weather place on `side`: 1 the weather place itself, −1 its mirror image about the scene's middle. What the sky's
+    /// piece does between the two (`WeatherPlaceDissolve`) is a dissolve of the pieces drawn at each, never a slide.
+    func weatherPlace(side: CGFloat) -> WeatherPlace {
+        guard side < 0 else { return WeatherPlace(center: weatherCenter, side: 1) }
         return WeatherPlace(center: CGPoint(x: 2 * sceneMidX - weatherCenter.x, y: weatherCenter.y), side: -1)
     }
 

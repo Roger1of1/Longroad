@@ -27,6 +27,9 @@ struct WatercolorBackdrop: View {
     /// The time of day the painted picture is lit at (`SceneRenderContext.daylight`).
     let daylight: SceneDaylight
     let fillsBlankSky: Bool
+    /// Where the sky's piece is between the weather place (1) and its mirror image (-1) while it changes sides
+    /// (`WeatherPlaceDissolve`); nil, the side for where the figure stands.
+    var placeBlend: Double? = nil
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -187,15 +190,36 @@ struct WatercolorBackdrop: View {
     /// not in (`PlaceholderLayout.weatherPlace`).
     @ViewBuilder
     private func weatherArt(_ weather: Weather) -> some View {
-        let pieces: [SkyPiece] = WatercolorSky.pieces(weather, in: layout, figureAt: parameters.position)
-        ForEach(pieces.indices, id: \.self) { index in
-            let piece: SkyPiece = pieces[index]
-            switch piece.art {
-            case .sun: sun(in: piece.rect)
-            case .moon: moon(in: piece.rect)
-            case .cloud, .rain: art(piece.art, in: piece.rect)
+        let blend: Double = placeBlend ?? Double(layout.weatherPlace(figureAt: parameters.position).side)
+        let right: Double = min(max((blend + 1) / 2, 0), 1)
+        if right > 0 {
+            weatherPieces(weather, side: 1)
+                .compositingGroup()
+                .opacity(right)
+        }
+        if right < 1 {
+            weatherPieces(weather, side: -1)
+                .compositingGroup()
+                .opacity(1 - right)
+        }
+    }
+
+    /// The whole sky's piece at one of the two places. Between sides (`WeatherPlaceDissolve`) both are drawn, one fading out as
+    /// the other fades in; at rest only one is.
+    @ViewBuilder
+    private func weatherPieces(_ weather: Weather, side: CGFloat) -> some View {
+        let pieces: [SkyPiece] = WatercolorSky.pieces(weather, in: layout, at: layout.weatherPlace(side: side))
+        ZStack(alignment: .topLeading) {
+            ForEach(pieces.indices, id: \.self) { index in
+                let piece: SkyPiece = pieces[index]
+                switch piece.art {
+                case .sun: sun(in: piece.rect)
+                case .moon: moon(in: piece.rect)
+                case .cloud, .rain: art(piece.art, in: piece.rect)
+                }
             }
         }
+        .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
     }
 
     /// The sun by day: warmer in the twilight's glow, sinking a little and fading at dusk, rising at dawn. Never with the moon

@@ -43,11 +43,11 @@ let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 let pureSceneRendering = [
     "SceneDaylight.swift", "SceneRenderingConstants.swift", "SceneRenderingConstants+Daylight.swift",
     "SceneCanvas.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift", "PlaceholderLayout.swift", "WatercolorSky.swift",
-    "FigureGroundShadow.swift",
+    "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift",
 ]
 let pureSceneRenderingTests = [
     "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
-    "TestSupport.swift",
+    "WeatherPlaceDissolveTests.swift", "TestSupport.swift",
 ]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its

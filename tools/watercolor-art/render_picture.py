@@ -47,9 +47,9 @@ K = still.K
 REACH_PT = 0.5                                   # FigureDrawing.seamOverlap
 FONT = Path("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc")
 SLOPE_NAME = {0.0: "flat", 5.0: "gentle", 11.0: "uphill", 18.0: "steep"}
-SLOPE_ZH = dict(flat="平地", gentle="缓坡", uphill="上坡", steep="陡坡")
-WEATHER_ZH = {"clear": "晴", "cloudy": "多云", "rain": "雨", None: "没有预报"}
-POSTURE_ZH = dict(walking="走路", standing="站着", running="跑步", resting="休息", reading="看书")
+SLOPE_EN = dict(flat="flat 0°", gentle="gentle 5°", uphill="uphill 11°", steep="steep 18°")
+WEATHER_EN = {"clear": "clear", "cloudy": "cloudy", "rain": "rain", None: "no forecast"}
+POSTURE_EN = dict(walking="walking", standing="standing", running="running", resting="resting", reading="reading")
 BODY_UNITS = figure_parts.TABLE["figureHeight"]  # FigurePartArt.figureHeight (PSD px)
 
 _ART: dict = {}
@@ -309,11 +309,11 @@ def command_stills(args) -> int:
     for path in args.poses:
         poses = load_poses(path)
         pose = pose_at(poses, args.at)
-        for version, label in ((1, "之前"), (2, "现在")):
+        for version, label in ((1, "before"), (2, "after")):
             row = []
             for u in us:
                 picture = Picture(poses["slope"], u, None, args.weather, minute_of(args.time), version)
-                row.append((picture.framed(pose, args.dark), f"{label} · {SLOPE_ZH[poses['slope']]} · 今天的路 {round(u * 100)}%"))
+                row.append((picture.framed(pose, args.dark), f"{label} · {SLOPE_EN[poses['slope']]} · figure at {round(u * 100)}% of the road"))
             rows.append(row)
     sheet(rows, args.out, args.scale)
     return 0
@@ -323,14 +323,14 @@ def command_skies(args) -> int:
     """Before and after under every sky, by day, at dusk and at night."""
     poses = load_poses(args.poses[0])
     pose = pose_at(poses, args.at)
-    times = [("10:30", "白天"), ("18:00", "傍晚"), ("22:00", "夜里")]
+    times = [("10:30", "day"), ("18:00", "dusk"), ("22:00", "night")]
     rows = []
     for weather in ("clear", "cloudy", "rain", None):
-        for version, label in ((1, "之前"), (2, "现在")):
+        for version, label in ((1, "before"), (2, "after")):
             row = []
             for time, name in times:
                 picture = Picture(poses["slope"], args.u_one, None, weather, minute_of(time), version)
-                row.append((picture.framed(pose, args.dark), f"{label} · {WEATHER_ZH[weather]} · {name} {time}"))
+                row.append((picture.framed(pose, args.dark), f"{label} · {WEATHER_EN[weather]} · {name} {time}"))
             rows.append(row)
     sheet(rows, args.out, args.scale)
     return 0
@@ -341,20 +341,20 @@ def command_shadow(args) -> int:
     walk = load_poses(args.poses[0])
     stand = load_poses(args.poses[1]) if len(args.poses) > 1 else walk
     rows = []
-    for with_shadow, label in ((False, "没有影子"), (True, "有影子")):
+    for with_shadow, label in ((False, "no shadow"), (True, "shadow")):
         row = []
         for seconds in (2.0, 2.13, 2.27, 2.4, 2.53):
             picture = Picture(walk["slope"], 0.3, None, "clear", 630)
-            row.append((picture.framed(pose_at(walk, seconds), shadow=with_shadow).crop(picture.feet_box()), f"{label} · 走路 第 {seconds:.2f} 秒"))
+            row.append((picture.framed(pose_at(walk, seconds), shadow=with_shadow).crop(picture.feet_box()), f"{label} · walking t = {seconds:.2f} s"))
         rows.append(row)
     row = []
-    for weather, time, name in (("clear", "10:30", "晴 白天"), ("clear", "17:30", "晴 傍晚（影子变长变淡）"), ("clear", "22:00", "夜里（几乎没有）"),
-                                ("cloudy", "10:30", "多云（淡、不偏）"), ("rain", "10:30", "雨（更淡）")):
+    for weather, time, name in (("clear", "10:30", "clear, day"), ("clear", "17:30", "clear, dusk (longer, lighter)"), ("clear", "22:00", "night (almost none)"),
+                                ("cloudy", "10:30", "cloudy (light, no side)"), ("rain", "10:30", "rain (lighter)")):
         picture = Picture(stand["slope"], 0.3, None, weather, minute_of(time))
-        row.append((picture.framed(pose_at(stand, 3.0)).crop(picture.feet_box()), f"站着 · {name}"))
+        row.append((picture.framed(pose_at(stand, 3.0)).crop(picture.feet_box()), f"standing · {name}"))
     rows.append(row)
     row = []
-    for u, name in ((0.3, "太阳在前（右）：影子在身后"), (0.8, "太阳在后（左）：影子在身前")):
+    for u, name in ((0.3, "sun ahead (right): shadow behind"), (0.8, "sun behind (left): shadow ahead")):
         picture = Picture(stand["slope"], u, None, "clear", 630)
         row.append((picture.framed(pose_at(stand, 3.0)).crop(picture.feet_box()), name))
     rows.append(row)
@@ -377,7 +377,7 @@ def command_frames(args) -> int:
             image = picture.framed(frame["pose"], args.dark, backdrop=backdrop)
             if not args.whole:
                 image = image.crop(picture.feet_box(wide=0.5, above=0.5, below=0.2))
-            row.append((image, f"{SLOPE_ZH[poses['slope']]} · {POSTURE_ZH.get(frame.get('posture'), frame.get('posture', ''))} · 第 {seconds:.2f} 秒"))
+            row.append((image, f"{SLOPE_EN[poses['slope']]} · {POSTURE_EN.get(frame.get('posture'), frame.get('posture', ''))} · t = {seconds:.2f} s"))
         rows.append(row)
     sheet(rows, args.out, args.scale)
     return 0

@@ -51,42 +51,51 @@ struct WatercolorSceneView: View {
                 theme, parameters: parameters, monochrome: context.drawsMonochrome, daylight: context.daylight
             )
             let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: context.drawsMonochrome)
-            ZStack(alignment: .topLeading) {
-                let life = WatercolorPictureLife(
-                    light: Self.figureLight(parameters: parameters, palette: palette, daylight: context.daylight),
-                    ground: Self.ground(parameters: parameters, layout: layout, palette: palette, daylight: context.daylight)
-                )
-                if context.layers.contains(.backdrop) {
-                    WatercolorBackdrop(
-                        parameters: parameters, layout: layout, palette: palette, theme: theme, daylight: context.daylight,
-                        fillsBlankSky: !(context.sketchesOnPage && !palette.paintsWash)
+            // The sky's piece keeps to the half the figure is not in; when the figure crosses the middle it dissolves to the other
+            // half (`WeatherPlaceDissolve`), and the figure's pool of shadow turns with it.
+            WeatherPlaceClock(
+                side: Double(layout.weatherPlace(figureAt: parameters.position).side), animates: context.animatesLimbs
+            ) { placeBlend in
+                ZStack(alignment: .topLeading) {
+                    let life = WatercolorPictureLife(
+                        light: Self.figureLight(parameters: parameters, palette: palette, daylight: context.daylight),
+                        ground: Self.ground(
+                            parameters: parameters, layout: layout, palette: palette, daylight: context.daylight, placeBlend: placeBlend
+                        )
                     )
-                    if layout.showsGround, let timer = context.focusTimer {
-                        PlaceholderTimerTrack(timer: timer, anchor: parameters.position, layout: layout, color: palette.track)
+                    if context.layers.contains(.backdrop) {
+                        WatercolorBackdrop(
+                            parameters: parameters, layout: layout, palette: palette, theme: theme, daylight: context.daylight,
+                            fillsBlankSky: !(context.sketchesOnPage && !palette.paintsWash), placeBlend: placeBlend
+                        )
+                        if layout.showsGround, let timer = context.focusTimer {
+                            PlaceholderTimerTrack(timer: timer, anchor: parameters.position, layout: layout, color: palette.track)
+                        }
+                        if !context.layers.contains(.figure) {
+                            // The backdrop drawn alone (a widget lays the figure over it as a second view): the pool belongs to the
+                            // ground, so it is drawn here, under the still the figure layer will draw.
+                            life.shadow(
+                                under: poseSource.pose(for: FigurePoseRequest(parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: nil)),
+                                at: parameters.position, layout: layout, body: nil
+                            )
+                        }
                     }
-                    if !context.layers.contains(.figure) {
-                        // The backdrop drawn alone (a widget lays the figure over it as a second view): the pool belongs to the
-                        // ground, so it is drawn here, under the still the figure layer will draw.
-                        life.shadow(
-                            under: poseSource.pose(for: FigurePoseRequest(parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: nil)),
-                            at: parameters.position, layout: layout, body: nil
+                    if context.layers.contains(.figure) {
+                        WatercolorFigureLayer(
+                            parameters: parameters,
+                            drivesLimbClock: WatercolorRenderer.drivesLimbClock(in: context),
+                            travel: context.focusTimer?.travel,
+                            focusEnd: context.focusEnd,
+                            layout: layout,
+                            theme: picture,
+                            silhouette: context.drawsMonochrome ? palette.figure : nil,
+                            poseSource: poseSource,
+                            // The figure drawn alone (a widget's second view, a test's figure layer) leaves the pool to the backdrop.
+                            life: context.layers.contains(.backdrop) ? life : WatercolorPictureLife(light: life.light)
                         )
                     }
                 }
-                if context.layers.contains(.figure) {
-                    WatercolorFigureLayer(
-                        parameters: parameters,
-                        drivesLimbClock: WatercolorRenderer.drivesLimbClock(in: context),
-                        travel: context.focusTimer?.travel,
-                        focusEnd: context.focusEnd,
-                        layout: layout,
-                        theme: picture,
-                        silhouette: context.drawsMonochrome ? palette.figure : nil,
-                        poseSource: poseSource,
-                        // The figure drawn alone (a widget's second view, a test's figure layer) leaves the pool to the backdrop.
-                        life: context.layers.contains(.backdrop) ? life : WatercolorPictureLife(light: life.light)
-                    )
-                }
+
             }
             .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
         }
@@ -96,12 +105,13 @@ struct WatercolorSceneView: View {
     /// one, not in monochrome), under a figure that is painted too (a sketched figure is pencil: it casts none), in a family
     /// with a ground.
     static func ground(
-        parameters: SceneParameters, layout: PlaceholderLayout, palette: PlaceholderPalette, daylight: SceneDaylight
+        parameters: SceneParameters, layout: PlaceholderLayout, palette: PlaceholderPalette, daylight: SceneDaylight,
+        placeBlend: Double
     ) -> FigureGroundShadow.Light? {
         guard layout.showsGround, palette.groundFill != nil, !parameters.sketch.contains(.figureSketch) else { return nil }
         let weather: Weather? = parameters.sketch.contains(.emptySky) ? nil : parameters.weather
         return FigureGroundShadow.Light(
-            side: Double(layout.weatherPlace(figureAt: parameters.position).side), glow: daylight.glow, night: daylight.night,
+            side: placeBlend, glow: daylight.glow, night: daylight.night,
             weather: weather
         )
     }

@@ -72,8 +72,13 @@ enum WatercolorSky {
     /// The pieces of `weather`'s sky while the figure stands at u, back to front. A clear or cloudy sky lists the sun and the
     /// moon at the same place: the renderer shows each by the time of day's share (`SceneDaylight`), never both.
     static func pieces(_ weather: Weather, in layout: PlaceholderLayout, figureAt u: Double) -> [SkyPiece] {
+        pieces(weather, in: layout, at: layout.weatherPlace(figureAt: u))
+    }
+
+    /// The pieces of `weather`'s sky at `place`: the weather place or its mirror image (`PlaceholderLayout.weatherPlace(side:)`),
+    /// which is all the dissolve between the two (`WeatherPlaceDissolve`) draws.
+    static func pieces(_ weather: Weather, in layout: PlaceholderLayout, at place: WeatherPlace) -> [SkyPiece] {
         let size: CGFloat = layout.weatherSize
-        let place: WeatherPlace = layout.weatherPlace(figureAt: u)
         let light: [SkyPiece] = [
             SkyPiece(.sun, width: size * sunWidth, center: place.center),
             SkyPiece(.moon, width: size * sunWidth, center: place.center),
