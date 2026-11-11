@@ -78,9 +78,10 @@ struct WatercolorGroundShadow: View {
 
 extension FigureGroundShadow {
 
-    /// The body's height in figure units, for the pool's rule: the reference's drawn height, another body's by its own scale
-    /// (`FigureBody.legScale`: its legs against the reference's).
+    /// The body's height in figure units, for the pool's rule: the reference's drawn height, another body's by its own drawing
+    /// (`FigureBodyFit.heightRatio`: the grown-up in her long coat is 1.19 of it). The pool is drawn in the placement's own scale,
+    /// so the body's height in its own units is what the rule's lengths are shares of.
     static func bodyHeight(of body: FigureBody?) -> Double {
-        FigurePartArt.figureHeight * (body.map { $0.isReference ? 1 : $0.legScale } ?? 1)
+        FigurePartArt.figureHeight * FigureBodyFit.heightRatio(of: body)
     }
 }

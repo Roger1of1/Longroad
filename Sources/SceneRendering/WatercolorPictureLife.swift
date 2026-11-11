@@ -20,7 +20,9 @@ struct WatercolorPictureLife {
             let pool: FigureGroundShadow = FigureGroundShadow
                 .pool(under: pose, slopeDegrees: layout.figureSlopeDegrees, bodyHeight: FigureGroundShadow.bodyHeight(of: body))
                 .lit(by: ground)
-            WatercolorGroundShadow(pool: pool, placement: FigurePlacement.scene(layout, at: position), layout: layout)
+            WatercolorGroundShadow(
+                pool: pool, placement: FigurePlacement.scene(layout, at: position, bodyScale: FigureBodyFit.scale(of: body)), layout: layout
+            )
         }
     }
 }

@@ -65,7 +65,7 @@ for target in VitalsCore SceneEngine FigureRig; do
 done
 for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource RigPoseSource RigPoseSource+Mesh FigureActionClips \
     SceneAnimationHold FigureHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
-    FigureSignposts SceneCanvas SceneLayoutInsets SceneLayoutMetrics PlaceholderLayout FigurePlacement+Scene SceneDaylight \
+    FigureSignposts SceneCanvas SceneLayoutInsets SceneLayoutMetrics PlaceholderLayout FigurePlacement+Scene FigureBodyFit FigureGroundShadow SceneDaylight \
     SceneRenderingConstants+Daylight WatercolorSky; do
     ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
 done
