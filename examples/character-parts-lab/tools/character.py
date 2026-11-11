@@ -3,6 +3,8 @@
 
     /usr/bin/python3 examples/character-parts-lab/tools/character.py add longroad-old.psd --name old --title 老人 --age old
     /usr/bin/python3 examples/character-parts-lab/tools/character.py add delivery-folder/ --name old ...   # PNGs named by layer
+    /usr/bin/python3 examples/character-parts-lab/tools/character.py add figure.psd --map deliveries/old/layers.json \
+        --landmarks deliveries/old/landmarks.json --name old --title 老人 --age old       # an unnamed Procreate export
     /usr/bin/python3 examples/character-parts-lab/tools/character.py check old      # the report and characters/old/check.png
     /usr/bin/python3 examples/character-parts-lab/tools/character.py list
 
@@ -85,6 +87,15 @@ def describe(m):
             f"torso {r['torso']:.2f}, arms {r['arm']:.2f}, head {r['head']:.2f} of the reference's{stoop}")
 
 
+def rel(path):
+    """A path as recorded in character.json: relative to the lab when it is inside it."""
+    p = Path(path).resolve()
+    try:
+        return str(p.relative_to(ROOT))
+    except ValueError:
+        return p.name
+
+
 def add(a):
     if a.age not in AGES:
         sys.exit(f"--age is one of {', '.join(AGES)}")
@@ -96,8 +107,10 @@ def add(a):
     out = CHARS / a.name
     if out.exists() and not a.replace:
         sys.exit(f"{out} exists: pass --replace to import over it")
+    # --replace keeps what was set on the body after its import (the prop it holds, its stand) unless the delivery changes it
+    a.keep = json.loads((out / "character.json").read_text()) if a.replace and (out / "character.json").exists() else None
     rep = extract_psd.Report()
-    images, lm, scale = extract_psd.extract(a.inputs, rep)
+    images, lm, scale = extract_psd.extract(a.inputs, rep, extract_psd.read_map(a.map) if a.map else None, a.landmarks)
     print(f"Read {', '.join(Path(p).name for p in a.inputs)}: {len(images)} images, {len(lm)} landmarks.")
     for line in rep.lines():
         print(f"  {line}")
@@ -116,13 +129,20 @@ def add(a):
         "format": "longroad-character", "version": 1, "id": a.name, "title": a.title or a.name, "age": a.age,
         **({"testOnly": True} if a.test_only else {}),
         "note": a.note or "",
+        **({"family": a.family} if a.family else {}),
         "art": ".",
         "walk": walk,
         "style": dict(STYLE[a.age]),
         "stand": {},
         "source": {"files": [Path(p).name for p in a.inputs], "imported": datetime.date.today().isoformat(),
+                   **({"layerMap": rel(a.map)} if a.map else {}), **({"landmarks": rel(a.landmarks)} if a.landmarks else {}),
                    "warnings": len(rep.warnings), "standIns": sorted(st)},
     }
+    if a.keep:   # keys an earlier import (or a person) set that the delivery does not give: `holds`, `stand`, `style`, `note`
+        old = a.keep
+        for k in ("holds", "stand", "style", "note", "family", "walk"):
+            if k in old and (k not in info or k in ("holds", "stand") or (k == "note" and not a.note)):
+                info[k] = old[k]
     (out / "character.json").write_text(json.dumps(info, indent=1, ensure_ascii=False) + "\n")
     reg["characters"] = [c for c in reg["characters"] if c["id"] != a.name]
     reg["characters"].append({"id": a.name, "title": info["title"], "age": a.age, "dir": f"characters/{a.name}", **({"testOnly": True} if a.test_only else {})})
@@ -215,6 +235,9 @@ def main():
     p.add_argument("--age", default="young", help="child, young, middle or old: picks the default walk and style")
     p.add_argument("--walk", help="a walk-variants.json variant instead of the age's")
     p.add_argument("--note", help="a note kept in character.json")
+    p.add_argument("--family", help="the figure this body is an age of (default first: the reference's family)")
+    p.add_argument("--map", help="a layer map (longroad-layer-map) for a PSD whose layers are not named as parts")
+    p.add_argument("--landmarks", help="the skeleton's landmarks (JSON, canvas px) for a delivery without a pivots layer")
     p.add_argument("--test-only", action="store_true", help="mark it TEST-ONLY (never shipped)")
     p.add_argument("--replace", action="store_true", help="import over an existing character of that name")
     p.set_defaults(fn=add)

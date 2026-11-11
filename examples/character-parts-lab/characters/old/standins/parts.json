@@ -1,0 +1,194 @@
+{
+ "version": 2,
+ "standIns": true,
+ "note": "Stand-ins made by tools/make_standins.py from this character's own parts for what its delivery lacks. Not final art.",
+ "canvas": [
+  2571,
+  1668
+ ],
+ "images": {
+  "chest": {
+   "bbox": [
+    668,
+    559,
+    967,
+    869
+   ],
+   "from": "torso above the waist, fading out across the waist band"
+  },
+  "eye.closed": {
+   "bbox": [
+    1029,
+    516,
+    1089,
+    574
+   ],
+   "from": "copy of eye.open"
+  },
+  "eye.half": {
+   "bbox": [
+    1029,
+    516,
+    1089,
+    574
+   ],
+   "from": "copy of eye.open"
+  },
+  "eye.smile": {
+   "bbox": [
+    1029,
+    516,
+    1089,
+    574
+   ],
+   "from": "copy of eye.open"
+  },
+  "eye.up": {
+   "bbox": [
+    1029,
+    516,
+    1089,
+    574
+   ],
+   "from": "copy of eye.open"
+  },
+  "hand_far.fist": {
+   "bbox": [
+    604,
+    916,
+    699,
+    1070
+   ],
+   "from": "copy of hand_far.relaxed"
+  },
+  "hand_far.open": {
+   "bbox": [
+    604,
+    916,
+    699,
+    1070
+   ],
+   "from": "copy of hand_far.relaxed"
+  },
+  "hand_near.fist": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.hold": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.open": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.palm_up": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "hand_near.scratch": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ],
+   "from": "copy of hand_near.relaxed"
+  },
+  "mouth.content": {
+   "bbox": [
+    1020,
+    615,
+    1048,
+    630
+   ],
+   "from": "copy of mouth.smile"
+  },
+  "mouth.yawn": {
+   "bbox": [
+    1020,
+    615,
+    1048,
+    630
+   ],
+   "from": "copy of mouth.smile"
+  },
+  "pelvis": {
+   "bbox": [
+    637,
+    754,
+    966,
+    1115
+   ],
+   "from": "torso below the waist, plus the seat from thigh_near's paint"
+  },
+  "shoulder_near": {
+   "bbox": [
+    802,
+    617,
+    948,
+    763
+   ],
+   "from": "soft round cap of the paint at the near shoulder (uarm_near over torso)"
+  }
+ },
+ "slots": {
+  "hand_near": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed",
+    "open",
+    "fist",
+    "scratch",
+    "hold",
+    "palm_up"
+   ]
+  },
+  "hand_far": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed",
+    "open",
+    "fist"
+   ]
+  },
+  "eye": {
+   "default": "open",
+   "attachments": [
+    "open",
+    "half",
+    "closed",
+    "up",
+    "smile"
+   ]
+  },
+  "mouth": {
+   "default": "smile",
+   "attachments": [
+    "smile",
+    "yawn",
+    "content"
+   ]
+  }
+ }
+}

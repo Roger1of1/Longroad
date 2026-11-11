@@ -27,7 +27,7 @@ public enum MethodsChapter: String, Sendable, Equatable, CaseIterable, Identifia
 
     /// 全部主题在页上的顺序（章内按讲解的先后：先讲方法、再讲边界）。每个主题恰好一次。
     public static let pageOrder: [MethodsTopic] = [
-        .readingTheScene, .dataSources, .deviceMigration,
+        .readingTheScene, .figureAge, .dataSources, .deviceMigration,
         .acuteBenignCauses, .transientImmuneCost, .alcohol, .nightShift,
         .forecastModel,
         .howBodyAgeIsFigured, .coefficients, .shrinkage, .retentionAndOverlap, .referencePopulation, .uncertainty, .vo2Calibration,
@@ -39,7 +39,7 @@ public enum MethodsChapter: String, Sendable, Equatable, CaseIterable, Identifia
     /// 主题归哪一章。
     public static func chapter(of topic: MethodsTopic) -> MethodsChapter {
         switch topic {
-        case .readingTheScene, .dataSources, .deviceMigration:
+        case .readingTheScene, .figureAge, .dataSources, .deviceMigration:
             .picture
         case .acuteBenignCauses, .transientImmuneCost, .alcohol, .nightShift:
             .slope

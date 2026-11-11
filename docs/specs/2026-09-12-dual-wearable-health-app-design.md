@@ -12,13 +12,30 @@
 
 ## 1. 一句话目标
 
-一个山坡上的小人代表身体机能：坡度是身体今天的阻力，位置是今天走到哪了，体型是几个月才变的基准年龄，精神头是今晨状态，天气是接下来一到三小时的精神预报。看一眼就懂，**画上**不出现任何数字；app 在画面之外给每个元素一个读数与一页解释（D-UI-8，2026-10-09 修订）；更深的数据去 WHOOP 和健康 app。复杂算法全在内部：基准年龄（周更）与微生命（日更）成为内部货币。只在有意义变化时被通知，只在偏离时得到一条具体动作，所有行为被动采集，不需要手动记录任何东西。
+一个山坡上的小人代表身体机能：坡度是身体今天的阻力，位置是今天走到哪了，体型是几个月才变的基准年龄，精神头是此刻的精力 (the figure's energy now: the latest answer to "How do you feel?" while it is valid, else an estimate from the body; since 10 November 2026, LP4 Step C, section 10.2)，天气是接下来一到三小时的精神预报。看一眼就懂，**画上**不出现任何数字；app 在画面之外给每个元素一个读数与一页解释（D-UI-8，2026-10-09 修订）；更深的数据去 WHOOP 和健康 app。复杂算法全在内部：基准年龄（周更）与微生命（日更）成为内部货币。只在有意义变化时被通知，只在偏离时得到一条具体动作，所有行为被动采集，不需要手动记录任何东西。
 
 **Adopted 10 November 2026 (the figure's daily age; [design note](../plans/2026-11-10-figure-daily-age-design.md), Roger's "可以"
 to its section 11):** the figure's age is no longer the months-long body age: it is **today against the person's own recent
 days**, a child's, a grown-up's or an old-timer's day, set each morning from last night's heart and sleep and yesterday's steps
 (section 10.2). Body age stays what it is, a weekly estimate against peers, in the readouts. Phase 1 (10 November 2026) computes
-and records the daily age in shadow only; the picture changes in phase 2.
+and records the daily age in shadow only; phase 2 (11 November 2026, built, pending the Mac round) draws the recorded age on Home
+and the widgets and says it in Home's summary line and Notes ("A child's day", "A grown-up's day", "An old-timer's day").
+
+**Guiding direction, 10 November 2026 (Roger: "我们的数据计算都是相对于自己（此刻，几小时前，几天前，几周前，一个月前……）所以我们每个
+变量都要灵活，有代表性而且在组合里合理，这是整个app的foundation"):** every quantity the app shows is the person against
+themselves at a stated time scale: now, hours, days, weeks, a month or more. Each variable must be flexible (it really moves
+at its scale), representative (it stands for one real thing about the body) and sensible in combination with the others. He
+added that it is a reference for the work, not a mandate, and that the app should not compare too much: it guides how the
+existing quantities are tuned and does not call for new comparisons. The consequences, the time scale of each part of the picture and the pinned rules being revised are in the
+[picture-combinations plan](../plans/2026-11-10-picture-combinations-plan.md); sections below that still describe a rule
+under revision stay as written until the revision is adopted.
+
+**Built 10 November 2026 (LP4 Step C, SceneEngine 3.11.0; Roger's go in the
+[picture-combinations plan](../plans/2026-11-10-picture-combinations-plan.md) section 3; design
+[LP4](../plans/2026-10-22-lp4-scene-axes-design.md)):** the figure's spirit no longer copies the morning's slope tier. It follows
+the person's energy **now** (section 10.2, axis two), so a steep week can carry a bright afternoon and a flat one a heavy
+evening; the slope still changes only once a morning. Pending the Mac round and the check of lr-inspect section 6f on Roger's
+store before it ships.
 
 ## 2. 目标、约束与成功标准
 
@@ -361,7 +378,9 @@ and earlier keep the blood pressure entries they were computed with, and the eng
   calibration no longer locks the figure (the daily age needs its own 21 days of history, with a fixed cut before). **One
   switch:** turning body age off in Settings also keeps the figure at the middle age (a grown-up's day) every day; there is no
   separate switch for the figure's age. The daily age is still computed and recorded in the background, as body age is, and shows
-  again when the switch is turned back on. Phase 2 wires these into the picture; phase 1 (10 November 2026) changes nothing drawn.
+  again when the switch is turned back on. Phase 2 (11 November 2026) wires these into the picture: with body age off the scene's
+  composer draws a grown-up's day whatever the record says (`SceneComposer.figureAge`), and Home's "Today's age" entry, its page
+  and the summary line's age are not shown; the record is still written every morning.
 - **首页隐藏年龄行**（`hidesAgeLine`，设置里「Hide body age on Home」；D-UI-10 第 3 条）：只拿掉 app 首页的身体年龄条目，组件里点小人也不出年龄行；体型、报告与后台计算不变。
 - **VO2 max 样本**（同日，缺陷 16）：锻炼气温 ≥ 30 °C、样本时刻落在该锻炼结束前后 2 小时内的估计**剔除**（不校正，样本值不改，剔除留痕；Arngrímsson 2004 热环境 VO2max −4%，对可穿戴是推断）；单样本 SD 按人估——近 180 天相邻样本差的 1.4826 × MAD / √2，≥ 8 个样本才用，夹 [1.2, 3.0]，否则 1.2——只影响区间。
 
@@ -699,7 +718,7 @@ FDA 一般健康（general wellness）口径：产品只谈健康的生活方式
 | 小人的位置 | 今天走到哪了 | 当日行为项微生命的日内累积（昨夜睡眠项 + 到此刻的步数项） | 6.6 | 手机端 5–10 分钟（最坏约 1 小时，见 10.4）；app 前台即时 | 路径参数 u ∈ [0, 1]，公式见下 |
 | 淡虚线路径 | 照现在的节奏，傍晚能到哪 | 步数外推后的 u | 6.6 | 与位置同步 | û，仅当 û − u > 0.05 时画出 |
 | 天气 | 接下来一到三小时的精神预报；不是真实天气，不是明天 | 两过程模型的阻力 R(t) | 10.3 | 转换时刻在结算时一次算出；运动结束后重算 | 晴 / 多云 / 雨 |
-| 小人本身 | 三个轴：体型（几个月）、精神头（每天）、姿态（随时）. Since 10 November 2026 (adopted) axis one is the figure's daily age: today against the person's own days | the daily-age level (`FigureAgeLevel`: child / middle / old, Insights' `DailyFigureAge`)、状态四档、活动识别 | 10.2、10.4 | the age: once each morning at settlement, then fixed for the day; the others 各异 | 见 10.2 |
+| 小人本身 | 三个轴：体型（几个月）、精神头（每天; since LP4 Step C, 10 November 2026: now, the current-energy reading）、姿态（随时）. Since 10 November 2026 (adopted) axis one is the figure's daily age: today against the person's own days | the daily-age level (`FigureAgeLevel`: child / middle / old, Insights' `DailyFigureAge`)、the current-energy reading (`SpiritReading`: an energy answer, else the body's prediction; LP4 Step C)、活动识别 | 10.2、10.4 | the age: once each morning at settlement, then fixed for the day; the spirit: at an answer, at its end and at each predicted change, on time in the widgets too; the posture: any time | 见 10.2 |
 
 **显示档**（2026-09-25，阶段 7 T19，裁定 R-P7-3、R-P7-4、R-P7-5、R-P7-6；Insights 的 `DailyReport` 是画面与详情的唯一来源）：
 - 档位 = 持续档（第 5.5、6.5 节）经两道**只朝 Steady 收**的规则：报告置信 low（基线暂定、或 haze 为部分）→ 向 Steady 收一档（Go → Steady、Care → Steady，Recover 不动）；「有点不对劲」possible → 上限 Steady（不给 Go）；likely（红事件期）→ Recover（第 7.1 节）。只动显示档，不动引擎档与动作来源。
@@ -760,9 +779,20 @@ the text after this block is kept as the record of the earlier rule until phase 
 - **The current figure** is the child level for now (Roger calls it the child; the lab's registry `young`): the resolver maps
   `child` to the first family's current body until a younger child is painted and a fourth level is added.
 - **Phases.** Phase 1 (10 November 2026): the rule, its shadow record (`figureAgeShadow`, one per cycle, shown nowhere) and lr-inspect
-  section 17 for a real-data check on Roger's own store. Phase 2, after that check and once a second age is painted: the level in
-  the report and the snapshot, the resolver `(family, level) → painted body`, a week strip of seven small heads and a child's-day
-  moment in the notebook layer (no streaks, badges or notifications), the one-line reason and the Methods copy.
+  section 17 for a real-data check on Roger's own store. Phase 2 (built 11 November 2026, pending the Mac round; Roger asked on 10
+  November for "a complete version" now that figures of other ages are painted): the level travels from the cycle's record (never
+  recomputed for display) through `SettlementFacts.figureAge` to `SceneParameters.figureAge` and the stored snapshot (SceneEngine
+  3.12.0), so the widgets draw it with the app asleep; Home and the widgets resolve `(family, level) → painted body`
+  (`SceneFigureBody.resolved(family:level:)`: child → child, middle → middle, old → old on the catalog's scale, the family's nearest
+  painted age, else the reference; with only the reference painted every level draws the reference); the family is a stored setting
+  (`AppPreferences.figureFamily`, default `first`, no picker yet). The no-data sketch keeps the reference; so do a stale or pending
+  picture (no record for the current cycle reaches the facts). Home's summary line leads with the day's age in words; Notes has one
+  entry, "Today's age", with the record's one-line reason, opening a page with the three parts in words (better than, about or
+  below your usual; no numbers), a strip of the last seven days (a small head of each day's body and a one-letter label, today
+  ringed) and one method sentence; VoiceOver names the day's age. The strip's first need records, once, the last seven settled
+  cycles that have none (marked `backfilled`; from then on sticky). The Beta and Internal builds add "Figure preview (beta)" in
+  Settings, an age drawn instead of today's for the rest of the day, never recorded, absent from the public Release build. Not
+  built yet: the child's-day moment (section 8 item 3 of the design note) and a family picker.
 
 **轴一：体型（几个月才变）= 周更基准年龄相对实际年龄的差值 Δ（第 6.4 节）**（the rule before 10 November 2026, replaced above）
 
@@ -781,19 +811,41 @@ the text after this block is kept as the record of the earlier rule until phase 
 - **关闭身体年龄**（第 6.4 节）：体型锁持平、不画年龄的线稿（压过「校准中」的线稿）、不透明度全实、年龄行空；app 首页条目与详情页不出现。
 - **校准中**（第 6.4 节冷启动条件未解除）：体型锁在持平档，小人照常上色（2026-11-09 Roger 裁定，原为「以线稿态呈现」；线稿只留给今天什么数据都没有的时候，10.6）；app 读数区同时给早期估计（第 6.4 节）。
 
-**轴二：精神头（每天）= 今晨状态四档（第 6.5 节）**
+**轴二：精神头 = the person's energy now (LP4 Step C, SceneEngine 3.11.0, 10 November 2026)**
 
-同一个人今天是精神抖擞还是拖着腿。与坡度来自同一个档位，但坡度画的是路，精神头画的是人；两者一起出现才读得出"路很陡，他也确实累了"。
+How much energy the person has right now: the head, the step height and the cadence (and the eye highlight where it is drawn).
+Until 10 November 2026 it was this morning's status tier, the slope's (原文：「轴二：精神头（每天）= 今晨状态四档（第 6.5 节）……与坡度来自同一个档位」);
+the slope and the spirit are now separate quantities at separate time scales (the week against the month, and the hour), so
+"a steep road, and he has a second wind this afternoon" can be drawn. Rules ([LP4 design](../plans/2026-10-22-lp4-scene-axes-design.md)
+section 4 and its 30 October addendum; `CurrentEnergyPolicy`, `SceneConstants.Scene.CurrentEnergy`):
+
+- **Source.** The latest explicit answer to the energy question of "How do you feel?" (1–5) while it is valid (LP4-D1). Valid for
+  3 hours from the answer, cut by the start of a recorded sleep (a nap) after it and by the 04:00 end of the scene day (LP4-D2,
+  LP4-D4); an answer within 5 minutes of a newer one is a correction (LP4-D15).
+- **Bands** (LP4-D5): 1 drained, 2 low, 3 steady, 4–5 high, drawn with the four existing vectors below (high = the Go row,
+  steady = Steady, low = Care, drained = Recover).
+- **No valid answer:** the body's prediction from the same two-process forecast as the sky (section 10.3), in the same bands
+  with the sky's threshold and hysteresis, so the figure is low or drained exactly when it rains (LP4-D10 as changed on
+  30 October 2026). Text surfaces say "estimated". It exists only when the sky is drawn (a sleep record this morning).
+- **Neither:** unknown. The figure draws the Steady vector (never a blank figure, LP4-D6), and text says "not known yet", never
+  "steady". Line-art frames (no snapshot, locked) are "not assessed" and read the same way.
+- **Strain days** (plan row R3, agreed in principle by Roger on 10 November 2026): on an acute yellow or red day (the night's
+  sustained tier is Recover) the spirit still follows the answer or the estimate but is drawn never above steady
+  (`SceneConstants.Scene.CurrentEnergy.strainCeiling`); the slope stays steep. The Energy readout says the figure is kept steady.
+- The slope's missing states (PENDING, UNSCORABLE, TRAVEL, provisional) no longer touch the spirit: the slope is dashed and
+  gentle, the spirit follows energy as above. A missing spirit sets no line-art flag.
+- **On time.** Each snapshot carries the reading's inputs (`SceneSnapshot.currentEnergyInputs`); the expansion adds an entry at an
+  answer's end, at each predicted change and at the scene day's end (`SceneTimelineBuilder`), so the app and the widgets change
+  the spirit with the app asleep. The rollback is one argument of the composition root (`SpiritPolicy.morningTier`).
 
 | 档 | 眼睛亮度 ε | 头部仰角 | 抬脚高度（× 骨架默认） | 步频（仅 app 内动画，×） |
 |---|---|---|---|---|
-| Go | 1.0 | +8° | 1.0 | 1.10 |
-| Steady | 0.8 | +3° | 0.85 | 1.00 |
-| Care | 0.6 | −3° | 0.6 | 0.90 |
-| Recover | 0.4 | −8° | 0.4（拖着腿） | 0.80 |
+| Go (band high) | 1.0 | +8° | 1.0 | 1.10 |
+| Steady (band steady; unknown) | 0.8 | +3° | 0.85 | 1.00 |
+| Care (band low) | 0.6 | −3° | 0.6 | 0.90 |
+| Recover (band drained) | 0.4 | −8° | 0.4（拖着腿） | 0.80 |
 
 - ε 是眼睛高光的不透明度；仰角作用在颈关节。数值为初值（产品判断，置信低）。
-- 状态档缺失（PENDING、UNSCORABLE、TRAVEL 期间不评估）：精神头取 Steady，坡面虚线（10.6）。
 
 **轴三：姿态（随时）= 你此刻在做什么**
 
@@ -1016,7 +1068,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 | systemSmall | 整个场景（坡、小人、天空、虚线）+ 字幕行 + 一个按钮（开始 / 结束专注） | 按钮 `Button(intent:)`；点小人出年龄行；其余区域 `widgetURL` 深链到 app 屏 |
 | systemMedium | 同一场景横向拉宽：路径更长、虚线投影完整、岩台可见；没有任何数据布局 | 同上 |
 | accessoryRectangular（锁屏） | 坡 + 小人姿态快照 + 天气符号，单色 vibrant | 深链 |
-| accessoryCircular | 小人头像（精神头可读）+ 天气符号 | 深链 |
+| accessoryCircular | 小人头像（精神头可读; since LP4 Step C it shows the energy now, not the morning tier）+ 天气符号 | 深链 |
 | accessoryInline | 天气 SF Symbol + 坡度词（平地 / 缓坡 / 上坡 / 陡坡） | 深链 |
 | StandBy | 沿用 systemSmall；容器背景被系统移除，天空必须画在场景内而不是当容器背景 | 同 systemSmall |
 | Live Activity / 灵动岛 | 仅会话中：姿态快照 + 会话进度；收尾状态放成本句与五个评分小人（A3） | `LiveActivityIntent` |
@@ -1030,7 +1082,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 **刷新**（替代原 10.4）
 
 - `Timeline` 条目预先算好：结算时放入当天所有天气转换时刻（10.3）与 20:00 晚间动作条目；会话开始时放入整段会话的读 / 走交替条目；年龄行的 3 秒收回条目。这些不消耗 reload 预算。20:00 条目按当地钟面取（跨夏令时不是「零点 + 20 小时」）；它起的字幕行由快照另记的晚间行给出（2026-09-24，阶段 4b Task 16，SceneEngine 3.3.0）：B / C 换成晚间动作、A / D / E 清空；此刻有系统状态句（等待打分、需要重连）时系统状态句优先，20:00 沿用它。旧快照没有晚间行，展开与之前逐位相同。
-- 显式 `reloadTimelines`：结算（1–3 次/日）、姿态或位置变化（≥ 10 分钟一次，≤ 24 次/日）、会话开始 / 结束、运动结束重算 E。合计 ≤ 30 次/日，在 WidgetKit 40–70 次/日预算内；`Button(intent:)` 触发的 reload 不计预算。
+- 显式 `reloadTimelines`：结算（1–3 次/日）、姿态或位置变化（≥ 10 分钟一次，≤ 24 次/日）、会话开始 / 结束、运动结束重算 E、a check-in with an energy answer (≤ 3 a day, LP4-D16, since LP4 Step C; over the cap the snapshot is still written and the next permitted reload carries it)。合计 ≤ 33 次/日（≤ 30 before Step C），在 WidgetKit 40–70 次/日预算内；`Button(intent:)` 触发的 reload 不计预算。The spirit's own changes (an answer's end, the predicted changes) are timeline entries and cost no reload.
 - Implementation note (30 October 2026, [update latency](../research/2026-10-30-update-latency.md); the budgets above are
   unchanged): a posture or position reload is sent only when the widget would draw a different picture from the last reload's
   (a move of the figure or the dashed path counts from 0.02 of the road); reloads while the app is in the foreground, which
@@ -1046,12 +1098,12 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 
 | 情况 | 画面 | haze（详情层，阶段 7 T19） |
 |---|---|---|
-| recovery PENDING / UNSCORABLE / 临时结算，或 TRAVEL 期间状态项不评估（Apple 单持的 PENDING 同样，第 4.4 节） | 坡面画成虚线，坡角取 Steady，精神头取 Steady，天空照常（预报只需要睡眠记录） | 全：等待打分 / 无法评分 / 出行不评估 |
+| recovery PENDING / UNSCORABLE / 临时结算，或 TRAVEL 期间状态项不评估（Apple 单持的 PENDING 同样，第 4.4 节） | 坡面画成虚线，坡角取 Steady，天空照常（预报只需要睡眠记录）; the spirit follows current energy as everywhere (section 10.2; until LP4 Step C it was Steady here) | 全：等待打分 / 无法评分 / 出行不评估 |
 | 7 日窗有效 HRV 夜 < 3，或 SWC 带未建立 | 同上一行（没有档位）; except an acute yellow or red, or a likely off-signal: Recover (Insights 1.3.0, section 10.1) | 全：7 日窗不足 / 带未建立 (that exception: clear, the reason kept in `ReadinessSummary.bandUnavailable`) |
 | 昨夜没有主睡眠记录（WHOOP 或 Apple） | 坡面虚线 + 天空空白 + 小人从起点出发（睡眠项按睡够计） | 全：没有睡眠记录 |
 | 快照超过 36 h | 坡面虚线 | 全：陈旧 |
 | Apple Watch 昨日佩戴不足 / HealthKit 读不到 / 无手表来源 | 画面不变：小人照常上色，位置按今天的步数走；今天还没有任何步数样本时停在起点、不画投影（2026-11-09 Roger 裁定，SceneEngine 3.10.0；原为「小人线稿，位置停在起点」） | 部分：佩戴不足 / Apple 数据读不到 |
-| 基准年龄校准中（第 6.4 节） | (Since 10 November 2026 the figure's age follows the daily age, not body age: phase 2 removes this lock.) 体型锁持平，小人照常上色（2026-11-09 Roger 裁定：「只要有当天的数据，小人就用彩色画」，「校准中」只在身体年龄那一条上标；原为「小人线稿」）；组件里点小人显示"校准中"；app 首页条目给早期估计（第 6.4 节） | 部分：年龄校准中 |
+| 基准年龄校准中（第 6.4 节） | (Since 10 November 2026 the figure's age follows the daily age, not body age: since phase 2, 11 November 2026, the figure is drawn at the day's recorded age while body age calibrates; the lock stays only on the build κ.) 体型锁持平，小人照常上色（2026-11-09 Roger 裁定：「只要有当天的数据，小人就用彩色画」，「校准中」只在身体年龄那一条上标；原为「小人线稿」）；组件里点小人显示"校准中"；app 首页条目给早期估计（第 6.4 节） | 部分：年龄校准中 |
 | 还没有任何结算（新装第一天、只戴 Apple Watch 还没打过分、WHOOP 未连接；2026-09-26，车道 I T36） | 照画：位置与姿态来自 Apple 白天数据（位置用参照阶梯，第一份结算后换成本人的）；坡面虚线、体型锁、没有档位与年龄行，天空看库里有没有今晨主睡眠；有今晨主睡眠或今天的步数时小人照常上色，两样都没有时是下一行的小人线稿（2026-11-09） | — |
 | 今天什么数据都没有：没有今晨主睡眠、今天没有任何步数样本、也没有打过分的结算（新装第一天还没有数据；app 里还没有快照、权益锁定或未判定时画同一张全线稿） | 小人线稿（灰色：只有描边、无填色、描完一半），停在起点（2026-11-09 Roger 裁定：灰色线稿只留给完全没有数据的时候；校准中、佩戴不足都不再画线稿） | — |
 | 年龄区间半宽 > 3 岁 | 不透明度 0.7（10.2） | — |
@@ -1133,7 +1185,8 @@ Longroad.xcworkspace
     ├── AgeEngine         — HR 表、Δ_base、区间传播、滞后、微生命换算、寿命表
     ├── SceneEngine       — 坡度 / 位置 / 精神头 / 预报 / 姿态 → SceneParameters；两过程模型与天气时刻表、活动识别判定、体型平滑、线稿态；纯值语义、确定性
     │                       (since 10 November 2026 Insights computes the figure's daily age, `DailyFigureAge`, and SceneEngine maps
-    │                       its level into the picture in phase 2; the level type `FigureAgeLevel` lives in VitalsCore)
+    │                       its level into the picture since phase 2, 11 November 2026, `SceneParameters.figureAge`; the level
+    │                       type `FigureAgeLevel` lives in VitalsCore)
     ├── FocusSession      — 会话状态机（读 / 走 / 运动，开始与结束规则，节奏表，兜底）、专注成本四量、自评；纯值语义，不依赖 ActivityKit
     ├── ActionEngine      — 触发、动作库、选择、反习惯化、文案轮换；载体映射（第 8.2 节）
     ├── Experiment        — 按读段随机化两个因子、日志、中心化回归、Newey-West、置信序列
@@ -1311,8 +1364,12 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 - **The figure's daily age** (adopted 10 November 2026): unit tests of the rule with its constants pinned and the look-back proved
   exact (`DailyFigureAgeTests`), the shadow record's canonical bytes (`FigureAgeShadowTests`), the settlement's record from stored
   outputs (`FigureAgeShadowAssemblerTests`, `FigureAgeShadowLogTests`: one per cycle, in backups), lr-inspect section 17
-  (`FigureAgeSectionTests`) and the replay lab's section 43, which calls the same function. Phase 2 replaces the body-tier
-  snapshots with figure family × age × posture snapshots and adds the daily age's goldens through the snapshot.
+  (`FigureAgeSectionTests`) and the replay lab's section 43, which calls the same function. Phase 2 (11 November 2026): the
+  composition with and without a level (nil bitwise 3.11.0, `FigureAgeSceneTests`), the additive snapshot encoding, the backfill
+  (`FigureAgeShadowAssemblerTests`, `FigureAgeShadowLogTests`), the readout and page models (`FigureAgeReadoutTests`), the body
+  mapping and the preview's override (`FigureAgeBodyTests`), the widgets' planner and the family seam (`SceneWidgetPlannerTests`,
+  `FigureFamilySeamTests`), and a UI-test scenario on an old-timer's day (`homeOldTimer`, the screenshot tour's `home-oldTimer`
+  and `detail-figureAge`). Figure family × age × posture snapshots wait for painted ages.
 - **WHOOP client 测试**：录制的 v2 JSON fixtures（含三种 score_state）；token 刷新并发只成功一次。
 
 ---
@@ -1396,12 +1453,13 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 | 随机化 p | 0.5 固定 | Qian 2022；Liao 2016 | 高 |
 | 实验最少合格日 | 60（四态显示；另须回归里有单元的日 ≥ 56）；150（调节分析；可考虑自适应） | Liao 2016 n=1 推算；56 天：阶段 4 Task 9 零假设模拟（2026-09-24） | 中 |
 | 自适应裁剪（v2） | [0.2, 0.8]，周更 | Greenewald 2017；Oralytics | 高 |
-| 组件刷新 | timeline 条目预先算好（天气转换、会话读 / 走交替、20:00、年龄行收回）；显式 reload ≤30 次/日（结算 1–3、姿态 / 位置 ≤24 且 ≥10 分钟一次、会话与运动结束） | WidgetKit 文档 40–70 次/日预算 | 中 |
+| 组件刷新 | timeline 条目预先算好（天气转换、会话读 / 走交替、20:00、年龄行收回）；显式 reload ≤33 次/日（结算 1–3、姿态 / 位置 ≤24 且 ≥10 分钟一次、会话与运动结束、check-in with an energy answer ≤3） | WidgetKit 文档 40–70 次/日预算 | 中 |
 | 组件文本 | 字幕行 ≤12 汉字（中号 ≤20），多数日子为空；画面无度量数字；描边 2.5 pt，线稿 1.5 pt | HIG；第 10.6 节 | 中 |
 | 坡角 | Go 0° / Steady 5° / Care 11° / Recover 18°；状态缺失取 Steady + 坡面虚线 | 产品判断 | 低 |
 | 体型五档 | 显示 Δ ≤ −4 / −3…−2 / −1…+1 / +2…+3 / ≥ +4；κ 0 / 0.05 / 0.15 / 0.35 / 0.5；σ 1.15 … 0.70；半衰期 4 周平滑（replaced in the picture by the figure's daily age, 10 November 2026; kept for decoding until phase 2） | 产品判断；6.4 整数滞后 | 低 |
 | The figure's daily age (rule A, adopted 10 November 2026; `InsightsConstants.FigureAge`, `DailyFigureAge` 1.0.0) | weights night 0.45 / sleep 0.35 / steps 0.20, renormalized; night 0.4 ln RMSSD z − 0.4 sleeping HR z − 0.2 max(0, breathing z), negative side × 0.5 on TRAINING; sleep 0.6 TST innovation clipped [−2.5, +1.5] − 0.4 onset innovation clipped [0, 2.5]; steps innovation clipped [−2.5, +1.5]; every z ±3; level by percentile among the previous 56 days' scored days without an override (≥ 21): < 25% old, ≥ 75% child; fixed cut before: ≥ +0.25 child, ≤ −0.50 old; LUTEAL adjustment ≥ 7 luteal and 7 other days; overrides: acute yellow or red in the last 7 nights old, FEELING_UNWELL / TRANSIENT_IMMUNE old, TRAVEL middle | Product judgements of the design note, simulated in the replay lab (section 43); the fixed cut from the lab's pooled quartiles; rechecked on Roger's own store (field validation item 82) | Low |
 | 精神头四档 | ε 1.0 / 0.8 / 0.6 / 0.4；仰角 +8° … −8°；抬脚 1.0 … 0.4 | 产品判断 | 低 |
+| Spirit: an energy answer's validity; strain-day ceiling (LP4 Step C) | 3 h, cut by a recorded sleep and the 04:00 scene day; never above steady on an acute yellow or red day | LP4-D2–D4 (provisional); plan row R3 (product judgement) | 低 |
 | 小人不透明度 | 半宽 ≤1.5 岁 1.0；≥3 岁 0.7，线性（系数 0.3，2026-09-19 由 0.2 改） | 产品判断 | 低 |
 | 位置映射 | u = (ML − ML_min) / (ML_max − ML_min)；0–4k 步段画面线性过渡（0 步取 +3.0 岁当量）；虚线用 120 分钟步速率外推到中位入睡时刻 | 6.6 换算；产品判断 | 低 |
 | 精神预报 S | τ_r 18.2 h、τ_d 4.2 h、稳态 S₀ 0.09、7 周期递推 | Achermann 1993 | 人群高、个人低 |

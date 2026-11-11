@@ -119,6 +119,37 @@ import SwiftUI
 /// and beats are the same, each clip 0.1–0.53 s longer. Unchanged: the frozen version 1 stretch a walking figure plays at a focus
 /// session's end (`FigureActionClips.stretch`), every other clip, the tables, the stills and the frame rate (`release-poses`:
 /// the two "home" cases changed, their first 20 s picking some of these clips; every other case as in 3.13.0).
+///
+/// 3.15.0 (10 November 2026, the older man; docs/handoffs/characters.md, "The older man"): the illustrator's older man ships as
+/// a body (FigureRig's `figure-body-old.json` and his images `figure-part-old-<key>.png`), with a prop slot, the cane, held in his
+/// near hand (character.json `holds`: the near arm keeps one pose against the chest, the cane drawn rigidly with the hand, its
+/// tip never under the ground), and an older body's pose source plays calmer standing picks (`FigurePostureTriggers.forAge`:
+/// `FigureActionTriggers.older`, without the kick and the stretch). Only the DEBUG launch argument `-DVFigureBody old` draws him
+/// until the choice of body is wired. Without a body every build draws exactly as in 3.14.0 (`release-poses`: all cases as before).
+///
+/// 3.16.0 (11 November 2026, the figure's daily age, phase 2; design note `docs/plans/2026-11-10-figure-daily-age-design.md`): the
+/// day's age picks the body every build draws. `SceneFigureBody.resolved(family:level:)` maps `SceneParameters.figureAge` (child,
+/// middle, old) to the catalog's age in the person's figure family, and Home and every widget family set it as `sceneFigureBody`,
+/// so the older man is drawn on old-timer's days (the reference on the others until more ages are painted); a sketched figure and
+/// parameters without an age draw the reference exactly as in 3.15.0 (`release-poses` unchanged). New: `SceneFigureHead` (the week
+/// strip's small heads), `FigureAgeOverride` (the beta preview, drawing only), and VoiceOver naming the day's age
+/// (`SceneVocabulary.figureAgeWord`).
+///
+/// 3.17.0 (11 November 2026, the grown-up; docs/handoffs/characters.md, "The grown-up and his coat"): the illustrator's grown-up ships as a body (FigureRig's `figure-body-middle.json` and his
+/// images `figure-part-middle-<key>.png`, the first family's middle age), in a long coat: a new optional slot, `skirt` (the
+/// coat's part below the hips), is drawn over the legs and under the pelvis and follows both legs (FigureRig's
+/// `SlotSkin.skirtBinding`: its front on the thigh in front, its back on the thigh behind, its hem hanging from the knees when
+/// the hips flex), so walking opens the coat and sitting lays it on the lap. His far arm, which she did not paint, is a stand-in
+/// (the near arm copied to the far side, darker). A grown-up's day draws him (the wiring of 3.16.0 resolves the first family's middle age to him). Without a body every build draws exactly as before (`release-poses`: all cases as before).
+///
+/// 3.18.0 (11 November 2026, the older man's cane steps; Roger: "老人背后的那个手不用动，前面那个手应该提起拐杖去走"; docs/handoffs/
+/// characters.md, "Props held: the cane (version 2)"): the older man (`old`, drawn on old-timer's days) walks with his cane as a
+/// third contact. It moves with his far leg: lifted a little, swung forward and planted with that foot's heel strike, its tip then
+/// on one spot of the ground while he moves over it (it moves with Home's in-place ground as a planted foot does), leaning from
+/// forward to back; standing, it stays planted ahead of him while the breath moves the body. His near arm reaches the cane's top by
+/// two-bone IK from the shoulder (FigureRig's `RigSkeleton.plantArm`, the body table's `holds.plant`); his far arm keeps its drawn
+/// pose behind his back in the walk and the stand (`arms.far` "still"), and his clips move it from there. The reference and every
+/// other body draw exactly as in 3.17.0 (`release-poses`: all cases as before).
 public enum SceneRendering {
-    public static let version = "3.14.0"
+    public static let version = "3.18.0"
 }

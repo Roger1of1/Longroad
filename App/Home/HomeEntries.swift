@@ -10,6 +10,10 @@ struct HomeReadouts {
     /// 这一档从哪天起（「since Oct 3」；坡度详情页的记录时刻）。
     let slopeSince: Date?
     let weather: WeatherReadout.State
+    /// The figure's energy now (LP4 Step C): the reading the picture draws.
+    let energy: SpiritReadout.State
+    /// Today's age (the daily age's phase 2): the age the picture draws and the morning record's reason.
+    let figureAge: FigureAgeReadout.State
     /// 身体年龄；还没读、关闭或不能出数为 nil。
     let bodyAge: BodyAgeFigures.State?
     let road: RoadReadout.State
@@ -69,6 +73,10 @@ struct HomeEntries: View {
                 BodyAgeEntry(state: readouts.bodyAge, revealed: bodyAgeRevealed, onReveal: onRevealBodyAge) { onOpen(.bodyAge) }
             case .road:
                 RoadEntry(state: readouts.road, stamp: readouts.stamp) { onOpen(.road) }
+            case .energy:
+                EnergyEntry(state: readouts.energy) { onOpen(.energy) }
+            case .figureAge:
+                FigureAgeEntry(state: readouts.figureAge) { onOpen(.figureAge) }
             }
         } else {
             NotYetEntry(entry: entry)
@@ -84,6 +92,8 @@ extension HomeLayout.Entry {
         case .weather: "home.entry.weather.label"
         case .bodyAge: "home.entry.bodyAge.label"
         case .road: "home.entry.road.label"
+        case .energy: "home.entry.energy.label"
+        case .figureAge: "home.entry.figureAge.label"
         }
     }
 
@@ -94,6 +104,8 @@ extension HomeLayout.Entry {
         case .weather: .pending
         case .bodyAge: .bodyAge
         case .road: .todaysRoad
+        case .energy: .checkIn
+        case .figureAge: .person
         }
     }
 
@@ -109,6 +121,8 @@ extension HomeLayout.Entry {
         case .weather: 8
         case .road: 9
         case .bodyAge: 10
+        case .energy: 11
+        case .figureAge: 12
         }
     }
 }
@@ -266,6 +280,71 @@ private struct WeatherEntry: View {
         guard parts.hours > 0 else { return ReadoutValue(segments: [minutes]) }
         let hours = ReadoutValue.Segment(number: Text(parts.hours, format: .number), unit: Text("home.unit.hours"))
         return ReadoutValue(segments: [hours, minutes])
+    }
+}
+
+// MARK: - Energy (LP4 Step C)
+
+/// Energy (LP4-D7, 10 November 2026): the band the figure's spirit draws now, in words, with where it comes from: "Noted 2:40 PM"
+/// for an answer to "How do you feel?", "Estimated" for the body's prediction (the same forecast as the sky), and until when.
+/// On a strain day the line says the figure is kept steady. Neither an answer nor an estimate: "Not known yet", never "steady".
+/// The answer's value is not shown as a number; the measure is `privacySensitive` like the age line.
+private struct EnergyEntry: View {
+    let state: SpiritReadout.State
+    let action: () -> Void
+
+    var body: some View {
+        switch state {
+        case .reading(let readout):
+            ReadoutEntry(
+                mark: .checkIn, label: Text(HomeLayout.Entry.energy.labelKey), stamp: ReadoutText.energyStamp(readout.source),
+                title: Text(ReadoutText.energyBand(readout.band)), identifier: HomeLayout.Entry.energy.identifier,
+                pieceSeed: HomeLayout.Entry.energy.pieceSeed, action: action
+            ) {
+                ReadoutMeasure(value: ReadoutValue(segments: []), context: ReadoutText.energyContext(readout))
+                    .privacySensitive()
+            }
+        case .unknown(let lastAnswerAt):
+            ReadoutEntry(
+                pendingMark: .checkIn, label: Text(HomeLayout.Entry.energy.labelKey), title: Text("home.energy.unknown"),
+                context: ReadoutText.energyUnknownContext(lastAnswerAt: lastAnswerAt), identifier: HomeLayout.Entry.energy.identifier,
+                pieceSeed: HomeLayout.Entry.energy.pieceSeed, action: action
+            )
+        case .waiting:
+            ReadoutEntry(
+                pendingMark: .checkIn, label: Text(HomeLayout.Entry.energy.labelKey), title: Text("home.entry.pending"),
+                context: Text("home.energy.wait.context"), identifier: HomeLayout.Entry.energy.identifier,
+                pieceSeed: HomeLayout.Entry.energy.pieceSeed, action: action
+            )
+        }
+    }
+}
+
+// MARK: - Today's age (the daily age's phase 2)
+
+/// Today's age (11 November 2026): "A child's day", "A grown-up's day" or "An old-timer's day", with the morning record's one-line
+/// reason under it ("Your heart was calmer than usual last night."); no number, no years. Before this morning's age is set:
+/// "Not set yet". The page opens the reason, the three parts, the last seven days and how it is set.
+private struct FigureAgeEntry: View {
+    let state: FigureAgeReadout.State
+    let action: () -> Void
+
+    var body: some View {
+        switch state {
+        case .reading(let readout):
+            ReadoutEntry(
+                mark: .person, label: Text(HomeLayout.Entry.figureAge.labelKey), title: Text(ReadoutText.figureAgeTitle(readout.level)),
+                identifier: HomeLayout.Entry.figureAge.identifier, pieceSeed: HomeLayout.Entry.figureAge.pieceSeed, action: action
+            ) {
+                ReadoutMeasure(value: ReadoutValue(segments: []), context: Text(ReadoutText.figureAgeReason(readout)))
+            }
+        case .waiting:
+            ReadoutEntry(
+                pendingMark: .person, label: Text(HomeLayout.Entry.figureAge.labelKey), title: Text("home.figureAge.pending"),
+                context: Text("home.figureAge.pending.context"), identifier: HomeLayout.Entry.figureAge.identifier,
+                pieceSeed: HomeLayout.Entry.figureAge.pieceSeed, action: action
+            )
+        }
     }
 }
 

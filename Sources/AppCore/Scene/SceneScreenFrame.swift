@@ -28,7 +28,9 @@ public enum SceneScreenFrame {
         figureOpacity: 1,
         subtitle: "",
         ageLine: "",
-        sceneVersion: SceneEngine.version
+        sceneVersion: SceneEngine.version,
+        // LP4 Step C: line art shows no data, so VoiceOver never calls its spirit "steady" (design §5.4).
+        spiritReading: SpiritReading.notAssessed
     )
 
     /// 没有快照时的那一刻：全线稿，只有姿态随时刻（与有快照时同一规则），相位恒 0。

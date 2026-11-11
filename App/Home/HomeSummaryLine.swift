@@ -1,6 +1,7 @@
 import AppPresentation
 import SceneEngine
 import SwiftUI
+import VitalsCore
 
 /// Home's summary line under the verdict (D-UI-14, mock A2): the slope, the sky and today's road in plain words, "Gentle slope ·
 /// Clear · 62% of today's road" (Chinese "缓坡 · 晴 · 今天的路走了 62%"), in Home's upright type (`homeSummary`, 17 pt, ink-2,
@@ -35,9 +36,19 @@ struct HomeSummaryLine: View {
 
     static func part(_ part: HomeSummary.Part) -> Text {
         switch part {
+        case .age(let level): Text(ageWord(level))
         case .slope(let slope): Text(slopeWord(slope))
         case .sky(let weather): Text(skyWord(weather))
         case .road(let percent): Text("scene.summary.road \(percent)")
+        }
+    }
+
+    /// Today's age, first on the line ("A child's day"; the daily age's phase 2).
+    static func ageWord(_ level: FigureAgeLevel) -> LocalizedStringKey {
+        switch level {
+        case .child: "scene.summary.age.child"
+        case .middle: "scene.summary.age.middle"
+        case .old: "scene.summary.age.old"
         }
     }
 
@@ -67,6 +78,7 @@ private struct HomeSummaryLinePreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HomeSummaryLine(summary: HomeSummary(parts: [.slope(.gentle), .sky(.clear), .road(percent: 62)]))
+            HomeSummaryLine(summary: HomeSummary(parts: [.age(.old), .slope(.gentle), .sky(.clear), .road(percent: 62)]))
             HomeSummaryLine(summary: HomeSummary(parts: [.road(percent: 12)]))
             HomeSummaryLine(summary: HomeSummary(parts: [.slope(.steep), .sky(.cloudy), .road(percent: 100)]))
         }

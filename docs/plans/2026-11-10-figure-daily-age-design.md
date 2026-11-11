@@ -1,7 +1,15 @@
 # The figure's daily age: today's state against the person's own normal
 
 *Design note, 10 November 2026, a design-and-simulation lane on `claude/sleepy-meitner-fcf9up`. **Status: adopted on 10 November
-2026; phase 1 in progress.** Roger answered "可以" to every recommendation of section 11 (docs/progress.md, "Takeover audit and
+2026; phase 1 built; phase 2 built on 11 November 2026, pending the Mac round.** Phase 2 (Roger, 10 November 2026: "a complete
+version" now that figures of other ages are painted): the cycle's recorded level reaches the picture through
+`SettlementFacts.figureAge` and `SceneParameters.figureAge` (SceneEngine 3.12.0; never recomputed for display), Home and the
+widgets resolve it with the person's figure family (`AppPreferences.figureFamily`, default `first`) to a painted body
+(`SceneFigureBody.resolved(family:level:)`), Home's summary line leads with the day's age, Notes has "Today's age" with the
+one-line reason and a page with the three parts, the week strip (backfilled once for the last seven settled cycles) and the method
+sentence, the Methods page has a section, VoiceOver names it, and the Beta and Internal builds add a drawing-only preview. Not
+built: the child's-day moment (section 8, item 3) and a family picker. The text below is the proposal as Roger answered it; the
+phase 2 entry of `docs/progress.md` lists the choices made in building it. Roger answered "可以" to every recommendation of section 11 (docs/progress.md, "Takeover audit and
 fixes"). Phase 1 (no UI): the rule ships in Insights as `DailyFigureAge` (rules version 1.0.0; named so because FigureRig already has
 a `FigureAge`, the resolver's age scale) with the level `FigureAgeLevel` in VitalsCore; each morning's settlement records the level
 once, in shadow, as a `figureAgeShadow` event (a separate append-only record, not yet a `DailyReport` field, so no stored report is

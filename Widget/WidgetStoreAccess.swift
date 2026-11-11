@@ -1,6 +1,9 @@
 import Foundation
 import os
+import SceneEngine
+import SceneRendering
 import Storage
+import VitalsCore
 import WidgetCore
 
 /// widget 进程读库的生产装配（规格 11.6）：App Group 容器 → 存储 URL（只拼路径，不建目录）→ schema 标记比对 →
@@ -47,6 +50,29 @@ enum WidgetStoreAccess {
             now: { Date() },
             calendar: .current
         )
+    }
+
+    /// The body the widget's figure draws for `parameters` at `date` (the figure's daily age, phase 2, 11 November 2026): the day's
+    /// age from the snapshot (`SceneParameters.figureAge`) in the person's figure family (`FigureFamilyPreference`, the main app's
+    /// preferences in the App Group), resolved as Home resolves it (`SceneFigureBody.resolved(family:level:)`); nil, the reference.
+    /// A sketched figure keeps the reference. Every family draws it, the Lock Screen's included (the same figure layer in one ink).
+    /// In the Beta and Internal builds (`LONGROAD_FREE`) a preview chosen in the app's Settings for today stands in
+    /// (`FigureAgeOverride`, App Group key `LongroadFigureAgePreview`, the app's `FigureAgePreviewSetting.key`); the public
+    /// Release build compiles none of it (`tools/check-release-harness.sh`).
+    static func figureBody(for parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
+        let defaults: UserDefaults? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)
+        let family: String = defaults.map(FigureFamilyPreference.family(in:)) ?? FigureFamilyPreference.defaultFamily
+        let sketched: Bool = parameters.sketch.contains(.figureSketch)
+        let recorded: FigureAgeLevel? = sketched ? nil : parameters.figureAge
+        #if LONGROAD_FREE
+        let preview: FigureAgeOverride? = FigureAgeOverride.decoded(defaults?.data(forKey: "LongroadFigureAgePreview"))
+        let level: FigureAgeLevel? = FigureAgeOverride.drawn(
+            recorded: recorded, override: preview, sketched: sketched, at: date, calendar: .current
+        )
+        #else
+        let level: FigureAgeLevel? = recorded
+        #endif
+        return SceneFigureBody.resolved(family: family, level: level)
     }
 
     /// App Group 里的存储文件；容器拿不到（entitlement 缺失）为 nil——按「app 从没开过库」给占位，不退回别的路径。

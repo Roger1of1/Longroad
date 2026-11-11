@@ -94,4 +94,24 @@ struct AppPreferencesTests {
         let merged = AppStateBackup.mergedPreferences(local: AppPreferences(), backup: optedOut)
         #expect(merged.bodyAgeOptOut)
     }
+
+    @Test("The figure family seam: default first, not encoded while default (stored JSON unchanged), round-trips and restores")
+    func figureFamily() throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let plain = AppPreferences()
+        #expect(plain.figureFamily == AppCoreConstants.Settings.defaultFigureFamily && plain.figureFamily == "first")
+        let plainJSON = String(decoding: try encoder.encode(plain), as: UTF8.self)
+        #expect(!plainJSON.contains("figureFamily"))
+        #expect(try JSONDecoder().decode(AppPreferences.self, from: Data(plainJSON.utf8)) == plain)
+        var chosen = plain
+        chosen.figureFamily = "woman"
+        let chosenJSON = String(decoding: try encoder.encode(chosen), as: UTF8.self)
+        #expect(chosenJSON.contains(#""figureFamily":"woman""#))
+        #expect(try JSONDecoder().decode(AppPreferences.self, from: Data(chosenJSON.utf8)) == chosen)
+        // An empty or unreadable value reads the default.
+        #expect(try JSONDecoder().decode(AppPreferences.self, from: Data(#"{"figureFamily":""}"#.utf8)).figureFamily == "first")
+        #expect(try JSONDecoder().decode(AppPreferences.self, from: Data(#"{"figureFamily":3}"#.utf8)).figureFamily == "first")
+        #expect(AppStateBackup.mergedPreferences(local: plain, backup: chosen).figureFamily == "woman")
+    }
 }

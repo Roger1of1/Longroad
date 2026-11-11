@@ -1,4 +1,5 @@
 import Foundation
+import ModelEngine
 import VitalsCore
 
 /// The figure's daily age: each morning, once last night has settled, one of three ages (`FigureAgeLevel`: child, middle, old)
@@ -51,9 +52,18 @@ public enum DailyFigureAge {
         var history: [HistoryEntry] = []
         var previous: (day: Int, level: FigureAgeLevel)?
         var lastDay: Int?
-        for morning in mornings {
-            if let lastDay, morning.day <= lastDay { continue }
-            lastDay = morning.day
+        var reference: [ReferenceNight] = []
+        for original in mornings {
+            if let lastDay, original.day <= lastDay { continue }
+            lastDay = original.day
+            var morning = original
+            if parameters.heartReferenceWeight != 0 {
+                reference.removeAll { $0.day < morning.day - Constants.recentReferenceNights }
+                morning.inputs = referenced(original.inputs, against: reference, weight: parameters.heartReferenceWeight)
+                if ReferenceNight.counts(original.inputs) {
+                    reference.append(ReferenceNight(day: original.day, inputs: original.inputs))
+                }
+            }
             history.removeAll { $0.day < morning.day - Constants.historyDays }
             let raw = score(morning.inputs, parameters: parameters)
             let isLuteal = morning.inputs.labels.contains(.luteal)
@@ -69,6 +79,16 @@ public enum DailyFigureAge {
             }
             let yesterday = previous.flatMap { $0.day == morning.day - 1 ? $0.level : nil }
             let outcome: Outcome
+            if parameters.strainDayScored, score.override == .strain {
+                // Part C of the picture-combinations preregistration (lab only): the strain morning is ranked like any day,
+                // never a child, and stays out of the history.
+                outcome = strainScoredOutcome(
+                    morning: morning, history: history, yesterday: yesterday, parameters: parameters
+                )
+                result.append(outcome)
+                previous = (morning.day, outcome.level)
+                continue
+            }
             if let override = score.override {
                 let level: FigureAgeLevel = override == .travel ? .middle : .old
                 outcome = Outcome(
@@ -97,6 +117,83 @@ public enum DailyFigureAge {
             result.append(outcome)
             previous = (morning.day, outcome.level)
         }
+        return result
+    }
+
+    /// Part C (`Parameters.strainDayScored`): a strain morning's level from its own score, never a child. An unwell or travel label
+    /// decides the day as it would without the strain (old, middle); no score leaves the override's old day. The cycle adjustment
+    /// is not applied (a strain morning's score is read as it is). Nothing enters the history.
+    static func strainScoredOutcome(
+        morning: Morning, history: [HistoryEntry], yesterday: FigureAgeLevel?, parameters: Parameters
+    ) -> Outcome {
+        var withoutStrain = parameters
+        withoutStrain.strainOverride = false
+        let scored = score(morning.inputs, parameters: withoutStrain)
+        if let override = scored.override {
+            let level: FigureAgeLevel = override == .travel ? .middle : .old
+            return Outcome(
+                day: morning.day, level: level, basis: .override, reason: override, score: scored, percentile: nil,
+                historyCount: history.count, cycleShift: nil
+            )
+        }
+        guard let value = scored.value else {
+            let forced = score(morning.inputs, parameters: parameters)
+            return Outcome(
+                day: morning.day, level: .old, basis: .override, reason: .strain, score: forced, percentile: nil,
+                historyCount: history.count, cycleShift: nil
+            )
+        }
+        var level: FigureAgeLevel
+        var percentile: Double?
+        let basis: Basis
+        if parameters.usesHistory, history.count >= Constants.minimumHistory {
+            let p = Self.percentile(of: value, in: history.map(\.value))
+            level = Self.level(percentile: p, previous: yesterday, parameters: parameters)
+            percentile = p
+            basis = .history
+        } else {
+            level = fallbackLevel(value)
+            basis = .fallback
+        }
+        if level == .child { level = .middle }
+        return Outcome(
+            day: morning.day, level: level, basis: basis, reason: .strain, score: scored, percentile: percentile,
+            historyCount: history.count, cycleShift: nil
+        )
+    }
+
+    /// One night of part B's recent reference: its day and its three heart z's as the engine gave them.
+    struct ReferenceNight: Sendable, Equatable {
+        let day: Int
+        let hrvZ: Double?
+        let rhrZ: Double?
+        let respiratoryZ: Double?
+
+        init(day: Int, inputs: Inputs) {
+            self.day = day
+            hrvZ = finite(inputs.hrvZ)
+            rhrZ = finite(inputs.rhrZ)
+            respiratoryZ = finite(inputs.respiratoryZ)
+        }
+
+        /// A reference night: not acute yellow and no label the engine's lagged baseline excludes (spec §7.1).
+        static func counts(_ inputs: Inputs) -> Bool {
+            !inputs.acuteIsYellow && inputs.labels.isDisjoint(with: EngineParameters.Baseline.excludedLabels)
+        }
+    }
+
+    /// Part B (`Parameters.heartReferenceWeight`): each heart z minus `weight` × its mean over the reference nights (the previous
+    /// `recentReferenceNights` calendar days; at least `recentReferenceMinimum` finite values, else that z is no reading).
+    static func referenced(_ inputs: Inputs, against reference: [ReferenceNight], weight: Double) -> Inputs {
+        func shifted(_ z: Double?, _ values: [Double]) -> Double? {
+            guard let z = finite(z), values.count >= Constants.recentReferenceMinimum else { return nil }
+            let mean = values.reduce(0, +) / Double(values.count)
+            return z - weight * mean
+        }
+        var result = inputs
+        result.hrvZ = shifted(inputs.hrvZ, reference.compactMap(\.hrvZ))
+        result.rhrZ = shifted(inputs.rhrZ, reference.compactMap(\.rhrZ))
+        result.respiratoryZ = shifted(inputs.respiratoryZ, reference.compactMap(\.respiratoryZ))
         return result
     }
 

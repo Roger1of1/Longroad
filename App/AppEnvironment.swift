@@ -375,6 +375,9 @@ final class AppEnvironment {
             actionLines: { await actionLines.current.lines(at: $0) },
             writeFence: writeFence,
             language: AppLanguage.current,
+            // LP4 Step C (SceneEngine 3.11.0, Roger's go of 10 November 2026): the figure's spirit follows current energy, the
+            // latest valid energy answer or else the body's prediction. `.morningTier` here is the rollback.
+            spiritPolicy: .currentEnergy,
             // WidgetKit does not count reloads while the app is in the foreground (`ReloadBudget`, reason `.foreground`).
             appInForeground: { foreground.isActive }
         )

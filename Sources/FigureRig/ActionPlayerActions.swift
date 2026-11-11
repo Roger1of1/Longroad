@@ -693,6 +693,8 @@ extension FigureActionPlayer {
         var own = [Double](repeating: 0, count: FigureClip.Bone.allCases.count)
         var targets: [TargetSample] = []
         var swaps = SwapList()
+        // A body holding a prop keeps its near hand as drawn, on the prop.
+        let holds = skeleton.hold != nil
         var drawOrder: FigureClip.DrawOrder?
         var locks: [(side: Int, value: Double, weight: Double)] = []
         var springList: [(settings: [(FigureClip.SpringName, [(FigureClip.SpringField?, Double)])], weight: Double)] = []
@@ -740,7 +742,7 @@ extension FigureActionPlayer {
                     if clipWeight <= 0 { tracks[tr][k].captures[e.index] = nil }
                 }
                 if w >= 0.5 {
-                    for (slot, keys) in clip.swaps {
+                    for (slot, keys) in clip.swaps where !(holds && slot == FigureSlot.handNear.rawValue) {
                         if let v = FigureClip.value(of: keys, at: t) { swaps.set(slot, v) }
                     }
                     if !clip.clip.order.isEmpty, let v = FigureClip.value(of: clip.clip.order, at: t) { drawOrder = v }
@@ -850,6 +852,10 @@ extension FigureActionPlayer {
             kin.headFromChannels(&j, p)
             for s in targets where s.effector.isHand && s.weight > 0 && s.onHead { reachHand(&j, s, p) }
         }
+        // A body holding a prop: the near arm on it, whatever the walk and the clips did (the lab's `holdArm`), planted where the
+        // locomotion puts its tip (`plantNow`).
+        let plan = plantNow(walkShare: base.walkShare, rootX: p[C.rootX], ownRoot: own[FigureClip.Bone.root.index])
+        skeleton.plantArm(&j, plan: plan, walk: base.walkShare, tangent: tangent)
         j.phase = loco.mode == .walk ? loco.walk.phase : 0
         return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps,
                            blink: auto.blinkState(clock: clock, shape: options.blinkShape), look: look, drawOrder: drawOrder, walkShare: base.walkShare,

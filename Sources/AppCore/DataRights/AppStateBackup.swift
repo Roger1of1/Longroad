@@ -145,6 +145,7 @@ public enum AppStateBackup {
         merged.rhythmOverrides = backup.rhythmOverrides
         merged.experimentEnabled = backup.experimentEnabled
         merged.bodyAgeOptOut = backup.bodyAgeOptOut
+        merged.figureFamily = backup.figureFamily
         return merged
     }
 

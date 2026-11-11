@@ -50,10 +50,42 @@ struct FigureBodyRenderingTests {
     @Test("Release draws the reference: no body in the environment, the catalog resolves to the reference, a body without its images is not drawn")
     func release() throws {
         #expect(EnvironmentValues().sceneFigureBody == nil)
-        for age in FigureAge.allCases { #expect(SceneFigureBody.resolved(family: FigureBodyCatalog.referenceFamily, age: age) == nil) }
+        for age in FigureAge.allCases {
+            #expect(SceneFigureBody.resolved(family: FigureBodyCatalog.referenceFamily, age: age, catalog: .reference) == nil)
+        }
+        // The bundled catalog, which the wiring of the choice of body reads: the painted ages of the first family (the older man,
+        // the grown-up), the reference for the others.
+        let painted: [FigureAge: String] = [.old: "old", .middle: "middle"]
+        for age in FigureAge.allCases {
+            #expect(SceneFigureBody.resolved(family: FigureBodyCatalog.referenceFamily, age: age)?.body.id == painted[age], "\(age)")
+        }
         #expect(SceneFigureBody.bundled("test_elder") == nil && SceneFigureBody.bundled("young") == nil)
         // The test runner's bundle has none of the elder's images: not whole, so not drawn.
         let elder = SceneFigureBody(body: try Self.testBody("test_elder"), imagesIn: .main)
         #expect(!elder.isComplete)
+    }
+
+    @Test("the older man ships whole: his table and every image in the bundles, his cane drawn, his calmer standing picks")
+    func older() throws {
+        let old = try #require(SceneFigureBody.bundled("old"))
+        #expect(old.isComplete && old.body.age == "old" && old.body.imageKeys.contains("cane"))
+        let source = try #require(FigurePoseSources.source(for: old.body) as? RigPoseSource)
+        #expect(source.triggers == FigurePoseSources.triggers?.forAge("old") && source.triggers?.table(for: "standing") == .older)
+        let pose = source.pose(for: Self.request(posture: .standing, time: 2_000))
+        #expect(pose.parts.contains { $0.image == "cane" })
+    }
+
+    @Test("the grown-up ships whole: his table and every image in the bundles, his coat's skirt drawn over the legs and under the pelvis")
+    func grownUp() throws {
+        let middle = try #require(SceneFigureBody.bundled("middle"))
+        #expect(middle.isComplete && middle.body.age == "middle" && middle.body.imageKeys.contains("skirt"))
+        #expect(SceneFigureBody.resolved(family: FigureBodyCatalog.referenceFamily, age: .middle, catalog: .bundled)?.body.id == "middle")
+        let source = try #require(FigurePoseSources.source(for: middle.body) as? RigPoseSource)
+        #expect(source.triggers == FigurePoseSources.triggers?.forAge("middle"))
+        for posture in [Posture.walking, .standing, .resting] {
+            let images = source.pose(for: Self.request(posture: posture, time: 2_000)).parts.compactMap(\.image)
+            let skirt = try #require(images.firstIndex(of: "skirt"), "\(posture)")
+            #expect(images.firstIndex(of: "thigh_near")! < skirt && skirt < images.firstIndex(of: "pelvis")!, "\(posture)")
+        }
     }
 }

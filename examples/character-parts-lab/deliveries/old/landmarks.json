@@ -1,0 +1,23 @@
+{
+ "_note": "The older man's skeleton (canvas px, y down), set by hand from his parts' overlaps and joint ends (his file has no pivots layer; docs/handoffs/characters.md, 'An unnamed Procreate export'). Near = the back leg and the front arm (see layers.json). The points not listed (crown, hair pivot, tufts, scarf tip) are carried over by the importer.",
+ "hip": [808, 1032],
+ "waist": [835, 830],
+ "neckBase": [919, 612],
+ "headBase": [949, 579],
+ "shoulderN": [875, 690],
+ "elbowN": [865, 888],
+ "wristN": [1045, 955],
+ "shoulderF": [876, 679],
+ "elbowF": [712, 790],
+ "wristF": [655, 975],
+ "kneeN": [806, 1286],
+ "ankleN": [583, 1392],
+ "heelN": [515, 1412],
+ "toeN": [595, 1515],
+ "kneeF": [1010, 1195],
+ "ankleF": [1066, 1442],
+ "heelF": [1038, 1507],
+ "toeF": [1185, 1490],
+ "scarfKnot": [850, 590],
+ "eye": [1048, 562]
+}

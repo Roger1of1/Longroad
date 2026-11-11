@@ -83,6 +83,12 @@ struct HomeDetailSheet: View {
                 BodyAgeDetailPage(readouts: values, model: readouts, revealed: $bodyAgeRevealed, close: close)
             case .road:
                 RoadDetailPage(readouts: values, model: readouts, drawn: drawn, close: close)
+            case .energy:
+                EnergyDetailPage(readouts: values, model: readouts, close: close)
+            case .figureAge:
+                FigureAgeDetailPage(
+                    page: readouts.figureAgePage(drawn: drawn), family: scene.figureFamily, model: readouts, close: close
+                )
             }
         }
     }

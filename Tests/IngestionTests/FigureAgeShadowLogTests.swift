@@ -169,4 +169,41 @@ struct FigureAgeShadowLogTests {
         #expect(try await FigureAgeShadowLog.records(store: store) == records)
         #expect(try await store.events(kind: FigureAgeShadow.eventKind).count == 1)
     }
+
+    @Test("The week strip's backfill records a settled cycle that has none, once, marked backfilled; it never touches a record")
+    func backfillFillsOnceAndNeverOverwrites() async throws {
+        let store = try Self.makeStore()
+        let calendar = Calendar.deterministic(offset: 0)
+        let source = FakeWhoopSource(cycles: [EngineFixtures.cycle(day: 9, isOpen: true), EngineFixtures.cycle(day: 8, updatedAt: 50)])
+        await source.setSleeps([EngineFixtures.sleep(day: 8), EngineFixtures.sleep(day: 9)])
+        await source.setRecovery(EngineFixtures.recovery(day: 8), for: CycleID("9"))
+        await source.setRecovery(EngineFixtures.recovery(day: 9, hrv: 61, updatedAt: 100), for: CycleID("10"))
+        let morning = EngineFixtures.date(day: 10, hour: 7.5)
+        // A morning without a level: the settlement records nothing.
+        let coordinator = SettlementCoordinator(
+            whoop: source, store: store, health: FakeHealthSummary(), engine: FakeEngine(labels: []), age: FixedAge(),
+            now: { morning }, calendar: calendar
+        )
+        #expect(await coordinator.settle(trigger: .foreground) == .settled(CycleID("10")))
+        #expect(try await FigureAgeShadowLog.records(store: store).isEmpty)
+        // Its stored output now gives a level (a travel night): the strip's first need records it once, dated then, marked.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        try await store.appendEvent(
+            cycleID: "10", kind: EngineService.engineRunEventKind,
+            detail: try encoder.encode(Self.output(day: 9, rhrZ: nil, labels: [.travel])), at: morning.addingTimeInterval(60)
+        )
+        let later = morning.addingTimeInterval(3_600)
+        let filled = await FigureAgeShadowLog.backfill(before: later, store: store)
+        #expect(filled.map(\.cycleID) == [CycleID("10")] && filled.allSatisfy(\.isBackfilled))
+        #expect(filled.first?.level == .middle && filled.first?.recordedAt == later)
+        let records = try await FigureAgeShadowLog.records(store: store)
+        #expect(records == filled)
+        // Again: nothing missing, nothing written; the record stays the one the backfill wrote.
+        #expect(await FigureAgeShadowLog.backfill(before: later.addingTimeInterval(600), store: store).isEmpty)
+        #expect(try await store.events(kind: FigureAgeShadow.eventKind).count == 1)
+        // A later settlement of the cycle adds nothing either.
+        #expect(await Self.record(day: 9, output: Self.output(day: 9, rhrZ: 3), kind: .corrected, at: 12, store: store) == nil)
+        #expect(try await FigureAgeShadowLog.records(store: store) == records)
+    }
 }

@@ -31,16 +31,31 @@ public enum FigureAgeShadowAssembler {
     }
 
     /// The record for the settled cycle, or nil when today has no level (no night or sleep reading and no override).
+    /// `backfilled`: the week strip's backfill writes it after the fact (`FigureAgeShadow.backfilled`).
     public static func shadow(
         output: DailyEngineOutput, earlier: [DailyEngineOutput], day: LocalDay, recordedAt: Date, settlementKind: SettlementKind,
-        engineVersion: String = ModelEngine.version
+        engineVersion: String = ModelEngine.version, backfilled: Bool = false
     ) -> FigureAgeShadow? {
         guard let outcome = DailyFigureAge.today(mornings(output: output, earlier: earlier)), outcome.day == output.dayIndex else {
             return nil
         }
         return FigureAgeShadow(
             outcome: outcome, cycleID: output.cycleID, day: day, recordedAt: recordedAt, settlementKind: settlementKind,
-            engineVersion: engineVersion
+            engineVersion: engineVersion, backfilled: backfilled
         )
+    }
+
+    // MARK: - The week strip's backfill (phase 2)
+
+    /// How many settled cycles the week strip shows and the backfill looks at: the last seven mornings.
+    public static let backfillCycles = 7
+
+    /// The cycles the week strip's backfill records (phase 2, 11 November 2026; `FigureAgeShadowLog.backfill`): of the last `limit`
+    /// settled cycles (`settled`, oldest first, each once), those without a record, oldest first. A cycle that has one is never
+    /// touched, and nothing older than the last `limit` is ever recorded after the fact.
+    public static func cyclesToBackfill(settled: [CycleID], recorded: Set<CycleID>, limit: Int = backfillCycles) -> [CycleID] {
+        var seen: Set<CycleID> = []
+        let unique = settled.filter { seen.insert($0).inserted }
+        return unique.suffix(max(0, limit)).filter { !recorded.contains($0) }
     }
 }

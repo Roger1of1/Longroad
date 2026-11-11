@@ -77,6 +77,27 @@ struct FigureAgeSectionTests {
         #expect(Set(evaluation.days.compactMap(\.outcome?.level)) == Set(FigureAgeLevel.allCases))
     }
 
+    @Test("A record the week strip wrote later is shown as b and left out of the comparison")
+    func backfilledLeftOut() throws {
+        let replayed = DailyFigureAge.outcomes(DailyFigureAge.mornings(Self.outputs.map(DailyFigureAge.Night.init(output:))))
+        let level91 = try #require(replayed.first { $0.day == 91 }?.level)
+        let other: FigureAgeLevel = level91 == .old ? .child : .old
+        let plain = Self.shadow(91, level: other)
+        let filled = FigureAgeShadow(
+            engineVersion: plain.engineVersion, cycleID: plain.cycleID, day: plain.day, dayIndex: plain.dayIndex,
+            recordedAt: plain.recordedAt, settlementKind: plain.settlementKind, level: other, basis: plain.basis, reason: plain.reason,
+            score: plain.score, night: plain.night, sleepLength: nil, bedtime: nil, movement: nil, cycleShift: nil,
+            percentile: plain.percentile, historyDays: plain.historyDays, backfilled: true
+        )
+        let evaluation = Section.evaluate(rows: Self.rows, outputs: Self.outputs, recorded: [filled])
+        let day = try #require(evaluation.days.first { $0.row == 91 })
+        #expect(day.isBackfilled && day.agrees == nil)
+        let text = Section.render(rows: Self.rows, outputs: Self.outputs, recorded: [filled])
+        #expect(text.contains("1 of them written later for the week strip, b, left out of the comparison"))
+        #expect(text.contains("the replay agrees on 0 and differs on 0"))
+        #expect(text.contains("(backfilled) |"))
+    }
+
     @Test("The rendering: the strip one character a day, the summary lines, a table row per day; deterministic")
     func rendering() throws {
         let recorded = [Self.shadow(129, level: .old)]
