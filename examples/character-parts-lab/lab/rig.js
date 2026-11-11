@@ -963,15 +963,18 @@ function bones(J) {
     b['farm' + i] = boneT(A.e, A.w, a.elbow, a.wrist, false);
     b['hand' + i] = boneT(A.w, add(A.w, sub(A.w, A.e)), a.wrist, add(a.wrist, mul(norm(sub(a.hand, a.wrist)), len(sub(A.w, A.e)))), false);
   });
-  // The held prop: the near hand's map, or laid on the ground beside the near foot (J.caneDown): its grip end ahead of the toe, its tip
-  // further along the slope, a rigid turn of the drawn prop
+  // The held prop: the near hand's map, or the prop standing behind the seated figure (J.caneDown): its tip on the ground behind the
+  // hips, its top leaning in towards the back, a rigid turn of the drawn prop; the two placements blended by
+  // turning and moving the prop, not by mixing their matrices
   b.cane = b.hand0;
   if (HOLD && J.caneDown > 0) {
-    const toward = Math.atan2(Math.tan(slopeShown * D2R), 1), t = toward - PROP_DIR, c = Math.cos(t), s = Math.sin(t);
-    const gx = J.leg[0].ankle.x + CANE_AHEAD, grip = { x: gx, y: groundY(gx) + CANE_LIFT }, g0 = ARM[0].w;
-    const laid = (x, y) => [grip.x + c * (x - g0.x) - s * (y - g0.y), grip.y + s * (x - g0.x) + c * (y - g0.y)];
-    const w = J.caneDown, held = b.hand0;
-    b.cane = (x, y) => { const p = held(x, y), q = laid(x, y); return [p[0] + (q[0] - p[0]) * w, p[1] + (q[1] - p[1]) * w]; };
+    const tipX = J.hip.x - CANE_BEHIND, ground = groundY(tipX), lean = CANE_LEAN;
+    const tip = { x: tipX, y: ground }, grip = { x: tip.x + PROP_LEN * Math.sin(lean), y: tip.y + PROP_LEN * Math.cos(lean) }, g0 = ARM[0].w;
+    const turn = Math.atan2(tip.y - grip.y, tip.x - grip.x) - PROP_DIR, held = b.hand0, w = J.caneDown;
+    const hg = held(g0.x, g0.y), hTurn = Math.atan2(held(g0.x + 1, g0.y)[1] - hg[1], held(g0.x + 1, g0.y)[0] - hg[0]);
+    const angle = hTurn + wrapR(turn - hTurn) * w, px = hg[0] + (grip.x - hg[0]) * w, py = hg[1] + (grip.y - hg[1]) * w;
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    b.cane = (x, y) => [px + ca * (x - g0.x) - sa * (y - g0.y), py + sa * (x - g0.x) + ca * (y - g0.y)];
   }
   // Rig v2, a skirt's legs (skirtMesh). skirtF: the thigh whose knee is ahead along the pelvis's forward direction, skirtB the
   // other, each the two thighs' maps blended by how far one knee is ahead of the other, so they trade places smoothly where the
@@ -1126,7 +1129,7 @@ const waistMesh = p => { const d = along(p, restHip, restNeck) - PELVIS; const w
 // Z_KNEE of them, as a thigh's mesh) the hem takes the legs' hanging maps (skirtFL, skirtBL). At most four bones a point: the
 // legs' share is whole before the knees' band begins.
 const SKIRT_TURN = 28 * D2R;   // the most a seated coat's back turns back about the hip
-const CANE_AHEAD = 0.6, CANE_LIFT = 0.04;   // a laid prop: its grip end ahead of the near ankle, and off the ground
+const CANE_BEHIND = 0.65, CANE_LEAN = 5 * D2R;   // a prop put down: its tip behind the hips, and how far its top leans in towards the back
 const SKIRT_DEPTH = 0.25, SKIRT_BAND = 0.6, SKIRT_CROSS = 0.08, SKIRT_HANG = [40, 80], SKIRT_SIT = [45, 105];
 const skirtMesh = box => {
   const u = norm(sub(restMid, restHip)), f = { x: u.y, y: -u.x }, depth = q => -dot2(sub(q, restHip), u), fore = q => dot2(sub(q, restHip), f);

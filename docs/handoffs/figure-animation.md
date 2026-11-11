@@ -397,12 +397,12 @@ has the entry ("Figure branches reconciled") with the numbers; the merge commit 
   with seat-safe picks at resting's pace; the breeze drives the hanging scarf, never the hair; everything per body (`FigureBody`,
   `RigSkeleton`, `ClipRetarget`).
 - **The cane with the run and the seat.** `RigSkeleton.holdArm` (and the lab's) is the last word on the near arm. Running, the
-  hold is the walk's pose (the run is the walk solver with another gait). Seated, he puts the cane down: it lies on the ground beside his near foot and his hand is free (open question 5; `GroundSitTests`). The older
+  hold is the walk's pose (the run is the walk solver with another gait). Seated, he puts the cane down: it stands on the ground behind his hips and his hand is free (open question 5; `GroundSitTests`). The older
   body plays `FigurePostureTriggers.older`: his own standing table, and the seats' tables as they are (a standing pick over a seat
   is refused by the stage). The near hand never pushes off the ground when he sits down or stands up; the cane is his support.
 - **Three bodies in Release** (main line 3.16.0 to 3.18.0: the morning's age picks the body). Everything above runs on each, on its
   own skeleton. The older man's stepping cane keeps version 1's pose in the run (`WalkGait.isRun`; planted at a run's stride it would
-  vault him), his far arm, still in the walk, swings in the run, and on the seat the cane lies on the ground beside him. The
+  vault him), his far arm, still in the walk, swings in the run, and on the seat the cane stands behind him. The
   grown-up's coat (`skirt`) follows both legs by the main line's binding in the run and on the ground seat. A hand that an IK target
   leaves under the ground (the grown-up's far hand at 0.7 s of `sit_ground_up`: his arm is longer against his body) is rested on the
   ground after the hands are reached (`ClipRetarget.restHands`; lab: the pass after `hands`).
@@ -555,13 +555,18 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    a focus session's end flicks its hands as the arms come down (64 PSD px change of step in a frame, against 20 for Home's picks
    now). Recommended: play the library's calm `stretch` there too (one stretch everywhere); it changes Release's focus end, so it
    waits for Roger.
-5. **The older man's cane when he sits** (11 November 2026; answered by the coordinator's review of the contact sheet, built): he
-   puts it down. As his hips sink (below 1.7 units above the ground) the near hand lowers it and the arm returns to the clips; seated
-   (hips within 0.5 units) the cane lies on the ground beside his near foot along the slope, its grip end 0.6 units ahead of the
-   ankle, tip and top on the ground (`LabJoints.caneDown`, `RigSkeleton.caneDownShare`, `BoneID.cane`; the lab's `caneDownShare`,
-   `b.cane`), his near hand free for the seat's clips and the book; rising, it is taken up again before he stands and the walk's
-   hold resumes. Seated stills show the cane lying. Open: it follows the hips' height, not a clip's beat, so a crouch (a
-   `crouch_tie_shoe` preview) lowers it partly; the lowering is not a drawn motion (a rigid turn, not a hand placing it).
+5. **The older man's cane when he sits** (11 November 2026; the coordinator's reviews, built): he puts it down, and it stays within
+   the body's own reach. As his hips sink (below 1.7 units above the ground) the near hand lowers it and the arm returns to the
+   clips; seated (hips within 0.5 units) the cane stands on the ground behind his hips, its tip 0.65 units behind them and its top
+   leaning 5 degrees in towards his back, clear of his face and the book, his near hand free for the seat's clips
+   (`LabJoints.caneDown`, `RigSkeleton.caneDownShare`, `BoneID.cane`; the lab's `caneDownShare`, `b.cane`); rising, it is taken up
+   again and the walk's hold resumes. The two placements are blended by turning and moving the prop, not by mixing matrices. Seated
+   stills show it. Why behind: lying it reached 108 pt ahead of the ground point at Home's scale (1.7 times the child's), in front
+   of him it crossed his face and the book. Measured through the probe (`run.sh check-picture`, which prints the cane's own reach
+   and the frames over 68 pt): the older man now reaches 67 pt ahead and 53 behind, the cane alone 66 ahead and 46 behind, against
+   the grown-up's 65 and 67 (`FigureBodyFit.measured["old"].reach` is 1.041; the picture lane retunes the layout). The standing
+   plant's reach is 180 px instead of 200 (`holds.plant.stand.ahead`; 170 broke the lab's sit_down plant). Open: the lowering
+   follows the hips' height, not a clip's beat, so a crouch preview lowers it partly, and it is a rigid turn, not a hand placing it.
 6. **The grown-up's coat when he sits** (11 November 2026; built): the back panel hangs from the hip, turned back by at most 28
    degrees and then shortened along its hang until its hem rests on the ground (`FigureSkin.skirtTurn`, the lab's `hung`), so the
    coat pools in a fold at the hips instead of standing out. Not clipped at the ground line: a clip would be a path on the

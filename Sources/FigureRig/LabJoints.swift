@@ -92,7 +92,7 @@ struct LabJoints: Sendable, Equatable {
             headBase: mix(a.headBase, b.headBase), head: mix(a.head, b.head), headAngle: mix(a.headAngle, b.headAngle),
             legs: legs, arms: arms,
             tail: zip(a.tail, b.tail).map { mix($0, $1) }, tailAngles: zip(a.tailAngles, b.tailAngles).map { mix($0, $1) },
-            groundY: mix(a.groundY, b.groundY), phase: phase, originX: mix(a.originX, b.originX), tangent: mix(a.tangent, b.tangent)
+            groundY: mix(a.groundY, b.groundY), phase: phase, originX: mix(a.originX, b.originX), tangent: mix(a.tangent, b.tangent), caneDown: mix(a.caneDown, b.caneDown)
         )
     }
 }

@@ -131,9 +131,9 @@ struct FigureSkin {
     static let skirtCross = 0.08
     /// The most a seated coat's back turns back about the hip (radians, 28 degrees); beyond it the panel is shortened instead.
     static let skirtTurn = 28 * RigMath.degree
-    /// A laid prop: where its grip end lies ahead of the near ankle and its lift off the ground (lab units).
-    static let caneAhead = 0.6
-    static let caneLift = 0.04
+    /// A prop put down: its tip behind the hips (lab units) and how far its top leans in towards the back.
+    static let caneBehind = 0.65
+    static let caneLean = 5 * RigMath.degree
     static let skirtHang = (from: 40.0, to: 80.0)
     /// The hip's flexion (degrees, the lab's `SKIRT_SIT`) over which the coat's back turns from the thigh behind to hanging from
     /// the hip (its rest pose carried with the hip, unturned): seated or crouching it hangs down instead of folding over the hips.
@@ -375,15 +375,22 @@ struct FigureSkin {
             b[BoneID.hand(side).rawValue] = bone(drawn.wrist, drawn.wrist + (drawn.wrist - drawn.elbow), arm.wrist,
                                                  arm.wrist + (arm.hand - arm.wrist).normalized * forearm, stretch: false)
         }
-        // The held prop: the near hand's map, or the prop laid on the ground (the lab's `b.cane`): its grip end ahead of the near
-        // foot's toe, its tip further along the slope, a rigid turn of the drawn prop.
+        // The held prop: the near hand's map, or the prop standing behind the seated figure, its tip on the ground behind the hips and
+        // its top leaning in towards his back (the lab's `b.cane`), a rigid turn of the drawn prop; the two placements blended by
+        // turning and moving the prop, not by mixing their matrices. (In front of him it would cross his face and the book, and
+        // lying down it would reach 1.6 times the body's own reach.)
         var cane = b[BoneID.handNear.rawValue]
         if K.hold != nil, j.caneDown > 0 {
-            let toward = atan2(j.tangent, 1), turn = toward - K.propDirection, c = cos(turn), s = sin(turn)
-            let x = j.legs.near.ankle.x + Self.caneAhead
-            let grip = Vec2(x: x, y: j.groundY + j.tangent * (x - j.originX) + Self.caneLift), g0 = K.arms.near.wrist
-            let laid = RigAffine(a: c, b: s, c: -s, d: c, tx: grip.x - (c * g0.x - s * g0.y), ty: grip.y - (s * g0.x + c * g0.y))
-            cane = cane.mixed(laid, j.caneDown)
+            let tipX = j.hip.x - Self.caneBehind, ground = j.groundY + j.tangent * (tipX - j.originX), lean = Self.caneLean
+            let tip = Vec2(x: tipX, y: ground), length = K.propLength, g0 = K.arms.near.wrist
+            let grip = Vec2(x: tip.x + length * sin(lean), y: tip.y + length * cos(lean))
+            // the drawn prop runs from the grip to the tip along `propDirection`; here from the grip down to the tip
+            let turn = atan2(tip.y - grip.y, tip.x - grip.x) - K.propDirection
+            let held = cane
+            let heldTurn = atan2(held.b, held.a), heldGrip = held.apply(g0)
+            let angle = heldTurn + ScarfModel.wrapRadians(turn - heldTurn) * j.caneDown
+            let place = RigMath.lerp(heldGrip, grip, j.caneDown), ca = cos(angle), sa = sin(angle)
+            cane = RigAffine(a: ca, b: sa, c: -sa, d: ca, tx: place.x - (ca * g0.x - sa * g0.y), ty: place.y - (sa * g0.x + ca * g0.y))
         }
         b[BoneID.cane.rawValue] = cane
         // Rig v2, a skirt's legs (the lab's `bones`): the two thighs' maps blended by how far the near knee is ahead of the far

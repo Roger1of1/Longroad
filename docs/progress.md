@@ -48,7 +48,7 @@ and Roger. SceneRendering **3.19.0**, one note after the main line's 3.18.0 (the
   SceneRendering 3.19.0)**: Release now draws the child, the grown-up or the older man by the morning's age, so everything above runs
   on all three (contact sheet: `docs/specs/ui-mocks/actions/bodies-run-seat.jpg`: each walking, running, resting and reading on
   the gentle slope). Judgment calls: (1) the older man's cane keeps version 1's pose in the run and his far arm swings in it
-  (`WalkGait.isRun`, as a body scales the gait's lengths); on the seat he puts the cane down (it lies on the ground beside his near foot while he is seated, his near hand free; measured by
+  (`WalkGait.isRun`, as a body scales the gait's lengths); on the seat he puts the cane down (it stands on the ground behind his hips while he is seated, his near hand free, so the cane no longer sets the composition: the older man reaches 67 pt ahead and 53 behind at Home's scale, the cane alone 66 and 46, against 108 and 98 before; `FigureBodyFit` reach 1.691 to 1.041; measured by
   `GroundSitTests`); (2) the grown-up's coat hung below the hillside when he sat, so its back panel is turned back about the hip by
   at most 28 degrees and shortened until the hem rests on the ground (`FigureSkin`, the lab's `hung`; `LabJoints.tangent`, `RigSkeleton.skirtHem`; the cane: `LabJoints.caneDown`, `BoneID.cane`; a close-up: `docs/specs/ui-mocks/actions/bodies-sit-stand.mp4`); (3) the grown-up's far
   hand under the ground at 0.7 s of `sit_ground_up` rests on it (`ClipRetarget.restHands`); (4) the seated 30 fps fold check allows one

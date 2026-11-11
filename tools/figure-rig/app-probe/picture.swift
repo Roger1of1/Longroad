@@ -313,6 +313,25 @@ func checkPicture() {
             return String(format: "up %.0f, ahead %.0f, behind %.0f", up, ahead, behind)
         }
         print("picture: \(body?.id ?? "reference") reaches (pt from the ground point, level road, u = 0.5) in everyday frames: \(extent(frames.everyday)); in the stretch: \(extent(frames.stretch)); without the cane: \(extent(frames.everyday, skipping: "cane"))")
+        // The held prop's own reach (pt from the ground point): where in the frames the cane goes furthest ahead and behind, by the
+        // frames' order: five steady runs (walk 72, run 72, stand 600, rest 600, read 600 frames) then the journey at 10 a second.
+        if body != nil, frames.everyday.contains(where: { $0.parts.contains { $0.image == "cane" } }) {
+            var worstAhead = (value: -1000.0, frame: 0), worstBehind = (value: -1000.0, frame: 0)
+            for (k, pose) in frames.everyday.enumerated() {
+                let rects = pose.parts.filter { $0.image == "cane" }.compactMap { drawnBounds($0, placement) }
+                guard let rect = rects.first else { continue }
+                if Double(rect.maxX - placement.origin.x) > worstAhead.value { worstAhead = (Double(rect.maxX - placement.origin.x), k) }
+                if Double(placement.origin.x - rect.minX) > worstBehind.value { worstBehind = (Double(placement.origin.x - rect.minX), k) }
+            }
+            var lines: [String] = []
+            for (k, pose) in frames.everyday.enumerated() where k % 3 == 0 {
+                let rects = pose.parts.filter { $0.image == "cane" }.compactMap { drawnBounds($0, placement) }
+                guard let rect = rects.first else { continue }
+                let ahead = Double(rect.maxX - placement.origin.x), behind = Double(placement.origin.x - rect.minX)
+                if ahead > 68 || behind > 68 { lines.append("\(k):\(Int(ahead))/\(Int(behind))") }
+            }
+            print("picture: \(body!.id)'s cane reaches ahead \(Int(worstAhead.value)) pt (frame \(worstAhead.frame)), behind \(Int(worstBehind.value)) pt (frame \(worstBehind.frame)); frames over 68 pt (frame:ahead/behind): \(lines.prefix(60).joined(separator: " "))")
+        }
         heights.append(String(format: "%@ %.1f pt (highest frame %.1f; height %.3f and reach %.3f of the reference's, placed at %.3f)", body?.id ?? "reference", still, tallest, FigureBodyFit.fit(of: body).height, FigureBodyFit.fit(of: body).reach, FigureBodyFit.scale(of: body)))
     }
     checkShadows()
