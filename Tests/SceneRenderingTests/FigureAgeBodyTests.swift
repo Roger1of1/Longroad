@@ -33,7 +33,18 @@ struct FigureAgeBodyTests {
         #expect(catalog.resolve(family: "first", age: FigureAge(level: .middle)) == FigureBodyCatalog.referenceEntry)
         #expect(catalog.resolve(family: "first", age: FigureAge(level: .child)) == FigureBodyCatalog.referenceEntry)
         // An id the bundle does not hold whole draws the reference.
-        #expect(SceneFigureBody.resolved(family: "first", level: .old, catalog: catalog) == nil)
+        let missing = FigureBodyCatalog([FigureBodyCatalog.Entry(id: "nobody", family: "first", age: .old)])
+        #expect(SceneFigureBody.resolved(family: "first", level: .old, catalog: missing) == nil)
+    }
+
+    @Test("The shipped catalog: an old-timer's day draws the older man with his cane; grown-up's and child's days the reference")
+    func shippedOlderMan() throws {
+        let old = try #require(SceneFigureBody.resolved(family: "first", level: .old))
+        #expect(old.body.id == "old" && old.isComplete && old.body.imageKeys.contains("cane"))
+        #expect(SceneFigureBody.resolved(family: "first", level: .old)?.body === old.body, "loaded once")
+        #expect(SceneFigureBody.resolved(family: "first", level: .middle) == nil)
+        #expect(SceneFigureBody.resolved(family: "first", level: .child) == nil)
+        #expect(SceneFigureBody.resolved(family: "first", level: nil) == nil)
     }
 
     static let calendar: Calendar = {

@@ -60,7 +60,7 @@ extension SceneFigureBody {
     private static let loadedBodies = Mutex<[String: SceneFigureBody?]>([:])
 
     /// The same, with the body tables found in `bundle` added to the shipped catalog (the app's DEBUG build passes its own bundle,
-    /// whose `App/Debug/FigureBodies` hold the TEST-ONLY elder and child), to prove the path from a level to a painted body before
+    /// whose `App/Debug/FigureBodies` hold the TEST-ONLY elder and child; a shipped body at the same age comes first), to prove the path from a level to a painted body before
     /// more ages are painted. The catalog is made once per bundle.
     public static func resolved(family: String, level: FigureAgeLevel?, includingBodiesIn bundle: Bundle) -> SceneFigureBody? {
         resolved(family: family, level: level, catalog: catalog(includingBodiesIn: bundle), bundle: bundle)

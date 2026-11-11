@@ -33,8 +33,9 @@ enum UITestScenario: String {
     /// cloudy (`UITestReadouts.longValues`).
     case homeLongValues
     /// Home on an old-timer's day (the figure's daily age, phase 2, 11 November 2026): the calibrated day with a week of recorded
-    /// ages ending on an old-timer's day from a short night (`UITestReadouts.oldTimer`). DEBUG resolves the old level to the
-    /// TEST-ONLY elder (`FigureBodyChoice`), so the screenshots show the path from the record to a painted body.
+    /// ages ending on an old-timer's day from a short night (`UITestReadouts.oldTimer`). The old level draws the illustrator's
+    /// older man with his cane (the body that ships, `old`; `DrawnFigure`), so the screenshots show the path from the record to a
+    /// painted body.
     case homeOldTimer
 
     /// 启动参数 `-DVUITest x` 由系统放进 `UserDefaults.standard` 的参数域。

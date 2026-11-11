@@ -326,7 +326,8 @@ the figure tests unchanged on 512 KB stacks and the app-probe's `release-poses` 
    its days as soon as it is in `figure-bodies.json`: the older man (`old`, family `first`) on old-timer's days; until the
    middle-aged man is painted, grown-up's days draw the nearest painted age (the younger of two as near: the reference). DEBUG adds
    the TEST-ONLY bodies of `App/Debug/FigureBodies` to the catalog (`SceneFigureBody.resolved(family:level:includingBodiesIn:)`), so
-   the UI-test scenario `homeOldTimer` draws the TEST-ONLY elder; `-DVFigureBody <id>` still wins over the day's age. The family
+   the child level draws `test_child` in DEBUG; the shipped older man comes first at `old`, so the UI-test scenario `homeOldTimer`
+   draws him with his cane; `-DVFigureBody <id>` still wins over the day's age. The family
    picker is not built (one family painted); it writes `AppPreferences.figureFamily`, the one seam. Before this, the person picks
    the figure's family (sex and look: onboarding, then Settings; the default from Health's biological sex) and the day's age level
    (`child`, `middle` or `old`, a daily score against their own normal, 10 November 2026) picks the age. The seam, pure and tested:

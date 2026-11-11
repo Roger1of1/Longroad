@@ -17,7 +17,7 @@
 | 元素 | 画面上是什么 | 代表什么 | 多久变 | 缺数据时 |
 |---|---|---|---|---|
 | 基准年龄 Δ 与区间（底层） | 不直接画；驱动体型、不透明度、年龄行 | 按慢指标折算，比同龄同性别典型人年轻或老几岁 | 每周 | 校准中：app 首页条目给早期估计（Early estimate + 一道刻痕，A10），组件年龄行「校准中」，体型锁持平，小人线稿 |
-| The figure's age (since 11 November 2026, the daily age's phase 2) | Which painting of the person's figure family is drawn: a child, a grown-up or an old-timer (with only the reference painted, the reference every day) | Today against the person's own recent days: last night's heart and sleep, yesterday's steps | Set once each morning at settlement, fixed for the day | No record (no level that morning, a stale or pending picture) or the no-data sketch: the reference figure; body age off: a grown-up every day |
+| The figure's age (since 11 November 2026, the daily age's phase 2) | Which painting of the person's figure family is drawn: a child, a grown-up or an old-timer (today: the older man on old-timer's days, the reference otherwise) | Today against the person's own recent days: last night's heart and sleep, yesterday's steps | Set once each morning at settlement, fixed for the day | No record (no level that morning, a stale or pending picture) or the no-data sketch: the reference figure; body age off: a grown-up every day |
 | 体型 | 脊柱前倾、步幅、背包、拄杖 | 几个月尺度上身体偏年轻还是偏老（since 10 November 2026 the figure's age above replaces it in the picture; only κ is still drawn） | 每周挪一小步，约 3 个月看得出 | 持平档 |
 | 不透明度 α | 小人从略虚到全实（0.7–1.0） | 身体年龄估计的把握 | 每周 | 线稿时改用 0.55 |
 | 坡度 | 坡角 0° / 5° / 11° / 18° | 今天身体的阻力，和自己最近 4 周比 | 每天结算一次，上屏后当天不变 | 缓坡 5° + 虚线 |
@@ -91,9 +91,9 @@
 
 **On the picture**: the figure is the person's figure family painted at today's age, a child, a grown-up or an old-timer
 (`SceneParameters.figureAge`, resolved by `SceneFigureBody.resolved(family:level:)`; the family is `AppPreferences.figureFamily`,
-default the illustrator's first figure). Painted so far: the reference (the child of Roger's words); an older man is being
-imported; a middle-aged man comes later. A level with no painting of its own draws the nearest painted age, so today every level
-draws the reference. The widgets draw the same body from the stored snapshot (every family, the Lock Screen's in one ink); the
+default the illustrator's first figure). Painted so far: the reference (the child of Roger's words) and the older man with his cane
+(`old`); a middle-aged man comes later. A level with no painting of its own draws the nearest painted age (the younger of two as
+near), so an old-timer's day draws the older man and a grown-up's or child's day the reference. The widgets draw the same body from the stored snapshot (every family, the Lock Screen's in one ink); the
 onboarding example keeps the reference.
 
 **In words**: Home's summary line leads with it ("A child's day · Gentle slope · Clear · 62% of today's road"); Notes has "Today's
