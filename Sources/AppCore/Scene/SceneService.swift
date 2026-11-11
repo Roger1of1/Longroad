@@ -699,10 +699,26 @@ public actor SceneService {
         let freshness = SceneInputsBuilder.freshness(settlement: settlement, latestCycle: latestCycle, sleeps: sleeps, now: now)
         let bodyAgeOptOut = AppPreferences.load(from: defaults).bodyAgeOptOut
         let report = try await DailyReportLog.current(store: store, settlement: settlement)
+        let figureAge = freshness == .current ? await recordedFigureAge(cycleID: settlement.cycleID) : nil
         let facts = SceneInputsBuilder.facts(
-            settlement: settlement, report: report, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut
+            settlement: settlement, report: report, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut,
+            figureAge: figureAge
         )
         return (sleeps, freshness, facts, report)
+    }
+
+    /// The figure's age the morning's settlement recorded for `cycleID` (the daily age's phase 2, SceneEngine 3.12.0): the level of
+    /// the cycle's `figureAgeShadow` record (`FigureAgeShadowLog.records`, the earliest per cycle), never recomputed here; nil when
+    /// the cycle has none. A failed read draws the reference figure for this refresh and only logs: the record is the picture's
+    /// detail, not its basis.
+    private func recordedFigureAge(cycleID: String) async -> FigureAgeLevel? {
+        do {
+            let events = try await store.events(kind: FigureAgeShadow.eventKind, cycleIDs: [cycleID])
+            return FigureAgeShadowLog.records(in: events).first { $0.cycleID.rawValue == cycleID }?.level
+        } catch {
+            logger.error("Reading the figure's age record failed, drawing the reference figure: \(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// 开头检查时还解锁、读 `what` 时才锁上：与开头就锁着同一条静默退出路径（不写快照、不 reload、不落 degraded、不缓存 HR_base）。

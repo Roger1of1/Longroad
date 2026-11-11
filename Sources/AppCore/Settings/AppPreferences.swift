@@ -28,6 +28,13 @@ public struct AppPreferences: Sendable, Equatable, Codable {
     /// 体型锁持平且不画年龄的线稿（`SettlementFacts.bodyAgeOptOut`）、日报 / 周报 / 导出不含身体年龄（T19、T24 读它）。年龄照常在后台算，
     /// 再打开时历史都在。旧 JSON 缺键为 false。
     public var bodyAgeOptOut: Bool
+    /// The figure's family: the look the person's figure is painted in (the daily age's phase 2, 11 November 2026;
+    /// `FigureRig.FigureBodyCatalog`'s families, the figure's age picking the age within it). **The one seam a picker will write**:
+    /// only one family is painted (`AppCoreConstants.Settings.defaultFigureFamily`, the illustrator's first figure), so there is no
+    /// picker yet; onboarding or Settings set this when there is a choice. The app's picture and the widgets read it (the widget from
+    /// the same JSON, `WidgetCore.FigureFamilyPreference`). Encoded only when it is not the default, so the stored JSON of everyone
+    /// today is unchanged; older JSON without it reads the default. A restore takes it from the backup.
+    public var figureFamily: String
 
     public init(
         hidesAgeLine: Bool = false,
@@ -37,7 +44,8 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         onboardingCompleted: Bool = false,
         notificationChoice: NotificationChoice? = nil,
         experimentEnabled: Bool = true,
-        bodyAgeOptOut: Bool = false
+        bodyAgeOptOut: Bool = false,
+        figureFamily: String = AppCoreConstants.Settings.defaultFigureFamily
     ) {
         self.hidesAgeLine = hidesAgeLine
         self.selfRatingEnabled = selfRatingEnabled
@@ -47,11 +55,12 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         self.notificationChoice = notificationChoice
         self.experimentEnabled = experimentEnabled
         self.bodyAgeOptOut = bodyAgeOptOut
+        self.figureFamily = figureFamily.isEmpty ? AppCoreConstants.Settings.defaultFigureFamily : figureFamily
     }
 
     private enum CodingKeys: String, CodingKey {
         case hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, onboardingCompleted, notificationChoice
-        case experimentEnabled, bodyAgeOptOut
+        case experimentEnabled, bodyAgeOptOut, figureFamily
     }
 
     public init(from decoder: any Decoder) throws {
@@ -67,6 +76,24 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         notificationChoice = (try? container.decodeIfPresent(NotificationChoice.self, forKey: .notificationChoice)) ?? nil
         experimentEnabled = try container.decodeIfPresent(Bool.self, forKey: .experimentEnabled) ?? defaults.experimentEnabled
         bodyAgeOptOut = try container.decodeIfPresent(Bool.self, forKey: .bodyAgeOptOut) ?? defaults.bodyAgeOptOut
+        let family = (try? container.decodeIfPresent(String.self, forKey: .figureFamily)) ?? nil
+        figureFamily = family.flatMap { $0.isEmpty ? nil : $0 } ?? defaults.figureFamily
+    }
+
+    /// The synthesized encoding's keys, but `figureFamily` only when it is not the default (its type doc).
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(hidesAgeLine, forKey: .hidesAgeLine)
+        try container.encode(selfRatingEnabled, forKey: .selfRatingEnabled)
+        try container.encode(defersAcuteAlertsToWhoop, forKey: .defersAcuteAlertsToWhoop)
+        try container.encode(rhythmOverrides, forKey: .rhythmOverrides)
+        try container.encode(onboardingCompleted, forKey: .onboardingCompleted)
+        try container.encodeIfPresent(notificationChoice, forKey: .notificationChoice)
+        try container.encode(experimentEnabled, forKey: .experimentEnabled)
+        try container.encode(bodyAgeOptOut, forKey: .bodyAgeOptOut)
+        if figureFamily != AppCoreConstants.Settings.defaultFigureFamily {
+            try container.encode(figureFamily, forKey: .figureFamily)
+        }
     }
 
     /// 没存过、或存的内容解不开 → 默认值（与 `ProfileSettings.load` 同一取舍：解不开不是用户能修的错）。
