@@ -40,7 +40,7 @@ and Roger. SceneRendering **3.16.0**, one note after the older man's 3.15.0. Eve
 - **Checks on Linux**: `tools/figure-rig/ci-tests.sh --small-stack` 499 tests in 88 suites passed; app-probe `check` all
   passed (17 release-pose cases as before; the seam and speck checks clean); `intake.py`, `gen_art.py`, `build_figure_parts.py`
   and `sync_clips.py` `--check` clean; the lab tests (test_player 47, test_motion_tune 22, test_smoothness 11, clip_check,
-  test_characters 9, test_run 7, test_scarf 8) pass; the results of `tools/linux-check/run.sh` and the app type-check are below.
+  test_characters 9, test_run 7, test_scarf 8) pass; `tools/linux-check/run.sh` 3028 tests in 444 suites passed (no bitwise-fingerprint failure on this run); `tools/linux-check/app-typecheck/run-all.sh` status 0. Linux cannot verify the Metal path, SwiftUI, a phone's look, the UI tests or the macOS fingerprints.
 - **The Mac round must check**: `SceneRenderingTests` (HomeLivelyTests and the version pin 3.16.0), `FigureRigTests`, the UI
   tests, a look on a phone at the run, the seat (resting and reading) and, with `-DVFigureBody old`, the older man running,
   sitting and standing up with his cane.
