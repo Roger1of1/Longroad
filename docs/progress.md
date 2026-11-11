@@ -287,6 +287,9 @@ docs) were traced through their callers; each fix below was checked against the 
   - **Goldens**: new `tools/figure-rig/fixtures/lab-character-middle.json` (walks, meshes with the skirt, ten sequences, 153
     stills, the skirt's mesh in eight stills; all within 0.0009 px of the lab); the reference's, the test bodies' and the older
     man's bit for bit as before (only their `sources` hashes of `lab/rig.js` moved).
+  - **Renders**: `docs/specs/ui-mocks/characters/middle/` (the check sheet, every clip and pose on him; through the app's pose
+    source 小孩, 大人 and 老人 side by side: walking 6 s, the standing hold with its picks 30 s, resting 15 s, sitting down, kicking
+    a pebble; about 3.9 MB).
   - **Validation (Linux)**: `FIGURE_TESTS_DIR=/tmp/lane-mid/ft tools/figure-rig/ci-tests.sh --small-stack`: 466 tests passed;
     `tools/figure-rig/app-probe/run.sh check`: all passed, "release poses: 16 cases as before"; `intake.py --check --no-tests`,
     `gen_art.py --check`, `build_figure_parts.py --check`: up to date; the lab's `test_player.js` (47), `test_characters.js` (9),
