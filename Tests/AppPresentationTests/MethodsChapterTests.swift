@@ -3,7 +3,10 @@ import AppPresentation
 import Testing
 
 /// 方法页的分章（`MethodsChapter`，Field Notebook 样稿 `p-meth`）：每个主题恰好在一章里、页上的顺序按章连续，记分卡与个人实验各在自己的章末，
-/// 编号与样稿对得上（§ 9 记分卡、§ 10 身体年龄怎么算、§ 22 个人实验）。纯函数，云端探测包里编、跑。
+/// 编号与样稿对得上。纯函数，云端探测包里编、跑。
+///
+/// Numbering: the mock's plus one since the daily age's section (§ 2, 11 November 2026) joined the picture chapter: § 10 the
+/// scorecard, § 11 how body age is figured, § 23 the personal experiment (the mock's § 9, § 10 and § 22).
 @Suite("方法页的分章 MethodsChapter")
 struct MethodsChapterTests {
 

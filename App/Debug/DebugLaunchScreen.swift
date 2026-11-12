@@ -68,7 +68,7 @@ enum DebugLaunchScreen: String {
     case profile
     case walkRhythm
     case privacyPolicy
-    /// 方法页滚到预报记分卡（§ 9，下面紧跟 § 10「身体年龄怎么算」；Field Notebook 样稿 `p-meth2`，截图巡览与无障碍审计用）。
+    /// 方法页滚到预报记分卡（§ 10，下面紧跟 § 11「身体年龄怎么算」；Field Notebook 样稿 `p-meth2`，截图巡览与无障碍审计用）。
     case methodsScorecard
     /// The audit lab (`AuditLabScreen`, DEBUG only): captions in paired layout variants, so `UITests/AuditLabTests` can learn
     /// when the accessibility audit's "Text clipped" check fires for the Field Notebook layouts. Not part of the app; no tour stop.

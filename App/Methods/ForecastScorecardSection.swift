@@ -2,7 +2,7 @@ import AppPresentation
 import SceneEngine
 import SwiftUI
 
-/// 方法页 § 9「How your forecast has done」的内容（D-UI-10 第 10 条；样稿 `p-meth2`：「The scorecard is the Weather sheet's bars with the
+/// 方法页 § 10「How your forecast has done」的内容（D-UI-10 第 10 条；样稿 `p-meth2`：「The scorecard is the Weather sheet's bars with the
 /// second baseline added」）：三条横条——这份预报（钢笔蓝实心）、照抄上一条评分与一直报多云（`ink-3` 斜线，两个简单规则）——各带命中率；
 /// 然后是后端的两句（`ForecastScorecardCopy`：命中率与两个基线并列、结论：比两个都准 / 还说不上 / 不如），结论加粗；最后一句小字说多久评一次、
 /// 最近一次是哪天、每条评分按当时的设置核对（`SceneConstants.Forecast.Calibration.intervalWeeks`、`ForecastScorecard.evaluatedAt`）。

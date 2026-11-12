@@ -4,8 +4,8 @@ import SwiftUI
 
 /// 方法页的本体（`MethodsScreen` 带着组合根构造模型，这里 `@State` 持有；Field Notebook 样稿 `p-meth`，笔记本的最后几页）：页眉「Settings」，
 /// 题记（裁定 R-P6-33，斜体）、标题「Methods & disclaimer」与一句导语；目录按首页的读数分章（`MethodsContentsList`，点一行滚到那一节）；
-/// 正文各节按同一顺序（`MethodsSectionFrame`：章的页边记号、章名与「§ n」、标题、段落）——§ 9 是本人的预报记分卡（横条与结论，
-/// `ForecastScorecardSection`），§ 10 是「身体年龄怎么算」，§ 22 是本人的个人实验（`ExperimentResultsSection`）；页尾免责一次
+/// 正文各节按同一顺序（`MethodsSectionFrame`：章的页边记号、章名与「§ n」、标题、段落）——§ 10 是本人的预报记分卡（横条与结论，
+/// `ForecastScorecardSection`），§ 11 是「身体年龄怎么算」，§ 23 是本人的个人实验（`ExperimentResultsSection`）；页尾免责一次
 ///（`WellnessDisclaimer`）。统计术语只在这一页出现；正文与实验句子是后端句子（模型按注入的语言渲染），页头、目录、章名与两节结果的标签是
 /// 视图字（`methods.*`）。
 ///

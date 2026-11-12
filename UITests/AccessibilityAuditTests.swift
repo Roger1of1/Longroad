@@ -220,7 +220,7 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.unlockedWithHistory, screen: "methods"), anchor: AccessibilityID.Methods.screen)
     }
 
-    /// 方法页滚到 § 9 记分卡（首页样例场景有记分卡：横条、结论）与 § 10。
+    /// 方法页滚到 § 10 记分卡（首页样例场景有记分卡：横条、结论）与 § 11。
     @MainActor
     func testMethodsScorecard() throws {
         try audit(LaunchScenario(.homeCalibrated, screen: "methodsScorecard"), anchor: AccessibilityID.Methods.forecastScorecard)
@@ -331,7 +331,7 @@ final class AccessibilityAuditTests: XCTestCase {
         try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "privacyPolicy"), anchor: AccessibilityID.Settings.privacyPolicyScreen)
     }
 
-    /// Methods' experiment section (§ 8, the personal experiment's status).
+    /// Methods' experiment section (§ 23, the personal experiment's status).
     @MainActor
     func testExperiment() throws {
         try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "experiment"), anchor: AccessibilityID.Methods.experimentStatus)

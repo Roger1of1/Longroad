@@ -50,6 +50,13 @@ and the UI tests passed (100 run, 0 failures); four test targets failed. No engi
   `AppPreferences.figureFamily` is written only when it is not the default, and none of the test's stored values chose one.
   Its "everything set" values now choose a family (`woman`, as `AppPreferencesTests` does), so the strict coverage check reaches
   the member again; the committed samples and the schema are unchanged.
+- **AppPresentationTests** (`MethodsModelTests.swift:60–62`): the expected numbers were the mock's, from before the daily age's
+  section (§ 2, "The figure's age each morning", `MethodsChapter.pageOrder`) joined the picture chapter on 11 November; the
+  model's 10, 11 and 23 are the intended ones (the phase 2 report and `MethodsChapterTests.numbersMatchTheMock`, which that
+  change updated). The test now expects § 2 the figure's age, § 10 the scorecard, § 11 how body age is figured, § 23 the
+  experiment (its title names no number). The comments that numbered the page (the Methods views, the DEBUG screen, the
+  accessibility IDs, the tally marks, the tour and the audit, and the audit's stale "§ 8") and the DEBUG preview's "§ 9" card
+  say the new numbers; references to the mock's own numbering stay. No copy, string or UI test reads a section number.
 
 **Cleanup and consistency (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at `32cb7966`; Roger, 11 November: "这些地方有不合的也可以优化纠错，清理过去文件").**
 No engine output, stored byte or Release drawing changed; the Mac round on `32cb7966` ran in parallel and is not recorded here.
