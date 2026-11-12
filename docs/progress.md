@@ -62,6 +62,15 @@ and the UI tests passed (100 run, 0 failures); four test targets failed. No engi
   placeholder anchored at 04:00, which draws the line art and carries no age, as the test's own "placeholders none" says.
   The planner's copies of `SceneParameters` keep `figureAge` (the age-line-hidden copy passes it, the expansion's `replacing`
   keeps it), so the code was right: the test now checks the planned entries for the age and the anchor for none.
+- **Checks on Linux** (private check directories, the lane's head): `tools/figure-rig/ci-tests.sh --small-stack` 508 tests in
+  90 suites passed (the two new ones among them; 302 s, 347 s before); `app-probe/run.sh check` exit 0 ("release poses: 17
+  cases as before", one picture's 660 frames as before, the seams within the allowed); `tools/linux-check/run.sh` 3,097 tests
+  in 453 suites passed, exit 0, no slow type-check; `app-typecheck/run-all.sh` status 0 (SceneRendering, SceneRenderingTests,
+  AppCoreTests, AppPresentationTests and WidgetCoreTests 0 errors and 0 warnings; only the 6 known UITests Linux gaps). The
+  same IR compiled for arm64 gives frames within 3 % of these (`compose()` 28,736 bytes, `locomotionPose()` 12,512), so the
+  stretch's budget should hold on the Mac. **Needs the Mac round**: the four targets that failed, the Mac's own frames on a
+  real crash path (SceneRendering's are measured here only against the stubs), and `SmallStackTests` on Darwin (its stack
+  probe reads the thread's stack below its own frame; a 4 MB thread, 3 MB painted).
 
 **Cleanup and consistency (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at `32cb7966`; Roger, 11 November: "这些地方有不合的也可以优化纠错，清理过去文件").**
 No engine output, stored byte or Release drawing changed; the Mac round on `32cb7966` ran in parallel and is not recorded here.
