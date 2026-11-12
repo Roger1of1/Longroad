@@ -21,6 +21,13 @@
 **Fixes for the Mac round on `e0c0d134` (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at its result commit
 `d575333e`).** The round built the app and the widget with 0 warnings in all four configurations, the release harness was clean
 and the UI tests passed (100 run, 0 failures); four test targets failed. No engine output, stored byte or drawing changed.
+- **Full Mac round on `6efc4e73` (`c1ae5595`, 12 November 2026): green.** Art direction v2, the daily age on screen, the
+  three painted bodies, the stepping cane, Step C, the cleanup and the four fixes of the round before (the stack overflow on the
+  focus-end stretch, the backup schema's family sample, the Methods numbering, the widget planner test): `swift test` full suite
+  5,187 tests in 799 suites passed (the 2 known issues); app and widget Debug, Release, Internal and Beta 0 warnings; the release
+  harness clean; UI tests 100 run, 19 skipped (the 18 full-check audits and the one before), 0 failures; 184 screenshots. Two
+  earlier attempts that day did not start (the Mac had 12 GB free; the session may not delete files), which is why every round
+  is now confirmed started a few minutes in. Next: the TestFlight build of this head, archived on Roger's Mac.
 - **SceneRenderingTests: a stack overflow (SIGBUS) on a 512 KB worker stack** in `SceneAnimationHoldTests.meshHold()` (the
   per-target re-run also died in "A clock set back by more than a second walks on"). Unoptimized builds give every temporary
   its own stack slot, and copy a struct's whole `self` at every call of a non-mutating method or computed property from a
