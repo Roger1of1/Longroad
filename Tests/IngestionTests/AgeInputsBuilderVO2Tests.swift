@@ -95,7 +95,14 @@ struct AgeInputsBuilderVO2Tests {
 
     @Test("增量 = 全量：VO2 证据只取决于样本与锻炼的集合（顺序无关、重复调用逐位相同）")
     func evidenceIsOrderIndependent() {
-        let samples: [(date: Date, value: Double)] = (0..<14).map { (Self.day(Double($0) * 11 - 160), 40 + Double(($0 * 7) % 5)) }
+        // A loop with explicitly typed steps: the one-expression `map` took about 2.9 s in the Linux type checker
+        // (tools/linux-check/typecheck-time.py).
+        var samples: [(date: Date, value: Double)] = []
+        for index in 0..<14 {
+            let date: Date = Self.day(Double(index) * 11 - 160)
+            let value: Double = 40 + Double((index * 7) % 5)
+            samples.append((date, value))
+        }
         let workouts = (0..<5).map { Self.run(end: Self.day(Double($0) * 30 - 150).addingTimeInterval(-1_200), celsius: 28 + Double($0)) }
         let forward = AgeInputsBuilder.vo2Evidence(samples: samples, workouts: workouts, now: Self.now)
         let backward = AgeInputsBuilder.vo2Evidence(samples: samples.reversed(), workouts: workouts.reversed(), now: Self.now)

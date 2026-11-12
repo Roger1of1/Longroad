@@ -26,6 +26,11 @@ No engine output, stored byte or Release drawing changed; the Mac round on `32cb
   figure tests pass on Linux (506 in 89 suites). The earlier attempt on `32cb7966` did not start: the Mac had 8.7 GB free;
   regenerable caches were cleared (Xcode's default DerivedData, three old round logs, the SwiftPM cache: about 6 GB), leaving
   about 15 GB. Next: the round again, then the TestFlight build.
+- **The three slowest expressions left, broken up** (test code only, the same values): measured with the frontend's timing
+  warnings on Linux, after the `HomeLivelyTests` expression the Mac rejected (10.7 s here), the slowest were three test
+  expressions the Mac had still compiled: `ContributorRankerTests.priorLoadRange`'s 30 feature rows (3.8 s), the waking-time
+  sum inside `CurrentEnergyFreshnessTests.coverage`'s `allSatisfy` closure (3.2 s) and `AgeInputsBuilderVO2Tests`' 14 samples
+  (2.9 s). Rewritten as plain loops and a typed constant; each now under 0.3 s.
 - **Lab pages rebuilt** with the lab's own build (`examples/character-parts-lab/lab/build.py --review --actions`): `walk/walk-review.html`,
   `actions/actions-review.html`, `actions/library.html` and `actions/action-editor.html` under `docs/specs/ui-mocks/` inlined an
   older `rig.js`, clips and art (about 690 lines each); every inline script parses. Their READMEs give the new sizes.
