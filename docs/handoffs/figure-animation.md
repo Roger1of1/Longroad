@@ -725,9 +725,8 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    by stance and relative foot targets") names the feet by stance (`footFront`, `footBack`) and makes foot targets `relative` to
    the captured contact, in both players with goldens; `kick_stone`, `sit_stretch_legs`, `step_forward`, `step_back` and
    `shift_weight` use it (LIBRARY.md). Left: the editor reads and exports version 3 clips but does not author them (its IK handles
-   show a relative target's offsets as positions); hand and hip targets stay absolute. Also: `docs/specs/ui-mocks/walk/walk-review.html`
-   is stale (a rebuild embeds the rig v2 art and changes about 1,500 lines); rebuild it on purpose, after checking the walk page
-   still reads.
+   show a relative target's offsets as positions); hand and hip targets stay absolute. `docs/specs/ui-mocks/walk/walk-review.html`
+   and the actions pages were rebuilt from the current lab on 12 November 2026 (`build.py --review --actions`).
 9. **The review GIFs' loop** shows a small jump, because the secondary motion does not repeat exactly; bake loops after a
    warm-up, as `bake_loop.js` does.
 10. **Round 4 loose ends** (round 5's rig lane, `claude/rig-fixes`, 31 October 2026, settled the ones marked done):
@@ -794,7 +793,7 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
         above; the six sequences with no stop or start are bit-identical; the director fixture's hip in 10 samples. Swift
         matches the lab within 0.0007 px (13 sequences, 5 director runs). No version change: only DEBUG previews play the
         player, and the walk the app draws (SceneRendering 3.3.0) is bit-identical, as with the stand-foot fix.
-      - Not rebuilt: the committed pages that inline `rig.js` (`lab/build.py --actions --review`); rebuild them on merge.
+      - The committed pages that inline `rig.js` were rebuilt on 12 November 2026 (`lab/build.py --actions --review`).
       - Before and after: `docs/specs/ui-mocks/actions/transitions/stop-start/stop-start.gif` (the Home picture's size, and the
         hip and feet ten times larger), on the transitions review page's section 3.
 12. **Later:**

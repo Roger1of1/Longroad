@@ -24,9 +24,9 @@ scratch no longer stalls as the arm drops and its elbow no longer flips for a st
 
 | File | What | Size |
 | --- | --- | --- |
-| `actions-review.html` | Self-contained page: the three actions in context, one under another or one at a time; watercolor or plain background; normal, half or quarter speed. Captions in Chinese. | 2.2 MB |
+| `actions-review.html` | Self-contained page: the three actions in context, one under another or one at a time; watercolor or plain background; normal, half or quarter speed. Captions in Chinese. Rebuilt on 12 November 2026 from the current lab (it inlines today's clips and rig; the GIFs below are the 30 October renders). | 2.7 MB |
 | `action-sit_down.gif`, `action-scratch_head.gif`, `action-stretch.gif` | One full run each (walk in, the action, walk on), 30 fps, 1002 × 624 px; 11.9 s, 9.1 s, 9.8 s. | 2.0–2.4 MB each |
-| `action-editor.html` | A copy of the action editor (labels in Chinese), to open in Safari on a Mac or AirDrop to an iPad: posing by dragging joints with auto-key, a timeline grouped by body part, a graph editor with handles and a velocity view, motion paths, ghosts, a pose library by family with search, a checker, a reference video, "场景预览", and the "状态机" preview of `clips/states.json`; since 31 October 2026 also clip format version 3 (feet by stance, targets relative to where the foot stands, either stand) and another body beside her. Press 「?」 for help. | 3.7 MB |
+| `action-editor.html` | A copy of the action editor (labels in Chinese), to open in Safari on a Mac or AirDrop to an iPad: posing by dragging joints with auto-key, a timeline grouped by body part, a graph editor with handles and a velocity view, motion paths, ghosts, a pose library by family with search, a checker, a reference video, "场景预览", and the "状态机" preview of `clips/states.json`; since 31 October 2026 also clip format version 3 (feet by stance, targets relative to where the foot stands, either stand) and another body beside her. Press 「?」 for help. Rebuilt on 12 November 2026 with `build.py --actions`. | 6.7 MB |
 | `keypose/` | Key poses from the illustrator's sketch (2 November 2026, `claude/keypose-fit`; [the research note](../../../research/2026-11-02-keypose-from-sketch.md)): four test sketches traced from her figure (`*.jpg`, their clicks and truth), the fits (`*-fit.jpg`: the sketch, the rig alone, the rig with the fitted deformation), `scratch_head_keyed.json` (clip format version 5: one deformation keyed at the scratch's peak) and its GIFs beside `scratch_head` (`scratch_head_keyed.gif`, the close-up `scratch_head_keyed-closeup.gif`). | 5.3 MB |
 | `editor-v2-tour.gif` | A 54-second tour of the editor v2 with Chinese captions: posing, the pose library, ghosts, motion paths, the graph, the timeline tools, the checker, the state machine, touch, help. 1024 × 720 px, 8 fps. | 1.6 MB |
 | `editor-v3-tour.gif` | A 35-second tour of what came on 31 October 2026, with Chinese captions: kicking a stone from either stand, a relative target made and dragged, one naming per clip, an old file's version explained and fixed, the pose library's search, another body beside her. 1024 × 720 px, 8 fps. | 1.5 MB |
@@ -52,34 +52,18 @@ layering, the key poses each clip passes through, the art it waits for). Drafts;
 
 | File | What | Size |
 | --- | --- | --- |
-| `library.html` | Self-contained page (Chinese): the chosen action in the app's picture (stopped, or over the walk for the small gestures; seated ones on the stone), the actions by kind with a suggested use, the 35 poses drawn with her parts, the art it waits for and what was left out. | 2.2 MB |
+| `library.html` | Self-contained page (Chinese): the chosen action in the app's picture (stopped, or over the walk for the small gestures; seated ones on the stone), the actions by kind with a suggested use, the 35 poses drawn with her parts, the art it waits for and what was left out. Rebuilt on 12 November 2026 with `build.py --actions`. | 2.8 MB |
 | `library/<clip>.gif` | Per new clip: from just before it to just after it, standing (or seated) at both ends, so it loops on the same pose (`idle_breathe`: one full pass of its loop); the Home picture, 30 fps, 450 × 498 px. | 0.3–1.2 MB each |
 | `library/<clip>-sheet.png` | Per new clip: ten frames evenly over it in a row, 320 px high, the contact sheet it was judged by. | 0.25–0.3 MB each |
 
-## From the app's Swift code (30 October 2026)
+## From the app's Swift code (30 October to 11 November 2026)
 
-The same clips played by the Swift port (`FigureActionPlayer`), and the one action the app plays so far: Roger's decision of
-30 October 2026, a stretch when a focus session ends, then the figure walks on (D-UI-16). Drawn as the app draws Home
-(render_figure_still.py's picture, the figure strip by strip as `WatercolorFigure` draws it) by
-`tools/watercolor-art/render_figure_action.py`. The figure stays at its place on the hill, as on Home.
-
-| File | What | Size |
-| --- | --- | --- |
-| `swift-sit_down.gif`, `swift-scratch_head.gif`, `swift-stretch.gif` | The lab's scenes (`lab/scene.js`: walk, a stop on a foot plant, the clip and its chain, a 0.45 s pause, walk on; `sit_idle` held 2.4 s; seed 7, 5°) with the Swift player, at Home's scale (1 px a point, 386 × 428). Compare them with the lab's `action-*.gif` above (the port matches the lab's player within 0.01 px on its golden frames; here it walks in for 1.2 s, not across the picture). The world slides past the figure, so the placeholder stone comes in from the right. 9.1 s, 6.3 s, 7.0 s. | 1.0–1.5 MB each |
-| `app-focus-end-stretch.gif` | The wired moment, the app's own frames (`RigPoseSource`): half a second of the reading posture (the drawn pose with its book), the session ends, the figure stands and stretches (3 s), steps into the walk, the walk blends in (0.5 s) and walks on. 1.5× Home's scale (579 × 642), 6.2 s. | 1.6 MB |
-| `alive/` | The figure alive in Release (4 November 2026, `claude/figure-alive`; [the notes](../../../research/2026-11-04-figure-alive.md)), the app's own frames (`app-probe/run.sh export-alive`, `tools/watercolor-art/render_figure_alive.py`), captioned in Chinese: `alive-home.gif` (Home at 1 px a point: walk → stand and breathe → a nod → a shift of weight cut by resting → the resting breath → walk, the quiet stretches left out), `alive-closeup.gif` (the nod and the change to resting, close up) and their sheets; `wave-adopted.gif` and its sheet (the wave before and after Roger took the calm one with overlap, in the lab). | 3.7 MB, 3.8 MB, 1.0 MB |
-| `run/` | The run in Release (9 November 2026, `claude/run-cycle`; [the notes](../../../research/2026-11-09-run-cycle.md)), the app's own frames (`app-probe/run.sh export-run`, `tools/watercolor-art/render_figure_walk.py`), captioned in Chinese, each GIF with an MP4 beside it: `run-0deg`, `run-5deg`, `run-11deg`, `run-18deg` (the young body at the four slope tiers), `run-oldest-5deg` (the oldest body), `walk-run-walk` (the change of gait each way); close-ups (`*-closeup`) of the 5° run, the oldest body and the change; `run-stand-run.mp4` (the slow-down to the walk and the blends). | 0.6–2.1 MB a Home GIF, 1.6–4.3 MB a close-up, 0.07–0.3 MB an MP4 |
-| `sit-ground/` | Resting and reading on the ground in Release (9 November 2026, `claude/sit-ground`; [the notes](../../../research/2026-11-09-sit-ground.md)), the app's own frames (`app-probe/run.sh export-sit`, `tools/watercolor-art/render_figure_alive.py`), captioned in Chinese, at 5° and 18°: walking → resting (sitting down, the rest) → reading (the book up) → walking (standing up). `sit-ground-<deg>-closeup.gif` (15 fps) and `.mp4` (30 fps) close up, with a sheet; `sit-ground-<deg>-home.mp4` the whole Home picture. | 2.3 MB, 2.1 MB GIFs; 0.3–0.5 MB each MP4; 0.6 MB sheets |
-
-Stand-in for now, as in the lab: closed eyes and open hands have no art (the parts' own art is drawn). At the session's end the
-figure changes at once from the reading pose to the stretch's stand (the change every posture change has today).
-
-These five files were made on `main` with its first Swift player (format version 1, the lab before rig v2). Since
-`claude/animation-main` (31 October 2026) the app has one player, this branch's (versions 1 to 3, rig v2): the focus-end stretch
-is the same clip and the same hand-over (3.571 s), its standing feet now pinned exactly (the far knee up to 5.5 PSD px from
-these frames, the rest of the body unchanged); the `swift-sit_down` and `swift-scratch_head` scenes play the version 1 clips
-shown here, while the library's own `sit_down` and `scratch_head` are Roger's B picks. Re-render them with the commands below
-when they are next shown.
+The app's own frames (`RigPoseSource`, the figure strip by strip as `WatercolorFigure` draws it), composed off the Mac in Python.
+The first renders here (30 October 2026: `swift-sit_down.gif`, `swift-scratch_head.gif`, `swift-stretch.gif` and
+`app-focus-end-stretch.gif`, the lab's scenes and the focus-end stretch played by `main`'s first Swift player, format version 1)
+were removed on 12 November 2026: that player is retired (the app has had one player since `claude/animation-main`, 31 October
+2026) and the folders below show the figure as Release draws it now. They are in git history (`git show 32cb7966:<path>`), and
+`tools/watercolor-art/render_figure_action.py` renders them again from the current code:
 
 ```sh
 tools/figure-rig/app-probe/run.sh export-clips /tmp/clips.json
@@ -91,6 +75,13 @@ python3 -I tools/watercolor-art/render_figure_action.py --focus-end /tmp/focus-e
 ```
 
 Needs the Swift toolchain (Linux or a Mac) and a Python with Pillow.
+
+| File | What | Size |
+| --- | --- | --- |
+| `alive/` | The figure alive in Release (4 November 2026, `claude/figure-alive`; [the notes](../../../research/2026-11-04-figure-alive.md)), the app's own frames (`app-probe/run.sh export-alive`, `tools/watercolor-art/render_figure_alive.py`), captioned in Chinese: `alive-home.gif` (Home at 1 px a point: walk → stand and breathe → a nod → a shift of weight cut by resting → the resting breath → walk, the quiet stretches left out), `alive-closeup.gif` (the nod and the change to resting, close up) and their sheets; `wave-adopted.gif` and its sheet (the wave before and after Roger took the calm one with overlap, in the lab). | 3.7 MB, 3.8 MB, 1.0 MB |
+| `run/` | The run in Release (9 November 2026, `claude/run-cycle`; [the notes](../../../research/2026-11-09-run-cycle.md)), the app's own frames (`app-probe/run.sh export-run`, `tools/watercolor-art/render_figure_walk.py`), captioned in Chinese, each GIF with an MP4 beside it: `run-0deg`, `run-5deg`, `run-11deg`, `run-18deg` (the young body at the four slope tiers), `run-oldest-5deg` (the oldest body), `walk-run-walk` (the change of gait each way); close-ups (`*-closeup`) of the 5° run, the oldest body and the change; `run-stand-run.mp4` (the slow-down to the walk and the blends). | 0.6–2.1 MB a Home GIF, 1.6–4.3 MB a close-up, 0.07–0.3 MB an MP4 |
+| `sit-ground/` | Resting and reading on the ground in Release (9 November 2026, `claude/sit-ground`; [the notes](../../../research/2026-11-09-sit-ground.md)), the app's own frames (`app-probe/run.sh export-sit`, `tools/watercolor-art/render_figure_alive.py`), captioned in Chinese, at 5° and 18°: walking → resting (sitting down, the rest) → reading (the book up) → walking (standing up). `sit-ground-<deg>-closeup.gif` (15 fps) and `.mp4` (30 fps) close up, with a sheet; `sit-ground-<deg>-home.mp4` the whole Home picture. | 2.3 MB, 2.1 MB GIFs; 0.3–0.5 MB each MP4; 0.6 MB sheets |
+| `bodies-run-seat.jpg`, `bodies-sit-stand.mp4` | The three bodies Release draws (11 November 2026, the third merge of the main line into `claude/aesthetic-figure`; progress, "Figure branches reconciled"): the child, the grown-up and the older man each walking, running, resting and reading on the gentle slope (the contact sheet), and a close-up of sitting down and standing up (the grown-up's coat on the seat, the older man's cane put down behind him). | 0.3 MB each |
 
 ## Rebuild
 

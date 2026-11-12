@@ -12,6 +12,19 @@
 
 ## Art direction v2 integrated (10–11 November 2026, branch `claude/aesthetic`)
 
+**Cleanup and consistency (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at `32cb7966`; Roger, 11 November: "这些地方有不合的也可以优化纠错，清理过去文件").**
+No engine output, stored byte or Release drawing changed; the Mac round on `32cb7966` ran in parallel and is not recorded here.
+- **Lab pages rebuilt** with the lab's own build (`examples/character-parts-lab/lab/build.py --review --actions`): `walk/walk-review.html`,
+  `actions/actions-review.html`, `actions/library.html` and `actions/action-editor.html` under `docs/specs/ui-mocks/` inlined an
+  older `rig.js`, clips and art (about 690 lines each); every inline script parses. Their READMEs give the new sizes.
+- **Superseded review media removed** (10 files, 6.29 MB; in git history at `32cb7966`): `actions/swift-{sit_down,scratch_head,stretch}.gif`
+  and `actions/app-focus-end-stretch.gif` (renders of `main`'s first Swift player, retired since `claude/animation-main`; their own
+  README called them stale), `characters/{middle,old}/rest.mp4` and `rest-sheet.png` (resting drawn standing, before every body sat
+  on the ground: `actions/bodies-run-seat.jpg` and `bodies-sit-stand.mp4` show it now), and `characters/{middle,old}/check.jpg`
+  (byte copies of the lab's `examples/character-parts-lab/characters/<id>/check.jpg`, which the READMEs now link). Kept, though
+  older: every set a decision, handoff, research note or tuning log links (`yellow-pad/png/v1`, `v2`: D-UI-15 and the mock's
+  build read them; `home-clarity/png`: D-UI-14's frames; `transitions/`, `tuning-examples/`: `clips/TUNING-LOG.md`).
+
 Roger, 10 November 2026: "现在用你的判断来升级审美与动画（包括人物和app UI）", "你觉得不合理的地方规矩也能改", "主要显得顶尖设计而且没有ai味道";
 the same day the picture's 30 fps cap was confirmed a hard limit ("这个不能改，这是硬限制"); 11 November: "按之前的思路". The ruling
 and every rule changed are [D-UI-18](specs/ui-design-decisions.md). `claude/aesthetic` is the work branch
@@ -1949,7 +1962,7 @@ docs) were traced through their callers; each fix below was checked against the 
     a reading session at a desk the recognizer usually gives sitting, so it does not show then); the switch into the stand at the end
     is still a cut; widgets and Reduce Motion keep their stills. The first frame costs about 12 ms, later ones 0.13 ms (Linux,
     optimized). Review media: `docs/specs/ui-mocks/actions/app-focus-end-stretch.gif`, the three clips rendered from the Swift player
-    (`swift-*.gif`), and the walk GIF and `render-rest.png` re-rendered with the eye order and the shared origin. Mac:
+    (`swift-*.gif`; these four removed on 12 November 2026 as renders of the retired player, in git history), and the walk GIF and `render-rest.png` re-rendered with the eye order and the shared origin. Mac:
     `RigPoseSourceStretchTests`; device: the stretch on Home after a session.
   - **LP6 shadow groundwork (`6df8ce9`, `1beb7af`).** Roger let the LP6 protocol's §15 recommendations stand (30 October 2026).
     Issued-forecast records now carry, additively, the full issue-time `ForecastInputs` with their availability, F0-fixed under the
