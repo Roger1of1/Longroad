@@ -146,9 +146,12 @@ public struct FigureActionPlayer: Sendable {
     }
 
     /// The walk: body, spirit, gait, flex, secondary motion and the slope (`loopSeconds` does not apply).
-    public internal(set) var parameters: WalkParameters
+    public internal(set) var parameters: WalkParameters {
+        unsafeAddress { boxedParameters.address }
+        unsafeMutableAddress { boxedParameters.uniqueAddress }
+    }
     public let seed: UInt32
-    public let options: Options
+    public var options: Options { fixed.options }
     /// The clips `play(clip:)` and clips' `next` can name.
     public internal(set) var library: FigureClipLibrary
     /// The animation time of the current pose (s).
@@ -158,15 +161,20 @@ public struct FigureActionPlayer: Sendable {
     /// The body it plays (the reference by default): every clip is written for the reference and retargeted onto another body
     /// (`ClipRetarget`, nil for the reference), whose contacts it keeps.
     public let body: FigureBody
-    let retarget: ClipRetarget?
+    var retarget: ClipRetarget? { fixed.retarget }
 
     let startTime: Double
     /// Steps since `startTime`, including those a long gap skipped; `current` is the frame after them, `previous` the one before.
     var steps = 0
-    // Boxed (`CopyOnWriteBox`): the frames, the locomotion and the automatic state are the player's largest members.
-    @CopyOnWriteBox var previous: PlayerFrame
-    @CopyOnWriteBox var current: PlayerFrame
-    let layout: StripLayout
+    var previous: PlayerFrame {
+        unsafeAddress { boxedPrevious.address }
+        unsafeMutableAddress { boxedPrevious.uniqueAddress }
+    }
+    var current: PlayerFrame {
+        unsafeAddress { boxedCurrent.address }
+        unsafeMutableAddress { boxedCurrent.uniqueAddress }
+    }
+    var layout: StripLayout { fixed.layout }
 
     // The simulation (the lab player's closure state).
     var clock = 0.0
@@ -174,15 +182,24 @@ public struct FigureActionPlayer: Sendable {
     var seatPlace: FigureClip.Seat?
     /// The seat set from outside (the lab's `userSeat`): `reset()` goes back to it.
     var userSeat: FigureClip.Seat?
-    @CopyOnWriteBox var loco: Loco
+    var loco: Loco {
+        unsafeAddress { boxedLoco.address }
+        unsafeMutableAddress { boxedLoco.uniqueAddress }
+    }
     var playable: [String: PlayableClip] = [:]
     var tracks: [[Instance]] = [[], []]
     var queue: [Request] = []
     var lastPose: ChannelPose?
     /// The last step's joints (the lab's `frame.J`): nil before the first step and after a placement or `reset`. Version 3
     /// reads which foot is in front from it.
-    var lastJoints: LabJoints?
-    @CopyOnWriteBox var auto: Automatic
+    var lastJoints: LabJoints? {
+        unsafeAddress { boxedLastJoints.address }
+        unsafeMutableAddress { boxedLastJoints.uniqueAddress }
+    }
+    var auto: Automatic {
+        unsafeAddress { boxedAuto.address }
+        unsafeMutableAddress { boxedAuto.uniqueAddress }
+    }
     /// The spring settings without clips: the defaults and `options.springs`.
     let springBase: SpringTable
     /// The still stand's channels, the reference of `layer.reference: stand` (computed once, as the lab does).
@@ -191,6 +208,36 @@ public struct FigureActionPlayer: Sendable {
     var pendingEvents: [Event] = []
     /// The stills the gap fades measure against (the lab's `stillOf`), by clip name, time, front and slope.
     var stillCache: [String: (joints: LabJoints, rootX: Double)] = [:]
+
+    // MARK: Kept small inline
+
+    // Unoptimized builds copy the whole player into a stack temporary at every call on it, dozens of times in one frame of
+    // the player's own steps or of a still's evaluation (`StillEvaluation`). At 1,120 bytes inline the player overflowed a
+    // 512 KB worker stack on the Mac (12 November 2026, SIGBUS in a focus-end stretch; 4,408 bytes overflowed it on 8 November).
+    // So its largest members live on the heap: the walk's parameters, the two frames, the locomotion, the last step's joints and
+    // the automatic state each in a copy-on-write box (`CopyOnWriteBox`), read and written in place through the properties
+    // above (a property wrapper's own accessors copied the whole value at every read), and what never changes after `init`
+    // shared by reference (`Fixed`). Every value is as before (`SmallStackTests.smallValues` keeps the size in check).
+    private var boxedParameters: CopyOnWriteBox<WalkParameters>
+    private var boxedPrevious: CopyOnWriteBox<PlayerFrame>
+    private var boxedCurrent: CopyOnWriteBox<PlayerFrame>
+    private var boxedLoco: CopyOnWriteBox<Loco>
+    private var boxedLastJoints = CopyOnWriteBox<LabJoints?>(wrappedValue: nil)
+    private var boxedAuto: CopyOnWriteBox<Automatic>
+    private let fixed: Fixed
+
+    /// The options, the retargeting and the strip layout: set once, held by reference.
+    final class Fixed: Sendable {
+        let options: Options
+        let retarget: ClipRetarget?
+        let layout: StripLayout
+
+        init(options: Options, retarget: ClipRetarget?, layout: StripLayout) {
+            self.options = options
+            self.retarget = retarget
+            self.layout = layout
+        }
+    }
 
     static let dt = 1 / stepRate
     private static let defaultLayout = StripLayout(tolerance: FigureRig.defaultStripTolerance, hairBends: true)
@@ -217,24 +264,27 @@ public struct FigureActionPlayer: Sendable {
         walk.loopSeconds = nil
         walk.arms = .round2   // the lab's player walks with the round-2 arm swing
         if !walk.slopeDegrees.isFinite || abs(walk.slopeDegrees) >= 89 { walk.slopeDegrees = 0 }
-        self.parameters = walk
+        boxedParameters = CopyOnWriteBox(wrappedValue: walk)
         self.seed = seed
-        self.options = options
         library = clips
         self.time = time
         startTime = time
         self.stripTolerance = max(0.25, stripTolerance)
         self.body = body
-        retarget = body.isReference ? nil : ClipRetarget(body: body.skeleton, parameters: walk)
-        layout = self.stripTolerance == FigureRig.defaultStripTolerance && body.isReference
-            ? Self.defaultLayout : StripLayout(tolerance: self.stripTolerance, hairBends: true, body: body)
+        let tolerance: Double = max(0.25, stripTolerance)
+        fixed = Fixed(
+            options: options, retarget: body.isReference ? nil : ClipRetarget(body: body.skeleton, parameters: walk),
+            layout: tolerance == FigureRig.defaultStripTolerance && body.isReference
+                ? Self.defaultLayout : StripLayout(tolerance: tolerance, hairBends: true, body: body)
+        )
         tangent = tan(walk.slopeDegrees * RigMath.degree)
-        loco = Loco(slope: walk.slopeDegrees)
-        auto = Automatic(seed: seed)
+        // Each boxed value is made in the box's own frame (`making:`), not in this one, which stays on the stack while the
+        // player places itself (`placeStanding()`: a whole step).
+        boxedLoco = CopyOnWriteBox(making: Loco(slope: walk.slopeDegrees))
+        boxedAuto = CopyOnWriteBox(making: Automatic(seed: seed))
         springBase = SpringTable.base(options.springs)
-        let empty = PlayerFrame.empty
-        previous = empty
-        current = empty
+        boxedPrevious = CopyOnWriteBox(making: PlayerFrame.empty)
+        boxedCurrent = CopyOnWriteBox(making: PlayerFrame.empty)
         for clip in clips.clips.values { playable[clip.name] = PlayableClip(clipsOnBody ? clip : onBody(clip)) }
         placeStanding()
     }

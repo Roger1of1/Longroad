@@ -3,7 +3,11 @@ import Foundation
 /// A clip prepared for playing: its keyed channels of masked bones, its mask per channel and per bone, its targets in
 /// solving order, and (version 2) its foot locks and spring settings. Version 3: a clip that names its feet by stance gets
 /// them by side when an instance starts (`targets(front:)`, `pins(front:)`).
-struct PlayableClip: Sendable {
+///
+/// A final class (12 November 2026): it never changes once made, and as a struct it was 440 bytes that unoptimized builds copied
+/// at every call that reads it, many times in each frame of the still's evaluation (`StillEvaluation`), which overflowed a
+/// 512 KB worker stack on the Mac. Shared by reference, every value is the same.
+final class PlayableClip: Sendable {
     let clip: FigureClip
     /// (channel index, keys) for each keyed channel of a bone whose mask weight is above 0.
     let channels: [(index: Int, keys: [FigureClip.Key])]
@@ -263,6 +267,87 @@ enum SpaceOrigin {
     case frame(ClipKinematics.Axes, turn: Double)
 
     var turn: Double { if case .frame(_, let turn) = self { turn } else { 0 } }
+}
+
+/// What the IK target spaces of a player stand on (the lab's spaces): the seat, the ground's slope and the body's kinematics.
+/// The player's `origin`, `world`, `local`, `supportAngle` and `capture` are these; a still's evaluation (`StillEvaluation`)
+/// keeps one instead of calling through the whole player, which an unoptimized build copies at every call (12 November 2026).
+struct TargetSpaces: Sendable {
+    /// The seat (`FigureActionPlayer.seatPlace`), lab units.
+    let seat: FigureClip.Seat?
+    /// The ground's slope (the tangent of its angle) and its angle, degrees.
+    let tangent: Double
+    let slopeDegrees: Double
+    let kin: ClipKinematics
+
+    var skeleton: RigSkeleton { kin.K }
+
+    func groundY(_ x: Double) -> Double { x * tangent }
+
+    func origin(_ space: FigureClip.Space, anchorX: Double, _ p: ChannelPose, _ j: LabJoints?) -> SpaceOrigin? {
+        switch space {
+        case .ground: return .level(x: anchorX)
+        case .root: return .level(x: p[ChannelPose.rootX])
+        case .seat: return seat.map { .seatTop(x: $0.x, y: groundY($0.x) + $0.height) }
+        case .head:
+            return j.map { .frame(ClipKinematics.Axes($0.headBase, angle: $0.headAngle), turn: -($0.headAngle - skeleton.restHeadAngle)) }
+        case .chest:
+            return j.map { j in
+                let a = ClipKinematics.angleUp(j.spineMid, j.neck)
+                return .frame(ClipKinematics.Axes(j.spineMid, angle: a), turn: -(a - skeleton.restChestAngle))
+            }
+        default:
+            // Version 2 bone spaces: origin at the bone's start, y along it, x to its front.
+            guard let j, let axes = ClipKinematics.boneFrame(space, j) else { return nil }
+            return .frame(axes, turn: kin.boneTurn(space, j))
+        }
+    }
+
+    /// A point given in a space, in the world. Ground and root: x along the level from the origin, y above the ground there.
+    func world(_ origin: SpaceOrigin, _ x: Double, _ y: Double) -> Vec2 {
+        switch origin {
+        case .frame(let axes, _): return axes.point(x: x, y: y)
+        case .level(let ox):
+            let wx = ox + x
+            return Vec2(x: wx, y: groundY(wx) + y)
+        case .seatTop(let ox, let oy): return Vec2(x: ox + x, y: oy + y)
+        }
+    }
+
+    func local(_ origin: SpaceOrigin, _ p: Vec2) -> (x: Double, y: Double) {
+        switch origin {
+        case .frame(let axes, _): return axes.local(p)
+        case .level(let ox): return (p.x - ox, p.y - groundY(p.x))
+        case .seatTop(let ox, let oy): return (p.x - ox, p.y - oy)
+        }
+    }
+
+    func supportAngle(_ space: FigureClip.Space) -> Double { space == .seat ? 0 : slopeDegrees }
+
+    /// The effector's current position in its space (captured when an activation starts): the hip, a foot's contact, a
+    /// hand's wrist (or, with `reach: hand`, its end), or (version 2) the point one unit along the gaze.
+    func capture(_ s: TargetSample, _ origin: SpaceOrigin, _ p: ChannelPose, _ j: LabJoints?) -> Instance.Capture {
+        let e = s.effector
+        if e == .hip {
+            let rootX = p[ChannelPose.rootX]
+            let q = local(origin, Vec2(x: rootX + p[ChannelPose.hipX], y: groundY(rootX) + p[ChannelPose.rootY] + p[ChannelPose.hipY]))
+            return Instance.Capture(x: q.x, y: q.y, roll: 0)
+        }
+        if e.isFoot {
+            let c = kin.contact(j!.legs[e.side], support: supportAngle(s.space), ground: tangent)
+            let q = local(origin, Vec2(x: c.x, y: c.y))
+            return Instance.Capture(x: q.x, y: q.y, roll: c.roll)
+        }
+        if e == .look {
+            let eye = kin.eye(headBase: j!.headBase, headAngle: j!.headAngle)
+            let g = kin.gaze(j!.headAngle) * Double.pi / 180
+            let q = local(origin, Vec2(x: eye.x + cos(g), y: eye.y + sin(g)))
+            return Instance.Capture(x: q.x, y: q.y, roll: 0)
+        }
+        let arm = j!.arms[e.side]
+        let q = local(origin, s.reach == .hand ? arm.hand : arm.wrist)
+        return Instance.Capture(x: q.x, y: q.y, roll: 0)
+    }
 }
 
 /// The swaps of a step, in the order they were first set (a later instance replaces a value in place, as a JS object does).
@@ -590,69 +675,25 @@ extension FigureActionPlayer {
 
     // MARK: - IK target spaces
 
+    /// The player's target spaces now (`TargetSpaces`).
+    var spaces: TargetSpaces {
+        TargetSpaces(seat: seatPlace, tangent: tangent, slopeDegrees: parameters.slopeDegrees, kin: kin)
+    }
+
     func origin(_ space: FigureClip.Space, anchorX: Double, _ p: ChannelPose, _ j: LabJoints?) -> SpaceOrigin? {
-        switch space {
-        case .ground: return .level(x: anchorX)
-        case .root: return .level(x: p[ChannelPose.rootX])
-        case .seat: return seatPlace.map { .seatTop(x: $0.x, y: groundY($0.x) + $0.height) }
-        case .head:
-            return j.map { .frame(ClipKinematics.Axes($0.headBase, angle: $0.headAngle), turn: -($0.headAngle - skeleton.restHeadAngle)) }
-        case .chest:
-            return j.map { j in
-                let a = ClipKinematics.angleUp(j.spineMid, j.neck)
-                return .frame(ClipKinematics.Axes(j.spineMid, angle: a), turn: -(a - skeleton.restChestAngle))
-            }
-        default:
-            // Version 2 bone spaces: origin at the bone's start, y along it, x to its front.
-            guard let j, let axes = ClipKinematics.boneFrame(space, j) else { return nil }
-            return .frame(axes, turn: kin.boneTurn(space, j))
-        }
+        spaces.origin(space, anchorX: anchorX, p, j)
     }
 
-    /// A point given in a space, in the world. Ground and root: x along the level from the origin, y above the ground there.
-    func world(_ origin: SpaceOrigin, _ x: Double, _ y: Double) -> Vec2 {
-        switch origin {
-        case .frame(let axes, _): return axes.point(x: x, y: y)
-        case .level(let ox):
-            let wx = ox + x
-            return Vec2(x: wx, y: groundY(wx) + y)
-        case .seatTop(let ox, let oy): return Vec2(x: ox + x, y: oy + y)
-        }
-    }
+    /// A point given in a space, in the world (`TargetSpaces.world`).
+    func world(_ origin: SpaceOrigin, _ x: Double, _ y: Double) -> Vec2 { spaces.world(origin, x, y) }
 
-    func local(_ origin: SpaceOrigin, _ p: Vec2) -> (x: Double, y: Double) {
-        switch origin {
-        case .frame(let axes, _): return axes.local(p)
-        case .level(let ox): return (p.x - ox, p.y - groundY(p.x))
-        case .seatTop(let ox, let oy): return (p.x - ox, p.y - oy)
-        }
-    }
+    func local(_ origin: SpaceOrigin, _ p: Vec2) -> (x: Double, y: Double) { spaces.local(origin, p) }
 
-    func supportAngle(_ space: FigureClip.Space) -> Double { space == .seat ? 0 : parameters.slopeDegrees }
+    func supportAngle(_ space: FigureClip.Space) -> Double { spaces.supportAngle(space) }
 
-    /// The effector's current position in its space (captured when an activation starts): the hip, a foot's contact, a
-    /// hand's wrist (or, with `reach: hand`, its end), or (version 2) the point one unit along the gaze.
+    /// The effector's current position in its space (`TargetSpaces.capture`).
     func capture(_ s: TargetSample, _ origin: SpaceOrigin, _ p: ChannelPose, _ j: LabJoints?) -> Instance.Capture {
-        let e = s.effector
-        if e == .hip {
-            let rootX = p[ChannelPose.rootX]
-            let q = local(origin, Vec2(x: rootX + p[ChannelPose.hipX], y: groundY(rootX) + p[ChannelPose.rootY] + p[ChannelPose.hipY]))
-            return Instance.Capture(x: q.x, y: q.y, roll: 0)
-        }
-        if e.isFoot {
-            let c = kin.contact(j!.legs[e.side], support: supportAngle(s.space), ground: tangent)
-            let q = local(origin, Vec2(x: c.x, y: c.y))
-            return Instance.Capture(x: q.x, y: q.y, roll: c.roll)
-        }
-        if e == .look {
-            let eye = kin.eye(headBase: j!.headBase, headAngle: j!.headAngle)
-            let g = kin.gaze(j!.headAngle) * Double.pi / 180
-            let q = local(origin, Vec2(x: eye.x + cos(g), y: eye.y + sin(g)))
-            return Instance.Capture(x: q.x, y: q.y, roll: 0)
-        }
-        let arm = j!.arms[e.side]
-        let q = local(origin, s.reach == .hand ? arm.hand : arm.wrist)
-        return Instance.Capture(x: q.x, y: q.y, roll: 0)
+        spaces.capture(s, origin, p, j)
     }
 
     /// A target's origin and channels: keyed channels as sampled, unkeyed ones from the capture (taken now if there is none);
@@ -692,6 +733,11 @@ extension FigureActionPlayer {
     /// then the swaps, the draw order and the blink.
     mutating func compose() -> PlayerFrame {
         typealias C = ChannelPose
+        // What does not change while the step is composed, read once: in a mutating method an unoptimized build copies the
+        // whole player into a stack temporary at every read of a computed property, and this frame read these some forty times.
+        // (Only the targets' captures change here, in `resolve`.)
+        let options: Options = self.options, kin: ClipKinematics = self.kin, skeleton: RigSkeleton = self.skeleton
+        let retarget: ClipRetarget? = self.retarget, auto: Automatic = self.auto, spaces: TargetSpaces = self.spaces
         let base = locomotionPose()
         var p = base.channels
         var own = [Double](repeating: 0, count: FigureClip.Bone.allCases.count)
@@ -813,9 +859,9 @@ extension FigureActionPlayer {
         // Hip targets move the hip before the forward kinematics.
         for s in targets where s.effector == .hip && s.weight > 0 {
             guard let tg = resolve(s, p, nil) else { continue }
-            let q = world(tg.origin, tg.x, tg.y)
+            let q = spaces.world(tg.origin, tg.x, tg.y)
             p[C.hipX] = RigMath.lerp(p[C.hipX], q.x - p[C.rootX], s.weight)
-            p[C.hipY] = RigMath.lerp(p[C.hipY], q.y - groundY(p[C.rootX]) - p[C.rootY], s.weight)
+            p[C.hipY] = RigMath.lerp(p[C.hipY], q.y - spaces.groundY(p[C.rootX]) - p[C.rootY], s.weight)
         }
         var j = kin.forward(p, tangent: tangent)
         for i in 0...1 {
@@ -827,15 +873,15 @@ extension FigureActionPlayer {
         let th = parameters.slopeDegrees
         let feet = loco.mode == .stand ? standPins(own: own, locks: locks) : base.feet
         for f in feet {
-            let foot = kin.foot(FootContact(x: f.x, y: groundY(f.x) + f.lift, roll: f.roll), support: th, ground: tangent)
+            let foot = kin.foot(FootContact(x: f.x, y: spaces.groundY(f.x) + f.lift, roll: f.roll), support: th, ground: tangent)
             kin.leg(&j, f.i, to: foot, weight: f.w, soft: Tuning.legSoft)
         }
         // Another body: the feet of the legs the clips move, and the hands they bring near the ground, where the reference's are.
         retarget?.keepContacts(p, &j, own: own, kin: kin, slope: th, tangent: tangent, legSoft: Tuning.legSoft, armSoft: Tuning.armSoft)
         for s in targets where s.effector.isFoot && s.weight > 0 {
             guard let tg = resolve(s, p, j) else { continue }
-            let q = world(tg.origin, tg.x, tg.y)
-            let foot = kin.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: supportAngle(s.space), ground: tangent)
+            let q = spaces.world(tg.origin, tg.x, tg.y)
+            let foot = kin.foot(FootContact(x: q.x, y: q.y, roll: tg.roll), support: spaces.supportAngle(s.space), ground: tangent)
             kin.leg(&j, s.effector.side, to: foot, weight: s.weight, soft: Tuning.legSoft)
         }
         // Hands, and the look-at: hands in the head's or the neck's space follow the head after the look turns it.
@@ -847,7 +893,7 @@ extension FigureActionPlayer {
             for s in targets where s.effector.isHand && s.weight > 0 && !s.onHead { reachHand(&j, s, p) }
             for s in looks {
                 guard let tg = resolve(s, p, j) else { continue }
-                let point = world(tg.origin, tg.x, tg.y)
+                let point = spaces.world(tg.origin, tg.x, tg.y)
                 let r = kin.look(&p, neck: j.neck, at: point, weight: s.weight)
                 look = LookResult(target: point, weight: r.weight, error: r.error,
                                   eyes: s.eyes == false || r.weight < 0.5 || !r.eyesUp ? nil : "up")

@@ -8,14 +8,29 @@
 /// members (`Loco`, the two `PlayerFrame`s, `Automatic`) keeps the player's own size small; behaviour and every value are
 /// unchanged, because a box is never mutated while shared. `FigureActionStage` boxes its director the same way.
 ///
-/// Reading borrows the value in place (`_read`): reading one field of a boxed value (`loco.mode`, `current.joints`) does not copy
-/// the whole value out first, which an unoptimized build would otherwise do into a stack temporary at every read.
+/// Reading in place (12 November 2026). A property that forwards to a box it keeps through addressors (`address` and
+/// `uniqueAddress`, as the action player's and the walking rig's do) reads one field of the boxed value (`loco.mode`,
+/// `current.joints`) without copying the rest. Used as a property wrapper, the property's own accessors copy the whole value
+/// into a stack temporary at every read in an unoptimized build (a `_read` that yields it does too): twelve copies of the
+/// 2,122-byte `Loco` in one frame of `FigureActionPlayer.locomotionPose()`, part of the stack a focus-end stretch overflowed on
+/// the Mac. The wrapper stays for small or rarely read values (`FigureActionStage.director`, `WalkState.gait`).
 @propertyWrapper
 struct CopyOnWriteBox<Value: Sendable>: Sendable {
-    /// Mutated only through `wrappedValue`'s `_modify`, after `isKnownUniquelyReferenced` made it this value's own.
+    /// Mutated only through `wrappedValue`'s `set` and `_modify` and through `uniqueAddress`, after `isKnownUniquelyReferenced`
+    /// made it this value's own.
     private final class Storage: @unchecked Sendable {
-        var value: Value
-        init(_ value: Value) { self.value = value }
+        /// The value, in memory of its own, so that a read can address it in place for as long as the box is borrowed.
+        let pointer: UnsafeMutablePointer<Value>
+
+        init(_ value: Value) {
+            pointer = UnsafeMutablePointer<Value>.allocate(capacity: 1)
+            pointer.initialize(to: value)
+        }
+
+        deinit {
+            pointer.deinitialize(count: 1)
+            pointer.deallocate()
+        }
     }
 
     private var storage: Storage
@@ -24,18 +39,36 @@ struct CopyOnWriteBox<Value: Sendable>: Sendable {
         storage = Storage(wrappedValue)
     }
 
+    /// A box of `value`, made in the frames of this call (an unoptimized build gives the caller's frame no temporary of it).
+    init(making value: @autoclosure () -> Value) {
+        storage = Storage(value())
+    }
+
+    /// Where the value is, valid while this box is borrowed: for a property that forwards to a box it keeps (the action
+    /// player's, whose reads then load only the fields they read: a property wrapper's own accessors copy the whole value).
+    var address: UnsafePointer<Value> { UnsafePointer(storage.pointer) }
+
+    /// Where the value is for a change, valid while this box is accessed for it: the value made this box's own first (copied
+    /// when the box is shared), as `wrappedValue`'s `_modify` does.
+    var uniqueAddress: UnsafeMutablePointer<Value> {
+        mutating get {
+            if !isKnownUniquelyReferenced(&storage) { storage = Storage(storage.pointer.pointee) }
+            return storage.pointer
+        }
+    }
+
     var wrappedValue: Value {
-        _read { yield storage.value }
+        unsafeAddress { address }
         set {
             if isKnownUniquelyReferenced(&storage) {
-                storage.value = newValue
+                storage.pointer.pointee = newValue
             } else {
                 storage = Storage(newValue)
             }
         }
         _modify {
-            if !isKnownUniquelyReferenced(&storage) { storage = Storage(storage.value) }
-            yield &storage.value
+            if !isKnownUniquelyReferenced(&storage) { storage = Storage(storage.pointer.pointee) }
+            yield &storage.pointer.pointee
         }
     }
 }

@@ -32,7 +32,10 @@ public struct FigureRig: Sendable {
     /// The walk. A change applies from the next step: the slope eases over about a third of a second, as in the lab; a new gait
     /// (the walk turning into the run, `WalkGait.run`, and back) eases in over `WalkSolver.gaitChange` (0.7 s) with the phase
     /// running on and the feet on the ground where they landed; the rest switches at once.
-    public var parameters: WalkParameters
+    public var parameters: WalkParameters {
+        unsafeAddress { boxedParameters.address }
+        unsafeMutableAddress { boxedParameters.uniqueAddress }
+    }
     /// The strip tolerance (PSD px).
     public let stripTolerance: Double
     /// The animation time of the current pose (s).
@@ -41,12 +44,31 @@ public struct FigureRig: Sendable {
     public let body: FigureBody
 
     private let startTime: Double
-    private var state: WalkState
+    private var state: WalkState {
+        unsafeAddress { boxedState.address }
+        unsafeMutableAddress { boxedState.uniqueAddress }
+    }
     /// Steps simulated since `startTime`; `current` holds the joints after them, `previous` the step before.
     private var steps = 0
-    private var previous: LabJoints
-    private var current: LabJoints
+    private var previous: LabJoints {
+        unsafeAddress { boxedPrevious.address }
+        unsafeMutableAddress { boxedPrevious.uniqueAddress }
+    }
+    private var current: LabJoints {
+        unsafeAddress { boxedCurrent.address }
+        unsafeMutableAddress { boxedCurrent.uniqueAddress }
+    }
     let layout: StripLayout
+
+    // Small inline (12 November 2026): the walk's parameters, its state and the last two steps' joints live on the heap, each
+    // in a copy-on-write box (`CopyOnWriteBox`) read and written in place through the properties above. At 1,776 bytes inline
+    // the rig, and the pose source's walk around it (2,184), were copied into a stack temporary at every call on them in an
+    // unoptimized build: some 40 KB in one frame of the focus-end path the Mac's 512 KB worker stack overflowed on. Every value
+    // is as before.
+    private var boxedParameters: CopyOnWriteBox<WalkParameters>
+    private var boxedState: CopyOnWriteBox<WalkState>
+    private var boxedPrevious: CopyOnWriteBox<LabJoints>
+    private var boxedCurrent: CopyOnWriteBox<LabJoints>
 
     private static let defaultLayout = StripLayout(tolerance: defaultStripTolerance)
     /// The most steps the rig counts (2⁶², well inside `Int`).
@@ -56,17 +78,19 @@ public struct FigureRig: Sendable {
     /// 0.25 px).
     public init(parameters: WalkParameters = WalkParameters(), stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0,
                 body: FigureBody = .reference) {
-        self.parameters = parameters
+        boxedParameters = CopyOnWriteBox(wrappedValue: parameters)
         self.stripTolerance = max(0.25, stripTolerance)
         self.time = time
         self.body = body
         startTime = time
         layout = self.stripTolerance == Self.defaultStripTolerance && body.isReference
             ? Self.defaultLayout : StripLayout(tolerance: self.stripTolerance, body: body)
-        state = WalkState(slopeDegrees: parameters.slopeDegrees)
-        var peek = state
-        current = WalkSolver.step(&peek, parameters: parameters, dt: 0, skeleton: body.skeleton)
-        previous = current
+        let start = WalkState(slopeDegrees: parameters.slopeDegrees)
+        boxedState = CopyOnWriteBox(wrappedValue: start)
+        var peek = start
+        let joints: LabJoints = WalkSolver.step(&peek, parameters: parameters, dt: 0, skeleton: body.skeleton)
+        boxedCurrent = CopyOnWriteBox(wrappedValue: joints)
+        boxedPrevious = CopyOnWriteBox(wrappedValue: joints)
     }
 
     /// Moves the animation to `time` (s), integrating from the last time. An earlier time is ignored: the rig never runs

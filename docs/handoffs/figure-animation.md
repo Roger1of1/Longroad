@@ -498,11 +498,18 @@ SceneRendering is now 3.7.0 (3.6.0 was the Metal path).
   `test_player.js`, `intake.py --check` and `app-probe check`, on every push and pull request that touches the figure.
 - **The integration pass** (8 November 2026; the review of `5b056efd`; progress, "The player's integration and optimization
   pass"). What a new animation lane can rely on:
-  - **Small values on small stacks.** Unoptimized test builds run on 512 KB worker threads on Apple platforms. The player's
-    largest members and the stage's director are boxed (`CopyOnWriteBox`, copy-on-write, read by borrowing): a player is 968 bytes
-    inline, a stage 1,299, a `RigPoseSource.Staged` 1,825 (`ActionStageTests.smallInline` keeps them under a budget). The stage's
-    `engine` is a borrow; its poses at the latest time copy the player once at most (`withEngineNow`); the pose source uses its
-    cached stages, walks and stretches in place. Run the figure tests under `ulimit -s 512` before a Mac round.
+  - **Small values on small stacks.** Unoptimized test builds run on 512 KB worker threads on Apple platforms, and they copy a
+    struct's whole `self` into a stack temporary at every call of a non-mutating method or computed property from a mutating
+    one, and the whole of a value read through a property wrapper. The player's and the walking rig's largest members are boxed
+    (`CopyOnWriteBox`) and read and written in place through addressor properties (12 November 2026: the player 256 bytes
+    inline, the rig 136); what never changes after `init` is shared (`FigureActionPlayer.Fixed`); a clip prepared for playing
+    (`PlayableClip`) and a still's evaluation (`StillEvaluation`, which reads the player through `TargetSpaces` and its own
+    small values, and poses in stages) are final classes; the pose source's `Source` is an indirect enum. The stage's `engine`
+    is a borrow; its poses at the latest time copy the player once at most (`withEngineNow`); the pose source uses its cached
+    stages, walks and stretches in place. `SmallStackTests` measures the focus-end stretch's stack on every body (101,776 bytes
+    on Linux, budget 128 KB; 369,264 before) and runs it on a 512 KB thread; `ci-tests.sh --small-stack` runs every figure test
+    under `ulimit -s 512`. A new field on the player or the rig goes in a box when it is large; a new hot mutating function
+    reads computed properties once.
   - **One dispatch, one rule.** `pose(for:)` and `meshPose(for:)` both call `RigPoseSource.movingFrame(for:at:)`, generic over the
     rendition (`FigurePose` or `FigureMeshFrame`), which also says whether the frame settles; `FigureHold` is when either path
     stops drawing.

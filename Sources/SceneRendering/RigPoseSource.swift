@@ -301,7 +301,11 @@ final class RigPoseSource: FigurePoseSource {
 
     /// What a moving request draws: the walk (with its stretch after a focus session), the drawn pose, or a posture's stage (its
     /// program, `.posture`, with the posture's trigger table, and the DEBUG freeze).
-    enum Source: Sendable, Equatable {
+    ///
+    /// Indirect (12 November 2026): inline it was 664 bytes, and the caches hold it in `shown` and in a posture change
+    /// (`Transition.from`), so an unoptimized build copied it, the transition and the caches themselves into dozens of stack
+    /// temporaries in one frame of `Caches.movingFrame` (65 KB), on the focus-end path the Mac's 512 KB worker stack overflowed on.
+    indirect enum Source: Sendable, Equatable {
         case walk(WalkParameters, focusEnd: Double?, stretch: FigureClip?)
         case drawn(slopeDegrees: Double)
         case posture(WalkParameters, FigureActions)

@@ -18,6 +18,35 @@
 
 ## Art direction v2 integrated (10–11 November 2026, branch `claude/aesthetic`)
 
+**Fixes for the Mac round on `e0c0d134` (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at its result commit
+`d575333e`).** The round built the app and the widget with 0 warnings in all four configurations, the release harness was clean
+and the UI tests passed (100 run, 0 failures); four test targets failed. No engine output, stored byte or drawing changed.
+- **SceneRenderingTests: a stack overflow (SIGBUS) on a 512 KB worker stack** in `SceneAnimationHoldTests.meshHold()` (the
+  per-target re-run also died in "A clock set back by more than a second walks on"). Unoptimized builds give every temporary
+  its own stack slot, and copy a struct's whole `self` at every call of a non-mutating method or computed property from a
+  mutating one, and the whole of a value read through a property wrapper. On the focus-end path (the pose source's caches →
+  the stretch's player, whose first step starts the stretch and sizes its fade from the clip's last still →
+  `StillEvaluation.pose(at:upto:)`, twice on the stack, since an unkeyed target's capture poses the clip again) the frames had
+  grown with the per-body rig, the cane and the coat. Measured on Linux (x86-64, unoptimized; frame sizes from the
+  prologues of FigureRig and of SceneRendering compiled against the type-check stubs, copies from the IR's allocas), before →
+  after: `StillEvaluation.pose(at:upto:)` 110,056 → 1,904 bytes (38 copies of the 1,120-byte player and 14 of the evaluation
+  itself; its stages are 4–5 KB each now), `FigureActionPlayer.compose()` 102,904 → 28,072, `locomotionPose()` 43,952 →
+  12,080 (twelve copies of the 2,122-byte `Loco` through the property wrapper), `stepLocomotion(_:)` 50,744 → 10,968,
+  `processQueue(_:)` 20,936 → 2,760, `RigPoseSource.Caches.movingFrame` 66,904 → 15,192 (32 copies of the 664-byte `Source`),
+  `Caches.focusEndFrame` 40,624 → 9,472 (15 copies of the 2,184-byte `Walk`). The stretch's player now takes 101,776 bytes of
+  stack below its caller instead of 369,264, and the pose source's frames on the path about 44 KB instead of about 155 KB.
+  The fix, every value as before: `CopyOnWriteBox` keeps its value in memory of its own and gives addressors (`address`,
+  `uniqueAddress`, `init(making:)`); the action player's walk parameters, frames, locomotion, last joints and automatic state
+  and the walking rig's parameters, state and two joints are boxed behind addressor properties (the player 1,120 → 256 bytes
+  inline, `FigureRig` 1,776 → 136), and the player's options, retargeting and strip layout are shared (`Fixed`);
+  `PlayableClip` is a final class (440 bytes as a struct); `StillEvaluation` is a final class that reads the player through
+  the new `TargetSpaces` (the target-space math the player's `origin`, `world`, `local`, `supportAngle` and `capture` now call)
+  and its own small values, and poses in stages; its `Result` is indirect; `compose()` reads its computed properties once;
+  SceneRendering's `RigPoseSource.Source` is an indirect enum. New `SmallStackTests` (FigureRig, Linux and Mac): the app's
+  stretch played as `RigPoseSource.Stretch` plays it, on the reference, `middle` and `old`, measured on a painted thread stack
+  against a 128 KB budget (369,264 bytes before, so it fails on the old code) and run on a 512 KB thread; and the inline sizes
+  of the values on the path. Documented in the figure handoff ("Small values on small stacks").
+
 **Cleanup and consistency (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at `32cb7966`; Roger, 11 November: "这些地方有不合的也可以优化纠错，清理过去文件").**
 No engine output, stored byte or Release drawing changed; the Mac round on `32cb7966` ran in parallel and is not recorded here.
 - **Mac round on `78226561` (`e760c1f7`, 12 November 2026): stopped at the compile step.** One error: the Mac's type checker
