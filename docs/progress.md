@@ -42,6 +42,11 @@ No engine output, stored byte or Release drawing changed; the Mac round on `32cb
   lane); the run-cycle line's own 3.10.0 → 3.12.0 (joint lines, run arms) are marked as such, shipped in 3.19.0; "not merged"
   on the aesthetic lines and "Release draws the first figure" on the bodies of 10–11 November are corrected. The code's notes
   3.16.0 to 3.20.0 already read in order.
+- **The docs index** (`docs/README.md`): rows for the 33 plans, research notes, handoffs and specs it lacked (every one added since
+  26 October, among them all of 9–11 November's) and the release folder's `builds.md`, `pilot-tester-guide.md` and
+  `xcode-cloud.md`; statuses brought up to date (LP4 Step C built, the daily age adopted, the picture-combinations preregistration
+  approved and previewed, D-UI-1 to D-UI-18, field validation items 0–83, the Field Notebook in `main`); every row resolves. The
+  widget animation plan's status line records Roger's approval of 4 November and that only the bake (research) was built.
 
 Roger, 10 November 2026: "现在用你的判断来升级审美与动画（包括人物和app UI）", "你觉得不合理的地方规矩也能改", "主要显得顶尖设计而且没有ai味道";
 the same day the picture's 30 fps cap was confirmed a hard limit ("这个不能改，这是硬限制"); 11 November: "按之前的思路". The ruling
