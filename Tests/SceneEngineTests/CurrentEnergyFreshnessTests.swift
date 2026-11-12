@@ -55,8 +55,10 @@ struct CurrentEnergyFreshnessTests {
         #expect(shown[.ninetyMinutes] == TimeInterval(4 * 3_600))
         #expect(shown[.threeHours] == TimeInterval(7 * 3_600))
         #expect(shown[.untilNextSleep] == TimeInterval(13 * 3_600))
-        // Scene day 04:00–04:00 minus sleep 04:00–07:00, 13:00–13:20, 23:00–04:00 = 15 h 40 min.
-        #expect(report.coverage.allSatisfy { $0.wakingSeconds == 15 * 3_600 + 40 * 60 })
+        // Scene day 04:00–04:00 minus sleep 04:00–07:00, 13:00–13:20, 23:00–04:00 = 15 h 40 min. (A typed constant: the sum
+        // inside the closure took about 3.2 s in the Linux type checker, tools/linux-check/typecheck-time.py.)
+        let waking: TimeInterval = 15 * 3_600 + 40 * 60
+        #expect(report.coverage.allSatisfy { $0.wakingSeconds == waking })
         #expect(report.coverage.first { $0.window == .untilNextSleep }?.share == 46_800.0 / 56_400.0)
     }
 

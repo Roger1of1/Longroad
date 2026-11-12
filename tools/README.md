@@ -10,7 +10,7 @@
 | [name-screenshots.py](name-screenshots.py) | 把 `xcresulttool` 导出的截图按 `<屏>_<语言>_<深浅>_<字号>.png` 改名（`mac-close-out.sh` 调用） | Mac |
 | [pull-device-store.sh](pull-device-store.sh) | 把真机上的库与 App Group 设置拷到本机，给 `lr-inspect` 用 | Mac + 真机 |
 | [strings.py](strings.py) | 字串目录工具：`add` / `remove` / `format` / `check` / `merge`（git 合并驱动）/ `selftest` | 任意 |
-| [linux-check/](linux-check/) | 云端 Linux 自查：`setup-swift.sh` 装 Swift 6.2，`run.sh [--filter …]` 先跑 `notebook-icons/build.py --check`，再编并跑纯逻辑包、HealthKitSource 与回放实验室的测试 | Linux |
+| [linux-check/](linux-check/) | 云端 Linux 自查：`setup-swift.sh` 装 Swift 6.2，`run.sh [--filter …]` 先跑 `notebook-icons/build.py --check`，再编并跑纯逻辑包、HealthKitSource 与回放实验室的测试; since 12 November 2026 it also fails on slow type-checks (`typecheck-time.py`, [below](#云端-linux-自查)) | Linux |
 | [notebook-icons/](notebook-icons/) | Field Notebook 图标、评分小人与外框记号的生成器（一个笔压模型）→ `Shared/Notebook.xcassets`；`--check` 逐字节比较、`--verify-mocks` 与样稿逐字比较、`--preview` 出对照表 | 任意（以 Linux 输出为准） |
 | [whoop_probe.py](whoop_probe.py) | WHOOP API v2 的运行时行为实测（PKCE、打分延迟分布；实机清单第 0–3 项） | 任意，要 WHOOP 开发者凭据 |
 | [experiment_analysis_reference.py](experiment_analysis_reference.py) | 实验分析的独立参考实现，`AnalysisGoldenTests` 等金标准测试的期望值来源（numpy） | 任意 |
@@ -19,7 +19,7 @@
 | [rd1_band_uncertainty_reference.py](rd1_band_uncertainty_reference.py) | Independent reference values for RD-1's band uncertainty (`ModelEngine.SWCBandUncertainty`): the AR(1) statistics with numpy matrices (v, Satterthwaite's ν and σ̂, the adjacent-pair φ), P(U ≤ τ) by Gauss–Legendre over the χ² density itself, and the daily and hysteresis positions; `Tests/ModelEngineTests/SWCBandUncertaintyTests.swift` pins what it prints (numpy) | Any |
 | [replay-fold.py](replay-fold.py) | 把 GitHub Actions 日志里的回放节拼回 `docs/replay-results.md`（只在 `macos-verify.yml` 的回放路径上用；Mac 上 CLI 直接写文档） | 任意 |
 | [replay-realism/](replay-realism/) | Research TS-6: the replay lab's synthetic users against open wearable data. `fetch.py` takes the smallest useful subset of LifeSnaps, sleep-accel and BIDSleep (HTTP range requests, outside the repository), `dump-synthetic.sh` writes the null population's nights from a scratch package, `realism.py` computes the same realism statistics on both (standard library; run with `python3 -I`). A check only: it changes no generator, engine or replay number | Linux or macOS (the dump needs a Swift toolchain) |
-| [linux-check/app-typecheck/](linux-check/app-typecheck/) | Type-checks App, Widget, UITests and the Mac-only packages on Linux against stub Apple frameworks (`run-all.sh`, about 10 minutes); a pre-flight for the Mac round, not a substitute | Linux |
+| [linux-check/app-typecheck/](linux-check/app-typecheck/) | Type-checks App, Widget, UITests and the Mac-only packages on Linux against stub Apple frameworks (`run-all.sh`, about 15 minutes); a pre-flight for the Mac round, not a substitute | Linux |
 | [motion-lab/](motion-lab/) | 人物动作灰模（浏览器打开 `index.html`）；`check.mjs` 用 Playwright 量打滑、伸直、离地与加速度（UI 动画实施说明书） | 任意 |
 | [run-simulator.sh](run-simulator.sh) | Builds the app (Debug) and opens it in the iOS Simulator with sample data (the UI tests' `-DVUITest <scenario>`, optional `light`/`dark`), to look at the picture without Xcode's UI | macOS |
 | [store-screenshots.sh](store-screenshots.sh) | The App Store screenshots in one command ([below](#app-store-screenshots)): one simulator per display size, a 9:41 status bar, only `StoreScreenshotTests`, checked shots and contact sheets → `docs/store-screenshots/` | macOS |
@@ -110,6 +110,8 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 tools/linux-check/setup-swift.sh                      # 一次：从 mirror.gcr.io 取官方 swift:6.2 镜像的工具链层（按摘要校验）
 tools/linux-check/run.sh                              # 全部；或 --filter InsightsTests
 LINUX_CHECK_DIR=<目录> tools/linux-check/run.sh       # 换工作树位置（默认 /tmp/longroad-linux-check）
+python3 -I tools/linux-check/typecheck-time.py package  # after a run: the slow type-check guard alone (run.sh runs it)
+python3 -I tools/linux-check/typecheck-time.py package --expression-ms 300 --function-ms 1000  # the slowest, for measuring
 ```
 
 `run.sh` 先核对 Field Notebook 记号的生成物（`notebook-icons/build.py --check`，有出入即停），再把当前工作区同步进一个独立工作树，换上 `Package.swift.linux`（Ingestion 只收 import 纯包的文件；
@@ -117,6 +119,14 @@ HealthKitSource 配 `os-shim/` 的 `os.Logger` 替身; since 9 November 2026 Sto
 which `sqlite3-shim/` names `SQLite3` as the SDKs do, when libsqlite3-dev's header is installed），编译、跑测试，最后打印失败的测试名。Every failure counts: since TS-4
 (1 November 2026) the bitwise fingerprint tests carry a glibc value beside the macOS one (the macOS value stays the authority),
 so the run is expected to be fully green (`docs/architecture.md`, sections 6 and 7).
+
+Slow type-checks (12 November 2026): after the build, `run.sh` runs `typecheck-time.py package`, which type-checks every module
+of the Linux package again (SwiftPM's own commands, with `-typecheck` and the frontend's timing warnings) and fails the run on any
+expression over 2 s or function body over 6 s of type-checking, printed as `path:line:column  <ms>  <what>`, slowest first. The
+Mac's type checker rejects what Linux's accepts slowly (the round on `78226561` stopped on an expression Linux took 10.7 s over):
+break a reported expression into explicitly typed steps. It adds about 1.5 minutes; `LINUX_CHECK_TYPECHECK_TIME=0` skips it for
+a quick filtered run, never before a Mac round. `app-typecheck/run-all.sh` applies the same limits to the App, Widget, UITests and
+the Mac-only code. Limits and measurements: `docs/architecture.md`, section 7.
 
 ## 真实数据核对（`lr-inspect`）
 

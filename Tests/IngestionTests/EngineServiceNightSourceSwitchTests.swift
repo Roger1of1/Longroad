@@ -102,8 +102,11 @@ struct EngineServiceNightSourceSwitchTests {
         #expect(cycles.suffix(30).allSatisfy { AppleNightRecord.isAppleNight($0.cycleID) })
         #expect(cycles[39].end == cycles[40].start)
         let calibrating = try await store.recoveries(forCycles: cycles.suffix(30).map(\.cycleID))
-        #expect(cycles.suffix(30).map { calibrating[$0.cycleID]?.userCalibrating ?? false }
-            == Array(repeating: true, count: 4) + Array(repeating: false, count: 26))
+        // Typed steps: as one comparison inside `#expect` this took about 3.6 s in the Linux type checker
+        // (tools/linux-check/typecheck-time.py).
+        let calibratingFlags: [Bool] = cycles.suffix(30).map { calibrating[$0.cycleID]?.userCalibrating ?? false }
+        let expectedFlags: [Bool] = Array(repeating: true, count: 4) + Array(repeating: false, count: 26)
+        #expect(calibratingFlags == expectedFlags)
 
         _ = try await service(store, profile: appleProfile).run(upTo: Self.lastAppleCycle, forceReplay: false)
         let replay = try #require(try await replayEvents(in: store).last)

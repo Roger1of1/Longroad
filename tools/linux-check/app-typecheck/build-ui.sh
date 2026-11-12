@@ -2,6 +2,7 @@
 # Step 4: UI framework stubs (CoreGraphics, UniformTypeIdentifiers, CoreText, AppIntents, ActivityKit, UserNotifications,
 # BackgroundTasks, MetricKit, StoreKit, SwiftUI, WidgetKit), then SceneRendering and WidgetCore from real sources with full
 # body type-checking, and SceneRenderingTests.
+# shellcheck disable=SC2086 # $TIMING is two flag pairs (env.sh)
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/env.sh"
@@ -13,7 +14,7 @@ mkdir -p "$M" "$G" "$LOG"
 emit() {
     local name=$1; shift
     echo "-- $name"
-    "$SW" -parse-as-library -swift-version "${MODE:-6}" -I "$M" -emit-module -module-name "$name" \
+    "$SW" -parse-as-library -swift-version "${MODE:-6}" -I "$M" -emit-module -module-name "$name" $TIMING \
         ${SKIP:+-Xfrontend -experimental-skip-all-function-bodies} -emit-module-path "$M/$name.swiftmodule" "$@" > "$LOG/$name.log" 2>&1
     local rc=$?
     grep -E '^/.*(error|warning):' "$LOG/$name.log" | sort -u | head -60 || true
@@ -45,12 +46,12 @@ status=0
 # Emitted for testing too, so that SceneRenderingTests' `@testable import` type-checks below (3 November 2026).
 SKIP=1 emit SceneRendering -enable-testing $(src SceneRendering) "$HERE/stubs/BundleModule.swift" || status=1
 # Full bodies of the watercolor renderer (24 October 2026): typecheck only, against the module just emitted.
-"$SW" -typecheck -parse-as-library -swift-version 6 -I "$M" -module-name SceneRenderingFull $(src SceneRendering) "$HERE/stubs/BundleModule.swift" > "$LOG/SceneRendering-full.log" 2>&1
+"$SW" -typecheck -parse-as-library -swift-version 6 -I "$M" $TIMING -module-name SceneRenderingFull $(src SceneRendering) "$HERE/stubs/BundleModule.swift" > "$LOG/SceneRendering-full.log" 2>&1
 rc_full=$?
 # The same in DEBUG with the `#Preview` blocks as functions (28 October 2026: the previews, the figure's strip grid among them).
 rm -rf "$G/scene-debug"; mkdir -p "$G/scene-debug"
 for f in $(src SceneRendering); do python3 "$HERE/preview.py" "$f" "$G/scene-debug/$(basename "$f")"; done
-"$SW" -typecheck -parse-as-library -swift-version 6 -D DEBUG -I "$M" -module-name SceneRenderingDebug "$G"/scene-debug/*.swift "$HERE/stubs/BundleModule.swift" > "$LOG/SceneRendering-debug.log" 2>&1
+"$SW" -typecheck -parse-as-library -swift-version 6 -D DEBUG -I "$M" $TIMING -module-name SceneRenderingDebug "$G"/scene-debug/*.swift "$HERE/stubs/BundleModule.swift" > "$LOG/SceneRendering-debug.log" 2>&1
 rc_debug=$?
 for pass in full debug; do
     log="$LOG/SceneRendering-$pass.log"
@@ -64,7 +65,7 @@ done
 # SceneRenderingTests (Mac-only; 3 November 2026, with the figure's Metal path and its pixel tests): type-checked against the
 # stubs with Swift Testing, as `swift test` builds them on the Mac (DEBUG).
 find "$WT/Tests/SceneRenderingTests" -name '*.swift' | sort > "$G/scene-tests.list"
-"$SW" -typecheck -parse-as-library -swift-version 6 -D DEBUG -I "$M" -module-name SceneRenderingTests $(cat "$G/scene-tests.list") \
+"$SW" -typecheck -parse-as-library -swift-version 6 -D DEBUG -I "$M" $TIMING -module-name SceneRenderingTests $(cat "$G/scene-tests.list") \
     > "$LOG/SceneRenderingTests.log" 2>&1
 rc_tests=$?
 errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/SceneRenderingTests.log")

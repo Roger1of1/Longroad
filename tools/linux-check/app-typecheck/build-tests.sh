@@ -14,7 +14,8 @@
 # Usage: build-tests.sh [check ...]   (default: all; a check is a test target's name, or StorageBodies, WhoopClientBodies,
 # HealthKitSourceBodies, IngestionBodies)
 # Exit status 0 only when every check has 0 errors and 0 warnings. Logs in $OUT/logs/tests-<name>.log.
-# shellcheck disable=SC1091,SC2046 # env.sh is sourced from this folder; $(src …) and $(tests …) are file lists (no spaces).
+# shellcheck disable=SC1091,SC2046,SC2086 # env.sh is sourced from this folder; $(src …) and $(tests …) are file lists (no
+# spaces); $TIMING is two flag pairs (env.sh).
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/env.sh"
@@ -40,7 +41,7 @@ report() {  # report <name> <rc> (STARTED: the check's start, in $SECONDS)
 }
 emit() {  # emit <module> <swiftc arguments...>: API only, for testing
     local name=$1; shift; STARTED=$SECONDS
-    "$SW" -parse-as-library -swift-version "${MODE:-6}" -I "$M" -emit-module -module-name "$name" -enable-testing \
+    "$SW" -parse-as-library -swift-version "${MODE:-6}" -I "$M" -emit-module -module-name "$name" -enable-testing $TIMING \
         ${SKIP:+-Xfrontend -experimental-skip-all-function-bodies} -emit-module-path "$M/$name.swiftmodule" "$@" \
         > "$LOG/tests-$name.log" 2>&1
     local rc=$?
@@ -52,7 +53,7 @@ emit() {  # emit <module> <swiftc arguments...>: API only, for testing
 # `SecRandomCopyBytes` needs no `import Security`). Both are imported into every file here.
 check() {  # check <name> <swiftc arguments...>: full bodies, DEBUG, as swift test builds them
     local name=$1; shift; STARTED=$SECONDS
-    "$SW" -typecheck -continue-building-after-errors -parse-as-library -swift-version 6 -D DEBUG -I "$M" -module-name "$name" \
+    "$SW" -typecheck -continue-building-after-errors -parse-as-library -swift-version 6 -D DEBUG -I "$M" -module-name "$name" $TIMING \
         -Xfrontend -import-module -Xfrontend AppleFoundation -Xfrontend -import-module -Xfrontend Security \
         "$@" > "$LOG/tests-$name.log" 2>&1
     report "$name" $?

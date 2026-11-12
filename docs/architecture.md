@@ -398,6 +398,23 @@ with FMA), the image `setup-swift.sh` installs; another glibc or CPU may round d
 the macOS values remain the authority. `CLAUDE.md` still says that roughly 16 fingerprint tests are known Linux failures; that
 sentence is Roger's to update.
 
+**Slow type-checks (12 November 2026).** The Mac's type checker is slower than Linux's on long chained expressions: the Mac round
+on `78226561` stopped at its compile step on one expression in `HomeLivelyTests` ("unable to type-check this expression in
+reasonable time", Xcode 26.3) that Linux had accepted after 10.7 s. `tools/linux-check/typecheck-time.py` compiles with the
+frontend's timing warnings (`-Xfrontend -warn-long-expression-type-checking=2000 -Xfrontend -warn-long-function-bodies=6000`,
+ms of the frontend's CPU time) and fails on every expression or function body over them, with its file, line and time:
+`run.sh` type-checks every module of the Linux package again after its build (SwiftPM's own commands with `-typecheck`, so
+every file on every run; about 1.5 minutes on 4 cores; `LINUX_CHECK_TYPECHECK_TIME=0` skips it for a quick filtered run, never
+before a Mac round), and `app-typecheck/` adds the flags to its full-body steps (App, Widget, UITests, the Mac-only packages and
+test targets) and lists the offenders at the end of `run-all.sh`. The limits were measured on the 4-core cloud container with
+Swift 6.2.4: the rejected expression 10.7 s (its function 10.75 s); the slowest the Mac had compiled 2.9–3.8 s for an
+expression and 5.2 s for a function (five places in test code, rewritten the same day; the function's time was a `for` loop's
+untyped literal, which counts toward its function only); the slowest left 1.2–1.5 s for an expression and 4.7 s for a function
+body (EngineReplayLab's `menstrualRecordsGrid`, no expression in it over 0.45 s). A reported line is fixed by breaking it into
+explicitly typed steps (`CLAUDE.md`), with no change in behaviour. The guard cannot see what only the Mac's SDK makes slow (its
+overloads), and a machine or toolchain change moves every time: measure again with low limits (the script's docstring) before
+moving them.
+
 ## 8. 测试
 
 - 每个库一个测试 target（Swift Testing）。必须 `swift test --no-parallel`：建 `ModelContainer` 的 suite 串行才稳。
