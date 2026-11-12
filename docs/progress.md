@@ -28,6 +28,11 @@ No engine output, stored byte or Release drawing changed; the Mac round on `32cb
   declaration and confirmed by hand): `RigPoseSource.Caches`' strip wrappers `movingPose`, `draw` and `stagePose`;
   `FigureActionPlayer.deformWeights`; eight of `DailyAgeRule`'s parameter mirrors (the lab reads `rule.parameters`); and
   `InspectDataset.undecodableTrialEvents`. Internal or lab API only.
+- **Obsolete tool removed:** `tools/rig-assets/import_psd.py` (8 October 2026, step 1's PSD importer: the plan's old part names,
+  `psd-tools`), superseded by the parts lab's `tools/extract_psd.py` (the step 2 layer names, Procreate layer maps; no `psd-tools`)
+  and `tools/figure-rig/intake.py`; `tools/README.md` points there. The 8 October plan and the saved art-onboarding page keep their
+  history. Kept: `tools/motion-lab/` (the saved copy of a closed account's claude.ai page, `docs/artifacts/README.md`) and
+  `tools/replay-fold.py` (the hosted macOS workflow's replay path, idle while B6 lasts).
 
 Roger, 10 November 2026: "现在用你的判断来升级审美与动画（包括人物和app UI）", "你觉得不合理的地方规矩也能改", "主要显得顶尖设计而且没有ai味道";
 the same day the picture's 30 fps cap was confirmed a hard limit ("这个不能改，这是硬限制"); 11 November: "按之前的思路". The ruling
