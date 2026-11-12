@@ -4,6 +4,8 @@
 
 > **10 November 2026 (SceneEngine 3.11.0, LP4 Step C, Roger's go in `docs/plans/2026-11-10-picture-combinations-plan.md` §3):** the figure's spirit follows the person's energy **now** (an answer to "How do you feel?" for up to 3 hours, else the body's estimate from the sky's forecast, else unknown), no longer the morning's slope tier; on an acute yellow or red day it is never above steady. It changes during the day, on time in the widgets. The 精神头 section and the overview row below say how; "一天的状态看坡度和小人的精神头" in the next paragraph now holds for the slope only.
 
+> **10–11 November 2026 (the figure's daily age: rule A adopted 10 November, drawn since phase 2 on 11 November; SceneEngine 3.12.0, SceneRendering 3.16.0–3.18.0):** which painting of the person's figure family is drawn (a child, a grown-up, an old-timer) is today's age against the person's own recent days, set each morning (the section "日尺度：the figure's age" below). It replaces body age's build as the picture's choice of figure, so "**几个月**的变化看小人的体型" in the next paragraph and the 体型 section describe the earlier rule. What the code still takes from body age's smoothed Δ (checked 12 November 2026): the rig's walk reads κ (the spine's lean) and σ (the stride's length) from `SceneParameters.body` (`RigPoseSource.parameters(for:)`); ρ (the backpack) and the cane at Δ ≥ +5 have no carrier (the older man's cane is his own painting's).
+
 > **9 November 2026 (SceneEngine 3.10.0, Roger's decision after TestFlight 1567.2: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"; spec 10.6).** The figure sketch (`figureSketch`) now has one source: the picture has none of today's data (no main sleep this morning, no step sample today, no scored settlement; `SceneComposer.hasTodayData`), plus the all-sketch pictures with no snapshot, locked or entitlement pending. Body-age calibration (also in every unsettled snapshot) only locks the body (`lockedBody`): the figure is in color, walks a focus session's walking segments, and VoiceOver reads its position. Low watch wear yesterday changes nothing in the picture (the report's partial haze still says it in the details); without step samples the figure is in color at u = 0 with no projection. Wherever this document says calibration or low wear sketches the figure, freezes Δu or silences the position word (the overview rows, sections 小人线稿与体型锁, 位置 u, 虚线投影, 专注会话, 旁白, and open item 8 below), read it with this rule; open item 8 and LP5 audit gap G6 are closed. The sketch keeps the 0.55 layer opacity and still sits at the start.
 
 画面是一面山坡：一面坡、坡上一个小人、天上的天气、最下面一行字。每个元素只表达一种时间尺度。**几个月**的变化看小人的体型和虚实，年龄数字也属于这一层（组件里点小人出 3 秒年龄行；app 里在画面之外的首页身体年龄条目——默认遮住——与详情页，2026-10-09 起，A4）。**一天**的状态看坡度和小人的精神头，早上结算后当天不变，字幕行里的日动作也在这一层。**几个小时**的变化看天气（晴、多云、雨）、小人在坡上的位置和他前方的虚线投影。**此刻**看小人的姿态和专注计时。数据不够时，画面画成「没画完」的样子，表示「还不知道」：坡画成虚线，天空留白，小人画成线稿。画面绝不拿旧值冒充今天。画面上只有三种数字或字（app 的读数区在画面之外出数字，D-UI-8，不算在这里）：组件里点小人后出现 3 秒的年龄行、「走 N 分钟」这类动作参数、Live Activity 上的钟点。
@@ -17,8 +19,8 @@
 | 元素 | 画面上是什么 | 代表什么 | 多久变 | 缺数据时 |
 |---|---|---|---|---|
 | 基准年龄 Δ 与区间（底层） | 不直接画；驱动体型、不透明度、年龄行 | 按慢指标折算，比同龄同性别典型人年轻或老几岁 | 每周 | 校准中：app 首页条目给早期估计（Early estimate + 一道刻痕，A10），组件年龄行「校准中」，体型锁持平，小人线稿 |
-| The figure's age (since 11 November 2026, the daily age's phase 2) | Which painting of the person's figure family is drawn: a child, a grown-up or an old-timer (today: the older man on old-timer's days, the reference otherwise) | Today against the person's own recent days: last night's heart and sleep, yesterday's steps | Set once each morning at settlement, fixed for the day | No record (no level that morning, a stale or pending picture) or the no-data sketch: the reference figure; body age off: a grown-up every day |
-| 体型 | 脊柱前倾、步幅、背包、拄杖 | 几个月尺度上身体偏年轻还是偏老（since 10 November 2026 the figure's age above replaces it in the picture; only κ is still drawn） | 每周挪一小步，约 3 个月看得出 | 持平档 |
+| The figure's age (since 11 November 2026, the daily age's phase 2) | Which painting of the person's figure family is drawn: a child, a grown-up or an old-timer (the reference on a child's day, the grown-up on a grown-up's day, the older man on an old-timer's day: all three painted since 11 November 2026) | Today against the person's own recent days: last night's heart and sleep, yesterday's steps | Set once each morning at settlement, fixed for the day | No record (no level that morning, a stale or pending picture) or the no-data sketch: the reference figure; body age off: a grown-up every day |
+| 体型 | 脊柱前倾、步幅、背包、拄杖 | 几个月尺度上身体偏年轻还是偏老（since 10 November 2026 the figure's age above chooses the painting; the rig's walk still takes κ's lean and σ's stride from it, ρ and the cane have no carrier） | 每周挪一小步，约 3 个月看得出 | 持平档 |
 | 不透明度 α | 小人从略虚到全实（0.7–1.0） | 身体年龄估计的把握 | 每周 | 线稿时改用 0.55 |
 | 坡度 | 坡角 0° / 5° / 11° / 18° | 今天身体的阻力，和自己最近 4 周比 | 每天结算一次，上屏后当天不变 | 缓坡 5° + 虚线 |
 | 精神头 | 眼睛高光、抬头或低头、抬脚高度、步频 | The person's energy now (since LP4 Step C, 10 November 2026; until then the slope's tier): the latest answer to "How do you feel?" while valid, else the body's estimate | At an answer, at its end (3 h, a recorded sleep, 04:00) and at each predicted change; on time in the widgets | The Steady vector; text says "not known yet" |
@@ -91,9 +93,10 @@
 
 **On the picture**: the figure is the person's figure family painted at today's age, a child, a grown-up or an old-timer
 (`SceneParameters.figureAge`, resolved by `SceneFigureBody.resolved(family:level:)`; the family is `AppPreferences.figureFamily`,
-default the illustrator's first figure). Painted so far: the reference (the child of Roger's words) and the older man with his cane
-(`old`); a middle-aged man comes later. A level with no painting of its own draws the nearest painted age (the younger of two as
-near), so an old-timer's day draws the older man and a grown-up's or child's day the reference. The widgets draw the same body from the stored snapshot (every family, the Lock Screen's in one ink); the
+default the illustrator's first figure). Painted so far (11 November 2026): the reference (the child of Roger's words), the grown-up in his
+long coat (`middle`) and the older man with his cane (`old`), one for each level, so a child's day draws the reference, a
+grown-up's day the grown-up and an old-timer's day the older man. A level with no painting of its own in a family draws the
+nearest painted age (the younger of two as near). The widgets draw the same body from the stored snapshot (every family, the Lock Screen's in one ink); the
 onboarding example keeps the reference.
 
 **In words**: Home's summary line leads with it ("A child's day · Gentle slope · Clear · 62% of today's road"); Notes has "Today's
@@ -199,6 +202,8 @@ recorded; the public Release build has none of it.
 3. 规格 6.4 只写了四道门的数值。代码另有三条裁定（计划附录 B 第 6 条、AgeEngine 3.2.0），规格正文没写：VO2 门是「近 8 周 ≥ 1 条且累计 ≥ 3 条」；满 56 天零样本时豁免；解除后锁存。结果是，没有 iPhone 步速或 VO2 来源的人至少要 8 周才可能解除，和第 14 节「第 1–4 周小人线稿」的印象不符；有零星步速样本的人可能更久。
 
 #### 体型（脊柱 κ、步幅 σ、背包 ρ、拄杖）
+
+> The rule below is the picture's axis one before 10 November 2026. Since the figure's daily age (adopted 10 November, drawn since 11 November) the day's age chooses the painted figure; κ and σ still shape the rig's walk (see the note at the top), ρ and the cane are not drawn.
 
 **画面上**：小人的身板，由四个量决定：
 - 脊柱前倾 κ：脊柱三个关节的累计前倾角 = κ × 40°。
@@ -428,7 +433,7 @@ recorded; the public Release build has none of it.
 
 #### 精神头（眼睛亮度 ε、头部仰角、抬脚高度、步频）
 
-**画面上**：小人身上的四个参数，按显示档四选一：
+**画面上**：小人身上的四个参数，按显示档四选一 (since LP4 Step C, 10 November 2026, the band comes from the current-energy reading, not the morning's display tier; the four vectors are unchanged)：
 
 | 档 | 眼睛亮度 ε | 仰角 | 抬脚 | 步频 |
 |---|---|---|---|---|
@@ -657,7 +662,7 @@ recorded; the public Release build has none of it.
 
 #### 「有点不对劲」possible / likely（没有独立画面）
 
-**画面上**：没有任何独立表达，不出符号、文字、颜色、字幕。它只通过显示档改变坡度和精神头：
+**画面上**：没有任何独立表达，不出符号、文字、颜色、字幕。它只通过显示档改变坡度和精神头 (the spirit only until LP4 Step C, 10 November 2026: it now follows current energy)：
 - possible → 坡度上限为缓坡：平地收成缓坡；上坡、陡坡不动。
 - likely → 陡坡（Recover）。
 
@@ -763,7 +768,7 @@ recorded; the public Release build has none of it.
 
 #### 置信三档与「基线暂定」（没有独立画面）
 
-**画面上**：没有独立表达。三档里只有 low 会改画面：把平地和上坡都收成缓坡（坡度和精神头一起往中间收），陡坡不动。medium 和 high 不改画面，只在详情层说明。
+**画面上**：没有独立表达。三档里只有 low 会改画面：把平地和上坡都收成缓坡（坡度和精神头一起往中间收; the spirit only until LP4 Step C, 10 November 2026），陡坡不动。medium 和 high 不改画面，只在详情层说明。
 
 **代表什么**：今天这个判断有多大把握。把握低时，画面「说话小声一点」，不把「数据少」说成「状态差」或「状态好」。
 

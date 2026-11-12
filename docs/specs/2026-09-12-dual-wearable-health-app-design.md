@@ -12,7 +12,7 @@
 
 ## 1. 一句话目标
 
-一个山坡上的小人代表身体机能：坡度是身体今天的阻力，位置是今天走到哪了，体型是几个月才变的基准年龄，精神头是此刻的精力 (the figure's energy now: the latest answer to "How do you feel?" while it is valid, else an estimate from the body; since 10 November 2026, LP4 Step C, section 10.2)，天气是接下来一到三小时的精神预报。看一眼就懂，**画上**不出现任何数字；app 在画面之外给每个元素一个读数与一页解释（D-UI-8，2026-10-09 修订）；更深的数据去 WHOOP 和健康 app。复杂算法全在内部：基准年龄（周更）与微生命（日更）成为内部货币。只在有意义变化时被通知，只在偏离时得到一条具体动作，所有行为被动采集，不需要手动记录任何东西。
+一个山坡上的小人代表身体机能：坡度是身体今天的阻力，位置是今天走到哪了，体型是几个月才变的基准年龄 (since 10 November 2026, adopted: the figure is painted at the day's age, today against the person's own recent days, section 10.2; body age still shapes its walk's lean κ and stride σ)，精神头是此刻的精力 (the figure's energy now: the latest answer to "How do you feel?" while it is valid, else an estimate from the body; since 10 November 2026, LP4 Step C, section 10.2)，天气是接下来一到三小时的精神预报。看一眼就懂，**画上**不出现任何数字；app 在画面之外给每个元素一个读数与一页解释（D-UI-8，2026-10-09 修订）；更深的数据去 WHOOP 和健康 app。复杂算法全在内部：基准年龄（周更）与微生命（日更）成为内部货币。只在有意义变化时被通知，只在偏离时得到一条具体动作，所有行为被动采集，不需要手动记录任何东西。
 
 **Adopted 10 November 2026 (the figure's daily age; [design note](../plans/2026-11-10-figure-daily-age-design.md), Roger's "可以"
 to its section 11):** the figure's age is no longer the months-long body age: it is **today against the person's own recent

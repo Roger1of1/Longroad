@@ -276,6 +276,9 @@ the app cannot see (it never says "drinks"), no years, no comparison with other 
 - **The picture's axes (spec §10.1–10.2).** Today the figure's body is axis one, "a few months": the weekly body-age Δ smoothed
   with a 4-week half-life, five tiers of spine curvature κ, stride σ and backpack ρ, and the cane at Δ ≥ +5. Since D-UI-13 only κ
   has a carrier (the painted figure has no backpack, its stride is the walk's) and the cane belongs to the older figure's painting.
+  (Checked against the code on 12 November 2026: σ has a carrier too. `RigPoseSource.parameters(for:)` passes the body's
+  `strideScale` to the rig, whose step length and arm swing scale with it, so a body-age tier still lengthens or shortens the
+  walk's stride on every painted figure.)
   The daily age **replaces axis one in the picture**: the body is the chosen figure family's painting at today's age. Body age
   itself stays as the veiled Notes entry, the detail page and the widget's tapped age line.
 - **Spirit and slope (axis two, spec §10.1).** Both read the morning tier; LP4 Step C would move spirit to current energy. The

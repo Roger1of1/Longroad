@@ -55,6 +55,14 @@ No engine output, stored byte or Release drawing changed; the Mac round on `32cb
   book is drawn on every body; the grown-up is drawn on his days; the older man puts his cane down to sit (the cane section said it
   stays planted). Found on the way and left for a decision: `longSeated` (the head scratch after 25 minutes seated) can no longer
   fire, since the seats' tables carry no cue (open question 2).
+- **Superseded rules in the spec and `ui-scene-elements.md`**, each noted with its decision's date: the figure's build following body
+  age (the spec's summary, the overview row, the 体型 section: since the daily age, adopted 10 November and drawn since 11 November,
+  the day's age chooses the painting); the grown-up painted and drawn on a grown-up's day (the daily-age section said a middle-aged
+  man comes later); the spirit by the display tier (the 精神头 section, "something's off" and low confidence: since LP4 Step C, 10
+  November). Found by reading the code, and corrected in the docs (the design note, the overview row, `WatercolorFigureStyle`'s
+  comment): body age's smoothed Δ still shapes the walk through κ (the lean) **and σ (the stride's length)**, not κ alone; whether
+  σ should stop following body age now the daily age chooses the figure is a product question (it changes what Release draws),
+  left for the main session and Roger.
 
 Roger, 10 November 2026: "现在用你的判断来升级审美与动画（包括人物和app UI）", "你觉得不合理的地方规矩也能改", "主要显得顶尖设计而且没有ai味道";
 the same day the picture's 30 fps cap was confirmed a hard limit ("这个不能改，这是硬限制"); 11 November: "按之前的思路". The ruling
