@@ -46,7 +46,10 @@ struct EngineRunWindowTests {
     @Test("Normal operation: the same events as every engineRun recorded since the window start")
     func sameEventsAsTheRecordingTimeFilter() async throws {
         let store = try await makeStore()
-        for from in [Self.start(12) + 2 * 3_600, Self.start(15) + 12 * 3_600, Self.start(16) + 9 * 3_600, Self.h(0)] {
+        // A typed list: as the loop's own untyped literal, this function took about 5.2 s in the Linux type checker
+        // (tools/linux-check/typecheck-time.py).
+        let windowStarts: [Date] = [Self.start(12) + 2 * 3_600, Self.start(15) + 12 * 3_600, Self.start(16) + 9 * 3_600, Self.h(0)]
+        for from in windowStarts {
             let byRecording = try await store.events(kind: EngineService.engineRunEventKind, from: from, to: .distantFuture)
             let byRows = try await EngineRunWindow.events(in: store, since: from)
             #expect(Self.keys(byRows) == Self.keys(byRecording), "window from \(from)")

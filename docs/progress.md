@@ -26,11 +26,16 @@ No engine output, stored byte or Release drawing changed; the Mac round on `32cb
   figure tests pass on Linux (506 in 89 suites). The earlier attempt on `32cb7966` did not start: the Mac had 8.7 GB free;
   regenerable caches were cleared (Xcode's default DerivedData, three old round logs, the SwiftPM cache: about 6 GB), leaving
   about 15 GB. Next: the round again, then the TestFlight build.
-- **The three slowest expressions left, broken up** (test code only, the same values): measured with the frontend's timing
-  warnings on Linux, after the `HomeLivelyTests` expression the Mac rejected (10.7 s here), the slowest were three test
-  expressions the Mac had still compiled: `ContributorRankerTests.priorLoadRange`'s 30 feature rows (3.8 s), the waking-time
-  sum inside `CurrentEnergyFreshnessTests.coverage`'s `allSatisfy` closure (3.2 s) and `AgeInputsBuilderVO2Tests`' 14 samples
-  (2.9 s). Rewritten as plain loops and a typed constant; each now under 0.3 s.
+- **The slowest expressions left, broken up** (test code only, the same values): measured with the frontend's timing warnings
+  on Linux, after the `HomeLivelyTests` expression the Mac rejected (10.7 s here), the slowest were test code the Mac had still
+  compiled: in the Linux package `ContributorRankerTests.priorLoadRange`'s 30 feature rows (3.8 s), the waking-time sum inside
+  `CurrentEnergyFreshnessTests.coverage`'s `allSatisfy` closure (3.2 s) and `AgeInputsBuilderVO2Tests`' 14 samples (2.9 s); in
+  the Mac-only tests (`app-typecheck/`, against the stubs) `EngineServiceNightSourceSwitchTests.switchToAppleRebuildsOnce`'s
+  calibrating flags compared inside `#expect` (3.6 s) and `EngineRunWindowTests.sameEventsAsTheRecordingTimeFilter`'s untyped
+  list of window starts in its `for` (5.2 s for the function; a `for` loop's sequence counts toward its function only).
+  Rewritten as plain loops, typed constants and typed lists; each now under 0.3 s (the functions under 1 s). The three package
+  suites pass on Linux; the two Mac-only tests type-check (`app-typecheck/build-tests.sh IngestionTests`) and run in the next
+  Mac round.
 - **Lab pages rebuilt** with the lab's own build (`examples/character-parts-lab/lab/build.py --review --actions`): `walk/walk-review.html`,
   `actions/actions-review.html`, `actions/library.html` and `actions/action-editor.html` under `docs/specs/ui-mocks/` inlined an
   older `rig.js`, clips and art (about 690 lines each); every inline script parses. Their READMEs give the new sizes.
