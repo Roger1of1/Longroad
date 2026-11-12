@@ -33,6 +33,15 @@ No engine output, stored byte or Release drawing changed; the Mac round on `32cb
   and `tools/figure-rig/intake.py`; `tools/README.md` points there. The 8 October plan and the saved art-onboarding page keep their
   history. Kept: `tools/motion-lab/` (the saved copy of a closed account's claude.ai page, `docs/artifacts/README.md`) and
   `tools/replay-fold.py` (the hosted macOS workflow's replay path, idle while B6 lasts).
+- **Versions agree** (code, package pin, version note, `docs/architecture.md`, CHANGELOG): ModelEngine 2.19.0, AgeEngine 3.7.0,
+  SceneEngine 3.12.0, ActionEngine 1.2.0, Experiment 1.2.0, Insights 1.4.0 (`DailyFigureAge` 1.0.0), FocusSession 3.2.0, AppCore
+  3.0.0, SceneRendering 3.20.0. Fixed: architecture's table said SceneEngine 3.11.0 (its own text ended at 3.12.0) and had no
+  SceneRendering row (added, with the rule for parallel lanes). The CHANGELOG's "Not yet in `main`" section still held what `main`
+  took as #5 (`7f087506`, 9 November): split into a dated section for #5 and the part after it; the grown-up's and the cane's
+  SceneRendering lines now read 3.16.0 → 3.17.0 → 3.18.0 as merged (they said 3.15.0 → 3.17.0 and 3.16.0 → 3.18.0, each from its
+  lane); the run-cycle line's own 3.10.0 → 3.12.0 (joint lines, run arms) are marked as such, shipped in 3.19.0; "not merged"
+  on the aesthetic lines and "Release draws the first figure" on the bodies of 10–11 November are corrected. The code's notes
+  3.16.0 to 3.20.0 already read in order.
 
 Roger, 10 November 2026: "现在用你的判断来升级审美与动画（包括人物和app UI）", "你觉得不合理的地方规矩也能改", "主要显得顶尖设计而且没有ai味道";
 the same day the picture's 30 fps cap was confirmed a hard limit ("这个不能改，这是硬限制"); 11 November: "按之前的思路". The ruling
