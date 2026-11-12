@@ -63,6 +63,10 @@ No engine output, stored byte or Release drawing changed; the Mac round on `32cb
   comment): body age's smoothed Δ still shapes the walk through κ (the lean) **and σ (the stride's length)**, not κ alone; whether
   σ should stop following body age now the daily age chooses the figure is a product question (it changes what Release draws),
   left for the main session and Roger.
+- **The root README's status table**: the figure animation was "on `claude/animation`", the art "older figures to come" and the
+  last verification 28 October's (3,874 tests, 63 UI tests); now `main`'s #5 (the one player, the figure alive), the work branch's
+  run, seat and daily age, the three painted ages, build 1594.2 in beta testing, and the merge-gate round of 9 November (4,881
+  tests, 98 UI tests, 0 warnings).
 
 Roger, 10 November 2026: "现在用你的判断来升级审美与动画（包括人物和app UI）", "你觉得不合理的地方规矩也能改", "主要显得顶尖设计而且没有ai味道";
 the same day the picture's 30 fps cap was confirmed a hard limit ("这个不能改，这是硬限制"); 11 November: "按之前的思路". The ruling

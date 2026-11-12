@@ -67,12 +67,12 @@ Everything is computed on the phone. There is no server, no account and no third
 | Algorithms and data products, Apple-Watch-only support (phase 7) | Done |
 | Gray-box UI: paywall, onboarding, settings, scene, focus, widget, methods (phase 6) | Done |
 | Final UI in the "Field Notebook" style, cards on every screen: home readouts and detail pages, focus, check-in, paywall, settings, methods, onboarding, Live Activity | Done |
-| Hand-drawn artwork | The illustrator's watercolor figure and app icon are in; more poses and older figures to come |
-| Figure animation | The walk is in the app on `claude/animation`; actions are prototypes ([handoff](docs/handoffs/figure-animation.md)) |
-| TestFlight and App Store submission | First build (1.0.0) uploaded to App Store Connect on 27 October 2026; the on-device checklist is open |
+| Hand-drawn artwork | The illustrator's watercolor figure at three ages (the child, the grown-up in his coat, the older man with his cane) and the app icon are in; her next batch (the scenery, a hanging scarf tail, the five rating figures) waits on timing |
+| Figure animation | In `main` since 9 November 2026: one clip player, the walk, and a figure that breathes and acts in every posture. On the work branch: the run, sitting on the ground to rest and read, livelier picks, and the figure drawn at the day's age ([handoff](docs/handoffs/figure-animation.md)) |
+| TestFlight and App Store submission | First build (1.0.0) uploaded to App Store Connect on 27 October 2026; build 1594.2 in internal beta testing since 9 November 2026; the on-device checklist is open |
 
-Latest full verification on `main` (28 October 2026, on macOS): 3,874 package tests pass with `DV_SLOW_TESTS=1`, the app and widget build with
-zero warnings in all four configurations, and all 63 UI tests pass. Engine versions and the full history are in [CHANGELOG.md](CHANGELOG.md).
+Latest full verification before a merge into `main` (9 November 2026, on macOS, pull request #5): 4,881 package tests pass, the app and
+widget build with zero warnings in all four configurations, and all 98 UI tests pass (one skipped by design). Engine versions and the full history are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Getting started
 
