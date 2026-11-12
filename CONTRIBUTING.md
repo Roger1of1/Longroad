@@ -76,6 +76,10 @@
 
 - `swift test --no-parallel`（快速套件）；合入前 `DV_SLOW_TESTS=1 swift test --no-parallel`。慢测试写缩小版，完整版打 `.slowGate`。
 - 只能在 Mac 上编的测试：长的字面量与闭包组合先拆成显式类型的小步（类型检查超时会让整个测试 target 编不过）。
+- The same holds for code that also builds on Linux: the Mac's type checker is the slower one (the round on `78226561` stopped on a
+  chained `map`/`reduce` that Linux compiled). Since 12 November 2026 `run.sh` and `app-typecheck/run-all.sh` fail on any expression
+  over 2 s or function body over 6 s of Linux type-checking (`tools/linux-check/typecheck-time.py`); fix a reported line with a
+  typed `let` per step or a plain loop, changing no behaviour.
 - Swift Testing 的已知坑：
   - `#expect(a == 7 * 3_600)` 右边是纯整数字面量算式时按 `Int` 算，和左边的 `Double` 比较恒为假——写 `7.0 * 3_600`。
   - `#expect` 里可选值对整数字面量比较会走 `AnyHashable`，值相等也判不等——先解包或写成同类型。
@@ -88,7 +92,8 @@
 
 | 在哪 | 怎么跑 | 什么时候 |
 |---|---|---|
-| 云端（Linux） | `tools/linux-check/setup-swift.sh` 一次，然后 `tools/linux-check/run.sh [--filter …]` | 每次提交前；since TS-4 (1 November 2026) fully green expected, every failure counts (fingerprints carry a glibc value beside the macOS one, `docs/architecture.md` sections 6 and 7) |
+| 云端（Linux） | `tools/linux-check/setup-swift.sh` 一次，然后 `tools/linux-check/run.sh [--filter …]` | 每次提交前；since TS-4 (1 November 2026) fully green expected, every failure counts (fingerprints carry a glibc value beside the macOS one, `docs/architecture.md` sections 6 and 7); since 12 November 2026 slow type-checks fail it too (`typecheck-time.py`, about 1.5 minutes after the build; `LINUX_CHECK_TYPECHECK_TIME=0` skips them for a quick filtered run, never before a Mac round) |
+| 云端（Linux），stub SDKs | `tools/linux-check/app-typecheck/run-all.sh` (about 15 minutes on 4 cores) | Before a Mac round that follows App, Widget, UI-test or Mac-only package changes (`CLAUDE.md`): compile errors, warnings and slow type-checks in the code only the Mac builds ([its README](tools/linux-check/app-typecheck/README.md)) |
 | owner 的 Mac | `cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow` | 合入 `main` 前、预注册选参时（要回放就去掉 `--skip-replay`） |
 | GitHub Actions | `.github/workflows/macos-verify.yml`，只手动触发 | 备用：2026-10-02 起 macOS runner 不可用（阻断 B6） |
 | GitHub Actions (Ubuntu) | `.github/workflows/figure-linux.yml`: FigureRig and SceneEngine tests (`tools/figure-rig/ci-tests.sh`), `node tools/test_player.js`, `intake.py --check`, `app-probe/run.sh check` | On every push and pull request that touches the figure (3 November 2026) |

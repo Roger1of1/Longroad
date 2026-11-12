@@ -14,7 +14,7 @@ Built in the cloud sessions of 22–24 October 2026 and kept in the session scra
 Needs the Linux Swift 6.2 toolchain at `/opt/swift-root` (`tools/linux-check/setup-swift.sh`) and python3.
 
 ```sh
-tools/linux-check/app-typecheck/run-all.sh          # every step from scratch, about 25 minutes on 4 cores
+tools/linux-check/app-typecheck/run-all.sh          # every step from scratch, about 15 minutes on 4 cores
 tools/linux-check/app-typecheck/typecheck.sh app debug   # after a full run: one target, one configuration
 tools/linux-check/app-typecheck/build-tests.sh StorageTests  # after a full run: one test target (or package body) again
 python3 -I tools/linux-check/app-typecheck/stub-guard.py # no stub declares an API the iOS SDK lacks (sdk-absent.txt)
@@ -25,8 +25,8 @@ python3 tools/linux-check/app-typecheck/missing.py       # rough list of identif
 ```
 
 `env.sh` holds the settings: `WT` (the checkout to check, default this repository), `OUT` (modules, prepared sources and
-logs, default `.build/app-typecheck`, git-ignored) and `SWIFTC`. `run-all.sh` exits 0 only when every step is clean;
-read `$OUT/logs/` for details.
+logs, default `.build/app-typecheck`, git-ignored), `SWIFTC` and `TIMING` (the slow type-check limits, below). `run-all.sh`
+exits 0 only when every step is clean; read `$OUT/logs/` for details (cleared at the start of each full run).
 
 Steps: `stub-guard.py` (the list of APIs the iOS SDK lacks, below), `build-real.sh` (the pure packages, API only),
 `build-sys.sh` (system stubs, Metal and QuartzCore among them, and the lower Mac-only packages, API only; `prep-storage.py`
@@ -37,7 +37,24 @@ AppPresentationTests, WidgetCoreTests, InspectCoreTests, WhoopClientTests, Stora
 HealthKitSourceTests' HealthKit files and VitalsCoreTests' CryptoKit file, each in DEBUG against Swift Testing as `swift test`
 builds them; the packages are emitted with `-enable-testing` for their `@testable import`s), `typecheck.sh` (App and Widget in
 Debug, Release, Internal and Beta, each with that configuration's compilation conditions from `project.yml`; UITests;
-`preview.py` turns `#Preview` blocks into functions), `silcheck.sh`.
+`preview.py` turns `#Preview` blocks into functions), `silcheck.sh`, and last `typecheck-time.py report` over every log (the
+slow type-checks, below).
+
+## Slow type-checks
+
+Since 12 November 2026 every step that checks full bodies (`build-upper.sh`, `build-ui.sh`, `build-tests.sh`, `typecheck.sh`)
+passes the frontend's timing warnings, `$TIMING` from `env.sh`: by default `tools/linux-check/typecheck-time.py flags`, an
+expression over 2 s or a function body over 6 s of type-checking. The steps that allow no warning fail on it, and the last
+step of `run-all.sh` lists every one from all the logs, with repository paths and times, slowest first, and fails on any. The Mac's type checker is slower than this
+one (the round on `78226561` stopped on an expression Linux had accepted after 10.7 s, `docs/architecture.md`, section 7), so a
+reported line is fixed by breaking it into explicitly typed steps. The stubs offer fewer overloads than the SDK, so the times
+here are a lower bound for the App's code. To list the slowest type-checks when measuring again:
+
+```sh
+TIMING="-Xfrontend -warn-long-expression-type-checking=300 -Xfrontend -warn-long-function-bodies=1000" tools/linux-check/app-typecheck/run-all.sh
+```
+
+`tools/linux-check/run.sh` applies the same limits to the Linux package (the pure packages' bodies and their tests).
 
 ## Reading the result
 

@@ -66,6 +66,9 @@ preference.
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since
   8 November 2026 also type-checks every Mac-only test target, and `tools/figure-rig/ci-tests.sh --small-stack` for figure code).
+  Since 12 November 2026 the first two also fail on slow type-checks (`tools/linux-check/typecheck-time.py`): the round on
+  `78226561` lost a night to one expression the Mac's type checker rejected and Linux's accepted. Do not skip that guard
+  (`LINUX_CHECK_TYPECHECK_TIME=0`) before a round.
 - Since 8 November 2026 every round compiles first (the package with its tests, the app for the iOS Simulator) and stops with
   the compile errors in its result commit when that fails, instead of spending 40 minutes on a build that cannot pass. Before a
   full round, or before merging a lane, run the quick check: the same command with `--compile-only` instead of the other flags
