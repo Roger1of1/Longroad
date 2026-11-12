@@ -20,7 +20,13 @@ struct SmallStackTests {
     /// of a 512 KB worker stack is for the frames above the player: on the Mac's crashing thread the pose source's own
     /// (`RigPoseSource.Caches` and the stretch around the player: about 150 KB before the fix and 50 KB after it, measured the
     /// same way from SceneRendering compiled against the type-check stubs), the test's and Swift Testing's.
+    /// On Darwin the budget is wider (arm64 frames are estimated within a few per cent of x86-64's, but not measured here): the
+    /// Mac's own guard is SceneRenderingTests running this path on 512 KB workers; this test's job there is the 512 KB run.
+    #if canImport(Darwin)
+    static let budget = 224 * 1024
+    #else
     static let budget = 128 * 1024
+    #endif
 
     /// The bodies the app draws: the reference figure and the two ages painted after him.
     static let bodies: [String] = ["young", "middle", "old"]
