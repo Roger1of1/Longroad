@@ -57,6 +57,11 @@ and the UI tests passed (100 run, 0 failures); four test targets failed. No engi
   experiment (its title names no number). The comments that numbered the page (the Methods views, the DEBUG screen, the
   accessibility IDs, the tally marks, the tour and the audit, and the audit's stale "§ 8") and the DEBUG preview's "§ 9" card
   say the new numbers; references to the mock's own numbering stay. No copy, string or UI test reads a section number.
+- **WidgetCoreTests** (2 issues at `SceneWidgetPlannerTests.swift:290`, the age line shown and hidden):
+  `plannerCarriesTheDaysAge` asked every entry of the timeline for the snapshot's age, but the last entry is the stale
+  placeholder anchored at 04:00, which draws the line art and carries no age, as the test's own "placeholders none" says.
+  The planner's copies of `SceneParameters` keep `figureAge` (the age-line-hidden copy passes it, the expansion's `replacing`
+  keeps it), so the code was right: the test now checks the planned entries for the age and the anchor for none.
 
 **Cleanup and consistency (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at `32cb7966`; Roger, 11 November: "这些地方有不合的也可以优化纠错，清理过去文件").**
 No engine output, stored byte or Release drawing changed; the Mac round on `32cb7966` ran in parallel and is not recorded here.

@@ -267,7 +267,7 @@ struct SceneWidgetPlannerTests {
         #expect(SceneWidgetPlaceholder.parameters.spiritReading == .notAssessed)
     }
 
-    @Test("The daily age (SceneEngine 3.12.0): every planned entry carries the snapshot's age, with the age line hidden too; placeholders none")
+    @Test("The daily age (SceneEngine 3.12.0): every planned entry carries the snapshot's age, with the age line hidden too; placeholders none, the 04:00 anchor too")
     func plannerCarriesTheDaysAge() {
         let plain = Fixture.base()
         let base = SceneParameters(
@@ -286,8 +286,13 @@ struct SceneWidgetPlannerTests {
                 snapshot: snapshot, focus: nil, ageLineFlagUntil: nil, hidesAgeLine: hides, now: Fixture.at(hour: 10.1),
                 calendar: Fixture.calendar
             )
-            #expect(timeline.entries.count > 1, "\(hides)")
-            #expect(timeline.entries.allSatisfy { $0.parameters.figureAge == .old }, "\(hides)")
+            // The planned entries draw the day's age; the anchor at the horizon is the stale placeholder's line art, which draws
+            // none (it is not this snapshot's picture any more).
+            let planned: [SceneWidgetEntry] = timeline.entries.filter { $0.placeholder == nil }
+            #expect(planned.count > 1, "\(hides)")
+            #expect(planned.allSatisfy { $0.parameters.figureAge == .old }, "\(hides)")
+            #expect(timeline.entries.last?.placeholder == .stale && timeline.entries.last?.parameters.figureAge == nil, "\(hides)")
+            #expect(planned.count == timeline.entries.count - 1, "only the anchor is a placeholder, \(hides)")
         }
         #expect(SceneWidgetPlaceholder.parameters.figureAge == nil)
         #expect(SceneWidgetEntry.gallery(at: Fixture.at(hour: 10)).parameters.figureAge == nil)
