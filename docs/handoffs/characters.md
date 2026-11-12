@@ -1,7 +1,8 @@
 # Characters: other ages and builds on the same rig
 
 Written 30 October 2026 on `claude/character-rig` (from `claude/animation`); the app side ("Adding a figure to the app",
-"For the app (Swift)") 10 November 2026. For agents. Roger (the owner) asked on 30 October
+"For the app (Swift)") 10 November 2026; its status words, "Left for later" and "Known limits" checked against the code on 12
+November 2026 (three bodies ship, the cane steps, the run and the ground seat on every body). For agents. Roger (the owner) asked on 30 October
 2026: "把平台搭建好确保以后我给你不同年龄，姿态的画你都能套入到骨架并生成相应的姿势，姿势准备齐全，我一句话你就能操作那个平台生成": when he hands over
 drawings of the figure at another age or build, an agent fits them to the skeleton, and every pose and action in the library plays
 on them, from one sentence. This file is that platform: the commands, what to deliver, how it works, and what is left. The
@@ -179,7 +180,8 @@ reference pictures.
   gaps stayed under the threshold; their goldens are bit for bit as before).
 - **In the app**: `figure-body-middle.json` (25,091 bytes) and 36 images `figure-part-middle-*.png` (206,710 bytes; about 56 KB of
   them stand-in copies), about 232 KB. The bundled catalog's first family now has a middle age: `resolve(family: "first", age:
-  .middle)` is him. Release draws the reference until the choice of body is wired; `-DVFigureBody middle` (DEBUG) draws him.
+  .middle)` is him. Release draws him on a grown-up's day (the daily age's phase 2 wired the choice of body the same day); any
+  build draws him with `-DVFigureBody middle` (DEBUG).
 
 **What to ask the illustrator** (for the grown-up, and any figure in a long coat or a dress):
 1. **The far arm** as its own layers (upper arm, forearm, hand), even though mostly hidden: it shows in front of the coat in
@@ -239,8 +241,10 @@ fallback and as the rule for a body whose `holds` has no `plant`.
   by the walk's weight, as the locomotion's channels are, and the tip lifted over the way between them (up to the step's lift, the
   more the further apart: `4w(1 − w) · lift · dx² / (dx² + lift²)`), so the cane takes one small step to its standing spot instead
   of sliding. A clip that moves the root (the step clips) takes the stand's spot along by the share it owns the root.
-- **Clips**: the hold still overrides every clip's near arm, its IK targets and its hand swaps. Sitting keeps the cane planted, the
-  hand on its top (it looks natural: an old man seated with his hands on his cane). Where the grip would come within 0.2 of the arm
+- **Clips**: the hold still overrides every clip's near arm, its IK targets and its hand swaps. Sitting puts the cane down (since
+  SceneRendering 3.19.0, 11 November 2026): as his hips sink the near hand lowers it, and seated it stands on the ground behind
+  his hips, his near hand free for the seat's clips (`LabJoints.caneDown`, `RigSkeleton.caneDownShare`; the figure-animation
+  handoff, open question 5); this lane first kept it planted with the hand on its top. Where the grip would come within 0.2 of the arm
   from the shoulder (the elbow at its limit: a deep crouch onto the cane) or the shoulder nearer the tip than the cane less the
   reach, the arm fades into version 1's (`PLANT_FOLD`, `PLANT_BAND`).
 - **The still far arm** (`arms.far`: `still`, default `swing`; `stillArm`, Swift `RigSkeleton.stillArm`): in the walk and the stand
@@ -248,8 +252,8 @@ fallback and as the rule for a body whose `holds` has no `plant`.
   movement shows), with no swing, follow-through or bow. The player retargets every clip against this stand (`retargetMap`'s
   offsets: the still stand's far arm minus the reference's), so the standing hold (`idle_breathe`) keeps the hand behind the back
   and a clip moves the far arm from there; the clips that use the far hand on purpose still play and reach where they reach on
-  the reference: the head scratch, shading the eyes (both on the older standing table), the yawn and wiping the brow (resting), by
-  their hand targets.
+  the reference: the head scratch, shading the eyes (both on the older standing table), the yawn and wiping the brow (on no table
+  since the seats got their own, 3.19.0), by their hand targets.
 - **What still looks wrong** (none of these is on his tables): `wave`, `pick_up`, `crouch_tie_shoe` and `hands_on_knees` keep the
   near hand on the cane instead of doing what the clip's hand does; in `crouch_tie_shoe` and `pick_up` the body comes down onto the
   cane's top and the arm hands over to version 1's quickly (a lint warning: the near wrist's speed jumps by about 5,300 and 3,800
@@ -388,7 +392,7 @@ node tools/character_check.js lint <id>           # every clip and pose on one b
 ## Adding a figure to the app
 
 Since 10 November 2026 a new body reaches the app as data alone: import it into the lab, regenerate, and a DEBUG build draws it on
-Home. From a delivered PSD (the middle-aged man, `middle`) to the app drawing him, from the repository's root:
+Home; since 11 November every build draws a shipping body on its age's days (item 5 below). From a delivered PSD (the middle-aged man, `middle`) to the app drawing him, from the repository's root:
 
 ```sh
 # 1. Into the lab (as "When Roger sends a drawing" above): the body's parts, landmarks, stand-ins and character.json
@@ -418,7 +422,7 @@ xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVFigureBo
 ```
 
 Commit `characters/middle/`, the two generated tables and his images (about 125 KB at the app's scale), the sheets. His files ship
-in every build once committed, but Release keeps drawing the reference until the choice of body is wired (below). A TEST-ONLY body
+in every build once committed, and Release draws him on his age's days (the choice of body is wired: item 5 below). A TEST-ONLY body
 (`--test-only`, its id `test_…`) goes to `App/Debug/FigureBodies` instead, which only the Debug configuration bundles.
 
 What happens on the way (and what to look at when it does not):
@@ -462,28 +466,25 @@ the figure tests unchanged on 512 KB stacks and the app-probe's `release-poses` 
    (`SceneParameters.figureAge`) and the person's figure family (`AppPreferences.figureFamily`, default `first`; the widget reads it
    from the same App Group JSON, `WidgetCore.FigureFamilyPreference`) pick the body: `SceneFigureBody.resolved(family:level:)` (child
    → `.child`, middle → `.middle`, old → `.old` on the catalog's scale), set on Home's picture (`App/Home/DrawnFigure.swift`) and on
-   every widget's (`WidgetStoreAccess.figureBody`, `LayeredSceneView`), the Lock Screen's included. A new body therefore shows on
-   its days as soon as it is in `figure-bodies.json`: the older man (`old`, family `first`) on old-timer's days; until the
-   middle-aged man is painted, grown-up's days draw the nearest painted age (the younger of two as near: the reference). DEBUG adds
-   the TEST-ONLY bodies of `App/Debug/FigureBodies` to the catalog (`SceneFigureBody.resolved(family:level:includingBodiesIn:)`), so
-   the child level draws `test_child` in DEBUG; the shipped older man comes first at `old`, so the UI-test scenario `homeOldTimer`
-   draws him with his cane; `-DVFigureBody <id>` still wins over the day's age. The family
-   picker is not built (one family painted); it writes `AppPreferences.figureFamily`, the one seam. Before this, the person picks
-   the figure's family (sex and look: onboarding, then Settings; the default from Health's biological sex) and the day's age level
-   (`child`, `middle` or `old`, a daily score against their own normal, 10 November 2026) picks the age. The seam, pure and tested:
+   every widget's (`WidgetStoreAccess.figureBody`, `LayeredSceneView`), the Lock Screen's included. The seam, pure and tested:
    `FigureBodyCatalog.resolve(family: String, age: FigureAge) -> FigureBodyCatalog.Entry` (the family's body at that age, else its
    nearest painted age on the scale child < young < middle < old, the younger of two as near, else the reference), with
-   `SceneFigureBody.resolved(family:age:catalog:) -> SceneFigureBody?` and `.environment(\.sceneFigureBody, …)` on Home's
-   picture beside the DEBUG override (`HomePicture`). Until then `-DVFigureBody <id>` (DEBUG) draws a chosen body, and every
-   build resolves to the reference. Painted so far in the first family (11 November 2026): the reference (young, Roger's 小孩),
-   the grown-up (`middle`, 大人) and the older man (`old`, 老人), one for each level of the day's age; in the bundled catalog `child` and
-   `young` resolve to the reference, `middle` to the grown-up, `old` to the older man.
+   `SceneFigureBody.resolved(family:age:catalog:) -> SceneFigureBody?` and `.environment(\.sceneFigureBody, …)` on Home's picture
+   beside the DEBUG override (`HomePicture`). A new body therefore shows on its days as soon as it is in `figure-bodies.json`.
+   Painted so far in the first family (11 November 2026): the reference (young, Roger's 小孩), the grown-up (`middle`, 大人) and the
+   older man (`old`, 老人), one for each level of the day's age; in the bundled catalog `child` and `young` resolve to the
+   reference, `middle` to the grown-up, `old` to the older man. DEBUG adds the TEST-ONLY bodies of `App/Debug/FigureBodies` to the
+   catalog (`SceneFigureBody.resolved(family:level:includingBodiesIn:)`), so the child level draws `test_child` in DEBUG; the shipped
+   older man comes first at `old`, so the UI-test scenario `homeOldTimer` draws him with his cane; `-DVFigureBody <id>` still wins
+   over the day's age. The family picker is not built (one family painted); it writes `AppPreferences.figureFamily`, the one seam:
+   the person would pick the figure's family (sex and look: onboarding, then Settings; the default from Health's biological sex).
 
 Left for later (also "Known limits"; "What's left" as of 11 November 2026): the onboarding example keeps the reference (its
 sample has no age); the widgets draw the day's body but keep the reference's bounds for their tap target and the sketch's mask
-(a sketch is always the reference); the family picker; the child's-day moment (design note §8 item 3); a body drawn in the first PSD's 20 parts (not in step 2 slots) is not read; the Metal path; the reading book
-on another body (its chest and pelvis stand for the torso); the strip budget's thresholds are the reference's; `family` is not an
-option of `character.py add` yet (edit character.json).
+(a sketch is always the reference); the family picker; the child's-day moment (design note §8 item 3); a body drawn in the first PSD's 20 parts (not in step 2 slots) is not read; the Metal path; the strip
+budget's thresholds are the reference's; `family` is not an option of `character.py add` yet (edit character.json). Done since:
+the reading book on every body (3.19.0: reading sits on the ground and the far hand holds the book, after the body's torso
+slot).
 
 Previews of the two TEST-ONLY bodies through the app's pose source (Linux, composed in Python as `WatercolorFigure` draws):
 [`docs/specs/ui-mocks/characters/app/`](../specs/ui-mocks/characters/app/) (`walk`, `stand`, `rest`, `wave`, `sit`; an MP4 and a
@@ -509,10 +510,10 @@ contact sheet each, the reference beside them).
 - `stand_up` on the elder: its near-hand target had no `fold`, and the elbow's solution flipped while that target faded out (a 6 px
   wrist jump, a lint warning). Fixed on `claude/rig-fixes` (31 October 2026): `fold: forward`, bit-identical on the reference.
 - The follow-through springs respond to accelerations, which do not scale with the body (an arm's bow, the hair, the scarf).
-- In the app (10 November 2026): another body draws on `Canvas` only (the Metal path is the reference's), and only on the app
-  screen's picture and the widgets (the onboarding example draws the reference); its drawn pose is
-  its rest skeleton; the reading book, drawn only where the manifest draws reading (not today), would go with its chest. Since 11
-  November 2026 Home and the widgets draw the day's body (the daily age's phase 2); the onboarding example keeps the reference.
+- In the app: another body draws on `Canvas` only (the Metal path is the reference's), and only on the app screen's picture and
+  the widgets (the onboarding example draws the reference); its drawn pose is its rest skeleton (no bundled posture draws it).
+  Since 11 November 2026 Home and the widgets draw the day's body (the daily age's phase 2), and every body runs, sits on the
+  ground and reads with the book (3.19.0).
 - The editor edits clips on the reference body (the clips' units); its 人物 picker shows the chosen body in 「场景预览」 and 「状态机」.
 - `tools/motion/render.js` loads its own art: pass `loadArt({ src: 'data', character })` there for the motion tools' GIFs on a body
   (the compose lane's file; `context.js` already takes `lab({ character })`).

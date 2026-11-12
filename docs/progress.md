@@ -47,6 +47,14 @@ No engine output, stored byte or Release drawing changed; the Mac round on `32cb
   `xcode-cloud.md`; statuses brought up to date (LP4 Step C built, the daily age adopted, the picture-combinations preregistration
   approved and previewed, D-UI-1 to D-UI-18, field validation items 0–83, the Field Notebook in `main`); every row resolves. The
   widget animation plan's status line records Roger's approval of 4 November and that only the bake (research) was built.
+- **Handoffs against the code** (`docs/handoffs/figure-animation.md`, `characters.md`): the branch is the work branch, `main` has the
+  one player since #5 (both still said `claude/animation-main`, "not merged into `main` yet"); Release plays the run and the
+  ground seat on all three bodies (rows said running walks, reading stands); the trigger table is each posture's as in code
+  (standing 1–3 s then 3–8 s from ten picks, the older body's, the two seats'); backlog item 2 (the jump at a posture change) is
+  done, item 4's "seated postures as clips" done, the stop-start fix merged, the middle-aged and older bodies done; the reading
+  book is drawn on every body; the grown-up is drawn on his days; the older man puts his cane down to sit (the cane section said it
+  stays planted). Found on the way and left for a decision: `longSeated` (the head scratch after 25 minutes seated) can no longer
+  fire, since the seats' tables carry no cue (open question 2).
 
 Roger, 10 November 2026: "现在用你的判断来升级审美与动画（包括人物和app UI）", "你觉得不合理的地方规矩也能改", "主要显得顶尖设计而且没有ai味道";
 the same day the picture's 30 fps cap was confirmed a hard limit ("这个不能改，这是硬限制"); 11 November: "按之前的思路". The ruling
