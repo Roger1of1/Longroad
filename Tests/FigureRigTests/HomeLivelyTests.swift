@@ -146,12 +146,23 @@ struct HomeLivelyTests {
             scarfLeast = min(scarfLeast, range(frames[start..<(start + Int(fps))], scarfTip))
             shoulderLeast = min(shoulderLeast, range(frames[start..<(start + Int(4 * fps))], shoulderNear))
         }
-        let lean: [Double] = stride(from: 0, to: frames.count - 60, by: 30).map { start in
-            frames[start..<(start + 60)].map { $0.points[scarfTip].y }.reduce(0, +) / 60
+        // Plain loops with explicit types: the chained form timed out in the Mac compiler's type checker (Xcode 26.3).
+        var lean: [Double] = []
+        for start in stride(from: 0, to: frames.count - 60, by: 30) {
+            var sum: Double = 0
+            for frame in frames[start..<(start + 60)] {
+                sum += frame.points[scarfTip].y
+            }
+            lean.append(sum / 60)
         }
-        let seconds: [Double] = stride(from: 0, to: frames.count - 30, by: 5).map { range(frames[$0..<($0 + 30)], scarfTip) }
-        let scarfMean = seconds.reduce(0, +) / Double(max(seconds.count, 1))
-        return (scarfLeast, scarfMean, shoulderLeast, (lean.max() ?? 0) - (lean.min() ?? 0), largestKick(frames))
+        var seconds: [Double] = []
+        for start in stride(from: 0, to: frames.count - 30, by: 5) {
+            let window: ArraySlice<Frame> = frames[start..<(start + 30)]
+            seconds.append(range(window, scarfTip))
+        }
+        let scarfMean: Double = seconds.reduce(0, +) / Double(max(seconds.count, 1))
+        let gust: Double = (lean.max() ?? 0) - (lean.min() ?? 0)
+        return (scarfLeast, scarfMean, shoulderLeast, gust, largestKick(frames))
     }
 
     @Test("between picks the figure is never still: the breath lifts the shoulders, the breeze moves the scarf every second")

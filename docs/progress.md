@@ -20,6 +20,12 @@
 
 **Cleanup and consistency (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at `32cb7966`; Roger, 11 November: "这些地方有不合的也可以优化纠错，清理过去文件").**
 No engine output, stored byte or Release drawing changed; the Mac round on `32cb7966` ran in parallel and is not recorded here.
+- **Mac round on `78226561` (`e760c1f7`, 12 November 2026): stopped at the compile step.** One error: the Mac's type checker
+  (Xcode 26.3) timed out on a chained expression in `HomeLivelyTests.liveliness` (`Tests/FigureRigTests/HomeLivelyTests.swift`,
+  the gust's 2-second means), which Linux's compiler accepts. Rewritten as plain loops with explicit types (test code only); the
+  figure tests pass on Linux (506 in 89 suites). The earlier attempt on `32cb7966` did not start: the Mac had 8.7 GB free;
+  regenerable caches were cleared (Xcode's default DerivedData, three old round logs, the SwiftPM cache: about 6 GB), leaving
+  about 15 GB. Next: the round again, then the TestFlight build.
 - **Lab pages rebuilt** with the lab's own build (`examples/character-parts-lab/lab/build.py --review --actions`): `walk/walk-review.html`,
   `actions/actions-review.html`, `actions/library.html` and `actions/action-editor.html` under `docs/specs/ui-mocks/` inlined an
   older `rig.js`, clips and art (about 690 lines each); every inline script parses. Their READMEs give the new sizes.
