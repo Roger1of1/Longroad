@@ -76,6 +76,9 @@ preference.
   disk, a refused push) diagnose, fix, validate on Linux, push and start the next round at once, without waiting for Roger,
   and arm both watchers again; tell Roger what happened afterwards. The Mac session's own prompt frees regenerable caches
   (Xcode's default DerivedData) when the disk is short, instead of stopping.
+  A round that never starts (the disk short, another round running) leaves no result commit, so the waiter alone misses it:
+  a few minutes after starting a round, read the Mac session's first reply and confirm the script is running. Its build
+  cache is reused, so a round needs about 4 GB free beyond it, and the Mac session may not be allowed to delete files.
 - Since 8 November 2026 every round compiles first (the package with its tests, the app for the iOS Simulator) and stops with
   the compile errors in its result commit when that fails, instead of spending 40 minutes on a build that cannot pass. Before a
   full round, or before merging a lane, run the quick check: the same command with `--compile-only` instead of the other flags
