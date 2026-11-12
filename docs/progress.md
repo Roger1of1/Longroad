@@ -46,6 +46,10 @@ and the UI tests passed (100 run, 0 failures); four test targets failed. No engi
   stretch played as `RigPoseSource.Stretch` plays it, on the reference, `middle` and `old`, measured on a painted thread stack
   against a 128 KB budget (369,264 bytes before, so it fails on the old code) and run on a 512 KB thread; and the inline sizes
   of the values on the path. Documented in the figure handoff ("Small values on small stacks").
+- **AppCoreTests** (`AppStateBackupSchemaTests.swift:105`, "never present: #/$defs/preferences/properties/figureFamily"):
+  `AppPreferences.figureFamily` is written only when it is not the default, and none of the test's stored values chose one.
+  Its "everything set" values now choose a family (`woman`, as `AppPreferencesTests` does), so the strict coverage check reaches
+  the member again; the committed samples and the schema are unchanged.
 
 **Cleanup and consistency (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at `32cb7966`; Roger, 11 November: "这些地方有不合的也可以优化纠错，清理过去文件").**
 No engine output, stored byte or Release drawing changed; the Mac round on `32cb7966` ran in parallel and is not recorded here.

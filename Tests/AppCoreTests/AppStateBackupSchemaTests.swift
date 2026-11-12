@@ -42,7 +42,8 @@ struct AppStateBackupSchemaTests {
 
     // MARK: - Values as the writers store them
 
-    /// Everything set: every optional member present, every rhythm tier, all three layers.
+    /// Everything set: every optional member present (a figure family other than the default, which alone is written), every
+    /// rhythm tier, all three layers.
     private static func storeFull(into defaults: SharedDefaults) throws {
         ProfileSettings(
             isRegularlyTrained: true, lifeTableRegion: "JP", vo2MaxCalibration: 48.5, vo2MaxCalibrationOffset: 2.25,
@@ -54,7 +55,8 @@ struct AppStateBackupSchemaTests {
                 go: Rhythm(readingMinutes: 50, walkingMinutes: 5), steady: Rhythm(readingMinutes: 45, walkingMinutes: 6),
                 care: Rhythm(readingMinutes: 30, walkingMinutes: 8), recover: Rhythm(readingMinutes: 20, walkingMinutes: 10)
             ),
-            onboardingCompleted: true, notificationChoice: .requested, experimentEnabled: false, bodyAgeOptOut: true
+            onboardingCompleted: true, notificationChoice: .requested, experimentEnabled: false, bodyAgeOptOut: true,
+            figureFamily: "woman"
         ).save(to: defaults)
         try ExperimentLifecycleState(
             startedAt: date1970(1_760_000_000), modes: [.walkLength: .fixedHigh, .readingInterval: .fixedLow],
