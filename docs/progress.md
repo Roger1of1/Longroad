@@ -4,11 +4,17 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 11 November 2026 (art direction v2 integrated on `claude/aesthetic`: the figure's postures on all three bodies, picture 2 with the shadow and the living sky, the notebook's motion language, the design QA fixes, D-UI-18, SceneRendering 3.20.0, pending the Mac round; the figure branches reconciled on `claude/aesthetic-figure` with the main line `4243a8a4`: the run, the ground seat, the hanging scarf and the still hair on all three bodies, SceneRendering 3.19.0, one note after the main line's 3.18.0, not merged into the main line; the older man's cane steps with his far leg, planted where it lands, and his back hand keeps
-> still, built on a lane, SceneRendering 3.18.0, pending the Mac round; the illustrator's grown-up imported from her next Procreate export, his long coat a new `skirt` slot that follows both legs, his far arm a stand-in, in the app as a body that ships and DEBUG draws, Release unchanged, SceneRendering 3.17.0; the figure's daily age, phase 2, built on a lane: the morning's recorded age on Home and the
-> widgets, Home's summary line and a "Today's age" Notes entry and page with the week strip, the Methods section, a beta-only
-> preview, SceneEngine 3.12.0, pending the Mac round; "Takeover audit and fixes"); 10 November 2026 (the illustrator's older man imported from an unnamed Procreate export, holding his cane, in the app as a body that ships and DEBUG draws, Release unchanged, SceneRendering 3.15.0; LP4 Step C built on a lane, the figure's spirit follows current energy, SceneEngine 3.11.0, pending the Mac round and the 6f check; the picture-combinations preregistration approved by Roger (11 November) and previewed on Linux, section 44: no downhill, today's reference window and strain override stay, nothing adopted, the Mac run next; the picture-combinations plan: spirit from current energy and a downhill approved for the plan, pinned rules to revisit; TestFlight 1622.2 archived, awaiting Roger's upload; the figure's daily age, phase 1, no UI: the rule in Insights as `DailyFigureAge` 1.0.0, a shadow record each morning, lr-inspect section 17 for the real-data check, the spec updated, replay section 43 unchanged; the calm hands: five of Home's picks slowed where a hand flicked, the canonical clips, SceneRendering 3.14.0, merged; figures of other ages and builds in the app, a new body is data alone, Release unchanged, SceneRendering 3.13.0; the figure's daily age designed and simulated in the replay lab, section 43, a Linux preview, nothing adopted; Home's figure lively and never stuck, merged into this branch: a deeper breath and a breeze between picks, picks every few seconds from more clips, the additive pop and a clock set back fixed, SceneRendering 3.12.0; "Takeover audit and fixes"); 9 November 2026 (TestFlight 1594.2 from the work branch `ed94b617` in beta testing, after the full Mac round on `59bff0a3` green; before that the store's four indexes moved onto the SQLite file and the schema back at 5.0.0, after schema 6.0.0 hashed like 5.0.0 on the Mac; before that the 9 November lanes merged; the merge-gate Mac round on `61eb5240` green: 4,881 tests, 98 UI tests, 0 warnings; merged into `main` as #5, `7f087506`; TestFlight 1567.2 in beta testing; before that: the full integration and optimization pass merged: engines, data, UI, the player and the tooling, `d56f6263`, green on Linux; the Mac round waits on free disk space on Roger's Mac; "Takeover audit and fixes"); 8 November 2026 (the player's integration and optimization pass: one frame dispatch and one hold rule for both paths, each picture its own posture state, the Metal player's decisions pure, no whole-player copies on 512 KB stacks; Release draws the same; "Takeover audit and fixes"); 4 November 2026 (the figure alive in Release on `claude/figure-alive`; before that, 3 November: the player's efficiency, measurement and CI: no redraw while the figure does not move, 15 fps under Low Power Mode or heat on both paths, signposts, a phone measurement script, a Linux CI job, SceneRendering 3.7.0; the GPU mesh P2 behind a debug switch, SceneRendering 3.6.0; the Apple acute-gap preregistration's lab fix, Stage A and Linux preview, replay section 42,
-> no change on the tuning seeds, nothing adopted; the player ready for new animation: clip format 5, postures from a manifest, posture blends, one-command intake, SceneRendering 3.5.0; TS-5 follow-up: the wellness-export import guard, non-finite values dropped, nested payload schemas; UI defects without a taste call: no mid-word breaks, the focus session in view, Bold Text, 11 pt, chart descriptions; lr-inspect section 16, RD-2's changepoint shadow on a copied store; `claude/animation-main` and `claude/player-smooth` merged into this branch, see their sections below; RD-2's changepoint detector in shadow, replay section 41; CY-1's temperature-anchored ovulation detector in shadow, lr-inspect section 15; TS-5's export and backup schemas, `docs/schemas/`; the TS-6 realism variants: Stage A in the replay lab, the realism gate and a Linux preview of the replay, section 40; the Apple acute-gap diagnosis, replay section 39, and its preregistration, approved on 3 November 2026; RD-1's slope tier probabilities in shadow, lr-inspect section 12; AC-1's comparator arms in the replay lab, section 38; DQ-1's Apple night quality gates in shadow, lr-inspect section 14; the TS-6 generator preregistration draft; body age without blood pressure, the SRI past noon and the typical range, AgeEngine 3.7.0; on the restarted `claude/sleepy-meitner-fcf9up`). Sections 1–7 below are still largely in Chinese (written before the 14 October English rule); new entries are in English.
+> Last updated: 12 November 2026. **The work branch** `claude/sleepy-meitner-fcf9up` (at `32cb7966`, then the cleanup below) holds
+> art direction v2 (`claude/aesthetic`, taken in on 11 November: the figure's postures on all three bodies, picture 2, the notebook's
+> motion language, the design QA fixes, D-UI-18), the figure's daily age on screen, the grown-up and the older man with his stepping
+> cane, LP4 Step C (the spirit follows current energy) and the picture-combinations preregistration's Linux preview (replay
+> section 44, nothing adopted). Versions: ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.12.0, Insights 1.4.0, SceneRendering
+> 3.20.0. **Checks:** green on Linux; a full Mac round on `32cb7966` was running as this was written (its result commit records
+> it; the last green round: `7ece488e`, 10 November).
+> **`main`** is at `7f087506` (#5, 9 November); everything since waits for that round and Roger. **TestFlight:** 1594.2 (`ed94b617`)
+> in beta testing; 1622.2 was archived, not uploaded. Each step's detail is in the sections below, newest first; the long
+> "Last updated" line this replaced is in git history (`git show 32cb7966:docs/progress.md`). Sections 1–7 below are still
+> largely in Chinese (written before the 14 October English rule); new entries are in English.
 
 ## Art direction v2 integrated (10–11 November 2026, branch `claude/aesthetic`)
 
@@ -67,6 +73,27 @@ No engine output, stored byte or Release drawing changed; the Mac round on `32cb
   last verification 28 October's (3,874 tests, 63 UI tests); now `main`'s #5 (the one player, the figure alive), the work branch's
   run, seat and daily age, the three painted ages, build 1594.2 in beta testing, and the merge-gate round of 9 November (4,881
   tests, 98 UI tests, 0 warnings).
+- **This file**: the "Last updated" line, one run-on line from many merges (about 5,800 characters), is a short summary of the
+  state; status words now wrong are fixed and the history kept: art direction v2 and the figure branches "not merged into the main
+  line" (the work branch took them on 11 November), the grown-up's and the older man's lanes "not pushed" (merged as `a3aaa2c5`
+  and `cc7e8e46`), "running on lanes" at `d41d573f`, the picture-combinations preregistration "awaiting approval", and section 5's
+  `main` (`c3f54b8d`, #4) and `claude/animation-main` ("its Mac round, then the merge").
+- **Strings**: `tools/strings.py check` consistent; a stricter scan (a key counted only outside `//` comments, and the sentence keys)
+  finds no unused key, so nothing was removed from the catalog.
+- **Left in place, for a decision** (each provably unused or inconsistent, but removing or wiring it changes behaviour or a
+  documented design): `primaryActionFeedback` (the notebook motion's light tap on a primary action: written, called nowhere, while
+  `notebook-motion.md` promises it in prose and its table assigns it to no screen); `longSeated` (above); σ following body age
+  (above); `SubtitleKind.neutralObservation` (no producer by ruling R-A3, which keeps the case) and
+  `CurrentEnergyFreshness.Rule.fadeAfter90Minutes` (named nowhere, compared through `allCases`); `OnlineChangepoint.NormalGamma.predictiveDegreesOfFreedom`
+  (ModelEngine; its body is inlined where it is used, left as the engine's documented formula); the 30 October lab GIFs beside
+  the rebuilt pages (`actions/action-*.gif`, `walk/walk-*.gif`: rendering them again needs Playwright, not on this machine).
+  `CLAUDE.md` still says the figure's animation is on `claude/animation`; this lane does not edit it.
+- **Checks on Linux** (private directories under `/tmp/lane-clean`, deleted after): `tools/linux-check/run.sh` 3,095 tests in 452
+  suites passed; `tools/linux-check/app-typecheck/run-all.sh` status 0 (0 errors, 0 warnings but the 6 known UITests Linux gaps);
+  `tools/figure-rig/ci-tests.sh --small-stack` 506 tests in 89 suites passed and `app-probe/run.sh check` all passed ("release
+  poses: 17 cases as before", the picture check, the seams), both on `d77d0434` (the code removals; after it only a doc comment
+  changed in Swift); `intake.py --check --no-tests` clean ("everything regenerates as committed"); `tools/strings.py check`
+  consistent; every relative link in the documents this lane touched resolves.
 
 Roger, 10 November 2026: "现在用你的判断来升级审美与动画（包括人物和app UI）", "你觉得不合理的地方规矩也能改", "主要显得顶尖设计而且没有ai味道";
 the same day the picture's 30 fps cap was confirmed a hard limit ("这个不能改，这是硬限制"); 11 November: "按之前的思路". The ruling
@@ -95,7 +122,8 @@ nothing here has run on a device): the full suites with the zero-warning builds;
 pictures of Home, the widgets and the onboarding example should move (the composition), every other screenshot identical (the
 motion's still mode) but those the design QA note names; then a look on a phone at the three bodies running and sitting, the
 dissolve, the living sky at night and in rain, the cold-launch opening, the ink on a detail page, and `-DVFrameLog` with the sky on.
-Not merged into `main` or the main line: that waits for the Mac round and Roger.
+Taken into the main line on 11 November 2026 (`claude/sleepy-meitner-fcf9up` fast-forwarded to `32cb7966`); not in `main`: that
+waits for the Mac round on `32cb7966` and Roger.
 
 ## The notebook's motion language (11 November 2026, branch `claude/aesthetic-motion`)
 
@@ -111,8 +139,8 @@ every still-mode screenshot must be unchanged (see "What the Mac round must chec
 ## Figure branches reconciled (10–11 November 2026, branch `claude/aesthetic-figure`)
 
 `claude/aesthetic-figure` is the main line (`claude/sleepy-meitner-fcf9up`, now `cc7e8e46`) plus `claude/run-cycle`, merged in
-three steps (`54aa7619`, `905b24db`, and the merge of `cc7e8e46`). Not merged into the main line: that waits for the Mac round
-and Roger. SceneRendering **3.19.0**, one note after the main line's 3.18.0 (the older man's cane steps). Every decision is also in the merge commit messages.
+three steps (`54aa7619`, `905b24db`, and the merge of `cc7e8e46`). In the main line since 11 November 2026, through `claude/aesthetic`
+(the art direction section above); not in `main` until the Mac round and Roger. SceneRendering **3.19.0**, one note after the main line's 3.18.0 (the older man's cane steps). Every decision is also in the merge commit messages.
 
 - **What each posture plays** (any body, each on its own skeleton): *standing* the main line's lively table, breath 2 and breeze 1
   exactly (1–3 s, then 3–8 s, ten picks); an older body plays the older man's calmer table (4–10 s, eight picks). *Running* the
@@ -535,7 +563,7 @@ docs) were traced through their callers; each fix below was checked against the 
   the grown-up (Roger: 中年), standing upright in a side view in a long belted coat and a scarf; it also holds the young man's
   group `男生` (the first PSD's painting itself, the same layers and alphas, only stored in P3: not a repaint; the reference is
   unchanged), a girl figure Roger chose not to import, sketches and references. Done, in a lane's worktree off
-  `claude/sleepy-meitner-fcf9up` at `cc7e8e46`, not pushed:
+  `claude/sleepy-meitner-fcf9up` at `cc7e8e46` (not pushed then; merged into the work branch as `a3aaa2c5`, 11 November):
   - **Imported as `middle`** (大人, age `middle`, family `first`, the `middle` walk, tempo 1.05) through his layer map and a
     hand-set skeleton (`examples/character-parts-lab/deliveries/middle/`). Her far leg is there (a darker copy under the near one);
     her far arm is not: the stand-ins copy the near arm to the far shoulder, darkened by the first PSD's own far-over-near ratio
@@ -681,7 +709,7 @@ docs) were traced through their callers; each fix below was checked against the 
 - **The older man, the illustrator's second figure (10 November 2026; docs/handoffs/characters.md, "An unnamed Procreate
   export" and "Props held: the cane").** Roger delivered her older man as a Procreate PSD (not committed): 2571 × 1668, 35 layers
   named "图层 86", "从选区", no `pivots` layer, in his own pose (stooped, mid-stride, the near hand forward on a cane). Done, in a
-  lane's worktree off `claude/sleepy-meitner-fcf9up` at `5dc662a4`, not pushed:
+  lane's worktree off `claude/sleepy-meitner-fcf9up` at `5dc662a4` (not pushed then; merged into the work branch as `cc7e8e46`):
   - **The importer reads an unnamed export** through a layer map (`extract_psd.py --map`, `character.py add --map --landmarks`;
     format `longroad-layer-map`: each layer by index with its name as a check, several layers composited into one part, one layer
     split by clip boxes, extra images kept, `skip`), so the middle-aged man needs only his own `deliveries/<id>/layers.json` and
@@ -728,7 +756,7 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Merged head `d41d573f` checked on Linux (10 November 2026):** Step C (SceneEngine 3.11.0), the preregistration's
   instruments and the audit together: `tools/linux-check/run.sh` 2,993 tests in 439 suites passed; `app-typecheck/run-all.sh`
   status 0 (0 errors, 0 warnings, but the 6 known UITests Linux gaps); `tools/strings.py check` consistent. No Mac round yet on
-  Step C or on the daily age's phase 1. Running on lanes: the older man's import (the delivered PSD has unnamed layers, no
+  Step C or on the daily age's phase 1. Running on lanes then (both merged on 11 November): the older man's import (the delivered PSD has unnamed layers, no
   `pivots` layer and a cane; the middle-aged man's file arrived as a macOS alias and is to be sent again) and the daily age's
   phase 2 (the level on screen, a Notes entry, a week strip, a beta-only preview switch). TestFlight 1622.2 was archived but
   not uploaded; the next build supersedes it.
@@ -752,7 +780,7 @@ docs) were traced through their callers; each fix below was checked against the 
   clean (21 new keys in English and Simplified Chinese). **Next:** the Mac round (AppCore, AppPresentation, WidgetCore, SceneRendering and UI tests; screenshots now show the
   Energy entry), then lr-inspect 6f on Roger's store before it ships (plan §3 step 1), then TestFlight and a week on his phone.
   R3's replay check of the split is still to preregister with the downhill and R4.
-- **The picture-combinations preregistration, drafted (10 November 2026; awaiting Roger's approval; nothing run)**
+- **The picture-combinations preregistration, drafted (10 November 2026; awaiting Roger's approval then; approved on 11 November, the entry above)**
   ([2026-11-10-picture-combinations-preregistration.md](plans/2026-11-10-picture-combinations-preregistration.md)).
   - Three parts, kept small as Roger asked ("不用比得过多"). **A, a downhill** (plan item 2): 12 candidates and a control (the Go
     tier held 3, 5 or 7 mornings; the 7-day ln rMSSD above the band's upper edge by 1, 1.5 or 2 half-widths with the tier's 0.1
@@ -5265,9 +5293,11 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 
 ## 5. Next steps (rewritten 29 October 2026; the earlier list is in git history)
 
-1. **Now:** `main` at `c3f54b8d` (Roger1of1/Longroad#4, merged with Roger's approval on 2 November 2026 after his Mac round).
-   Next: device checks 76–79, then the device checks listed in the wave notes (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), then LP4 Step C
-   (spirit from the body on screen) when Roger has seen it on a device.
+1. **Now:** `main` at `7f087506` (Roger1of1/Longroad#5, merged on 9 November 2026 after the merge-gate Mac round on `61eb5240`;
+   before it `c3f54b8d`, #4, 2 November). The work branch at `32cb7966` (art direction v2, the daily age on screen, three bodies)
+   waits for its Mac round and Roger's approval to merge.
+   Next: device checks 76–79, then the device checks listed in the wave notes (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency). LP4 Step C
+   (spirit from the body on screen) is built (10 November 2026); the lr-inspect 6f check on Roger's store and a look on a device remain.
 2. **TestFlight:** Roger archives the **Longroad Beta** scheme from `main` and uploads it as "TestFlight Internal Only" (release
    doc section 8, item 14). The App Store submission stays on the **Longroad** scheme.
 3. **Release by hand** ([release/app-store-submission.md](release/app-store-submission.md) section 8): App Store Connect, the device
@@ -5275,9 +5305,10 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    type), store screenshots.
 4. **Waiting for Roger:**
    - The takeover audit's open decisions (top of this file, "Takeover audit and fixes").
-   - `claude/animation-main` (one clip player, `main` merged into the animation work, 31 October 2026): its Mac round, then the
-     merge into `main`; and two choices that do not change Release today: the focus-end stretch on the library's version 2
-     `stretch`, and drawing its closed eyes and blinks (`RigPoseSource.stretchAttachments`). See the top entry.
+   - `claude/animation-main` (one clip player, `main` merged into the animation work, 31 October 2026) reached `main` with #5 (9
+     November 2026). Two choices remain that do not change Release today: the focus-end stretch on the library's version 2
+     `stretch`, and drawing its closed eyes and blinks (`RigPoseSource.stretchAttachments`); the figure-animation handoff, open
+     question 4.
    - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,
      a stretch when a focus session ends. See [figure-animation.md](handoffs/figure-animation.md).)
    - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).

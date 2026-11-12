@@ -17,7 +17,8 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
-- Art direction v2 (10–11 November 2026; branch `claude/aesthetic`, on the work branch since 11 November; Roger: "现在用你的判断来升级审美与动画（包括人物和app
+- Art direction v2 (10–11 November 2026; branch `claude/aesthetic`, on the work branch since 11 November; Roger:
+  "现在用你的判断来升级审美与动画（包括人物和app
   UI）", "主要显得顶尖设计而且没有ai味道"; D-UI-18): the figure is the subject of Home's picture with a pool of ground pigment under
   its feet, the sky's piece dissolves across instead of jumping, the sky moves gently; the notebook's motion language (ink writes,
   paper settles, stamps press, hero numbers settle, one opening; off under Reduce Motion and in the UI tests' still mode,
@@ -28,7 +29,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     (the version), `PlaceholderLayoutTests`; new `WatercolorSkyTests`, `FigureGroundShadowTests`, `WeatherPlaceDissolveTests`,
     `SkyLifeTests`, AppPresentation's `NotebookMotionTests` and `MotionMemoryTests`. No engine version, replay number or stored byte
     moved; the UI-test screenshots of Home, the widgets and the onboarding example move (the composition), the others must not.
-- The two figure lines in one (10–11 November 2026; branch `claude/aesthetic-figure`, on the work branch through `claude/aesthetic`; Roger: "全面开干", "继续优化", and
+- The two figure lines in one (10–11 November 2026; branch `claude/aesthetic-figure`, on the work branch through `claude/aesthetic`;
+  Roger: "全面开干", "继续优化", and
   on the one-take tour "围巾动的很不自然，头发没必要动", "手脚关节连接的线使其更加真实", "跑步姿势的手臂摆动很不自然"): the running figure runs,
   resting and reading sit on the ground with gestures that suit a seat, the scarf hangs and sways in the breeze, the hair stays still,
   the joint lines are softened, and the older man's cane and the grown-up's coat go with the run and the seat, on every body Release draws. Details: docs/progress.md, "Figure
@@ -45,7 +47,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   over it; standing, it stays planted in front of him; his near arm reaches the cane's top and works it, and his back hand stays
   still behind his back. Details: docs/handoffs/characters.md, "Props held: the cane (version 2)". Renders:
   `docs/specs/ui-mocks/characters/old/`. Pending the Mac round. Changed outputs:
-  - SceneRendering 3.17.0 → 3.18.0 (built from 3.16.0 on its own lane while the grown-up's lane took 3.17.0; merged after it): the older man's poses (FigureRig's `RigSkeleton.plantArm`,
+  - SceneRendering 3.17.0 → 3.18.0 (built from 3.16.0 on its own lane while the grown-up's lane took 3.17.0; merged after it):
+    the older man's poses (FigureRig's `RigSkeleton.plantArm`,
     `plantPlan`, `stillArm`; `figure-body-old.json` gains `arms` and `holds.plant`). `release-poses`: all cases as before. FigureRig
     goldens: `lab-character-old.json` regenerated; the reference's and the test bodies' unchanged (their source hashes only). Tests
     moved: `SceneRenderingPackageTests` (the version). No engine version, replay number or stored byte moved.
@@ -79,7 +82,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   branch, with the daily age's phase 2 above, Release draws him on a grown-up's day). Details:
   docs/handoffs/characters.md, "The grown-up and his coat". Renders: `docs/specs/ui-mocks/characters/middle/`.
   Changed outputs:
-  - SceneRendering 3.16.0 → 3.17.0 (built from 3.15.0 on its own lane while the daily age's phase 2 took 3.16.0; merged after it): a new body that ships
+  - SceneRendering 3.16.0 → 3.17.0 (built from 3.15.0 on its own lane while the daily age's phase 2 took 3.16.0; merged after it):
+    a new body that ships
     (`figure-body-middle.json`, `figure-part-middle-*.png`) and a new optional slot `skirt` (FigureRig's `FigureSlot.skirt`,
     `SlotSkin.skirtBinding`, four blended bones in `FigureSkin`, a fourth bone in a binding). `release-poses`: all cases as before.
     FigureRig goldens: new `lab-character-middle.json` (with the skirt's meshes in eight stills); the reference's, the test bodies'
@@ -301,9 +305,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   `HomeLivelyTests.picksOverTheHold`), `ClipGoldenTests` (19 sequences), `SceneRenderingPackageTests` (the version), the comments of
   `RigPoseSourcePostureTests.standingAlive`; new `HomeLivelyTests` and `RigPoseSourcePostureTests.stageClockAndSeed`. No engine
   version, replay number or stored byte moved.
-- The run's arms (9 November 2026; `claude/run-arms`; Roger: "跑步姿势的手臂摆动很不自然"; `claude/run-cycle`'s own SceneRendering
-  3.11.0 → 3.12.0, which reached the work branch as part of 3.19.0 above, not as the main line's 3.12.0): the running figure's
-  arms. FigureRig's `WalkGait.run` gains `armLead` (the arm's and the elbow's targets lead by their springs' lag,
+- The run's arms (9 November 2026; `claude/run-arms`; Roger: "跑步姿势的手臂摆动很不自然"; `claude/run-cycle`'s own
+  SceneRendering 3.11.0 → 3.12.0, which reached the work branch as part of 3.19.0 above, not as the main line's 3.12.0): the
+  running figure's arms. FigureRig's `WalkGait.run` gains `armLead` (the arm's and the elbow's targets lead by their springs' lag,
   so the arms swing against the legs) and new arm values (the swing mostly behind the body, the elbow 79–93°, the hand from the hip
   to the chest); a change of gait to or from the run has the arms read it 0.2 s ahead (`WalkSolver.armGait`). The walk sets lack
   the key and play as before: the lab's walk, meshes, metrics and player fingerprints are unchanged, `run` and `runMeshes` moved
@@ -311,7 +315,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   changed for the two running cases only. No engine output, stored byte or replay number moves. Details:
   `docs/research/2026-11-09-run-arms.md`.
 - The joint lines (9 November 2026; `claude/joint-lines`; `claude/run-cycle`'s own SceneRendering 3.10.0 → 3.11.0, which reached
-  the work branch as part of 3.19.0 above, not as the main line's 3.11.0): the figure's part images change in colour only. The parts' own outlines across the limb at the knees, the near elbow and the near shoulder are faded into her paint
+  the work branch as part of 3.19.0 above, not as the main line's 3.11.0): the figure's part images change in colour only. The
+  parts' own outlines across the limb at the knees, the near elbow and the near shoulder are faded into her paint
   where the moving figure lays them over the part they join, and the outlines of the ends the joined part covers all the way
   (examples/character-parts-lab/tools/joint_lines.py, from her parts kept in `art/original/`); the resampling no longer brightens
   the ring just inside every edge. Every alpha, paint mask, strip and pose is unchanged: the `release-poses` digests, FigureRig's
@@ -320,7 +325,7 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
 - Unchanged: ModelEngine 2.19.0, AgeEngine 3.7.0, ActionEngine 1.2.0, Experiment 1.2.0, FocusSession 3.2.0; storage schema
   5.0.0 and the backup envelope.
 
-## 2026-11-09 · The integration and optimization pass, CY-1 and RD-2 in shadow, TS-5 schemas, TS-6 realism, the figure ready for new animation (`7f087506`)
+## 2026-11-09 · The integration pass, CY-1 and RD-2 in shadow, TS-5 schemas, TS-6 realism, the figure ready for animation (`7f087506`)
 
 Merged into `main` as pull request #5 after the merge-gate Mac round on `61eb5240` (4,881 tests, 98 UI tests, 0 warnings).
 Details: [docs/progress.md](docs/progress.md), "Takeover audit and fixes".
