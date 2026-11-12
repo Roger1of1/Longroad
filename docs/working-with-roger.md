@@ -66,6 +66,13 @@ preference.
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since
   8 November 2026 also type-checks every Mac-only test target, and `tools/figure-rig/ci-tests.sh --small-stack` for figure code).
+- Never let a failure stop the work (Roger, 12 November 2026: "以后不要出现断了就停止的这种情况，你要自己知道并解决"). A Mac
+  round on 78226561 failed at its compile step at midnight and nobody noticed until morning. Every Mac round now has two
+  watchers: a background wait in the cloud session for the round's result commit (`Mac validation results` or `Mac compile
+  check`) and a `send_later` backup check in case the session restarts. On any failure (a compile error, a red test, a full
+  disk, a refused push) diagnose, fix, validate on Linux, push and start the next round at once, without waiting for Roger,
+  and arm both watchers again; tell Roger what happened afterwards. The Mac session's own prompt frees regenerable caches
+  (Xcode's default DerivedData) when the disk is short, instead of stopping.
 - Since 8 November 2026 every round compiles first (the package with its tests, the app for the iOS Simulator) and stops with
   the compile errors in its result commit when that fails, instead of spending 40 minutes on a build that cannot pass. Before a
   full round, or before merging a lane, run the quick check: the same command with `--compile-only` instead of the other flags
