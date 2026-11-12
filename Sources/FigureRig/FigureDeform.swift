@@ -163,11 +163,3 @@ extension FigureSkin {
         return deform(moved, b)
     }
 }
-
-extension FigureActionPlayer {
-    /// Version 5: the parts' deformations now, as `pose()` draws them (by the clip's part or slot names: each shape's weight
-    /// with the instance's), or nil while none weighs anything.
-    public var deformWeights: [String: [Double]]? {
-        current.deform.map { $0.mapValues { $0.map(\.weight) } }
-    }
-}

@@ -101,21 +101,6 @@ extension RigPoseSource.Caches {
     mutating func focusEndPose(_ parameters: WalkParameters, end: Double, at time: Double, clip: FigureClip) -> FigurePose {
         focusEndFrame(parameters, end: end, at: time, clip: clip)
     }
-
-    /// A moving request's frame from `source` in strips (`movingFrame`).
-    mutating func movingPose(_ source: RigPoseSource.Source, at time: Double, blends: Bool, resumes: Bool = false) -> FigurePose {
-        movingFrame(source, at: time, blends: blends, resumes: resumes)
-    }
-
-    /// The source's own frame at `time` in strips (`drawFrame`).
-    mutating func draw(_ source: RigPoseSource.Source, at time: Double) -> FigurePose {
-        drawFrame(source, at: time)
-    }
-
-    /// The stage's frame at `time` in strips (`stageFrame`).
-    mutating func stagePose(_ parameters: WalkParameters, _ actions: FigureActions, at time: Double, anyParameters: Bool = false) -> FigurePose {
-        stageFrame(parameters, actions, at: time, anyParameters: anyParameters)
-    }
 }
 
 extension RigPoseSource: FigureMeshPoseSource {

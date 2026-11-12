@@ -87,7 +87,6 @@ public struct InspectDataset: Sendable {
     /// be decoded was recorded (the analysis counts them by period). It reads `feelCheckIns` above for the energy answers and their
     /// entry surface.
     public let undecodableTrialEventTimes: [Date]
-    public var undecodableTrialEvents: Int { undecodableTrialEventTimes.count }
     /// EV-1: issued-readiness records, one per cycle (the earliest, `IssuedReadinessLog.records`), in issue order. Section 12.
     public let issuedReadiness: [IssuedReadiness]
     /// Every `issuedReadiness` event, including duplicates per cycle and undecodable ones. Section 12.

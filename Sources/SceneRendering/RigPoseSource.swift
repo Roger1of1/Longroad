@@ -390,8 +390,8 @@ final class RigPoseSource: FigurePoseSource {
 
     /// The rigs, the stretches, the stills and the stages, most recently used last; and when each walk hands over after its
     /// stretch. A moving frame comes out as strips (`FigurePose`, the `Canvas` path) or as a mesh frame (`FigureMeshFrame`, the
-    /// Metal path), whichever the caller asks for (`FigureRendition`; `walkingPose`, `focusEndPose`, `movingPose`, `draw` and
-    /// `stagePose` ask for strips): the choices made on the way are the same for both.
+    /// Metal path), whichever the caller asks for (`FigureRendition`; the tests' and the probe's `walkingPose` and `focusEndPose`
+    /// ask for strips): the choices made on the way are the same for both.
     struct Caches: Sendable {
         /// The body every walk, stretch, still and stage here poses.
         let body: FigureBody

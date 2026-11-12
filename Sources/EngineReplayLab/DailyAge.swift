@@ -46,15 +46,7 @@ public struct DailyAgeRule: Sendable, Hashable, Comparable {
     public let parameters: DailyFigureAge.Parameters
     public let order: Int
 
-    public var nightWeight: Double { parameters.nightWeight }
-    public var sleepWeight: Double { parameters.sleepWeight }
-    public var movementWeight: Double { parameters.movementWeight }
-    public var lowerShare: Double { parameters.oldBelowShare }
-    public var upperShare: Double { parameters.childFromShare }
     public var usesHistory: Bool { parameters.usesHistory }
-    public var hysteresis: Double { parameters.hysteresis }
-    public var cycleAdjusted: Bool { parameters.cycleAdjusted }
-    public var strainOverride: Bool { parameters.strainOverride }
 
     /// The shipped rule's constants (`InsightsConstants.FigureAge`), as the preview prints them.
     public static let historyDays = InsightsConstants.FigureAge.historyDays

@@ -24,6 +24,10 @@ No engine output, stored byte or Release drawing changed; the Mac round on `32cb
   (byte copies of the lab's `examples/character-parts-lab/characters/<id>/check.jpg`, which the READMEs now link). Kept, though
   older: every set a decision, handoff, research note or tuning log links (`yellow-pad/png/v1`, `v2`: D-UI-15 and the mock's
   build read them; `home-clarity/png`: D-UI-14's frames; `transitions/`, `tuning-examples/`: `clips/TUNING-LOG.md`).
+- **Dead code removed** (no caller in `Sources/`, `App/`, `Widget/`, `Tests/`, `UITests/` or `tools/`, found by a name scan of every
+  declaration and confirmed by hand): `RigPoseSource.Caches`' strip wrappers `movingPose`, `draw` and `stagePose`;
+  `FigureActionPlayer.deformWeights`; eight of `DailyAgeRule`'s parameter mirrors (the lab reads `rule.parameters`); and
+  `InspectDataset.undecodableTrialEvents`. Internal or lab API only.
 
 Roger, 10 November 2026: "现在用你的判断来升级审美与动画（包括人物和app UI）", "你觉得不合理的地方规矩也能改", "主要显得顶尖设计而且没有ai味道";
 the same day the picture's 30 fps cap was confirmed a hard limit ("这个不能改，这是硬限制"); 11 November: "按之前的思路". The ruling
