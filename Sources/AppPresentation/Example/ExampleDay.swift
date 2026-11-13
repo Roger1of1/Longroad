@@ -173,7 +173,8 @@ extension ExampleDay.Script {
     public static var calibrated: Self {
         var script = Self()
         script.tiers = [StatusTier](repeating: .go, count: 8) + [StatusTier](repeating: .steady, count: 6)
-        script.hrvNights = nights(28, around: 46)
+        // 90 nights, so the Recovery chart's range choice has a quarter to draw; the last 28 are the values the page always showed.
+        script.hrvNights = nights(62, around: 46) + nights(28, around: 46)
         script.sleepingHeartRates = nights(27, around: 54, scale: 0.5) + [54]
         script.bodyAge = releasedBodyAge
         script.steps = 6_240

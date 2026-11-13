@@ -666,3 +666,8 @@ extension View {
 // MARK: - 预览（替身：#Preview 由类型检查脚本换成函数）
 
 public struct PreviewTraitStub {}
+
+/// The direction of a VoiceOver swipe on an adjustable element (`accessibilityAdjustableAction`).
+public enum AccessibilityAdjustmentDirection: Sendable {
+    case increment, decrement
+}

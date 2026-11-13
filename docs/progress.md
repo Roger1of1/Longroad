@@ -40,6 +40,37 @@ scene|classic`, classic by default. Tour stops `home-scene*`, `HomeTests.testSce
 seen on a Mac. Left out: the sky's piece and the figure have no accessibility element of their own (the annotations are the way
 in); the verdict is 30 pt (`homeVerdict`), not 31.
 
+## Product v3, the metric pages (13 November 2026, lane `claude/v3-pages`, off `claude/product-v3`)
+
+The six detail pages now share one anatomy (plan: `docs/plans/2026-11-13-product-v3.md`, "A metric's page"; mock: `docs/specs/ui-mocks/product-v3/`).
+Not merged; the lead integrates; no Mac round yet. No engine output, stored byte or picture changed.
+- **Anatomy** (`App/Home/Detail/DetailAnatomy.swift`): the plain name with a gloss line; the hero card (the state in words at 34 pt,
+  one sub line, the number, the one drawing against the person's own usual); "What it means today" (a sentence for the state and
+  the action in medium weight: Home's verdict line where the scene has one); the record; facts as ruled rows; "How it's figured"
+  and "Data source" folded (pen-blue rows, a chevron that turns, closed by default, the texts inside unchanged). New font role
+  `NotebookFont.pageState` / `NotebookTextStyle.pageState` (34 Medium).
+- **Per page.** Recovery (slope): the usual-range band with the bracket, "your usual" and today's dot, then the four tiers, are in the
+  hero; the facts are rows. Energy: one page for both entries (`weather` and `energy`, each with its own sheet label, `detail.<raw>`
+  identifier and data-source rows): the state now is the hero, the forecast strip with its "now" tick is its drawing, the next
+  changes and "How often it's right" are below. Day so far: the steps line with its dashed projection is the hero drawing. You,
+  today: the seven heads are the hero drawing, the three parts are rows. Body age: the veil, "Show", the calibration checks and
+  "Hide on Home again" keep their identifiers; no "What it means today" (it asks nothing of today).
+- **Charts read with a finger** (`ChartScrubbing.swift`, rules in `Sources/AppPresentation/Readouts/ChartScrub.swift`, tested in
+  `ChartScrubTests`): a clearly sideways drag puts a hairline cursor, a dot and a readout (value with unit, and the day) on the
+  nearest point, one selection tick a point; the page still scrolls. `NightsChart`, `WeeklyAgeChart` and `StepsChart`. VoiceOver:
+  each chart keeps its label and is adjustable (swipe up or down steps through the points); not an `AXChartDescriptor`, whose
+  titles are plain strings in the system's language while the app's language is the SwiftUI environment's.
+- **Second round (same day).** The hub (`claude/v3-hub`) is merged in. `DetailRows` now uses `RowOrColumnLayout` (label and value
+  side by side while they fit, the value under the label otherwise). The Recovery chart has the mock's range choice, 7 / 28 / 90
+  nights (28 opens; three pen-outlined 44-pt choices at the caption's end, `choiceFeedback`, a VoiceOver group with the selected
+  trait, `detail.slopeRange` / `detail.slopeRange.<n>`). Rules in `Sources/AppPresentation/Readouts/ChartRange.swift` (window, thinned
+  dots at 90, axis days, short ranges; `ChartRangeTests`). 90 is read lazily the first time it is chosen
+  (`HomeReadoutsModel.loadLongHRVSeries`, `InsightsPort.series(.hrv, days:)` over 90 nights: no engine or storage change, no new
+  statistic: each night's usual band and 7-night value are the series' own); until it arrives the 28 nights stay and the stamp says
+  "28 of 90 nights". The DEBUG/example sample (`ExampleDay.calibrated`) now holds 90 nights, the last 28 unchanged.
+- **Plain names** (values only, keys unchanged): Slope → Recovery / 恢复; Weather → Energy today / 今天的精力; Energy → Energy now /
+  此刻精力; Today's road → Day so far / 今天走到哪; Today's age → You, today / 今天的你. They show on Home's entries too.
+
 ## Notebook hub (13 November 2026, product v3, branch `claude/v3-hub`)
 
 A sheet over Home, opened by a notebook button at the trailing edge of Home's header (absent on the example and the locked page),

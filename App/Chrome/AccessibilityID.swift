@@ -145,6 +145,9 @@ enum AccessibilityID {
         /// The "Today's age" page's week strip, and one of its days (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
         static let figureAgeWeek = "detail.figureAgeWeek"
         static func figureAgeDay(_ index: Int) -> String { "detail.figureAgeDay." + String(index) }
+        /// The Recovery chart's range choice (7 / 28 / 90 nights): the group, and one choice (`detail.slopeRange.<nights>`).
+        static let slopeRangeGroup = "detail.slopeRange"
+        static func slopeRange(_ nights: Int) -> String { "detail.slopeRange." + String(nights) }
     }
 
     /// 「我的感觉」（2026-10-08）。
