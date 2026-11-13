@@ -346,6 +346,62 @@
   timing. Also wanted from her (figure-animation handoff): the grown-up's coat as front and back panels, the older man seated
   with his cane.
 
+## D-UI-19 Product v3: the scene is the cover, the notebook is underneath; plain names lead (13 November 2026)
+
+- **Request:** Roger, 13 November 2026, before going to sleep: "熬夜加班吧整个app的UI设计，交互方式，用户数据中心和所有指标都拉到
+  一个行业顶尖高度，把整个app当做你的自己的产品，代码库当作自己的产业，家。去维护升级" ("raise the whole app's UI design, its
+  interaction, the place where a person's data lives and every metric to the top of the industry; treat the app as your own
+  product and the code base as your own home"). The lead reads "用户诗句中心" in his message as 用户数据中心. It answers what he
+  said on 10 November ("Home direction, under discussion" in docs/progress.md): Home is hard to read ("有点不知所云"), a tap leads
+  to pages without a visual focus, some people dislike notebook-style apps, and his own idea was to let the background show
+  the state.
+- **Status:** the lead's decisions under that mandate, each Roger's to overrule. Built on `claude/product-v3`, green on Linux,
+  not yet run on a Mac or seen on a phone; nothing is in `main` or in a TestFlight build. The plan, with the diagnosis and
+  what was built or left out, is [docs/plans/2026-11-13-product-v3.md](../plans/2026-11-13-product-v3.md); the design source
+  is the interactive prototype in [ui-mocks/product-v3/](ui-mocks/product-v3/) (both languages).
+- **Decisions:**
+  1. **The picture is the interface.** The scene Home is the watercolor picture edge to edge, with nothing of the notebook on
+     it: no paper, no cards, no margin rule. A person who does not care for notebooks sees a painting and one sentence. This
+     takes D-UI-14's "clear public Home" one step further and keeps its second layer whole. As built (SceneRendering 3.21.0,
+     `SceneComposition.fullScreen`): on a 402 x 874 pt screen the ground's low end is at 0.707 of the height, the child stands
+     196 pt tall with every body at the one common scale, and the slope's line spans 0.214 to 0.786 of the width. The figure
+     walks the inner part of that line, so that every body's furthest frame (the running older man, the seated grown-up) stays
+     16 pt inside the screen. The framed picture, every widget and the frame-rate policy are as in 3.20.0.
+  2. **One sentence first.** The verdict is the largest thing on Home, at the top of the sky; one line under it says why in
+     plain words ("Recovery is steady, and your energy is clear until 2:39 PM."). It replaces the line that named the picture's
+     code ("Gentle slope · Clear · 62% of today's road").
+  3. **The picture explains itself.** Four annotations stand on the picture, each a plain name and one or two short lines, each
+     a button to its page: **Energy** beside the sky's piece, **You, today** beside the figure's head, **Recovery** under the
+     low end of the slope, **Day so far** under its high end. The sky's piece and the figure are buttons too. D-UI-8 asked that
+     each element of the picture carry its value; this is that, in words a new person knows. The words are in the ink that
+     suits the sky behind them: ink by day, chalk by night, changed zone by zone with a soft veil, and the contrast is measured
+     over the washes (`tools/watercolor-art/check_scene_ink.py`; the worst case is 4.52 to 1).
+  4. **The notebook is where the data lives.** One tap (or a swipe up) opens the Notebook over the picture, on the notebook's
+     paper with its cards and hand notes (D-UI-9, 14, 15 unchanged). **Today** holds every reading in one anatomy, by time
+     scale: now (Energy), today (Day so far), last night (Recovery; You, today), longer (Body age, veiled until shown).
+     **This week** is a ledger: seven columns, one row a reading, today's column washed in pen blue, a dashed line for the
+     person's own usual.
+  5. **Every metric in one anatomy.** The plain name and where it is in the picture; the state in words, against the person's
+     own usual; the number; one drawing of the number against "your usual"; "What it means today" in one or two sentences; the
+     record as a chart that answers a finger (a cursor, the value and its day, a tick of haptics a point; on Recovery a choice
+     of 7, 28 or 90 nights); the facts as rows; the method and the data source folded away. Energy is one page (now, and the
+     rest of the day).
+  6. **Plain names lead; the picture's words are the gloss.** Recovery / 恢复 (the slope), Energy / 精力 (the sky), Day so far /
+     今天走到哪 (the road), You, today / 今天的你 (the figure), Body age / 身体年龄. The picture's words stay as the second
+     word of a label and in the onboarding's tour of the picture.
+  7. **Everything against yourself.** The band named "your usual" is the one recurring drawing: on the notebook's cards, on the
+     pages and in the week's ledger. It follows the foundation Roger adopted on 10 November.
+  8. **How it ships.** The Notebook and the new pages are for everyone. The scene Home is behind a switch until Roger has
+     seen it on a phone: on by default in the Beta configuration (a row in Settings brings the classic Home back), absent
+     from Release, selectable in DEBUG (`-DVHome scene`) for the UI tests. First run, the locked Home and every state
+     without a painted picture keep the classic Home.
+- **Unchanged:** the watercolor picture and the illustrator's figure (D-UI-13, 16), no generated imagery (D-UI-2), the fonts,
+  the pen blue, the paper and its cards one level down (D-UI-15), D-UI-18's motion language, and the picture's hard limit of
+  30 frames a second (D-UI-16; Roger, 10 November 2026: "这个不能改，这是硬限制"). No engine output, stored byte or frame-rate
+  policy changes.
+- **Open for Roger:** the direction itself; the plain names in both languages; whether the scene Home becomes everyone's
+  default after he has seen it on a phone; which rows the week's ledger should carry.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

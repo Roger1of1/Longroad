@@ -11670,7 +11670,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可专注 %@"
+            "value" : "还能专注 %@"
           }
         }
       }
@@ -11688,7 +11688,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在适合轻量的事"
+            "value" : "适合做轻一点的事"
           }
         }
       }
@@ -11706,7 +11706,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "休息，或做点轻松的事"
+            "value" : "休息，或做简单的事"
           }
         }
       }
@@ -11760,7 +11760,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 毫秒，高于你的常态"
+            "value" : "%lld ms，高于平常"
           }
         }
       }
@@ -11778,7 +11778,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 毫秒，低于你的常态"
+            "value" : "%lld ms，低于平常"
           }
         }
       }
@@ -11796,7 +11796,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已完全恢复"
+            "value" : "完全恢复"
           }
         }
       }
@@ -11832,7 +11832,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 毫秒"
+            "value" : "%lld ms"
           }
         }
       }
@@ -11850,7 +11850,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "吃力"
+            "value" : "很吃力"
           }
         }
       }
@@ -11886,7 +11886,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 毫秒，在你的常态内"
+            "value" : "%lld ms，在平常之内"
           }
         }
       }
@@ -11940,7 +11940,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "走了全程的 %lld%%"
+            "value" : "今天的路走了 %lld%%"
           }
         }
       }
@@ -13045,7 +13045,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天剩下的时间精力都充沛"
+            "value" : "今天接下来精力都好"
           }
         }
       }
@@ -13063,7 +13063,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "精力会一直充沛到 %@"
+            "value" : "%@ 前精力都好"
           }
         }
       }
@@ -13081,7 +13081,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "精力在逐渐下降"
+            "value" : "精力在慢慢回落"
           }
         }
       }
@@ -13099,7 +13099,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "精力会在下午逐渐下降"
+            "value" : "下午精力会慢慢回落"
           }
         }
       }
@@ -13117,7 +13117,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天剩下的时间精力偏低"
+            "value" : "今天接下来精力偏低"
           }
         }
       }
@@ -13153,7 +13153,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天剩下的时间精力都充沛"
+            "value" : "今天接下来精力都好"
           }
         }
       }
@@ -13171,7 +13171,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "精力会一直充沛到 %@"
+            "value" : "%@ 前精力都好"
           }
         }
       }
@@ -13189,7 +13189,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "精力在逐渐下降"
+            "value" : "精力在慢慢回落"
           }
         }
       }
@@ -13207,7 +13207,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "精力会在下午逐渐下降"
+            "value" : "下午精力会慢慢回落"
           }
         }
       }
@@ -13225,7 +13225,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天剩下的时间精力偏低"
+            "value" : "今天接下来精力偏低"
           }
         }
       }
@@ -13261,7 +13261,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "恢复得比较平稳"
+            "value" : "恢复得平稳"
           }
         }
       }
@@ -13279,7 +13279,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的身体正承受较大负荷"
+            "value" : "身体负担不小"
           }
         }
       }
@@ -13297,7 +13297,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的身体有点吃力"
+            "value" : "身体有点吃力"
           }
         }
       }
@@ -15491,7 +15491,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "经典"
+            "value" : "原来的"
           }
         }
       }
@@ -15509,7 +15509,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "测试版：带注解的画面，或经典页面。"
+            "value" : "测试版：首页是一整幅画加标注，或原来的页面。"
           }
         }
       }
@@ -15527,7 +15527,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在画面首页与经典首页之间切换"
+            "value" : "在一幅画和原来的页面之间切换首页"
           }
         }
       }
@@ -15545,7 +15545,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "画面"
+            "value" : "一幅画"
           }
         }
       }

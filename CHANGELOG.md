@@ -17,6 +17,13 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Product v3, the Notebook and the metric pages (13 November 2026; branches `claude/v3-hub` and `claude/v3-pages`, lanes of
+  `claude/product-v3`, which is not on the work branch yet; D-UI-19): the Notebook sheet over Home (Today's cards by time
+  scale, This week's ledger; `NotebookWeek`, `HomeReadoutsModel.loadWeek()`), one anatomy for every metric page (the state in
+  words, the number, the drawing against your usual, what it means today, the record, facts as rows, the method folded),
+  charts read with a finger (`ChartScrub`), a range choice of 7, 28 or 90 nights on Recovery's chart (`ChartRange`), and plain
+  names as the entries' labels (Recovery, Energy, Day so far, You today). Changed outputs: None (no engine version, replay
+  number or stored byte moved; the sample day's HRV series is 90 nights long, its last 28 unchanged).
 - Product v3, the scene (13 November 2026; branch `claude/v3-scene`, lane of `claude/product-v3`;
   docs/plans/2026-11-13-product-v3.md): a full-screen composition of the picture and its public geometry
   (`SceneComposition.fullScreen`, `SceneGeometry`), the scene Home (`HomeScenePage`) behind a Beta-only switch (`HomeStyleSetting`,

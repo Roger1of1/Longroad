@@ -15,6 +15,76 @@
 > in beta testing; 1622.2 was archived, not uploaded. Each step's detail is in the sections below, newest first; the long
 > "Last updated" line this replaced is in git history (`git show 32cb7966:docs/progress.md`). Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
+>
+> **13 November 2026: product v3 is on `claude/product-v3`**, off this work branch at `7d0f9dc9`: the Notebook, the metric
+> pages in one anatomy and the scene Home behind a Beta-only switch (SceneRendering 3.21.0). Green on Linux, not run on a
+> Mac, not on the work branch. See the first section below and D-UI-19.
+
+## Product v3 integrated (13 November 2026, branch `claude/product-v3`)
+
+**What it is.** Roger, 13 November 2026, before going to sleep: raise the whole app's UI design, its interaction, the place where
+a person's data lives and every metric to the top of the industry, and treat the app as your own product. The lead's answer is
+[the product v3 plan](plans/2026-11-13-product-v3.md) and [D-UI-19](specs/ui-design-decisions.md): the scene is the cover, the
+notebook is underneath, plain names lead. The design source is the interactive prototype in
+[docs/specs/ui-mocks/product-v3/](specs/ui-mocks/product-v3/) (both languages; also published for Roger's phone). Three lanes
+on the standard model built it; the lead designed, reviewed and merged.
+
+**State.** `claude/product-v3` is `claude/sleepy-meitner-fcf9up` at `7d0f9dc9` plus this work. Nothing here is in `main`, on the
+work branch or in a TestFlight build. **Nothing has run on a Mac**: no macOS test, no UI test, no screenshot. The main-line
+session owns the Mac round; what it must look at is listed below.
+
+| Part | Lane | For whom | Section below |
+|---|---|---|---|
+| The Notebook: Today's cards by time scale, This week's ledger | `claude/v3-hub` | everyone (a notebook button in Home's header) | "Notebook hub" |
+| The metric pages in one anatomy, charts read with a finger, the range choice, plain names | `claude/v3-pages` | everyone | "Product v3, the metric pages" |
+| The scene Home: the picture over the whole screen, named in plain words | `claude/v3-scene` | Beta by default, absent from Release, `-DVHome scene` in DEBUG | "The scene Home" |
+
+**The lead's own changes on top of the lanes.**
+- A copy pass over the new Chinese (one voice with the prototype; the two lanes' words for the same state agree; the means
+  card is headed "今天怎么安排").
+- `CatalogCountNounTests`: the reasons the Recovery chart's range counts are never 1.
+- The scene's Chinese in the same voice ("平常" for the usual, as the pages say it; the why line's clauses).
+- The scene lane's road: the slope's line keeps the prototype's span and the figure walks its inner part (the lane had
+  shortened the whole road to keep the running older man on the screen, which left a short ramp on a wide screen).
+
+**Checks on Linux (the integrated branch, private check directories).**
+All four ran in sequence on the merge of the three lanes (`89301300`); the commits after it change Chinese values in the
+catalog and documents only, and `tools/strings.py check` and the catalog tests were run again on the head.
+- `tools/linux-check/app-typecheck/run-all.sh`: status 0. App and widget in debug, release, internal and beta: 0 errors, 0
+  warnings; the 6 known UITests errors; no slow type-check.
+- `tools/linux-check/run.sh`: 3133 tests in 458 suites passed.
+- `tools/figure-rig/ci-tests.sh --small-stack`: 508 tests in 90 suites passed.
+- `tools/figure-rig/app-probe/run.sh check`: passed (the full-screen composition's clearances for three bodies, every posture
+  Release plays, four tiers, five screens from 375 x 667 to 440 x 956 pt; the framed picture's checks as before).
+- `tools/strings.py check`: clean.
+- One thing to know, not from this work: the slow type-check guard flags `ReplayReport.menstrualRecordsGrid`
+  (`Sources/EngineReplayLab/ReplayReport+MenstrualRecords.swift`, unchanged since phase 7) whenever the machine is busy: 6.3 to
+  6.8 s against the 6 s limit in three loaded runs tonight, under it in the quiet full run. It wants breaking into typed steps.
+- The lead looked at the full-screen picture drawn here by `tools/watercolor-art/render_scene_screen.py` (three bodies, four
+  tiers, day, night, rain, the smallest screen): the washes, the line, the sky's piece, the shadow and the figure. The words
+  are SwiftUI and were not seen.
+- Not run here (Mac only): `NotebookWeekTests` and the model's `loadWeek`, the rest of AppPresentation, SceneRendering's
+  SwiftUI side, every UI test and screenshot.
+
+**What the Mac round must look at, before any TestFlight upload.**
+1. `home-scene*` screenshots, every body and tier, light and dark, both languages, the largest text size: the verdict and the
+   why line are readable on every sky (the ink's contrast is computed, not seen); no annotation over the figure, the sky's piece
+   or another annotation; the actions strip clear of the ground's words; the opening motion; the swipe up to the Notebook.
+2. `notebook` and `notebook-week` screenshots: the cards' anatomy against the prototype, the sky bar, the road line and its
+   projection, the usual band with its hand note, the heads; the ledger's seven columns at normal sizes and its list at
+   accessibility sizes; whether the sample data fills the week.
+3. The detail pages (`detail-*`): the 34 pt state at large sizes and in Chinese, the hero card's height on the Recovery page,
+   the folds as pressable rows, the range choice (7 / 28 / 90) and its lazy 90, scrubbing on a device (a sideways drag reads the
+   chart, a diagonal one still scrolls the page).
+4. The accessibility audits on all of it (clipped text, hit areas): the pages' rows were rebuilt.
+5. The new unit tests that Linux cannot run (`NotebookWeekTests` and the model's `loadWeek`, the scene's AppPresentation tests).
+
+**Open for Roger** (also in D-UI-19): the direction itself; the plain names in both languages; whether the scene Home becomes
+everyone's default after he has seen it on a phone; which rows the week's ledger should carry (an energy row and the week's hand
+note are in the prototype but not built: nothing computes them yet).
+
+**Unchanged, by rule.** The picture's 30 frames a second cap and every frame-rate constant; no generated imagery; no third-party
+package; no engine output or stored byte.
 
 ## The scene Home (13 November 2026, product v3, branch `claude/v3-scene`)
 
