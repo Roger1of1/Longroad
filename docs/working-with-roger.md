@@ -72,7 +72,10 @@ preference.
 - Never let a failure stop the work (Roger, 12 November 2026: "以后不要出现断了就停止的这种情况，你要自己知道并解决"). A Mac
   round on 78226561 failed at its compile step at midnight and nobody noticed until morning. Every Mac round now has two
   watchers: a background wait in the cloud session for the round's result commit (`Mac validation results` or `Mac compile
-  check`) and a `send_later` backup check in case the session restarts. On any failure (a compile error, a red test, a full
+  check`) and a `send_later` backup check in case the session restarts. **Correction, 13 November 2026:** the `send_later`
+  checks never ran in this environment: every one ended `ACCESS_DENIED` (they were deleted or disabled, the daily Xcode Cloud
+  check too). The working watcher is the background wait, re-armed whenever the session reports a container restart (it
+  names the lost task); background tasks stop after at most 2 hours, so a longer wait is re-armed in 2-hour pieces. On any failure (a compile error, a red test, a full
   disk, a refused push) diagnose, fix, validate on Linux, push and start the next round at once, without waiting for Roger,
   and arm both watchers again; tell Roger what happened afterwards. The Mac session's own prompt frees regenerable caches
   (Xcode's default DerivedData) when the disk is short, instead of stopping.
