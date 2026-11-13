@@ -211,10 +211,9 @@ struct ActionStageTests {
     func recommendedClips() {
         let table = FigureActionTriggers.recommended, resting = FigureActionTriggers.resting, reading = FigureActionTriggers.reading
         for t in [table, resting, reading] { #expect(t.missingClips(in: .bundled).isEmpty) }
-        #expect(table.idle.map(\.clip) == [
-            "look_around", "shift_weight", "look_up_sky", "deep_breath", "nod", "shrug", "scratch_head", "shade_eyes", "kick_stone", "stretch",
-        ])
-        #expect(table.cues == [.focusEnded: "stretch", .longSeated: "scratch_head"])
+        // 13 November 2026 ("莫名其妙的动作"): four calm gestures, none without a cause (CalmFigureTests holds the rest).
+        #expect(table.idle.map(\.clip) == ["look_around", "shift_weight", "deep_breath", "look_up_sky"])
+        #expect(table.cues == [.focusEnded: "stretch", .longSeated: "seat_deep_breath"])
         // The seated tables (10 November 2026): only gestures right for a seated figure, measured on the ground seat
         // (GroundSitTests.seatedPicks), so no shift of the weight from foot to foot; no cue (a stretch starts from the stand).
         for t in [resting, reading] { #expect(t.cues.isEmpty && !t.idle.contains { $0.clip == "shift_weight" }) }
@@ -223,14 +222,14 @@ struct ActionStageTests {
         #expect(product.table(for: "walking") == nil && product.table(for: "running") == nil)
         #expect(product.clips == Array(Set(table.clips + resting.clips + reading.clips)).sorted())
         #expect(product.longSeatedSeconds == 25 * 60)
-        // Roger, 9 November 2026 ("不够在手机里活动度"): standing picks within 1–3 s, then after 3–8 s of the breath; the seated
-        // postures calmer, at the pace the main line gave resting.
-        #expect(table.firstWait == 1...3 && table.idleWait == 3...8)
+        // Roger, 13 November 2026: the first standing pick 2–4 s after the figure comes into sight, then after 6–14 s of the breath
+        // (the breath and the breeze keep it from looking stuck); the seated postures calmer, at the pace the main line gave resting.
+        #expect(table.firstWait == 2...4 && table.idleWait == 6...14)
         for t in [resting, reading] { #expect(t.firstWait == 2...5 && t.idleWait == 5...12) }
         for t in [table, resting, reading] {
             // Not the breath, which shows nothing.
             #expect(!t.idle.contains { $0.clip == "idle_breathe" })
-            #expect(t.firstWait.map { $0.upperBound <= 5 } == true && t.idleWait.upperBound <= 12, "a glance sees a pick")
+            #expect(t.firstWait.map { $0.upperBound <= 5 } == true && t.idleWait.upperBound <= 14, "a glance sees a pick")
         }
         // No standing clip of the whole body in a seated table: the stage would refuse it (`keepsSeat`), and the table does not ask.
         let seat = FigureClipLibrary.bundled["sit_ground_idle"]!
@@ -251,8 +250,8 @@ struct ActionStageTests {
     func olderTables() {
         let older = FigureActionTriggers.older
         #expect(older.missingClips(in: .bundled).isEmpty)
-        #expect(older.idle.map(\.clip) == ["look_around", "shift_weight", "deep_breath", "look_up_sky", "nod", "scratch_head", "shade_eyes", "shrug"])
-        #expect(older.cues == [.focusEnded: "deep_breath", .longSeated: "scratch_head"] && older.idleWait == 4...10 && older.firstWait == 1...3)
+        #expect(older.idle.map(\.clip) == ["look_around", "shift_weight", "deep_breath", "look_up_sky"])
+        #expect(older.cues == [.focusEnded: "deep_breath", .longSeated: "seat_deep_breath"] && older.idleWait == 8...16 && older.firstWait == 2...4)
         // The older man holds his cane in the near hand: no pick reaches with it (an IK target on hand0); a near-hand swap (the
         // shrug's open palm) is dropped while the hand holds the cane (the player's `holds`).
         for name in older.clips + FigureActionTriggers.resting.clips + FigureActionTriggers.reading.clips where name != "stretch" {

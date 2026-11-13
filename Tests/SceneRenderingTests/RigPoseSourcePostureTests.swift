@@ -130,22 +130,23 @@ struct RigPoseSourcePostureTests {
         #expect(worst <= 1.5 * walkStep + 1, "the largest step \(worst) px against the walk's \(walkStep) px")
         let drawn = RestPoseProvider().pose(for: Self.request(posture: .standing, time: Self.t0))
         #expect(run[30 + 60] != drawn && run[30 + 61] != run[30 + 60], "standing breathes, frame by frame")
-        // The blend's half second and the first wait's shortest (1 s since 10 November 2026; 2 s on 9 November, 20 s before): the breath
-        // alone.
+        // The stop on a planted foot (under 1.6 s since 13 November 2026, when the stage takes over the stride) and the first wait's
+        // shortest (2 s since the same day; 1 s on 10 November, 2 s on 9 November, 20 s before): the breath alone.
         let breath = RigPoseSource(triggers: nil)
         let alone = Self.frames(breath, [(.walking, 30), (.standing, 600)])
         let first = FigureActionTriggers.recommended.firstWait ?? FigureActionTriggers.recommended.idleWait
         let quietUntil = 30 + Int(((0.5 + first.lowerBound) * 30).rounded(.down))
         #expect(Array(run[30..<quietUntil]) == Array(alone[30..<quietUntil]), "no pick during the change or before a first wait")
-        // A pick plays within 6 s (1–3 s from the end of the blend): the frames leave the breath-only figure's.
+        // A pick plays within 6 s (2–4 s from the stop): the frames leave the breath-only figure's.
         #expect(Array(run[quietUntil..<(30 + 180)]) != Array(alone[quietUntil..<(30 + 180)]), "a pick plays within 6 s")
-        // Back to walking: the walk alone within a second and a half of being asked for, from the breath and from the middle of
-        // a pick (cut, faded out over its own fade, before the blend).
+        // Back to walking (13 November 2026): the figure stands a beat (0.8 s) and takes one step before the walk's rig takes over
+        // (a pick still playing is cut, faded out over its own fade), so the walk alone within four seconds of being asked for,
+        // from the breath and from the middle of a pick.
         for standing in [1800, 1920] {
             let back = RigPoseSource(triggers: .recommended)
-            _ = Self.frames(back, [(.walking, 30), (.standing, standing), (.walking, 45)])
+            _ = Self.frames(back, [(.walking, 30), (.standing, standing), (.walking, 120)])
             let walking: Bool = back.caches.withLock { c in c.transition == nil && c.shown?.source.kind == .walk }
-            #expect(walking, "the walk alone 1.5 s after it is asked for, after \(standing / 30) s standing")
+            #expect(walking, "the walk alone 4 s after it is asked for, after \(standing / 30) s standing")
         }
     }
 

@@ -21,20 +21,25 @@
 # Home opened on a standing or resting figure for 20 s and on a reading one for 45 s (the breath, or the sit-down and the seat,
 # and each posture's own table's first picks). The main line's reading that stood and running that walked (9 and 10 November)
 # are not in this file any more: reading sits and running runs.
+# Since the calm figure (13 November 2026; Roger: "这个人物得去掉有一些莫名其妙的动作，比如说走着走着突然蹲下来，就是非常不自然";
+# claude/v3-figure-calm, SceneRendering 3.22.0): the moving cases of a posture of clips and the three "home" cases changed (a
+# stage made at the first frame begins in its posture, somewhere in its loop, so the first frames are no longer a sit-down, and
+# its picks are the new tables': a look around, a shift of the weight, a deep breath, a look up; resting without the nod). Every
+# still, the walk, the run, the stretch at a focus session's end and the walk changing body are as before.
 still standing 8299cc0a27bf766a
-moving standing 89e2128e5f965996
+moving standing e82d1438ea93f1c8
 still walking 2f6bf09380c6df82
 moving walking 97af8ca4c7b8f7d1
 still reading c256a0b630ff17f9
-moving reading f79f6c24439a7430
+moving reading 36bf31d238a158c5
 still running 1beb0aa739ff3c77
 moving running 8c6cfd1154c1e219
 still resting 67ab90c2ea16a7d9
-moving resting f79f6c24439a7430
+moving resting e0630552af66de47
 walk gentle body 0 e8a45e1a16bf1ae7
 walk uphill body 2 815ab70c05cd85bb
 focus end, stretch and walk 4f199d771bdeb864
 walk changing body e9f2cc6cf8bc4318
-home standing 20 s e2eb80e422d955dd
-home resting 20 s 85d0646a5390cf16
-home reading 45 s 6b2aa4557f4ca130
+home standing 20 s 9b6775fd18714c7e
+home resting 20 s be9657cb3fecc514
+home reading 45 s c5def37690009931

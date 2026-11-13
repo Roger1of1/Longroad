@@ -78,8 +78,9 @@ struct RigPoseSourceRunTests {
         let blended: Bool = source.caches.withLock { c in c.transition == nil }
         #expect(blended, "the blend is over within three seconds")
         // and back: the run's rig starts as the walk and eases into the run
+        // (the standing figure stands a beat and takes a step first, 13 November 2026: the walk's rig starts within 4 s)
         let back: Double = leave + 3
-        for k in 0..<30 { _ = source.pose(for: Self.request(time: back + Double(k) / 30)) }
+        for k in 0..<120 { _ = source.pose(for: Self.request(time: back + Double(k) / 30)) }
         let running: Bool = source.caches.withLock { c in c.walks.last?.parameters.gait == .run }
         #expect(running)
     }

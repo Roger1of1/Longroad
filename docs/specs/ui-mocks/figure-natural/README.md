@@ -1,0 +1,43 @@
+# A calm figure: media (13 November 2026)
+
+Review media for Roger (captions in Chinese). Roger, after using the app: "这个人物得去掉有一些莫名其妙的动作，比如说走着走着突然蹲下来，就是非常不自然".
+Every frame is the app's own pose source (`RigPoseSource`, run by `tools/figure-rig/app-probe` on Linux) at Home's 30 fps, drawn with
+the illustrator's parts on Home's picture by `tools/watercolor-art/render_figure_home.py`. "之前" (before) is SceneRendering 3.21.0
+(`c264cb0c`, the head of `claude/product-v3`); "现在" (now) is SceneRendering 3.22.0 (`claude/v3-figure-calm`). Each clip has one contact
+sheet of key frames beside it. The captions under a panel say what the figure does (the posture asked for, then the clip or the legs:
+"收步，停在落脚处" is the stride stopping on a planted foot, "站一会儿" is the beat before it lowers itself).
+
+| File | What |
+| --- | --- |
+| `walk-to-rest-gentle-reference.mp4`, `-sheet.jpg` | walking, then the posture becomes resting; the child, the gentle slope (5°); 15 s |
+| `walk-to-rest-steep-reference.mp4`, `-sheet.jpg` | the same, the child, the steep slope (18°) |
+| `walk-to-rest-gentle-old.mp4`, `-sheet.jpg` | the same, the older man with his cane, the gentle slope |
+| `walk-to-rest-steep-old.mp4`, `-sheet.jpg` | the same, the older man, the steep slope |
+| `rest-to-walk.mp4`, `-sheet.jpg` | resting, then the posture becomes walking: it rises, stands a beat, steps off; the child, gentle |
+| `standing-idle.mp4`, `-sheet.jpg` | 40 s of standing idle, before (ten gestures: a kick at a stone, a shrug, a head scratch, shading the eyes, a nod…) and now (four: a look around, a shift of the weight, a deep breath, a look up; the breath and the breeze between) |
+| `come-into-sight-cold.mp4`, `-sheet.jpg` | Home opened on a resting figure (a cold launch): before it sits down in front of you, now it is already seated |
+| `come-into-sight-sheet.mp4`, `-sheet.jpg` | a sheet over Home (the picture out of sight for 20 s) while the posture changes from walking to resting: before the figure sits down when the sheet closes, now it is seated already |
+
+What the media show, in numbers (`tools/figure-rig/app-probe/run.sh report-transitions`, seconds from the posture change; the
+child on the gentle slope; the other bodies and slopes are in `docs/progress.md`, "A calm figure"):
+
+| | before | now |
+|---|---|---|
+| walking to resting: the stride stops on a planted foot | never (the stride was blended out in 0.5 s) | after 0.6 s |
+| walking to resting: the figure stands before it lowers itself | 0.03 s | 0.83 s |
+| walking to resting: lowering (`sit_ground_down`) | 3.3 s | 3.3 s (unchanged) |
+| resting to walking: risen | 3.3 s | 3.3 s |
+| resting to walking: stands before the first step | none | 0.87 s |
+| resting to walking: the walk alone | 3.8 s | 5.3 s |
+| Home opened on a resting figure: sits down | 3.3 s in front of you | already seated |
+
+Made with (from the repository root; the exports are 2–17 MB each and stay out of the repository). The "before" checkout is
+`git archive c264cb0c` with this branch's `tools/figure-rig/app-probe/main.swift` copied over its own (only that file knows the
+`away:20` token of a picture out of sight and the legs' state in the captions):
+
+```sh
+docs/specs/ui-mocks/figure-natural/make.sh /path/to/before-checkout
+```
+
+The probe's other new commands: `report-transitions` (the table above, for every slope and body) and `check` (`checkCalm`), and
+`tools/figure-rig/transition_jumps.py` (the frame-to-frame jumps of an `export-home` file).

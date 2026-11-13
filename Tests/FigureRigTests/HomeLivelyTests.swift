@@ -181,7 +181,7 @@ struct HomeLivelyTests {
                      m.scarfLeast, m.scarfMean, m.shoulderLeast, m.gust, m.kick.px))
     }
 
-    @Test("Home's standing figure: a pick within 1–3 s, then one after every 3–8 s of the hold, never the same twice in a row, all of them in time")
+    @Test("Home's standing figure: a pick within 2–4 s, then one after every 6–14 s of the hold, never the same twice in a row, all of them in time")
     func picksPaceAndVariety() {
         let table = FigureActionTriggers.recommended
         var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
@@ -200,15 +200,16 @@ struct HomeLivelyTests {
             if f.playing != ["idle_breathe"] { aloneSince = nil }
             lastTops = f.tops
         }
-        #expect(picks.first.map { $0.start >= 1 && $0.start <= 3.1 } == true, "the first pick: \(picks.first.map { "\($0)" } ?? "none")")
+        #expect(picks.first.map { $0.start >= 2 && $0.start <= 4.1 } == true, "the first pick: \(picks.first.map { "\($0)" } ?? "none")")
         for (a, b) in zip(picks, picks.dropFirst()) { #expect(a.clip != b.clip, "\(a.clip) twice in a row at \(b.start) s") }
-        #expect(Set(picks.map(\.clip)).count >= 8, "variety in ten minutes: \(Set(picks.map(\.clip)).sorted())")
-        // Each pick after the first follows 3–8 s of the hold alone (a tick's slack), so the figure is never long without one.
+        #expect(Set(picks.map(\.clip)).count == 4, "variety in ten minutes: all four calm gestures: \(Set(picks.map(\.clip)).sorted())")
+        // Each pick after the first follows 6–14 s of the hold alone (a tick's slack); between them the breath and the breeze keep it
+        // from looking stuck (`aliveBetweenPicks`).
         #expect(waits.count >= picks.count - 2, "\(waits.count) waits for \(picks.count) picks")
         for wait in waits {
             #expect(wait >= table.idleWait.lowerBound - 0.1 && wait <= table.idleWait.upperBound + 0.1, "the hold alone for \(wait) s")
         }
-        #expect(picks.count >= 50, "\(picks.count) picks in ten minutes")
+        #expect(picks.count >= 30, "\(picks.count) picks in ten minutes")
     }
 
     // MARK: - Seated on the ground (resting and reading, 10 November 2026)
