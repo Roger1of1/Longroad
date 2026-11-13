@@ -240,8 +240,12 @@ struct BackfillServiceTests {
         #expect(event.truncatedResources.isEmpty)
         #expect(event.recoveries == 90)
         #expect(event.cycles == 90)
-        #expect(await whoop.calls(for: .recoveries).map(\.nextToken)
-            == [nil] + Array(repeating: "recoveries-25", count: 9) + ["recoveries-50", "recoveries-75"])
+        // Typed steps: the compiler was slow on the array arithmetic inside the macro (the type-check guard).
+        var expectedTokens: [String?] = [nil]
+        expectedTokens += Array(repeating: "recoveries-25", count: 9)
+        expectedTokens += ["recoveries-50", "recoveries-75"]
+        let recoveryTokens: [String?] = await whoop.calls(for: .recoveries).map(\.nextToken)
+        #expect(recoveryTokens == expectedTokens)
         #expect(await engine.calls.count == 1)
     }
 
