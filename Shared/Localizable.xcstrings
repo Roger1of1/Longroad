@@ -10798,6 +10798,23 @@
         }
       }
     },
+    "scene.notebook.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notebook"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔记本"
+          }
+        }
+      }
+    },
     "scene.notes.collapsed" : {
       "comment" : "VoiceOver value of the Notes toggle while the readouts are hidden.",
       "extractionState" : "manual",
