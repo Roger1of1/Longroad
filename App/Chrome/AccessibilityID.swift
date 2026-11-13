@@ -120,6 +120,8 @@ enum AccessibilityID {
         static func card(_ raw: String) -> String { "notebook.card.\(raw)" }
         /// The week's ledger.
         static let week = "notebook.week"
+        /// "Tap to show" on the veiled body-age card.
+        static let bodyAgeReveal = "notebook.bodyAgeReveal"
     }
 
     /// 首页读数的详情页（Field Notebook 第 2 步，计划第 4 节）：一个弹层，四页按条目换。

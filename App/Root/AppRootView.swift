@@ -108,7 +108,7 @@ struct AppRootView: View {
             PaywallSheet(entryPoint: .settings)
         case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .checkIn, .locked,
              .landing, .segmentRating, .exerciseSession, .homeMore, .detailSlope, .detailWeather, .detailBodyAge, .detailRoad, .dataPage, .deleteAll,
-             .whoopPage, .appleHealth, .profile, .walkRhythm, .privacyPolicy, .paywall, .example, .exampleRain:
+             .whoopPage, .appleHealth, .profile, .walkRhythm, .privacyPolicy, .paywall, .example, .exampleRain, .notebook, .notebookWeek:
             SceneScreen()
         default:
             if route == .main {

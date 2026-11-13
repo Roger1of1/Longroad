@@ -16,6 +16,18 @@
 > "Last updated" line this replaced is in git history (`git show 32cb7966:docs/progress.md`). Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Notebook hub (13 November 2026, product v3, branch `claude/v3-hub`)
+
+A sheet over Home, opened by a notebook button at the trailing edge of Home's header (absent on the example and the locked page),
+with two tabs. **Today:** Energy (the sky), Day so far (the road), Recovery (the slope), You, today (the figure) and Body age as
+cards of one anatomy under "Now / Today / Last night / Longer"; each card is there only if Home's layout has its entry, shows its
+waiting states, and opens the entry's existing detail page over the hub; the body age is veiled as on Home (same state). **This
+week:** a ledger of the last seven days (`NotebookWeek`, pure, tested): figure heads (the figure-age records), recovery slope
+glyphs (each day's displayed tier), sleep and road bars with a dashed usual taken from each series' own `previousFourWeekMean`
+(nothing invented; a row with no data is left out). Home's Notes is unchanged. Loaded by `HomeReadoutsModel.loadWeek()`.
+DEBUG `-DVScreen notebook` / `notebookWeek`; tour stops, audit tests and `HomeTests.testNotebookOpensFromHome` added. Not yet seen
+on a Mac. Left out: the prototype's Energy row and its hand note on the ledger (no computed fact behind them).
+
 ## Art direction v2 integrated (10–11 November 2026, branch `claude/aesthetic`)
 
 **Fixes for the Mac round on `e0c0d134` (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at its result commit
