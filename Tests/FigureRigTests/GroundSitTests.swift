@@ -272,7 +272,7 @@ struct GroundSitTests {
             #expect(m.hips > 100 && m.feet > 50, "\(name) over the seat: the hips \(m.hips) px, the feet \(m.feet) px")
         }
         // A seated posture given the standing table (as a manifest might): two minutes on the seat, none of them plays, and the
-        // seat holds; its nod, a gesture, may.
+        // seat holds (the standing table has no seat-safe gesture since 13 November 2026, so nothing plays at all).
         var stage = Self.stage(Self.rest, triggers: .recommended)
         #expect(stage.engine.options.idle == 0, "no layered idle on a seated hold")
         Self.advance(&stage, to: 8)
@@ -284,7 +284,6 @@ struct GroundSitTests {
             slip = max(slip, Self.apart(Self.ankles(s), feet))
         }
         #expect(played.isDisjoint(with: bodyClips), "no standing clip on the seat: \(played.sorted())")
-        #expect(played.contains("nod"), "a gesture of the table plays: \(played.sorted())")
         #expect(drift < 0.6 && slip < 0.5, "the seat holds: the hips \(drift) px, the feet \(slip) px")
     }
 

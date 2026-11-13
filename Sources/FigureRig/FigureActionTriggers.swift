@@ -56,25 +56,24 @@ public struct FigureActionTriggers: Sendable, Hashable {
 
     /// The standing figure's table (站着看路; Home shares it with reading while reading stands too, `FigurePostureTriggers`).
     /// Roger, 9 November 2026, on TestFlight 1594.2: the figure is "not active enough on the phone; it feels like it sometimes gets
-    /// stuck" ("不够在手机里活动度，感觉有时候卡住了也不确定"). Within 1–3 s of Home showing the figure, then every 3–8 s, a seeded
-    /// pick, never the same clip twice in a row (`FigureIdleSchedule`), of a calm action that keeps the feet where they are: a
-    /// look around and a slow shift of the weight (each twice as often), a look up at the sky, a deep breath, a nod, a shrug, a
-    /// head scratch, shading the eyes, kicking a pebble, and now and then a stretch. Between picks the breath is deeper and a
-    /// breeze moves the scarf and the hair (`FigureActionStage.standingBreath`, `standingBreeze`). A stretch when a focus session
-    /// ends; a head scratch after 25 minutes seated (on a seated hold only). Before (9 November 2026) the first pick came within
-    /// 2–5 s and the next every 6–15 s from four clips, so the figure spent about three quarters of every minute in the breath
-    /// alone; `shift_weight` was left out because it popped the upper body about 5 pt as it started over the breath, which the
-    /// player's additive rule fixes (an additive clip covers nothing, 10 November 2026).
+    /// stuck" ("不够在手机里活动度，感觉有时候卡住了也不确定"), which gave a lively table on 10 November: ten gestures every 3–8 s.
+    /// Roger, 13 November 2026, after using the app: the figure must lose "inexplicable actions" ("莫名其妙的动作"); it must never
+    /// look frozen, and nothing it does may look unmotivated. So the gestures that have no visible cause are gone (kicking a stone
+    /// at nothing, a shrug, a head scratch, shading the eyes where there is no sun to shade them from, a nod at nobody, and the
+    /// idle stretch) and four calm ones stay, each one a person standing in a landscape does without a reason: a look around and a
+    /// slow shift of the weight (each twice as often), a deep breath (one and a half) and a look up at the sky. The first pick comes
+    /// 2–4 s after the figure comes into sight, then after every 6–14 s of the hold, a seeded pick, never the same clip twice in a
+    /// row (`FigureIdleSchedule`). Between picks the breath is deeper and a breeze moves the scarf and the hair
+    /// (`FigureActionStage.standingBreath`, `standingBreeze`), which is what keeps the figure from looking stuck. The stretch stays
+    /// as the cue of a focus session's end, where it has a cause. The long-seat cue plays a deep breath (`seat_deep_breath`, which
+    /// passes the ground seat's checks, `GroundSitTests`; the head scratch it replaced turned the far elbow over on the seat, and
+    /// `sit_stretch_legs` moves the feet); the product's seated tables name no cue, so it is not played in the product.
     /// Its picks are standing clips: none of them plays over a seat (`FigureActionStage.keepsSeat(_:over:)`).
     public static let recommended = FigureActionTriggers(
-        idleWait: 3...8,
-        firstWait: 1...3,
-        idle: [
-            Pick("look_around", weight: 2), Pick("shift_weight", weight: 2), Pick("look_up_sky"), Pick("deep_breath"), Pick("nod"),
-            Pick("shrug", weight: 0.75), Pick("scratch_head", weight: 0.75), Pick("shade_eyes", weight: 0.75),
-            Pick("kick_stone", weight: 0.5), Pick("stretch", weight: 0.25),
-        ],
-        cues: [.focusEnded: "stretch", .longSeated: "scratch_head"],
+        idleWait: 6...14,
+        firstWait: 2...4,
+        idle: [Pick("look_around", weight: 2), Pick("shift_weight", weight: 2), Pick("deep_breath", weight: 1.5), Pick("look_up_sky")],
+        cues: [.focusEnded: "stretch", .longSeated: "seat_deep_breath"],
         longSeatedSeconds: 25 * 60
     )
 
@@ -94,7 +93,7 @@ public struct FigureActionTriggers: Sendable, Hashable {
     public static let resting = FigureActionTriggers(
         idleWait: 5...12,
         firstWait: 2...5,
-        idle: [Pick("seat_deep_breath", weight: 2), Pick("seat_look_up"), Pick("seat_look_around"), Pick("nod", weight: 0.5)],
+        idle: [Pick("seat_deep_breath", weight: 2), Pick("seat_look_up"), Pick("seat_look_around")],
         cues: [:],
         longSeatedSeconds: 25 * 60
     )
@@ -113,19 +112,17 @@ public struct FigureActionTriggers: Sendable, Hashable {
     )
 
     /// The standing table of an older body (age `old`: the illustrator's older man, 10 November 2026), who stands stooped with
-    /// a cane in his near hand (character.json `holds`): calmer, after every 4–10 s of the hold (the first within 1–3 s), never
-    /// the same clip twice in a row: a look around and a slow shift of the weight (each twice as often), a deep breath (one and a
-    /// half), a look up at the sky, a nod, a head scratch and shading the eyes (both with the far hand), now and then a shrug.
-    /// Left out of `recommended`: kicking a pebble (a kick on a stooped body leaning on a cane) and the stretch (the far arm alone
-    /// goes up and the cane swings off the ground with the chest); a focus session's end plays a deep breath instead.
+    /// a cane in his near hand (character.json `holds`): calmer, the first pick 2–4 s after he comes into sight (as the young
+    /// figure's) and then after every 8–16 s of the hold, never the same clip twice in a row: a look around and a slow shift of
+    /// the weight (each twice as often), a deep breath (one and a half) and a look up at the sky: the young figure's four (13
+    /// November 2026: the nod, the head scratch, shading the eyes and the shrug went with the others that have no cause).
+    /// Left out of `recommended` before and now: kicking a pebble (a kick on a stooped body leaning on a cane) and the stretch (the
+    /// far arm alone goes up and the cane swings off the ground with the chest); a focus session's end plays a deep breath instead.
     public static let older = FigureActionTriggers(
-        idleWait: 4...10,
-        firstWait: 1...3,
-        idle: [
-            Pick("look_around", weight: 2), Pick("shift_weight", weight: 2), Pick("deep_breath", weight: 1.5), Pick("look_up_sky"),
-            Pick("nod"), Pick("scratch_head", weight: 0.75), Pick("shade_eyes", weight: 0.75), Pick("shrug", weight: 0.5),
-        ],
-        cues: [.focusEnded: "deep_breath", .longSeated: "scratch_head"],
+        idleWait: 8...16,
+        firstWait: 2...4,
+        idle: [Pick("look_around", weight: 2), Pick("shift_weight", weight: 2), Pick("deep_breath", weight: 1.5), Pick("look_up_sky")],
+        cues: [.focusEnded: "deep_breath", .longSeated: "seat_deep_breath"],
         longSeatedSeconds: 25 * 60
     )
 

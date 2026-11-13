@@ -414,6 +414,10 @@ final class RigPoseSource: FigurePoseSource {
         /// The trigger table's cues found in the requests (`observe`), waiting for a standing figure to play them.
         var cues: [(cue: FigureActionTriggers.Cue, time: Double)] = []
         var cueDetector: FigureCueDetector?
+        /// How a posture's stage made now begins (13 November 2026): `movingFrame` sets it for the frame (`settled` when the picture
+        /// just came into sight, `walking` for the stage that takes over from the walk) and `stageIndex` reads it when it makes a
+        /// stage; the stages already made keep going whatever it says.
+        var entry: FigureActionStage.Entry = .fresh
 
         /// The walk the caches' body walks: what its run slows to before another posture and starts from after one.
         var walkGait: WalkGait { body.isReference ? RigPoseSource.walkGait : body.gait }
@@ -587,7 +591,24 @@ final class RigPoseSource: FigurePoseSource {
         /// (`FigurePoseRequest.resumesHold`), so it counts as shown at `time`.
         mutating func movingFrame<Frame: FigureRendition>(_ source: Source, at time: Double, blends: Bool, resumes: Bool = false) -> Frame {
             if resumes, let last = shown, last.time <= time { shown = (last.source, time) }
-            defer { shown = (source, time) }
+            defer {
+                shown = (source, time)
+                entry = .fresh
+            }
+            // The picture came into sight (a cold launch, the app back from the background, a sheet closing over it: no frame was
+            // asked for a moment, `Walk.showing`): a posture change that happened while nobody watched is not acted out. A stage made
+            // now begins in its posture, somewhere in its loop (`FigureActionStage.Entry.settled`); a change under way when the
+            // picture went out of sight is over, and the stage it left is dropped (13 November 2026).
+            if shown.map({ time >= $0.time && time - $0.time > Walk.showing }) ?? true {
+                entry = .settled
+                if let t = transition {
+                    if case .posture(_, let actions) = t.from, t.from.kind != source.kind { forget(actions) }
+                    transition = nil
+                }
+                if let last = shown, last.source.kind != source.kind, case .posture(_, let actions) = last.source { forget(actions) }
+            } else {
+                entry = .fresh
+            }
             if blends, let last = shown, last.source.kind != source.kind, time >= last.time, time - last.time <= Walk.showing,
                !stretches(last.source, at: time), !stretches(source, at: time), !reseats(from: last.source, to: source) {
                 transition = Transition(from: last.source, start: time)
@@ -597,14 +618,29 @@ final class RigPoseSource: FigurePoseSource {
                 if t.from.kind == source.kind || stretches(source, at: time) || time < t.start {
                     transition = nil
                     if case .posture(_, let actions) = t.from, t.from.kind != source.kind { forget(actions) }
+                    // Back to the walk before the stage that took over from it was done: that stage (stopping, or lowering) is
+                    // dropped, so the next change into the posture starts from the walk again.
+                    if case .walk = t.from, t.from.kind == source.kind { stages.removeAll() }
                     return drawFrame(source, at: time)
                 }
                 // First let the old posture go: its stage releases its hold and plays its exit, until the figure stands; a run
                 // slows to the walk on its own rig, and the blend starts from the walk.
                 if t.blendStart == nil {
-                    if case .posture(let parameters, let actions) = t.from, !leftPosture(parameters, actions, at: time, since: t.start) {
-                        transition = t
-                        return drawFrame(t.from, at: time)
+                    if case .posture(let parameters, let actions) = t.from {
+                        if !leftPosture(parameters, actions, at: time, since: t.start) {
+                            transition = t
+                            return drawFrame(t.from, at: time)
+                        }
+                        // A seat to the walk (13 November 2026): the figure has risen; it stands a beat, then steps off, and the
+                        // walk's rig takes over at the phase of that step, never from the stand mid-stride.
+                        if case .walk(let target, _, _) = source {
+                            let step: (done: Bool, phase: Double?) = stepsOff(actions, at: time, since: t.start)
+                            guard step.done else {
+                                transition = t
+                                return drawFrame(t.from, at: time)
+                            }
+                            if let phase = step.phase { seedWalk(target, phase: phase, at: time) }
+                        }
                     }
                     if case .walk(let parameters, _, _) = t.from, RigPoseSource.isRun(parameters) {
                         var walking: WalkParameters = parameters
@@ -626,6 +662,12 @@ final class RigPoseSource: FigurePoseSource {
                     return drawFrame(source, at: time)
                 }
                 transition = t
+                // The walk to a posture of clips (13 November 2026): the stage that takes over starts walking in place at the
+                // rig's gait phase and stops on a planted foot, instead of the stride being blended into the stand.
+                if case .walk(let walking, _, _) = t.from, case .posture = source,
+                   let rig = walks.last(where: { $0.parameters == walking }) {
+                    entry = .walking(phase: rig.phase(at: time))
+                }
                 let old = frame(t.from, at: time), new = frame(source, at: time)
                 return Frame.of(blend: old.blended(to: new, weight: Handover.ease(share)))
             }
@@ -706,6 +748,34 @@ final class RigPoseSource: FigurePoseSource {
             return done
         }
 
+        /// A seat left for the walk (13 November 2026): asks the stage to step off once it stands, and says when the step has landed
+        /// in the walk (`phase`: the gait phase the walk's rig takes over at) or the wait is given up (`done` without a phase).
+        mutating func stepsOff(_ actions: FigureActions, at time: Double, since: Double) -> (done: Bool, phase: Double?) {
+            guard let index = stages.firstIndex(where: { $0.actions == actions }) else { return (true, nil) }
+            stages[index].stepOff()
+            _ = stages[index].frame(at: time)
+            let walking: Bool = stages[index].stage.isWalkingOff
+            let phase: Double? = walking ? stages[index].stage.walkPhase : nil
+            useStage(at: index)
+            return (walking || time - since >= 2 * Transition.longest, phase)
+        }
+
+        /// The walk for `parameters` starts at gait `phase` from `time`, for a rig that takes over from a stage walking at that phase
+        /// (a run starts as the walk and speeds up into the run): any rig kept for them is dropped, so the one found for them is new.
+        mutating func seedWalk(_ parameters: WalkParameters, phase: Double, at time: Double) {
+            walks.removeAll { $0.parameters == parameters }
+            var walk: Walk
+            if RigPoseSource.isRun(parameters) {
+                var walking: WalkParameters = parameters
+                walking.gait = walkGait
+                walk = Walk(parameters: walking, firstTime: time, phase: phase, body: body)
+                walk.changeGait(to: parameters, at: time)
+            } else {
+                walk = Walk(parameters: parameters, firstTime: time, phase: phase, body: body)
+            }
+            keep(walk)
+        }
+
         /// Drops a posture's stage once it has been left, so the posture starts afresh when it comes back.
         mutating func forget(_ actions: FigureActions) {
             stages.removeAll { $0.actions == actions }
@@ -769,7 +839,7 @@ final class RigPoseSource: FigurePoseSource {
             if let index = stages.firstIndex(where: { (anyParameters || $0.parameters == parameters) && $0.actions == actions }) {
                 return index
             }
-            stages.append(Staged(parameters: parameters, actions: actions, firstTime: time, body: body))
+            stages.append(Staged(parameters: parameters, actions: actions, firstTime: time, body: body, entry: entry))
             return stages.count - 1
         }
 
@@ -1144,7 +1214,8 @@ final class RigPoseSource: FigurePoseSource {
         private var latestMesh: (time: Double, frame: FigureMeshFrame)?
 
         /// Starting at `firstTime`, with the bundled clips and state table, on `body`.
-        init(parameters: WalkParameters, actions: FigureActions, firstTime: Double, body: FigureBody = .reference) {
+        init(parameters: WalkParameters, actions: FigureActions, firstTime: Double, body: FigureBody = .reference,
+             entry: FigureActionStage.Entry = .fresh) {
             self.parameters = parameters
             self.actions = actions
             let seed: UInt32
@@ -1155,7 +1226,7 @@ final class RigPoseSource: FigurePoseSource {
             }
             stage = FigureActionStage(
                 program: actions.program, parameters: parameters, clips: .bundled, states: FigureStates.bundled, seed: seed,
-                stripTolerance: RigPoseSource.stripTolerance, time: firstTime, freezeAt: actions.freezeAt, body: body
+                stripTolerance: RigPoseSource.stripTolerance, time: firstTime, freezeAt: actions.freezeAt, body: body, entry: entry
             )
         }
 
@@ -1180,6 +1251,11 @@ final class RigPoseSource: FigurePoseSource {
         /// The posture program: ends the posture.
         mutating func leave() {
             stage.leave()
+        }
+
+        /// The posture program: once left, stands a beat and steps off into the walk (`FigureActionStage.stepOff()`).
+        mutating func stepOff() {
+            stage.stepOff()
         }
 
         /// The posture program: goes on as `actions`, another posture of the same seat (`FigureActionStage.change(to:triggers:)`);

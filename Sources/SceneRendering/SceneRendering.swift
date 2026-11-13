@@ -262,6 +262,21 @@ import SwiftUI
 /// (public, Foundation only, tested on the real geometry) places a host's four annotations against those parts.
 /// The framed picture, every widget family, the figure's poses and the frame-rate policy are exactly as in 3.20.0 (`release-poses`
 /// unchanged, no frame-rate constant touched; the full-screen picture is paused by the same clock as the framed one).
+///
+/// 3.22.0 (13 November 2026, `claude/v3-figure-calm`; Roger, after using the app: "这个人物得去掉有一些莫名其妙的动作，比如说走着走着突然蹲下来，
+/// 就是非常不自然"; D-UI-19): **a calm figure**: nothing the figure does may look unmotivated, and it never looks frozen. (1) A change of
+/// level is bridged: walking or running to a seat or a stand, the stride finishes, slows and stops on a planted foot (the player's own
+/// stop), the figure stands a beat (0.8 s), then lowers itself (`FigureActionStage.Entry.walking`); a seat to the walk, it rises, stands
+/// a beat, takes one step and the walk's rig takes over at that step's gait phase (`FigureActionStage.stepOff()`, `Caches.stepsOff`,
+/// `seedWalk`), instead of the stride being blended into the stand or the seat into mid-stride. (2) Nothing nobody watched is acted out:
+/// when the picture comes into sight (a cold launch, the app back from the background, a sheet closing over it: no frame asked for in
+/// `Walk.showing`), a stage made now begins in its posture, somewhere in its loop (`FigureActionStage.Entry.settled`), and a change
+/// under way is over. (3) The idle gestures: standing keeps four (a look around, a slow shift of the weight, a deep breath, a look up at
+/// the sky), the first 2-4 s after the figure comes into sight and then every 6-14 s (an older body's 8-16 s); the kick, the shrug, the
+/// head scratch, shading the eyes, the nod and the idle stretch are gone, and so is the resting seat's nod. The breath and the breeze
+/// between picks are as they were. The stretch stays as the cue of a focus session's end; the long-seat cue plays `seat_deep_breath`.
+/// The engine's posture, `PostureMapper` and the frame-rate constants are untouched. `release-poses` moves for the postures of clips
+/// (their first frames and picks); the walk, the run, the stretch at a focus session's end and the widgets' stills do not.
 public enum SceneRendering {
-    public static let version = "3.21.0"
+    public static let version = "3.22.0"
 }

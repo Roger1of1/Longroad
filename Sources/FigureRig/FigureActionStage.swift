@@ -53,8 +53,31 @@ public struct FigureActionStage: Sendable {
         case posture(FigurePostures.Clips, triggers: FigureActionTriggers? = nil)
     }
 
+    /// How a posture program begins (13 November 2026, "莫名其妙的动作": nothing the figure does may look unmotivated).
+    public enum Entry: Sendable, Hashable {
+        /// From the stand, playing the enter clip: a posture change the person watched (the figure sits down).
+        case fresh
+        /// Already in the posture, somewhere in its loop: the picture came into sight (a cold launch, the app back from the
+        /// background, a sheet closing over it) and the figure sat down, if it did, while nobody watched. The stage runs its enter
+        /// chain and a few seconds of the hold before its first frame (`settleLead`), the idle schedule starting from the first
+        /// frame. A stage with a DEBUG freeze begins fresh whatever it is given: the UI tests' stills count from the start.
+        case settled
+        /// Coming in off the walk at gait phase `phase` (0: the near heel strikes): the stride finishes, slows and stops on a
+        /// planted foot (the player's own stop), the figure stands a beat (`standBeat`, when there is an enter clip to play), and
+        /// only then plays the enter clip or the hold. Nothing is picked or cued until it stands.
+        case walking(phase: Double)
+    }
+
     /// The grid of decisions (s).
     public static let tick = 1.0 / 30
+    /// How long a figure that came off the walk stands before it lowers itself (s): a beat, 0.6 to 1.0 s (Roger, 13 November
+    /// 2026). The same beat stands between a seat and the first step off.
+    public static let standBeat = 0.8
+    /// How far before its first frame a `settled` stage begins (s): the longest enter chain (the ground seat's lowering, 3 s, the
+    /// rest it settles in, 1.5 s, and the book coming up, about 2 s) and some seconds of the hold, so the first frame is somewhere
+    /// in the loop and not at its start. A hold with no enter clip needs only `settleLeadStanding`.
+    public static let settleLead = 12.0
+    public static let settleLeadStanding = 5.0
     /// The rest between two turns of a clip program (s).
     public static let rest = 1.5
     /// How long a held loop is held at least before it is released (s); a longer loop is held for one turn.
@@ -102,7 +125,8 @@ public struct FigureActionStage: Sendable {
     let seed: UInt32
     /// Seconds after `startTime` at which the stage stops moving (a still for screenshots), or nil.
     public let freezeAt: Double?
-    public let startTime: Double
+    /// The time of tick 0: the first frame's, or, for a settled stage, the first frame's too (the run-up before it is rebased away).
+    public private(set) var startTime: Double
     /// The latest time asked for.
     public private(set) var time: Double
 
@@ -135,6 +159,18 @@ public struct FigureActionStage: Sendable {
     var quietUntil = -Double.infinity
     // The posture program.
     var postureStarted = false
+    /// A stage that came off the walk: stopping on a planted foot, then standing a beat (nil: arrived, or never walked).
+    var approach: Approach?
+    /// `stepOff()` was asked: after the posture was left and the figure stands a beat, it takes its first step.
+    var stepOffAsked = false
+    var stoodSince: Double?
+    /// The first step was taken (`takeStepOff`).
+    var steppedOff = false
+    enum Approach: Sendable, Equatable {
+        case stopping
+        case standing(since: Double)
+    }
+
     /// `leave()` was asked (taken at the next tick) and, once taken, done.
     public private(set) var isLeaving = false
     var left = false
@@ -145,12 +181,22 @@ public struct FigureActionStage: Sendable {
     public init(
         program: Program, parameters: WalkParameters = WalkParameters(), clips: FigureClipLibrary = .bundled, states: FigureStates? = nil,
         seed: UInt32 = 1, stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0, freezeAt: Double? = nil,
-        body: FigureBody = .reference
+        body: FigureBody = .reference, entry: Entry = .fresh
     ) {
         self.program = program
         self.freezeAt = freezeAt.map { max(0, $0) }
-        startTime = time
-        self.time = time
+        // A settled posture begins `lead` seconds before its first frame and is run up to it below.
+        var lead = 0.0
+        if entry == .settled, freezeAt == nil, case .posture(let posture, _) = program, let hold = clips[posture.hold] {
+            lead = posture.enter == nil && hold.entryPosture != .seated ? Self.settleLeadStanding : Self.settleLead
+            // Somewhere in the hold's loop: up to one turn more, by the seed, so the figure is not at the same point of its lean
+            // or its breath at every launch.
+            var random = Mulberry32(seed: seed ^ 0x51ED_270B)
+            if let loop = hold.loop { lead += random.uniform((0, max(0, loop.end - loop.start))) }
+        }
+        let start: Double = time - lead
+        startTime = start
+        self.time = start
         self.seed = seed
         tourRandom = Mulberry32(seed: seed ^ 0x9E37_79B9)
         var options = FigureActionPlayer.Options()
@@ -165,7 +211,7 @@ public struct FigureActionStage: Sendable {
             }
         }
         player = FigureActionPlayer(parameters: parameters, clips: clips, seed: seed, options: options, stripTolerance: stripTolerance,
-                                    time: time, body: body)
+                                    time: start, body: body)
         switch program {
         case .director:
             if let states {
@@ -173,15 +219,39 @@ public struct FigureActionStage: Sendable {
                 d.start()
                 director = d
             }
-            tourDue = time + tourRandom.uniform(Self.tourWait)
+            tourDue = start + tourRandom.uniform(Self.tourWait)
         case .triggers(let table), .posture(_, triggers: let table?):
             // A seated hold has its picks too (10 November 2026): its posture's own table, and only clips that keep the seat.
-            idle = FigureIdleSchedule(triggers: table, seed: seed, time: time)
+            idle = FigureIdleSchedule(triggers: table, seed: seed, time: start)
         case .clip, .posture:
             break
         }
         lastDistance = engine.distance
-        decide(at: time)
+        if case .walking(let phase) = entry, case .posture = program {
+            // Coming in off the walk: the player walks in place at the rig's phase and stops on its next foot plant.
+            player.placeWalking(at: 0, phase: phase)
+            lastDistance = engine.distance
+            approach = .stopping
+        }
+        if lead > 0 {
+            // Run the enter chain and some of the hold before the first frame, quiet (no pick starts), then start the idle
+            // schedule afresh from the first frame: a first wait.
+            quietUntil = time + Self.tick
+            decide(at: start)
+            var reached = start
+            while reached < time {
+                // In steps shorter than the player's catch-up (`FigureActionPlayer.maxCatchUp`), so none of it is skipped.
+                reached = min(reached + 1.5, time)
+                advance(to: reached)
+            }
+            quietUntil = -.infinity
+            if case .posture(_, let table?) = program { idle = FigureIdleSchedule(triggers: table, seed: seed, time: time) }
+            // The grid starts at the first frame: the strip budget's decisions (`FigureStripBudget`) count from `startTime`.
+            startTime = time
+            ticks = 0
+            return
+        }
+        decide(at: start)
     }
 
     /// The player that makes the pose (the director's for the director program), borrowed in place: reading it copies no player.
@@ -230,6 +300,19 @@ public struct FigureActionStage: Sendable {
 
     /// The posture program: whether the posture has been left and the figure stands again, every clip done.
     public var hasLeft: Bool { left && !engine.isBusy && engine.locomotion == .standing }
+
+    /// The posture program: asks for the first step into the walk once the posture is left and the figure stands (it stands a beat
+    /// first, `standBeat`); `isWalkingOff` says when the step has landed in the walk. For a posture change from a seat to the walk
+    /// (13 November 2026): the figure rises, stands a beat, then steps off; the walk's rig takes over at `walkPhase`.
+    public mutating func stepOff() {
+        if !steppedOff { stepOffAsked = true }
+    }
+
+    /// The posture program: whether the figure, left and asked to step off, walks now (its step has landed).
+    public var isWalkingOff: Bool { steppedOff && engine.locomotion == .walking }
+
+    /// The gait phase of the figure's walk now, in [0, 1) (0: the near heel strikes), for the rig that takes over.
+    public var walkPhase: Double { engine.joints().phase }
 
     /// The posture program: changes to another posture of the same seat (the same `enter` and `exit` clips, another `hold`:
     /// resting and reading on the ground, 9 November 2026) without leaving it, so the figure stays seated: the new hold plays over
@@ -401,7 +484,20 @@ public struct FigureActionStage: Sendable {
     /// playing cut, the hold released and the exit played unless the hold's own chain plays it, and from then on every held loop
     /// released (the enter clip's chain may reach one after the posture was left).
     mutating func decidePosture(_ clips: FigurePostures.Clips, triggers: FigureActionTriggers?, at g: Double) {
+        if approach != nil, isLeaving {
+            // Left again before it arrived: finish the stop, and play nothing.
+            if player.locomotion == .walking { player.stopWalking() }
+            if !left {
+                left = true
+                idle?.disarm()
+                cues = []
+            }
+            postureStarted = true
+            if player.locomotion == .standing { approach = nil }
+            return
+        }
         if !postureStarted {
+            guard approached(clips, at: g) else { return }
             postureStarted = true
             player.play(clip: clips.enter ?? clips.hold)
             return
@@ -421,11 +517,48 @@ public struct FigureActionStage: Sendable {
                 player.release(track: track)
             }
             if first, let exit = clips.exit, player.library[clips.hold]?.next != exit { player.play(clip: exit) }
+            takeStepOff(at: g)
             return
         }
         if let triggers { decidePicks(clips, triggers, at: g) }
         settleInHold(clips, at: g)
         if !player.isBusy && player.locomotion == .standing { player.play(clip: clips.hold) }
+    }
+
+    /// A stage that came in off the walk (`Entry.walking`): whether it has stopped on a planted foot and stood its beat, so the
+    /// enter clip (or the hold) may play. Until then nothing else plays: no pick, no cue.
+    mutating func approached(_ clips: FigurePostures.Clips, at g: Double) -> Bool {
+        guard let state = approach else { return true }
+        if player.locomotion == .walking { player.stopWalking() }
+        let since: Double
+        switch state {
+        case .stopping:
+            guard player.locomotion == .standing else { return false }
+            approach = .standing(since: g)
+            since = g
+        case .standing(let at):
+            since = at
+        }
+        // A hold with no enter clip (the stand) needs no beat: the figure is where it is going.
+        guard clips.enter == nil || g - since >= Self.standBeat else { return false }
+        approach = nil
+        return true
+    }
+
+    /// The posture program, once left: the figure stood a beat (`standBeat`) and takes its first step into the walk
+    /// (`FigureActionPlayer.startWalking()`: the back foot pushes off and steps to where the walk's heel strikes).
+    mutating func takeStepOff(at g: Double) {
+        guard stepOffAsked else { return }
+        guard !player.isBusy, player.locomotion == .standing else {
+            stoodSince = nil
+            return
+        }
+        let since: Double = stoodSince ?? g
+        stoodSince = since
+        guard g - since >= Self.standBeat else { return }
+        stepOffAsked = false
+        steppedOff = true
+        player.startWalking()
     }
 
     /// The posture program: when the enter clip's chain has settled in a held seated loop that is not the hold, the hold plays
