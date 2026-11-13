@@ -353,8 +353,8 @@ struct SceneScreenContent: View {
                 Task { await model.rateSegment(prompt, rating: rating) }
             },
             seeExample: { openSheet { showsExample = true } },
-            openNotebook: { openSheet { showsNotebook = true } },
-            notesRowsAppeared: { notesUnfold.rowsAppeared() }
+            notesRowsAppeared: { notesUnfold.rowsAppeared() },
+            openNotebook: { openSheet { showsNotebook = true } }
         )
     }
 
@@ -409,6 +409,8 @@ struct SceneScreenContent: View {
             notesUnfold = HomeNotesUnfold(isOpen: true)
         case .example, .exampleRain:
             openSheet { showsExample = true }
+        case .notebook, .notebookWeek:
+            openSheet { showsNotebook = true }
         case let screen?:
             if let page = screen.detailPage { openSheet { detail = HomeDetailRoute(page: page) } }
         case nil:
