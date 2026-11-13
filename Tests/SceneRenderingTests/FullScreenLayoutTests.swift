@@ -21,16 +21,23 @@ struct FullScreenLayoutTests {
     @Test("On the 402 x 874 pt screen: the ground's low end at 0.707 of the height, the road kept 16 pt clear of the edges")
     func prototypeNumbers() {
         let layout = Self.layout(CGSize(width: 402, height: 874), .gentle)
-        #expect(isApproximatelyEqual(Double(layout.groundStart.y), 0.707 * 874, tolerance: 0.01))
         // The line's slope keeps the prototype's span; the figure walks its inner part, which keeps the furthest frame 16 pt inside
         // the edges: 0.47 behind and 0.62 ahead of the child's height.
         #expect(isApproximatelyEqual(Double(layout.groundStart.x), 86, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.groundEnd.x), 316, tolerance: 0.01))
-        #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 0).x), 16 + 0.47 * 196, tolerance: 0.01))
-        #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 1).x), 402 - 16 - 0.62 * 196, tolerance: 0.01))
+        // Typed steps: the compiler was slow on the literals' arithmetic inside the macro (the type-check guard, under load).
+        let child: Double = 196
+        let lowEnd: Double = 16 + 0.47 * child
+        let highEnd: Double = 402 - 16 - 0.62 * child
+        let groundY: Double = 0.707 * 874
+        let weatherX: Double = 0.79 * 402
+        let weatherY: Double = 0.364 * 874
+        #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 0).x), lowEnd, tolerance: 0.01))
+        #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 1).x), highEnd, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.figureHeight), 196, tolerance: 0.01))
-        #expect(isApproximatelyEqual(Double(layout.weatherCenter.x), 0.79 * 402, tolerance: 0.01))
-        #expect(isApproximatelyEqual(Double(layout.weatherCenter.y), 0.364 * 874, tolerance: 0.01))
+        #expect(isApproximatelyEqual(Double(layout.groundStart.y), groundY, tolerance: 0.01))
+        #expect(isApproximatelyEqual(Double(layout.weatherCenter.x), weatherX, tolerance: 0.01))
+        #expect(isApproximatelyEqual(Double(layout.weatherCenter.y), weatherY, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.weatherSize * WatercolorSky.sunWidth), 92, tolerance: 0.01))
         #expect(layout.size == CGSize(width: 402, height: 874))
         #expect(layout.composition == .fullScreen)
