@@ -86,6 +86,16 @@ note are in the prototype but not built: nothing computes them yet).
 **Unchanged, by rule.** The picture's 30 frames a second cap and every frame-rate constant; no generated imagery; no third-party
 package; no engine output or stored byte.
 
+## The scene Home's notes, second version (13 November 2026, branch `claude/v3-scene`)
+
+Roger: the marks lacked a focal point; make them part of the picture and still visible. Each note is now one line ("Energy · Clear
+until 2:39 PM", "Recovery · Steady", "Day so far · 62%"; the figure's note is its sentence alone), 15 pt, no chevron, no second line,
+tied to what it names by a 16 pt leader with a dot (`SceneLeaderView`); placed by `SceneAnnotationLayout` as the prototype's
+`drawScene()` "notes (v3.1)" does (sky note beside the piece, rising to its shoulder or above/under it; figure note beside the head
+towards the middle; Recovery under the line at 0.16 or 0.84; Day so far under the feet). Tested on the real geometry (5 screens, 3
+bodies, 4 tiers, 3 skies, every twentieth of the road, standing and seated, English and Chinese widths): a clear place in every state,
+the smallest screen included. Home no longer shows the focus time left, the milliseconds or the steps. Not yet seen on a Mac.
+
 ## The scene Home (13 November 2026, product v3, branch `claude/v3-scene`)
 
 Home as the picture, full screen, with four notes on it that name each part and open its page; behind a Beta-only switch.

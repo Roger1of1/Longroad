@@ -93,48 +93,27 @@ enum SceneHomeText {
         }
     }
 
-    static func note(_ note: SceneHomeWords.Annotation.Note) -> Text {
-        switch note {
-        case .focusLeft(let seconds):
-            guard let parts = DurationParts.make(countdown: seconds) else { return Text("scene.annotation.energy.light") }
-            let duration: Text = ReadoutText.duration(parts)
-            return Text("scene.annotation.energy.focus \(duration)")
-        case .lightWork:
-            return Text("scene.annotation.energy.light")
-        case .restOrEasy:
-            return Text("scene.annotation.energy.rest")
-        case .milliseconds(let ms, let band):
-            switch band {
-            case .within?: return Text("scene.annotation.recovery.within \(ms)")
-            case .below?: return Text("scene.annotation.recovery.below \(ms)")
-            case .above?: return Text("scene.annotation.recovery.above \(ms)")
-            case nil: return Text("scene.annotation.recovery.plain \(ms)")
-            }
-        case .steps(let steps):
-            return Text("scene.annotation.road.steps \(steps, format: .number)")
-        }
-    }
-
-    /// What VoiceOver says: "Energy: Clear until 2:39 PM".
+    /// What VoiceOver says: "Energy: Clear until 2:39 PM", "You, today: An old-timer's day", "Day so far: 62% of today's road".
     static func spoken(_ annotation: SceneHomeWords.Annotation) -> Text {
         let name: Text = Text(name(annotation.kind))
-        let value: Text = value(annotation.value)
+        let value: Text
+        if case .road(let percent) = annotation.value {
+            value = Text("scene.annotation.road.spoken \(percent)")
+        } else {
+            value = Self.value(annotation.value)
+        }
         return Text("scene.annotation.a11y \(name) \(value)")
     }
 }
 
-/// One annotation on the picture: a small-caps name with a small chevron, the value in medium weight and, under it, a note, in the
-/// ink of its zone. A button that opens its entry's page (`AccessibilityID.Scene.annotation`), 44 pt at the least in height. Which
-/// way it reads (`alignment`), whether it has its note and whether its value wraps narrow is the placement's (`SceneAnnotationLayout`);
-/// the same view, drawn in each shape, is what the page measures to place them.
+/// One note on the picture (notes v3.1): a quiet name and its value on one line, "Energy · Clear until 2:39 PM", the name in the
+/// secondary scene ink, the value in the main one, 15 pt; the figure's note is its sentence alone. No chevron, no second line. A button
+/// that opens its entry's page (`AccessibilityID.Scene.annotation`), 44 pt at the least in height; where it stands, and the leader that
+/// ties it to what it names, are the placement's (`SceneAnnotationLayout`).
 struct SceneAnnotationView: View {
     let annotation: SceneHomeWords.Annotation
     let words: SceneInk.Words
-    let alignment: SceneAnnotationLayout.Alignment
-    var showsNote: Bool = true
-    /// The width the value wraps at (narrow); nil: its own.
-    var wrapsAt: CGFloat? = nil
-    /// The button's action; nil: the view is only measured or drawn (no button).
+    /// The button's action; nil: the view is only measured (no button).
     var action: (() -> Void)? = nil
 
     var body: some View {
@@ -152,34 +131,22 @@ struct SceneAnnotationView: View {
         }
     }
 
-    private var textAlignment: HorizontalAlignment { alignment == .trailing ? .trailing : .leading }
-
     private var content: some View {
-        VStack(alignment: textAlignment, spacing: 1) {
-            HStack(spacing: 4) {
+        HStack(spacing: 0) {
+            if annotation.kind != .you {
                 Text(SceneHomeText.name(annotation.kind))
-                    .notebookText(.marginLabel, ink: words.secondary)
-                    .textCase(.lowercase)
-                MarkImage(.chevron)
-                    .frame(width: 10, height: 10)
-                    .foregroundStyle(words.secondary)
-                    .opacity(0.8)
+                    .notebookText(.sceneNoteName, ink: words.secondary)
+                Text(verbatim: "\u{2009}\u{B7}\u{2009}")
+                    .notebookText(.sceneNoteName, ink: words.secondary)
             }
             SceneHomeText.value(annotation.value)
-                .notebookText(.entrySentence, ink: words.primary)
-                .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
-                .frame(maxWidth: wrapsAt, alignment: alignment == .trailing ? .trailing : .leading)
-                .fixedSize(horizontal: wrapsAt == nil, vertical: true)
-            if showsNote, let note = annotation.note {
-                SceneHomeText.note(note)
-                    .notebookText(.secondary, ink: words.secondary)
-                    .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
-                    .fixedSize(horizontal: wrapsAt == nil, vertical: true)
-            }
+                .notebookText(.sceneNoteValue, ink: words.primary)
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 6)
-        .frame(minHeight: NotebookMetrics.minimumHitTarget, alignment: .center)
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, SceneAnnotationLayout.paddingX)
+        .padding(.vertical, SceneAnnotationLayout.paddingY)
+        .frame(minHeight: NotebookMetrics.minimumHitTarget)
         .contentShape(.rect)
     }
 }
@@ -194,5 +161,29 @@ private struct SceneAnnotationButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: 10)
                     .fill(configuration.isPressed ? ink.opacity(0.1) : Color.clear)
             }
+    }
+}
+
+/// The leader that ties a note to what it names (notes v3.1): a 1 pt line, 16 pt long, round caps, in the note's ink at half opacity,
+/// with a dot of 2.2 pt radius (0.72 opacity) at the end that touches the thing. Drawn in the picture's own coordinates; no hit test,
+/// hidden from VoiceOver (the note says it all).
+struct SceneLeaderView: View {
+    let leader: SceneAnnotationLayout.Leader
+    let ink: Color
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Path { path in
+                path.move(to: leader.touch)
+                path.addLine(to: leader.tail)
+            }
+            .stroke(ink.opacity(0.5), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            Circle()
+                .fill(ink.opacity(0.72))
+                .frame(width: 4.4, height: 4.4)
+                .position(x: leader.touch.x, y: leader.touch.y)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

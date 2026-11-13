@@ -68,13 +68,13 @@ REGIONS = {
         "date": (22, 70, 260, 96),
         "verdict": (22, 108, 374, 196),
         "why": (22, 196, 342, 252),
-        "energy beside the sun (right)": (96, 290, 270, 350),
-        "energy beside the sun (left)": (130, 290, 300, 350),
-        "you beside the head": (60, 400, 200, 460),
+        "energy beside the sun (right)": (96, 300, 270, 338),
+        "energy beside the sun (left)": (130, 300, 300, 338),
+        "you beside the head": (60, 410, 200, 446),
     },
     "ground": {
-        "recovery": (16, 632, 160, 700),
-        "day so far": (240, 632, 386, 700),
+        "recovery": (60, 646, 230, 676),
+        "day so far": (190, 646, 386, 676),
     },
 }
 

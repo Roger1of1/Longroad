@@ -73,12 +73,9 @@ struct SceneHomeWordsTests {
         let words = Self.make(slope: Self.slope(.steady), weather: Self.weather(.clear))
         #expect(words.annotations.map(\.kind) == [.energy, .you, .recovery, .road])
         #expect(words.annotations.map { $0.kind.entry } == [.weather, .figureAge, .slope, .road])
-        #expect(words.annotations[0].note == .focusLeft(15_000))
-        #expect(words.annotations[1].value == .age(.old) && words.annotations[1].note == nil)
-        #expect(words.annotations[2].note == .milliseconds(46, .within))
-        #expect(words.annotations[3].value == .road(percent: 62) && words.annotations[3].note == .steps(6_240))
-        #expect(Self.make(slope: Self.slope(.steady), weather: Self.weather(.cloudy)).annotations[0].note == .lightWork)
-        #expect(Self.make(slope: Self.slope(.steady), weather: Self.weather(.rain)).annotations[0].note == .restOrEasy)
+        #expect(words.annotations[1].value == .age(.old))
+        #expect(words.annotations[2].value == .recovery(.steady))
+        #expect(words.annotations[3].value == .road(percent: 62))
     }
 
     @Test("Only the entries Home shows have an annotation; no age, no \"You, today\"")

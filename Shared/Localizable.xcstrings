@@ -11657,60 +11657,6 @@
         }
       }
     },
-    "scene.annotation.energy.focus %@" : {
-      "comment" : "Scene Home energy annotation's note: the clear stretch left.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ of focus"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还能专注 %@"
-          }
-        }
-      }
-    },
-    "scene.annotation.energy.light" : {
-      "comment" : "Scene Home energy annotation's note under cloud.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Light work suits now"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "适合做轻一点的事"
-          }
-        }
-      }
-    },
-    "scene.annotation.energy.rest" : {
-      "comment" : "Scene Home energy annotation's note under rain.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rest, or easy tasks"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "休息，或做简单的事"
-          }
-        }
-      }
-    },
     "scene.annotation.pending" : {
       "comment" : "Scene Home annotation with no reading yet.",
       "extractionState" : "manual",
@@ -11743,42 +11689,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复"
-          }
-        }
-      }
-    },
-    "scene.annotation.recovery.above %lld" : {
-      "comment" : "Seven-night average above the usual band.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ms, above your usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ms，高于平常"
-          }
-        }
-      }
-    },
-    "scene.annotation.recovery.below %lld" : {
-      "comment" : "Seven-night average below the usual band.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ms, below your usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ms，低于平常"
           }
         }
       }
@@ -11819,24 +11729,6 @@
         }
       }
     },
-    "scene.annotation.recovery.plain %lld" : {
-      "comment" : "Seven-night average with no usual band to say it against.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ms"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ms"
-          }
-        }
-      }
-    },
     "scene.annotation.recovery.steep" : {
       "comment" : "Scene Home recovery annotation, steep slope.",
       "extractionState" : "manual",
@@ -11873,24 +11765,6 @@
         }
       }
     },
-    "scene.annotation.recovery.within %lld" : {
-      "comment" : "Seven-night average against the person's usual band.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ms, your usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ms，在平常之内"
-          }
-        }
-      }
-    },
     "scene.annotation.road" : {
       "comment" : "Scene Home annotation name under the high end of the slope; opens today's road page.",
       "extractionState" : "manual",
@@ -11909,38 +11783,38 @@
         }
       }
     },
-    "scene.annotation.road.steps %@" : {
-      "comment" : "Scene Home day-so-far annotation's note: today's steps.",
+    "scene.annotation.road.spoken %lld" : {
+      "comment" : "Scene Home note spoken: Day so far.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ steps so far"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已走 %@ 步"
-          }
-        }
-      }
-    },
-    "scene.annotation.road.value %lld" : {
-      "comment" : "Scene Home day-so-far annotation: how far along the road.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld%% of the road"
+            "value" : "%lld%% of today's road"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天的路走了 %lld%%"
+          }
+        }
+      }
+    },
+    "scene.annotation.road.value %lld" : {
+      "comment" : "Scene Home note: Day so far, the share of the road.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
           }
         }
       }

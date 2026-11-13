@@ -47,7 +47,7 @@ public struct SceneHomeWords: Sendable, Equatable {
         public var isEmpty: Bool { recovery == nil && energy == nil }
     }
 
-    /// One annotation: the entry it opens, its value, and its note line.
+    /// One note: the entry it opens and its value (one line, since notes v3.1: nothing under it).
     public struct Annotation: Sendable, Equatable {
         public enum Value: Sendable, Equatable {
             /// No reading yet.
@@ -58,19 +58,8 @@ public struct SceneHomeWords: Sendable, Equatable {
             case road(percent: Int)
         }
 
-        public enum Note: Sendable, Equatable {
-            /// Energy: the clear stretch left, in seconds; cloudy and rain have a word each.
-            case focusLeft(TimeInterval)
-            case lightWork
-            case restOrEasy
-            /// Recovery: the seven-night average in ms, against the person's usual (nil: no band to say it against).
-            case milliseconds(Int, SlopeReadout.BandWord?)
-            case steps(Int)
-        }
-
         public let kind: Kind
         public let value: Value
-        public let note: Note?
 
         /// The four annotations, by what they name.
         public enum Kind: String, Sendable, Equatable, CaseIterable {
@@ -108,7 +97,7 @@ public struct SceneHomeWords: Sendable, Equatable {
         var annotations: [Annotation] = []
         if entries.contains(.weather) { annotations.append(energyAnnotation(weather)) }
         if entries.contains(.figureAge), case .reading(let readout) = figureAge {
-            annotations.append(Annotation(kind: .you, value: .age(readout.level), note: nil))
+            annotations.append(Annotation(kind: .you, value: .age(readout.level)))
         }
         if entries.contains(.slope) { annotations.append(recoveryAnnotation(slope)) }
         if entries.contains(.road) { annotations.append(roadAnnotation(road)) }
@@ -131,24 +120,17 @@ public struct SceneHomeWords: Sendable, Equatable {
     }
 
     private static func energyAnnotation(_ state: WeatherReadout.State) -> Annotation {
-        guard case .forecast(let readout) = state else { return Annotation(kind: .energy, value: .pending, note: nil) }
-        let note: Annotation.Note?
-        switch readout.current {
-        case .clear: note = readout.remaining.map { Annotation.Note.focusLeft($0) }
-        case .cloudy: note = .lightWork
-        case .rain: note = .restOrEasy
-        }
-        return Annotation(kind: .energy, value: .weather(readout.title), note: note)
+        guard case .forecast(let readout) = state else { return Annotation(kind: .energy, value: .pending) }
+        return Annotation(kind: .energy, value: .weather(readout.title))
     }
 
     private static func recoveryAnnotation(_ state: SlopeReadout.State) -> Annotation {
-        guard case .reading(let readout) = state else { return Annotation(kind: .recovery, value: .pending, note: nil) }
-        let note: Annotation.Note? = readout.milliseconds.map { Annotation.Note.milliseconds(Int($0.rounded()), readout.bandWord) }
-        return Annotation(kind: .recovery, value: .recovery(Recovery(readout.slope)), note: note)
+        guard case .reading(let readout) = state else { return Annotation(kind: .recovery, value: .pending) }
+        return Annotation(kind: .recovery, value: .recovery(Recovery(readout.slope)))
     }
 
     private static func roadAnnotation(_ state: RoadReadout.State) -> Annotation {
-        guard case .reading(let readout) = state else { return Annotation(kind: .road, value: .pending, note: nil) }
-        return Annotation(kind: .road, value: .road(percent: readout.percent), note: readout.steps.map { Annotation.Note.steps($0) })
+        guard case .reading(let readout) = state else { return Annotation(kind: .road, value: .pending) }
+        return Annotation(kind: .road, value: .road(percent: readout.percent))
     }
 }

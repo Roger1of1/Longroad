@@ -9,9 +9,8 @@ import SwiftUI
 /// own geometry (`SceneGeometry`, `SceneAnnotationLayout`), and the taps on the sky's piece and the figure. All of it in the ink of the
 /// time of day (`SceneInk`).
 ///
-/// The annotations' sizes are measured, not guessed: each is drawn three times, invisible (with its note, without it, and with its
-/// value wrapped narrow), and the placement chooses among them (`SceneAnnotationLayout`: the note goes first, then the value wraps,
-/// then the annotation moves). They scale with the text size up to `.xxxLarge` and no further; the verdict scales with all of it.
+/// The notes' sizes are measured, not guessed: each is drawn once, invisible, and the placement (`SceneAnnotationLayout`) stands it
+/// beside what it names with a leader to it. They scale with the text size up to `.xxxLarge` and no further; the verdict scales with all of it.
 struct SceneHomeOverlay: View {
     let model: SceneScreenModel
     let frame: HomeFrame
@@ -23,10 +22,9 @@ struct SceneHomeOverlay: View {
     let actions: HomeActions
     let opening: HomeOpening
     let onDataRead: () -> Void
-    /// The annotations' measured sizes, by `"<kind>.<variant>"`.
+    /// The notes' measured sizes, by kind.
     @Binding var measured: [String: CGSize]
 
-    @ScaledMetric(relativeTo: .body) private var narrowWidth: CGFloat = 108
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
 
     private static let largestText: ClosedRange<DynamicTypeSize> = DynamicTypeSize.xSmall...DynamicTypeSize.xxxLarge
@@ -40,7 +38,7 @@ struct SceneHomeOverlay: View {
         ZStack(alignment: .topLeading) {
             taps(geometry)
             column(words, ink)
-            annotations(words, geometry, ink)
+            annotations(words, geometry, ink, parameters)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background(alignment: .topLeading) { measurers(words, ink) }
@@ -55,8 +53,7 @@ struct SceneHomeOverlay: View {
     /// then (the session's own card sits where the ground pair would).
     private func homeWords() -> SceneHomeWords {
         guard frame.readouts.isLoaded, frame.layout.showsValues else { return .empty }
-        let inSession: Bool = frame.layout.showsSessionEntry
-        let entries: [HomeLayout.Entry] = frame.layout.entries.filter { !(inSession && $0 == .road) }
+        let entries: [HomeLayout.Entry] = frame.layout.entries
         return SceneHomeWords.make(
             slope: frame.readouts.slope, weather: frame.readouts.weather, road: frame.readouts.road,
             figureAge: frame.readouts.figureAge, entries: entries, now: date, calendar: .autoupdatingCurrent
@@ -233,23 +230,27 @@ struct SceneHomeOverlay: View {
         .position(x: rect.midX, y: rect.midY)
     }
 
-    // MARK: - Annotations
+    // MARK: - The notes
 
-    private func annotations(_ words: SceneHomeWords, _ geometry: SceneGeometry, _ ink: SceneInk) -> some View {
-        let placed: [SceneAnnotationLayout.Placed] = placements(words, geometry)
+    private func annotations(_ words: SceneHomeWords, _ geometry: SceneGeometry, _ ink: SceneInk, _ parameters: SceneParameters) -> some View {
+        let placed: [SceneAnnotationLayout.Placed] = placements(words, geometry, parameters)
         return ForEach(placed, id: \.kind) { one in
             if let annotation = words.annotations.first(where: { $0.kind.rawValue == one.kind.rawValue }) {
                 let zoneWords: SceneInk.Words = ink.words(in: zone(of: annotation.kind))
-                SceneAnnotationView(
-                    annotation: annotation, words: zoneWords, alignment: one.alignment, showsNote: one.showsNote,
-                    wrapsAt: one.isNarrow ? narrowWidth - 8 : nil, action: { actions.openDetail(annotation.kind.entry) }
-                )
-                .dynamicTypeSize(Self.largestText)
-                .frame(width: one.frame.width, height: one.frame.height, alignment: one.alignment == .trailing ? .trailing : .leading)
-                .sceneVeil(zoneWords)
-                .openingPart(openingPart(of: annotation.kind), of: opening)
-                .position(x: one.frame.midX, y: one.frame.midY)
-                .accessibilitySortPriority(Double(90 - order(of: annotation.kind)))
+                // With a session's card up, a ground note that does not clear it leaves (the card sits where the pair would).
+                if !(frame.layout.showsSessionEntry && !one.isClear && one.kind != .energy && one.kind != .you) {
+                    ZStack(alignment: .topLeading) {
+                        SceneLeaderView(leader: one.leader, ink: zoneWords.primary)
+                        SceneAnnotationView(annotation: annotation, words: zoneWords, action: { actions.openDetail(annotation.kind.entry) })
+                            .dynamicTypeSize(Self.largestText)
+                            .frame(width: one.frame.width, height: one.frame.height)
+                            .sceneVeil(zoneWords)
+                            .position(x: one.frame.midX, y: one.frame.midY)
+                            .accessibilitySortPriority(Double(90 - order(of: annotation.kind)))
+                    }
+                    .frame(width: size.width, height: size.height, alignment: .topLeading)
+                    .openingPart(openingPart(of: annotation.kind), of: opening)
+                }
             }
         }
     }
@@ -258,50 +259,38 @@ struct SceneHomeOverlay: View {
         SceneHomeWords.Annotation.Kind.allCases.firstIndex(of: kind) ?? 0
     }
 
-    private func placements(_ words: SceneHomeWords, _ geometry: SceneGeometry) -> [SceneAnnotationLayout.Placed] {
+    private func placements(_ words: SceneHomeWords, _ geometry: SceneGeometry, _ parameters: SceneParameters) -> [SceneAnnotationLayout.Placed] {
         let items: [SceneAnnotationLayout.Item] = words.annotations.compactMap { annotation in
             guard let kind = SceneAnnotationLayout.Kind(rawValue: annotation.kind.rawValue) else { return nil }
-            let key: String = annotation.kind.rawValue
-            let full: CGSize = measured[key + ".full"] ?? CGSize(width: 150, height: annotation.note == nil ? 48 : 66)
-            let compact: CGSize = annotation.note == nil ? full : (measured[key + ".compact"] ?? CGSize(width: full.width, height: 48))
-            let narrow: CGSize = measured[key + ".narrow"] ?? CGSize(width: narrowWidth, height: 70)
-            return SceneAnnotationLayout.Item(kind: kind, size: full, compactSize: compact, narrowSize: narrow)
+            let measuredSize: CGSize = measured[annotation.kind.rawValue] ?? CGSize(width: 150, height: NotebookMetrics.minimumHitTarget)
+            return SceneAnnotationLayout.Item(kind: kind, size: measuredSize)
         }
-        let scene = SceneAnnotationLayout.Scene(geometry: geometry, topLimit: 0.29 * size.height, bottomLimit: size.height - 104)
+        let seated: Bool = parameters.posture == .resting || parameters.posture == .reading
+        // A session's card (about 130 pt with its air) sits above the strip: the ground notes keep to what it leaves.
+        let bottom: CGFloat = size.height - 104 - (frame.layout.showsSessionEntry ? 130 : 0)
+        let scene = SceneAnnotationLayout.Scene(
+            geometry: geometry, figureU: parameters.position, seated: seated, topLimit: 0.29 * size.height, bottomLimit: bottom
+        )
         return SceneAnnotationLayout.place(items, on: scene)
     }
 
-    /// Each annotation drawn invisibly in its three shapes, for their sizes.
+    /// Each note drawn invisibly, for its size (its words at the current text size, up to `.xxxLarge`, in the language shown).
     private func measurers(_ words: SceneHomeWords, _ ink: SceneInk) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(words.annotations, id: \.kind) { annotation in
                 let zoneWords: SceneInk.Words = ink.words(in: zone(of: annotation.kind))
                 let key: String = annotation.kind.rawValue
-                measuring(SceneAnnotationView(annotation: annotation, words: zoneWords, alignment: .leading), key + ".full")
-                measuring(
-                    SceneAnnotationView(annotation: annotation, words: zoneWords, alignment: .leading, showsNote: false), key + ".compact"
-                )
-                measuring(
-                    SceneAnnotationView(
-                        annotation: annotation, words: zoneWords, alignment: .leading, showsNote: false, wrapsAt: narrowWidth - 8
-                    ),
-                    key + ".narrow"
-                )
+                SceneAnnotationView(annotation: annotation, words: zoneWords)
+                    .onGeometryChange(for: CGSize.self) { proxy in
+                        proxy.size
+                    } action: { newSize in
+                        if measured[key] != newSize { measured[key] = newSize }
+                    }
             }
         }
         .dynamicTypeSize(Self.largestText)
         .hidden()
         .accessibilityHidden(true)
         .allowsHitTesting(false)
-    }
-
-    private func measuring(_ view: SceneAnnotationView, _ key: String) -> some View {
-        view
-            .fixedSize()
-            .onGeometryChange(for: CGSize.self) { proxy in
-                proxy.size
-            } action: { newSize in
-                if measured[key] != newSize { measured[key] = newSize }
-            }
     }
 }
