@@ -44,6 +44,8 @@ struct SceneScreenContent: View {
     /// 打开设置时直达的子页（今天一行「需要本人处理」的链接）；页眉的设置按钮打开首页（nil）。
     @State private var settingsRoute: SettingsRoute?
     @State private var detail: HomeDetailRoute?
+    /// The Notebook hub is open over Home.
+    @State private var showsNotebook = false
     /// 首页的身体年龄此刻显出（每次进入首页默认遮住）。
     @State private var bodyAgeRevealed = false
     /// Home's Notes section (D-UI-14): closed on every entry to Home, like the body-age veil; open, and whether its rows have been
@@ -165,6 +167,14 @@ struct SceneScreenContent: View {
             .sheet(isPresented: $showsCheckIn, onDismiss: { otherSheetDismissed() }) {
                 CheckInSheet(port: environment, exposure: checkInExposure)
             }
+            .sheet(isPresented: $showsNotebook, onDismiss: { otherSheetDismissed() }) {
+                NotebookHubSheet(
+                    scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now,
+                    homeFrame: { date in homeFrame(at: date) }
+                ) {
+                    showsNotebook = false
+                }
+            }
             .sheet(item: $detail, onDismiss: { otherSheetDismissed() }) { route in
                 HomeDetailSheet(page: route.page, scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now) {
                     detail = nil
@@ -265,7 +275,7 @@ struct SceneScreenContent: View {
 
     /// A sheet other than the session-end sheet is up or on its way (the example's full-screen cover counts as one).
     private var otherSheetPresented: Bool {
-        paywallPresented.wrappedValue || showsSettings || showsCheckIn || detail != nil || showsExample
+        paywallPresented.wrappedValue || showsSettings || showsCheckIn || showsNotebook || detail != nil || showsExample
     }
 
     /// Opens one of Home's other sheets (`open` sets its state) and tells the model in the same main-actor turn. Left to
@@ -343,6 +353,7 @@ struct SceneScreenContent: View {
                 Task { await model.rateSegment(prompt, rating: rating) }
             },
             seeExample: { openSheet { showsExample = true } },
+            openNotebook: { openSheet { showsNotebook = true } },
             notesRowsAppeared: { notesUnfold.rowsAppeared() }
         )
     }
@@ -370,6 +381,7 @@ struct SceneScreenContent: View {
         case .scene:
             showsSettings = false
             detail = nil
+            showsNotebook = false
             showsExample = false
         case .whoopCallback:
             // 不记 URL：里面带授权码。
