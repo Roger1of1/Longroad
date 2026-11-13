@@ -493,7 +493,7 @@ const ORDER = ["energy", "road", "recovery", "you", "bodyage"];
 function series(n, base, spread, seed) { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; return Array.from({ length: n }, (_, i) => +(base + (r() - .5) * spread + Math.sin(i / 4) * spread * .2).toFixed(0)); }
 function lineChart(id, pts, lo, hi, unit, labels) {
   const w = 338, h = 150, min = Math.min(lo, ...pts) - 4, max = Math.max(hi, ...pts) + 4, x = i => 26 + i * (w - 46) / (pts.length - 1), y = v => 12 + (max - v) / (max - min) * (h - 40);
-  const avg = pts.map((_, i) => { const a = pts.slice(Math.max(0, i - 6), i + 1); return a.reduce((p, c) => p + c, 0) / a.length; });
+  const mean = pts.reduce((p, c) => p + c, 0) / pts.length; const avg = pts.map((_, i) => { const a = pts.slice(Math.max(0, i - 6), i + 1); return (a.reduce((p, c) => p + c, 0) + mean * (7 - a.length)) / 7; });
   return `<div class="chart" id="${id}" data-pts='${JSON.stringify(pts)}' data-unit="${unit}" data-labels='${JSON.stringify(labels)}'><div class="readout"></div>
   <svg viewBox="0 0 ${w} ${h}"><rect x="26" y="${y(hi)}" width="${w - 46}" height="${y(lo) - y(hi)}" fill="var(--wash-band)" rx="2"/>
   <text x="4" y="${y(hi) + 4}" font-family="Reddit Mono" font-size="11" fill="var(--ink-3)">${hi}</text><text x="4" y="${y(lo) + 4}" font-family="Reddit Mono" font-size="11" fill="var(--ink-3)">${lo}</text>
