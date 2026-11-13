@@ -1,5 +1,4 @@
 <title>Longroad v3 prototype</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 /* Longroad product v3 prototype (13 November 2026). The scene is the cover; the notebook is one pull away.
    Real assets only: the illustrator's figure (the app's own poses), the app's stand-in washes, the app's fonts and tokens. */
@@ -18,8 +17,8 @@
   --words: "Alegreya Sans", "PingFang SC", system-ui, sans-serif; --caps: "Alegreya Sans SC", "Alegreya Sans", sans-serif;
   --mono: "Reddit Mono", ui-monospace, Menlo, monospace; --hand: "Reenie Beanie", cursive;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #1B1814; --desk-ink: #B5B0A4; } }
-:root[data-theme="dark"] { --desk: #1B1814; --desk-ink: #B5B0A4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #1B1814; --desk-ink: #B5B0A4; color-scheme: dark; } }
+:root[data-theme="dark"] { --desk: #1B1814; --desk-ink: #B5B0A4; color-scheme: dark; }
 .night-paper { --paper: #2A241C; --sheet: #30291F; --piece: #3A332A; --ink: #E7E6DF; --ink-2: #B5B0A4; --ink-3: #9C978B;
   --pen: #9FB0E2; --rule: #4C4539; --grid: rgba(235,212,170,.05); --margin: rgba(183,96,78,.42);
   --wash-clear: #5D4634; --wash-cloud: #414868; --wash-rain: #58648A; --wash-band: #4A4335; --hatch: rgba(159,176,226,.3);
@@ -28,7 +27,7 @@
 html, body { margin: 0; height: 100%; }
 body { background: var(--desk); color: var(--desk-ink); font: 15px/1.5 var(--words); overflow: hidden; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.stage { height: 100dvh; display: flex; align-items: center; justify-content: center; gap: 28px; padding: 16px; }
+.stage { height: 100%; display: flex; align-items: center; justify-content: center; gap: 28px; padding: 16px; }
 .phone-slot { width: 402px; height: 874px; flex: none; position: relative; }
 .phone { width: 402px; height: 874px; position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; border-radius: 44px;
   background: #cfc6b4; box-shadow: 0 0 0 9px #1d1b19, 0 0 0 10.5px #4a4640, 0 30px 60px rgba(40,30,10,.28); color: var(--ink); font-family: var(--words); }
@@ -83,7 +82,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (prefers-reduced-motion: reduce) { .figure, .sunrays, .cloud { animation: none; } }
 
 .home-head { position: absolute; left: 22px; right: 14px; top: 62px; height: 40px; display: flex; align-items: center; justify-content: space-between; z-index: 6; }
-.home-date { font: 500 14px/1 var(--caps); letter-spacing: .09em; text-transform: lowercase; color: var(--scene-ink-2); }
+.home-date { cursor: pointer; padding: 12px 0; font: 500 14px/1 var(--caps); letter-spacing: .09em; text-transform: lowercase; color: var(--scene-ink-2); }
 .head-buttons { display: flex; gap: 2px; }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--scene-ink); border-radius: 12px; }
 .icon-btn:active { background: rgba(38,44,56,.06); }
@@ -234,12 +233,32 @@ details.card p { margin: 10px 0 0; font: 400 16px/1.42 var(--words); color: var(
 .dayends { display: flex; justify-content: space-between; margin-top: 7px; font: 400 11.5px/1 var(--mono); color: var(--ink-3); }
 .toast { position: absolute; left: 50%; bottom: 108px; transform: translate(-50%, 12px); background: var(--ink); color: var(--piece); padding: 9px 14px; border-radius: 10px; font: 400 14.5px/1.2 var(--words); opacity: 0; transition: opacity .2s, transform .2s; z-index: 50; white-space: nowrap; pointer-events: none; }
 .toast.on { opacity: .96; transform: translate(-50%, 0); }
+.zh .verdict h2 { font-weight: 400; font-size: 29px; letter-spacing: 0; line-height: 1.22; }
+.zh .tag .k, .zh .when, .zh .card .top .name, .zh .h, .zh .home-date, .zh .nb-title span, .zh .scale4 b, .zh .ledger tbody th, .zh .veil span { letter-spacing: .04em; font-family: var(--words); font-weight: 500; }
+.zh .hand { font: 500 15px/1.3 var(--words) !important; }
+.zh .nowtick::before { content: "此刻"; font-family: var(--words); white-space: nowrap; }
+.verdict h2 { text-wrap: balance; }
+.zh .hero .state { font-weight: 400; font-size: 31px; }
+.zh .title h3, .zh .nb-title b, .zh .card .say { font-weight: 400; }
+/* motion: paint blooms, ink writes, paper settles (D-UI-18); nothing bounces, nothing loops but the picture */
+@keyframes bloom { from { opacity: 0; transform: scale(.985); } }
+@keyframes settle { from { opacity: 0; transform: translateY(6px); } }
+@keyframes write { from { stroke-dashoffset: var(--len, 900); } }
+.boot .sky, .boot .hill, .boot #skyPieces, .boot .lines, .boot .shadow { animation: bloom .7s ease-out backwards; }
+.boot .figure { animation: bloom .7s ease-out backwards, breathe 4.2s ease-in-out .7s infinite; }
+.boot .verdict { animation: settle .38s cubic-bezier(.2,.8,.2,1) .25s backwards; }
+.boot .tag { animation: settle .38s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.32s + var(--i, 0) * .035s); }
+.boot .strip { animation: settle .38s cubic-bezier(.2,.8,.2,1) .5s backwards; }
+.phone.open .view.on > .card, .phone.open .view.on > .when, .phone.open .view.on > .ledger { animation: settle .38s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.18s + var(--i, 0) * .035s); }
+.page.on .page-body > * { animation: settle .38s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.12s + var(--i, 0) * .035s); }
+.page.on .chart path.ink { stroke-dasharray: var(--len, 900); animation: write .7s ease-out .45s backwards; }
+@media (prefers-reduced-motion: reduce) { .boot *, .phone.open .view.on > *, .page.on .page-body > *, .page.on .chart path.ink { animation: none !important; } }
 </style>
 
 <div class="stage">
   <div class="phone-slot"><div class="phone" id="phone">
     <!-- ================= HOME: the scene ================= -->
-    <div class="scene" id="scene" data-time="day">
+    <div class="scene boot" id="scene" data-time="day">
       <img class="sky daysky" id="skyDay" src="a/watercolor-sky-clear.png" alt="">
       <img class="sky nightsky" id="skyNight" src="a/watercolor-sky-clear-dark.png" alt="">
       <div class="glow"></div>
@@ -266,10 +285,10 @@ details.card p { margin: 10px 0 0; font: 400 16px/1.42 var(--words); color: var(
         </span>
       </div>
       <div class="verdict"><h2 id="vSay"></h2><p id="vWhy"></p></div>
-      <button class="tag" id="tagEnergy" data-open="energy"><span class="k">energy</span><span class="v"></span><span class="n"></span></button>
-      <button class="tag" id="tagYou" data-open="you"><span class="k">you, today</span><span class="v"></span></button>
-      <button class="tag on-ground" id="tagRecovery" data-open="recovery"><span class="k">recovery</span><span class="v"></span><span class="n"></span></button>
-      <button class="tag on-ground right" id="tagRoad" data-open="road"><span class="k">day so far</span><span class="v"></span><span class="n"></span></button>
+      <button class="tag" id="tagEnergy" data-open="energy" style="--i:0"><span class="k">energy</span><span class="v"></span><span class="n"></span></button>
+      <button class="tag" id="tagYou" data-open="you" style="--i:1"><span class="k">you, today</span><span class="v"></span></button>
+      <button class="tag on-ground" id="tagRecovery" data-open="recovery" style="--i:2"><span class="k">recovery</span><span class="v"></span><span class="n"></span></button>
+      <button class="tag on-ground right" id="tagRoad" data-open="road" style="--i:3"><span class="k">day so far</span><span class="v"></span><span class="n"></span></button>
       <button class="hit" id="hitSky" data-open="energy" aria-label="Energy"></button>
       <button class="hit" id="hitFigure" data-open="you" aria-label="You, today"></button>
       <div class="strip">
@@ -317,6 +336,7 @@ details.card p { margin: 10px 0 0; font: 400 16px/1.42 var(--words); color: var(
     <fieldset><legend>posture</legend><div class="seg" data-k="pose"><button>walk</button><button>stand</button><button>rest</button><button>read</button><button>run</button></div></fieldset>
     <fieldset><legend>day so far</legend><div class="seg" data-k="u"><button>0.2</button><button>0.45</button><button>0.62</button><button>0.85</button></div></fieldset>
     <fieldset><legend>notebook paper</legend><div class="seg" data-k="paper"><button>light</button><button>dark</button></div></fieldset>
+    <fieldset><legend>language</legend><div class="seg" data-k="lang"><button>en</button><button>zh</button></div></fieldset>
   </aside>
 </div>
 
@@ -328,7 +348,18 @@ const WEATHER = { clear: { say: "Plenty of energy", tag: "Clear until 2:39 PM", 
 const BODIES = { child: { tag: "A child's day", why: "Better heart and sleep than your usual." }, middle: { tag: "A grown-up's day", why: "About your usual." }, old: { tag: "An old-timer's day", why: "A shorter night than usual." } };
 const VERDICT = { flat: "A good day for something hard.", gentle: "A 25-minute walk will do.", uphill: "Go gently today. A short walk is enough.", steep: "Rest today. Your body is asking for it." };
 const S = { weather: "clear", time: "day", tier: "gentle", body: "old", pose: "stand", u: 0.62, paper: "light" };
+const ZH = {"· last night": "· 昨晚", "· at today's pace": "· 按今天的节奏", "Plenty of energy · estimated": "精力充沛 · 估算", "Energy is fading · estimated": "精力在回落 · 估算", "Low energy · estimated": "精力偏低 · 估算", "Each night your watch records how much your heartbeat varies while you sleep. Longroad compares the last seven nights with your own last few weeks, never with other people.": "每晚睡着时，手表会记下你心跳快慢的变化。Longroad 拿最近七晚和你自己前几周比，从不和别人比。", "Apple Watch, overnight heart rate variability and sleeping heart rate, read from Apple Health on this iPhone.": "Apple Watch 夜间的心率变异性和睡眠心率，从这台 iPhone 的“健康”里读取。", "Built from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and sleep debt. It's tuned to your answers to \"How do you feel?\".": "根据你醒了多久、昨晚的睡眠、生物钟的午后低谷、最近的运动和欠下的睡眠来估算，并按你对“现在感觉怎么样？”的回答校准。", "Your place on the road comes from today's steps, counted against fixed steps along the way, and starts a little further back after a night under 6 hours.": "你在路上的位置来自今天的步数，对照路上固定的几段；前一晚睡不到 6 小时，起点会靠后一点。", "Against your own recent days, never your birthday or other people. Set once each morning and kept all day.": "只和你自己最近这些天比，不看生日，也不和别人比。每天早上定一次，全天不变。", "Thursday, October 15": "10月15日 星期四", "thu, oct 15": "10月15日 周四", "Notebook": "笔记本", "Today": "今天", "This week": "这一周", "Start focus": "开始专注", "How do you feel?": "现在感觉怎么样？", "energy": "精力", "you, today": "今天的你", "recovery": "恢复", "day so far": "今天走到哪", "body age": "身体年龄", "the sky": "天空", "the road": "路", "the slope": "坡", "the figure": "人物", "12 weeks": "12 周", "A good day for something hard.": "今天适合做点难的事。", "A 25-minute walk will do.": "走 25 分钟就好。", "Go gently today. A short walk is enough.": "悠着点，走一小段就够。", "Rest today. Your body is asking for it.": "今天好好歇一歇。", "Clear until 2:39 PM": "晴到下午 2:39", "4 h 10 m of focus": "还能专注 4 小时 10 分", "Cloudy until 8:29 PM": "多云到晚上 8:29", "light work suits now": "适合做轻一点的事", "Rain into the evening": "雨一直到晚上", "rest, or easy tasks": "休息，或做简单的事", "A child's day": "小孩的一天", "A grown-up's day": "大人的一天", "An old-timer's day": "老人的一天", "Fully recovered": "完全恢复", "Steady": "平稳", "A bit strained": "有点吃力", "Strained": "吃力", "46 ms, your usual": "46 毫秒，在你的平常范围", "58 ms, your usual": "58 毫秒，在你的平常范围", "39 ms, below your usual": "39 毫秒，低于你的平常", "33 ms, below your usual": "33 毫秒，低于你的平常", "6,240 steps so far": "已走 6,240 步", "now": "此刻", "today": "今天", "last night": "昨晚", "longer": "更长", "Plenty of energy": "精力充沛", "Energy is fading": "精力在回落", "Low energy": "精力偏低", "Better heart and sleep than your usual.": "心率和睡眠都比你平常好。", "About your usual.": "和你平常差不多。", "A shorter night than usual.": "昨晚睡得比平常短。", "Hidden for privacy": "为保护隐私已隐藏", "tap to show": "点一下显示", "How it's figured": "这是怎么算的", "clear": "晴", "cloudy": "多云", "rain": "雨", "steps": "步", "ms": "毫秒", "yrs": "岁", "your usual": "你的平常", "Fri": "五", "Sat": "六", "Sun": "日", "Mon": "一", "Tue": "二", "Wed": "三", "Thu": "四", "against your own usual": "和你自己的平常比", "oct 9 to oct 15": "10月9日 至 10月15日", "you": "你", "your answers": "自评", "sleep": "睡眠", "hours": "小时", "road": "路", "Dashed lines are your usual.": "虚线是你的平常水平。", "short nights, old-timer's days": "睡得短的那天，就是老人的一天", "Recovery": "恢复", "How your body is coping, from your heart overnight. In the picture: the slope.": "身体扛得怎么样，看的是你夜里的心跳。在画里：坡的陡缓。", "Inside your own usual range.": "在你自己的平常范围里。", "Below your own usual range.": "低于你自己的平常范围。", "heart rate variability,": "心率变异性，", "7-night average": "7 晚平均", "Flat": "平地", "Gentle": "缓坡", "Uphill": "上坡", "Steep": "陡坡", "Go": "放开走", "Care": "悠着点", "Recover": "歇一歇", "what it means today": "对今天意味着什么", "last 28 nights": "最近 28 晚", "Sleeping heart rate": "睡眠心率", "Confidence": "把握程度", "Where the data comes from": "数据从哪来", "Energy": "精力", "How much you have in the tank through today. In the picture: the sky.": "今天一天你还有多少劲。在画里：天空。", "of focus time left": "的专注时间，", "before the next dip": "在下一次回落之前", "Right now": "此刻", "Then cloudy": "之后转多云", "Then rain": "之后转雨", "How often it's right": "它有多准", "Day so far": "今天走到哪", "How far through today's movement you are. In the picture: where you stand on the road.": "今天的活动量走到哪了。在画里：你站在路上的位置。", "On pace for about 9,100 steps by bedtime.": "照这个节奏，睡前大约 9,100 步。", "so far today": "今天到现在", "Slept": "昨晚睡了", "By bedtime": "到睡前", "You, today": "今天的你", "Today's body against your own recent days. In the picture: the figure.": "今天的身体，和你自己最近这些天比。在画里：人物。", "against your usual": "和你的平常比", "Last night's heart": "昨晚的心率", "Last night's sleep": "昨晚的睡眠", "Yesterday's movement": "昨天的活动", "Above your usual": "比平常好", "Below your usual": "比平常差", "About your usual": "和平常差不多", "Body age": "身体年龄", "The slow picture, over months. Compared with people your age and sex.": "慢慢变化的那一面，按月看。和同龄同性别的人比。", "On par with your peers": "和同龄人差不多", "Likely range 31 to 35. Your age by the calendar: 36.": "大概在 31 到 35 岁之间。你的实际年龄：36。", "updated Mon, Oct 12": "10月12日 周一更新", "last 12 weeks": "最近 12 周", "what moves it": "什么在影响它", "Cardio fitness (VO₂ max)": "心肺能力（VO₂ max）", "Sleep regularity": "睡眠规律", "Helps": "加分", "Adds years": "减分", "Tap the date to see other days": "点日期，看看别的日子"};
+const PAT = [["^Jan (\\d+)$", "1月$1日"], ["^Feb (\\d+)$", "2月$1日"], ["^Mar (\\d+)$", "3月$1日"], ["^Apr (\\d+)$", "4月$1日"], ["^May (\\d+)$", "5月$1日"], ["^Jun (\\d+)$", "6月$1日"], ["^Jul (\\d+)$", "7月$1日"], ["^Aug (\\d+)$", "8月$1日"], ["^Sep (\\d+)$", "9月$1日"], ["^Oct (\\d+)$", "10月$1日"], ["^Nov (\\d+)$", "11月$1日"], ["^Dec (\\d+)$", "12月$1日"], ["^(\\d+) bpm$", "$1 次/分"], ["^High · (\\d+) of (\\d+) nights$", "高 · $2 晚里有 $1 晚"], ["^Medium · (\\d+) of (\\d+) nights$", "中 · $2 晚里有 $1 晚"], ["^of your (\\d+) answers$", "按你的 $1 次回答"], ["^· (\\d+:\\d+ [AP]M) to (\\d+:\\d+ [AP]M)$", "· $1 至 $2"], ["^~([\\d,]+) steps$", "约 $1 步"], ["^(\\d+) % of the road$", "今天的路走了 $1%"], ["^(\\d+) % of today's road$", "今天的路走了 $1%"], ["^Recovery is steady, and (.*)$", "恢复得平稳，$1"], ["^You are fully recovered, and (.*)$", "你已经完全恢复，$1"], ["^Your body is a bit strained, and (.*)$", "身体有点吃力，$1"], ["^Your body is under strain, and (.*)$", "身体负担不小，$1"], ["your energy is clear until 2:39 PM\\.$", "下午 2:39 前精力都好。"], ["your energy is fading through the afternoon\\.$", "下午精力会慢慢回落。"], ["your energy is low for the rest of today\\.$", "今天接下来精力偏低。"], ["^Gentle slope · steady$", "缓坡 · 稳着来"], ["^Flat · go$", "平地 · 放开走"], ["^Uphill · care$", "上坡 · 悠着点"], ["^Steep · recover$", "陡坡 · 歇一歇"], ["^Gentle slope\\. ", "缓坡。"], ["Inside your own usual range\\.$", "在你自己的平常范围里。"], ["Below your own usual range\\.$", "低于你自己的平常范围。"], ["^Flat\\. ", "平地。"], ["^Uphill\\. ", "上坡。"], ["^Steep\\. ", "陡坡。"], ["^Clear until 2:39 PM · 4 h 10 m of focus$", "晴到下午 2:39 · 还能专注 4 小时 10 分"], ["^Cloudy until 8:29 PM · light work suits now$", "多云到晚上 8:29 · 适合做轻一点的事"], ["^Rain into the evening · rest, or easy tasks$", "雨一直到晚上 · 休息，或做简单的事"], ["^Clear until 2:39 PM\\.$", "晴到下午 2:39。"], ["^Cloudy until 8:29 PM\\.$", "多云到晚上 8:29。"], ["^Rain into the evening\\.$", "雨一直到晚上。"]].map(([a, b]) => [new RegExp(a), b]);
+const MEANS = {"Your body is under strain. <b>Rest today</b>, and keep tomorrow light.": "身体负担不小。<b>今天歇一歇</b>，明天也安排轻一点。", "A harder morning than usual. <b>Go gently</b>: short walks, an early night.": "今天早上比平常吃力。<b>悠着点</b>：走一小段，早点睡。", "Your body is handling things as usual. <b>A normal day</b>: a 25-minute walk will do.": "身体和平常一样扛得住。<b>平常的一天</b>：走 25 分钟就好。", "Do the demanding work <b>before 2:39 PM</b>. After that, lighter tasks; wind down from 8:29 PM.": "费脑的事放在<b>下午 2:39 之前</b>。之后做轻一点的；晚上 8:29 以后慢慢收尾。", "A <b>25-minute walk</b> this afternoon keeps you on your usual road.": "下午<b>走 25 分钟</b>，就跟上你平常的路了。", "One short night makes an old-timer's day. <b>It resets each morning</b>: an earlier night tonight changes tomorrow's figure.": "睡短了一晚，就成了老人的一天。<b>每天早上重新算</b>：今晚早点睡，明天的人物就变了。", "A light, quick day. <b>Use it.</b>": "轻快的一天。<b>好好用。</b>", "An ordinary day for you.": "对你来说是平常的一天。"};
+S.lang = (navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+/* the Chinese copy: every text the prototype draws is looked up, so the two languages stay one design */
+function zh(s) { const k = s.trim(); if (!k) return s; if (ZH[k] !== undefined) return s.replace(k, ZH[k]); let out = k, hit = false; for (const [re, to] of PAT) if (re.test(out)) { out = out.replace(re, to); hit = true; } return hit ? s.replace(k, out) : s; }
+function localize(root) { if (S.lang !== "zh") return; for (const m of $$(".means", root)) { const h = m.innerHTML.trim(); if (MEANS[h]) m.innerHTML = MEANS[h]; }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes) { if (n.parentNode.closest("script,style,.status,.panel")) continue; const v = zh(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+  for (const el of $$("svg text", root)) { const v = zh(el.textContent); if (v !== el.textContent) el.textContent = v; if (el.getAttribute("font-family") === "Reenie Beanie") { el.setAttribute("font-family", "Alegreya Sans, PingFang SC, sans-serif"); el.setAttribute("font-weight", "500"); el.setAttribute("font-size", "13"); el.setAttribute("dy", "-2"); } }
+  $("#phone").classList.add("zh"); }
 const W = 402, BASE = 618, X0 = 86, X1 = 316, CHILD_PT = 196;
 
 function geometry() {
@@ -379,6 +410,9 @@ function drawScene() {
   tr.style.left = "14px"; tr.style.top = BASE + 12 + "px";
   const td = $("#tagRoad"); td.querySelector(".v").textContent = `${Math.round(S.u * 100)} % of the road`; td.querySelector(".n").textContent = "6,240 steps so far";
   td.style.right = "12px"; td.style.top = BASE + 12 + "px";
+  $("#homeDate").textContent = "Thursday, October 15"; $("#nbDate").textContent = "thu, oct 15"; for (const b of $$(".strip button")) b.lastChild.nodeValue = b.classList.contains("stamp") ? "\n          Start focus" : "\n          How do you feel?";
+  $(".nb-title b").textContent = "Notebook"; $$("[role=tab]")[0].textContent = "Today"; $$("[role=tab]")[1].textContent = "This week"; $("#back").textContent = "Notebook";
+  $("#phone").classList.toggle("zh", S.lang === "zh"); localize($("#scene")); localize($(".nb-head")); localize($(".tabs")); localize($(".page-head"));
   $("#nb").classList.toggle("night-paper", S.paper === "dark");
   $("#homeInd").style.background = $("#phone").classList.contains("open") ? (S.paper === "dark" ? "#E7E6DF" : "#262C38") : (S.time === "night" ? "#ECE6DA" : "#262C38");
 }
@@ -433,7 +467,8 @@ function drawToday() {
   <div class="when">longer</div>
   <button class="card" data-open="bodyage"><div class="top">${GLYPH.bodyage}<span class="name">body age</span><span class="key">12 weeks</span><i class="chev"></i></div>
     <div class="say">Hidden for privacy</div><div class="veil"><i></i><span>tap to show</span></div></button>
-  <div class="foot-links"><button data-toast="Methods (unchanged in this prototype)">How it's figured</button></div>`;
+  <div class="foot-links"><button data-toast="Methods (unchanged in this prototype)">How it's figured</button><button id="langBtn">${S.lang === "zh" ? "English" : "中文"}</button></div>`;
+  localize($("#view-today"));
 }
 /* ---------- notebook: this week (the ledger) ---------- */
 function drawWeek() {
@@ -450,6 +485,7 @@ function drawWeek() {
     <tr><th>road<small>steps</small></th>${steps.map((p, i) => `<td${col(i)}><div class="barbox" style="--usual:70%"><div class="bar" style="height:${p}%;${i === 6 ? "background:var(--pen)" : ""}"></div></div></td>`).join("")}</tr>
   </tbody></table></div>
   <p class="week-note">Dashed lines are your usual. <span class="hand" style="font-size:22px;margin-left:6px">short nights, old-timer's days</span></p>`;
+  localize($("#view-week"));
 }
 
 /* ---------- metric pages ---------- */
@@ -462,7 +498,7 @@ function lineChart(id, pts, lo, hi, unit, labels) {
   <svg viewBox="0 0 ${w} ${h}"><rect x="26" y="${y(hi)}" width="${w - 46}" height="${y(lo) - y(hi)}" fill="var(--wash-band)" rx="2"/>
   <text x="4" y="${y(hi) + 4}" font-family="Reddit Mono" font-size="11" fill="var(--ink-3)">${hi}</text><text x="4" y="${y(lo) + 4}" font-family="Reddit Mono" font-size="11" fill="var(--ink-3)">${lo}</text>
   ${pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="2" fill="var(--ink-2)" opacity=".75"/>`).join("")}
-  <path d="M${avg.map((v, i) => `${x(i)} ${y(v)}`).join("L")}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path class="ink" d="M${avg.map((v, i) => `${x(i)} ${y(v)}`).join("L")}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
   <circle cx="${x(pts.length - 1)}" cy="${y(avg[avg.length - 1])}" r="5" fill="var(--pen)"/>
   <line class="cursor" x1="0" x2="0" y1="6" y2="${h - 24}" stroke="var(--ink)" stroke-width="1" opacity="0"/>
   <text x="26" y="${h - 4}" font-family="Reddit Mono" font-size="11" fill="var(--ink-3)">${labels[0]}</text><text x="${w - 20}" y="${h - 4}" text-anchor="end" font-family="Reddit Mono" font-size="11" fill="var(--ink-3)">${labels[1]}</text></svg></div>`;
@@ -505,7 +541,7 @@ function pageHTML(k) {
 }
 function openPage(k) {
   $("#pager").innerHTML = ORDER.map(o => `<button data-open="${o}" aria-current="${o === k}" aria-label="${o}">${GLYPH[o]}</button>`).join("");
-  $("#pageBody").innerHTML = pageHTML(k); $("#pageBody").scrollTop = 0; $("#page").classList.add("on"); $("#page").dataset.k = k; bindCharts();
+  $("#pageBody").innerHTML = pageHTML(k); localize($("#pageBody")); $("#pageBody").scrollTop = 0; stagger($("#pageBody")); for (const l of $$("#pageBody .chart path.ink")) l.style.setProperty("--len", Math.ceil(l.getTotalLength()) + 2); $("#page").classList.add("on"); $("#page").dataset.k = k; bindCharts();
 }
 function bindCharts() {
   for (const c of $$(".chart")) {
@@ -519,21 +555,27 @@ function bindCharts() {
 }
 
 /* ---------- wiring ---------- */
-function openNb(k) { drawToday(); drawWeek(); $("#phone").classList.add("open"); if (k) openPage(k); else $("#page").classList.remove("on"); drawScene(); }
+function stagger(root) { [...root.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 8))); }
+function openNb(k) { drawToday(); drawWeek(); stagger($("#view-today")); stagger($("#view-week")); $("#phone").classList.add("open"); if (k) openPage(k); else $("#page").classList.remove("on"); drawScene(); }
 function closeNb() { $("#phone").classList.remove("open"); setTimeout(() => $("#page").classList.remove("on"), 300); drawScene(); }
 document.addEventListener("click", e => {
   const o = e.target.closest("[data-open]"); if (o) { if ($("#phone").classList.contains("open")) openPage(o.dataset.open); else openNb(o.dataset.open); return; }
   const t = e.target.closest("[data-toast]"); if (t) { const el = $("#toast"); el.textContent = t.dataset.toast; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 1600); return; }
   const tab = e.target.closest("[role=tab]"); if (tab) { $$("[role=tab]").forEach(b => b.setAttribute("aria-selected", b === tab)); $$(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + tab.dataset.view)); return; }
   const chip = e.target.closest(".chips button"); if (chip) { $$("button", chip.parentNode).forEach(b => b.setAttribute("aria-pressed", b === chip)); return; }
+  if (e.target.id === "langBtn") { S.lang = S.lang === "zh" ? "en" : "zh"; sync(); drawToday(); drawWeek(); return; }
   const seg = e.target.closest(".seg button"); if (seg) { const k = seg.parentNode.dataset.k; S[k] = k === "u" ? +seg.textContent : seg.textContent; sync(); }
 });
+const DEMO = [{ weather: "clear", time: "day", tier: "gentle", body: "old", pose: "stand", u: .62 }, { weather: "cloudy", time: "day", tier: "uphill", body: "middle", pose: "walk", u: .3 },
+  { weather: "rain", time: "dusk", tier: "steep", body: "old", pose: "rest", u: .85 }, { weather: "clear", time: "night", tier: "flat", body: "child", pose: "read", u: .45 }, { weather: "clear", time: "day", tier: "flat", body: "child", pose: "run", u: .5 }];
+let demo = 0; $("#homeDate").onclick = () => { demo = (demo + 1) % DEMO.length; Object.assign(S, DEMO[demo]); sync(); };
 $("#openNb").onclick = () => openNb(); $("#closeNb").onclick = closeNb; $("#dim").onclick = closeNb; $("#back").onclick = () => $("#page").classList.remove("on");
 let sy = null; $("#scene").addEventListener("pointerdown", e => sy = e.clientY); $("#scene").addEventListener("pointerup", e => { if (sy !== null && sy - e.clientY > 70) openNb(); sy = null; });
 function sync() { $$(".seg").forEach(s => $$("button", s).forEach(b => b.setAttribute("aria-pressed", String(S[s.dataset.k]) === b.textContent))); drawScene(); if ($("#phone").classList.contains("open")) { drawToday(); drawWeek(); if ($("#page").classList.contains("on")) openPage($("#page").dataset.k); } }
-function fit() { const slot = $(".phone-slot"), small = innerWidth <= 760, s = small ? Math.min(innerWidth / 402, innerHeight / 874) : Math.min(1, (innerHeight - 32) / 874);
-  $("#phone").style.transform = `scale(${s})`; slot.style.width = 402 * s + "px"; slot.style.height = 874 * s + "px"; if (small) { slot.style.margin = `0 ${(innerWidth - 402 * s) / 2}px`; } else slot.style.margin = ""; }
+function fit() { const st = $(".stage"), vw = st.clientWidth, vh = st.clientHeight, slot = $(".phone-slot"), small = vw <= 760, s = small ? Math.min(vw / 402, vh / 874) : Math.min(1, (vh - 32) / 874);
+  $("#phone").style.transform = `scale(${s})`; slot.style.width = 402 * s + "px"; slot.style.height = 874 * s + "px"; slot.style.margin = small ? `0 ${Math.max(0, (vw - 402 * s) / 2)}px` : ""; }
 addEventListener("resize", fit); fit();
 const q = new URLSearchParams(location.search); for (const k of Object.keys(S)) if (q.has(k)) S[k] = k === "u" ? +q.get(k) : q.get(k);
-sync(); if (q.get("open") === "nb") openNb(); else if (q.get("open")) openNb(q.get("open")); if (q.get("view") === "week") $('[data-view="week"]').click();
+sync(); if (!location.search) setTimeout(() => { const el = $("#toast"); el.textContent = zh("Tap the date to see other days"); el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 2600); }, 900);
+if (q.get("open") === "nb") openNb(); else if (q.get("open")) openNb(q.get("open")); if (q.get("view") === "week") $('[data-view="week"]').click();
 </script>

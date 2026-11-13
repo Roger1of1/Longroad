@@ -8,7 +8,12 @@ and a metric's page, as one interactive page.
   annotation, the sky's piece or the figure to open that page; tap the notebook button or swipe up for the notebook; drag
   along a chart to read it. URL parameters set the same states (`?open=nb&view=week`, `?open=recovery`,
   `?weather=rain&tier=steep&body=old&time=dusk&pose=rest&u=0.85`).
-- `shots/`: the screens as rendered here (402 x 874 pt). `overview.jpg` is six of them side by side.
+- Both languages are in it: it follows the browser's language, the link at the foot of the notebook switches, and
+  `?lang=zh` or `?lang=en` sets it. In Chinese the hand notes are printed upright in the text face, as in the app
+  (D-UI-14 item 4). On a phone, tapping the date steps through other days.
+- The motion is D-UI-18's: the picture blooms in, the words settle in a short stagger, a chart's line is written once;
+  nothing bounces, and with Reduce Motion nothing moves.
+- `shots/`: the screens as rendered here (402 x 874 pt). `overview.jpg` is six of them side by side, `overview-zh.jpg` four in Chinese.
 - `a/`: the app's own assets, copied: the fonts (`Shared/Fonts`, `App/Fonts`), the stand-in washes and sky pieces
   (`Sources/SceneRendering/Resources/watercolor-*.png`) and the figure as sprites of the app's own poses (`fig-*.png`,
   `head-*.png`), made by `sprites.py` from `tools/figure-rig/app-probe/run.sh export-home` exports of the three bodies
