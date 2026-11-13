@@ -36,6 +36,9 @@ public final class HomeReadoutsModel {
     public static let slopeRunLookbackDays = 60
     /// 坡度详情页的图：最近 28 夜（样稿「Last 28 nights」，与 swc28 同长）。
     public static let hrvChartNights = 28
+    /// The longest range of the same chart (the "90" of its range choice), read only when it is first chosen
+    /// (`loadLongHRVSeries()`); `InsightsPort.series(_:days:)` reads it from the stored nights, nothing new is computed.
+    public static let hrvLongChartNights = 90
     /// 身体年龄详情页的图：最近 12 周（样稿「Last 12 weeks」）。
     public static let bodyAgeChartWeeks = 12
 
@@ -46,8 +49,12 @@ public final class HomeReadoutsModel {
     private var scorecard: ForecastScorecard?
     private var detail: SceneTodayDetail?
     private var loadedSeries: [MetricID: MetricSeries] = [:]
+    /// The Recovery chart's longer HRV series (`hrvLongChartNights`), nil until a range over 28 nights is first chosen.
+    private var longHRVSeries: MetricSeries?
     /// The figure's daily-age records (phase 2): Home's "Today's age" line and its page's week strip.
     private var figureAgeRecords: [FigureAgeShadow] = []
+    /// The Notebook hub's "This week" ledger, read when the hub opens (`loadWeek()`); nil until read, or when not admitted.
+    public private(set) var notebookWeek: NotebookWeek?
 
     @ObservationIgnored private let insightsPort: any InsightsPort
     @ObservationIgnored private let scenePort: any ScenePort
@@ -302,6 +309,27 @@ public final class HomeReadoutsModel {
         return loadedSeries[metric]
     }
 
+    /// The HRV series for a chart range of `nights`: the 28-night series read when the page opened, or, for a longer range, the
+    /// long series once it has arrived (until then the 28 nights, so the chart is never blank).
+    public func hrvSeries(nights: Int) -> MetricSeries? {
+        guard nights > Self.hrvChartNights else { return series(.hrv) }
+        guard admitsReadouts else { return nil }
+        return longHRVSeries ?? series(.hrv)
+    }
+
+    /// Reads the long HRV series, ending at the same night as the 28-night one. Called when a longer range is first chosen; the
+    /// page's later reads refresh it (`loadDetail(.slope)`).
+    public func loadLongHRVSeries() async {
+        guard admitsReadouts else { return }
+        longHRVSeries = await readLongHRVSeries()
+    }
+
+    private func readLongHRVSeries() async -> MetricSeries? {
+        let lastNight = TodayReport.lastNightAnchor(reports, today: today)
+        let nights = lastNight.adding(days: -(Self.hrvLongChartNights - 1))...lastNight
+        return await insightsPort.series(.hrv, days: nights)
+    }
+
     /// 详情页底部的数据来源行（D-UI-10 第 9 条）。
     public func dataSources(for page: HomeLayout.Entry) -> [DataSourceRows.Row] {
         DataSourceRows.rows(for: page, nightSource: nightSource)
@@ -363,6 +391,9 @@ public final class HomeReadoutsModel {
             let nights = lastNight.adding(days: -(Self.hrvChartNights - 1))...lastNight
             loadedSeries[.hrv] = await insightsPort.series(.hrv, days: nights)
             loadedSeries[.sleepingHeartRate] = await insightsPort.series(.sleepingHeartRate, days: TodayReport.lookup(today: today))
+            if longHRVSeries != nil {
+                longHRVSeries = await readLongHRVSeries()
+            }
         case .weather:
             loadedSeries[.bedtime] = await insightsPort.series(.bedtime, days: TodayReport.lookup(today: today))
         case .bodyAge:
@@ -384,13 +415,40 @@ public final class HomeReadoutsModel {
         }
     }
 
+    /// The Notebook hub's ledger: each of the last seven days' displayed slope (the reports of those days, keyed by the day the
+    /// person woke), the sleep and steps series (the engine's own values; the usual is the series' summary), and the figure's
+    /// records (the missing ones of the last seven settled cycles are recorded first, as the "Today's age" page does). Nothing is
+    /// read, and the ledger is nil, while readouts are not admitted.
+    public func loadWeek() async {
+        guard admitsReadouts else {
+            clear()
+            return
+        }
+        let today = self.today
+        let first: LocalDay = today.adding(days: -(NotebookWeek.dayCount + 1))
+        let weekReports: [DailyReport] = await insightsPort.reports(days: first...today)
+        var tiers: [LocalDay: SlopeTier] = [:]
+        for report in weekReports where !report.haze.isFull {
+            guard let readiness = report.readiness else { continue }
+            tiers[TodayReport.wakeDay(of: report)] = SlopeTier(tier: readiness.displayTier)
+        }
+        let sleep: MetricSeries? = await insightsPort.series(.sleepDuration, days: NotebookWeek.sleepRange(today: today))
+        let steps: MetricSeries? = await insightsPort.series(.steps, days: NotebookWeek.stepsRange(today: today))
+        if !bodyAgeOptOut {
+            figureAgeRecords = await insightsPort.figureAgeRecords(backfilling: true)
+        }
+        notebookWeek = NotebookWeek.make(today: today, tiers: tiers, sleep: sleep, steps: steps)
+    }
+
     private func clear() {
+        notebookWeek = nil
         if isLoaded { logger.notice("锁定或预判锁定：读数清空") }
         reports = []
         ageWeekly = nil
         scorecard = nil
         detail = nil
         loadedSeries = [:]
+        longHRVSeries = nil
         figureAgeRecords = []
         isLoaded = false
         loadKey = nil

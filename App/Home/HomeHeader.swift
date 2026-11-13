@@ -7,6 +7,8 @@ import SwiftUI
 /// no longer in letter-spaced small caps; the order and the words follow the app's language ("10月24日星期六").
 struct HomeHeader: View {
     let onSettings: () -> Void
+    /// Opens the Notebook hub; nil: no button (the example's Home).
+    var onNotebook: (() -> Void)? = nil
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
 
@@ -27,6 +29,16 @@ struct HomeHeader: View {
             }
             .padding(.leading, 20)
             Spacer(minLength: NotebookMetrics.trailingGutter)
+            if let onNotebook {
+                Button(action: onNotebook) {
+                    MarkImage(.page)
+                        .frame(width: iconSize, height: iconSize)
+                }
+                .buttonStyle(.notebookIcon)
+                .accessibilityLabel(Text("scene.notebook.button"))
+                .accessibilityIdentifier(AccessibilityID.Scene.notebookButton)
+                .padding(.trailing, 8)
+            }
         }
         .frame(minHeight: 48)
     }

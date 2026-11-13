@@ -77,6 +77,10 @@ enum DebugLaunchScreen: String {
     /// (`exampleRain`, `ExampleHomeScreen` starts on it). For the screenshot tour; the example itself is in every build.
     case example
     case exampleRain
+    /// The Notebook hub opened over Home, on its Today tab (`notebook`) or its This week tab (`notebookWeek`): the screenshot tour,
+    /// the accessibility audit and the UI tests.
+    case notebook
+    case notebookWeek
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: DebugLaunchScreen? {

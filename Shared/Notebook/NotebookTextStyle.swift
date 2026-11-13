@@ -24,6 +24,8 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     // MARK: 标题（Alegreya Sans Medium）
     /// 详情页、设置页、弹层的标题 `.s-title`、`.p-title`（27）。
     case pageTitle
+    /// A metric page's state in words, the hero card's first line (34 Medium; product v3).
+    case pageState
     /// 锁定卡的标题 `.lc-b h2`（24）。
     case cardHeadline
     /// 索引卡与方法页小节的标题 `.card h2`、`.msec h3`（20）。
@@ -94,6 +96,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     var font: Font {
         switch self {
         case .pageTitle: NotebookFont.pageTitle
+        case .pageState: NotebookFont.pageState
         case .cardHeadline: NotebookFont.cardHeadline
         case .sectionTitle: NotebookFont.sectionTitle
         case .sectionCaption, .penCaption: NotebookFont.entryLabel
@@ -136,7 +139,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// "labels one size larger and darker"); ink-3 stays for drawn marks (pending icons, chevrons, dashed baselines).
     var color: NotebookColor {
         switch self {
-        case .pageTitle, .cardHeadline, .sectionTitle, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue,
+        case .pageTitle, .pageState, .cardHeadline, .sectionTitle, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue,
              .homeVerdict:
             .ink
         case .sectionCaption, .liveActivityCaption, .marginLabel, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit,
@@ -150,7 +153,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// 与 `NotebookFont` 里这个角色同一个文字样式：字距与行距按它缩放。
     var relativeTo: Font.TextStyle {
         switch self {
-        case .pageTitle, .cardHeadline, .homeVerdict: .title
+        case .pageTitle, .pageState, .cardHeadline, .homeVerdict: .title
         case .sectionTitle, .value, .factValue: .title3
         case .sectionCaption, .penCaption, .liveActivityCaption: .caption
         case .marginLabel, .factLabel, .unit, .stamp: .caption2
@@ -167,6 +170,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     var tracking: CGFloat {
         switch self {
         case .pageTitle: -0.135
+        case .pageState: -0.17
         case .cardHeadline: -0.12
         case .sectionTitle: -0.06
         case .sectionCaption: 1.08

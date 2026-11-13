@@ -2,7 +2,7 @@ import AppCore
 import AppPresentation
 import SwiftUI
 
-// 详情页共用的几块（样稿 field-notebook 的 `.fig`、`.facts`、`.sec`、`.src`、`.legend`；D-UI-8 详情页）：大读数与说明、两列事实、
+// 详情页共用的几块（样稿 field-notebook 的 `.fig`、`.facts`、`.sec`、`.src`、`.legend`；D-UI-8 详情页）：大读数与说明、一条事实（`DetailFact`，给 `DetailRows` 的行）、
 // 带小标题的一节、数据来源行、图例。只排版：字、数、标识都由各页给；一律可折行、不缩字（D-UI-10 第 21 条）。
 
 /// 大读数（样稿 `.fig`）：Reddit Mono 细 54 的数 + 单位（可以几段连写「4 h 10 m」），下面一行说明；右边可选置信刻痕（带词）。
@@ -141,221 +141,6 @@ struct DetailFact {
     let unit: Text?
     let note: Text?
     var segments: [ReadoutValue.Segment]? = nil
-}
-
-/// 两列事实（样稿 `dl.facts`：上下各一条横线，列间一条竖线）；放不下就上下排。
-///
-/// One set of cells in `DetailFactsLayout` instead of a `ViewThatFits` with a side-by-side and a stacked copy: the audit
-/// flagged both names on the slope page only where the pseudo-language had pushed the `ViewThatFits` to its stacked copy (Mac
-/// close-outs of 22 and 23 October 2026; see `RowOrColumnLayout`). Same look in both arrangements.
-struct DetailFacts: View {
-    let facts: [DetailFact]
-    /// Where the printed rules run: above and below (the pages on the sheet), above only (after another part of a card), or none
-    /// (alone on a card).
-    var rules: Edge.Set = [.top, .bottom]
-
-    var body: some View {
-        DetailFactsLayout {
-            ForEach(facts.indices, id: \.self) { index in
-                if index > 0 {
-                    DetailFactsDivider()
-                }
-                DetailFactCell(fact: facts[index])
-            }
-        }
-        .padding(.vertical, 10)
-        .overlay(alignment: .top) {
-            if rules.contains(.top) {
-                DetailRuleLine()
-            }
-        }
-        .overlay(alignment: .bottom) {
-            if rules.contains(.bottom) {
-                DetailRuleLine()
-            }
-        }
-        .padding(.bottom, rules.contains(.bottom) ? 6 : 0)
-    }
-}
-
-/// The facts side by side when every cell fits at its ideal width (14 pt from the column's divider to the next cell), else one
-/// under the other, 10 pt apart: what the side-by-side `HStack` of full-width frames and the stacked `VStack` of the earlier
-/// `ViewThatFits` drew. Side by side the columns are equal unless a cell needs more than its share (`columnWidths`). The
-/// subviews alternate cell, divider, cell (`DetailFacts`); a divider spans its right-hand cell's height side by side and is
-/// drawn at no size when stacked.
-private struct DetailFactsLayout: Layout {
-    /// From a divider to the next cell's text.
-    private static let columnGap: CGFloat = 14
-    /// Between stacked cells.
-    private static let stackedSpacing: CGFloat = 10
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        arrange(subviews, width: proposal.width).size
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let offered: CGFloat? = proposal.width.flatMap { width in width.isFinite ? width : nil }
-        let arrangement: DetailFactsArrangement = arrange(subviews, width: offered ?? bounds.width)
-        for index in subviews.indices {
-            let origin: CGPoint = arrangement.origins[index]
-            subviews[index].place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), anchor: .topLeading,
-                                  proposal: arrangement.offers[index])
-        }
-    }
-
-    private func arrange(_ subviews: Subviews, width offered: CGFloat?) -> DetailFactsArrangement {
-        let cells: [Int] = subviews.indices.filter { index in index.isMultiple(of: 2) }
-        let ideals: [CGFloat] = cells.map { index in subviews[index].sizeThatFits(.unspecified).width }
-        let natural: CGFloat = ideals.reduce(0, +) + Self.columnGap * CGFloat(max(cells.count - 1, 0))
-        let width: CGFloat = offered.flatMap { value in value.isFinite ? value : nil } ?? natural
-        var arrangement = DetailFactsArrangement(count: subviews.count)
-        if natural > width {
-            var y: CGFloat = 0
-            for index in subviews.indices {
-                guard index.isMultiple(of: 2) else {
-                    arrangement.offers[index] = ProposedViewSize(width: 0, height: 0)
-                    continue
-                }
-                let offer = ProposedViewSize(width: width, height: nil)
-                if index > 0 { y += Self.stackedSpacing }
-                arrangement.offers[index] = offer
-                arrangement.origins[index] = CGPoint(x: 0, y: y)
-                y += subviews[index].sizeThatFits(offer).height
-            }
-            arrangement.size = CGSize(width: width, height: y)
-            return arrangement
-        }
-        let columns: [CGFloat] = Self.columnWidths(ideals: ideals, width: width)
-        var starts: [CGFloat] = []
-        var x: CGFloat = 0
-        var height: CGFloat = 0
-        var cellHeights: [Int: CGFloat] = [:]
-        for (column, index) in cells.enumerated() {
-            let inset: CGFloat = column == 0 ? 0 : Self.columnGap
-            let offer = ProposedViewSize(width: max(columns[column] - inset, 0), height: nil)
-            let cellHeight: CGFloat = subviews[index].sizeThatFits(offer).height
-            arrangement.offers[index] = offer
-            arrangement.origins[index] = CGPoint(x: x + inset, y: 0)
-            cellHeights[index] = cellHeight
-            height = max(height, cellHeight)
-            starts.append(x)
-            x += columns[column]
-        }
-        for index in subviews.indices where !index.isMultiple(of: 2) {
-            let column: Int = index / 2 + 1
-            arrangement.offers[index] = ProposedViewSize(width: NotebookMetrics.hairline, height: cellHeights[index + 1] ?? height)
-            arrangement.origins[index] = CGPoint(x: column < starts.count ? starts[column] : width, y: 0)
-        }
-        arrangement.size = CGSize(width: width, height: height)
-        return arrangement
-    }
-
-    /// The columns' widths side by side (the caller has checked that every cell fits at its ideal width): equal shares, unless
-    /// a cell needs more than its share (its ideal width, plus the gap after a divider). Such a cell takes what it needs and the
-    /// others share the rest, so a note that fits the row is not broken in an equal half while its neighbour has room to spare
-    /// ("At today's pace, by / 11:29 PM" on the road page, `detail-road_en_light_default` of the 9 November 2026 Mac round).
-    /// Two short facts keep their equal halves and the divider its place in the middle.
-    private static func columnWidths(ideals: [CGFloat], width: CGFloat) -> [CGFloat] {
-        let needs: [CGFloat] = ideals.indices.map { column in ideals[column] + (column == 0 ? 0 : columnGap) }
-        var widths: [CGFloat?] = Array(repeating: nil, count: needs.count)
-        var remaining: CGFloat = width
-        var open: Int = needs.count
-        var changed: Bool = true
-        while changed, open > 0 {
-            changed = false
-            let share: CGFloat = remaining / CGFloat(open)
-            for column in needs.indices where widths[column] == nil && needs[column] > share {
-                widths[column] = needs[column]
-                remaining -= needs[column]
-                open -= 1
-                changed = true
-            }
-        }
-        let share: CGFloat = open > 0 ? max(remaining, 0) / CGFloat(open) : 0
-        return widths.map { fixed in fixed ?? share }
-    }
-}
-
-/// `DetailFactsLayout` worked out for one width.
-private struct DetailFactsArrangement {
-    var offers: [ProposedViewSize]
-    var origins: [CGPoint]
-    var size: CGSize = .zero
-
-    init(count: Int) {
-        offers = Array(repeating: ProposedViewSize(width: 0, height: 0), count: count)
-        origins = Array(repeating: .zero, count: count)
-    }
-}
-
-/// The divider between two facts side by side (`--rule`, one hairline).
-private struct DetailFactsDivider: View {
-    var body: some View {
-        Rectangle()
-            .fill(NotebookColor.rule.color)
-            .accessibilityHidden(true)
-    }
-}
-
-/// 一格事实。读屏把名、数、单位、小字连起来读。The value and its unit share a line when they fit, else the unit goes under the
-/// value (`RowOrColumnLayout`): in an `HStack` both texts were squeezed, and a long value ("~12,345" with "steps" at the largest
-/// sizes) could break between its digits.
-private struct DetailFactCell: View {
-    let fact: DetailFact
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            fact.label
-                .notebookText(.factLabel)
-                .fixedSize(horizontal: false, vertical: true)
-            if let segments = fact.segments, !segments.isEmpty {
-                segmented(segments)
-            } else {
-                RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
-                    if let value = fact.value {
-                        value
-                            .notebookText(.factValue)
-                    } else {
-                        Text(verbatim: "\u{2014}")
-                            .notebookText(.factValue, color: NotebookColor.ink3)
-                            .accessibilityHidden(true)
-                    }
-                    if let unit = fact.unit {
-                        unit
-                            .notebookText(.unit)
-                    }
-                }
-            }
-            if let note = fact.note {
-                note
-                    .notebookText(.fine)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.trailing, 6)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// The value as numbers with their units ("7 h 20 m"): 5 pt between the segments, 3 pt before a unit, on one line when it
-    /// fits, else one segment under the other (`RowOrColumnLayout`, as `HeroValue`). VoiceOver reads the fact's `value` in
-    /// their place.
-    private func segmented(_ segments: [ReadoutValue.Segment]) -> some View {
-        RowOrColumnLayout(rowSpacing: 5, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
-            ForEach(segments.indices, id: \.self) { index in
-                RowOrColumnLayout(rowSpacing: 3, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
-                    segments[index].number
-                        .notebookText(.factValue)
-                    if let unit = segments[index].unit {
-                        unit
-                            .notebookText(.unit)
-                    }
-                }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(fact.value ?? Text(verbatim: ""))
-        .accessibilityAddTraits(.isStaticText)
-    }
 }
 
 /// 正文列里的一道印刷横线（铺满这一列）。
@@ -517,21 +302,6 @@ struct DetailLead: View {
     }
 }
 
-/// 「How it's figured」一节。
-struct HowItsFigured: View {
-    let text: Text
-
-    init(_ text: Text) {
-        self.text = text
-    }
-
-    var body: some View {
-        DetailSection(Text("detail.section.how")) {
-            DetailParagraph(text)
-        }
-    }
-}
-
 /// 数据来源一节（D-UI-10 第 9 条，A7）：每个来源一行（名 + 用到的输入，右边「Open WHOOP ›」或「Open Health ›」），
 /// 用到 WHOOP 的页底下另写一行「Data by WHOOP」。只戴 Apple Watch 的人这里不出现 WHOOP（`DataSourceRows` 照实给行）。
 struct DataSourceSection: View {
@@ -540,14 +310,25 @@ struct DataSourceSection: View {
 
     var body: some View {
         DetailSection(Text("detail.section.source")) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(rows.indices, id: \.self) { index in
-                    DataSourceRowView(row: rows[index])
-                }
-                if showsDataByWhoop {
-                    SourceTagLine(Text("detail.source.dataByWhoop"))
-                        .padding(.top, 10)
-                }
+            DataSourceList(rows: rows, showsDataByWhoop: showsDataByWhoop)
+        }
+    }
+}
+
+/// The source rows and the "Data by WHOOP" line without the section's heading: what the data-source section holds, and what the
+/// folded "Data source" of a metric page opens onto.
+struct DataSourceList: View {
+    let rows: [DataSourceRows.Row]
+    let showsDataByWhoop: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(rows.indices, id: \.self) { index in
+                DataSourceRowView(row: rows[index])
+            }
+            if showsDataByWhoop {
+                SourceTagLine(Text("detail.source.dataByWhoop"))
+                    .padding(.top, 10)
             }
         }
     }
