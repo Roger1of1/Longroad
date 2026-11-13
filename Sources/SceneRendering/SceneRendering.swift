@@ -247,6 +247,19 @@ import SwiftUI
 ///   seconds since the sky began, on the picture's own clock (`SceneAnimationClock`), so the frame-rate policy and the 30 fps cap are
 ///   unchanged; widgets, Reduce Motion and critical heat draw its rest phase.
 /// `release-poses` unchanged (figure space); the pictures of Home, the widgets and the onboarding example move.
+///
+/// 3.21.0 (13 November 2026, product v3, branch `claude/v3-scene`; docs/plans/2026-11-13-product-v3.md): a second composition of the
+/// app screen, **the picture over the whole screen** (`SceneComposition.fullScreen`, `SceneRenderContext.appFullScreen`), for the scene
+/// Home, which names each part of it in words and opens its page, and the public geometry a host places those words from
+/// (`SceneGeometry`, Foundation only). The washes run to every edge; the ground's low end is at 0.707 of the height, the child stands
+/// 0.224 of the height tall (196 pt on a 402 x 874 pt screen, every body at the one common scale `FigureBodyFit`), the sky's piece is
+/// 92 pt wide at 0.79 of the width and 0.364 of the height, and nothing of it or of the figure rises above 0.29 of the height; the
+/// road keeps every body's furthest frame 16 pt inside both edges, so it is shorter than the prototype's (it was drawn 0.214 to 0.786
+/// of the width, which let the running older man out of the screen: `SceneLayoutMetrics.FullScreen.reachAhead`, `reachBehind`), and
+/// the sky's piece changes sides at 0.48 of the width instead of the middle. The app probe's `check` holds all of it for the three
+/// bodies, every posture Release plays, the four tiers and every twentieth of the road on five screens, 375 x 667 to 440 x 956 pt.
+/// The framed picture, every widget family, the figure's poses and the frame-rate policy are exactly as in 3.20.0 (`release-poses`
+/// unchanged, no frame-rate constant touched; the full-screen picture is paused by the same clock as the framed one).
 public enum SceneRendering {
-    public static let version = "3.20.0"
+    public static let version = "3.21.0"
 }

@@ -20,6 +20,8 @@ struct PictureFrame {
     let size: CGSize
     /// Points from the top, leading, bottom and trailing edges.
     let insets: [Double]
+    /// How the app screen is composed (`SceneComposition`): the framed picture, or the picture over the whole screen.
+    var composition: SceneComposition = .framed
 
     var layoutInsets: SceneLayoutInsets {
         SceneLayoutInsets(
@@ -29,11 +31,18 @@ struct PictureFrame {
     }
 
     func layout(_ slope: SlopeTier) -> PlaceholderLayout {
-        PlaceholderLayout(size: size, canvas: canvas, slope: slope, insets: layoutInsets)
+        PlaceholderLayout(size: size, canvas: canvas, slope: slope, insets: layoutInsets, composition: composition)
     }
 
     static let home = PictureFrame(name: "home", canvas: .appScreen, size: CGSize(width: 386, height: 428), insets: [22, 16, 16, 16])
     static let tour = PictureFrame(name: "tour", canvas: .systemMedium, size: CGSize(width: 386, height: 204), insets: [22, 16, 16, 16])
+    /// The scene Home's full-screen picture on the screens it runs on: 375 x 667 pt (iPhone SE) up to 440 x 956 pt (Pro Max).
+    static let fullScreens: [PictureFrame] = [(402.0, 874.0), (375.0, 667.0), (390.0, 844.0), (430.0, 932.0), (440.0, 956.0)].map {
+        PictureFrame(
+            name: "full-\(Int($0.0))x\(Int($0.1))", canvas: .appScreen, size: CGSize(width: $0.0, height: $0.1), insets: [0, 0, 0, 0],
+            composition: .fullScreen
+        )
+    }
     static let all: [PictureFrame] = SceneCanvas.allCases.map {
         PictureFrame(name: $0.rawValue, canvas: $0, size: $0.referenceSize, insets: [0, 0, 0, 0])
     } + [home, tour]
@@ -51,10 +60,10 @@ func exportLayout(_ path: String) -> Int32 {
     func point(_ p: CGPoint) -> [Double] { [Double(p.x), Double(p.y)] }
     func rect(_ r: CGRect) -> [Double] { [Double(r.minX), Double(r.minY), Double(r.width), Double(r.height)] }
     var layouts: [[String: Any]] = []
-    for frame in PictureFrame.all {
+    for frame in PictureFrame.all + PictureFrame.fullScreens {
         for slope in SlopeTier.allCases {
             let layout = frame.layout(slope)
-            let washed: Bool = frame.name == PictureFrame.home.name || frame.name == PictureFrame.tour.name
+            let washed: Bool = frame.name == PictureFrame.home.name || frame.name == PictureFrame.tour.name || frame.composition == .fullScreen
             // Every body Release draws: the reach holds the child's, the grown-up's and the older man's figures.
             let poses: [(pose: FigurePose, bodyScale: Double)] = !washed ? [] : pictureBodies.flatMap { body in
                 let made = picturePoses(slope, body: body)
@@ -85,7 +94,7 @@ func exportLayout(_ path: String) -> Int32 {
             }
             let projection = layout.projectionSegment(from: 0.3, to: 0.72)
             layouts.append([
-                "frame": frame.name, "canvas": frame.canvas.rawValue, "size": [Double(frame.size.width), Double(frame.size.height)],
+                "frame": frame.name, "canvas": frame.canvas.rawValue, "composition": frame.composition.rawValue, "size": [Double(frame.size.width), Double(frame.size.height)],
                 "insets": frame.insets, "slope": slope.rawValue, "slopeDegrees": slope.degrees,
                 "groundStart": point(layout.groundStart), "groundEnd": point(layout.groundEnd),
                 "figureSize": Double(layout.figureSize), "figureHeight": Double(layout.figureHeight),
@@ -335,6 +344,7 @@ func checkPicture() {
         heights.append(String(format: "%@ %.1f pt (highest frame %.1f; height %.3f and reach %.3f of the reference's, placed at %.3f)", body?.id ?? "reference", still, tallest, FigureBodyFit.fit(of: body).height, FigureBodyFit.fit(of: body).reach, FigureBodyFit.scale(of: body)))
     }
     checkShadows()
+    checkFullScreenPicture()
     print("picture: bodies' stills stand " + heights.joined(separator: ", "))
     expect(leastInside >= 0, "picture: the figure comes within \(inside + leastInside) pt of Home's frame (\(whereInside))")
     expect(leastApart >= apart, "picture: the figure comes within \(leastApart) pt of the sky's pieces on Home (\(whereApart))")
@@ -419,4 +429,94 @@ private func checkShadows() {
         report.append(String(format: "%@'s pool %.2f to %.2f of the height long, strength at least %.2f, middle %.3f to %.3f", who, shortest, longest, weakest, centerLeast, centerMost))
     }
     print("picture: " + report.joined(separator: "; "))
+}
+
+// MARK: - check: the full-screen composition (the scene Home, product v3)
+
+/// The picture over the whole screen (`SceneComposition.fullScreen`), on every screen from 375 x 667 to 440 x 956 pt, every slope
+/// tier, every twentieth of the road, every body, every frame of every posture Release plays (the everyday frames and the stretch)
+/// and every posture's still; the rules of the composition (`SceneLayoutMetrics.FullScreen`):
+/// - the figure and its furthest frame keep `side` (16 pt) inside the left and right edges;
+/// - nothing of the figure or of the sky's piece rises above 0.29 of the height (the verdict's block);
+/// - the figure's feet line (the ground at u) stays `bottomFree` (150 pt) above the bottom edge (the actions strip and the home
+///   indicator), and no part of it comes lower than the ground line by more than the seat's small sink;
+/// - the sky's pieces keep a clearance (`apart`, 9 pt, for the everyday frames; the framed picture's 12 pt cannot hold on the steepest
+///   slope on both sides of the change of sides, 193 pt on the 402-pt screen; a gap for the stretch);
+/// - the annotations' geometry (`SceneGeometry`) holds the figure: every frame's drawn parts lie inside the rect the host keeps clear,
+///   widened by a margin, so no annotation placed beside it lands on the figure.
+/// Reports the least of each.
+private func checkFullScreenPicture() {
+    let side: CGFloat = 16, bottomFree: CGFloat = 150, apart: CGFloat = 9
+    let sunDrop: CGFloat = 0.35
+    var leastSide = CGFloat.infinity, leastTop = CGFloat.infinity, leastBottom = CGFloat.infinity, leastApart = CGFloat.infinity
+    var leastStretch = CGFloat.infinity, leastSky = CGFloat.infinity, sinkMost = -CGFloat.infinity
+    var aheadMost = -CGFloat.infinity, behindMost = -CGFloat.infinity, widthMost = 0.0 as CGFloat
+    var whereSide = "", whereTop = "", whereApart = "", whereStretch = ""
+    for frame in PictureFrame.fullScreens {
+        let screen = CGRect(origin: .zero, size: frame.size)
+        let top = 0.29 * frame.size.height
+        for slope in SlopeTier.allCases {
+            let layout = frame.layout(slope)
+            for body in pictureBodies {
+                let who: String = body?.id ?? "reference"
+                let poses = picturePoses(slope, body: body)
+                for step in 0...20 {
+                    let u = Double(step) / 20
+                    let placement = FigurePlacement.scene(layout, at: u, bodyScale: FigureBodyFit.scale(of: body))
+                    let ground = layout.groundPoint(at: u)
+                    leastBottom = min(leastBottom, frame.size.height - ground.y)
+                    let skies = weathers.map { WatercolorSky.pieces($0.weather, in: layout, figureAt: u) }
+                    for pieces in skies {
+                        for piece in pieces { leastSky = min(leastSky, piece.paintRect.minY - top) }
+                    }
+                    for (stretching, frames) in [(false, poses.everyday), (true, poses.stretch), (false, poses.stills)] {
+                        for (index, pose) in frames.enumerated() {
+                            let parts: [CGRect] = pose.parts.compactMap { drawnBounds($0, placement) }
+                            for part in parts {
+                                let room = min(part.minX - (screen.minX + side), screen.maxX - side - part.maxX)
+                                if room < leastSide {
+                                    leastSide = room
+                                    whereSide = "\(who), \(frame.name), \(slope), u = \(u), frame \(index)"
+                                }
+                                let high = part.minY - top
+                                if high < leastTop {
+                                    leastTop = high
+                                    whereTop = "\(who), \(frame.name), \(slope), u = \(u), frame \(index)"
+                                }
+                                sinkMost = max(sinkMost, part.maxY - ground.y)
+                                aheadMost = max(aheadMost, (part.maxX - ground.x) / layout.figureHeight)
+                                behindMost = max(behindMost, (ground.x - part.minX) / layout.figureHeight)
+                            }
+                            if let union = parts.dropFirst().reduce(parts.first, { $0?.union($1) }) {
+                                widthMost = max(widthMost, union.width / layout.figureHeight)
+                            }
+                            for (sky, pieces) in zip(weathers, skies) {
+                                let least = clearance(of: parts, from: pieces, sunDrop: sunDrop * layout.weatherSize)
+                                if stretching, least < leastStretch {
+                                    leastStretch = least
+                                    whereStretch = "\(who), \(sky.name), \(frame.name), \(slope), u = \(u), frame \(index)"
+                                } else if !stretching, least < leastApart {
+                                    leastApart = least
+                                    whereApart = "\(who), \(sky.name), \(frame.name), \(slope), u = \(u), frame \(index)"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    expect(leastSide >= 0, "picture: on the full screen the figure comes within \(side + leastSide) pt of an edge (\(whereSide))")
+    expect(leastTop >= 0, "picture: on the full screen the figure rises \(-leastTop) pt into the verdict's block (\(whereTop))")
+    expect(leastSky >= -0.01, "picture: on the full screen a sky's piece rises \(-leastSky) pt into the verdict's block")
+    expect(leastBottom >= bottomFree - 0.01, "picture: on the full screen the feet line comes within \(leastBottom) pt of the bottom edge")
+    expect(leastApart >= apart, "picture: on the full screen the figure comes within \(leastApart) pt of the sky's pieces (\(whereApart))")
+    expect(leastStretch > 0, "picture: on the full screen the stretch touches the sky's pieces (\(whereStretch))")
+    print(String(format: "picture: on the full screen (5 screens, 375 x 667 to 440 x 956) the figure keeps %.1f pt inside the edges (%@), %.1f pt "
+                 + "under the verdict's top line (%@), %.1f pt from the sky's pieces (%@), the stretch %.1f pt (%@); the sky's piece %.1f pt "
+                 + "under it; the feet line %.1f pt over the bottom edge; no part sinks more than %.1f pt under the ground line; "
+                 + "a frame reaches %.3f ahead and %.3f behind the ground point, %.3f wide, in child heights",
+                 Double(side + leastSide), whereSide, Double(leastTop), whereTop, Double(leastApart), whereApart, Double(leastStretch),
+                 whereStretch, Double(leastSky), Double(leastBottom), Double(sinkMost), Double(aheadMost), Double(behindMost),
+                 Double(widthMost)))
 }

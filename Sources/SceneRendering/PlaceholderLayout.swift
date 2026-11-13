@@ -23,6 +23,8 @@ import SceneEngine
 struct PlaceholderLayout: Sendable, Equatable {
     let size: CGSize
     let canvas: SceneCanvas
+    /// How the app screen is composed (`SceneComposition`); `.framed` for every other family.
+    let composition: SceneComposition
     /// 坡角（弧度，屏幕视角）。
     let slopeRadians: Double
     /// u = 0 与 u = 1 两点。
@@ -38,8 +40,19 @@ struct PlaceholderLayout: Sendable, Equatable {
     private let figureCenter: CGPoint
     /// The middle of the rect the scene is laid out in (the canvas's, with zero insets): the weather place is mirrored about it.
     private let sceneMidX: CGFloat
+    /// The x the figure's ground point passes for the sky's piece to change sides (`weatherPlace(figureAt:)`): the scene's middle,
+    /// except in the full-screen composition, which moves it to where both places clear the figure's longest reach
+    /// (`SceneLayoutMetrics.FullScreen.sideChangeX`).
+    private let sideChangeX: CGFloat
 
-    init(size: CGSize, canvas: SceneCanvas, slope: SlopeTier, insets: SceneLayoutInsets = .zero) {
+    init(
+        size: CGSize, canvas: SceneCanvas, slope: SlopeTier, insets: SceneLayoutInsets = .zero,
+        composition: SceneComposition = .framed
+    ) {
+        if canvas == .appScreen, composition == .fullScreen {
+            self = PlaceholderLayout(fullScreen: size, slope: slope)
+            return
+        }
         let whole = CGSize(width: max(size.width, 0), height: max(size.height, 0))
         let frame: CGRect = insets.frame(in: whole)
         let originX: CGFloat = frame.minX
@@ -65,15 +78,59 @@ struct PlaceholderLayout: Sendable, Equatable {
 
         self.size = whole
         self.canvas = canvas
+        self.composition = .framed
         self.slopeRadians = radians
         self.groundStart = CGPoint(x: originX + startX, y: originY + baseline)
         self.groundEnd = CGPoint(x: originX + startX + span, y: originY + baseline - span * slopeTangent)
         self.figureSize = figure
         self.figureHeight = drawn
         self.sceneMidX = originX + width / 2
+        self.sideChangeX = originX + width / 2
         self.weatherCenter = CGPoint(x: originX + width * metrics.weatherCenterX, y: originY + height * metrics.weatherCenterY)
         self.weatherSize = shortSide * metrics.weatherSize
         self.figureCenter = CGPoint(x: originX + width * metrics.figureCenterX, y: originY + height * metrics.figureCenterY)
+    }
+
+    /// The app screen's full-screen composition (`SceneLayoutMetrics.FullScreen`): the scene is laid out over the whole screen,
+    /// from fractions of its width and height with bounds, so every size from 375 x 667 to 440 x 956 pt keeps its clearances.
+    private init(fullScreen size: CGSize, slope: SlopeTier) {
+        typealias Metrics = SceneLayoutMetrics.FullScreen
+        let width: CGFloat = max(size.width, 0)
+        let height: CGFloat = max(size.height, 0)
+        let radians: Double = slope.degrees * .pi / 180
+        // The child's drawn height: a fraction of the height, or of the width on a screen that is wide for its height.
+        let child: CGFloat = min(CGFloat(Metrics.childHeight) * height, CGFloat(Metrics.childHeightOfWidth) * width)
+        let box: CGFloat = child / CGFloat(SceneLayoutMetrics.figureHeight)
+        let margin = CGFloat(Metrics.sideMargin)
+        let baseline: CGFloat = min(height * CGFloat(Metrics.groundY), max(height - CGFloat(Metrics.bottomFree), 0))
+        // The road, narrowed where a body's furthest frame would come within the margin of an edge.
+        let startX: CGFloat = max(width * CGFloat(Metrics.roadStartX), margin + CGFloat(Metrics.reachBehind) * child)
+        let endX: CGFloat = min(width * CGFloat(Metrics.roadEndX), width - margin - CGFloat(Metrics.reachAhead) * child)
+        let nominalSpan: CGFloat = max(endX - startX, 0)
+        // The grown-up's hair at the top of a step is the highest the figure reaches (`figureHeadroom`): the slope's top leaves room
+        // for it under `topClearY`, and a steeper slope is shortened, at its angle.
+        let top: CGFloat = height * CGFloat(Metrics.topClearY)
+        let availableRise: CGFloat = max(baseline - top - child * CGFloat(Metrics.headroom), 0)
+        let tangent: Double = tan(radians)
+        let span: CGFloat = tangent > 1e-9 ? min(nominalSpan, availableRise / CGFloat(tangent)) : nominalSpan
+        // The sky's piece: its sun is `sunWidth` pt wide on a 402-pt screen, less where its top would rise into the sentence's block.
+        let reachUp: CGFloat = CGFloat(Metrics.weatherY - Metrics.topClearY) * height
+        let sun: CGFloat = min(CGFloat(Metrics.sunWidthOfWidth) * width, 2 * reachUp)
+        let weather: CGFloat = sun / WatercolorSky.sunWidth
+
+        self.size = CGSize(width: width, height: height)
+        self.canvas = .appScreen
+        self.composition = .fullScreen
+        self.slopeRadians = radians
+        self.groundStart = CGPoint(x: startX, y: baseline)
+        self.groundEnd = CGPoint(x: startX + span, y: baseline - span * CGFloat(tangent))
+        self.figureSize = box
+        self.figureHeight = child
+        self.sceneMidX = width / 2
+        self.sideChangeX = width * CGFloat(Metrics.sideChangeX)
+        self.weatherCenter = CGPoint(x: width * CGFloat(Metrics.weatherX), y: height * CGFloat(Metrics.weatherY))
+        self.weatherSize = weather
+        self.figureCenter = CGPoint(x: width / 2, y: height / 2)
     }
 
     /// 圆形族只画小人与天气，不画坡（规格 10.6「accessoryCircular：小人头像 + 天气符号」）。
@@ -101,11 +158,12 @@ struct PlaceholderLayout: Sendable, Equatable {
     }
 
     /// Where the sky's piece is painted while the figure stands at u: the weather place while the figure's ground point lies in
-    /// the left half of the scene (or on its middle), its mirror image about the scene's middle once the figure has passed it.
+    /// the left half of the scene (or on its middle), its mirror image about the scene's middle once the figure has passed it (the
+    /// full-screen composition changes sides at `sideChangeX` instead of the middle).
     /// The family without a ground (the circular one) keeps the weather place: its figure does not move.
     func weatherPlace(figureAt u: Double) -> WeatherPlace {
         // A figure on the middle itself (Home's u = 0.5, within rounding) counts as not past it.
-        guard showsGround, groundPoint(at: u).x - sceneMidX > 1e-6 else { return weatherPlace(side: 1) }
+        guard showsGround, groundPoint(at: u).x - sideChangeX > 1e-6 else { return weatherPlace(side: 1) }
         return weatherPlace(side: -1)
     }
 
