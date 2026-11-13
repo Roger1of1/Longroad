@@ -321,6 +321,9 @@ enum NotebookFont {
     /// 17 中等：主按钮 `.primary`（「Start focus」）、`.di .x .xs`。
     static var button: Font { face(.textMedium, size: 17, relativeTo: .body) }
     /// 16 中等：次按钮与动作 `.secondary`、`.act`、`.alt`。
+    /// 15: the scene Home's notes, the name (regular) and the value (medium) on one line (`NotebookTextStyle.sceneNoteName`).
+    static var sceneNoteName: Font { face(.text, size: 15, relativeTo: .subheadline) }
+    static var sceneNoteValue: Font { face(.textMedium, size: 15, relativeTo: .subheadline) }
     static var secondaryButton: Font { face(.textMedium, size: 16, relativeTo: .callout) }
     /// 14 Medium: the Home Screen widget's Start focus and End focus button (Roger, 9 November 2026: the notebook's look, not the
     /// bold system caption it had). The app's primary button face at the size of that caption, following the same text style;

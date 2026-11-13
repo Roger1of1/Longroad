@@ -1,22 +1,26 @@
 import Foundation
 
-/// Where the scene Home's four annotations go (product v3, 13 November 2026): each names a part of the full-screen picture in
-/// plain words and opens its page, so each sits against the part it names, on the side with room, inside the screen, clear of
-/// the others, of the figure and of the sky's piece. Pure geometry in points (Foundation only, checked on Linux): the host reads
-/// the picture's parts from `SceneGeometry` and gives the annotations' sizes.
+/// Where the scene Home's four notes stand (product v3, notes v3.1, 13 November 2026; docs/specs/ui-mocks/product-v3, `drawScene()`,
+/// "notes (v3.1)"): each is one line, set beside what it names and tied to it by a short leader, so the notes belong to the picture.
+/// Pure geometry in points (Foundation only, checked on Linux): the host reads the picture's parts from `SceneGeometry` and gives each
+/// note's size (its button, padding included).
 ///
-/// - **Energy** beside the sky's piece, on its inner side (the side the figure is on), its middle level with the piece's.
-/// - **You, today** beside the figure's head, on the side with more room.
-/// - **Recovery** on the ground under the low end of the slope, at the left edge; **Day so far** under its high end, right-aligned
-///   at the right edge, both a little under the ground line. A figure standing at either end of the road has its feet and the
-///   seat's lowest frames there, so then the pair steps down below them where there is room.
-/// - Where one meets another, the figure or the sky's piece, the annotation first drops its note line (`Item.compactSize`), then
-///   wraps its value onto two lines (`Item.narrowSize`), then moves along its own axis in steps of its height and tries the other
-///   side of its part; at the largest text sizes the ground pair stacks, "Day so far" under "Recovery". The result says `isClear`
-///   when every rule holds; when nothing does, it is the first candidate (the preferred place), never nothing.
+/// - **Energy** beside the sky's piece on its inner side, level with the piece's centre, the leader running 16 pt from the piece's
+///   inner rim; if its words would meet the figure's box it rises beside the piece, at most to the piece's shoulder (38 pt on a
+///   402-pt screen); if still not clear, above the piece with a vertical leader when 18 pt stay free under the verdict's block, else
+///   under it.
+/// - **You, today** (the sentence alone) beside the figure's head (0.12 of its height under its top standing, 0.2 seated), on the side
+///   towards the middle of the screen first, the other if it does not fit, never higher than 8 pt under the sky piece's box when on
+///   that piece's side.
+/// - **Recovery** under the slope's line at 0.16 of the line when the figure is on the upper half of the road, else at 0.84, its words
+///   running away from the figure; **Day so far** under the figure's feet, running away from Recovery, dropping below it when the two
+///   come within 6 pt.
+/// - Every note stays 6 pt inside the screen. `isClear` says every rule holds (inside the margins, between the verdict's block and
+///   `bottomLimit`, its words clear of the figure's box, the sky's piece and every other note's words); a note with no clear place
+///   keeps its preferred one.
 public enum SceneAnnotationLayout {
 
-    /// The four annotations, in the order they are placed (and arrive on Home's opening).
+    /// The four notes, in the order they are placed (and arrive on Home's opening).
     public enum Kind: String, Sendable, CaseIterable {
         case energy
         case you
@@ -24,52 +28,47 @@ public enum SceneAnnotationLayout {
         case road
     }
 
-    /// One annotation to place: its size with the note line and without, and wrapped narrow.
+    /// One note to place: the size of its button, its padding included (`paddingX`, `paddingY` are not ink).
     public struct Item: Sendable, Equatable {
         public let kind: Kind
         public let size: CGSize
-        /// The size without its note line; the same as `size` when it has none.
-        public let compactSize: CGSize
-        /// The size with the value wrapped onto two lines and no note: narrower and taller; the same as `compactSize` when it cannot
-        /// be wrapped.
-        public let narrowSize: CGSize
 
-        public init(kind: Kind, size: CGSize, compactSize: CGSize? = nil, narrowSize: CGSize? = nil) {
+        public init(kind: Kind, size: CGSize) {
             self.kind = kind
             self.size = size
-            self.compactSize = compactSize ?? size
-            self.narrowSize = narrowSize ?? compactSize ?? size
         }
     }
 
     /// The picture's parts, in the screen's points (`SceneGeometry`).
     public struct Scene: Sendable, Equatable {
         public let size: CGSize
+        /// The slope's line: its low end (u = 0) and its high end.
         public let groundStart: CGPoint
         public let groundEnd: CGPoint
-        /// The figure's feet, the rect that holds it standing, and the narrower rect that holds its head and shoulders (where
-        /// "You, today" sits beside it).
+        /// The figure's feet, its standing height, where it stands on its range (0 to 1) and whether it sits.
         public let figureGround: CGPoint
-        public let figureRect: CGRect
-        public let figureHeadRect: CGRect
+        public let figureHeight: CGFloat
+        public let figureU: Double
+        public let seated: Bool
         /// The sky's piece: the rect that holds it, its centre, and whether it is in the right half.
         public let skyRect: CGRect
         public let skyCenter: CGPoint
         public let skyIsTrailing: Bool
-        /// The annotations stay below `topLimit` (the verdict's block above) and above `bottomLimit` (the actions strip).
+        /// Notes stay under `topLimit` (the verdict's block) and above `bottomLimit` (the actions strip, a session's card).
         public let topLimit: CGFloat
         public let bottomLimit: CGFloat
 
         public init(
-            size: CGSize, groundStart: CGPoint, groundEnd: CGPoint, figureGround: CGPoint, figureRect: CGRect, figureHeadRect: CGRect,
-            skyRect: CGRect, skyCenter: CGPoint, skyIsTrailing: Bool, topLimit: CGFloat, bottomLimit: CGFloat
+            size: CGSize, groundStart: CGPoint, groundEnd: CGPoint, figureGround: CGPoint, figureHeight: CGFloat, figureU: Double,
+            seated: Bool, skyRect: CGRect, skyCenter: CGPoint, skyIsTrailing: Bool, topLimit: CGFloat, bottomLimit: CGFloat
         ) {
             self.size = size
             self.groundStart = groundStart
             self.groundEnd = groundEnd
             self.figureGround = figureGround
-            self.figureRect = figureRect
-            self.figureHeadRect = figureHeadRect
+            self.figureHeight = figureHeight
+            self.figureU = figureU
+            self.seated = seated
             self.skyRect = skyRect
             self.skyCenter = skyCenter
             self.skyIsTrailing = skyIsTrailing
@@ -77,242 +76,189 @@ public enum SceneAnnotationLayout {
             self.bottomLimit = bottomLimit
         }
 
-        /// The scene of `geometry`; `topLimit` and `bottomLimit` as above (the host knows its verdict's block and its strip).
-        public init(geometry: SceneGeometry, topLimit: CGFloat, bottomLimit: CGFloat) {
-            let figure: CGRect = geometry.figureRect
-            let headWidth: CGFloat = geometry.figureHeight * SceneAnnotationLayout.headWidthShare
+        /// The scene of `geometry`; `figureU` is `SceneParameters.position`, `seated` whether the posture is resting or reading.
+        public init(geometry: SceneGeometry, figureU: Double, seated: Bool, topLimit: CGFloat, bottomLimit: CGFloat) {
             self.init(
-                size: geometry.size, groundStart: geometry.groundStart, groundEnd: geometry.groundEnd, figureGround: geometry.figureGround,
-                figureRect: figure,
-                figureHeadRect: CGRect(x: figure.midX - headWidth / 2, y: figure.minY, width: headWidth, height: figure.height),
+                size: geometry.size, groundStart: geometry.groundStart, groundEnd: geometry.groundEnd,
+                figureGround: geometry.figureGround, figureHeight: geometry.figureHeight, figureU: figureU, seated: seated,
                 skyRect: geometry.skyRect, skyCenter: geometry.skyCenter, skyIsTrailing: geometry.skyIsTrailing,
                 topLimit: topLimit, bottomLimit: bottomLimit
             )
         }
     }
 
-    /// Which way an annotation's text is aligned (toward the part it names).
+    /// Which way a note's words run from its leader.
     public enum Alignment: String, Sendable, Equatable {
         case leading
         case trailing
+    }
+
+    /// A leader: a short line from the thing it touches (`touch`, where the dot is) to the note (`tail`).
+    public struct Leader: Sendable, Equatable {
+        public let touch: CGPoint
+        public let tail: CGPoint
     }
 
     public struct Placed: Sendable, Equatable {
         public let kind: Kind
         public let frame: CGRect
         public let alignment: Alignment
-        /// False: the note line is dropped to make room.
-        public let showsNote: Bool
-        /// True: the value is wrapped onto two lines (`Item.narrowSize`).
-        public let isNarrow: Bool
-        /// Every rule holds for this annotation (inside the screen, clear of the others, the figure and the sky's piece).
+        public let leader: Leader
+        /// Every rule holds for this note.
         public let isClear: Bool
     }
 
-    /// The gap kept between an annotation and the part it names, and the margin to the screen's edges.
-    public static let gap: CGFloat = 8
-    public static let margin: CGFloat = 16
-    /// What an annotation keeps clear of the others, the figure and the sky's piece.
-    static let clearance: CGFloat = 4
-    /// How far under the ground line the ground pair sits, and how far further when a figure stands at an end of the road (the ground
-    /// seat's lowest frames reach 39 pt under it, `tools/figure-rig/app-probe` `check`).
-    static let groundOffset: CGFloat = 14
-    static let stepDown: CGFloat = 40
-    /// How far the seat's lowest frames reach behind and ahead of the feet, as a multiple of the figure's height (app probe `check`).
-    static let sinkBehind: CGFloat = 0.34
-    static let sinkAhead: CGFloat = 0.52
-    /// The width of the figure's head and shoulders as a share of its height: the grown-up's and the older man's, with the cane's hand.
-    static let headWidthShare: CGFloat = 0.34
+    /// A note's button is padded this much round its words; the padding is not ink.
+    public static let paddingX: CGFloat = 8
+    public static let paddingY: CGFloat = 12
+    /// A leader is 16 pt long, the note's frame starts 22 pt from the thing (6 pt after the leader's end, in the button's padding).
+    public static let leaderLength: CGFloat = 16
+    static let reach: CGFloat = 22
+    /// The notes keep this far inside the screen.
+    public static let margin: CGFloat = 6
+    /// The figure's box for the notes' words: its half width as a share of its height, and 10 pt of air.
+    static let figureHalfWidth: CGFloat = 0.2
+
+    /// The words' own box (the button's padding is not ink).
+    public static func words(of frame: CGRect) -> CGRect {
+        let dy: CGFloat = min(paddingY, max((frame.height - 20) / 2, 0))
+        return frame.insetBy(dx: min(paddingX, frame.width / 4), dy: dy)
+    }
 
     /// Places `items` (any subset of the four, each at most once) on `scene`. The result is in the order of `items`.
     public static func place(_ items: [Item], on scene: Scene) -> [Placed] {
-        var placed: [Placed] = []
         let find: (Kind) -> Item? = { kind in items.first { $0.kind == kind } }
-        // The sky's annotation first (its place is fixed), the ground pair next, "You, today" last: it can move up or down.
-        if let energy = find(.energy) {
-            placed.append(placeBesidePart(energy, scene: scene, placed: placed, anchor: energyAnchor(scene)))
+        var placed: [Placed] = []
+        let box: CGRect = figureBox(scene)
+        if let item = find(.energy) { placed.append(placeEnergy(item, scene, box, placed)) }
+        if let item = find(.you) { placed.append(placeYou(item, scene, box, placed)) }
+        var recovery: CGRect?
+        if let item = find(.recovery) {
+            let one = placeRecovery(item, scene, box, placed)
+            recovery = one.frame
+            placed.append(one)
         }
-        placed += placeGround(items.filter { $0.kind == .recovery || $0.kind == .road }, scene: scene, placed: placed)
-        if let you = find(.you) {
-            placed.append(placeBesidePart(you, scene: scene, placed: placed, anchor: youAnchor(scene)))
-        }
+        if let item = find(.road) { placed.append(placeRoad(item, scene, box, placed, recovery: recovery)) }
         return items.compactMap { item in placed.first { $0.kind == item.kind } }
     }
 
-    // MARK: - Energy and You: beside a part, on a side, moved along its height
+    // MARK: - The notes
 
-    /// Where an annotation's near edge is, which way it reads and at what level.
-    private struct Anchor {
-        /// The x the annotation's near edge is held at: its trailing edge when it reads `trailing`, else its leading edge.
-        let edge: CGFloat
-        let alignment: Alignment
-        /// The level the annotation sits at: its middle when `isMiddle`, else its top.
-        let y: CGFloat
-        let isMiddle: Bool
-        /// The same on the other side of the part, when this side has no room.
-        let opposite: (edge: CGFloat, alignment: Alignment)
-        /// The rect the annotation must stay out of beside its part.
-        let part: CGRect
+    private static func figureBox(_ scene: Scene) -> CGRect {
+        let half: CGFloat = figureHalfWidth * scene.figureHeight
+        let top: CGFloat = scene.figureGround.y - scene.figureHeight
+        return CGRect(x: scene.figureGround.x - half - 10, y: top - 10, width: 2 * half + 20, height: scene.figureHeight + 10)
     }
 
-    private static func energyAnchor(_ scene: Scene) -> Anchor {
-        let rect: CGRect = scene.skyRect.isEmpty ? CGRect(origin: scene.skyCenter, size: .zero) : scene.skyRect
-        // Its inner side: the one the figure is on, where the picture's weight is balanced against the sky's piece.
-        let left = (edge: rect.minX - gap, alignment: Alignment.trailing)
-        let right = (edge: rect.maxX + gap, alignment: Alignment.leading)
-        return scene.skyIsTrailing
-            ? Anchor(edge: left.edge, alignment: left.alignment, y: scene.skyCenter.y, isMiddle: true, opposite: right, part: rect)
-            : Anchor(edge: right.edge, alignment: right.alignment, y: scene.skyCenter.y, isMiddle: true, opposite: left, part: rect)
+    /// `frame` with its left edge at `x`, clamped inside the margins.
+    private static func put(_ x: CGFloat, _ y: CGFloat, _ size: CGSize, _ scene: Scene) -> CGRect {
+        let clamped: CGFloat = min(max(x, margin), max(scene.size.width - size.width - margin, margin))
+        return CGRect(x: clamped, y: y, width: size.width, height: size.height)
     }
 
-    private static func youAnchor(_ scene: Scene) -> Anchor {
-        let rect: CGRect = scene.figureHeadRect
-        let leftRoom: CGFloat = rect.minX - margin
-        let rightRoom: CGFloat = scene.size.width - margin - rect.maxX
-        let left = (edge: rect.minX - gap, alignment: Alignment.trailing)
-        let right = (edge: rect.maxX + gap, alignment: Alignment.leading)
-        // Beside the head: a little under the top of the figure, and under the sky's annotation.
-        let y: CGFloat = max(rect.minY + 0.11 * rect.height, scene.skyCenter.y + 64)
-        return rightRoom >= leftRoom
-            ? Anchor(edge: right.edge, alignment: right.alignment, y: y, isMiddle: false, opposite: left, part: rect)
-            : Anchor(edge: left.edge, alignment: left.alignment, y: y, isMiddle: false, opposite: right, part: rect)
+    private static func placeEnergy(_ item: Item, _ scene: Scene, _ box: CGRect, _ placed: [Placed]) -> Placed {
+        let scale: CGFloat = scene.size.width / 402
+        let pieceOnLeft: Bool = !scene.skyIsTrailing
+        let rim: CGFloat = scene.skyRect.isEmpty ? scene.skyCenter.x : (pieceOnLeft ? scene.skyRect.maxX : scene.skyRect.minX)
+        let w: CGFloat = item.size.width, h: CGFloat = item.size.height
+        let side: CGFloat = pieceOnLeft ? 1 : -1
+        let x: CGFloat = pieceOnLeft ? rim + reach : rim - reach - w
+        let centre: CGFloat = scene.skyCenter.y
+        var y: CGFloat = centre
+        var frame: CGRect = put(x, y - h / 2, item.size, scene)
+        if words(of: frame).intersects(box) {
+            // A tall figure near the middle: the note rises beside its piece, as far as the piece's shoulder.
+            let wordsHeight: CGFloat = words(of: frame).height
+            y = max(centre - 38 * scale, box.minY - 6 - wordsHeight / 2)
+            frame = put(x, y - h / 2, item.size, scene)
+        }
+        if !words(of: frame).intersects(box) {
+            let leader = Leader(touch: CGPoint(x: rim, y: y), tail: CGPoint(x: rim + side * leaderLength, y: y))
+            return finish(.energy, frame, pieceOnLeft ? .leading : .trailing, leader, scene, box, placed)
+        }
+        // Still no room: above the piece when the verdict leaves 18 pt, else under it, the leader vertical.
+        let top: CGFloat = scene.skyRect.isEmpty ? centre - 44 * scale : scene.skyRect.minY
+        let bottom: CGFloat = scene.skyRect.isEmpty ? centre + 44 * scale : scene.skyRect.maxY
+        let wordsHeight: CGFloat = words(of: CGRect(origin: .zero, size: item.size)).height
+        let px: CGFloat = scene.skyCenter.x
+        if top - 14 - wordsHeight >= scene.topLimit + 18 {
+            let above: CGRect = put(px - w / 2, top - 14 - h + paddingY, item.size, scene)
+            let leader = Leader(touch: CGPoint(x: px, y: top), tail: CGPoint(x: px, y: top - leaderLength))
+            return finish(.energy, above, .leading, leader, scene, box, placed)
+        }
+        let below: CGRect = put(px - w / 2, bottom + 14 - paddingY, item.size, scene)
+        let leader = Leader(touch: CGPoint(x: px, y: bottom), tail: CGPoint(x: px, y: bottom + leaderLength))
+        return finish(.energy, below, .leading, leader, scene, box, placed)
     }
 
-    private static func placeBesidePart(_ item: Item, scene: Scene, placed: [Placed], anchor: Anchor) -> Placed {
-        var first: Placed?
-        /// Tries one place; the first clear one ends the search.
-        func attempt(_ frame: CGRect, _ alignment: Alignment, _ variant: Variant) -> Placed? {
-            let candidate = Placed(
-                kind: item.kind, frame: frame, alignment: alignment, showsNote: variant.showsNote, isNarrow: variant.isNarrow,
-                isClear: isClear(frame, item.kind, scene: scene, placed: placed)
-            )
-            if first == nil { first = candidate }
-            return candidate.isClear ? candidate : nil
+    private static func placeYou(_ item: Item, _ scene: Scene, _ box: CGRect, _ placed: [Placed]) -> Placed {
+        let w: CGFloat = item.size.width, h: CGFloat = item.size.height
+        let foot: CGPoint = scene.figureGround
+        let towardsMiddleIsRight: Bool = foot.x < scene.size.width / 2 + 1
+        let reachOut: CGFloat = scene.figureHeight * (scene.seated ? 0.3 : 0.17)
+        let fitsRight: Bool = foot.x + reachOut + reach + w <= scene.size.width - margin
+        let fitsLeft: Bool = foot.x - reachOut - reach - w >= margin
+        let firstFits: Bool = towardsMiddleIsRight ? fitsRight : fitsLeft
+        let otherFits: Bool = towardsMiddleIsRight ? fitsLeft : fitsRight
+        let right: Bool = firstFits || !otherFits ? towardsMiddleIsRight : !towardsMiddleIsRight
+        let top: CGFloat = foot.y - scene.figureHeight
+        var level: CGFloat = top + scene.figureHeight * (scene.seated ? 0.2 : 0.12)
+        // Never higher than 8 pt under the sky piece's box when on that piece's side.
+        let onPiecesSide: Bool = right == scene.skyIsTrailing
+        if onPiecesSide, !scene.skyRect.isEmpty {
+            level = max(level, scene.skyRect.maxY + 8 + (h - 2 * paddingY) / 2)
         }
-        // In order of preference: level with the part on its side, with the note, without it and wrapped; then under the part
-        // (Energy: where a tall body at the far end of a small screen leaves no room beside it); then moved along its height in
-        // steps and on the other side of the part.
-        let all: [Variant] = variants(of: item)
-        for variant in all {
-            let top: CGFloat = anchor.isMiddle ? anchor.y - variant.size.height / 2 : anchor.y
-            let level: CGRect = framed(near: anchor.edge, alignment: anchor.alignment, top: top, size: variant.size, scene: scene)
-            if let found = attempt(level, anchor.alignment, variant) { return found }
-        }
-        if item.kind == .energy {
-            for variant in all {
-                let near: CGFloat = anchor.alignment == .leading ? anchor.part.minX : anchor.part.maxX
-                let under: CGRect = framed(
-                    near: near, alignment: anchor.alignment, top: anchor.part.maxY + gap, size: variant.size, scene: scene
-                )
-                if let found = attempt(under, anchor.alignment, variant) { return found }
-            }
-        }
-        for variant in all {
-            let height: CGFloat = variant.size.height
-            let top: CGFloat = anchor.isMiddle ? anchor.y - height / 2 : anchor.y
-            let step: CGFloat = height + clearance
-            for sidePick in 0..<2 {
-                let near: (edge: CGFloat, alignment: Alignment) = sidePick == 0 ? (anchor.edge, anchor.alignment) : anchor.opposite
-                for move in [1, -1, 2, -2, 3] as [CGFloat] {
-                    let frame: CGRect = framed(near: near.edge, alignment: near.alignment, top: top + move * step, size: variant.size, scene: scene)
-                    if let found = attempt(frame, near.alignment, variant) { return found }
-                }
-                if sidePick == 0 {
-                    let other: CGRect = framed(near: anchor.opposite.edge, alignment: anchor.opposite.alignment, top: top, size: variant.size, scene: scene)
-                    if let found = attempt(other, anchor.opposite.alignment, variant) { return found }
-                }
-            }
-        }
-        return first ?? Placed(kind: item.kind, frame: .zero, alignment: anchor.alignment, showsNote: false, isNarrow: false, isClear: false)
+        let sx: CGFloat = foot.x + (right ? 1 : -1) * reachOut
+        let x: CGFloat = right ? sx + reach : sx - reach - w
+        let frame: CGRect = put(x, level - h / 2, item.size, scene)
+        let leader = Leader(touch: CGPoint(x: sx, y: level), tail: CGPoint(x: sx + (right ? leaderLength : -leaderLength), y: level))
+        return finish(.you, frame, right ? .leading : .trailing, leader, scene, box, placed)
     }
 
-
-    // MARK: - Recovery and Day so far: on the ground under the ends of the slope
-
-    /// The ground pair is placed as one: a plan is a variant (note, no note, wrapped) for both, on a level (the pair's line a little
-    /// under the ground line, or `stepDown` further below the feet and the seat's lowest frames), side by side or stacked.
-    private static func placeGround(_ items: [Item], scene: Scene, placed: [Placed]) -> [Placed] {
-        let level: CGFloat = scene.groundStart.y + groundOffset
-        let recovery: Item? = items.first { $0.kind == .recovery }
-        let road: Item? = items.first { $0.kind == .road }
-        // The seat's lowest frames reach 0.33 of the figure's height behind its feet and 0.52 ahead, 39 pt under the line.
-        let height: CGFloat = scene.figureRect.height
-        let sink = CGRect(
-            x: scene.figureGround.x - sinkBehind * height, y: scene.groundStart.y, width: (sinkBehind + sinkAhead) * height, height: 80
+    /// The point of the slope's line at `t` (0 at its low end, 1 at its high end).
+    private static func line(_ scene: Scene, _ t: CGFloat) -> CGPoint {
+        CGPoint(
+            x: scene.groundStart.x + (scene.groundEnd.x - scene.groundStart.x) * t,
+            y: scene.groundStart.y + (scene.groundEnd.y - scene.groundStart.y) * t
         )
-        var overlaps = false
-        if let recovery { overlaps = overlaps || sink.minX < margin + recovery.size.width + gap }
-        if let road { overlaps = overlaps || sink.maxX > scene.size.width - margin - road.size.width - gap }
-        let levels: [CGFloat] = overlaps ? [level + stepDown, level] : [level, level + stepDown]
-        let depth: Int = max(recovery.map { variants(of: $0).count } ?? 1, road.map { variants(of: $0).count } ?? 1)
-        var first: [Placed]?
-        for step in 0..<depth {
-            for stacked in [false, true] {
-                for top in levels {
-                    var result: [Placed] = []
-                    var bottom: CGFloat = top
-                    for item in [recovery, road].compactMap({ $0 }) {
-                        let list: [Variant] = variants(of: item)
-                        let variant: Variant = list[min(step, list.count - 1)]
-                        let isRoad: Bool = item.kind == .road
-                        let alignment: Alignment = isRoad ? .trailing : .leading
-                        let edge: CGFloat = isRoad ? scene.size.width - margin : margin
-                        let y: CGFloat = stacked && isRoad && recovery != nil ? bottom + 2 * clearance : top
-                        let frame: CGRect = framed(near: edge, alignment: alignment, top: y, size: variant.size, scene: scene)
-                        bottom = frame.maxY
-                        let clear: Bool = isClear(frame, item.kind, scene: scene, placed: placed + result)
-                        result.append(Placed(
-                            kind: item.kind, frame: frame, alignment: alignment, showsNote: variant.showsNote, isNarrow: variant.isNarrow,
-                            isClear: clear
-                        ))
-                    }
-                    if first == nil { first = result }
-                    if result.allSatisfy({ $0.isClear }) { return result }
-                }
-            }
+    }
+
+    /// Whether Recovery's note stands on the line's high half (the figure is on the lower half of its road).
+    private static func recoveryOnHighHalf(_ scene: Scene) -> Bool { scene.figureU <= 0.5 }
+
+    private static func placeRecovery(_ item: Item, _ scene: Scene, _ box: CGRect, _ placed: [Placed]) -> Placed {
+        let t: CGFloat = recoveryOnHighHalf(scene) ? 0.84 : 0.16
+        let point: CGPoint = line(scene, t)
+        let right: Bool = t > 0.5
+        let frame: CGRect = put(right ? point.x - 10 : point.x + 10 - item.size.width, point.y + 20, item.size, scene)
+        let leader = Leader(touch: CGPoint(x: point.x, y: point.y + 5), tail: CGPoint(x: point.x, y: point.y + 24))
+        return finish(.recovery, frame, right ? .leading : .trailing, leader, scene, box, placed)
+    }
+
+    private static func placeRoad(_ item: Item, _ scene: Scene, _ box: CGRect, _ placed: [Placed], recovery: CGRect?) -> Placed {
+        let foot: CGPoint = scene.figureGround
+        let recoveryRight: Bool = recoveryOnHighHalf(scene)
+        let x: CGFloat = recoveryRight ? foot.x + 10 - item.size.width : foot.x - 10
+        var y: CGFloat = foot.y + 20
+        var frame: CGRect = put(x, y, item.size, scene)
+        if let recovery, frame.minX < recovery.maxX + 6, recovery.minX < frame.maxX + 6, abs(frame.minY - recovery.minY) < recovery.height - 6 {
+            y += recovery.height - 8
+            frame = put(x, y, item.size, scene)
         }
-        return first ?? []
+        let leader = Leader(touch: CGPoint(x: foot.x, y: foot.y + 5), tail: CGPoint(x: foot.x, y: frame.minY + paddingY))
+        return finish(.road, frame, recoveryRight ? .trailing : .leading, leader, scene, box, placed)
     }
 
-
-    // MARK: - Shared
-
-    private struct Variant {
-        let size: CGSize
-        let showsNote: Bool
-        let isNarrow: Bool
-    }
-
-    /// The annotation with its note line, then without it, then with its value wrapped, each only when it differs from the one before.
-    private static func variants(of item: Item) -> [Variant] {
-        var result: [Variant] = [Variant(size: item.size, showsNote: true, isNarrow: false)]
-        if item.compactSize != item.size {
-            result.append(Variant(size: item.compactSize, showsNote: false, isNarrow: false))
-        }
-        if item.narrowSize != item.compactSize {
-            result.append(Variant(size: item.narrowSize, showsNote: false, isNarrow: true))
-        }
-        return result
-    }
-
-    /// The frame of `size` with its near edge at `near` (its trailing edge for `trailing` text), clamped inside the margins.
-    private static func framed(near: CGFloat, alignment: Alignment, top: CGFloat, size: CGSize, scene: Scene) -> CGRect {
-        let width: CGFloat = min(size.width, max(scene.size.width - 2 * margin, 0))
-        let x: CGFloat = alignment == .trailing ? near - width : near
-        let clamped: CGFloat = min(max(x, margin), max(scene.size.width - margin - width, margin))
-        return CGRect(x: clamped, y: top, width: width, height: size.height)
-    }
-
-    /// Inside the screen's margins and between the limits, clear of the figure (its head and shoulders for "You, today", which sits
-    /// beside them) and the sky's piece, and of every other annotation.
-    private static func isClear(_ frame: CGRect, _ kind: Kind, scene: Scene, placed: [Placed]) -> Bool {
-        guard frame.minX >= margin - 0.01, frame.maxX <= scene.size.width - margin + 0.01,
-              frame.minY >= scene.topLimit - 0.01, frame.maxY <= scene.bottomLimit + 0.01 else { return false }
-        let slack: CGFloat = -clearance
-        let figure: CGRect = kind == .you ? scene.figureHeadRect : scene.figureRect
-        if frame.intersects(figure.insetBy(dx: slack, dy: slack)) { return false }
-        if !scene.skyRect.isEmpty, frame.intersects(scene.skyRect.insetBy(dx: slack, dy: slack)) { return false }
-        for other in placed where frame.intersects(other.frame.insetBy(dx: slack, dy: slack)) { return false }
-        return true
+    /// Wraps a place with whether every rule holds for it.
+    private static func finish(
+        _ kind: Kind, _ frame: CGRect, _ alignment: Alignment, _ leader: Leader, _ scene: Scene, _ box: CGRect, _ placed: [Placed]
+    ) -> Placed {
+        let ink: CGRect = words(of: frame)
+        var clear: Bool = frame.minX >= margin - 0.01 && frame.maxX <= scene.size.width - margin + 0.01
+        clear = clear && ink.minY >= scene.topLimit - 0.01 && ink.maxY <= scene.bottomLimit + 0.01
+        if kind != .you, ink.intersects(box) { clear = false }
+        if kind != .energy, !scene.skyRect.isEmpty, ink.intersects(scene.skyRect.insetBy(dx: 4, dy: 4)) { clear = false }
+        for other in placed where ink.intersects(words(of: other.frame).insetBy(dx: -4, dy: -4)) { clear = false }
+        return Placed(kind: kind, frame: frame, alignment: alignment, leader: leader, isClear: clear)
     }
 }
