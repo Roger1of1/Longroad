@@ -166,7 +166,7 @@ struct HomePage: View {
                 if let example {
                     ExampleHomeHeader(time: example.time)
                 } else {
-                    HomeHeader(onSettings: actions.openSettings)
+                    HomeHeader(onSettings: actions.openSettings, onNotebook: actions.openNotebook)
                 }
                 if let landing {
                     NotificationLandingCard(
@@ -235,6 +235,8 @@ struct HomeActions {
     let seeExample: () -> Void
     /// The Notes rows have appeared on the page: they may arrive (`HomeNotesUnfold.rowsAppeared`).
     var notesRowsAppeared: () -> Void = {}
+    /// Opens the Notebook hub (every reading in one anatomy, and the week's ledger).
+    var openNotebook: () -> Void = {}
 }
 
 /// 首页的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次

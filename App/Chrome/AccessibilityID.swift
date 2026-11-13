@@ -73,6 +73,8 @@ enum AccessibilityID {
         static let landingNotRelevant = "scene.landingNotRelevant"
         static let landingUseful = "scene.landingUseful"
         static let settingsButton = "scene.settingsButton"
+        /// Home's header button that opens the Notebook hub.
+        static let notebookButton = "scene.notebookButton"
         static let setupPrompt = "scene.setupPrompt"
         static let trialEndingSoon = "scene.trialEndingSoon"
         /// 首页唯一的专注按钮空闲时（「Start focus」；会话中同一颗按钮换成 `Focus.endButton`，A1）。
@@ -106,6 +108,20 @@ enum AccessibilityID {
         static let dayToggle = "example.dayToggle"
         /// The actions strip at the foot of the page (a container).
         static let actions = "example.actions"
+    }
+
+    /// The Notebook hub: a sheet over Home with every reading in one anatomy, and the week's ledger.
+    enum Notebook {
+        static let sheet = "notebook.sheet"
+        static let close = "notebook.close"
+        /// The two tabs; `tab("today")` is "notebook.tab.today".
+        static func tab(_ raw: String) -> String { "notebook.tab.\(raw)" }
+        /// A reading's card on the Today tab, by its entry's raw value.
+        static func card(_ raw: String) -> String { "notebook.card.\(raw)" }
+        /// The week's ledger.
+        static let week = "notebook.week"
+        /// "Tap to show" on the veiled body-age card.
+        static let bodyAgeReveal = "notebook.bodyAgeReveal"
     }
 
     /// 首页读数的详情页（Field Notebook 第 2 步，计划第 4 节）：一个弹层，四页按条目换。

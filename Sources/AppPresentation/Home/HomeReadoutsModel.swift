@@ -48,6 +48,8 @@ public final class HomeReadoutsModel {
     private var loadedSeries: [MetricID: MetricSeries] = [:]
     /// The figure's daily-age records (phase 2): Home's "Today's age" line and its page's week strip.
     private var figureAgeRecords: [FigureAgeShadow] = []
+    /// The Notebook hub's "This week" ledger, read when the hub opens (`loadWeek()`); nil until read, or when not admitted.
+    public private(set) var notebookWeek: NotebookWeek?
 
     @ObservationIgnored private let insightsPort: any InsightsPort
     @ObservationIgnored private let scenePort: any ScenePort
@@ -384,7 +386,33 @@ public final class HomeReadoutsModel {
         }
     }
 
+    /// The Notebook hub's ledger: each of the last seven days' displayed slope (the reports of those days, keyed by the day the
+    /// person woke), the sleep and steps series (the engine's own values; the usual is the series' summary), and the figure's
+    /// records (the missing ones of the last seven settled cycles are recorded first, as the "Today's age" page does). Nothing is
+    /// read, and the ledger is nil, while readouts are not admitted.
+    public func loadWeek() async {
+        guard admitsReadouts else {
+            clear()
+            return
+        }
+        let today = self.today
+        let first: LocalDay = today.adding(days: -(NotebookWeek.dayCount + 1))
+        let weekReports: [DailyReport] = await insightsPort.reports(days: first...today)
+        var tiers: [LocalDay: SlopeTier] = [:]
+        for report in weekReports where !report.haze.isFull {
+            guard let readiness = report.readiness else { continue }
+            tiers[TodayReport.wakeDay(of: report)] = SlopeTier(tier: readiness.displayTier)
+        }
+        let sleep: MetricSeries? = await insightsPort.series(.sleepDuration, days: NotebookWeek.sleepRange(today: today))
+        let steps: MetricSeries? = await insightsPort.series(.steps, days: NotebookWeek.stepsRange(today: today))
+        if !bodyAgeOptOut {
+            figureAgeRecords = await insightsPort.figureAgeRecords(backfilling: true)
+        }
+        notebookWeek = NotebookWeek.make(today: today, tiers: tiers, sleep: sleep, steps: steps)
+    }
+
     private func clear() {
+        notebookWeek = nil
         if isLoaded { logger.notice("锁定或预判锁定：读数清空") }
         reports = []
         ageWeekly = nil

@@ -238,6 +238,9 @@ enum ScreenshotTour {
             name: "home-moreLong", scenario: .homeLongValues, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal,
             size: .xxxLarge
         ),
+        // The Notebook hub (product v3): every reading in one anatomy (Today), and the week's ledger (This week), light and dark.
+        Stop(name: "notebook", scenario: .homeCalibrated, screen: "notebook", anchor: AccessibilityID.Notebook.card("slope"), alsoDark: true),
+        Stop(name: "notebook-week", scenario: .homeCalibrated, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week, alsoDark: true),
         Stop(name: "detail-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"), alsoDark: true),
         Stop(name: "detail-weather", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather")),
         Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.page("bodyAge")),
