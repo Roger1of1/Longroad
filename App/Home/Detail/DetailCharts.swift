@@ -106,12 +106,14 @@ struct NightsChart: View {
         let lower: [ChartPoint] = banded.compactMap { index in
             nights[index].usualRange.map { ChartPoint(x: x(index), y: scale.position(of: $0.lowerBound)) }
         }
+        // A long range thins its dots (`ChartRange.dotIndices`; 28 nights keep every one); the 7-night line is never thinned.
+        let kept: Set<Int> = Set(ChartRange.dotIndices(count: nights.count))
         let dots: [ChartPoint] = nights.indices.compactMap { index in
-            guard !nights[index].isFlagged else { return nil }
+            guard kept.contains(index), !nights[index].isFlagged else { return nil }
             return nights[index].milliseconds.map { ChartPoint(x: x(index), y: scale.position(of: $0)) }
         }
         let flagged: [ChartPoint] = nights.indices.compactMap { index in
-            guard nights[index].isFlagged else { return nil }
+            guard kept.contains(index), nights[index].isFlagged else { return nil }
             return nights[index].milliseconds.map { ChartPoint(x: x(index), y: scale.position(of: $0)) }
         }
         // One line per run of nights with a 7-night value: a nil night (data gap, device or HRV-measure switch) breaks the line
@@ -149,12 +151,19 @@ struct NightsChart: View {
 
     /// 横轴：第一夜、中间一夜、最后一夜的日子。
     private var dayLabels: [ChartLabel] {
-        guard !nights.isEmpty else { return [] }
-        let picks: [(Int, Alignment)] = [(0, .topLeading), (nights.count / 2, .top), (nights.count - 1, .topTrailing)]
-        return picks.compactMap { index, anchor in
-            nights[index].day.startDate(in: calendar).map { date in
-                ChartLabel(text: ReadoutText.shortDay(date), at: ChartPoint(x: x(index), y: 1), anchor: anchor, dy: 8)
+        ChartRange.axisPicks(count: nights.count).compactMap { pick in
+            let anchor: Alignment = Self.anchor(pick.place)
+            return nights[pick.index].day.startDate(in: calendar).map { date in
+                ChartLabel(text: ReadoutText.shortDay(date), at: ChartPoint(x: x(pick.index), y: 1), anchor: anchor, dy: 8)
             }
+        }
+    }
+
+    private static func anchor(_ place: ChartRange.Place) -> Alignment {
+        switch place {
+        case .leading: .topLeading
+        case .center: .top
+        case .trailing: .topTrailing
         }
     }
 

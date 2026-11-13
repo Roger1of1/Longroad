@@ -36,6 +36,14 @@ Not merged; the lead integrates; no Mac round yet. No engine output, stored byte
   nearest point, one selection tick a point; the page still scrolls. `NightsChart`, `WeeklyAgeChart` and `StepsChart`. VoiceOver:
   each chart keeps its label and is adjustable (swipe up or down steps through the points); not an `AXChartDescriptor`, whose
   titles are plain strings in the system's language while the app's language is the SwiftUI environment's.
+- **Second round (same day).** The hub (`claude/v3-hub`) is merged in. `DetailRows` now uses `RowOrColumnLayout` (label and value
+  side by side while they fit, the value under the label otherwise). The Recovery chart has the mock's range choice, 7 / 28 / 90
+  nights (28 opens; three pen-outlined 44-pt choices at the caption's end, `choiceFeedback`, a VoiceOver group with the selected
+  trait, `detail.slopeRange` / `detail.slopeRange.<n>`). Rules in `Sources/AppPresentation/Readouts/ChartRange.swift` (window, thinned
+  dots at 90, axis days, short ranges; `ChartRangeTests`). 90 is read lazily the first time it is chosen
+  (`HomeReadoutsModel.loadLongHRVSeries`, `InsightsPort.series(.hrv, days:)` over 90 nights: no engine or storage change, no new
+  statistic: each night's usual band and 7-night value are the series' own); until it arrives the 28 nights stay and the stamp says
+  "28 of 90 nights". The DEBUG/example sample (`ExampleDay.calibrated`) now holds 90 nights, the last 28 unchanged.
 - **Plain names** (values only, keys unchanged): Slope → Recovery / 恢复; Weather → Energy today / 今天的精力; Energy → Energy now /
   此刻精力; Today's road → Day so far / 今天走到哪; Today's age → You, today / 今天的你. They show on Home's entries too.
 

@@ -76,7 +76,7 @@ private struct SlopeReadingBody: View {
             .inkWritesOnce(at: "detail.slope.headline", data: MotionFingerprint.of(readout.slope, readout.confidenceMarks ?? 0))
             DetailMeansCard(sentence: Text(Self.meansKey(readout.tier)), action: action)
             if SlopeChartSection.hasNights(model) {
-                DetailPiece(seed: SlopePieces.chart, startsWithSection: true) {
+                DetailPiece(seed: SlopePieces.chart) {
                     SlopeChartSection(model: model, note: readout.bandWord.map(ReadoutText.bandNote))
                 }
             }
@@ -208,7 +208,7 @@ private struct SlopeWaitingBody: View {
                 }
             }
             if SlopeChartSection.hasNights(model) || showsWhyItWaits {
-                DetailPiece(seed: SlopePieces.chart, startsWithSection: true) {
+                DetailPiece(seed: SlopePieces.chart, startsWithSection: !SlopeChartSection.hasNights(model)) {
                     SlopeChartSection(model: model, note: nil)
                     if showsWhyItWaits {
                         if SlopeChartSection.hasNights(model) {
@@ -247,16 +247,21 @@ private enum SlopePieces {
     static let chart: Int = 8
 }
 
-/// 「Last 28 nights」一节：图与图例；序列还没读到时不画这一节。
+/// 「Last 28 nights」一节：图与图例；序列还没读到时不画这一节。Since product v3 the caption has a range choice at its end (7, 28 or
+/// 90 nights; 28 opens, as before). The nights come from the 28-night series the page read when it opened, or, for 90, from the
+/// longer series read the first time 90 is chosen (`HomeReadoutsModel.loadLongHRVSeries`); until it arrives the 28 nights stay on
+/// the chart and the stamp says "28 of 90 nights". Fewer nights than a range asks for are drawn as they are, and the stamp says so.
 private struct SlopeChartSection: View {
     let model: HomeReadoutsModel
     let note: LocalizedStringKey?
 
+    @State private var range: ChartRange = ChartRange.standard
     @Environment(\.calendar) private var calendar
 
-    /// The nights the chart draws (none until the series is read).
-    static func nights(_ model: HomeReadoutsModel) -> [SlopeReadout.ChartNight] {
-        model.series(.hrv).map(SlopeReadout.chart) ?? []
+    /// The nights the chart draws for a range: the last of those the model has for it (`ChartRange.window`).
+    static func nights(_ model: HomeReadoutsModel, range: ChartRange = ChartRange.standard) -> [SlopeReadout.ChartNight] {
+        let all: [SlopeReadout.ChartNight] = model.hrvSeries(nights: range.nights).map(SlopeReadout.chart) ?? []
+        return Array(all[range.window(count: all.count)])
     }
 
     /// Whether the section is drawn.
@@ -265,9 +270,20 @@ private struct SlopeChartSection: View {
     }
 
     var body: some View {
-        let nights: [SlopeReadout.ChartNight] = Self.nights(model)
+        let nights: [SlopeReadout.ChartNight] = Self.nights(model, range: range)
         if !nights.isEmpty {
-            DetailSection(Text("detail.slope.chart.title \(ReadoutConstants.hrvChartNights)"), note: span(nights)) {
+            VStack(alignment: .leading, spacing: 10) {
+                // The caption, and at its end the range choice; under a large text size the choice goes under the caption.
+                LabelStampLayout(alignment: .center, gap: 16, placement: .lineEnd) {
+                    Text("detail.slope.chart.title \(range.nights)")
+                        .notebookText(.sectionCaption)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    SlopeRangeChoice(range: $range)
+                }
+                stamp(nights)
+                    .notebookText(.stamp)
+                    .fixedSize(horizontal: false, vertical: true)
                 NightsChart(nights: nights, note: note)
                 ChartLegend(items: [
                     ChartLegend.Item(swatch: .wash, label: Text("detail.legend.usualRange")),
@@ -275,13 +291,66 @@ private struct SlopeChartSection: View {
                     ChartLegend.Item(swatch: .dot, label: Text("detail.legend.eachNight")),
                 ])
             }
+            .choiceFeedback(range)
+            .task(id: range) {
+                if range.needsLongerSeries(loaded: HomeReadoutsModel.hrvChartNights) {
+                    await model.loadLongHRVSeries()
+                }
+            }
         }
     }
 
-    /// 「Sep 12 – Oct 9」。
-    private func span(_ nights: [SlopeReadout.ChartNight]) -> Text? {
-        guard let first = nights.first?.day.startDate(in: calendar), let last = nights.last?.day.startDate(in: calendar) else { return nil }
+    /// 「Sep 12 – Oct 9」, or "12 of 90 nights" when fewer nights exist than the range asks for.
+    private func stamp(_ nights: [SlopeReadout.ChartNight]) -> Text {
+        if range.isShort(count: nights.count) {
+            return Text("detail.slope.chart.partial \(nights.count) \(range.nights)")
+        }
+        guard let first = nights.first?.day.startDate(in: calendar), let last = nights.last?.day.startDate(in: calendar) else {
+            return Text(verbatim: "")
+        }
         return Text("detail.span \(ReadoutText.shortDay(first)) \(ReadoutText.shortDay(last))")
+    }
+}
+
+/// The range choice (the mock's "7 / 28 / 90"): three small choices, the chosen one outlined in pen. Each is a button with a
+/// target of at least 44 pt; VoiceOver hears a group of choices, each named as the caption ("Last 7 nights") and the chosen one
+/// selected.
+private struct SlopeRangeChoice: View {
+    @Binding var range: ChartRange
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(ChartRange.allCases, id: \.self) { option in
+                choice(option)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("detail.slope.range.group"))
+        .accessibilityIdentifier(AccessibilityID.Detail.slopeRangeGroup)
+    }
+
+    private func choice(_ option: ChartRange) -> some View {
+        let isChosen: Bool = option == range
+        return Button {
+            range = option
+        } label: {
+            Text(option.nights, format: .number)
+                .notebookText(.link, color: isChosen ? NotebookColor.pen : NotebookColor.ink2)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .overlay {
+                    if isChosen {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(NotebookColor.pen.color, lineWidth: 1)
+                    }
+                }
+                .frame(minWidth: NotebookMetrics.minimumHitTarget, minHeight: NotebookMetrics.minimumHitTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("detail.slope.chart.title \(option.nights)"))
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+        .accessibilityIdentifier(AccessibilityID.Detail.slopeRange(option.nights))
     }
 }
 

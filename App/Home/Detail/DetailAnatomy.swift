@@ -159,7 +159,10 @@ private struct DetailRowView: View {
     let isFirst: Bool
 
     var body: some View {
-        LabelStampLayout(alignment: .firstTextBaseline, gap: 16, lineGap: 2, placement: .lineEnd) {
+        // Side by side while the label and the value fit on one line (the value at the line's end); else the value goes under
+        // the label and both take the whole line, so nothing is squeezed, clipped or cut at the largest text sizes
+        // (`RowOrColumnLayout`: one set of views, the audits' "Text clipped" findings on the earlier `ViewThatFits` pages).
+        RowOrColumnLayout(rowSpacing: 16, columnSpacing: 3, rowAlignment: .firstTextBaseline, distribution: .spread) {
             item.label
                 .notebookText(.body)
                 .fixedSize(horizontal: false, vertical: true)

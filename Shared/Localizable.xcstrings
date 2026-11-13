@@ -3244,6 +3244,23 @@
         }
       }
     },
+    "detail.slope.chart.partial %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld 晚"
+          }
+        }
+      }
+    },
     "detail.slope.chart.title %lld" : {
       "comment" : "Section heading over the HRV chart.",
       "extractionState" : "manual",
@@ -3844,6 +3861,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从 %1$lld 到 %2$lld 毫秒；你的均值是 %3$lld 毫秒"
+          }
+        }
+      }
+    },
+    "detail.slope.range.group" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chart range"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图表范围"
           }
         }
       }
