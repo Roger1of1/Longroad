@@ -207,7 +207,7 @@ struct NotebookMotionTests {
         #expect(Opening.length < Opening.budget && Opening.longestWait + Opening.length < Opening.budget)
     }
 
-    @Test("The scene Home's opening: the why line, then four annotations 35 ms apart, then the strip, all at rest under 1.3 s")
+    @Test("The scene Home's opening: the why line, then four annotations 35 ms apart, then the strip, all at rest under 1.15 s")
     func sceneOpeningSchedule() {
         typealias Opening = NotebookMotion.Opening
         #expect(abs(Opening.lead(.energyNote) - 0.39) < 1e-12 && abs(Opening.lead(.roadNote) - 0.495) < 1e-12)
@@ -215,7 +215,8 @@ struct NotebookMotionTests {
         let notes: [TimeInterval] = [Opening.Part.energyNote, .youNote, .recoveryNote, .roadNote].map(Opening.lead)
         #expect(zip(notes, notes.dropFirst()).allSatisfy { abs($1 - $0 - NotebookMotion.Opening.partGap) < 1e-12 })
         #expect(Opening.lead(.sceneStrip) > Opening.lead(.roadNote))
-        #expect(Opening.sceneLength < Opening.budget && Opening.longestWait + Opening.sceneLength < Opening.budget)
+        // Four more parts than the classic Home's: at rest within 1.15 s of its start (the classic Home's budget is 1.3 s with the wait), 1.5 s with it.
+        #expect(Opening.sceneLength < 1.15 && Opening.longestWait + Opening.sceneLength < 1.5)
     }
 
     @Test("Reduce Motion: a 0.15 s fade stands in for a movement")
