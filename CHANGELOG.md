@@ -19,7 +19,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
 
 - Product v3, the scene (13 November 2026; branch `claude/v3-scene`, lane of `claude/product-v3`;
   docs/plans/2026-11-13-product-v3.md): a full-screen composition of the picture and its public geometry
-  (`SceneComposition.fullScreen`, `SceneGeometry`), for the scene Home behind a Beta-only switch. Changed outputs:
+  (`SceneComposition.fullScreen`, `SceneGeometry`), the scene Home (`HomeScenePage`) behind a Beta-only switch (`HomeStyleSetting`,
+  DEBUG `-DVHome`). Changed outputs:
   - SceneRendering 3.20.0 → 3.21.0: the new composition only; the framed picture, every widget and the onboarding example draw
     exactly as in 3.20.0. `release-poses`: none moved. Tests moved: `SceneRenderingPackageTests` (the version); new
     `FullScreenLayoutTests`, `SceneGeometryTests`. No engine version, replay number or stored byte moved.

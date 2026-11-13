@@ -258,6 +258,8 @@ import SwiftUI
 /// of the width, which let the running older man out of the screen: `SceneLayoutMetrics.FullScreen.reachAhead`, `reachBehind`), and
 /// the sky's piece changes sides at 0.48 of the width instead of the middle. The app probe's `check` holds all of it for the three
 /// bodies, every posture Release plays, the four tiers and every twentieth of the road on five screens, 375 x 667 to 440 x 956 pt.
+/// The hill's wash fills the band the hill can occupy (`PlaceholderLayout.hillTop`), not the whole screen. `SceneAnnotationLayout`
+/// (public, Foundation only, tested on the real geometry) places a host's four annotations against those parts.
 /// The framed picture, every widget family, the figure's poses and the frame-rate policy are exactly as in 3.20.0 (`release-poses`
 /// unchanged, no frame-rate constant touched; the full-screen picture is paused by the same clock as the framed one).
 public enum SceneRendering {

@@ -619,6 +619,10 @@ extension View {
     public func contentShape<S: Shape>(_ shape: S, eoFill: Bool = false) -> some View { _Modified<Self>() }
     public func shadow(color: Color = Color("shadow"), radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) -> some View { _Modified<Self>() }
     public func opacity(_ opacity: Double) -> some View { _Modified<Self>() }
+    /// `View.hidden()` (iOS 13).
+    public func hidden() -> some View { _Modified<Self>() }
+    /// `View.blur(radius:opaque:)` (iOS 13).
+    public func blur(radius: CGFloat, opaque: Bool = false) -> some View { _Modified<Self>() }
     public func blendMode(_ blendMode: BlendMode) -> some View { _Modified<Self>() }
 
     public func font(_ font: Font?) -> some View { _Modified<Self>() }

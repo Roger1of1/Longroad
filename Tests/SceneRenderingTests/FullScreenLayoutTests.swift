@@ -117,6 +117,20 @@ struct FullScreenLayoutTests {
         #expect(widget == PlaceholderLayout(size: small, canvas: .systemSmall, slope: .uphill))
     }
 
+    @Test("The hill wash begins at the ground's highest point (less 24 pt) on the full screen, and at the top of the canvas everywhere else")
+    func hillBand() {
+        for size in Self.screens {
+            for slope in SlopeTier.allCases {
+                let layout = Self.layout(size, slope)
+                #expect(abs(layout.hillTop - (min(layout.groundStart.y, layout.groundEnd.y) - 24)) < 0.01)
+                #expect(layout.hillTop > size.height / 2 && layout.hillTop < size.height)
+            }
+        }
+        for canvas in SceneCanvas.allCases {
+            #expect(PlaceholderLayout(size: canvas.referenceSize, canvas: canvas, slope: .steep).hillTop == 0)
+        }
+    }
+
     @Test("The context's full-screen entry sets the composition and nothing else")
     func context() {
         let context = SceneRenderContext.appFullScreen()

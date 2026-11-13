@@ -133,6 +133,13 @@ struct PlaceholderLayout: Sendable, Equatable {
         self.figureCenter = CGPoint(x: width / 2, y: height / 2)
     }
 
+    /// The y the hill wash begins at: 0 (the whole canvas) in every composition but the full-screen one, where it is the highest
+    /// point of the ground line less a little room, so the wash keeps its proportions (the hill is a band, not the whole screen).
+    var hillTop: CGFloat {
+        guard composition == .fullScreen else { return 0 }
+        return max(min(groundStart.y, groundEnd.y) - 24, 0)
+    }
+
     /// 圆形族只画小人与天气，不画坡（规格 10.6「accessoryCircular：小人头像 + 天气符号」）。
     var showsGround: Bool { canvas != .accessoryCircular }
 
