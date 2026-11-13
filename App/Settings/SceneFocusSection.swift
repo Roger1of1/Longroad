@@ -30,6 +30,8 @@ struct SceneFocusSection: View {
             mark: .focus, title: Text("settings.sceneFocus.header"), footnote: Text("settings.sceneFocus.footer"),
             style: .card(seed: SettingsCardSeed.sceneFocus)
         ) {
+            // The beta builds' choice of Home, the picture or the classic page; nothing in the public build.
+            SceneHome.settingsRow
             TickBoxRow(title: Text("settings.sceneFocus.bodyAge"), subtitle: Text("settings.sceneFocus.bodyAge.footer"), isOn: $model.showsBodyAge)
                 .accessibilityIdentifier(AccessibilityID.Settings.bodyAgeToggle)
             // 身体年龄关掉时首页本来就没有那一条，这一项只在开着时有意义。
