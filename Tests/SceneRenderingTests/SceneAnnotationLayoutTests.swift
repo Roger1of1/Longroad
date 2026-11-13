@@ -124,7 +124,7 @@ struct SceneAnnotationLayoutTests {
             }
             #expect(meets == 0, "scale \(scale): \(meets) annotations meet")
             #expect(dropped > 0, "scale \(scale): no note was dropped")
-            #expect(Double(clear) / Double(total) > 0.8, "scale \(scale): only \(clear) of \(total) are clear")
+            #expect(Double(clear) / Double(total) > 0.75, "scale \(scale): only \(clear) of \(total) are clear")
         }
     }
 

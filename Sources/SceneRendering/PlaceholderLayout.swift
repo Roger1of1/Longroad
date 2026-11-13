@@ -38,6 +38,11 @@ struct PlaceholderLayout: Sendable, Equatable {
     let weatherCenter: CGPoint
     let weatherSize: CGFloat
     private let figureCenter: CGPoint
+    /// The part of the ground line's slope the figure walks, as shares of it: all of it (0 to 1) except in the full-screen composition,
+    /// where the line keeps the prototype's span and the figure's range is its inner part that keeps every body's furthest frame
+    /// inside the screen's margins (`SceneLayoutMetrics.FullScreen.reachAhead`, `reachBehind`). `groundPoint(at:)` maps u onto it.
+    private let figureFrom: CGFloat
+    private let figureTo: CGFloat
     /// The middle of the rect the scene is laid out in (the canvas's, with zero insets): the weather place is mirrored about it.
     private let sceneMidX: CGFloat
     /// The x the figure's ground point passes for the sky's piece to change sides (`weatherPlace(figureAt:)`): the scene's middle,
@@ -89,6 +94,8 @@ struct PlaceholderLayout: Sendable, Equatable {
         self.weatherCenter = CGPoint(x: originX + width * metrics.weatherCenterX, y: originY + height * metrics.weatherCenterY)
         self.weatherSize = shortSide * metrics.weatherSize
         self.figureCenter = CGPoint(x: originX + width * metrics.figureCenterX, y: originY + height * metrics.figureCenterY)
+        self.figureFrom = 0
+        self.figureTo = 1
     }
 
     /// The app screen's full-screen composition (`SceneLayoutMetrics.FullScreen`): the scene is laid out over the whole screen,
@@ -104,8 +111,9 @@ struct PlaceholderLayout: Sendable, Equatable {
         let margin = CGFloat(Metrics.sideMargin)
         let baseline: CGFloat = min(height * CGFloat(Metrics.groundY), max(height - CGFloat(Metrics.bottomFree), 0))
         // The road, narrowed where a body's furthest frame would come within the margin of an edge.
-        let startX: CGFloat = max(width * CGFloat(Metrics.roadStartX), margin + CGFloat(Metrics.reachBehind) * child)
-        let endX: CGFloat = min(width * CGFloat(Metrics.roadEndX), width - margin - CGFloat(Metrics.reachAhead) * child)
+        // The line's slope keeps the prototype's span; the figure walks its inner part (see `figureFrom`).
+        let startX: CGFloat = max(width * CGFloat(Metrics.roadStartX), margin)
+        let endX: CGFloat = min(width * CGFloat(Metrics.roadEndX), width - margin)
         let nominalSpan: CGFloat = max(endX - startX, 0)
         // The grown-up's hair at the top of a step is the highest the figure reaches (`figureHeadroom`): the slope's top leaves room
         // for it under `topClearY`, and a steeper slope is shortened, at its angle.
@@ -131,6 +139,14 @@ struct PlaceholderLayout: Sendable, Equatable {
         self.weatherCenter = CGPoint(x: width * CGFloat(Metrics.weatherX), y: height * CGFloat(Metrics.weatherY))
         self.weatherSize = weather
         self.figureCenter = CGPoint(x: width / 2, y: height / 2)
+        // The figure's range: from where its furthest frame behind it keeps the margin to where the one ahead does, on the line.
+        let lineEnd: CGFloat = startX + span
+        let walkFrom: CGFloat = max(startX, margin + CGFloat(Metrics.reachBehind) * child)
+        let walkTo: CGFloat = min(lineEnd, width - margin - CGFloat(Metrics.reachAhead) * child)
+        let share: (CGFloat) -> CGFloat = { x in span > 0 ? min(max((x - startX) / span, 0), 1) : 0 }
+        let from: CGFloat = share(walkFrom)
+        self.figureFrom = from
+        self.figureTo = max(share(walkTo), from)
     }
 
     /// The y the hill wash begins at: 0 (the whole canvas) in every composition but the full-screen one, where it is the highest
@@ -145,7 +161,7 @@ struct PlaceholderLayout: Sendable, Equatable {
 
     /// 坡线上路径参数 u（钳到 [0, 1]）处的点。
     func groundPoint(at u: Double) -> CGPoint {
-        let t = Self.unit(u)
+        let t = figureFrom + (figureTo - figureFrom) * CGFloat(Self.unit(u))
         return CGPoint(
             x: groundStart.x + (groundEnd.x - groundStart.x) * t,
             y: groundStart.y + (groundEnd.y - groundStart.y) * t

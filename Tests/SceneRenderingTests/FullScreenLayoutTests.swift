@@ -22,9 +22,12 @@ struct FullScreenLayoutTests {
     func prototypeNumbers() {
         let layout = Self.layout(CGSize(width: 402, height: 874), .gentle)
         #expect(isApproximatelyEqual(Double(layout.groundStart.y), 0.707 * 874, tolerance: 0.01))
-        // The road narrows to keep the furthest frame 16 pt inside the edges: 0.47 behind and 0.62 ahead of the child's height.
-        #expect(isApproximatelyEqual(Double(layout.groundStart.x), 16 + 0.47 * 196, tolerance: 0.01))
-        #expect(isApproximatelyEqual(Double(layout.groundEnd.x), 402 - 16 - 0.62 * 196, tolerance: 0.01))
+        // The line's slope keeps the prototype's span; the figure walks its inner part, which keeps the furthest frame 16 pt inside
+        // the edges: 0.47 behind and 0.62 ahead of the child's height.
+        #expect(isApproximatelyEqual(Double(layout.groundStart.x), 86, tolerance: 0.01))
+        #expect(isApproximatelyEqual(Double(layout.groundEnd.x), 316, tolerance: 0.01))
+        #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 0).x), 16 + 0.47 * 196, tolerance: 0.01))
+        #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 1).x), 402 - 16 - 0.62 * 196, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.figureHeight), 196, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.weatherCenter.x), 0.79 * 402, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.weatherCenter.y), 0.364 * 874, tolerance: 0.01))
@@ -52,7 +55,7 @@ struct FullScreenLayoutTests {
                 let layout = Self.layout(size, slope)
                 let top = 0.29 * size.height
                 // The grown-up's hair at the top of a step: 1.28 of the child's drawn height (`figureHeadroom` 1.29 holds it).
-                let hair = layout.groundEnd.y - 1.28 * layout.figureHeight
+                let hair = layout.groundPoint(at: 1).y - 1.28 * layout.figureHeight
                 #expect(hair >= top - 0.01, "\(size) \(slope): hair \(hair) over \(top)")
                 for side: CGFloat in [1, -1] {
                     let place = layout.weatherPlace(side: side)
@@ -83,8 +86,8 @@ struct FullScreenLayoutTests {
         for size in Self.screens {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(size, slope)
-                let behind = layout.groundStart.x - CGFloat(Metrics.reachBehind) * layout.figureHeight
-                let ahead = layout.groundEnd.x + CGFloat(Metrics.reachAhead) * layout.figureHeight
+                let behind = layout.groundPoint(at: 0).x - CGFloat(Metrics.reachBehind) * layout.figureHeight
+                let ahead = layout.groundPoint(at: 1).x + CGFloat(Metrics.reachAhead) * layout.figureHeight
                 #expect(behind >= 16 - 0.01, "\(size) \(slope)")
                 #expect(ahead <= size.width - 16 + 0.01, "\(size) \(slope)")
             }

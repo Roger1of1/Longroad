@@ -24,6 +24,9 @@ public struct SceneGeometry: Sendable, Equatable {
     public let slopeDegrees: Double
     /// The figure's feet (its ground point) at the parameters' place on the road.
     public let figureGround: CGPoint
+    /// Where the figure's range on the ground line begins and ends (u = 0 and u = 1).
+    private let walkStart: CGPoint
+    private let walkEnd: CGPoint
     /// The standing figure's drawn height.
     public let figureHeight: CGFloat
     /// The standing figure's drawn width (the widest everyday body, hand to cane, as a share of its height).
@@ -55,6 +58,8 @@ public struct SceneGeometry: Sendable, Equatable {
         self.groundEnd = layout.groundEnd
         self.slopeDegrees = parameters.slopeTier.degrees
         self.figureGround = layout.groundPoint(at: parameters.position)
+        self.walkStart = layout.groundPoint(at: 0)
+        self.walkEnd = layout.groundPoint(at: 1)
         self.figureHeight = height
         self.figureWidth = height * Self.figureWidthShare
         self.skyCenter = place.center
@@ -73,12 +78,10 @@ public struct SceneGeometry: Sendable, Equatable {
         }
     }
 
-    /// The point `u` of the road (0 to 1) lies on the ground line.
+    /// The point `u` (0 to 1) of the figure's range on the ground line: the part of the line the figure walks.
     public func groundPoint(at u: Double) -> CGPoint {
         let t = CGFloat(u.isFinite ? min(max(u, 0), 1) : 0)
-        return CGPoint(
-            x: groundStart.x + (groundEnd.x - groundStart.x) * t, y: groundStart.y + (groundEnd.y - groundStart.y) * t
-        )
+        return CGPoint(x: walkStart.x + (walkEnd.x - walkStart.x) * t, y: walkStart.y + (walkEnd.y - walkStart.y) * t)
     }
 
     /// The rect that holds the standing figure: its width and height above the feet.

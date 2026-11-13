@@ -125,6 +125,7 @@ class Layout:
         self.weather_center = (x0 + width * m["weatherCenterX"], y0 + height * m["weatherCenterY"])
         self.weather_size = short * m["weatherSize"]
         self.figure_center = (x0 + width * m["figureCenterX"], y0 + height * m["figureCenterY"])
+        self.figure_from, self.figure_to = 0.0, 1.0
 
     def _full_screen(self, size, slope_degrees: float) -> None:
         """`PlaceholderLayout(fullScreen:slope:)`: the picture over the whole screen, from fractions with bounds."""
@@ -135,8 +136,8 @@ class Layout:
         box = child / FIGURE_HEIGHT
         margin = f["sideMargin"]
         baseline = min(height * f["groundY"], max(height - f["bottomFree"], 0))
-        start_x = max(width * f["roadStartX"], margin + f["reachBehind"] * child)
-        end_x = min(width * f["roadEndX"], width - margin - f["reachAhead"] * child)
+        start_x = max(width * f["roadStartX"], margin)
+        end_x = min(width * f["roadEndX"], width - margin)
         nominal = max(end_x - start_x, 0)
         top = height * f["topClearY"]
         rise = max(baseline - top - child * f["headroom"], 0)
@@ -161,6 +162,11 @@ class Layout:
         self.weather_center = (width * f["weatherX"], height * f["weatherY"])
         self.weather_size = sun / SUN_WIDTH
         self.figure_center = (width / 2, height / 2)
+        walk_from = max(start_x, margin + f["reachBehind"] * child)
+        walk_to = min(start_x + span, width - margin - f["reachAhead"] * child)
+        share = lambda x: min(max((x - start_x) / span, 0.0), 1.0) if span > 0 else 0.0
+        self.figure_from = share(walk_from)
+        self.figure_to = max(share(walk_to), self.figure_from)
 
     @property
     def shows_ground(self) -> bool:
@@ -169,6 +175,7 @@ class Layout:
     def ground_point(self, u: float):
         """`groundPoint(at:)`: the point of the ground line at u, clamped to [0, 1]."""
         t = min(max(u, 0.0), 1.0) if math.isfinite(u) else 0.0
+        t = self.figure_from + (self.figure_to - self.figure_from) * t
         (ax, ay), (bx, by) = self.ground_start, self.ground_end
         return (ax + (bx - ax) * t, ay + (by - ay) * t)
 
