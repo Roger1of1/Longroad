@@ -540,14 +540,25 @@ struct DataSourceSection: View {
 
     var body: some View {
         DetailSection(Text("detail.section.source")) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(rows.indices, id: \.self) { index in
-                    DataSourceRowView(row: rows[index])
-                }
-                if showsDataByWhoop {
-                    SourceTagLine(Text("detail.source.dataByWhoop"))
-                        .padding(.top, 10)
-                }
+            DataSourceList(rows: rows, showsDataByWhoop: showsDataByWhoop)
+        }
+    }
+}
+
+/// The source rows and the "Data by WHOOP" line without the section's heading: what the data-source section holds, and what the
+/// folded "Data source" of a metric page opens onto.
+struct DataSourceList: View {
+    let rows: [DataSourceRows.Row]
+    let showsDataByWhoop: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(rows.indices, id: \.self) { index in
+                DataSourceRowView(row: rows[index])
+            }
+            if showsDataByWhoop {
+                SourceTagLine(Text("detail.source.dataByWhoop"))
+                    .padding(.top, 10)
             }
         }
     }

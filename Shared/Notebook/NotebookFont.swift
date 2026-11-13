@@ -264,6 +264,8 @@ enum NotebookFont {
     static var onboardingTitle: Font { face(.textMedium, size: 28, relativeTo: .title) }
     /// 27：详情页与设置页的标题 `.s-title`、`.p-title`。
     static var pageTitle: Font { face(.textMedium, size: 27, relativeTo: .title) }
+    /// 34: a metric page's state in words, the hero card's first line ("Steady", "Plenty of energy"; product v3, the mock's `.state`).
+    static var pageState: Font { face(.textMedium, size: 34, relativeTo: .title) }
     /// 24：锁定卡的标题 `.lc-b h2`。
     static var cardHeadline: Font { face(.textMedium, size: 24, relativeTo: .title) }
     /// 20：索引卡与方法页小节的标题 `.card h2`、`.msec h3`。

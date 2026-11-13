@@ -4,13 +4,14 @@ import SceneRendering
 import SwiftUI
 import VitalsCore
 
-/// The "Today's age" page (the figure's daily age, phase 2, 11 November 2026; design note
-/// `docs/plans/2026-11-10-figure-daily-age-design.md` §8): today's age and its one-line reason, the three parts in plain words
-/// (last night's heart, last night's sleep, yesterday's movement: better than, about or below your usual; no numbers), the last
-/// seven days as a strip of small heads, each drawn from that day's body with a one-letter label so two ages drawn by the same body
-/// can still be told apart, today ringed, and one method sentence. No streaks, badges or notifications. The page reads the same
-/// model as Home's entry (`HomeReadoutsModel.figureAgePage`), after the week's missing records are written once
-/// (`loadDetail(.figureAge)`).
+/// The You, today page (the figure's daily age, phase 2, 11 November 2026; design note
+/// `docs/plans/2026-11-10-figure-daily-age-design.md` §8; product v3, "A metric's page"). Top to bottom: the plain name with its
+/// gloss; the hero card (today's age in words, its one-line reason, and the last seven days as a strip of small heads, each drawn
+/// from that day's body with a one-letter label so two ages drawn by the same body can still be told apart, today ringed); "What
+/// it means today"; the three parts in plain words as rows (last night's heart, last night's sleep, yesterday's movement: better
+/// than, about or below your usual; no numbers); and the method and the data source, folded. No streaks, badges or
+/// notifications. The page reads the same model as Home's entry (`HomeReadoutsModel.figureAgePage`), after the week's missing
+/// records are written once (`loadDetail(.figureAge)`).
 struct FigureAgeDetailPage: View {
     let page: FigureAgePage?
     /// The person's figure family: each day's head is that family's body at the day's age.
@@ -22,64 +23,73 @@ struct FigureAgeDetailPage: View {
         DetailSheetFrame(mark: .person, label: Text(HomeLayout.Entry.figureAge.labelKey), stamp: nil, close: close,
                          identifier: AccessibilityID.Detail.sheet) {
             VStack(alignment: .leading, spacing: 0) {
-                DetailPiece(seed: DetailPieces.headline) {
-                    DetailPageTitle(title)
-                    DetailLead(lead)
+                DetailPageHeader(title: Text(HomeLayout.Entry.figureAge.labelKey), gloss: Text("detail.gloss.figureAge"))
+                DetailHeroCard(state: state, sub: sub) {
+                    if let week = page?.week, !week.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("detail.figureAge.week")
+                                .notebookText(.sectionCaption)
+                                .fixedSize(horizontal: false, vertical: true)
+                            FigureAgeWeekStrip(week: week, family: family)
+                        }
+                    }
+                }
+                if let level = page?.today?.level {
+                    DetailMeansCard(sentence: Text(Self.meansKey(level)), action: Self.actionKey(level).map { key in Text(key) })
                 }
                 if let parts = page?.parts, !parts.isEmpty {
                     DetailPiece(seed: DetailPieces.facts, startsWithSection: true) {
                         DetailSection(Text("detail.figureAge.parts")) {
-                            VStack(alignment: .leading, spacing: 10) {
-                                ForEach(parts.indices, id: \.self) { index in
-                                    FigureAgePartRow(part: parts[index])
-                                }
-                            }
+                            DetailRows(rows: parts.map(Self.row))
                         }
                     }
                 }
-                if let week = page?.week, !week.isEmpty {
-                    DetailPiece(seed: DetailPieces.chart, startsWithSection: true) {
-                        DetailSection(Text("detail.figureAge.week")) {
-                            FigureAgeWeekStrip(week: week, family: family)
-                        }
-                        HowItsFigured(Text("detail.figureAge.how"))
-                    }
-                }
-                DetailSheetSection {
-                    DataSourceSection(rows: model.dataSources(for: .figureAge), showsDataByWhoop: model.showsDataByWhoop(for: .figureAge))
+                DetailFoldedCard(
+                    sources: model.dataSources(for: .figureAge), showsDataByWhoop: model.showsDataByWhoop(for: .figureAge)
+                ) {
+                    DetailParagraph(Text("detail.figureAge.how"))
                 }
             }
             .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.figureAge.rawValue)))
         }
     }
 
-    private var title: Text {
+    private var state: Text {
         guard let today = page?.today else { return Text("home.figureAge.pending") }
         return Text(ReadoutText.figureAgeTitle(today.level))
     }
 
-    private var lead: Text {
+    private var sub: Text {
         guard let today = page?.today else { return Text("home.figureAge.pending.context") }
         return Text(ReadoutText.figureAgeReason(today))
     }
-}
 
-/// One part: its name and how it compared, in words.
-private struct FigureAgePartRow: View {
-    let part: FigureAgePage.Part
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(Self.name(part.kind))
-                .notebookText(.factLabel)
-            Spacer(minLength: 8)
-            Text(Self.comparison(part.comparison))
-                .notebookText(.secondary)
-                .multilineTextAlignment(.trailing)
+    /// One sentence for today's age.
+    private static func meansKey(_ level: FigureAgeLevel) -> LocalizedStringKey {
+        switch level {
+        case .child: "detail.figureAge.means.child"
+        case .middle: "detail.figureAge.means.middle"
+        case .old: "detail.figureAge.means.old"
         }
-        .accessibilityElement(children: .combine)
     }
 
+    /// What to do with it, in medium weight (an ordinary day needs none).
+    private static func actionKey(_ level: FigureAgeLevel) -> LocalizedStringKey? {
+        switch level {
+        case .child: "detail.figureAge.action.child"
+        case .middle: nil
+        case .old: "detail.figureAge.action.old"
+        }
+    }
+
+    /// One part as a row: its name and how it compared, in words.
+    private static func row(_ part: FigureAgePage.Part) -> DetailRowItem {
+        DetailRowItem(label: Text(FigureAgePartWords.name(part.kind)), value: Text(FigureAgePartWords.comparison(part.comparison)))
+    }
+}
+
+/// The words for a part and its comparison.
+private enum FigureAgePartWords {
     static func name(_ kind: FigureAgePage.PartKind) -> LocalizedStringKey {
         switch kind {
         case .heart: "detail.figureAge.part.heart"
