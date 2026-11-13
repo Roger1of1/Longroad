@@ -214,14 +214,24 @@ stands, lower = the lowering clip, seated = the hold; up = risen, step = from ri
 | resting to walk: stand before the step | none | 0.87 to 0.90 s |
 | resting to walk: the rig alone after | 3.8 to 4.3 s | 5.0 to 5.8 s |
 | largest leg or torso step in a frame, walk to resting | 50 to 71 px (walk's own 52 to 84) | 52 to 97 px (the stop's last step; walk's own 52 to 84) |
-| largest step, resting to walk | 59 to 84 px | 59 to 87 px, except steep 119 to 153 px (the player's start step swings the far foot, 2.3 times the walk's own; the focus-end stretch's step is the same) |
+| largest step, resting to walk | 59 to 84 px | 63 to 87 px, except steep 119 to 153 px (the player's start step swings the far foot, 2.3 times the walk's own; the focus-end stretch's step is the same) |
 
 **Fingerprints.** `tools/figure-rig/fixtures/release-poses.txt`: `moving standing`, `moving reading`, `moving resting`, `home standing 20 s`,
 `home resting 20 s` and `home reading 45 s` moved (a stage made at the first frame is settled and its picks are the new tables');
 every still, the walk, the run, the stretch at a focus session's end and the walk changing body did not. Golden and clip tests: none
 moved (no clip changed). No engine version, replay number or stored byte moved.
 
-**Checks (Linux).** See the report of the lane; the Mac round must look at: the scene Home and the classic Home opened on a sitting
+**Checks (Linux, 13 November 2026).** `tools/figure-rig/ci-tests.sh --small-stack`: 516 tests in 91 suites passed. The probe's `check`: all
+passed (it has `checkCalm`: the stop, the beat, the lowering and the step-off on four slopes and three bodies, the cold launch, the
+picture away and back, a sheet; `report-transitions` prints the table above). `tools/linux-check/run.sh` in full: 3141 tests in 459
+suites passed; its slow type-check guard flagged only files this change does not touch (`ReplayReport+MenstrualRecords.swift` 7 to 9 s,
+`ForecastCalibrator.swift:229` and `FigureSkin.swift:87` 2.0 to 2.1 s, `FullScreenLayoutTests.swift:30` 2.04 s, the set changing from
+run to run, also when nothing else ran), so its status is 1; the first is a known flake under load. `tools/linux-check/app-typecheck/run-all.sh`: status 0 on the first run; a second run, after only comments and the
+`FigureBodyFit` row had changed, flagged four borderline expressions in files this change does not touch (`FullScreenLayoutTests.swift:30`,
+`InspectReport.swift:22`, `VitalsStorePurgeTests.swift:103`, `BackfillServiceTests.swift:243`, 2.0 to 2.1 s) and so ended 1, with no error but the
+6 known UITests ones.
+Not run on a Mac: the new `RigPoseSourceCalmTests` and the edited `RigPoseSourcePostureTests`, `RigPoseSourceRunTests` and
+`SceneRenderingPackageTests` are type-checked against the stubs only. The Mac round must look at: the scene Home and the classic Home opened on a sitting
 person (no sit-down), a walk stopping into a seat and a seat into a walk on the three bodies at the four slopes, the older man's cane
 through the stop and the rise, Reduce Motion (stills, unchanged), the UI-test screenshots of the postures (the freeze keeps the old
 start), and the zero-warning builds. Evidence: [figure-natural](specs/ui-mocks/figure-natural/README.md).
