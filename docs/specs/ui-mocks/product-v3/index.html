@@ -405,7 +405,7 @@ function drawScene() {
   te.classList.toggle("right", !left); const off = S.weather === "clear" ? 58 : 92; te.style.left = left ? px + off + "px" : ""; te.style.right = left ? "" : W - px + off + "px"; te.style.top = py - 34 + "px";
   const ty = $("#tagYou"); ty.querySelector(".v").textContent = b.tag;
   const youRight = f.x < W / 2 + 1, half = m ? m.w * k * .5 : 40; ty.classList.toggle("right", !youRight);
-  ty.style.left = youRight ? f.x + half + 4 + "px" : ""; ty.style.right = youRight ? "" : W - f.x + half + 8 + "px"; ty.style.top = Math.max(py + 64, figTop + 22) + "px";
+  ty.style.left = youRight ? f.x + half + 4 + "px" : ""; ty.style.right = youRight ? "" : W - f.x + half + 8 + "px"; ty.style.top = Math.max(py + (S.weather === "clear" ? 66 : S.weather === "rain" ? 104 : 84), figTop + 22) + "px";
   const tr = $("#tagRecovery"); tr.querySelector(".v").textContent = t.plain; tr.querySelector(".n").textContent = `${t.n} ms, ${S.tier === "gentle" || S.tier === "flat" ? "your usual" : "below your usual"}`;
   tr.style.left = "14px"; tr.style.top = BASE + 12 + "px";
   const td = $("#tagRoad"); td.querySelector(".v").textContent = `${Math.round(S.u * 100)} % of the road`; td.querySelector(".n").textContent = "6,240 steps so far";
