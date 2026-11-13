@@ -19,6 +19,14 @@ and a metric's page, as one interactive page.
   `head-*.png`), made by `sprites.py` from `tools/figure-rig/app-probe/run.sh export-home` exports of the three bodies
   drawn with `tools/watercolor-art/figure_parts.py`. Nothing is generated; the scenery is still the stand-in art.
 
+**The notes on the picture, second version (13 November 2026, after Roger's look: "这些标记…有点缺乏重心，或者是莫名其妙…做的
+融入自然，然后别人又能看到").** Each note is one line, a quiet name and its value ("Energy · Clear until 2:39 PM"), set beside
+what it names and tied to it by a thin leader with a dot: the sky's piece, the figure's head (its sentence alone, "An
+old-timer's day"), the slope's line (Recovery) and the feet (Day so far). The second lines (the focus time, the milliseconds,
+the steps) are gone from Home: they live in the notebook. The two notes on the ground stand on different halves of the road; the
+sky's note rises beside its piece when a tall figure stands near, and never crowds the verdict. `shots/home-notes-v31-zh.jpg`
+and `shots/home-notes-v31-en.jpg` show it; the earlier `shots/home*.jpg` show the first version.
+
 What is real and what is not: the layout, type, colours, words and interaction are the design; the numbers are the UI
 tests' sample values; the scene is composed in the browser from the app's images, not by the app's renderer, so the
 figure does not walk (it breathes) and the sky's motion is approximate.
