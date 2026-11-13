@@ -11,7 +11,8 @@ struct PlaceholderSceneView: View {
     var body: some View {
         GeometryReader { proxy in
             let layout = PlaceholderLayout(
-                size: proxy.size, canvas: context.canvas, slope: parameters.slopeTier, insets: context.layoutInsets
+                size: proxy.size, canvas: context.canvas, slope: parameters.slopeTier, insets: context.layoutInsets,
+                composition: context.composition
             )
             let palette = PlaceholderPalette(theme: theme, parameters: parameters, monochrome: context.drawsMonochrome)
             ZStack(alignment: .topLeading) {

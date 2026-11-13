@@ -35,6 +35,9 @@ public struct SceneRenderContext: Sendable, Equatable {
     /// app passes its clock's moment (Home redraws each minute), a widget its entry's date. Default `.day`, the painting as
     /// painted (previews, the onboarding example).
     public var daylight: SceneDaylight
+    /// How the app screen's picture is composed (product v3): `.framed`, the default, is Home's picture in its frame as it was;
+    /// `.fullScreen` fills the screen (`SceneComposition`). Ignored by every other family.
+    public var composition: SceneComposition
 
     public init(
         canvas: SceneCanvas,
@@ -45,7 +48,8 @@ public struct SceneRenderContext: Sendable, Equatable {
         layers: SceneLayers = .all,
         layoutInsets: SceneLayoutInsets = .zero,
         sketchesOnPage: Bool = false,
-        daylight: SceneDaylight = .day
+        daylight: SceneDaylight = .day,
+        composition: SceneComposition = .framed
     ) {
         self.canvas = canvas
         self.animatesLimbs = animatesLimbs
@@ -56,6 +60,7 @@ public struct SceneRenderContext: Sendable, Equatable {
         self.layoutInsets = layoutInsets
         self.sketchesOnPage = sketchesOnPage
         self.daylight = daylight
+        self.composition = composition
     }
 
     /// 组件：不做肢体动画。`daylight`: the light at the entry's date (D-UI-17).
@@ -82,6 +87,17 @@ public struct SceneRenderContext: Sendable, Equatable {
         SceneRenderContext(
             canvas: .appScreen, animatesLimbs: true, focusTimer: focusTimer, focusEnd: focusEnd, layoutInsets: layoutInsets,
             sketchesOnPage: sketchesOnPage, daylight: daylight
+        )
+    }
+
+    /// The app screen's picture over the whole screen (the scene Home, product v3): limbs animate, nothing is inset, the washes
+    /// run to every edge (`SceneComposition.fullScreen`). `focusEnd` and `daylight` as in `appScreen`.
+    public static func appFullScreen(
+        focusTimer: SceneFocusTimer? = nil, focusEnd: Date? = nil, daylight: SceneDaylight = .day
+    ) -> SceneRenderContext {
+        SceneRenderContext(
+            canvas: .appScreen, animatesLimbs: true, focusTimer: focusTimer, focusEnd: focusEnd, daylight: daylight,
+            composition: .fullScreen
         )
     }
 

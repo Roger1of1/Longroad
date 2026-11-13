@@ -2,10 +2,12 @@
 the Swift so the review renders are the app's picture.
 
 It mirrors, value for value:
-- `SceneLayoutMetrics` (`METRICS`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the focus track's lengths);
+- `SceneLayoutMetrics` (`METRICS`, `FULL_SCREEN`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the focus track's
+  lengths);
 - `PlaceholderLayout` (`Layout`): the slope at its tier's angle inside the scene's rect, shortened at that angle where the drawn
   figure would not fit under the top margin; the ground point at u; the weather place, mirrored once the figure has passed
-  the middle (`weather_place`);
+  the middle (`weather_place`); and, for the scene Home (product v3, 13 November 2026), the picture over the whole screen
+  (`composition="fullScreen"`, `SceneLayoutMetrics.FullScreen`);
 - `WatercolorSky` (`sky_pieces`): which pieces a weather's sky is painted with and where each sheet is drawn;
 - `FigureGroundShadow` (`shadow_cover`, `shadow_pool`, `shadow_lit`): the pool of ground pigment under the figure, from the
   pose's contact with the ground and the light.
@@ -33,6 +35,10 @@ METRICS = {
     "appScreen": dict(slopeStartX=0.267, slopeEndX=0.733, baselineY=0.82, topMarginY=0.12, figureSize=0.345,
                       weatherCenterX=0.84, weatherCenterY=0.12, weatherSize=0.185, figureCenterX=0.5, figureCenterY=0.5),
 }
+# SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height).
+FULL_SCREEN = dict(groundY=0.707, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=196.0 / 874, childHeightOfWidth=196.0 / 402,
+                   weatherX=0.79, weatherY=0.364, sunWidthOfWidth=92.0 / 402, topClearY=0.29, sideMargin=16.0, bottomFree=150.0,
+                   reachAhead=0.62, reachBehind=0.47, headroom=1.49, sideChangeX=0.48)
 FIGURE_HEIGHT = 1.2            # SceneLayoutMetrics.figureHeight: the drawn figure's height over its box
 FIGURE_HEADROOM = 1.29         # SceneLayoutMetrics.figureHeadroom: the hair's reach over the drawn height
 PROJECTION_LIFT = 4.0          # SceneLayoutMetrics.projectionLift (pt)
@@ -80,7 +86,11 @@ class Layout:
     """`PlaceholderLayout(size:canvas:slope:insets:)`. `insets`: points (top, leading, bottom, trailing) inside `size`, as
     `SceneLayoutInsets` holds them in fractions. `picture` 1 draws the app screen as it was (see `PICTURE_1`)."""
 
-    def __init__(self, size, canvas: str = "appScreen", slope_degrees: float = 5.0, insets=(0, 0, 0, 0), picture: int = 2):
+    def __init__(self, size, canvas: str = "appScreen", slope_degrees: float = 5.0, insets=(0, 0, 0, 0), picture: int = 2,
+                 composition: str = "framed"):
+        if canvas == "appScreen" and composition == "fullScreen":
+            self._full_screen(size, slope_degrees)
+            return
         top, leading, bottom, trailing = insets
         whole = (max(size[0], 0), max(size[1], 0))
         x0, y0 = leading, top
@@ -101,6 +111,7 @@ class Layout:
 
         self.size = whole
         self.canvas = canvas
+        self.composition = "framed"
         self.picture = picture
         self.rect = (x0, y0, width, height)
         self.slope_degrees = slope_degrees
@@ -110,9 +121,52 @@ class Layout:
         self.figure_size = figure
         self.figure_height = drawn
         self.scene_mid_x = x0 + width / 2
+        self.side_change_x = x0 + width / 2
         self.weather_center = (x0 + width * m["weatherCenterX"], y0 + height * m["weatherCenterY"])
         self.weather_size = short * m["weatherSize"]
         self.figure_center = (x0 + width * m["figureCenterX"], y0 + height * m["figureCenterY"])
+        self.figure_from, self.figure_to = 0.0, 1.0
+
+    def _full_screen(self, size, slope_degrees: float) -> None:
+        """`PlaceholderLayout(fullScreen:slope:)`: the picture over the whole screen, from fractions with bounds."""
+        f = FULL_SCREEN
+        width, height = max(size[0], 0), max(size[1], 0)
+        radians = math.radians(slope_degrees)
+        child = min(f["childHeight"] * height, f["childHeightOfWidth"] * width)
+        box = child / FIGURE_HEIGHT
+        margin = f["sideMargin"]
+        baseline = min(height * f["groundY"], max(height - f["bottomFree"], 0))
+        start_x = max(width * f["roadStartX"], margin)
+        end_x = min(width * f["roadEndX"], width - margin)
+        nominal = max(end_x - start_x, 0)
+        top = height * f["topClearY"]
+        rise = max(baseline - top - child * f["headroom"], 0)
+        tangent = math.tan(radians)
+        span = min(nominal, rise / tangent) if tangent > 1e-9 else nominal
+        reach_up = (f["weatherY"] - f["topClearY"]) * height
+        sun = min(f["sunWidthOfWidth"] * width, 2 * reach_up)
+
+        self.size = (width, height)
+        self.canvas = "appScreen"
+        self.composition = "fullScreen"
+        self.picture = 2
+        self.rect = (0, 0, width, height)
+        self.slope_degrees = slope_degrees
+        self.slope_radians = radians
+        self.ground_start = (start_x, baseline)
+        self.ground_end = (start_x + span, baseline - span * tangent)
+        self.figure_size = box
+        self.figure_height = child
+        self.scene_mid_x = width / 2
+        self.side_change_x = width * f["sideChangeX"]
+        self.weather_center = (width * f["weatherX"], height * f["weatherY"])
+        self.weather_size = sun / SUN_WIDTH
+        self.figure_center = (width / 2, height / 2)
+        walk_from = max(start_x, margin + f["reachBehind"] * child)
+        walk_to = min(start_x + span, width - margin - f["reachAhead"] * child)
+        share = lambda x: min(max((x - start_x) / span, 0.0), 1.0) if span > 0 else 0.0
+        self.figure_from = share(walk_from)
+        self.figure_to = max(share(walk_to), self.figure_from)
 
     @property
     def shows_ground(self) -> bool:
@@ -121,12 +175,13 @@ class Layout:
     def ground_point(self, u: float):
         """`groundPoint(at:)`: the point of the ground line at u, clamped to [0, 1]."""
         t = min(max(u, 0.0), 1.0) if math.isfinite(u) else 0.0
+        t = self.figure_from + (self.figure_to - self.figure_from) * t
         (ax, ay), (bx, by) = self.ground_start, self.ground_end
         return (ax + (bx - ax) * t, ay + (by - ay) * t)
 
     def weather_place(self, u: float):
         """`weatherPlace(figureAt:)`: the centre of the sky's piece and its side (1 at the weather place, -1 mirrored)."""
-        if self.picture == 1 or not self.shows_ground or not self.ground_point(u)[0] - self.scene_mid_x > 1e-6:
+        if self.picture == 1 or not self.shows_ground or not self.ground_point(u)[0] - self.side_change_x > 1e-6:
             return self.weather_center, 1
         return (2 * self.scene_mid_x - self.weather_center[0], self.weather_center[1]), -1
 

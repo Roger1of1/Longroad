@@ -142,7 +142,7 @@ enum ScreenshotTour {
     /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层读书与运动两种 / 落点卡片两种 / 打卡浅深两张）、Field Notebook 的首页各状态与四个详情页、
     /// 引导七页与几种状态（价值说明的三排、健康页的「About you」、Apple Watch 路、已连 WHOOP、一键登录、选地区）、付费墙、设置根与各子页（含选地区与删除确认两个弹层）、
     /// 方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场在 UI 测试里没有心率桶，只有一格）。
-    static let stops: [Stop] = sceneStops + homeStops + skyStops + onboardingStops + [
+    static let stops: [Stop] = sceneStops + homeStops + sceneHomeStops + skyStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
         Stop(name: "methods", scenario: .unlockedWithHistory, screen: "methods", anchor: AccessibilityID.Methods.screen),
@@ -260,6 +260,29 @@ enum ScreenshotTour {
         Stop(
             name: "detail-figureAge", scenario: .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek,
             alsoDark: true
+        ),
+    ]
+
+    /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen with the verdict on its sky and
+    /// four annotations on it, on the calm sample day, on a steep rainy one, on an old-timer's day, and at 22:00 (the night's chalk
+    /// ink and the moon), the first, the old-timer's and the night's in English light and dark. The anchor is the why line, there once
+    /// the readouts are read. The other tour stops keep the classic Home.
+    private static let sceneHomeStops: [Stop] = [
+        Stop(
+            name: "home-scene", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary,
+            arguments: LaunchScenario.sceneHomeArguments
+        ),
+        Stop(
+            name: "home-scene-oldTimer", scenario: .homeOldTimer, anchor: AccessibilityID.Scene.summary,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary,
+            arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], alsoDark: true, englishOnly: true
         ),
     ]
 

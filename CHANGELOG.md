@@ -17,6 +17,13 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Product v3, the scene (13 November 2026; branch `claude/v3-scene`, lane of `claude/product-v3`;
+  docs/plans/2026-11-13-product-v3.md): a full-screen composition of the picture and its public geometry
+  (`SceneComposition.fullScreen`, `SceneGeometry`), the scene Home (`HomeScenePage`) behind a Beta-only switch (`HomeStyleSetting`,
+  DEBUG `-DVHome`). Changed outputs:
+  - SceneRendering 3.20.0 → 3.21.0: the new composition only; the framed picture, every widget and the onboarding example draw
+    exactly as in 3.20.0. `release-poses`: none moved. Tests moved: `SceneRenderingPackageTests` (the version); new
+    `FullScreenLayoutTests`, `SceneGeometryTests`. No engine version, replay number or stored byte moved.
 - Art direction v2 (10–11 November 2026; branch `claude/aesthetic`, on the work branch since 11 November; Roger:
   "现在用你的判断来升级审美与动画（包括人物和app
   UI）", "主要显得顶尖设计而且没有ai味道"; D-UI-18): the figure is the subject of Home's picture with a pool of ground pigment under

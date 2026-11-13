@@ -257,6 +257,19 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
+    /// `-DVHome scene|classic` (DEBUG only, 13 November 2026): which Home is drawn (`SceneHome`). Classic by default, so every existing
+    /// UI test and screenshot draws the Home it always did; `scene` draws the picture over the whole screen with its notes on it
+    /// (`HomeScenePage`, product v3) wherever Home is in its normal state:
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene
+    static var homeStyleIsScene: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "DVHome") == "scene"
+        #else
+        false
+        #endif
+    }
+
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {
         #if DEBUG

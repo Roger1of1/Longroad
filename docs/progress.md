@@ -16,6 +16,30 @@
 > "Last updated" line this replaced is in git history (`git show 32cb7966:docs/progress.md`). Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## The scene Home (13 November 2026, product v3, branch `claude/v3-scene`)
+
+Home as the picture, full screen, with four notes on it that name each part and open its page; behind a Beta-only switch.
+**SceneRendering 3.21.0:** `SceneComposition.fullScreen` (`SceneRenderContext.appFullScreen`) lays the app screen's picture over
+the whole screen: ground's low end at 0.707 of the height, the child 0.224 of the height (196 pt on 402 x 874), the sky's piece 92 pt
+wide at 0.79 / 0.364, nothing above 0.29 of the height, the washes to every edge (the hill wash in its own band, not enlarged to
+the whole screen). Two rules differ from the prototype and are on purpose: the road keeps the furthest frame of every body 16 pt
+inside the edges (the running older man reaches 0.61 of the child's height ahead of his feet, the grown-up's seat 0.46 behind), so it
+is shorter than 0.214 to 0.786 of the width (106 to 266 pt on 402), and the sky's piece changes sides at 0.48 of the width, not the
+middle (the stretch after a focus session would touch it from there; 0.48 clears both places to 9 pt on the steepest slope).
+`SceneGeometry` (public, Foundation only) gives a host the figure's feet, the ground's ends and the sky's piece; the app probe's
+`check` and `check_scene_picture.py` hold every clearance on five screens (375 x 667 to 440 x 956 pt), three bodies, every posture
+Release plays, four tiers and every twentieth of the road. The framed picture and every widget are unchanged; `release-poses`
+too; no frame-rate constant moved. **The app:** `HomeScenePage` (App/Home/Scene/) in place of `HomePage` where chosen and Home is
+normal (unlocked, painted, readouts read); verdict (`homeVerdict`), why line (`SceneHomeWords`, from the readouts the classic
+summary reads), four annotations placed by `SceneAnnotationLayout` (pure, tested on the real geometry: note first, then wrap, then
+move), notebook button and swipe up, the actions strip, the session entry in a card, the landing card. Ink: `SceneInk` follows the
+time of day; `tools/watercolor-art/check_scene_ink.py` holds every region to 4.5:1 (5th percentile) over every evening and morning
+fall in all three skies, with a soft veil round each zone's flip to chalk. **The switch:** `HomeStyleSetting` (Beta and Internal
+only, default picture, a "Home" row in Settings), absent from Release (release harness needles, guard tests); DEBUG `-DVHome
+scene|classic`, classic by default. Tour stops `home-scene*`, `HomeTests.testSceneAnnotationsOpenTheirPages`, audit tests. Not yet
+seen on a Mac. Left out: the sky's piece and the figure have no accessibility element of their own (the annotations are the way
+in); the verdict is 30 pt (`homeVerdict`), not 31.
+
 ## Product v3, the metric pages (13 November 2026, lane `claude/v3-pages`, off `claude/product-v3`)
 
 The six detail pages now share one anatomy (plan: `docs/plans/2026-11-13-product-v3.md`, "A metric's page"; mock: `docs/specs/ui-mocks/product-v3/`).

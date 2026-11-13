@@ -213,6 +213,9 @@ enum NotebookTextStyle: CaseIterable, Sendable {
 struct NotebookTextModifier: ViewModifier {
     let style: NotebookTextStyle
     let color: NotebookColor
+    /// A colour of the caller's own in place of the token's (the scene Home's words on the picture, whose ink follows the time of
+    /// day, not the appearance: `SceneInk`); nil: the token's.
+    let ink: Color?
     /// What the style's role asks `NotebookFont.face` for (nil for none).
     private let request: NotebookFont.Request?
     @ScaledMetric private var tracking: CGFloat
@@ -222,10 +225,11 @@ struct NotebookTextModifier: ViewModifier {
     @Environment(\.legibilityWeight) private var legibilityWeight
     @Environment(\.locale) private var locale
 
-    init(style: NotebookTextStyle, color: NotebookColor? = nil) {
+    init(style: NotebookTextStyle, color: NotebookColor? = nil, ink: Color? = nil) {
         let request: NotebookFont.Request? = NotebookFont.request(of: { style.font })
         self.style = style
         self.color = color ?? style.color
+        self.ink = ink
         self.request = request
         _tracking = ScaledMetric(wrappedValue: style.tracking, relativeTo: style.relativeTo)
         _lineSpacing = ScaledMetric(wrappedValue: style.lineSpacing, relativeTo: style.relativeTo)
@@ -237,7 +241,7 @@ struct NotebookTextModifier: ViewModifier {
             .font(font)
             .kerning(tracking)
             .lineSpacing(lineSpacing)
-            .foregroundStyle(color.color)
+            .foregroundStyle(ink ?? color.color)
     }
 
     private var font: Font {
@@ -280,6 +284,12 @@ extension View {
     /// 在后面再写 `.foregroundStyle` 不起作用。
     func notebookText(_ style: NotebookTextStyle, color: NotebookColor? = nil) -> some View {
         modifier(NotebookTextModifier(style: style, color: color))
+    }
+
+    /// The style in a colour of the caller's own (`ink`), where the words lie on the picture and take the time of day's ink, not the
+    /// appearance's (the scene Home, `SceneInk`).
+    func notebookText(_ style: NotebookTextStyle, ink: Color) -> some View {
+        modifier(NotebookTextModifier(style: style, ink: ink))
     }
 
     /// One `NotebookFont` role (`.notebookFont(NotebookFont.lead)`) that follows Bold Text, in place of `.font(NotebookFont.lead)`,

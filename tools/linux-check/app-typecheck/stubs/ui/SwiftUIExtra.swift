@@ -207,6 +207,8 @@ public struct Group<Content: View>: View {
 
 public struct GeometryProxy {
     public var size: CGSize { .zero }
+    /// The safe area's insets (`GeometryProxy.safeAreaInsets`, iOS 13).
+    public var safeAreaInsets: EdgeInsets { EdgeInsets() }
 }
 
 public struct GeometryReader<Content: View>: View {

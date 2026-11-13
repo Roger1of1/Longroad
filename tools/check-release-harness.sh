@@ -31,6 +31,8 @@
 #      DVLayoutWidth          Home laid out narrower, as Display Zoom lays it out (`DebugLaunchScreen.layoutWidth`,
 #                             `-DVLayoutWidth 320`; the UI tests and the screenshot tour): a shipping build that read it would
 #                             draw the app in a narrow column
+#      DVHome                 which Home DEBUG draws (`DebugLaunchScreen.homeStyleIsScene`, `-DVHome scene|classic`; product v3): a shipping build
+#                             that read it could draw the scene Home to everyone
 #      DVMotion               the UI tests' still motion (`DebugLaunchScreen.pinsMotion`, `-DVMotion off`;
 #                             docs/specs/notebook-motion.md): a shipping build that read it could have its ink, numbers and
 #                             cards stand still
@@ -42,6 +44,10 @@
 #                             the TEST-ONLY bodies (made from the first PSD's pixels, never art) would ship
 #    Release only (RELEASE_ONLY_NEEDLES): what the Beta and Internal builds compile in on purpose and the public App Store build
 #    must not contain:
+#      HomeStyleSetting       the beta builds' choice of Home, the picture or the classic page (product v3, 13 November 2026): the app's
+#                             `HomeStyleSetting` / `HomeStyleRow` and the user-defaults key `LongroadHomeStyle` (its other needle), all
+#                             under the purchase-free builds' flag (`App/Home/Scene/HomeStyle.swift`); found in Release, the public build
+#                             would carry a switch the public experience does not have (it always draws the classic Home)
 #      FigureAgePreview       the beta builds' figure preview (the daily age's phase 2, 11 November 2026): the app's
 #                             `FigureAgePreviewSetting` / `FigureAgePreviewRow` and the App Group key `LongroadFigureAgePreview`
 #                             the app and the widget read, all under `#if LONGROAD_FREE` (`App/Home/DrawnFigure.swift`,
@@ -73,9 +79,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview HomeStyleSetting LongroadHomeStyle)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.

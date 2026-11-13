@@ -92,6 +92,12 @@ enum AccessibilityID {
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
         static func entry(_ rawValue: String) -> String { "scene.entry." + rawValue }
+        /// The scene Home's annotations on the picture (`scene.annotation.weather`, `.figureAge`, `.slope`, `.road`; the suffix is the
+        /// entry's `HomeLayout.Entry` rawValue that the annotation opens).
+        static func annotation(_ rawValue: String) -> String { "scene.annotation." + rawValue }
+        /// The picture's own taps on the scene Home: the sky's piece and the figure open the pages their annotations do.
+        static let skyPiece = "scene.skyPiece"
+        static let figure = "scene.figure"
     }
 
     /// "See an example" (31 October 2026): Home on sample data, over the onboarding page or the Home it was opened from. Inside

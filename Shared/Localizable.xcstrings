@@ -11621,6 +11621,348 @@
         }
       }
     },
+    "scene.annotation.a11y %@ %@" : {
+      "comment" : "Scene Home annotation spoken: its name, then its value.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：%@"
+          }
+        }
+      }
+    },
+    "scene.annotation.energy" : {
+      "comment" : "Scene Home annotation name beside the sky's piece; opens the energy page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力"
+          }
+        }
+      }
+    },
+    "scene.annotation.energy.focus %@" : {
+      "comment" : "Scene Home energy annotation's note: the clear stretch left.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of focus"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可专注 %@"
+          }
+        }
+      }
+    },
+    "scene.annotation.energy.light" : {
+      "comment" : "Scene Home energy annotation's note under cloud.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light work suits now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在适合轻量的事"
+          }
+        }
+      }
+    },
+    "scene.annotation.energy.rest" : {
+      "comment" : "Scene Home energy annotation's note under rain.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest, or easy tasks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息，或做点轻松的事"
+          }
+        }
+      }
+    },
+    "scene.annotation.pending" : {
+      "comment" : "Scene Home annotation with no reading yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有"
+          }
+        }
+      }
+    },
+    "scene.annotation.recovery" : {
+      "comment" : "Scene Home annotation name under the low end of the slope; opens the slope page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复"
+          }
+        }
+      }
+    },
+    "scene.annotation.recovery.above %lld" : {
+      "comment" : "Seven-night average above the usual band.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms, above your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 毫秒，高于你的常态"
+          }
+        }
+      }
+    },
+    "scene.annotation.recovery.below %lld" : {
+      "comment" : "Seven-night average below the usual band.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms, below your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 毫秒，低于你的常态"
+          }
+        }
+      }
+    },
+    "scene.annotation.recovery.flat" : {
+      "comment" : "Scene Home recovery annotation, flat slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fully recovered"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完全恢复"
+          }
+        }
+      }
+    },
+    "scene.annotation.recovery.gentle" : {
+      "comment" : "Scene Home recovery annotation, gentle slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steady"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平稳"
+          }
+        }
+      }
+    },
+    "scene.annotation.recovery.plain %lld" : {
+      "comment" : "Seven-night average with no usual band to say it against.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 毫秒"
+          }
+        }
+      }
+    },
+    "scene.annotation.recovery.steep" : {
+      "comment" : "Scene Home recovery annotation, steep slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strained"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "吃力"
+          }
+        }
+      }
+    },
+    "scene.annotation.recovery.uphill" : {
+      "comment" : "Scene Home recovery annotation, uphill slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bit strained"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有点吃力"
+          }
+        }
+      }
+    },
+    "scene.annotation.recovery.within %lld" : {
+      "comment" : "Seven-night average against the person's usual band.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms, your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 毫秒，在你的常态内"
+          }
+        }
+      }
+    },
+    "scene.annotation.road" : {
+      "comment" : "Scene Home annotation name under the high end of the slope; opens today's road page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day so far"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天走到哪"
+          }
+        }
+      }
+    },
+    "scene.annotation.road.steps %@" : {
+      "comment" : "Scene Home day-so-far annotation's note: today's steps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ steps so far"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已走 %@ 步"
+          }
+        }
+      }
+    },
+    "scene.annotation.road.value %lld" : {
+      "comment" : "Scene Home day-so-far annotation: how far along the road.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% of the road"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走了全程的 %lld%%"
+          }
+        }
+      }
+    },
+    "scene.annotation.you" : {
+      "comment" : "Scene Home annotation name beside the figure; opens today's age page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You, today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的你"
+          }
+        }
+      }
+    },
     "scene.checkIn.energy.question" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12686,6 +13028,294 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看解锁方式"
+          }
+        }
+      }
+    },
+    "scene.why.alone.clear" : {
+      "comment" : "Scene Home's why line with no recovery reading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your energy is clear for the rest of today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天剩下的时间精力都充沛"
+          }
+        }
+      }
+    },
+    "scene.why.alone.clearUntil %@" : {
+      "comment" : "Scene Home's why line with no recovery reading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your energy is clear until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力会一直充沛到 %@"
+          }
+        }
+      }
+    },
+    "scene.why.alone.fading" : {
+      "comment" : "Scene Home's why line with no recovery reading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your energy is fading"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力在逐渐下降"
+          }
+        }
+      }
+    },
+    "scene.why.alone.fadingAfternoon" : {
+      "comment" : "Scene Home's why line with no recovery reading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your energy is fading through the afternoon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力会在下午逐渐下降"
+          }
+        }
+      }
+    },
+    "scene.why.alone.low" : {
+      "comment" : "Scene Home's why line with no recovery reading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your energy is low for the rest of today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天剩下的时间精力偏低"
+          }
+        }
+      }
+    },
+    "scene.why.both %@ %@" : {
+      "comment" : "Scene Home's why line: the recovery lead and the energy clause.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, and %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，%@。"
+          }
+        }
+      }
+    },
+    "scene.why.clause.clear" : {
+      "comment" : "Scene Home's why line, after the lead: clear for the rest of the day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your energy is clear for the rest of today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天剩下的时间精力都充沛"
+          }
+        }
+      }
+    },
+    "scene.why.clause.clearUntil %@" : {
+      "comment" : "Scene Home's why line, after the lead: the sky is clear until a time of day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your energy is clear until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力会一直充沛到 %@"
+          }
+        }
+      }
+    },
+    "scene.why.clause.fading" : {
+      "comment" : "Scene Home's why line, after the lead: cloudy at another hour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your energy is fading"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力在逐渐下降"
+          }
+        }
+      }
+    },
+    "scene.why.clause.fadingAfternoon" : {
+      "comment" : "Scene Home's why line, after the lead: cloudy in the afternoon.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your energy is fading through the afternoon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力会在下午逐渐下降"
+          }
+        }
+      }
+    },
+    "scene.why.clause.low" : {
+      "comment" : "Scene Home's why line, after the lead: rain.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your energy is low for the rest of today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天剩下的时间精力偏低"
+          }
+        }
+      }
+    },
+    "scene.why.lead.flat" : {
+      "comment" : "Scene Home's why line: recovery's lead on a flat slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are fully recovered"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已经完全恢复"
+          }
+        }
+      }
+    },
+    "scene.why.lead.gentle" : {
+      "comment" : "Scene Home's why line: recovery's lead on a gentle slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery is steady"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复得比较平稳"
+          }
+        }
+      }
+    },
+    "scene.why.lead.steep" : {
+      "comment" : "Scene Home's why line: recovery's lead on a steep slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your body is under strain"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的身体正承受较大负荷"
+          }
+        }
+      }
+    },
+    "scene.why.lead.uphill" : {
+      "comment" : "Scene Home's why line: recovery's lead on an uphill slope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your body is a bit strained"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的身体有点吃力"
+          }
+        }
+      }
+    },
+    "scene.why.single %@" : {
+      "comment" : "Scene Home's why line: one part alone, closed with a full stop.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。"
           }
         }
       }
@@ -14832,6 +15462,96 @@
       }
     },
     "settings.home" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首页"
+          }
+        }
+      }
+    },
+    "settings.homeStyle.classic" : {
+      "comment" : "Beta builds: home style value.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经典"
+          }
+        }
+      }
+    },
+    "settings.homeStyle.footer" : {
+      "comment" : "Beta builds: the home style row's footer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta: the picture with its notes on it, or the classic page."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试版：带注解的画面，或经典页面。"
+          }
+        }
+      }
+    },
+    "settings.homeStyle.hint" : {
+      "comment" : "Beta builds: the home style row's accessibility hint.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switches Home between the picture and the classic page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在画面首页与经典首页之间切换"
+          }
+        }
+      }
+    },
+    "settings.homeStyle.picture" : {
+      "comment" : "Beta builds: home style value.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面"
+          }
+        }
+      }
+    },
+    "settings.homeStyle.title" : {
+      "comment" : "Beta builds: the row that switches Home between the picture and the classic page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

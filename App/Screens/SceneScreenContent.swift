@@ -201,6 +201,11 @@ struct SceneScreenContent: View {
                 openPaywallFromCard: { openSheet { model.requestPaywall(from: .locked) } },
                 openIncludedFromCard: { openSheet { model.requestPaywall(from: .lockedIncluded) } }
             )
+        } else if showsSceneHome {
+            HomeScenePage(
+                model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
+                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
+            )
         } else {
             HomePage(
                 model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
@@ -208,6 +213,17 @@ struct SceneScreenContent: View {
                 mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, notesRowsArrived: notesUnfold.rowsArrived
             )
         }
+    }
+
+    /// The scene Home (the picture over the whole screen with its notes on it, product v3) takes the place of the classic Home where it
+    /// is chosen (`SceneHome`: the Beta builds' default, DEBUG's `-DVHome scene`, never the public build) and Home is in its normal
+    /// state: unlocked, the entitlement decided, a settled picture that is painted (not the first run's sketch). Every other state
+    /// keeps the classic Home.
+    private var showsSceneHome: Bool {
+        guard SceneHome.isChosen, lockReason == nil else { return false }
+        let chrome: SceneChromeState = model.chrome
+        guard !chrome.isPendingEntitlement, model.hasSettledSnapshot else { return false }
+        return model.parameters(at: environment.now(), under: chrome).paintsWash
     }
 
     private var lockReason: LockReason? {
