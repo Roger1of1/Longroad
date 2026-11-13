@@ -56,6 +56,21 @@ struct CalmFigureTests {
         return worst
     }
 
+    /// The largest step of those points in one frame while the player stands and takes its first step into the walk (the lab's
+    /// start step: the back foot pushes off and swings through faster than the stride's average), at `slope`.
+    static func startStep(slope: Double) -> Double {
+        var player = FigureActionPlayer(parameters: WalkParameters(slopeDegrees: slope), time: t0)
+        player.startWalking()
+        var last = Self.points(player.joints()), worst = 0.0
+        for k in 1...120 {
+            _ = player.advance(to: t0 + Double(k) / 30)
+            let now = Self.points(player.joints())
+            worst = max(worst, Self.step(last, now))
+            last = now
+        }
+        return worst
+    }
+
     // MARK: Idle
 
     @Test("the standing tables: four calm gestures, the first 2-4 s after the figure comes into sight, then 6-14 s apart (8-16 s for the older body); nothing without a cause")
@@ -184,7 +199,7 @@ struct CalmFigureTests {
     @Test("a seat is left by rising, standing a beat and stepping off; the walk's rig takes over at the step's phase")
     func seatToWalk() {
         for slope in Self.slopes {
-            let walking = Self.walkStep(slope: slope)
+            let walking = max(Self.walkStep(slope: slope), Self.startStep(slope: slope))
             for clips in [Self.rest, Self.read] {
                 let label = "\(clips.hold) on \(slope)°"
                 var stage = FigureActionStage(program: .posture(clips, triggers: clips == Self.rest ? .resting : .reading),

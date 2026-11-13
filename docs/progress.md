@@ -16,6 +16,9 @@
 > "Last updated" line this replaced is in git history (`git show 32cb7966:docs/progress.md`). Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
 >
+> **13 November 2026, a calm figure** (`claude/v3-figure-calm`, SceneRendering 3.22.0, lane of `claude/product-v3`): the figure no longer
+> sits down from a stride or acts out a change nobody watched, and idles with four calm gestures; see the section "A calm figure" below.
+>
 > **13 November 2026: product v3 is on `claude/product-v3`**, off this work branch at `7d0f9dc9`: the Notebook, the metric
 > pages in one anatomy and the scene Home behind a Beta-only switch (SceneRendering 3.21.0). Green on Linux, not run on a
 > Mac, not on the work branch. See the first section below and D-UI-19.
@@ -152,6 +155,76 @@ glyphs (each day's displayed tier), sleep and road bars with a dashed usual take
 (nothing invented; a row with no data is left out). Home's Notes is unchanged. Loaded by `HomeReadoutsModel.loadWeek()`.
 DEBUG `-DVScreen notebook` / `notebookWeek`; tour stops, audit tests and `HomeTests.testNotebookOpensFromHome` added. Not yet seen
 on a Mac. Left out: the prototype's Energy row and its hand note on the ledger (no computed fact behind them).
+
+## A calm figure (13 November 2026, branch `claude/v3-figure-calm`, lane of `claude/product-v3`)
+
+**Roger, after using the app:** "这个人物得去掉有一些莫名其妙的动作，比如说走着走着突然蹲下来，就是非常不自然". Both of his notes hold: on 9
+November the figure was "not active enough… it sometimes feels stuck", which gave the lively table of 10 November; now nothing it does
+may look unmotivated. The lead's rules R1 to R7 are the brief; SceneRendering 3.21.0 → 3.22.0. Presentation only: `Posture`,
+`PostureMapper`, SceneEngine and every frame-rate constant (the cap of 30 frames a second) are untouched.
+
+**What was wrong (measured before, `tools/figure-rig/app-probe/run.sh report-transitions`, on `c264cb0c`).** Walking to resting: the
+stage took over at once, the stride was blended into a stand over 0.5 s (never stopped on a foot) and `sit_ground_down` started 0.03 s
+after the change (the "squat"); the seat was held 3.3 to 3.8 s after the change. Resting to walking: after `sit_ground_up` (3.3 to
+3.8 s) the stand was blended straight into the walk's rig at an arbitrary phase (the walk full 3.8 to 4.3 s after the change). A cold
+launch, the app back from the background and a sheet closing over the picture all made a new stage that played the enter clip, so
+Home opened on a sitting person always watched them sit down. Idle: ten gestures every 3 to 8 s (first within 1 to 3 s).
+
+**What it is now.**
+
+- *R2, a change of level is bridged* (`FigureActionStage.Entry.walking(phase:)`, `stepOff()`, `FigureActionStage.standBeat`;
+  `RigPoseSource.Caches.stepsOff`, `seedWalk`): walking or running to a stand or a seat, the stage that takes over starts walking in
+  place at the rig's gait phase (a run first slows to the walk, as before) and the player stops on its next foot plant (its own
+  stop, 0.4 to 1.3 s by body and slope; 0.6 s on the gentle slope for the child), the figure stands 0.8 s, then lowers itself
+  (`sit_ground_down`, 3.3 s, unchanged). A seat to the walk: it rises (`sit_ground_up`, 3.3 to 3.8 s), stands 0.8 s, takes the player's
+  one step and the rig takes over at that step's phase (`Handover.blend`, as the focus-end stretch's step does). Standing to a seat
+  needs only the lowering (unchanged). The numbers are in the table below and in the evidence folder.
+- *R1*: while the stage walks or stops, nothing plays: no pick, no cue (a cue waits), `approach` gates `decidePosture` (CalmFigureTests).
+  The walk's rig has no gestures. **Not changed:** the walk's stretch at a focus session's end still cuts from the stride to the stand
+  at the session's end (the legs jump about 50 px, the walk's own step); it is a cued moment with a cause, and its frames are a function
+  of the session's end alone (`Stretch`), so bridging it means redesigning that path. Reported by `report-transitions`; left for the lead.
+- *R3, nobody watched, nothing is acted out* (`FigureActionStage.Entry.settled`, `Caches.entry`): when no frame was asked for in
+  `Walk.showing` (0.25 s) or there was none yet, the stage made now has run its enter chain and a seeded part of its hold's loop
+  before its first frame (12 s of the player's steps, 3 s up to the hold's loop, for a seat; 5 s for the stand), the strip budget's
+  and the tick grid's origin rebased to the first frame, its idle schedule starting then (first pick 2 to 4 s later); an old stage
+  of another posture is dropped and a change under way is over. Today (before): cold launch, background, sheet and the classic Home
+  all drew the enter clip; now none does (the same pose source serves both Homes through `FigurePoseRequest.picture`). A DEBUG freeze
+  (`postureFreezeAt`, the UI tests' stills) stays fresh. The price: the first frame of a cold launch runs the enter chain first, 37 ms
+  for a seat and 16 ms for the stand on Linux, optimized (`checkCalm` prints it and fails above 250 ms); the Mac round should look for a
+  hitch at launch on a seated Home.
+- *R4, the idle*: standing and the older body keep `look_around` (2), `shift_weight` (2), `deep_breath` (1.5, the older body's too)
+  and `look_up_sky` (1); the kick, shrug, scratch, shade-eyes, nod and idle stretch are gone; first pick 2 to 4 s after coming into
+  sight, then 6 to 14 s (older 8 to 16 s) of the hold, never the same twice; resting lost its nod; reading is unchanged; the stretch
+  stays as the focus-ended cue (the older body keeps the deep breath). The long-seat cue plays `seat_deep_breath` (passes the seat's
+  checks; `sit_stretch_legs` moves the feet and does not; the head scratch turned the far elbow over): in the product's tables it is
+  never played, because no seated table names a cue. The breath and the breeze between picks are as they were; the stillest second of
+  a minute standing still moves 1.8 pt (`checkHomeAlive`'s floor is 1 pt).
+- *Left out:* the small look down at the ground before sitting (no existing clip gives one cleanly; `look_around` and `seat_look_*`
+  are looks, not a glance at the seat).
+
+**Seam numbers** (`report-transitions`, seconds from the change; stop = the stride stops on a planted foot, stand = how long it then
+stands, lower = the lowering clip, seated = the hold; up = risen, step = from risen to the first step, walks = the rig alone):
+
+| | before (`c264cb0c`) | now |
+|---|---|---|
+| walk to resting: stop | none (the stride was blended out in 0.5 s) | 0.4 to 1.3 s (child 0.6 to 1.2, by slope) |
+| walk to resting: stand before lowering | 0.03 s | 0.83 to 0.87 s |
+| walk to resting: seated after | 3.3 to 3.8 s | 4.7 to 5.9 s |
+| resting to walk: risen after | 3.3 to 3.8 s | 3.3 to 3.8 s |
+| resting to walk: stand before the step | none | 0.87 to 0.90 s |
+| resting to walk: the rig alone after | 3.8 to 4.3 s | 5.0 to 5.8 s |
+| largest leg or torso step in a frame, walk to resting | 50 to 71 px (walk's own 52 to 84) | 52 to 97 px (the stop's last step; walk's own 52 to 84) |
+| largest step, resting to walk | 59 to 84 px | 59 to 87 px, except steep 119 to 153 px (the player's start step swings the far foot, 2.3 times the walk's own; the focus-end stretch's step is the same) |
+
+**Fingerprints.** `tools/figure-rig/fixtures/release-poses.txt`: `moving standing`, `moving reading`, `moving resting`, `home standing 20 s`,
+`home resting 20 s` and `home reading 45 s` moved (a stage made at the first frame is settled and its picks are the new tables');
+every still, the walk, the run, the stretch at a focus session's end and the walk changing body did not. Golden and clip tests: none
+moved (no clip changed). No engine version, replay number or stored byte moved.
+
+**Checks (Linux).** See the report of the lane; the Mac round must look at: the scene Home and the classic Home opened on a sitting
+person (no sit-down), a walk stopping into a seat and a seat into a walk on the three bodies at the four slopes, the older man's cane
+through the stop and the rise, Reduce Motion (stills, unchanged), the UI-test screenshots of the postures (the freeze keeps the old
+start), and the zero-warning builds. Evidence: [figure-natural](specs/ui-mocks/figure-natural/README.md).
 
 ## Art direction v2 integrated (10–11 November 2026, branch `claude/aesthetic`)
 

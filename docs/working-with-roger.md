@@ -132,6 +132,13 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - 9 November 2026: Home's figure has to be seen moving whenever Home is open, whatever the posture: a breath too faint to see
   counts as still ("现在首页还是没在动，你尝试让它动起来我看看"), and it should keep moving while Notes is open ("笔记展开的时候，
   它也可以继续动"). He looks at his own phone (dark appearance), so show his own case as well as the usual light one.
+- 13 November 2026, after using the app: the figure must lose its inexplicable actions, "走着走着突然蹲下来，就是非常不自然" (it
+  is walking along and suddenly squats down). Both of his notes hold: never look frozen (9 November), and nothing it does may look
+  unmotivated (13 November). So a change of level is always bridged (the stride stops on a planted foot, the figure stands a beat,
+  then lowers itself; a seat is left by rising, standing a beat and stepping off), a posture change nobody watched is not acted out
+  when the picture comes into sight, and an idle gesture needs a visible reason or is the breath's own (a look around, a shift of the
+  weight, a deep breath, a look up; not a kick at nothing, a shrug, a scratch, a nod at nobody). Evidence he can watch:
+  [figure-natural](specs/ui-mocks/figure-natural/README.md).
 - All final art is hand-made, with no AI imagery (D-UI-2). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
 - Privacy is a selling point: no third-party analytics, crash or other SDKs, and the privacy label stays "Data Not

@@ -36,6 +36,13 @@ import Synchronization
 ///   (`FigureRigFrame.blended`; the drawn pose as a skeleton, `FigureRigFrame.drawn`), as the stretch's hand-over and a walk's
 ///   change of body are; the cut it replaces moved the hip 16–48 PSD px (1.5–4.5 pt) in one frame. A blend draws every part's
 ///   own art; a change into or out of the stretch at a focus session's end still cuts. Stills never blend.
+/// - **Level changes are bridged, and a change nobody watched is not acted out** (13 November 2026, Roger: "走着走着突然蹲下来，就是
+///   非常不自然"): a walk (or a run, slowed to the walk first) changing to a posture of clips hands the stride to the posture's stage,
+///   which starts walking in place at the rig's phase and stops on a planted foot before it stands a beat and lowers itself
+///   (`FigureActionStage.Entry.walking`); a posture of clips changing to the walk rises, stands a beat, takes one step
+///   (`Caches.stepsOff`) and the rig takes over at that step's phase (`Caches.seedWalk`), blended over `Handover.blend`. When no frame
+///   was asked for within `Walk.showing` (a cold launch, the app back from the background, a sheet closing over the picture), a
+///   stage made now begins in its posture (`FigureActionStage.Entry.settled`) and a change under way is over.
 /// - **Settled** (`isSettled(_:)`, 3 November 2026): a moving drawn pose with no posture change under way does not move, so the
 ///   clock holds its frame instead of asking 30 times a second (`SceneAnimationHold`). The first request after the hold says so
 ///   (`resumesHold`), and the drawn pose then counts as shown until that request. So a posture change that follows the hold
@@ -627,9 +634,13 @@ final class RigPoseSource: FigurePoseSource {
                 // slows to the walk on its own rig, and the blend starts from the walk.
                 if t.blendStart == nil {
                     if case .posture(let parameters, let actions) = t.from {
-                        if !leftPosture(parameters, actions, at: time, since: t.start) {
-                            transition = t
-                            return drawFrame(t.from, at: time)
+                        // (Once the figure has risen, the stage walks off: it has left, and is not asked again.)
+                        if !t.rose {
+                            if !leftPosture(parameters, actions, at: time, since: t.start) {
+                                transition = t
+                                return drawFrame(t.from, at: time)
+                            }
+                            t.rose = true
                         }
                         // A seat to the walk (13 November 2026): the figure has risen; it stands a beat, then steps off, and the
                         // walk's rig takes over at the phase of that step, never from the stand mid-stride.
@@ -1169,6 +1180,8 @@ final class RigPoseSource: FigurePoseSource {
         var blendStart: Double?
         /// The source left was a run, slowing to the walk before the blend.
         var slowing = false
+        /// The posture left has let the figure stand (a seat risen from): it stands a beat and steps off before a walk's blend.
+        var rose = false
 
         init(from: Source, start: Double) {
             self.from = from

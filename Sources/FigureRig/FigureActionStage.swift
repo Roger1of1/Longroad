@@ -26,6 +26,12 @@ import Foundation
 ///   next posture waiting. A posture whose hold is a standing loop plays with the layered idle at `standingIdle`, the breath at
 ///   `standingBreath` and a light breeze at `standingBreeze` (10 November 2026), so it is never still between its picks; one
 ///   whose hold is a seated loop with the breath at `seatedBreath` and the breeze at `seatedBreeze`, for the same reason.
+/// - **How a posture begins** (`Entry`, 13 November 2026): `fresh`, from the stand with the enter clip (a change the person
+///   watched); `settled`, already in the hold somewhere in its loop (the picture just came into sight: the enter chain and part of
+///   the loop are run before the first frame, quietly, and the tick grid starts at the first frame); `walking(phase:)`, taking over
+///   from the walk's rig: the player walks in place at the rig's gait phase, stops on its next foot plant, stands `standBeat` (when
+///   there is an enter clip) and only then plays the enter clip or the hold; nothing is picked or cued until then. Leaving a seat for
+///   the walk, `stepOff()` asks for the same beat and then the player's one step into the walk (`isWalkingOff`, `walkPhase`).
 /// - **Time.** Decisions (play, release, fire) are taken on a grid of `tick` seconds from `startTime`, and the player or the
 ///   director is advanced to each grid time; `pose()` advances a copy from the last grid time to the time asked for. So the
 ///   same program, seed and times give the same poses, and the pose at a time does not depend on how often frames were asked

@@ -108,8 +108,9 @@ enum FigurePoseSources {
     /// 看看") and again on 10 November 2026 ("不够在手机里活动度，感觉有时候卡住了也不确定"), reconciled with the ground seat the
     /// same day. `RigPoseSource` plays each posture's table over its hold, which breathes deeper and plays a light breeze in the
     /// scarf (`FigureActionStage.standingBreath`, `standingBreeze`, and the seat's `seatedBreath`, `seatedBreeze`): standing
-    /// (`FigureActionTriggers.recommended`) a calm pick within 1–3 s of Home showing the figure, then after every 3–8 s of the
-    /// hold, from ten clips, and a stretch when a session ends while the figure stands (the walk stretches by itself); resting
+    /// (`FigureActionTriggers.recommended`) a calm pick 2–4 s after Home shows the figure, then after every 6–14 s of the
+    /// hold, from four clips (a look around, a shift of the weight, a deep breath, a look up: 13 November 2026, "莫名其妙的动作"
+    /// gone; there were ten), and a stretch when a session ends while the figure stands (the walk stretches by itself); resting
     /// and reading, seated on the ground (`.resting`, `.reading`), within 2–5 s, then after every 5–12 s, only gestures that are
     /// right for a seated figure and keep the seat, the hips and the feet where they are; never the same clip twice in a row.
     /// No standing clip plays over a seat. nil turns them off. Widgets and Reduce Motion keep their stills either way.
