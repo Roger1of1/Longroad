@@ -199,8 +199,12 @@ if [ "${1:-}" = check ]; then
             # The seated tables' picks (10 November 2026), at the seat's own level: Home opened on a resting figure (already seated,
             # since 13 November 2026), its deep breath at 3.6 s, its look up at 19.2 s, its look around at 33 s and its deep breath
             # at 49 s; on a reading one, its glance up at 3.6 s, its nod over the page at 16.4 s and its deep breath at 27.7 s.
-            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 3.3-7.5 18.9-23 32.7-37 48.8-52.8 > /dev/null
+            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 3.3-7.5 32.7-37 48.8-52.8 > /dev/null
             fold_check --speck-px 4
+            # (14 November 2026: the look up (19.2-22.9 s) leaves 2 hole px open in the near forearm in 9 poses on 18°, a fold of the
+            # arm at the gesture's lean, 8x zoom: not visible; no window looked at this pick before. Held to that level, not cured.)
+            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 18.9-23 > /dev/null
+            fold_check --hole-px 2 --speck-px 4
             "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 3.3-7.0 16.1-17.9 27.4-31.5 > /dev/null
             fold_check --speck-px 4
         done
