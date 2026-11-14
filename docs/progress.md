@@ -18,6 +18,28 @@
 
 ## Art direction v2 integrated (10–11 November 2026, branch `claude/aesthetic`)
 
+**Research: from the illustrator's drawing to animation (14 November 2026, a research lane off `claude/sleepy-meitner-fcf9up` at
+`18c61f4e`; Roger: "讨论怎么让你真正理解动画。画师作出的其实是草图，你真正要融到动作里还是要添加（隐去）很多细节，这要如何实现").**
+Documentation only: no code, clip, art, drawing or engine output changed; nothing adopted.
+- [docs/research/2026-11-14-sketch-to-animation.md](research/2026-11-14-sketch-to-animation.md): what Live2D, Spine, Rive,
+  DragonBones, Toon Boom Harmony, Character Animator, Duik and Unity ask of the artist, distilled into ten rig-ready art rules; the
+  deformation and cartoon research (ARAP, bounded biharmonic weights, Sýkora's registration and depth, 2.5D models, ToonSynth,
+  Monster Mash, Animated Drawings, BetweenIT, AnimeInbet, ToonCrafter, MotionCritic) with fit, D-UI-2 status and licence; the
+  principles, Williams's walk, gait by age and the cane gait, and the evidence an AI can review motion from.
+- Findings: the gap is mostly paint (the three bodies came unnamed, without pivots, the grown-up without his far arm, the grown-up
+  and the older man without half or closed eyes, so they do not blink); the rig already has the industry's concepts and lacks angle
+  drivers for shapes, a reveal audit and one scored review pack; generative methods cannot paint shipped pixels (AnimeInbet's code
+  is non-commercial, BetweenIT patented); one side view carries all but turning (a three-quarter head with twisted perspective next);
+  squash and stretch stay in poses, not in scaling her parts.
+- The note maps ten gaps (revealed areas, seams, line weight, draw order, swaps, secondary motion, squash, the side view, bodies, the
+  cane) to what exists, what is missing and who closes it; an updated delivery spec for the illustrator in three priorities (P1:
+  named layers and pivots, the grown-up's far arm, eyes to blink, round joint ends without a line); a plan of six steps (the brief;
+  a review pack; a reveal audit; corrective shapes driven by joint angles; gait bands from an open CC BY dataset; a three-quarter head
+  and the cane's let-go); and the protocol by which an agent reviews animation from now on.
+- Not verified: the Live2D and Spine pages (their hosts do not resolve from the cloud session; search summaries only), Williams's book
+  (secondary summaries), the CMU database's own terms, the ToonCrafter weights' and MotionCritic's licences.
+- Next: Roger's word on sending the P1 brief and on steps 2 and 3 (lab tools only, no Mac round needed).
+
 **Fixes for the Mac round on `e0c0d134` (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at its result commit
 `d575333e`).** The round built the app and the widget with 0 warnings in all four configurations, the release harness was clean
 and the UI tests passed (100 run, 0 failures); four test targets failed. No engine output, stored byte or drawing changed.
