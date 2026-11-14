@@ -139,6 +139,8 @@ def main() -> int:
     args = parser.parse_args()
 
     document = json.loads(args.poses.read_text())
+    # Another body (export-home --body ID): its parts are drawn from its own images, as the app draws it.
+    figure_parts.use_body(document.get("body") if isinstance(document, dict) else None)
     # A frame is a pose, or (export-focus-end, export-alive) a record holding one under "pose" (export-alive's frames outside
     # its windows hold none).
     poses = [(f"frame {index}", frame["pose"] if isinstance(frame, dict) else frame)
