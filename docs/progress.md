@@ -20,8 +20,75 @@
 > sits down from a stride or acts out a change nobody watched, and idles with four calm gestures; see the section "A calm figure" below.
 >
 > **13 November 2026: product v3 is on `claude/product-v3`**, off this work branch at `7d0f9dc9`: the Notebook, the metric
-> pages in one anatomy and the scene Home behind a Beta-only switch (SceneRendering 3.21.0). Green on Linux, not run on a
-> Mac, not on the work branch. See the first section below and D-UI-19.
+> pages in one anatomy and the scene Home behind a Beta-only switch; Roger approved the direction that day, and his three
+> points are in (the notes tied to the picture, a calm figure, the art brief; SceneRendering 3.22.0). Green on Linux, not run
+> on a Mac, not on the work branch. One finding is open and being fixed before the Mac round (14 November: the resting seat
+> of the grown-up and the older man on steep ground, wrong since 3.19.0). See the first two sections below, D-UI-19 and
+> D-UI-20.
+
+## Product v3 after Roger's look: the direction approved, his three points taken in (13 November 2026, branch `claude/product-v3`)
+
+**Roger, 13 November 2026, after using the prototype:** the direction is fine and the work carries on along it ("方向可以…总体
+思路是可以的，所以就可以照着这个思路继续做…你就一条龙做好就行"), with three points. The decisions are in
+[D-UI-20](specs/ui-design-decisions.md).
+
+| His point | What was done | Where |
+|---|---|---|
+| The background, the ground and the weather look poor; what needs painting? | The list for the illustrator: six skies, two grounds, the sky's pieces, optional scenery; the canvas (1320 x 2868 px) with its zones; a template at the canvas's size. Her Chinese copy is the fifth batch of the parts document; it replaces the fourth. | [art brief](specs/ui-mocks/product-v3/art-brief/README.md) |
+| The figure does inexplicable things: it walks along and suddenly squats. | SceneRendering 3.22.0: nothing on a stride; a change of level is bridged (stop on a planted foot, stand a beat, then lower); Home never acts out a change nobody watched; four calm idle gestures at a slower pace; the hand-over from the lowering into the seat no longer tears the forearm on the steepest slope (14 November). | "A calm figure" below; [media](specs/ui-mocks/figure-natural/README.md) |
+| The marks on the main screen lack a focal point and feel arbitrary. | The scene Home's notes, second version: one line each, tied to what it names by a thin leader; the second lines moved to the notebook. Prototype first, then the app. | "The scene Home's notes, second version" below; `specs/ui-mocks/product-v3/shots/home-notes-v31-*.jpg` |
+
+**State.** All of it is merged on `claude/product-v3` and pushed. Nothing here is in `main`, on the work branch
+`claude/sleepy-meitner-fcf9up` or in a TestFlight build, and **nothing has run on a Mac**. Versions on this branch: SceneRendering
+3.22.0 (3.20.0 on the work branch); every engine as on the work branch.
+
+**Open, found by the lead's review on 14 November 2026: the resting seat of the grown-up and the older man on the steeper
+slopes.** Looking at the hand-over fix on the other bodies at the phone's scale showed that their steady resting seat
+(`sit_ground_idle`) is wrong where the ground is steep: the grown-up has a fan of strips behind the shoulder on the gentle slope,
+the arms folded across the body on the uphill one, and on the steep one the near upper arm pointing forward at shoulder height
+with no hand on it; the older man has a fringe at the elbow on the uphill slope and at the back of the upper arm on the steep one.
+The child is clean on every slope, and reading is fine on every body. This is in Release since it draws the three bodies by the
+morning's age (SceneRendering 3.19.0, 11 November); the contact sheet of that day showed the gentle slope only and the probe's seam
+check gated the child only. Pictures before the fix (rows: the child, the grown-up, the older man; columns: 0°, 5°, 11°, 18°;
+the steady seat 2 s after a cold start, drawn by `render_scene_screen.py` at the phone's scale):
+[resting](specs/ui-mocks/figure-natural/seat-resting-before.jpg),
+[reading](specs/ui-mocks/figure-natural/seat-reading-before.jpg). **In progress** on `claude/v3-figure-calm` (round
+3): the seat's hand targets by the body's own proportions, the moves into and out of the seat checked after it, and the seam check
+gating all three bodies on all four slopes. **The Mac round waits for it**: the main-line session should take this branch once
+this paragraph says the fix is merged.
+
+**Checks on Linux (the integrated branch, private check directories).**
+- `tools/linux-check/run.sh` in full, on `4110e182`: 3142 tests passed, status 0, no slow type-check (four expressions the
+  guard flagged on a busy machine were given typed steps or split: `83c85513`, `4110e182`, no behaviour changed). No Swift source
+  changed after that commit (the merges after it bring clip data, fixtures, the probe's script and documents).
+- `tools/linux-check/app-typecheck/run-all.sh`, on `4110e182`: status 0 (app and widget in debug, release, internal and beta: 0
+  errors, 0 warnings; the 6 known UITests errors).
+- `tools/figure-rig/ci-tests.sh --small-stack`, on the merge of the hand-over fix (`44286ab7`): 516 tests in 91 suites passed.
+- `tools/figure-rig/app-probe/run.sh check`, on `59999848` (the last change to code or to the check), with a Python that has
+  Pillow first on the PATH: status 0, "all passed", `release-poses` unmoved, 62 seam checks within their allowances and none
+  skipped. Two runs before it failed and are the reason for two commits: the hand-over into the seat on 18° (150 hole px, cured
+  in the clip) and the seated look up on 18° (2 hole px in 9 poses, held to that level in its own window; the lead looked at
+  those frames at the phone's scale and nothing shows).
+- `tools/strings.py check`: clean.
+- The lead looked at the steady seat of the three bodies on the four slopes, resting and reading, at the phone's scale
+  (`render_scene_screen.py`, 1206 px wide): the child is clean; the finding under "Open" above is from this look.
+- Not run here (Mac only): everything SwiftUI (the notes' real widths, the leaders, VoiceOver), `RigPoseSourceCalmTests`,
+  SceneRendering's and AppPresentation's Mac-only suites, every UI test and screenshot.
+
+**What the Mac round must look at, besides the list in the section below.**
+1. The scene Home's notes (`home-scene*`): the one-line notes' real widths in both languages, each leader's dot on the sun's
+   rim, beside the head, on the line and under the feet; the sky's note with the grown-up near the middle under rain; the ground
+   notes at both ends of the road, standing and seated; a focus session's card against the ground notes (its height is an
+   estimate in the layout rule); VoiceOver's sentences and order; the largest text size.
+2. The figure: Home (both the scene and the classic one) opened on a seated figure shows no sitting down and no hitch at launch
+   in the unoptimized build; a walk stopping into a seat and a seat into a walk, three bodies, four slopes; the older man's
+   cane through the stop and the rise; whether 5 to 6 s from a seat to walking feels slow; the resting seat of the grown-up
+   and the older man on the uphill and steep slopes (`-DVFigureBody middle`, `old`), once the open fix above is merged.
+3. `RigPoseSourceCalmTests` and the edited pose-source tests, which Linux only type-checks.
+
+**Left for later** (also in D-UI-20): a bridge for the stretch at a focus session's end; a look down before sitting; the
+leaders written stroke by stroke; taking the painted scenery in when it arrives (a change of drawing: a version bump, the
+probe's picture checks on the new files; the art brief says how).
 
 ## Product v3 integrated (13 November 2026, branch `claude/product-v3`)
 
@@ -82,7 +149,8 @@ catalog and documents only, and `tools/strings.py check` and the catalog tests w
 4. The accessibility audits on all of it (clipped text, hit areas): the pages' rows were rebuilt.
 5. The new unit tests that Linux cannot run (`NotebookWeekTests` and the model's `loadWeek`, the scene's AppPresentation tests).
 
-**Open for Roger** (also in D-UI-19): the direction itself; the plain names in both languages; whether the scene Home becomes
+**Open for Roger** (also in D-UI-19; the direction itself he approved on 13 November, D-UI-20): the plain names in both
+languages; whether the scene Home becomes
 everyone's default after he has seen it on a phone; which rows the week's ledger should carry (an energy row and the week's hand
 note are in the prototype but not built: nothing computes them yet).
 

@@ -355,7 +355,8 @@
   said on 10 November ("Home direction, under discussion" in docs/progress.md): Home is hard to read ("有点不知所云"), a tap leads
   to pages without a visual focus, some people dislike notebook-style apps, and his own idea was to let the background show
   the state.
-- **Status:** the lead's decisions under that mandate, each Roger's to overrule. Built on `claude/product-v3`, green on Linux,
+- **Status:** the lead's decisions under that mandate, each Roger's to overrule; Roger approved the direction on 13 November
+  2026 after using the prototype, with three points (D-UI-20). Built on `claude/product-v3`, green on Linux,
   not yet run on a Mac or seen on a phone; nothing is in `main` or in a TestFlight build. The plan, with the diagnosis and
   what was built or left out, is [docs/plans/2026-11-13-product-v3.md](../plans/2026-11-13-product-v3.md); the design source
   is the interactive prototype in [ui-mocks/product-v3/](ui-mocks/product-v3/) (both languages).
@@ -401,6 +402,66 @@
   policy changes.
 - **Open for Roger:** the direction itself; the plain names in both languages; whether the scene Home becomes everyone's
   default after he has seen it on a phone; which rows the week's ledger should carry.
+
+## D-UI-20 After Roger's look at product v3: notes tied to the picture, a calm figure, the scenery to be painted (13 November 2026)
+
+- **Roger, 13 November 2026, after using the prototype of D-UI-19:** "方向可以" (the direction is fine), "总体思路是可以的，所以
+  就可以照着这个思路继续做" (carry on along it), with three points:
+  1. "现在的地图背景，然后以及地面，还有那个天气都非常的不好…首先你告诉我一下需要画什么" (the background, the ground and the
+     weather look poor; first tell me what needs painting).
+  2. "这个人物得去掉有一些莫名其妙的动作，比如说走着走着突然蹲下来，就是非常不自然" (the figure must lose its inexplicable
+     actions; for example it walks along and suddenly squats, which is very unnatural).
+  3. "在主 UI 上，它这些标记啊什么的，可能有点缺乏重心，或者是莫名其妙…把这些笔记做的融入自然，然后别人又能看到" (the marks
+     on the main screen lack a focal point and feel arbitrary; make the notes part of the picture, and still visible). "按行业
+     顶尖标准做吧，我只是给你提点建议…你就一条龙做好就行" (do it to the top of the industry; these are suggestions; do the whole
+     thing end to end).
+- **Status:** the direction of D-UI-19 is approved by Roger. What follows are the lead's decisions on his three points, each
+  his to overrule. Built on `claude/product-v3`; not yet run on a Mac or seen on a phone.
+- **Decisions:**
+  1. **The scenery is to be painted, and this is the list** ([art brief](ui-mocks/product-v3/art-brief/README.md); the
+     illustrator's Chinese copy is the fifth batch of the parts document). Six skies (clear, cloudy, rain, each by day and by
+     night) on a portrait canvas of 1320 x 2868 px whose top 29 % stays calm for the words; two grounds; the sky's pieces (sun,
+     moon, cloud, rain cloud, stars) as separate transparent files; optional scenery (far hills, grass, stones, a milestone
+     for "Day so far"). The figure is not repainted. Until her files arrive the stand-in washes stay (D-UI-2: nothing is
+     generated). It replaces the fourth batch, which was sized for the framed picture.
+  2. **A note is one line, tied to what it names** (the scene Home's notes, second version). Each note is a quiet name and its
+     value ("Energy · Clear until 2:39 PM", "Recovery · Steady", "Day so far · 62%"); the figure's note is its sentence alone
+     ("An old-timer's day"). A thin leader with a dot ties it to its subject: the sky's piece, the figure's head, the slope's
+     line, the feet. No chevrons and no second lines: the focus time left, the milliseconds and the steps moved to the
+     notebook, so Home says what things mean and the notebook holds the numbers. The verdict stays the one large thing; the
+     notes gather round the figure, which gives the screen its centre. Placement is a rule with tests (the sky's note rises
+     beside its piece when a tall figure stands near and never crowds the verdict; the two notes on the ground stand on
+     different halves of the road); every state on five screen sizes has a clear place for every note. VoiceOver keeps full
+     sentences.
+  3. **The figure does nothing without a reason** (SceneRendering 3.22.0). What Roger saw: after ten minutes of sitting still
+     the scene's posture becomes reading or resting, both seated on the ground since 10 November, and the figure went from a
+     stride to the lowering clip in 0.03 s; and Home acted the sitting out again on every launch. Now:
+     - while it walks or runs it only walks or runs;
+     - a change of level is bridged: the stride stops on a planted foot, the figure stands for a beat (about 0.85 s), then
+       lowers itself; from a seat it rises, stands a beat, then steps off;
+     - Home never acts out a change nobody watched: when the picture comes into sight the figure is already in its posture;
+     - standing, four calm gestures remain (a look around, a shift of the weight, a deep breath, a look up at the sky), the
+       first within 2 to 4 s and then every 6 to 14 s (the older man 8 to 16 s). The kick at a pebble, the shrug, the head
+       scratch, shading the eyes, the nod and the idle stretch are gone. The deeper breath and the breeze between gestures stay
+       as they were: they are what answered "it sometimes feels stuck" (9 November), and the stillest second of a standing
+       minute still moves.
+     - the lowering hands over to the seat without the near hand crossing a gap (14 November: on the steepest slope the hand
+       overshot and the forearm tore for a tenth of a second; `sit_ground_down`'s near hand now ends where the knee is on a
+       middle slope, and the probe watches the hand-over and the rise on every slope).
+     The engine's decision of the posture is unchanged (SceneEngine is untouched). This narrows the lively standing table Roger
+     approved on 10 November; his words of 13 November are the reason.
+  4. **A pose is judged by eye on every body and every slope, not on the child alone.** Checking item 3 showed that the resting
+     seat of the grown-up and the older man is wrong on the steeper slopes (an arm over-folded, the limb's strips fanned at the
+     shoulder or the elbow), and has been since Release began drawing those bodies (SceneRendering 3.19.0): the seam check
+     gated the child only and the contact sheet showed the gentle slope only. From now on a posture's evidence is a sheet of
+     the three bodies on the four slopes at the phone's scale, and the probe's seam check gates every body. The state of that
+     fix is in `docs/progress.md`.
+- **Left for later, said plainly:** the stretch at a focus session's end still starts from a stride without a bridge (a cued
+  moment with its own path); the figure does not look down before it sits (no clean clip); the stop takes 0.4 to 1.3 s (the
+  player's own, not retuned); rising from a seat to walking takes 5 to 6 s in all, which may feel slow on a phone; the leaders
+  arrive with their notes rather than being written stroke by stroke.
+- **Unchanged:** D-UI-19's structure (the scene Home behind its Beta-only switch, the notebook, the pages), the 30 frames a
+  second cap and every frame-rate constant, no generated imagery.
 
 ## 附：美术路线调研（2026-10-07）
 
