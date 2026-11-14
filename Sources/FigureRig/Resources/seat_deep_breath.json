@@ -4,7 +4,7 @@
   "version": 2,
   "name": "seat_deep_breath",
   "title": "坐着深呼吸",
-  "note": "A seated figure's deep breath (14 November 2026, keyed afresh, tools/picks_phase3.js), small and seen: the chest opens 4.5 degrees and the shoulders rise 0.04 units (3 to 4 px at the phone's scale), the head rides up and back, the eyes half close on the breath out; a little breath out first, a long breath in, a hold that drifts, a long breath out past rest, a settle. Over the reading hold both hands have a second target of their own, pinned where they are in the world, at 0.65 of the weight, so the hands (and the book) take at most a third of the chest's travel and never reach the face; over the resting seat the thigh-space targets keep the hands on the knees and the pins change nothing.",
+  "note": "A seated figure's deep breath (14 November 2026, keyed afresh, tools/picks_phase3.js), small and seen: the chest opens 4.5 degrees and the shoulders rise 0.04 units (3 to 4 px at the phone's scale), the head rides up and back, the eyes half close on the breath out; a little breath out first, a long breath in, a hold that drifts, a long breath out past rest, a settle. Over the reading hold the far hand (the book's) has a second target of its own, pinned where it is in the world, at 0.65 of the weight, so the book takes at most a third of the chest's travel and never reaches the face (the near hand is never asked for: the older man holds his cane in it, and it moves with the chest, a few px under the book); over the resting seat the thigh-space target keeps the hand on the knee and the pin changes nothing.",
   "duration": 6,
   "fps": 30,
   "loop": null,
@@ -80,18 +80,6 @@
     "hand1": {
       "space": "root",
       "reach": "wrist",
-      "fold": "forward",
-      "weight": [
-        { "t": 0, "v": 0 },
-        { "t": 0.6, "v": 0.65 },
-        { "t": 5.3, "v": 0.65 },
-        { "t": 5.9, "v": 0 },
-        { "t": 6, "v": 0 }
-      ]
-    },
-    "hand0": {
-      "space": "root",
-      "reach": "hand",
       "fold": "forward",
       "weight": [
         { "t": 0, "v": 0 },

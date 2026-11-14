@@ -149,20 +149,22 @@ const SHEETS = {};
 // ---------------------------------------------------------------------------------------------------------------------------------
 // helpers for the seated sheets: IK key tracks from rows
 const ik = rows => rows.map(([t, v]) => ({ t: snap(t), v }));
+// the reading hold's look-at target in the far hand's space (x along the hand's up axis, y along the hand): over the page's upper half
+const READ = { x: +(process.env.READ_X || 0.4), y: +(process.env.READ_Y || 0.7) };
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // 6. read_ground_idle: the reader's gaze is on HER book. The hold's look-at was a fixed point in the chest's space, so a body whose
 // chest is bowed more or whose head sits higher (the older man) looked past the book. The target is now in the far hand's space (the
-// hand that holds the book): 0.25 units up the hand's frame and 0.75 along it, a point over the upper half of the page, which the
+// hand that holds the book): 0.4 units up the hand's frame and 0.7 along it, a point over the upper half of the page, which the
 // player retargets with the hand's own length; a slow drift of a few hundredths in the target as before. Scanned on the three bodies
 // (the picks lane's scan.js): the child's head ends 46 degrees from the vertical (it was 36), the grown-up's 35 (it was 14), the
 // older man's 30 (it was minus 29: he looked at the sky past his book).
 {
   const frozen = JSON.parse(fs.readFileSync(path.join(FROZEN, 'read_ground_idle.before-2026-11-14b.json'), 'utf8'));
-  const drift = frozen.ik.look.y.map(k => ({ t: k.t, v: r4(0.75 + (k.v - 1.21)) }));
+  const drift = frozen.ik.look.y.map(k => ({ t: k.t, v: r4(READ.y + (k.v - 1.21)) }));
   SHEETS.read_ground_idle = { special: true, build() {
     const c = JSON.parse(JSON.stringify(frozen));
-    c.ik.look = { space: 'hand1', x: [{ t: 0, v: 0.25 }], y: drift, weight: frozen.ik.look.weight };
+    c.ik.look = { space: 'hand1', x: [{ t: 0, v: READ.x }], y: drift, weight: frozen.ik.look.weight };
     c.note = frozen.note + " The reader's gaze (14 November 2026): the look-at's target is in the far hand's space (over the upper half of the page the hand holds), so every body's eyes are on its own book on every slope; before it was a fixed point in the chest's space.";
     return c;
   } };
@@ -171,23 +173,23 @@ const ik = rows => rows.map(([t, v]) => ({ t: snap(t), v }));
 // ---------------------------------------------------------------------------------------------------------------------------------
 // 3. read_glance_up: a reader lifts her eyes from the page, looks out over the book, and goes back to it. 3.4 s.
 //   the reading hold's head is aimed by a look-at (a point on the page), so a gesture of the head's bones is cancelled by it: the glance
-//   is a second look-at in the gesture (root space: a point 3 units ahead at eye height, along the ground), weighed in and out. It takes
+//   is a second look-at in the gesture (chest space: a point far ahead and above the page, 2.5 along and 3 up, so the same on every slope), weighed in and out. It takes
 //   the head up by the weight's share of the way from the page to that point.
 //   0.03  the eyes lift (swap `up`), 0.15 the head starts (the look's weight), 0.75 it is there; the chest opens 2 degrees from 0.3 to 0.95
 //   0.85  the eyes level (the head has come up to them); a moving hold of about 1.2 s (the target and the weight drift, a blink at 1.45)
 //   2.05  the head starts down, the eyes stay up and ahead until it is nearly on the page (2.62), then lower; the chest last (to 3.0)
 //   the book stays: the hands are in the chest's space and the chest turns 2 degrees, so they move about 8 PSD px and no more
 {
-  const W = 0.28;
+  const W = 0.34, GS = 'chest', GX = 2.5, GY = 3.0;
   SHEETS.read_glance_up = {
     duration: 3.4,
     header: { fade: { in: 0.12, out: 0.2 }, layer: { track: 'gesture', mode: 'additive', reference: 'start', mask: { chest: 1 } }, entry: { locomotion: 'any' } },
     bones: { 'chest.rot': [[0, 0], [0.3, 0], [0.95, -1.5], [1.7, -1.7], [2.3, -1.4], [3.0, 0.15], [3.4, 0]] },
-    ik: { look: { space: 'root', x: ik([[0, 3]]), y: ik([[0, 2.4], [1.3, 2.5], [1.8, 2.36], [2.5, 2.4]]),
+    ik: { look: { space: GS, x: ik([[0, GX]]), y: ik([[0, GY], [1.3, GY + 0.1], [1.8, GY - 0.04], [2.5, GY]]),
       weight: ik([[0, 0], [0.15, 0], [0.75, W], [1.35, W * 1.1], [1.95, W * 0.95], [2.05, W * 0.95], [2.7, 0], [3.4, 0]]) } },
     swaps: { eye: [[0.03, 'up'], [0.85, null], [1.45, 'half'], [1.52, 'closed'], [1.58, 'half'], [1.65, null], [2.1, 'up'], [2.62, 'half'], [2.72, null]] },
     events: [[2.0, 'canInterrupt']],
-    note: "A reader's glance up from the page (14 November 2026, keyed afresh from beats, tools/picks_phase3.js): the eyes lift first, the head follows 0.12 s later and comes up to look out over the book, the chest opens 2 degrees a few frames after the head; a moving hold of about a second with a blink; back head first, the eyes stay up and on the view until the head is nearly on the page, the chest last. The head is a second look-at (root space, a point ahead at eye height) weighed in and out over the reading hold's look-at on the page, because the hold's look-at would cancel any keyed head rotation; the book stays where the hands hold it (they are in the chest's space, which turns 2 degrees).",
+    note: "A reader's glance up from the page (14 November 2026, keyed afresh from beats, tools/picks_phase3.js): the eyes lift first, the head follows 0.12 s later and comes up to look out over the book, the chest opens 2 degrees a few frames after the head; a moving hold of about a second with a blink; back head first, the eyes stay up and on the view until the head is nearly on the page, the chest last. The head is a second look-at (chest space, a point far ahead of the page, so the same on every slope) weighed in and out over the reading hold's look-at on the page, because the hold's look-at would cancel any keyed head rotation; the book stays where the hands hold it (they are in the chest's space, which turns 2 degrees).",
   };
 }
 
@@ -197,11 +199,12 @@ const ik = rows => rows.map(([t, v]) => ({ t: snap(t), v }));
 // hand's up axis for the nod's dip, twice, the second smaller; a small lift before the first (the chin goes up a hair before it goes
 // down: the anticipation) and between the two (the overshoot); the chest follows the head a few frames later.
 {
+  const NOD_END = +(process.env.NOD_END || 1.3);
   SHEETS.nod = {
-    duration: 1.6,
+    duration: NOD_END,
     header: { fade: { in: 0.12, out: 0.2 }, layer: { track: 'gesture', mode: 'additive', reference: 'start', mask: { chest: 1 } }, entry: { locomotion: 'any' } },
-    bones: { 'chest.rot': [[0, 0], [0.42, 0], [0.62, 0.9], [0.95, 0.2], [1.12, 0.5], [1.5, 0], [1.6, 0]] },
-    ik: { look: { space: 'hand1', x: ik([[0, 0.25], [0.14, 0.275], [0.46, 0.07], [0.7, 0.29], [0.98, 0.12], [1.3, 0.26], [1.6, 0.25]]), y: ik([[0, 0.75]]),
+    bones: { 'chest.rot': [[0, 0], [0.36, 0], [0.54, 0.9], [0.82, 0.2], [0.98, 0.5], [NOD_END - 0.1, 0], [NOD_END, 0]] },
+    ik: { look: { space: 'hand1', x: ik([[0, READ.x], [0.12, READ.x + 0.025], [0.4, READ.x - 0.18], [0.62, READ.x + 0.04], [0.86, READ.x - 0.13], [1.1, READ.x + 0.01], [NOD_END, READ.x]]), y: ik([[0, READ.y]]),
       weight: ik([[0, 1]]) } },
     swaps: {},
     note: "A nod over the reading hold (14 November 2026, keyed afresh, tools/picks_phase3.js): the reading hold aims the head with a look-at, which cancels a keyed head rotation, so the nod is a look-at of its own in the same space (the far hand's) whose target dips twice (the second smaller), with a small lift before the first dip (anticipation) and between the two (overshoot); the chest follows a few frames later.",
@@ -213,8 +216,8 @@ const ik = rows => rows.map(([t, v]) => ({ t: snap(t), v }));
 //   the chest opens 4.5 degrees and the shoulders rise 0.04 units (about 3 to 4 px at the phone's scale), the head rides up and back
 //   (the neck and the head follow the chest at 0.3 and 0.25 of its size; over the reading hold the look-at moves the head with the chest),
 //   the eyes half close on the breath out. A short breath out first, a long breath in (0.9 to 2.7), a hold that drifts, a long breath out
-//   past rest, a settle. Over the book the hands have a second target of their own, pinned in the world at a share of the weight, so they
-//   take at most a third of the chest's travel; the resting hands are on the knees, which the thigh-space targets keep.
+//   past rest, a settle. Over the book the far hand (the book's) has a second target of its own, pinned in the world at a share of the weight, so it
+//   takes at most a third of the chest's travel (the near hand may not be asked for: the older man holds his cane in it); the resting hands are on the knees, which the thigh-space targets keep.
 {
   const chest = [[0, 0], [0.45, 1.0], [0.9, 0.8], [2.7, -4.5], [3.25, -4.9], [5.3, 1.4], [5.75, 0.3], [6.0, 0]];
   const sh0 = [[0, 0], [0.9, 0], [2.6, 0.04], [3.3, 0.038], [5.3, -0.008], [6.0, 0]];
@@ -231,11 +234,10 @@ const ik = rows => rows.map(([t, v]) => ({ t: snap(t), v }));
     },
     ik: {
       hand1: { space: 'root', reach: 'wrist', fold: 'forward', weight: pin },
-      hand0: { space: 'root', reach: 'hand', fold: 'forward', weight: pin },
     },
     swaps: { eye: [[3.6, 'half'], [5.5, null]] },
     events: [[5.3, 'canInterrupt']],
-    note: "A seated figure's deep breath (14 November 2026, keyed afresh, tools/picks_phase3.js), small and seen: the chest opens 4.5 degrees and the shoulders rise 0.04 units (3 to 4 px at the phone's scale), the head rides up and back, the eyes half close on the breath out; a little breath out first, a long breath in, a hold that drifts, a long breath out past rest, a settle. Over the reading hold both hands have a second target of their own, pinned where they are in the world, at 0.65 of the weight, so the hands (and the book) take at most a third of the chest's travel and never reach the face; over the resting seat the thigh-space targets keep the hands on the knees and the pins change nothing.",
+    note: "A seated figure's deep breath (14 November 2026, keyed afresh, tools/picks_phase3.js), small and seen: the chest opens 4.5 degrees and the shoulders rise 0.04 units (3 to 4 px at the phone's scale), the head rides up and back, the eyes half close on the breath out; a little breath out first, a long breath in, a hold that drifts, a long breath out past rest, a settle. Over the reading hold the far hand (the book's) has a second target of its own, pinned where it is in the world, at 0.65 of the weight, so the book takes at most a third of the chest's travel and never reaches the face (the near hand is never asked for: the older man holds his cane in it, and it moves with the chest, a few px under the book); over the resting seat the thigh-space target keeps the hand on the knee and the pin changes nothing.",
   };
 }
 

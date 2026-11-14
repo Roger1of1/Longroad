@@ -20,6 +20,45 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-11-14 (round 3) · `look_around`, `shift_weight`, `read_glance_up`, `nod`, `seat_deep_breath`, `read_ground_idle` · the picks keyed afresh, the reader's gaze on her book
+
+- Status: shown to the lead on `claude/v3-figure-picks` (child, grown-up and older man; films in the lead's scratchpad). Roger, 14 November
+  2026, after seeing round 2: "现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做", "目前这个还是像木偶一样". The phase 2 clips
+  (scaled and shifted old keys) are frozen as `*.before-2026-11-14b.json` beside the lab's tuning examples; the new ones are written by
+  `tools/picks_phase3.js`, whose tables are the beat sheets (one row per beat per channel, kept with the clips; byte-for-byte rebuildable).
+- Read as: few gestures, each motivated and alive: the eyes lead, the head follows two or three frames later, the chest after the head and
+  less, the hands and arms hang and trail, nothing moves as one board, nothing is frozen. Side view: the head only pitches and a weight shift
+  shows in the legs.
+- `look_around` (3.2 s, additive over the stand, track `body`, no hip, pelvis or leg keys): a look up and away. The eyes lift at 0.03 s (`eye: up`),
+  the head follows at 0.10 s (9 degrees), the neck 0.07 s later (3.5), the chest 0.3 s in (3.3, about 16 degrees of chin in all), the shoulders
+  settle back 0.008; the arms hang from the chest and trail it by 0.13 s (`drag`, a couple of degrees, no swing); a moving hold of 1.2 s with a
+  blink at 1.5 s; back eyes first (1.9 s), then the head, the neck and the chest last.
+- `shift_weight` (5.0 s, additive): the hip goes back 0.13 units over the back foot and drops 0.05 (with both feet planted the front knee unlocks and
+  eases forward), the front heel lifts with the toe planted (`footFront` roll -12, relative), the pelvis tips 2.6 degrees and the chest counters 3.4,
+  the head keeps the gaze level a frame or two late, the arms hang behind the hips; a small overshoot, a moving hold of 2 s, the weight comes back.
+- `read_ground_idle`: the hold's look-at target moves from a fixed point in the chest's space to the far hand's space (0.4 along the hand's up axis, 0.7
+  along it: over the upper half of the page the hand holds), so every body's eyes are on its own book on every slope. Head from the vertical at
+  rest (the gesture-free hold, gentle slope): child 40 degrees (36 before), grown-up 29 (14), older man 21 (-29: he looked at the sky past his book).
+- `read_glance_up` (3.4 s): the hold's look-at cancels any keyed head rotation (it re-aims the head at the page every substep), so the glance is a
+  second look-at in the gesture, in chest space, far ahead of the page, weighed in and out (0.34): the eyes lift at 0.03 s, the head follows at 0.15 s and
+  is up by 0.75 s (child 20, grown-up 19, older man 13 degrees from the page; the older man's hold is only 21 degrees bowed, so there is less to lift),
+  the chest opens 1.5 degrees 0.3 s later; a moving hold of 1.2 s with a blink; back head first, the eyes stay up and on the view until the head is nearly
+  on the page, then lower; the chest last.
+- `nod`: the same cancellation: over the reading hold a keyed head cannot nod (the old clip's down-nods were cancelled and its up-moves passed, so it
+  read as chin lifts, a twitch). Now a look-at of its own in the hold's space whose target dips twice (child 9 degrees, grown-up 8, older man 16;
+  the second smaller) with a small lift before the first dip and between them, and the chest following.
+- `seat_deep_breath` (6.0 s): the chest opens 4.5 degrees and both shoulders rise 0.04 (3 to 4 px at the phone's scale; it was 12 degrees with a
+  shrug of 0.016, which carried the book into the face), the neck and the head follow the chest at 0.3 and 0.25 and later; over the book both hands get a
+  second target of their own, pinned in the world at 0.65 of the weight, so they take about a third of the chest's travel and never reach the face; the
+  eyes half close on the breath out.
+- Found on the way: the picks' `layer.reference: stand` measured the keys from the still stand, whose chest leans with the slope: over a seated hold on
+  a slope each pick pulled the chest by the stand's lean (0.7 degrees on the gentle slope, 2.4 on the steep one) as it faded in and out. All the new
+  picks use `reference: start`.
+- Checks: `clip_check` 0 errors on all six; `test_player` (the walk and the run bit for bit) 47 passed; the Swift tests: see the progress note.
+- Judgement: see the lead's films; honest limits: the older man's nod dips 16 degrees (the look-at is nearer his eyes), the glance lifts him only 13, the
+  heel lift of the weight shift is hard to see at 1x (the knee and the hip carry it), the child's hold bows 4 degrees more than before.
+- Roger: not yet
+
 ## 2026-11-14 (round 2) · `read_ground_idle`, `read_glance_up`, `seat_deep_breath`, `look_around`, `shift_weight` · the reading seat and the picks
 
 - Status: shown to the lead on `claude/v3-figure-motion` (the reading seat and its book accepted on the child; the grown-up's and the
