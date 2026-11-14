@@ -302,7 +302,7 @@ enum FigureRigArt {
                 """))
         case "eye.half":
             SlotImage(box: RigRect(x: 967, y: 383, width: 51, height: 78), standIn: true, paint: PaintMask(columns: 13, rows: 20, hex: """
-                ffe7ffbffe03f0000000000000000000000003e07f83f83fe1ff0ff83fc1fc03c
+                ffe7ffbffe03f0000000000000000000000003e07f87fc3fe1ff0ff83fc1fc03c
                 """))
         case "eye.open":
             SlotImage(box: RigRect(x: 967, y: 383, width: 51, height: 78), standIn: true, paint: PaintMask(columns: 13, rows: 20, hex: """

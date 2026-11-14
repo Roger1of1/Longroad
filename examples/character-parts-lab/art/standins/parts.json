@@ -36,7 +36,7 @@
     1018,
     461
    ],
-   "from": "the upper-lid stroke moved down halfway, the lower half of the eye white kept"
+   "from": "the upper-lid stroke moved down halfway, her eye (the pupil over the white) kept below it"
   },
   "eye.open": {
    "bbox": [
@@ -45,7 +45,7 @@
     1018,
     461
    ],
-   "from": "features above row 90 (brow, eye) with the eye white"
+   "from": "features above row 90 (brow, eye) over the eye white, as her PSD layers them"
   },
   "eye.smile": {
    "bbox": [
@@ -79,7 +79,7 @@
      "features",
      "eye_hi"
     ],
-    "method": "her eye with the black under the lid raised 5 px under her eye white (a crop and move of her features layer)",
+    "method": "her eye with the black under the lid raised 5 px, over her eye white (a crop and move of her features layer)",
     "replacedBy": "eye.up",
     "rating": "subtle: the black moves 5 px; invisible at Home's size, where the head's tilt carries the look"
    }

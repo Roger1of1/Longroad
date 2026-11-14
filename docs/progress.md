@@ -18,6 +18,21 @@
 
 ## Art direction v2 integrated (10–11 November 2026, branch `claude/aesthetic`)
 
+**The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
+under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them
+(`make_standins.py` `face_parts`, `art_fill.py` `eye_up`), so the lab, FigureRig's slots, the option D preview's "her art" side and
+the TEST-ONLY bodies showed a white eye with a sliver of pupil; they now lay the features over the white. The half-closed eye keeps
+her eye from row 55, right under the lowered lid (row 58 left a band of white across the pupil), in the stand-ins, the lab's
+in-page eyes and the app's half blink (`figure-part-features@eyesHalf.png`). The reference's open eye on Home already drew the
+white under the features (since 29 October) and is unchanged; the grown-up's and the older man's eyes are their own paint, in her
+order. Also: `characters/middle`'s far-arm stand-ins were stale (their shade measured on her parts before the 9 November joint-line
+softening; at most 1/255 a channel) and are regenerated; `make_test_bodies.py` ran again (it had stopped at a missing `map`
+option) and re-imported the TEST-ONLY bodies, which also brings their limbs to the softened parts. Checks on Linux, all green:
+the lab's (`test_character.py` 10, `test_characters.js` 9, `test_player.js` 47, `clip_check.js`, `optd/test_optd.py` 9 with 2
+skipped, and its real batch 1), `intake.py --check`, `ci-tests.sh --small-stack` (508), `linux-check/run.sh` on FigureRig (204)
+and SceneRendering (39), the app probe (`release poses: 17 cases as before`) and the app type-check (the 6 known UITests gaps).
+The Mac round confirms `SceneRenderingTests` (the 3.21.0 pin), the FigureRig goldens and the half blink.
+
 **Option D prototype started (14 November 2026; Roger: "我觉得这个方法就行了，现在以这个小人为proto测试你需要几张什么角度照片能完成一套完美版动画").**
 Roger generates images in Dreamina (Seedream 5.0 Pro) from a reference boy composited from his 20 original parts; the parts are
 cut back out in the lab. Lab only: no generated pixel in `art/`, `characters/`, the app or the widget, generated images not committed,

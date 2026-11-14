@@ -32,8 +32,8 @@ curling fingers shorten), fanned or thickened, and for a hook the fingers bent r
 the palm. The warps are composed and her pixels sampled once, so her outline keeps its weight. The wrist end stays as she drew
 it. `SHIP` and `RATING` record which shapes ship and how they rate; `ATTEMPTS`, the ones tried and left for her.
 
-Eyes and mouth (`face_pieces`): eye.up raises the black of her eye under her lid and eye white; eye.smile raises and bows her
-closed-eye stroke; mouth.yawn is her mouth stroke as both lips of an open O, filled with a deep red from her scarf.
+Eyes and mouth (`face_pieces`): eye.up raises the black of her eye under her lid, over her eye white; eye.smile raises and bows
+her closed-eye stroke; mouth.yawn is her mouth stroke as both lips of an open O, filled with a deep red from her scarf.
 
 Deterministic: the same parts give the same pixels. Build-time only (Pillow, NumPy).
 """
@@ -611,14 +611,15 @@ def hand_pieces(meta, L, wanted):
 
 
 # ---------- Eyes and mouth ----------
-# Her features layer: the eye (her upper-lid stroke, the black of the eye under it, the eye white `eye_hi` laid over) and the mouth
-# (one curved stroke). Rows and columns from the features box, as make_standins.LID.
+# Her features layer: the eye (her upper-lid stroke and the black of the eye under it, laid over the eye white `eye_hi`, which her
+# PSD puts under the features) and the mouth (one curved stroke). Rows and columns from the features box, as make_standins.LID.
 EYE = {"x0": 12, "x1": 56, "lid1": 45, "bottom": 77}
 
 
 def eye_up(feat, white, drop=5):
-    """Looking up: the black of her eye below the lid moved up `drop` px under the lid, her eye white over it as drawn (so less
-    black shows at the bottom and the eye reads as turned up). feat, white: Layers of the features and eye_hi parts."""
+    """Looking up: the black of her eye below the lid moved up `drop` px under the lid, laid over her eye white as her PSD
+    layers them (so the white shows under the raised black and the eye reads as turned up; until 14 November 2026 the white was
+    laid over the black and hid most of it). feat, white: Layers of the features and eye_hi parts."""
     f = feat.a.copy()
     x0, x1, l1, bt = EYE["x0"], EYE["x1"], EYE["lid1"], EYE["bottom"]
     under = f[l1:bt + 1, x0:x1].copy()
@@ -629,7 +630,7 @@ def eye_up(feat, white, drop=5):
     top = f[:l1, x0:x1]
     f[:l1, x0:x1] = lid + top * (1 - lid[..., 3:4])
     eye = Layer(f, feat.ox, feat.oy)
-    return over_layers(white, eye)
+    return over_layers(eye, white)
 
 
 def layer_from(im, box):
@@ -678,7 +679,7 @@ def face_pieces(meta, standin_layers):
     up = eye_up(feat, white)
     keep_rows = (np.arange(up.a.shape[0]) + up.oy) < meta["parts"]["features"]["bbox"][1] + 90
     up.a[~keep_rows] = 0
-    out["eye.up"] = (up, {"method": "her eye with the black under the lid raised 5 px under her eye white (a crop and move of her "
+    out["eye.up"] = (up, {"method": "her eye with the black under the lid raised 5 px, over her eye white (a crop and move of her "
                                      "features layer)", "sources": ["features", "eye_hi"]})
     closed = standin_layers["eye.closed"]
     fb = meta["parts"]["features"]["bbox"]
