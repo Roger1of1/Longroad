@@ -287,8 +287,8 @@ struct GroundSitTests {
         #expect(drift < 0.6 && slip < 0.5, "the seat holds: the hips \(drift) px, the feet \(slip) px")
     }
 
-    @Test("the older man puts his cane down to sit on the ground: held through the walk, lying on the ground beside his foot while seated, taken up again to stand")
-    func olderManLaysTheCaneDown() throws {
+    @Test("the older man keeps hold of his cane to sit on the ground: planted in front of him in the lowering, the seat and the rise, never laid down")
+    func olderManKeepsHisCane() throws {
         let body = try CharacterFixture.body("old")
         let skeleton = body.skeleton
         let hold = try #require(skeleton.hold)
@@ -296,20 +296,15 @@ struct GroundSitTests {
             for slope in Self.slopes {
                 var stage = FigureActionStage(program: .posture(clips, triggers: triggers), parameters: WalkParameters(slopeDegrees: slope),
                                               time: 0, body: body)
-                var first = -1.0, laidFrames = 0, worstGap = 0.0, frames = 0, last = 0.0
+                var frames = 0, laid = 0.0, worstUnder = 0.0, seatedFrames = 0
                 func check(_ s: FigureActionStage) {
                     let j = s.engineNow().interpolated().joints
-                    if first < 0 { first = j.caneDown }
-                    last = j.caneDown
                     frames += 1
-                    guard j.caneDown > 0.999 else { return }
-                    laidFrames += 1
-                    // Where the laid cane's grip end and tip are, through the bone the skin gives it: on the ground, never under it.
+                    laid = max(laid, j.caneDown)
                     let skin = FigureSkin(joints: j, flex: 0, skeleton: skeleton)
-                    let m = skin.bones[BoneID.cane.rawValue]
-                    // The tip is on the ground; the top is up and never behind the near foot's heel by more than the lean allows.
-                    let tip = m.apply(hold.tip), ground = j.groundY + j.tangent * (tip.x - j.originX)
-                    worstGap = max(worstGap, abs(tip.y - ground) * 240)
+                    let tip = skin.bones[BoneID.cane.rawValue].apply(hold.tip), ground = j.groundY + j.tangent * (tip.x - j.originX)
+                    if skeleton.caneDownShare(j) > 0.999 { seatedFrames += 1 }
+                    worstUnder = max(worstUnder, (ground - tip.y) * 240)
                 }
                 Self.advance(&stage, to: 30) { _, s in check(s) }
                 stage.leave()
@@ -320,9 +315,10 @@ struct GroundSitTests {
                     check(stage)
                 }
                 #expect(stage.hasLeft, "\(name) on \(slope) degrees: stood up again")
-                #expect(first < 0.01 && last < 0.01, "\(name) on \(slope) degrees: held when he starts (\(first)) and when he has stood (\(last))")
-                #expect(laidFrames > 300, "\(name) on \(slope) degrees: the cane lies down while he sits (\(laidFrames) frames)")
-                #expect(worstGap < 12, "\(name) on \(slope) degrees: the leaning cane's tip \(worstGap) px off the ground")
+                #expect(laid == 0, "\(name) on \(slope) degrees: the cane is never laid down (\(laid))")
+                #expect(seatedFrames > 300, "\(name) on \(slope) degrees: he sits (\(seatedFrames) frames)")
+                // (measured: the tip may stand off the ground where the arm cannot reach the planted handle; under it by little)
+                #expect(worstUnder < 12, "\(name) on \(slope) degrees: the cane's tip \(worstUnder) px under the ground")
             }
         }
     }

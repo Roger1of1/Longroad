@@ -393,6 +393,24 @@ function plantPlan(walking, hipX, phase, D) {
   const u = (p - b) / (1 - b), m = (t1 - t0) / b * (1 - b);
   return { x: x + D * smoother(u), lift: PLANT.lift * bump(u), tilt: hermite(t1, t0, m, m, u) };
 }
+// Where a stick is planted for a seat on the ground (RigSkeleton.seatedPlan): the tip SEAT_CANE_AHEAD (times ratio, the body's size over the
+// reference's) ahead of the foremost ankle, leaning back until the handle is the point of the circle round the tip nearest to a point in front of the chest;
+// planForSeat blends the stand's or the walk's plan towards it by how far the figure is down on the ground (caneDownShare)
+const SEAT_CANE_AHEAD = 0.4, SEAT_GRIP_AHEAD = 0.4, SEAT_GRIP_BELOW = 0.4;
+function seatedPlan(J, ratio) {
+  if (!PLANT || !(PROP_LEN > 0)) return null;
+  const tipX = Math.max(J.leg[0].ankle.x, J.leg[1].ankle.x) + SEAT_CANE_AHEAD * ratio, tipY = groundY(tipX);
+  const sh = J.arm[0].shoulder, dx = sh.x + SEAT_GRIP_AHEAD * ratio - tipX, dy = sh.y - SEAT_GRIP_BELOW * ratio - tipY, dl = Math.hypot(dx, dy);
+  if (!(dl > 1e-6)) return null;
+  const ey = Math.max(dy, 0.2 * dl), el = Math.hypot(dx, ey);   // never flatter than 11 degrees over the ground
+  return { x: tipX, lift: 0, tilt: Math.max(0, Math.atan2(-dx / el, ey / el)) };
+}
+function planForSeat(plan, J, ratio) {
+  const down = caneDownShare(J), seated = down > 0 ? seatedPlan(J, ratio) : null;
+  if (!seated) return plan;
+  const b = plan || seated, mixv = (a, c) => a + (c - a) * down;
+  return { x: mixv(b.x, seated.x), lift: mixv(b.lift, seated.lift), tilt: mixv(b.tilt, seated.tilt) };
+}
 // The planted arm on a pose J (its chest and near shoulder as they are) for a plan q (plantPlan's, or the player's blend of two),
 // w the walk's weight for version 1's arm under it. J.held gains `planted` (1: the tip on its spot; 0: version 1's arm) and `lean`.
 function plantArm(J, q, w) {
@@ -1533,7 +1551,7 @@ return {
   gaitInfo, setGait, getGait: () => ({ hipX, phase, simT, gaitK: G.k, anchored }), RUN_SETS, gaitCfg: () => gaitCfg(G.set || WALK_SETS[state.walk], BODY[state.body], SPIRIT[state.spirit], slopeShown),
   // The action player's kinematics (clips/FORMAT.md)
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
-    scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan, caneDownShare, releaseProp,
+    scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan, caneDownShare, releaseProp, seatedPlan, planForSeat,
     // Rig v2
     BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
     jointAngle: rigJointAngle,
@@ -2790,11 +2808,9 @@ function createActionPlayer(ART, WALKS, opts) {
     // A body holding a prop (character.json `holds`): the near arm on it, whatever the walk and the clips did, its hand as drawn;
     // a planted prop where the locomotion puts its tip (plantNow)
     if (HELD) {
-      const free = { ...J.arm[0] };
-      K.plantArm(J, plantNow(L.walkW, P['root.x'], own.root || 0), L.walkW);
-      const laid = K.caneDownShare(J);   // the prop laid down while the figure sits on the ground: the near arm and hand are the clips' again
-      K.releaseProp(J, free, laid);
-      if (laid < 0.5) delete swaps.hand_near;
+      // down on the ground it is planted in front of him, his hand on it, in the lowering, the seat and the rise alike (K.seatedPlan)
+      K.plantArm(J, K.planForSeat(plantNow(L.walkW, P['root.x'], own.root || 0), J, RT ? RT.k : 1), L.walkW);
+      delete swaps.hand_near;
     }
     // Swaps in this art set's names (SWAP_ALIASES); then the blink unless a clip shows its own eyes; then the look's eyes (v2)
     const sw = swapsFor(swaps, SET), bl = blinkState();
@@ -3002,10 +3018,7 @@ function createActionPlayer(ART, WALKS, opts) {
         if (upto) return { cap: null };
         let laid = 0;
         if (HELD) {
-          const free = { ...J.arm[0] };
-          K.plantArm(J, PLANTED ? K.plantPlan(false, lerp(0, P['root.x'], ownMask.root || 0), 0, 0) : null, 0);
-          laid = K.caneDownShare(J);
-          K.releaseProp(J, free, laid);
+          K.plantArm(J, K.planForSeat(PLANTED ? K.plantPlan(false, lerp(0, P['root.x'], ownMask.root || 0), 0, 0) : null, J, RT ? RT.k : 1), 0);
         }
         K.scarf(J, J.chestF, 0, false, K.scarfState(), 0, springBase.scarf);
         const raw = {};

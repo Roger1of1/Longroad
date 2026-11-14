@@ -908,12 +908,10 @@ extension FigureActionPlayer {
         // A body holding a prop: the near arm on it, whatever the walk and the clips did (the lab's `holdArm`), planted where the
         // locomotion puts its tip (`plantNow`).
         let plan = plantNow(walkShare: base.walkShare, rootX: p[C.rootX], ownRoot: own[FigureClip.Bone.root.index])
-        let free = j.arms.near
-        skeleton.plantArm(&j, plan: plan, walk: base.walkShare, tangent: tangent)
-        // The prop laid down while the figure sits on the ground: the near arm is the clips' again, and so is its hand.
-        let laid = skeleton.caneDownShare(j)
-        skeleton.releaseProp(&j, free: free, share: laid)
-        if skeleton.hold != nil && laid < 0.5 { swaps.remove(FigureSlot.handNear.rawValue) }
+        // Down on the ground it is planted in front of him, his hand on it, in the lowering, the seat and the rise alike (never laid
+        // down or released: `RigSkeleton.seatedPlan`).
+        skeleton.plantArm(&j, plan: skeleton.planForSeat(plan, j), walk: base.walkShare, tangent: tangent)
+        if skeleton.hold != nil { swaps.remove(FigureSlot.handNear.rawValue) }
         j.phase = loco.mode == .walk ? loco.walk.phase : 0
         return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps,
                            blink: auto.blinkState(clock: clock, shape: options.blinkShape), look: look, drawOrder: drawOrder, walkShare: base.walkShare,

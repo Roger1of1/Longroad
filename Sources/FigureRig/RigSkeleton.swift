@@ -441,6 +441,37 @@ final class RigSkeleton: Sendable {
         return 1 - RigMath.ramp(height, 0.5, 1.7)
     }
 
+    /// Where a stick is planted for a seat on the ground (14 November 2026, "an old man keeps hold of his stick and leans on it"):
+    /// its tip on the ground `seatedCaneAhead` (times the body's size over the reference's) ahead of the foremost ankle, leaning back
+    /// towards him until its handle is the point of the circle of the stick's length round the tip nearest to a point in front of his
+    /// lower chest (`seatedGripAhead` ahead of and `seatedGripBelow` under the near shoulder, times the size). The near hand stays on
+    /// the handle (`plantArm`), so seated, and in the lowering and the rise, the stick is never laid down or released: it stands
+    /// planted in front of him. nil without a prop that plants.
+    func seatedPlan(_ j: LabJoints) -> PlantPlan? {
+        guard hold?.plant != nil, propLength > 0 else { return nil }
+        let size = leg / RigSkeleton.reference.leg
+        let tipX = max(j.legs.near.ankle.x, j.legs.far.ankle.x) + Self.seatedCaneAhead * size
+        let tip = Vec2(x: tipX, y: j.groundY + j.tangent * (tipX - j.originX))
+        let shoulder = j.arms.near.shoulder
+        let want = Vec2(x: shoulder.x + Self.seatedGripAhead * size, y: shoulder.y - Self.seatedGripBelow * size)
+        let d = want - tip
+        guard d.length > 1e-6 else { return nil }
+        let dir = Vec2(x: d.x, y: max(d.y, 0.2 * d.length)).normalized   // never flatter than 11 degrees over the ground
+        return PlantPlan(x: tipX, lift: 0, tilt: max(0, atan2(-dir.x, dir.y)))
+    }
+    static let seatedCaneAhead = 0.4
+    static let seatedGripAhead = 0.4
+    static let seatedGripBelow = 0.4
+
+    /// The plan `plan` (what the stand or the walk wants) blended towards the seat's by how far the figure is down on the ground.
+    func planForSeat(_ plan: PlantPlan?, _ j: LabJoints) -> PlantPlan? {
+        let down = caneDownShare(j)
+        guard down > 0, let seated = seatedPlan(j) else { return plan }
+        let base = plan ?? seated
+        return PlantPlan(x: RigMath.lerp(base.x, seated.x, down), lift: RigMath.lerp(base.lift, seated.lift, down),
+                         tilt: RigMath.lerp(base.tilt, seated.tilt, down))
+    }
+
     /// The near arm on the joints `j` blended from the held arm to `free` (what the clips and the walk gave it) by the laid prop's
     /// share `w`, and `j.caneDown` set.
     func releaseProp(_ j: inout LabJoints, free: LabJoints.Arm, share w: Double) {
