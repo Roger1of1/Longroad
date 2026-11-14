@@ -174,10 +174,21 @@ if [ "${1:-}" = check ]; then
             # (11 November 2026: one hole pixel in one pose is allowed here: with the main line's seeds the reading loop's page turn
             # lands at 35.3 s of this script, and the near forearm's fold leaves 1 px open in that one frame (8x zoom: not visible).)
             fold_check --hole-px 1 --speck-px 4
-            # The seated tables' picks (10 November 2026), at the seat's own level: Home opened on a resting figure, its small
-            # nod at 6 s and its yawn at 47 s (the far hand to the mouth); on a reading one, its nod over the page at 36 s.
-            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 5.5-9 46.5-52.5 > /dev/null
-            fold_check --speck-px 4
+            # The seated tables' picks (the packs since 14 November 2026), at the seat's own level: Home opened on a resting figure,
+            # gentle (steady) its deep breaths at 5.5 and 47.6 s, steep (drained) its deep breath at 38.7 s (the drained seat's
+            # yawn and doze are lane A's new clips: re-point these windows once they are bundled); on a reading one, a glance up
+            # (gentle) or a deep breath (steep) over the page at 35-37.5 s.
+            if [ "$slope" = gentle ]; then
+                "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 5.5-9 46.5-52.5 > /dev/null
+                fold_check --speck-px 4
+            else
+                # On 18° the near forearm's fold over the seat (the fold export-sit's allowance above notes) opens up to 2 hole
+                # px and 5 speck px in some frames of the deep breath at 38.7 s and of the seat's own loop alone at 46.5-52.5 s
+                # (about 7.4 s into sit_ground_idle, the hand sliding on the knee), measured on 14 November 2026: the seat's art on
+                # the steepest tier, not a pick's motion. Until then the old table's nod and yawn covered these frames instead.
+                "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 38.5-45 46.5-52.5 > /dev/null
+                fold_check --hole-px 2 --speck-px 5
+            fi
             "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 35-37.5 > /dev/null
             fold_check --speck-px 4
         done

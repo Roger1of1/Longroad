@@ -30,10 +30,14 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     only when set, so every composition at rest encodes and expands bitwise as 3.12.0 apart from `sceneVersion`
     (`MorningTierGoldenTests`' hashes unmoved). New golden: `RecoveringSceneTests.recoveringHash` (`0x916b_fa86_bf85_87f1`, the
     morning-tier grid recovering, off libm). `BasePostureSchedule.recoveryEnd` is the scan 3.9.0 already made, shared. Tests moved:
-    `SceneEnginePackageTests` (the version). No replay number moves (the scene is not replayed).
+    `SceneEnginePackageTests` (the version); `SceneServiceTests.exerciseEndedRecomputesRecovery` checks the recovering end
+    (Mac only). No replay number moves (the scene is not replayed).
   - SceneRendering 3.21.0 → 3.22.0: the packs, the walking stops, the check-in's tell, VoiceOver's "stopping for a rest now and
     then" on a walk that stops. `release-poses`: "home standing 20 s" and "home reading 45 s" moved (the new tables' picks; every
-    still, walk, run and stretch case as before). Tests moved: `SceneRenderingPackageTests` (the version), the table pins in
+    still, walk, run and stretch case as before); the probe's seated-picks seam windows follow the new picks (on 18° the near
+    forearm's fold over the seat opens up to 2 hole px and 5 speck px in the seat's deep breath and its own loop, frames the old
+    table's nod and yawn used to cover: the seat's art, allowed for that step as `export-sit` allows 1). Tests
+    moved: `SceneRenderingPackageTests` (the version), the table pins in
     `FigureActionsRenderingTests`, `FigureBodyRenderingTests`, `RigPoseSourcePostureTests`, `SceneAnimationHoldTests`,
     `SceneVocabularyTests` (the catalog count).
   - FigureRig (no version constant): `FigureActionTriggers.recommended`, `.resting`, `.reading`, `.older`,
