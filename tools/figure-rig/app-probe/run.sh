@@ -201,7 +201,7 @@ if [ "${1:-}" = check ]; then
             # at 49 s; on a reading one, its glance up at 3.6 s, its nod over the page at 16.4 s and its deep breath at 27.7 s.
             "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 3.3-7.5 18.9-23 32.7-37 48.8-52.8 > /dev/null
             fold_check --speck-px 4
-            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 3.3-6.5 16.1-20 27.4-31.5 > /dev/null
+            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 3.3-7.0 16.1-17.9 27.4-31.5 > /dev/null
             fold_check --speck-px 4
         done
     elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
