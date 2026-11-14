@@ -731,6 +731,20 @@ extension FigureActionPlayer {
 
     // MARK: - One step's pose
 
+    /// The seat the stick leans in for this step, or nil (`FigureActionPlayer.seatCane`); the tip's place is worked out once per
+    /// slope.
+    mutating func seatCaneNow(_ targets: [TargetSample]) -> RigSkeleton.SeatCane? {
+        guard skeleton.hold?.plant != nil else { return nil }
+        let tracks = self.tracks
+        return Self.seatCane(targets, anchor: { tracks[$0.track][$0.instance].anchorX }, tipOffset: {
+            let slope = parameters.slopeDegrees
+            if let hit = seatTipCache[slope] { return hit }
+            let offset = Self.seatTipOffset(parameters: parameters, body: body)
+            if let offset { seatTipCache[slope] = offset }
+            return offset
+        })
+    }
+
     /// The lab's `compose`: the locomotion, the tracks layered over it, follow-through on what the clips own, breathing, the
     /// hip targets, forward kinematics, the feet (the transition's or the stand's, then the clips'), the hands and the look-at,
     /// then the swaps, the draw order and the blink.
@@ -908,12 +922,11 @@ extension FigureActionPlayer {
         // A body holding a prop: the near arm on it, whatever the walk and the clips did (the lab's `holdArm`), planted where the
         // locomotion puts its tip (`plantNow`).
         let plan = plantNow(walkShare: base.walkShare, rootX: p[C.rootX], ownRoot: own[FigureClip.Bone.root.index])
-        let free = j.arms.near
-        skeleton.plantArm(&j, plan: plan, walk: base.walkShare, tangent: tangent)
-        // The prop laid down while the figure sits on the ground: the near arm is the clips' again, and so is its hand.
-        let laid = skeleton.caneDownShare(j)
-        skeleton.releaseProp(&j, free: free, share: laid)
-        if skeleton.hold != nil && laid < 0.5 { swaps.remove(FigureSlot.handNear.rawValue) }
+        // Down on the ground the stick leans on his near shoulder, its tip set once and kept (`RigSkeleton.plantSeated`); the near arm
+        // is the clips' there when they bring that hand to the chest (the book).
+        let seat = seatCaneNow(targets)
+        skeleton.plantSeated(&j, plan: plan, seat: seat, walk: base.walkShare, tangent: tangent)
+        if skeleton.hold != nil && (seat?.release ?? 0) < 0.5 { swaps.remove(FigureSlot.handNear.rawValue) }
         j.phase = loco.mode == .walk ? loco.walk.phase : 0
         return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps,
                            blink: auto.blinkState(clock: clock, shape: options.blinkShape), look: look, drawOrder: drawOrder, walkShare: base.walkShare,
