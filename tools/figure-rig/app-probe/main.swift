@@ -233,15 +233,16 @@ func checkBodies() {
         expect(named, "\(id): every part of its poses is one of its own images")
         expect(poses.allSatisfy { $0.parts.allSatisfy { $0.strips.allSatisfy { $0.transform.tx.isFinite && $0.transform.ty.isFinite } } },
                "\(id): finite strips")
-        // A long coat's skirt (the grown-up): drawn in every pose, over the near leg and under the pelvis.
+        // A long coat's skirt (the grown-up): drawn in every pose, over the near leg and under the pelvis, or, once it is squeezed to a band on
+        // the ground (the seat), right over the pelvis, so the two overlap and no seam shows the trousers behind them.
         if keys.contains("skirt") {
             let ordered = poses.allSatisfy { pose in
                 let images = pose.parts.compactMap(\.image)
                 guard let skirt = images.firstIndex(of: "skirt"), let thigh = images.firstIndex(of: "thigh_near"),
                       let pelvis = images.firstIndex(of: "pelvis") else { return false }
-                return thigh < skirt && skirt < pelvis
+                return thigh < skirt && (skirt < pelvis || skirt == pelvis + 1)
             }
-            expect(ordered, "\(id): the skirt in every pose, between the near thigh and the pelvis")
+            expect(ordered, "\(id): the skirt in every pose, over the near thigh and under the pelvis (or right over it seated)")
         }
         // Its walk is its own: the older, middle or the child's beat, on its legs.
         let walk = source.walkParameters(for: request(sceneParameters(), time: 1))
@@ -804,8 +805,10 @@ func checkGroundSit() {
         expect(slip < 0.5, "ground sit \(slope): the feet planted while seated (\(slip) px)")
         expect(torsoStep < 30, "ground sit \(slope): no frame jumps the torso (\(torsoStep) px)")
         expect(walking, "ground sit \(slope): walking again 12 s after it is asked for (stands up, a beat, a step)")
-        // (14 November 2026: the book a reader holds, held closer to the chest and higher than the old tick: 82 px ahead of the hip, 20 to 63 px over the knees, 56 to 62 px under the head base)
-        expect(bookAboveKnee > 12 && bookAhead > 50 && bookBelowHead > 40, "ground sit \(slope): the book held over the knees, in front, below the head")
+        // (14 November 2026: the book a reader holds, held closer to the chest and higher than the old tick: 82 px ahead of the hip, 20 to 63 px over the knees, 56 to 62 px under the head base.
+        // Since the picks lane hung it 0.12 lower in the chest's space, for the gaze on every body: 68 px ahead of the hip, 98 px under the head base, 27 px over the knees on the
+        // flat to 15 px under their top on the steep slope, where the knees rise to the book: the allowance over the knees moved from 12 px to -25 px)
+        expect(bookAboveKnee > -25 && bookAhead > 50 && bookBelowHead > 40, "ground sit \(slope): the book held at the knees, in front, below the head")
         expect(tiltLow > 5 && tiltHigh < 45, "ground sit \(slope): the book's top towards the face (\(tiltLow)…\(tiltHigh)°)")
     }
     for (posture, table) in [(Posture.resting, FigureActionTriggers.resting), (.reading, .reading)] {

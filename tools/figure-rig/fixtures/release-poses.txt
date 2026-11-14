@@ -34,12 +34,15 @@
 # (the book a reader holds, in side view, in place of a 6 px white tick; the hands closer to the chest and lower; the gaze a look-at
 # on the book, so the head is no longer bowed into the collar; the book turned to 30 degrees on the page, its line softer; the nod 0.88 of
 # its swing; the phase 2 seated picks); every other case as before.
+# Then the picks lane (14 November 2026, claude/v3-figure-picks, merged into claude/v3-figure-integration): `read_ground_idle`'s look is aimed
+# at the far hand's space and the book hangs 0.12 lower in the chest's space (the reader looks at the book on every body): `still reading`,
+# `moving reading` and `home reading 45 s` moved; every other case as before.
 still standing 8299cc0a27bf766a
 moving standing e82d1438ea93f1c8
 still walking 2f6bf09380c6df82
 moving walking 97af8ca4c7b8f7d1
-still reading 40903cdc48be6147
-moving reading 9f385cc8694f5632
+still reading fab03be2e6b6406d
+moving reading c2398bc3eb968af4
 still running 1beb0aa739ff3c77
 moving running 8c6cfd1154c1e219
 still resting 67ab90c2ea16a7d9
@@ -50,4 +53,4 @@ focus end, stretch and walk 4f199d771bdeb864
 walk changing body e9f2cc6cf8bc4318
 home standing 20 s 9b6775fd18714c7e
 home resting 20 s 8e0ca36ea2ed5878
-home reading 45 s 8876c83fc43a3b3a
+home reading 45 s 7a3aa5ca5c7cd863
