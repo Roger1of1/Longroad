@@ -334,7 +334,9 @@ struct ClipKinematics: Sendable {
     /// 30 steps, then bisected: continuous), and the more so the nearer the hips are to the ground (`share`: 0 from 1.7 lab units
     /// of hip height up, so every action on the feet is as it was, to 1 under 0.5). Only a hand whose target is below the shoulder.
     func opened(_ target: Vec2, arm i: Int, hand: Bool, rot: Double?, fold: FigureClip.Fold?, soft: Double, _ j: LabJoints) -> Vec2 {
-        let share = 1 - RigMath.ramp(j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX)), 0.5, 1.7)
+        // the hips' height against the body's leg: the thresholds are the reference's, a body of another size scales them (the lab's `RT.k`)
+        let body = K.leg / RigSkeleton.reference.leg
+        let share = 1 - RigMath.ramp((j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))) / body, 0.5, 1.7)
         let shoulder = j.arms[i].shoulder
         guard share > 0, target.y < shoulder.y else { return target }
         func margin(_ point: Vec2) -> Double {

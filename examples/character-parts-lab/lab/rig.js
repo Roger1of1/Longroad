@@ -2692,7 +2692,8 @@ function createActionPlayer(ART, WALKS, opts) {
   // to the ground (0 from 1.7 units of hip height up: every action on the feet is as it was).
   function openedHand(J, i, p, tg) {
     const sh = J.arm[i].shoulder, u = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const share = 1 - u(J.hip.y - groundY(J.hip.x), 0.5, 1.7);
+    const body = RT ? RT.k : 1;   // the hips' height against the body's leg: the thresholds are the reference's, a body of another size scales them
+    const share = 1 - u((J.hip.y - groundY(J.hip.x)) / body, 0.5, 1.7);
     if (!(share > 0) || !(p.y < sh.y)) return p;
     const RAD = Math.PI / 180;
     const margin = pt => {
