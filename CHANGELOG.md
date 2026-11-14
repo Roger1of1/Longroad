@@ -17,6 +17,12 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The child's coat without the arm's painted shadow (14 November 2026; branch `claude/v3-figure-art`, lane of `claude/product-v3`;
+  Roger: "主要是你要修补（隐去）一些根据特定动作儿发生的细节"): the illustrator's coat carried the near arm's shadow, which stayed behind as
+  a stain wherever the arm left it (the walk's back swing, the run, every seat). `fill_coat_shadow.py` lifts it out with her own
+  coat wash at build time (interim art, recorded in `figure-parts.json`; the art brief asks her for the coat painted evenly).
+  Changed outputs: None (`figure-part-torso.png` changed its colours, not its alpha; no engine, pose digest or seam moved;
+  SceneRendering's version stays 3.22.0, unreleased).
 - Product v3, the scene Home's notes, second version (13 November 2026; branch `claude/v3-scene`; Roger: the marks on the main
   screen lack a focal point; D-UI-20): one line a note, tied to what it names by a thin leader (the sky's piece, the figure's
   head, the slope's line, the feet); the second lines moved to the notebook; `SceneAnnotationLayout` places them by rule.
