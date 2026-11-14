@@ -156,6 +156,17 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - 10 November 2026, the figure's age: relative to the person's own state and different every day, playful ("年轻人不注意身体饮食
   也能显示为老年，老年人健康相对自己也能活出小孩一天"). Home today reads as unclear and without a visual focus to him; some
   people dislike notebook-style apps, and much information makes that worse.
+- 14 November 2026, on the option D prototype's nine clips: the figure's actions must show the body's state, not exist for the sake
+  of a pose. In his words (said in Chinese; the original wording was relayed to the audit lane only in translation, so add it here
+  from that session): "Many actions are wasted effort and only make trouble for ourselves. Some are necessary — blinking, yawning —
+  because they show a tired body state. The sad walk gives off negative energy; users certainly won't want to see it. … The sweater
+  showing while walking makes basically no difference; don't gild the lily. So we need a big pruning: find which interactions/poses
+  are truly useful and show the body state … mapping specific ages/states to specific actions. For example, the old man walks and
+  then needs to sit down; the middle-aged man, while walking, may put a hand on his lower back, or rest a moment; the child can walk
+  more lively. Each age group needs a truly meaningful walking pack with matching interaction experience; otherwise it's wasted
+  work." So: no negative-looking states (tired, never sad), nothing "out of nowhere" (a cheer, a point at the sky, a wave), no detail
+  nobody will notice; each age its own walk and the few actions that age and energy explain. The audit and the per-age packs:
+  [research/2026-11-14-action-pruning.md](research/2026-11-14-action-pruning.md).
 
 ## People
 
