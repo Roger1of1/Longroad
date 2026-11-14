@@ -48,7 +48,9 @@ POSTURE = {"walking": "走路", "standing": "站着", "resting": "歇着", "read
 CLIP = {"idle_breathe": "呼吸", "nod": "点头", "look_around": "左右张望", "look_up_sky": "抬头看天", "deep_breath": "深呼吸",
         "yawn": "打哈欠", "shift_weight": "换重心", "stretch": "伸懒腰", "shrug": "耸肩", "scratch_head": "挠头",
         "shade_eyes": "手搭凉棚远望", "kick_stone": "踢石子", "wipe_sweat": "擦汗", "wave": "挥手", "sit_down": "坐下",
-        "sit_idle": "坐着", "stand_up": "站起来"}
+        "sit_idle": "坐着", "stand_up": "站起来", "hand_on_back": "扶腰", "shoulder_roll": "活动肩颈", "cane_rest": "拄拐歇一下",
+        "bounce_toes": "踮脚弹两下", "seat_yawn": "坐着打哈欠", "seat_doze": "坐着打盹", "seat_deep_breath": "坐着深呼吸",
+        "read_glance_up": "看书时抬头", "hands_on_knees": "弯腰扶膝喘气"}
 INK = {False: (60, 52, 44), True: (226, 214, 196)}
 PAPER = {False: (246, 240, 228), True: (42, 36, 28)}
 

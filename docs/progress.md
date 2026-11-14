@@ -42,8 +42,8 @@ both hands on the cane, its tip planted), `bounce_toes` (the child day), `seat_y
 hips, the feet and the book). Their tracks, masks, measures and honest ratings are in `clips/LIBRARY.md`; the cut's 20 clips are marked
 retired there and stay in `clips/` and the bundle. Measured (`Tests/FigureRigTests/StateClipsTests.swift`): the seated two over the
 resting and reading seats on all four slope tiers and three bodies keep the hips and feet still, the near hand at most 15 PSD px a
-frame and every kick under 8 px; the older man's cane tip stays on the ground through `cane_rest`, `yawn`, `deep_breath` and
-`stretch` on every tier (`yawn` plays clean with the cane; `stretch` reads as a one-armed reach). **Found, not fixed (a fault of the
+frame and every kick under 8 px; the older man's cane tip stays on the ground (within 1 px) through `cane_rest`, `yawn`,
+`deep_breath` and `stretch` on every tier (`yawn` plays clean with the cane; `stretch` reads as a one-armed reach). **Found, not fixed (a fault of the
 seat, not of these clips):** the grown-up's resting seat (`sit_ground_idle` on his body) turns his elbows over by itself on the gentle,
 uphill and steep tiers, his far hand jumping about 22, 160 and 230 PSD px in a frame (his reading seat is clean). `walk-variants.json`
 gains `childDay` (C with about half the way to `child`: a 1.00 s beat, lift 0.28, arms 28°, lean 1.5°) and FigureRig
@@ -51,7 +51,10 @@ gains `childDay` (C with about half the way to `child`: a 1.00 s beat, lift 0.28
 (`.normal`, `.heavy`: 0.24–0.36 s blinks that close fast and open slowly, and three blinks in ten hold the half lid 0.6–1.2 s),
 `Options.blinkProfile`, and `setBlinkProfile(_:)` on a live player and on `FigureActionStage` (also `FigureDirector`), seeded, in the
 lab's `rig.js` too (golden sequence `opt_heavy_blinks`). No engine, storage or SceneRendering output change, so no version moves;
-the FigureRig goldens were regenerated (two new sequences, the new clips' stills).
+the FigureRig goldens were regenerated (two new sequences, the new clips' stills). Linux: `clip_check.js` (39 clips, 0 errors),
+`test_player.js` (48), `ci-tests.sh --small-stack` (516 tests), `intake.py --check`, `app-probe/run.sh check` (release poses as
+before), `linux-check/run.sh --filter FigureRig` (212 tests) and `app-typecheck/run-all.sh` (41 of 42 units clean; the 6 known
+UITests gaps) all green; not yet run on the Mac.
 
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
 under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them

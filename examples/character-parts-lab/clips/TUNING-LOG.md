@@ -40,9 +40,10 @@ Each entry:
   made a velocity break of 203 px/s per step: now smooth, the head leading).
 - Checks: `make`'s verdict "ready to show" on each but `cane_rest` (on the reference its far arm cannot reach the cane: written for the
   older man); `clip_check.js` 0 errors; over the ground seat (resting and reading, 0/5/11/18°, the reference, the grown-up and the older
-  man) the hips and the feet still, the near hand at most 15 PSD px a frame, the largest kick 7 px, the elbows folded forward, except
-  the grown-up's resting seat on 11° and 18°, whose own loop turns his elbows over without any pick; the older man's cane tip planted
-  (0 px off the ground, 0 px slid) through `cane_rest`, `yawn`, `deep_breath` and `stretch` on all four tiers.
+  man) the hips and the feet still, the near hand at most 15 PSD px a frame, the largest kick 7.2 px, the elbows folded forward, except
+  the grown-up's resting seat on 5°, 11° and 18°, whose own loop turns his elbows over without any pick; the older man's cane tip
+  planted (at most 0.9 px off the ground and 0.3 px slid, `deep_breath` on the flat tier; 0 px in the rest) through `cane_rest`,
+  `yawn`, `deep_breath` and `stretch` on all four tiers.
 - Judgement: `bounce_toes`, `seat_yawn` and `cane_rest` (on the older man) read at a glance; `seat_doze` reads, quietly at Home's
   size; `hand_on_back` reads as a hand on the lower back but the side view puts the elbow out behind the shoulder blades;
   `shoulder_roll` reads as a neck stretch, the roll itself barely shows from the side.
