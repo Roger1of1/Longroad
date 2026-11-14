@@ -2539,15 +2539,24 @@ function createActionPlayer(ART, WALKS, opts) {
     return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0, rot: s.rot, reach: s.reach, fold: s.fold, eyes: s.eyes, space: s.space };
   }
   // A hand resting on a leg (14 November 2026, the calm figure's seat; FigureRig's ClipKinematics.resting(onLeg:)): a target on the
-  // thigh or the shin that lies nearer the shoulder than MIN_ARM_REACH of the arm's length (a knee raised towards the chest, on a long
-  // thigh) is carried round the knee until it lies along the shin, then down the shin (at most 0.7 of its length): the least carry that
-  // holds the reach, none for a target that already does. Otherwise the two-bone arm folds shut and its strips fan out at the elbow.
-  const MIN_ARM_REACH = 0.36;
-  function restingOnLeg(J, i, p, space) {
+  // thigh or the shin whose arm (reached as reachHand will) would throw its elbow back of straight down by more than MAX_ELBOW_BACK
+  // degrees or fold it sharper than MIN_ELBOW_ANGLE (a knee raised towards the chest, on a long thigh, folds the arm shut and the elbow
+  // out behind the back) is carried round the knee until it lies along the shin, then down the shin: the least carry that holds the
+  // limits, none for a target that already does. Otherwise the strips of the folded limb fan out at the elbow and the shoulder.
+  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 40;
+  function restingOnLeg(J, i, p, space, tg) {
     const m = /^(thigh|shin)([01])$/.exec(space || '');
     if (!m) return p;
-    const leg = J.leg[+m[2]], sh = J.arm[i].shoulder, need = MIN_ARM_REACH * (K.ARM[i].UARM + K.ARM[i].FARM);
-    if (Math.hypot(p.x - sh.x, p.y - sh.y) >= need) return p;
+    const leg = J.leg[+m[2]], limit = Math.tan(MAX_ELBOW_BACK * D2R), cosLimit = Math.cos(MIN_ELBOW_ANGLE * D2R);
+    const folded = pt => {
+      const T = { ...J, arm: J.arm.map(a => ({ ...a })) };
+      K.armReach(T, i, pt, 1, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
+      const a = T.arm[i], ux = a.shoulder.x - a.elbow.x, uy = a.shoulder.y - a.elbow.y, fx = a.wrist.x - a.elbow.x, fy = a.wrist.y - a.elbow.y;
+      const ex = a.elbow.x - a.shoulder.x, ey = a.elbow.y - a.shoulder.y;
+      const cosElbow = (ux * fx + uy * fy) / Math.max(Math.hypot(ux, uy) * Math.hypot(fx, fy), 1e-9);
+      return (ex < 0 && -ex > limit * -ey) || (ey > 0 && ex < 0) || cosElbow > cosLimit;
+    };
+    if (!folded(p)) return p;
     const thigh = { x: leg.knee.x - J.hip.x, y: leg.knee.y - J.hip.y }, shin = { x: leg.ankle.x - leg.knee.x, y: leg.ankle.y - leg.knee.y };
     const tl = Math.hypot(thigh.x, thigh.y), sl = Math.hypot(shin.x, shin.y);
     if (tl < 1e-9 || sl < 1e-9) return p;
@@ -2555,15 +2564,15 @@ function createActionPlayer(ART, WALKS, opts) {
     const offset = { x: p.x - leg.knee.x, y: p.y - leg.knee.y }, along = { x: shin.x / sl, y: shin.y / sl };
     let carried = p;
     for (let step = 1; step <= 60; step++) {
-      const mm = step / 30, r = rot(offset, turn * Math.min(mm, 1)), t = Math.max(mm - 1, 0) * sl * 0.7;
+      const mm = step / 30, r = rot(offset, turn * Math.min(mm, 1)), t = Math.max(mm - 1, 0) * sl;
       carried = { x: leg.knee.x + r.x + along.x * t, y: leg.knee.y + r.y + along.y * t };
-      if (Math.hypot(carried.x - sh.x, carried.y - sh.y) >= need) break;
+      if (!folded(carried)) break;
     }
     return carried;
   }
   // A hand towards its target: version 1's wrist IK, or (version 2) with the hand's angle set or its end landing on the target
   function reachHand(J, e, tg, w) {
-    const i = +e[4], p = restingOnLeg(J, i, toWorld(tg.org, tg.x, tg.y), tg.space);
+    const i = +e[4], p = restingOnLeg(J, i, toWorld(tg.org, tg.x, tg.y), tg.space, tg);
     if (tg.rot === undefined && tg.reach !== 'hand') K.armTo(J, i, p, w, o.armSoft, tg.fold);
     else K.armReach(J, i, p, w, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
   }

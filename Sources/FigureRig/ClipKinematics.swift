@@ -251,29 +251,42 @@ struct ClipKinematics: Sendable {
 
     // MARK: A hand resting on a leg
 
-    /// The least share of the arm's length (upper arm and forearm) a hand resting on a leg may lie from its shoulder
-    /// (14 November 2026, "the seat is broken for the grown-up"). A target on the thigh was authored on the child; on a body whose
-    /// thigh is long beside its trunk, and on a slope that turns the thigh up towards the chest (the seat's knees rise with the
-    /// ground), the knee comes so near the shoulder that the two-bone arm folds shut (the elbow's interior angle under 40 degrees, the
-    /// share of the arm's length 0.11 for the grown-up on 18 degrees): the strips of a limb folded that far fan out at the elbow and the
-    /// shoulder, the sleeve fringes, and the arm reads as a broken one. The child's seat holds 0.38 or more on every slope.
-    static let minArmReach = 0.36
+    /// What a hand resting on a leg may ask of its arm (14 November 2026, "the seat is broken for the grown-up"): the upper arm no
+    /// further back of straight down than `maxElbowBack` degrees and the elbow no sharper than `minElbowAngle`. A target on the thigh
+    /// was authored on the child; on a body whose thigh is long beside its trunk, and on a slope that turns the thigh up towards the
+    /// chest (the seat's knees rise with the ground), the knee comes so near the shoulder that the two-bone arm folds shut and throws
+    /// its elbow out behind the back, level with the shoulder (the grown-up from 5 degrees up: the elbow 56 to 90 degrees back of down
+    /// at 26 to 40 degrees, the wrist 0.11 to 0.28 of the arm's length from the shoulder; the older man on 18 degrees at 29 to 37
+    /// degrees): the strips of a limb folded that far fan out at the elbow and the shoulder, a yellow hood behind the shoulder, a
+    /// fringe on the sleeve, an arm that reads as a broken one. The child's seat is at 53 degrees back and 45 degrees of elbow on
+    /// 18 degrees, the steepest of any seat of its own, so it is as it was.
+    static let maxElbowBack = 56.0
+    static let minElbowAngle = 40.0
 
-    /// `target`, a hand's goal in a leg's space (`thigh0`, `shin0`, `thigh1`, `shin1`), kept where the arm `i` of `j` need not fold
-    /// shut: when it lies nearer the shoulder than `minArmReach` of the arm's length it is carried round the knee until it lies along
-    /// the shin, then down the shin (at most 0.7 of its length), the way a hand resting on a raised knee comes to rest on the shin
-    /// when the knee is too near the chest. The least carry that holds the reach; none for a target that already does (every pose of
-    /// the child on gentle and flatter ground), so the carry grows from nothing as the slope steepens and no pose pops. The legs are
-    /// solved before the hands, so `j` has the knee and the ankle. Other spaces: `target`.
-    func resting(onLeg target: Vec2, space: FigureClip.Space, arm i: Int, _ j: LabJoints) -> Vec2 {
+    /// `target`, a hand's goal in a leg's space (`thigh0`, `shin0`, `thigh1`, `shin1`), kept where the arm `i` that reaches it (as
+    /// `reach` will, with the same `hand`, `rot` and `fold`) stays within those limits: otherwise the target is carried round the
+    /// knee until it lies along the shin, then down the shin (at most its length), the way a hand resting on a raised knee comes to
+    /// rest on the shin when the knee is too near the chest. The least carry that holds the limits; none for a target that already
+    /// does (every pose of the child), so the carry grows from nothing as the slope steepens and no pose pops. About proportions
+    /// only: the bones' lengths and the body's own knee, shin and shoulder. The legs are solved before the hands, so `j` has the knee
+    /// and the ankle. Other spaces: `target`.
+    func resting(onLeg target: Vec2, space: FigureClip.Space, arm i: Int, hand: Bool, rot: Double?, fold: FigureClip.Fold?, soft: Double,
+                 _ j: LabJoints) -> Vec2 {
         let leg: LabJoints.Leg
         switch space {
         case .thigh0, .shin0: leg = j.legs.near
         case .thigh1, .shin1: leg = j.legs.far
         default: return target
         }
-        let shoulder = j.arms[i].shoulder, need = Self.minArmReach * (K.arms[i].upperArm + K.arms[i].forearm)
-        guard (target - shoulder).length < need else { return target }
+        let limit = tan(Self.maxElbowBack * RigMath.degree), cosLimit = cos(Self.minElbowAngle * RigMath.degree)
+        func folded(_ point: Vec2) -> Bool {
+            var trial = j
+            reach(&trial, i, to: point, weight: 1, soft: soft, hand: hand, rot: rot, fold: fold)
+            let a = trial.arms[i], upper = a.shoulder - a.elbow, fore = a.wrist - a.elbow, e = a.elbow - a.shoulder   // y up
+            let cosElbow = upper.dot(fore) / max(upper.length * fore.length, 1e-9)
+            return (e.x < 0 && -e.x > limit * -e.y) || (e.y > 0 && e.x < 0) || cosElbow > cosLimit
+        }
+        guard folded(target) else { return target }
         let thigh = leg.knee - j.hip, shin = leg.ankle - leg.knee
         guard thigh.length > 1e-9, shin.length > 1e-9 else { return target }
         let turn = atan2(thigh.cross(shin), thigh.dot(shin)) / RigMath.degree   // from the thigh's direction to the shin's
@@ -281,8 +294,8 @@ struct ClipKinematics: Sendable {
         var carried = target
         for step in 1...60 {
             let m = Double(step) / 30   // 0...1: round the knee; 1...2: down the shin
-            carried = leg.knee + RigMath.rotate(offset, turn * min(m, 1)) + along * (max(m - 1, 0) * shin.length * 0.7)
-            if (carried - shoulder).length >= need { break }
+            carried = leg.knee + RigMath.rotate(offset, turn * min(m, 1)) + along * (max(m - 1, 0) * shin.length)
+            if !folded(carried) { break }
         }
         return carried
     }
