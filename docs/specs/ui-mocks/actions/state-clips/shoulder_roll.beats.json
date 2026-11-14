@@ -1,0 +1,110 @@
+{
+  "format": "longroad-motion-beats",
+  "version": 1,
+  "prompt": "中年人肩颈有点僵：低头拉一拉后脖子，再抬头，肩膀慢慢往上、往后、往下转一圈，再小转一圈",
+  "name": "shoulder_roll",
+  "title": "活动肩颈",
+  "note": "The grown-up loosening a stiff neck and shoulders (the action pruning, 14 November 2026: the middle pack's fine standing pick, stiffness). A side view cannot turn the head about the vertical, so the neck's part is a stretch in pitch: the chin drops slowly towards the chest and is held a moment, eyes half closed; then the head comes up as both shoulders roll: up and a little forward, back with the chest opening, down past rest on a breath out; then a smaller second roll of the shoulders alone, the far one a few frames behind; settle. The arms keep the stand's hang from the rolling shoulders (drifting a little), so they rise and fall with them. A gesture of the shoulders, the chest, the neck and the head.",
+  "reference": "deep_breath",
+  "labels": [
+    "深呼吸",
+    "活动肩颈"
+  ],
+  "start": "stand",
+  "beats": [
+    {
+      "pose": {
+        "neck.rot": 11,
+        "head.rot": 9,
+        "chest.rot": 1.5,
+        "shoulder0.y": -0.012,
+        "shoulder1.y": -0.012
+      },
+      "after": 1.1,
+      "eye": "half"
+    },
+    {
+      "adjust": {
+        "neck.rot": 1.5,
+        "head.rot": 1.5
+      },
+      "after": 0.45
+    },
+    {
+      "pose": {
+        "neck.rot": -1.5,
+        "head.rot": -5,
+        "chest.rot": -0.5,
+        "shoulder0.x": 0.05,
+        "shoulder0.y": 0.11,
+        "shoulder1.x": 0.045,
+        "shoulder1.y": 0.1
+      },
+      "after": 0.9,
+      "eye": null
+    },
+    {
+      "pose": {
+        "neck.rot": -1,
+        "head.rot": -4,
+        "chest.rot": -4.5,
+        "shoulder0.x": -0.07,
+        "shoulder0.y": 0.075,
+        "shoulder1.x": -0.062,
+        "shoulder1.y": 0.068
+      },
+      "after": 0.62
+    },
+    {
+      "pose": {
+        "neck.rot": 1,
+        "head.rot": 0,
+        "chest.rot": 0.8,
+        "shoulder0.x": -0.01,
+        "shoulder0.y": -0.022,
+        "shoulder1.x": -0.01,
+        "shoulder1.y": -0.02
+      },
+      "after": 0.8,
+      "hold": 0.1
+    },
+    {
+      "pose": {
+        "neck.rot": 0,
+        "head.rot": -1.5,
+        "chest.rot": -1.5,
+        "shoulder0.x": -0.04,
+        "shoulder0.y": 0.06,
+        "shoulder1.x": -0.034,
+        "shoulder1.y": 0.052
+      },
+      "after": 0.58
+    },
+    {
+      "pose": {
+        "neck.rot": 0.5,
+        "head.rot": -0.5,
+        "chest.rot": 0.5,
+        "shoulder0.x": 0.005,
+        "shoulder0.y": -0.012,
+        "shoulder1.x": 0.005,
+        "shoulder1.y": -0.01
+      },
+      "after": 0.72
+    },
+    {
+      "pose": "rest",
+      "after": 0.6
+    }
+  ],
+  "edits": [
+    {
+      "op": "delay",
+      "bones": "shoulder1",
+      "frames": 3
+    }
+  ],
+  "options": {
+    "seed": 3
+  }
+}

@@ -19,6 +19,8 @@ struct ClipFixture: Decodable {
         let front: Int?
         let cut: [String]?
         let fade: Double?
+        /// `blinkProfile`'s profile ("normal", "heavy").
+        let profile: String?
     }
 
     struct Leg: Decodable {
@@ -137,6 +139,7 @@ struct ClipFixture: Decodable {
         let blinkShape: String?
         let breath: Double?
         let breeze: Double?
+        let blinkProfile: String?
 
         /// As the Swift player's options.
         var options: FigureActionPlayer.Options {
@@ -147,6 +150,7 @@ struct ClipFixture: Decodable {
             if let blinkShape { o.blinkShape = FigureActionPlayer.BlinkShape(rawValue: blinkShape)! }
             if let breath { o.breath = breath }
             if let breeze { o.breeze = breeze }
+            if let blinkProfile { o.blinkProfile = FigureActionPlayer.BlinkProfile(rawValue: blinkProfile)! }
             return o
         }
     }
@@ -325,6 +329,7 @@ struct ClipReplay {
             case "stop": player.stopWalking()
             case "walk": player.startWalking()
             case "cut": player.cut(track: Self.track(c.track), fade: c.fade)
+            case "blinkProfile": player.setBlinkProfile(FigureActionPlayer.BlinkProfile(rawValue: c.profile!)!)
             default: fatalError("unknown command \(c.op)")
             }
             next += 1

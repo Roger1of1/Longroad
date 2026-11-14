@@ -857,6 +857,37 @@ test('blinkShape asymmetric (opt-in): closing fast, opening slowly, 0.16-0.24 s;
   assert.throws(() => R.createActionPlayer(ART, WALKS, { blinkShape: 'slow' }), /blinkShape/);
 });
 
+test('blinkProfile heavy: longer blinks that close fast and open slowly, now and then a half-lid hold; normal as before; setBlinkProfile on a live player', () => {
+  const runs = (blinkProfile, change) => { const p = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 3, clips: {}, ...(blinkProfile ? { blinkProfile } : {}) }); p.startStanding(0);
+    const out = []; for (let k = 0; k < 240 * 60; k++) { if (change && k === change.at) p.setBlinkProfile(change.to); out.push(p.update(1 / 240).swaps.features || null); } return { out, p }; };
+  const blinks = seq => { const list = []; let cur = null; seq.forEach((v, k) => { if (v && !cur) { cur = { start: k, states: [] }; list.push(cur); } if (cur) { if (v) cur.states.push(v); else cur = null; } }); return list; };
+  const normal = runs(undefined).out, plain = runs('normal').out;
+  assert.deepStrictEqual(plain, normal, 'blinkProfile normal is the default');
+  const heavy = blinks(runs('heavy').out), even = blinks(normal);
+  assert(heavy.length >= 8, `${heavy.length} heavy blinks in a minute`);
+  let held = 0;
+  for (const b of heavy) {
+    const closed = b.states.indexOf('eyesClosed'), reopen = b.states.lastIndexOf('eyesClosed'), shut = (reopen - closed + 1) / 240;
+    // Closed for 0.40 of 0.24-0.36 s (0.096-0.144 s, against 0.04-0.06 s), the half lid first for 0.15 and after for 0.45 at least
+    assert(closed >= 0 && shut >= 0.095 && shut <= 0.145, `closed for ${shut} s`);
+    assert(closed / 240 <= 0.36 * 0.15 + 1e-9, `half ${closed / 240} s before closing`);
+    const after = (b.states.length - reopen - 1) / 240;
+    if (after > 0.36 * 0.45 + 0.01) { held++; assert(after >= 0.6 + 0.24 * 0.45 - 0.01 && after <= 1.2 + 0.36 * 0.45 + 0.01, `a hold of ${after} s`); }
+  }
+  assert(held >= 1 && held <= heavy.length / 2, `${held} half-lid holds in ${heavy.length} blinks`);
+  assert(Math.max(...even.map(b => b.states.length)) / 240 <= 0.151, 'normal blinks stay 0.10-0.15 s');
+  // Switched on a live player: the blinks up to the switch are the normal ones, every blink that starts after it is heavy
+  const at = 240 * 20, { out: switched, p } = runs(undefined, { at, to: 'heavy' });
+  assert.strictEqual(p.blinkProfile, 'heavy');
+  assert.deepStrictEqual(switched.slice(0, at), normal.slice(0, at), 'before the switch: as the normal player');
+  for (const b of blinks(switched).filter(x => x.start > at + 240)) assert(b.states.length / 240 >= 0.239, `a blink after the switch lasts ${b.states.length / 240} s`);
+  // Deterministic: the same seed and calls give the same eyes; reset keeps the profile
+  assert.deepStrictEqual(runs('heavy').out, runs('heavy').out);
+  p.reset(); assert.strictEqual(p.blinkProfile, 'heavy');
+  assert.throws(() => R.createActionPlayer(ART, WALKS, { blinkProfile: 'sleepy' }), /blinkProfile/);
+  assert.throws(() => p.setBlinkProfile('drowsy'), /blinkProfile/);
+});
+
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {
   const v1 = R.createRig(ART, WALKS), v2 = R.createRig(ART, WALKS, { parts: 'v2' });
   for (const b of R.RIG_BONES) assert(v1.boneInfo[b] && v1.boneInfo[b].label && v1.boneInfo[b].keyable, b);

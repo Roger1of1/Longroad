@@ -83,6 +83,13 @@ enum PlayerTuning {
     static let blinkDuration = (0.1, 0.15)
     static let blinkDouble = 0.15
     static let blinkDoubleGap = 0.15
+    /// The heavy blink profile (`FigureActionPlayer.BlinkProfile.heavy`; the lab's `blinkHeavy…`): the blink's length over the drawn
+    /// one, the share of it half closed before the lid closes and the share at which it starts to open, the chance that the lid then
+    /// holds half closed, and how long (s). Longer blinks and a slow reopening mark sleepiness (Schleicher et al. 2008).
+    static let heavyBlinkLength = 2.4
+    static let heavyBlinkPhases = (0.15, 0.55)
+    static let heavyBlinkHoldChance = 0.3
+    static let heavyBlinkHold = (0.6, 1.2)
     /// Soft reach of the clips' IK: legs and arms.
     static let legSoft = 0.997
     static let armSoft = 0.99

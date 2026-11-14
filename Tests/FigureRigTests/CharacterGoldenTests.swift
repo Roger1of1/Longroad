@@ -224,6 +224,7 @@ struct CharacterGoldenTests {
                 case "stop": player.stopWalking()
                 case "walk": player.startWalking()
                 case "cut": player.cut(track: ClipReplay.track(c.track), fade: c.fade)
+                case "blinkProfile": player.setBlinkProfile(FigureActionPlayer.BlinkProfile(rawValue: c.profile ?? "")!)
                 default: Issue.record("unknown command \(c.op)")
                 }
                 next += 1

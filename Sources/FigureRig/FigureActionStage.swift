@@ -294,6 +294,17 @@ public struct FigureActionStage: Sendable {
         if time.isFinite { quietUntil = max(quietUntil, time) }
     }
 
+    /// The blink profile of the stage's player now (`FigureActionPlayer.BlinkProfile`; `.normal` when the stage is made).
+    public var blinkProfile: FigureActionPlayer.BlinkProfile { engine.blinkProfile }
+
+    /// Changes the blink profile of the running player (the director's for the director program), whatever the program: a tired
+    /// body's heavy blinks (the action pruning, 14 November 2026). The player's options are fixed when the stage is made; this is
+    /// the one that changes live. The next blink to start takes it; deterministic as the blinks are.
+    public mutating func setBlinkProfile(_ profile: FigureActionPlayer.BlinkProfile) {
+        player.setBlinkProfile(profile)
+        director?.setBlinkProfile(profile)
+    }
+
     /// Whether the stage plays `cue` now: the triggers program every cue; a posture with a trigger table, until it is left, the
     /// cues that fit its hold: `focusEnded` (a stretch, from the stand) on a standing hold, `longSeated` on a seated one. The
     /// other programs play none.

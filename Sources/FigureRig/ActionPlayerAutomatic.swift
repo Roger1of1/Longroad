@@ -182,6 +182,11 @@ struct Automatic: Sendable {
     static let eyesClosed = "eyesClosed"
 
     var blinkRandom: Mulberry32
+    /// The heavy blinks' half-lid holds (whether a blink holds, and for how long), from a generator of their own (seed ^ 0x2C1B3C6D),
+    /// so the blinks' own draws are as before.
+    var heavyRandom: Mulberry32
+    /// The blink profile now (`FigureActionPlayer.setBlinkProfile(_:)`): the next blink to start takes it.
+    var blinkProfile: FigureActionPlayer.BlinkProfile
     var breathRandom: Mulberry32
     var exitRandom: Mulberry32
     /// The layered idle's phases (radians, one per `idleLayers`), from a generator of their own (seed ^ 0x27D4EB2F).
@@ -202,6 +207,9 @@ struct Automatic: Sendable {
     var blinkStart = -1.0
     var blinkDuration = 0.0
     var blinkDouble = false
+    /// The current blink is a heavy one, and how long its lid then stays half closed (s; 0 for none).
+    var blinkHeavy = false
+    var blinkHold = 0.0
     var farm = Sides(DampedSpring(), DampedSpring())
     var hand = Sides(DampedSpring(), DampedSpring())
     var bow = Sides(DampedSpring(), DampedSpring())
@@ -224,8 +232,10 @@ struct Automatic: Sendable {
     }
 
     /// The draws the lab makes when the player is created (or reset): the first breath's length, then the first blink's time.
-    init(seed: UInt32) {
+    init(seed: UInt32, blinkProfile: FigureActionPlayer.BlinkProfile = .normal) {
         blinkRandom = Mulberry32(seed: seed)
+        heavyRandom = Mulberry32(seed: seed ^ 0x2C1B_3C6D)
+        self.blinkProfile = blinkProfile
         breathRandom = Mulberry32(seed: seed ^ 0x9E37_79B9)
         exitRandom = Mulberry32(seed: seed ^ 0x85EB_CA6B)
         var idleRandom = Mulberry32(seed: seed ^ 0x27D4_EB2F)
@@ -248,10 +258,14 @@ struct Automatic: Sendable {
     }
 
     /// The eyes during a blink: half closed for its first and last 30 %, closed between; `asymmetric` (closing fast, opening
-    /// slowly): half for the first 20 %, closed to 50 %, half for the last 50 %; nil between blinks.
+    /// slowly): half for the first 20 %, closed to 50 %, half for the last 50 %; a heavy blink: half for its first 15 %, closed to
+    /// 55 %, half for the rest and through its hold; nil between blinks.
     func blinkState(clock: Double, shape: FigureActionPlayer.BlinkShape = .even) -> String? {
         guard blinkStart >= 0 else { return nil }
         let u = (clock - blinkStart) / blinkDuration
+        if blinkHeavy {
+            return u < PlayerTuning.heavyBlinkPhases.0 || u >= PlayerTuning.heavyBlinkPhases.1 ? Self.eyesHalf : Self.eyesClosed
+        }
         if shape == .asymmetric { return u < 0.2 || u >= 0.5 ? Self.eyesHalf : Self.eyesClosed }
         return u < 0.3 || u > 0.7 ? Self.eyesHalf : Self.eyesClosed
     }
@@ -266,16 +280,26 @@ extension FigureActionPlayer {
             auto.breathPeriod = auto.nextBreathPeriod()
         }
         guard options.blinks else { return }
-        if auto.blinkStart >= 0 && clock >= auto.blinkStart + auto.blinkDuration {
-            let end = auto.blinkStart + auto.blinkDuration
+        if auto.blinkStart >= 0 && clock >= auto.blinkStart + auto.blinkDuration + auto.blinkHold {
+            let end = auto.blinkStart + auto.blinkDuration + auto.blinkHold
             auto.blinkStart = -1
             auto.blinkNext = end + (auto.blinkDouble ? PlayerTuning.blinkDoubleGap : auto.blinkRandom.uniform(PlayerTuning.blinkGap))
         }
         if auto.blinkStart < 0 && clock >= auto.blinkNext {
             auto.blinkStart = auto.blinkNext
-            // (an asymmetric blink lasts 1.6 times the drawn length, from the same draw: the schedule draws as before)
-            auto.blinkDuration = auto.blinkRandom.uniform(PlayerTuning.blinkDuration) * (options.blinkShape == .asymmetric ? 1.6 : 1)
+            auto.blinkHeavy = auto.blinkProfile == .heavy
+            // (an asymmetric blink lasts 1.6 times the drawn length, a heavy one `heavyBlinkLength` times, from the same draw: the
+            // schedule draws as before)
+            let length = auto.blinkHeavy ? PlayerTuning.heavyBlinkLength : options.blinkShape == .asymmetric ? 1.6 : 1
+            auto.blinkDuration = auto.blinkRandom.uniform(PlayerTuning.blinkDuration) * length
             auto.blinkDouble = auto.blinkRandom.next() < PlayerTuning.blinkDouble
+            auto.blinkHold = 0
+            if auto.blinkHeavy {
+                // A heavy blink draws whether its lid then holds half closed, and for how long, from its own generator.
+                let held = auto.heavyRandom.next() < PlayerTuning.heavyBlinkHoldChance
+                let hold = auto.heavyRandom.uniform(PlayerTuning.heavyBlinkHold)
+                if held { auto.blinkHold = hold }
+            }
         }
     }
 
