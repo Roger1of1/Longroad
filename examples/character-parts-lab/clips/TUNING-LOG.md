@@ -20,6 +20,32 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-11-14 · `sit_ground_down` and `sit_ground_up` (re-choreographed) · "这个姿势还是穿透模型了，你要深度理解每个部位的作用 … 现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做"
+
+- Status: shown to the lead on `claude/v3-figure-motion`; Roger has not seen it. Written to `clips/` with the old files frozen
+  (`docs/specs/ui-mocks/actions/tuning-examples/sources/sit_ground_down.before-2026-11-14.json`, `sit_ground_up.before-2026-11-14.json`)
+  so old can be shown against new; he can still refuse.
+- Read as: the figure's stop, sitting down on the ground, settling, and later rising and walking on were stiff: nine frames of the same
+  standing pose before the lowering, a squat on the toes with the torso a 45-degree plank and both arms hanging, the hand reaching the
+  ground as the hips were already falling, a landing with no weight, a face that never changed, even timing. The sheets are
+  `clips/choreo/*.choreo.json` (format `longroad-choreo`, compiled by `tools/choreo.js`): beats with times and every channel's keys,
+  because the beat sheets of `motion.js` start standing or seated gestures and cannot start from the stand and end on the ground with
+  hip, foot and hand targets in ground space.
+- Before: `stats sit_ground_down`: 3.33 s, two moves, the head moving in a straight line, the weight 68 px behind the feet at 2.4 s.
+  The stage stood a dead beat of 0.8 s first; the lowering leaned 46 degrees (pelvis 30 + chest 16).
+- Variants: one reading, by the animator's own direction: the beat is part of the clip (the weight arrives, the head and eyes go down,
+  the back foot steps up); the knees give and the hips go back and down together with the chest leaning at most 33 degrees and the
+  spine curved (pelvis 20, chest 13, the head held back up); the near hand leads the hips by 0.3 s (the arm only reaches the ground
+  once the hips are within 0.4 of it, so that is the earliest it can); the landing gives (chest +3.5, the head nods 0.25 s later); the
+  near hand leaves for its knee 0.3 s before the far hand reaches its own; one sigh with the eyes half closing. The rise: look ahead,
+  feet draw back, the near hand goes down and takes weight, hips rise first, the chest 0.1 s later, the head last, a balance.
+- Checks: `clip_check` 0 errors, 0 warnings on both; `test_player` (the walk, meshes, metrics and run fingerprints as they were; the
+  player's changed); the transitions audit (see the calm-figure entry of `docs/progress.md`).
+- Judgement: much better than the old; see the filmstrips in `docs/specs/ui-mocks/figure-natural/`. What still looks wrong is listed
+  there and in the hand-back.
+- Roger: not yet
+- Media: `docs/specs/ui-mocks/figure-natural/sit-motion-*.{mp4,jpg}`
+
 ## 2026-11-10 · `seat_look_up`, `seat_look_around`, `seat_deep_breath`, `read_glance_up` (new) · the seated picks
 
 - Status: in Release (the trigger tables of resting and reading, `FigureActionTriggers.resting` and `.reading`), not yet seen by

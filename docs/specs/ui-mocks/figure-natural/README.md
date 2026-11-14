@@ -62,3 +62,51 @@ below its shoulder keeps its elbow below it in the lowering and the rise. Still 
 hips in the lowering and the rise (not planted in front); his knees on 11 and 18 degrees come up to his chin; the grown-up's coat has a
 pointed tail behind and a thin slit at the hem in the crouch (1.0 to 1.6 s of the lowering, 2.0 to 2.2 s of the rise); the child's sleeve
 stands out behind the back on 11 and 18 degrees; the older man's far arm still folds to 40 degrees in the first 0.4 s of the rise.
+
+## Sitting down and rising, old against new (14 November 2026, `claude/v3-figure-motion`)
+
+Roger, 14 November, after the figure sat down and rested: "这个姿势还是穿透模型了 … 现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做",
+and "目前这个还是像木偶一样". `sit_ground_down` and `sit_ground_up` are new choreography (sheets in
+`examples/character-parts-lab/clips/choreo/`, compiled by `tools/choreo.js`; the old clips are frozen beside the lab's tuning
+examples as `sit_ground_*.before-2026-11-14.json`). Each file is the app's own pose source (`app-probe export-home
+walking:3,resting:12,walking:8`, Home's 30 fps) drawn on Home's picture; "之前" is SceneRendering 3.22.0 as it was at `e6140d3d`
+(the head of `claude/product-v3`), "现在" this branch. Both columns run on the same clock, so the figure stops at the same second
+in both; the sheets have one row of 0.2 s frames for each (old above, new below).
+
+| File | What |
+| --- | --- |
+| `sit-motion-child-gentle-down.mp4`, `-down-sheet.jpg` | the child on the gentle slope: the stop, the beat, the lowering, the landing and the settle (3.4 to 9 s) |
+| `sit-motion-child-gentle-up.mp4`, `-up-sheet.jpg` | the same figure rising and walking on (14.9 to 19.6 s) |
+| `sit-motion-middle-uphill-down.mp4`, `-up.mp4`, sheets | the grown-up (long coat) on the uphill slope (11°) |
+| `sit-motion-old-steep-down.mp4`, `-up.mp4`, sheets | the older man with his cane on the steep slope (18°) |
+
+Timeline, the child on the gentle slope (`app-probe/run.sh report-transitions`, seconds from the posture change): the stride stops on
+a planted foot at 0.6 s; before, the figure then stood 0.83 s without moving and lowered itself over 3.3 s (the hips on the ground
+2.6 s into the clip, 4.6 s on this script); now the clip starts at once (3.83 s on this script), the hips land 2.6 s into it and it
+ends in the seat 3.8 s in (seated 4.4 s after the change, from 4.7 s before). The rise is 2.6 s until the stand takes over (3.3 s
+before) and the first step follows 0.33 s later (0.87 s before): the walk's rig is under way 4.0 s after the posture changes (5.3 s
+before). The other bodies and slopes are in `docs/progress.md`, "A calm figure".
+
+What is different, beat by beat, in the child's lowering (`sit_ground_down`; clip seconds): 0 to 0.5 the weight arrives (the hips
+dip and recover, the near arm swings on a few frames after them, the far arm later still); 0.3 to 0.95 the head and the eyes go
+down to the ground beside the feet (the anticipation) while a breath out drops the shoulders and the back foot steps up; 1.15 to
+2.0 the knees give and the hips go back and down together, the chest leaning 33 degrees over the vertical at most with the spine
+curved (the pelvis first, the chest 0.1 s behind it, the neck and the head after; the old lean was 46 degrees, one plank), the head
+held up so the face reads, the far hand to the far knee while the near arm swings back and down early; 2.0 to 2.6 the near hand
+lands on the ground and takes weight while the hips sink onto it; 2.6 the hips land with a give (the chest folds a few degrees and
+comes back), 2.85 the head nods, the feet slide out; 3.0 to 3.7 the back leans to its resting line, the near hand goes to its knee,
+the far hand 0.3 s later, one deeper breath with the eyes half closing. The rise (`sit_ground_up`): look ahead, the feet come in, the
+near hand goes down and takes the weight 0.5 s before the hips leave it, the hips rise first, the chest follows 0.1 s later and the
+head last (the lean is 32 degrees, the old rise leaned 45), the hand lifts as the legs straighten, a balance, the first step.
+
+What the scarf does (`lab/rig.js` `SCARF.fall*`, `ScarfModel.fallingHalfLife`): with the chest 30 degrees over the vertical the
+back's line is the chest's axis, and the springs' slow half-life (0.24 s, the tip 0.38 s) kept all three segments straight along it
+for half a second after the chest straightened, a board. A segment that hangs more than 12 degrees further out than where it is
+going now falls faster (its half-life up to 0.5 shorter), as a tail does once nothing holds it. Only the action player asks for it:
+the walk and the run are bit for bit as they were (`test_player.js`).
+
+Made with (from the repository root, `/usr/bin/python3` first on the PATH; the exports stay out of the repository): the old
+exports from `git archive e6140d3d` with its own `app-probe/run.sh export-home OUT walking:3,resting:12,walking:8 --slope SLOPE
+[--body old|middle]`, the new ones the same from this checkout, then `python3 -I tools/figure-rig/film.py --poses OLD=之前 --poses
+NEW=现在 --body BODY --from 3.4 --to 9 --step 0.2 --crop 0.16,0.40,0.66,0.78 --scale 0.6 --out X-sheet.jpg --mp4 X.mp4` (and `--from 14.9
+--to 19.6` for the rise).

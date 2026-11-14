@@ -4,8 +4,8 @@
   "version": 3,
   "name": "sit_ground_down",
   "title": "坐到地上",
-  "note": "From the stand to sitting on the ground: the back foot steps up beside the front one, the knees give and the hips go down with the chest leaning forward over the feet and the arms forward for balance; then the hips go back and down behind the heels, the back straightening and leaning a little back as the near hand reaches down to the ground behind them; the hips land on the ground (0.31 units above it at their own x, so on any slope) a moment after the hand, the feet slide forward into the knees-up seat and the hands come to rest over the knees. (14 November 2026: the near hand's last keys, in ground space, are where the knee is on a middle slope, x 0.12; the next clip's target is in the thigh's space, which turns with the ground, so on flat ground the knee is at x 0.31 and on 18 degrees at x -0.01: the old key (the flat knee) left a 0.32 unit gap on the steep slope that the fade crossed with the hand overshooting through a fold of the arm: holes in the forearm.) The far hand never touches the ground (it holds the book when the figure sits down to read).",
-  "duration": 3.3333,
+  "note": "From the stand to sitting on the ground, in beats (14 November 2026, Roger: the pose cuts through the model, the action is far too stiff, a puppet). 0-0.5 the weight arrives: the hips dip a little and recover, the near arm swings on a few frames after them, the far arm later still (never in step). 0.3-0.95 the beat: the head goes down to the ground beside the feet (the anticipation, it says what comes next), a breath out drops the shoulders, the back foot steps up beside the front one, the near arm gathers (the elbow bends) while the far arm goes forward. 0.95-1.15 the wind-up: a small lean, the near arm a little back. 1.15-2.0 the knees give and the hips go back and down together while the spine curves (pelvis 20 degrees, the chest 13.5 on top of it and 0.1 s behind it, the neck and the head after that, the head held back up so the face reads: 33 degrees over the vertical at most), the arms forward for balance; from 1.85 the far hand goes to its own thigh (a thigh-space target a little short of the knee: at the knee itself the grown-up's arm stretches out forward, the target being out of its reach) and rests there from 2.4 s. 2.0-2.6 the near arm comes down in front of the coat to the ground beside the hip (a ground-space target at x -0.5, the hip's own, never behind the back's line, so the sleeve crosses the coat and explains the hand; the open hand, flat, the fingers forward): it touches at 2.45, 0.15 s before the hips, with the arm nearly straight, and stays planted while the hips come down and the elbow gives. 2.6 the hips land with a small give (the chest folds a few degrees and recovers), 2.85 the head nods a beat later, the feet slide out and the knees come up. 3.0-3.7 the settle: the back leans to its resting line, the near hand leaves the ground at 2.9 (0.3 s after the landing) for its knee, one deeper breath with the eyes half closing and opening. The last keys are sit_ground_idle's first frame; the near hand's last ground-space keys are where the knee is on a middle slope (x 0.12, y 1.11: the next clip's target is in the thigh's space, which turns with the ground, so on flat ground the knee is at x 0.31 and on 18 degrees at x -0.01; the previous round's note records the holes the old key left in the forearm). The far hand never touches the ground (it holds the book when the figure sits down to read).",
+  "duration": 3.8,
   "fps": 30,
   "loop": null,
   "layer": {
@@ -13,7 +13,7 @@
     "mode": "override",
     "mask": { "hip": 1, "pelvis": 1, "chest": 1, "neck": 1, "head": 1, "shoulder0": 1, "uarm0": 1, "farm0": 1, "hand0": 1, "shoulder1": 1, "uarm1": 1, "farm1": 1, "hand1": 1 }
   },
-  "fade": { "in": 0.3, "out": 0.3 },
+  "fade": { "in": 0.12, "out": 0.3 },
   "entry": { "locomotion": "stand", "posture": "stand" },
   "exit": { "next": "sit_ground_idle", "posture": "seated" },
   "stage": { "slope": 0, "seat": null },
@@ -21,193 +21,236 @@
     "hip": {
       "x": [
         { "t": 0, "v": 0 },
-        { "t": 0.1667, "v": 0.03 },
-        { "t": 0.3333, "v": 0.04 },
-        { "t": 0.5333, "v": 0.045 },
-        { "t": 0.8, "v": 0.02 },
-        { "t": 1.1333, "v": -0.03 },
-        { "t": 1.4667, "v": -0.1 },
-        { "t": 1.7333, "v": -0.17 },
-        { "t": 1.9333, "v": -0.235 },
-        { "t": 2.1333, "v": -0.33 },
-        { "t": 2.3, "v": -0.44 },
-        { "t": 2.4333, "v": -0.52 },
-        { "t": 2.5667, "v": -0.552 },
-        { "t": 2.8, "v": -0.55 },
-        { "t": 3.3333, "v": -0.55 }
+        { "t": 0.1, "v": 0.005 },
+        { "t": 0.4667, "v": 0.03 },
+        { "t": 0.8, "v": 0.01 },
+        { "t": 1.0667, "v": -0.01 },
+        { "t": 1.3, "v": -0.05 },
+        { "t": 1.5667, "v": -0.13 },
+        { "t": 1.8, "v": -0.23 },
+        { "t": 2.0333, "v": -0.33 },
+        { "t": 2.3, "v": -0.43 },
+        { "t": 2.5, "v": -0.51 },
+        { "t": 2.6333, "v": -0.552 },
+        { "t": 3, "v": -0.55 },
+        { "t": 3.8, "v": -0.55 }
       ],
       "y": [
         { "t": 0, "v": 2.0806 },
-        { "t": 0.1667, "v": 2.05 },
-        { "t": 0.3333, "v": 2.025 },
-        { "t": 0.5333, "v": 2.03 },
-        { "t": 0.8, "v": 2 },
-        { "t": 1.1333, "v": 1.8 },
-        { "t": 1.4667, "v": 1.44 },
-        { "t": 1.7333, "v": 1.14 },
-        { "t": 1.9333, "v": 0.96 },
-        { "t": 2.1333, "v": 0.75 },
-        { "t": 2.3, "v": 0.5 },
-        { "t": 2.4333, "v": 0.355 },
-        { "t": 2.5667, "v": 0.3 },
-        { "t": 2.8, "v": 0.31 },
-        { "t": 3.3333, "v": 0.31 }
+        { "t": 0.1, "v": 2.032 },
+        { "t": 0.3333, "v": 2.076 },
+        { "t": 0.9, "v": 2.07 },
+        { "t": 1.1, "v": 2.03 },
+        { "t": 1.3, "v": 1.88 },
+        { "t": 1.5, "v": 1.6 },
+        { "t": 1.7, "v": 1.2 },
+        { "t": 1.9, "v": 0.85 },
+        { "t": 2.1, "v": 0.62 },
+        { "t": 2.3, "v": 0.46 },
+        { "t": 2.4667, "v": 0.36 },
+        { "t": 2.6, "v": 0.3 },
+        { "t": 2.8, "v": 0.315 },
+        { "t": 3, "v": 0.31 },
+        { "t": 3.8, "v": 0.31 }
       ]
     },
     "pelvis": {
       "rot": [
         { "t": 0, "v": 0 },
-        { "t": 0.3333, "v": 2 },
-        { "t": 0.7333, "v": 3 },
-        { "t": 1.1333, "v": 11 },
-        { "t": 1.5333, "v": 24 },
-        { "t": 1.8667, "v": 30 },
-        { "t": 2.0667, "v": 27 },
-        { "t": 2.2667, "v": 17 },
-        { "t": 2.4667, "v": 7 },
-        { "t": 2.6667, "v": -2 },
-        { "t": 2.8667, "v": -3 },
-        { "t": 3.1333, "v": 3 },
-        { "t": 3.3333, "v": 5 }
+        { "t": 0.1333, "v": 2 },
+        { "t": 0.4667, "v": 0.5 },
+        { "t": 0.8667, "v": 1.5 },
+        { "t": 1.0667, "v": 2.5 },
+        { "t": 1.3, "v": 9 },
+        { "t": 1.5667, "v": 15 },
+        { "t": 1.8, "v": 19 },
+        { "t": 2, "v": 20 },
+        { "t": 2.2667, "v": 14 },
+        { "t": 2.4667, "v": 8 },
+        { "t": 2.6, "v": 5 },
+        { "t": 2.8, "v": 3 },
+        { "t": 3.1, "v": 4.5 },
+        { "t": 3.8, "v": 5 }
       ]
     },
     "chest": {
       "rot": [
         { "t": 0, "v": 0 },
-        { "t": 0.4, "v": 1.5 },
-        { "t": 0.8, "v": 2.5 },
-        { "t": 1.2, "v": 8 },
-        { "t": 1.6, "v": 14 },
-        { "t": 1.9333, "v": 16 },
-        { "t": 2.1333, "v": 12 },
-        { "t": 2.3333, "v": 4 },
-        { "t": 2.5333, "v": -3 },
-        { "t": 2.7333, "v": -4 },
-        { "t": 3, "v": 1 },
-        { "t": 3.3333, "v": 3 }
+        { "t": 0.1667, "v": 1.5 },
+        { "t": 0.5, "v": 0 },
+        { "t": 0.8667, "v": 3 },
+        { "t": 1.2, "v": 4 },
+        { "t": 1.4667, "v": 8 },
+        { "t": 1.7, "v": 12 },
+        { "t": 1.9667, "v": 13.5 },
+        { "t": 2.1667, "v": 12 },
+        { "t": 2.4, "v": 7 },
+        { "t": 2.5667, "v": 3 },
+        { "t": 2.7333, "v": 7 },
+        { "t": 3, "v": 2.5 },
+        { "t": 3.3667, "v": 3.5 },
+        { "t": 3.8, "v": 3 }
       ]
     },
     "neck": {
       "rot": [
         { "t": 0, "v": 0 },
-        { "t": 0.3333, "v": 5 },
-        { "t": 0.7333, "v": 4 },
-        { "t": 1.2667, "v": -2 },
-        { "t": 1.7333, "v": -7 },
-        { "t": 2.0667, "v": -9 },
-        { "t": 2.4, "v": -5 },
-        { "t": 2.6667, "v": 0 },
-        { "t": 3, "v": -1 },
-        { "t": 3.3333, "v": -2 }
+        { "t": 0.2333, "v": -1 },
+        { "t": 0.5, "v": 0 },
+        { "t": 0.7667, "v": 8 },
+        { "t": 1, "v": 9 },
+        { "t": 1.4, "v": 4 },
+        { "t": 1.7, "v": -4 },
+        { "t": 2, "v": -9 },
+        { "t": 2.3, "v": -5 },
+        { "t": 2.6, "v": 1 },
+        { "t": 2.9, "v": 6 },
+        { "t": 3.2, "v": -2 },
+        { "t": 3.8, "v": -2 }
       ]
     },
     "head": {
       "rot": [
         { "t": 0, "v": -3 },
-        { "t": 0.3, "v": 13 },
-        { "t": 0.7333, "v": 9 },
-        { "t": 1.2, "v": 2 },
-        { "t": 1.6667, "v": -7 },
-        { "t": 2, "v": -11 },
-        { "t": 2.3333, "v": -6 },
-        { "t": 2.6, "v": 2 },
-        { "t": 2.8667, "v": -2 },
-        { "t": 3.3333, "v": -6 }
+        { "t": 0.2667, "v": -2.5 },
+        { "t": 0.5667, "v": -3 },
+        { "t": 0.8, "v": 16 },
+        { "t": 1.0667, "v": 17 },
+        { "t": 1.4, "v": 10 },
+        { "t": 1.7, "v": 0 },
+        { "t": 2, "v": -9 },
+        { "t": 2.3, "v": -8 },
+        { "t": 2.6, "v": -2 },
+        { "t": 2.9667, "v": 7 },
+        { "t": 3.2667, "v": -3 },
+        { "t": 3.5667, "v": -6 },
+        { "t": 3.8, "v": -6 }
       ]
     },
     "shoulder0": {
       "y": [
         { "t": 0, "v": 0 },
-        { "t": 1, "v": -0.01 },
-        { "t": 1.8667, "v": 0.02 },
-        { "t": 2.3333, "v": 0.03 },
-        { "t": 2.6667, "v": -0.012 },
+        { "t": 0.5667, "v": 0 },
+        { "t": 0.8, "v": -0.018 },
+        { "t": 1.2, "v": -0.01 },
+        { "t": 1.9, "v": 0.02 },
+        { "t": 2.4, "v": 0.03 },
+        { "t": 2.7667, "v": -0.012 },
         { "t": 3, "v": -0.004 },
-        { "t": 3.3333, "v": 0 }
+        { "t": 3.2667, "v": 0.012 },
+        { "t": 3.5, "v": -0.012 },
+        { "t": 3.8, "v": 0 }
       ]
     },
     "shoulder1": {
       "y": [
         { "t": 0, "v": 0 },
-        { "t": 1.0667, "v": -0.01 },
-        { "t": 1.9333, "v": 0.02 },
-        { "t": 2.4, "v": 0.01 },
-        { "t": 2.7333, "v": -0.01 },
-        { "t": 3.0667, "v": -0.004 },
-        { "t": 3.3333, "v": 0 }
+        { "t": 0.6, "v": 0 },
+        { "t": 0.8667, "v": -0.018 },
+        { "t": 1.3, "v": -0.01 },
+        { "t": 2, "v": 0.02 },
+        { "t": 2.5, "v": 0.01 },
+        { "t": 2.8667, "v": -0.01 },
+        { "t": 3.1, "v": -0.004 },
+        { "t": 3.3, "v": 0.012 },
+        { "t": 3.5667, "v": -0.012 },
+        { "t": 3.8, "v": 0 }
       ]
     },
     "uarm0": {
       "rot": [
         { "t": 0, "v": 4 },
-        { "t": 0.7333, "v": 8 },
-        { "t": 1.2667, "v": 24 },
-        { "t": 1.6667, "v": 32 },
-        { "t": 1.9333, "v": 22 },
-        { "t": 2.2, "v": -6 },
-        { "t": 2.4, "v": -24 },
-        { "t": 2.8667, "v": -30 },
-        { "t": 3.3333, "v": -13.6985 }
+        { "t": 0.1667, "v": 10 },
+        { "t": 0.4667, "v": 3 },
+        { "t": 0.7667, "v": -3 },
+        { "t": 0.9667, "v": -2 },
+        { "t": 1.0667, "v": -5 },
+        { "t": 1.3, "v": 12 },
+        { "t": 1.6, "v": 22 },
+        { "t": 1.8, "v": 14 },
+        { "t": 2, "v": 6 },
+        { "t": 2.2667, "v": 2 },
+        { "t": 2.6, "v": 3 },
+        { "t": 2.9667, "v": -2 },
+        { "t": 3.3667, "v": -13.6985 },
+        { "t": 3.8, "v": -13.6985 }
       ]
     },
     "farm0": {
       "rot": [
         { "t": 0, "v": 10 },
-        { "t": 0.7333, "v": 13 },
-        { "t": 1.2667, "v": 24 },
-        { "t": 1.6667, "v": 28 },
-        { "t": 1.9333, "v": 22 },
-        { "t": 2.2, "v": 14 },
-        { "t": 2.4, "v": 10 },
-        { "t": 2.8667, "v": 60 },
-        { "t": 3.3333, "v": 106.2245 }
+        { "t": 0.2, "v": 17 },
+        { "t": 0.5, "v": 10 },
+        { "t": 0.7667, "v": 20 },
+        { "t": 0.9667, "v": 18 },
+        { "t": 1.0667, "v": 18 },
+        { "t": 1.3, "v": 20 },
+        { "t": 1.6, "v": 22 },
+        { "t": 1.8, "v": 18 },
+        { "t": 2, "v": 14 },
+        { "t": 2.2667, "v": 12 },
+        { "t": 2.6, "v": 20 },
+        { "t": 2.9667, "v": 60 },
+        { "t": 3.3667, "v": 106.2245 },
+        { "t": 3.8, "v": 106.2245 }
       ]
     },
     "hand0": {
       "rot": [
         { "t": 0, "v": 6 },
-        { "t": 0.8, "v": 8 },
-        { "t": 1.4, "v": 0 },
-        { "t": 1.8667, "v": -4 },
-        { "t": 2.2, "v": -24 },
-        { "t": 2.4667, "v": -62 },
-        { "t": 2.6667, "v": -72 },
-        { "t": 3.1667, "v": 6 },
-        { "t": 3.3333, "v": 6 }
+        { "t": 0.9, "v": 8 },
+        { "t": 1.5, "v": 0 },
+        { "t": 1.9, "v": -4 },
+        { "t": 2.1, "v": 30 },
+        { "t": 2.3, "v": 75 },
+        { "t": 2.5, "v": 80 },
+        { "t": 2.8, "v": 70 },
+        { "t": 3.2, "v": 6 },
+        { "t": 3.8, "v": 6 }
       ]
     },
     "uarm1": {
       "rot": [
         { "t": 0, "v": -3 },
-        { "t": 0.8, "v": 5 },
-        { "t": 1.3333, "v": 26 },
-        { "t": 1.7333, "v": 36 },
-        { "t": 2.0667, "v": 34 },
-        { "t": 2.4, "v": 22 },
-        { "t": 2.7333, "v": 2 },
-        { "t": 3.3333, "v": 4.9077 }
+        { "t": 0.2333, "v": 4 },
+        { "t": 0.5667, "v": -2 },
+        { "t": 0.8667, "v": 9 },
+        { "t": 1.0667, "v": 7 },
+        { "t": 1.3667, "v": 22 },
+        { "t": 1.7, "v": 36 },
+        { "t": 2, "v": 34 },
+        { "t": 2.3, "v": 26 },
+        { "t": 2.7, "v": 14 },
+        { "t": 3.3, "v": 4.9077 },
+        { "t": 3.8, "v": 4.9077 }
       ]
     },
     "farm1": {
       "rot": [
         { "t": 0, "v": 8 },
-        { "t": 0.8, "v": 13 },
-        { "t": 1.3333, "v": 28 },
-        { "t": 1.7333, "v": 36 },
-        { "t": 2.0667, "v": 42 },
-        { "t": 2.4, "v": 52 },
-        { "t": 2.7333, "v": 70 },
-        { "t": 3.3333, "v": 77.4644 }
+        { "t": 0.2667, "v": 14 },
+        { "t": 0.6, "v": 8 },
+        { "t": 0.9, "v": 20 },
+        { "t": 1.1, "v": 22 },
+        { "t": 1.3667, "v": 28 },
+        { "t": 1.7, "v": 38 },
+        { "t": 2.1, "v": 48 },
+        { "t": 2.5, "v": 62 },
+        { "t": 3, "v": 72 },
+        { "t": 3.5, "v": 77.4644 },
+        { "t": 3.8, "v": 77.4644 }
       ]
     },
     "hand1": {
       "rot": [
         { "t": 0, "v": 6 },
-        { "t": 0.8667, "v": 10 },
-        { "t": 1.4667, "v": -2 },
-        { "t": 1.9333, "v": 2 },
+        { "t": 0.9, "v": 10 },
+        { "t": 1.5, "v": -2 },
+        { "t": 2, "v": 2 },
         { "t": 2.4, "v": 12 },
-        { "t": 3.3333, "v": 6 }
+        { "t": 3, "v": 10 },
+        { "t": 3.5, "v": 6 },
+        { "t": 3.8, "v": 6 }
       ]
     }
   },
@@ -215,34 +258,34 @@
     "hip": {
       "space": "ground",
       "x": [
-        { "t": 0.3333, "v": 0.04 },
-        { "t": 0.5333, "v": 0.045 },
-        { "t": 0.8, "v": 0.02 },
-        { "t": 1.1333, "v": -0.03 },
-        { "t": 1.4667, "v": -0.1 },
-        { "t": 1.7333, "v": -0.17 },
-        { "t": 1.9333, "v": -0.235 },
-        { "t": 2.1333, "v": -0.33 },
-        { "t": 2.3, "v": -0.44 },
-        { "t": 2.4333, "v": -0.52 },
-        { "t": 2.5667, "v": -0.552 },
-        { "t": 2.8, "v": -0.55 },
-        { "t": 3.3333, "v": -0.55 }
+        { "t": 0.4667, "v": 0.03 },
+        { "t": 0.8, "v": 0.01 },
+        { "t": 1.0667, "v": -0.01 },
+        { "t": 1.3, "v": -0.05 },
+        { "t": 1.5667, "v": -0.13 },
+        { "t": 1.8, "v": -0.23 },
+        { "t": 2.0333, "v": -0.33 },
+        { "t": 2.3, "v": -0.43 },
+        { "t": 2.5, "v": -0.51 },
+        { "t": 2.6333, "v": -0.552 },
+        { "t": 3, "v": -0.55 },
+        { "t": 3.8, "v": -0.55 }
       ],
       "y": [
-        { "t": 0.3333, "v": 2.025 },
-        { "t": 0.5333, "v": 2.03 },
-        { "t": 0.8, "v": 2 },
-        { "t": 1.1333, "v": 1.8 },
-        { "t": 1.4667, "v": 1.44 },
-        { "t": 1.7333, "v": 1.14 },
-        { "t": 1.9333, "v": 0.96 },
-        { "t": 2.1333, "v": 0.75 },
-        { "t": 2.3, "v": 0.5 },
-        { "t": 2.4333, "v": 0.355 },
-        { "t": 2.5667, "v": 0.3 },
-        { "t": 2.8, "v": 0.31 },
-        { "t": 3.3333, "v": 0.31 }
+        { "t": 0.3333, "v": 2.076 },
+        { "t": 0.9, "v": 2.07 },
+        { "t": 1.1, "v": 2.03 },
+        { "t": 1.3, "v": 1.88 },
+        { "t": 1.5, "v": 1.6 },
+        { "t": 1.7, "v": 1.2 },
+        { "t": 1.9, "v": 0.85 },
+        { "t": 2.1, "v": 0.62 },
+        { "t": 2.3, "v": 0.46 },
+        { "t": 2.4667, "v": 0.36 },
+        { "t": 2.6, "v": 0.3 },
+        { "t": 2.8, "v": 0.315 },
+        { "t": 3, "v": 0.31 },
+        { "t": 3.8, "v": 0.31 }
       ],
       "weight": [
         { "t": 0.3333, "v": 0 },
@@ -253,24 +296,24 @@
       "space": "ground",
       "x": [
         { "t": 0, "v": 0.08 },
-        { "t": 2.5333, "v": 0.08 },
-        { "t": 2.9333, "v": 0.4 },
-        { "t": 3.3333, "v": 0.4 }
+        { "t": 2.5667, "v": 0.08 },
+        { "t": 2.9667, "v": 0.4 },
+        { "t": 3.8, "v": 0.4 }
       ],
       "y": [
         { "t": 0, "v": 0 },
-        { "t": 2.4333, "v": 0 },
-        { "t": 2.7333, "v": 0.03 },
-        { "t": 2.9333, "v": 0.009 },
-        { "t": 3.0333, "v": 0 },
-        { "t": 3.3333, "v": 0 }
+        { "t": 2.4667, "v": 0 },
+        { "t": 2.7667, "v": 0.03 },
+        { "t": 2.9667, "v": 0.009 },
+        { "t": 3.0667, "v": 0 },
+        { "t": 3.8, "v": 0 }
       ],
       "roll": [
         { "t": 0, "v": 0 },
-        { "t": 2.4333, "v": 0 },
-        { "t": 2.7333, "v": 3 },
-        { "t": 3.0333, "v": 0 },
-        { "t": 3.3333, "v": 0 }
+        { "t": 2.4667, "v": 0 },
+        { "t": 2.7667, "v": 3 },
+        { "t": 3.0667, "v": 0 },
+        { "t": 3.8, "v": 0 }
       ],
       "weight": [
         { "t": 0, "v": 1 }
@@ -282,9 +325,9 @@
         { "t": 0, "v": -0.22 },
         { "t": 0.3, "v": -0.22 },
         { "t": 0.7, "v": 0.03 },
-        { "t": 2.6333, "v": 0.03 },
-        { "t": 3.0333, "v": 0.3 },
-        { "t": 3.3333, "v": 0.3 }
+        { "t": 2.6667, "v": 0.03 },
+        { "t": 3.0667, "v": 0.3 },
+        { "t": 3.8, "v": 0.3 }
       ],
       "y": [
         { "t": 0, "v": 0 },
@@ -292,11 +335,11 @@
         { "t": 0.5, "v": 0.05 },
         { "t": 0.7, "v": 0.015 },
         { "t": 0.8, "v": 0 },
-        { "t": 2.5333, "v": 0 },
-        { "t": 2.8333, "v": 0.03 },
-        { "t": 3.0333, "v": 0.009 },
-        { "t": 3.1333, "v": 0 },
-        { "t": 3.3333, "v": 0 }
+        { "t": 2.5667, "v": 0 },
+        { "t": 2.8667, "v": 0.03 },
+        { "t": 3.0667, "v": 0.009 },
+        { "t": 3.1667, "v": 0 },
+        { "t": 3.8, "v": 0 }
       ],
       "roll": [
         { "t": 0, "v": 0 },
@@ -305,10 +348,10 @@
         { "t": 0.5, "v": 4 },
         { "t": 0.7, "v": 3 },
         { "t": 0.8, "v": 0 },
-        { "t": 2.5333, "v": 0 },
-        { "t": 2.8333, "v": 3 },
-        { "t": 3.1333, "v": 0 },
-        { "t": 3.3333, "v": 0 }
+        { "t": 2.5667, "v": 0 },
+        { "t": 2.8667, "v": 3 },
+        { "t": 3.1667, "v": 0 },
+        { "t": 3.8, "v": 0 }
       ],
       "weight": [
         { "t": 0, "v": 1 }
@@ -319,25 +362,25 @@
       "reach": "hand",
       "fold": "forward",
       "x": [
-        { "t": 2.2, "v": -0.83 },
-        { "t": 2.6333, "v": -0.83 },
-        { "t": 2.8, "v": -0.71 },
-        { "t": 2.9667, "v": -0.2599 },
-        { "t": 3.1667, "v": 0.12 },
-        { "t": 3.3333, "v": 0.12 }
+        { "t": 2.2, "v": -0.5 },
+        { "t": 2.9, "v": -0.5 },
+        { "t": 3, "v": -0.42 },
+        { "t": 3.1667, "v": -0.2 },
+        { "t": 3.3667, "v": 0.12 },
+        { "t": 3.8, "v": 0.12 }
       ],
       "y": [
         { "t": 2.2, "v": 0.47 },
-        { "t": 2.6333, "v": 0.47 },
-        { "t": 2.8, "v": 0.63 },
-        { "t": 2.9667, "v": 0.9599 },
-        { "t": 3.1667, "v": 1.11 },
-        { "t": 3.3333, "v": 1.11 }
+        { "t": 2.9, "v": 0.47 },
+        { "t": 3, "v": 0.62 },
+        { "t": 3.1667, "v": 0.92 },
+        { "t": 3.3667, "v": 1.11 },
+        { "t": 3.8, "v": 1.11 }
       ],
       "weight": [
-        { "t": 2.1667, "v": 0 },
+        { "t": 2.2, "v": 0 },
         { "t": 2.4667, "v": 1 },
-        { "t": 3.3333, "v": 1 }
+        { "t": 3.8, "v": 1 }
       ]
     },
     "hand1": {
@@ -345,22 +388,33 @@
       "reach": "hand",
       "fold": "forward",
       "x": [
-        { "t": 2.8, "v": -0.15 }
+        { "t": 1.8667, "v": -0.1 }
       ],
       "y": [
-        { "t": 2.8, "v": 1.16 }
+        { "t": 1.8667, "v": 0.8 }
       ],
       "weight": [
-        { "t": 2.6667, "v": 0 },
-        { "t": 3.3333, "v": 1 }
+        { "t": 1.8667, "v": 0 },
+        { "t": 2.4, "v": 1 }
       ]
     }
   },
-  "swaps": {},
+  "swaps": {
+    "eye": [
+      { "t": 3.2, "v": "half" },
+      { "t": 3.4, "v": "closed" },
+      { "t": 3.5667, "v": "half" },
+      { "t": 3.6667, "v": null }
+    ],
+    "hand_near": [
+      { "t": 2.3, "v": "open" },
+      { "t": 3.0667, "v": null }
+    ]
+  },
   "order": [],
   "events": [
-    { "t": 2.4667, "name": "contact", "data": {"part": "hand_near"} },
-    { "t": 2.5667, "name": "contact", "data": {"part": "hips"} },
-    { "t": 3, "name": "canInterrupt" }
+    { "t": 2.4, "name": "contact", "data": {"part": "hand_near"} },
+    { "t": 2.6, "name": "contact", "data": {"part": "hips"} },
+    { "t": 3.3, "name": "canInterrupt" }
   ]
 }
