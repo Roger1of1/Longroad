@@ -41,12 +41,12 @@ Each entry:
   rest (the gesture-free hold, gentle slope): child 40 degrees (36 before), grown-up 29 (14), older man 21 (-29: he looked at the sky past his book).
 - `read_glance_up` (3.4 s): the hold's look-at cancels any keyed head rotation (it re-aims the head at the page every substep), so the glance is a
   second look-at in the gesture, in chest space, far ahead of the page, weighed in and out (0.34): the eyes lift at 0.03 s, the head follows at 0.15 s and
-  is up by 0.75 s (child 20, grown-up 19, older man 13 degrees from the page; the older man's hold is only 21 degrees bowed, so there is less to lift),
+  is up by 0.75 s (about 20 degrees on the child and the grown-up, about 14 on the older man, whose hold is only 21 degrees bowed and whose face is already at the book, so there is less to lift and it reads little),
   the chest opens 1.5 degrees 0.3 s later; a moving hold of 1.2 s with a blink; back head first, the eyes stay up and on the view until the head is nearly
   on the page, then lower; the chest last.
 - `nod`: the same cancellation: over the reading hold a keyed head cannot nod (the old clip's down-nods were cancelled and its up-moves passed, so it
   read as chin lifts, a twitch). Now a look-at of its own in the hold's space whose target dips twice (child 9 degrees, grown-up 8, older man 16;
-  the second smaller) with a small lift before the first dip and between them, and the chest following.
+  the second smaller; 1.3 s: a longer nod moved a pick across the first-wait test's 30 s boundary, `ActionStageTests.firstWait`) with a small lift before the first dip and between them, and the chest following.
 - `seat_deep_breath` (6.0 s): the chest opens 4.5 degrees and both shoulders rise 0.04 (3 to 4 px at the phone's scale; it was 12 degrees with a
   shrug of 0.016, which carried the book into the face), the neck and the head follow the chest at 0.3 and 0.25 and later; over the book both hands get a
   second target of their own, pinned in the world at 0.65 of the weight, so they take about a third of the chest's travel and never reach the face; the
@@ -56,7 +56,7 @@ Each entry:
   picks use `reference: start`.
 - Checks: `clip_check` 0 errors on all six; `test_player` (the walk and the run bit for bit) 47 passed; the Swift tests: see the progress note.
 - Judgement: see the lead's films; honest limits: the older man's nod dips 16 degrees (the look-at is nearer his eyes), the glance lifts him only 13, the
-  heel lift of the weight shift is hard to see at 1x (the knee and the hip carry it), the child's hold bows 4 degrees more than before.
+  heel lift of the weight shift is hard to see at 1x (the knee and the hip carry it), the child's hold bows 4 degrees more than before, and the older man's chin touches the book's top edge in the hold (the book is fixed at his chest; the target could be raised a hair if it should clear).
 - Roger: not yet
 
 ## 2026-11-14 (round 2) · `read_ground_idle`, `read_glance_up`, `seat_deep_breath`, `look_around`, `shift_weight` · the reading seat and the picks
