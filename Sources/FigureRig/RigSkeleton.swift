@@ -43,6 +43,10 @@ final class RigSkeleton: Sendable {
         /// Where the feet sit when the body is down on the ground (character.json `seat.feetAhead`): the front and the back foot's
         /// ankle ahead of the hip, in lab units, or nil: the reference's seat, scaled by the leg.
         var seatFeet: (front: Double, back: Double)? = nil
+        /// The skirt image's left and right edges in the drawing (PSD x): how far it reaches behind the hip and in front of it.
+        var skirtSides: (left: Double, right: Double)? = nil
+        /// The skirt image's box in the drawing (PSD px), or nil.
+        var skirtBox: RigRect? = nil
     }
 
     /// A held prop that steps (character.json `holds.plant`, version 2; the lab's `PLANT`, Roger of the older man, 11 November
@@ -196,9 +200,14 @@ final class RigSkeleton: Sendable {
     let farArmStill: Bool
     /// Where the feet sit ahead of the hip when the body sits on the ground (lab units), or nil (`Character.seatFeet`).
     let seatFeet: (front: Double, back: Double)?
-    /// How far the coat's skirt hangs from the hip (lab units), or 0 without one: the back panel, hung from the hip when seated, is
-    /// turned back about the hip until its hem is on the ground (`FigureSkin`).
+    /// How far the coat's skirt hangs from the hip (lab units), or 0 without one: the coat, hung from the hip when seated, is
+    /// squeezed until its hem is on the ground line (`FigureSkin`).
     let skirtHem: Double
+    /// How far the skirt reaches behind the hip and in front of it (lab units; the lab's `SKIRT_BACK`, `SKIRT_FRONT`), or 0 without one.
+    let skirtBack: Double
+    let skirtFront: Double
+    /// The skirt image's box in the drawing (PSD px), or nil: the hem's samples for the ground check.
+    let skirtBox: RigRect?
     /// The chest's direction as drawn (radians from +x; the lab's `REST_CHEST_DIR`): what the held arm's turn is measured from.
     let restChestDirection: Double
 
@@ -329,6 +338,10 @@ final class RigSkeleton: Sendable {
         hold = held
         let hipY = rest("hip").y
         skirtHem = character?.skirtBottom.map { hipY - Self.rest(Vec2(x: 0, y: $0)).y } ?? 0
+        let hipX = rest("hip").x
+        skirtBack = character?.skirtSides.map { max(hipX - Self.rest(Vec2(x: $0.left, y: 0)).x, 0.01) } ?? 0
+        skirtFront = character?.skirtSides.map { Self.rest(Vec2(x: $0.right, y: 0)).x - hipX } ?? 0
+        skirtBox = character?.skirtBox
         let drawnNear = arms.near
         prop = held.map { $0.tip - drawnNear.wrist } ?? .zero
         propLength = held != nil ? prop.length : 0

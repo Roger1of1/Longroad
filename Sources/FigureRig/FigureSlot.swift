@@ -209,7 +209,7 @@ enum SlotSkin {
         let legs = RigMath.ramp(depth(p), 0, skirtDepth * thigh), front = RigMath.ramp(fore(p), middle - half, middle + half)
         let hem = RigMath.ramp(depth(p) - knee, -FigureSkin.kneeZone, FigureSkin.kneeZone)
         var binding = FigureSkin.Binding()
-        binding.add(.pelvis, 1 - legs)
+        binding.add(.skirtTop, 1 - legs)
         binding.add(.skirtFront, legs * front * (1 - hem))
         binding.add(.skirtBack, legs * (1 - front) * (1 - hem))
         binding.add(.skirtFrontHem, legs * front * hem)

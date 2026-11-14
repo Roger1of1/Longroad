@@ -580,13 +580,23 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    the grown-up's 65 and 67 (`FigureBodyFit.measured["old"].reach` is 1.041; the picture lane retunes the layout). The standing
    plant's reach is 180 px instead of 200 (`holds.plant.stand.ahead`; 170 broke the lab's sit_down plant). Open: the lowering
    follows the hips' height, not a clip's beat, so a crouch preview lowers it partly, and it is a rigid turn, not a hand placing it.
-6. **The grown-up's coat when he sits** (11 November 2026; built): the back panel hangs from the hip, turned back by at most 28
-   degrees and then shortened along its hang until its hem rests on the ground (`FigureSkin.skirtTurn`, the lab's `hung`), so the
-   coat pools in a fold at the hips instead of standing out. Not clipped at the ground line: a clip would be a path on the
-   `Canvas` and the Metal path draws the reference only; the squash is bone-level and agrees in the lab and Swift. At the run's full
-   stride the hem's front corner still flares like a bell (the main line's note). Recommended: the coat's front and back panels as two
-   layers (`skirt_front`, `skirt_back`) from the illustrator, which would let the pooled hem be painted. Open and small: the
-   older man's far arm and cane switch pose at the walk-run change, not blended.
+6. **The grown-up's coat as cloth** (11 November 2026, reworked 14 November 2026; built): a rule in the rig driven by the pose, in the
+   lab's `bones` and `FigureSkin` alike, not keys in a clip. The hung coat (the rest pose carried with the hip) is squeezed
+   vertically about a point under the belt until its hem lies on the ground line, the hem's slope following the ground's, and its
+   back drawn in to a tail of at most 0.25 lab units behind the hip (`skirtTail`: the coat lying on the ground, blunt); the top
+   bone `skirtTop` is the pelvis's map squeezed the same way, so the cloth under the belt keeps its order. Going down and up (the
+   hips under 1.25 to 1.33 times the coat's length, or both thighs up past 60 to 80 degrees; a walk and a run, whose hips stay
+   above 1.35 and whose smaller thigh flexion stays under 52 degrees, never get there: bit for bit as before) the back hangs
+   with its hem as soon as its thigh comes up, and the front edge follows the thigh only until it has turned `skirtFlare` (12
+   degrees, on top of the 34 the coat is cut with) from the back; past it the front joins the hanging coat over `skirtFollow`, and the
+   thigh and the knee come out through the front of the coat (the legs are drawn before the skirt). The hem is sampled across its
+   width and never goes under the ground: the coat hangs from the hip as far as that takes (`skirtDip`), and what is left lifts the
+   coat (a few hundredths). Checks: `CoatTests` (the lowering, seat and rise on four slopes; a sweep of hip heights, leans and
+   thighs with the feet on the ground) and, in the lab, a sweep and a scan of every clip on every slope. Open and small: under
+   the belt, in the squeezed seat, up to some 100 px squared of cloth is turned over where the pelvis leans against the hung coat
+   (hidden by the hip part); the coat's top front corner on 18 degrees sits below the slope's line (under the thigh). Recommended:
+   the coat's front and back panels as two layers (`skirt_front`, `skirt_back`) from the illustrator, which would let the pooled hem
+   be painted. Open: the older man's far arm and cane switch pose at the walk-run change, not blended.
 
 ## Improvement backlog (known issues first)
 

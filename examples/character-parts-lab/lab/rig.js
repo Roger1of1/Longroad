@@ -1066,31 +1066,83 @@ function bones(J) {
   const flexion = [0, 1].map(i => { const d = sub(J.leg[i].knee, J.hip); return Math.atan2(dot2(d, fwd_), -dot2(d, up_)) / D2R; });
   const low = [0, 1].map(i => mix(b['thigh' + i], b['shin' + i], ramp(flexion[i], SKIRT_HANG[0], SKIRT_HANG[1])));
   let hung = (x, y) => [x + J.hip.x - restHip.x, y + J.hip.y - restHip.y];   // the rest pose carried with the hip, unturned: hanging
+  // The coat seated is cloth on the ground, not a board (14 November 2026): when the hips come near the ground (hipH under the coat's
+  // length SKIRT_HEM, a little more on a slope) the hung coat is one band from the hip to the ground. It is squeezed vertically (Dv)
+  // about a point under the belt (SKIRT_D0 below the hip, or half the hips' height when that is lower) until its hem lies on the
+  // ground line, the hem's slope following the ground's (w), and its back is drawn in towards the hip (Ab, a tail of at most
+  // SKIRT_TAIL behind it: the coat lying on the ground behind him, blunt). Above that, and in a walk or a run, it is the rest
+  // pose carried with the hip, unturned, exactly as before.
+  const hipH = J.hip.y - groundY(J.hip.x);
+  let hungF = hung, hungB = hung, skT = b.pelvis;
   if (SKIRT_HEM > 0) {
-    // A coat's back that would hang below the ground (seated on it): turned back about the hip by at most SKIRT_TURN, then shortened
-    // along its hang until its hem is on the ground, so the coat pools in a fold at the hips instead of standing out behind;
-    // a bisection of 40 halvings each
-    const over = (t, k) => J.hip.y - SKIRT_HEM * k * Math.cos(t) - groundY(J.hip.x - SKIRT_HEM * k * Math.sin(t));
-    if (over(0, 1) < 0) {
-      let lo = 0, hi = SKIRT_TURN;
-      if (over(hi, 1) < 0) lo = hi;
-      else for (let k = 0; k < 40; k++) { const m = 0.5 * (lo + hi); if (over(m, 1) < 0) lo = m; else hi = m; }
-      const t = hi;
-      let k = 1;
-      if (over(t, 1) < 0) { let l = 0, h = 1; for (let n = 0; n < 40; n++) { const m = 0.5 * (l + h); if (over(t, m) < 0) h = m; else l = m; } k = l; }
-      const c = Math.cos(t), s = Math.sin(t);
-      hung = (x, y) => [J.hip.x + c * (x - restHip.x) + s * k * (y - restHip.y), J.hip.y - s * (x - restHip.x) + c * k * (y - restHip.y)];
+    const H = SKIRT_HEM, tan = groundY(J.hip.x + 1) - groundY(J.hip.x), reach = Math.abs(tan) * Math.max(SKIRT_FRONT, SKIRT_BACK);
+    const w = reach > 1e-9 ? 1 - clamp((hipH - H) / reach, 0, 1) : hipH < H ? 1 : 0;
+    const dp = Math.min(SKIRT_D0, 0.5 * Math.max(hipH, 0)), Dv = clamp((hipH - dp) / (H - dp), 0, 1);
+    if (w > 0 || Dv < 1) {
+      const Ab = 1 - (1 - Math.min(1, SKIRT_TAIL / SKIRT_BACK)) * ramp(1 - Dv, 0, 0.5);   // the whole tail once the coat is half squeezed
+      const pooled = A => { const Cc = w * tan * A;
+        return (x, y) => [J.hip.x + A * (x - restHip.x), J.hip.y - dp * (1 - Dv) + Dv * (y - restHip.y) + Cc * (x - restHip.x)]; };
+      hungF = pooled(1); hungB = pooled(Ab);
+      // the skirt's top (the pelvis's map, squeezed the same way but about the hip, so its top row stays under the belt: the hung coat is
+      // the squeezed top shifted down by dp (1 - Dv), and the cloth between keeps its order)
+      if (Dv < 1) skT = (x, y) => b.pelvis(x, restHip.y + Dv * (y - restHip.y));
     }
   }
   // A long coat is cloth, not a board on the thigh (see FigureSkin): once the hips are down towards the ground (seated: 0 above 1.7 units,
-  // 1 under 0.5; a walk and a run never go there) the front and the hem hang from the hip too, the front unturned and shortened until its
-  // hem is on the ground line, so seated the coat is a short band from the hips to the ground over the thigh's top
-  const seatedShare = 1 - ramp(J.hip.y - groundY(J.hip.x), 0.5, 1.7);
-  const back = [0, 1].map(i => mix(b['thigh' + i], hung, Math.max(ramp(flexion[i], SKIRT_SIT[0], SKIRT_SIT[1]), seatedShare)));
-  const front = [0, 1].map(i => mix(b['thigh' + i], hung, seatedShare));
-  const lowFront = [0, 1].map(i => mix(low[i], hung, seatedShare)), lowBack = [0, 1].map(i => mix(low[i], hung, seatedShare));
-  b.skirtF = mix(front[1], front[0], sF); b.skirtB = mix(back[0], back[1], sF);
-  b.skirtFL = mix(lowFront[1], lowFront[0], sF); b.skirtBL = mix(lowBack[0], lowBack[1], sF);
+  // 1 under 0.5; a walk and a run never go there) the front and the hem hang from the hip too, so seated the coat is a short band from
+  // the hips to the ground over the thigh's top
+  const seatedShare = 1 - ramp(hipH, 0.5, 1.7);
+  // In the descent and the rise (lowered: the hips under SKIRT_CLAMP of the coat's length) the back, with its hem, hangs from the hip
+  // as soon as its thigh comes up, or the knees' band between the back and the hem tears (the hem would go to the shin, the back stay
+  // on the thigh); in a walk and a run (lowered 0) it is as it was. Lowered too: both thighs up, whatever the hips' height (hands on the knees)
+  const lowered = SKIRT_HEM > 0 ? Math.max(1 - ramp(hipH, SKIRT_CLAMP[0] * SKIRT_HEM, SKIRT_CLAMP[1] * SKIRT_HEM), ramp(Math.min(flexion[0], flexion[1]), SKIRT_BOTH[0], SKIRT_BOTH[1])) : 0;
+  const asBefore = [0, 1].map(i => Math.max(ramp(flexion[i], SKIRT_SIT[0], SKIRT_SIT[1]), seatedShare));
+  const hangs = [0, 1].map(i => Math.max(asBefore[i], ramp(flexion[i], SKIRT_DROP[0], SKIRT_DROP[1])));
+  const hangBack = [0, 1].map(i => asBefore[i] + lowered * (hangs[i] - asBefore[i]));   // the back's share of the hung coat, and its hem's the same:
+  const hangHem = [0, 1].map(i => seatedShare + lowered * (hangs[i] - seatedShare));    // equal where lowered is 1, so the knees' band holds
+  const back = [0, 1].map(i => mix(b['thigh' + i], hungB, hangBack[i]));
+  const front = [0, 1].map(i => mix(b['thigh' + i], hungF, seatedShare));
+  const lowFront = [0, 1].map(i => mix(low[i], hungF, seatedShare)), lowBack = [0, 1].map(i => mix(low[i], hungB, hangHem[i]));
+  let skF = mix(front[1], front[0], sF), skB = mix(back[0], back[1], sF);
+  let skFL = mix(lowFront[1], lowFront[0], sF);
+  // The coat's flare (14 November 2026, the crouch): the cloth between its front edge and its back is only so wide, so the front edge
+  // follows the thigh only until it has turned SKIRT_FLARE from the back; further the coat's front (its hem with it, or the two would
+  // tear apart at the knees) hangs from the hip at that flare, over SKIRT_FOLLOW of the thigh's turn past it, and the thigh and the
+  // knee come out through the front of the coat (the legs are drawn before the skirt). Only in the descent and the rise, the hips
+  // under SKIRT_CLAMP of the coat's length (a walk or a run keeps its stride's wide opening).
+  if (SKIRT_HEM > 0) {
+    const gate = lowered;
+    if (gate > 0) {
+      const turnOf = M => { const p0 = M(restHip.x, restHip.y), p1 = M(restHip.x, restHip.y - 1); return Math.atan2(p1[0] - p0[0], p0[1] - p1[1]); };
+      const turnB = turnOf(skB), excess = turnOf(skF) - turnB - SKIRT_FLARE;
+      if (excess > 0) {
+        const th = turnB + SKIRT_FLARE, c = Math.cos(th), s = Math.sin(th), o = J.hip;   // hungF turned about the hip to the flare
+        const flared = (x, y) => { const p = hungF(x, y), vx = p[0] - o.x, vy = p[1] - o.y; return [o.x + c * vx - s * vy, o.y + s * vx + c * vy]; };
+        const k = gate * ramp(excess, 0, SKIRT_FOLLOW);
+        skFL = mix(skFL, flared, k);
+        skF = mix(skF, flared, k);
+      }
+    }
+  }
+  let skBL = mix(lowBack[0], lowBack[1], sF);
+  // The hem never goes under the ground (14 November 2026): where it would (a leg behind in a crouch, a seat on a slope) the coat hangs
+  // from the hip as far as that takes (the hung coat's hem lies on the ground), and what is left, a few hundredths, lifts the coat.
+  if (SKIRT_HEM > 0 && lowered > 0) {
+    const row = skirtHemRow();
+    const clear = () => { let m = Infinity;
+      for (const q of row) { let X = 0, Y = 0, W = 0;
+        for (const [bn, w] of q.w) { const M = bn === 'skirtFL' ? skFL : bn === 'skirtBL' ? skBL : bn === 'skirtF' ? skF : bn === 'skirtB' ? skB : skT, r = M(q.x, q.y); X += r[0] * w; Y += r[1] * w; W += w; }
+        m = Math.min(m, Y / W - groundY(X / W)); }
+      return m; };
+    let u = clear();
+    if (u < 0) {
+      const k = ramp(-u, SKIRT_DIP[0], SKIRT_DIP[1]);
+      if (k > 0) { skF = mix(skF, hungF, k); skFL = mix(skFL, hungF, k); skB = mix(skB, hungB, k); skBL = mix(skBL, hungB, k); u = clear(); }
+      if (u < 0) { const lift = -u, up = M => (x, y) => { const r = M(x, y); return [r[0], r[1] + lift]; }; skF = up(skF); skB = up(skB); skFL = up(skFL); skBL = up(skBL); skT = up(skT); }
+    }
+  }
+  b.skirtT = skT; b.skirtF = skF; b.skirtB = skB;
+  b.skirtFL = skFL; b.skirtBL = skBL;
   for (let i = 0; i < 3; i++) b['tail' + i] = boneT(restTailPts[i], restTailPts[i + 1], J.tail[i], J.tail[i + 1], false);
   b.tailRigid = boneT(restTailPts[0], restTailPts[3], J.tail[0], add(J.tail[0], { x: Math.cos(J.tailAng[1]) * tailLen, y: Math.sin(J.tailAng[1]) * tailLen }), false);
   // Rig v2. The shoulder cap (cap0): at the near shoulder, turned with the chest plus capGain of the upper arm's turn against the
@@ -1211,7 +1263,6 @@ const waistMesh = p => { const d = along(p, restHip, restNeck) - PELVIS; const w
 // the coat opens over a stride, closes as the legs pass and lies on the lap when both thighs come up; below the knees (within
 // Z_KNEE of them, as a thigh's mesh) the hem takes the legs' hanging maps (skirtFL, skirtBL). At most four bones a point: the
 // legs' share is whole before the knees' band begins.
-const SKIRT_TURN = 14 * D2R;   // the most a seated coat's back turns back about the hip
 const SKIRT_DEPTH = 0.25, SKIRT_BAND = 0.6, SKIRT_CROSS = 0.08, SKIRT_HANG = [40, 80], SKIRT_SIT = [45, 105];
 const skirtMesh = box => {
   const u = norm(sub(restMid, restHip)), f = { x: u.y, y: -u.x }, depth = q => -dot2(sub(q, restHip), u), fore = q => dot2(sub(q, restHip), f);
@@ -1220,7 +1271,7 @@ const skirtMesh = box => {
   const lo = Math.min(...corners), hi = Math.max(...corners), mid = (lo + hi) / 2, half = SKIRT_BAND * (hi - lo) / 2;
   return p => {
     const legs = ramp(depth(p), 0, SKIRT_DEPTH * thigh), front = ramp(fore(p), mid - half, mid + half), hem = ramp(depth(p) - knee, -Z_KNEE, Z_KNEE);
-    return [['pelvis', 1 - legs], ['skirtF', legs * front * (1 - hem)], ['skirtB', legs * (1 - front) * (1 - hem)],
+    return [['skirtT', 1 - legs], ['skirtF', legs * front * (1 - hem)], ['skirtB', legs * (1 - front) * (1 - hem)],
       ['skirtFL', legs * front * hem], ['skirtBL', legs * (1 - front) * hem]].filter(([, w]) => w > 0);
   };
 };
@@ -1228,6 +1279,21 @@ const V1_RULES = Object.fromEntries(PARTS);
 // An image by key: ART.images (stand-ins and step 2 art, build.py and tools/load_art.js) or a first-PSD part of that name
 const imageOf = k => (ART.images && ART.images[k]) || (ART.parts && ART.parts[k] ? { bbox: ART.parts[k].bbox, src: ART.parts[k].src } : null);
 const SKIRT_HEM = (k => k ? restHip.y + k.bbox[3] / U : 0)(imageOf('skirt'));   // how far a coat's skirt hangs from the hip (units), or 0
+// The skirt's reach in front of the hip and behind it (units), the depth under the hip where the legs have taken over from the pelvis
+// (the squeezed coat keeps the cloth above it as it is), and the coat's pooling and flare (see `bones`): the longest tail lying behind
+// the hip (units), how far the front edge may open from the back (radians), the hips' height over the coat's length between which that
+// limit comes in, and the turn (radians) of the thigh past it over which the front then joins the hanging coat.
+const SKIRT_BOX = imageOf('skirt') ? imageOf('skirt').bbox : null;
+const SKIRT_BACK = SKIRT_BOX ? Math.max(restHip.x - SKIRT_BOX[0] / U, 0.01) : 0, SKIRT_FRONT = SKIRT_BOX ? SKIRT_BOX[2] / U - restHip.x : 0;
+const SKIRT_D0 = SKIRT_DEPTH * (len(sub(restLeg[0].k, restHip)) + len(sub(restLeg[1].k, restHip))) / 2;
+// The skirt's hem as 29 samples across its width (rest point and the mesh weights there), for the ground check in `bones`
+let skirtRowCache = null;
+const skirtHemRow = () => {
+  if (skirtRowCache) return skirtRowCache;
+  const box = SKIRT_BOX, w = skirtMesh(box);
+  return skirtRowCache = Array.from({ length: 29 }, (_, i) => { const p = { x: (box[0] + (box[2] - box[0]) * i / 28) / U, y: -box[3] / U }; return { x: p.x, y: p.y, w: w(p) }; });
+};
+const SKIRT_TAIL = 0.25, SKIRT_FLARE = 12 * D2R, SKIRT_CLAMP = [1.1, 1.33], SKIRT_FOLLOW = 25 * D2R, SKIRT_DROP = [15, 60], SKIRT_BOTH = [60, 80], SKIRT_DIP = [0.04, 0.3];
 const hasToe = [!!imageOf('toe_near'), !!imageOf('toe_far')];
 const V2_RULES = {
   shoe_far: hasToe[1] ? { rigid: 'foot1' } : V1_RULES.shoe_far, toe_far: { rigid: 'toe1' },
@@ -2660,7 +2726,7 @@ function createActionPlayer(ART, WALKS, opts) {
   // degrees or fold it sharper than MIN_ELBOW_ANGLE (a knee raised towards the chest, on a long thigh, folds the arm shut and the elbow
   // out behind the back) is carried round the knee until it lies along the shin, then down the shin: the least carry that holds the
   // limits, none for a target that already does. Otherwise the strips of the folded limb fan out at the elbow and the shoulder.
-  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 40, RAD = Math.PI / 180;
+  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 40, MAX_ELBOW_FRONT = 75, RAD = Math.PI / 180;
   function restingOnLeg(J, i, p, space, tg) {
     const m = /^(thigh|shin)([01])$/.exec(space || '');
     if (!m) return p;
@@ -2674,7 +2740,7 @@ function createActionPlayer(ART, WALKS, opts) {
       const ex = a.elbow.x - a.shoulder.x, ey = a.elbow.y - a.shoulder.y;
       const cosElbow = (ux * fx + uy * fy) / Math.max(Math.hypot(ux, uy) * Math.hypot(fx, fy), 1e-9);
       const angle = Math.acos(Math.max(-1, Math.min(1, cosElbow))) / RAD, back = Math.atan2(-ex, -ey) / RAD;
-      return Math.min(angle - MIN_ELBOW_ANGLE, MAX_ELBOW_BACK - back);
+      return Math.min(angle - MIN_ELBOW_ANGLE, MAX_ELBOW_BACK - back, back + MAX_ELBOW_FRONT);
     };
     if (margin(p) >= 0) return p;
     const thigh = { x: leg.knee.x - J.hip.x, y: leg.knee.y - J.hip.y }, shin = { x: leg.ankle.x - leg.knee.x, y: leg.ankle.y - leg.knee.y };
@@ -2699,7 +2765,8 @@ function createActionPlayer(ART, WALKS, opts) {
   // to the ground (0 from 1.7 units of hip height up: every action on the feet is as it was).
   function openedHand(J, i, p, tg) {
     const sh = J.arm[i].shoulder, u = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const share = 1 - u(J.hip.y - groundY(J.hip.x), 0.5, 1.7);
+    const body = RT ? RT.k : 1;   // the hips' height against the body's leg: the thresholds are the reference's, a body of another size scales them
+    const share = 1 - u((J.hip.y - groundY(J.hip.x)) / body, 0.5, 1.7);
     if (!(share > 0) || !(p.y < sh.y)) return p;
     const RAD = Math.PI / 180;
     const margin = pt => {
@@ -2709,7 +2776,7 @@ function createActionPlayer(ART, WALKS, opts) {
       const ex = a.elbow.x - a.shoulder.x, ey = a.elbow.y - a.shoulder.y;
       const cosElbow = (ux * fx + uy * fy) / Math.max(Math.hypot(ux, uy) * Math.hypot(fx, fy), 1e-9);
       const angle = Math.acos(Math.max(-1, Math.min(1, cosElbow))) / RAD, back = Math.atan2(-ex, -ey) / RAD;
-      return Math.min(angle - MIN_ELBOW_ANGLE, MAX_ELBOW_BACK - back);
+      return Math.min(angle - MIN_ELBOW_ANGLE, MAX_ELBOW_BACK - back, back + MAX_ELBOW_FRONT);
     };
     if (margin(p) >= 0) return p;
     const lx = p.x - sh.x, ly = p.y - sh.y, len = Math.hypot(lx, ly), reachLen = K.ARM[i].UARM + K.ARM[i].FARM;
