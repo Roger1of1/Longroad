@@ -77,10 +77,11 @@ LAB_REF = "origin/claude/character-parts-lab"
 LAB_ART = "examples/character-parts-lab/art"
 # The rig v2 stand-ins' maker (its `lid_eye` cuts the eye attachments here as it cuts the slots' eyes there).
 MAKE_STANDINS = ROOT / "examples" / "character-parts-lab" / "tools" / "make_standins.py"
-# The eye stand-ins as makeEyeStandIns makes them (lab/figure-gl.js; make_standins.py's face_parts): the upper lid dropped by
-# `drop` PSD px and the eye cleared down to `keep_from` (rows of the features layer), and the eye white cleared above the half
-# lid.
-EYE_HALF = {"drop": 13, "keep_from": 58}
+# The eye stand-ins as makeEyeStandIns makes them (lab/figure-gl.js; make_standins.py's face_parts and its EYE_HALF): the upper
+# lid dropped by `drop` PSD px and the eye cleared down to `keep_from` (rows of the features layer: 55, where the lowered lid
+# ends, so her pupil goes on right under it; 58 until 14 November 2026, which showed a band of the eye white across the pupil),
+# and the eye white cleared above the half lid. The app draws eye_hi under features, as her PSD layers them.
+EYE_HALF = {"drop": 13, "keep_from": 55}
 EYE_CLOSED_DROP = 27
 EYE_WHITE_HALF_BELOW_LID = 6
 # The hand slots whose rig v2 stand-ins keep their names as the first PSD's attachments (ArtSet's aliases drop `relaxed`).

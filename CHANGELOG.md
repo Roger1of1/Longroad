@@ -13,6 +13,25 @@ which fingerprint or golden tests moved, and whether replay numbers move. A new 
 change of stored bytes without a bump. Write "None" when nothing moved. The line goes in with the bump, in the same commit
 (CONTRIBUTING.md, "引擎与契约"). Entries before 31 October 2026 have no list.
 
+## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after #6 (`515231d2`)
+
+Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
+
+- The eye drawn as her PSD layers it (14 November 2026): the rig v2 eye stand-ins (`examples/character-parts-lab/tools/make_standins.py`
+  `face_parts`, and `art_fill.py`'s `eye_up`) laid the eye white (`eye_hi`, layer 31) over the features (layer 32: the pupil, the
+  lid, the brow), so the open eye showed a white eye with a sliver of pupil; now the features lie over the white. The half-closed
+  eye keeps her eye from right under the lowered lid (row 55, was 58) in the lab, the stand-ins and the app's half blink, so no band
+  of white crosses the pupil. The grown-up's far-arm stand-ins, stale since the reference's joint lines were softened, are
+  regenerated; the TEST-ONLY bodies are re-imported (`make_test_bodies.py`, which had stopped running). Changed outputs:
+  - SceneRendering 3.20.0 → 3.21.0: `figure-part-features@eyesHalf.png` (the reference's half blink); the grown-up's far upper arm,
+    forearm and hands (`figure-part-middle-uarm_far`, `-farm_far`, `-hand_far@relaxed`, `@open`, `@fist`: colour, at most 1/255).
+    The reference's open eye on Home already drew `eye_hi` under `features` (since 29 October 2026) and is unchanged.
+    `release-poses`: none moved. Tests moved: `SceneRenderingPackageTests` (the version).
+  - FigureRig: `FigureRigArt.swift`'s paint mask of the `eye.half` stand-in gains one 4-px cell (the pupil under the lid); the
+    TEST-ONLY `figure-body-test_elder.json` the same. Goldens: `lab-character-test_elder.json` and `lab-character-test_child.json`
+    change only in their `sources` hash of `character.json` (the re-import date); every frame as before. TEST-ONLY images in
+    `App/Debug/FigureBodies` (Debug builds only) change. No engine version, replay number or stored byte moved.
+
 ## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `7f087506`
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).

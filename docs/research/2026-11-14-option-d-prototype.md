@@ -190,6 +190,7 @@ What reads and what does not, judged on the sheets: the half-closed eye and the 
 three-quarter) a second eye and a front view her side-view rig was not drawn for, so the swap from her profile pops. The hands read as
 gestures and match her skin, but they are realistic hands (fingers, nails, knuckles), not her mittens, and a little small in the cuff
 (scaled to her wrist, which narrows into the sleeve). The torso fill is visible only where the arm swings off the chest and shows the
-model's side seam and armhole line, which she did not draw. Separately: her `eye.open` stand-in draws the eye white over the pupil
-(`tools/make_standins.py` `face_parts` lays `eye_hi` over `features`; the PSD has it under), so rig v2's default eye on both sides of
-the showcase is mostly white.
+model's side seam and armhole line, which she did not draw. Separately: her `eye.open` stand-in drew the eye white over the pupil
+(`tools/make_standins.py` `face_parts` laid `eye_hi` over `features`; the PSD has it under), so rig v2's default eye on both sides of
+the showcase was mostly white. Fixed the same day (SceneRendering 3.21.0, docs/progress.md): the stand-ins lay the features over the
+white, and the showcase was rendered again with her eye as she drew it.

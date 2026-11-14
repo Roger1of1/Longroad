@@ -247,6 +247,16 @@ import SwiftUI
 ///   seconds since the sky began, on the picture's own clock (`SceneAnimationClock`), so the frame-rate policy and the 30 fps cap are
 ///   unchanged; widgets, Reduce Motion and critical heat draw its rest phase.
 /// `release-poses` unchanged (figure space); the pictures of Home, the widgets and the onboarding example move.
+///
+/// 3.21.0 (14 November 2026, the eye drawn as her PSD layers it): the reference's half-closed blink
+/// (`Resources/figure-part-features@eyesHalf.png`) keeps her eye from right under the lowered lid (row 55 of the features layer,
+/// where the lid ends; row 58 before), so its pupil no longer shows a band of the eye white across it; the eye white stays under
+/// the features, as her PSD layers them (eye_hi 31 under features 32) and as the open eye has been drawn since 29 October 2026.
+/// The grown-up's far arm (`figure-part-middle-uarm_far`, `-farm_far`, `-hand_far@relaxed`, `@open`, `@fist`) is regenerated
+/// against the reference's parts as they are now (its shade was measured on her parts before their joint lines were softened):
+/// colour only, at most 1/255 a channel. The rig v2 eye stand-ins the lab and FigureRig's slots use (examples/character-parts-lab,
+/// make_standins.py) lay the eye white under the pupil too; FigureRig's paint mask of `eye.half` gains the cell under the lid.
+/// Paint masks of every part, boxes, `release-poses` and the Home, widget and example pictures between blinks are unchanged.
 public enum SceneRendering {
-    public static let version = "3.20.0"
+    public static let version = "3.21.0"
 }
