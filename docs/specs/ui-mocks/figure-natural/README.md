@@ -48,3 +48,17 @@ The probe's other new commands: `report-transitions` (the table above, for every
 grown-up and the older man, columns 0°, 5°, 11° and 18°, drawn by `tools/watercolor-art/render_scene_screen.py` at the
 phone's scale from `app-probe export-home OUT resting:8 --slope TIER [--body ID]`. Resting is wrong for the grown-up on
 5°, 11° and 18° and frayed for the older man on 11° and 18°; reading is fine. See `docs/progress.md`.
+
+## The seat after round 3 (14 November 2026)
+
+Same layout as the "before" sheets (rows the child, the grown-up, the older man; columns 0, 5, 11 and 18 degrees; the steady seat 2 s after
+a cold start, drawn by `render_scene_screen.py` at the phone's scale): `seat-resting.jpg`, `seat-reading.jpg`.
+`seat-zoom-{reference,middle,old}.png`: each body at twice the phone's scale, flat then 11 degrees (resting). `seat-film-*-down.jpg` and
+`-up.jpg`: the lowering (4.8 to 8.4 s of the sit script) and the rise (53.0 to 55.8 s), 0.2 s a frame, the grown-up on flat and 11
+degrees, the older man on 5 and 18 degrees. What changed (details in the commit messages): the hands rest on the knees (an arm that would
+fold shut carries its target down the shin); a grown-up's long coat hangs from the hips to the ground once he is down (no balloon over the
+knee, no pelvis ellipse); a seated hip follows the pelvis, not the leg; the cane is drawn behind the body once it leaves the hand; a hand
+below its shoulder keeps its elbow below it in the lowering and the rise. Still wrong (plainly): the older man's cane is flung back past his
+hips in the lowering and the rise (not planted in front); his knees on 11 and 18 degrees come up to his chin; the grown-up's coat has a
+pointed tail behind and a thin slit at the hem in the crouch (1.0 to 1.6 s of the lowering, 2.0 to 2.2 s of the rise); the child's sleeve
+stands out behind the back on 11 and 18 degrees; the older man's far arm still folds to 40 degrees in the first 0.4 s of the rise.
