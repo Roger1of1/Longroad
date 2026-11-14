@@ -136,6 +136,7 @@
 | [2026-11-09-joint-lines.md](research/2026-11-09-joint-lines.md) | The joint lines: where the figure's parts join, softened in the part images |
 | [2026-11-10-design-qa.md](research/2026-11-10-design-qa.md) | Design QA over every screen (10 November 2026): 23 findings, 18 fixed, the lead's nine decisions |
 | [2026-11-10-picture-v2.md](research/2026-11-10-picture-v2.md) | Picture 2: the figure is the subject of Home's picture, its ground shadow, the sky's dissolve and the living sky (SceneRendering 3.20.0) |
+| [2026-11-14-sketch-to-animation.md](research/2026-11-14-sketch-to-animation.md) | From the illustrator's drawing to animation (research only): what the industry's rigs ask of the artist, the deformation and cartoon research and its fit under D-UI-2, the craft and how an AI reviews motion; Longroad's gaps (paint, derived, code), a prioritised delivery spec for the illustrator, a plan and a review protocol |
 
 ## history/：已结束的记录
 
