@@ -8,8 +8,7 @@ answers to section 7.
 
 Roger reviewed the option D prototype ([the prototype note](2026-11-14-option-d-prototype.md): a half-closed blink, a yawn, the
 sad walk, the happy cheer, the look-around that turns to the viewer, the wave, the head scratch, the point at the sky and the
-sweater under the swinging arm). He said, in Chinese (relayed to this lane in a faithful translation; the original wording was not
-in the hand-off):
+sweater under the swinging arm). He said, in Chinese (“有很多动作都是无用功，而且只是给自己徒添麻烦的……像眨眼、打哈欠，能体现出一个劳累的身体状态。但是伤心的走……会给人一种负面的能量，我觉得用户就肯定不想看到它……所以我觉得得做一次比较大的精简，就是看哪些交互姿势是真的有用，能体现出身体状态，而哪些姿势就是完全为了做姿势而做的……老头走着要坐下来，然后中年人走着走着可能要扶一下腰，或者是休息一下，然后小孩走的话可以活泼一点……得给不同年龄段分出真正有意义的走路的姿势包与相对应的交互体验，不然的话只是在做无用功”), in a faithful English translation:
 
 > Many actions are wasted effort and only make trouble for ourselves. Some are necessary — blinking, yawning — because they show
 > a tired body state. The sad walk gives off negative energy; users certainly won't want to see it. The happy cheer might be OK
@@ -480,7 +479,6 @@ the UI tests' screenshots.
 - **The sources' own pages did not open**: `jov.arvojournals.org` and `pmc.ncbi.nlm.nih.gov` do not resolve from this cloud session,
   so section 4.1 rests on search summaries (marked † below). Numbers quoted are the summaries' (Bohannon's from the abstract and a
   University of Toronto table citing it).
-- **Roger's Chinese wording** was not in the hand-off; this note and `working-with-roger.md` quote the relayed translation.
 - **The option D showcase's media** (generated, in a scratchpad) were not looked at by this lane; the verdicts follow Roger's words and
   the prototype note.
 - **The cane body**: whether `yawn`, `hands_on_knees` and `stretch` play clean with the cane was not measured (the older table left out
