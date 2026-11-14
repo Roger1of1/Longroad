@@ -18,7 +18,7 @@ enum BoneID: Int, CaseIterable, Sendable {
     /// ahead of the other (`skirtCross`), the one behind turned to hang from the hip unturned as the hip flexes (`skirtSit`); and the
     /// same for the hem below the knees, each leg's thigh map turned towards its shin's as the hip flexes (`skirtHang`).
     case skirtFront, skirtBack, skirtFrontHem, skirtBackHem
-    /// A held prop (the cane): the near hand's bone, or lying on the ground beside the near foot as the figure sits (`LabJoints.caneDown`).
+    /// A held prop (the cane): the near hand's bone, or (the older man down on the ground) its own line from the shoulder to the ground (`LabJoints.cane`).
     case cane
 
     static func thigh(_ side: Int) -> BoneID { side == 0 ? .thighNear : .thighFar }
@@ -131,9 +131,6 @@ struct FigureSkin {
     static let skirtCross = 0.08
     /// The most a seated coat's back turns back about the hip (radians, 14 degrees; 28 left a pointed tail on 11 degrees); beyond it the panel is shortened instead.
     static let skirtTurn = 14 * RigMath.degree
-    /// A prop put down: its tip behind the hips (lab units) and how far its top leans in towards the back.
-    static let caneBehind = 0.65
-    static let caneLean = 5 * RigMath.degree
     static let skirtHang = (from: 40.0, to: 80.0)
     /// The hip's flexion (degrees, the lab's `SKIRT_SIT`) over which the coat's back turns from the thigh behind to hanging from
     /// the hip (its rest pose carried with the hip, unturned): seated or crouching it hangs down instead of folding over the hips.
@@ -375,22 +372,13 @@ struct FigureSkin {
             b[BoneID.hand(side).rawValue] = bone(drawn.wrist, drawn.wrist + (drawn.wrist - drawn.elbow), arm.wrist,
                                                  arm.wrist + (arm.hand - arm.wrist).normalized * forearm, stretch: false)
         }
-        // The held prop: the near hand's map, or the prop standing behind the seated figure, its tip on the ground behind the hips and
-        // its top leaning in towards his back (the lab's `b.cane`), a rigid turn of the drawn prop; the two placements blended by
-        // turning and moving the prop, not by mixing their matrices. (In front of him it would cross his face and the book, and
-        // lying down it would reach 1.6 times the body's own reach.)
+        // The held prop: the near hand's map, or (the older man down on the ground, `RigSkeleton.plantSeated`) a rigid turn of the
+        // drawn prop that puts its drawn wrist at the handle's point and its tip at the tip on the ground.
         var cane = b[BoneID.handNear.rawValue]
-        if K.hold != nil, j.caneDown > 0 {
-            let tipX = j.hip.x - Self.caneBehind, ground = j.groundY + j.tangent * (tipX - j.originX), lean = Self.caneLean
-            let tip = Vec2(x: tipX, y: ground), length = K.propLength, g0 = K.arms.near.wrist
-            let grip = Vec2(x: tip.x + length * sin(lean), y: tip.y + length * cos(lean))
-            // the drawn prop runs from the grip to the tip along `propDirection`; here from the grip down to the tip
-            let turn = atan2(tip.y - grip.y, tip.x - grip.x) - K.propDirection
-            let held = cane
-            let heldTurn = atan2(held.b, held.a), heldGrip = held.apply(g0)
-            let angle = heldTurn + ScarfModel.wrapRadians(turn - heldTurn) * j.caneDown
-            let place = RigMath.lerp(heldGrip, grip, j.caneDown), ca = cos(angle), sa = sin(angle)
-            cane = RigAffine(a: ca, b: sa, c: -sa, d: ca, tx: place.x - (ca * g0.x - sa * g0.y), ty: place.y - (sa * g0.x + ca * g0.y))
+        if K.hold != nil, let line = j.cane {
+            let turn = atan2(line.tip.y - line.grip.y, line.tip.x - line.grip.x) - K.propDirection
+            let g0 = K.arms.near.wrist, ca = cos(turn), sa = sin(turn)
+            cane = RigAffine(a: ca, b: sa, c: -sa, d: ca, tx: line.grip.x - (ca * g0.x - sa * g0.y), ty: line.grip.y - (sa * g0.x + ca * g0.y))
         }
         b[BoneID.cane.rawValue] = cane
         // Rig v2, a skirt's legs (the lab's `bones`): the two thighs' maps blended by how far the near knee is ahead of the far

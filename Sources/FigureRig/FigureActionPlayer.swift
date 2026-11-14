@@ -208,6 +208,8 @@ public struct FigureActionPlayer: Sendable {
     var pendingEvents: [Event] = []
     /// The stills the gap fades measure against (the lab's `stillOf`), by clip name, time, front and slope.
     var stillCache: [String: (joints: LabJoints, rootX: Double)] = [:]
+    /// Where the older man's stick is set for the seat on the ground, by slope (`seatTipOffset`).
+    var seatTipCache: [Double: Double] = [:]
 
     // MARK: Kept small inline
 

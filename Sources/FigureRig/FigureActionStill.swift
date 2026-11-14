@@ -47,7 +47,7 @@ extension FigureActionPlayer {
     /// with it (a seat given from outside is the body's already).
     static func stillFrame(
         of clip: FigureClip, at t: Double, parameters: WalkParameters, seat: FigureClip.Seat?, front: Int, stripTolerance: Double,
-        c2Weights: Bool = false, body: FigureBody, onBody: Bool = false
+        c2Weights: Bool = false, body: FigureBody, onBody: Bool = false, probe: Bool = false
     ) -> (PlayerFrame, FigureActionPlayer) {
         var player = FigureActionPlayer(
             parameters: parameters, clips: FigureClipLibrary([clip]), options: Options(breathing: false, blinks: false, c2Weights: c2Weights),
@@ -55,7 +55,7 @@ extension FigureActionPlayer {
         )
         let playable = player.playable[clip.name] ?? PlayableClip(clip)
         if let seat, isValid(seat) { player.seatPlace = seat } else { player.seatPlace = playable.clip.stageSeat }
-        let evaluation = StillEvaluation(player: player, clip: playable, front: front == 1 ? 1 : 0)
+        let evaluation = StillEvaluation(player: player, clip: playable, front: front == 1 ? 1 : 0, probe: probe)
         return (evaluation.frame(at: t.isFinite ? t : 0), evaluation.player)
     }
 }
@@ -87,6 +87,8 @@ final class StillEvaluation {
     let tangent: Double
     let slopeDegrees: Double
     let c2Weights: Bool
+    /// Whether this still only measures the seat (`FigureActionPlayer.seatTipOffset`): the stick is not worked out in it.
+    let probe: Bool
     let retarget: ClipRetarget?
     let scarf: SpringSettings
 
@@ -96,8 +98,9 @@ final class StillEvaluation {
         case frame(PlayerFrame)
     }
 
-    init(player: FigureActionPlayer, clip: PlayableClip, front: Int) {
+    init(player: FigureActionPlayer, clip: PlayableClip, front: Int, probe: Bool = false) {
         var player = player
+        self.probe = probe
         self.clip = clip
         targets = clip.targets(front: front)
         pins = clip.pins(front: front)
@@ -229,7 +232,7 @@ final class StillEvaluation {
         var look: LookResult?
         if let early = placeHandsAndLook(&j, &p, &look, samples, at: t, upto: upto) { return early }
         if upto != nil { return .capture(nil) }
-        return .frame(finish(&j, p, look: look, at: t, lagIK: lagIK))
+        return .frame(finish(&j, p, look: look, at: t, lagIK: lagIK, samples: samples))
     }
 
     /// Whether a target takes part: weighted now, or the one the pose is built up to.
@@ -326,10 +329,17 @@ final class StillEvaluation {
     /// The finished frame: a body holding a prop with the near arm on it, the stand's pose, or planted ahead of the still
     /// stand's root (a clip that moves the root takes it along); the scarf hung still; the swaps, the draw order and (version
     /// 5) the clip's deformations at its full weight.
-    private func finish(_ j: inout LabJoints, _ p: ChannelPose, look: LookResult?, at t: Double, lagIK: [Double]?) -> PlayerFrame {
+    private func finish(_ j: inout LabJoints, _ p: ChannelPose, look: LookResult?, at t: Double, lagIK: [Double]?, samples: [TargetSample]) -> PlayerFrame {
         typealias C = ChannelPose
         let plan = skeleton.plantPlan(walking: false, hipX: RigMath.lerp(0, p[C.rootX], own[FigureClip.Bone.root.index]), phase: 0, distance: 0)
-        skeleton.plantArm(&j, plan: skeleton.planForSeat(plan, j), walk: 0, tangent: tangent)
+        var seat: RigSkeleton.SeatCane?
+        if !probe && skeleton.hold?.plant != nil {
+            let player = self.player
+            seat = FigureActionPlayer.seatCane(samples, anchor: { _ in 0 }, tipOffset: {
+                FigureActionPlayer.seatTipOffset(parameters: player.parameters, body: player.body)
+            })
+        }
+        skeleton.plantSeated(&j, plan: plan, seat: seat, walk: 0, tangent: tangent)
         // (the scarf hanging at rest, with the player's own scarf settings, as the lab's evalStatic hangs it)
         var scarfState = ScarfModel.State()
         let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: RigSkeleton.Frame(origin: j.spineMid, tip: j.neck), dt: 0,
@@ -338,7 +348,7 @@ final class StillEvaluation {
         j.tailAngles = tail.angles
         j.phase = 0
         var swaps = SwapList()
-        for (slot, keys) in clip.swaps where !(skeleton.hold != nil && slot == FigureSlot.handNear.rawValue) {
+        for (slot, keys) in clip.swaps where !(skeleton.hold != nil && (seat?.release ?? 0) < 0.5 && slot == FigureSlot.handNear.rawValue) {
             if let v = FigureClip.value(of: keys, at: t) { swaps.set(slot, v) }
         }
         let order = clip.clip.order.isEmpty ? nil : FigureClip.value(of: clip.clip.order, at: t)

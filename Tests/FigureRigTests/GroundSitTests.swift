@@ -300,10 +300,9 @@ struct GroundSitTests {
                 func check(_ s: FigureActionStage) {
                     let j = s.engineNow().interpolated().joints
                     frames += 1
-                    laid = max(laid, j.caneDown)
                     let skin = FigureSkin(joints: j, flex: 0, skeleton: skeleton)
                     let tip = skin.bones[BoneID.cane.rawValue].apply(hold.tip), ground = j.groundY + j.tangent * (tip.x - j.originX)
-                    if skeleton.caneDownShare(j) > 0.999 { seatedFrames += 1 }
+                    if j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX)) < 0.5 { seatedFrames += 1 }
                     worstUnder = max(worstUnder, (ground - tip.y) * 240)
                 }
                 Self.advance(&stage, to: 30) { _, s in check(s) }

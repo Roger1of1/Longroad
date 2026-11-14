@@ -153,6 +153,12 @@ public final class FigureBody: Sendable {
                 )
             }
         }
+        if let seat = file.seat {
+            guard seat.feetAhead.count == 2, seat.feetAhead.allSatisfy({ $0.isFinite && $0 > 0 }) else {
+                throw refuse("\(file.id): seat.feetAhead is not two distances")
+            }
+            character.seatFeet = (seat.feetAhead[0] / RigSkeleton.unit, seat.feetAhead[1] / RigSkeleton.unit)
+        }
         if let far = file.arms?.far {
             guard far == "still" || far == "swing" else { throw refuse("\(file.id): arms.far is neither still nor swing") }
             character.farArmStill = far == "still"
@@ -333,6 +339,11 @@ private struct FigureBodyFile: Decodable {
         let plant: Plant?
     }
 
+    /// The seat on the ground (character.json `seat`): how far ahead of the hip the front and the back foot's ankle sit (PSD px).
+    struct Seat: Decodable {
+        let feetAhead: [Double]
+    }
+
     /// How the arms move in the walk and the stand (character.json `arms`): the far arm "still" (as drawn against the chest) or
     /// "swing" (the default).
     struct Arms: Decodable {
@@ -351,6 +362,7 @@ private struct FigureBodyFile: Decodable {
     let stand: Stand?
     let arms: Arms?
     let holds: Holds?
+    let seat: Seat?
     let canvas: [Double]?
     let ground: [Double]?
     let landmarks: [String: [Double]]
