@@ -21,6 +21,10 @@
 **Fixes for the Mac round on `e0c0d134` (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at its result commit
 `d575333e`).** The round built the app and the widget with 0 warnings in all four configurations, the release harness was clean
 and the UI tests passed (100 run, 0 failures); four test targets failed. No engine output, stored byte or drawing changed.
+- **Merge into `main` authorized (Roger, 14 November 2026: "合到main").** The work branch at `7d0f9dc9`: the code is exactly
+  the head the Mac round validated green on `6efc4e73` (`c1ae5595`: 5,187 tests, 0 warnings in all four configurations, the
+  release harness clean, 100 UI tests without a failure); every later commit changes documentation only. Merged as a pull
+  request with a merge commit; the branch then restarts from `main`. TestFlight 1780.2 was built from this line.
 - **TestFlight 1.0.0 (1780.2), 12 November 2026: in beta testing.** Archived on Roger's Mac from `2d127e99` (the green round's
   head plus its progress note) and uploaded by Roger from the Organizer; App Store Connect reports it VALID and
   `IN_BETA_TESTING` for the internal groups, auto-notify on. It carries art direction v2, the three painted bodies chosen by
