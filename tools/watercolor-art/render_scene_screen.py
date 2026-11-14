@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The scene Home's full-screen picture (SceneRendering 3.21.0, `SceneComposition.fullScreen`) for review off the Mac: the washes, the
-pencil line, the sky's piece, the pool of shadow and the figure in the app's own pose, on a 402 x 874 pt screen (or another size),
+pencil line, the sky's piece, the pool of shadow and the figure in the app's own pose (the reading figure with its book, where the
+export's frame says it holds one), on a 402 x 874 pt screen (or another size),
 composed as render_picture.py composes Home's frame, with the composition scene_picture.py copies from the Swift. The words are not
 drawn (see check_scene_ink.py for their contrast); the hill's wash is filled to the whole screen here, where the app fills the band
 the hill can occupy (a rougher grain in this render than on the phone).
@@ -63,9 +64,9 @@ def main() -> int:
     columns = []
     for path in args.poses:
         poses = rp.load_poses(path)
-        pose = rp.pose_at(poses, args.at)
+        frame = rp.frame_at(poses, args.at)
         picture = ScreenPicture(size, poses["slope"], args.u, args.weather, rp.minute_of(args.time), args.body)
-        columns.append(picture.compose(pose).convert("RGB"))
+        columns.append(picture.compose(frame["pose"], book=bool(frame.get("book"))).convert("RGB"))
     w, h = columns[0].size
     out = Image.new("RGB", (w * len(columns) + 8 * (len(columns) - 1), h), (0xE6, 0xE1, 0xD6))
     for index, image in enumerate(columns):
