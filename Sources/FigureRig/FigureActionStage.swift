@@ -76,14 +76,14 @@ public struct FigureActionStage: Sendable {
 
     /// The grid of decisions (s).
     public static let tick = 1.0 / 30
-    /// How long a figure that came off the walk stands, stopped, before its enter clip starts (s). On 13 November 2026 this was
-    /// a dead beat of 0.8 s (Roger: nothing unmotivated); on 14 November (Roger: "far too stiff") the beat moved into the clip:
+    /// How long a figure that came off the walk stands, stopped, before its enter clip starts (s): none. On 13 November 2026 this
+    /// was a dead beat of 0.8 s (Roger: nothing unmotivated); on 14 November (Roger: "far too stiff") the beat moved into the clip:
     /// `sit_ground_down` opens with the weight arriving, the head and the eyes going down to the ground and the back foot stepping
-    /// up (0 to 0.9 s of it), so the figure is never a still picture. What stays here is the player's own stop having settled.
+    /// up (0 to 0.9 s of it), so the figure is never a still picture. The stage still waits for the player's own stop to finish.
     public static let standBeat = 0.0
     /// How long a figure that has risen stands before its first step off (s): the rise ends in the balance (the hips settle, the
-    /// head lifts, the arms hang on), so a short beat is enough; it was 0.8 s of the stand's idle (13 November 2026).
-    public static let stepOffBeat = 0.3
+    /// head lifts, the arms hang on), so a short beat (a quarter second) is enough; it was 0.8 s of the stand's idle (13 November 2026).
+    public static let stepOffBeat = 0.25
     /// How far before its first frame a `settled` stage begins (s): the longest enter chain (the ground seat's lowering, 3 s, the
     /// rest it settles in, 1.5 s, and the book coming up, about 2 s) and some seconds of the hold, so the first frame is somewhere
     /// in the loop and not at its start. A hold with no enter clip needs only `settleLeadStanding`.

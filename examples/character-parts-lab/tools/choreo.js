@@ -8,7 +8,7 @@
 // (a name, a time, what the body does), and every channel as a short list of [time, value] pairs grouped by beat. The compiler only
 // assembles the clip: times snap to the 30 fps grid, keys are checked for order, `same` copies a bone channel's keys from a time
 // on into an IK channel (the hip's target is the hip's own keys), and nothing is added or smoothed. Deterministic: the same sheet
-// gives the same bytes.
+// gives the same bytes (written by the editor's writer, so a clip compiled here round-trips through the lab).
 //
 // Sheet:
 //   format, version 1, name, title, note, duration, fps (30)
@@ -79,11 +79,8 @@ function compile(sheet) {
   return ordered;
 }
 
-// One key per line, as the library's clips are written
-const write = clip => JSON.stringify(clip, null, 2)
-  .replace(/\{\n\s+"t": ([-0-9.e]+),\n\s+"v": ([^\n]+?)\n\s+\}/g, '{ "t": $1, "v": $2 }')
-  .replace(/\{\n\s+"t": ([-0-9.e]+),\n\s+"v": ([^\n]+?),\n\s+"ease": ([^\n]+?)\n\s+\}/g, '{ "t": $1, "v": $2, "ease": $3 }')
-  + '\n';
+// The file is written by the editor's writer (lab/motion-tune.js clipJSON: test_motion_tune.js holds the canonical clips to it byte for byte)
+const write = clip => require('./motion/context.js').lab().MT.clipJSON(clip);
 
 if (require.main === module) {
   const args = process.argv.slice(2), file = args.find(a => !a.startsWith('--'));

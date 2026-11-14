@@ -60,7 +60,7 @@ view or by stand-in art). Times are seconds into the clip. Mask "upper body" = h
 | `step_back` | 退一步 | Making room; stepping back to take in the view; a small start | 2.4 s | body / override / root and upper body; `footFront` steps 0.8 back, `footBack` follows 0.2 | stand → stand (the stand 0.5 behind, the other foot in front) | good | draft |
 | `sit_stretch_legs` | 坐着伸腿 | Now and then while sitting; after a long walk | 4.6 s | body / override / upper body; both feet by stance, relative | seated → seated, then `sit_idle` | fair (the two legs end side by side and read as one; the hands only rest near the thighs) | Roger's pick (`sit_stretch_legs_eye_half`, 4 November 2026) |
 | `sit_down` → `sit_idle` → `stand_up` | 坐下 · 坐着歇一会儿 · 站起来 | Rest; short sleep | 1.4 s, 3.2 s loop, 1.4 s | body / override / upper body | stand → seated → seated → stand | round 1 prototype | prototype |
-| `sit_ground_down` → `sit_ground_idle` → `sit_ground_up` | 坐到地上 · 坐在地上歇一会儿 · 从地上站起来 | Home's resting posture (in Release since 9 November 2026: the hillside is the seat) | 3.3 s, 10 s cyclic loop, 3.3 s | body / override / upper body; the hips a target on the ground at their own x, both feet by stance in ground space, the hands over the knees in the thighs' spaces (the near hand in ground space while sitting down and standing up: on the ground behind the hips, then beside the thigh to push) | stand → seated → seated → stand | good on all four slope tiers (contacts and transitions measured; [the notes](../../../docs/research/2026-11-09-sit-ground.md)) | in Release (resting) |
+| `sit_ground_down` → `sit_ground_idle` → `sit_ground_up` | 坐到地上 · 坐在地上歇一会儿 · 从地上站起来 | Home's resting posture (in Release since 9 November 2026: the hillside is the seat) | 3.8 s, 10 s cyclic loop, 3.1 s (re-choreographed 14 November 2026, [choreo sheets](choreo/)) | body / override / upper body; the hips a target on the ground at their own x, both feet by stance in ground space, the hands over the knees in the thighs' spaces (the near hand in ground space while sitting down and standing up: on the ground behind the hips, then beside the thigh to push) | stand → seated → seated → stand | good on all four slope tiers (contacts and transitions measured; [the notes](../../../docs/research/2026-11-09-sit-ground.md)) | in Release (resting) |
 | `read_ground_idle` | 坐在地上看书 | Home's reading posture: the book (SceneRendering's) in the far hand | 1.3 s lead-in + 12 s cyclic loop | body / override / upper body; both hands targets in the chest's space | seated → seated, then `sit_ground_up` | good (the book is small: it is the drawn reading pose's) | in Release (reading) |
 | `seat_look_up` | 坐着抬头看天 | A pick of Home's resting figure, seated on the ground: `look_up_sky`'s head, neck and chest alone | 3.7 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over the ground seat on all four slope tiers (the hips, the feet and the hands stay; no joint's step changes by more than 1 PSD px a frame) | in Release (resting's table, 10 November 2026), not yet seen by Roger |
 | `seat_look_around` | 坐着张望 | A pick of Home's resting figure: `look_around`'s head, neck and chest alone, without its rise onto the toes | 4.4 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over the ground seat (as above; 3 PSD px a frame at the most); a side view cannot turn the head, the looking is pitch and lean | in Release (resting's table, 10 November 2026), not yet seen by Roger |
@@ -145,16 +145,25 @@ between parts; "past" is an overshoot that settles.
   side by side), heels down, while the body leans back and the hands slide along the thighs (`sit_legs_out`-like) → 1.5-2.0 the
   ankles flex, toes pulled back, with a small tremble, the eyes closed and a sigh in the shoulders → 3.4 the feet lift and come back
   to where they were as the body comes forward → 4.6 `sit_idle`'s first frame (it chains there).
-- **`sit_ground_down`** (9 November 2026; no seat: the ground is the seat, so it sits on any slope): 0.2-0.75 the back foot steps
-  up beside the front one (a small push-off, the stance knee giving a little) → 0.9-1.9 the knees give and the hips go down a little
-  back, the chest leaning forward over the feet (pelvis 30°), the arms forward for balance (`squat`-like) → 1.9-2.4 the hips go back
-  and down behind the heels, the back straightening and leaning a little back while the near hand reaches down to the ground behind
-  them (a palm target turned back, the drawn fingers on the ground) → 2.47 the hand touches, 2.57 the hips land (the hip 0.31 units
-  above the ground at its own x: the hip target is in ground space) → 2.5-3.0 the feet slide forward on a small lift into the
-  knees-up seat (front 0.40, back 0.30 ahead of where the stand's root was) → 2.6-3.2 the near hand leaves the ground and comes up
-  over the thigh to its knee by its own target (ground space, so it is there before the rest fades in), the far hand to its knee:
-  `sit_ground_idle`'s first frame. The far hand never touches the ground (it carries the book when the figure sits down to read).
-  The near hand's angle on the ground is in its channel, not a `rot` on its target (see the override chain below).
+- **`sit_ground_down`** (9 November 2026; re-choreographed 14 November 2026 from `choreo/sit_ground_down.choreo.json`, which holds
+  the beats and every key: `node tools/choreo.js choreo/sit_ground_down.choreo.json --out sit_ground_down.json`; no seat: the ground
+  is the seat, so it sits on any slope; Roger: the pose cuts through the model, the action is far too stiff). The clip starts as
+  soon as the stride has stopped on a planted foot, and holds the beat in itself: 0-0.5 the weight arrives (the hips dip 0.05 and
+  recover, the near arm swings on a few frames after them, the far arm later still) → 0.3-0.95 the head goes down to the ground
+  beside the feet (the anticipation: it says what comes), a breath out drops the shoulders, the back foot steps up beside the front
+  one → 0.95-1.15 a small lean, the arms a little back → 1.15-2.0 the knees give and the hips go back and down together while the
+  chest leans forward only as far as balance needs (pelvis 20 + chest 13 = 33 degrees over the vertical at the deepest, the old one
+  45: the spine curves, the head is held back up so the face reads), the arms forward for balance, the far hand coming to the far
+  knee → 2.0-2.6 the near arm swings back and down (the arm only reaches the ground once the hips are within about 0.4 of it, so the
+  hand lands here, 0.3 s before the hips do, and takes weight while they sink) and the hips go down onto the ground (the hip 0.31
+  units above it at its own x: the hip target is in ground space) → 2.6 the hips land with a give (the chest folds 3 degrees and
+  recovers), 2.85 the head nods a beat later, the feet slide out on a small lift into the knees-up seat (front 0.40, back 0.30
+  ahead of where the stand's root was) → 3.0-3.7 the back leans to its resting line, the near hand leaves the ground for its knee
+  (ground space, so it is there before the rest fades in), the far hand reaches its own 0.3 s later (never together), one deeper
+  breath with the eyes half closing and opening: `sit_ground_idle`'s first frame. The far hand never touches the ground (it carries
+  the book when the figure sits down to read). The near hand's angle on the ground is in its channel, not a `rot` on its target
+  (see the override chain below). Old (frozen as `docs/specs/ui-mocks/actions/tuning-examples/sources/sit_ground_down.before-2026-11-14.json`):
+  3.3 s after a dead beat of 0.8 s, the hips landing at 2.6 s.
 - **`sit_ground_idle`** (a cyclic 10 s loop; the hips, feet and hands as targets; the wrists over the knees and the hands hanging
   in front of them, thigh space (−0.10, 1.15) and (−0.15, 1.16): on top of the knees the arms folded up behind the back on 18°,
   where the knees rise towards the shoulders): 0-2.5 the gaze drifts out and up to the sky
@@ -170,14 +179,21 @@ between parts; "past" is an overshoot that settles.
   chest's space, so the book and the page turn sit the same against the body on every slope (the knees come up towards them on an
   upward slope; in the near thigh's space, the page turn missed the book on 18°). The book's angle comes from the far hand's own
   channel (no `rot` on its target), so `sit_ground_up` takes the far hand over without a jump.
-- **`sit_ground_up`** (both hands start where the seat holds them, at weight 1): 0.13-0.73 the feet draw back towards the hips, the
-  back leans forward and the hips rock forward on the ground until the weight is over the feet; the far hand lets go of its knee
-  (0.4-0.87) and the arm hangs forward for balance, the near hand goes down beside the thigh to the ground (0.17-0.67, a ground-space
-  target, the palm turned forward) → 0.67-1.07 it pushes, 1.2 the hips leave the ground → 1.07-1.4 the hand lifts off the ground,
-  1.4-1.87 it lets go, the arm forward and bent → 1.7-2.5 the figure rises out of the squat as the legs straighten → 2.4-2.8 the back foot
-  steps back to the stand's place (front 0.08, back 0.22 behind the hip), so the stand takes over with its feet where they are.
-  (Kept on the knees through the lean, the hands folded the arms with the elbows up behind the back, the far sleeve's hidden top
-  showing over the coat; on 18° the near arm folded too.)
+- **`sit_ground_up`** (both hands start where the seat holds them, at weight 1; re-choreographed 14 November 2026 from
+  `choreo/sit_ground_up.choreo.json`; Roger: far too stiff, the old rise took 5 to 6 s to the first step): 0-0.45 look ahead (the
+  head comes up, the gaze goes to the path, a breath in lifts the shoulders) → 0.2-0.95 the feet draw back under the knees (the
+  anticipation), the near hand goes down to the ground beside the hip and takes the weight early (a ground-space target, the palm
+  turned forward; on the ground at 0.7 s, 0.55 s before the hips leave), the chest leans and the hips rock forward (33 degrees over
+  the vertical at the most; the old rise leaned 45), the far hand lets go of its knee a little after the near one has gone down
+  → 1.0-1.25 the load (the hips sink a hair) → 1.25-2.1 the push: the hips rise first, the pelvis comes up and the chest follows
+  0.1 s later, the head last; the near hand lifts as the legs straighten (the shoulder is out of the arm's reach by then) and swings
+  forward, the far arm hangs forward for balance and settles after it; the back foot steps back to the stand's place (front 0.08,
+  back 0.22 behind the hip) as the legs straighten → 2.1-3.1 the balance: the hips pass the stand's height by a hair and settle,
+  the head lifts and sways, the arms hang on after the body; the stand (and the first step, after `FigureActionStage.stepOffBeat`
+  of 0.3 s) takes over with its feet where they are. 3.1 s (was 3.3 s, then a dead beat of 0.8 s before the step: seat to first
+  step about 4.2 s, was 5.3 s). (Kept on the knees through the lean, the hands folded the arms with the elbows up behind the back,
+  the far sleeve's hidden top showing over the coat; on 18° the near arm folded too.) The old rise is frozen as
+  `docs/specs/ui-mocks/actions/tuning-examples/sources/sit_ground_up.before-2026-11-14.json`.
 - **`sit_down` / `sit_idle` / `stand_up`, `scratch_head`, `stretch`** (round 1): `sit` is `sit_idle` at 0.4 s, `hand_head` is
   `scratch_head` at 1.0 s, `arms_up` is `stretch` at 1.4 s; their beats are in each file's `note` and in the
   [lab README](../README.md#actions-28-october-2026).

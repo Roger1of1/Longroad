@@ -2775,7 +2775,8 @@ func checkCalm() {
             expect(stood != nil && lowers != nil, "calm: \(label): it stops (\(String(describing: stood))) and lowers itself (\(String(describing: lowers)))")
             guard let stood, let lowers else { continue }
             expect(stood - change <= 1.6, "calm: \(label): the stride finishes and stops within \(stood - change) s")
-            expect(lowers - stood >= 0.55 && lowers - stood <= 1.1, "calm: \(label): stands \(lowers - stood) s before it lowers itself")
+            // (14 November 2026: the beat is the clip's own, so only a tick or two stand between the stop and the lowering)
+            expect(lowers - stood >= FigureActionStage.standBeat - 0.05 && lowers - stood <= 0.3, "calm: \(label): stands \(lowers - stood) s before it lowers itself")
             expect(run.filter { $0.t >= change && $0.t < lowers && $0.locomotion != .standing }.allSatisfy { $0.clips.isEmpty },
                    "calm: \(label): no clip over a stride")
             let worst = run.filter { $0.t >= change && $0.t < lowers + 0.1 }.map(\.step).max() ?? 0
@@ -2805,7 +2806,8 @@ func checkCalm() {
         expect(rose != nil && left != nil && steps != nil && walks != nil,
                "calm: seat -> walk \(label): rose \(String(describing: rose)), stood \(String(describing: left)), stepped \(String(describing: steps)), walks \(String(describing: walks))")
         guard let left, let steps, let walks else { continue }
-        expect(steps - left >= 0.55 && steps - left <= 1.1, "calm: seat -> walk \(label): stands \(steps - left) s before the first step")
+        // (14 November 2026: the rise ends in its balance, so the beat before the step is `stepOffBeat`)
+        expect(steps - left >= FigureActionStage.stepOffBeat - 0.05 && steps - left <= FigureActionStage.stepOffBeat + 0.2, "calm: seat -> walk \(label): stands \(steps - left) s before the first step")
         let worst = run.filter { $0.t >= left }.map(\.step).max() ?? 0
         expect(worst <= bound, "calm: seat -> walk \(label): the torso moves \(worst) px a frame from the stand to the stride (the walk's \(walkStep))")
         print(String(format: "calm resting -> walk %@: rises (%.1f s), stands %.2f s, steps off %.2f s later, the rig walks %.1f s after the change (largest torso step %.1f px)",

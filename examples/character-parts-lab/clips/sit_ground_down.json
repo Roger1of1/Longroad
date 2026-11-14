@@ -11,38 +11,12 @@
   "layer": {
     "track": "body",
     "mode": "override",
-    "mask": {
-      "hip": 1,
-      "pelvis": 1,
-      "chest": 1,
-      "neck": 1,
-      "head": 1,
-      "shoulder0": 1,
-      "uarm0": 1,
-      "farm0": 1,
-      "hand0": 1,
-      "shoulder1": 1,
-      "uarm1": 1,
-      "farm1": 1,
-      "hand1": 1
-    }
+    "mask": { "hip": 1, "pelvis": 1, "chest": 1, "neck": 1, "head": 1, "shoulder0": 1, "uarm0": 1, "farm0": 1, "hand0": 1, "shoulder1": 1, "uarm1": 1, "farm1": 1, "hand1": 1 }
   },
-  "fade": {
-    "in": 0.12,
-    "out": 0.3
-  },
-  "entry": {
-    "locomotion": "stand",
-    "posture": "stand"
-  },
-  "exit": {
-    "next": "sit_ground_idle",
-    "posture": "seated"
-  },
-  "stage": {
-    "slope": 0,
-    "seat": null
-  },
+  "fade": { "in": 0.12, "out": 0.3 },
+  "entry": { "locomotion": "stand", "posture": "stand" },
+  "exit": { "next": "sit_ground_idle", "posture": "seated" },
+  "stage": { "slope": 0, "seat": null },
   "bones": {
     "hip": {
       "x": [
@@ -432,23 +406,8 @@
   },
   "order": [],
   "events": [
-    {
-      "t": 2.3,
-      "name": "contact",
-      "data": {
-        "part": "hand_near"
-      }
-    },
-    {
-      "t": 2.6,
-      "name": "contact",
-      "data": {
-        "part": "hips"
-      }
-    },
-    {
-      "t": 3.3,
-      "name": "canInterrupt"
-    }
+    { "t": 2.3, "name": "contact", "data": {"part": "hand_near"} },
+    { "t": 2.6, "name": "contact", "data": {"part": "hips"} },
+    { "t": 3.3, "name": "canInterrupt" }
   ]
 }

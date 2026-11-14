@@ -538,8 +538,8 @@ enum ScarfModel {
     /// A segment that hangs out more than `fallFrom` degrees further than where it is going falls (14 November 2026; the lab's
     /// `SCARF.fall*`): its half-life shortens by up to `fall` over `fallSpan` degrees, smoothly, as a tail does once nothing holds it
     /// (the chest leaned 30 degrees over the vertical holds all three segments along the back like a board, and after the chest
-    /// straightened they stayed out there for half a second). Inside the walk's, the run's and the stand's range it is the old
-    /// half-life, to the bit.
+    /// straightened they stayed out there for half a second). Only the action player asks for it (`falling`; the walk solver and the
+    /// run stay bit for bit as they were); inside the walk's and the stand's range it is the old half-life, to the bit.
     static let fallFrom = 12.0
     static let fallSpan = 12.0
     static let fall = 0.5
@@ -572,7 +572,7 @@ enum ScarfModel {
     /// direction after its spring and the back's line, on live steps; nil: none.
     static func hang(spineMid: Vec2, neck: Vec2, chest: RigSkeleton.Frame, dt: Double, live: Bool, state s: inout State,
                      clock: Double, drift: Bool = true, settings c: SpringSettings, seed: Vec2? = nil, skeleton K: RigSkeleton,
-                     breeze: (Double, Double, Double)? = nil) -> (points: [Vec2], angles: [Double]) {
+                     breeze: (Double, Double, Double)? = nil, falling: Bool = false) -> (points: [Vec2], angles: [Double]) {
         let knot = chest.point(a: K.knotLocal.x, b: K.knotLocal.y)
         if live {
             if let last = s.last, dt > 0 {
@@ -608,7 +608,7 @@ enum ScarfModel {
             // (the back holds a lagging segment too: a chest that leans faster than the tail follows pushes it along)
             var d = targets[i]
             if live, var springs = s.segments {
-                d = springs[i].step(to: targets[i], halfLife: fallingHalfLife(c.halfLife * (1 + c.lag * Double(i)), above: springs[i].x - targets[i]), dt: dt)
+                d = springs[i].step(to: targets[i], halfLife: falling ? fallingHalfLife(c.halfLife * (1 + c.lag * Double(i)), above: springs[i].x - targets[i]) : c.halfLife * (1 + c.lag * Double(i)), dt: dt)
                 s.segments = springs
             }
             var lift = 0.0

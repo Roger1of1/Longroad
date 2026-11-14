@@ -174,7 +174,9 @@ struct CalmFigureTests {
                         continue
                     }
                     #expect(stoodAt <= 1.5, "\(label): the stride finishes and stops within \(stoodAt) s")
-                    #expect(lowersAt - stoodAt >= 0.6 - 0.05 && lowersAt - stoodAt <= 1.0 + 0.1, "\(label): stands \(lowersAt - stoodAt) s, then lowers")
+                    // (14 November 2026: the beat moved into the clip, which opens with the weight arriving, the eyes going down and the back
+                    // foot stepping up; what stands still before it is `standBeat`, a tick or two)
+                    #expect(lowersAt - stoodAt >= FigureActionStage.standBeat - 0.05 && lowersAt - stoodAt <= 0.3, "\(label): stands \(lowersAt - stoodAt) s, then lowers")
                     #expect(worst <= 1.25 * walking + 2, "\(label): the largest step \(worst) px against the stride's own \(walking) px")
                 }
             }
@@ -219,7 +221,8 @@ struct CalmFigureTests {
                     Issue.record("\(label): rose \(String(describing: leftAt)), stepped off \(String(describing: startsAt)), walks \(String(describing: walksAt))")
                     continue
                 }
-                #expect(startsAt - leftAt >= 0.6 - 0.05 && startsAt - leftAt <= 1.0 + 0.1, "\(label): stands \(startsAt - leftAt) s, then steps")
+                // (14 November 2026: the rise ends in the balance, so the beat before the step is `stepOffBeat`, 0.3 s)
+                #expect(startsAt - leftAt >= FigureActionStage.stepOffBeat - 0.05 && startsAt - leftAt <= FigureActionStage.stepOffBeat + 0.15, "\(label): stands \(startsAt - leftAt) s, then steps")
                 #expect(walksAt > startsAt && walksAt - startsAt < 1.2, "\(label): the first step lands in the walk after \(walksAt - startsAt) s")
                 #expect(worst <= 1.25 * walking + 2, "\(label): the largest step \(worst) px against the stride's own \(walking) px")
                 let phase = stage.walkPhase

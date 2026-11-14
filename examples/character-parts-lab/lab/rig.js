@@ -859,7 +859,7 @@ function solve(posture, dt, still) {
 // breeze (the action player's option breeze, BREEZE; 10 November 2026): each segment's lift off where it hangs, in a light breeze
 // (trail degrees, never negative: a breeze lifts the tail off the back, it does not press it in), added to the segment's direction
 // after its spring and the back's line; null: none.
-function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze) {
+function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze, falling) {
   const c = cfg || SPRING_DEFAULTS.scarf;
   const knot = fromLocal(chestF, knotLocal);
   if (live) {
@@ -880,7 +880,7 @@ function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze) {
   const pts = [knot], angs = [];
   for (let i = 0; i < 3; i++) {
     // (the back holds a lagging segment too: a chest that leans faster than the tail follows pushes it along)
-    const d = smax(live ? spring(Ss.seg[i], targets[i], scarfHalfLife(c.halfLife * (1 + c.lag * i), Ss.seg[i].x - targets[i]), dt) : targets[i], back, SCARF.soft) + (live && breeze ? breeze[i] : 0);
+    const d = smax(live ? spring(Ss.seg[i], targets[i], (falling ? scarfHalfLife : (h => h))(c.halfLife * (1 + c.lag * i), Ss.seg[i].x - targets[i]), dt) : targets[i], back, SCARF.soft) + (live && breeze ? breeze[i] : 0);
     const ang = -(d + 90) * D2R;   // the direction (radians, y up): straight down at 0, back (-x) at +90
     angs.push(ang); pts.push(add(pts[i], { x: Math.cos(ang) * tailLen / 3, y: Math.sin(ang) * tailLen / 3 }));
   }
@@ -895,7 +895,7 @@ const SCARF = { g: 22.24, velTau: 0.2, accTau: 0.15, back: 4.6, clear: 4, soft: 
   // chest straightened they stayed out there for half a second, because the springs (half-life 0.24 s, the tip 0.38 s) are slow
   // for a tail that has lost its support. Now a segment that is more than `fallFrom` degrees further out than its target falls:
   // its half-life shortens by up to `fall` (over `fallSpan` degrees, smoothly), as a tail does once nothing holds it. Inside the
-  // walk's, the run's and the stand's range (under `fallFrom`) it is the old spring to the bit. (A sag of the lower segments off a
+  // action player's (the walk solver and the run do not ask for it: they stay bit for bit as they were) and, inside the walk's and the stand's range (under `fallFrom`), it is the old spring to the bit. (A sag of the lower segments off a
   // far-leaning back was tried and dropped: it kinked the tail, 2,300 degrees/s^2 against the chest's 1,200; test_scarf.js.)
   fallFrom: 12, fallSpan: 12, fall: 0.5 };
 // A segment's half-life: shorter while it hangs out further than where it is going (a tail dropping under gravity)
@@ -2774,7 +2774,7 @@ function createActionPlayer(ART, WALKS, opts) {
     FT.prev = cur;
     J.hairRot = o.secondary ? FT.hair.x * S.hair.mix : 0;
     J.tuftRot = o.secondary ? [FT.tuft[0].x * S.tuft0.mix, FT.tuft[1].x * S.tuft1.mix] : [0, 0];
-    K.scarf(J, J.chestF, DT, o.secondary, S2, time, S.scarf, null, o.breeze > 0 && o.secondary ? breezeScarf(time, breezePhase, o.breeze) : null);
+    K.scarf(J, J.chestF, DT, o.secondary, S2, time, S.scarf, null, o.breeze > 0 && o.secondary ? breezeScarf(time, breezePhase, o.breeze) : null, true);
   }
 
   let frame = null;

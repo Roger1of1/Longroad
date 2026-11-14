@@ -327,7 +327,7 @@ extension FigureActionPlayer {
         let breeze: (Double, Double, Double)? = options.breeze > 0 && live
             ? Breeze.scarf(clock: clock, phases: auto.breezePhase, strength: options.breeze) : nil
         let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: chest, dt: dt, live: live, state: &auto.scarf,
-                                   clock: clock, settings: s[.scarf], skeleton: K, breeze: breeze)
+                                   clock: clock, settings: s[.scarf], skeleton: K, breeze: breeze, falling: true)
         frame.joints.tail = tail.points
         frame.joints.tailAngles = tail.angles
     }
