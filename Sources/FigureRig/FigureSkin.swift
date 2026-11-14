@@ -129,8 +129,8 @@ struct FigureSkin {
     /// which the front and back thighs trade places, and the hip's flexion (degrees) over which the hem turns from hanging on the
     /// thigh to hanging from the knee along the shin.
     static let skirtCross = 0.08
-    /// The most a seated coat's back turns back about the hip (radians, 28 degrees); beyond it the panel is shortened instead.
-    static let skirtTurn = 28 * RigMath.degree
+    /// The most a seated coat's back turns back about the hip (radians, 14 degrees; 28 left a pointed tail on 11 degrees); beyond it the panel is shortened instead.
+    static let skirtTurn = 14 * RigMath.degree
     /// A prop put down: its tip behind the hips (lab units) and how far its top leans in towards the back.
     static let caneBehind = 0.65
     static let caneLean = 5 * RigMath.degree
@@ -441,13 +441,23 @@ struct FigureSkin {
                                  ty: j.hip.y - (-s * K.restHip.x + c * scale * K.restHip.y))
             }
         }
-        let back = [0, 1].map { side -> RigAffine in
-            b[BoneID.thigh(side).rawValue].mixed(hung, RigMath.ramp(flexion[side], Self.skirtSit.from, Self.skirtSit.to))
+        // A long coat is cloth, not a board on the thigh (14 November 2026, the grown-up's seat: the front rode up the raised thigh and
+        // ballooned past the knee, the hem broke into shards in the lowering and the rise, a dark ellipse of the thigh's top showed under
+        // a straight cut of the hip part). Once the hips are down towards the ground (`seated`: 0 above 1.7 lab units, 1 under 0.5: a
+        // walk and a run never go there) the front and the hem stop following the thigh and the shin and hang from the hip too, the
+        // same hung map as the back (turned back by at most `skirtTurn`, shortened until its hem is on the ground line), so the whole
+        // skirt is one piece, never torn between a front and a back that hang differently: seated, a short band of coat from the hips
+        // to the ground over the thigh's top, the legs coming out of its front.
+        let seated = 1 - RigMath.ramp(j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX)), 0.5, 1.7)
+        let back = [0, 1].map { side -> RigAffine in   // also by the hips' height: the back and the front are one cloth in the descent
+            b[BoneID.thigh(side).rawValue].mixed(hung, max(RigMath.ramp(flexion[side], Self.skirtSit.from, Self.skirtSit.to), seated))
         }
-        b[BoneID.skirtFront.rawValue] = b[BoneID.thighFar.rawValue].mixed(b[BoneID.thighNear.rawValue], ahead)
+        let front = [0, 1].map { side in b[BoneID.thigh(side).rawValue].mixed(hung, seated) }
+        let hemFront = [0, 1].map { hem[$0].mixed(hung, seated) }, hemBack = [0, 1].map { hem[$0].mixed(hung, seated) }
+        b[BoneID.skirtFront.rawValue] = front[1].mixed(front[0], ahead)
         b[BoneID.skirtBack.rawValue] = back[0].mixed(back[1], ahead)
-        b[BoneID.skirtFrontHem.rawValue] = hem[1].mixed(hem[0], ahead)
-        b[BoneID.skirtBackHem.rawValue] = hem[0].mixed(hem[1], ahead)
+        b[BoneID.skirtFrontHem.rawValue] = hemFront[1].mixed(hemFront[0], ahead)
+        b[BoneID.skirtBackHem.rawValue] = hemBack[0].mixed(hemBack[1], ahead)
         let tailIDs: [BoneID] = [.tail0, .tail1, .tail2]
         for i in 0..<3 { b[tailIDs[i].rawValue] = bone(K.restTailPoints[i], K.restTailPoints[i + 1], j.tail[i], j.tail[i + 1], stretch: false) }
         let rigidTip = j.tail[0] + Vec2(x: cos(j.tailAngles[1]) * K.tailLength, y: sin(j.tailAngles[1]) * K.tailLength)

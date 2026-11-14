@@ -718,8 +718,9 @@ extension FigureActionPlayer {
     mutating func reachHand(_ j: inout LabJoints, _ s: TargetSample, _ p: ChannelPose) {
         guard let tg = resolve(s, p, j) else { return }
         let side = s.effector.side
-        let point = kin.resting(onLeg: world(tg.origin, tg.x, tg.y), space: s.space, arm: side, hand: s.reach == .hand, rot: s.rot.map { $0 + tg.origin.turn },
+        let onLeg = kin.resting(onLeg: world(tg.origin, tg.x, tg.y), space: s.space, arm: side, hand: s.reach == .hand, rot: s.rot.map { $0 + tg.origin.turn },
                                 fold: s.fold, soft: Tuning.armSoft, j)
+        let point = kin.opened(onLeg, arm: side, hand: s.reach == .hand, rot: s.rot.map { $0 + tg.origin.turn }, fold: s.fold, soft: Tuning.armSoft, j)
         if s.rot == nil && s.reach != .hand {
             kin.arm(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, fold: s.fold)
         } else {

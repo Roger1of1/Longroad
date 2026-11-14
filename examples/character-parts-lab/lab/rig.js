@@ -1019,9 +1019,15 @@ function bones(J) {
       hung = (x, y) => [J.hip.x + c * (x - restHip.x) + s * k * (y - restHip.y), J.hip.y - s * (x - restHip.x) + c * k * (y - restHip.y)];
     }
   }
-  const back = [0, 1].map(i => mix(b['thigh' + i], hung, ramp(flexion[i], SKIRT_SIT[0], SKIRT_SIT[1])));
-  b.skirtF = mix(b.thigh1, b.thigh0, sF); b.skirtB = mix(back[0], back[1], sF);
-  b.skirtFL = mix(low[1], low[0], sF); b.skirtBL = mix(low[0], low[1], sF);
+  // A long coat is cloth, not a board on the thigh (see FigureSkin): once the hips are down towards the ground (seated: 0 above 1.7 units,
+  // 1 under 0.5; a walk and a run never go there) the front and the hem hang from the hip too, the front unturned and shortened until its
+  // hem is on the ground line, so seated the coat is a short band from the hips to the ground over the thigh's top
+  const seatedShare = 1 - ramp(J.hip.y - groundY(J.hip.x), 0.5, 1.7);
+  const back = [0, 1].map(i => mix(b['thigh' + i], hung, Math.max(ramp(flexion[i], SKIRT_SIT[0], SKIRT_SIT[1]), seatedShare)));
+  const front = [0, 1].map(i => mix(b['thigh' + i], hung, seatedShare));
+  const lowFront = [0, 1].map(i => mix(low[i], hung, seatedShare)), lowBack = [0, 1].map(i => mix(low[i], hung, seatedShare));
+  b.skirtF = mix(front[1], front[0], sF); b.skirtB = mix(back[0], back[1], sF);
+  b.skirtFL = mix(lowFront[1], lowFront[0], sF); b.skirtBL = mix(lowBack[0], lowBack[1], sF);
   for (let i = 0; i < 3; i++) b['tail' + i] = boneT(restTailPts[i], restTailPts[i + 1], J.tail[i], J.tail[i + 1], false);
   b.tailRigid = boneT(restTailPts[0], restTailPts[3], J.tail[0], add(J.tail[0], { x: Math.cos(J.tailAng[1]) * tailLen, y: Math.sin(J.tailAng[1]) * tailLen }), false);
   // Rig v2. The shoulder cap (cap0): at the near shoulder, turned with the chest plus capGain of the upper arm's turn against the
@@ -1142,7 +1148,7 @@ const waistMesh = p => { const d = along(p, restHip, restNeck) - PELVIS; const w
 // the coat opens over a stride, closes as the legs pass and lies on the lap when both thighs come up; below the knees (within
 // Z_KNEE of them, as a thigh's mesh) the hem takes the legs' hanging maps (skirtFL, skirtBL). At most four bones a point: the
 // legs' share is whole before the knees' band begins.
-const SKIRT_TURN = 28 * D2R;   // the most a seated coat's back turns back about the hip
+const SKIRT_TURN = 14 * D2R;   // the most a seated coat's back turns back about the hip
 const CANE_BEHIND = 0.65, CANE_LEAN = 5 * D2R;   // a prop put down: its tip behind the hips, and how far its top leans in towards the back
 const SKIRT_DEPTH = 0.25, SKIRT_BAND = 0.6, SKIRT_CROSS = 0.08, SKIRT_HANG = [40, 80], SKIRT_SIT = [45, 105];
 const skirtMesh = box => {
@@ -2597,9 +2603,37 @@ function createActionPlayer(ART, WALKS, opts) {
     for (let n = 0; n < 20; n++) { const mid = 0.5 * (low + high); if (margin(carried(mid)) < 0) low = mid; else high = mid; }
     return carried(high);
   }
+  // A hand below its shoulder keeps its elbow below it too (see ClipKinematics.opened): when the arm that reaches the target would break the
+  // seat's limits, the hand rests further out along the line from the shoulder, the least that holds them, the more so the nearer the hips are
+  // to the ground (0 from 1.7 units of hip height up: every action on the feet is as it was).
+  function openedHand(J, i, p, tg) {
+    const sh = J.arm[i].shoulder, u = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const share = 1 - u(J.hip.y - groundY(J.hip.x), 0.5, 1.7);
+    if (!(share > 0) || !(p.y < sh.y)) return p;
+    const RAD = Math.PI / 180;
+    const margin = pt => {
+      const T = { ...J, arm: J.arm.map(a => ({ ...a })) };
+      K.armReach(T, i, pt, 1, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
+      const a = T.arm[i], ux = a.shoulder.x - a.elbow.x, uy = a.shoulder.y - a.elbow.y, fx = a.wrist.x - a.elbow.x, fy = a.wrist.y - a.elbow.y;
+      const ex = a.elbow.x - a.shoulder.x, ey = a.elbow.y - a.shoulder.y;
+      const cosElbow = (ux * fx + uy * fy) / Math.max(Math.hypot(ux, uy) * Math.hypot(fx, fy), 1e-9);
+      const angle = Math.acos(Math.max(-1, Math.min(1, cosElbow))) / RAD, back = Math.atan2(-ex, -ey) / RAD;
+      return Math.min(angle - MIN_ELBOW_ANGLE, MAX_ELBOW_BACK - back);
+    };
+    if (margin(p) >= 0) return p;
+    const lx = p.x - sh.x, ly = p.y - sh.y, len = Math.hypot(lx, ly), reachLen = K.ARM[i].UARM + K.ARM[i].FARM;
+    if (len < 1e-9) return p;
+    const most = Math.max(1, reachLen / len), pushed = m => ({ x: sh.x + lx * m, y: sh.y + ly * m });
+    const mix = (q) => ({ x: p.x + (q.x - p.x) * share, y: p.y + (q.y - p.y) * share });
+    let low = 1, high = most, found = false;
+    for (let step = 1; step <= 30; step++) { const m = 1 + (most - 1) * step / 30; if (margin(pushed(m)) >= 0) { low = 1 + (most - 1) * (step - 1) / 30; high = m; found = true; break; } }
+    if (!found) return mix(pushed(most));
+    for (let n = 0; n < 20; n++) { const mid = 0.5 * (low + high); if (margin(pushed(mid)) < 0) low = mid; else high = mid; }
+    return mix(pushed(high));
+  }
   // A hand towards its target: version 1's wrist IK, or (version 2) with the hand's angle set or its end landing on the target
   function reachHand(J, e, tg, w) {
-    const i = +e[4], p = restingOnLeg(J, i, toWorld(tg.org, tg.x, tg.y), tg.space, tg);
+    const i = +e[4], p = openedHand(J, i, restingOnLeg(J, i, toWorld(tg.org, tg.x, tg.y), tg.space, tg), tg);
     if (tg.rot === undefined && tg.reach !== 'hand') K.armTo(J, i, p, w, o.armSoft, tg.fold);
     else K.armReach(J, i, p, w, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
   }
