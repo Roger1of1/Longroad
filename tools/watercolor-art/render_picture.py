@@ -324,8 +324,9 @@ class Picture:
         """`WatercolorArt.Daylight.figure`: the figure multiplied by the night's cool light and the glow's warm one."""
         return sky_times.tint(sky_times.tint(figure, sky_times.FIGURE_NIGHT, self.light["night"]), sky_times.FIGURE_GLOW, self.glow)
 
-    def compose(self, pose, backdrop: Image.Image | None = None, shadow: bool | None = None) -> Image.Image:
-        """The picture with `pose` at @3x, before Home's frame: the backdrop, the pool under the feet, the figure."""
+    def compose(self, pose, backdrop: Image.Image | None = None, shadow: bool | None = None, book: bool = False) -> Image.Image:
+        """The picture with `pose` at @3x, before Home's frame: the backdrop, the pool under the feet, the figure (with `book`,
+        the reading figure's book after the torso, as `FigureDrawing` draws it)."""
         pic = (backdrop if backdrop is not None else self.backdrop()).copy()
         foot = self.layout.ground_point(self.u)
         origin = (foot[0] * K, foot[1] * K)
@@ -337,7 +338,12 @@ class Picture:
             pic = multiply_sprite(pic, art("shadow"), center, pool["length"] * self.unit, pool["depth"] * self.unit,
                                   self.layout.slope_degrees, sp.shadow_opacity(pool), self.ground_polygon)
         figure = Image.new("RGBA", pic.size, (0, 0, 0, 0))
-        figure_parts.draw_pose(figure, pose, origin, self.unit, REACH_PT * K)
+        if book:
+            import render_figure_action as action            # here, not at the top: it is a script of its own with its own arguments
+
+            action.draw_figure(figure, pose, origin, self.unit, True)
+        else:
+            figure_parts.draw_pose(figure, pose, origin, self.unit, REACH_PT * K)
         pic.alpha_composite(self.figure_light(figure))
         return pic
 
@@ -362,8 +368,13 @@ def load_poses(path: Path) -> dict:
     return dict(slope=SLOPE_NAME[float(document["slopeDegrees"])], frames=frames, fps=document.get("fps", 30))
 
 
+def frame_at(poses: dict, seconds: float) -> dict:
+    """The export's frame at `seconds`: its pose, and whether the figure holds its book there (`book`)."""
+    return poses["frames"][min(len(poses["frames"]) - 1, max(0, round(seconds * poses["fps"])))]
+
+
 def pose_at(poses: dict, seconds: float):
-    return poses["frames"][min(len(poses["frames"]) - 1, max(0, round(seconds * poses["fps"])))]["pose"]
+    return frame_at(poses, seconds)["pose"]
 
 
 # -- sheets ---------------------------------------------------------------------------------------------------------------
