@@ -78,4 +78,18 @@ struct SeatPoseTests {
         let high = try #require(r.clip(down).ik[.hip]?.y?.first?.v)
         #expect(start >= 1.7 ? abs(high - start * r.hipY) < 1e-9 : true, "\(id): a standing hip keeps the leg's ratio")
     }
+
+    /// A hand below the shoulder keeps its elbow below it: the lowering from the stand, on every body, never throws an elbow level
+    /// with the shoulder or above it while the wrist is below (the grown-up's near arm did at 2.5 to 3.0 s: a slab above the shoulder).
+    @Test("in the lowering the elbow stays below the shoulder while the hand is", arguments: bodies)
+    func elbowsInTheLowering(id: String) {
+        var stage = FigureActionStage(program: .posture(PostureManifestTests.groundRest, triggers: nil), parameters: WalkParameters(slopeDegrees: 5),
+                                      time: 0, body: Self.body(id), entry: .fresh)
+        for k in 0...40 {
+            stage.advance(to: Double(k) * 0.1)
+            for (i, a) in stage.engineNow().joints().arms.enumerated() where a.wrist.y > a.shoulder.y {   // y down: the wrist below
+                #expect(a.elbow.y - a.shoulder.y > -5, "\(id) arm \(i) at \(Double(k) / 10) s: the elbow \(a.shoulder.y - a.elbow.y) px above the shoulder")
+            }
+        }
+    }
 }

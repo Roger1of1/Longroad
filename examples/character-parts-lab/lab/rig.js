@@ -2589,9 +2589,37 @@ function createActionPlayer(ART, WALKS, opts) {
     for (let n = 0; n < 20; n++) { const mid = 0.5 * (low + high); if (margin(carried(mid)) < 0) low = mid; else high = mid; }
     return carried(high);
   }
+  // A hand below its shoulder keeps its elbow below it too (see ClipKinematics.opened): when the arm that reaches the target would break the
+  // seat's limits, the hand rests further out along the line from the shoulder, the least that holds them, the more so the nearer the hips are
+  // to the ground (0 from 1.7 units of hip height up: every action on the feet is as it was).
+  function openedHand(J, i, p, tg) {
+    const sh = J.arm[i].shoulder, u = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const share = 1 - u(J.hip.y - groundY(J.hip.x), 0.5, 1.7);
+    if (!(share > 0) || !(p.y < sh.y)) return p;
+    const RAD = Math.PI / 180;
+    const margin = pt => {
+      const T = { ...J, arm: J.arm.map(a => ({ ...a })) };
+      K.armReach(T, i, pt, 1, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
+      const a = T.arm[i], ux = a.shoulder.x - a.elbow.x, uy = a.shoulder.y - a.elbow.y, fx = a.wrist.x - a.elbow.x, fy = a.wrist.y - a.elbow.y;
+      const ex = a.elbow.x - a.shoulder.x, ey = a.elbow.y - a.shoulder.y;
+      const cosElbow = (ux * fx + uy * fy) / Math.max(Math.hypot(ux, uy) * Math.hypot(fx, fy), 1e-9);
+      const angle = Math.acos(Math.max(-1, Math.min(1, cosElbow))) / RAD, back = Math.atan2(-ex, -ey) / RAD;
+      return Math.min(angle - MIN_ELBOW_ANGLE, MAX_ELBOW_BACK - back);
+    };
+    if (margin(p) >= 0) return p;
+    const lx = p.x - sh.x, ly = p.y - sh.y, len = Math.hypot(lx, ly), reachLen = K.ARM[i].UARM + K.ARM[i].FARM;
+    if (len < 1e-9) return p;
+    const most = Math.max(1, reachLen / len), pushed = m => ({ x: sh.x + lx * m, y: sh.y + ly * m });
+    const mix = (q) => ({ x: p.x + (q.x - p.x) * share, y: p.y + (q.y - p.y) * share });
+    let low = 1, high = most, found = false;
+    for (let step = 1; step <= 30; step++) { const m = 1 + (most - 1) * step / 30; if (margin(pushed(m)) >= 0) { low = 1 + (most - 1) * (step - 1) / 30; high = m; found = true; break; } }
+    if (!found) return mix(pushed(most));
+    for (let n = 0; n < 20; n++) { const mid = 0.5 * (low + high); if (margin(pushed(mid)) < 0) low = mid; else high = mid; }
+    return mix(pushed(high));
+  }
   // A hand towards its target: version 1's wrist IK, or (version 2) with the hand's angle set or its end landing on the target
   function reachHand(J, e, tg, w) {
-    const i = +e[4], p = restingOnLeg(J, i, toWorld(tg.org, tg.x, tg.y), tg.space, tg);
+    const i = +e[4], p = openedHand(J, i, restingOnLeg(J, i, toWorld(tg.org, tg.x, tg.y), tg.space, tg), tg);
     if (tg.rot === undefined && tg.reach !== 'hand') K.armTo(J, i, p, w, o.armSoft, tg.fold);
     else K.armReach(J, i, p, w, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
   }
