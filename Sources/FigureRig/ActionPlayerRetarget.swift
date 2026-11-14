@@ -137,8 +137,9 @@ struct ClipRetarget: Sendable {
                 }
                 t.y = y
             }
-            if let feet = seatFeet, effector == .footFront || effector == .footBack, t.space == .ground,
+            if let feet = seatFeet, effector == .footFront || effector == .footBack, t.space == .ground, t.relative != true,
                c.entryPosture == .seated || c.exitPosture == .seated, var x = t.x {
+                // (A target relative to the foot's contact is an offset, not a place: it is not moved.)
                 // The feet of a seat on the ground (the clips' seated and standing values, 0.4 and 0.08 for the front foot, 0.3 and
                 // 0.03 for the back foot, the hip at -0.55): the body's own distance ahead of its hip, by how far the key is from
                 // the stance to the seat (the lab's `retargetClip`), so a body of long thighs opens its knees.

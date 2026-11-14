@@ -384,24 +384,38 @@ function plantPlan(walking, hipX, phase, D) {
   return { x: x + D * smoother(u), lift: PLANT.lift * bump(u), tilt: hermite(t1, t0, m, m, u) };
 }
 // What an old man does with his stick when he sits on the ground (RigSkeleton, SeatedCane.swift; Roger, 14 November 2026): seated it
-// leans on his near shoulder, its tip on the ground by his near foot, its handle on the shoulder's top. seatTipX: the tip is where
-// the ground ahead of the seated hip is the stick's own length from the shoulder's rest point, never nearer than SEAT_TIP_GAP beyond
-// the foremost ankle. plantSeated: in the lowering the tip is set there in the beat before the hips go back (`seat.engage`, the hip
-// target's weight: lifted in an arc), and stays; the stick's top travels the circle round the tip to the rest point as the hips go
-// down, the hand slides down the shaft to the knee (never above the shoulder, never beyond the arm's comfortable reach); the rise is
-// the reverse; seated the near arm is the clips' when they bring that hand to the chest (`seat.release`: the book), and the stick
-// stays on the shoulder either way.
-const SEAT_HAND_CEILING = 0.5, SEAT_REST_UP = 0.05, SEAT_REST_FORWARD = 0.08, SEAT_TIP_GAP = 0, SEAT_KNEE_UP = 0.07, SEAT_ARM_FAR = 0.9, SEAT_HAND_BELOW = 0.12;
+// leans on his near shoulder. seatTipX: the tip stands just beyond the toes of the foremost foot, never further ahead than where the
+// stick, taut (less SEAT_TIP_MARGIN), still reaches the shoulder's rest point. The shaft lies on the rest point, SEAT_REST_ALONG of
+// the way from the shoulder's joint to the base of the neck; what is left of the stick's length runs on past the shoulder behind the
+// neck, where the collar and the head (drawn after the stick) cover it. plantSeated: in the lowering the tip is set there in the beat
+// before the hips go back (`seat.engage`, the hip target's weight: lifted in an arc) and stays; while the hips are high it is no
+// further from the shoulder than the arm can reach the stick; the stick's top travels the circle round the tip to the line over the
+// shoulder early (by the time the hips are about half way down), leaning on towards the shoulder where the arm could not reach the
+// top; the hand keeps the stick the whole way (the handle while he stands, down the shaft as he sinks, never above the middle of the
+// chest once he is down); the rise is the reverse; seated the near arm is the clips' when they bring that hand to the chest
+// (`seat.release`: the book), and the stick stays on the shoulder either way.
+const SEAT_HAND_CEILING = 0.5, SEAT_REST_ALONG = 0.05, SEAT_TIP_GAP = 0.03, SEAT_TIP_MARGIN = 0.15, SEAT_KNEE_UP = 0.07, SEAT_ARM_FAR = 0.9, SEAT_HAND_BELOW = 0.12;
+const SEAT_LEAN = [2.3, 1.4], SEAT_TIP_REACH = 0.8, SEAT_PIN_HEIGHT = 1.1, SEAT_HAND_DOWN = [1.0, 0.6];
 function seatRest(J) {
-  const up = norm(sub(J.neck, J.spineMid)), sh = J.arm[0].shoulder;
-  return { x: sh.x + up.x * SEAT_REST_UP + up.y * SEAT_REST_FORWARD, y: sh.y + up.y * SEAT_REST_UP - up.x * SEAT_REST_FORWARD };
+  const sh = J.arm[0].shoulder;
+  return { x: sh.x + (J.neck.x - sh.x) * SEAT_REST_ALONG, y: sh.y + (J.neck.y - sh.y) * SEAT_REST_ALONG };
 }
+// The toes of a foot (world x): the shoe's front end, from the ankle along the sole.
+function toeX(leg) { return leg.ankle.x + (BALL + TOE) * Math.cos(leg.pitch) + ANK * Math.sin(leg.pitch); }
 function seatTipX(J) {
   if (!PLANT || !(PROP_LEN > 0)) return null;
+  const toes = Math.max(toeX(J.leg[0]), toeX(J.leg[1])) + SEAT_TIP_GAP;
   const R = seatRest(J), t = groundY(1) - groundY(0), ru = R.y - t * R.x, disc = (1 + t * t) * PROP_LEN * PROP_LEN - ru * ru;
-  if (!(disc > 0)) return null;
+  if (!(disc > 0)) return toes;
   const delta = (t * ru + Math.sqrt(disc)) / (1 + t * t);
-  return Math.max(R.x + delta, Math.max(J.leg[0].ankle.x, J.leg[1].ankle.x) + SEAT_TIP_GAP);
+  return Math.min(toes, R.x + delta - SEAT_TIP_MARGIN);
+}
+// The furthest the tip may stand (world x) for a shoulder at sh, on ground rising by t with the tip lifted by `lift`: the stick's
+// length and SEAT_TIP_REACH of the arm from the shoulder.
+function seatTipCap(sh, t, lift) {
+  const A = ARM[0], far = PROP_LEN + SEAT_TIP_REACH * (A.UARM + A.FARM), ry = lift - sh.y;
+  const a = 1 + t * t, b = -2 * sh.x + 2 * t * ry, c = sh.x * sh.x + ry * ry - far * far, disc = b * b - 4 * a * c;
+  return disc > 0 ? (-b + Math.sqrt(disc)) / (2 * a) : sh.x;
 }
 // How far down the shaft the hand holds the stick (units from the top)
 function handOnShaft(top, along, length, shoulder, reach, upper, fore, knee, share, axis, ceiling) {
@@ -426,22 +440,34 @@ function releaseArm(J, free, w) {
 }
 function plantSeated(J, q, seat, w) {
   if (!seat || !(seat.engage > 0) || !PLANT || !q) return plantArm(J, q, w);
-  const free = { ...J.arm[0] }, e = seat.engage, L = PROP_LEN;
-  const h = PLANT.lift, dx = seat.tipX - q.x, x = lerp(q.x, seat.tipX, e);
+  const free = { ...J.arm[0] }, e = seat.engage, L = PROP_LEN, A = ARM[0], reach = A.UARM + A.FARM, sh = J.arm[0].shoulder;
+  // How far down he is: the hips' height over the ground, from standing (2.25) to the seat (0.45).
+  const height = J.hip.y - groundY(J.hip.x);
+  // The tip: from the stand's spot to the seat's, lifted in an arc over the way; while the hips are high no further from the shoulder
+  // than the arm can reach the stick (the shoulder goes back before it goes down).
+  const h = PLANT.lift, dx = seat.tipX - q.x;
+  let x = lerp(q.x, seat.tipX, e);
   const lift = lerp(q.lift, 0, e) + 4 * e * (1 - e) * h * dx * dx / (dx * dx + h * h);
+  const capped = ramp(height, SEAT_PIN_HEIGHT, SEAT_PIN_HEIGHT + 0.2);
+  x = lerp(x, Math.min(x, Math.max(q.x, seatTipCap(sh, groundY(1) - groundY(0), lift))), capped);
   const tip = { x, y: groundY(x) + lift };
-  const height = J.hip.y - groundY(J.hip.x), sink = smoother(1 - ramp(height, 0.45, 2.25));
+  const sink = smoother(1 - ramp(height, 0.45, 2.25)), lean = smoother(1 - ramp(height, SEAT_LEAN[1], SEAT_LEAN[0]));
+  // The stick's lean: towards the line over the shoulder's rest point (the top on the circle round the tip), as the hips go down; where
+  // the arm could not reach the top at that lean, the stick leans on towards the shoulder (as plantArm's does).
   const rest = seatRest(J), toRest = norm(sub(rest, tip)), aim = { x: tip.x + toRest.x * L, y: tip.y + toRest.y * L };
   const seated = Math.atan2(tip.x - aim.x, aim.y - tip.y);
-  const tilt = lerp(q.tilt, seated, sink);
+  let tilt = lerp(q.tilt, seated, lean);
+  const dv = sub(tip, sh), r0 = len(sub({ x: tip.x - L * Math.sin(tilt), y: tip.y + L * Math.cos(tilt) }, sh));
+  const kk = PLANT_SOFT * reach, hi = PLANT_REACH[1] * reach - kk;
+  if (r0 > hi) { const o = r0 - hi; tilt += wrapR(Math.atan2(dv.x, -dv.y) - tilt) * (o * o / (o * o + kk * kk)); }
   plantArm(J, { x, lift, tilt }, w);
-  const planted = J.held ? J.held.planted : 0, wr = J.arm[0].wrist, f = sink > 0 || !(planted >= 1) ? tilt : Math.atan2(tip.x - wr.x, wr.y - tip.y);
+  const planted = J.held ? J.held.planted : 0, wr = J.arm[0].wrist, f = lean > 0 || sink > 0 || !(planted >= 1) ? tilt : Math.atan2(tip.x - wr.x, wr.y - tip.y);
   const top = { x: tip.x - L * Math.sin(f), y: tip.y + L * Math.cos(f) };
   J.cane = { tip, grip: top };
-  const along = { x: (tip.x - top.x) / L, y: (tip.y - top.y) / L }, A = ARM[0], reach = A.UARM + A.FARM, sh = J.arm[0].shoulder;
+  const along = { x: (tip.x - top.x) / L, y: (tip.y - top.y) / L };
   const trunk = sub(sh, J.hip), axis = norm(trunk), ceiling = SEAT_HAND_CEILING * len(trunk), knee = { x: J.leg[0].knee.x, y: J.leg[0].knee.y + SEAT_KNEE_UP };
   const s = handOnShaft(top, along, L, sh, reach, A.UARM, A.FARM, knee, sink, axis, ceiling);
-  if (s > 1e-9 || sink > 0 || !(planted >= 1)) {
+  if (s > 1e-9 || sink > 0 || lean > 0 || !(planted >= 1)) {
     let g = { x: top.x + along.x * s, y: top.y + along.y * s };
     // Where the arm cannot reach below the ceiling along the shaft (a shallow shaft on a steep slope), the hand comes off it by how far
     // it would be over the ceiling and rests under the shaft on the ceiling's line, forward of the shoulder as far as the knee, never
@@ -453,7 +479,8 @@ function plantSeated(J, q, seat, w) {
       const far = Math.max(level, reach9 * reach9 - ceiling * ceiling > 0 ? Math.sqrt(reach9 * reach9 - ceiling * ceiling) : level);
       const ahead = Math.min(far, Math.max(level, (knee.x - sh.x) * forward.x + (knee.y - sh.y) * forward.y));
       const rest = { x: sh.x - axis.x * ceiling + forward.x * ahead, y: sh.y - axis.y * ceiling + forward.y * ahead }, k = ramp(over, 0, 0.03);
-      g = { x: g.x + (rest.x - g.x) * k, y: g.y + (rest.y - g.y) * k };
+      // (only once he is down: in the lowering the hand stays on the shaft, where the arm reaches)
+      g = { x: g.x + (rest.x - g.x) * k * smoother(1 - ramp(height, SEAT_HAND_DOWN[1], SEAT_HAND_DOWN[0])), y: g.y + (rest.y - g.y) * k * smoother(1 - ramp(height, SEAT_HAND_DOWN[1], SEAT_HAND_DOWN[0])) };
     }
     const r = ik2(sh, g, A.UARM, A.FARM, HOLD_FOLD, PLANT_REACH[1]), turn = f - Math.PI / 2 - PROP_DIR;
     J.arm[0].elbow = r.mid; J.arm[0].wrist = r.end; J.arm[0].hand = add(r.end, mul(rotR(norm(sub(A.w, A.e)), turn), HAND));
@@ -1887,7 +1914,8 @@ function retargetClip(c, M) {
       const ramp = (x, a, b) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
       map(t.y, v => v * (seated + (g - seated) * ramp(v, 0.5, 1.7)), g);
     } else map(t.y, v => v * g, g);
-    if (M.seatFeet && (e === 'footFront' || e === 'footBack') && t.space === 'ground' && SEATED && t.x) {
+    if (M.seatFeet && (e === 'footFront' || e === 'footBack') && t.space === 'ground' && t.relative !== true && SEATED && t.x) {
+      // (A target relative to the foot's contact is an offset, not a place: it is not moved.)
       // The feet of a seat on the ground: the body's own distance ahead of its hip, by how far the key is from the stance to the seat
       // (see ClipRetarget.clip), so a body of long thighs opens its knees
       const front = e === 'footFront', seated = front ? 0.4 : 0.3, stance = front ? 0.08 : 0.03;

@@ -1,16 +1,19 @@
 import Foundation
 
 /// What an old man does with his stick when he sits on the ground (14 November 2026, Roger: "这个姿势还是穿透模型了 ... 目前这个还是像木偶一样").
-/// Seated, the stick leans on his near shoulder: its tip is on the ground by his near foot, its shaft crosses in front of his knee
-/// and chest, its handle rests on the top of the shoulder. The rule, by construction and not by constants (the lab's `seatTipX`,
+/// Seated, the stick leans on his near shoulder. The rule, by construction and not by constants (the lab's `seatTipX`,
 /// `plantSeated`):
-/// - the tip `P` is the point of the ground ahead of the seated hip whose distance to the shoulder's rest point is the stick's
-///   own length, never behind the foremost ankle (`seatTipX`, from the seated pose of `sit_ground_idle`);
-/// - in the lowering the tip is set down at `P` in the beat before the hips go back (the hip target's weight, `engage`: lifted a
-///   little, an arc, not a slide), then stays on `P` in the ground until he stands; the stick's top travels the circle round `P`
-///   from where the hand held it to the shoulder's rest point as the hips go down; the hand does not stay on the handle, it
-///   slides down the shaft to the knee, never above the shoulder, never further than the arm reaches, and the rise is the
-///   reverse;
+/// - the tip stands just beyond the toes of the foremost foot, never further ahead than where the stick, taut, still reaches the
+///   shoulder's rest point (`seatTipX`, from the seated pose of `sit_ground_idle`);
+/// - the shaft lies on the top of the near shoulder, on the rest point between the shoulder's joint and the base of the neck,
+///   behind the front of the collar; what is left of the stick's length runs on past the shoulder behind the neck, where the
+///   collar and the head (drawn after the stick) cover it: the top never comes in front of the face;
+/// - in the lowering the tip is set down at that place in the beat before the hips go back (the hip target's weight, `engage`:
+///   lifted a little, an arc, not a slide) and then stays in the ground until he stands; the stick's top travels the circle round
+///   the tip from where the hand held it to the line over the shoulder, early (by the time the hips are half way down), so it
+///   never crosses the face; the hand keeps the stick the whole way: it holds the handle while he stands, slides down the shaft
+///   to the knee as he sinks, never above the middle of the chest, and the rise is the reverse; while the hips are high the tip
+///   is set no further from the shoulder than the arm can reach the stick;
 /// - seated, the near arm is the clips' (the knee, the book): the stick stays where it is on the shoulder for resting and reading
 ///   alike (`release`: the near hand has a target in the chest's space).
 extension RigSkeleton {
@@ -23,11 +26,23 @@ extension RigSkeleton {
         var tipX: Double
     }
 
-    /// The handle's rest on the shoulder, in the chest's frame: up the chest from the shoulder's joint and forward.
-    static let seatRestUp = 0.05
-    static let seatRestForward = 0.08
-    /// The tip beyond the foremost ankle at least (lab units).
-    static let seatTipGap = 0.0
+    /// The shaft's rest on the shoulder: this share of the way from the shoulder's joint to the base of the neck.
+    static let seatRestAlong = 0.05
+    /// The tip beyond the toes of the foremost foot (lab units).
+    static let seatTipGap = 0.03
+    /// The tip is set this much nearer than where the taut stick would just reach the rest point (the seat of a breath or a book is
+    /// not the still's, by a few hundredths): the shaft then always reaches the shoulder.
+    static let seatTipMargin = 0.15
+    /// The stick's lean follows the hips' descent from the stand's to the shoulder's line over these hip heights (lab units: about half
+    /// way down, 1.4, to the stand's 2.3); the hand's slide down the shaft over 2.25 to the seat's 0.45.
+    static let seatLeanHeights = (from: 2.3, to: 1.4)
+    /// While the hips are high the tip is set no further from the shoulder than the stick's length and this share of the arm's
+    /// reach.
+    static let seatTipReach = 0.8
+    /// The tip is pinned (no longer limited by the reach) from this hip height down; the limit comes in over the 0.2 above it.
+    static let seatPinHeight = 1.1
+    /// The hand comes off the shaft to rest on the knee under it (the ceiling) only over these hip heights, from the crouch to the seat.
+    static let seatHandDown = (from: 1.0, to: 0.6)
     /// The hand's place on the knee: up from the knee's joint.
     static let seatKneeUp = 0.07
     /// The arm's comfort while the hand slides on the shaft: no further than this share of its length from the shoulder, and
@@ -37,23 +52,40 @@ extension RigSkeleton {
     /// The wrist's ceiling: never higher than the shoulder's joint less this share of the hip-to-shoulder length, along the trunk (0.4 for the fingers, a tenth more for the palm).
     static let seatHandCeiling = 0.5
 
-    /// The shoulder's rest point for the stick's handle in the pose `j`.
+    /// The shoulder's rest point for the stick's shaft in the pose `j`.
     func seatRest(_ j: LabJoints) -> Vec2 {
-        let up = (j.neck - j.spineMid).normalized
-        return j.arms.near.shoulder + up * Self.seatRestUp + Vec2(x: up.y, y: -up.x) * Self.seatRestForward
+        RigMath.lerp(j.arms.near.shoulder, j.neck, Self.seatRestAlong)
     }
 
-    /// Where on the ground (world x) the stick's tip is set for the seated pose `j`: the point ahead of the shoulder's rest point
-    /// whose distance to it is the stick's length, but never nearer than `seatTipGap` beyond the foremost ankle. nil without a
-    /// stick that plants.
+    /// The toes of a foot (world x): the shoe's front end, from the ankle along the sole.
+    func toeX(_ leg: LabJoints.Leg) -> Double {
+        let pitch = leg.pitch
+        return leg.ankle.x + (footLength - heel) * cos(pitch) + ankleHeight * sin(pitch)
+    }
+
+    /// Where on the ground (world x) the stick's tip is set for the seated pose `j`: just beyond the toes of the foremost foot,
+    /// but no further than the point of the ground ahead of the shoulder's rest point whose distance to it is the stick's length
+    /// (past it the stick could not reach the shoulder). nil without a stick that plants.
     func seatTipX(_ j: LabJoints) -> Double? {
         guard hold?.plant != nil, propLength > 0 else { return nil }
+        let toes = max(toeX(j.legs.near), toeX(j.legs.far)) + Self.seatTipGap
         let rest = seatRest(j), t = j.tangent, length = propLength
         let ru = rest.y - t * rest.x
         let disc = (1 + t * t) * length * length - ru * ru
-        guard disc > 0 else { return nil }
+        guard disc > 0 else { return toes }
         let delta = (t * ru + disc.squareRoot()) / (1 + t * t)
-        return max(rest.x + delta, max(j.legs.near.ankle.x, j.legs.far.ankle.x) + Self.seatTipGap)
+        return min(toes, rest.x + delta - Self.seatTipMargin)
+    }
+
+    /// The furthest the tip may stand (world x) for a shoulder at `shoulder`, on ground rising by `tangent` with the tip lifted by
+    /// `lift` over it: the stick's length and `seatTipReach` of the arm from the shoulder.
+    func seatTipCap(shoulder: Vec2, tangent t: Double, lift: Double) -> Double {
+        let drawn = arms.near, far = propLength + Self.seatTipReach * (drawn.upperArm + drawn.forearm)
+        let ry = lift - shoulder.y
+        let a = 1 + t * t, b = -2 * shoulder.x + 2 * t * ry, c = shoulder.x * shoulder.x + ry * ry - far * far
+        let disc = b * b - 4 * a * c
+        guard disc > 0 else { return shoulder.x }
+        return (-b + disc.squareRoot()) / (2 * a)
     }
 
     /// The near arm and the stick in the pose `j` for a stand or a walk (`plan`, `walk`) and, down on the ground, the seat
@@ -65,33 +97,46 @@ extension RigSkeleton {
         }
         let free = j.arms.near
         let e = seat.engage, length = propLength
-        // The tip: from the stand's spot to the seat's, lifted in an arc over the way.
-        let h = plant.lift, dx = seat.tipX - q.x
-        let x = RigMath.lerp(q.x, seat.tipX, e)
-        let lift = RigMath.lerp(q.lift, 0, e) + 4 * e * (1 - e) * h * dx * dx / (dx * dx + h * h)
-        let tip = Vec2(x: x, y: x * tangent + lift)
-        // How far down he is: the hips' height over the ground, from standing (1.9) to the seat (0.45).
+        let drawn = arms.near, shoulder = j.arms.near.shoulder, reach = drawn.upperArm + drawn.forearm
+        // How far down he is: the hips' height over the ground, from standing (2.25) to the seat (0.45).
         let height = j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))
+        // The tip: from the stand's spot to the seat's, lifted in an arc over the way; while the hips are high no further from the
+        // shoulder than the arm can reach the stick (the shoulder goes back before it goes down).
+        let h = plant.lift, dx = seat.tipX - q.x
+        var x = RigMath.lerp(q.x, seat.tipX, e)
+        let lift = RigMath.lerp(q.lift, 0, e) + 4 * e * (1 - e) * h * dx * dx / (dx * dx + h * h)
+        let capped = RigMath.ramp(height, Self.seatPinHeight, Self.seatPinHeight + 0.2)
+        x = RigMath.lerp(x, min(x, max(q.x, seatTipCap(shoulder: shoulder, tangent: tangent, lift: lift))), capped)
+        let tip = Vec2(x: x, y: x * tangent + lift)
         let sink = RigMath.smoother(1 - RigMath.ramp(height, 0.45, 2.25))
-        // The stick's lean towards the shoulder's rest point (the handle on the circle round the tip).
+        let lean = RigMath.smoother(1 - RigMath.ramp(height, Self.seatLeanHeights.to, Self.seatLeanHeights.from))
+        // The stick's lean: towards the line over the shoulder's rest point (the top on the circle round the tip), as the hips go
+        // down; where the arm could not reach the top at that lean, the stick leans on towards the shoulder (as `plantArm`'s does).
         let toRest = seatRest(j) - tip
         let aim = tip + toRest.normalized * length
         let seated = atan2(tip.x - aim.x, aim.y - tip.y)
-        let tilt = RigMath.lerp(q.tilt, seated, sink)
+        var tilt = RigMath.lerp(q.tilt, seated, lean)
+        let dv = tip - shoulder
+        let r0 = (Vec2(x: tip.x - length * sin(tilt), y: tip.y + length * cos(tilt)) - shoulder).length
+        let k = Self.plantSoft * reach, hi = Self.plantReach.far * reach - k
+        if r0 > hi {
+            let over = r0 - hi
+            tilt += ScarfModel.wrapRadians(atan2(dv.x, -dv.y) - tilt) * (over * over / (over * over + k * k))
+        }
         let planted = plantArm(&j, plan: PlantPlan(x: x, lift: lift, tilt: tilt), walk: w, tangent: tangent)
-        // The lean (the arm's own while it holds the stick as the stand does; the seat's once he sinks, where the grip is near the
-        // shoulder and `plantArm` fades into the drawn arm), the handle on that circle, and the hand's place on the shaft.
+        // The grip (the arm's own while it holds the stick as the stand does; the stick's once the hips are going down, where the
+        // grip is near the shoulder and `plantArm` fades into the drawn arm), the handle on that circle, and the hand's place on
+        // the shaft.
         let wrist = j.arms.near.wrist
-        let f = sink > 0 || planted < 1 ? tilt : atan2(tip.x - wrist.x, wrist.y - tip.y)
+        let f = lean > 0 || sink > 0 || planted < 1 ? tilt : atan2(tip.x - wrist.x, wrist.y - tip.y)
         let top = Vec2(x: tip.x - length * sin(f), y: tip.y + length * cos(f))
         j.cane = LabJoints.Cane(tip: tip, grip: top)
         let along = (tip - top) * (1 / length)
-        let drawn = arms.near, shoulder = j.arms.near.shoulder, reach = drawn.upperArm + drawn.forearm
         let trunk = shoulder - j.hip, axis = trunk.normalized, ceiling = Self.seatHandCeiling * trunk.length
         let knee = j.legs.near.knee + Vec2(x: 0, y: Self.seatKneeUp)
         let s = Self.handOnShaft(top: top, along: along, length: length, shoulder: shoulder, reach: reach, upper: drawn.upperArm,
                                  fore: drawn.forearm, knee: knee, share: sink, axis: axis, ceiling: ceiling)
-        if s > 1e-9 || sink > 0 || planted < 1 {
+        if s > 1e-9 || sink > 0 || lean > 0 || planted < 1 {
             var grip = top + along * s
             // Where the arm cannot reach below the ceiling along the shaft (a shallow shaft on a steep slope), the hand comes off it by
             // how far it would be over the ceiling and rests under the shaft on the ceiling's line, forward of the shoulder as far
@@ -103,7 +148,8 @@ extension RigSkeleton {
                 let far = max(level, (0.9 * reach) * (0.9 * reach) - ceiling * ceiling > 0 ? ((0.9 * reach) * (0.9 * reach) - ceiling * ceiling).squareRoot() : level)
                 let ahead = RigMath.clamp((knee - shoulder).dot(forward), level, far)
                 let rest = shoulder - axis * ceiling + forward * ahead
-                grip = RigMath.lerp(grip, rest, RigMath.ramp(over, 0, 0.03))
+                // (only once he is down: in the lowering the hand stays on the shaft, where the arm reaches)
+                grip = RigMath.lerp(grip, rest, RigMath.ramp(over, 0, 0.03) * RigMath.smoother(1 - RigMath.ramp(height, Self.seatHandDown.to, Self.seatHandDown.from)))
             }
             let solved = RigMath.twoBoneIK(root: shoulder, target: grip, drawn.upperArm, drawn.forearm, bend: holdFold, soft: Self.plantReach.far)
             let turn = f - Double.pi / 2 - propDirection, direction = (drawn.wrist - drawn.elbow).normalized

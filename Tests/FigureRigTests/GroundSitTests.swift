@@ -287,7 +287,7 @@ struct GroundSitTests {
         #expect(drift < 0.6 && slip < 0.5, "the seat holds: the hips \(drift) px, the feet \(slip) px")
     }
 
-    @Test("the older man's stick on the ground: the tip is set once and pinned, the handle rests on the shoulder, the hand slides on the shaft, the knees open")
+    @Test("the older man's stick on the ground: the tip is set once and pinned just beyond the toes, the shaft rests on the shoulder and never crosses the face, the hand keeps the stick, the knees open")
     func olderManKeepsHisCane() throws {
         let body = try CharacterFixture.body("old")
         let skeleton = body.skeleton
@@ -298,7 +298,8 @@ struct GroundSitTests {
                 let tag = "\(name) on \(slope) degrees"
                 var stage = FigureActionStage(program: .posture(clips, triggers: triggers), parameters: WalkParameters(slopeDegrees: slope),
                                               time: 0, body: body)
-                var seatedFrames = 0, worstUnder = 0.0, pinned: [Double] = [], pinnedGap = 0.0, handleOff = 0.0, tipBehind = 0.0
+                var seatedFrames = 0, worstUnder = 0.0, pinned: [Double] = [], pinnedGap = 0.0, restOff = 0.0, tipBehind = 0.0, tipAhead = -1e9
+                var handOff = (distance: 0.0, at: 0.0), faceCross = (amount: -1e9, at: 0.0)
                 var elbowHigh = -1e9, handHigh = -1e9, ceilingOver = -1e9, handNearFace = 1e9, sharpest = 180.0, kneeOverChest = -1e9
                 var knee = (low: 1e9, high: -1e9)
                 var framesWithoutLine = 0
@@ -319,9 +320,28 @@ struct GroundSitTests {
                         pinnedGap = max(pinnedGap, abs(line.tip.y - ground(line.tip.x)) * unit)
                     }
                     if height < 0.5 { seatedFrames += 1 }
+                    // the near hand is on the stick (the wrist on the line from the tip to the top) in every frame from the stand
+                    // to the stand, except where he is down (the hand may lie on the knee under the shaft: the ceiling) and where
+                    // both hands hold the book
+                    let reads = s.engine.playing.contains { $0.clip == "read_ground_idle" }
+                    if height > Self.handDownHeight && !reads {
+                        let d = Self.distance(from: j.arms.near.wrist, toSegment: line.tip, line.grip) * unit
+                        if d > handOff.distance { handOff = (d, s.time) }
+                    }
+                    // with the hips low no part of the stick comes in front of the face: any point of it above the neck's base (along
+                    // the trunk) is behind the neck (across it)
+                    if height < 1.4 {
+                        let up = (j.neck - j.spineMid).normalized, forward = Vec2(x: up.y, y: -up.x)
+                        for k in 0...40 {
+                            let p = RigMath.lerp(line.tip, line.grip, Double(k) / 40)
+                            if (p - j.neck).dot(up) > 0 { faceCross = (max(faceCross.amount, (p - j.neck).dot(forward) * unit), s.time) }
+                        }
+                    }
                     // the seat itself: the hold playing alone (not the landing and the settle)
                     if height < 0.5 && s.engine.playing.count == 1 && s.engine.playing[0].held {
-                        handleOff = max(handleOff, (line.grip - skeleton.seatRest(j)).length * unit)
+                        restOff = max(restOff, Self.distance(from: skeleton.seatRest(j), toSegment: line.tip, line.grip) * unit)
+                        let toes = max(skeleton.toeX(j.legs.near), skeleton.toeX(j.legs.far))
+                        tipAhead = max(tipAhead, (line.tip.x - toes) * unit)
                         tipBehind = max(tipBehind, (max(j.legs.near.ankle.x, j.legs.far.ankle.x) - line.tip.x) * unit)
                         let l = j.legs.near, a = j.hip - l.knee, b = l.ankle - l.knee
                         let angle = acos(a.dot(b) / (a.length * b.length)) / RigMath.degree
@@ -357,8 +377,11 @@ struct GroundSitTests {
                 let spread = ((pinned.max() ?? 0) - (pinned.min() ?? 0)) * unit
                 #expect(!pinned.isEmpty && spread < 0.5, "\(tag): the tip stays on one spot from the plant to the stand (\(spread) px over \(pinned.count) frames)")
                 #expect(pinnedGap < 1, "\(tag): the pinned tip stays on the ground line (\(pinnedGap) px)")
-                #expect(handleOff < 70, "\(tag): the handle rests at the shoulder (\(handleOff) px off its rest point)")
-                #expect(tipBehind < 1, "\(tag): the tip is never behind the foremost ankle (\(tipBehind) px)")
+                #expect(restOff < 2, "\(tag): the shaft lies on the shoulder's rest point (\(restOff) px off it)")
+                #expect(tipAhead < 0.03 * unit + 1, "\(tag): the tip stands no further than just beyond the toes (\(tipAhead) px past them)")
+                #expect(handOff.distance < 2, "\(tag): the hand keeps the stick: \(handOff.distance) px off the line at \(handOff.at) s")
+                #expect(faceCross.amount < 0, "\(tag): no part of the stick in front of the face: \(faceCross.amount) px in front of the neck at \(faceCross.at) s")
+                #expect(tipBehind < skeleton.footLength * unit, "\(tag): the tip stays at the foremost foot, not further back than a foot length behind its ankle (\(tipBehind) px behind the ankle)")
                 #expect(knee.low > 95 && knee.high < 125, "\(tag): the seated knee opens to \(knee.low)-\(knee.high) degrees")
                 #expect(kneeOverChest < -0.5, "\(tag): the knee stays clearly under the neck (\(kneeOverChest) units)")
                 if name == "resting" {
@@ -370,6 +393,15 @@ struct GroundSitTests {
                 }
             }
         }
+    }
+
+    /// The hips' height (lab units) under which a hand off the stick is the seat's (the knee under the shaft).
+    static let handDownHeight = 0.9
+
+    /// The distance from `p` to the segment `a`-`b`.
+    static func distance(from p: Vec2, toSegment a: Vec2, _ b: Vec2) -> Double {
+        let ab = b - a, t = RigMath.clamp((p - a).dot(ab) / ab.dot(ab), 0, 1)
+        return (p - (a + ab * t)).length
     }
 
     @Test("the long seat's head scratch stays out of the seated tables: over the ground seat the far arm turns over behind the back")
