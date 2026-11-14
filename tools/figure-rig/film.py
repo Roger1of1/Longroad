@@ -16,9 +16,10 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
+FONT = Path("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc")   # the labels may be Chinese (as tools/watercolor-art/render_figure_home.py)
 
 
 def render(poses, body, u, scale, at, out):
@@ -34,7 +35,8 @@ def cell(path, crop, label):
     w, h = image.size
     x0, y0, x1, y1 = crop
     piece = image.crop((int(w * x0), int(h * y0), int(w * x1), int(h * y1)))
-    ImageDraw.Draw(piece).text((6, 4), label, fill=(60, 40, 30))
+    font = ImageFont.truetype(str(FONT), 18) if FONT.exists() else ImageFont.load_default()
+    ImageDraw.Draw(piece).text((6, 4), label, fill=(60, 40, 30), font=font)
     return piece
 
 
