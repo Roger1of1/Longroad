@@ -153,7 +153,8 @@ if [ "${1:-}" = check ]; then
         # of each before), at most 3 speck px a part in a pose (up to 9 before), at most 8 doubled outline px a pose (10-12 before).
         # The ground seat on 5° and 18°, 240 Hz through the deepest second of sitting down and of standing up: at most 6 hole px and
         # 40 speck px a part in a pose (up to some 180 and 420 before; mostly under the coat, and the Metal mesh draws it clean);
-        # seated, resting and reading (30 fps): no hole, at most 4 speck px (up to some 70 and 100 before).
+        # seated, resting and reading (30 fps): no hole, at most 4 speck px (up to some 70 and 100 before); the hand-over into the seat
+        # on every tier (below).
         fold_check() {
             python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/folds.json" --all-parts --doubled-per-pose 8 "$@"
         }
@@ -165,20 +166,42 @@ if [ "${1:-}" = check ]; then
         done
         "$WORK/.build/release/Probe" export-run "$WORK/folds.json" --script walk-run-walk --fps 30 > /dev/null
         fold_check --speck-px 3
+        # The timeline of the sit script (walking 3 s, then resting 20 s, reading 30 s, walking) since the calm figure (13 November
+        # 2026): the stride stops on a planted foot and the figure stands a beat first, so `sit_ground_down` starts at 4.6-5.1 s
+        # (by the tier), the lowering's deepest second is about 6.2-7.8 s, `sit_ground_idle` takes over at 7.7-8.1 s and the first
+        # pick (a deep breath) plays from 13.3 s; reading begins at 23 s, resting ends at 53 s with `sit_ground_up`.
+        # The hand-over from the lowering into the seat (14 November 2026) on every tier: 240 Hz for the fast part of it and 30 fps for
+        # the seconds after, at the seat's own allowances (before, no window looked at that moment: on 18° the near hand crossed a gap
+        # of 0.32 units in the fade and the forearm showed 150 hole px for a tenth of a second).
+        for slope in flat gentle uphill steep; do
+            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 240 7.6-8.8 > /dev/null
+            fold_check --hole-px 6 --speck-px 40
+            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 30 8.0-9.4 > /dev/null
+            fold_check --hole-px 1 --speck-px 4
+            # And the rise out of the seat (`sit_ground_up` from 53 s, a deep fold of the legs and arms: the lowering's allowances).
+            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 240 53-54.5 > /dev/null
+            fold_check --hole-px 6 --speck-px 40
+            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 30 52.9-56.5 > /dev/null
+            fold_check --hole-px 6 --speck-px 40
+        done
         for slope in gentle steep; do
-            for window in 4.7-5.7 53-54.5; do
+            # The deepest second of sitting down (6.2-7.8 s), 240 Hz.
+            for window in 6.2-7.8; do
                 "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 240 $window > /dev/null
                 fold_check --hole-px 6 --speck-px 40
             done
-            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 30 8-12 30-36 > /dev/null
+            # The seat at rest (30 fps), from 10.5 s (the hand-over done) to 13.2 s (the first pick at 13.3 s) and reading with its
+            # page turns from 30 s.
+            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 30 10.5-13.2 30-36 > /dev/null
             # (11 November 2026: one hole pixel in one pose is allowed here: with the main line's seeds the reading loop's page turn
             # lands at 35.3 s of this script, and the near forearm's fold leaves 1 px open in that one frame (8x zoom: not visible).)
             fold_check --hole-px 1 --speck-px 4
-            # The seated tables' picks (10 November 2026), at the seat's own level: Home opened on a resting figure, its small
-            # nod at 6 s and its yawn at 47 s (the far hand to the mouth); on a reading one, its nod over the page at 36 s.
-            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 5.5-9 46.5-52.5 > /dev/null
+            # The seated tables' picks (10 November 2026), at the seat's own level: Home opened on a resting figure (already seated,
+            # since 13 November 2026), its deep breath at 3.6 s, its look up at 19.2 s, its look around at 33 s and its deep breath
+            # at 49 s; on a reading one, its glance up at 3.6 s, its nod over the page at 16.4 s and its deep breath at 27.7 s.
+            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 3.3-7.5 18.9-23 32.7-37 48.8-52.8 > /dev/null
             fold_check --speck-px 4
-            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 35-37.5 > /dev/null
+            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 3.3-7.0 16.1-17.9 27.4-31.5 > /dev/null
             fold_check --speck-px 4
         done
     elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
