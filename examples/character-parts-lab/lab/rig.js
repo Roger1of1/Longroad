@@ -404,9 +404,14 @@ function seatTipX(J) {
   return Math.max(R.x + delta, Math.max(J.leg[0].ankle.x, J.leg[1].ankle.x) + SEAT_TIP_GAP);
 }
 // How far down the shaft the hand holds the stick (units from the top)
-function handOnShaft(top, along, length, shoulder, reach, knee, share) {
+function handOnShaft(top, along, length, shoulder, reach, upper, fore, knee, share) {
   let s = Math.min(length, Math.max(0, (knee.x - top.x) * along.x + (knee.y - top.y) * along.y)) * share;
   if (along.y < -1e-9) s = Math.max(s, (top.y - (shoulder.y - SEAT_HAND_BELOW * reach)) / -along.y);
+  // where the top of the stick is nearer the shoulder than the elbow can fold (60 degrees), the hand holds it further down, by how far
+  // the top is inside that (so the hand never jumps)
+  const near = Math.sqrt(upper * upper + fore * fore - upper * fore), vv = Math.hypot(top.x - shoulder.x, top.y - shoulder.y);
+  const bb = (top.x - shoulder.x) * along.x + (top.y - shoulder.y) * along.y, inside = near * near - vv * vv + bb * bb;
+  if (inside > 0) s = Math.max(s, ramp(near - vv, 0, 0.4 * near) * Math.max(0, -bb + Math.sqrt(inside)));
   const v = sub(top, shoulder), b = v.x * along.x + v.y * along.y, far = SEAT_ARM_FAR * reach, disc = b * b - (v.x * v.x + v.y * v.y) + far * far;
   if (disc >= 0) { const root = Math.sqrt(disc); s = Math.min(-b + root, Math.max(-b - root, s)); } else s = -b;
   return Math.min(length, Math.max(0, s));
@@ -431,7 +436,7 @@ function plantSeated(J, q, seat, w) {
   const top = { x: tip.x - L * Math.sin(f), y: tip.y + L * Math.cos(f) };
   J.cane = { tip, grip: top };
   const along = { x: (tip.x - top.x) / L, y: (tip.y - top.y) / L }, A = ARM[0], reach = A.UARM + A.FARM, sh = J.arm[0].shoulder;
-  const s = handOnShaft(top, along, L, sh, reach, { x: J.leg[0].knee.x, y: J.leg[0].knee.y + SEAT_KNEE_UP }, sink);
+  const s = handOnShaft(top, along, L, sh, reach, A.UARM, A.FARM, { x: J.leg[0].knee.x, y: J.leg[0].knee.y + SEAT_KNEE_UP }, sink);
   if (s > 1e-9 || sink > 0 || !(planted >= 1)) {
     const g = { x: top.x + along.x * s, y: top.y + along.y * s };
     const r = ik2(sh, g, A.UARM, A.FARM, HOLD_FOLD, PLANT_REACH[1]), turn = f - Math.PI / 2 - PROP_DIR;

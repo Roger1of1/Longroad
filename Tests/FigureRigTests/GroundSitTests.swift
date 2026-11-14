@@ -287,23 +287,57 @@ struct GroundSitTests {
         #expect(drift < 0.6 && slip < 0.5, "the seat holds: the hips \(drift) px, the feet \(slip) px")
     }
 
-    @Test("the older man keeps hold of his cane to sit on the ground: planted in front of him in the lowering, the seat and the rise, never laid down")
+    @Test("the older man's stick on the ground: the tip is set once and pinned, the handle rests on the shoulder, the hand slides on the shaft, the knees open")
     func olderManKeepsHisCane() throws {
         let body = try CharacterFixture.body("old")
         let skeleton = body.skeleton
         let hold = try #require(skeleton.hold)
+        let unit = RigSkeleton.unit
         for (clips, triggers, name) in [(Self.rest, FigureActionTriggers.resting, "resting"), (Self.read, FigureActionTriggers.reading, "reading")] {
             for slope in Self.slopes {
+                let tag = "\(name) on \(slope) degrees"
                 var stage = FigureActionStage(program: .posture(clips, triggers: triggers), parameters: WalkParameters(slopeDegrees: slope),
                                               time: 0, body: body)
-                var frames = 0, laid = 0.0, worstUnder = 0.0, seatedFrames = 0
+                var seatedFrames = 0, worstUnder = 0.0, pinned: [Double] = [], pinnedGap = 0.0, handleOff = 0.0, tipBehind = 0.0
+                var elbowHigh = -1e9, handHigh = -1e9, handNearFace = 1e9, sharpest = 180.0, kneeOverChest = -1e9
+                var knee = (low: 1e9, high: -1e9)
+                var framesWithoutLine = 0
                 func check(_ s: FigureActionStage) {
                     let j = s.engineNow().interpolated().joints
-                    frames += 1
+                    func ground(_ x: Double) -> Double { j.groundY + j.tangent * (x - j.originX) }
+                    let height = j.hip.y - ground(j.hip.x)
                     let skin = FigureSkin(joints: j, flex: 0, skeleton: skeleton)
-                    let tip = skin.bones[BoneID.cane.rawValue].apply(hold.tip), ground = j.groundY + j.tangent * (tip.x - j.originX)
-                    if j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX)) < 0.5 { seatedFrames += 1 }
-                    worstUnder = max(worstUnder, (ground - tip.y) * 240)
+                    let tip = skin.bones[BoneID.cane.rawValue].apply(hold.tip)
+                    worstUnder = max(worstUnder, (ground(tip.x) - tip.y) * unit)
+                    guard let line = j.cane else {
+                        if height < 1.1 { framesWithoutLine += 1 }
+                        return
+                    }
+                    // the tip, from the plant to the stand: one spot of the ground
+                    if height < 1.1 {
+                        pinned.append(line.tip.x)
+                        pinnedGap = max(pinnedGap, abs(line.tip.y - ground(line.tip.x)) * unit)
+                    }
+                    if height < 0.5 { seatedFrames += 1 }
+                    // the seat itself: the hold playing alone (not the landing and the settle)
+                    if height < 0.5 && s.engine.playing.count == 1 && s.engine.playing[0].held {
+                        handleOff = max(handleOff, (line.grip - skeleton.seatRest(j)).length * unit)
+                        tipBehind = max(tipBehind, (max(j.legs.near.ankle.x, j.legs.far.ankle.x) - line.tip.x) * unit)
+                        let l = j.legs.near, a = j.hip - l.knee, b = l.ankle - l.knee
+                        let angle = acos(a.dot(b) / (a.length * b.length)) / RigMath.degree
+                        knee = (min(knee.low, angle), max(knee.high, angle))
+                        kneeOverChest = max(kneeOverChest, l.knee.y - j.neck.y)
+                    }
+                    // the arm that holds the stick (resting; reading hands the arm to the book): never above the shoulder, never in
+                    // front of the face
+                    if name == "resting" {
+                        let arm = j.arms.near
+                        elbowHigh = max(elbowHigh, (arm.elbow.y - arm.shoulder.y) * unit)
+                        handHigh = max(handHigh, (arm.hand.y - arm.shoulder.y) * unit)
+                        handNearFace = min(handNearFace, (arm.hand - j.head).length * unit)
+                        let u = arm.shoulder - arm.elbow, f = arm.wrist - arm.elbow
+                        sharpest = min(sharpest, acos(u.dot(f) / (u.length * f.length)) / RigMath.degree)
+                    }
                 }
                 Self.advance(&stage, to: 30) { _, s in check(s) }
                 stage.leave()
@@ -313,11 +347,23 @@ struct GroundSitTests {
                     stage.advance(to: stage.time + 1.0 / 30)
                     check(stage)
                 }
-                #expect(stage.hasLeft, "\(name) on \(slope) degrees: stood up again")
-                #expect(laid == 0, "\(name) on \(slope) degrees: the cane is never laid down (\(laid))")
-                #expect(seatedFrames > 300, "\(name) on \(slope) degrees: he sits (\(seatedFrames) frames)")
-                // (measured: the tip may stand off the ground where the arm cannot reach the planted handle; under it by little)
-                #expect(worstUnder < 12, "\(name) on \(slope) degrees: the cane's tip \(worstUnder) px under the ground")
+                #expect(stage.hasLeft, "\(tag): stood up again")
+                #expect(seatedFrames > 300, "\(tag): he sits (\(seatedFrames) frames)")
+                #expect(framesWithoutLine == 0, "\(tag): the stick has its own line whenever the hips are low (\(framesWithoutLine) frames)")
+                #expect(worstUnder < 1, "\(tag): the cane's tip \(worstUnder) px under the ground")
+                let spread = ((pinned.max() ?? 0) - (pinned.min() ?? 0)) * unit
+                #expect(!pinned.isEmpty && spread < 0.5, "\(tag): the tip stays on one spot from the plant to the stand (\(spread) px over \(pinned.count) frames)")
+                #expect(pinnedGap < 1, "\(tag): the pinned tip stays on the ground line (\(pinnedGap) px)")
+                #expect(handleOff < 70, "\(tag): the handle rests at the shoulder (\(handleOff) px off its rest point)")
+                #expect(tipBehind < 1, "\(tag): the tip is never behind the foremost ankle (\(tipBehind) px)")
+                #expect(knee.low > 95 && knee.high < 125, "\(tag): the seated knee opens to \(knee.low)-\(knee.high) degrees")
+                #expect(kneeOverChest < -0.5, "\(tag): the knee stays clearly under the neck (\(kneeOverChest) units)")
+                if name == "resting" {
+                    #expect(elbowHigh < 3, "\(tag): no elbow above the shoulder (\(elbowHigh) px)")
+                    #expect(handHigh < 0, "\(tag): the hand stays below the shoulder (\(handHigh) px)")
+                    #expect(handNearFace > 120, "\(tag): the hand never comes up to the face (\(handNearFace) px from the head)")
+                    #expect(sharpest > 48, "\(tag): the elbow never folds sharper than \(sharpest) degrees")
+                }
             }
         }
     }

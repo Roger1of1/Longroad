@@ -118,6 +118,14 @@ extension RigSkeleton {
             let low = (top.y - (shoulder.y - Self.seatHandBelow * reach)) / -along.y
             s = max(s, low)
         }
+        // where the top of the stick is nearer the shoulder than the elbow can fold (60 degrees), the hand holds it further down,
+        // by how far the top is inside that (so the hand never jumps)
+        let near = (upper * upper + fore * fore - upper * fore).squareRoot(), vv = (top - shoulder).length
+        let bb = (top - shoulder).dot(along), inside = near * near - vv * vv + bb * bb
+        if inside > 0 {
+            let w = RigMath.ramp(near - vv, 0, 0.4 * near)
+            s = max(s, w * max(0, -bb + inside.squareRoot()))
+        }
         // within the arm's comfortable reach: |top − shoulder + s along| ≤ far
         let v = top - shoulder, b = v.dot(along), far = Self.seatArmFar * reach
         let disc = b * b - v.dot(v) + far * far
