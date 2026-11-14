@@ -41,3 +41,10 @@ docs/specs/ui-mocks/figure-natural/make.sh /path/to/before-checkout
 
 The probe's other new commands: `report-transitions` (the table above, for every slope and body) and `check` (`checkCalm`), and
 `tools/figure-rig/transition_jumps.py` (the frame-to-frame jumps of an `export-home` file).
+
+## The seat on every body and slope, before the fix (14 November 2026)
+
+`seat-resting-before.jpg` and `seat-reading-before.jpg`: the steady seat 2 s after a cold start, rows the child, the
+grown-up and the older man, columns 0°, 5°, 11° and 18°, drawn by `tools/watercolor-art/render_scene_screen.py` at the
+phone's scale from `app-probe export-home OUT resting:8 --slope TIER [--body ID]`. Resting is wrong for the grown-up on
+5°, 11° and 18° and frayed for the older man on 11° and 18°; reading is fine. See `docs/progress.md`.

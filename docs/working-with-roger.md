@@ -132,6 +132,13 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - 9 November 2026: Home's figure has to be seen moving whenever Home is open, whatever the posture: a breath too faint to see
   counts as still ("现在首页还是没在动，你尝试让它动起来我看看"), and it should keep moving while Notes is open ("笔记展开的时候，
   它也可以继续动"). He looks at his own phone (dark appearance), so show his own case as well as the usual light one.
+- 13 November 2026, after using the product v3 prototype: "方向可以"; "按行业顶尖标准做吧，我只是给你提点建议…你就一条龙做好
+  就行" (the direction is fine; work to the top of the industry; these are suggestions; do it end to end). On the scene Home:
+  "这些标记…可能有点缺乏重心，或者是莫名其妙…把这些笔记做的融入自然，然后别人又能看到" (marks on the main screen need a focal
+  point and a reason to be where they are: part of the picture, and still visible). So a note is one line beside what it
+  names, tied to it by a thin leader, and numbers that do not say what a thing means go one level down (D-UI-20). On the
+  scenery: "现在的地图背景，然后以及地面，还有那个天气都非常的不好" (the stand-in sky, ground and weather look poor): ask
+  what he wants painted by giving him the list first ([art brief](specs/ui-mocks/product-v3/art-brief/README.md)).
 - 13 November 2026, after using the app: the figure must lose its inexplicable actions, "走着走着突然蹲下来，就是非常不自然" (it
   is walking along and suddenly squats down). Both of his notes hold: never look frozen (9 November), and nothing it does may look
   unmotivated (13 November). So a change of level is always bridged (the stride stops on a planted foot, the figure stands a beat,

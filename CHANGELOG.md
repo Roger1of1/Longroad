@@ -17,6 +17,10 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Product v3, the scene Home's notes, second version (13 November 2026; branch `claude/v3-scene`; Roger: the marks on the main
+  screen lack a focal point; D-UI-20): one line a note, tied to what it names by a thin leader (the sky's piece, the figure's
+  head, the slope's line, the feet); the second lines moved to the notebook; `SceneAnnotationLayout` places them by rule.
+  Changed outputs: None (no drawing of the picture changed; SceneRendering's version is the figure's 3.22.0 below).
 - A calm figure (13 November 2026; branch `claude/v3-figure-calm`, lane of `claude/product-v3`; Roger: "这个人物得去掉有一些莫名其妙的动作，
   比如说走着走着突然蹲下来，就是非常不自然"; D-UI-19): a change of level is bridged (walking or running to a seat or a stand, the stride
   finishes, slows and stops on a planted foot, the figure stands a beat of 0.8 s and only then lowers itself; a seat to the walk, it rises,
