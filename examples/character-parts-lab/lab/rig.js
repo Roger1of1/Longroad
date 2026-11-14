@@ -2872,7 +2872,11 @@ function createActionPlayer(ART, WALKS, opts) {
     let order = null, deform = null;
     for (const tr of CLIP_TRACKS) {
       const below = { ...P };
-      for (const inst of tracks[tr]) {
+      // A clip's look-at leaves with the clip (the hand-over, 14 November 2026): the instances above an override clip, crossfading in over it,
+      // take its look's weight by how far they are in (an old hold keeps weight 1 under the entering clip, and its look would drop in one step
+      // when it ends: the reader's head jumped 82 px as he rose). `lookShare`: the product of (1 - weight) over the override instances above.
+      const lookShare = []; { let run = 1; for (let k = tracks[tr].length - 1; k >= 0; k--) { lookShare[k] = run; if (tracks[tr][k].clip.layer.mode !== 'additive') run *= 1 - weightOf(tracks[tr][k]); } }
+      for (const [ki, inst] of tracks[tr].entries()) {
         const w = weightOf(inst);
         const smp = sampleClip(inst.clip, inst.t, o.c2Weights, inst.wrapped), mask = inst.clip.layer.mask, ref = inst.ref;
         if ('root.x' in smp.ch && !ref) smp.ch['root.x'] += inst.anchorX;
@@ -2886,7 +2890,7 @@ function createActionPlayer(ART, WALKS, opts) {
           for (const c of K.CHANNELS) P[c] = lerp(P[c], full[c], w);
           for (const [b, m] of Object.entries(mask)) own[b] = 1 - (1 - (own[b] || 0)) * (1 - w * m);
         }
-        for (const [e, s] of Object.entries(smp.ik)) effs.push({ e, s, inst, w: s.weight * w });
+        for (const [e, s] of Object.entries(smp.ik)) effs.push({ e, s, inst, w: s.weight * w * (e === 'look' ? lookShare[ki] : 1) });
         if (w >= 0.5) { for (const [part, v] of Object.entries(smp.swaps)) if (v !== null) swaps[part] = v; if (smp.order) order = smp.order; }
         // Activation edges: an unkeyed target channel is captured afresh each time its weight rises from zero (cleared here,
         // taken in target() at the first substep whose effective weight is above zero)

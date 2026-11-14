@@ -395,6 +395,42 @@ struct GroundSitTests {
         }
     }
 
+    /// The head's largest step (px) in one 1/240 s step while the stage rises from a seat held for 20 s (the hand-over of the hold to
+    /// `sit_ground_up` and the rise itself), and how far the look-at's weight fell in a single step.
+    static func riseHeadStep(_ id: String, slope: Double, reading: Bool) -> (step: Double, lookDrop: Double) {
+        let body = SeatPoseTests.body(id)
+        var stage = FigureActionStage(program: .posture(reading ? Self.read : Self.rest, triggers: reading ? .reading : .resting),
+                                      parameters: WalkParameters(slopeDegrees: slope), time: 0, body: body)
+        Self.advance(&stage, to: 20)
+        stage.leave()
+        var last: Vec2?, worst = 0.0, drop = 0.0, lastLook = 0.0
+        var steps = 0
+        while !stage.hasLeft && steps < 240 * 8 {
+            steps += 1
+            stage.advance(to: stage.time + 1.0 / 240)
+            let frame = stage.engineNow().interpolated()
+            let head = frame.joints.head * RigSkeleton.unit
+            if let last { worst = max(worst, (head - last).length) }
+            last = head
+            let look = frame.look?.weight ?? 0
+            drop = max(drop, lastLook - look)
+            lastLook = look
+        }
+        return (worst, drop)
+    }
+
+    @Test("rising from the reading seat the head does not jump when the hold hands over: its look-at leaves with it, eased by the crossfade",
+          arguments: ["reference", "middle", "old"], slopes)
+    func readerRisesWithoutAHeadPop(id: String, slope: Double) {
+        let reading = Self.riseHeadStep(id, slope: slope, reading: true)
+        let resting = Self.riseHeadStep(id, slope: slope, reading: false)
+        // (before: 82 px a step on the child, 51 on the older man, in the step the look was dropped; the rise itself moves the head
+        // a few px a step)
+        #expect(reading.step <= max(5, 1.5 * resting.step), "\(id) \(slope): the head moves \(reading.step) px in one 1/240 s step rising from reading (resting: \(resting.step))")
+        print("RISE \(id) \(slope): head step reading \(reading.step) resting \(resting.step); look drop \(reading.lookDrop)")
+        #expect(reading.lookDrop < 0.05, "\(id) \(slope): the look-at's weight fell \(reading.lookDrop) in one step")
+    }
+
     /// The hips' height (lab units) under which a hand off the stick is the seat's (the knee under the shaft).
     static let handDownHeight = 0.9
 

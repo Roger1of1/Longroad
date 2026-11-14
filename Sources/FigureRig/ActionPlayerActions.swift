@@ -767,6 +767,16 @@ extension FigureActionPlayer {
         var deform: [String: [DeformTerm]]?
         for tr in 0..<2 {
             let below = p
+            // A clip's look-at leaves with the clip (the hand-over, 14 November 2026): the instances above an override clip, crossfading in
+            // over it, take its look's weight by how far they are in (an old hold keeps weight 1 under the entering clip, and its look would
+            // drop in one step when it ends: the reader's head jumped 82 px as he rose). `lookShare`: the product of (1 - weight) over the
+            // override instances above.
+            var lookShare = [Double](repeating: 1, count: tracks[tr].count)
+            var above = 1.0
+            for k in tracks[tr].indices.reversed() {
+                lookShare[k] = above
+                if tracks[tr][k].clip.clip.mode != .additive { above *= 1 - tracks[tr][k].weight }
+            }
             for k in tracks[tr].indices {
                 let instance = tracks[tr][k], clip = instance.clip, w = instance.weight, t = instance.t, seam = clip.seam
                 let lagIK = clip.overlapWeights(instance.targets, at: t, c2Weights: options.c2Weights), wrapped = instance.wrapped
@@ -802,7 +812,7 @@ extension FigureActionPlayer {
                         roll: target.roll.map { FigureClip.value(of: $0, at: t, seam: seam) },
                         rot: target.rot.map { FigureClip.value(of: $0, at: t, seam: seam) },
                         reach: target.reach, fold: target.fold, eyes: target.eyes, relative: target.relative == true,
-                        track: tr, instance: k, weight: clipWeight * w
+                        track: tr, instance: k, weight: clipWeight * w * (e == .look ? lookShare[k] : 1)
                     ))
                     // Activation edges: an unkeyed channel is captured afresh each time the weight rises from zero.
                     if clipWeight <= 0 { tracks[tr][k].captures[e.index] = nil }
