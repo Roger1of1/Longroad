@@ -258,10 +258,12 @@ struct ClipKinematics: Sendable {
     /// its elbow out behind the back, level with the shoulder (the grown-up from 5 degrees up: the elbow 56 to 90 degrees back of down
     /// at 26 to 40 degrees, the wrist 0.11 to 0.28 of the arm's length from the shoulder; the older man on 18 degrees at 29 to 37
     /// degrees): the strips of a limb folded that far fan out at the elbow and the shoulder, a yellow hood behind the shoulder, a
-    /// fringe on the sleeve, an arm that reads as a broken one. The child's seat is at 53 degrees back and 45 degrees of elbow on
-    /// 18 degrees, the steepest of any seat of its own, so it is as it was.
+    /// fringe on the sleeve, an arm that reads as a broken one. The elbow's floor is 52 degrees: at 40 the older man's far arm still
+    /// fanned out at the elbow (up to 420 hole px in the forearm in the first tenth of a second of the rise on 5 to 18 degrees, as the
+    /// back leans), at 44 and 48 still (290 and 240 px), at 52 not (9 px). The child's seat is within both limits on 0, 5 and 11
+    /// degrees (as it was) and on 18 degrees its near elbow, at 45 degrees, is opened to 52.
     static let maxElbowBack = 56.0
-    static let minElbowAngle = 40.0
+    static let minElbowAngle = 52.0
 
     /// `target`, a hand's goal in a leg's space (`thigh0`, `shin0`, `thigh1`, `shin1`), kept where the arm `i` that reaches it (as
     /// `reach` will, with the same `hand`, `rot` and `fold`) stays within those limits: otherwise the target is carried round the

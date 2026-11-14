@@ -2543,7 +2543,7 @@ function createActionPlayer(ART, WALKS, opts) {
   // degrees or fold it sharper than MIN_ELBOW_ANGLE (a knee raised towards the chest, on a long thigh, folds the arm shut and the elbow
   // out behind the back) is carried round the knee until it lies along the shin, then down the shin: the least carry that holds the
   // limits, none for a target that already does. Otherwise the strips of the folded limb fan out at the elbow and the shoulder.
-  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 40, RAD = Math.PI / 180;
+  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 52, RAD = Math.PI / 180;
   function restingOnLeg(J, i, p, space, tg) {
     const m = /^(thigh|shin)([01])$/.exec(space || '');
     if (!m) return p;

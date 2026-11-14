@@ -28,15 +28,35 @@ struct SeatPoseTests {
 
     struct Vec { var x: Double; var y: Double }
 
-    @Test("print")
-    func dump() {
-        for id in Self.bodies {
-            for slope in Self.slopes {
-                var line = String(format: "SEAT %@ %2.0f", id, slope)
-                for (i, a) in Self.arms(id, slope: slope).enumerated() {
-                    line += String(format: " | a%d reach %.2f elbow %.0f° el(%.0f,%.0f) wr(%.0f,%.0f)", i, a.reach, a.angle, a.elbow.x, a.elbow.y, a.wrist.x, a.wrist.y)
-                }
-                print(line)
+    /// No arm of a resting figure is thrown back or folded shut: the elbow no further back of straight down than the limit (a degree
+    /// over for rounding) and no sharper than the limit, on all three bodies at 0, 5, 11 and 18 degrees, as it stands at 2 s.
+    @Test("the resting arms stay open on every body and tier", arguments: bodies, slopes)
+    func armsStayOpen(id: String, slope: Double) {
+        for (i, a) in Self.arms(id, slope: slope).enumerated() {
+            let back = atan2(-a.elbow.x, a.elbow.y) * 180 / .pi   // y down: positive y is below the shoulder
+            #expect(a.elbow.y > 0, "\(id) \(slope) arm \(i): the elbow is level with the shoulder or above it")
+            #expect(back <= ClipKinematics.maxElbowBack + 1, "\(id) \(slope) arm \(i): the elbow \(Int(back)) degrees back of down")
+            #expect(a.angle >= ClipKinematics.minElbowAngle - 1, "\(id) \(slope) arm \(i): the elbow folded to \(Int(a.angle)) degrees")
+        }
+    }
+
+    /// The rise and the lowering keep the arms open too: `sit_ground_up` from the settled seat, its first 0.7 s (the back leans forward
+    /// while the far hand is still on its knee: the older man's far arm fanned out at 40 degrees of elbow), on every body and tier.
+    @Test("the arms stay open as the figure rises", arguments: bodies, slopes)
+    func armsStayOpenRising(id: String, slope: Double) {
+        var stage = FigureActionStage(program: .posture(PostureManifestTests.groundRest, triggers: nil), parameters: WalkParameters(slopeDegrees: slope),
+                                      time: 0, body: Self.body(id), entry: .settled)
+        stage.advance(to: 2)
+        stage.leave()
+        for k in 0...14 {
+            let seconds = Double(k) * 0.05
+            stage.advance(to: 2 + seconds)
+            let j = stage.engineNow().joints()
+            for (i, a) in j.arms.enumerated() where (i == 1 && seconds <= 0.35) || (i == 0 && seconds <= 0.1) {   // while the hand is still held on its knee
+                let upper = (x: a.shoulder.x - a.elbow.x, y: a.shoulder.y - a.elbow.y), fore = (x: a.wrist.x - a.elbow.x, y: a.wrist.y - a.elbow.y)
+                let cosine = (upper.x * fore.x + upper.y * fore.y) / (hypot(upper.x, upper.y) * hypot(fore.x, fore.y))
+                let angle = acos(max(-1, min(1, cosine))) * 180 / .pi
+                #expect(angle >= ClipKinematics.minElbowAngle - 4, "\(id) \(slope) arm \(i) at +\(seconds) s: the elbow folded to \(Int(angle)) degrees")
             }
         }
     }

@@ -873,8 +873,9 @@ let aliveScripts: [String: [(Posture, Double)]] = ["alive": aliveScript, "sit": 
 /// posture's clips) and whether the book is drawn (reading, `WatercolorFigureStyle.holdsBook`); the poses of the frames inside
 /// `windows` (seconds from the start), for tools/watercolor-art/render_figure_alive.py.
 func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windows: [ClosedRange<Double>], slope: SlopeTier = .gentle,
-                 what: String = "export-alive") -> Int32 {
-    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+                 what: String = "export-alive", body: FigureBody = .reference) -> Int32 {
+    let source = body.isReference ? RigPoseSource(triggers: FigurePoseSources.triggers)
+        : RigPoseSource(triggers: FigurePoseSources.triggers?.forAge(body.age), body: body)
     let t0 = 800_000_000.0
     var frames: [[String: Any]] = []
     var picks: [String] = []
@@ -897,7 +898,7 @@ func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windo
     let document: [String: Any] = [
         "state": String(format: "young body, %@, %@ slope (%.0f°), Release's pose source (the trigger table on), %.0f fps",
                         slope == .gentle ? "Steady" : "the tier's spirit", slope.rawValue, slope.degrees, fps),
-        "slopeDegrees": slope.degrees, "fps": fps, "script": script.map { ["posture": $0.0.rawValue, "seconds": $0.1] },
+        "slopeDegrees": slope.degrees, "fps": fps, "body": body.id, "script": script.map { ["posture": $0.0.rawValue, "seconds": $0.1] },
         "picks": picks, "frames": frames,
     ]
     return write(document, to: path, what: what)
@@ -3051,18 +3052,26 @@ case "export-alive" where arguments.count >= 2:
                      what: scriptName == "alive" ? "export-alive" : "export-alive --script \(scriptName)"))
 case "export-sit" where arguments.count >= 2:
     // export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...]: walking, resting and reading on the ground, walking (sitScript).
-    var slope: SlopeTier = .gentle, fps = 30.0, windows: [ClosedRange<Double>] = []
+    var slope: SlopeTier = .gentle, fps = 30.0, windows: [ClosedRange<Double>] = [], body = FigureBody.reference
     var rest = Array(arguments.dropFirst(2))
     while let first = rest.first {
         rest.removeFirst()
         if first == "--slope", let value = rest.first { slope = SlopeTier(rawValue: value) ?? slope; rest.removeFirst() }
+        else if first == "--body", let id = rest.first {
+            guard let found = FigureBody.bundled(id) ?? (try? FigureBody.load(contentsOf: bodyURL(id))) else {
+                print("export-sit: --body names no body (FigureRig's resources or App/Debug/FigureBodies)")
+                exit(2)
+            }
+            body = found
+            rest.removeFirst()
+        }
         else if first == "--fps", let value = rest.first { fps = Double(value) ?? fps; rest.removeFirst() }
         else {
             let ends = first.split(separator: "-").compactMap { Double($0) }
             if ends.count == 2 && ends[0] <= ends[1] { windows.append(ends[0]...ends[1]) }
         }
     }
-    exit(exportAlive(arguments[1], fps: fps, script: sitScript, windows: windows.isEmpty ? [0...1e9] : windows, slope: slope, what: "export-sit"))
+    exit(exportAlive(arguments[1], fps: fps, script: sitScript, windows: windows.isEmpty ? [0...1e9] : windows, slope: slope, what: "export-sit", body: body))
 case "export-home" where arguments.count >= 3:
     // export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [FROM-TO ...]; SCRIPT
     // "walking:3,standing:45".
