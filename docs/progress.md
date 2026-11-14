@@ -21,6 +21,8 @@
 **Fixes for the Mac round on `e0c0d134` (12 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at its result commit
 `d575333e`).** The round built the app and the widget with 0 warnings in all four configurations, the release harness was clean
 and the UI tests passed (100 run, 0 failures); four test targets failed. No engine output, stored byte or drawing changed.
+- **Merged into `main` as Roger1of1/Longroad#6 (`515231d2`, 14 November 2026)**, a merge commit of the branch at `12276d65`.
+  `claude/sleepy-meitner-fcf9up` restarts from `main` at that commit.
 - **Merge into `main` authorized (Roger, 14 November 2026: "合到main").** The work branch at `7d0f9dc9`: the code is exactly
   the head the Mac round validated green on `6efc4e73` (`c1ae5595`: 5,187 tests, 0 warnings in all four configurations, the
   release harness clean, 100 UI tests without a failure); every later commit changes documentation only. Merged as a pull
