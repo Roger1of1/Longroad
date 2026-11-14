@@ -18,6 +18,15 @@
 
 ## Art direction v2 integrated (10–11 November 2026, branch `claude/aesthetic`)
 
+**Option D prototype started (14 November 2026; Roger: "我觉得这个方法就行了，现在以这个小人为proto测试你需要几张什么角度照片能完成一套完美版动画").**
+Roger generates images in Dreamina (Seedream 5.0 Pro) from a reference boy composited from his 20 original parts; the parts are
+cut back out in the lab. Lab only: no generated pixel in `art/`, `characters/`, the app or the widget, generated images not committed,
+D-UI-2 unchanged until Roger decides after the prototype. The set needs parts rather than body angles: about 23 images in five batches
+(faces, hands, hidden areas, bends, the head's turn); batch 1's six face prompts went to Roger.
+[docs/research/2026-11-14-option-d-prototype.md](research/2026-11-14-option-d-prototype.md) has the rules, the reference, the shot
+list, the first results (back and side views: palette and details kept, proportions drifting toward realism) and the cutting method.
+Next: the cutting tool, then batch 1's parts in the lab with before-and-after clips for Roger.
+
 **Research: from the illustrator's drawing to animation (14 November 2026, a research lane off `claude/sleepy-meitner-fcf9up` at
 `18c61f4e`; Roger: "讨论怎么让你真正理解动画。画师作出的其实是草图，你真正要融到动作里还是要添加（隐去）很多细节，这要如何实现").**
 Documentation only: no code, clip, art, drawing or engine output changed; nothing adopted.
