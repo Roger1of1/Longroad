@@ -212,4 +212,72 @@ struct CoatTests {
             }
         }
     }
+
+    /// Whether a point is inside the cloth of the skirt in the pose `j` (the skirt's grid cells placed by the skin).
+    static func cloth(_ j: LabJoints, flex: Double) -> (Vec2) -> Bool {
+        let skin = FigureSkin(joints: j, flex: flex, skeleton: K)
+        let (nx, ny) = grid
+        var placed: [Vec2] = []
+        for row in 0...ny {
+            for column in 0...nx {
+                let local = Vec2(x: box.width * Double(column) / Double(nx), y: box.height * Double(row) / Double(ny))
+                let point = StripLayout.rest(local, box: box)
+                placed.append(skin.deform(point, SlotSkin.skirtBinding(at: point, box: box, K)))
+            }
+        }
+        var triangles: [(Vec2, Vec2, Vec2)] = []
+        for row in 0..<ny {
+            for column in 0..<nx {
+                let a = row * (nx + 1) + column, b = a + 1, c = a + nx + 1, d = c + 1
+                triangles.append((placed[a], placed[b], placed[c]))
+                triangles.append((placed[b], placed[d], placed[c]))
+            }
+        }
+        return { p in
+            triangles.contains { t in
+                func side(_ u: Vec2, _ v: Vec2) -> Double { (v.x - u.x) * (p.y - u.y) - (v.y - u.y) * (p.x - u.x) }
+                let s1 = side(t.0, t.1), s2 = side(t.1, t.2), s3 = side(t.2, t.0)
+                return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0)
+            }
+        }
+    }
+
+    @Test("seated, the squeezed coat is drawn over the hip part and its cloth runs down from the hip part's rear corner: nothing of the trousers shows through or under the coat",
+          arguments: slopes)
+    func seatedCoatCovers(slope: Double) {
+        let pelvis = Self.body.art.image(FigureSlot.pelvis.rawValue)!.box
+        var seated = 0, standing = 0, overOnSeat = 0, overStanding = 0, uncovered = 0.0, uncoveredAt = ""
+        var stage = FigureActionStage(program: .posture(PostureManifestTests.groundRest, triggers: nil), parameters: WalkParameters(slopeDegrees: slope),
+                                      time: 0, body: Self.body, entry: .fresh)
+        for k in 0...140 {
+            stage.advance(to: Double(k) * 0.05)
+            let player = stage.engineNow()
+            let j = player.interpolated().joints, flex = player.parameters.flex
+            func ground(_ x: Double) -> Double { j.groundY + j.tangent * (x - j.originX) }
+            let height = j.hip.y - ground(j.hip.x)
+            let order = player.slotPose().slots.map(\.slot)
+            let over = (order.firstIndex(of: .skirt) ?? 0) > (order.firstIndex(of: .pelvis) ?? 0)
+            if height > 1.6 { standing += 1; if over { overStanding += 1 } }
+            guard height < 0.4 else { continue }
+            seated += 1
+            if over { overOnSeat += 1 }
+            // from the hip part's rear lower corner (a few px in) straight down to the ground (a hand's breadth short of both ends): cloth
+            let skin = FigureSkin(joints: j, flex: flex, skeleton: Self.K), inside = Self.cloth(j, flex: flex)
+            let point = StripLayout.rest(Vec2(x: 5, y: pelvis.height - 8), box: pelvis)
+            let corner = skin.deform(point, SlotSkin.waistBinding(at: point, Self.K))
+            var y = corner.y - 20 / RigSkeleton.unit
+            while y > ground(corner.x) + 20 / RigSkeleton.unit {
+                if !inside(Vec2(x: corner.x, y: y)) {
+                    uncovered += 1
+                    uncoveredAt = "\(Double(k) * 0.05) s at \((corner.y - y) * RigSkeleton.unit) px under the corner"
+                    break
+                }
+                y -= 4 / RigSkeleton.unit
+            }
+        }
+        #expect(seated > 40 && standing > 10, "\(slope): \(seated) seated and \(standing) standing frames")
+        #expect(overOnSeat == seated, "\(slope): the coat is drawn over the hip part in \(overOnSeat) of \(seated) seated frames")
+        #expect(overStanding == 0, "\(slope): the coat is drawn under the hip part standing, \(overStanding) frames over")
+        #expect(uncovered == 0, "\(slope): \(uncovered) seated frames with trousers behind the rear corner, last \(uncoveredAt)")
+    }
 }

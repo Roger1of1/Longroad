@@ -1100,16 +1100,17 @@ function bones(J) {
   // SKIRT_TAIL behind it: the coat lying on the ground behind him, blunt). Above that, and in a walk or a run, it is the rest
   // pose carried with the hip, unturned, exactly as before.
   const hipH = J.hip.y - groundY(J.hip.x);
-  let hungF = hung, hungB = hung, skT = b.pelvis;
+  let hungF = hung, hungB = hung, hungBH = hung, skT = b.pelvis;
   if (SKIRT_HEM > 0) {
     const H = SKIRT_HEM, tan = groundY(J.hip.x + 1) - groundY(J.hip.x), reach = Math.abs(tan) * Math.max(SKIRT_FRONT, SKIRT_BACK);
     const w = reach > 1e-9 ? 1 - clamp((hipH - H) / reach, 0, 1) : hipH < H ? 1 : 0;
-    const dp = Math.min(SKIRT_D0, 0.5 * Math.max(hipH, 0)), Dv = clamp((hipH - dp) / (H - dp), 0, 1);
+    const dp = Math.min(SKIRT_D0, 0.5 * Math.max(hipH, 0));
+    const Dv = clamp((hipH - dp) / (H - dp), 0, 1);
     if (w > 0 || Dv < 1) {
       const Ab = 1 - (1 - Math.min(1, SKIRT_TAIL / SKIRT_BACK)) * ramp(1 - Dv, 0, 0.5);   // the whole tail once the coat is half squeezed
       const pooled = A => { const Cc = w * tan * A;
         return (x, y) => [J.hip.x + A * (x - restHip.x), J.hip.y - dp * (1 - Dv) + Dv * (y - restHip.y) + Cc * (x - restHip.x)]; };
-      hungF = pooled(1); hungB = pooled(Ab);
+      hungF = pooled(1); hungB = pooled(1); hungBH = pooled(Ab);
       // the skirt's top (the pelvis's map, squeezed the same way but about the hip, so its top row stays under the belt: the hung coat is
       // the squeezed top shifted down by dp (1 - Dv), and the cloth between keeps its order)
       if (Dv < 1) skT = (x, y) => b.pelvis(x, restHip.y + Dv * (y - restHip.y));
@@ -1129,7 +1130,7 @@ function bones(J) {
   const hangHem = [0, 1].map(i => seatedShare + lowered * (hangs[i] - seatedShare));    // equal where lowered is 1, so the knees' band holds
   const back = [0, 1].map(i => mix(b['thigh' + i], hungB, hangBack[i]));
   const front = [0, 1].map(i => mix(b['thigh' + i], hungF, seatedShare));
-  const lowFront = [0, 1].map(i => mix(low[i], hungF, seatedShare)), lowBack = [0, 1].map(i => mix(low[i], hungB, hangHem[i]));
+  const lowFront = [0, 1].map(i => mix(low[i], hungF, seatedShare)), lowBack = [0, 1].map(i => mix(low[i], hungBH, hangHem[i]));
   let skF = mix(front[1], front[0], sF), skB = mix(back[0], back[1], sF);
   let skFL = mix(lowFront[1], lowFront[0], sF);
   // The coat's flare (14 November 2026, the crouch): the cloth between its front edge and its back is only so wide, so the front edge
@@ -1164,7 +1165,7 @@ function bones(J) {
     let u = clear();
     if (u < 0) {
       const k = ramp(-u, SKIRT_DIP[0], SKIRT_DIP[1]);
-      if (k > 0) { skF = mix(skF, hungF, k); skFL = mix(skFL, hungF, k); skB = mix(skB, hungB, k); skBL = mix(skBL, hungB, k); u = clear(); }
+      if (k > 0) { skF = mix(skF, hungF, k); skFL = mix(skFL, hungF, k); skB = mix(skB, hungB, k); skBL = mix(skBL, hungBH, k); u = clear(); }
       if (u < 0) { const lift = -u, up = M => (x, y) => { const r = M(x, y); return [r[0], r[1] + lift]; }; skF = up(skF); skB = up(skB); skFL = up(skFL); skBL = up(skBL); skT = up(skT); }
     }
   }

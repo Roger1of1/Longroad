@@ -136,6 +136,8 @@ struct FigureSkin {
     /// edge may open from its back (radians, 12 degrees on top of the 34 the coat is cut with; `SKIRT_FLARE`), the hips' height over the coat's length between which that
     /// limit comes in (`SKIRT_CLAMP`; a run's hips stay above 1.35), and the turn of the thigh past it over which the front then joins the hanging coat (`SKIRT_FOLLOW`).
     static let skirtTail = 0.25
+    /// The skirt is drawn over the hip part under this squeeze of the coat (1: it hangs whole, 0: the hem at the hips).
+    static let skirtOver = 0.5
     static let skirtFlare = 12 * RigMath.degree
     static let skirtClamp = (from: 1.1, to: 1.33)
     static let skirtFollow = 25 * RigMath.degree
@@ -331,6 +333,10 @@ struct FigureSkin {
     /// The body's skeleton the bones are posed from.
     let skeleton: RigSkeleton
     private(set) var bones: [RigAffine] = []
+    /// Whether a long coat's skirt is drawn over the hip part (the pelvis's image), not under it: once the coat is squeezed to a band on
+    /// the ground (the seat, the crouch), the band covers the hip part's lower edge, so no seam of the two shows the trousers behind
+    /// (the lab's skin has no draw order: `StripLayout.slotPose` moves the skirt).
+    private(set) var skirtOverHip = false
     private(set) var curves: [LimbCurve] = []
 
     /// The posed bones and curves for `joints` on the body whose skeleton is `skeleton` (the lab's `bones(J)` and `chains(J)`).
@@ -418,13 +424,15 @@ struct FigureSkin {
         // (`follow`), and its back is drawn in towards the hip (a tail of at most `skirtTail` behind it: the coat lying on the ground
         // behind him, blunt). Above that, and in a walk or a run, it is the rest pose carried with the hip, unturned, as before.
         let hipHeight = j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))
-        var hungFront = hung, hungBack = hung, skirtTop = b[BoneID.pelvis.rawValue]
+        var overHip = false
+        var hungFront = hung, hungBack = hung, hungBackHem = hung, skirtTop = b[BoneID.pelvis.rawValue]
         if K.skirtHem > 0 {
             let coat = K.skirtHem, reach = abs(j.tangent) * max(K.skirtFront, K.skirtBack)
             let follow = reach > 1e-9 ? 1 - RigMath.clamp((hipHeight - coat) / reach, 0, 1) : (hipHeight < coat ? 1 : 0)
             let thighLength = ((K.restKnees.near - K.restHip).length + (K.restKnees.far - K.restHip).length) / 2
             let pivot = min(SlotSkin.skirtDepth * thighLength, 0.5 * max(hipHeight, 0))
             let squeeze = RigMath.clamp((hipHeight - pivot) / (coat - pivot), 0, 1)
+            overHip = squeeze < Self.skirtOver
             if follow > 0 || squeeze < 1 {
                 let tail = 1 - (1 - min(1, Self.skirtTail / K.skirtBack)) * RigMath.ramp(1 - squeeze, 0, 0.5)   // the whole tail once the coat is half squeezed
                 func pooled(_ width: Double) -> RigAffine {
@@ -433,7 +441,8 @@ struct FigureSkin {
                                      ty: j.hip.y - pivot * (1 - squeeze) - squeeze * K.restHip.y - slant * K.restHip.x)
                 }
                 hungFront = pooled(1)
-                hungBack = pooled(tail)
+                hungBack = pooled(1)
+                hungBackHem = pooled(tail)
                 if squeeze < 1 {   // the pelvis's map after the same squeeze of the rest pose
                     let m = skirtTop, shift = K.restHip.y * (1 - squeeze)   // about the hip: the top row stays under the belt
                     skirtTop = RigAffine(a: m.a, b: m.b, c: m.c * squeeze, d: m.d * squeeze, tx: m.tx + m.c * shift, ty: m.ty + m.d * shift)
@@ -459,7 +468,7 @@ struct FigureSkin {
         let hangHem = [0, 1].map { seated + lowered * (hangs[$0] - seated) }
         let back = [0, 1].map { b[BoneID.thigh($0).rawValue].mixed(hungBack, hangBack[$0]) }
         let front = [0, 1].map { side in b[BoneID.thigh(side).rawValue].mixed(hungFront, seated) }
-        let hemFront = [0, 1].map { hem[$0].mixed(hungFront, seated) }, hemBack = [0, 1].map { hem[$0].mixed(hungBack, hangHem[$0]) }
+        let hemFront = [0, 1].map { hem[$0].mixed(hungFront, seated) }, hemBack = [0, 1].map { hem[$0].mixed(hungBackHem, hangHem[$0]) }
         var skirtFront = front[1].mixed(front[0], ahead)
         var skirtBack = back[0].mixed(back[1], ahead)
         var skirtFrontHem = hemFront[1].mixed(hemFront[0], ahead)
@@ -514,7 +523,7 @@ struct FigureSkin {
                     skirtFront = skirtFront.mixed(hungFront, share)
                     skirtFrontHem = skirtFrontHem.mixed(hungFront, share)
                     skirtBack = skirtBack.mixed(hungBack, share)
-                    skirtBackHem = skirtBackHem.mixed(hungBack, share)
+                    skirtBackHem = skirtBackHem.mixed(hungBackHem, share)
                     under = clearance()
                 }
                 if under < 0 {
@@ -537,6 +546,7 @@ struct FigureSkin {
         let rigidTip = j.tail[0] + Vec2(x: cos(j.tailAngles[1]) * K.tailLength, y: sin(j.tailAngles[1]) * K.tailLength)
         b[BoneID.tailRigid.rawValue] = bone(K.restTailPoints[0], K.restTailPoints[3], j.tail[0], rigidTip, stretch: false)
         bones = b
+        skirtOverHip = overHip
 
         curves = ChainID.allCases.map { chain in
             switch chain {

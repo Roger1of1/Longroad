@@ -308,6 +308,11 @@ extension StripLayout {
             let names = ArtSet.order(out.map(\.slot.rawValue), order.moves)
             out = names.compactMap { name in out.first { $0.slot.rawValue == name } }
         }
+        // A coat squeezed to a band on the ground is drawn over the hip part, so the two overlap and the trousers behind show through no seam.
+        if skin.skirtOverHip, let from = out.firstIndex(where: { $0.slot == .skirt }), let to = out.firstIndex(where: { $0.slot == .pelvis }), from < to {
+            let skirt = out.remove(at: from)
+            out.insert(skirt, at: to)   // the pelvis moved one place down: the skirt now follows it
+        }
         return FigureSlotPose(slots: out)
     }
 }
