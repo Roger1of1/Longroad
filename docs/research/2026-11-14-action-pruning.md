@@ -27,6 +27,9 @@ its own sake and is cut.
 
 ## The answer
 
+**Built as revised in [section 10](#10-review-and-the-plan-to-build-14-november-2026)**, after an independent review: the cut
+stands; the build is smaller and the new cues read states.
+
 - **Cut most of it.** Of the lab's 33 clips, 12 stay as they are, 3 are reworked and 18 are retired from every table. Of the 29
   picks and cues in the app's four trigger tables, 9 stay, 2 are reworked and 18 go (two of them, the long-seated head scratches,
   never play at all: section 2.2). Of the 9 option D clips, 2 stay (the half-closed blink and the yawn, as behaviour, with her art),
@@ -488,6 +491,88 @@ the UI tests' screenshots.
   until her paint arrives.
 - **Timing** of `hand_on_back` and `seat_doze`, and the compressed rest rhythm, are judgement, not measured references.
 - No test or build was run: no code changed.
+
+## 10. Review and the plan to build (14 November 2026)
+
+An independent review of sections 1–9 confirmed the cut and every code fact in section 1 (file:line in the review), and changed
+what is built after the cut. **This section supersedes sections 3–8 where they disagree;** the lanes build from it.
+
+**What the review changed, and why**
+
+- **"Just exercised" is a state, not a moment.** The cue detector sees only the frames Home draws and keeps a cue for 10 s
+  (`RigPoseSource`), while a workout's end arrives in 5-minute buckets; people open Home after the workout, so an `exerciseEnded`
+  cue would almost never fire, like `longSeated`. SceneEngine already knows it (`ActivityRecognizer`'s `lastExerciseEnd`, the
+  recovery value E(t) that `PostureMapper.isResting` reads): one additive field, `recovering`, carries it into `SceneParameters`
+  (true while E(t) is above the threshold `isResting` uses). This is an engine output change: SceneEngine's version and fingerprints
+  move (CLAUDE.md). `roseAfterLongSeat` is dropped; the dead `longSeated` cue is removed with its detector code.
+- **Breaks are posture changes, not a new walking stage.** A break is a temporary effective posture chosen in
+  `RigPoseSource.source(for:)`: walking → standing (with a forced pick) or walking → the ground seat, through the existing posture
+  change and its enter and exit clips. No `Program.walk`; no gestures over the walk in this version (the walking yawns go).
+- **The older man's sit must be seen.** The break schedule starts at a seeded random phase, so a glance at Home sometimes finds him
+  already seated or lowering himself; otherwise the first break comes 3–8 s after Home shows the walk. No break while a focus
+  session's walk moves the figure (its position is linear in time, `SceneFocusTimer+Travel.swift`; a stop would slide): Roger's
+  decision 4 below.
+- **Three ages, two energy columns.** `FigureAgeLevel` is child, middle, old; with no level the reference figure plays the child
+  pack on walk C, without the child-only picks. Energy is **fine** (high, steady) or **tired** (low, drained); drained only makes
+  breaks sooner and longer than low.
+- **At least three body-state picks in every standing cell** (with "never the same clip twice in a row" two picks would strictly
+  alternate, the 9 November "stuck" complaint again). Three small new gestures give each age its own: `shoulder_roll` (middle:
+  stiffness), `cane_rest` (old: both hands on the cane, a short lean onto it), `bounce_toes` (child: energy, replacing `kick_stone`,
+  whose stone is never drawn). A slow gaze drift joins the layered idle as a feature of the hold, not a clip.
+- **Nothing that reads unwell or judges the person.** `hands_on_knees` plays only while recovering, never on a tired walk;
+  `seat_doze` only while resting, never over the person's own reading session.
+- **Heavy blinks:** one `heavy` profile for the tired column (not two), under a name other than the player's existing
+  `Options.blinks` (a `Bool`), with a setter (options are fixed when a stage is made). Only the reference figure has painted lids,
+  so it alone shows them until her paint for the other bodies arrives; check it at Home size first.
+- **`energyReported`** reads `spiritReading.observedAt` within the cue window (as `focusEnded` reads `focusEnd`), not a band change
+  seen across frames: tired → `yawn` (seated: `seat_yawn`), high → `stretch` (old: `cane_rest`), steady → nothing.
+- **Evidence corrections:** the 6 s yawn is Provine 1986, not 1987; Provine 1987 ties stretching to waking, not to sitting still;
+  the 150 m bench spacing has no source and is judgement.
+
+**The packs** (every clip a body state; weights are starting values to tune on contact sheets)
+
+| Age (body, walk) | Fine (high, steady) | Tired (low, drained) |
+| --- | --- | --- |
+| **Child** (reference, `childDay`; no level: walk C) — walking | the livelier walk alone | now and then a stop for `deep_breath` |
+| Child — standing | `shift_weight` 2, `deep_breath`, `stretch` 0.5, `bounce_toes` (not with no level) | `yawn`, `shift_weight`, `deep_breath` |
+| **Middle** (grown-up, `middle`) — walking | now and then a stop with `hand_on_back` | the same stop, sooner and longer |
+| Middle — standing | `shift_weight` 2, `deep_breath`, `shoulder_roll` | `hand_on_back`, `yawn`, `deep_breath`, `shift_weight` |
+| **Old** (older man, `older`) — walking | a pause on the cane (`cane_rest`); now and then sits on the ground (`sit_ground_*`) | sits sooner and longer |
+| Old — standing | `shift_weight` 2, `deep_breath`, `cane_rest` | `deep_breath`, `cane_rest`, `shift_weight`, `yawn` if it plays clean with the cane (measure) |
+| **All — resting** (ground seat) | `seat_deep_breath` (the seat's own loop drifts the gaze, leans, slides a hand) | + `seat_yawn`, `seat_doze` |
+| **All — reading** | `read_glance_up` 2, `seat_deep_breath` | + `seat_yawn` (no doze) |
+| **All — recovering**, standing | `wipe_sweat`, `hands_on_knees`, `deep_breath` (old: `deep_breath`, `cane_rest`) | the same |
+| **All — running** | unchanged | unchanged |
+
+Cues: `focusEnded` as now (`stretch`; old `deep_breath`); `energyReported` as above. The walking breaks' intervals are the lane's to
+set and show; fine and tired must differ at a glance (about twice as often and as long when tired).
+
+**New clips (six):** `hand_on_back`, `shoulder_roll`, `cane_rest`, `bounce_toes`, `seat_yawn`, `seat_doze`. Retired clips stay in
+`clips/` and in the app bundle (FigureRig's goldens and tests play them), marked retired in `LIBRARY.md`.
+
+**Lanes**
+
+- **Lane A, the lab and the player:** the six clips (figure-motion skill; calm-hands limit; `clip_check.js`, `test_player.js`);
+  the `childDay` walk; the `heavy` blink profile and its setter in `FigureActionPlayer`; measure `yawn`, `deep_breath` and the new
+  clips on the older man with the cane, and every seated clip on all four slope tiers; bring the clips into the app bundle through
+  the intake pipeline with their goldens; mark the retired clips in `LIBRARY.md`.
+- **Lane B, the engine, the stage and SceneRendering:** `recovering` in SceneEngine (version, fingerprints); the tables keyed by
+  age, energy column and recovering, replacing `forAge`; the breaks as temporary effective postures with the seeded phase and the
+  focus-walk guard; `energyReported`; the removal of `longSeated`; the heavy blinks wired to the tired column once lane A's setter
+  lands; SceneRendering 3.22.0. Tests: every standing cell has at least three picks; every table's clips are in the bundle; the
+  break schedule is seeded and never runs while travelling; `recovering` follows E(t).
+- **After both:** review media for Roger (each age, fine and tired, 30 s at Home size; the older man sitting down; the drained walk
+  with and without the floor), the Linux validation list (section 8), one Mac round.
+
+**Decisions for Roger** (the build follows the recommendation until he answers)
+
+1. The cut as in section 2. Recommended: yes.
+2. The drained walk keeps the floor (head no lower than −4°, feet no lower than 0.55 of their lift): tired, not sad. Shown side by
+   side. Recommended: yes.
+3. The older man sits on the ground now; a painted rock later. Recommended: yes.
+4. During a focus session's walk he never stops or sits (the walk carries the session's progress). Recommended: yes.
+5. The child day's walk `childDay`, shown beside C and the lab's `child`. Recommended: `childDay`.
+6. No tap response; the check-in's tell instead. Recommended: yes.
 
 ## Sources
 

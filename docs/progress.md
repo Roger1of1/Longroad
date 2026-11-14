@@ -26,7 +26,12 @@ clip, table pick and cue, walk and option D clip judged by the signal that could
 (child day, young, middle, old) × energy band × posture (the older man sits down on the hillside during a walk, the grown-up puts a
 hand on his lower back or stops, the child day walks livelier; yawns, heavy blinks and rest stops as energy falls); three new clips
 (`hand_on_back`, `seat_yawn`, `seat_doze`); the check-in as the one interaction; seven decisions for Roger; three lanes with their
-code changes, tests and Linux checks. Waiting on the reviewer, then Roger's answers.
+code changes, tests and Linux checks. An independent review confirmed the cut and the code facts and shrank the build (section 10):
+"just exercised" becomes an engine state (`recovering`, SceneEngine) instead of a cue that would rarely fire; breaks are posture
+changes with a seeded phase, not a new walking stage; three ages × fine/tired; at least three body-state picks per standing cell
+(six new clips: `hand_on_back`, `shoulder_roll`, `cane_rest`, `bounce_toes`, `seat_yawn`, `seat_doze`); `longSeated` removed.
+Lanes A (lab and player) and B (engine, stage, SceneRendering) build it; six decisions for Roger follow the recommendations until he
+answers.
 
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
 under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them
