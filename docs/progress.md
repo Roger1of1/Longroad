@@ -22,11 +22,13 @@
 > **13 November 2026: product v3 is on `claude/product-v3`**, off this work branch at `7d0f9dc9`: the Notebook, the metric
 > pages in one anatomy and the scene Home behind a Beta-only switch; Roger approved the direction that day, and his three
 > points are in (the notes tied to the picture, a calm figure, the art brief; SceneRendering 3.22.0). Green on Linux, not run
-> on a Mac, not on the work branch. One finding is open and being fixed before the Mac round (14 November: the resting seat
-> of the grown-up and the older man on steep ground, wrong since 3.19.0). See the sections below, D-UI-19 and D-UI-20.
+> on a Mac, not on the work branch. The finding of 14 November (the resting seat of the grown-up and the older man on steep
+> ground, wrong since 3.19.0) is cured in the round below. See the sections below, D-UI-19 and D-UI-20.
 >
-> **14 November 2026: the figure's actions are being reworked as animation** (Roger: the seat cuts through the model, the actions
-> are stiff, a puppet): see the first section below. The Mac round waits for it.
+> **14 November 2026: the figure's actions reworked as animation** (Roger: the seat cuts through the model, the actions are
+> stiff, a puppet): the lowering and the rise, the seats on three bodies, the long coat as cloth, the older man's stick, the
+> reader's book and the idle gestures are in on `claude/product-v3`, green on Linux and ready for the Mac round; what is still
+> open is listed in the first section below (D-UI-20, decision 5).
 
 ## The figure as our own animation (14 November 2026, branch `claude/product-v3`)
 
@@ -58,20 +60,43 @@ work was looked at by the lead in its own renders before it was merged; a lane's
 | Merge | The four lanes merged with their conflicts resolved, fixtures and digests regenerated, the walk, the run and the stand bit-identical on three bodies to the state before. | `claude/v3-figure-integration`, `c8d3b21b` |
 
 **Still open** (seen by the lead in the last renders; none is a part through a part):
-- The grown-up, seated: a thin dark dash near the coat's hem (the skirt art's own ink line, squeezed), on all four slopes at the
-  phone's scale.
+- The grown-up, seated: a thin dashed line across the coat near its hem (the skirt art's own stroke, squeezed) and a few pale
+  wedges at the hem's lower left, on all four slopes at the phone's scale. Walking: a small notch in the coat's front edge
+  just below the belt, where the chest part meets the skirt (seen at 2x through most of a stride).
 - The older man: reading on the steep slope the book's top corner touches his chin; rising on the steep slope the cane's crook
   shows above and behind his shoulder for about half a second; seated, his hand lies on the knee under the shaft, not on it.
 - The child: on the 11 and 18 degree seats the sleeve's round end stands out behind the back; a fringe of fine lines at the back
   end of the reading sleeve at 2x; the heel's lift in `shift_weight` is hard to see at the phone's scale (the knee and the hips carry
   it).
-- Not started: the walk's and the run's details on three bodies (the armhole line that stays on the coat, the grown-up's belt
-  under the arm, the upper arm reading as a hump on the back in the run).
+- Not started: the walk's and the run's details on three bodies (the armhole line that stays on the coat, the upper arm
+  reading as a hump on the back in the run; the dark patch on the older man's vest under his near arm may be a painted shadow
+  of the same kind as the child's coat had); the stretch at a focus session's end still starts from a stride (D-UI-20, left
+  for later).
 - The widget banks are baked from the old coat art and the old clips; they change at the next bake on the Mac.
 
-**The Mac round** may take this branch once the checks below are green: the Mac-only tests (`SceneRenderingTests`, among them
-`FigureBodyRenderingTests.grownUp`, whose expectation of the seated coat's draw order moved; the app, widget and UI tests) have
-not run anywhere yet.
+**Owner decision, 14 November 2026 (evening):** Roger asked for this step to be finished and the work then stopped, because
+a larger update is coming ("做完这一步就停下来，又一个大的更新"). No further round was started; the list above is where one would
+begin.
+
+**Checks (Linux, 14 November 2026, the lead's own run on the merged tree `c82854c6`):**
+`tools/linux-check/app-typecheck/run-all.sh`: the app and the widget in their four configurations and the Mac-only packages
+type-check with 0 errors and 0 warnings, the type-check-time guard clean (the six errors in `LongroadUITests debug` are the stub
+SDKs' known limits); `tools/strings.py check`: the catalog matches the sources; `tools/figure-rig/ci-tests.sh --small-stack`:
+525 tests in 93 suites passed; `tools/linux-check/run.sh`: 3151 tests in 461 suites passed (no expression over 2000 ms, no
+function body over 6000 ms). The probe's `check` (its binary and the seam loops) passed in the integration lane's run on
+`c8d3b21b`, with 26 seam windows within their allowances; that tree's figure code is this one's (the two differ in this file
+and in one replay-lab file). The lead's own run of it on `c82854c6` was still going when this was written.
+
+**Allowances that moved with the work** (each looked at by the lead in the renders, none to make a failing picture pass
+unseen): the reader's book now hangs 0.12 lower in the chest's space and may rest on the knees, so the probe's "book over the
+knees" asks for more than -25 px where it asked for 12 px (measured 27, 13, -2 and -15 px on the four slopes); in
+`GroundSitTests` the cane's tip may stand up to one foot length behind the foremost ankle where it allowed 1 px; seated, the
+grown-up's skirt is drawn right over the hip part (`FigureBodyRenderingTests.grownUp`, Mac only).
+
+**The Mac round** may take this branch: the Mac-only tests (`SceneRenderingTests`, among them
+`FigureBodyRenderingTests.grownUp`; the app, widget and UI tests) have not run anywhere yet, and the widget banks need a bake
+there. Old against new, as Roger sees it: the review page's films (the child, the grown-up and the older man sitting down and
+rising; the reader; the standing gestures).
 
 ## Product v3 after Roger's look: the direction approved, his three points taken in (13 November 2026, branch `claude/product-v3`)
 

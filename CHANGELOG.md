@@ -63,6 +63,26 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     the lab's `test_player.js` `player` fingerprint (the walk, meshes, metrics and run did not), `CalmFigureTests` and the probe's
     `checkCalm` (the beats), the lab goldens `lab-clip-poses.json`, `lab-director.json` and the four `lab-character-*.json`, the probe's
     seam windows (`run.sh`, tied to the new timeline). No engine version, replay number or stored byte moved.
+  - The coat, the stick, the readers and the idle gestures (14 November 2026; branches `claude/v3-figure-coat`,
+    `claude/v3-figure-cane` and `claude/v3-figure-picks`, merged by `claude/v3-figure-integration`; Roger: "主要是你要修补（隐去）一些
+    根据特定动作儿发生的细节，这要你完全理解人物与动作。目前这个还是像木偶一样"). SceneRendering stays 3.22.0 (it has not left the branch).
+    What moved: the grown-up's long coat is cloth once the hips are low (`FigureSkin`'s skirt hangs from the hips to the ground
+    line, opens by the coat's flare at most, pools at the hem and is drawn right over the hip part when seated; new `CoatTests`,
+    768 poses); a hand below its shoulder keeps its elbow below the shoulder (`ClipKinematics.opened`, blended in by how low the
+    hips are, so the walk and the run are bit for bit as they were); the older man keeps his stick to sit and to rise
+    (`SeatedCane.swift`: the tip pinned by his toes, the shaft on his near shoulder, the hand sliding on the shaft; the path that
+    laid the cane down is gone; `figure-body-old.json` gains an optional `seat.feetAhead`, an additive key); the reader's book is
+    the near cover with its page edge, drawn in front of a cane (`WatercolorFigure.drawBook`), and `read_ground_idle` looks at
+    the book and holds it 0.12 lower; `look_around`, `shift_weight`, `read_glance_up`, `nod` and `seat_deep_breath` are keyed
+    afresh from beats (`examples/character-parts-lab/tools/picks_phase3.js`); a clip's look-at leaves with the clip over a
+    crossfade (`lookShare`), so the reader's head no longer jumps as he rises; the pool of shadow under a seated figure reaches
+    out to the feet (`FigureGroundShadow`). Release digests `still reading`, `moving reading`, `moving resting`,
+    `home resting 20 s` and `home reading 45 s` moved; `moving standing`, `home standing 20 s`, the other stills, the walk, the
+    run, the stretch and the walk changing body did not. Tests moved: `GroundSitTests` (the older man keeps his cane; its tip
+    within a foot length behind the foremost ankle where it asked 1 px), `SeatPoseTests`, `FigureBodyRenderingTests.grownUp`
+    (Mac only: seated, the skirt is drawn right over the pelvis), the lab goldens `lab-clip-poses.json`, `lab-director.json`
+    and the four `lab-character-*.json`, and the probe's checks (the book over the knees more than -25 px where it asked
+    12 px, the book hanging lower). No engine version, replay number or stored byte moved.
 - Product v3, the Notebook and the metric pages (13 November 2026; branches `claude/v3-hub` and `claude/v3-pages`, lanes of
   `claude/product-v3`, which is not on the work branch yet; D-UI-19): the Notebook sheet over Home (Today's cards by time
   scale, This week's ledger; `NotebookWeek`, `HomeReadoutsModel.loadWeek()`), one anatomy for every metric page (the state in

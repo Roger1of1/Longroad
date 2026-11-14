@@ -456,8 +456,31 @@
      gated the child only and the contact sheet showed the gentle slope only. From now on a posture's evidence is a sheet of
      the three bodies on the four slopes at the phone's scale, and the probe's seam check gates every body. The state of that
      fix is in `docs/progress.md`.
+  5. **An action is ours to animate: what it brings out is repaired or hidden (14 November 2026).** Roger, after the seat and
+     the new actions: "这个姿势还是穿透模型了，你要深度理解每个部位的作用，适当补充（隐藏）一些部位来让动画动作变得丝滑。现在这些动作还远远不够，
+     过于僵硬，你要当作自己的动画一样去做" (the pose still cuts through the model; understand what each part does and add or hide
+     parts so the motion is smooth; the actions are far from enough and too stiff; treat it as your own animation), then
+     "主要是你要修补（隐去）一些根据特定动作儿发生的细节，这要你完全理解人物与动作。目前这个还是像木偶一样" (mainly repair or hide the details
+     a given action brings out, which takes a full understanding of the figure and the action; it is still like a puppet).
+     The lead's decisions, his to overrule:
+     - an action is judged as an animator would judge it: films at 0.1 to 0.2 s and 2x close-ups of what Release draws, on
+       three bodies and four slopes; a check that passes is not the look;
+     - what an action brings out is sorted (what was underneath and is now in the open; joints at deep bends; contacts and
+       props; cloth; motion) and cured by a rule in the rig that the pose drives, not by a key in one clip, wherever a rule
+       can do it;
+     - cloth is cloth: the long coat hangs from the hips to the ground and is no plate on the thigh; the scarf's tail falls
+       once it has lost its support;
+     - a prop stays in the hand for a reason: the older man keeps his stick to sit (he lowers himself on it, it leans on his
+       shoulder while he sits, he draws himself up on it); the reader looks at the book they hold, and the book is drawn as
+       a book;
+     - an action has weight and an order: the lowering and the rise are choreographed from sheets (a look down and a breath
+       first, the hand to the ground before the hips land, a give at the landing; rising, hips, then chest, then head), and
+       the idle gestures are keyed from beats with the eyes leading;
+     - the illustrator's art is repaired only with her own pixels (the arm's shadow lifted out of the child's coat with her
+       own wash, recorded as interim; D-UI-2 holds), and the art brief asks her for the part painted evenly.
+     What is in and what is still open: `docs/progress.md`, "The figure as our own animation".
 - **Left for later, said plainly:** the stretch at a focus session's end still starts from a stride without a bridge (a cued
-  moment with its own path); the figure does not look down before it sits (no clean clip); the stop takes 0.4 to 1.3 s (the
+  moment with its own path); the stop takes 0.4 to 1.3 s (the
   player's own, not retuned); rising from a seat to walking takes 5 to 6 s in all, which may feel slow on a phone; the leaders
   arrive with their notes rather than being written stroke by stroke.
 - **Unchanged:** D-UI-19's structure (the scene Home behind its Beta-only switch, the notebook, the pages), the 30 frames a

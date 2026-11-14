@@ -146,6 +146,14 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   when the picture comes into sight, and an idle gesture needs a visible reason or is the breath's own (a look around, a shift of the
   weight, a deep breath, a look up; not a kick at nothing, a shrug, a scratch, a nod at nobody). Evidence he can watch:
   [figure-natural](specs/ui-mocks/figure-natural/README.md).
+- 14 November 2026, after looking at the seat and the new actions: "这个姿势还是穿透模型了，你要深度理解每个部位的作用，适当补充（隐藏）
+  一些部位来让动画动作变得丝滑。现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做", then "主要是你要修补（隐去）一些根据特定动作儿
+  发生的细节，这要你完全理解人物与动作。目前这个还是像木偶一样" (the pose cuts through the model; the actions are stiff, a puppet;
+  understand every part and every action, and repair or hide what each action brings out; own it as your own animation). So
+  an action is not done when its checks pass: look at it frame by frame at the phone's scale on every body and slope, ask
+  what a part is doing there (cloth hangs, a hand has a reason to be where it is, a prop stays in the hand, weight arrives
+  before the hips go down), and cure what shows with a rule in the rig where one can do it. Show him old against new as
+  video in the side panel, and say plainly what is still not right (D-UI-20, decision 5).
 - All final art is hand-made, with no AI imagery (D-UI-2). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
 - Privacy is a selling point: no third-party analytics, crash or other SDKs, and the privacy label stays "Data Not
