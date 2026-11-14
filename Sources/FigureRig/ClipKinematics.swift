@@ -258,12 +258,14 @@ struct ClipKinematics: Sendable {
     /// its elbow out behind the back, level with the shoulder (the grown-up from 5 degrees up: the elbow 56 to 90 degrees back of down
     /// at 26 to 40 degrees, the wrist 0.11 to 0.28 of the arm's length from the shoulder; the older man on 18 degrees at 29 to 37
     /// degrees): the strips of a limb folded that far fan out at the elbow and the shoulder, a yellow hood behind the shoulder, a
-    /// fringe on the sleeve, an arm that reads as a broken one. The elbow's floor is 52 degrees: at 40 the older man's far arm still
-    /// fanned out at the elbow (up to 420 hole px in the forearm in the first tenth of a second of the rise on 5 to 18 degrees, as the
-    /// back leans), at 44 and 48 still (290 and 240 px), at 52 not (9 px). The child's seat is within both limits on 0, 5 and 11
-    /// degrees (as it was) and on 18 degrees its near elbow, at 45 degrees, is opened to 52.
+    /// fringe on the sleeve, an arm that reads as a broken one. The child's seat is within both limits (its steepest, on 18 degrees,
+    /// is 53 degrees back and 45 degrees of elbow), so it is as it was. (The elbow's floor was tried at 44, 48 and 52 degrees: the
+    /// older man's far arm, which `sit_ground_up` holds on its knee for the first 0.4 s while the back leans, fans out at the
+    /// elbow below some 50 degrees, up to 420 hole px for about four frames at 40, and 9 px at 52; but at 52 the seat's look up
+    /// and look around on 18 degrees pop the near hand by 50 px in a frame, where the arm's reachable carries are not one
+    /// stretch. Held at 40; the rise's far hand is the other lane's key.)
     static let maxElbowBack = 56.0
-    static let minElbowAngle = 52.0
+    static let minElbowAngle = 40.0
 
     /// `target`, a hand's goal in a leg's space (`thigh0`, `shin0`, `thigh1`, `shin1`), kept where the arm `i` that reaches it (as
     /// `reach` will, with the same `hand`, `rot` and `fold`) stays within those limits: otherwise the target is carried round the
@@ -280,26 +282,40 @@ struct ClipKinematics: Sendable {
         case .thigh1, .shin1: leg = j.legs.far
         default: return target
         }
-        let limit = tan(Self.maxElbowBack * RigMath.degree), cosLimit = cos(Self.minElbowAngle * RigMath.degree)
-        func folded(_ point: Vec2) -> Bool {
+        // How far the arm that reaches `point` is inside the limits (degrees; negative: outside): the elbow's angle over its floor and
+        // the upper arm's turn back of straight down under its ceiling. Continuous in the point.
+        func margin(_ point: Vec2) -> Double {
             var trial = j
             reach(&trial, i, to: point, weight: 1, soft: soft, hand: hand, rot: rot, fold: fold)
             let a = trial.arms[i], upper = a.shoulder - a.elbow, fore = a.wrist - a.elbow, e = a.elbow - a.shoulder   // y up
             let cosElbow = upper.dot(fore) / max(upper.length * fore.length, 1e-9)
-            return (e.x < 0 && -e.x > limit * -e.y) || (e.y > 0 && e.x < 0) || cosElbow > cosLimit
+            let angle = acos(max(-1, min(1, cosElbow))) / RigMath.degree
+            let back = atan2(-e.x, -e.y) / RigMath.degree   // 0 straight down, 90 level behind, negative forward of down
+            return min(angle - Self.minElbowAngle, Self.maxElbowBack - back)
         }
-        guard folded(target) else { return target }
+        guard margin(target) < 0 else { return target }
         let thigh = leg.knee - j.hip, shin = leg.ankle - leg.knee
         guard thigh.length > 1e-9, shin.length > 1e-9 else { return target }
         let turn = atan2(thigh.cross(shin), thigh.dot(shin)) / RigMath.degree   // from the thigh's direction to the shin's
         let offset = target - leg.knee, along = shin.normalized
-        var carried = target
-        for step in 1...60 {
-            let m = Double(step) / 30   // 0...1: round the knee; 1...2: down the shin
-            carried = leg.knee + RigMath.rotate(offset, turn * min(m, 1)) + along * (max(m - 1, 0) * shin.length)
-            if !folded(carried) { break }
+        func carried(_ m: Double) -> Vec2 {   // 0...1: round the knee; 1...2: down the shin
+            leg.knee + RigMath.rotate(offset, turn * min(m, 1)) + along * (max(m - 1, 0) * shin.length)
         }
-        return carried
+        // The least carry that holds the limits: the first of 60 steps along the way that does, then bisected between it and the step
+        // before, so it moves continuously within a stretch of poses (a bisection over the whole way found a far root where the
+        // margin is not monotone, an 80 px pop of the hand in the seat's look around on 18 degrees).
+        var low = 0.0, high = 2.0
+        var found = false
+        for step in 1...60 {
+            let m = Double(step) / 30
+            if margin(carried(m)) >= 0 { low = Double(step - 1) / 30; high = m; found = true; break }
+        }
+        guard found else { return carried(2) }
+        for _ in 0..<20 {
+            let mid = 0.5 * (low + high)
+            if margin(carried(mid)) < 0 { low = mid } else { high = mid }
+        }
+        return carried(high)
     }
 
     // MARK: Rig v2: bone spaces and the look-at

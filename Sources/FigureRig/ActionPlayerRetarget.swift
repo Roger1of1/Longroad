@@ -113,7 +113,16 @@ struct ClipRetarget: Sendable {
             // A hip's height above the ground, as hip.y.
             let g = effector == .hip && t.space != .seat ? hipY : f
             if var y = t.y {
-                map(&y, { $0 * g }, slope: g)
+                if effector == .hip && t.space == .ground {
+                    // A seated hip's height is the pelvis's (the buttocks and the thigh's underside are what rest on the ground), not
+                    // the leg's: the hip's height scales from the pelvis's ratio when seated (authored 0.5 and under) to the stand's
+                    // hip ratio standing (1.7 and over), and between by `ramp`. The grown-up's hip sat 0.4 units over the ground
+                    // (the leg's ratio, 1.36 against his pelvis's 0.76), the coat's hem hanging in the air above the line.
+                    let seated = space[.pelvis] ?? hipY
+                    map(&y, { $0 * (seated + (hipY - seated) * RigMath.ramp($0, 0.5, 1.7)) }, slope: g)
+                } else {
+                    map(&y, { $0 * g }, slope: g)
+                }
                 t.y = y
             }
             out.ik[effector] = t

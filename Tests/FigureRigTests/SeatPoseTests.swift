@@ -60,4 +60,21 @@ struct SeatPoseTests {
             }
         }
     }
+
+    /// A seated hip's height follows the body's pelvis, a standing one the leg (the grown-up's seat hung 0.4 units over the ground,
+    /// the coat's hem in the air, when it followed the leg's ratio, 1.36 against his pelvis's 0.76), and the two meet smoothly:
+    /// the seat's key at 0.31 scales by the pelvis's ratio, a standing key (1.7 and over) by the hip's.
+    @Test("a seated hip's height follows the pelvis, a standing one the leg", arguments: ["middle", "old"])
+    func seatedHipHeight(id: String) throws {
+        let body = Self.body(id)
+        let r = ClipRetarget(body: body.skeleton, parameters: WalkParameters(slopeDegrees: 0))
+        let idle = try #require(FigureClipLibrary.bundled["sit_ground_idle"])
+        let key = try #require(idle.ik[.hip]?.y?.first?.v)
+        let moved = try #require(r.clip(idle).ik[.hip]?.y?.first?.v)
+        #expect(abs(moved - key * r.space[.pelvis]!) < 1e-9, "\(id): the seat's hip height is the pelvis's ratio of the authored 0.31")
+        let down = try #require(FigureClipLibrary.bundled["sit_ground_down"])
+        let start = try #require(down.ik[.hip]?.y?.first?.v)   // the stand's height
+        let high = try #require(r.clip(down).ik[.hip]?.y?.first?.v)
+        #expect(start >= 1.7 ? abs(high - start * r.hipY) < 1e-9 : true, "\(id): a standing hip keeps the leg's ratio")
+    }
 }

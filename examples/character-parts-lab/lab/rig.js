@@ -1731,7 +1731,13 @@ function retargetClip(c, M) {
     const f = M.space[t.space] !== undefined ? M.space[t.space] : M.k;
     map(t.x, v => v * f, f);
     const g = e === 'hip' && t.space !== 'seat' ? M.scale['hip.y'] : f;   // a hip's height above the ground, as hip.y
-    map(t.y, v => v * g, g);
+    if (e === 'hip' && t.space === 'ground') {
+      // A seated hip's height is the pelvis's, not the leg's (see ClipRetarget.clip): the pelvis's ratio when seated (authored 0.5 and
+      // under), the stand's hip ratio standing (1.7 and over), between by ramp
+      const seated = M.space.pelvis !== undefined ? M.space.pelvis : g;
+      const ramp = (x, a, b) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+      map(t.y, v => v * (seated + (g - seated) * ramp(v, 0.5, 1.7)), g);
+    } else map(t.y, v => v * g, g);
   }
   if (out.stage.seat) for (const key of ['x', 'height', 'depth']) out.stage.seat[key] *= M.k;
   delete out.deform;
@@ -2543,32 +2549,39 @@ function createActionPlayer(ART, WALKS, opts) {
   // degrees or fold it sharper than MIN_ELBOW_ANGLE (a knee raised towards the chest, on a long thigh, folds the arm shut and the elbow
   // out behind the back) is carried round the knee until it lies along the shin, then down the shin: the least carry that holds the
   // limits, none for a target that already does. Otherwise the strips of the folded limb fan out at the elbow and the shoulder.
-  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 52, RAD = Math.PI / 180;
+  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 40, RAD = Math.PI / 180;
   function restingOnLeg(J, i, p, space, tg) {
     const m = /^(thigh|shin)([01])$/.exec(space || '');
     if (!m) return p;
-    const leg = J.leg[+m[2]], limit = Math.tan(MAX_ELBOW_BACK * RAD), cosLimit = Math.cos(MIN_ELBOW_ANGLE * RAD);
-    const folded = pt => {
+    const leg = J.leg[+m[2]];
+    // How far the arm that reaches pt is inside the limits (degrees; negative: outside): the elbow's angle over its floor and the upper
+    // arm's turn back of straight down under its ceiling. Continuous in the point.
+    const margin = pt => {
       const T = { ...J, arm: J.arm.map(a => ({ ...a })) };
       K.armReach(T, i, pt, 1, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
       const a = T.arm[i], ux = a.shoulder.x - a.elbow.x, uy = a.shoulder.y - a.elbow.y, fx = a.wrist.x - a.elbow.x, fy = a.wrist.y - a.elbow.y;
       const ex = a.elbow.x - a.shoulder.x, ey = a.elbow.y - a.shoulder.y;
       const cosElbow = (ux * fx + uy * fy) / Math.max(Math.hypot(ux, uy) * Math.hypot(fx, fy), 1e-9);
-      return (ex < 0 && -ex > limit * -ey) || (ey > 0 && ex < 0) || cosElbow > cosLimit;
+      const angle = Math.acos(Math.max(-1, Math.min(1, cosElbow))) / RAD, back = Math.atan2(-ex, -ey) / RAD;
+      return Math.min(angle - MIN_ELBOW_ANGLE, MAX_ELBOW_BACK - back);
     };
-    if (!folded(p)) return p;
+    if (margin(p) >= 0) return p;
     const thigh = { x: leg.knee.x - J.hip.x, y: leg.knee.y - J.hip.y }, shin = { x: leg.ankle.x - leg.knee.x, y: leg.ankle.y - leg.knee.y };
     const tl = Math.hypot(thigh.x, thigh.y), sl = Math.hypot(shin.x, shin.y);
     if (tl < 1e-9 || sl < 1e-9) return p;
     const turn = Math.atan2(thigh.x * shin.y - thigh.y * shin.x, thigh.x * shin.x + thigh.y * shin.y) / RAD;
     const offset = { x: p.x - leg.knee.x, y: p.y - leg.knee.y }, along = { x: shin.x / sl, y: shin.y / sl };
-    let carried = p;
-    for (let step = 1; step <= 60; step++) {
-      const mm = step / 30, ang = turn * Math.min(mm, 1) * RAD, r = { x: offset.x * Math.cos(ang) - offset.y * Math.sin(ang), y: offset.x * Math.sin(ang) + offset.y * Math.cos(ang) }, t = Math.max(mm - 1, 0) * sl;
-      carried = { x: leg.knee.x + r.x + along.x * t, y: leg.knee.y + r.y + along.y * t };
-      if (!folded(carried)) break;
-    }
-    return carried;
+    const carried = mm => {   // 0..1: round the knee; 1..2: down the shin
+      const ang = turn * Math.min(mm, 1) * RAD, r = { x: offset.x * Math.cos(ang) - offset.y * Math.sin(ang), y: offset.x * Math.sin(ang) + offset.y * Math.cos(ang) };
+      const t = Math.max(mm - 1, 0) * sl;
+      return { x: leg.knee.x + r.x + along.x * t, y: leg.knee.y + r.y + along.y * t };
+    };
+    // The least carry that holds the limits: the first of 60 steps along the way that does, then bisected between it and the step before
+    let low = 0, high = 2, found = false;
+    for (let step = 1; step <= 60; step++) { const mm = step / 30; if (margin(carried(mm)) >= 0) { low = (step - 1) / 30; high = mm; found = true; break; } }
+    if (!found) return carried(2);
+    for (let n = 0; n < 20; n++) { const mid = 0.5 * (low + high); if (margin(carried(mid)) < 0) low = mid; else high = mid; }
+    return carried(high);
   }
   // A hand towards its target: version 1's wrist IK, or (version 2) with the hand's angle set or its end landing on the target
   function reachHand(J, e, tg, w) {
