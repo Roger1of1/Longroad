@@ -137,10 +137,10 @@ struct FigureSkin {
     /// limit comes in (`SKIRT_CLAMP`; a run's hips stay above 1.35), and the turn of the thigh past it over which the front then joins the hanging coat (`SKIRT_FOLLOW`).
     static let skirtTail = 0.25
     static let skirtFlare = 12 * RigMath.degree
-    static let skirtClamp = (from: 1.25, to: 1.33)
+    static let skirtClamp = (from: 1.1, to: 1.33)
     static let skirtFollow = 25 * RigMath.degree
     /// The hip flexion (degrees, `SKIRT_DROP`) over which, in the descent and the rise, the back of the coat comes to hang from the hip.
-    static let skirtDrop = (from: 25.0, to: 60.0)
+    static let skirtDrop = (from: 15.0, to: 60.0)
     /// The flexion of the smaller of the two hips (degrees, `SKIRT_BOTH`) over which the coat counts as lowered whatever the hips' height: both thighs up (the
     /// hands on the knees); a steep slope's walk bends the smaller to 52.
     static let skirtBoth = (from: 60.0, to: 80.0)

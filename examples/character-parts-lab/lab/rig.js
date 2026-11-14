@@ -1249,7 +1249,7 @@ const skirtHemRow = () => {
   const box = SKIRT_BOX, w = skirtMesh(box);
   return skirtRowCache = Array.from({ length: 29 }, (_, i) => { const p = { x: (box[0] + (box[2] - box[0]) * i / 28) / U, y: -box[3] / U }; return { x: p.x, y: p.y, w: w(p) }; });
 };
-const SKIRT_TAIL = 0.25, SKIRT_FLARE = 12 * D2R, SKIRT_CLAMP = [1.25, 1.33], SKIRT_FOLLOW = 25 * D2R, SKIRT_DROP = [25, 60], SKIRT_BOTH = [60, 80], SKIRT_DIP = [0.04, 0.3];
+const SKIRT_TAIL = 0.25, SKIRT_FLARE = 12 * D2R, SKIRT_CLAMP = [1.1, 1.33], SKIRT_FOLLOW = 25 * D2R, SKIRT_DROP = [15, 60], SKIRT_BOTH = [60, 80], SKIRT_DIP = [0.04, 0.3];
 const hasToe = [!!imageOf('toe_near'), !!imageOf('toe_far')];
 const V2_RULES = {
   shoe_far: hasToe[1] ? { rigid: 'foot1' } : V1_RULES.shoe_far, toe_far: { rigid: 'toe1' },

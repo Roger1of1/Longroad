@@ -27,6 +27,9 @@ struct CoatTests {
         /// How far the front's turn is past the back's, degrees.
         var opening = 0.0
         var hipHeight = 0.0
+        /// The widest gap (PSD px) between the hip part's lower edge and the skirt hanging from it: how far a point 1 px under the edge, across
+        /// the part's width, lies from the skirt's cloth.
+        var gap = 0.0
     }
 
     static let grid: (nx: Int, ny: Int) = SlotPoseTests.grid(.skirt, box)
@@ -62,6 +65,31 @@ struct CoatTests {
                 }
             }
         }
+        // the gap under the belt: the hip part's lower edge against the skirt's upper cells
+        let pelvis = body.art.image(FigureSlot.pelvis.rawValue)!.box
+        func distance(_ p: Vec2, _ a: Vec2, _ b: Vec2, _ c: Vec2) -> Double {
+            func side(_ u: Vec2, _ v: Vec2) -> Double { (v.x - u.x) * (p.y - u.y) - (v.y - u.y) * (p.x - u.x) }
+            let s1 = side(a, b), s2 = side(b, c), s3 = side(c, a)
+            if (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0) { return 0 }
+            func edge(_ u: Vec2, _ v: Vec2) -> Double {
+                let d = v - u, t = max(0, min(1, (p - u).dot(d) / max(d.dot(d), 1e-18)))
+                return (p - (u + d * t)).length
+            }
+            return min(edge(a, b), edge(b, c), edge(c, a))
+        }
+        for i in 0...16 {
+            let local = Vec2(x: pelvis.width * Double(i) / 16, y: pelvis.height + 1)
+            let point = StripLayout.rest(local, box: pelvis)
+            let target = skin.deform(point, SlotSkin.waistBinding(at: point, K))
+            var nearest = Double.infinity
+            for row in 0..<min(ny, 14) {
+                for column in 0..<nx {
+                    let a = row * (nx + 1) + column, b = a + 1, c = a + nx + 1, d = c + 1
+                    nearest = min(nearest, distance(target, placed[a], placed[b], placed[c]), distance(target, placed[b], placed[d], placed[c]))
+                }
+            }
+            out.gap = max(out.gap, nearest * RigSkeleton.unit)
+        }
         func turn(_ m: RigAffine) -> Double { atan2(-m.c, m.d) / RigMath.degree }
         out.opening = turn(skin.bone(.skirtFront)) - turn(skin.bone(.skirtBack))
         return out
@@ -92,15 +120,17 @@ struct CoatTests {
     @Test("the lowering, the seat and the rise: the hem on the ground line and never under it, no cell turned over, the front only so far open",
           arguments: slopes)
     func lowering(slope: Double) {
-        var lowest = Double.infinity, turned = 0.0, opening = 0.0, tail = 0.0, seated = 0, turnedAt = 0.0, hemAt = 0.0
+        var lowest = Double.infinity, turned = 0.0, opening = 0.0, tail = 0.0, seated = 0, turnedAt = 0.0, hemAt = 0.0, gap = 0.0, gapAt = 0.0
         for frame in Self.frames(slope: slope) {
             let l = Self.look(frame.joints, flex: frame.flex)
             if l.hem < lowest { lowest = l.hem; hemAt = frame.seconds }
             if l.turned > turned { turned = l.turned; turnedAt = frame.seconds }
+            if l.gap > gap { gap = l.gap; gapAt = frame.seconds }
             if l.hipHeight < 2.0 { opening = max(opening, l.opening) }
             if l.hipHeight < 0.5 { tail = max(tail, l.tail); seated += 1 }
         }
-        print("COAT lowering \(slope)°: hem \(lowest), turned \(turned) px2, opening \(opening)°, tail \(tail), \(seated) seated frames")
+        print("COAT lowering \(slope)°: gap \(gap) px, hem \(lowest), turned \(turned) px2, opening \(opening)°, tail \(tail), \(seated) seated frames")
+        #expect(gap <= 2, "\(slope): a gap of \(gap) px under the belt at \(gapAt)")
         #expect(seated > 40, "\(slope): the seat was reached")
         #expect(lowest > -Self.tolerance, "\(slope): the hem \(lowest) under the ground at \(hemAt)")
         #expect(turned <= Self.flipped, "\(slope): \(turned) px2 of cloth turned over at \(turnedAt)")
@@ -110,7 +140,7 @@ struct CoatTests {
         #expect(tail <= 0.25 + Self.tolerance, "\(slope): the tail on the ground behind the hip reaches \(tail)")
     }
 
-    /// A pose: the hip's height, the trunk's lean (degrees forward) and both thighs' angles from straight down (degrees, + forward), the shins
+    /// A pose (the thighs from straight down forward: a leg behind the body while the hips are down is no pose of the coat's): the hip's height, the trunk's lean (degrees forward) and both thighs' angles from straight down (degrees, + forward), the shins
     /// to the ground (the ankle behind the knee); nil when a leg cannot reach (a knee under the ground, a shin too short).
     static func posed(slope: Double, height: Double, lean: Double, thighs: (Double, Double)) -> LabJoints? {
         var player = FigureActionPlayer(parameters: WalkParameters(slopeDegrees: slope), body: body)
@@ -137,17 +167,18 @@ struct CoatTests {
           arguments: [0.0, 18.0])
     func sweep(slope: Double) {
         let flex = WalkParameters().flex
-        var count = 0, lowest = Double.infinity, turned = 0.0, tail = 0.0
-        var worst = "", worstTurn = ""
+        var count = 0, lowest = Double.infinity, turned = 0.0, tail = 0.0, gap = 0.0
+        var worst = "", worstTurn = "", worstGap = ""
         var height = 0.25
         while height <= 2.9 {
             for lean in [-10.0, 15.0, 30.0] {
-                for a in stride(from: -30.0, through: 120.0, by: 15.0) {
-                    for b in stride(from: -30.0, through: 120.0, by: 15.0) {
+                for a in stride(from: 0.0, through: 120.0, by: 15.0) {
+                    for b in stride(from: 0.0, through: 120.0, by: 15.0) {
                         guard let j = Self.posed(slope: slope, height: height, lean: lean, thighs: (a, b)) else { continue }
                         let l = Self.look(j, flex: flex)
                         count += 1
                         if l.hem < lowest { lowest = l.hem; worst = "\(height), lean \(lean), thighs \(a) / \(b)" }
+                        if l.gap > gap { gap = l.gap; worstGap = "\(height), lean \(lean), thighs \(a) / \(b)" }
                         if l.turned > turned { turned = l.turned; worstTurn = "\(height), lean \(lean), thighs \(a) / \(b)" }
                         if height < 0.5 { tail = max(tail, l.tail) }
                     }
@@ -155,8 +186,9 @@ struct CoatTests {
             }
             height += 0.2
         }
-        print("COAT sweep \(slope)°: \(count) poses, hem \(lowest), turned \(turned) px2 at \(worstTurn), tail \(tail)")
-        #expect(count > 1000, "\(slope): \(count) poses")
+        print("COAT sweep \(slope)°: \(count) poses, gap \(gap) px at \(worstGap), hem \(lowest), turned \(turned) px2 at \(worstTurn), tail \(tail)")
+        #expect(gap <= 2, "\(slope): a gap of \(gap) px under the belt at hips \(worstGap)")
+        #expect(count > 600, "\(slope): \(count) poses")
         #expect(lowest > -Self.tolerance, "\(slope): the hem \(lowest) under the ground at hips \(worst)")
         #expect(turned <= Self.flipped, "\(slope): \(turned) px2 of cloth turned over at hips \(worstTurn)")
         #expect(tail <= 0.25 + Self.tolerance, "\(slope): the tail on the ground behind the hip reaches \(tail)")
