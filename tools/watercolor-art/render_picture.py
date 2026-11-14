@@ -341,7 +341,7 @@ class Picture:
         if book:
             import render_figure_action as action            # here, not at the top: it is a script of its own with its own arguments
 
-            action.draw_figure(figure, pose, origin, self.unit, True)
+            action.draw_figure(figure, pose, origin, self.unit, True, self.body_height)
         else:
             figure_parts.draw_pose(figure, pose, origin, self.unit, REACH_PT * K)
         pic.alpha_composite(self.figure_light(figure))

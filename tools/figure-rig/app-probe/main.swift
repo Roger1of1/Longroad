@@ -716,14 +716,20 @@ func checkStanding() {
 
 // MARK: - Sitting on the ground (9 November 2026)
 
-/// The book SceneRendering draws in the far hand while the figure reads (`WatercolorArt.bookHand`, `bookSize`, `FigureDrawing`'s
-/// `drawBook`): its corners in figure space through the far hand's strip that holds the grip.
+/// The book SceneRendering draws in the far hand while the figure reads (`WatercolorArt.bookHand`, `bookSize`, `bookReach`,
+/// `bookTilt` and `FigureDrawing.bookCorners`, equal to these numbers): the cover's corners (lower left, lower right, upper right,
+/// upper left) in figure space through the far hand's strip that holds the grip.
 func bookCorners(_ pose: FigurePose) -> [(x: Double, y: Double)]? {
-    let grip = (x: 50.0, y: 55.0), size = (w: 88.0, h: 60.0)
+    let grip = (x: 50.0, y: 55.0), size = (w: 150.0, h: 110.0), reach = (x: 0.55, y: 0.05), tilt = -14.0 * Double.pi / 180
     guard let hand = pose.parts.first(where: { $0.part == .handFar }),
           let strip = hand.strips.first(where: { $0.source.contains(x: grip.x, y: grip.y) }) ?? hand.strips.first else { return nil }
-    let x0 = grip.x - size.w * 0.7, y0 = grip.y - size.h * 0.9
-    return [(x0, y0), (x0 + size.w, y0), (x0, y0 + size.h), (x0 + size.w, y0 + size.h)].map { strip.transform.apply(x: $0.0, y: $0.1) }
+    let left = grip.x - size.w * reach.x, right = grip.x + size.w * (1 - reach.x)
+    let bottom = grip.y + size.h * reach.y, top = bottom - size.h
+    let corners = [(left, bottom), (right, bottom), (right, top), (left, top)]
+    return corners.map { corner in
+        let dx = corner.0 - grip.x, dy = corner.1 - grip.y
+        return strip.transform.apply(x: grip.x + dx * cos(tilt) - dy * sin(tilt), y: grip.y + dx * sin(tilt) + dy * cos(tilt))
+    }
 }
 
 /// Resting and reading on the ground as Release plays them (the bundled manifest, the trigger tables on), on every slope tier:
@@ -792,7 +798,8 @@ func checkGroundSit() {
         expect(slip < 0.5, "ground sit \(slope): the feet planted while seated (\(slip) px)")
         expect(torsoStep < 30, "ground sit \(slope): no frame jumps the torso (\(torsoStep) px)")
         expect(walking, "ground sit \(slope): walking again 12 s after it is asked for (stands up, a beat, a step)")
-        expect(bookAboveKnee > 20 && bookAhead > 100 && bookBelowHead > 80, "ground sit \(slope): the book held over the knees, in front, below the head")
+        // (14 November 2026: the book a reader holds, held closer to the chest and lower: 74 px ahead of the hip, 13 to 43 px over the knees)
+        expect(bookAboveKnee > 5 && bookAhead > 50 && bookBelowHead > 60, "ground sit \(slope): the book held over the knees, in front, below the head")
         expect(tiltLow > 5 && tiltHigh < 45, "ground sit \(slope): the book's top towards the face (\(tiltLow)…\(tiltHigh)°)")
     }
     for (posture, table) in [(Posture.resting, FigureActionTriggers.resting), (.reading, .reading)] {
