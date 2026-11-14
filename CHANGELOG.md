@@ -32,7 +32,7 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     stills, the walk, the run, the stretch at a focus session's end and the walk changing body did not. Tests moved: `SceneRenderingPackageTests`
     (the version), `RigPoseSourcePostureTests` and `RigPoseSourceRunTests` (the walk is asked for after the beat and the step, not within
     1.5 s), FigureRigTests' `ActionStageTests`, `HomeLivelyTests` and `GroundSitTests` (the tables); new `CalmFigureTests`,
-    `RigPoseSourceCalmTests`, the probe's `checkCalm`. `FigureBodyFit.measured`: the older man's reach 1.041 → 1.082 (his cane planted
+    `RigPoseSourceCalmTests`, the probe's `checkCalm`. `sit_ground_down`'s near hand ends at x 0.12, y 1.11 (was 0.31, 1.08: a gap to the thigh-space target of the next clip on steep ground that the fade crossed through a fold of the arm); the lab goldens `lab-clip-poses.json`, `lab-director.json` and the four `lab-character-*.json` follow; `release-poses` did not move. `FigureBodyFit.measured`: the older man's reach 1.041 → 1.082 (his cane planted
     ahead as he steps off a seat); only the grown-up's 1.240 sets `maxReach`, so no layout moves. No engine version, replay number or
     stored byte moved.
 - Product v3, the Notebook and the metric pages (13 November 2026; branches `claude/v3-hub` and `claude/v3-pages`, lanes of

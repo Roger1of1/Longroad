@@ -231,6 +231,31 @@ stands, lower = the lowering clip, seated = the hold; up = risen, step = from ri
 every still, the walk, the run, the stretch at a focus session's end and the walk changing body did not. Golden and clip tests: none
 moved (no clip changed). No engine version, replay number or stored byte moved.
 
+**The hand-over into the seat (14 November 2026, found by the integrated probe check).** On 18° the near forearm showed 150 hole px and
+the upper arm 79 for about a tenth of a second as the figure settled on its seat (the probe's `export-sit --slope steep` window of 8 to
+12 s, which the bridge's 2 s moved over the hand-over; the same holes are in 3.21.0 at 6.3 s, where no window looked). **Cause:**
+`sit_ground_down`'s near hand ends on a ground-space target at x 0.31, y 1.08 (the knee on flat ground) while `sit_ground_idle`'s target is
+on the thigh (`thigh0`, -0.1, 1.15), and the thigh turns with the ground: the same point is at x 0.31, 0.23, 0.125 and -0.006 on 0, 5, 11
+and 18°. The fade (0.3 s, starting before down's last keys) crossed a gap of 0.32 units (76 px) on 18° with the hand still travelling
+forward, so it overshot to 52 px past the seat and came back through a fold of the arm. **Fix, in the clip data:** the near hand's last two
+keys are x 0.12, y 1.11 (the knee on a middle slope; the largest gap is 0.19 units on flat, where the arm does not fold), in the lab clip
+`examples/character-parts-lab/clips/sit_ground_down.json` and its copy; the lab's goldens (`lab-clip-poses.json`, `lab-director.json`,
+the four `lab-character-*.json`) follow. Not a fix of the thigh-space target itself: an effector has one space per clip.
+Worst arm hole and speck px in the hand-over window (8 to 9.5 s, 30 fps), before (83c85513) then now, flat / gentle / uphill / steep:
+child 0/1, 0/1, 0/1, 150/13 then 0/2, 0/1, 0/2, 1/4; grown-up 0/2, 20/31, 3/36, 4/41 then 0/2, 8/37, 2/28, 4/32; older man 0/1, 0/2,
+132/98, 425/197 then 0/1, 0/2, 3/9, 417/173. **Not fixed:** the older man on 18° (the far arm and the upper arms fray at the back of the
+shoulder for three frames as the arms pass a fold angle on their way to the seat; his steady seat has none), and the grown-up's holes
+(4 to 8 px) are at the level of his steady seat. Neither is gated: the probe's seam check draws other bodies since this change
+(`check_figure_seams.py` reads the export's body), but the grown-up's and the older man's seats fail its allowances even at rest.
+**The probe now watches it:** for all four tiers the hand-over at 240 Hz (7.6 to 8.8 s) and 30 fps (8.0 to 9.4 s), and the rise out of
+the seat at 240 Hz (53 to 54.5 s) and 30 fps (52.9 to 56.5 s); the other windows follow the 2 s the bridge moved (the lowering's deepest
+second 6.2 to 7.8 s, the seat at rest 10.5 to 13.2 s, the seated picks at their own times). Two findings the new windows made, left
+and held to their measured level: the steep look up (resting, 19.2 s) leaves 2 hole px in 9 poses, and a frame at 9.9 s on 18° has a
+5-px speck (outside the seat window). Flat, cold start (settled), the far shin has a constant 2-px hole in every pose of the seat
+(the check does not cover flat there). The earlier statement that the probe's check passed on this branch was wrong: the run used the
+default `python3`, whose Pillow does not import under `-I`, so `run.sh` skipped the seam checks (it prints "the seam check skipped",
+which I did not read); the check was run again from a clean build with `/usr/bin/python3` first on the PATH.
+
 **Checks (Linux, 13 November 2026).** `tools/figure-rig/ci-tests.sh --small-stack`: 516 tests in 91 suites passed. The probe's `check`: all
 passed (it has `checkCalm`: the stop, the beat, the lowering and the step-off on four slopes and three bodies, the cold launch, the
 picture away and back, a sheet; `report-transitions` prints the table above). `tools/linux-check/run.sh` in full: 3141 tests in 459
