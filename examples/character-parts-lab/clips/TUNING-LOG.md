@@ -29,7 +29,7 @@ Each entry:
 - Read as: Roger, "像木偶一样": the reading figure held a book that drew as a 6 px white tick, bowed its head into the collar (the
   older man's face under the scarf), and held the far forearm out in front (the grown-up); the picks moved the head only or all of
   head, chest and pelvis as one board.
-- `read_ground_idle`: both hand targets (chest space) move closer to the chest and lower (far -0.13, -0.10; near -0.15, +0.04); the head
+- `read_ground_idle`: both hand targets (chest space) move closer to the chest and lower (far -0.13, -0.03; near -0.15, +0.11: 0.07 higher than first, the knees come up to the book on 18 degrees); the head
   and neck are driven by an `ik.look` in chest space at (0.6, 1.21) from 1.33 s (the gaze on the book, with a slow drift of +-0.03 in y at
   uneven times), so every body's head pitches to its own geometry: the child's is bowed to the book with the face readable, the grown-up's
   eyes are on the pages and the older man's face is clear of the collar. (Targets lower than y 1.15 on the child hit the look's 45 degree
