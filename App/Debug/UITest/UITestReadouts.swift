@@ -3,7 +3,7 @@ import AppPresentation
 import Foundation
 import VitalsCore
 
-/// UI 测试首页场景的样例来源（Field Notebook，D-UI-10 第 22 条）：五个首页场景（`UITestScenario` 的 `home…`）下，组合根的 Insights、Scene、
+/// UI 测试首页场景的样例来源（Field Notebook，D-UI-10 第 22 条）：首页场景（`UITestScenario` 的 `home…`）下，组合根的 Insights、Scene、
 /// Experiment 三个端口适配器先问它给的那一天（`AppEnvironment.uiTestReadouts`）——报告、详情页的序列、身体年龄周更、预报记分卡、画面那张快照、
 /// 回填进度与今天的步数细节，截图巡览与无障碍审计看得到读数而不是「not yet」。
 ///
@@ -31,8 +31,42 @@ enum UITestReadouts {
             script = .appleWatchOnly
         case .homeSteepRain:
             script = .steepRain
+        case .homeLongValues:
+            script = longValues
+        case .homeOldTimer:
+            script = oldTimer
         }
         return ExampleDay.make(script, at: now, calendar: calendar, language: language)
+    }
+
+    /// The calibrated day with the longest values Home's Notes show (9 November 2026: Roger's iPhone squeezed "Slept 6 h 43 min"
+    /// and pushed the pencil notes past their cards): 12,345 steps at 100 % of the road, 10 h 43 min asleep (11 h in bed), and
+    /// clear for 13 h 29 min, until 11:59 PM at the UI tests' 10:30 clock, then cloudy ("Then cloudy" beside the strip). Not a
+    /// sample anyone sees: the screenshot tour's `home-moreLong` and `home-moreZoomed` stops and `LayoutDefectTests` use it.
+    /// The calibrated day as an old-timer's day (the figure's daily age, phase 2): the last seven mornings recorded as child,
+    /// grown-up, grown-up, old-timer, child, grown-up and, this morning, old-timer (a shorter night than usual). Not a sample anyone
+    /// sees: the screenshot tour's `home-oldTimer` and `detail-figureAge` stops and `HomeTests` use it.
+    static var oldTimer: ExampleDay.Script {
+        var script = ExampleDay.Script.calibrated
+        script.figureAges = [.child, .middle, .middle, .old, .child, .middle, .old]
+        return script
+    }
+
+    static var longValues: ExampleDay.Script {
+        var script = ExampleDay.Script.calibrated
+        script.steps = 12_345
+        script.stepsLast120 = 900
+        script.position = 1
+        script.projectedPosition = 1
+        script.asleepHours = 10 + 43.0 / 60
+        script.inBedHours = 11
+        // Bedtime after the change, so the forecast's day still holds it.
+        script.hoursToBedtime = 14
+        script.weather = [
+            ExampleDay.WeatherStep(hoursFromNow: -3.5, weather: .clear),
+            ExampleDay.WeatherStep(hoursFromNow: 13 + 29.0 / 60, weather: .cloudy),
+        ]
+        return script
     }
 }
 #endif

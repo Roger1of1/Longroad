@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 import SceneEngine
 
@@ -10,6 +9,17 @@ import SceneEngine
 /// `insets` (`SceneLayoutInsets`, zero by default) lays the slope, the figure and the weather out in a rect inside the canvas,
 /// while `size` stays the whole canvas: the sky and the hill fill it and the ground line runs to both of its edges
 /// (`groundPolyline`). Home's picture painted on the page uses it (D-UI-14 P1); with zero insets nothing moves.
+///
+/// Picture 2 (10 November 2026), two rules for every family with a slope, so the figure never meets the top of the picture or
+/// the sky's piece:
+/// - **The head's room.** The top of the slope leaves room for the drawn figure (`figureHeight` with
+///   `SceneLayoutMetrics.figureHeadroom`), not only for its box: a slope that is too steep for it is shortened further, at its angle.
+/// - **The sky's piece keeps to the half the figure is not in** (`weatherPlace(figureAt:)`): the sun, the moon, the cloud and the
+///   rain are painted at the weather place while the figure stands in the left half of the scene, and at its mirror image once
+///   the figure has passed the middle. The subject and the light balance each other, and the sun crosses the sky as the day's
+///   road is walked.
+///
+/// Foundation only (the composition's numbers are `SceneLayoutMetrics`), so it is checked off the Mac too.
 struct PlaceholderLayout: Sendable, Equatable {
     let size: CGSize
     let canvas: SceneCanvas
@@ -20,9 +30,14 @@ struct PlaceholderLayout: Sendable, Equatable {
     let groundEnd: CGPoint
     /// 小人外框边长。
     let figureSize: CGFloat
+    /// The drawn (watercolor) figure's height: `SceneLayoutMetrics.figureHeight` of the box.
+    let figureHeight: CGFloat
+    /// The weather place: the centre of the sky's piece while the figure stands in the left half (`weatherPlace(figureAt:)`).
     let weatherCenter: CGPoint
     let weatherSize: CGFloat
     private let figureCenter: CGPoint
+    /// The middle of the rect the scene is laid out in (the canvas's, with zero insets): the weather place is mirrored about it.
+    private let sceneMidX: CGFloat
 
     init(size: CGSize, canvas: SceneCanvas, slope: SlopeTier, insets: SceneLayoutInsets = .zero) {
         let whole = CGSize(width: max(size.width, 0), height: max(size.height, 0))
@@ -31,18 +46,20 @@ struct PlaceholderLayout: Sendable, Equatable {
         let originY: CGFloat = frame.minY
         let width = frame.width
         let height = frame.height
-        let metrics = SceneTheme.Placeholder.metrics(for: canvas)
+        let metrics = SceneLayoutMetrics.metrics(for: canvas)
         let shortSide = min(width, height)
         let radians = slope.degrees * .pi / 180
         let figure = shortSide * metrics.figureSize
+        let drawn = figure * SceneLayoutMetrics.figureHeight
 
         // 两端各留半个小人宽，u = 0 与 u = 1 处的小人都不出画布（任何容器宽高比都成立）。
         let startX = max(width * metrics.slopeStartX, figure / 2)
         let endX = min(width * metrics.slopeEndX, width - figure / 2)
         let baseline = height * metrics.baselineY
         let nominalSpan = max(endX - startX, 0)
-        // 坡顶上方要放得下一个小人和边距；放不下就缩短坡长，角度保持参数给的值。
-        let availableRise = max(baseline - height * metrics.topMarginY - figure, 0)
+        // 坡顶上方要放得下一个小人和边距；放不下就缩短坡长，角度保持参数给的值。The room is the drawn figure's, to the top of its
+        // hair at the top of a step (`figureHeadroom`), so the head stays under the top margin on every slope.
+        let availableRise = max(baseline - height * metrics.topMarginY - drawn * SceneLayoutMetrics.figureHeadroom, 0)
         let slopeTangent = tan(radians)
         let span = slopeTangent > 1e-9 ? min(nominalSpan, availableRise / slopeTangent) : nominalSpan
 
@@ -52,6 +69,8 @@ struct PlaceholderLayout: Sendable, Equatable {
         self.groundStart = CGPoint(x: originX + startX, y: originY + baseline)
         self.groundEnd = CGPoint(x: originX + startX + span, y: originY + baseline - span * slopeTangent)
         self.figureSize = figure
+        self.figureHeight = drawn
+        self.sceneMidX = originX + width / 2
         self.weatherCenter = CGPoint(x: originX + width * metrics.weatherCenterX, y: originY + height * metrics.weatherCenterY)
         self.weatherSize = shortSide * metrics.weatherSize
         self.figureCenter = CGPoint(x: originX + width * metrics.figureCenterX, y: originY + height * metrics.figureCenterY)
@@ -81,6 +100,22 @@ struct PlaceholderLayout: Sendable, Equatable {
         return CGRect(x: foot.x - figureSize / 2, y: foot.y - figureSize, width: figureSize, height: figureSize)
     }
 
+    /// Where the sky's piece is painted while the figure stands at u: the weather place while the figure's ground point lies in
+    /// the left half of the scene (or on its middle), its mirror image about the scene's middle once the figure has passed it.
+    /// The family without a ground (the circular one) keeps the weather place: its figure does not move.
+    func weatherPlace(figureAt u: Double) -> WeatherPlace {
+        // A figure on the middle itself (Home's u = 0.5, within rounding) counts as not past it.
+        guard showsGround, groundPoint(at: u).x - sceneMidX > 1e-6 else { return weatherPlace(side: 1) }
+        return weatherPlace(side: -1)
+    }
+
+    /// The weather place on `side`: 1 the weather place itself, −1 its mirror image about the scene's middle. What the sky's
+    /// piece does between the two (`WeatherPlaceDissolve`) is a dissolve of the pieces drawn at each, never a slide.
+    func weatherPlace(side: CGFloat) -> WeatherPlace {
+        guard side < 0 else { return WeatherPlace(center: weatherCenter, side: 1) }
+        return WeatherPlace(center: CGPoint(x: 2 * sceneMidX - weatherCenter.x, y: weatherCenter.y), side: -1)
+    }
+
     /// 整条地面折线：左侧平地 → 坡 → 右侧平台，两端铺满画布宽。
     var groundPolyline: [CGPoint] {
         [
@@ -92,18 +127,18 @@ struct PlaceholderLayout: Sendable, Equatable {
     }
 
     /// 沿坡向上的单位向量。
-    var slopeDirection: CGVector {
-        CGVector(dx: cos(slopeRadians), dy: -sin(slopeRadians))
+    var slopeDirection: SceneDirection {
+        SceneDirection(dx: CGFloat(cos(slopeRadians)), dy: CGFloat(-sin(slopeRadians)))
     }
 
     /// 垂直于坡线、指向坡面以上（天空一侧）的单位向量。
-    var upNormal: CGVector {
-        CGVector(dx: -sin(slopeRadians), dy: -cos(slopeRadians))
+    var upNormal: SceneDirection {
+        SceneDirection(dx: CGFloat(-sin(slopeRadians)), dy: CGFloat(-cos(slopeRadians)))
     }
 
     /// 投影虚线：从 u 到 û，抬离坡线一点，免得压在坡线上。
     func projectionSegment(from u: Double, to projected: Double) -> (start: CGPoint, end: CGPoint) {
-        let lift = SceneTheme.Placeholder.projectionLift
+        let lift = SceneLayoutMetrics.projectionLift
         return (
             Self.offset(groundPoint(at: u), by: upNormal, distance: lift),
             Self.offset(groundPoint(at: projected), by: upNormal, distance: lift)
@@ -117,13 +152,13 @@ struct PlaceholderLayout: Sendable, Equatable {
         let a = groundPoint(at: u0)
         let b = groundPoint(at: max(u0, u1))
         let natural = hypot(b.x - a.x, b.y - a.y)
-        let length = max(natural, figureSize * SceneTheme.Placeholder.trackMinLengthFraction)
+        let length = max(natural, figureSize * SceneLayoutMetrics.trackMinLengthFraction)
         let slopeLength = hypot(groundEnd.x - groundStart.x, groundEnd.y - groundStart.y)
         let startAlong = min(hypot(a.x - groundStart.x, a.y - groundStart.y), max(slopeLength - length, 0))
         let start = Self.offset(groundStart, by: direction, distance: startAlong)
         let end = Self.offset(start, by: direction, distance: length)
-        let down = CGVector(dx: -upNormal.dx, dy: -upNormal.dy)
-        let gap = figureSize * SceneTheme.Placeholder.trackOffsetFraction
+        let down = SceneDirection(dx: -upNormal.dx, dy: -upNormal.dy)
+        let gap = figureSize * SceneLayoutMetrics.trackOffsetFraction
         return (Self.offset(start, by: down, distance: gap), Self.offset(end, by: down, distance: gap))
     }
 
@@ -134,7 +169,22 @@ struct PlaceholderLayout: Sendable, Equatable {
         return min(max(value, 0), 1)
     }
 
-    private static func offset(_ point: CGPoint, by vector: CGVector, distance: CGFloat) -> CGPoint {
+    private static func offset(_ point: CGPoint, by vector: SceneDirection, distance: CGFloat) -> CGPoint {
         CGPoint(x: point.x + vector.dx * distance, y: point.y + vector.dy * distance)
     }
+}
+
+/// A direction in the scene, as a unit vector (`CGVector` without CoreGraphics: Foundation has none off the Mac).
+struct SceneDirection: Sendable, Equatable {
+    let dx: CGFloat
+    let dy: CGFloat
+}
+
+/// Where the sky's piece (the sun or the moon, the cloud, the rain) is painted (`PlaceholderLayout.weatherPlace(figureAt:)`).
+struct WeatherPlace: Sendable, Equatable {
+    /// The centre of the piece.
+    let center: CGPoint
+    /// 1 at the weather place (the right of the picture), −1 at its mirror image: what lies beside the centre (the cloud that
+    /// covers half the sun, the shadow's direction) is mirrored with it.
+    let side: CGFloat
 }

@@ -6,9 +6,10 @@ import Testing
 ///
 /// - **Shadows.** RD-2's changepoint shadow (`LevelShiftShadow` on `OnlineChangepoint`), CY-1's temperature-anchored ovulation
 ///   detector (`TemperatureOvulationShadow`), DQ-1's Apple night quality gates (`AppleNightQualityShadow`), the Apple acute-gap
-///   candidates' parts (`AppleAcuteParts`, `AppleAcuteRoute`, `AppleGateMemory`; Stage A, lab tunings) and RD-1's band uncertainty
-///   (`SWCBandUncertainty`, whose list `IssuedReadinessGuardTests` keeps) are named, in every module linked into the app or the
-///   widget, only in the files listed here: where they are defined and, for RD-1, where they are recorded. A file in `commentOnly`
+///   candidates' parts (`AppleAcuteParts`, `AppleAcuteRoute`, `AppleGateMemory`; Stage A, lab tunings), RD-1's band uncertainty
+///   (`SWCBandUncertainty`, whose list `IssuedReadinessGuardTests` keeps) and the figure's daily age in phase 1 (`DailyFigureAge`,
+///   `FigureAgeLevel`, `FigureAgeShadow`) are named, in every module linked into the app or the widget, only in the files listed
+///   here: where they are defined and, for RD-1 and the figure's age, where they are recorded. A file in `commentOnly`
 ///   may mention one in a comment and nowhere else.
 /// - **Lab tunings.** Outside ModelEngine (which defines them and forwards them through `EngineRunner`), production code passes
 ///   only `.production`: no lab preset or constructor of `AcuteTuning`, `MenstrualTuning`, `LongTermInferenceSettings` or
@@ -94,6 +95,58 @@ struct ShadowIsolationGuardTests {
             allowed: IssuedReadinessGuardTests.shadowAllowed,
             commentOnly: []
         ),
+        // The figure's daily age (design note docs/plans/2026-11-10-figure-daily-age-design.md). Phase 1 (10 November 2026) kept
+        // the rule, its level and its record out of everything that draws, says or notifies; phase 2 (11 November 2026, Roger's
+        // "a complete version") draws and says the level, so the level (`FigureAgeLevel`) is a picture type like `StatusTier` and
+        // is no longer guarded. Two guards remain. The rule is run only where the settlement records it (and the week strip's
+        // backfill, which records it once): the picture and the words read the record, never a recomputation. The record is
+        // named only where it is written, read for the picture, and shown.
+        Shadow(
+            name: "The figure's daily age rule (decided at the settlement, never recomputed for display)",
+            tokens: [
+                "DailyFigureAge.today", "DailyFigureAge.outcomes", "DailyFigureAge.mornings", "DailyFigureAge.Night",
+                "DailyFigureAge.Parameters", "DailyFigureAge.score", "InsightsConstants.FigureAge", "FigureAgeShadowAssembler",
+            ],
+            allowed: [
+                "Sources/Insights/Constants/InsightsConstants+FigureAge.swift",
+                "Sources/Insights/FigureAge/DailyFigureAge.swift",
+                "Sources/Insights/FigureAge/DailyFigureAge+Inputs.swift",
+                "Sources/Insights/FigureAge/DailyFigureAge+Parameters.swift",
+                "Sources/Insights/FigureAge/DailyFigureAge+Score.swift",
+                "Sources/Insights/FigureAge/FigureAgeShadow.swift",
+                "Sources/Ingestion/Reports/FigureAgeShadowAssembler.swift",
+                "Sources/Ingestion/Reports/FigureAgeShadowLog.swift",
+            ],
+            commentOnly: []
+        ),
+        Shadow(
+            name: "The figure's daily-age record (written at the settlement, read where it is drawn and shown)",
+            tokens: ["FigureAgeShadow", "figureAgeShadow"],
+            allowed: [
+                "Sources/Insights/FigureAge/DailyFigureAge.swift",
+                "Sources/Insights/FigureAge/DailyFigureAge+Score.swift",
+                "Sources/Insights/FigureAge/FigureAgeShadow.swift",
+                "Sources/Ingestion/Reports/FigureAgeShadowAssembler.swift",
+                "Sources/Ingestion/Reports/FigureAgeShadowLog.swift",
+                "Sources/Ingestion/Settlement/SettlementCoordinator.swift",
+                // The picture: the current cycle's level into the scene's facts.
+                "Sources/AppCore/Scene/SceneService.swift",
+                // The words: Home's "Today's age" entry, its page and the week strip.
+                "Sources/AppPresentation/Ports/InsightsPort.swift",
+                "Sources/AppPresentation/Home/HomeReadoutsModel.swift",
+                "Sources/AppPresentation/Readouts/FigureAgeReadout.swift",
+                "Sources/AppPresentation/Example/ExampleDay.swift",
+                "Sources/AppPresentation/Example/ExampleHome.swift",
+                "App/Ports/AppEnvironment+InsightsPort.swift",
+            ],
+            // Doc comments that say where the level comes from.
+            commentOnly: [
+                "Sources/Insights/Insights.swift",
+                "Sources/SceneEngine/SceneEngine.swift",
+                "Sources/SceneEngine/SettlementFacts.swift",
+                "Sources/AppCore/Scene/SceneInputsBuilder.swift",
+            ]
+        ),
     ]
 
     /// The lab tunings' argument labels: every code line outside ModelEngine that passes one is listed here, file by file.
@@ -129,10 +182,18 @@ struct ShadowIsolationGuardTests {
     ]
 
     /// The tuning types whose static members other than `production` are lab presets.
-    static let tuningTypes = ["AcuteTuning", "MenstrualTuning", "LongTermInferenceSettings", "LongTermTrendSettings", "CrossSourceRHRTuning"]
+    /// Since 10 November 2026 also the figure's daily age (`DailyFigureAge.Parameters`): the replay lab builds its variants from it,
+    /// production passes `.production` only.
+    static let tuningTypes = [
+        "AcuteTuning", "MenstrualTuning", "LongTermInferenceSettings", "LongTermTrendSettings", "CrossSourceRHRTuning",
+        "DailyFigureAge.Parameters",
+    ]
 
     /// A tuning type defined outside ModelEngine builds its presets in its own file.
-    static let tuningDefinitions = ["CrossSourceRHRTuning": "Sources/Ingestion/CrossSource/CrossSourceRHRTuning.swift"]
+    static let tuningDefinitions = [
+        "CrossSourceRHRTuning": "Sources/Ingestion/CrossSource/CrossSourceRHRTuning.swift",
+        "DailyFigureAge.Parameters": "Sources/Insights/FigureAge/DailyFigureAge+Parameters.swift",
+    ]
 
     // MARK: - Helpers
 
@@ -169,8 +230,9 @@ struct ShadowIsolationGuardTests {
             }
             .map { "Sources/" + $0 }
         let listed = Set(Self.productionFolders.filter { $0.hasPrefix("Sources/") } + Self.toolFolders)
-        // The Linux check adds an `os` shim target under Sources (tools/linux-check/os-shim); it is not part of the repository.
-        let found = Set(folders).subtracting(["Sources/os"])
+        // The Linux check adds an `os` shim target and the system SQLite's module map under Sources (tools/linux-check/os-shim,
+        // tools/linux-check/sqlite3-shim); neither is part of the repository.
+        let found = Set(folders).subtracting(["Sources/os", "Sources/SQLite3"])
         #expect(found == listed, "a new Sources folder must be added to productionFolders or toolFolders: \(found.symmetricDifference(listed))")
         #expect(Set(Self.productionFolders).isDisjoint(with: Self.toolFolders))
     }
@@ -195,7 +257,9 @@ struct ShadowIsolationGuardTests {
                 Issue.record("\(shadow.name): \(file.path) names \(names); only \(shadow.allowed.sorted()) may")
             }
             // Premise: the guard sees the definition.
-            let defining = shadow.allowed.filter { $0.hasPrefix("Sources/ModelEngine/") || $0.hasPrefix("Sources/Ingestion/AppleNight/") }
+            let defining = shadow.allowed.filter {
+                $0.hasPrefix("Sources/ModelEngine/") || $0.hasPrefix("Sources/Ingestion/AppleNight/") || $0.hasPrefix("Sources/Insights/FigureAge/")
+            }
             #expect(!defining.isDisjoint(with: found), "premise: \(shadow.name)'s defining files are found")
         }
     }

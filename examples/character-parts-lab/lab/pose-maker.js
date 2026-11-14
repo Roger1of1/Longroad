@@ -208,7 +208,7 @@
     const hasMasks = Object.keys(meshBind).length > 0;
     function skinned(J) {
       const Jc = Object.assign({}, J);
-      K.scarf(Jc, Jc.chestF || K.fk(full({})).chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+      K.scarf(Jc, Jc.chestF || K.fk(full({})).chestF, 0, false, K.scarfState(), 0);
       rig.pose(Jc);
       const out = {};
       for (const m of rig.meshes) {

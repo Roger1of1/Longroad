@@ -46,8 +46,9 @@ struct SceneScreenContent: View {
     @State private var detail: HomeDetailRoute?
     /// 首页的身体年龄此刻显出（每次进入首页默认遮住）。
     @State private var bodyAgeRevealed = false
-    /// Home's Notes section is open (D-UI-14): closed on every entry to Home, like the body-age veil.
-    @State private var notesExpanded = false
+    /// Home's Notes section (D-UI-14): closed on every entry to Home, like the body-age veil; open, and whether its rows have been
+    /// told to arrive (`HomeNotesUnfold`).
+    @State private var notesUnfold = HomeNotesUnfold()
     /// 这一段走动里点过的分段自评（只为画「Noted …」那一行）。
     @State private var notedSegment: NotedSegment?
     /// The session-end sheet stands at full height (`SessionEndSheet` keeps it current).
@@ -59,7 +60,7 @@ struct SceneScreenContent: View {
     @State private var figurePicture = FigurePicture()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.notebookMotion) private var motion
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
 
     init(environment: AppEnvironment) {
@@ -133,12 +134,12 @@ struct SceneScreenContent: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background {
                     bodyAgeRevealed = false
-                    notesExpanded = false
+                    notesUnfold.close()
                 }
             }
             // A locked Home has no Notes: after an unlock (restore, purchase) in the foreground the section starts closed too.
             .onChange(of: lockReason != nil) { _, locked in
-                if locked { notesExpanded = false }
+                if locked { notesUnfold.close() }
             }
             .onOpenURL { url in
                 handle(url)
@@ -193,8 +194,8 @@ struct SceneScreenContent: View {
         } else {
             HomePage(
                 model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
-                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
+                notesExpanded: notesUnfold.isOpen, bodyAgeRevealed: bodyAgeRevealed,
+                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, notesRowsArrived: notesUnfold.rowsArrived
             )
         }
     }
@@ -331,8 +332,9 @@ struct SceneScreenContent: View {
             checkIn: { openSheet { openCheckIn() } },
             revealBodyAge: { bodyAgeRevealed = true },
             toggleNotes: {
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
-                    notesExpanded.toggle()
+                // Folding is quicker than unfolding (`Paper.fold`); the rows arrive one after another once they are on the page.
+                withAnimation(motion.movement(NotebookMotion.Paper.fold.animation)) {
+                    notesUnfold.toggle()
                 }
             },
             openDetail: { page in openSheet { detail = HomeDetailRoute(page: page) } },
@@ -340,7 +342,8 @@ struct SceneScreenContent: View {
                 notedSegment = NotedSegment(walk: walk, rating: rating)
                 Task { await model.rateSegment(prompt, rating: rating) }
             },
-            seeExample: { openSheet { showsExample = true } }
+            seeExample: { openSheet { showsExample = true } },
+            notesRowsAppeared: { notesUnfold.rowsAppeared() }
         )
     }
 
@@ -391,7 +394,7 @@ struct SceneScreenContent: View {
             if !model.isSessionActive { await model.startFocus() }
             await model.endFocus()
         case .homeMore:
-            notesExpanded = true
+            notesUnfold = HomeNotesUnfold(isOpen: true)
         case .example, .exampleRain:
             openSheet { showsExample = true }
         case let screen?:

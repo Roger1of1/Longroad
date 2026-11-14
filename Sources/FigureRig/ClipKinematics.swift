@@ -52,10 +52,18 @@ struct FootContact: Sendable, Equatable {
     var roll: Double
 }
 
-/// The action player's kinematics (the lab's `kin`): channels to joints and back, foot contacts, and IK that blends angles
-/// so bone lengths never change. Lab space; `tangent` is the ground's slope (the ground is y = x · tangent).
-enum ClipKinematics {
-    typealias K = RigSkeleton
+/// The action player's kinematics (the lab's `kin`) on one body's skeleton `K`: channels to joints and back, foot contacts, and
+/// IK that blends angles so bone lengths never change. Lab space; `tangent` is the ground's slope (the ground is y = x ·
+/// tangent). One pointer: a player makes one wherever it needs one (`FigureActionPlayer.kin`).
+struct ClipKinematics: Sendable {
+    let K: RigSkeleton
+
+    init(_ skeleton: RigSkeleton) {
+        K = skeleton
+    }
+
+    /// The reference figure's.
+    static let reference = ClipKinematics(.reference)
 
     /// Direction a → b from straight up, + forward (degrees).
     static func angleUp(_ a: Vec2, _ b: Vec2) -> Double { atan2(b.x - a.x, b.y - a.y) / RigMath.degree }
@@ -68,7 +76,7 @@ enum ClipKinematics {
 
     /// Forward kinematics (the lab's `kin.fk`): the joints of a channel pose. The scarf is left empty (the player hangs it on
     /// the final pose), the legs miss nothing and the arms do not bow.
-    static func forward(_ p: ChannelPose, tangent: Double) -> LabJoints {
+    func forward(_ p: ChannelPose, tangent: Double) -> LabJoints {
         typealias C = ChannelPose
         let rootX = p[C.rootX]
         let hip = Vec2(x: rootX + p[C.hipX], y: rootX * tangent + p[C.rootY] + p[C.hipY])
@@ -85,41 +93,41 @@ enum ClipKinematics {
             let shoulder = chest.point(a: local.x + p[C.shoulderY(i)], b: local.y - p[C.shoulderX(i)])
             let a0 = p[C.upperArm(i)] - l2, a1 = a0 + p[C.forearm(i)], a2 = a1 + p[C.hand(i)]
             let elbow = shoulder + RigMath.down(a0, drawn.upperArm), wrist = elbow + RigMath.down(a1, drawn.forearm)
-            return LabJoints.Arm(shoulder: shoulder, elbow: elbow, wrist: wrist, hand: wrist + RigMath.down(a2, 0.2), bow: 0)
+            return LabJoints.Arm(shoulder: shoulder, elbow: elbow, wrist: wrist, hand: wrist + RigMath.down(a2, K.hand), bow: 0)
         }
         return LabJoints(hip: hip, spineMid: spineMid, neck: neck, headBase: headBase, head: head, headAngle: headAngle,
-                         legs: legs, arms: arms, tail: [], tailAngles: [], groundY: rootX * tangent, phase: 0, originX: rootX)
+                         legs: legs, arms: arms, tail: [], tailAngles: [], groundY: rootX * tangent, phase: 0, originX: rootX, tangent: tangent)
     }
 
     /// The channels of any joints (the lab's `kin.decompose`), with the root at `rootX` on the ground: the walk's and the
     /// stand's poses decompose exactly, so procedural motion and clips blend bone by bone.
-    static func decompose(_ j: LabJoints, rootX: Double, tangent: Double) -> ChannelPose {
+    func decompose(_ j: LabJoints, rootX: Double, tangent: Double) -> ChannelPose {
         typealias C = ChannelPose
         var p = ChannelPose()
         p[C.rootX] = rootX
         p[C.rootY] = 0
         p[C.hipX] = j.hip.x - rootX
         p[C.hipY] = j.hip.y - rootX * tangent
-        let l1 = angleUp(j.hip, j.spineMid), l2 = angleUp(j.spineMid, j.neck)
-        let l3 = angleUp(j.neck, j.headBase), headAngle = angleUp(j.headBase, j.head)
+        let l1 = Self.angleUp(j.hip, j.spineMid), l2 = Self.angleUp(j.spineMid, j.neck)
+        let l3 = Self.angleUp(j.neck, j.headBase), headAngle = Self.angleUp(j.headBase, j.head)
         p[C.pelvis] = l1
         p[C.chest] = l2 - l1
         p[C.neck] = l3 - l2
         p[C.head] = headAngle - l3
         let chest = RigSkeleton.Frame(origin: j.spineMid, tip: j.neck)
         for i in 0...1 {
-            let leg = j.legs[i], th = angleDown(j.hip, leg.knee), sh = angleDown(leg.knee, leg.ankle)
+            let leg = j.legs[i], th = Self.angleDown(j.hip, leg.knee), sh = Self.angleDown(leg.knee, leg.ankle)
             p[C.thigh(i)] = th
-            p[C.shin(i)] = wrap(th - sh)
-            p[C.foot(i)] = wrap(leg.pitch - sh)
+            p[C.shin(i)] = Self.wrap(th - sh)
+            p[C.foot(i)] = Self.wrap(leg.pitch - sh)
             p[C.toe(i)] = leg.toe
             let arm = j.arms[i], local = chest.local(arm.shoulder), rest = K.shoulderLocal[i]
             p[C.shoulderX(i)] = rest.y - local.b
             p[C.shoulderY(i)] = local.a - rest.x
-            let a0 = angleDown(arm.shoulder, arm.elbow), a1 = angleDown(arm.elbow, arm.wrist), a2 = angleDown(arm.wrist, arm.hand)
+            let a0 = Self.angleDown(arm.shoulder, arm.elbow), a1 = Self.angleDown(arm.elbow, arm.wrist), a2 = Self.angleDown(arm.wrist, arm.hand)
             p[C.upperArm(i)] = a0 + l2
-            p[C.forearm(i)] = wrap(a1 - a0)
-            p[C.hand(i)] = wrap(a2 - a1)
+            p[C.forearm(i)] = Self.wrap(a1 - a0)
+            p[C.hand(i)] = Self.wrap(a2 - a1)
         }
         return p
     }
@@ -129,13 +137,14 @@ enum ClipKinematics {
     /// `PIVOT_BAND`, `PIVOT_LIFT`, `pivotWidth`): the band grows from 0 with the flat-heel point on the ground (a foot on the
     /// ground pivots on its heel or its ball exactly, as before) to `pivotBand` degrees at `pivotLift` units above it.
     static let pivotBand = 15.0
-    static let pivotLift = 0.06   // (the reference body; the lab scales it on another body by its legs)
 
-    static func pivotWidth(lift: Double) -> Double { lift > 0 ? pivotBand * RigMath.smoother(lift / pivotLift) : 0 }
+    /// The band's width at `lift` above the ground; full at the skeleton's `pivotLift` (0.06 units on the reference, scaled by
+    /// another body's legs).
+    func pivotWidth(lift: Double) -> Double { lift > 0 ? Self.pivotBand * RigMath.smoother(lift / K.pivotLift) : 0 }
 
     /// The ankle's offset from the flat-heel point at `roll` for a band of width `w` (0: the heel or the ball as before), and the
     /// toe's bend (the lab's `footOffset`).
-    static func footOffset(_ roll: Double, support th: Double, width w: Double) -> (offset: Vec2, toe: Double) {
+    func footOffset(_ roll: Double, support th: Double, width w: Double) -> (offset: Vec2, toe: Double) {
         let pitch = th + roll
         let along = Vec2(x: cos(th * RigMath.degree), y: sin(th * RigMath.degree)) * (K.heel + K.ball)
         if roll == 0 || !(abs(roll) < w) {
@@ -148,7 +157,7 @@ enum ClipKinematics {
     }
 
     /// The foot for a contact on a support of angle `th` (degrees) (the lab's `footFromContact`); `tangent`: the ground's.
-    static func foot(_ c: FootContact, support th: Double, ground tangent: Double) -> WalkSolver.Foot {
+    func foot(_ c: FootContact, support th: Double, ground tangent: Double) -> WalkSolver.Foot {
         let pitch = th + c.roll, heel = Vec2(x: c.x, y: c.y)
         let w = c.roll != 0 ? pivotWidth(lift: c.y - c.x * tangent) : 0
         if abs(c.roll) < w {
@@ -165,7 +174,7 @@ enum ClipKinematics {
     /// A leg's contact on a support of angle `th` (the lab's `contactOf`); `tangent`: the ground's. On the ground as before; in
     /// the air the band depends on the contact being found, so eight steps of fixed-point iteration from the pivot outside the
     /// band find it (within 0.003 px of the contact the foot was made from).
-    static func contact(_ leg: LabJoints.Leg, support th: Double, ground tangent: Double) -> FootContact {
+    func contact(_ leg: LabJoints.Leg, support th: Double, ground tangent: Double) -> FootContact {
         let roll = leg.pitch - th
         var h: Vec2
         if roll >= 0 {
@@ -182,10 +191,10 @@ enum ClipKinematics {
 
     /// Leg `i` towards `foot` with weight `w` (the lab's `legTo`): the IK's thigh and shin angles blend with the FK ones; the
     /// knee always bends forward.
-    static func leg(_ j: inout LabJoints, _ i: Int, to foot: WalkSolver.Foot, weight w: Double, soft: Double) {
+    func leg(_ j: inout LabJoints, _ i: Int, to foot: WalkSolver.Foot, weight w: Double, soft: Double) {
         let leg = j.legs[i], s = RigMath.twoBoneIK(root: j.hip, target: foot.ankle, K.thigh, K.shin, bend: 1, soft: soft)
-        let th0 = angleDown(j.hip, leg.knee), sh0 = angleDown(leg.knee, leg.ankle)
-        let th = th0 + wrap(angleDown(j.hip, s.mid) - th0) * w, sh = sh0 + wrap(angleDown(s.mid, s.end) - sh0) * w
+        let th0 = Self.angleDown(j.hip, leg.knee), sh0 = Self.angleDown(leg.knee, leg.ankle)
+        let th = th0 + Self.wrap(Self.angleDown(j.hip, s.mid) - th0) * w, sh = sh0 + Self.wrap(Self.angleDown(s.mid, s.end) - sh0) * w
         let knee = j.hip + RigMath.down(th, K.thigh), ankle = knee + RigMath.down(sh, K.shin)
         j.legs[i] = LabJoints.Leg(knee: knee, ankle: ankle, pitch: RigMath.lerp(leg.pitch, foot.pitch, w),
                                   toe: RigMath.lerp(leg.toe, foot.toe, w), miss: (ankle - foot.ankle).length * w)
@@ -194,7 +203,7 @@ enum ClipKinematics {
     /// Arm `i`'s wrist towards `target` with weight `w` (the lab's `armTo`): the elbow takes the solution nearer the FK elbow,
     /// or (version 2, `fold`) the one whose forearm folds forward (as a positive `farm.rot`) or back; the hand keeps its angle
     /// to the forearm.
-    static func arm(_ j: inout LabJoints, _ i: Int, to target: Vec2, weight w: Double, soft: Double, fold: FigureClip.Fold? = nil) {
+    func arm(_ j: inout LabJoints, _ i: Int, to target: Vec2, weight w: Double, soft: Double, fold: FigureClip.Fold? = nil) {
         let arm = j.arms[i], drawn = K.arms[i]
         let s: (mid: Vec2, end: Vec2)
         if let fold {
@@ -208,23 +217,23 @@ enum ClipKinematics {
             let s2 = RigMath.twoBoneIK(root: arm.shoulder, target: target, drawn.upperArm, drawn.forearm, bend: -1, soft: soft)
             s = (s1.mid - arm.elbow).length <= (s2.mid - arm.elbow).length ? s1 : s2
         }
-        let a00 = angleDown(arm.shoulder, arm.elbow), a10 = angleDown(arm.elbow, arm.wrist), a20 = angleDown(arm.wrist, arm.hand)
-        let a0 = a00 + wrap(angleDown(arm.shoulder, s.mid) - a00) * w, a1 = a10 + wrap(angleDown(s.mid, s.end) - a10) * w
+        let a00 = Self.angleDown(arm.shoulder, arm.elbow), a10 = Self.angleDown(arm.elbow, arm.wrist), a20 = Self.angleDown(arm.wrist, arm.hand)
+        let a0 = a00 + Self.wrap(Self.angleDown(arm.shoulder, s.mid) - a00) * w, a1 = a10 + Self.wrap(Self.angleDown(s.mid, s.end) - a10) * w
         let elbow = arm.shoulder + RigMath.down(a0, drawn.upperArm), wrist = elbow + RigMath.down(a1, drawn.forearm)
         j.arms[i] = LabJoints.Arm(shoulder: arm.shoulder, elbow: elbow, wrist: wrist,
-                                  hand: wrist + RigMath.down(a1 + wrap(a20 - a10), 0.2), bow: arm.bow)
+                                  hand: wrist + RigMath.down(a1 + Self.wrap(a20 - a10), K.hand), bow: arm.bow)
     }
 
     /// Version 2 (the lab's `armReach`): arm `i` towards `target` with weight `w`, generalising `arm`: `hand` lands the hand's
     /// end (0.2 past the wrist) instead of the wrist; `rot` (degrees from straight down, + forward, in the world) sets the
     /// hand's angle, blended by `w`; without it the hand keeps its angle to the forearm; `fold` fixes the elbow's side.
-    static func reach(_ j: inout LabJoints, _ i: Int, to target: Vec2, weight w: Double, soft: Double, hand: Bool, rot: Double?,
+    func reach(_ j: inout LabJoints, _ i: Int, to target: Vec2, weight w: Double, soft: Double, hand: Bool, rot: Double?,
                       fold: FigureClip.Fold?) {
         let start = j.arms[i]
-        let a20 = angleDown(start.wrist, start.hand), a10 = angleDown(start.elbow, start.wrist)
+        let a20 = Self.angleDown(start.wrist, start.hand), a10 = Self.angleDown(start.elbow, start.wrist)
         var wristTarget = target
         if hand, let rot {
-            wristTarget = target - RigMath.down(rot, 0.2)
+            wristTarget = target - RigMath.down(rot, K.hand)
         } else if hand {
             // The hand turns with the forearm, so find the wrist whose hand lands on the target.
             for _ in 0..<4 {
@@ -235,8 +244,8 @@ enum ClipKinematics {
         }
         arm(&j, i, to: wristTarget, weight: w, soft: soft, fold: fold)
         if let rot {
-            let b = j.arms[i], h0 = angleDown(b.elbow, b.wrist) + wrap(a20 - a10), h = h0 + wrap(rot - h0) * w
-            j.arms[i].hand = b.wrist + RigMath.down(h, 0.2)
+            let b = j.arms[i], h0 = Self.angleDown(b.elbow, b.wrist) + Self.wrap(a20 - a10), h = h0 + Self.wrap(rot - h0) * w
+            j.arms[i].hand = b.wrist + RigMath.down(h, K.hand)
         }
     }
 
@@ -264,7 +273,7 @@ enum ClipKinematics {
     }
 
     /// The same bone as drawn (the lab's `REST_BONE_J`).
-    static func restBoneEnds(_ space: FigureClip.Space) -> (Vec2, Vec2)? {
+    func restBoneEnds(_ space: FigureClip.Space) -> (Vec2, Vec2)? {
         switch space {
         case .pelvis: (K.restHip, K.restMid)
         case .chest: (K.restMid, K.restNeck)
@@ -287,32 +296,32 @@ enum ClipKinematics {
     /// A bone space's frame (the lab's `boneFrame`): origin at the bone's start, y along it, x square to it towards its front
     /// (forward for the spine and the head when upright, forward for a limb hanging down).
     static func boneFrame(_ space: FigureClip.Space, _ j: LabJoints) -> Axes? {
-        guard let (s, e) = boneEnds(space, j) else { return nil }
+        guard let (s, e) = Self.boneEnds(space, j) else { return nil }
         let u = (e - s).normalized
         let upright = space == .pelvis || space == .chest || space == .neck || space == .head
         return Axes(origin: s, u: u, f: upright ? Vec2(x: u.y, y: -u.x) : Vec2(x: -u.y, y: u.x))
     }
 
     /// The bone's world rotation from the drawn pose (degrees, counterclockwise +; the lab's `boneTurn`).
-    static func boneTurn(_ space: FigureClip.Space, _ j: LabJoints) -> Double {
-        guard let (s, e) = boneEnds(space, j), let (rs, re) = restBoneEnds(space) else { return 0 }
-        return wrap(atan2(e.y - s.y, e.x - s.x) / RigMath.degree - atan2(re.y - rs.y, re.x - rs.x) / RigMath.degree)
+    func boneTurn(_ space: FigureClip.Space, _ j: LabJoints) -> Double {
+        guard let (s, e) = Self.boneEnds(space, j), let (rs, re) = restBoneEnds(space) else { return 0 }
+        return Self.wrap(atan2(e.y - s.y, e.x - s.x) / RigMath.degree - atan2(re.y - rs.y, re.x - rs.x) / RigMath.degree)
     }
 
     /// The eye for a pose of the head (the lab's `eyeAt`).
-    static func eye(headBase: Vec2, headAngle: Double) -> Vec2 {
+    func eye(headBase: Vec2, headAngle: Double) -> Vec2 {
         Axes(headBase, angle: headAngle).point(x: K.eyeLocal.x, y: K.eyeLocal.y)
     }
 
     /// The gaze's elevation for a head angle, degrees, + up (the lab's `gazeOf`).
-    static func gaze(_ headAngle: Double) -> Double { K.restHeadAngle - headAngle }
+    func gaze(_ headAngle: Double) -> Double { K.restHeadAngle - headAngle }
 
     /// The head look-at on the channels `p` (the lab's `lookAt`; pitch only, a side view cannot turn the head): the neck and
     /// the head turn so the gaze from the eye passes through the world point `target`, the head's axis kept within the look's
     /// range of the chest's, the neck taking its share of the turn; then the turn is applied with weight `w`. Returns the weight
     /// used (lower for a target behind the face), the elevation still missing at full weight (degrees, + the target is higher)
     /// and whether the eyes look up.
-    static func look(_ p: inout ChannelPose, neck neckPoint: Vec2, at target: Vec2, weight w: Double) -> (weight: Double, error: Double, eyesUp: Bool) {
+    func look(_ p: inout ChannelPose, neck neckPoint: Vec2, at target: Vec2, weight w: Double) -> (weight: Double, error: Double, eyesUp: Bool) {
         typealias C = ChannelPose
         let range = K.look
         let l2 = p[C.pelvis] + p[C.chest]
@@ -335,7 +344,7 @@ enum ClipKinematics {
     }
 
     /// The head's joints from the channels after a change to `neck.rot` or `head.rot` (the lab's `headFromChannels`).
-    static func headFromChannels(_ j: inout LabJoints, _ p: ChannelPose) {
+    func headFromChannels(_ j: inout LabJoints, _ p: ChannelPose) {
         typealias C = ChannelPose
         let l1 = p[C.pelvis], l2 = l1 + p[C.chest], l3 = l2 + p[C.neck], headAngle = l3 + p[C.head]
         j.headBase = j.neck + RigMath.up(l3, K.neck)

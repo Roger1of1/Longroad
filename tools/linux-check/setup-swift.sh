@@ -15,7 +15,7 @@ fi
 # The package lists of a fresh container are empty: without the update, half of these packages are "unable to locate".
 DEBIAN_FRONTEND=noninteractive apt-get update -q >/dev/null
 DEBIAN_FRONTEND=noninteractive apt-get install -y -q binutils libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev libpython3-dev \
-    libsqlite3-0 libstdc++-13-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata zlib1g-dev rsync >/dev/null
+    libsqlite3-0 libsqlite3-dev libstdc++-13-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata zlib1g-dev rsync >/dev/null
 if [ ! -x /opt/swift-root/usr/bin/swift ]; then
     TMP=$(mktemp -d)
     trap 'rm -rf "$TMP"' EXIT

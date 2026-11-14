@@ -11,6 +11,16 @@ let pose = rig.pose()                               // FigurePose, PSD pixels, f
 let still = FigureRig.settledPose(phase: 0.3, parameters: WalkParameters())   // widgets, Reduce Motion
 ```
 
+## Bodies (10 November 2026)
+
+The rig poses one body at a time (`FigureBody`; docs/handoffs/characters.md, "Adding a figure to the app"): `FigureBody.reference`,
+the first PSD, by default everywhere (`FigureRig(body:)`, `FigureActionPlayer(body:)`, `FigureActionStage(body:)`, the stills,
+`FigureRigFrame.drawn(body:)`), bit for bit as before; or another age or build read from `figure-body-<id>.json` (`gen_art.py`
+writes one per body the lab registers). `RigSkeleton` holds a body's measures (the lab's character rules); `ClipRetarget` maps the
+clips onto it (`retargetMap`, `retargetClip`, `keepContacts`); its poses name each slot's image (`PartPose.image`).
+`FigureBodyCatalog.resolve(family:age:)` is where the choice of body plugs in. Goldens on the TEST-ONLY bodies:
+`node tools/figure-rig/export_clip_poses.js --character test_elder` (and `test_child`), `CharacterGoldenTests`.
+
 ## Coordinates
 
 All in the PSD's pixels.
@@ -26,6 +36,7 @@ All in the PSD's pixels.
 - **Walk** (`WalkSolver`, the lab's `solve` for walking): heel strike, flat foot, heel rise and a Hermite swing that starts with the toe-off velocity; quintic heel roll; the heel landing further forward on an upslope (`biasSlope`); hip height as a smooth minimum of the wanted height and what both feet reach, then a fast spring, which with `hipTrack` follows its moving target without lag; two-bone leg IK easing past `ikSoft`; the lean split 35/45/20 % over hip, mid-spine and neck, the head keeping 15 %; arm swing with springs, forearm and wrist follow-through, the shoulder following and the arm bowing back (drag); the scarf tail on three segments swaying with the chest's acceleration plus a flutter. Running, the cane, reading and resting are left out: each would be another solver filling `LabJoints`, and the rest stays as it is.
 - **Time** (`FigureRig`): fixed 240 Hz steps, as the lab's tools; `pose()` interpolates the skeleton between the last two steps. A gap over 2 s (the app was away) moves the gait ahead and simulates only the last 2 s. A time earlier than the rig's is ignored.
 - **Deformation** (`FigureSkin`, the lab's `bones`, `chains` and `skin`): rigid parts follow their bone; bending parts blend two bones near the joint (the lab's mesh) and move 80 % (`flex`) of the way onto one smooth curve through the limb's three joints (round 5).
+- **Scarf** (`ScarfModel`, the lab's `scarf`; 9 November 2026, [the notes](../../docs/research/2026-11-09-scarf-hair.md)): the tail hangs from the knot in three segments, each a trail angle on a critically damped spring towards where a knitted tail would hang: gravity, the relative airflow (`tan(trail) = drag · v²`: about 13° at the tip walking, 40° running), a share of the knot's smoothed acceleration, never in front of the back's line, a slow drift (none in a widget loop). The walk seeds it with its own speed, so a fresh walk or run starts with its trail; stills hang as at rest. The first PSD's tail is drawn behind the near arm (`FigureSkin.drawOrder`).
 - **Strips** (`StripLayout`): a rigid part is one strip. A bending part is cut into square tiles in part space, 128 px, split each frame into four while a tile's affine map would stray from the deformation by more than the tolerance (2 px) or could leave a seam open, down to 8 px; each tile's map is the least-squares fit at its four corners, and its source reaches 2 px past it.
 
 ## Where it differs from the lab
@@ -109,8 +120,10 @@ let blend = player.pose(handingOverTo: rig, weight: 0.4)        // a walk taking
     the start of the next step (`Loco.handOver`), before its own step, so its pose and its pinned feet move together.
   - *Look-at* (`ik.look`): the neck takes 0.4 of the turn, the head the rest, within 55° up and 45° down of the chest; past the
     upper limit by 8° the slots' `eye` shows `up`; a target behind the face fades out.
-  - *Springs*: the per-bone settings table (`SpringTable.defaults`, the lab's `SPRING_DEFAULTS`: the version 1 numbers),
-    changed by `Options.springs` and, while a clip plays, by its `springs` lerped in by its weight; `mix` scales a spring.
+  - *Springs*: the per-bone settings table (`SpringTable.defaults`, the lab's `SPRING_DEFAULTS`), changed by `Options.springs`
+    and, while a clip plays, by its `springs` lerped in by its weight; `mix` scales a spring. Since 9 November 2026 the hair's
+    and the tufts' `mix` is 0 (rigid with the head; a clip may ask for their follow-through) and the scarf's fields are
+    `ScarfModel`'s (`halfLife`, `lag`, `gain`, `limit`, `drag`, `gravity`, `tie`, `wind`, `windFreq`).
   - *Breathing* about 0.25 Hz (4 s ± 10 %); *blinks* and *weighted exits* from the lab's seeded mulberry32, the same numbers in
     the same order (seed for the blinks, seed ^ 0x9E3779B9 for the breaths, seed ^ 0x85EBCA6B for the exits, one draw when a
     clip with a weighted list starts). No clock and no system randomness: the same calls and times give the same poses, bit
@@ -123,8 +136,8 @@ let blend = player.pose(handingOverTo: rig, weight: 0.4)        // a walk taking
   - `pose()`: the first PSD's 20 parts. `PartPose.attachment` (additive, nil by default and always nil from `FigureRig`)
     carries the swap in the first PSD's names (`attachments`; a clip's slot swaps show through the lab's aliases, `eye: half`
     as `features: eyesHalf` and `eye_hi: eyesHalf`): nil is the part's own image, `"none"` (`PartPose.hidden`) hides the part,
-    any other name is `art/attachments/<part>@<name>.png`. The hair follows through (the lab's `hairMesh`): 4 strips there,
-    1 in `FigureRig`.
+    any other name is `art/attachments/<part>@<name>.png`. The hair follows through (the lab's `hairMesh`) only when a clip
+    asks for it (4 strips then); otherwise it is one strip on the head, as in `FigureRig`.
   - `slotPose()` (rig v2): the step 2 slots (`FigureSlot`, the lab's `RIG_SLOTS`) that have art, from the illustrator's step 2
     parts over the stand-ins in `art/standins` (`FigureRigArt.slotImage`, generated by `gen_art.py`); each `SlotPose` names the
     image it shows (the attachment's own, else the slot's default) and its strips in that image's box. The pelvis and the
@@ -175,10 +188,11 @@ let blend = player.pose(handingOverTo: rig, weight: 0.4)        // a walk taking
 
 `SceneRendering`'s `RigPoseSource` (the app's `FigurePoseSources.current`) drives the rig; `WatercolorFigure` draws its poses.
 
-- **Mapping:** walking only. κ and σ from `BodyShape`, head pitch, foot lift and cadence from `Spirit` (the lab's `BODY` and
-  `SPIRIT` rows are the spec's tables), the slope from the layout, walk set C; values clamped, non-finite ones to the level
-  body's or Steady's. Standing, running, reading and resting draw the PSD's drawn pose (`RestPoseProvider`), the reading book
-  included.
+- **Mapping:** the postures the manifest walks (walking; running too since 9 November 2026). κ and σ from `BodyShape`, head
+  pitch, foot lift and cadence from `Spirit` (the lab's `BODY` and `SPIRIT` rows are the spec's tables), the slope from the
+  layout, walk set C; values clamped, non-finite ones to the level body's or Steady's. The other postures play what the postures
+  manifest says (since 9 November 2026 standing, reading and resting breathe, each with its trigger table; a posture the manifest
+  draws gets the PSD's drawn pose, `RestPoseProvider`, the reading book included).
 - **The stretch at a focus session's end** (Roger, 30 October 2026: "a stretch when a focus session ends, then the figure
   walks on"; D-UI-16). The signal is the session's end time, `SceneRenderContext.focusEnd` → `FigurePoseRequest.focusEnd`,
   a stored moment that is the same for every view. Home passes `FocusSessionState.end` (`SceneScreenModel.session?.end`,

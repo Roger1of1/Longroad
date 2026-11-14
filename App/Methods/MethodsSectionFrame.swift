@@ -26,8 +26,8 @@ extension MethodsChapter {
     }
 }
 
-/// 方法页的一节（样稿 `.msec`：「A section opens like an entry」）：这一章的记号，正文列里小型大写的章名 + 「§ 9」，然后是标题
-///（20 中等，读屏的标题）与这一节的内容。读屏：眉行读「Weather, Section 9」，标题可按标题跳节。
+/// 方法页的一节（样稿 `.msec`：「A section opens like an entry」）：这一章的记号，正文列里小型大写的章名 + 「§ 10」，然后是标题
+///（20 中等，读屏的标题）与这一节的内容。读屏：眉行读「Weather, Section 10」，标题可按标题跳节。
 ///
 /// Each section is a card of its own (D-UI-15 v3, `MethodsPiece`), the chapter's mark in the card's left column beside the
 /// eyebrow, as Home's Notes entries hold theirs; the cards stand 12 pt apart instead of the 34 pt of paper between sections.

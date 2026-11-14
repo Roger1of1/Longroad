@@ -148,6 +148,13 @@ extension RigAffine {
 
     func apply(_ p: Vec2) -> Vec2 { Vec2(x: a * p.x + c * p.y + tx, y: b * p.x + d * p.y + ty) }
 
+    /// The map `k` of the way from `self` to `other`: each point lands that share of the way between where the two maps put it
+    /// (the lab's `mix` of two bones, 0 `self`, 1 `other`).
+    func mixed(_ other: RigAffine, _ k: Double) -> RigAffine {
+        RigAffine(a: a + (other.a - a) * k, b: b + (other.b - b) * k, c: c + (other.c - c) * k, d: d + (other.d - d) * k,
+                  tx: tx + (other.tx - tx) * k, ty: ty + (other.ty - ty) * k)
+    }
+
     /// The lab's bone map (`boneT`): the rest bone `restStart → restEnd` onto the posed bone `start → end`, rotating about the
     /// start and, with `stretch`, scaling along the bone so its length follows.
     static func bone(restStart r0: Vec2, restEnd r1: Vec2, start p0: Vec2, end p1: Vec2, stretch: Bool) -> RigAffine {

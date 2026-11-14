@@ -20,6 +20,126 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-11-10 · `seat_look_up`, `seat_look_around`, `seat_deep_breath`, `read_glance_up` (new) · the seated picks
+
+- Status: in Release (the trigger tables of resting and reading, `FigureActionTriggers.resting` and `.reading`), not yet seen by
+  Roger. Made for the reconcile of the two figure branches (`claude/aesthetic-figure`): the lead's policy of 10 November keeps the
+  ground seat and gives it the main line's resting pace (a pick within 2–5 s, then after every 5–12 s, never the same twice in a
+  row), with only picks that are right for a seated figure.
+- Read as: the main line's resting picks are a deep breath, a shift of the weight, a look up, a look around, a yawn, wiping the
+  brow and a nod. Over the ground seat the three looks and breaths are standing clips of the whole body (they stand the figure
+  up: the hips 425 px, the feet 125 px), the shift of the weight is a standing sway, and the yawn and the brow wipe take a hand
+  the seat holds on its knee (`yawn` over the seat: the far hand 76 PSD px in a frame, a joint's step changing by 33 px between
+  frames, against 19 px on its own). So: the look up, the look around and the deep breath again as gestures of the chest, the
+  neck and the head alone, which leave the seat's targets alone; and for the reader, a glance up from the page.
+- Before: only `nod` kept the seat (9 PSD px between frames over it).
+- Variants: one each, composed from beat sheets (`docs/specs/ui-mocks/actions/seated-picks/<name>.beats.json`; a standing sheet
+  whose beats pose only `chest.rot`, `neck.rot` and `head.rot`, so the compiler infers the gesture track, additive over
+  `reference: stand`): `seat_look_up` (3.7 s; `look_up_sky`'s three bones at about 0.6), `seat_look_around` (4.43 s;
+  `look_around`'s at about 0.8, without the rise onto the toes), `seat_deep_breath` (6.07 s; `deep_breath`'s at about 0.8, without
+  the arms), `read_glance_up` (3.3 s; the head 22° up from the page, the neck 7°, the chest 2.5°).
+- Checks: `motion.js make` on each: schema and parser ok, 0 lint errors and warnings, no stats warning (the first drafts' still
+  holds became slow drifts, and `seat_look_up`'s even beats were made uneven). Over the seats in the lab's player with the breath
+  at 2 and the breeze at 1, on all four slope tiers: the hips and the ankles move 0.0 px, the hands only as the seat's own loop
+  moves them, and the largest change of a joint's step between two 30 fps frames is 0.8 px (`seat_look_up`), 3.0 px
+  (`seat_look_around`), 0.6 px (`seat_deep_breath`) and 1.0 px (`read_glance_up`); over the book 1.3 px, the reading loop's own.
+  In the app's player: `HomeLivelyTests.picksOverTheSeat` and `GroundSitTests.seatedPicks`.
+- Judgement: calm and readable at Home's size; the looks are smaller than the standing ones on purpose (a seated figure tipping
+  the head 32° back on top of the seat's own gaze would fold the neck). A yawn and a brow wipe from the seat need hand targets
+  that start from the knee: left for a later round, with Roger's eyes on the four first.
+- Roger: not yet
+- Media: the tour (`docs/specs/ui-mocks/actions/tour/`)
+
+## 2026-11-10 · shade_eyes, wipe_sweat, yawn, stretch, scratch_head (calm hands) · "可以"
+
+- Status: chosen: the five `*_calm_hands` variants are now the canonical clips (Roger chose before they were made: his "可以" of
+  10 November 2026 to the recommendation to slow the fast hands of these Home picks; the figure-animation handoff, "Calm hands")
+- Read as: the lively figure's lane measured, for every pick Home plays, the largest change of a joint's step from one 30 fps frame
+  to the next (`HomeLivelyTests.largestKick`, the clip alone from the stand): 1 to 21 PSD px for the other picks, but 51.6 in
+  `shade_eyes`, 74.5 in `wipe_sweat`, 42.6 in `yawn`, 32.0 in `stretch` and 22.1 in `scratch_head`, all at the far or near hand
+  (a hand flicked up or dropped). The 1 November rule (no point steps more than 95 px between two 30 fps frames) is too loose for
+  these: `stretch` (82 px) and `scratch_head` (77 px) already pass it, and the three that do not would need one or two frames each.
+  The rule taken instead, in the same form: lengthen only the key-to-key stretches where a joint's step changes by more than
+  20 PSD px from one frame to the next (about 2 pt on Home, the top of the other picks' range), a whole frame at a time, until
+  none does; no new poses or keys.
+- Before: `stats`: `shade_eyes` a weight warning at 2.92 s; `yawn` an even head sway; `stretch` its tremble notes and a weight
+  warning at 1.50 s; `scratch_head` the full-reach lint. `audit --transitions`: `shade_eyes` 2.4 (the shading hand over the brow
+  with its forearm behind the head), `wipe_sweat` 0.6, `scratch_head` 0.6, the others 0.0.
+- Variants (`docs/specs/ui-mocks/actions/tuning-examples/calm-hands/`, each with its `.edits.json`; found by a scratch search
+  that tried, at the worst frame, one or two more frames on each nearby stretch or a pair of them and kept the one that removed
+  most of the excess per frame):
+  - `shade_eyes_calm_hands`: the swing up to the brow 0.43 → 0.77 s, the way down 0.53 → 0.73 s; the hand goes back behind the head
+    one frame later (3.43 s), outside the head's outline (otherwise at its edge: the transition audit's draw-order check). +0.53 s.
+  - `wipe_sweat_calm_hands`: the rise to the brow 0.67 → 0.83 s, the drop after the wipe 0.43 → 0.77 s; behind the head one frame
+    later (2.0 s), as above. +0.5 s.
+  - `yawn_calm_hands`: the far hand's last move to the mouth (its target's ramp) 0.23 → 0.37 s, its release a frame longer, the
+    arm's drop two. +0.23 s.
+  - `stretch_calm_hands`: the arms' first drop after the tremble 0.1 → 0.17 s, their settle a frame longer; the tremble left as it
+    was (a first search slowed its last swing, which then read as an uneven tremble). +0.1 s.
+  - `scratch_head_calm_hands`: the drop from the head 0.33 → 0.4 s, the settle a frame longer. +0.1 s.
+  A hand target's weight ramp is lengthened as one stretch: a first search that split it moved the draw-order switches, so the
+  hand jumped in front of the head while 17 px inside its outline.
+- Checks: largest change of a joint's step 51.6 → 19.8, 74.5 → 19.4, 42.6 → 19.2, 32.0 → 19.7, 22.1 → 19.1 px; largest step
+  127 → 74, 112 → 75, 103 → 68, 82 → 82, 77 → 73 px. `smooth` (more points, every scene): jerk 1,289k → 317k, 2,099k → 603k,
+  2,005k → 733k, 652k → 584k, 794k → 619k; largest 30 fps step 139 → 82, 133 → 88, 138 → 89, 94 → 89, 90 → 90; pops 0; breaks
+  `shade_eyes` 1 → 0, `wipe_sweat` 1 → 0, `stretch` 0 → 1 (65 px/s at the far fingertips, just over the 60 px/s floor, where the
+  far arm starts down at 1.87 s), the others as before. `clip_check`: 0 errors, the same warnings. `stats`: the same warnings
+  (shifted in time) but one: `scratch_head`'s last settle (3.07–3.23 s) now counts as a move of its own, whose bones all end
+  at the clip's last key, as they did before; the drop's peak speed fell below the check's 15 % threshold for it (1,027 → 809°/s),
+  so it reads "4 bones stop within 0 frame". `audit`: all clean. `audit --transitions`: `shade_eyes` 2.4 → 2.1 (the same brow
+  finding, 72 frames instead of 70), `wipe_sweat` 0.6 → 0.6, `yawn` 0.0, `stretch` 0.0, `scratch_head` 0.6 → 0.6.
+- Judgement: the same actions, beats and poses; only the hands' fastest frames are spread over more frames. `shade_eyes` and
+  `wipe_sweat` lose a little snap on the way up (the brow is reached 0.33 and 0.17 s later); the others differ by a few frames.
+- Roger: "可以" (10 November 2026), before the variants were made; the before/after renders on Home's figure are for his look.
+- Media: `docs/specs/ui-mocks/figure-calm-hands/` (each clip before and after on Home's figure, at the app's 30 fps).
+
+## 2026-11-09 · `sit_ground_down`, `sit_ground_idle`, `read_ground_idle`, `sit_ground_up` (new) · "全面开干" / "继续优化"
+
+- Status: in Release (the postures manifest: resting and reading), not yet seen by Roger
+- Read as: make resting and reading real on Home, where there is nothing to sit on but the hillside: sit down on the ground on the
+  slope, rest with the knees up and the forearms over them, read a book (SceneRendering's, at the far hand), stand up again;
+  natural, never illogical (no floating hips, no feet through the ground, no reversed joints), on every slope tier (0°, 5°, 11°, 18°).
+- Before: no clip sat on the ground; the pose maker's `sit_ground_knees_up` (席地而坐) and `sit_ground_legs_out` gave the seat's
+  geometry (the hip 0.31 above the ground, the feet about 0.9 ahead of it, the hands over the knees at thigh space (0.10, 0.93)).
+- Made: hand-keyed from those poses (no beat sheet: the hips, feet and the support hand are targets in ground space, which `compose`
+  does not write), written with the lab's own writer (`motion-tune.js` `clipJSON`); the book's place worked out from the far hand's
+  part space (`WatercolorArt.bookHand`, the PSD's far hand at 45.4°). Rounds: (1) the back foot's push-off out of reach (lowered the
+  hip during the step); (2) the support hand behind the hips out of reach while the chest leaned forward (it reaches only as the back
+  comes upright, 2.2-2.5 s); (3) the stand-up's hand on the ground and the reading's book hand jumped when the seat's clip left the
+  track (an override chain keeps the old clip's targets at full weight until the new one is in): the stand-up's hands start where
+  the seat holds them, the reading fades in over 1.2 s and keeps the book's angle in the hand's channel; (4) the book drawn inside
+  the coat and under the near arm: moved to the chest's front, over the knees; (5) quieter holds and seams (every channel mid-move
+  at the loops' seams); (6) the near hand dipped about 80 px while the rest faded in after the sit-down (the rest's arms were
+  unkeyed, so the stand's hanging arms mixed in under its knee targets at part weight): the rest keys its arms where its targets
+  hold them; (7) the app's frames on 18°, looked at close up: with the hands on top of the knees, the knees rising with the slope
+  folded the arms with the elbows up behind the back (the sleeves' hidden tops showing over the coat, `uarm` to −55° and −67° in
+  the rest, −94° in the stand-up), and the page turn in the near thigh's space missed the book: the hands now rest over the knees,
+  hanging in front of them (thigh space (−0.10, 1.15) and (−0.15, 1.16)), the reading's near hand is a chest-space target (at rest
+  under the book, which it covered when it held its edge, and up to the page corner for a turn), the stand-up's far hand lets go
+  as the back leans and its near hand pushes on the ground beside the thigh (a ground target, lifted off before it lets go), and the
+  sit-down's near hand comes from the ground to its knee by its target, before the rest fades in, its angle in its channel (a `rot`
+  on the target jumped the fingers 5 px when the rest took over). The far upper arm now goes at most 34° behind the chest on any
+  tier (was 55°); the near one 46° in the rest on 18° (was 67°; 18° on flat ground) and 56° for a moment as the sit-down's hand
+  leaves the ground behind the hips.
+- Checks: `clip_check` 0 errors; 0 warnings for `sit_ground_down`, `sit_ground_idle` and `sit_ground_up`, 5 chain-seam warnings
+  for `read_ground_idle` (its loop's end, the head down and the book arm up, against `sit_ground_up`'s first keys: the 0.3 s
+  crossfade carries them, and the transitions audit finds nothing there); `motion.js stats`: `sit_ground_up` clean,
+  `sit_ground_down` one weight warning (the centre of mass 68 px behind the feet for about two frames just before the hand and the
+  hips land: the drop onto the ground), the holds' "moving holds" warnings as `idle_breathe`'s (the player's breath moves them);
+  side-view `audit` clean; `audit --transitions`: score 0.0 for all four; `smooth`: 0 pops, one C1 break of 166 px/s (the near
+  elbow at 2.27 s in `sit_ground_down`, as the support hand reaches the ground), no 30 fps step over 60 px (largest 47 px);
+  the app probe on all four slope tiers: the hips 74.40 px above the ground at their own x, the feet slip 0.00 px, the torso's
+  largest step 16.8-18.6 px a frame, the book 34-77 px over the knees and tilted 19-27° towards the face.
+- Judgement: reads as sitting down on a hillside and reading; the steeper the slope, the higher the knees (the legs turn with the
+  ground, the body stays upright). Open for Roger: the book is small (it is the drawn reading pose's book, 88 × 60 PSD px) and
+  appears in the hand when reading starts and goes when it ends; facing uphill on 18° the knees come up close to the book. Left
+  as the renderer draws it: the strips fray at the deepest knee fold (a dark spike at the knee for about 0.3 s while sitting down
+  and standing up, knees at 31-41°; the mesh notes of 2 November 2026 describe it, and the Metal mesh path draws it clean) and a
+  few yellow specks at the coat's back while reading.
+- Roger: not yet
+- Media: `docs/specs/ui-mocks/actions/sit-ground/` (Home as the app draws it, 5° and 18°), notes
+  [docs/research/2026-11-09-sit-ground.md](../../../docs/research/2026-11-09-sit-ground.md)
+
 ## 2026-11-01 · ten variants of nine clips (smoothness round) · "去github研究优化动作播放器因为最终要做成业内顶级流畅丝滑的动画"
 
 - Status: chosen: `wipe_sweat_slow_reach`, `pick_up_slow_reach`, `kick_stone_soft_keys`, `shrug_soft_keys`, `sit_stretch_legs_eye_half`,

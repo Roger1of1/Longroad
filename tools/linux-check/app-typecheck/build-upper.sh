@@ -13,7 +13,8 @@ src() { find "$WT/Sources/$1" -name '*.swift' | sort; }
 emit_full() {
     local name=$1; shift
     echo "-- $name (full type-check)"
-    "$SW" -parse-as-library -swift-version 6 -I "$M" -emit-module -module-name "$name" -enable-testing \
+    # shellcheck disable=SC2086 # $TIMING is two flag pairs (env.sh)
+    "$SW" -parse-as-library -swift-version 6 -I "$M" -emit-module -module-name "$name" -enable-testing $TIMING \
         -emit-module-path "$M/$name.swiftmodule" "$@" > "$LOG/$name.log" 2>&1
     local rc=$?
     grep -E '^(/|<unknown>).*(error|warning):' "$LOG/$name.log" | sort -u | awk 'NR <= 60'

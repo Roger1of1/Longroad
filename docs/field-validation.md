@@ -1120,3 +1120,99 @@ differences only, never a temperature or heart-rate value.
 - the amplitude: ___ bpm over ___ cycles; state ___ (expect "an offset would apply" for a naturally cycling tester); the curve's
   lowest bin ___ and highest bin ___
 - the counterfactual: ___ rows relabelled; ___ of ___ days change tier; red days ___ → ___
+
+## 81. The store's indexes and the first prune over an existing store (9 November 2026)
+
+The first launch of the build with the index step makes four indexes on the store's file before the store opens
+(`VitalsStoreIndexes`, the data review's D5; Roger, 9 November 2026: "清理旧记录加索引"): two on the event log, two on the raw
+observations. Nothing migrates and no value changes; the schema stays 5.0.0. (This item first described a schema 6.0.0 migration,
+which was replaced before any build shipped it.) The first settlement after it then prunes the superseded `engineRun` and
+`dailyReport` rows (`SupersededEventPruneJob`, D3). The Mac checks both on committed stores; this item checks them on a real store
+that has been through replays and upgrades. Going back stays possible: an older build opens the indexed store as before (it neither
+uses nor removes the indexes) and imports this build's backups (`schemaVersion` 5).
+
+Setup: the phone has the last 5.0.0 TestFlight build with at least two weeks of nights, ideally after one engine or Insights
+update (so there are superseded rows). Export a backup first (Settings, Your data, Export all data) and keep the file; note the
+diagnostics report's "Events by kind" (Settings, Your data, the diagnostics report): `engineRun` ___, `dailyReport` ___.
+Install the new build over it, without deleting the app, the iPhone on a cable, Console filtered to `com.longroad.app`
+(category `store`). Record:
+- first launch after the update, from the tap to Home: ___ s; □ opens normally　□ hangs or shows an error (then the backup is
+  the way back: delete the app, reinstall, import the file)
+- Console at that launch: □ "Store indexes created: LR_EVENT_KIND_RECORDEDAT, LR_EVENT_KIND_CYCLEID,
+  LR_OBSERVATION_KIND_EXTERNALID, LR_OBSERVATION_KIND_OBSERVEDAT in ___ ms"　□ "Store indexes: created …, missing … ; the next
+  launch retries" (copy the line, and note whether the next launch logs "created" for the rest)
+- the next launch logs no "Store indexes" line (once the four exist, nothing is written or logged): □ yes　□ no ___
+- Home, the slope, the age line and the history (nights, the week's slope, the check-ins, the reports) as before: □ yes　□ no ___
+- the widget keeps drawing through the update (no migration, so no placeholder): □ yes　□ shows its placeholder until ___
+- after the first settlement on the new build (the next morning, or opening the app with an unsettled night), Console: "Superseded
+  rows pruned: ___ engineRun, ___ dailyReport" (no line when nothing was superseded); the diagnostics report's counts afterwards:
+  `engineRun` ___ (about one per night, plus the last week's extra copies), `dailyReport` ___
+- yesterday's report and an older one (a day's detail in Notes) read as before the update, tier and wording: □ yes　□ no ___
+- optional: export a backup again and import it after deleting the app: □ imports, with the same history　□ ___
+
+## 82. The figure's daily age on Roger's own store (shadow, 10 November 2026)
+
+Roger adopted the figure's daily age on 10 November 2026 (rule A of the
+[design note](plans/2026-11-10-figure-daily-age-design.md): last night's heart and sleep and yesterday's steps, each against his
+own normal; the best quarter of his own recent days a child's day, the hardest quarter an old-timer's day) and asked for a
+real-data check on his own store before any UI. Nothing in the app shows it: from a build with the shadow on, each morning's
+settlement records the level once (`figureAgeShadow` events), and `lr-inspect` section 17 replays the whole store through the same
+rule (`Insights.DailyFigureAge`). This item is that check. Record levels, counts, dates and agreement only, never a heart-rate, HRV
+or sleep value; the copied store and the report stay on the Mac and are deleted afterwards.
+
+Steps (the store copy is item 0c's and `tools/README.md`'s "真实数据核对"):
+1. Install a build of the branch being checked on the iPhone and sleep with the Watch as usual. The phone's own records start with
+   the next morning's settlement; the replay covers every earlier night too. Two weeks of mornings is the note's first look
+   (question 2: "revisit after two weeks on Roger's phone").
+2. The iPhone on a cable to the Mac, unlocked, Developer Mode on; swipe Longroad out of the app switcher, so the copied `-wal` and
+   the main file are one snapshot.
+3. On the Mac, in the repository:
+
+       tools/pull-device-store.sh
+       swift run -c release lr-inspect <the directory it printed> > report.md
+       sed -n '/^## 17\. /,$p' report.md
+
+   Add `--sex male|female --age <years>` to the second line only if the report's header says the engine never ran on the phone.
+4. Afterwards: `rm -rf <the directory it printed> report.md` (both hold health data).
+
+Record:
+- section 17's strip covers ___ days (to ___); levels: child ___, grown-up ___, old-timer ___, no level ___ (the lab: about
+  24 / 48 / 28 in every age band)
+- change rate ___% (the lab: about half the mornings); straight child ↔ old-timer jumps ___; longest run ___ days (___)
+- how the levels were decided: ranked ___, fixed cut ___, overrides ___ (strain ___, feeling unwell ___, travel ___)
+- the phone's records: ___ in the window; the replay differs on ___; each difference is a morning whose data changed later (late
+  Watch data, a correction, an update): □ yes　□ no ___
+- five mornings Roger remembers (after a night out, a short or late night, a lazy day, a good-sleep streak, a hard session): the
+  level section 17 gives each ___, the part its table names (heart, sleep length, bedtime, steps) ___, and whether it feels right:
+  □ yes　□ no ___
+- if the cycle is recorded in Health: old-timer days on luteal days ___ of ___, on the other days ___ of ___
+- Roger's call after two weeks: □ keep rule A　□ calmer (hysteresis, or 20 / 60 / 20; the note's question 2)　□ other ___
+
+## 83. The figure's daily age on the phone: the picture, Notes and the preview (phase 2, 11 November 2026)
+
+Phase 2 draws the morning's recorded age on Home and the widgets and says it in Notes (design note
+`docs/plans/2026-11-10-figure-daily-age-design.md`; spec §10.2). With only the reference painted every age draws the reference, so
+this check needs a build with a second painted age (the older man, once imported) to see a different body; the words and the
+preview can be checked before. Record levels and words only, never a heart-rate, HRV or sleep value.
+
+Steps (a Beta or Internal build of the branch, on Roger's iPhone, after a morning's settlement):
+1. Home: the summary line leads with the day's age ("A child's day", "A grown-up's day" or "An old-timer's day"; Chinese
+   小孩的一天 / 大人的一天 / 老人的一天). Open Notes: "Today's age" says the same age and a one-line reason.
+2. Tap it: the page gives the reason, the three parts in words, the strip of the last seven days (today ringed, last) and the method
+   sentence. Days settled before this build show an age too once the page has been opened (written once, then fixed).
+3. The figure: on an old-timer's day with the older man painted, Home and a home-screen widget draw him; on other days the reference
+   (or the nearest painted age). VoiceOver on the picture names the day's age.
+4. Settings → Scene & focus → "Figure preview (beta)": tap through Child, Grown-up, Old-timer. Home's figure and the widgets (after
+   a moment) change; Notes and the summary line keep the recorded age. Leave it on Old-timer overnight: the next morning it reads
+   "Today" and the figure is the day's own age again.
+5. Turn body age off: the figure is a grown-up's day, Notes has no "Today's age", the summary line has no age, the preview row is
+   gone. Turn it back on.
+6. lr-inspect section 17 (item 82): the days the page backfilled show as b in the phone's line and are not compared.
+
+Record:
+- the summary line's age, the Notes entry's age and the figure agree: □ yes　□ no ___
+- the reason reads true for the night Roger remembers: □ yes　□ no ___
+- the week strip: ___ days with an age, ___ without; the letters tell two ages drawn by the same body apart: □ yes　□ no
+- the preview changes Home ___ and the widgets ___ (□ at once　□ within a minute　□ not), and is back to Today the next day: □ yes　□ no
+- body age off: grown-up, no entry, no age in the line, no preview row: □ yes　□ no ___
+- Home feels as crowded as before (only the summary line changed on the first screen): □ yes　□ no ___

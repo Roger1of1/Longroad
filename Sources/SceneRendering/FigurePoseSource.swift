@@ -1,6 +1,7 @@
 import FigureRig
 import Foundation
 import SceneEngine
+import Synchronization
 
 /// What the watercolor figure asks its pose source for, once per frame (or once for a still).
 struct FigurePoseRequest: Sendable, Equatable {
@@ -79,23 +80,45 @@ extension FigurePoseSource {
     func isSettled(_ request: FigurePoseRequest) -> Bool { false }
 }
 
-/// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026), the postures manifest's clips for
-/// standing and resting (4 November 2026), the drawn pose for the rest.
+/// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026) and run (9 November 2026), the
+/// postures manifest's clips for standing (4 November 2026) and for resting and reading on the ground (9 November 2026), the
+/// drawn pose for a posture the manifest draws (none in the bundled manifest since 9 November 2026).
 enum FigurePoseSources {
     static let current: any FigurePoseSource = RigPoseSource(triggers: triggers)
 
-    /// When the figure plays actions in the product (the figure-animation handoff, "Triggers"): the recommended table, which
-    /// Roger turned on on 4 November 2026 ("全面开干"). `RigPoseSource` plays it on Home's standing figure, over the standing
-    /// posture's breathing hold: an idle pick every 20–40 s (a look around, a nod, a shift of weight; a pick of the breath keeps
-    /// breathing), and a stretch when a session ends while the figure stands (the walk stretches by itself). Its head scratch
-    /// after a long seated stretch plays only on a seated hold, so not while reading draws the PSD's pose. nil turns it off.
-    /// Widgets and Reduce Motion keep their stills either way.
-    static let triggers: FigureActionTriggers? = .recommended
+    /// The pose source of `body`: `current` for the reference; another body's own `RigPoseSource` (the same trigger tables, an
+    /// older body's calmer standing picks: `FigurePostureTriggers.forAge`), made once per body and kept, so its walks and stages
+    /// live on from frame to frame. Only a `SceneFigureBody` in the environment asks for another body (DEBUG `-DVFigureBody`,
+    /// until the choice of body is wired).
+    static func source(for body: FigureBody) -> any FigurePoseSource {
+        guard !body.isReference else { return current }
+        return bodySources.withLock { sources -> RigPoseSource in
+            if let known = sources.first(where: { $0.body === body }) { return known }
+            let made = RigPoseSource(triggers: triggers?.forAge(body.age), body: body)
+            sources.append(made)
+            return made
+        }
+    }
+
+    /// The other bodies' sources made so far.
+    private static let bodySources = Mutex<[RigPoseSource]>([])
+
+    /// When the figure plays actions in the product (the figure-animation handoff, "Triggers"): the recommended tables, which
+    /// Roger turned on on 4 November 2026 ("全面开干") and made livelier on 9 November 2026 ("现在首页还是没在动，你尝试让它动起来我
+    /// 看看") and again on 10 November 2026 ("不够在手机里活动度，感觉有时候卡住了也不确定"), reconciled with the ground seat the
+    /// same day. `RigPoseSource` plays each posture's table over its hold, which breathes deeper and plays a light breeze in the
+    /// scarf (`FigureActionStage.standingBreath`, `standingBreeze`, and the seat's `seatedBreath`, `seatedBreeze`): standing
+    /// (`FigureActionTriggers.recommended`) a calm pick within 1–3 s of Home showing the figure, then after every 3–8 s of the
+    /// hold, from ten clips, and a stretch when a session ends while the figure stands (the walk stretches by itself); resting
+    /// and reading, seated on the ground (`.resting`, `.reading`), within 2–5 s, then after every 5–12 s, only gestures that are
+    /// right for a seated figure and keep the seat, the hips and the feet where they are; never the same clip twice in a row.
+    /// No standing clip plays over a seat. nil turns them off. Widgets and Reduce Motion keep their stills either way.
+    static let triggers: FigurePostureTriggers? = .recommended
 }
 
 /// The illustrator's own picture: every part at its box in the PSD, one strip covering the whole part, in the PSD's layer order.
-/// `RigPoseSource` draws it for the postures the postures manifest draws (running and reading since 4 November 2026, when
-/// standing and resting began to breathe), and blends from and into it.
+/// `RigPoseSource` draws it for the postures the postures manifest draws (running and reading from 4 to 9 November 2026, when
+/// standing and resting began to breathe; none in the bundled manifest since), and blends from and into it.
 ///
 /// Its origin is the walk's (`FigureOrigin`): the ground point under the drawn hip, so a posture change keeps the hip over the
 /// scene's ground point. The drawn soles stand on the line through the point midway between their lowest ink

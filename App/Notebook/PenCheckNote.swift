@@ -23,6 +23,8 @@ struct PenCheckNote: View {
                 .notebookText(.body, color: .ink2)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        // The check's ink starts on the line's left edge (`NotebookMetrics.checkLeadingBearing`).
+        .padding(.leading, -iconSize * NotebookMetrics.checkLeadingBearing)
         .frame(minHeight: NotebookMetrics.minimumHitTarget, alignment: .leading)
         .accessibilityElement(children: .combine)
     }

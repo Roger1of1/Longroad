@@ -5,6 +5,12 @@ import SwiftData
 ///
 /// 随机化实验的分析需要逐日的 I_t、p_t、A_t；检测器的误报率复盘需要
 /// 当时的统计量。这张表只加不改。
+///
+/// Rows are appended and never changed. Since 9 November 2026 (Roger: "清理旧记录加索引", the data review's D3) superseded
+/// `engineRun` and `dailyReport` rows are removed, the ones a newer row of the same cycle replaced for every reader
+/// (`VitalsStore.removeEvents`, decided by Ingestion's `SupersededEvents`); no other row is ever removed but by the deletions.
+/// The table's two indexes, (kind, recordedAt) and (kind, cycleID), are on the store file, not in this model
+/// (`VitalsStoreIndexes`): the class and its columns are those of 4.0.0 and 5.0.0, unchanged.
 @Model
 public final class EventLogEntry {
     /// 静默降级事件的 `kind`（阶段 2 计划「命名与版本」表）。承接清单第二节隐患 1：

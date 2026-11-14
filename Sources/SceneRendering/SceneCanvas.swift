@@ -1,4 +1,4 @@
-import CoreGraphics
+import Foundation
 
 /// 场景的显示尺寸族（规格 10.6「家族」表）：同一 `SceneParameters` 在每一族画出同一张画，只是构图不同。
 ///

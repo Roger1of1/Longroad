@@ -55,6 +55,29 @@ enum FigureRigArt {
         static let wristF = Vec2(x: 1065, y: 925)
         static let scarfKnot = Vec2(x: 833, y: 572)
         static let scarfTip = Vec2(x: 566, y: 725)
+
+        /// The same by the lab's names, as another body's landmarks are read (`RigSkeleton`, `FigureBody`).
+        static let byName: [String: Vec2] = [
+            "hip": hip,
+            "neckBase": neckBase,
+            "headBase": headBase,
+            "kneeN": kneeN,
+            "ankleN": ankleN,
+            "heelN": heelN,
+            "toeN": toeN,
+            "kneeF": kneeF,
+            "ankleF": ankleF,
+            "heelF": heelF,
+            "toeF": toeF,
+            "shoulderN": shoulderN,
+            "elbowN": elbowN,
+            "wristN": wristN,
+            "shoulderF": shoulderF,
+            "elbowF": elbowF,
+            "wristF": wristF,
+            "scarfKnot": scarfKnot,
+            "scarfTip": scarfTip,
+        ]
     }
 
     /// The side of a painted cell (px).

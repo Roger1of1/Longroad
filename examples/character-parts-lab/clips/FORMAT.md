@@ -183,7 +183,9 @@ The pose is built from the bottom up:
 3. Breathing, then the IK targets, then the secondary motion (Player).
 
 An instance's weight is `smoother(fadeIn progress) · (1 − smoother(fadeOut progress))`, `smoother(x) = x³(6x² − 15x + 10)`.
-When an instance has fully faded in, the instances under it on its track are dropped. `root.x` keys are relative to the
+When an override instance has fully faded in, the instances under it on its track are dropped; an additive instance drops nothing,
+since it adds to what is under it (10 November 2026: before, `shift_weight` over a held `idle_breathe` dropped the breath in one
+step as its fade in ended, a pop of about 57 PSD px). `root.x` keys are relative to the
 instance's **anchor**: the composite pose's `root.x` when it started, minus the clip's own `root.x` at time 0, so chained clips
 keep the figure where it is.
 
@@ -268,6 +270,24 @@ that also keys `root.x` ends with the feet exactly there: stepping the back foot
 (and, for a step longer than 0.30, the other foot following up by `d − 0.30`) leaves the stand nothing to pull. `clip_check.js` fails a
 foot that slides more than 0.5 px while it touches the ground, which is what a mismatch would do in the fade out.
 
+### Sitting on the ground (no seat)
+
+(9 November 2026, `sit_ground_down`, `sit_ground_idle`, `read_ground_idle`, `sit_ground_up`; no format change.) A clip that sits on
+the ground has no `stage.seat`: the ground is the seat. Its `hip` target is in `ground` space, so `y` is the hip's height above the
+ground line at the hip's own `x` (0.31 units: the hip joint over the buttocks resting on the ground, the pose maker's `GEOM.butt`),
+and the hips land on the slope wherever they sit, on any slope; a `hip.y` bone key alone would be a height above the ground at
+`root.x` and float the hips on an upward slope (by 0.18 units at 18° with the hips 0.55 behind the root). The feet are
+`footFront`/`footBack` targets in `ground` space with absolute keys, the same positions from the clip that sits down to the clip
+that stands up, so the chain hands them over exactly and a still (`evalStatic`) of a seated loop puts them where the seat has
+them; the hands rest over the knees in the thighs' spaces. On a slope the legs turn with the ground (the knees rise on an upward
+slope) and the body stays upright, so a hand that must keep its place against the body on every slope (the book, a page turn)
+is a target in the `chest` space instead. A seated clip without a seat belongs to the ground's sit chain (`sit_ground_down`,
+`sit_ground_idle`, `sit_ground_up`; one with a seat to the stone's): the tools and the app's stage play it after that chain
+(`SEAT_CHAINS` in `tools/clip_check.js`, `FigureActionStage.seatChain(of:)`). Within such a chain, a target a clip holds at its end
+is held at weight 1 by the clip after it from its start (any space), since an override chain keeps the old clip's targets at full
+weight until the new one has faded in and then drops them (and the new clip's target, at weight 1, carries the limb over during the
+fade). A hand target's `rot` is dropped with it, so the clip after one keeps that hand's angle in its channel instead.
+
 ### Look-at (v2)
 
 `ik.look` aims the head at a point: pitch only, since a side view cannot turn the head. The neck takes 0.4 of the turn and the head
@@ -292,7 +312,7 @@ applies to `features` and `eye_hi` only when no clip shows its own eyes.
 
 **v2 slots.** `swaps` may also key the step 2 slots (`lab/rig.js` `RIG_SLOTS`, in the base draw order): `hand_far` (relaxed, open,
 fist), `farm_far`, `uarm_far`, `shin_far`, `thigh_far`, `shoe_far`, `toe_far`, `shin_near`, `thigh_near`, `shoe_near`, `toe_near`,
-`neck`, `pelvis`, `chest`, `cup`, `book` (open, closed), `hand_near` (relaxed, open, fist, scratch, hold, palm_up), `uarm_near`,
+`neck`, `skirt` (a long coat's part below the hips, optional), `pelvis`, `chest`, `cup`, `book` (open, closed), `cane`, `hand_near` (relaxed, open, fist, scratch, hold, palm_up), `uarm_near`,
 `shoulder_near`, `farm_near`, `face`, `eye` (open, half, closed, up, smile), `mouth` (smile, yawn, content), `hair_tuft_back`,
 `hair`, `hair_tuft_front`, `scarf_tail` (blown, hang), `scarf_collar`; the first attachment is the default. The image of an
 attachment is `art/<slot>.<attachment>.png` (the default may be `art/<slot>.png`), with stand-ins in `art/standins/` until the art
@@ -380,7 +400,7 @@ or squeezes one below 0.3 at rest, or names a part the art lacks, and warns past
 
 ## Player
 
-`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights, idle, blinkShape })` in
+`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights, idle, blinkShape, breath, breeze })` in
 `lab/rig.js`. `c2Weights` (opt-in, 1 November 2026; Swift `Options.c2Weights`): an IK weight or a foot lock (`pins`) segment that is
 `smooth` and leaves and arrives flat (both slopes 0, as every 0 → 1 ramp has) follows the quintic `smoother` instead of the cubic, so
 the limb starts and ends its blend with no step in its acceleration; its middle is 25 % steeper (1.875 against 1.5 times the average
@@ -418,7 +438,20 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
 
 - **Breathing**: a breath of `4 s × (0.9 + 0.2 · r)` (`r` from the breath generator, drawn again at each breath, about 0.25 Hz);
   `b = breathCurve(phase) − 0.5`, the inhale taking 40 % of the breath; `chest −1.6° · b`, both shoulders `+0.03 · b` up the
-  chest, head `+1.2° · b` (the gaze stays), scaled by `1 − 0.7 · walkShare`.
+  chest, head `+1.2° · b` (the gaze stays), scaled by `1 − 0.7 · walkShare`. The option `breath` (1 by default; Swift
+  `Options.breath`; 10 November 2026) scales `b`: the app's standing and seated holds on Home breathe at 2
+  (`FigureActionStage.standingBreath`, `seatedBreath`).
+- **Breeze** (opt-in, the option `breeze`, 0 by default; Swift `Options.breeze`; 10 November 2026; the app's standing and seated
+  holds on Home play it at 1, `FigureActionStage.standingBreeze`, `seatedBreeze`): a gust `g = 0.5 + 0.5 · (0.55 sin(2π t / 7.3 + φ0)
+  + 0.30 sin(2π t / 4.1 + φ1) + 0.15 sin(2π t / 13.9 + φ2))` in 0..1, rising and falling over seconds (`BREEZE`). It moves the
+  scarf's tail through the hanging scarf's own model (`scarf`; the two were reconciled on 10 November 2026): segment `i` (0 the
+  knot's, 2 the tip's) is lifted off where it hangs by `breeze · (11° · g + 6° · (0.85 + 0.15 g) · (1 + sin(2π · 0.6 t − 0.6 i +
+  φ3))) · (i + 1) / 3` trail degrees, added after the segment's spring and the back's line: the figure faces into the breeze, the
+  tail lifts off its back with the gust and sways slowly on top, and since the lift is never negative it still never comes in front
+  of the back. The hair is left alone: it moves only as the head moves (Roger, 9 November 2026: "头发没必要动"). The phases are
+  drawn when the player starts from a mulberry32 of their own (seed `^ 0x165667B1`, four draws; the other draws are unchanged).
+  Only with `secondary`. (Before the reconciliation the breeze leaned the streaming tail 9° and waved it 5° at 0.55 Hz over a
+  1.4 Hz flutter, and lifted the hair's tips.)
 - **Layered idle** (opt-in, the option `idle`, 0 by default; Swift `Options.idle`; 1 November 2026): small sines with mutually
   unrelated periods, added like the breath, scaled by `idle × (1 − walkShare)`: head `0.6° · sin(2π t / 5.3 + φ0)`, chest
   `0.4° · sin(2π t / 11.7 + φ1)`, hip x `1 px · sin(2π t / 7.9 + φ2)`, neck `0.3° · sin(2π t / 3.7 + φ3)` (`IDLE_LAYERS`), the phases
@@ -436,9 +469,19 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
   (`−0.05 × ` its angular velocity in °/s, ±12°, spring 2.5 Hz, damping 0.55), the hand trails the forearm (`−0.07`, ±22°,
   3 Hz, 0.45), the arm bows (`−0.0005`, ±0.06, 3 Hz, 0.6); the head nods with the neck's vertical acceleration and lags the
   chest's turn (`0.3 · a − 0.03 · ω`, ±6°, 2.5 Hz, 0.5). Springs are `v += (−ω²(x − target) − 2ζωv) dt; x += v dt`.
-- **Hair**: the hair turns about a point inside the top of the head with the head's vertical acceleration and turn
-  (`0.2 · a + 0.025 · ω`, ±6°, 2.2 Hz, damping 0.3); points far from the crown follow it.
-- **Scarf**: the walk's scarf model run on the final pose (chest acceleration plus the wind flutter).
+- **Hair**: rigid with the head (9 November 2026, Roger: "头发没必要动"): the `hair` spring's `mix` is 0. A clip or the player's
+  `springs` option may still ask for the follow-through with a `mix` above 0: the hair then turns about a point inside the top of
+  the head with the head's vertical acceleration and turn (`0.2 · a + 0.025 · ω`, ±6°, 2.2 Hz, damping 0.3), points far from the
+  crown following it.
+- **Scarf** (9 November 2026, `docs/research/2026-11-09-scarf-hair.md`): the scarf model of `lab/rig.js` (`scarf`) run on the final
+  pose. The tail hangs from the knot in three segments, each a trail angle (degrees from straight down, + back) on a critically
+  damped spring towards where a knitted tail would hang: along the force `g (0, −1) − gain · a + drag · g · |w| w` (`a`, `v` the
+  knot's acceleration and velocity smoothed over 0.15 and 0.2 s, `w = −v` the airflow, `g` 22.24 units/s²; the acceleration's tilt
+  within ±`limit`°), the knot's segment keeping `tie` of the painted direction (the middle one 0.3 · `tie`), never in front of the
+  back (the chest's axis down turned 8.6° back, a smooth maximum 6° wide, on the targets and on the springs), plus a drift of two
+  slow sines (`windFreq` and 1.618 `windFreq` Hz, `wind`° at the tip; none in a widget loop). The springs' half-lives grow down the
+  tail, `halfLife · (1 + lag · i)`. Standing, seated or reading it rests on the back; walking it trails a little, running about
+  40°; a still hangs as at rest. The first PSD's tail is drawn behind the near arm (`scarf_tail` after `torso`).
 - **v2**: these numbers are the `SPRING_DEFAULTS` table ([Springs](#springs-v2)); the hair tufts follow the same way when they exist.
 - **Standing feet** (30 October 2026, for version 1 too): the stand's feet are pinned exactly where the stand means them, flat on
   the ground at its hip + 0.08 (front) and − 0.22 (back) (`rig.consts.STAND_FEET`), not where the stand solver's soft knee IK
@@ -509,10 +552,12 @@ changes them while it plays, each field lerped from the value below by the clip'
 | `damping` | The damping ratio ζ (1 = critically damped). |
 | `gain`, `turn` | The drive: `gain` × the driving rate (angular velocity of the upper arm or forearm, vertical acceleration of the neck or head) plus `turn` × the turn rate (chest or head, °/s); the target is clamped to ±`limit`. |
 | `limit` | The largest target, degrees (units for `bow`). |
-| `gravity` | 0..1. Tufts: the share of the head's turn from its drawn angle the tuft resists (it keeps hanging). Scarf: each segment's rest direction turns towards straight down by `gravity × (segment + 1) / 3`. |
-| `wind`, `windFreq`, `windLag` | A flutter `wind × sin(2π windFreq t − windLag × segment)` (degrees; the scarf's three segments, a tuft's one). |
-| `halfLife` | Scarf only: the walk's critically damped spring, by its half-life in seconds; `gainX` × the chest's horizontal acceleration joins `gain` × its vertical one. |
-| `mix` | A key track (0..2) in a clip, a number in the option: scales the spring's motion. |
+| `gravity` | 0..1. Tufts: the share of the head's turn from its drawn angle the tuft resists (it keeps hanging). Scarf: the hang's share over the painted direction (0: her painted tail, turning with the chest). |
+| `wind`, `windFreq`, `windLag` | Tufts: a flutter `wind × sin(2π windFreq t − windLag)` (degrees). Scarf: a drift `wind × (0.6 sin(2π windFreq t + 0.9) + 0.4 sin(2π · 1.618 windFreq t + 2.4))` at the tip, a third of it per segment towards the knot (no `windLag`). |
+| `halfLife`, `lag` | Scarf only: its critically damped springs' half-life (s) at the knot's segment, growing by `lag` per segment down the tail. |
+| `drag` | Scarf only: the airflow's trail, `tan(trail) = drag · v²` (v in units/s; the walk's 3.25 units/s about 12°, the run's 6.5 about 40°). |
+| `tie` | Scarf only: the knot's segment's share of the painted direction (the middle segment 0.3 of it). |
+| `mix` | A key track (0..2) in a clip, a number in the option: scales the spring's motion (the scarf: the acceleration's share and the drift). |
 
 | Spring | Drives | Default |
 | --- | --- | --- |
@@ -520,9 +565,13 @@ changes them while it plays, each field lerped from the value below by the clip'
 | `hand0`, `hand1` | the hand trailing the forearm | 3, 0.45, −0.07, 22 |
 | `bow0`, `bow1` | the arm bowing | 3, 0.6, −0.0005, 0.06 |
 | `head` | the head nodding | 2.5, 0.5, gain 0.3, turn −0.03, 6 |
-| `hair` | the hair about the crown | 2.2, 0.3, gain 0.2, turn 0.025, 6 |
-| `scarf` | the scarf tail | halfLife 0.18, gain 0.9, gainX −0.5, limit 10, gravity 0, wind 4, windFreq 1.4, windLag 0.9 |
-| `tuft0`, `tuft1` | the hair tufts (P2) | 2.8 / 3.2, 0.25 / 0.3, gain 0.25 / 0.2, turn 0.04 / 0.03, limit 14 / 10, gravity 0.3 / 0.2, wind 1.5 / 1, windFreq 1.1 / 1.3, windLag 0 / 0.7 |
+| `hair` | the hair about the crown | 2.2, 0.3, gain 0.2, turn 0.025, 6, **mix 0** (rigid with the head) |
+| `scarf` | the scarf tail | halfLife 0.24, lag 0.3, gain 0.5, limit 20, drag 0.02, gravity 1, tie 0.35, wind 1.5, windFreq 0.13 |
+| `tuft0`, `tuft1` | the hair tufts (P2) | 2.8 / 3.2, 0.25 / 0.3, gain 0.25 / 0.2, turn 0.04 / 0.03, limit 14 / 10, gravity 0.3 / 0.2, wind 1.5 / 1, windFreq 1.1 / 1.3, windLag 0 / 0.7, **mix 0** |
+
+Until 9 November 2026 the scarf's fields were `halfLife` 0.18, `gain` 0.9, `gainX` −0.5, `limit` 10, `gravity` 0, `wind` 4,
+`windFreq` 1.4, `windLag` 0.9 (a spring on the chest's acceleration over the painted direction and a 4° flutter) and the hair's and
+the tufts' `mix` 1; no clip set them.
 
 Deterministic: no clock or randomness besides the player's time.
 
@@ -531,6 +580,9 @@ the art set's names), `order`, `events`, the locomotion mode and the walk's shar
 or null) and `springs` (the substep's settings). Option **v2** `parts` (`v1` or `v2`) picks the art set the final rig draws.
 
 ## Characters and retargeting
+
+The app's player ports these rules (FigureRig's `ClipRetarget`, `FigureActionPlayer(body:)`, 10 November 2026), held to this lab
+on two test bodies by `tools/figure-rig/export_clip_poses.js --character <id>` (docs/handoffs/characters.md, "For the app").
 
 Added 30 October 2026 (`claude/character-rig`). Clips are written for one body, the **reference figure**: the illustrator's first
 PSD (`art/`, `young` in `characters/index.json`), whose units every number above is in. Another body (another age, another

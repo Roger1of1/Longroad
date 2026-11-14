@@ -114,11 +114,11 @@ struct ContractCodableTests {
         #expect(AssociationLabel.allCases.map(\.rawValue) == ["associationNotProven"])
     }
 
-    @Test("DailyReport.schema == 1；新建的报告带 schemaVersion 1；Insights 1.3.0")
+    @Test("DailyReport.schema == 1；新建的报告带 schemaVersion 1；Insights 1.4.0 (engines review E1; no member or key changed)")
     func dailyReportSchemaIsOne() {
         #expect(DailyReport.schema == 1)
         #expect(ContractFixtures.report.schemaVersion == 1)
-        #expect(Insights.version == "1.3.0")
+        #expect(Insights.version == "1.4.0")
     }
 
     @Test("ReadinessSummary.bandUnavailable (1.3.0) is additive: nil is not encoded and a report without the key decodes nil; a value encodes as the haze reason's rawValue")

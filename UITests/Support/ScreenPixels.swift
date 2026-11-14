@@ -94,6 +94,18 @@ struct ScreenPixels {
         return (CGFloat(left) / scale, CGFloat(right) / scale, CGFloat(bottom) / scale)
     }
 
+    /// How many points across `rect` (window coordinates) carry ink: a column counts when one of its pixels differs from the
+    /// paper (the median of `rect`, which is mostly paper) by more than `inkDifference`, as in `overflow(beyond:within:)`. The
+    /// strip of pad between a card's edge and the screen's holds none: the grid, the cards' soft shadows and their edges differ
+    /// from the pad by less, text and pencil notes by more.
+    func inkWidth(in rect: CGRect) -> CGFloat {
+        let rows: Range<Int> = pixelRange(rect.minY, rect.maxY, limit: height)
+        let columns: Range<Int> = pixelRange(rect.minX, rect.maxX, limit: width)
+        let paper: Double = paperLuminance(rows: rows, columns: columns)
+        let inked: Int = columns.filter { x in rows.contains { y in abs(luminance(x: x, y: y) - paper) > Self.inkDifference } }.count
+        return CGFloat(inked) / scale
+    }
+
     /// The part of the image under `rect` (points), clamped to the image; nil when nothing is left.
     func crop(_ rect: CGRect) -> CGImage? {
         let pixels = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale)

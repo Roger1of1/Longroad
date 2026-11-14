@@ -159,15 +159,7 @@ extension FigureSkin {
     func deform(_ p: Vec2, _ binding: Binding, displacedBy displacement: Vec2) -> Vec2 {
         let moved = p + displacement
         var b = binding
-        if let c = binding.curve { b.curve = Self.place(c.chain, c.segment, moved) }
+        if let c = binding.curve { b.curve = Self.place(c.chain, c.segment, moved, skeleton) }
         return deform(moved, b)
-    }
-}
-
-extension FigureActionPlayer {
-    /// Version 5: the parts' deformations now, as `pose()` draws them (by the clip's part or slot names: each shape's weight
-    /// with the instance's), or nil while none weighs anything.
-    public var deformWeights: [String: [Double]]? {
-        current.deform.map { $0.mapValues { $0.map(\.weight) } }
     }
 }

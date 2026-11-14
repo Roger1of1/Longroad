@@ -29,25 +29,40 @@ public struct PartPose: Sendable, Equatable {
     /// on the same PSD canvas, `art/attachments/<part>@<name>.png` (in the part's box, or in a box of its own placed by the
     /// part's strip map). A renderer without that attachment draws the part's own image.
     public var attachment: String?
+    /// A body drawn in its own step 2 slots (a `FigureBody` other than the reference): the image this part draws, a key of the
+    /// body's art (`slot` or `slot.attachment`, as `eye.open`, `chest`; its box is the art's), with `part` the first PSD's part
+    /// the slot stands for (the pelvis and the chest for the torso, the eye and the mouth for the features; `FigureSlot.part`)
+    /// and `attachment` only `hidden` or nil. Nil for the reference's parts: the part's own image or its attachment.
+    public var image: String?
 
     /// The attachment name that hides a part.
     public static let hidden = "none"
 
-    public init(part: FigurePart, strips: [StripPose], attachment: String? = nil) {
+    public init(part: FigurePart, strips: [StripPose], attachment: String? = nil, image: String? = nil) {
         self.part = part
         self.strips = strips
         self.attachment = attachment
+        self.image = image
     }
 
     /// Whether the part is hidden this frame.
     public var isHidden: Bool { attachment == Self.hidden }
 
     /// Whether the part creases this frame: a shoe (which bends at the ball) in several strips, one of them squeezed under
-    /// `StripPose.creaseArea` of its area (at push-off its instep folds over). Its strips then reach past their tiles only as
-    /// far as their seams need (`StripLayout`, "The shoes' crease"), and a renderer draws them without a seam overlap of its own:
-    /// reaching further across the fold, a strip carries the instep's paint off the shoe (docs/research/2026-11-04-shoe-specks.md).
+    /// `StripPose.creaseArea` of its area (at push-off its instep folds over), or (9 November 2026) a limb (thigh, shin, upper
+    /// arm, forearm) in several strips, one of them turned over (under `StripPose.turnArea`: the run's knee in mid-swing, the
+    /// seated knees and elbows). Its strips then reach past their tiles only as far as their seams need (`StripLayout`, "The
+    /// shoes' crease", "The limbs' folds"), and a renderer draws them without a seam overlap of its own: reaching further across
+    /// the fold, a strip carries the paint off the part, or its unpainted margin over the paint (docs/research/2026-11-04-shoe-specks.md,
+    /// docs/research/2026-11-09-run-cycle.md).
     public var creases: Bool {
-        (part == .shoeNear || part == .shoeFar) && strips.count > 1 && strips.contains { $0.areaScale < StripPose.creaseArea }
+        guard strips.count > 1 else { return false }
+        switch part {
+        case .shoeNear, .shoeFar: return strips.contains { $0.areaScale < StripPose.creaseArea }
+        case .thighNear, .thighFar, .shinNear, .shinFar, .upperArmNear, .upperArmFar, .forearmNear, .forearmFar:
+            return strips.contains { $0.areaScale < StripPose.turnArea }
+        default: return false
+        }
     }
 }
 
@@ -75,6 +90,11 @@ public struct StripPose: Sendable, Equatable {
     /// layer there (SceneRendering's `FigureDrawing.joinedLayers`, `FigureMesh.creaseArea`), and a shoe with one creases
     /// (`PartPose.creases`).
     public static let creaseArea = 0.3
+
+    /// A limb's strip whose map keeps less than this share of its area turns the paint over: its limb folds (`PartPose.creases`).
+    /// The walk's limbs keep at least 5 % (the back of the near thigh at the knee); the run's knee and elbows and the seated ones
+    /// turn tiles over.
+    public static let turnArea = 0.0
 }
 
 /// A rectangle in art units.

@@ -40,6 +40,48 @@ def part_image(name: str) -> Image.Image:
     return Image.open(RESOURCES / f"figure-part-{name}.png").convert("RGBA")
 
 
+# Another body (FigureRig's `FigureBody`, docs/handoffs/characters.md): a pose of it names each part's image (`"image"`, the
+# body's `slot` or `slot.attachment`), cut by build_figure_parts.py as `figure-part-<id>-<key>.png` (the dot an `@`) into
+# SceneRendering's resources for a body that ships or App/Debug/FigureBodies for a TEST-ONLY one; its boxes are in its
+# `figure-body-<id>.json` (tools/figure-rig/gen_art.py). `use_body` picks the body the poses are of.
+DEBUG_BODIES = ROOT / "App" / "Debug" / "FigureBodies"
+SHIPPED_BODIES = ROOT / "Sources" / "FigureRig" / "Resources"
+_BODY: dict = {}
+_BODIES: dict = {}
+
+
+def use_body(cid: str | None) -> None:
+    """Draws the poses' named images (`"image"`) as the body `cid`'s from now on; None or "young", the reference's parts only.
+    Each body's table is read once."""
+    _BODY.clear()
+    if not cid or cid == "young":
+        return
+    if cid not in _BODIES:
+        for folder, images in ((DEBUG_BODIES, DEBUG_BODIES), (SHIPPED_BODIES, RESOURCES)):
+            table = folder / f"figure-body-{cid}.json"
+            if table.exists():
+                record = json.loads(table.read_text())
+                _BODIES[cid] = dict(id=cid, images=images, boxes={k: v["bbox"] for k, v in record["images"].items()},
+                                    landmarks=record["landmarks"], ground=record["ground"])
+                break
+        else:
+            raise SystemExit(f"no body {cid}: no figure-body-{cid}.json in {DEBUG_BODIES} or {SHIPPED_BODIES}")
+    _BODY.update(_BODIES[cid])
+
+
+def body_image(key: str) -> Image.Image:
+    return Image.open(_BODY["images"] / f"figure-part-{_BODY['id']}-{key.replace('.', '@')}.png").convert("RGBA")
+
+
+def body_image_rect(key: str):
+    """Where a body's image lies in its own space (its box), as `FigurePartArt.bodyImageRect(box:)`: the scaled grid
+    (build_figure_parts.py's `scaled_grid`) brought back to the PSD's scale."""
+    x0, y0, x1, y1 = _BODY["boxes"][key]
+    gx0, gy0 = math.floor(x0 * SCALE) - 1, math.floor(y0 * SCALE) - 1
+    gx1, gy1 = math.ceil(x1 * SCALE) + 1, math.ceil(y1 * SCALE) + 1
+    return (gx0 / SCALE - x0, gy0 / SCALE - y0, (gx1 - gx0) / SCALE, (gy1 - gy0) / SCALE)
+
+
 def compose(names=None):
     """The parts `names` (all of them by default) in the PSD's layer order, each at its cells of the scaled grid. Returns the
     sheet and the PSD point of its top-left corner."""
@@ -119,12 +161,19 @@ def strip_layers(pose, origin, scale: float, reach: float, antialiased: bool = T
         name = part["part"]
         if part.get("attachment") == "none":
             continue
-        key = drawn_attachment(part)
-        art = key or name
-        if art not in _IMAGES:
-            _IMAGES[art] = part_image(art)
+        if part.get("image"):
+            # Another body's slot: its own image, in the image's own space.
+            art = f"body:{_BODY['id']}:{part['image']}"
+            if art not in _IMAGES:
+                _IMAGES[art] = body_image(part["image"])
+            rx, ry, _, _ = body_image_rect(part["image"])
+        else:
+            key = drawn_attachment(part)
+            art = key or name
+            if art not in _IMAGES:
+                _IMAGES[art] = part_image(art)
+            rx, ry, _, _ = image_rect(name, key)
         image = _IMAGES[art]
-        rx, ry, _, _ = image_rect(name, key)
         count = len(part["strips"])
         for sx, sy, sw, sh, a, b, c, d, tx, ty in part["strips"]:
             det = a * d - b * c
@@ -152,7 +201,9 @@ def strip_layers(pose, origin, scale: float, reach: float, antialiased: bool = T
 
 
 CREASE_AREA = 0.3   # FigureDrawing.creaseArea, StripPose.creaseArea
+TURN_AREA = 0.0     # StripPose.turnArea: a limb's strip turned over
 SHOES = ("shoe_near", "shoe_far")
+LIMBS = ("thigh_near", "thigh_far", "shin_near", "shin_far", "uarm_near", "uarm_far", "farm_near", "farm_far")
 
 
 def area_scale(strip) -> float:
@@ -162,10 +213,15 @@ def area_scale(strip) -> float:
 
 
 def creases(part) -> bool:
-    """`PartPose.creases`: a shoe in several strips, one squeezed under CREASE_AREA. FigureRig cuts its strips to meet on their
-    own then, and `FigureDrawing` draws them without the seam's reach (4 November 2026, docs/research/2026-11-04-shoe-specks.md)."""
+    """`PartPose.creases`: a shoe in several strips, one squeezed under CREASE_AREA, or (9 November 2026) a limb in several
+    strips, one turned over (under TURN_AREA). FigureRig cuts its strips to meet on their own then, and `FigureDrawing` draws them
+    without the seam's reach (docs/research/2026-11-04-shoe-specks.md, docs/research/2026-11-09-run-cycle.md)."""
     strips = part["strips"]
-    return part["part"] in SHOES and len(strips) > 1 and any(area_scale(s) < CREASE_AREA for s in strips)
+    if len(strips) < 2:
+        return False
+    if part["part"] in SHOES:
+        return any(area_scale(s) < CREASE_AREA for s in strips)
+    return part["part"] in LIMBS and any(area_scale(s) < TURN_AREA for s in strips)
 
 
 def seam_reach(part, reach: float) -> float:
@@ -194,7 +250,7 @@ def draw_pose(sheet: Image.Image, pose, origin, scale: float, reach: float) -> N
         part_reach = seam_reach(part, reach)
         for strips in joined_layers(part["strips"]):
             layer = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
-            for _, _, image, clip, left, top in strip_layers([{"part": part["part"], "strips": strips}], origin, scale, part_reach,
+            for _, _, image, clip, left, top in strip_layers([{**part, "strips": strips}], origin, scale, part_reach,
                                                              antialiased=False):
                 layer.paste(image, (left, top), clip)
             sheet.alpha_composite(layer)

@@ -18,6 +18,9 @@ public enum Insights {
     /// (`DailyReportBuilder.bandUnavailableTier`; display only, `StatusItem` and the engines unchanged). Same bump: clock-minute
     /// wrapping returns 0, not 1440, for a tiny negative remainder (`BandCalculator.wrap`: the bedtime 7-night line, series
     /// means and the export median).
+    /// The figure's daily age (`DailyFigureAge`, 10 November 2026) carries its own rules version (`DailyFigureAge.version`),
+    /// recorded in each `FigureAgeShadow`: while no `DailyReport` or other data product reads it, a change to it bumps that version
+    /// only, so no stored report is rebuilt for it.
     /// Exception (2026-10-23, LP5 audit G7): values computed on read for the charts only, and never stored, exported or part of
     /// `DailyReport` (`SeriesPoint.rolling7`), do not bump the version; a bump would rebuild every stored report with an
     /// `engineUpgraded` revision (`ReportStickiness.versionsDiffer`). Under this exception G7 stopped the 7-night line at the
@@ -25,5 +28,14 @@ public enum Insights {
     /// (23 October 2026) checked that only the charts read `rolling7` (the wellness export and the weekly digest read point
     /// values) and kept the exception. If Roger rejects it, name G7 in a version entry: in 1.3.0 while that is not yet in
     /// `main` (its one-time `engineUpgraded` revisions then cover G7 too), otherwise in the next bump.
-    public static let version = "1.3.0"
+    /// 1.4.0 (2026-11-09, engines review E1, approved by Roger on 9 November 2026): the rows Insights rebuilds the engine's windows
+    /// from carry each night's labels as the engine's later days read them (`DailyEngineOutput.persistentLabels(relabel:)`,
+    /// `Ingestion.InsightsNightRows`), no longer the outputs' own-day labels. An R1 night (a one-night outside factor such as
+    /// alcohol) that the next night does not confirm, because that night had no data or its RHR was still high, is back in the
+    /// windows from the next day on, as in the engine: the SWC band (the explanation's 7-night HRV range and the HRV chart's band)
+    /// for the 28 nights after it, the respiratory-rate, sleeping-RHR and skin-temperature typical ranges for nights 7–21 after it,
+    /// the 60-night skin trend, the week's valid-night count (confidence) for the 6 nights after it, the charts' marks and the
+    /// series summaries. Its provisional label still counts where the engine counts it on its own day: that day's band step,
+    /// week count and 7-night line. A confirmed R1 night and every other night are unchanged.
+    public static let version = "1.4.0"
 }

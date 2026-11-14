@@ -27,7 +27,8 @@ import SwiftUI
 /// The figure's actions on Home's picture (DEBUG only, 31 October 2026): `-DVFigureClip <clip>`, `-DVFigureDirector YES`,
 /// `-DVFigureTriggers YES` and `-DVFigureAt <seconds>`, see `figurePreview`. The moving figure's frame pacing (DEBUG only,
 /// 1 November 2026): `-DVFrameLog YES` or `-DVFrameLog <seconds>`, see `frameLog`. The moving figure drawn by Metal on a display
-/// link (DEBUG only, 3 November 2026): `-DVFigureRenderer metal`, see `figureRenderer`.
+/// link (DEBUG only, 3 November 2026): `-DVFigureRenderer metal`, see `figureRenderer`. Home's figure drawn as another body
+/// (DEBUG only, 10 November 2026): `-DVFigureBody <id>`, see `figureBody`.
 enum DebugLaunchScreen: String {
     case onboarding
     case scene
@@ -53,6 +54,8 @@ enum DebugLaunchScreen: String {
     case detailWeather
     case detailBodyAge
     case detailRoad
+    /// The "Today's age" page (the daily age's phase 2; the screenshot tour's `detail-figureAge`).
+    case detailFigureAge
     /// Home with its Notes section open (D-UI-14): the readout entries unfolded under the summary line, as after a tap on "Notes"
     /// (UI tests, the accessibility audit and the screenshot tour).
     case homeMore
@@ -65,7 +68,7 @@ enum DebugLaunchScreen: String {
     case profile
     case walkRhythm
     case privacyPolicy
-    /// 方法页滚到预报记分卡（§ 9，下面紧跟 § 10「身体年龄怎么算」；Field Notebook 样稿 `p-meth2`，截图巡览与无障碍审计用）。
+    /// 方法页滚到预报记分卡（§ 10，下面紧跟 § 11「身体年龄怎么算」；Field Notebook 样稿 `p-meth2`，截图巡览与无障碍审计用）。
     case methodsScorecard
     /// The audit lab (`AuditLabScreen`, DEBUG only): captions in paired layout variants, so `UITests/AuditLabTests` can learn
     /// when the accessibility audit's "Text clipped" check fires for the Field Notebook layouts. Not part of the app; no tour stop.
@@ -201,6 +204,55 @@ enum DebugLaunchScreen: String {
     }
     #endif
 
+    #if DEBUG
+    /// The body Home's figure is drawn as (DEBUG only, 10 November 2026; docs/handoffs/characters.md, "Adding a figure to the
+    /// app"), for screenshots of a new age or build before the choice of body is wired: a body the app ships, or a TEST-ONLY one
+    /// from the app's own bundle (`App/Debug/FigureBodies`, which only the Debug configuration bundles). An id with no whole body
+    /// (its table and every image) draws the reference figure, as without the argument:
+    ///
+    ///     -DVFigureBody test_elder          the TEST-ONLY elder (test_child: the TEST-ONLY child)
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVFigureBody test_elder -DVFigureClip wave
+    ///
+    /// It goes with every other figure argument (a clip, the triggers, `-DVFigureAt`). Release builds compile none of it (this
+    /// property and Home's `.environment` line are `#if DEBUG`; `SceneFigureBody` is inert data without them); widgets keep the
+    /// reference figure.
+    static var figureBody: SceneFigureBody? {
+        UserDefaults.standard.string(forKey: "DVFigureBody").flatMap { SceneFigureBody.named($0, bundle: .main) }
+    }
+    #endif
+
+    #if DEBUG
+    /// `-DVLayoutWidth <points>` (DEBUG only, 9 November 2026): the app laid out this many points wide, centred on the screen, as
+    /// Display Zoom lays it out. Roger's iPhone 17 Pro (402 pt) runs Display Zoom: the app is laid out 320 pt wide and scaled up
+    /// to fill the screen (his screenshots of TestFlight 1567.2 measure 320), which is where Home's Notes squeezed "Slept 6 h 43
+    /// min" letter by letter and pushed the pencil notes past their cards. The simulator has no Display Zoom; the screenshot
+    /// tour (`home-moreZoomed`) and `LayoutDefectTests` lay Home out 320 wide with this, unscaled, so its layout is the phone's
+    /// (the pixels are not scaled up). Nil without it: the screen's own width.
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVScreen homeMore -DVLayoutWidth 320
+    static var layoutWidth: CGFloat? {
+        let width: Double = UserDefaults.standard.double(forKey: "DVLayoutWidth")
+        return width > 0 ? CGFloat(width) : nil
+    }
+    #endif
+
+    /// `-DVMotion off` (DEBUG only, 10 November 2026): the notebook's motion stands still (`NotebookMotionMode.still`,
+    /// docs/specs/notebook-motion.md). Ink is there complete, numbers show their value, cards and sheets are in place from their
+    /// first frame, nothing blooms at launch, and every view the motion language touches is drawn by the same views as before
+    /// there was motion. The UI tests and the screenshot tour pass it on every launch (`LaunchScenario.motionPin`), with the
+    /// pinned clock and figure, so that screenshots and audits do not depend on when in an animation they were taken. Without
+    /// it a DEBUG build moves as Release does (`tools/run-simulator.sh`). Release always moves: false there.
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVMotion off
+    static var pinsMotion: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "DVMotion") == "off"
+        #else
+        false
+        #endif
+    }
+
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {
         #if DEBUG
@@ -249,6 +301,7 @@ enum DebugLaunchScreen: String {
         case .detailWeather: .weather
         case .detailBodyAge: .bodyAge
         case .detailRoad: .road
+        case .detailFigureAge: .figureAge
         default: nil
         }
     }
@@ -326,3 +379,23 @@ enum DebugLaunchScreen: String {
     }
     #endif
 }
+
+#if DEBUG
+/// The app laid out `width` points wide, centred, with grey bands either side (`DebugLaunchScreen.layoutWidth`, DEBUG only); the
+/// screen's own width when `width` is nil.
+struct DebugLayoutWidth: ViewModifier {
+    let width: CGFloat?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let width {
+            content
+                .frame(width: width)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.gray.opacity(0.35))
+        } else {
+            content
+        }
+    }
+}
+#endif

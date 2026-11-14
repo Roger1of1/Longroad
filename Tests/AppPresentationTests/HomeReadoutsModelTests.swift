@@ -87,7 +87,7 @@ struct HomeReadoutsModelTests {
         h.insights.reports = [ReadoutFixtures.report(day: ReadoutFixtures.today.adding(days: -90), wakeDay: nil), today]
         await h.model.load()
 
-        #expect(h.insights.calls == ["reports", "latestAgeWeekly"])
+        #expect(h.insights.calls == ["reports", "latestAgeWeekly", "figureAgeRecords"])
         #expect(h.experiment.calls == ["forecastScorecard"])
         #expect(h.scene.calls == ["todayDetail"])
         #expect(h.model.isLoaded)
@@ -176,7 +176,7 @@ struct HomeReadoutsModelTests {
         #expect(pending.insights.calls.isEmpty, "未判定且缓存锁定：同画面一样不出")
         pending.entitlement.cached = .unlocked
         await pending.model.load()
-        #expect(pending.insights.calls == ["reports", "latestAgeWeekly"], "未判定、缓存放行：同画面一样出")
+        #expect(pending.insights.calls == ["reports", "latestAgeWeekly", "figureAgeRecords"], "未判定、缓存放行：同画面一样出")
     }
 
     @Test("关闭身体年龄：不读周更、身体年龄页不读序列、什么都不给（端口的序列不按偏好过滤，这里挡）")
@@ -224,7 +224,7 @@ struct HomeReadoutsModelTests {
         await h.model.load()
 
         #expect(h.model.actualAge == 40)
-        guard case .early(let early)? = h.model.bodyAge(drawn: ReadoutFixtures.snapshot(sketch: [.figureSketch, .lockedBody])) else {
+        guard case .early(let early)? = h.model.bodyAge(drawn: ReadoutFixtures.snapshot(sketch: [.lockedBody])) else {
             Issue.record("校准中应给早期估计")
             return
         }
@@ -482,7 +482,7 @@ struct HomeReadoutsModelTests {
 
         h.entitlement.entitlement = .unlocked
         await h.model.reloadIfChanged(drawnAt: nil)
-        #expect(h.insights.calls == ["reports", "latestAgeWeekly"])
+        #expect(h.insights.calls == ["reports", "latestAgeWeekly", "figureAgeRecords"])
         #expect(h.model.isLoaded)
         await h.model.reloadIfChanged(drawnAt: nil)
         #expect(h.insights.calls.filter { $0 == "reports" }.count == 1, "读过之后 sceneRevision 没变不再重读")

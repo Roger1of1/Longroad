@@ -1,6 +1,9 @@
 # Plan: a moving figure in the Home Screen widget
 
 2 November 2026. Status: **proposed, not adopted.** Nothing here changes the app or the widget until Roger approves each gate.
+**4 November 2026:** Roger approved the plan with the rest ("全面开干"); step 2, the bake from the production rig, was built as
+tools and research ([widget bake](../research/2026-11-04-widget-bake.md)); gate 0, the phone test, and the widget itself are not
+done, so nothing in the app or the widget has changed.
 Branch `claude/player-smooth`. Basis: [How far a Home Screen widget can animate the watercolor figure](../research/2026-11-02-widget-animation-limits.md)
 (2 November), the [22 October feasibility spike](../research/2026-10-22-widget-animation-feasibility.md), the standalone MVP in
 [`examples/widget-animation-mvp/`](../../examples/widget-animation-mvp/), and the smooth-player round (`docs/progress.md`, top section).

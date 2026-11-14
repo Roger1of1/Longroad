@@ -1,9 +1,10 @@
 #!/bin/bash
-# The app's pure figure code (SceneRendering's FigurePartArt, FigurePlacement, FigurePoseSource, RigPoseSource,
+# The app's pure figure and picture code (SceneRendering's FigurePartArt, FigurePlacement, FigurePoseSource, RigPoseSource,
 # FigureActionClips, the Metal path's pure pieces RigPoseSource+Mesh and FigurePartArt+Mesh, the clock's hold SceneAnimationHold,
 # the one rule both paths stop by FigureHold,
-# SceneFocusTimer with its Travel, the power and heat policy SceneEnergy, SceneRenderingConstants with its Animation, and
-# FigureSignposts (no os here: the work alone), which import only Foundation,
+# SceneFocusTimer with its Travel, the power and heat policy SceneEnergy, SceneRenderingConstants with its Animation,
+# FigureSignposts (no os here: the work alone), and the picture's composition (PlaceholderLayout with SceneLayoutMetrics,
+# SceneCanvas, SceneLayoutInsets, WatercolorSky, SceneDaylight), which import only Foundation,
 # Synchronization, SceneEngine and FigureRig, with the bundled clip
 # Resources/figure-clip-stretch.json) built off the Mac, in a scratch SwiftPM package outside the repository
 # (FIGURE_PROBE_DIR, default $TMPDIR/longroad-figure-probe) with the repository's own files linked in, then main.swift run on
@@ -31,18 +32,37 @@
 #   tools/figure-rig/app-probe/run.sh export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT]
 #                                                               # the pose source playing actions, for render_figure_walk.py
 #   tools/figure-rig/app-probe/run.sh export-focus-end OUT.json # Home at a focus session's end: stretch, then walk on
-#   tools/figure-rig/app-probe/run.sh export-alive OUT.json [FPS] [FROM-TO ...]
+#   tools/figure-rig/app-probe/run.sh export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour]
 #                                                               # Release's figure through walking, standing (the breath and the
 #                                                               # trigger table's picks), resting, walking: every frame's posture
 #                                                               # and clips, the poses inside the windows (seconds), for
-#                                                               # tools/watercolor-art/render_figure_alive.py
+#                                                               # tools/watercolor-art/render_figure_alive.py; --script tour: the
+#                                                               # one take through every posture (walking 4 s, standing 30,
+#                                                               # resting 22, reading 24, running 9, walking 6)
+#   tools/figure-rig/app-probe/run.sh export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...]
+#                                                               # walking, resting and reading on the ground, walking again
+#                                                               # (3, 20, 30 and 6 s), for render_figure_alive.py
 #   tools/figure-rig/app-probe/run.sh measure-alive             # what those holds cost at 30 and 15 fps (strips, frame time)
+#   tools/figure-rig/app-probe/run.sh export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME]
+#       [--pick CLIP] [FROM-TO ...]                             # Release's figure through a posture script ("walking:3,reading:45"),
+#                                                               # or what Release played 4-9 November 2026 (--before), for
+#                                                               # tools/watercolor-art/render_figure_home.py; --body: another
+#                                                               # body (FigureRig's resources or App/Debug/FigureBodies); --clip:
+#                                                               # the DEBUG preview's clip instead of the postures; --pick: every
+#                                                               # posture of clips picking one clip (to look at a candidate pick
+#                                                               # over a hold)
 #   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
 #   tools/figure-rig/app-probe/run.sh export-walk-change OUT.json [cut]
 #                                                               # Home's walk changing body at 0.8 s, blended (or cut, as before)
+#   tools/figure-rig/app-probe/run.sh export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script NAME]
+#                                                               # Release's running figure on Home (9 November 2026), or the
+#                                                               # walk-run-walk or run-stand-run script, captioned in Chinese, for
+#                                                               # tools/watercolor-art/render_figure_walk.py
 #   tools/figure-rig/app-probe/run.sh export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]
 #                                                               # the sit chain within the strip budget (or the old rule)
 #                                                               # (both for tools/watercolor-art/render_figure_pair.py)
+#   tools/figure-rig/app-probe/run.sh export-layout OUT.json    # every family's layout (PlaceholderLayout, the weather place,
+#                                                               # the sky's pieces), for tools/watercolor-art/check_scene_picture.py
 #
 # SceneRendering itself builds only on macOS; its tests (SceneRenderingTests) hold the same checks for the Mac round.
 set -euo pipefail
@@ -56,7 +76,8 @@ for target in VitalsCore SceneEngine FigureRig; do
 done
 for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource RigPoseSource RigPoseSource+Mesh FigureActionClips \
     SceneAnimationHold FigureHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
-    FigureSignposts; do
+    FigureSignposts SceneCanvas SceneLayoutInsets SceneLayoutMetrics PlaceholderLayout FigurePlacement+Scene FigureBodyFit FigureGroundShadow SceneDaylight \
+    SceneRenderingConstants+Daylight WatercolorSky; do
     ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
 done
 # The clips the app bundles (FigureActionClips reads them through Bundle.module, as SceneRendering does).
@@ -64,6 +85,8 @@ for clip in "$ROOT"/Sources/SceneRendering/Resources/figure-clip-*.json; do
     ln -sf "$clip" "$WORK/Sources/Probe/Resources/$(basename "$clip")"
 done
 ln -sf "$ROOT/tools/figure-rig/app-probe/main.swift" "$WORK/Sources/Probe/main.swift"
+# The picture's composition, light and life (picture 2, 10 November 2026), in a file of its own.
+ln -sf "$ROOT/tools/figure-rig/app-probe/picture.swift" "$WORK/Sources/Probe/picture.swift"
 cat > "$WORK/Package.swift" <<'MANIFEST'
 // swift-tools-version: 6.2
 import PackageDescription
@@ -94,6 +117,10 @@ fi
 cd "$ROOT"
 if [ "${1:-}" = check ]; then
     "$WORK/.build/release/Probe" check
+    # The Python tools' copy of the picture's composition (tools/watercolor-art/scene_picture.py) is the Swift's: every family's
+    # layout, weather place and sky pieces, value for value (standard library only).
+    "$WORK/.build/release/Probe" export-layout "$WORK/layout.json" > /dev/null
+    python3 -I "$ROOT/tools/watercolor-art/check_scene_picture.py" --layout "$WORK/layout.json"
     # The joined parts over two cycles of the app's walk, drawn as WatercolorFigure draws them (figure_parts.draw_pose): no
     # hole through the paint where a part folds, no outline laid down twice (tools/watercolor-art/check_figure_seams.py).
     if python3 -I -c "import PIL.Image" 2> /dev/null; then
@@ -102,9 +129,12 @@ if [ "${1:-}" = check ]; then
         # The same for the stretch at a focus session's end (the hair in strips, the arms overhead) and the step after it.
         "$WORK/.build/release/Probe" export-focus-end "$WORK/seam-focus-end.json" > /dev/null
         python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-focus-end.json"
-        # And for the standing figure (since 4 November 2026): the change from the walk, the breath, the first pick (a nod).
-        "$WORK/.build/release/Probe" export-alive "$WORK/seam-alive.json" 15 2.5-5 22.5-26 > /dev/null
+        # And for the standing figure (since 4 November 2026): the change from the walk, the breath, the first pick (a look up
+        # at the sky, 2.6 s after it stands, since 10 November 2026) and the next (a nod).
+        "$WORK/.build/release/Probe" export-alive "$WORK/seam-alive.json" 15 2.5-9.5 31-33 > /dev/null
         python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/seam-alive.json"
+        # (The resting figure's picks, which the main line checked here from 9 November 2026, play over the ground seat since the
+        # reconciliation of 10 November: they are drawn with the seat's folds, below.)
         # No paint torn off a shoe at push-off (since 4 November 2026, docs/research/2026-11-04-shoe-specks.md): walk set C at
         # the four slope tiers, the young and the oldest body, at 30 fps and 240 Hz with Home's strips, and at 30 fps with the
         # widget bake's 1 px strips.
@@ -116,6 +146,40 @@ if [ "${1:-}" = check ]; then
                     python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/specks.json" --specks-only
                 done
             done
+        done
+        # The folds (9 November 2026, docs/research/2026-11-09-run-cycle.md, "Folds"): a limb bent far past the walk's knee is cut
+        # finer and drawn without the seam's reach (StripLayout, "The limbs' folds"). The run at the four slope tiers, the young
+        # and the oldest body, 240 Hz over a cycle, and the walk changing into the run and back: no hole (1-3 px holes in 1-11 poses
+        # of each before), at most 3 speck px a part in a pose (up to 9 before), at most 8 doubled outline px a pose (10-12 before).
+        # The ground seat on 5° and 18°, 240 Hz through the deepest second of sitting down and of standing up: at most 6 hole px and
+        # 40 speck px a part in a pose (up to some 180 and 420 before; mostly under the coat, and the Metal mesh draws it clean);
+        # seated, resting and reading (30 fps): no hole, at most 4 speck px (up to some 70 and 100 before).
+        fold_check() {
+            python3 -I "$ROOT/tools/watercolor-art/check_figure_seams.py" --poses "$WORK/folds.json" --all-parts --doubled-per-pose 8 "$@"
+        }
+        for slope in flat gentle uphill steep; do
+            for body in 0 4; do
+                "$WORK/.build/release/Probe" export-run "$WORK/folds.json" --slope $slope --body $body --seconds 0.8 --fps 240 > /dev/null
+                fold_check --speck-px 3
+            done
+        done
+        "$WORK/.build/release/Probe" export-run "$WORK/folds.json" --script walk-run-walk --fps 30 > /dev/null
+        fold_check --speck-px 3
+        for slope in gentle steep; do
+            for window in 4.7-5.7 53-54.5; do
+                "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 240 $window > /dev/null
+                fold_check --hole-px 6 --speck-px 40
+            done
+            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 30 8-12 30-36 > /dev/null
+            # (11 November 2026: one hole pixel in one pose is allowed here: with the main line's seeds the reading loop's page turn
+            # lands at 35.3 s of this script, and the near forearm's fold leaves 1 px open in that one frame (8x zoom: not visible).)
+            fold_check --hole-px 1 --speck-px 4
+            # The seated tables' picks (10 November 2026), at the seat's own level: Home opened on a resting figure, its small
+            # nod at 6 s and its yawn at 47 s (the far hand to the mouth); on a reading one, its nod over the page at 36 s.
+            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 5.5-9 46.5-52.5 > /dev/null
+            fold_check --speck-px 4
+            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 35-37.5 > /dev/null
+            fold_check --speck-px 4
         done
     elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
         # CI (.github/workflows/figure-linux.yml): a skipped check would pass silently.

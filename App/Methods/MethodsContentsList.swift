@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 方法页的目录（样稿 `.cth`、`.toc`：「Contents are filed under the Home entries」）：小型大写的「Contents」，然后每章一节索引——
 /// 这一章的记号与小型大写的章名，下面每一节一行：标题、点线引导、Reddit Mono 的节号。点一行滚到那一节（`jump`）。读屏：每行读标题与
-/// 「Section 9」，是按钮。
+/// 「Section 10」，是按钮。
 ///
 /// One card (D-UI-15 v3, `MethodsPiece`): "Contents" at its top, then each chapter with its mark in the card's left column and
 /// its rows under a printed rule, printed rules between the rows. The chapters and rows are this page's own, not `IndexSection`

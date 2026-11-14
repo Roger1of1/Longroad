@@ -20,10 +20,19 @@ struct WatercolorFigureStyleTests {
         #expect(plain.layerOpacity == 0.8)
     }
 
-    @Test("Reading holds a book; walking does not")
+    @Test("Reading holds a book seated on the ground (the bundled manifest) or drawn; reading that stands and breathes, and every other posture, do not")
     func book() {
-        #expect(WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading)).holdsBook)
-        #expect(!WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .walking)).holdsBook)
+        #expect(WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading)).holdsBook, "the ground seat brings the book up")
+        var drawn = FigurePostures.bundled
+        drawn.figures["young"]?.postures["reading"] = .drawn
+        #expect(WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading), postures: drawn).holdsBook)
+        // Reading as Release played it for a day (9 November 2026): the standing breath, the far hand behind the near arm.
+        var standing = FigurePostures.bundled
+        standing.figures["young"]?.postures["reading"] = .clips(FigurePostures.Clips(hold: "idle_breathe"))
+        #expect(!WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading), postures: standing).holdsBook, "the stand hides the far hand")
+        for posture in Posture.allCases where posture != .reading {
+            #expect(!WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: posture)).holdsBook, "\(posture): the book only while reading")
+        }
     }
 }
 
@@ -68,6 +77,16 @@ struct WatercolorArtTests {
         for name in WatercolorArt.sceneArtNames {
             #expect(WatercolorArt.image(name) != nil, "\(name)")
             #expect(WatercolorArt.image(name, dark: true) != nil, "\(name) dark")
+        }
+    }
+
+    @Test("The sky's sheets are the sizes the layout places them by (SkyPiece.Art.sheet), day and night")
+    func skySheets() throws {
+        for art in SkyPiece.Art.allCases {
+            for dark in [false, true] {
+                let image = try #require(WatercolorArt.image(art.rawValue, dark: dark), "\(art)")
+                #expect(CGFloat(image.width) == art.sheet.width && CGFloat(image.height) == art.sheet.height, "\(art) dark \(dark)")
+            }
         }
     }
 }
@@ -191,7 +210,8 @@ struct FigurePlacementTests {
                 let head = placement.point(x: 0, y: -FigurePartArt.figureHeight)
                 #expect(isApproximatelyEqual(head.x, placement.origin.x, tolerance: 1e-9), "upright on \(slope)")
                 let drawn = Double(placement.origin.y - head.y)
-                #expect(isApproximatelyEqual(drawn, Double(layout.figureSize * WatercolorArt.figureHeightShare), tolerance: 1e-9))
+                #expect(isApproximatelyEqual(drawn, Double(layout.figureHeight), tolerance: 1e-9))
+                #expect(isApproximatelyEqual(drawn, Double(layout.figureSize) * SceneLayoutMetrics.figureHeight, tolerance: 1e-9))
             }
         }
     }

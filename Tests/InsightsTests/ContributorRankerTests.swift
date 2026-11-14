@@ -213,15 +213,18 @@ struct ContributorRankerTests {
 
     @Test("前一天负荷的范围：近 28 行 strain 的中位 m 与 P90，范围 [2m − P90, P90]，偏离 ≥ 1 ⇔ ≥ P90；不足 14 个为 nil（周期要已结束才有 strain）")
     func priorLoadRange() throws {
-        let rows = (0..<30).map { index in
-            FeatureRow(
-                cycle: CycleRecord(
-                    cycleID: CycleID("c\(index)"), start: ReportFixtures.start.addingTimeInterval(Double(index) * 86_400),
-                    end: ReportFixtures.start.addingTimeInterval(Double(index + 1) * 86_400),
-                    timezoneOffset: 0, strain: Double(index % 10) + 5, scoreState: .scored, updatedAt: ReportFixtures.start
-                ),
-                mainSleep: nil, recovery: nil, labels: []
+        // A loop with explicitly typed steps: the one-expression `map` took about 3.8 s in the Linux type checker
+        // (tools/linux-check/typecheck-time.py), and the Mac's is slower.
+        var rows: [FeatureRow] = []
+        for index in 0..<30 {
+            let start: Date = ReportFixtures.start.addingTimeInterval(Double(index) * 86_400)
+            let end: Date = ReportFixtures.start.addingTimeInterval(Double(index + 1) * 86_400)
+            let strain: Double = Double(index % 10) + 5
+            let cycle = CycleRecord(
+                cycleID: CycleID("c\(index)"), start: start, end: end,
+                timezoneOffset: 0, strain: strain, scoreState: .scored, updatedAt: ReportFixtures.start
             )
+            rows.append(FeatureRow(cycle: cycle, mainSleep: nil, recovery: nil, labels: []))
         }
         let range = try #require(ReadinessInputsBuilder.priorLoadRange(rows: rows, before: 29))
         let values = rows[1..<29].compactMap(\.strain).sorted()

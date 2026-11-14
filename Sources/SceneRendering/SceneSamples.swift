@@ -56,12 +56,13 @@ public enum SceneSamples {
         )
     }
 
-    /// 规格 10.6「线稿态」表的四种情形，外加区间宽时的淡小人；标题只供预览标注。
+    /// 规格 10.6「线稿态」表的四种情形，外加区间宽时的淡小人；标题只供预览标注。Since SceneEngine 3.10.0 (9 November 2026) the
+    /// figure is sketched only on a day with none of today's data, and calibration draws it in color with the body held level.
     public static let sketchCases: [(title: String, parameters: SceneParameters)] = [
         ("recovery 未打分：坡面虚线", parameters(sketch: [.dashedGround])),
         ("睡眠记录缺失：虚线 + 天空空白 + 按睡够的起点", parameters(position: 0.23, projectedPosition: nil, weather: nil, sketch: [.dashedGround, .emptySky])),
-        ("手表佩戴不足：小人线稿、停在起点", parameters(position: 0, projectedPosition: nil, sketch: [.figureSketch])),
-        ("校准中：小人线稿、体型锁持平", parameters(sketch: [.figureSketch, .lockedBody])),
+        ("今天什么数据都没有：全线稿、小人停在起点", parameters(position: 0, projectedPosition: nil, weather: nil, sketch: [.dashedGround, .emptySky, .figureSketch])),
+        ("校准中：小人照常上色、体型锁持平", parameters(sketch: [.lockedBody])),
         ("区间宽：小人略虚", parameters(figureOpacity: SceneConstants.Scene.Opacity.floor)),
     ]
 }

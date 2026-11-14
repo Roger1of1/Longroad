@@ -104,7 +104,7 @@ const WALKS = /*WALKS_JSON*/null;
     if (f) {
       if (gc.width !== W || gc.height !== H) { gc.width = W; gc.height = H; }
       const J = rig.kin.fk(Object.assign({ 'root.x': 0, 'root.y': 0 }, f.P));
-      rig.kin.scarf(J, J.chestF, 0, false, { tail: { x: 0, v: 0 }, lastChest: null, chestVel: { x: 0, y: 0 }, chestAcc: { x: 0, y: 0 } }, 0);
+      rig.kin.scarf(J, J.chestF, 0, false, rig.kin.scarfState(), 0);
       const ox = st.flip ? W - f.origin.x : f.origin.x;
       if (!st.flip && fig.ready()) {
         fig.draw(f.scale, f.origin.x, f.origin.y, 0, null, { bones: rig.pose(J) });

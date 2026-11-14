@@ -6,9 +6,9 @@ import Synchronization
 /// The walking figure's poses from the skeleton (`FigureRig`, the parts lab ported; walk set C, Roger's choice of 28 October
 /// 2026): the app's `FigurePoseSources.current`.
 ///
-/// - **Mapping** (`walk(for:)`, pure): only walking is walked. Body and spirit go to the rig by the spec's own quantities, which
-///   are the rig's: κ (the spine's lean as a share of `SceneConstants.Scene.Body.spineMaxDegrees`, 40°) and σ (the stride)
-///   from `BodyShape`; head pitch, foot lift and cadence from `Spirit`, the same values the lab's `BODY` and `SPIRIT` rows hold.
+/// - **Mapping** (`walk(for:)`, pure): the postures the manifest walks (walking; running takes the same mapping with the run's
+///   gait). Body and spirit go to the rig by the spec's own quantities, which are the rig's: κ (the spine's lean as a share of
+///   `SceneConstants.Scene.Body.spineMaxDegrees`, 40°) and σ (the stride) from `BodyShape`; head pitch, foot lift and cadence from `Spirit`, the same values the lab's `BODY` and `SPIRIT` rows hold.
 ///   The slope is the layout's screen angle. Every value is clamped to a range the walk is made for, and a value that is not
 ///   finite takes the level body's or Steady's. The five-piece figure carried κ as one lean of the whole upper body
 ///   (`SceneTheme.Placeholder.leanPerSpineDegree`) and spirit as a head turn, a bob and a breath; the rig spreads κ over hip,
@@ -16,10 +16,20 @@ import Synchronization
 /// - **Postures, by data** (`postures`, FigureRig's `FigurePostures`: the postures manifest, `Resources/postures.json`, 3 November
 ///   2026): each of the scene's postures plays the walk, the PSD's drawn pose (`RestPoseProvider`, the reading book included),
 ///   or clips on a stage (`FigureActionStage`'s `posture` program: an enter clip, a held loop, an exit clip; its still from a
-///   clip). Since 4 November 2026 (Roger: "全面开干") the bundled manifest has standing and resting breathe (the cyclic
-///   `idle_breathe`, with the layered idle) and the standing posture plays the trigger table over it (`triggers`); running and
-///   reading still draw the drawn pose, whose origin is the walk's, the ground under the hip (`FigureOrigin`). New postures are
-///   clip files and a manifest entry.
+///   clip). Since 4 November 2026 (Roger: "全面开干") the bundled manifest has standing breathe (the cyclic `idle_breathe`, with
+///   the layered idle); since 9 November 2026 resting and reading sit on the ground (`sit_ground_down`, then `sit_ground_idle`
+///   or `read_ground_idle` with the book, then `sit_ground_up`), the hips on the slope behind the feet, and each posture of
+///   clips plays its own trigger table over its hold (`triggers`; Roger: "现在首页还是没在动，你尝试让它动起来我看看"). No bundled
+///   posture draws the drawn pose any more; a manifest that names it gets the PSD's pose, whose origin is the walk's, the ground
+///   under the hip (`FigureOrigin`). New postures are clip files and a manifest entry.
+/// - **Running** (9 November 2026, Roger: "全面开干", "继续优化"; the manifest's `run`): the procedural run, FigureRig's walk with
+///   `WalkGait.run`, on the same rigs and caches as the walk. A change between walking and running while the figure is on screen
+///   is a change of gait on the rig shown (`Walk.changeGait(to:at:)`): the old gait eases into the new one over
+///   `WalkSolver.gaitChange` (0.7 s), the phase running on and the feet on the ground where they landed, instead of a second rig
+///   blended in over it. Leaving the run for another posture first slows it to the walk on its own rig, then blends as the walk
+///   does (`Transition`); coming into the run from another posture blends into a walk that speeds up into the run. Stills draw
+///   the settled run mid-flight (`runStillPhase`). (A manifest may still have running play the walk, `FigurePostures
+///   .walkingPostures`, as Release's did for a day before the run cycle; it then walks and stretches as walking does.)
 /// - **Posture changes blend** (`blendsPostures`, 3 November 2026): when the posture a moving request plays changes while the
 ///   old one is on screen, the old one is first let go (a posture's stage releases its hold and plays its exit clip, until the
 ///   figure stands), then the two skeletons are mixed joint by joint over `Handover.blend` with `Handover.ease`
@@ -48,9 +58,14 @@ import Synchronization
 ///   blends in over `Handover.blend` (their bodies agree; the scarf and the follow-through do not), and from then on the
 ///   figure walks as before. Determinism: these frames are a function of the walk and the time since the session's end alone
 ///   (`Stretch` runs the player on that time and starts it again from the end for an earlier time; the rig after it starts
-///   from the hand-over, `Walk.anchor`, not from when it was first asked for). Only walking stretches: the scene's other
-///   postures after a session (standing, reading, resting) keep the drawn pose, which the stretch could not end in without a
-///   cut. Widgets and Reduce Motion (stills) never stretch. The stretch draws every part's own art (`stretchAttachments`).
+///   from the hand-over, `Walk.anchor`, not from when it was first asked for). Only a posture that plays the walk stretches this
+///   way (walking; not the run): a session that ends while the figure stands is the trigger table's `focusEnded` cue instead,
+///   and one that ends while it sits or runs plays nothing (a stretch starts from the stand). Widgets and Reduce Motion (stills)
+///   never stretch. The stretch draws every part's own art (`stretchAttachments`).
+/// - **Resting and reading change over seated** (`Caches.reseats`, 9 November 2026): two postures of the same seat (the same
+///   enter and exit clips: the ground seat's `sit_ground_down` and `sit_ground_up`) do not blend through a stand: the stage drawn
+///   goes on with the other posture's hold and table (`FigureActionStage.change(to:triggers:)`), so the figure brings the book
+///   up from the resting seat, or lowers it, without standing up.
 /// - **Still** (`time` nil: widgets, Reduce Motion, the onboarding example): the settled walk at `stillPhase`, computed once per
 ///   walk and phase.
 /// - **Actions** (31 October 2026; the figure-animation handoff, backlog item 4): a moving request with `actions` (a DEBUG
@@ -58,12 +73,16 @@ import Synchronization
 ///   per walk and actions, advanced to the request's time, its pose placed where the player's root is so planted feet do not
 ///   slide, cut within `stripBudget` (a seated pose at the walk's 3 px costs about twice the walk's strips). A posture's clips
 ///   play on such a stage too, through the posture changes above.
-/// - **The trigger table** (`triggers`, from `FigurePoseSources.triggers`; on since 4 November 2026): the standing posture's
-///   stage plays it over its hold (`FigureActionStage.Program.posture(_:triggers:)`): idle picks while the figure idles, and
-///   the cues it accepts, found in the requests (`FigureCueDetector`) and handed to the stage only while it is drawn on its own
-///   (never during a posture change's blend, never once it is being left). The `focusEnded` cue reads the same `focusEnd` and
-///   defers to the stretch above: a session that ends while the figure walks is the walk's stretch, never the stage's too.
-///   `longSeated` waits for a seated hold, so it does not play while reading draws the drawn pose. A still is a still either way.
+/// - **The trigger tables** (`triggers`, from `FigurePoseSources.triggers`; on since 4 November 2026, one per posture of clips
+///   since 9 November 2026, `FigurePostureTriggers`): a posture's stage plays its table over its hold
+///   (`FigureActionStage.Program.posture(_:triggers:)`): idle picks while the figure idles (the first soon after the stage
+///   starts or the figure comes back into sight), and the cues it accepts, found in the requests (`FigureCueDetector`) and
+///   handed to the stage only while it is drawn on its own (never during a posture change's blend, never once it is being
+///   left). The `focusEnded` cue reads the same `focusEnd` and defers to the stretch above: a session that ends while the figure
+///   walks is the walk's stretch, never the stage's too. Standing plays the standing table; resting and reading, seated on the
+///   ground since 9 November 2026, each their own, of clips that keep the seat (no standing clip plays over a seat:
+///   `FigureActionStage.keepsSeat(_:over:)`). A posture counts as seated for `longSeated` while it plays a seated hold
+///   (`isSeated(_:)`). A still is a still either way.
 /// - The caches keep the `rigCapacity`, `stretchCapacity`, `stillCapacity` and `stageCapacity` most recently used entries,
 ///   behind one lock: the protocol is `Sendable`, a walking pose takes a fraction of a millisecond and a stretching one about a
 ///   millisecond.
@@ -71,6 +90,10 @@ import Synchronization
 ///   (`FigurePicture`, Home's) goes through that picture's own caches (`withCaches(for:)`, the `pictureCapacity` most recently
 ///   used pictures kept), so its posture state is its own; one without, through the shared caches, as every picture did before.
 ///   Stills always use the shared caches (a still is a function of its request).
+/// - **A body** (`body`; FigureRig's `FigureBody`, 10 November 2026): one source per body. The reference (the default, the app's
+///   `FigurePoseSources.current`) plays exactly as before. Another body (DEBUG only until the choice of body is wired:
+///   `FigurePoseSources.source(for:)`) walks its own walk on its legs, plays every clip retargeted onto it and is drawn in its own
+///   slots (`PartPose.image`); its drawn pose is its own drawing. The Metal path draws only the reference.
 final class RigPoseSource: FigurePoseSource {
 
     /// How far a bending part's strip may stray from the lab's deformation (PSD px). 3 px: about 195 strips a pose for the
@@ -86,11 +109,30 @@ final class RigPoseSource: FigurePoseSource {
     /// The gait phase of a still: 0, the near heel striking with the stride at its widest (the walk's contact pose), as the
     /// illustrator drew the figure.
     static let stillPhase: Double = 0
+    /// The run's still phase: mid-flight after the near foot pushes off, both feet in the air, the near leg trailing and the far
+    /// knee driving forward: a still that reads as running (the contact pose reads as a walk).
+    static let runStillPhase: Double = 0.42
+    /// The reference body's walk (set C), what its run slows to before another posture and starts from after one; another body's
+    /// is its own walk (`Caches.walkGait`).
+    static let walkGait: WalkGait = WalkParameters.defaultGait
+    /// The run's gait (`WalkGait.run`), on every body: its lengths go on the body's legs in the solver, as the walk's do.
+    static let runGait: WalkGait = .run
+
+    /// Whether `parameters` run (the run's gait) rather than walk.
+    static func isRun(_ parameters: WalkParameters) -> Bool { parameters.gait == runGait }
+
+    /// `parameters` with the run's gait (the body, the spirit and the slope as given).
+    static func running(_ parameters: WalkParameters) -> WalkParameters {
+        var running: WalkParameters = parameters
+        running.gait = runGait
+        return running
+    }
     static let rigCapacity = 4
     static let stretchCapacity = 2
     static let stillCapacity = 16
     static let stageCapacity = 2
-    /// The seed of the clip player's blinks and breaths: fixed, so every device and view stretches alike.
+    /// The seed of the clip player's blinks and breaths: fixed, so every device and view stretches alike; also a DEBUG preview's
+    /// and a frozen posture's stage. A posture's moving stage is seeded by the second it starts (`Staged.seed(startingAt:)`).
     static let actionSeed: UInt32 = 1
     /// How long a cue (`FigureActionTriggers.Cue`) waits for a standing figure to play it (s); a session's end seen later than
     /// this after it is not cued (`FigureCueDetector.focusEndWindow`).
@@ -103,33 +145,37 @@ final class RigPoseSource: FigurePoseSource {
 
     /// The clip played at a focus session's end; nil: the figure only walks.
     let stretch: FigureClip?
-    /// The product's trigger table for the standing figure, or nil (none).
-    let triggers: FigureActionTriggers?
+    /// The product's trigger table for each posture of clips (`FigurePostureTriggers`), or nil (none).
+    let triggers: FigurePostureTriggers?
     /// What each posture plays (the postures manifest).
     let postures: FigurePostures
     /// Whether a posture change blends (false: it cuts, as before 3 November 2026).
     let blendsPostures: Bool
+    /// The body it poses.
+    let body: FigureBody
     /// Behind one lock; the Metal path's mesh frames (`RigPoseSource+Mesh.swift`) go through the same caches. The shared caches:
     /// every still, and the moving frames of a picture without its own (`FigurePoseRequest.picture` nil).
-    let caches = Mutex(Caches())
+    let caches: Mutex<Caches>
     /// The moving frames' caches of each picture that has its own, the most recently used last.
     let pictures = Mutex<[(picture: FigurePicture, caches: Caches)]>([])
     /// How many pictures' caches are kept.
     static let pictureCapacity = 4
 
-    init(stretch: FigureClip? = FigureActionClips.stretch, triggers: FigureActionTriggers? = nil,
-         postures: FigurePostures = .bundled, blendsPostures: Bool = true) {
+    init(stretch: FigureClip? = FigureActionClips.stretch, triggers: FigurePostureTriggers? = nil,
+         postures: FigurePostures = .bundled, blendsPostures: Bool = true, body: FigureBody = .reference) {
         self.stretch = stretch
         self.triggers = triggers
         self.postures = postures
         self.blendsPostures = blendsPostures
+        self.body = body
+        caches = Mutex(Caches(body: body))
     }
 
     /// Finds the stretch's hand-over for `parameters` (`Handover.find`, about 860 player steps) and keeps it in `picture`'s caches,
     /// so the first frame after a focus session's end finds it cached. The pose source calls it off the main thread on the first
     /// moving frame of a walk; the result is the same wherever it is found, so the frames are too.
     func prepareHandover(_ parameters: WalkParameters, clip: FigureClip, picture: FigurePicture? = nil) {
-        let found: Handover? = Handover.find(parameters, clip: clip)
+        let found: Handover? = Handover.find(parameters, clip: clip, body: body)
         withCaches(for: picture) { $0.remember(found, parameters, clip: clip) }
     }
 
@@ -138,12 +184,13 @@ final class RigPoseSource: FigurePoseSource {
     /// pictures are kept.
     func withCaches<Output: Sendable>(for picture: FigurePicture?, _ body: (inout Caches) -> Output) -> Output {
         guard let picture else { return caches.withLock { c -> Output in body(&c) } }
+        let figure: FigureBody = self.body
         return pictures.withLock { list -> Output in
             let index: Int
             if let found = list.firstIndex(where: { $0.picture == picture }) {
                 index = found
             } else {
-                list.append((picture, Caches()))
+                list.append((picture, Caches(body: figure)))
                 index = list.count - 1
             }
             let result: Output = body(&list[index].caches)
@@ -170,11 +217,13 @@ final class RigPoseSource: FigurePoseSource {
         }
         switch plan(for: request) {
         case .walk:
-            return caches.withLock { $0.stillPose(Self.parameters(for: request), phase: Self.stillPhase) }
+            return caches.withLock { $0.stillPose(walkParameters(for: request), phase: Self.stillPhase) }
+        case .run:
+            return caches.withLock { $0.stillPose(Self.running(walkParameters(for: request)), phase: Self.runStillPhase) }
         case .drawn:
-            return RestPoseProvider().pose(for: request)
+            return body.isReference ? RestPoseProvider().pose(for: request) : FigurePose.drawn(slopeDegrees: Self.slopeDegrees(for: request), body: body)
         case .clips(let clips):
-            return caches.withLock { $0.postureStill(Self.parameters(for: request), clips) }
+            return caches.withLock { $0.postureStill(walkParameters(for: request), clips) }
         }
     }
 
@@ -199,14 +248,17 @@ final class RigPoseSource: FigurePoseSource {
     /// main thread.
     func movingFrame<Frame: FigureRendition>(for request: FigurePoseRequest, at time: Double) -> (frame: Frame, settled: Bool) {
         if let triggers {
-            let seated: Bool = request.parameters.posture == .reading
-            // A session that ends while the figure walks is the walk's stretch below, not a cue for the stage too.
-            let walkStretches: Bool = stretch != nil && request.parameters.posture == .walking
+            let seated: Bool = isSeated(request)
+            // A session that ends while the figure walks (a posture that plays the walk) is the walk's stretch below, not a cue
+            // for a stage too.
+            let walkStretches: Bool = stretch != nil && plan(for: request) == .walk
+            let longSeated: Double = triggers.longSeatedSeconds
             withCaches(for: request.picture) {
-                $0.observe(time: time, focusEnd: request.focusEnd, seated: seated, walkStretches: walkStretches, triggers: triggers)
+                $0.observe(time: time, focusEnd: request.focusEnd, seated: seated, walkStretches: walkStretches,
+                           longSeatedSeconds: longSeated)
             }
         }
-        let walk: WalkParameters = Self.parameters(for: request), picture: FigurePicture? = request.picture
+        let walk: WalkParameters = walkParameters(for: request), picture: FigurePicture? = request.picture
         if let actions = actions(for: request) {
             return withCaches(for: picture) { c -> (frame: Frame, settled: Bool) in
                 let frame: Frame = c.stageFrame(walk, actions, at: time)
@@ -228,33 +280,57 @@ final class RigPoseSource: FigurePoseSource {
         return (frame, settled)
     }
 
-    /// What a moving request's posture draws (`Source`): the trigger table goes with the standing posture's clips.
+    /// What a moving request's posture draws (`Source`): a posture's clips go with its trigger table (`FigurePostureTriggers`).
     func source(for request: FigurePoseRequest) -> Source {
-        let table: FigureActionTriggers? = request.parameters.posture == .standing ? triggers : nil
-        return Source(plan(for: request), request: request, stretch: stretch, triggers: table)
+        let table: FigureActionTriggers? = triggers?.table(for: request.parameters.posture.rawValue)
+        return Source(plan(for: request), request: request, stretch: stretch, triggers: table, parameters: walkParameters(for: request))
+    }
+
+    /// The walk a request gives this source's body (`parameters(for:)`): the reference's as it is; another body walks its own
+    /// walk (`FigureBody.walking`), its lengths on its legs.
+    func walkParameters(for request: FigurePoseRequest) -> WalkParameters {
+        body.isReference ? Self.parameters(for: request) : body.walking(Self.parameters(for: request))
+    }
+
+    /// Whether a request's posture holds the figure seated (its clips' hold starts seated: resting and reading on the ground), for
+    /// the trigger table's `longSeated` cue.
+    func isSeated(_ request: FigurePoseRequest) -> Bool {
+        guard case .clips(let clips) = plan(for: request) else { return false }
+        return FigureClipLibrary.bundled[clips.hold]?.entryPosture == .seated
     }
 
     /// What a moving request draws: the walk (with its stretch after a focus session), the drawn pose, or a posture's stage (its
-    /// program, `.posture`, with the trigger table on the standing posture, and the DEBUG freeze).
-    enum Source: Sendable, Equatable {
+    /// program, `.posture`, with the posture's trigger table, and the DEBUG freeze).
+    ///
+    /// Indirect (12 November 2026): inline it was 664 bytes, and the caches hold it in `shown` and in a posture change
+    /// (`Transition.from`), so an unoptimized build copied it, the transition and the caches themselves into dozens of stack
+    /// temporaries in one frame of `Caches.movingFrame` (65 KB), on the focus-end path the Mac's 512 KB worker stack overflowed on.
+    indirect enum Source: Sendable, Equatable {
         case walk(WalkParameters, focusEnd: Double?, stretch: FigureClip?)
         case drawn(slopeDegrees: Double)
         case posture(WalkParameters, FigureActions)
 
-        /// `triggers`: the table a posture's clips play with (`FigureActionStage`'s posture program), or nil.
-        init(_ plan: FigurePostures.Plan, request: FigurePoseRequest, stretch: FigureClip?, triggers: FigureActionTriggers? = nil) {
+        /// `triggers`: the table a posture's clips play with (`FigureActionStage`'s posture program), or nil. `parameters`: the
+        /// walk the request gives the source's body (`walkParameters(for:)`), or nil: the reference's (`parameters(for:)`).
+        init(_ plan: FigurePostures.Plan, request: FigurePoseRequest, stretch: FigureClip?, triggers: FigureActionTriggers? = nil,
+             parameters: WalkParameters? = nil) {
+            let walk: WalkParameters = parameters ?? RigPoseSource.parameters(for: request)
             switch plan {
-            case .walk: self = .walk(RigPoseSource.parameters(for: request), focusEnd: request.focusEnd, stretch: stretch)
+            case .walk: self = .walk(walk, focusEnd: request.focusEnd, stretch: stretch)
+            // Running: the walk's source with the run's gait (on the source's body: the run's lengths go on its legs as the
+            // walk's do); only a posture that plays the walk stretches after a focus session.
+            case .run: self = .walk(RigPoseSource.running(walk), focusEnd: nil, stretch: nil)
             case .drawn: self = .drawn(slopeDegrees: RigPoseSource.slopeDegrees(for: request))
             case .clips(let clips):
                 let actions = FigureActions(program: .posture(clips, triggers: triggers), freezeAt: request.postureFreezeAt)
-                self = .posture(RigPoseSource.parameters(for: request), actions)
+                self = .posture(walk, actions)
             }
         }
 
         /// What a posture change is between: the walk, the drawn pose, or one posture's stage (a new body, spirit or slope is
         /// not a posture change: the walk blends its own, the drawn pose and a stage take it as it is). Two postures with the
-        /// same clips share a stage only with the same table: standing (the trigger table) and resting (none) change over.
+        /// same clips share a stage only with the same table (none of the bundled manifest's do since 10 November 2026); two of
+        /// the same seat (resting and reading on the ground) change over on one stage (`Caches.reseats`).
         var kind: Kind {
             switch self {
             case .walk: .walk
@@ -276,10 +352,18 @@ final class RigPoseSource: FigurePoseSource {
         request.actions
     }
 
-    /// The walk for a request, or nil for a posture the skeleton does not walk yet.
+    /// The walk for a request, or nil for a posture the bundled manifest does not walk (walking walks; running runs, on the
+    /// walk's rigs with the run's gait: `parameters(for:gait:)`).
     static func walk(for request: FigurePoseRequest) -> WalkParameters? {
-        guard request.parameters.posture == .walking else { return nil }
+        guard FigurePostures.bundled.plan(request.parameters.posture.rawValue) == .walk else { return nil }
         return parameters(for: request)
+    }
+
+    /// The body, spirit and slope a request gives the reference's skeleton with `gait` (the run's for running, `WalkGait.run`).
+    static func parameters(for request: FigurePoseRequest, gait: WalkGait) -> WalkParameters {
+        var parameters: WalkParameters = Self.parameters(for: request)
+        parameters.gait = gait
+        return parameters
     }
 
     /// The body, spirit and slope a request gives the skeleton, whatever its posture (the walk's, and the actions').
@@ -310,9 +394,11 @@ final class RigPoseSource: FigurePoseSource {
 
     /// The rigs, the stretches, the stills and the stages, most recently used last; and when each walk hands over after its
     /// stretch. A moving frame comes out as strips (`FigurePose`, the `Canvas` path) or as a mesh frame (`FigureMeshFrame`, the
-    /// Metal path), whichever the caller asks for (`FigureRendition`; `walkingPose`, `focusEndPose`, `movingPose`, `draw` and
-    /// `stagePose` ask for strips): the choices made on the way are the same for both.
+    /// Metal path), whichever the caller asks for (`FigureRendition`; the tests' and the probe's `walkingPose` and `focusEndPose`
+    /// ask for strips): the choices made on the way are the same for both.
     struct Caches: Sendable {
+        /// The body every walk, stretch, still and stage here poses.
+        let body: FigureBody
         var walks: [Walk] = []
         var stretches: [Stretch] = []
         var stills: [Still] = []
@@ -329,6 +415,13 @@ final class RigPoseSource: FigurePoseSource {
         var cues: [(cue: FigureActionTriggers.Cue, time: Double)] = []
         var cueDetector: FigureCueDetector?
 
+        /// The walk the caches' body walks: what its run slows to before another posture and starts from after one.
+        var walkGait: WalkGait { body.isReference ? RigPoseSource.walkGait : body.gait }
+
+        init(body: FigureBody = .reference) {
+            self.body = body
+        }
+
         mutating func walkingFrame<Frame: FigureRendition>(_ parameters: WalkParameters, at time: Double) -> Frame {
             let index: Int = walkIndex(parameters, at: time, blendsIn: true)
             let pose: Frame = Frame.of(&walks[index], at: time)
@@ -340,12 +433,55 @@ final class RigPoseSource: FigurePoseSource {
         /// the cache and back on a frame. A new body, spirit or slope (a data refresh while Home is open) takes over from the walk
         /// shown last at the phase that walk has reached, so the figure walks on instead of snapping back to the contact pose, and
         /// (`blendsIn`) blends in over it while that walk was on screen; it is kept last.
+        ///
+        /// A change of gait alone (walking to running and back, the body, spirit and slope the same) on the walk shown is that walk's
+        /// rig taking the new gait (`Walk.changeGait(to:at:)`): it eases into it with its feet planted. A run asked for inside a
+        /// posture change's blend (`blendsIn` false: coming from standing, resting or reading) starts as the walk at the phase shown
+        /// and speeds up into the run from `time`.
         private mutating func walkIndex(_ parameters: WalkParameters, at time: Double, blendsIn: Bool) -> Int {
             if let index = walks.firstIndex(where: { $0.parameters == parameters }) { return index }
-            var walk = Walk(parameters: parameters, firstTime: time, phase: walks.last?.phase(at: time) ?? 0)
+            if let last = walks.indices.last, walks[last].isShowing(at: time) || !blendsIn,
+               walks[last].changesGaitOnly(to: parameters), !walks[last].isAhead(of: time) {
+                return changeGait(at: last, to: parameters, time: time)
+            }
+            let phase: Double = walks.last?.phase(at: time) ?? 0
+            var walk: Walk
+            if !blendsIn, RigPoseSource.isRun(parameters) {
+                var walking: WalkParameters = parameters
+                walking.gait = walkGait
+                walk = Walk(parameters: walking, firstTime: time, phase: phase, body: body)
+                walk.changeGait(to: parameters, at: time)
+            } else {
+                walk = Walk(parameters: parameters, firstTime: time, phase: phase, body: body)
+            }
             if blendsIn, let shown = walks.last, shown.isShowing(at: time) { walk.blend(from: shown, at: time) }
             walks.append(walk)
             return walks.count - 1
+        }
+
+        /// The walk at `index` takes the gait of `parameters` from `time` (`Walk.changeGait(to:at:)`); a walk kept for those
+        /// parameters already (an older rig) is dropped, so the changed one is the walk found for them. Returns its index.
+        private mutating func changeGait(at index: Int, to parameters: WalkParameters, time: Double) -> Int {
+            walks[index].changeGait(to: parameters, at: time)
+            let changed: Walk = walks.remove(at: index)
+            walks.removeAll { $0.parameters == parameters }
+            walks.append(changed)
+            return walks.count - 1
+        }
+
+        /// A run leaving for another posture: the rig of `running` slows to `walking` (its gait changes on the same rig, the
+        /// feet planted), once.
+        mutating func slowToWalk(_ running: WalkParameters, walking: WalkParameters, at time: Double) {
+            guard let index = walks.firstIndex(where: { $0.parameters == running }) else { return }
+            _ = changeGait(at: index, to: walking, time: time)
+        }
+
+        /// Whether the walk of `walking` has eased into its gait (or `Transition.longest` has passed since `since`): the run has
+        /// slowed, and the posture change's blend may start from the walk.
+        mutating func hasSlowed(_ walking: WalkParameters, at time: Double, since: Double) -> Bool {
+            guard let index = walks.firstIndex(where: { $0.parameters == walking }) else { return true }
+            walks[index].advance(to: time)
+            return !walks[index].rig.isEasingGait || time - since >= Transition.longest
         }
 
         /// Makes the walk at `index` the most recently used (the last), keeping the `rigCapacity` most recently used.
@@ -376,12 +512,12 @@ final class RigPoseSource: FigurePoseSource {
                 if let last = walks.last, last.anchor == end {
                     // A new body, spirit or slope after the hand-over: walk on at the phase shown and blend in, as `walkingPose`
                     // does (from the walk's own frames: during the hand-over itself, the stretch's blend draws the new rig).
-                    walk = Walk(parameters: parameters, firstTime: time, phase: last.phase(at: time), anchor: end)
+                    walk = Walk(parameters: parameters, firstTime: time, phase: last.phase(at: time), anchor: end, body: body)
                     if last.isShowing(at: time) { walk.blend(from: last, at: time) }
                 } else {
                     // The walk the stretch hands over to: from the hand-over, at the phase the player's walk had reached there.
                     // Brought to the hand-over first, so its first seconds are the same whenever it is first asked for.
-                    walk = Walk(parameters: parameters, firstTime: end + handover.elapsed, phase: handover.phase, anchor: end)
+                    walk = Walk(parameters: parameters, firstTime: end + handover.elapsed, phase: handover.phase, anchor: end, body: body)
                     walk.advance(to: end + handover.elapsed)
                 }
             }
@@ -404,7 +540,7 @@ final class RigPoseSource: FigurePoseSource {
             if let found = stretches.firstIndex(where: { $0.parameters == parameters && $0.end == end }) {
                 index = found
             } else {
-                stretches.append(Stretch(parameters: parameters, end: end, clip: clip))
+                stretches.append(Stretch(parameters: parameters, end: end, clip: clip, body: self.body))
                 index = stretches.count - 1
             }
             let pose: Frame = body(&stretches[index])
@@ -429,7 +565,7 @@ final class RigPoseSource: FigurePoseSource {
         /// by `RigPoseSource.prepareHandover`, which finds it off the main thread before the session ends).
         mutating func handover(_ parameters: WalkParameters, clip: FigureClip) -> Handover? {
             if let known = handovers.first(where: { $0.parameters == parameters && $0.clip == clip }) { return known.handover }
-            let found: Handover? = Handover.find(parameters, clip: clip)
+            let found: Handover? = Handover.find(parameters, clip: clip, body: body)
             remember(found, parameters, clip: clip)
             return found
         }
@@ -453,7 +589,7 @@ final class RigPoseSource: FigurePoseSource {
             if resumes, let last = shown, last.time <= time { shown = (last.source, time) }
             defer { shown = (source, time) }
             if blends, let last = shown, last.source.kind != source.kind, time >= last.time, time - last.time <= Walk.showing,
-               !stretches(last.source, at: time), !stretches(source, at: time) {
+               !stretches(last.source, at: time), !stretches(source, at: time), !reseats(from: last.source, to: source) {
                 transition = Transition(from: last.source, start: time)
             }
             if var t = transition {
@@ -463,9 +599,21 @@ final class RigPoseSource: FigurePoseSource {
                     if case .posture(_, let actions) = t.from, t.from.kind != source.kind { forget(actions) }
                     return drawFrame(source, at: time)
                 }
-                // First let the old posture go: its stage releases its hold and plays its exit, until the figure stands.
+                // First let the old posture go: its stage releases its hold and plays its exit, until the figure stands; a run
+                // slows to the walk on its own rig, and the blend starts from the walk.
                 if t.blendStart == nil {
                     if case .posture(let parameters, let actions) = t.from, !leftPosture(parameters, actions, at: time, since: t.start) {
+                        transition = t
+                        return drawFrame(t.from, at: time)
+                    }
+                    if case .walk(let parameters, _, _) = t.from, RigPoseSource.isRun(parameters) {
+                        var walking: WalkParameters = parameters
+                        walking.gait = walkGait
+                        slowToWalk(parameters, walking: walking, at: time)
+                        t.from = .walk(walking, focusEnd: nil, stretch: nil)
+                        t.slowing = true
+                    }
+                    if t.slowing, case .walk(let walking, _, _) = t.from, !hasSlowed(walking, at: time, since: t.start) {
                         transition = t
                         return drawFrame(t.from, at: time)
                     }
@@ -482,6 +630,17 @@ final class RigPoseSource: FigurePoseSource {
                 return Frame.of(blend: old.blended(to: new, weight: Handover.ease(share)))
             }
             return drawFrame(source, at: time)
+        }
+
+        /// A change between two postures of the same seat (resting and reading on the ground: the same enter and exit clips, see
+        /// `FigureActionStage.change(to:triggers:)`), with no other change under way: the stage drawn goes on, seated, with the new
+        /// posture's hold, instead of standing up and sitting down again; it is kept under the new posture's actions. False when
+        /// the change is not one of those (it then blends as any other).
+        mutating func reseats(from old: Source, to new: Source) -> Bool {
+            guard transition == nil, case .posture(_, let from) = old, case .posture(_, let to) = new,
+                  case .posture(let clips, let triggers) = to.program, from.freezeAt == to.freezeAt,
+                  let index = stages.firstIndex(where: { $0.actions == from }) else { return false }
+            return stages[index].change(to: to, clips: clips, triggers: triggers)
         }
 
         /// Whether `source` is the walk stretching after a focus session's end at `time` (from the end to the hand-over's
@@ -510,7 +669,7 @@ final class RigPoseSource: FigurePoseSource {
                 if let clip, let end, end.isFinite, time >= end { return focusEndFrame(parameters, end: end, at: time, clip: clip) }
                 return walkingFrame(parameters, at: time)
             case .drawn(let slope):
-                return Frame.drawn(slopeDegrees: slope)
+                return Frame.drawn(slopeDegrees: slope, body: body)
             case .posture(let parameters, let actions):
                 return stageFrame(parameters, actions, at: time, anyParameters: true)
             }
@@ -525,7 +684,8 @@ final class RigPoseSource: FigurePoseSource {
                 useWalk(at: index)
                 return frame
             case .drawn(let slope):
-                return FigureRigFrame.drawn(ground: FigureJoints.Point(x: FigurePartArt.groundX, y: FigurePartArt.groundY), slopeDegrees: slope)
+                let ground = body.drawnGround ?? FigureJoints.Point(x: FigurePartArt.groundX, y: FigurePartArt.groundY)
+                return FigureRigFrame.drawn(ground: ground, slopeDegrees: slope, body: body)
             case .posture(let parameters, let actions):
                 let index: Int = stageIndex(parameters, actions, at: time, anyParameters: true)
                 // A blend draws this stage: its trigger table picks nothing and plays no cue until the change is over.
@@ -579,9 +739,9 @@ final class RigPoseSource: FigurePoseSource {
             let pose: FigurePose
             if let clip = FigureClipLibrary.bundled[clips.stillClip] {
                 pose = FigureActionPlayer.still(of: clip, at: clips.stillAt, parameters: parameters,
-                                                stripTolerance: RigPoseSource.stripTolerance).pose
+                                                stripTolerance: RigPoseSource.stripTolerance, body: body).pose
             } else {
-                pose = RestPoseProvider.pose(slopeDegrees: parameters.slopeDegrees)
+                pose = FigurePose.drawn(slopeDegrees: parameters.slopeDegrees, body: body)
             }
             postureStills.append((parameters, clips, pose))
             if postureStills.count > RigPoseSource.stillCapacity { postureStills.removeFirst(postureStills.count - RigPoseSource.stillCapacity) }
@@ -593,7 +753,7 @@ final class RigPoseSource: FigurePoseSource {
             if let index = stills.firstIndex(where: { $0.parameters == parameters && $0.phase == phase }) {
                 still = stills.remove(at: index)
             } else {
-                let pose = FigureRig.settledPose(phase: phase, parameters: parameters, stripTolerance: RigPoseSource.stripTolerance)
+                let pose = FigureRig.settledPose(phase: phase, parameters: parameters, stripTolerance: RigPoseSource.stripTolerance, body: body)
                 still = Still(parameters: parameters, phase: phase, pose: pose)
             }
             stills.append(still)
@@ -609,7 +769,7 @@ final class RigPoseSource: FigurePoseSource {
             if let index = stages.firstIndex(where: { (anyParameters || $0.parameters == parameters) && $0.actions == actions }) {
                 return index
             }
-            stages.append(Staged(parameters: parameters, actions: actions, firstTime: time))
+            stages.append(Staged(parameters: parameters, actions: actions, firstTime: time, body: body))
             return stages.count - 1
         }
 
@@ -623,7 +783,7 @@ final class RigPoseSource: FigurePoseSource {
             _ parameters: WalkParameters, _ actions: FigureActions, at time: Double, anyParameters: Bool = false
         ) -> Frame {
             let index: Int = stageIndex(parameters, actions, at: time, anyParameters: anyParameters)
-            // The trigger table's cues go to a stage that plays them now (the DEBUG triggers program, or the standing posture
+            // The trigger table's cues go to a stage that plays them now (the DEBUG triggers program, or a posture
             // with the table until it is left: `FigureActionStage.accepts`); the others wait out their lifetime for one.
             cues.removeAll { time - $0.time > RigPoseSource.cueLifetime || $0.time > time }
             let taken: [FigureActionTriggers.Cue] = cues.map(\.cue).filter { stages[index].stage.accepts($0) }
@@ -636,9 +796,9 @@ final class RigPoseSource: FigurePoseSource {
 
         /// Finds the trigger table's cues in a moving request. A session's end that the walk stretches for (`walkStretches`) is
         /// not cued: one stretch per session.
-        mutating func observe(time: Double, focusEnd: Double?, seated: Bool, walkStretches: Bool, triggers: FigureActionTriggers) {
-            if cueDetector?.longSeatedSeconds != triggers.longSeatedSeconds {
-                cueDetector = FigureCueDetector(longSeatedSeconds: triggers.longSeatedSeconds, focusEndWindow: RigPoseSource.cueLifetime)
+        mutating func observe(time: Double, focusEnd: Double?, seated: Bool, walkStretches: Bool, longSeatedSeconds: Double) {
+            if cueDetector?.longSeatedSeconds != longSeatedSeconds {
+                cueDetector = FigureCueDetector(longSeatedSeconds: longSeatedSeconds, focusEndWindow: RigPoseSource.cueLifetime)
             }
             for cue in cueDetector!.observe(time: time, focusEnd: focusEnd, seated: seated) where !(cue == .focusEnded && walkStretches) {
                 cues.append((cue, time))
@@ -657,7 +817,8 @@ final class RigPoseSource: FigurePoseSource {
         /// picture was held or away), and the new walk starts at once, as before.
         static let showing: Double = 0.25
 
-        let parameters: WalkParameters
+        /// The walk's parameters (a change of gait gives the rig and the walk new ones: `changeGait(to:at:)`).
+        private(set) var parameters: WalkParameters
         /// The focus session's end (s) whose stretch this walk follows, or nil for a walk started on its first request.
         let anchor: Double?
         private(set) var rig: FigureRig
@@ -669,13 +830,13 @@ final class RigPoseSource: FigurePoseSource {
         private(set) var blendStart: Double = -.infinity
 
         /// Already walking at `firstTime`, at gait `phase` (0: the near heel striking): started `FigureRig.warmUpCycles` cycles
-        /// and `phase` of one earlier.
-        init(parameters: WalkParameters, firstTime: Double, phase: Double = 0, anchor: Double? = nil) {
+        /// and `phase` of one earlier. `body`: who walks.
+        init(parameters: WalkParameters, firstTime: Double, phase: Double = 0, anchor: Double? = nil, body: FigureBody = .reference) {
             self.parameters = parameters
             self.anchor = anchor
             let cycles: Double = Double(FigureRig.warmUpCycles) + (phase.isFinite ? phase : 0)
             let start: Double = firstTime - cycles * parameters.cycleDuration
-            rig = FigureRig(parameters: parameters, stripTolerance: RigPoseSource.stripTolerance, time: start)
+            rig = FigureRig(parameters: parameters, stripTolerance: RigPoseSource.stripTolerance, time: start, body: body)
         }
 
         /// The gait phase the walk shows at `time`, in [0, 1): the rig's, moved on at the walk's cadence to a later time.
@@ -687,6 +848,26 @@ final class RigPoseSource: FigurePoseSource {
 
         /// Whether `time` lies so far before the rig's that the walk would start again (`clockSetBack`).
         func isAhead(of time: Double) -> Bool { time < rig.time - Self.clockSetBack }
+
+        /// Whether `other` differs from this walk's parameters by the gait alone (walking and running: the same body, spirit and
+        /// slope).
+        func changesGaitOnly(to other: WalkParameters) -> Bool {
+            guard other.gait != parameters.gait else { return false }
+            var same: WalkParameters = other
+            same.gait = parameters.gait
+            return same == parameters
+        }
+
+        /// Gives the rig a new gait from `time` (FigureRig eases into it over `WalkSolver.gaitChange` with the feet planted): the
+        /// rig is first brought to `time` on the old one. No change when the gait is the walk's already.
+        mutating func changeGait(to other: WalkParameters, at time: Double) {
+            guard other != parameters else { return }
+            advance(to: time)
+            parameters = other
+            rig.parameters = other
+            latest = nil
+            latestMesh = nil
+        }
 
         /// Whether the walk was drawn within `showing` seconds before `time` (so it is on screen).
         func isShowing(at time: Double) -> Bool {
@@ -729,7 +910,7 @@ final class RigPoseSource: FigurePoseSource {
         /// hold the figure still until it caught up, so the walk starts again where the figure is in its step.
         mutating func advance(to time: Double) {
             if isAhead(of: time) {
-                self = Walk(parameters: parameters, firstTime: time, phase: rig.phase)
+                self = Walk(parameters: parameters, firstTime: time, phase: rig.phase, body: rig.body)
             }
             rig.advance(to: time)
         }
@@ -771,20 +952,20 @@ final class RigPoseSource: FigurePoseSource {
         /// The latest mesh frame (the Metal path), kept as `latest` is.
         private var latestMesh: (elapsed: Double, frame: FigureMeshFrame)?
 
-        init(parameters: WalkParameters, end: Double, clip: FigureClip) {
+        init(parameters: WalkParameters, end: Double, clip: FigureClip, body: FigureBody = .reference) {
             self.parameters = parameters
             self.end = end
-            start = Self.player(parameters, clip: clip)
+            start = Self.player(parameters, clip: clip, body: body)
             player = start
         }
 
         /// The player at the session's end: standing at the origin with the near foot in front (as a new player stands), the
         /// stretch queued, the walk asked for once it is done (`FigureActionPlayer.startWalking()`: one step into the walk), its
         /// clock at 0.
-        static func player(_ parameters: WalkParameters, clip: FigureClip) -> FigureActionPlayer {
+        static func player(_ parameters: WalkParameters, clip: FigureClip, body: FigureBody = .reference) -> FigureActionPlayer {
             var player = FigureActionPlayer(
                 parameters: parameters, clips: FigureClipLibrary([clip]), seed: RigPoseSource.actionSeed,
-                stripTolerance: RigPoseSource.stripTolerance
+                stripTolerance: RigPoseSource.stripTolerance, body: body
             )
             player.play(clip: clip.name)
             player.startWalking()
@@ -824,11 +1005,12 @@ final class RigPoseSource: FigurePoseSource {
             return pose
         }
 
-        /// A pose of the player as the stretch draws it: without its attachments unless `RigPoseSource.stretchAttachments`.
+        /// A pose of the player as the stretch draws it: without its attachments unless `RigPoseSource.stretchAttachments` (a body
+        /// drawn in its own slots keeps the images its player picked).
         static func drawn(_ pose: FigurePose) -> FigurePose {
             guard !RigPoseSource.stretchAttachments else { return pose }
             var pose = pose
-            for k in pose.parts.indices { pose.parts[k].attachment = nil }
+            for k in pose.parts.indices where pose.parts[k].image == nil { pose.parts[k].attachment = nil }
             return pose
         }
 
@@ -883,9 +1065,9 @@ final class RigPoseSource: FigurePoseSource {
 
         /// Runs the player step by step from the session's end to where its step into the walk lands (a `hand-over`
         /// signpost, `FigureSignposts`).
-        static func find(_ parameters: WalkParameters, clip: FigureClip) -> Handover? {
+        static func find(_ parameters: WalkParameters, clip: FigureClip, body: FigureBody = .reference) -> Handover? {
             FigureSignposts.handover { () -> Handover? in
-                var player = Stretch.player(parameters, clip: clip)
+                var player = Stretch.player(parameters, clip: clip, body: body)
                 let rate: Double = FigureActionPlayer.stepRate
                 for step in 1...Int(longest * rate) {
                     let elapsed: Double = Double(step) / rate
@@ -911,14 +1093,21 @@ final class RigPoseSource: FigurePoseSource {
         /// The longest a posture's exit may take (s) before the blend starts anyway.
         static let longest: Double = 8
 
-        let from: Source
+        /// The source left (a run: the walk it slows to, from the first frame of the change).
+        var from: Source
         let start: Double
         var blendStart: Double?
+        /// The source left was a run, slowing to the walk before the blend.
+        var slowing = false
 
         init(from: Source, start: Double) {
             self.from = from
             self.start = start
-            if case .posture = from { blendStart = nil } else { blendStart = start }
+            switch from {
+            case .posture: blendStart = nil
+            case .walk(let parameters, _, _) where RigPoseSource.isRun(parameters): blendStart = nil   // a run slows first
+            default: blendStart = start
+            }
         }
     }
 
@@ -930,23 +1119,53 @@ final class RigPoseSource: FigurePoseSource {
     }
 
     /// One figure's actions (`FigureActionStage`), its strip budget and its latest pose.
+    ///
+    /// - **Seed** (10 November 2026): a posture's stage that plays on (no DEBUG freeze) is seeded from the second it starts
+    ///   (`seed(startingAt:)`), so its picks, waits, blinks and breeze differ from one stage to the next instead of repeating the
+    ///   same order on every launch; the frames stay a function of the times asked for. A frozen stage (the UI tests' stills) and
+    ///   a DEBUG preview keep `RigPoseSource.actionSeed`.
+    /// - **A clock set back** (10 November 2026): the stage's clock never runs backwards, so before, a request more than a moment
+    ///   earlier than the stage's time (the device's clock set back by hand or by the network) drew the stage's last pose until
+    ///   the clock caught up: a figure frozen for as long as the clock went back. Now such a request moves the stage's clock
+    ///   on by the gap (`offset`), and the figure goes on from where it was (`clockSetBack`).
     struct Staged: Sendable {
+        /// How far (s) a request may lie before the stage's time and still draw the latest pose (a frame or two late); further
+        /// back, the stage goes on from where it was.
+        static let clockSetBack: Double = 0.25
+
         let parameters: WalkParameters
-        let actions: FigureActions
+        private(set) var actions: FigureActions
         private(set) var stage: FigureActionStage
         private(set) var budget: FigureStripBudget = RigPoseSource.stripBudget
+        /// Added to a request's time to give the stage's: 0 until the clock is set back by more than `clockSetBack`.
+        private(set) var offset: Double = 0
         private var latest: (time: Double, pose: FigurePose)?
         /// The latest mesh frame (the Metal path), kept as `latest` is.
         private var latestMesh: (time: Double, frame: FigureMeshFrame)?
 
-        /// Starting at `firstTime`, with the bundled clips and state table.
-        init(parameters: WalkParameters, actions: FigureActions, firstTime: Double) {
+        /// Starting at `firstTime`, with the bundled clips and state table, on `body`.
+        init(parameters: WalkParameters, actions: FigureActions, firstTime: Double, body: FigureBody = .reference) {
             self.parameters = parameters
             self.actions = actions
+            let seed: UInt32
+            if case .posture = actions.program, actions.freezeAt == nil {
+                seed = Self.seed(startingAt: firstTime)
+            } else {
+                seed = RigPoseSource.actionSeed
+            }
             stage = FigureActionStage(
-                program: actions.program, parameters: parameters, clips: .bundled, states: FigureStates.bundled,
-                stripTolerance: RigPoseSource.stripTolerance, time: firstTime, freezeAt: actions.freezeAt
+                program: actions.program, parameters: parameters, clips: .bundled, states: FigureStates.bundled, seed: seed,
+                stripTolerance: RigPoseSource.stripTolerance, time: firstTime, freezeAt: actions.freezeAt, body: body
             )
+        }
+
+        /// A posture's seed for a stage starting at `time` (s on the renderer's clock): the whole second, mixed (Knuth's
+        /// multiplicative hash), never 0.
+        static func seed(startingAt time: Double) -> UInt32 {
+            guard time.isFinite, abs(time) < 1e15 else { return RigPoseSource.actionSeed }
+            let second = UInt32(truncatingIfNeeded: Int64(time.rounded(.down)))
+            let mixed = second &* 2_654_435_761
+            return mixed == 0 ? RigPoseSource.actionSeed : mixed
         }
 
         mutating func cue(_ cue: FigureActionTriggers.Cue) {
@@ -955,7 +1174,7 @@ final class RigPoseSource: FigurePoseSource {
 
         /// The stage's trigger table stays quiet up to `time` (`FigureActionStage.quiet(until:)`).
         mutating func quiet(until time: Double) {
-            stage.quiet(until: time)
+            stage.quiet(until: time + offset)
         }
 
         /// The posture program: ends the posture.
@@ -963,15 +1182,34 @@ final class RigPoseSource: FigurePoseSource {
             stage.leave()
         }
 
+        /// The posture program: goes on as `actions`, another posture of the same seat (`FigureActionStage.change(to:triggers:)`);
+        /// false, changing nothing, when the stage cannot.
+        mutating func change(to actions: FigureActions, clips: FigurePostures.Clips, triggers: FigureActionTriggers?) -> Bool {
+            guard stage.change(to: clips, triggers: triggers) else { return false }
+            self.actions = actions
+            return true
+        }
+
+        /// The stage's time for a request at `time`: `time` moved by `offset`; a time more than `clockSetBack` before the stage's
+        /// moves the offset on, so the stage takes it as now.
+        private mutating func stageTime(_ time: Double) -> Double {
+            let t: Double = time + offset
+            if t.isFinite, t < stage.time - Self.clockSetBack {
+                offset += stage.time - t
+                return stage.time
+            }
+            return t
+        }
+
         /// The stage's skeleton at `time` (advanced as `pose(at:)` advances it), for a blend.
         mutating func frame(at time: Double) -> FigureRigFrame {
-            budget.advance(&stage, to: time)
+            budget.advance(&stage, to: stageTime(time))
             return stage.frame()
         }
 
         /// The stage at `time`, cut at the tolerance the budget's decisions on its grid up to then put in force.
         mutating func pose(at time: Double) -> FigurePose {
-            budget.advance(&stage, to: time)
+            budget.advance(&stage, to: stageTime(time))
             if let latest, latest.time == stage.time { return latest.pose }
             let pose: FigurePose = stage.pose(stripTolerance: budget.tolerance)
             latest = (stage.time, pose)
@@ -981,7 +1219,7 @@ final class RigPoseSource: FigurePoseSource {
         /// `pose(at:)` as a mesh frame (the Metal path; the budget's decisions are taken as for the strips, so the stage keeps
         /// the same grid).
         mutating func meshFrame(at time: Double) -> FigureMeshFrame {
-            budget.advance(&stage, to: time)
+            budget.advance(&stage, to: stageTime(time))
             if let latestMesh, latestMesh.time == stage.time { return latestMesh.frame }
             let frame: FigureMeshFrame = stage.meshFrame()
             latestMesh = (stage.time, frame)

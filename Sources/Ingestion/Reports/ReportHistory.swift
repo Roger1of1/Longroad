@@ -20,9 +20,6 @@ public struct ReportHistory: Sendable {
     /// 只戴 Apple Watch 的夜：每个 `aw-` 周期当夜的 RMSSD 样本数（车道 I T35，报告的 HRV 质量，裁定 R-P7-I25）。
     public let appleHRVSampleCounts: [CycleID: Int]
 
-    /// 每个周期最后一条 `engineRun` 的有效标签。
-    public var labels: [CycleID: Set<ContextLabel>] { outputs.mapValues(\.labels) }
-
     public init(
         cycles: [CycleRecord], recoveries: [CycleID: RecoveryRecord], sleeps: [SleepRecord], appleDailies: [AppleDailyRecord],
         settlements: [DailySettlementSnapshot], outputs: [CycleID: DailyEngineOutput], workouts: [WhoopWorkoutRecord] = [],

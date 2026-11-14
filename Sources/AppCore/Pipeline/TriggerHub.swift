@@ -42,15 +42,18 @@ import VitalsCore
 /// refresh when none ran since that bucket ended (`LiveSceneRefresh.isDue`). Local HealthKit and store reads only; the widget
 /// reloads only on a visible change, free of WidgetKit's budget in the foreground (`SceneService` type doc "Widget reloads").
 ///
-/// **Check-ins** (same date): `checkInRecorded()` refreshes the scene at once from a fresh read, so whatever the picture takes
-/// from a check-in (the current-energy axis planned for the spirit) shows without waiting for another trigger.
+/// **Check-ins** (same date): `checkInRecorded(withEnergy:)` refreshes the scene at once from a fresh read, so the figure's spirit,
+/// which follows the latest energy answer since LP4 Step C (SceneEngine 3.11.0), shows it without waiting for another trigger. A
+/// check-in with an energy answer reloads the widget as `ReloadBudget.Reason.checkIn` (LP4-D16, at most 3 a day); a feel-only one
+/// refreshes as a posture / position refresh (it reloads only when the widget would draw something else).
 ///
 /// **实验单元的迟到补填**（阶段 4 Task 8，规格 18「手表心率同步延迟」）：每次结算成功（`settled` / `provisional` / `corrected`）后、
 /// 场景刷新之后调一次 `lateOutcomes`（组合根接 `ExperimentUnitService.fillLateOutcomes()`）。结算成功说明设备已解锁、HealthKit 可读，
 /// 且一天至少一次；已结算、待打分、无数据、限流、需重授权都不调。
 ///
 /// **周任务**（阶段 4 Task 10）：同一时机、补填之后调一次 `weeklyJobs.runDue()`（`WeeklyJobRunner`：实验周分析、行为关联、周报、
-/// 精神预报校准、感觉一致率）。每个作业每周至多成功一次，失败不记、下一次结算成功时补跑；锁屏的后台唤醒在这里就静默退出，到不了周任务。
+/// 精神预报校准、感觉一致率; and the store's maintenance: the change-history prune and, last, the prune of superseded event rows,
+/// 9 November 2026）。每个作业每周至多成功一次，失败不记、下一次结算成功时补跑；锁屏的后台唤醒在这里就静默退出，到不了周任务。
 ///
 /// **检测器通知**（阶段 4 Task 12，规格 7.4「主 app 下次运行或后台任务内再调度」）：结算成功后**先**调 `notifications.afterSettlement()`
 ///（急性红色要及时：排在补填与周任务之前；它自己确认周报送达、重算周报）；触发 2（前台）这次没有结算成功（已结算、待打分、
@@ -275,8 +278,11 @@ public actor TriggerHub {
     // MARK: - Check-ins and the live refresh (type doc)
 
     /// A check-in was recorded (type doc "Check-ins"): a position / posture refresh that reads it, through the gate.
-    public func checkInRecorded() async {
-        _ = await gated("check-in", signpost: "checkIn") { _ in await self.refreshScene(settlementChanged: false, freshRead: true) }
+    public func checkInRecorded(withEnergy: Bool = false) async {
+        let reason: ReloadBudget.Reason = withEnergy ? .checkIn : .postureOrPosition
+        _ = await gated("check-in", signpost: "checkIn") { _ in
+            await self.refreshScene(settlementChanged: false, freshRead: true, positionReason: reason)
+        }
     }
 
     /// The live refresh while the app is in the foreground (type doc "Live refresh while the app is open"): a position / posture
@@ -703,7 +709,11 @@ public actor TriggerHub {
     /// settlement (unlock on returning to the app) refreshed twice whenever the second got here after the first's refresh had
     /// ended (Xcode Cloud build 14, `TriggerHubTests.concurrentTriggersShareOneSettlementRefresh`). Any other result, such as an
     /// `.alreadySettled` whose re-read stored a nap, still refreshes.
-    private func refreshScene(settlementChanged: Bool, freshRead: Bool = false, coveredSince: UInt64? = nil) async {
+    /// `positionReason`: the reload reason of a refresh without a new settlement (`.checkIn` after an energy answer, type doc).
+    private func refreshScene(
+        settlementChanged: Bool, freshRead: Bool = false, coveredSince: UInt64? = nil,
+        positionReason: ReloadBudget.Reason = .postureOrPosition
+    ) async {
         if !settlementChanged, !freshRead, sceneRefresh == nil, let coveredSince,
            let settlementRefresh = lastSettlementRefreshID, settlementRefresh > coveredSince {
             return
@@ -725,17 +735,17 @@ public actor TriggerHub {
         if settlementChanged {
             lastSettlementRefreshID = id
         }
-        let task = Task { await self.performSceneRefresh(settlementChanged: settlementChanged, id: id) }
+        let task = Task { await self.performSceneRefresh(settlementChanged: settlementChanged, positionReason: positionReason, id: id) }
         sceneRefresh = SceneRefresh(id: id, task: task)
         await task.value
     }
 
-    private func performSceneRefresh(settlementChanged: Bool, id: UInt64) async {
+    private func performSceneRefresh(settlementChanged: Bool, positionReason: ReloadBudget.Reason, id: UInt64) async {
         do {
             if settlementChanged {
                 try await scene.refreshAfterSettlement()
             } else {
-                try await scene.refreshPosition(reason: .postureOrPosition)
+                try await scene.refreshPosition(reason: positionReason)
             }
         } catch AppCoreError.healthDataLocked {
             logger.notice("设备锁定，场景刷新跳过（解锁后补）")

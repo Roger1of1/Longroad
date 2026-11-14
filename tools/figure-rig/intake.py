@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Take a delivery of new animation into the app in one command (the figure-animation handoff, "Dropping in new animation").
 
-    python3 -I tools/figure-rig/intake.py DELIVERY [--figure ID] [--replace] [--no-tests]   # take it in
+    python3 -I tools/figure-rig/intake.py DELIVERY [--figure ID [--title T] [--age A]] [--replace] [--no-tests]   # take it in
     python3 -I tools/figure-rig/intake.py --check                                             # CI: everything regenerates as committed
 
 DELIVERY is a folder holding any of:
@@ -23,18 +23,22 @@ What it does, in order, stopping at the first problem (nothing in the repository
      canonical figure); attachments must name a part of the first PSD;
   3. copies the clips into examples/character-parts-lab/clips/, the attachments into art/attachments/, merges postures.json;
   4. regenerates, deterministically: the bundled clips and the postures manifest (tools/figure-rig/sync_clips.py, which
-     checks the manifest against the clips), the rig's art table (tools/figure-rig/gen_art.py, FigureRigArt.swift), the app's
-     part images and their table (tools/watercolor-art/build_figure_parts.py: FigurePartArt.swift, figure-parts.json and
-     Resources/figure-part-*.png), and the Swift player's lab goldens (tools/figure-rig/export_clip_poses.js: every clip's
-     stills, so the Swift player is held to the lab's on the new clips);
+     checks the manifest against the clips), the rig's art tables (tools/figure-rig/gen_art.py: FigureRigArt.swift, and every
+     other registered body's figure-body-<id>.json with the shipping bodies' index), the app's part images and their table
+     (tools/watercolor-art/build_figure_parts.py: FigurePartArt.swift, figure-parts.json and Resources/figure-part-*.png, and
+     every other body's figure-part-<id>-<key>.png), and the Swift player's lab goldens (tools/figure-rig/export_clip_poses.js:
+     every clip's stills, so the Swift player is held to the lab's on the new clips; and with --character on the TEST-ONLY
+     bodies, the retargeting's);
   5. runs the lab's player tests (node tools/test_player.js) and the figure tests on Linux (tools/linux-check/run.sh
      --filter FigureRigTests; skipped with --no-tests);
   6. prints what changed (git status of the generated paths) and what still needs Roger's eyes.
 
---check changes nothing: the clips check, every generator's --check, the goldens regenerated to a scratch file and compared
-with the committed ones, and the lab's player tests. Exits 1 on any difference. Standard library only (build_figure_parts.py
-needs numpy and Pillow, the lab tools Node); build-time only, never shipped. Without numpy and Pillow the part images are
-skipped with a note, unless LONGROAD_REQUIRE_IMAGING=1 (CI, .github/workflows/figure-linux.yml): then a skip is a failure.
+--check changes nothing: the clips check, every generator's --check (the art's in the order it is made: the parts with their
+joint lines softened, examples/character-parts-lab/tools/joint_lines.py; the stand-ins, make_standins.py; the app's images), the
+goldens regenerated to a scratch file and compared with the committed ones, and the lab's player tests. Exits 1 on any
+difference. Standard library only (joint_lines.py, make_standins.py and build_figure_parts.py need numpy and Pillow, the lab
+tools Node); build-time only, never shipped. Without numpy and Pillow the art's checks are skipped with a note, unless
+LONGROAD_REQUIRE_IMAGING=1 (CI, .github/workflows/figure-linux.yml): then a skip is a failure.
 """
 import argparse
 import json
@@ -57,7 +61,14 @@ FIRST_PSD_PARTS = ('thigh_far', 'shin_far', 'shoe_far', 'uarm_far', 'farm_far', 
                    'hand_near')
 GENERATED = ['Sources/FigureRig/Resources', 'Sources/FigureRig/FigureRigArt.swift', 'Sources/SceneRendering/FigurePartArt.swift',
              'Sources/SceneRendering/Resources', 'tools/figure-rig/fixtures', 'examples/character-parts-lab/clips',
-             'examples/character-parts-lab/postures.json', 'examples/character-parts-lab/art', 'examples/character-parts-lab/characters']
+             'examples/character-parts-lab/postures.json', 'examples/character-parts-lab/art', 'examples/character-parts-lab/characters',
+             'App/Debug/FigureBodies']
+
+
+# The bodies the Swift player's retargeting is held to the lab on (Tests/FigureRigTests, CharacterGoldenTests): the TEST-ONLY
+# bodies, the older man (who holds a cane) and the grown-up (whose long coat's skirt follows both legs), whose goldens
+# tools/figure-rig/fixtures/lab-character-<id>.json are regenerated with the reference's.
+GOLDEN_BODIES = ['test_elder', 'test_child', 'old', 'middle']
 
 
 def run(args, what, cwd=ROOT, quiet=False):
@@ -168,6 +179,9 @@ def regenerate():
     else:
         skip_without_imaging('build_figure_parts.py', ' (run it with them before committing)')
     run(['node', 'tools/figure-rig/export_clip_poses.js'], 'the Swift player\'s lab goldens (export_clip_poses.js)')
+    for body in GOLDEN_BODIES:
+        run(['node', 'tools/figure-rig/export_clip_poses.js', '--character', body],
+            'the lab goldens on the body %s (export_clip_poses.js --character)' % body)
 
 
 def tests(skip):
@@ -193,13 +207,23 @@ def check():
     run(python('tools/figure-rig/sync_clips.py', '--check'), 'the bundled clips and postures manifest (sync_clips.py --check)')
     run(python('tools/figure-rig/gen_art.py', '--check'), 'the rig\'s art table (gen_art.py --check)')
     if has_imaging():
+        # The parts' art in the order it is made (9 November 2026): her parts with the joint lines softened, the stand-ins
+        # derived from them, the app's images from both.
+        run(python('examples/character-parts-lab/tools/joint_lines.py', '--check'), 'the parts with the joint lines softened (joint_lines.py --check)')
+        run(python('examples/character-parts-lab/tools/make_standins.py', '--check'), 'the rig v2 stand-ins (make_standins.py --check)')
         run(python('tools/watercolor-art/build_figure_parts.py', '--check'), 'the app\'s part images and table (build_figure_parts.py --check)')
     else:
-        skip_without_imaging('build_figure_parts.py --check')
+        skip_without_imaging('joint_lines.py, make_standins.py and build_figure_parts.py --check')
     with tempfile.TemporaryDirectory() as scratch:
         out, director = os.path.join(scratch, 'clips.json'), os.path.join(scratch, 'director.json')
         run(['node', 'tools/figure-rig/export_clip_poses.js', '--out', out, '--director', director], 'the lab goldens, regenerated to a scratch file')
-        for made, committed in ((out, FIXTURE), (director, DIRECTOR)):
+        made = [(out, FIXTURE), (director, DIRECTOR)]
+        for body in GOLDEN_BODIES:
+            body_out = os.path.join(scratch, 'body-%s.json' % body)
+            run(['node', 'tools/figure-rig/export_clip_poses.js', '--character', body, '--out', body_out],
+                'the lab goldens on %s, regenerated to a scratch file' % body)
+            made.append((body_out, os.path.join(ROOT, 'tools', 'figure-rig', 'fixtures', 'lab-character-%s.json' % body)))
+        for made, committed in made:
             if read_json(made) != read_json(committed):
                 sys.exit('intake --check: %s differs from what export_clip_poses.js writes now; run tools/figure-rig/intake.py'
                          % os.path.relpath(committed, ROOT))
@@ -213,6 +237,7 @@ def main():
     parser.add_argument('delivery', nargs='?', help='the delivery folder')
     parser.add_argument('--figure', help='register the delivered art as this new figure (tools/character.py add)')
     parser.add_argument('--title', help='the new figure\'s title (with --figure)')
+    parser.add_argument('--age', help='the new figure\'s age (with --figure): child, young, middle or old; picks its walk')
     parser.add_argument('--replace', action='store_true', help='let delivered clips replace lab clips of the same name')
     parser.add_argument('--no-tests', action='store_true', help='skip the Linux figure tests')
     parser.add_argument('--check', action='store_true', help='CI: change nothing, check that everything regenerates as committed')
@@ -239,7 +264,7 @@ def main():
         for name in pictures:
             shutil.copy(os.path.join(delivery, 'attachments', name), os.path.join(ATTACHMENTS, name))
     if sources and args.figure:
-        extra = ['--title', args.title] if args.title else []
+        extra = (['--title', args.title] if args.title else []) + (['--age', args.age] if args.age else [])
         run(python('examples/character-parts-lab/tools/character.py', 'add', *sources, '--name', args.figure, *extra),
             'art: the new figure %s (character.py add)' % args.figure)
         lab = read_json(POSTURES)

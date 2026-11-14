@@ -39,6 +39,33 @@ struct UnsettledSceneTests {
         #expect(SceneInputsBuilder.unsettledFacts(hasSleepRecord: true, bodyAgeOptOut: true).bodyAgeOptOut)
     }
 
+    /// The unsettled facts composed with or without this morning's sleep and today's steps.
+    static func composeUnsettled(sleep: Bool, steps: Double?) -> SceneParameters {
+        let now = Fixture.at(day: 0, hour: 10)
+        let inputs = SceneInputs(
+            facts: SceneInputsBuilder.unsettledFacts(hasSleepRecord: sleep), ladder: Fixture.ladder, stepsNow: steps,
+            stepRatePerMinute120: nil, activity: .initial, exerciseRecovery: 0, weather: sleep ? .clear : nil, body: BodyShapeState(),
+            session: nil, subtitle: "", now: now, habitualBedtime: nil
+        )
+        return SceneComposer.compose(inputs)
+    }
+
+    @Test("SceneEngine 3.10.0: an unsettled picture (always calibrating) is in color with this morning's sleep or any steps")
+    func unsettledFigureIsInColorWithData() {
+        #expect(Self.composeUnsettled(sleep: true, steps: 3_600).sketch == [.dashedGround, .lockedBody])
+        #expect(Self.composeUnsettled(sleep: false, steps: 3_600).sketch == [.dashedGround, .emptySky, .lockedBody])
+        let sleepOnly = Self.composeUnsettled(sleep: true, steps: nil)
+        #expect(sleepOnly.sketch == [.dashedGround, .lockedBody])
+        #expect(sleepOnly.position == 0)
+    }
+
+    @Test("SceneEngine 3.10.0: an unsettled picture with neither sleep nor steps is the no-snapshot sketch, the figure at the start")
+    func unsettledWithoutDataIsTheSketch() {
+        let nothing = Self.composeUnsettled(sleep: false, steps: nil)
+        #expect(nothing.sketch == SceneScreenFrame.noData.sketch)
+        #expect(nothing.position == 0 && nothing.projectedPosition == nil && nothing.body == .level)
+    }
+
     @Test("今晨主睡眠：取最新的已结束非小睡；起床超过 20 小时的不算；小睡与还没结束的不算")
     func unsettledWakeSleep() {
         let now = Fixture.at(day: 0, hour: 10)

@@ -6,6 +6,10 @@
 # (`Tests/TestSupport/PlatformFingerprint.swift`: Linux and macOS round some libm results differently in the last place, B3), and
 # the decisions they feed are pinned once for both platforms, so the run is expected to be fully green. The macOS values stay the
 # authority; official numbers come from macOS.
+# Slow type-checks (12 November 2026): after the build, typecheck-time.py type-checks every module again with the frontend's
+# timing warnings and fails the run on an expression or function body over its limits (the Mac's type checker rejects what
+# Linux's accepts slowly), about 1.5 minutes; LINUX_CHECK_TYPECHECK_TIME=0 skips it for a quick filtered run, never before a
+# Mac round.
 set -euo pipefail
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 CHECK=${LINUX_CHECK_DIR:-/tmp/longroad-linux-check}
@@ -22,6 +26,10 @@ if ! python3 -I "$ROOT/tools/figure-rig/gen_art.py" --lab "$ROOT/examples/charac
 fi
 python3 -I "$ROOT/tools/figure-rig/sync_clips.py" --lab "$ROOT/examples/character-parts-lab" --check || exit 1   # the rig's bundled clips
 if python3 -I -c "import numpy, PIL.Image" 2> /dev/null; then
+    # Her parts with the joint lines softened (9 November 2026), which the app's images are made from.
+    if ! python3 -I "$ROOT/examples/character-parts-lab/tools/joint_lines.py" --check; then
+        exit 1
+    fi
     if ! python3 -I "$ROOT/tools/watercolor-art/build_figure_parts.py" --check; then
         exit 1
     fi
@@ -43,12 +51,26 @@ cp "$ROOT/project.yml" "$CHECK/project.yml"
 # HealthKitSource 的 os 替身（Package.swift.linux 的 `os` target）。
 mkdir -p "$CHECK/Sources/os"
 cp "$ROOT/tools/linux-check/os-shim/os.swift" "$CHECK/Sources/os/"
+# The system SQLite as the module `SQLite3` (Package.swift.linux's `SQLite3` target, 9 November 2026): Storage's index step and
+# its tests build here when libsqlite3-dev's header is installed (setup-swift.sh installs it), and are left out otherwise.
+mkdir -p "$CHECK/Sources/SQLite3"
+cp "$ROOT/tools/linux-check/sqlite3-shim/module.modulemap" "$ROOT/tools/linux-check/sqlite3-shim/shim.h" "$CHECK/Sources/SQLite3/"
+if [ ! -f /usr/include/sqlite3.h ]; then
+    echo "linux-check: no /usr/include/sqlite3.h (apt-get install libsqlite3-dev): the store index tests are left out of this run"
+fi
 cd "$CHECK"
 # 清单按目录现挑文件（Package.swift.linux），SwiftPM 的清单缓存只认清单本身的内容：新加的纯文件或测试不会被编进去
 #（只报 unhandled 警告）。所以每次都重新求值清单。
 if ! swift build --build-tests --manifest-cache none > build.log 2>&1; then
     grep -E "error:" build.log | sort -u | head -40
     exit 1
+fi
+# The tests run either way; an offender fails the run at the end.
+typecheck_time=0
+if [ "${LINUX_CHECK_TYPECHECK_TIME:-1}" != 0 ]; then
+    python3 -I "$ROOT/tools/linux-check/typecheck-time.py" package "$CHECK" || typecheck_time=1
+else
+    echo "linux-check: the slow type-check guard is skipped (LINUX_CHECK_TYPECHECK_TIME=0)"
 fi
 set +e
 swift test --no-parallel --skip-build --manifest-cache none "$@" > test.log 2>&1
@@ -73,5 +95,9 @@ fi
 # crash even when no test was named.
 if ! grep -qE "^(✔|✘) Test run with" test.log; then
     echo "linux-check: the run ended before the Swift Testing summary, status $status (a crash?): log $CHECK/test.log" >&2
+    exit 1
+fi
+if [ "$typecheck_time" != 0 ]; then
+    echo "linux-check: slow type-checks, listed after the build above (logs: $CHECK/typecheck-time/)" >&2
     exit 1
 fi

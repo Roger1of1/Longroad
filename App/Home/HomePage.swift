@@ -31,7 +31,7 @@ struct HomeFrame {
         )
         let summary: HomeSummary = HomeSummary.make(
             access: access, isLoaded: values.isLoaded, slope: values.slope, weather: values.weather, road: values.road,
-            entries: layout.entries
+            entries: layout.entries, figureAge: values.figureAge
         )
         return HomeFrame(
             layout: layout, panel: panel, readouts: values, summary: summary, verdict: scene.verdictLine(under: chrome),
@@ -79,11 +79,21 @@ struct HomePage: View {
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
+    /// The Notes rows of this opening have been told to arrive (`HomeNotesUnfold`); true: they are simply there (the example).
+    var notesRowsArrived: Bool = true
     /// The example's marker and way out in place of Settings and Home's actions (`ExampleHomeScreen`); nil on the person's own
     /// Home.
     var example: HomeExampleChrome? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The cold-launch opening (docs/specs/notebook-motion.md, "The opening"): begun when Home's first data is read or after
+    /// `Opening.longestWait`. Played once per run of the app (each part remembers it), and never for the example.
+    @State private var opening = HomeOpening()
+
+    /// What the opening's parts are handed: nil for the example's Home, which is simply there.
+    private var openingForParts: HomeOpening? {
+        example == nil ? opening : nil
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -93,6 +103,11 @@ struct HomePage: View {
                 }
                 .onChange(of: sessionScrollRequests) {
                     scroll(proxy, to: Self.sessionAnchor, anchor: .bottom)
+                }
+                .task {
+                    // Never held up by a slow store: the opening starts at the latest after `Opening.longestWait`.
+                    try? await Task.sleep(for: .seconds(NotebookMotion.Opening.longestWait))
+                    opening.begin()
                 }
                 .onAppear {
                     // Home can appear with Notes already open (the DEBUG `homeMore` screen opens it while Home is still
@@ -138,7 +153,7 @@ struct HomePage: View {
                 ExampleHomeFooter(chrome: example)
             } else {
                 HomeTextTimeline(model: model, restarts: false) { date in
-                    HomeFooter(layout: homeLayout(date), actions: actions)
+                    HomeFooter(layout: homeLayout(date), actions: actions, opening: openingForParts)
                 }
             }
         }
@@ -169,6 +184,7 @@ struct HomePage: View {
                     .transition(.opacity)
                 }
                 HomePicture(model: model, fixedTime: example?.time)
+                    .openingPart(.picture, of: openingForParts)
                     .padding(.horizontal, HomePicture.horizontalInset)
                 // The verdict on its paper piece 12 pt under the picture, then the Notes entries (D-UI-14 mock A2, D-UI-15).
                 entriesTimeline
@@ -177,6 +193,7 @@ struct HomePage: View {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: landing)
         }
         .scrollIndicators(.hidden)
+        .homeScrollClipped()
     }
 
     /// 会话条目与读数条目的时刻表：与画同一张（`SceneSchedule`：快照的转换时刻 ∪ 每分钟），换天气的那一刻天气条目与画一起换，
@@ -193,8 +210,9 @@ struct HomePage: View {
 
     private func homeBody(at date: Date) -> HomeBody {
         HomeBody(
-            state: homeFrame(date), notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed, mentionsWhoop: mentionsWhoop,
-            noted: noted, actions: actions, onSessionShown: { sessionScrollRequests += 1 }
+            state: homeFrame(date), notesExpanded: notesExpanded, notesRowsArrived: notesRowsArrived, bodyAgeRevealed: bodyAgeRevealed,
+            mentionsWhoop: mentionsWhoop, noted: noted, actions: actions, opening: openingForParts,
+            onDataRead: { opening.begin() }, onSessionShown: { sessionScrollRequests += 1 }
         )
     }
 }
@@ -215,6 +233,8 @@ struct HomeActions {
     let rateSegment: (SegmentRatingPrompt, SelfRating, ClosedRange<Date>) -> Void
     /// Opens "See an example" (`HomeFrame.offersExample`).
     let seeExample: () -> Void
+    /// The Notes rows have appeared on the page: they may arrive (`HomeNotesUnfold.rowsAppeared`).
+    var notesRowsAppeared: () -> Void = {}
 }
 
 /// 首页的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
@@ -237,6 +257,8 @@ struct HomeActions {
 ///   The recess around a blank sheet read as an empty slot waiting to be filled. A painting with a sketched figure (calibration,
 ///   low watch wear) or a blank sky over a painted hill keeps the recess: something in it is painted.
 /// - Widgets and the Lock Screen keep their own full-bleed pictures.
+/// - Lit by the local time of the moment it stands at (D-UI-17, Roger, 9 November 2026: "按真实时间"): the day's painting by day,
+///   a dusk and a night as it gets dark, in both appearances; the schedule's minute takes the light on.
 struct HomePicture: View {
     let model: SceneScreenModel
     /// The moment the picture stands at, instead of the schedule's (the example, which is one moment of a day; only the figure's
@@ -253,7 +275,18 @@ struct HomePicture: View {
     private static let frameLog: SceneFrameLog? = DebugLaunchScreen.frameLog
     /// The launch arguments' figure renderer (`-DVFigureRenderer metal`), read once.
     private static let figureRenderer: SceneFigureRenderer = DebugLaunchScreen.figureRenderer
+    /// The launch arguments' figure body (`-DVFigureBody <id>`), read once.
+    private static let figureBody: SceneFigureBody? = DebugLaunchScreen.figureBody
     #endif
+
+    /// The body drawn at `date`: DEBUG's `-DVFigureBody <id>` when given, else the day's age in the person's family
+    /// (`DrawnFigure.body`; the example keeps the reference, its snapshot has no age, and takes no preview).
+    private func figureBody(for parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
+        #if DEBUG
+        if let chosen = Self.figureBody { return chosen }
+        #endif
+        return DrawnFigure.body(for: parameters, family: model.figureFamily, at: date, previews: fixedTime == nil)
+    }
 
     /// The chrome is resolved once per scheduled moment, for both the drawn snapshot and the parameters.
     var body: some View {
@@ -270,11 +303,14 @@ struct HomePicture: View {
                     parameters: parameters,
                     context: .appScreen(
                         focusTimer: focusTimer, focusEnd: model.session?.end, layoutInsets: WashMasks.home.sceneInsets,
-                        sketchesOnPage: true
+                        sketchesOnPage: true, daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent)
                     )
                 )
             }
+            // The day's body (the daily age's phase 2): the drawn age in the person's figure family (`DrawnFigure`).
+            .environment(\.sceneFigureBody, figureBody(for: parameters, at: date))
         }
+        .modifier(DrawnFigure.Refresh())
         #if DEBUG
         // `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`: the figure's actions on this picture (DEBUG only).
         .environment(\.sceneFigurePreview, Self.figurePreview)
@@ -301,12 +337,19 @@ struct HomePicture: View {
 private struct HomeBody: View {
     let state: HomeFrame
     let notesExpanded: Bool
+    let notesRowsArrived: Bool
     let bodyAgeRevealed: Bool
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
+    /// Home's opening, or nil (the example).
+    let opening: HomeOpening?
+    /// Home's first data has been read: the opening may begin.
+    let onDataRead: () -> Void
     /// The session entry came up or changed its stretch (Home scrolls it into view, `HomePage.sessionAnchor`).
     let onSessionShown: () -> Void
+
+    @Environment(\.notebookMotion) private var motion
 
     /// VoiceOver moves to the first entry when the toggle opens the section (the toggle's value says it is open).
     @AccessibilityFocusState private var firstEntryFocused: Bool
@@ -330,12 +373,22 @@ private struct HomeBody: View {
                 HomeEntries(
                     entries: state.layout.entries, showsValues: state.layout.showsValues && state.readouts.isLoaded,
                     readouts: state.readouts, bodyAgeRevealed: bodyAgeRevealed, onRevealBodyAge: actions.revealBodyAge,
-                    onOpen: actions.openDetail, firstEntryFocus: $firstEntryFocused
+                    onOpen: actions.openDetail, firstEntryFocus: $firstEntryFocused, rowsArrived: notesRowsArrived,
+                    onRowsAppeared: actions.notesRowsAppeared
                 )
                 .padding(.top, NotebookMetrics.pieceSpacing)
-                .transition(.opacity)
+                .transition(notesTransition)
             }
         }
+        .onChange(of: state.readouts.isLoaded, initial: true) { _, isLoaded in
+            if isLoaded { onDataRead() }
+        }
+    }
+
+    /// The Notes section folds away by fading out; it unfolds row by row (`paperRow`), so in full motion it has no fade of its own
+    /// on the way in.
+    private var notesTransition: AnyTransition {
+        motion == .full ? .asymmetric(insertion: .identity, removal: .opacity) : .opacity
     }
 
     /// The verdict's card and what is on it (15 pt of card above the verdict, 4 under the toggle). Until the first settled picture
@@ -353,8 +406,11 @@ private struct HomeBody: View {
                     .padding(.top, 4)
             }
             if showsSummary {
+                // 10 pt under the verdict or the example link; first on the card (no verdict line drawn), it keeps only the
+                // card's own 15 pt, as the verdict does, so the card does not open on an empty band (Roger's iPhone, 9 November 2026).
                 HomeSummaryLine(summary: state.summary)
-                    .padding(.top, 10)
+                    .padding(.top, state.verdict == nil && !state.offersExample ? 0 : 10)
+                    .openingPart(.summary, of: opening)
             }
             if let panel = sessionPanel {
                 SessionEntry(
@@ -377,6 +433,7 @@ private struct HomeBody: View {
         .padding(.trailing, NotebookMetrics.pieceTextTrailing - NotebookMetrics.trailingGutter)
         .frame(maxWidth: .infinity, alignment: .leading)
         .notebookPiece(seed: Self.pieceSeed, outset: NotebookMetrics.homePieceOutset)
+        .openingPart(.verdict, of: opening)
         .id(HomePage.verdictAnchor)
     }
 
@@ -410,12 +467,15 @@ private struct HomeBody: View {
 struct HomeFooter: View {
     let layout: HomeLayout.Layout
     let actions: HomeActions
+    /// Home's opening, or nil: the strip arrives with the first action, the check-in link with the second.
+    var opening: HomeOpening? = nil
 
     var body: some View {
         if layout.primary != nil || layout.showsCheckIn {
             HomeActionStrip(identifier: AccessibilityID.Scene.bottomLinks) {
                 buttons
             }
+            .openingPart(.firstAction, of: opening)
         }
     }
 
@@ -434,6 +494,7 @@ struct HomeFooter: View {
             }
             .buttonStyle(.notebookSecondary)
             .accessibilityIdentifier(AccessibilityID.Scene.checkInLink)
+            .openingPart(.secondAction, of: opening)
         }
     }
 }
@@ -524,6 +585,7 @@ struct LockedHomePage: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+        .homeScrollClipped()
     }
 
     /// The session card (during a session), the lock card and, for a Home that never had a picture, the example link.
@@ -544,6 +606,24 @@ struct LockedHomePage: View {
                     .padding(.top, NotebookMetrics.pieceSpacing)
             }
         }
+    }
+}
+
+extension View {
+    /// Home's scrolling content stops at the top safe area (decided by the lead, 10 November 2026; design QA finding 5). A scroll
+    /// view shows its content through the bar above it, and Home has no bar of its own: once the page had scrolled (Notes open,
+    /// a session's entry brought into view) the painting's wash or the date line sat behind the status bar's clock, and in Dark
+    /// the white clock stood on the light daytime wash (`home-more_en_dark_default`, `focus_zh-Hans_light_default` of the
+    /// 9 November Mac round). Clipped to its own frame, which the layout keeps inside the safe area, the content ends in a
+    /// straight edge under the status bar, as under any opaque bar; the pad itself (paper, grid, margin rule) is the page's
+    /// background and still fills the strip, so at rest the screen is unchanged and the clock always sits on paper. No fade: a
+    /// fade is what failed the contrast audit at the footer.
+    ///
+    /// The figure's clock still counts that strip as in sight (`SceneViewport.viewport` stretches the scroll view's bounds to
+    /// the window's top), so a figure hidden there keeps walking unseen for the 62 pt of scroll it takes to leave it: no visual
+    /// effect, and SceneRendering's to change.
+    func homeScrollClipped() -> some View {
+        clipped()
     }
 }
 

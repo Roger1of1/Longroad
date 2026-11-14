@@ -14,7 +14,8 @@ import SwiftUI
 /// when the last focus session ended (the stretch after it) and the environment's figure preview (`SceneFigurePreview`: actions
 /// instead of the walk; only the app's DEBUG launch arguments set one). With the environment's frame log (`SceneFrameLog`, the
 /// DEBUG launch argument `-DVFrameLog`), each moving frame's draw is recorded with the clock's date it was posed at. A frame
-/// whose pose the source says is settled (the drawn pose of a reading or standing figure), while the figure does not travel, is
+/// whose pose the source says is settled (the drawn pose of a posture the manifest draws, none since 9 November 2026; a DEBUG
+/// preview past its freeze), while the figure does not travel, is
 /// held: the clock draws nothing until the request changes (`SceneAnimationHold`).
 struct WatercolorFigureLayer: View {
     let parameters: SceneParameters
@@ -26,6 +27,9 @@ struct WatercolorFigureLayer: View {
     let theme: SceneTheme
     let silhouette: SceneColor?
     let poseSource: any FigurePoseSource
+    /// Picture 2: the figure's light and the ground its shadow falls on (`WatercolorPictureLife`). The default draws the figure
+    /// alone, unlit.
+    var life = WatercolorPictureLife()
 
     @Environment(\.sceneFigurePreview) private var figurePreview
     /// The picture this figure is drawn in (`FigurePicture`; Home sets one), for its moving requests.
@@ -34,16 +38,31 @@ struct WatercolorFigureLayer: View {
     @Environment(\.sceneFrameLog) private var frameLog
     /// `canvas`, unless the app's DEBUG launch argument `-DVFigureRenderer metal` asks for the Metal path (`FigureMetalLayer`).
     @Environment(\.sceneFigureRenderer) private var figureRenderer
+    /// The body drawn (`SceneFigureBody`; nil, the reference): its own pose source and images. A body whose images are not all
+    /// found draws as the reference.
+    @Environment(\.sceneFigureBody) private var sceneFigureBody
     @Environment(\.displayScale) private var displayScale
+
+    /// Another body to draw, when the environment names one that is whole.
+    private var figureBody: SceneFigureBody? { sceneFigureBody.flatMap { $0.isComplete ? $0 : nil } }
+
+    /// The pose source drawn from: the given one (the reference's), or the environment's body's own.
+    private var source: any FigurePoseSource {
+        figureBody.map { FigurePoseSources.source(for: $0.body) } ?? poseSource
+    }
 
     var body: some View {
         if drivesLimbClock {
+            // The Metal path draws the reference's meshes only: another body stays on `Canvas`.
             if let metal = FigureMetalLayer(
-                renderer: figureRenderer, parameters: parameters, layout: layout, travel: travel, focusEnd: focusEnd,
-                actions: figurePreview?.actions, silhouette: silhouette, poseSource: poseSource, displayScale: displayScale,
+                renderer: figureBody == nil ? figureRenderer : .canvas, parameters: parameters, layout: layout, travel: travel,
+                focusEnd: focusEnd, actions: figurePreview?.actions, silhouette: silhouette, poseSource: source, displayScale: displayScale,
                 postureFreezeAt: figurePreview?.postureFreezeAt, picture: figurePicture, fallback: { AnyView(canvasClock) }
             ) {
+                // The Metal path (DEBUG) draws the figure's frames itself: the pool under it is the still's.
+                life.shadow(under: source.pose(for: request(time: nil)), at: parameters.position, layout: layout, body: figureBody?.body)
                 metal
+                    .colorMultiply(life.light.color)
             } else {
                 canvasClock
             }
@@ -82,7 +101,7 @@ struct WatercolorFigureLayer: View {
     /// and the pose source says its pose does.
     private func settles(at date: Date) -> Bool {
         FigureHold.mayStop(
-            settled: poseSource.isSettled(request(time: date.timeIntervalSinceReferenceDate)), showsGround: layout.showsGround,
+            settled: source.isSettled(request(time: date.timeIntervalSinceReferenceDate)), showsGround: layout.showsGround,
             travel: travel, at: date
         )
     }
@@ -107,15 +126,15 @@ struct WatercolorFigureLayer: View {
     /// `resumesHold`: the first frame after the clock held one (`FigurePoseRequest.resumesHold`). `logs`: a tick of the clock, which
     /// the frame log records (not the held frame drawn again).
     private func figure(at position: Double, time: TimeInterval?, resumesHold: Bool = false, logs: Bool = true) -> some View {
-        let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
+        let placement: FigurePlacement = FigurePlacement.scene(layout, at: position, bodyScale: FigureBodyFit.scale(of: figureBody?.body))
         let poseRequest: FigurePoseRequest = request(time: time, resumesHold: resumesHold)
         let box: CGRect = placement.rect(WatercolorArt.figureCanvas)
         let anchor: CGRect = placement.rect(FigurePartArt.restBounds)
-        let source: any FigurePoseSource = poseSource
+        let source: any FigurePoseSource = self.source
         let pose: FigurePose = time == nil
             ? source.pose(for: poseRequest)
             : FigureSignposts.pose(parameters.posture.rawValue) { source.pose(for: poseRequest) }
-        return WatercolorFigure(
+        let drawn = WatercolorFigure(
             pose: pose,
             style: WatercolorFigureStyle(parameters: parameters),
             placement: placement.relative(to: box.origin),
@@ -123,8 +142,11 @@ struct WatercolorFigureLayer: View {
             theme: theme,
             silhouette: silhouette,
             frameLog: time == nil || !logs ? nil : frameLog,
-            frameTime: time
+            frameTime: time,
+            figureBody: figureBody
         )
+        // Always applied (white by day and in a sketch), so the figure's identity and its clock never change with the light.
+        .colorMultiply(life.light.color)
         .overlay(alignment: .topLeading) {
             Color.clear
                 .frame(width: anchor.width, height: anchor.height)
@@ -134,35 +156,15 @@ struct WatercolorFigureLayer: View {
                 .allowsHitTesting(false)
         }
         .position(x: box.midX, y: box.midY)
-    }
-}
-
-extension FigurePlacement {
-
-    /// The figure in a scene: `WatercolorArt.figureHeightShare` of the layout's figure box tall, its ground point on the ground
-    /// line at u (clamped to the line), or, where the family has no ground, the drawn figure's bounds centred in the layout's
-    /// figure box.
-    static func scene(_ layout: PlaceholderLayout, at position: Double) -> FigurePlacement {
-        let height = Double(layout.figureSize * WatercolorArt.figureHeightShare)
-        let unit: Double = FigurePartArt.figureHeight > 0 ? height / FigurePartArt.figureHeight : 0
-        guard layout.showsGround else {
-            let box: CGRect = layout.figureFrame(at: position)
-            let bounds: RigRect = FigurePartArt.restBounds
-            let center = CGPoint(x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2)
-            return FigurePlacement(
-                origin: CGPoint(x: Double(box.midX) - unit * center.x, y: Double(box.midY) - unit * center.y), pointsPerUnit: unit
-            )
+        // Picture 2: under the figure's parts, the pool of ground pigment this frame's pose leaves.
+        return ZStack(alignment: .topLeading) {
+            life.shadow(under: pose, at: position, layout: layout, body: figureBody?.body)
+            drawn
         }
-        return FigurePlacement(origin: layout.groundPoint(at: position), pointsPerUnit: unit)
     }
 }
 
 extension PlaceholderLayout {
-    /// The slope the pose source stands the figure on (degrees, rising to the right); level where there is no ground.
-    var figureSlopeDegrees: Double {
-        showsGround ? slopeRadians * 180 / .pi : 0
-    }
-
     /// Everywhere the watercolor figure can draw while it stands at `position` or walks `travel` (this layout's coordinates): its
     /// canvas (`WatercolorArt.figureCanvas`, which the drawing never leaves) where it stands, or at the segment's two ends. The
     /// ground is a straight line, so every canvas on the way lies inside those two. Where there is no ground it does not travel.

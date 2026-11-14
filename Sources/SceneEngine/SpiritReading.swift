@@ -10,6 +10,11 @@ import Foundation
 /// | `.unknown` | nil | nil | nil | nil | why no answer is used; the last expired answer's time |
 ///
 /// Text surfaces must say "estimated" for `.predicted` and must not call `.unknown` "steady" (the picture still uses the Steady vector).
+///
+/// Step C (SceneEngine 3.11.0, 10 November 2026): the figure draws the reading (`SceneParameters.spiritReading`). On a strain day the
+/// drawn reading is capped (`capped(at:)`, `SceneConstants.Scene.CurrentEnergy.strainCeiling`): `band` is then the ceiling and
+/// `uncappedBand` the band the policy gave; every other field is the policy's. `uncappedBand` is nil whenever the cap changed
+/// nothing, so a reading that was never capped encodes as before (the key is absent).
 public struct SpiritReading: Sendable, Equatable, Codable, Hashable {
 
     public enum Source: String, Sendable, Codable, Hashable, CaseIterable {
@@ -41,10 +46,12 @@ public struct SpiritReading: Sendable, Equatable, Codable, Hashable {
     public let noReport: NoReport?
     /// The newest expired answer's `observedAt` when `noReport == .expired`.
     public let lastReportAt: Date?
+    /// Step C: the policy's band when a strain day's ceiling lowered it (`capped(at:)`); nil otherwise.
+    public let uncappedBand: SpiritBand?
 
     public init(
         source: Source, band: SpiritBand? = nil, value: Int? = nil, observedAt: Date? = nil, expiresAt: Date? = nil,
-        noReport: NoReport? = nil, lastReportAt: Date? = nil
+        noReport: NoReport? = nil, lastReportAt: Date? = nil, uncappedBand: SpiritBand? = nil
     ) {
         self.source = source
         self.band = band
@@ -53,6 +60,21 @@ public struct SpiritReading: Sendable, Equatable, Codable, Hashable {
         self.expiresAt = expiresAt
         self.noReport = noReport
         self.lastReportAt = lastReportAt
+        self.uncappedBand = uncappedBand
+    }
+
+    /// The reading of a line-art frame or placeholder (LP4 design §5.4): no data is drawn, so text never calls it "steady".
+    public static let notAssessed = SpiritReading(source: .unknown, noReport: .notAssessed)
+
+    /// This reading never above `ceiling` (Step C's strain-day cap, plan row R3): a band with more energy than the ceiling becomes the
+    /// ceiling and keeps the policy's band in `uncappedBand`. Unknown readings, bands at or below the ceiling and a nil ceiling are
+    /// returned unchanged.
+    public func capped(at ceiling: SpiritBand?) -> SpiritReading {
+        guard let ceiling, let band, band.depth < ceiling.depth else { return self }
+        return SpiritReading(
+            source: source, band: ceiling, value: value, observedAt: observedAt, expiresAt: expiresAt, noReport: noReport,
+            lastReportAt: lastReportAt, uncappedBand: band
+        )
     }
 
     /// The render vector: the band's, or Steady when unknown (LP4-D6: unknown draws the neutral vector, only text says "not noted").
@@ -61,10 +83,10 @@ public struct SpiritReading: Sendable, Equatable, Codable, Hashable {
     }
 }
 
-/// How the figure's spirit is chosen (LP4 design §5.1). `.morningTier` is today's coupled mapping (spirit = this morning's status
-/// tier, the slope's tier) and the default everywhere; `.currentEnergy` reads `CurrentEnergyPolicy` instead. Switching production to
-/// `.currentEnergy` is Step C: an engine output change that waits for Roger's go (SceneEngine version, fingerprints, spec §1/§10.1/
-/// §10.2/§10.6, methods page, scene-element reference, strings).
+/// How the figure's spirit is chosen (LP4 design §5.1). `.morningTier` is the coupled mapping of SceneEngine 3.10.0 and earlier
+/// (spirit = this morning's status tier, the slope's tier), kept as the `SceneInputs` default and the rollback; `.currentEnergy` reads
+/// `CurrentEnergyPolicy` instead. Production composes with `.currentEnergy` since Step C (SceneEngine 3.11.0, 10 November 2026,
+/// Roger's go in `docs/plans/2026-11-10-picture-combinations-plan.md` §3): rolling back is the one argument of `SceneService.init`.
 public enum SpiritPolicy: String, Sendable, Codable, CaseIterable {
     case morningTier
     case currentEnergy

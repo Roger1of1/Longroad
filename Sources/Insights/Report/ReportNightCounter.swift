@@ -6,7 +6,9 @@ import VitalsCore
 ///
 /// - **7 日窗有效夜**：`rows[t−6...t]`（按行下标，占位行算一行、不算有效）里 SWC 带的有效夜——与 `SWCBand` 的 7 日均值同一口径
 ///  （检测器可用 = 已打分且非 WHOOP 校准夜、有 ln rMSSD——只有 SDNN 的表的夜是 ln SDNN（`FeatureRow.swcHRV`，车道 I T38 第二部分）、
-///   有效标签与 `EngineParameters.SWC.excludedLabels` 无交集；有效标签 = 行的标签 ∪ 引擎的事后改标，由调用方并进行里）。硬件更换下界不看：带在更换那一行重置、之后至少 14 个有效夜才重新建立，带建立时 7 日窗整段都在
+///   有效标签与 `EngineParameters.SWC.excludedLabels` 无交集；有效标签 = 行的标签 ∪ 引擎的事后改标，由调用方并进行里——since
+///   Insights 1.4.0 exactly the overrides of the engine's 7-night mean at the target, the target's own provisional EXOGENOUS
+///   included, `Ingestion.InsightsNightRows.nightCounts`）。硬件更换下界不看：带在更换那一行重置、之后至少 14 个有效夜才重新建立，带建立时 7 日窗整段都在
 ///   更换之后；带没建立时报告没有置信（haze 全），这个数用不到。
 /// - **累计有效 HRV 夜**（基线深度，「暂定」< 21）：库里到目标为止 recovery 已打分、非校准夜、HRV 为正的周期数——「有多少夜的 HRV 在学你的
 ///   范围」；标签排除只作用于 7 日窗（出行夜的读数照样是你的读数）。

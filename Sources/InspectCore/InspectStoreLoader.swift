@@ -165,6 +165,8 @@ public enum InspectStoreLoader {
         let issuedReadinessEvents = try await store.events(kind: IssuedReadiness.eventKind)
         let issuedReadiness = IssuedReadinessLog.records(in: issuedReadinessEvents)
         let shownWithoutRecord = shownCycleIDs.subtracting(issuedReadiness.map(\.cycleID.rawValue)).count
+        // The figure's daily age (shadow, 10 November 2026): the phone's records, one per cycle. Section 17.
+        let figureAgeEvents = try await store.events(kind: FigureAgeShadow.eventKind)
         var digests: [Int: WeeklyDigest] = [:]
         for event in try await store.events(kind: WeeklyDigest.eventKind) {
             if let digest = try? CanonicalJSON.decode(WeeklyDigest.self, from: event.detail) { digests[digest.weekIndex] = digest }
@@ -255,7 +257,9 @@ public enum InspectStoreLoader {
             undecodableTrialEventTimes: undecodableForecastTimes + undecodableCheckInTimes,
             issuedReadiness: issuedReadiness,
             issuedReadinessEventCount: issuedReadinessEvents.count,
-            shownCyclesWithoutIssuedReadiness: shownWithoutRecord
+            shownCyclesWithoutIssuedReadiness: shownWithoutRecord,
+            figureAgeShadows: FigureAgeShadowLog.records(in: figureAgeEvents),
+            figureAgeShadowEventCount: figureAgeEvents.count
         )
     }
 

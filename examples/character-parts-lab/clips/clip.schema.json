@@ -991,17 +991,28 @@
      "type": "number",
      "exclusiveMinimum": 0
     },
-    "gain": {
-     "type": "number"
+    "lag": {
+     "type": "number",
+     "minimum": 0
     },
-    "gainX": {
+    "gain": {
      "type": "number"
     },
     "limit": {
      "type": "number",
+     "minimum": 0,
+     "maximum": 60
+    },
+    "drag": {
+     "type": "number",
      "minimum": 0
     },
     "gravity": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "tie": {
      "type": "number",
      "minimum": 0,
      "maximum": 1
@@ -1012,9 +1023,6 @@
     "windFreq": {
      "type": "number",
      "minimum": 0
-    },
-    "windLag": {
-     "type": "number"
     },
     "mix": {
      "$ref": "#/$defs/mixKeys"

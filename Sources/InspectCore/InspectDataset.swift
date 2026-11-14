@@ -87,13 +87,17 @@ public struct InspectDataset: Sendable {
     /// be decoded was recorded (the analysis counts them by period). It reads `feelCheckIns` above for the energy answers and their
     /// entry surface.
     public let undecodableTrialEventTimes: [Date]
-    public var undecodableTrialEvents: Int { undecodableTrialEventTimes.count }
     /// EV-1: issued-readiness records, one per cycle (the earliest, `IssuedReadinessLog.records`), in issue order. Section 12.
     public let issuedReadiness: [IssuedReadiness]
     /// Every `issuedReadiness` event, including duplicates per cycle and undecodable ones. Section 12.
     public let issuedReadinessEventCount: Int
     /// Cycles with a `dailyReportShown` mark but no issued-readiness record (marked before EV-1, or the record was refused). Section 12.
     public let shownCyclesWithoutIssuedReadiness: Int
+    /// The figure's daily age as the phone's settlements recorded it (shadow, 10 November 2026), one per cycle (the earliest,
+    /// `FigureAgeShadowLog.records`), in recording order. Section 17.
+    public let figureAgeShadows: [FigureAgeShadow]
+    /// Every `figureAgeShadow` event, including duplicates per cycle and undecodable ones. Section 17.
+    public let figureAgeShadowEventCount: Int
 
     public init(
         cycles: [CycleRecord], sleeps: [SleepRecord], recoveries: [CycleID: RecoveryRecord],
@@ -113,8 +117,11 @@ public struct InspectDataset: Sendable {
         issuedForecasts: [IssuedForecast] = [], energyResponses: [EnergyResponse] = [],
         issuedForecastStorage: IssuedForecastStorage = IssuedForecastStorage(), feelCheckIns: [FeelCheckIn] = [],
         linkedCheckInLabelCount: Int = 0, undecodableTrialEventTimes: [Date] = [],
-        issuedReadiness: [IssuedReadiness] = [], issuedReadinessEventCount: Int = 0, shownCyclesWithoutIssuedReadiness: Int = 0
+        issuedReadiness: [IssuedReadiness] = [], issuedReadinessEventCount: Int = 0, shownCyclesWithoutIssuedReadiness: Int = 0,
+        figureAgeShadows: [FigureAgeShadow] = [], figureAgeShadowEventCount: Int = 0
     ) {
+        self.figureAgeShadows = figureAgeShadows
+        self.figureAgeShadowEventCount = figureAgeShadowEventCount
         self.issuedReadiness = issuedReadiness
         self.issuedReadinessEventCount = issuedReadinessEventCount
         self.shownCyclesWithoutIssuedReadiness = shownCyclesWithoutIssuedReadiness

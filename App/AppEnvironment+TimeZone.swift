@@ -51,6 +51,9 @@ extension AppEnvironment {
                 FeelAgreementJob(store: store, now: now),
                 // Research ST-3 follow-up (1 November 2026): SwiftData's change history older than a week.
                 StoreHistoryPruneJob(store: store, now: now),
+                // The data review's D3 (Roger, 9 November 2026): superseded engineRun and dailyReport rows, last, after every job
+                // that reads the event log.
+                SupersededEventPruneJob(store: store, defaults: defaults, now: now),
             ]
         )
     }

@@ -113,10 +113,10 @@ private struct MethodsPiecePreview: View {
                         .notebookText(.pageTitle)
                         .padding(.leading, NotebookMetrics.textLeading)
                 }
-                MethodsPiece(seed: MethodsPieces.section(9)) {
+                MethodsPiece(seed: MethodsPieces.section(10)) {
                     MethodsMarginRow(mark: .weatherCloudy) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(verbatim: "Weather  § 9")
+                            Text(verbatim: "Weather  § 10")
                                 .notebookText(.sectionCaption)
                             Text(verbatim: "How your forecast has done")
                                 .notebookText(.sectionTitle)

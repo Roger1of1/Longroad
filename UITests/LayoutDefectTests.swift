@@ -1,7 +1,8 @@
 import XCTest
 
 /// Layout defects of the Mac round of 2 November 2026 that the accessibility audit cannot see, because nothing is clipped: a
-/// word split across two lines, and the primary content of a screen pushed under the fold. Each test pins one of them at the
+/// word split across two lines, and the primary content of a screen pushed under the fold; and those of Roger's iPhone of
+/// 9 November 2026: a context squeezed letter by letter and pencil notes past their cards on Home's Notes. Each test pins one of them at the
 /// default text size, in English and Chinese, by element frames (XCUITest has no line count; locating is by `AccessibilityID`
 /// only, as in every UI test).
 ///
@@ -16,7 +17,7 @@ final class LayoutDefectTests: XCTestCase {
     /// A label is one line when it is less tall than this share of its 44-pt neighbour.
     private static let oneLineShare: CGFloat = 0.75
     /// The default text size, pinned so a simulator set to another size does not change what one line is.
-    private static let defaultContentSize = "UICTContentSizeCategoryL"
+    private static let defaultContentSize = LaunchScenario.ContentSize.large
     private static let languages = ["en", "zh-Hans"]
 
     /// Walk rhythm (`settings-rhythm` shots): every row's name and minutes on one line beside the stepper. The sample scene keeps
@@ -65,6 +66,73 @@ final class LayoutDefectTests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// Home's Notes as Roger's iPhone 17 Pro lays them out (TestFlight 1567.2, 9 November 2026: Display Zoom, a 320-pt layout, at
+    /// one text size above the default; `home-moreZoomed` shots), with the longest values (`homeLongValues`). There "Slept 6 h 43
+    /// min" stood beside the chevron as a column of letters and the pencil notes ran past their cards. Each card keeps its text:
+    /// - **Inside the card:** no ink in the strip of pad between a card's trailing edge and the layout's (`ScreenPixels.inkWidth`):
+    ///   before the fix "Your usual" reached 8 pt and "Then cloudy" 16 pt past their cards here (English; Chinese has no notes).
+    /// - **No letter column:** today's road is less than `oneMoreLine` taller than the slope's card, so "Slept 10 h 43 min" sits on
+    ///   one line (under the value); squeezed beside the mark into a few points it would stack five lines or more.
+    @MainActor
+    func testHomeNotesStayOnTheirCards() {
+        continueAfterFailure = true
+        for language in Self.languages {
+            var scenario = LaunchScenario(
+                .homeLongValues, language: language, contentSize: LaunchScenario.ContentSize.extraLarge, appearance: .light,
+                screen: "homeMore"
+            )
+            scenario.extraArguments = LaunchScenario.zoomedLayout
+            let app = AppLaunch.launch(scenario)
+            XCTAssertTrue(
+                AppLaunch.element(AccessibilityID.Scene.bodyAgeReveal, in: app).waitForExistence(timeout: AppLaunch.timeout), language
+            )
+            // Notes opening scrolls the verdict's card up a moment after it appears (150 ms, then a 0.35 s ease-out).
+            AppLaunch.settle(1.5)
+            let strip = AppLaunch.element(AccessibilityID.Scene.bottomLinks, in: app)
+            let fold: CGFloat = strip.exists ? strip.frame.minY : app.frame.maxY
+            guard let pixels = ScreenPixels(screenOf: app) else {
+                XCTFail("\(language): no screen shot to measure")
+                app.terminate()
+                continue
+            }
+            var heights: [String: CGFloat] = [:]
+            for name in ["slope", "weather", "road"] {
+                let entry = AppLaunch.element(AccessibilityID.Scene.entry(name), in: app)
+                guard entry.exists else {
+                    XCTFail("\(language): no \(name) card")
+                    continue
+                }
+                let frame: CGRect = entry.frame
+                heights[name] = frame.height
+                let top: CGFloat = max(frame.minY, app.frame.minY)
+                let bottom: CGFloat = min(frame.maxY, fold)
+                guard bottom - top > 20 else { continue }
+                // The pad right of the card: from just past its edge to the layout's edge (the entry spans the layout's width).
+                let pad = CGRect(
+                    x: frame.maxX - Self.cardInset + Self.edgeAllowance, y: top,
+                    width: Self.cardInset - Self.edgeAllowance - 1, height: bottom - top
+                )
+                let ink: CGFloat = pixels.inkWidth(in: pad)
+                XCTAssertEqual(ink, 0, "\(language): ink across \(ink) pt of the pad right of the \(name) card")
+            }
+            if let slope = heights["slope"], let road = heights["road"] {
+                XCTAssertLessThan(
+                    road, slope + Self.oneMoreLine,
+                    "\(language): today's road is \(road) pt tall, the slope's card \(slope): \"Slept\" wraps beside the mark"
+                )
+            }
+            app.terminate()
+        }
+    }
+
+    /// A Notes card's trailing edge is this far inside its entry (`NotebookMetrics.pieceInset`), and its drawn edge may wander
+    /// this far past that line.
+    private static let cardInset: CGFloat = 16
+    private static let edgeAllowance: CGFloat = 3
+    /// How much taller than the slope's card today's road may be at the pinned size: about one line of its context and the
+    /// slope's eyebrow wrapping or not (each about 20 pt), well short of the five lines or more of a squeezed context.
+    private static let oneMoreLine: CGFloat = 40
 
     /// Home in a focus session (`focus`, `segmentRating` shots): the session entry, with its timer shape, is on screen above the
     /// actions strip without the person scrolling.

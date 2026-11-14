@@ -9,6 +9,10 @@ import Foundation
 /// `eveningSubtitle` 为 nil（旧快照）时与 3.2.0 逐位相同。
 /// 3.9.0: the snapshot's `basePostureTimeline` gives the posture where no session interval applies (change points: the latest
 /// interval started), and its starts are entry times; without it (nil) the expansion is bitwise as 3.8.0.
+/// 3.11.0 (LP4 Step C): a snapshot whose base carries a spirit reading (composed under `.currentEnergy`) and its current-energy inputs
+/// draws the reading at each entry's time (`CurrentEnergyInputs.drawnReading(at:)`: an answer's end, a predicted change, the scene
+/// day's end), and those instants are entry times (`CurrentEnergyInputs.changeTimes`), so the spirit changes on time with the app
+/// asleep. A base without a reading (`.morningTier`, older snapshots) keeps its spirit for the whole expansion, bitwise as 3.10.0.
 /// 相邻两条参数与标志都相同的后一条去掉（WidgetKit 重画同一张画没有意义），总数封顶 `SceneConstants.Scene.Timeline.maxEntries`。
 public enum SceneTimelineBuilder {
 
@@ -48,13 +52,23 @@ public enum SceneTimelineBuilder {
     ) -> SceneParameters {
         let base = snapshot.base
         let position = position(at: time, base: base, intervals: intervals, origin: snapshot.generatedAt)
+        let reading = spiritReading(at: time, snapshot: snapshot)
         return base.replacing(
             weather: weather(at: time, base: base, transitions: snapshot.weatherTimeline),
             posture: posture(at: time, base: base, intervals: intervals, baseIntervals: baseIntervals),
             position: position,
             projectedPosition: SceneComposer.visibleProjection(base.projectedPosition, position: position),
-            subtitle: subtitle(at: time, snapshot: snapshot)
+            subtitle: subtitle(at: time, snapshot: snapshot),
+            spirit: reading?.spirit ?? base.spirit,
+            spiritReading: reading ?? base.spiritReading
         )
+    }
+
+    /// 3.11.0: the drawn spirit reading at `time` when the snapshot follows current energy (its base carries a reading and the
+    /// snapshot its inputs); nil otherwise (the base's spirit holds).
+    static func spiritReading(at time: Date, snapshot: SceneSnapshot) -> SpiritReading? {
+        guard snapshot.base.spiritReading != nil, let inputs = snapshot.currentEnergyInputs else { return nil }
+        return inputs.drawnReading(at: time)
     }
 
     /// 字幕行：`eveningEntryAt` 起（含）用 `eveningSubtitle`，它为 nil 或还没到 20:00 时沿用基参数的。The subtitle of
@@ -112,9 +126,10 @@ public enum SceneTimelineBuilder {
     /// 已走完的段会被加第二遍、进行中段的已过部分也会重复，小人前跳。所以只累积 origin 之后的部分。
     /// 快照在区间开始之前生成（会话开始时写的快照）走原公式：已结束段整段 Δu、进行中段 Δu × 已过比例——与不设原点逐位相同。
     /// Ruling: no accumulation while the figure is sketched (`figureSketch`). Δu is the rhythm table's expected steps, not measured
-    /// ones, so a placeholder figure must not move on expectation. The figure sits at the start only for low watch wear or missing
-    /// steps; body-age calibration also sets `figureSketch` while its composed position is real, so this guard freezes Δu for
-    /// calibrating users too (ui-scene-elements.md open item 8; LP5 audit gap G6, fix planned with LP4's scene contract).
+    /// ones, so a placeholder figure must not move on expectation. Since SceneEngine 3.10.0 (9 November 2026) the composer sketches
+    /// the figure only when the picture has none of today's data, where it sits at u = 0; body-age calibration and low watch wear no
+    /// longer set the flag, so a calibrating user's figure walks during a walking segment (closes ui-scene-elements.md open item 8 and
+    /// LP5 audit gap G6). Snapshots written before 3.10.0 keep the old flags and expand as they did.
     static func position(at time: Date, base: SceneParameters, intervals: [PostureInterval], origin: Date) -> Double {
         guard !base.sketch.contains(.figureSketch) else { return base.position }
         var position = base.position
@@ -160,15 +175,30 @@ public enum SceneTimelineBuilder {
         if let ageLineUntil = snapshot.ageLineUntil {
             times.insert(ageLineUntil)
         }
+        if snapshot.base.spiritReading != nil, let inputs = snapshot.currentEnergyInputs {
+            times.formUnion(inputs.changeTimes(from: from, until: until))
+        }
         return times.filter { $0 >= from && $0 <= until }.sorted()
     }
 }
 
 extension SceneParameters {
 
-    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行，其余字段原样。
+    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行，其余字段原样（`spiritReading` and `figureAge` included: the age is set once
+    /// each morning and nothing in the day's expansion moves it）。
     func replacing(
         weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String
+    ) -> SceneParameters {
+        replacing(
+            weather: weather, posture: posture, position: position, projectedPosition: projectedPosition, subtitle: subtitle,
+            spirit: spirit, spiritReading: spiritReading
+        )
+    }
+
+    /// The same, with the spirit and its reading as well (3.11.0, the expansion of a snapshot that follows current energy).
+    func replacing(
+        weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String, spirit: Spirit,
+        spiritReading: SpiritReading?
     ) -> SceneParameters {
         SceneParameters(
             slopeTier: slopeTier,
@@ -183,7 +213,9 @@ extension SceneParameters {
             figureOpacity: figureOpacity,
             subtitle: subtitle,
             ageLine: ageLine,
-            sceneVersion: sceneVersion
+            sceneVersion: sceneVersion,
+            spiritReading: spiritReading,
+            figureAge: figureAge
         )
     }
 }

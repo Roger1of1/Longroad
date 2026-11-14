@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 
 /// 浮点断言（阶段 3 计划 Global Constraints：容差显式写出）。

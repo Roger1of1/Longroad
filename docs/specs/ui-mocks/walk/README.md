@@ -16,7 +16,7 @@ the parameter sets are in [`walk-variants.json`](../../../../examples/character-
 
 | File | What | Size |
 | --- | --- | --- |
-| `walk-review.html` | Self-contained page: the three side by side at app scale (the figure 110 pt tall, as on Home) or one close-up that follows the figure; watercolor or plain background; 5° or level; normal, half or quarter speed. Captions in Chinese. | 1.75 MB |
+| `walk-review.html` | Self-contained page: the three side by side at app scale (the figure 110 pt tall, as on Home) or one close-up that follows the figure; watercolor or plain background; 5° or level; normal, half or quarter speed. Captions in Chinese. Rebuilt on 12 November 2026 with `build.py --review` (it inlines today's rig and art; the GIFs are the 28 October renders). | 2.5 MB |
 | `walk-ABC.gif` | The three side by side at app scale, starting together; C arrives first. 7.0 s, 30 fps. | 1.5 MB |
 | `walk-A.gif`, `walk-B.gif`, `walk-C.gif` | One variant each at 1.5× app scale, walking once across a Home-shaped picture. 7.4 s, 6.5 s, 5.2 s, 30 fps. | 1.1–1.4 MB each |
 
@@ -45,7 +45,7 @@ rim and recess on the pad.
 | File | What | Size |
 | --- | --- | --- |
 | `app-walk-C.gif` | Home's normal state (young body, Steady, the gentle 5° slope) at 1.5× app scale, the figure walking in place at u = 0.62 as on Home (Home keeps the figure at its place on the hill; only a focus walk moves it along). 65 frames at 30 fps, two cycles of C; the secondary motion's beat does not repeat exactly, so the loop's seam may show a small jump. Re-rendered on 30 October 2026 from the current code (the eye white under the features while walking). | 0.65 MB |
-| `render-rest.png` | The illustrator's drawn pose (`RestPoseProvider`, which the app still draws for standing, running, reading and resting) on Home's picture, light and dark, @2x. Re-rendered on 30 October 2026: the drawn pose now stands with its hip over the ground point, as the walk does (`FigureOrigin`), 4 pt further back than before. | 0.7 MB |
+| `render-rest.png` | The illustrator's drawn pose (`RestPoseProvider`, which the app drew on 30 October for standing, running, reading and resting; since then each posture plays the rig: the breath, the run, the ground seat) on Home's picture, light and dark, @2x. Re-rendered on 30 October 2026: the drawn pose now stands with its hip over the ground point, as the walk does (`FigureOrigin`), 4 pt further back than before. | 0.7 MB |
 
 ```sh
 tools/figure-rig/app-probe/run.sh export /tmp/walk-poses.json 65

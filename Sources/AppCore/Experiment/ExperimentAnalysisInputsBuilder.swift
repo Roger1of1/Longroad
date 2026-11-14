@@ -100,15 +100,10 @@ public enum ExperimentAnalysisInputsBuilder {
 
     /// 一夜输出在分析时的有效标签（类型注释 `dayLabels`）：`labels` 去掉 R1a 当夜的临时 EXOGENOUS，并上 `relabels[dayIndex]`。
     /// EXOGENOUS 只由急性层产生（R1a 的临时掩码与 R1b 的改标），所以去掉它不会误删行本身的标签。
+    /// Since 9 November 2026 the engine's own rule, `DailyEngineOutput.persistentLabels(relabel:)` (the same steps), which Insights'
+    /// rows use too (engines review E1).
     public static func effectiveLabels(_ output: DailyEngineOutput, relabels: [Int: ContextLabel]) -> Set<ContextLabel> {
-        var labels = output.labels
-        if output.acute == .exogenousSingleNight {
-            labels.remove(.exogenous)
-        }
-        if let relabel = relabels[output.dayIndex] {
-            labels.insert(relabel)
-        }
-        return labels
+        output.persistentLabels(relabel: relabels[output.dayIndex])
     }
 
     /// `date` 所在的引擎行（类型注释「单元的分析行」，R4-C-3）：真实周期或占位行，与 `FeatureRowBuilder` 同一规则

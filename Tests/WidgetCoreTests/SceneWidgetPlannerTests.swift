@@ -29,7 +29,7 @@ struct SceneWidgetPlannerTests {
         #expect(SceneWidgetPlanner.horizon(after: Fixture.at(hour: 4), calendar: calendar) == Fixture.at(day: 1, hour: 4))
     }
 
-    @Test("条目从 now 到次日 04:00 且末条策略 atEnd：首条是现在，末条是 04:00 的过期占位，中间是天气转换")
+    @Test("条目从 now 到次日 04:00 且末条策略 atEnd：首条是现在，末条是 04:00 的过期占位，中间是天气转换 and the evening's light")
     func entriesSpanNowToHorizonWithAtEnd() {
         let now = Fixture.at(hour: 10.1)
         let snapshot = Fixture.snapshot(weather: [
@@ -43,8 +43,12 @@ struct SceneWidgetPlannerTests {
         #expect(timeline.entries.first?.date == now)
         #expect(timeline.entries.last?.date == Fixture.at(day: 1, hour: 4))
         #expect(timeline.entries.last?.placeholder == .stale)
-        #expect(timeline.entries.map(\.date) == [now, Fixture.at(hour: 12), Fixture.at(hour: 15), Fixture.at(day: 1, hour: 4)])
-        #expect(timeline.entries.dropLast().map(\.parameters.weather) == [.clear, .cloudy, .rain])
+        #expect(
+            timeline.entries.map(\.date)
+                == [now, Fixture.at(hour: 12), Fixture.at(hour: 15)] + Fixture.eveningLight() + [Fixture.at(day: 1, hour: 4)]
+        )
+        #expect(timeline.entries.prefix(3).map(\.parameters.weather) == [.clear, .cloudy, .rain])
+        #expect(timeline.entries.dropFirst(3).dropLast().allSatisfy { $0.parameters.weather == .rain }, "the light keeps the weather")
         #expect(timeline.entries.dropLast().allSatisfy { $0.placeholder == nil })
     }
 
@@ -52,8 +56,11 @@ struct SceneWidgetPlannerTests {
     func eveningEntryDedupedStillAnchorsAtHorizon() {
         let timeline = plan(Fixture.snapshot())
 
-        #expect(timeline.entries.count == 2, "展开器去掉了与前一条相同的 20:00，只剩现在一条；锚点补在 04:00")
-        #expect(timeline.entries.map(\.date) == [Fixture.at(hour: 10.1), Fixture.at(day: 1, hour: 4)])
+        // The expander drops the 20:00 entry that equals the one before; the evening's light (D-UI-17) has its own entries,
+        // 20:00 among them, and the anchor is at 04:00.
+        #expect(timeline.entries.map(\.date) == [Fixture.at(hour: 10.1)] + Fixture.eveningLight() + [Fixture.at(day: 1, hour: 4)])
+        #expect(timeline.entries.dropLast().allSatisfy { $0.parameters == timeline.entries[0].parameters })
+        #expect(timeline.entries.last?.placeholder == .stale)
         #expect(timeline.policy == .atEnd)
     }
 
@@ -62,6 +69,43 @@ struct SceneWidgetPlannerTests {
         let snapshot = Fixture.snapshot(generatedAt: Fixture.at(day: 1, hour: 1), eveningEntryAt: nil)
         let timeline = plan(snapshot, now: Fixture.at(day: 1, hour: 1.5))
         #expect(timeline.entries.last?.date == Fixture.at(day: 1, hour: 4))
+        #expect(timeline.entries.map(\.date) == [Fixture.at(day: 1, hour: 1.5), Fixture.at(day: 1, hour: 4)], "night: no light")
+    }
+
+    // MARK: - The light (D-UI-17)
+
+    @Test("The light's entries: the twilights' half hours only, none by day; identical neighbours by day are still one entry")
+    func lightMomentsOnlyInTheTwilights() {
+        let calendar = Fixture.calendar
+        #expect(SceneDaylight.moments(after: Fixture.at(hour: 8), before: Fixture.at(hour: 16.4), calendar: calendar).isEmpty)
+        #expect(SceneDaylight.moments(after: Fixture.at(hour: 10.1), before: Fixture.at(day: 1, hour: 4), calendar: calendar)
+            == Fixture.eveningLight())
+        let morning = SceneDaylight.moments(
+            after: Fixture.at(day: 1, hour: 4), before: Fixture.at(day: 1, hour: 12), calendar: calendar
+        )
+        #expect(morning == Fixture.morningLight(day: 1))
+
+        // A weather change inside the evening keeps its own time; the light's entries around it stay.
+        let snapshot = Fixture.snapshot(weather: [WeatherTransition(at: Fixture.at(hour: 18.25), weather: .cloudy)])
+        let dates = plan(snapshot).entries.map(\.date)
+        let expected: [Date] = ([Fixture.at(hour: 10.1), Fixture.at(hour: 18.25)] + Fixture.eveningLight()).sorted()
+        #expect(dates == expected + [Fixture.at(day: 1, hour: 4)])
+    }
+
+    @Test("The light's entries fill only the room left under the cap with the anchor, the earliest first")
+    func lightMomentsRespectTheCap() {
+        let max = SceneConstants.Scene.Timeline.maxEntries
+        let busy = (0..<(max - 3)).map { Fixture.at(hour: 10.2 + Double($0) * 0.1) }
+        let times = SceneWidgetPlanner.withLightMoments(
+            busy, now: Fixture.at(hour: 10.1), horizon: Fixture.at(day: 1, hour: 4), calendar: Fixture.calendar
+        )
+        #expect(times.count == max - 1, "room for the anchor")
+        #expect(Array(times.suffix(2)) == Array(Fixture.eveningLight().prefix(2)))
+
+        let full = (0..<(max - 1)).map { Fixture.at(hour: 10.2 + Double($0) * 0.1) }
+        #expect(SceneWidgetPlanner.withLightMoments(
+            full, now: Fixture.at(hour: 10.1), horizon: Fixture.at(day: 1, hour: 4), calendar: Fixture.calendar
+        ) == full)
     }
 
     @Test("过了有效期只给一条过期占位、不自己再要（等 app 写今天的快照）")
@@ -153,7 +197,7 @@ struct SceneWidgetPlannerTests {
         let now = Fixture.at(hour: 10.1)
         let timeline = plan(Fixture.snapshot(), flag: now.addingTimeInterval(SceneConstants.Scene.ageLineDuration), now: now)
 
-        #expect(timeline.entries.count == 3)
+        #expect(timeline.entries.count == 3 + Fixture.eveningLight().count, "now, 3 s later, the evening's light, the anchor")
         #expect(timeline.entries[0].date == now)
         #expect(timeline.entries[0].showsAgeLine)
         #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12, language: .zhHans) == .ageLine("比实际 −3 岁 (35–39)"))
@@ -183,6 +227,75 @@ struct SceneWidgetPlannerTests {
         let now = Fixture.at(hour: 10.1)
         let timeline = plan(Fixture.snapshot(base: Fixture.base(ageLine: "校准中")), flag: now.addingTimeInterval(3), now: now)
         #expect(timeline.entries[0].caption(maxSubtitleCharacters: 12, language: .zhHans) == .ageLine("校准中"))
+    }
+
+    @Test("LP4 Step C: the widget changes the spirit on time with the app asleep (an answer's end, a predicted change), with the age line hidden too; placeholders are not assessed")
+    func spiritChangesOnTime() {
+        let report = CurrentEnergyReport(
+            value: 5, observedAt: Fixture.at(hour: 9.5), availableAt: Fixture.at(hour: 9.5), surface: "app", questionVersion: 1,
+            recordID: "r1"
+        )
+        let inputs = CurrentEnergyInputs(
+            reports: [report], knownSleepStarts: [], horizon: Fixture.at(day: 1, hour: 4),
+            predicted: [SpiritTransition(at: Fixture.at(hour: 7), band: .steady), SpiritTransition(at: Fixture.at(hour: 18), band: .low)]
+        )
+        let drawn = inputs.drawnReading(at: Fixture.at(hour: 10))
+        let plain = Fixture.base()
+        let base = SceneParameters(
+            slopeTier: plain.slopeTier, position: plain.position, projectedPosition: plain.projectedPosition, weather: plain.weather,
+            body: plain.body, spirit: drawn.spirit, posture: plain.posture, keyframePhase: plain.keyframePhase, sketch: plain.sketch,
+            figureOpacity: plain.figureOpacity, subtitle: plain.subtitle, ageLine: plain.ageLine, sceneVersion: plain.sceneVersion,
+            spiritReading: drawn
+        )
+        let snapshot = SceneSnapshot(
+            base: base, generatedAt: Fixture.at(hour: 10), weatherTimeline: [], postureTimeline: [], eveningEntryAt: Fixture.at(hour: 20),
+            ageLineUntil: nil, eveningSubtitle: nil, currentEnergyInputs: inputs
+        )
+        for hides in [false, true] {
+            let timeline = SceneWidgetPlanner.timeline(
+                snapshot: snapshot, focus: nil, ageLineFlagUntil: nil, hidesAgeLine: hides, now: Fixture.at(hour: 10.1),
+                calendar: Fixture.calendar
+            )
+            let spiritAt: (Double) -> SpiritBand? = { hour in
+                timeline.entries.last { $0.date <= Fixture.at(hour: hour) }?.parameters.spiritReading?.band
+            }
+            #expect(timeline.entries.contains { $0.date == Fixture.at(hour: 12.5) }, "the answer's end, \(hides)")
+            #expect(timeline.entries.contains { $0.date == Fixture.at(hour: 18) }, "the predicted change, \(hides)")
+            #expect(spiritAt(11) == .high && spiritAt(13) == .steady && spiritAt(19) == .low, "\(hides)")
+            #expect(timeline.entries.first { $0.date == Fixture.at(hour: 12.5) }?.parameters.spirit == SpiritBand.steady.spirit)
+        }
+        #expect(SceneWidgetPlaceholder.parameters.spiritReading == .notAssessed)
+    }
+
+    @Test("The daily age (SceneEngine 3.12.0): every planned entry carries the snapshot's age, with the age line hidden too; placeholders none, the 04:00 anchor too")
+    func plannerCarriesTheDaysAge() {
+        let plain = Fixture.base()
+        let base = SceneParameters(
+            slopeTier: plain.slopeTier, position: plain.position, projectedPosition: plain.projectedPosition, weather: plain.weather,
+            body: plain.body, spirit: plain.spirit, posture: plain.posture, keyframePhase: plain.keyframePhase, sketch: plain.sketch,
+            figureOpacity: plain.figureOpacity, subtitle: plain.subtitle, ageLine: plain.ageLine, sceneVersion: plain.sceneVersion,
+            spiritReading: plain.spiritReading, figureAge: .old
+        )
+        let snapshot = SceneSnapshot(
+            base: base, generatedAt: Fixture.at(hour: 10), weatherTimeline: [WeatherTransition(at: Fixture.at(hour: 13), weather: .cloudy)],
+            postureTimeline: Fixture.readingPostures(from: Fixture.at(hour: 11)), eveningEntryAt: Fixture.at(hour: 20), ageLineUntil: nil,
+            eveningSubtitle: nil
+        )
+        for hides in [false, true] {
+            let timeline = SceneWidgetPlanner.timeline(
+                snapshot: snapshot, focus: nil, ageLineFlagUntil: nil, hidesAgeLine: hides, now: Fixture.at(hour: 10.1),
+                calendar: Fixture.calendar
+            )
+            // The planned entries draw the day's age; the anchor at the horizon is the stale placeholder's line art, which draws
+            // none (it is not this snapshot's picture any more).
+            let planned: [SceneWidgetEntry] = timeline.entries.filter { $0.placeholder == nil }
+            #expect(planned.count > 1, "\(hides)")
+            #expect(planned.allSatisfy { $0.parameters.figureAge == .old }, "\(hides)")
+            #expect(timeline.entries.last?.placeholder == .stale && timeline.entries.last?.parameters.figureAge == nil, "\(hides)")
+            #expect(planned.count == timeline.entries.count - 1, "only the anchor is a placeholder, \(hides)")
+        }
+        #expect(SceneWidgetPlaceholder.parameters.figureAge == nil)
+        #expect(SceneWidgetEntry.gallery(at: Fixture.at(hour: 10)).parameters.figureAge == nil)
     }
 
     @Test("同一快照两次展开逐条相同（确定性）")

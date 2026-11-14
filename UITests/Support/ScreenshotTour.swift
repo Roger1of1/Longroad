@@ -3,8 +3,8 @@ import Foundation
 /// 截图巡览的站点与组合（阶段 6 Task 13）：每一站 = 一种启动场景 + DEBUG 直达（`-DVScreen` / `-DVStep`）+ 必要时在 `tapRoot` 那一页上
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
-/// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 现在约 161 次启动（2 × 78 站 + 5 张英文深色；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍，定了字号的站如 `home-moreLong` 按自己的字号拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
+/// 现在约 172 次启动（2 × 80 站 + 6 张英文深色 + the 3 English-only sky stops in light and dark, `skyStops`；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
 enum ScreenshotTour {
@@ -32,10 +32,16 @@ enum ScreenshotTour {
         /// 只按这一种深浅拍（nil = 跟组合走）。缺省巡览只有浅色，给了 `.dark` 的站在缺省巡览里按深色拍；全矩阵本来就有两种深浅，
         /// 这样的站不拍（同一屏跟组合走的那一站已按这种深浅拍过），不重复。
         var appearance: LaunchScenario.Appearance?
+        /// Only at this text size (nil: the variant's). A stop pinned to a size is taken once per language and appearance, in the
+        /// variants of the default size (the full matrix's AX3 variants would only repeat it).
+        var size: Variant.Size?
         /// 另加的启动参数（如落点卡片换成负荷提醒的 `-DVLanding acute`）。
         var arguments: [String] = []
         /// 缺省的浅色两种语言之外，再拍一张英文深色（D-UI-10 第 21 条：首页、一个详情页与结束弹层的深色；全矩阵本来就有深色，不重复拍）。
         var alsoDark: Bool = false
+        /// English only: a stop about the picture rather than the words (the light through the day, D-UI-17), so the Chinese
+        /// launches would only repeat it. With `alsoDark` it is taken in English light and English dark.
+        var englishOnly: Bool = false
     }
 
     struct Variant {
@@ -48,28 +54,45 @@ enum ScreenshotTour {
 
         enum Size: String {
             case standard = "default"
+            /// One step above the default: the text size of Roger's iPhone (9 November 2026).
+            case xLarge = "xL"
+            /// The largest standard size, the last one with Home's pencil notes.
+            case xxxLarge = "xxxL"
             case ax3 = "AX3"
+
+            /// `-UIPreferredContentSizeCategoryName`'s value (nil: the simulator's own, the default).
+            var contentSize: String? {
+                switch self {
+                case .standard: nil
+                case .xLarge: LaunchScenario.ContentSize.extraLarge
+                case .xxxLarge: LaunchScenario.ContentSize.extraExtraExtraLarge
+                case .ax3: LaunchScenario.ContentSize.accessibility3
+                }
+            }
         }
 
         let language: Language
         let appearance: LaunchScenario.Appearance
         let size: Size
 
-        /// `<语言>_<深浅>_<字号>`（深浅是这一站实际拍的那一种）。
+        /// `<语言>_<深浅>_<字号>`（深浅与字号是这一站实际拍的那一种）。
         func suffix(for stop: Stop) -> String {
-            [language.rawValue, (stop.appearance ?? appearance).rawValue, size.rawValue].joined(separator: "_")
+            [language.rawValue, (stop.appearance ?? appearance).rawValue, (stop.size ?? size).rawValue].joined(separator: "_")
         }
 
         /// 这一组拍不拍这一站：定了深浅的站只在缺省巡览里拍（缺省只有浅色组）；全矩阵本来就有两种深浅，同一屏跟组合走的那一站已经拍到，不重复。
+        /// A stop pinned to a text size is taken in the default-size variants only; an English-only stop is not taken in the other
+        /// languages.
         func includes(_ stop: Stop) -> Bool {
-            stop.appearance == nil || !ScreenshotTour.runsFullMatrix
+            (stop.appearance == nil || !ScreenshotTour.runsFullMatrix) && (stop.size == nil || size == .standard)
+                && (!stop.englishOnly || language == .en)
         }
 
         func scenario(for stop: Stop) -> LaunchScenario {
             var scenario = LaunchScenario(
                 stop.scenario,
                 language: language == .zhHans ? "zh-Hans" : "en",
-                contentSize: size == .ax3 ? "UICTContentSizeCategoryAccessibilityXXXL" : nil,
+                contentSize: (stop.size ?? size).contentSize,
                 appearance: stop.appearance ?? appearance,
                 screen: stop.screen,
                 step: stop.step,
@@ -119,11 +142,11 @@ enum ScreenshotTour {
     /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层读书与运动两种 / 落点卡片两种 / 打卡浅深两张）、Field Notebook 的首页各状态与四个详情页、
     /// 引导七页与几种状态（价值说明的三排、健康页的「About you」、Apple Watch 路、已连 WHOOP、一键登录、选地区）、付费墙、设置根与各子页（含选地区与删除确认两个弹层）、
     /// 方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场在 UI 测试里没有心率桶，只有一格）。
-    static let stops: [Stop] = sceneStops + homeStops + onboardingStops + [
+    static let stops: [Stop] = sceneStops + homeStops + skyStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
         Stop(name: "methods", scenario: .unlockedWithHistory, screen: "methods", anchor: AccessibilityID.Methods.screen),
-        // § 9 记分卡（首页样例场景有一份记分卡：三条横条与结论）与紧跟的 § 10「身体年龄怎么算」（样稿 `p-meth2`）。
+        // § 10 记分卡（首页样例场景有一份记分卡：三条横条与结论）与紧跟的 § 11「身体年龄怎么算」（样稿 `p-meth2` 的 § 9、§ 10）。
         Stop(name: "methods-scorecard", scenario: .homeCalibrated, screen: "methodsScorecard", anchor: AccessibilityID.Methods.forecastScorecard),
         Stop(name: "experiment", scenario: .unlockedWithHistory, screen: "experiment", anchor: AccessibilityID.Methods.experimentStatus),
     ] + publicStops + betaStops + exampleStops
@@ -202,6 +225,19 @@ enum ScreenshotTour {
         Stop(name: "home-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.chromeLine),
         Stop(name: "home-appleWatchOnly", scenario: .homeAppleWatchOnly, anchor: AccessibilityID.Scene.chromeLine),
         Stop(name: "home-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary),
+        // Notes with their longest values (9 November 2026; Roger's iPhone squeezed "Slept 6 h 43 min" letter by letter and drew
+        // "Your usual" and "Then cloudy" past their cards). `home-moreZoomed` is his phone's layout: 320 pt wide (Display Zoom,
+        // `-DVLayoutWidth`) at one size above the default, light and dark (his phone is dark); `home-moreLong` the largest
+        // standard size on the full width. Each card holds its text: the context under the value when it does not fit beside
+        // the mark, the pencil note under the mark when it does not fit beside it.
+        Stop(
+            name: "home-moreZoomed", scenario: .homeLongValues, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal,
+            size: .xLarge, arguments: LaunchScenario.zoomedLayout, alsoDark: true
+        ),
+        Stop(
+            name: "home-moreLong", scenario: .homeLongValues, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal,
+            size: .xxxLarge
+        ),
         Stop(name: "detail-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"), alsoDark: true),
         Stop(name: "detail-weather", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather")),
         Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.page("bodyAge")),
@@ -215,7 +251,25 @@ enum ScreenshotTour {
         ),
         Stop(name: "detail-road", scenario: .homeCalibrated, screen: "detailRoad", anchor: AccessibilityID.Detail.page("road")),
         Stop(name: "detail-firstRun", scenario: .homeFirstRun, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope")),
+        // The figure's daily age (phase 2, 11 November 2026): Home on an old-timer's day (the summary line leads with it; DEBUG
+        // the old level is the illustrator's older man with his cane) and the "Today's age" page with its week strip, light and dark.
+        Stop(name: "home-oldTimer", scenario: .homeOldTimer, anchor: AccessibilityID.Scene.summary, alsoDark: true),
+        Stop(
+            name: "detail-figureAge", scenario: .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek,
+            alsoDark: true
+        ),
     ]
+
+    /// The picture's light through the day (D-UI-17, Roger, 9 November 2026: "按真实时间"): Home on the calm sample day (clear
+    /// at the launch moment) with the app's clock at 09:00, 18:00 and 22:00 local, in English light and dark (six launches). The
+    /// day's painting, the sunset and the night with its moon; the tour's other stops stand at 10:30 (`LaunchScenario.clockPin`).
+    private static let skyStops: [Stop] = ["09:00", "18:00", "22:00"].map { time in
+        Stop(
+            name: "home-sky" + time.replacingOccurrences(of: ":", with: ""), scenario: .homeCalibrated,
+            anchor: AccessibilityID.Scene.summary, arguments: ["-DVClock", "2026-10-15T" + time + ":00"], alsoDark: true,
+            englishOnly: true
+        )
+    }
 
     /// 引导的七页（`OnboardingStep` without `profile`, which is a section of the Health page since 23 October 2026; `whoopWrites`
     /// 经 `-DVStep` 直达时照样显示；`onboarding-whoop` 是新装时开发者凭据的字段——正式版本来的连接方式）与 Field Notebook 引导的几种状态

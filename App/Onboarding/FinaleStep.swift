@@ -6,7 +6,7 @@ import SwiftUI
 /// 一条路的时间线（`OnboardingRoadTimeline`：页边栏里一条虚线的路，每一站一个圆点，「明早」那一站是钢笔蓝的实心点，旁边一处铅笔旁注「See you then」）——
 ///
 /// 1. 明天早上（印明天的日期）：第一张画随明早的数据到（来源中立，R-P6-36：等的是数据，不是某块表的打分）。
-/// 2. 前几周（校准期间）：小人保持线稿，路上的位置从第一天起跟着步数。
+/// 2. 前几周（校准期间）：坡保持虚线，小人路上的位置从第一天起跟着步数（9 November 2026: the figure is in color with any data of the day）。
 /// 3. 大约一个月后（印「after N nights」，N 取 SWC 带建立要的夜数 `EngineParameters.SWC.establishmentWindowCycles`，不写死）：坡度按你自己的常态画。
 /// 4. 之后几个月（数据够了之后）：身体年龄先给早期估计、随数据变稳（A10；A4 之后不再点小人看年龄行），更慢的变化再往后看得出。
 ///
@@ -244,7 +244,7 @@ private struct RoadTimelinePreview: View {
         OnboardingRoadStop(label: Text(verbatim: "Tomorrow morning"), stamp: Text(verbatim: "Fri, Oct 10"),
                  sentence: Text(verbatim: "Your first hillside arrives after tomorrow morning’s data."), note: Text(verbatim: "see you then")),
         OnboardingRoadStop(label: Text(verbatim: "The first few weeks"), stamp: Text(verbatim: "while calibrating"),
-                 sentence: Text(verbatim: "The figure stays a sketch while Longroad calibrates."), note: nil),
+                 sentence: Text(verbatim: "The slope stays dashed while Longroad calibrates."), note: nil),
         OnboardingRoadStop(label: Text(verbatim: "After about a month"), stamp: Text(verbatim: "after 28 nights"),
                  sentence: Text(verbatim: "The slope follows your own normal."), note: nil),
         OnboardingRoadStop(label: Text(verbatim: "The months after"), stamp: Text(verbatim: "with enough data"),

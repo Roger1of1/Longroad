@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 一张画的全部参数（规格 10.2「骨架与实现」、11.1 SceneEngine 输出）。`SceneRendering`、widget、app 屏只读它画图，不做任何语义计算；
 /// 同一 `SceneParameters` 在任何家族与任何进程画出同一张画（规格 13 确定性测试）。
@@ -26,6 +27,19 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     public let ageLine: String
     /// `SceneEngine.version`。
     public let sceneVersion: String
+    /// What the figure's spirit means (LP4 Step C, SceneEngine 3.11.0): the current-energy reading `spirit` draws — a valid answer, else
+    /// the body's prediction (`.predicted`, "estimated" in text), else unknown — under the strain-day ceiling. nil = the legacy
+    /// meaning: spirit is the morning tier's (`.morningTier` compositions, snapshots before 3.11.0, illustrations such as the widget
+    /// gallery and `SceneSamples`); text surfaces then name the band nearest to `spirit`. Line-art frames carry
+    /// `SpiritReading.notAssessed`. Optional and not encoded when nil, so older payloads decode as nil.
+    public let spiritReading: SpiritReading?
+    /// The figure's age today (SceneEngine 3.12.0, the daily age's phase 2): which age of the person's figure family the figure is
+    /// drawn at (the app and the widgets resolve it to a painted body: `SceneRendering.SceneFigureBody.resolved(family:level:)`).
+    /// From `SettlementFacts.figureAge`, the morning's recorded level, fixed for the day; a grown-up's day when body age is off;
+    /// nil when there is no level (no record, a sketched figure, snapshots before 3.12.0, illustrations), which draws the reference
+    /// figure as before. Independent of `spiritReading`. Optional and not encoded when nil, so older payloads decode as nil and a
+    /// composition without a level encodes as before.
+    public let figureAge: FigureAgeLevel?
 
     public init(
         slopeTier: SlopeTier,
@@ -40,7 +54,9 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         figureOpacity: Double,
         subtitle: String,
         ageLine: String,
-        sceneVersion: String
+        sceneVersion: String,
+        spiritReading: SpiritReading? = nil,
+        figureAge: FigureAgeLevel? = nil
     ) {
         self.slopeTier = slopeTier
         self.position = position
@@ -55,6 +71,8 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         self.subtitle = subtitle
         self.ageLine = ageLine
         self.sceneVersion = sceneVersion
+        self.spiritReading = spiritReading
+        self.figureAge = figureAge
     }
 
     /// 坡角（屏幕视角，度）：坡度档的派生量（`SlopeTier.degrees`，坡度表只在 `SceneConstants.Scene.Slope` 一处），不单独存储、不进编码。

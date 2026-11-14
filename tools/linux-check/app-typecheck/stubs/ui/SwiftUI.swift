@@ -17,7 +17,13 @@ extension Never: View {
 
 public protocol DynamicProperty {}
 
-public protocol Animatable {}
+// `Animatable` as the SDK declares it (10 November 2026, the notebook's motion: the settling number is a `View & Animatable`):
+// a nonisolated requirement, so a main-actor view's `animatableData` has to be `nonisolated`, as on the Mac. Shapes and layouts
+// that declare none take `EmptyAnimatableData` through the constrained extension, as in the SDK (`SwiftUIMore5.swift`).
+public protocol Animatable {
+    associatedtype AnimatableData: VectorArithmetic
+    var animatableData: Self.AnimatableData { get set }
+}
 
 @MainActor @resultBuilder public struct ViewBuilder {
     public static func buildBlock() -> EmptyView { EmptyView() }
@@ -175,7 +181,7 @@ public struct SafeAreaRegions: OptionSet, Sendable {
 
 public enum TextAlignment: Sendable { case leading, center, trailing }
 
-public enum BlendMode: Sendable { case normal, multiply, screen }
+public enum BlendMode: Sendable { case normal, multiply, screen, destinationOut }
 
 public enum ColorScheme: Sendable, Equatable { case light, dark }
 
@@ -595,6 +601,7 @@ extension View {
     public func fixedSize() -> some View { _Modified<Self>() }
     public func fixedSize(horizontal: Bool, vertical: Bool) -> some View { _Modified<Self>() }
     public func layoutPriority(_ value: Double) -> some View { _Modified<Self>() }
+    public func layoutValue<K: LayoutValueKey>(key: K.Type, value: K.Value) -> some View { _Modified<Self>() }
     public func alignmentGuide(_ g: VerticalAlignment, computeValue: @escaping @Sendable (ViewDimensions) -> CGFloat) -> some View { _Modified<Self>() }
     public func alignmentGuide(_ g: HorizontalAlignment, computeValue: @escaping @Sendable (ViewDimensions) -> CGFloat) -> some View { _Modified<Self>() }
     public func offset(x: CGFloat = 0, y: CGFloat = 0) -> some View { _Modified<Self>() }

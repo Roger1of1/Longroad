@@ -17,8 +17,12 @@ public enum SceneInputsBuilder {
     /// 年龄行：结算存的是冻结的存储形，这里按 `language` 渲染成显示的那一行（`AgeLine.display`，阶段 5 copy-en，裁定 R-P5-A6）。
     /// `bodyAgeOptOut`（阶段 7 Task 7，`AppPreferences.bodyAgeOptOut`）：年龄行空、事实位带上关闭（场景锁体型、不画年龄的线稿）；
     /// 结算里的年龄照旧（后台照算，关了再开历史都在）。
+    /// `figureAge` (SceneEngine 3.12.0, the daily age's phase 2): the level of the settlement's cycle's `figureAgeShadow` record
+    /// (`SceneService` reads it; never recomputed for display). It reaches the facts only while the settlement is current: a pending
+    /// or stale picture keeps the reference figure, as its slope keeps the steady line.
     public static func facts(
-        settlement: DailySettlementSnapshot, freshness: SettlementFreshness, language: CopyLanguage, bodyAgeOptOut: Bool = false
+        settlement: DailySettlementSnapshot, freshness: SettlementFreshness, language: CopyLanguage, bodyAgeOptOut: Bool = false,
+        figureAge: FigureAgeLevel? = nil
     ) -> SettlementFacts {
         let isScored: Bool
         let isProvisional: Bool
@@ -48,7 +52,8 @@ public enum SceneInputsBuilder {
             ageHalfWidth: max(0, (settlement.baselineAgeUpper - settlement.baselineAgeLower) / 2),
             ageLine: bodyAgeOptOut ? "" : AgeLine.display(storedText: settlement.ageLine, language: language),
             isTravel: settlement.contextLabels.contains(ContextLabel.travel.rawValue),
-            bodyAgeOptOut: bodyAgeOptOut
+            bodyAgeOptOut: bodyAgeOptOut,
+            figureAge: freshness == .current ? figureAge : nil
         )
     }
 
@@ -56,16 +61,20 @@ public enum SceneInputsBuilder {
     /// - `statusTier` = 报告的显示档（haze 全时 nil → 坡面虚线、Steady）；
     /// - 线稿态的事实位由报告的 haze 原因推出（`HazeResolver` 的逆映射）：等打分 → 临时；等打分或打不了分 → 未 SCORED；睡眠记录缺失；
     ///   出行不评估；佩戴不足或 HealthKit 读不到 → 手表未戴足；身体年龄校准中。带未建立、7 日窗太薄没有对应的事实位，它们靠显示档为 nil
-    ///   画虚线坡。于是 `SceneComposer` 的线稿态恰是报告 haze 的映射（`ReportSceneConsistencyTests` 钉住）。
+    ///   画虚线坡。于是 `SceneComposer` 的线稿态恰是报告 haze 的映射（`ReportSceneConsistencyTests` 钉住）。Since SceneEngine 3.10.0
+    ///   the mapping also reads whether any step sample is in today: the figure is sketched only when there is no sleep record, no
+    ///   score and no steps, and the wear reasons no longer change the picture (they stay in the report's haze for the details).
     /// - 年龄行、Δ 区间、显示整数仍取结算（报告不存文字）；非 `.current` 的新鲜度照旧改写事实位（过期、待打分是读报告时才知道的）；
     ///   `bodyAgeOptOut` 与 `facts(settlement:freshness:language:bodyAgeOptOut:)` 同一处理（年龄行空、事实位带上关闭）。
     /// 没有报告（旧周期、报告核心没建成或还没落）→ 与 `facts(settlement:freshness:language:bodyAgeOptOut:)` 相同：两边都是结算写的那一档。
     public static func facts(
         settlement: DailySettlementSnapshot, report: DailyReport?, freshness: SettlementFreshness, language: CopyLanguage,
-        bodyAgeOptOut: Bool = false
+        bodyAgeOptOut: Bool = false, figureAge: FigureAgeLevel? = nil
     ) -> SettlementFacts {
         guard let report else {
-            return facts(settlement: settlement, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut)
+            return facts(
+                settlement: settlement, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut, figureAge: figureAge
+            )
         }
         let reasons = Set(report.haze.reasons)
         var isProvisional = reasons.contains(.awaitingScore)
@@ -94,8 +103,18 @@ public enum SceneInputsBuilder {
             ageHalfWidth: max(0, (settlement.baselineAgeUpper - settlement.baselineAgeLower) / 2),
             ageLine: bodyAgeOptOut ? "" : AgeLine.display(storedText: settlement.ageLine, language: language),
             isTravel: reasons.contains(.travelNotAssessed),
-            bodyAgeOptOut: bodyAgeOptOut
+            bodyAgeOptOut: bodyAgeOptOut,
+            isAcuteStrain: freshness == .current && isAcuteStrain(report),
+            figureAge: freshness == .current ? figureAge : nil
         )
+    }
+
+    /// An acute yellow or red day (LP4 Step C, SceneEngine 3.11.0; plan `docs/plans/2026-11-10-picture-combinations-plan.md` row R3):
+    /// the report's sustained tier is Recover, which only the acute layer's yellow or a confirmed red gives (`StatusItem.tier`; band
+    /// tiers are go, steady or care). Read from the current settlement's own report only; a report with no readiness (haze-full)
+    /// is not a strain day. The figure's spirit is then drawn never above `SceneConstants.Scene.CurrentEnergy.strainCeiling`.
+    public static func isAcuteStrain(_ report: DailyReport) -> Bool {
+        report.readiness?.sustainedTier == .recover
     }
 
     /// 新鲜度判定：`latestCycle` 是库里 `start` 最新的周期（nil = 库里没周期）；比结算的周期新 → 今晨待打分；
@@ -116,10 +135,11 @@ public enum SceneInputsBuilder {
 
     // MARK: - 还没有结算（阶段 7 车道 I T36）
 
-    /// 还没有任何结算时的事实位：未 SCORED、临时（坡面虚线、Steady）、年龄校准中（小人线稿、体型锁）、没有档位与年龄行；
+    /// 还没有任何结算时的事实位：未 SCORED、临时（坡面虚线、Steady）、年龄校准中（体型锁）、没有档位与年龄行；
     /// 天空看库里有没有今晨的主睡眠（`hasSleepRecord`：只戴 Apple Watch 的人第一夜醒来就有，预报照算）。用形状说「今天还不知道」，
-    /// 不编一个档位（规格 10.6「线稿态」）。位置照画（T36 的目的）：`watchWornYesterday` 为 true，步数读得到就按步数走；
-    /// 读不到时 `stepsNow` 为 nil，`SceneComposer` 自己停在 0 画线稿。
+    /// 不编一个档位（规格 10.6「线稿态」）。位置照画（T36 的目的）：步数读得到就按步数走；读不到时 `stepsNow` 为 nil，`SceneComposer`
+    /// 自己停在 0。Since SceneEngine 3.10.0 (9 November 2026, Roger) the figure is in color whenever this morning's main sleep or any
+    /// step sample is in, and the gray sketch only when neither is (`SceneComposer.hasTodayData`; an unsettled snapshot is never scored).
     public static func unsettledFacts(hasSleepRecord: Bool, bodyAgeOptOut: Bool = false) -> SettlementFacts {
         SettlementFacts(
             statusTier: nil,
@@ -138,7 +158,7 @@ public enum SceneInputsBuilder {
 
     /// 还没有结算时画位置用的阶梯：参照档案（35 岁男、`LifeTable.fallbackRegion`）按今晨主睡眠时长建（没有睡眠按睡够，与结算阶梯同一口径）。
     /// 这是近似：阶梯的节点随年龄变，u 与本人的阶梯不完全相同（60 岁女在同样步数上可差到约 0.3，`UnsettledSceneTests`）。场景服务不持有
-    /// 档案，第一份结算之后换成结算里本人的阶梯；在那之前小人本来就是线稿（年龄校准中），位置只示意「今天走了多少」。
+    /// 档案，第一份结算之后换成结算里本人的阶梯；在那之前位置只示意「今天走了多少」（年龄校准中，体型锁持平）。
     public static func referenceLadder(totalSleepTime: TimeInterval?) throws -> MicrolifeLadder {
         let profile = UserProfile(sex: .male, ageYears: 35, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
         let table = try LifeTable.bundled(region: LifeTable.fallbackRegion)

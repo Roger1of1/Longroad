@@ -1,0 +1,14 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "可以",
+  "source": "../sources/yawn.before-2026-11-10.json",
+  "edits": [
+    { "op": "retime", "from": 3.0333, "to": 3.1, "length": 0.1333 },
+    { "op": "retime", "from": 2.6667, "to": 2.9, "length": 0.2667 },
+    { "op": "retime", "from": 1.1333, "to": 1.3667, "length": 0.3667 }
+  ],
+  "name": "yawn_calm_hands",
+  "title": "打哈欠（手放慢）",
+  "note": "yawn with its fast hand moves slowed (calm hands round, 10 November 2026; Roger's \"可以\" to slowing the fast hands of Home's picks; docs/handoffs/figure-animation.md, \"Calm hands\"): only the key-to-key stretches where a joint's step changed by more than 20 PSD px from one 30 fps frame to the next (the clip alone from the stand, as HomeLivelyTests measures it) were lengthened, a whole frame at a time, a hand target's weight ramp as one stretch. The far hand's last move to the mouth, where it turned about 100 degrees in 0.1 s (its target's ramp, 1.13-1.37 s), takes 0.37 s instead of 0.23 s; the target's release (2.67-2.90 s) one frame longer and the arm's drop after it (3.03-3.10 s) two frames longer. The largest change of a joint's step 42.6 -> 19.2 px a frame, the largest step 103 -> 68 px; the poses, the mouth, the eyes and the head's sway are unchanged. The clip is 0.23 s longer."
+}

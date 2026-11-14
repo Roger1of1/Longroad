@@ -39,12 +39,12 @@ struct MeshDeformTests {
         var worst = 0.0, checked = 0
         for (player, lab) in steps {
             let frame = player.current
-            let deformed = FigureActionPlayer.meshFrame(frame, flex: player.parameters.flex, mesh: Self.labMesh)
+            let deformed = FigureActionPlayer.meshFrame(frame, flex: player.parameters.flex, mesh: Self.labMesh, skeleton: .reference)
             var plain = frame
             plain.deform = nil
-            let undeformed = FigureActionPlayer.meshFrame(plain, flex: player.parameters.flex, mesh: Self.labMesh)
+            let undeformed = FigureActionPlayer.meshFrame(plain, flex: player.parameters.flex, mesh: Self.labMesh, skeleton: .reference)
             let skin = FigureSkin(joints: frame.joints, flex: player.parameters.flex, hairRotation: frame.hairRotation,
-                                  tuftRotation: frame.tuftRotation)
+                                  tuftRotation: frame.tuftRotation, skeleton: .reference)
             let back = Self.inverse(skin.joints.toFigure)
             for part in Self.labMesh.parts {
                 if let mesh = lab.parts[part.part.rawValue], part.bends {
@@ -76,7 +76,7 @@ struct MeshDeformTests {
         var seen = 0
         for (player, lab) in steps where lab.parts["hand_far"] != nil {
             let frame = player.current
-            let mesh = FigureActionPlayer.meshFrame(frame, flex: player.parameters.flex, mesh: .standard)
+            let mesh = FigureActionPlayer.meshFrame(frame, flex: player.parameters.flex, mesh: .standard, skeleton: .reference)
             let k = try #require(mesh.items.firstIndex { $0.part == .handFar })
             let item = mesh.items[k]
             let part = FigureMesh.standard.parts[item.meshPart]
@@ -86,7 +86,7 @@ struct MeshDeformTests {
             let deformation = try #require(FigureDeformation(frame.deform))
             let terms = try #require(deformation.parts[.handFar])
             let skin = FigureSkin(joints: frame.joints, flex: player.parameters.flex, hairRotation: frame.hairRotation,
-                                  tuftRotation: frame.tuftRotation)
+                                  tuftRotation: frame.tuftRotation, skeleton: .reference)
             var binding = FigureSkin.Binding()
             binding.add(FigureSkin.rigidBone(.handFar), 1)
             for c in lattice.rest.indices {

@@ -1,0 +1,19 @@
+{
+  "format": "longroad-motion-edits",
+  "version": 1,
+  "prompt": "可以",
+  "source": "../sources/wipe_sweat.before-2026-11-10.json",
+  "edits": [
+    { "op": "retime", "from": 1.8, "to": 1.9, "length": 0.2 },
+    { "op": "retime", "from": 1.6667, "to": 1.7667, "length": 0.1667 },
+    { "op": "retime", "from": 1.4667, "to": 1.6333, "length": 0.3333 },
+    { "op": "retime", "from": 0.8, "to": 1, "length": 0.2667 },
+    { "op": "retime", "from": 0.6667, "to": 0.8, "length": 0.1667 },
+    { "op": "retime", "from": 0.3667, "to": 0.5667, "length": 0.2333 },
+    { "op": "retime", "from": 0.3333, "to": 0.3667, "length": 0.0667 },
+    { "op": "order", "at": 0.7667, "until": 2, "value": "farHandFront" }
+  ],
+  "name": "wipe_sweat_calm_hands",
+  "title": "擦汗（手放慢）",
+  "note": "wipe_sweat with its fast hand moves slowed (calm hands round, 10 November 2026; Roger's \"可以\" to slowing the fast hands of Home's picks; docs/handoffs/figure-animation.md, \"Calm hands\"): only the key-to-key stretches where a joint's step changed by more than 20 PSD px from one 30 fps frame to the next (the clip alone from the stand, as HomeLivelyTests measures it) were lengthened, a whole frame at a time, a hand target's weight ramp as one stretch. The far arm's rise to the brow (0.33-1.00 s) takes 0.83 s instead of 0.67 s, the hand reaching the brow at 1.17 s instead of 1.0 s; its drop after the wipe (1.47-1.90 s) 0.77 s instead of 0.43 s; and the hand goes back behind the head one frame later (2.0 s), while it is outside the head's outline. The largest change of a joint's step 74.5 -> 19.4 px a frame, the largest step 112 -> 75 px; the poses and the wipe itself are unchanged. The clip is 0.5 s longer."
+}

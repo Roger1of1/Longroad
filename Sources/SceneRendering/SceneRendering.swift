@@ -63,6 +63,190 @@ import SwiftUI
 /// shoe too: 34 device pixels at the crease on Home @3x): no stray pixel across the four slope tiers and the bodies at 30 fps and
 /// 240 Hz (2,613 before), no hole, the seam check's doubled outline pixels fewer. Every other part, posture, clip and still draws
 /// as in 3.8.0 (`release-poses`: the walking cases changed, the rest the same).
+///
+/// 3.10.0 (9 November 2026, Roger on TestFlight 1567.2: "现在首页还是没在动，你尝试让它动起来我看看"; the figure-animation
+/// handoff, "The figure visibly alive"): Home's figure visibly moves in every posture. Reading, the posture Home shows most of a
+/// seated day, plays the standing breath and the standing figure's picks (no seat in the art, no clip holding a book up) instead
+/// of the PSD's still stride with its book; running walks (walk set C, in place) instead of the still stride; resting plays its
+/// own quiet picks. The trigger tables (`FigurePoseSources.triggers`, now `FigurePostureTriggers.recommended`) pick sooner and
+/// more often: standing and reading within 2–5 s of a stage starting or of the figure coming back into sight, then every
+/// 6–15 s, from a look around, a look up at the sky, a deep breath and a nod (the breath itself, which showed nothing, and a
+/// shift of weight, which popped the upper body about 5 pt as it started over the breath, are no longer picks); resting within
+/// 3–6 s, then every 8–18 s, with a yawn among them. Stills (widgets, Reduce Motion, critical heat): reading draws the stand
+/// without a book, running the walk's contact pose; standing, resting and walking as in 3.9.0. No posture of the bundled
+/// manifest holds its frame any more, so every Home draws at 30 fps (15 under Low Power Mode or serious heat) while the figure is
+/// in sight. Walking, its stretch, the first second of standing and resting, and every still but reading's and running's draw as
+/// in 3.9.0 (`release-poses`: reading and running moving and still changed, to standing's and walking's; the new cases of
+/// Home opened on a standing or resting figure for 20 s pin the picks).
+///
+/// 3.11.0 (9 November 2026, the light through the day; UI decision D-UI-17, Roger: "按真实时间"): a painted picture is lit by
+/// the local time of day (`SceneRenderContext.daylight`, `SceneDaylight`) instead of by the appearance. By day (07:30–16:30) it draws the light art
+/// exactly as 3.9.0 drew it in the light appearance, now in the dark appearance too; by night (19:45–04:45) the `-dark` art the
+/// dark appearance drew all day, with the moon (`watercolor-moon`, new) in the sun's place and the figure in a cool light; the
+/// twilights crossfade the two from the top of the sky down, multiply a glow over the sky and the hill (muted under cloud and
+/// rain), sink and warm the sun, and turn the pencil, the projection and the focus track from the day's ink to the night's.
+/// The default light is `.day`, so a context without a clock (previews, the onboarding example) draws the light art in both
+/// appearances. Unchanged: full sketches (pencil on the page) and monochrome pictures, which keep the appearance's paper and
+/// ink (monochrome weather silhouettes follow the time: the sun by day, the moon by night); the figure's poses
+/// (`release-poses`), the layout and every engine output.
+///
+/// 3.12.0 (10 November 2026, Roger on TestFlight 1594.2: "不够在手机里活动度，感觉有时候卡住了也不确定"; the figure-animation handoff,
+/// "Home's figure lively and never stuck"): Home's standing, reading and resting figure is never still. Between its picks the hold
+/// breathes twice as deep (the shoulders and the hanging arms about 1.5 pt each breath) and a light breeze that comes and goes
+/// over seconds leans and waves the scarf's tail and lifts the hair (FigureRig's `FigureActionStage.standingBreath` and
+/// `standingBreeze`, the player's opt-in `breath` and `breeze`). The tables pick sooner, more often and from more clips, never the
+/// same twice in a row: standing and reading within 1–3 s, then after every 3–8 s of the hold, from ten calm actions with
+/// `shift_weight` back as a slow weight sway (an additive clip no longer drops the held breath under it, which popped the upper
+/// body about 5 pt); resting within 2–5 s, then after 5–12 s, from seven. A posture's stage is seeded by the second it starts
+/// (`RigPoseSource.Staged.seed(startingAt:)`), so Home does not repeat one order of picks on every launch; and a clock set back no
+/// longer freezes it (`Staged.offset`). Unchanged: walking, running, the stretch after a session, every still (widgets, Reduce Motion,
+/// critical heat), the stages frozen for the UI tests, the frame rate and its power policy (`release-poses`: the moving standing,
+/// reading and resting cases and the two Home cases changed, every other case as in 3.11.0).
+///
+/// 3.13.0 (10 November 2026, figures of other ages and builds; docs/handoffs/characters.md, "Adding a figure to the app"): the
+/// watercolor figure can be drawn as another body (`SceneFigureBody`, the environment's `sceneFigureBody`; FigureRig's
+/// `FigureBody`): its own walk on its legs, every clip retargeted onto it, its own painted slots
+/// (`figure-part-<id>-<key>.png`), on `Canvas` only. Only the app's DEBUG launch argument `-DVFigureBody <id>` sets one until the
+/// choice of body is wired (`SceneFigureBody.resolved(family:age:)`, FigureRig's `FigureBodyCatalog`). Without a body every
+/// build draws exactly as in 3.12.0 (`release-poses`: all cases as before).
+///
+/// 3.14.0 (10 November 2026, the calm hands; Roger's "可以" to slowing the fast hands of Home's picks; the figure-animation
+/// handoff, "Calm hands"): five of FigureRig's bundled clips that Home's figure plays move their hands more slowly where they were
+/// fast: `shade_eyes` and `wipe_sweat` (the hand's way up to the brow and down again), `yawn` (the hand's last move to the mouth),
+/// `stretch` (the arms' first drop from the top; the standing figure's focus-end cue and an idle pick) and `scratch_head` (the
+/// arm's drop from the head). Each key-to-key stretch where a joint's step changed by more than 20 PSD px (about 2 pt on Home) from
+/// one 30 fps frame to the next was lengthened by whole frames, until none does (the largest change 74.5 → 19.4 px); the poses
+/// and beats are the same, each clip 0.1–0.53 s longer. Unchanged: the frozen version 1 stretch a walking figure plays at a focus
+/// session's end (`FigureActionClips.stretch`), every other clip, the tables, the stills and the frame rate (`release-poses`:
+/// the two "home" cases changed, their first 20 s picking some of these clips; every other case as in 3.13.0).
+///
+/// 3.15.0 (10 November 2026, the older man; docs/handoffs/characters.md, "The older man"): the illustrator's older man ships as
+/// a body (FigureRig's `figure-body-old.json` and his images `figure-part-old-<key>.png`), with a prop slot, the cane, held in his
+/// near hand (character.json `holds`: the near arm keeps one pose against the chest, the cane drawn rigidly with the hand, its
+/// tip never under the ground), and an older body's pose source plays calmer standing picks (`FigurePostureTriggers.forAge`:
+/// `FigureActionTriggers.older`, without the kick and the stretch). Only the DEBUG launch argument `-DVFigureBody old` draws him
+/// until the choice of body is wired. Without a body every build draws exactly as in 3.14.0 (`release-poses`: all cases as before).
+///
+/// 3.16.0 (11 November 2026, the figure's daily age, phase 2; design note `docs/plans/2026-11-10-figure-daily-age-design.md`): the
+/// day's age picks the body every build draws. `SceneFigureBody.resolved(family:level:)` maps `SceneParameters.figureAge` (child,
+/// middle, old) to the catalog's age in the person's figure family, and Home and every widget family set it as `sceneFigureBody`,
+/// so the older man is drawn on old-timer's days (the reference on the others until more ages are painted); a sketched figure and
+/// parameters without an age draw the reference exactly as in 3.15.0 (`release-poses` unchanged). New: `SceneFigureHead` (the week
+/// strip's small heads), `FigureAgeOverride` (the beta preview, drawing only), and VoiceOver naming the day's age
+/// (`SceneVocabulary.figureAgeWord`).
+///
+/// 3.17.0 (11 November 2026, the grown-up; docs/handoffs/characters.md, "The grown-up and his coat"): the illustrator's grown-up ships as a body (FigureRig's `figure-body-middle.json` and his
+/// images `figure-part-middle-<key>.png`, the first family's middle age), in a long coat: a new optional slot, `skirt` (the
+/// coat's part below the hips), is drawn over the legs and under the pelvis and follows both legs (FigureRig's
+/// `SlotSkin.skirtBinding`: its front on the thigh in front, its back on the thigh behind, its hem hanging from the knees when
+/// the hips flex), so walking opens the coat and sitting lays it on the lap. His far arm, which she did not paint, is a stand-in
+/// (the near arm copied to the far side, darker). A grown-up's day draws him (the wiring of 3.16.0 resolves the first family's middle age to him). Without a body every build draws exactly as before (`release-poses`: all cases as before).
+///
+/// 3.18.0 (11 November 2026, the older man's cane steps; Roger: "老人背后的那个手不用动，前面那个手应该提起拐杖去走"; docs/handoffs/
+/// characters.md, "Props held: the cane (version 2)"): the older man (`old`, drawn on old-timer's days) walks with his cane as a
+/// third contact. It moves with his far leg: lifted a little, swung forward and planted with that foot's heel strike, its tip then
+/// on one spot of the ground while he moves over it (it moves with Home's in-place ground as a planted foot does), leaning from
+/// forward to back; standing, it stays planted ahead of him while the breath moves the body. His near arm reaches the cane's top by
+/// two-bone IK from the shoulder (FigureRig's `RigSkeleton.plantArm`, the body table's `holds.plant`); his far arm keeps its drawn
+/// pose behind his back in the walk and the stand (`arms.far` "still"), and his clips move it from there. The reference and every
+/// other body draw exactly as in 3.17.0 (`release-poses`: all cases as before).
+///
+/// 3.19.0 (10–11 November 2026: the run-cycle branch's work of 9 November, `claude/run-cycle`, reconciled with 3.12.0 to 3.18.0 on
+/// `claude/aesthetic-figure`; Roger: "全面开干", "继续优化", then, after a one-take video of every posture, "现在围巾动的很不自然，
+/// 头发没必要动，可以减弱手脚关节连接的线使其更加真实" and "跑步姿势的手臂摆动很不自然，其他的姿势都还好"): the running figure
+/// runs, resting and reading sit on the ground, the scarf hangs and sways in 3.12.0's breeze, the hair stays, and the joint lines
+/// are softened.
+/// - **Running** (docs/research/2026-11-09-run-cycle.md) plays the procedural run (`FigurePostures.Plan.run`, FigureRig's walk
+///   with `WalkGait.run`: 171 steps a minute at Steady, a flight every step, the hip lowest at mid-stance, a forward lean)
+///   instead of the walk it played from 3.10.0 on, on the same rigs, caches, frame rates and Metal path. Walking to running and back on screen
+///   changes the gait of the rig shown, easing one into the other over 0.7 s with the phase running on and the feet on the
+///   ground where they landed; leaving the run for another posture slows it to the walk on that rig first, then blends as the
+///   walk does; coming into it from another posture blends into a walk that speeds up into the run. Its arms swing against the
+///   legs from the shoulder (docs/research/2026-11-09-run-arms.md: the arm and elbow targets lead by the springs' own lag,
+///   `armLead`; each arm furthest back as its own foot lands, 60° from the shoulder, the elbow 79–93°, the hand from beside the
+///   hip to the chest; through a change of gait the arms read it 0.2 s ahead, `WalkSolver.armGait`). A session that ends while
+///   the figure runs plays no stretch (the walking run stretched). Another body (3.13.0) runs the same run with its lengths on
+///   its own legs, from and back to its own walk (`RigPoseSource.running`, `Caches.walkGait`).
+/// - **Resting and reading sit on the ground** (docs/research/2026-11-09-sit-ground.md), the hillside under the figure's feet,
+///   instead of the standing breath of 3.10.0 to 3.14.0. Moving, either posture sits down (`sit_ground_down`: the back foot steps up, the
+///   knees give, the hips go down behind the heels, a hand down for support, the hips land on the slope at their own x), then
+///   rests with the knees up and the forearms over them (`sit_ground_idle`) or, after a moment of that, brings the book up and
+///   reads (`read_ground_idle`: the head bowed, a page turned now and then); leaving, it stands up, pushing on the ground with
+///   the near hand (`sit_ground_up`), before the next posture blends in. Resting and reading change over seated (the seat's
+///   stage goes on with the other hold and table: no standing up between them). The reading book is drawn again, at the far
+///   hand, only while the posture is reading (`WatercolorFigureStyle`, `FigurePostures.readingHoldsBook`; 3.10.0's standing
+///   reading drew none). The seat's clips are retargeted onto another body as every clip is (3.13.0).
+/// - **Picks** (`FigurePoseSources.triggers`, `FigurePostureTriggers.recommended`): the standing figure's table, its deeper
+///   breath and its breeze are 3.12.0's as they are. Resting and reading, seated, keep the pace 3.12.0 gave resting (a pick
+///   within 2–5 s of the figure settling on the seat or coming back into sight, then after every 5–12 s of the seat alone, never
+///   the same clip twice in a row) with their own tables of gestures that are right for a seated figure and keep the seat: no
+///   standing clip plays over a seat (`FigureActionStage.keepsSeat(_:over:)`), whatever a table names; 3.12.0's resting picks
+///   that are standing clips of the whole body (a deep breath, a look up, a look around, a shift of the weight) would stand the
+///   figure up. The seat breathes as deep and has the same breeze as the standing hold (`FigureActionStage.seatedBreath`,
+///   `seatedBreeze`), so 3.12.0's never-stuck measure holds seated too (FigureRig's `HomeLivelyTests`).
+/// - **Folds drawn whole**: a limb folding over at a bent joint (the run's knee in mid-swing, the seated knees and the coat)
+///   is cut finer and puts the strips its fold turns over first in the fold's layer (FigureRig's `StripLayout`), so their
+///   unpainted corners no longer cut holes or leave specks in the paint around them.
+/// - **The scarf hangs, the hair stays** (docs/research/2026-11-09-scarf-hair.md), in every posture, still and moving. The
+///   scarf's tail (FigureRig's `ScarfModel`, the lab's `scarf`) streamed back as the PSD paints it, swung on the chest's
+///   accelerations and flapped 4° at a fixed 1.4 Hz even standing or seated. It now hangs from the knot like a knitted tail:
+///   under gravity, resting on the back when the figure stands, sits or reads; trailing a little walking (about 13° from
+///   straight down at the tip) and about 40° running (the relative airflow); lagging and settling on critically damped
+///   springs, within about a second of a stop; never in front of the back's line, so never round to the face or the book;
+///   with a slow, light drift (1.5° at the tip, none in a widget loop). It is drawn behind the near arm (after the torso;
+///   `FigureSkin.drawOrder`); the collar stays on top. The hair no longer turns against the head (the action player's
+///   follow-through, mix 0; a clip may still ask for it), and the posture players draw it as one strip, as the walk always did.
+///   3.12.0's breeze now moves the tail through this model and leaves the hair alone ("头发没必要动"): in a gust that comes and
+///   goes over seconds it lifts the tail off where it hangs (up to 11° at the tip's segment) and sways it slowly on top (0.6 Hz,
+///   up to 12°), after the back's line has held each segment, so the tail still never comes in front of the back; the tip moves
+///   at least 1.5 pt in every second on Home with no step changing by more than 0.4 PSD px between frames (3.12.0 leaned the
+///   streaming tail 9° and waved it 5° at 0.55 Hz over the 1.4 Hz flap, and lifted the hair's tips).
+/// - **The joint lines softened** (docs/research/2026-11-09-joint-lines.md) in the reference body's part images
+///   (`Resources/figure-part-*.png`, from the parts lab's art through examples/character-parts-lab/tools/joint_lines.py and
+///   3.13.0's per-body pipeline, tools/watercolor-art/build_figure_parts.py): each part's own pencil outline
+///   across the limb at a joint end is faded into her paint where the moving figure lays it over the part it joins (the
+///   thighs' ends over the shins at the knees, the near forearm's over the upper arm at the elbow, the near upper arm's at the
+///   shoulder, most of the way; the ends the joined part covers all the way). Silhouettes and her clothing edges keep their
+///   lines. The part images' resampling no longer brightens the one-pixel ring just inside every edge. Only colours change:
+///   every alpha, paint mask, strip, mesh and pose is as before, on the `Canvas` path, the Metal path, the stills and the
+///   widgets alike.
+/// - **The older man's cane** (3.15.0) goes on with the new postures: running, his near arm keeps the walk's pose on the cane
+///   (`RigSkeleton.holdArm`, the run being the walk's solver with another gait); resting and reading, his hand with the cane
+///   turns forward about the wrist until the cane's tip is on the ground, as the hold always does for a lower shoulder, so the
+///   cane is never under the ground. His standing hold plays 3.15.0's calmer table (`FigureActionTriggers.older`); his reading
+///   plays the reading table of the seat (standing picks would be refused over the seat), his resting the resting one.
+/// - **On every body Release draws** (3.16.0 to 3.18.0 resolve the morning's age to the child, the grown-up or the older man): the
+///   run with its arms, the ground seat with the seated picks and tables, the hanging scarf in the breeze, the still hair and the
+///   softened joint lines are the same on each, on its own skeleton. The grown-up's coat (the `skirt` slot, which follows both legs)
+///   runs with him and pools on the ground behind his hips when he sits; the older man's stepping cane keeps its hold in the run, and he puts it down to sit, standing behind his hips (his near hand free for the seat's clips and the book), so it stays within the body's own reach.
+/// Stills (widgets, Reduce Motion, critical heat): standing the stand and walking the walk's contact pose, as in 3.18.0;
+/// resting the seat's first frame (`sit_ground_idle` at 0 s) instead of the stand; reading the book up (`read_ground_idle` at
+/// 2 s) instead of the stand without a book; running the settled run mid-flight (`RigPoseSource.runStillPhase`) instead of the
+/// walk's contact pose. 3.11.0's light by the time of day, the colour rule, the layout and the 30 fps cap are unchanged, and the
+/// walk's skeleton is the lab's bit for bit but the scarf's tail (`release-poses`: every case changed, the tail being in every
+/// frame; the walking and standing cases by the tail alone).
+///
+/// 3.20.0 (10–11 November 2026, picture 2, branch `claude/aesthetic-picture` merged on `claude/aesthetic`; Roger: "现在用你的判断来
+/// 升级审美与动画", "主要显得顶尖设计而且没有ai味道"; D-UI-18; docs/research/2026-11-10-picture-v2.md): the figure is the subject of
+/// Home's picture, it stands on the ground with a shadow, and the sky moves gently.
+/// - **Composition** (`SceneLayoutMetrics`, Foundation only, checked on Linux and in the app probe): on Home the child stands 34 % of
+///   the frame's height (26 % before), its feet on a ground line a fifth of the way up, on a road over the middle 47 % of the scene
+///   (the furthest frame of any body in any posture, the older man's cane included, keeps 21 pt inside the frame); every body is drawn at one common scale (`FigureBodyFit`), so the grown-up stands 41 % and the older man 34 %, as the
+///   illustrator drew them. The top of a slope leaves room for the drawn figure's hair (`figureHeadroom`). The sky's piece (sun,
+///   moon, cloud, rain) keeps to the half of the sky the figure is not in (`PlaceholderLayout.weatherPlace(figureAt:)`) and moves
+///   across with a 1.6 s eased cross-dissolve (`WeatherPlaceDissolve`, `WeatherPlaceClock`), never a jump; widgets, Reduce Motion,
+///   critical heat and a paused host show the new place at once. The figure keeps 21 pt inside Home's frame and clear of the sky's
+///   pieces in every posture (the app probe's picture check, all three bodies).
+/// - **A pool of ground pigment under the feet** (`FigureGroundShadow`, `WatercolorGroundShadow`, `Resources/watercolor-shadow.png`
+///   from the hill wash): read from the pose's ground contact, so it follows a stand, a walk, a run and the ground seat, lengthens
+///   with the older man's planted cane and turns away from the sun as the sky's piece changes sides; longer at dusk, almost none at
+///   night, lighter under cloud and rain. One sprite: widgets and stills draw it too.
+/// - **The living sky** (`SkyLife`, `SkyLifeClock`, `WatercolorBackdrop`), procedural on the painted sheets: the sun's rays breathe
+///   (±6 % over 6 s) and turn (±2° over 20 s) round a still disc; a cloud sways ±6 pt about its own place (40 s, 52 s with rain), so
+///   it always half covers the sun; rain slides down; at night three stars dim to 55 % and back (3.1, 4.3, 5.2 s). A function of the
+///   seconds since the sky began, on the picture's own clock (`SceneAnimationClock`), so the frame-rate policy and the 30 fps cap are
+///   unchanged; widgets, Reduce Motion and critical heat draw its rest phase.
+/// `release-poses` unchanged (figure space); the pictures of Home, the widgets and the onboarding example move.
 public enum SceneRendering {
-    public static let version = "3.9.0"
+    public static let version = "3.20.0"
 }

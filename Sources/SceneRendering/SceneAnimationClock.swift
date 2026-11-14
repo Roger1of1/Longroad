@@ -14,7 +14,8 @@ import SwiftUI
 ///   (Home scrolled down to its Notes; `SceneViewport`). Any overlap keeps it running, so a picture in sight looks the same.
 ///
 /// It also stops while nothing moves (3 November 2026). After a frame that `settles` says stays as it is while `subject` does
-/// (the drawn pose of a reading or standing figure), the clock holds that frame on screen and draws nothing. It draws again
+/// (the drawn pose, which no posture of the bundled manifest draws since 9 November 2026; a DEBUG preview past its freeze),
+/// the clock holds that frame on screen and draws nothing. It draws again
 /// when `subject` changes (`SceneAnimationHold`). While it holds, `content` is a plain view of the held frame
 /// (`SceneAnimationFrame.isHeld`) with no timeline under it. When frames are needed again, a new timeline starts from the
 /// current time. The first frame after a hold says so (`SceneAnimationFrame.resumesHold`).

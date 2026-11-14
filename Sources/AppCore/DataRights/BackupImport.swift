@@ -49,6 +49,11 @@ public enum BackupImport {
             let restore = envelope.appState.map { AppStateBackup.restore($0, into: defaults) }
             // 备份可能带进旧版本算的每日报告：忘掉「查过历史的版本」记号，下次补齐再查一次（阶段 7 Task 19 风险名单审查第 7 条）。
             defaults.set(nil, forKey: AppCoreConstants.Reports.historyCheckedDefaultsKey)
+            // A backup may bring superseded event rows recorded long ago (an older, unpruned backup): forget how far the prune got
+            // and when it last ran, so the next settlement's weekly jobs prune every cycle (`SupersededEventPruneJob`). The import
+            // itself never removes a row: the backup lands as it is.
+            defaults.defaults.removeObject(forKey: AppCoreConstants.WeeklyJobs.eventPruneExaminedBeforeKey)
+            defaults.defaults.removeObject(forKey: WeeklyJobRunner.key(SupersededEventPruneJob.jobID))
             if let restore {
                 let outcomes = restore.outcomes.map(\.rawValue).joined(separator: ",")
                 logger.notice("备份的 App Group 段写回 \(restore.restoredCount, privacy: .public) 项（\(outcomes, privacy: .public)）")

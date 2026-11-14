@@ -25,10 +25,11 @@ public enum FigureOrigin {
 
     /// The PSD canvas to figure space for parts placed as drawn: a move that takes to the origin the point below `drawnHip` of
     /// the ground line through `ground` (PSD px) rising `slopeDegrees` the way the figure faces, so that line is y = −x · tan(slope)
-    /// in figure space, as `FigurePose` has the ground. A slope that is not finite counts as level.
-    public static func drawnMap(ground: FigureJoints.Point, slopeDegrees: Double) -> RigAffine {
+    /// in figure space, as `FigurePose` has the ground. A slope that is not finite counts as level. `hip`: another body's drawn
+    /// hip (its landmark `hip`) instead of the reference's.
+    public static func drawnMap(ground: FigureJoints.Point, slopeDegrees: Double, hip: FigureJoints.Point = drawnHip) -> RigAffine {
         let tangent: Double = slopeDegrees.isFinite ? tan(slopeDegrees * .pi / 180) : 0
-        let originX: Double = drawnHip.x
+        let originX: Double = hip.x
         let originY: Double = ground.y + (ground.x - originX) * tangent
         return RigAffine(a: 1, b: 0, c: 0, d: 1, tx: -originX, ty: -originY)
     }

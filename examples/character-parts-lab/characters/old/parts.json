@@ -1,0 +1,213 @@
+{
+ "version": 2,
+ "canvas": [
+  2571,
+  1668
+ ],
+ "images": {
+  "cane": {
+   "bbox": [
+    1059,
+    951,
+    1208,
+    1524
+   ]
+  },
+  "eye.open": {
+   "bbox": [
+    1029,
+    516,
+    1089,
+    574
+   ]
+  },
+  "face": {
+   "bbox": [
+    924,
+    441,
+    1114,
+    652
+   ]
+  },
+  "farm_far": {
+   "bbox": [
+    602,
+    728,
+    772,
+    1029
+   ]
+  },
+  "farm_near": {
+   "bbox": [
+    804,
+    839,
+    1102,
+    1034
+   ]
+  },
+  "hair": {
+   "bbox": [
+    900,
+    396,
+    1142,
+    572
+   ]
+  },
+  "hand_far.relaxed": {
+   "bbox": [
+    604,
+    916,
+    699,
+    1070
+   ]
+  },
+  "hand_near.relaxed": {
+   "bbox": [
+    1020,
+    911,
+    1175,
+    1003
+   ]
+  },
+  "mouth.smile": {
+   "bbox": [
+    1020,
+    615,
+    1048,
+    630
+   ]
+  },
+  "neck": {
+   "bbox": [
+    875,
+    534,
+    985,
+    658
+   ]
+  },
+  "scarf_collar": {
+   "bbox": [
+    816,
+    497,
+    1007,
+    691
+   ]
+  },
+  "shin_far": {
+   "bbox": [
+    950,
+    1140,
+    1106,
+    1475
+   ]
+  },
+  "shin_near": {
+   "bbox": [
+    548,
+    1218,
+    865,
+    1430
+   ]
+  },
+  "shoe_far": {
+   "bbox": [
+    1028,
+    1409,
+    1187,
+    1512
+   ]
+  },
+  "shoe_near": {
+   "bbox": [
+    509,
+    1346,
+    604,
+    1518
+   ]
+  },
+  "thigh_far": {
+   "bbox": [
+    714,
+    932,
+    1067,
+    1252
+   ]
+  },
+  "thigh_near": {
+   "bbox": [
+    712,
+    948,
+    941,
+    1334
+   ]
+  },
+  "torso": {
+   "bbox": [
+    637,
+    559,
+    967,
+    1107
+   ]
+  },
+  "uarm_far": {
+   "bbox": [
+    651,
+    605,
+    933,
+    855
+   ]
+  },
+  "uarm_near": {
+   "bbox": [
+    800,
+    631,
+    946,
+    943
+   ]
+  }
+ },
+ "slots": {
+  "eye": {
+   "default": "open",
+   "attachments": [
+    "open"
+   ]
+  },
+  "hand_far": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed"
+   ]
+  },
+  "hand_near": {
+   "default": "relaxed",
+   "attachments": [
+    "relaxed"
+   ]
+  },
+  "mouth": {
+   "default": "smile",
+   "attachments": [
+    "smile"
+   ]
+  }
+ },
+ "extras": {
+  "breath_collar": {
+   "bbox": [
+    927,
+    610,
+    998,
+    691
+   ]
+  },
+  "breath_mouth": {
+   "bbox": [
+    1070,
+    613,
+    1136,
+    701
+   ]
+  }
+ }
+}

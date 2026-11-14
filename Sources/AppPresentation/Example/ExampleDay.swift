@@ -40,6 +40,9 @@ public struct ExampleDay: Sendable, Equatable {
     public let scorecard: ForecastScorecard?
     public let todayDetail: SceneTodayDetail
     public let backfillProgress: BackfillProgress
+    /// The figure's daily-age records (phase 2), one per scripted morning (`Script.figureAges`); empty for "See an example", whose
+    /// figure keeps the reference.
+    public let figureAgeRecords: [FigureAgeShadow]
 
     /// The reports whose night anchor day falls in `days`, ascending; without `bodyAge` when body age is turned off (the same rule
     /// as `InsightsService`'s readers).
@@ -111,6 +114,10 @@ extension ExampleDay {
         public var hasScorecard = true
         /// The first backfill is still at the night history (first run); otherwise it finished long ago.
         public var backfilling = false
+        /// The figure's age on the last mornings, oldest first, the last one this morning's (the daily age's phase 2): each becomes a
+        /// record on the night of the matching report, and the last one the snapshot's level. Empty (the example and every older
+        /// scenario): no record and no level, the reference figure as before.
+        public var figureAges: [FigureAgeLevel?] = []
 
         public init() {}
     }
@@ -182,7 +189,8 @@ extension ExampleDay.Script {
         return script
     }
 
-    /// Body age still calibrating (A10): the calibrated day with a sketched figure and the body shape held level; the weekly
+    /// Body age still calibrating (A10): the calibrated day with the body shape held level, the figure in color (SceneEngine 3.10.0,
+    /// 9 November 2026: calibration no longer sketches it; the body-age card says "Early estimate"); the weekly
     /// estimate is only an early one (centre Δ −2.6), two of four gates passed (scored nights 21 / 21 and sleep regularity 4 / 4
     /// pass; VO2 max 2 / 3 in all and walking speed 1 / 4 weeks do not; the first scored night was 30 days ago, short of the
     /// 8-week waiver).
@@ -192,20 +200,20 @@ extension ExampleDay.Script {
             vo2MaxSamples: 2, vo2MaxSamplesTotal: 2, scoredNights: 21, sriValidWeeks: 4, walkingSpeedWeeks: 1, daysSinceFirstScored: 30
         )
         script.bodyAge = .calibrating(centre: -2.6, interval: -6.1 ... 0.9, gate: gate)
-        script.sketch = [.figureSketch, .lockedBody]
+        script.sketch = [.lockedBody]
         return script
     }
 
-    /// First run, history still coming in (A11): no settlement at all, an unsettled picture (dashed slope, blank sky, sketched
-    /// figure, body held), no reports or weekly estimate; the backfill at the night history, its rule about half full; only
-    /// today's steps (7,180, not projected: no habitual bedtime yet).
+    /// First run, history still coming in (A11): no settlement at all, an unsettled picture (dashed slope, blank sky, body held;
+    /// the figure in color, since today's steps are in: SceneEngine 3.10.0), no reports or weekly estimate; the backfill at the
+    /// night history, its rule about half full; only today's steps (7,180, not projected: no habitual bedtime yet).
     public static var firstRun: Self {
         var script = Self()
         script.hoursToBedtime = nil
         script.steps = 7_180
         script.stepsLast120 = 900
         script.position = 0.71
-        script.sketch = [.dashedGround, .emptySky, .figureSketch, .lockedBody]
+        script.sketch = [.dashedGround, .emptySky, .lockedBody]
         script.hasScorecard = false
         script.backfilling = true
         return script
@@ -295,8 +303,41 @@ extension ExampleDay {
         func day() -> ExampleDay {
             ExampleDay(
                 snapshot: snapshot(), snapshotIsUnsettled: !settled, reports: reports(), series: allSeries(), ageWeekly: ageWeekly(),
-                scorecard: script.hasScorecard ? scorecard() : nil, todayDetail: todayDetail(), backfillProgress: backfillProgress()
+                scorecard: script.hasScorecard ? scorecard() : nil, todayDetail: todayDetail(), backfillProgress: backfillProgress(),
+                figureAgeRecords: figureAgeRecords()
             )
+        }
+
+        // MARK: The figure's age (phase 2)
+
+        /// One record per scripted age, on the nights of the last reports (the last age on last night's), each with a reason and
+        /// parts that fit its level: a child's day from a calm night, a grown-up's day about usual, an old-timer's day from a short
+        /// night.
+        func figureAgeRecords() -> [FigureAgeShadow] {
+            let nights: [LocalDay] = reports().filter { $0.settlementKind == .final }.map(\.day)
+            let ages = script.figureAges
+            guard !ages.isEmpty, !nights.isEmpty else { return [] }
+            var records: [FigureAgeShadow] = []
+            for (offset, level) in ages.enumerated() {
+                let index = nights.count - ages.count + offset
+                guard let level, index >= 0 else { continue }
+                let day = nights[index]
+                let daysAgo = Double(ages.count - 1 - offset)
+                let parts: (night: Double, length: Double, bedtime: Double, movement: Double, reason: DailyFigureAge.Reason) =
+                    switch level {
+                    case .child: (0.42, 0.18, 0, 0.04, .nightHeart)
+                    case .middle: (0.03, -0.04, 0, 0.02, .usual)
+                    case .old: (-0.12, -0.36, -0.05, 0.03, .sleepLength)
+                    }
+                records.append(FigureAgeShadow(
+                    engineVersion: "example", cycleID: cycleID(day), day: day, dayIndex: 1_000 + index,
+                    recordedAt: now.addingTimeInterval(-daysAgo * Self.day - script.hoursAwake * Self.hour + 10 * 60),
+                    settlementKind: .final, level: level, basis: .history, reason: parts.reason,
+                    score: parts.night + parts.length + parts.bedtime + parts.movement, night: parts.night, sleepLength: parts.length,
+                    bedtime: parts.bedtime, movement: parts.movement, cycleShift: nil, percentile: nil, historyDays: 40
+                ))
+            }
+            return records
         }
 
         // MARK: The picture
@@ -309,15 +350,34 @@ extension ExampleDay {
                 WeatherTransition(at: now.addingTimeInterval(step.hoursFromNow * Self.hour), weather: step.weather)
             }
             let current: Weather? = script.weather.last { $0.hoursFromNow <= 0 }?.weather
+            let generatedAt = now.addingTimeInterval(-5 * 60)
+            // LP4 Step C: the sample has no energy answer, so the figure follows the body's estimate, which is low exactly when
+            // it rains and high when it is clear (the predicted band rule); a Recover morning caps it at steady (plan row R3).
+            let energy = CurrentEnergyInputs(
+                reports: [], knownSleepStarts: [], horizon: now.addingTimeInterval(18 * Self.hour),
+                predicted: current == nil ? [] : timeline.map { SpiritTransition(at: $0.at, band: Self.estimatedBand($0.weather)) },
+                ceiling: tier == .recover ? SceneConstants.Scene.CurrentEnergy.strainCeiling : nil
+            )
+            let reading: SpiritReading = energy.drawnReading(at: now)
             let parameters = SceneParameters(
                 slopeTier: SlopeTier(tier: tier), position: script.position, projectedPosition: script.projectedPosition,
-                weather: current, body: .level, spirit: SpiritMapper.spirit(for: tier), posture: .walking, keyframePhase: 0,
-                sketch: script.sketch, figureOpacity: 1, subtitle: subtitle(), ageLine: "", sceneVersion: SceneEngine.version
+                weather: current, body: .level, spirit: reading.spirit, posture: .walking, keyframePhase: 0,
+                sketch: script.sketch, figureOpacity: 1, subtitle: subtitle(), ageLine: "", sceneVersion: SceneEngine.version,
+                spiritReading: reading, figureAge: script.figureAges.last ?? nil
             )
             return SceneSnapshot(
-                base: parameters, generatedAt: now.addingTimeInterval(-5 * 60), weatherTimeline: timeline, postureTimeline: [],
-                eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil
+                base: parameters, generatedAt: generatedAt, weatherTimeline: timeline, postureTimeline: [],
+                eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil, currentEnergyInputs: energy
             )
+        }
+
+        /// The sample's estimated energy band under a sky (the predicted band rule: a trough exactly when it rains).
+        static func estimatedBand(_ weather: Weather) -> SpiritBand {
+            switch weather {
+            case .clear: .high
+            case .cloudy: .steady
+            case .rain: .low
+            }
         }
 
         /// The subtitle line (`SubtitleComposer`): the waiting sentence before any settlement or while last night is pending

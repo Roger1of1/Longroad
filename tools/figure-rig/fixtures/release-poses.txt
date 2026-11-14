@@ -1,19 +1,40 @@
 # Digests of what Release draws (tools/figure-rig/app-probe/run.sh release-poses), on Linux; app-probe check compares them.
 # Regenerate only for an approved change to Release. From the code before the postures manifest (9028b540, 3 November 2026),
-# except standing and resting, which breathe since Roger's answer of 4 November 2026 ("全面开干", claude/figure-alive), and the
+# except standing and resting, which breathe since Roger's answer of 4 November 2026 ("全面开干", claude/figure-alive), the
 # walking cases, whose creasing shoes are cut finer and meet without reach since 4 November 2026 (claude/shoe-specks,
-# docs/research/2026-11-04-shoe-specks.md: the shoes' strips in the frames a shoe creases; every other part and frame as before).
-still standing 0ab52dc9c97d2fb2
-moving standing bf7eff4ddb11cebe
-still walking 211c2c26ab41d515
-moving walking fa9fe64bba7a6fb8
-still reading 8007921feaa68f65
-moving reading a3b6edbb952cfe81
-still running 8007921feaa68f65
-moving running a3b6edbb952cfe81
-still resting 0ab52dc9c97d2fb2
-moving resting bf7eff4ddb11cebe
-walk gentle body 0 0607c6f827c72d2c
-walk uphill body 2 9782367e6a7ae027
-focus end, stretch and walk 3d611bba1945d7a0
-walk changing body cf78c2d45ce0893f
+# docs/research/2026-11-04-shoe-specks.md: the shoes' strips in the frames a shoe creases; every other part and frame as before),
+# the running cases, which run since 9 November 2026 (the run cycle, claude/run-cycle, docs/research/2026-11-09-run-cycle.md),
+# and resting and reading, which sit on the ground since 9 November 2026 (Roger: "全面开干", "继续优化"; claude/sit-ground,
+# docs/research/2026-11-09-sit-ground.md: their stills are the seat's and the book up, their first second sits down; every
+# other case as before); and the limbs' folds drawn whole since 9 November 2026 (claude/run-cycle, StripLayout "The limbs' folds":
+# the running cases and the resting and reading stills changed, every walking, standing and stretching frame as before); and the
+# scarf and the hair since 9 November 2026 (Roger: "现在围巾动的很不自然，头发没必要动"; claude/scarf-hair,
+# docs/research/2026-11-09-scarf-hair.md: the scarf's tail hangs and is drawn behind the near arm, the posture players' hair is
+# one rigid strip: every case changed, the tail being in every frame; the skeleton as before); and the run's arms since 9 November
+# 2026 (Roger: "跑步姿势的手臂摆动很不自然"; claude/run-arms, docs/research/2026-11-09-run-arms.md: the running cases changed, the
+# arms only; every other case as before). On the main line meanwhile: since 10 November 2026 (Roger: "不够在手机里活动度，感觉有时候
+# 卡住了也不确定"; SceneRendering 3.12.0) the moving cases of a posture of clips and the "home" cases draw the deeper breath and
+# the breeze, the stage seeded by the second it starts, and the new tables' picks, and since the calm hands (10 November 2026,
+# Roger: "可以"; SceneRendering 3.14.0) the slower shade_eyes, wipe_sweat, yawn, stretch and scratch_head among them. Since the
+# two lines were reconciled (10 November 2026, claude/aesthetic-figure, SceneRendering 3.15.0): all of the above in one figure,
+# the breeze moving the hanging tail and no longer the hair, the seats breathing as deep as the stand, with three "home" cases,
+# Home opened on a standing or resting figure for 20 s and on a reading one for 45 s (the breath, or the sit-down and the seat,
+# and each posture's own table's first picks). The main line's reading that stood and running that walked (9 and 10 November)
+# are not in this file any more: reading sits and running runs.
+still standing 8299cc0a27bf766a
+moving standing 89e2128e5f965996
+still walking 2f6bf09380c6df82
+moving walking 97af8ca4c7b8f7d1
+still reading c256a0b630ff17f9
+moving reading f79f6c24439a7430
+still running 1beb0aa739ff3c77
+moving running 8c6cfd1154c1e219
+still resting 67ab90c2ea16a7d9
+moving resting f79f6c24439a7430
+walk gentle body 0 e8a45e1a16bf1ae7
+walk uphill body 2 815ab70c05cd85bb
+focus end, stretch and walk 4f199d771bdeb864
+walk changing body e9f2cc6cf8bc4318
+home standing 20 s e2eb80e422d955dd
+home resting 20 s 85d0646a5390cf16
+home reading 45 s 6b2aa4557f4ca130

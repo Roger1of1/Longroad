@@ -33,7 +33,7 @@ Write a manifest (JSON; ISO 8601 instants with an offset; relative paths are rea
 ```json
 {
   "allocationSeed": "<hex seed committed with the accepted protocol>",
-  "block": {"id": "B1", "sceneVersions": ["3.9.0"], "start": "2026-11-16T00:00:00+08:00"},
+  "block": {"id": "B1", "sceneVersions": ["3.9.0", "3.10.0"], "start": "2026-11-16T00:00:00+08:00"},
   "lock": {"commit": "<interim amendment commit>", "lambda": 1, "divergentShareLevel": 0.2,
            "targetParticipants": 54, "targetHeldOut": 18, "declaredEffect": -0.1},
   "participants": [
@@ -45,6 +45,9 @@ Write a manifest (JSON; ISO 8601 instants with an offset; relative paths are rea
 }
 ```
 
+- `block.sceneVersions`: every SceneEngine version the block's records may carry. SceneEngine 3.10.0 (9 November 2026) changed only
+  the figure's sketch flags, not the forecast or anything an issued record holds besides its version, so 3.9.0 and 3.10.0 records
+  belong to one block (the block is still Roger's to declare).
 - `store`: a store folder copied with `tools/pull-device-store.sh` (as for `lr-inspect`); `encryptedExport`: a participant's `.lrbackup`, decrypted with the passphrase in the named environment variable (never in the manifest or on the command line); `export`: an export's plaintext JSON.
 - Optional: `developmentCutoff` (D_dev; default first enrolment + 8 weeks), `asOf` (data at or after it are ignored; default one second after the latest record or answer), `block.end`. `lock` is needed only for `final`.
 

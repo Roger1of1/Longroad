@@ -341,8 +341,8 @@ struct SceneServiceTests {
         #expect(stale.base.weather == nil)
     }
 
-    @Test("HealthKit 读不到：小人线稿、落 degraded 事件、刷新不失败")
-    func healthFailureDegradesToSketch() async throws {
+    @Test("HealthKit 读不到：小人停在起点（SceneEngine 3.10.0 起结算与今晨睡眠在就上色）、落 degraded 事件、刷新不失败")
+    func healthFailureHoldsThePosition() async throws {
         let harness = try await Harness()
         try await harness.seedNormalDay()
         await harness.querying.setBucketError(FakeFailure(message: "未授权"))
@@ -350,13 +350,14 @@ struct SceneServiceTests {
         try await harness.service.refreshAfterSettlement()
 
         let (_, snapshot) = try await harness.latestSnapshot()
-        #expect(snapshot.base.sketch.contains(.figureSketch))
+        #expect(!snapshot.base.sketch.contains(.figureSketch), "a scored settlement and this morning's sleep are today's data")
         #expect(snapshot.base.position == 0)
+        #expect(snapshot.base.projectedPosition == nil)
         let reason = try await harness.store.latestDegradationReason(key: AppCoreConstants.Events.sceneRefreshFailedKey)
         #expect(reason?.contains("未授权") == true)
     }
 
-    @Test("还没有结算（车道 I T36）：照样写线稿快照——周期号 unsettled、坡面虚线、小人线稿与体型锁、按步数走到位置、没有年龄行；今晨主睡眠在则天空照画；reload 一次")
+    @Test("还没有结算（车道 I T36）：照样写快照——周期号 unsettled、坡面虚线、体型锁、小人上色（SceneEngine 3.10.0）、按步数走到位置、没有年龄行；今晨主睡眠在则天空照画；reload 一次")
     func unsettledDrawsSketchWithPosition() async throws {
         let harness = try await Harness()
         for day in -6...0 {
@@ -369,7 +370,8 @@ struct SceneServiceTests {
         let (row, snapshot) = try await harness.latestSnapshot()
         #expect(row.cycleID == AppCoreConstants.Scene.unsettledCycleID)
         #expect(snapshot.base.sketch.contains(.dashedGround))
-        #expect(snapshot.base.sketch.contains(.figureSketch) && snapshot.base.sketch.contains(.lockedBody))
+        #expect(snapshot.base.sketch.contains(.lockedBody))
+        #expect(!snapshot.base.sketch.contains(.figureSketch), "this morning's sleep and today's steps are in: the figure is in color")
         #expect(!snapshot.base.sketch.contains(.emptySky))
         #expect(snapshot.base.position > 0)
         #expect(snapshot.base.ageLine.isEmpty)

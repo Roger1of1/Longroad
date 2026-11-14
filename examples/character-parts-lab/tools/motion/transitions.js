@@ -75,10 +75,12 @@ const handFront = (i, order) => { const s = orderText(order); return i ? /farHan
 const armFront = (i, order) => { const s = orderText(order); return i ? /farm_far/.test(s) : /nearArmFront|farm_near/.test(s); };
 
 // ---------- Contexts ----------
-const SEAT_CHAIN = ['sit_down', 'sit_idle', 'stand_up'];
+// The sit chains (clip_check.js SEAT_CHAINS): a scene of a seated clip sits down with its chain's first clip and rests on its loop
+const { SEAT_CHAINS, seatChainOf } = require('../clip_check.js');
 function scenesFor(c) {
-  if (SEAT_CHAIN.includes(c.name)) return [{ kind: 'seat', label: 'walk in, sit down, rest, stand up, walk on', zh: '走来，坐下，歇一会，站起来，走开' }];
-  if (c.entry.posture === 'seated') return [{ kind: 'seated', label: 'walk in, sit down, rest, act, rest, stand up, walk on', zh: '走来坐下，坐着做，再站起来走开' }];
+  if (SEAT_CHAINS.seat.includes(c.name)) return [{ kind: 'seat', chain: SEAT_CHAINS.seat, label: 'walk in, sit down, rest, stand up, walk on', zh: '走来，坐下，歇一会，站起来，走开' }];
+  if (SEAT_CHAINS.ground.includes(c.name)) return [{ kind: 'seat', chain: SEAT_CHAINS.ground, label: 'walk in, sit down on the ground, rest, stand up, walk on', zh: '走来，坐到地上，歇一会，站起来，走开' }];
+  if (c.entry.posture === 'seated') return [{ kind: 'seated', chain: seatChainOf(c), label: 'walk in, sit down, rest, act, rest, stand up, walk on', zh: '走来坐下，坐着做，再站起来走开' }];
   if (c.entry.locomotion === 'any') return [
     { kind: 'walk', label: 'over the walk', zh: '边走边做' },
     { kind: 'standGesture', label: 'walk in, stop, act, walk on', zh: '走来停下，做完再走' }];
@@ -111,7 +113,7 @@ function playScene(L, clips, name, scene, opts) {
     for (const k of Object.keys(heldSince)) if (!top.some(i => i.name === k)) delete heldSince[k];
     if (phase === 'walkIn' && now >= walkIn) {
       phase = 'act';
-      if (scene.kind === 'seat' || scene.kind === 'seated') player.play('sit_down');
+      if (scene.kind === 'seat' || scene.kind === 'seated') player.play((scene.chain || SEAT_CHAINS.seat)[0]);
       else if (scene.kind === 'standGesture') player.stop();
       else { player.play(name); played = true; }
     }
@@ -122,7 +124,7 @@ function playScene(L, clips, name, scene, opts) {
       }
       for (const i of top) {
         const c = parsed[i.name], held = now - heldSince[i.name], turn = c.loop.end - c.loop.start;
-        if (scene.kind === 'seated' && i.name === 'sit_idle' && !played) { if (held >= T.sitBefore) { player.play(name); played = true; delete heldSince[i.name]; } }
+        if (scene.kind === 'seated' && i.name === (scene.chain || SEAT_CHAINS.seat)[1] && !played) { if (held >= T.sitBefore) { player.play(name); played = true; delete heldSince[i.name]; } }
         else if (held >= Math.max(T.hold, turn)) { player.release(c.layer.track); delete heldSince[i.name]; }
       }
       if (scene.kind === 'walk') {
@@ -485,4 +487,4 @@ function formatTransitions(results, opts) {
   return out.join('\n');
 }
 // (render.js inlines this file in its page, up to the next line, for the transition strips: playScene there replays the scenes)
-if (typeof module !== 'undefined') module.exports = { auditTransitions, formatTransitions, playScene, boundariesOf, scenesFor, headGeometry, scanJumps, snaps, feet, sideView, crossfadeGap, THRESHOLDS: T, POINTS };
+if (typeof module !== 'undefined') module.exports = { auditTransitions, formatTransitions, playScene, boundariesOf, scenesFor, SEAT_CHAINS, seatChainOf, headGeometry, scanJumps, snaps, feet, sideView, crossfadeGap, THRESHOLDS: T, POINTS };

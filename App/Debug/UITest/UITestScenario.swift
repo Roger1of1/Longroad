@@ -28,6 +28,15 @@ enum UITestScenario: String {
     case homeAppleWatchOnly
     /// 首页：陡坡加雨（Recover 的一天）——HRV 低于平常范围；此刻下雨，过一阵转多云，傍晚又下雨。
     case homeSteepRain
+    /// Home with the longest values its Notes show (9 November 2026, Roger's iPhone): the calibrated day with 12,345 steps at
+    /// 100 % of the road, 10 h 43 min asleep, clear until 11:59 PM (13 h 29 m away, at the UI tests' 10:30 clock) and then
+    /// cloudy (`UITestReadouts.longValues`).
+    case homeLongValues
+    /// Home on an old-timer's day (the figure's daily age, phase 2, 11 November 2026): the calibrated day with a week of recorded
+    /// ages ending on an old-timer's day from a short night (`UITestReadouts.oldTimer`). The old level draws the illustrator's
+    /// older man with his cane (the body that ships, `old`; `DrawnFigure`), so the screenshots show the path from the record to a
+    /// painted body.
+    case homeOldTimer
 
     /// 启动参数 `-DVUITest x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: UITestScenario? {

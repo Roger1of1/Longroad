@@ -26,6 +26,8 @@ public enum VitalsSchema {
     // | 4.1.0 | 1 November 2026 | migration bridge only (`V4_1`): 4.0.0 plus the three `Data` columns of 5.0.0 |
     // | 5.0.0 | 1 November 2026 | the three array columns stored as explicit `Data` (owner decision 10, research ST-1): |
     // |       |                 | `DailySettlement.contextLabelsPayload`, `EngineStateRecord.meanPayload` and `.covariancePayload` |
+    // | (none) | 9 November 2026 | four indexes on the event log and the raw observations, created on the store file at launch |
+    // |       |                 | (`VitalsStoreIndexes`; D5, Roger's "清理旧记录加索引"): not in the model, so the schema stays 5.0.0 |
     //
     // Steps up to 4.0.0 were additive and lightweight. V1–V3, the frozen classes that kept their layouts and the three
     // migration stages were removed before launch on Roger's ruling of 28 October 2026 (an exception to the additive storage
@@ -45,6 +47,12 @@ public enum VitalsSchema {
     // `container(at:)` (`SchemaV4Tests`, `SchemaMigrationV5Tests`) and the committed V4 fixture stores. Changes stay additive:
     // new tables, and new columns with defaults. (5.0.0's three replaced columns are the one exception, decided before launch,
     // and the plan carries every value across.)
+    //
+    // Indexes are not a schema change here. Core Data's version hash leaves an entity's indexes out, and a schema 6.0.0 that
+    // added `#Index` to new classes with a hash modifier hashed exactly like 5.0.0 on Roger's Mac (9 November 2026): a plan
+    // with two versions of one checksum, and 5.0.0 stores that would never migrate. So the event log's and the raw
+    // observations' indexes live on the SQLite file, made at launch before the container opens (`VitalsStoreIndexes`), and
+    // a later stage that rebuilds one of those tables loses them until the next launch makes them again.
 
     /// Namespace of the frozen 4.0.0 `EngineStateRecord` (`EngineStateRecordV4.swift`). It was the 2.0.0 `VersionedSchema`;
     /// it is now a plain namespace and keeps its name on purpose (see `V3`).
@@ -156,7 +164,8 @@ public enum VitalsSchema {
         try container(configuration: try configuration(inMemory: inMemory))
     }
 
-    /// 在任意落盘位置建容器（带 `MigrationPlan`）。生产路径与迁移测试共用。
+    /// 在任意落盘位置建容器（带 `MigrationPlan`）。生产路径与迁移测试共用。Before the container opens it runs the launch compaction
+    /// (`VitalsStoreCompaction`) and the index step (`VitalsStoreIndexes`) on the file; neither can make it throw.
     public static func container(at storeURL: URL) throws -> ModelContainer {
         try container(configuration: configuration(at: storeURL))
     }
@@ -185,8 +194,12 @@ public enum VitalsSchema {
         // A deletion asked for the file to be compacted ("Delete All Data", `VitalsStore.scheduleCompaction()`): do it now,
         // before this process opens the store. Bounded in time and never throws; on any failure the container opens as
         // before and the next launch tries again (`VitalsStoreCompaction`). The widget's read-only path never compacts.
+        // Then the four indexes on the event log and the raw observations, on the same plain connection terms (D5, Roger,
+        // 9 November 2026: "清理旧记录加索引"; `VitalsStoreIndexes`): once they exist this reads `sqlite_master` and writes
+        // nothing; a new store is indexed on the next launch. Bounded in time, never throws, logged.
         if !configuration.isStoredInMemoryOnly {
             compactIfPending(storeURL: configuration.url)
+            ensureIndexes(storeURL: configuration.url)
         }
         let container = try ModelContainer(
             for: schema,
@@ -217,6 +230,28 @@ public enum VitalsSchema {
             logger.error("Store compaction failed, next launch retries: \(outcome, privacy: .public)")
         } else {
             logger.error("Store compaction given up after repeated timeouts: \(outcome, privacy: .public)")
+        }
+    }
+
+    /// The launch step of `VitalsStoreIndexes`, with its signpost and log line. Nothing is logged when the indexes were already
+    /// there or wait for a new store's tables; a problem is logged as an error and the next launch tries again.
+    private static func ensureIndexes(storeURL: URL) {
+        let signposter = StorageSignposts.store
+        let interval = signposter.beginInterval("indexes", id: signposter.makeSignpostID())
+        let started = ProcessInfo.processInfo.systemUptime
+        let outcome = VitalsStoreIndexes.ensure(storeURL: storeURL)
+        let milliseconds = Int(((ProcessInfo.processInfo.systemUptime - started) * 1_000).rounded())
+        signposter.endInterval("indexes", interval, "\(VitalsStoreIndexes.signpostLabel(outcome), privacy: .public)")
+        let logger = Logger(subsystem: "com.longroad.app", category: "store")
+        let created = outcome.created.joined(separator: ", ")
+        if let problem = outcome.problem {
+            let missing = outcome.missing.joined(separator: ", ")
+            let detail = String(describing: problem)
+            logger.error(
+                "Store indexes: created [\(created, privacy: .public)], missing [\(missing, privacy: .public)] after \(milliseconds) ms: \(detail, privacy: .public); the next launch retries"
+            )
+        } else if !outcome.created.isEmpty {
+            logger.notice("Store indexes created: \(created, privacy: .public) in \(milliseconds) ms")
         }
     }
 }

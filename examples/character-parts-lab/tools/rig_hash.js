@@ -1,11 +1,14 @@
 // Fingerprints of the rig's output, to prove that a change to lab/rig.js leaves the walk and the version 1 player bit for bit
 // as they were. Pure Node, no packages.
-//   node examples/character-parts-lab/tools/rig_hash.js          # prints the four hashes (tools/test_player.js holds the goldens)
+//   node examples/character-parts-lab/tools/rig_hash.js          # prints the six hashes (tools/test_player.js holds the goldens)
 //
-// - walk:    rig.solve over every walk set (A, B, C), the stand and the run, several bodies, spirits and slopes and the widget
-//            loop: the version 1 joint fields at full precision.
+// - walk:    rig.solve over every walk set (A, B, C) and the stand, several bodies, spirits and slopes and the widget loop: the
+//            version 1 joint fields at full precision. (Until 9 November 2026 it also held the lab's unreviewed version-5 run; the run
+//            replaced it and has fingerprints of its own, below. Over these cases the code before the run gives the same hashes.)
 // - meshes:  the version 1 parts skinned on those poses (rig.pose with the first PSD's 20 parts; mesh, curve and rigid skinning).
 // - metrics: tools/walk_metrics.js for every walk set on 5° and on level ground.
+// - run, runMeshes: the run (walk-variants.json `runs`, 9 November 2026) for several bodies, spirits and slopes, and the walk changing
+//            into the run and back (the change of gait, its feet anchored): the joints and the version 1 parts' meshes.
 // - player:  the action player on the version 1 clips (tools/fixtures/clips-v1/: sit down > idle > stand up, scratch, stretch, on
 //            0° and 5°, from a walk), a stop and start at 240 Hz, and the editor's static evaluation.
 // Only the fields version 1 defined are hashed, so a field added later (an additive output) does not change a hash.
@@ -43,17 +46,27 @@ function walkCases() {
   for (const [body, spirit] of [[2, 0], [3, 2], [4, 3]]) out.push(['C', 'walking', body, spirit, 5, {}]);
   out.push(['C', 'walking', 0, 1, 5, { loopT: 1 }], ['A', 'walking', 0, 1, 5, { arms: 'v3' }], ['C', 'walking', 0, 1, 5, { secondary: false }]);
   for (const slope of [0, 5]) out.push(['C', 'standing', 0, 1, slope, {}], ['C', 'standing', 4, 1, slope, { standFront: 1 }]);
-  out.push(['C', 'running', 0, 0, 5, {}]);
   return out;
 }
-function walkHashes() {
-  const hJ = sha(), hM = sha(), ART = artV1();
-  for (const [walk, posture, body, spirit, slope, extra] of walkCases()) {
+// The run's cases (9 November 2026): [walk set, posture, body, spirit, slope, extra state, posture changes [[block, posture], ...]]
+function runCases() {
+  const out = [];
+  for (const slope of [0, 5, 11, 18]) out.push(['C', 'running', 0, 1, slope, {}, []]);
+  for (const [body, spirit] of [[0, 0], [2, 2], [4, 3]]) out.push(['C', 'running', body, spirit, 5, {}, []]);
+  out.push(['C', 'running', 0, 1, 5, { secondary: false }, []]);
+  // the walk into the run at 0.5 s and back at 1.5 s (60 blocks of 8 steps: 2 s)
+  for (const slope of [0, 5]) out.push(['C', 'walking', 0, 1, slope, {}, [[15, 'running'], [45, 'walking']]]);
+  return out;
+}
+function hashCases(cases, hJ, hM) {
+  const ART = artV1();
+  for (const [walk, posture, body, spirit, slope, extra, changes] of cases) {
     for (const skin of ['mesh', 'rigid']) {
       if (skin === 'rigid' && posture !== 'walking') continue;
       const rig = R.createRig(ART, WALKS, Object.assign({ walk, posture, body, spirit, skin }, extra));
       rig.setSlope(slope); rig.reset();
       for (let i = 0; i < 60; i++) {
+        for (const [at, p] of changes || []) if (at === i) rig.state.posture = p;
         const J = rig.step(8, 1 / 240);
         if (skin === 'mesh') hJ.update(JSON.stringify(jointsV1(J)));
         if (i % 6 === 0) {
@@ -66,7 +79,16 @@ function walkHashes() {
       if (skin === 'mesh') hJ.update(JSON.stringify(jointsV1(Js)));
     }
   }
+}
+function walkHashes(cases) {
+  const hJ = sha(), hM = sha();
+  hashCases(cases || walkCases(), hJ, hM);
   return { walk: hJ.digest('hex'), meshes: hM.digest('hex') };
+}
+function runHashes() {
+  const hJ = sha(), hM = sha();
+  hashCases(runCases(), hJ, hM);
+  return { run: hJ.digest('hex'), runMeshes: hM.digest('hex') };
 }
 function metricsHash() {
   const { measure, loadRig } = require(path.join(ROOT, 'tools', 'walk_metrics.js'));
@@ -100,7 +122,7 @@ function playerHash(opts) {
   }
   return h.digest('hex');
 }
-function all() { return Object.assign(walkHashes(), { metrics: metricsHash(), player: playerHash() }); }
+function all() { return Object.assign(walkHashes(), { metrics: metricsHash(), player: playerHash() }, runHashes()); }
 
 if (require.main === module) console.log(JSON.stringify(all(), null, 1));
-module.exports = { all, walkHashes, metricsHash, playerHash, jointsV1, artV1, clipsV1, WALKS };
+module.exports = { all, walkHashes, walkCases, runHashes, runCases, metricsHash, playerHash, jointsV1, artV1, clipsV1, WALKS };

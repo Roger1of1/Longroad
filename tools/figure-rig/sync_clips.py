@@ -36,6 +36,9 @@ POSTURES_FORMAT = 'longroad-postures'
 CLIP_VERSION_MAX = 5
 # The scene's postures (SceneEngine's Posture) and what each may play (FigurePostures).
 POSTURE_NAMES = ('walking', 'standing', 'running', 'reading', 'resting')
+# The postures that may play the walk (FigurePostures.walkingPostures): walking, and running where a manifest asks for the walk
+# instead of the run (the bundled manifest runs).
+WALKING_POSTURES = ('walking', 'running')
 DRAWABLE_ART = 'first_psd'
 
 
@@ -76,8 +79,12 @@ def posture_problems(manifest, clips):
             plays = plan.get('plays') if isinstance(plan, dict) else None
             if plays == 'walk':
                 known(plan, ('plays', 'note'), where)
-                if name != 'walking':
-                    problems.append('%s: only walking plays the walk' % where)
+                if name not in WALKING_POSTURES:
+                    problems.append('%s: only walking and running play the walk' % where)
+            elif plays == 'run':
+                known(plan, ('plays', 'note'), where)
+                if name != 'running':
+                    problems.append('%s: only running plays the run' % where)
             elif plays == 'drawn':
                 known(plan, ('plays', 'note'), where)
             elif plays == 'clips':
@@ -100,7 +107,7 @@ def posture_problems(manifest, clips):
                 if isinstance(still, dict) and is_name(still.get('clip')) and still['clip'] not in clips:
                     problems.append('%s.still: no clip "%s" in clips/' % (where, still['clip']))
             else:
-                problems.append('%s.plays: walk, drawn or clips' % where)
+                problems.append('%s.plays: walk, run, drawn or clips' % where)
     return problems
 
 

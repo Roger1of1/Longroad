@@ -63,6 +63,8 @@ struct SessionEndSheet: View {
             sheetContent
         }
         .privacySensitive()
+        // Choosing a figure is also what keeps the note: one tick, as the figure is circled.
+        .choiceFeedback(picked)
         .presentationDetents(detents, selection: detentSelection)
         .presentationContentInteraction(.scrolls)
         .onChange(of: shownDetent == .large, initial: true) { _, full in

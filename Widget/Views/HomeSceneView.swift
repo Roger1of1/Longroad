@@ -19,7 +19,7 @@ struct HomeSceneView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            LayeredSceneView(parameters: entry.parameters, canvas: canvas, focusTimer: entry.focusTimer)
+            LayeredSceneView(parameters: entry.parameters, canvas: canvas, focusTimer: entry.focusTimer, date: entry.date)
                 .sceneFigureOverlay { _ in
                     if entry.allowsAgeLineTap {
                         Button(intent: ShowAgeLineIntent()) {

@@ -41,12 +41,26 @@ public enum MethodsContent {
                 zhHans: "天空是接下来一到三小时的精神预报（晴、多云、下雨），不是真实天气，也不是明天。"
             ),
             LocalizedCopy(
-                en: "The figure itself has three dimensions: build (changes over months and reflects the gap between your baseline age and your actual age, not your age itself), energy (this morning's status), and posture (what you're doing right now).",
-                zhHans: "小人本身有三个轴：体型（几个月才变，表达基准年龄与实际年龄的差值，不表达绝对年龄）、精神头（今晨的状态）、姿态（你此刻在做什么）。"
+                en: "The figure itself has three dimensions: age (each morning a child's, a grown-up's or an old-timer's day, today against your own recent days; see the next section), energy (how much energy you have right now: your latest answer to “How do you feel?” for up to three hours, otherwise an estimate from your sleep and the time of day, the same forecast as the sky; on a day your body is recovering it stays steady at most), and posture (what you're doing right now). The slope doesn't follow your energy: it shows this week against your own month.",
+                zhHans: "小人本身有三个轴：年龄（每天早上定：小孩的一天、大人的一天或老人的一天，是今天和你自己最近的日子比；见下一节）、精神头（你此刻的精力：最近一次「感觉怎样？」的回答，最多管三小时；没有回答时按你的睡眠和时段估计，和天空是同一个预报；身体在恢复的日子里最多保持平稳）、姿态（你此刻在做什么）。坡度不跟着精力变：它表达这一周与你自己这个月相比。"
             ),
             LocalizedCopy(
                 en: "When the figure or the slope is drawn as an unfinished sketch, data is incomplete or still calibrating. The app never passes off old values as today's.",
                 zhHans: "小人或坡面画成没描完的线稿，说明数据不全或还在校准：app 绝不用旧值冒充今天的值。"
+            ),
+        ]),
+        MethodsSection(topic: .figureAge, title: LocalizedCopy(en: "The figure's age each morning", zhHans: "小人每天早上的年龄"), paragraphs: [
+            LocalizedCopy(
+                en: "Each morning, once last night is in, the figure is drawn as a child, a grown-up or an old-timer. It reads three things you already have: last night's heart (sleeping heart rate, overnight HRV where your watch records it, and breathing when it runs above usual), last night's sleep (how long, and a later bedtime than usual), and yesterday's steps. Each is compared only with your own usual, never with your birthday, your body age or other people.",
+                zhHans: "每天早上，昨晚的数据进来之后，小人会画成小孩、大人或老人。它读你已经有的三样东西：昨晚的心跳（睡眠心率、手表记录时的夜间 HRV、比平常高时的呼吸）、昨晚的睡眠（睡了多久、是不是比平常睡得晚）和昨天的步数。每一样只和你自己的平常比，不看生日、不看身体年龄，也不和别人比。"
+            ),
+            LocalizedCopy(
+                en: "Your best quarter of recent days is a child's day, the hardest quarter an old-timer's day, and the rest a grown-up's day, ranked against your own days of the last eight weeks. For your first three weeks a fixed line stands in until there are enough of your own days. Nights that point to extra strain, or a day you mark as feeling unwell, make an old-timer's day; travelling makes a grown-up's day, because those nights aren't compared. The age is set once each morning and stays the same all day, and it is a picture of your days, not a measurement.",
+                zhHans: "你最近日子里最好的四分之一是小孩的一天，最吃力的四分之一是老人的一天，其余是大人的一天，都和你自己最近八周的日子排。头三周你自己的日子还不够，先用一条固定的线。几晚显示身体负荷偏大、或你标了身体不适的那天，是老人的一天；出行的日子是大人的一天，因为那几晚不作比较。年龄每天早上定一次，当天不变；它是你这些日子的一幅画，不是测量。"
+            ),
+            LocalizedCopy(
+                en: "If you have a menstrual cycle, recording it in the Health app makes the figure fairer to it: heart rate runs a little higher in the second half of the cycle, and the app can only allow for that when it knows the phase. Turning body age off in Settings also keeps the figure a grown-up every day.",
+                zhHans: "如果你有月经周期，在健康 app 里记录它会让小人对它更公平：周期后半段心率会略高一些，app 只有知道处在哪个阶段时才能把它算进去。在设置里关掉身体年龄，小人也会每天都是大人。"
             ),
         ]),
         MethodsSection(topic: .dataSources, title: LocalizedCopy(en: "Where the numbers come from", zhHans: "数字从哪来"), paragraphs: [
@@ -55,8 +69,8 @@ public enum MethodsContent {
                 zhHans: "WHOOP：每天的恢复（夜间 HRV、睡眠静息心率、呼吸率、皮温）、睡眠与周期记录，经 WHOOP 官方 API 拉到这台手机。"
             ),
             LocalizedCopy(
-                en: "Apple Health (mostly from Apple Watch): daytime heart rate, steps, stand time, walking speed, VO2 max estimates, and workouts, plus your date of birth and sex.",
-                zhHans: "Apple 健康（以 Apple Watch 为主）：白天的心率、步数、站立、步速、VO2 max 估计与锻炼记录，以及生日与性别。"
+                en: "Apple Health (mostly from Apple Watch): daytime heart rate, steps, stand time, walking speed, VO₂ max estimates, and workouts, plus your date of birth and sex.",
+                zhHans: "Apple 健康（以 Apple Watch 为主）：白天的心率、步数、站立、步速、VO₂ max 估计与锻炼记录，以及生日与性别。"
             ),
             LocalizedCopy(
                 en: "Every calculation happens on this iPhone, and no data is uploaded to any server. The app's storage is excluded from iCloud Backup; the only way to back it up is the encrypted export in Settings.",
@@ -75,28 +89,28 @@ public enum MethodsContent {
         // 门槛与 `AgeParameters.Display.CalibrationExit` 同源（`MethodsContentTests.bodyAgeSectionFollowsTheEngine` 核对）。
         MethodsSection(topic: .howBodyAgeIsFigured, title: LocalizedCopy(en: "How body age is figured", zhHans: "身体年龄怎么算"), paragraphs: [
             LocalizedCopy(
-                en: "Four slow signals are each compared with typical people your age and sex: cardio fitness (VO2 max), sleeping heart rate, sleep regularity and, from age 50, walking speed. Better than typical counts as younger, worse as older.",
-                zhHans: "四个变化慢的信号各自与同龄、同性别的典型人群比：心肺适能（VO2 max）、睡眠心率、睡眠规律性，以及 50 岁起的步速。比典型好算年轻，比典型差算年老。"
+                en: "Four slow signals are each compared with typical people your age and sex: cardio fitness (VO₂ max), sleeping heart rate, sleep regularity and, from age 50, walking speed. Better than typical counts as younger, worse as older.",
+                zhHans: "四个变化慢的信号各自与同龄、同性别的典型人群比：心肺适能（VO₂ max）、睡眠心率、睡眠规律性，以及 50 岁起的步速。比典型好算年轻，比典型差算年老。"
             ),
             LocalizedCopy(
                 en: "Overlap between signals is discounted, the total shrinks a little as you get older (s(age) goes from 1.0 under 45 to 0.7 from 65), and it never goes past 10 years either way. It updates once a week, on Mondays.",
                 zhHans: "信号之间的重叠要打折；年龄越大，总和收得越多一点（s(年龄) 从 45 岁以下的 1.0 到 65 岁起的 0.7）；无论哪个方向都不超过 10 岁。每周一更新一次。"
             ),
             LocalizedCopy(
-                en: "What each signal is worth is its hazard ratio (HR) for all-cause mortality, turned into years with b = 0.09 per year: cardio fitness about −1.5 years per +1 MET of VO2 max (HR 0.87); sleeping heart rate about +1.3 years per +10 bpm (HR 1.12); walking speed about −1.4 years per +0.1 m/s (HR 0.88). Sleep regularity follows a curve from Windred 2024 rather than a fixed step per point (see Where each coefficient comes from).",
-                zhHans: "每个信号的分量是它对全因死亡的风险比（HR），按 b = 0.09 / 年换成年数：心肺适能每 +1 MET 的 VO2 max 约 −1.5 岁（HR 0.87）；睡眠心率每 +10 bpm 约 +1.3 岁（HR 1.12）；步速每 +0.1 m/s 约 −1.4 岁（HR 0.88）。睡眠规律性按 Windred 2024 的曲线，不是每一分固定多少（见「每个系数的文献」）。"
+                en: "What each signal is worth is its hazard ratio (HR) for all-cause mortality, turned into years with b = 0.09 per year: cardio fitness about −1.5 years per +1 MET of VO₂ max (HR 0.87); sleeping heart rate about +1.3 years per +10 bpm (HR 1.12); walking speed about −1.4 years per +0.1 m/s (HR 0.88). Sleep regularity follows a curve from Windred 2024 rather than a fixed step per point (see Where each coefficient comes from).",
+                zhHans: "每个信号的分量是它对全因死亡的风险比（HR），按 b = 0.09 / 年换成年数：心肺适能每 +1 MET 的 VO₂ max 约 −1.5 岁（HR 0.87）；睡眠心率每 +10 bpm 约 +1.3 岁（HR 1.12）；步速每 +0.1 m/s 约 −1.4 岁（HR 0.88）。睡眠规律性按 Windred 2024 的曲线，不是每一分固定多少（见「每个系数的文献」）。"
             ),
             LocalizedCopy(
-                en: "Put together, Δ = s(age) × Σ r·w·ln(HR) / b, where r and w are each signal's overlap retention and weight, capped at ±10 years. A typical range is about ±1–2 years with a VO2 max calibration and about ±4 years without one.",
-                zhHans: "合起来是 Δ = s(年龄) × Σ r·w·ln(HR) / b，r 与 w 是每个信号的重叠保留比与权重，截断在 ±10 岁。典型区间：做过 VO2 max 校准时约 ±1–2 岁，没做时约 ±4 岁。"
+                en: "Put together, Δ = s(age) × Σ r·w·ln(HR) / b, where r and w are each signal's overlap retention and weight, capped at ±10 years. A typical range is about ±1–2 years with a VO₂ max calibration and about ±4 years without one.",
+                zhHans: "合起来是 Δ = s(年龄) × Σ r·w·ln(HR) / b，r 与 w 是每个信号的重叠保留比与权重，截断在 ±10 岁。典型区间：做过 VO₂ max 校准时约 ±1–2 岁，没做时约 ±4 岁。"
             ),
             LocalizedCopy(
-                en: "While it's calibrating, body age is an early estimate: Home and the Body age page show that week's figure and its range, marked \"Early estimate\" with one confidence mark, and the page lists which of four checks are met. The checks are 21 scored nights, 4 valid weeks of sleep regularity, VO2 max estimates in the last 8 weeks with at least 3 in total, and walking speed samples in at least 4 of the last 8 weeks. Until then the figure stays a sketch and its build is locked at the middle level.",
-                zhHans: "校准期间，身体年龄是早期估计：首页和「身体年龄」页给出那一周的估计与区间，标「早期估计」、置信只画一道刻痕，页上列出四道门满足了哪几道。四道门是：打分夜满 21 晚、睡眠规律性满 4 个有效周、VO2 max 近 8 周有估计且累计至少 3 条、步速近 8 周里至少 4 周有样本。在那之前，小人仍是线稿、体型锁在持平档。"
+                en: "While it's calibrating, body age is an early estimate: Home and the Body age page show that week's figure and its range, marked \"Early estimate\" with one confidence mark, and the page lists which of four checks are met. The checks are 21 scored nights, 4 valid weeks of sleep regularity, VO₂ max estimates in the last 8 weeks with at least 3 in total, and walking speed samples in at least 4 of the last 8 weeks. Until then the figure's build is locked at the middle level.",
+                zhHans: "校准期间，身体年龄是早期估计：首页和「身体年龄」页给出那一周的估计与区间，标「早期估计」、置信只画一道刻痕，页上列出四道门满足了哪几道。四道门是：打分夜满 21 晚、睡眠规律性满 4 个有效周、VO₂ max 近 8 周有估计且累计至少 3 条、步速近 8 周里至少 4 周有样本。在那之前，小人的体型锁在持平档。"
             ),
             LocalizedCopy(
-                en: "If there's still no VO2 max or walking speed sample 8 weeks after the first scored day, that check stops holding things up and the signal is left out (its contribution is grayed out). Once body age has had a regular reading, it doesn't go back to calibrating.",
-                zhHans: "首个打分日起满 8 周仍没有 VO2 max 或步速样本的，那一道门不再拦着，这个信号不计入（贡献标灰）。身体年龄一旦出过正式值，就不再回到校准。"
+                en: "If there's still no VO₂ max or walking speed sample 8 weeks after the first scored day, that check stops holding things up and the signal is left out (its contribution is grayed out). Once body age has had a regular reading, it doesn't go back to calibrating.",
+                zhHans: "首个打分日起满 8 周仍没有 VO₂ max 或步速样本的，那一道门不再拦着，这个信号不计入（贡献标灰）。身体年龄一旦出过正式值，就不再回到校准。"
             ),
         ]),
         MethodsSection(topic: .coefficients, title: LocalizedCopy(en: "Where each coefficient comes from", zhHans: "每个系数的文献"), paragraphs: [
@@ -105,8 +119,8 @@ public enum MethodsContent {
                 zhHans: "Gompertz 斜率 b = 0.09 / 年：成人死亡率每年上升约 8–10%，所以约 9% 的风险差 ≈ 1 岁（敏感性范围 8.5–10%）。Spiegelhalter 与 WHOOP 取 0.10，PhenoAge 取 0.0917，历史 Gompertz 拟合约 0.08，这里取中值。"
             ),
             LocalizedCopy(
-                en: "VO2 max: each +1 MET carries an all-cause mortality HR of 0.87 (95% confidence interval 0.84–0.90), from the Kodama 2009 meta-analysis; about −1.5 years per MET, weight w = 0.6.",
-                zhHans: "VO2 max：每 +1 MET 全因死亡 HR 0.87（95% 置信区间 0.84–0.90），Kodama 2009 荟萃分析；约 −1.5 岁 / MET，权重 w = 0.6。"
+                en: "VO₂ max: each +1 MET carries an all-cause mortality HR of 0.87 (95% confidence interval 0.84–0.90), from the Kodama 2009 meta-analysis; about −1.5 years per MET, weight w = 0.6.",
+                zhHans: "VO₂ max：每 +1 MET 全因死亡 HR 0.87（95% 置信区间 0.84–0.90），Kodama 2009 荟萃分析；约 −1.5 岁 / MET，权重 w = 0.6。"
             ),
             LocalizedCopy(
                 en: "Sleeping resting heart rate: each +10 bpm carries HR 1.12, the geometric middle of Zhang 2016 (all-cause, 1.09) and Johansen 2013 (nighttime heart rate, 1.17); about +1.3 years, w = 0.6. Note that this is measured as nighttime heart rate.",
@@ -135,12 +149,12 @@ public enum MethodsContent {
             topic: .retentionAndOverlap, title: LocalizedCopy(en: "Retention ratios and overlapping measures", zhHans: "保留比与指标重叠"),
             paragraphs: [
                 LocalizedCopy(
-                    en: "These measures are related: people with good cardiorespiratory fitness tend to have a lower resting heart rate. Simply adding them would count the same health several times. So each item is multiplied by a retention ratio r: VO2 max 0.90 (0.85–1.0), sleeping resting heart rate 0.75 (0.65–1.0), SRI 0.85 (0.80–0.90), walking speed 0.55 (0.50–0.70).",
-                    zhHans: "这些指标彼此相关：心肺适能好的人静息心率往往也低。直接相加会把同一份健康算好几遍。所以每项乘一个保留比 r：VO2 max 0.90（0.85–1.0）、睡眠静息心率 0.75（0.65–1.0）、SRI 0.85（0.80–0.90）、步速 0.55（0.50–0.70）。"
+                    en: "These measures are related: people with good cardiorespiratory fitness tend to have a lower resting heart rate. Simply adding them would count the same health several times. So each item is multiplied by a retention ratio r: VO₂ max 0.90 (0.85–1.0), sleeping resting heart rate 0.75 (0.65–1.0), SRI 0.85 (0.80–0.90), walking speed 0.55 (0.50–0.70).",
+                    zhHans: "这些指标彼此相关：心肺适能好的人静息心率往往也低。直接相加会把同一份健康算好几遍。所以每项乘一个保留比 r：VO₂ max 0.90（0.85–1.0）、睡眠静息心率 0.75（0.65–1.0）、SRI 0.85（0.80–0.90）、步速 0.55（0.50–0.70）。"
                 ),
                 LocalizedCopy(
-                    en: "The basis is cohorts that adjusted for one another: resting heart rate keeps 55–100% of its effect after adding cardiorespiratory fitness (Cooper Center, Copenhagen Male Study, Belgian Fitness Study); sleep regularity is nearly independent of sleep duration and physical activity (Windred 2024 keeps 83% after adjusting for duration); walking speed correlates about −0.5 with peak VO2 and is not significant after adjusting for physical activity.",
-                    zhHans: "依据是互相调整过的队列：静息心率加入心肺适能后保留 55–100%（Cooper Center、Copenhagen Male Study、Belgian Fitness Study）；睡眠规律性与时长、体力活动几乎独立（Windred 2024 调整时长后保留 83%）；步速与 VO2 峰值相关约 −0.5，调整体力活动后不显著。"
+                    en: "The basis is cohorts that adjusted for one another: resting heart rate keeps 55–100% of its effect after adding cardiorespiratory fitness (Cooper Center, Copenhagen Male Study, Belgian Fitness Study); sleep regularity is nearly independent of sleep duration and physical activity (Windred 2024 keeps 83% after adjusting for duration); walking speed correlates about −0.5 with peak VO₂ and is not significant after adjusting for physical activity.",
+                    zhHans: "依据是互相调整过的队列：静息心率加入心肺适能后保留 55–100%（Cooper Center、Copenhagen Male Study、Belgian Fitness Study）；睡眠规律性与时长、体力活动几乎独立（Windred 2024 调整时长后保留 83%）；步速与 VO₂ 峰值相关约 −0.5，调整体力活动后不显著。"
                 ),
                 LocalizedCopy(
                     en: "To be honest: the retention ratios are an inference stitched together across cohorts. No published cohort includes all four measures adjusted for one another; their uncertainty (about ±15%) is the same order as the spread in b, and both go into the range.",
@@ -162,8 +176,8 @@ public enum MethodsContent {
                 zhHans: "「比实际 ±0 岁」的意思是：和同龄、同性别人群的中位数一样。参照不是「健康优化的个体」——否则典型用户一上来就会「比实际老 6 岁」。"
             ),
             LocalizedCopy(
-                en: "The VO2 max reference is the HUNT study's age- and sex-specific norms (Loe 2013); walking speed is referenced to 1.3 m/s, and SRI to 81, the median of the Windred 2024 cohort.",
-                zhHans: "VO2 max 的参照是 HUNT 研究的同龄同性别常模（Loe 2013）；步速参照 1.3 m/s；SRI 参照 81（Windred 2024 队列的中位数）。"
+                en: "The VO₂ max reference is the HUNT study's age- and sex-specific norms (Loe 2013); walking speed is referenced to 1.3 m/s, and SRI to 81, the median of the Windred 2024 cohort.",
+                zhHans: "VO₂ max 的参照是 HUNT 研究的同龄同性别常模（Loe 2013）；步速参照 1.3 m/s；SRI 参照 81（Windred 2024 队列的中位数）。"
             ),
             LocalizedCopy(
                 en: "The sleeping resting heart rate reference points (60 bpm for men, 64 for women) come from WHOOP's healthspan thresholds, not population medians; you can change them in Settings.",
@@ -172,8 +186,8 @@ public enum MethodsContent {
         ]),
         MethodsSection(topic: .uncertainty, title: LocalizedCopy(en: "Uncertainty", zhHans: "不确定度"), paragraphs: [
             LocalizedCopy(
-                en: "The likely range on the Body age page (for example 35–39) combines the 95% confidence intervals of each hazard ratio, the low and high ends of the retention ratios, b ∈ [0.085, 0.10], ±1.96 standard deviations of the Kalman posterior, and systematic sensor bias; a typical width is about ±1–2 years with a VO2 max calibration and about ±4 years without one. The three main sources are the hazard-ratio confidence intervals, overlapping measures, and the Gompertz slope.",
-                zhHans: "「身体年龄」页上的可能区间（例如 35–39）合起来是：各风险比的 95% 置信区间、保留比的上下端、b ∈ [0.085, 0.10]、卡尔曼后验 ±1.96 个标准差、传感器系统偏置，典型宽度：做过 VO2 max 校准时约 ±1–2 岁，没做时约 ±4 岁。三个主要来源是风险比的置信区间、指标重叠与 Gompertz 斜率。"
+                en: "The likely range on the Body age page (for example 35–39) combines the 95% confidence intervals of each hazard ratio, the low and high ends of the retention ratios, b ∈ [0.085, 0.10], ±1.96 standard deviations of the Kalman posterior, and systematic sensor bias; a typical width is about ±1–2 years with a VO₂ max calibration and about ±4 years without one. The three main sources are the hazard-ratio confidence intervals, overlapping measures, and the Gompertz slope.",
+                zhHans: "「身体年龄」页上的可能区间（例如 35–39）合起来是：各风险比的 95% 置信区间、保留比的上下端、b ∈ [0.085, 0.10]、卡尔曼后验 ±1.96 个标准差、传感器系统偏置，典型宽度：做过 VO₂ max 校准时约 ±1–2 岁，没做时约 ±4 岁。三个主要来源是风险比的置信区间、指标重叠与 Gompertz 斜率。"
             ),
             LocalizedCopy(
                 en: "The app uses a numeric range rather than words like \"about\" or \"maybe\": numeric ranges don't erode trust, while verbal vagueness does (van der Bles 2020).",
@@ -190,15 +204,15 @@ public enum MethodsContent {
         ]),
         MethodsSection(
             topic: .vo2Calibration,
-            title: LocalizedCopy(en: "Without a VO2 max calibration, the range is wider", zhHans: "没做 VO2 max 校准时区间更宽"),
+            title: LocalizedCopy(en: "Without a VO₂ max calibration, the range is wider", zhHans: "没做 VO₂ max 校准时区间更宽"),
             paragraphs: [
                 LocalizedCopy(
-                    en: "Apple Watch's VO2 max is an estimate, and the direction of its systematic error varies by person: in highly fit people it underestimates by about 6 mL/kg/min, while across a broad range of fitness the average error is only about 1.4.",
-                    zhHans: "Apple Watch 的 VO2 max 是估计值，系统偏差方向因人而异：高体能人群约低估 6 mL/kg/min，宽体能样本的平均偏差只有约 1.4。"
+                    en: "Apple Watch's VO₂ max is an estimate, and the direction of its systematic error varies by person: in highly fit people it underestimates by about 6 mL/kg/min, while across a broad range of fitness the average error is only about 1.4.",
+                    zhHans: "Apple Watch 的 VO₂ max 是估计值，系统偏差方向因人而异：高体能人群约低估 6 mL/kg/min，宽体能样本的平均偏差只有约 1.4。"
                 ),
                 LocalizedCopy(
-                    en: "Without a calibration value from a lab or running test, the age range carries an extra bias term of about ±2.6 years. Once you enter a measured value in Settings, the app computes the offset from your watch's average estimate over the 60 days before you entered it, stores it, and never recalculates it; recalculating every week would pin VO2 max to the lab value forever and miss any later change.",
-                    zhHans: "没有实验室或跑步测试的校准值时，年龄区间多带一项约 ±2.6 岁的偏置区间。在设置页填一次实测值后，app 用「填入当时」手表近 60 天的平均估计算出偏差并存下来，之后不再重算——每周重算会把 VO2 max 永远钉在实验室值上，跟踪不到之后的变化。"
+                    en: "Without a calibration value from a lab or running test, the age range carries an extra bias term of about ±2.6 years. Once you enter a measured value in Settings, the app computes the offset from your watch's average estimate over the 60 days before you entered it, stores it, and never recalculates it; recalculating every week would pin VO₂ max to the lab value forever and miss any later change.",
+                    zhHans: "没有实验室或跑步测试的校准值时，年龄区间多带一项约 ±2.6 岁的偏置区间。在设置页填一次实测值后，app 用「填入当时」手表近 60 天的平均估计算出偏差并存下来，之后不再重算——每周重算会把 VO₂ max 永远钉在实验室值上，跟踪不到之后的变化。"
                 ),
             ]
         ),

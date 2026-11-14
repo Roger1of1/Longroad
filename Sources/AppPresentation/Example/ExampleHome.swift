@@ -374,6 +374,11 @@ extension ExampleHome: InsightsPort {
         preferences.bodyAgeOptOut ? nil : sample.ageWeekly
     }
 
+    /// The scripted records (none in "See an example"); nothing is backfilled, the example writes nothing.
+    public func figureAgeRecords(backfilling: Bool) async -> [FigureAgeShadow] {
+        preferences.bodyAgeOptOut ? [] : sample.figureAgeRecords
+    }
+
     public func wellnessExport(audience: ExportAudience, days: ClosedRange<LocalDay>) async -> WellnessExport? {
         nil
     }

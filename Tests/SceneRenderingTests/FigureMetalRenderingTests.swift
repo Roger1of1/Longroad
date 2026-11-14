@@ -41,7 +41,10 @@ struct FigureMetalRenderingTests {
                 "widgets and Reduce Motion: a still")
         #expect(!FigureMetalLayer.wants(renderer: .metal, drivesLimbClock: true, style: walking, silhouette: SceneColor(hex: 0x000000),
                                         poseSource: source), "a silhouette")
-        let reading = WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading))
+        // The book (a drawn reading figure's here; the bundled manifest's reading, seated on the ground, holds it too).
+        var drawnReading = FigurePostures.bundled
+        drawnReading.figures["young"]?.postures["reading"] = .drawn
+        let reading = WatercolorFigureStyle(parameters: SceneSamples.parameters(posture: .reading), postures: drawnReading)
         #expect(!FigureMetalLayer.wants(renderer: .metal, drivesLimbClock: true, style: reading, silhouette: nil, poseSource: source),
                 "the book")
         let faded = SceneSamples.parameters(figureOpacity: 0.6)
@@ -107,7 +110,10 @@ struct FigureMetalRenderingTests {
 
     @Test("Every branch of the pose source gives the same parts, order, attachments and rigid maps as mesh frames as in strips")
     func meshParity() throws {
-        let strips = RigPoseSource(), meshes = RigPoseSource()
+        // Reading drawn, as until 9 November 2026, so the drawn pose's branch is asked too (no bundled posture draws it now).
+        var drawnReading = FigurePostures.bundled
+        drawnReading.figures["young"]?.postures["reading"] = .drawn
+        let strips = RigPoseSource(postures: drawnReading), meshes = RigPoseSource(postures: drawnReading)
         let end = Self.t0 + 3
         var requests: [FigurePoseRequest] = []
         for k in 0..<30 { requests.append(Self.request(time: Self.t0 + Double(k) / 30)) }

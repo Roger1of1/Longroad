@@ -8,8 +8,8 @@ import VitalsCore
 /// 从库里的记录组装 `Insights.SeriesInputs`（计划 Task 23）。纯函数：`InsightsService.series`（AppCore）读库后交给它，`lr-inspect` 第 12 节
 /// 拿拷下来的库与本机重放的输出交给它——两处同一口径。放在 Ingestion：它要 `FeatureRowBuilder` 与主睡眠配对，`InspectCore` 又不依赖 AppCore。
 ///
-/// - 行从库里**全部**周期建（下标与引擎的绝对下标一致，事后改标按下标并进去），标签取每个周期最后一条 `engineRun` 的有效标签；
-///   只留夜锚点日落在 [窗起点 − `SeriesInputs.leadInDays`, 窗终点] 的夜。
+/// - 行从库里**全部**周期建（下标与引擎的绝对下标一致，事后改标按下标并进去），标签取每个周期最后一条 `engineRun` 的输出
+///   （`InsightsNightRows.rows`，与报告的夜数、行为日同一条规则）；只留夜锚点日落在 [窗起点 − `SeriesInputs.leadInDays`, 窗终点] 的夜。
 /// - Apple 的白天按起床日（日聚合窗起点所在的当地日，周期自己的时区）；跨了多个白天的旧口径窗的步数按缺失（与 `FeatureRowBuilder` 同）。
 ///   高温日按引擎同一规则标（T18）；步当量（T7）这里还没接（`activityEquivalents` 恒 nil）。
 /// - 周 SRI：每个周日（ISO 周末）按 `SleepRegularityIndex.weekly`（覆盖感知的口径，T6）；身体年龄：每个年龄周最后一次结算的
@@ -30,16 +30,15 @@ public enum SeriesInputsAssembler {
         let calendar = Calendar.deterministic(offset: offset)
         let mainSleeps = MainSleepIndex(sleeps: sleeps)
         let dailies = Dictionary(appleDailies.map { ($0.cycleID, $0) }, uniquingKeysWith: { _, later in later })
-        let rows = FeatureRowBuilder.rows(
-            cycles: sorted, mainSleeps: mainSleeps, recoveries: recoveries, appleDailies: dailies,
-            labels: outputs.mapValues(\.labels), hardwareChanges: hardwareChanges
+        let rows = InsightsNightRows.rows(
+            cycles: sorted, mainSleeps: mainSleeps, recoveries: recoveries, appleDailies: dailies, outputs: outputs,
+            relabels: relabels, hardwareChanges: hardwareChanges
         )
         // 阶段 7 车道 I T35：库里最新的周期是 Apple 合成的（`aw-`）→ 只戴 Apple Watch。
         let nightSource: NightSource = sorted.last.map { AppleNightRecord.isAppleNight($0.cycleID) } == true ? .appleWatch : .whoop
         let firstNight = days.lowerBound.adding(days: -SeriesInputs.leadInDays)
         var nights: [SeriesInputs.Night] = []
-        for (index, base) in rows.enumerated() {
-            let row = relabels[index].map { base.adding(labels: [$0]) } ?? base
+        for (index, row) in rows.enumerated() {
             let day = DailyReportBuilder.day(of: row)
             guard day >= firstNight, day <= days.upperBound else { continue }
             let mainSleep = cycleByID[row.cycleID].flatMap { mainSleeps.mainSleep(for: $0, recovery: recoveries[$0.cycleID]) }

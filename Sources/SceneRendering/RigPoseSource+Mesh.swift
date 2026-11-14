@@ -28,8 +28,8 @@ protocol FigureRendition: Sendable {
     static func of(_ staged: inout RigPoseSource.Staged, at time: Double) -> Self
     /// A posture change's blend of two skeletons (every part its own art, in the rig's order).
     static func of(blend: FigureRigFrame) -> Self
-    /// The PSD's drawn pose on a ground of `slopeDegrees`.
-    static func drawn(slopeDegrees: Double) -> Self
+    /// The drawn pose on a ground of `slopeDegrees`: the PSD's, or another body's own drawing.
+    static func drawn(slopeDegrees: Double, body: FigureBody) -> Self
 }
 
 extension FigurePose: FigureRendition {
@@ -53,8 +53,11 @@ extension FigurePose: FigureRendition {
         blend.pose(stripTolerance: RigPoseSource.stripTolerance)
     }
 
-    static func drawn(slopeDegrees: Double) -> FigurePose {
-        RestPoseProvider.pose(slopeDegrees: slopeDegrees)
+    static func drawn(slopeDegrees: Double, body: FigureBody) -> FigurePose {
+        guard !body.isReference else { return RestPoseProvider.pose(slopeDegrees: slopeDegrees) }
+        // Another body as it is drawn: every slot at its box (its rest skeleton), its origin under its drawn hip on its soles' line.
+        let ground = body.drawnGround ?? FigureJoints.Point(x: FigurePartArt.groundX, y: FigurePartArt.groundY)
+        return FigureRigFrame.drawn(ground: ground, slopeDegrees: slopeDegrees, body: body).pose(stripTolerance: RigPoseSource.stripTolerance)
     }
 }
 
@@ -80,8 +83,8 @@ extension FigureMeshFrame: FigureRendition {
     }
 
     /// The drawn pose reads only the slope. (A drawn pose that is not one strip a part, never with the bundled art, would be an
-    /// empty frame.)
-    static func drawn(slopeDegrees: Double) -> FigureMeshFrame {
+    /// empty frame.) The Metal path draws the reference only (`body` is not read).
+    static func drawn(slopeDegrees: Double, body: FigureBody) -> FigureMeshFrame {
         let mesh = FigureMesh.standard
         return mesh.frame(rigid: RestPoseProvider.pose(slopeDegrees: slopeDegrees))
             ?? FigureMeshFrame(positions: [SIMD2<Float>](repeating: .zero, count: mesh.vertexCount), items: [])
@@ -97,21 +100,6 @@ extension RigPoseSource.Caches {
     /// A walking frame after a focus session's end in strips (`focusEndFrame`).
     mutating func focusEndPose(_ parameters: WalkParameters, end: Double, at time: Double, clip: FigureClip) -> FigurePose {
         focusEndFrame(parameters, end: end, at: time, clip: clip)
-    }
-
-    /// A moving request's frame from `source` in strips (`movingFrame`).
-    mutating func movingPose(_ source: RigPoseSource.Source, at time: Double, blends: Bool, resumes: Bool = false) -> FigurePose {
-        movingFrame(source, at: time, blends: blends, resumes: resumes)
-    }
-
-    /// The source's own frame at `time` in strips (`drawFrame`).
-    mutating func draw(_ source: RigPoseSource.Source, at time: Double) -> FigurePose {
-        drawFrame(source, at: time)
-    }
-
-    /// The stage's frame at `time` in strips (`stageFrame`).
-    mutating func stagePose(_ parameters: WalkParameters, _ actions: FigureActions, at time: Double, anyParameters: Bool = false) -> FigurePose {
-        stageFrame(parameters, actions, at: time, anyParameters: anyParameters)
     }
 }
 

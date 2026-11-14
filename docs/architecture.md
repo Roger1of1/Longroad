@@ -108,7 +108,7 @@ flowchart TB
 
 | 层 | 包 | 职责 | 不许做的 |
 |---|---|---|---|
-| 基础 | **VitalsCore** | 领域模型与 DTO（`CycleRecord`、`AppleDailyRecord`、`UserStateTag`…）、日历与周期工具、假日表、后端句子的双语目录 `LocalizedCopy` | 依赖任何别的包 |
+| 基础 | **VitalsCore** | 领域模型与 DTO（`CycleRecord`、`AppleDailyRecord`、`UserStateTag`…）、日历与周期工具、假日表、后端句子的双语目录 `LocalizedCopy`; the figure's age level `FigureAgeLevel` (child / middle / old, encoded by name; here because the widget does not link Insights) | 依赖任何别的包 |
 | 数据源 | **WhoopClient** | OAuth（PKCE）、令牌 actor、v2 端点、分页、429 与退避 | 落库 |
 | | **HealthKitSource** | 读项清单与受众、来源过滤与去重、后台交付、Apple 夜间读项、日内 5 分钟桶 | 写 HealthKit |
 | 存储 | **Storage** | SwiftData `VersionedSchema`、单一写 actor `VitalsStore`、App Group 容器、加密导出 / 导入、清除 | 被 widget 写（widget 只读 `ReadOnlyVitalsStore`） |
@@ -118,14 +118,14 @@ flowchart TB
 | | **FocusSession** | 专注会话状态机、专注成本、自评 | 依赖 ActivityKit |
 | | **Experiment** | 个人随机化实验：按读段抽臂、中心化回归 + Newey–West、置信序列、有效性门 | 系统随机源（只用计数器式 SplitMix64） |
 | | **ActionEngine** | 日动作的触发、选择、粘性与安全降级、采纳判定、周动作 W | 推送（日动作永不推送） |
-| | **Insights** | 数据产品：每天一份 `DailyReport`（画面与详情的唯一来源）、置信与 haze、图表序列、周报 v2、行为关联、感觉打卡统计 | 依赖 Experiment / ActionEngine / SceneEngine（它们的状态由 AppCore 映射成中立输入） |
+| | **Insights** | 数据产品：每天一份 `DailyReport`（画面与详情的唯一来源）、置信与 haze、图表序列、周报 v2、行为关联、感觉打卡统计; since 10 November 2026 the figure's daily age (`DailyFigureAge`, rule A of [the design note](plans/2026-11-10-figure-daily-age-design.md), its own rules version; the settlement records it once per cycle, `FigureAgeShadow`; since phase 2, 11 November 2026, the picture draws the recorded level and Home's Notes say it, never a recomputation) | 依赖 Experiment / ActionEngine / SceneEngine（它们的状态由 AppCore 映射成中立输入） |
 | 编排 | **Ingestion** | 拉取与回填、按周期幂等的结算 `SettlementCoordinator`、建特征行、引擎服务（检查点续跑与全量重放）、年龄服务、Apple 夜组装、跨源检查、WHOOP 请求预算 | 画图、调度通知 |
 | 应用服务 | **AppCore** | 触发中枢 `TriggerHub`（前台、后台刷新、HealthKit 观察者、标签变化 → 同一条流水线）、场景 / 动作 / 实验 / 洞察 / 权益 / 通知 / 诊断 / 数据权利各服务 | import ActivityKit、WidgetKit、BackgroundTasks、UserNotifications（这些在 app target 的适配器里） |
 | 呈现 | **AppPresentation** | `@Observable @MainActor` 视图模型与纯函数判定；经 `Ports/` 里的 12 个端口协议读写组合根 | import SwiftUI、UIKit、HealthKit、StoreKit |
-| | **SceneRendering** | 只读 `SceneParameters` 画山坡与小人（SwiftUI）；美术接缝（R-P6-6）。Since 24 October 2026 (D-UI-13) the watercolor renderer (the illustrator's figure, watercolor sky and hill from the package's resources, `Resources/watercolor-*.png`), the placeholder as its fallback. Since 28 October 2026 the figure is the PSD's 20 parts (`Resources/figure-part-*.png`) in a `FigurePose` from a pose source (FigureRig), drawn strip by strip | 读库 |
-| | **FigureRig** | The walking figure (D-UI-13; the parts lab ported, `tools/figure-rig/README.md`): animation time and `WalkParameters` → `FigurePose`, the PSD's 20 parts as strips (a source rect and an affine map each) in figure space, which SceneRendering draws. Fixed 240 Hz steps, deterministic, Foundation only, built and tested on Linux | Read a clock or a random source; import SwiftUI or CoreGraphics |
+| | **SceneRendering** | 只读 `SceneParameters` 画山坡与小人（SwiftUI）；美术接缝（R-P6-6）。Since 24 October 2026 (D-UI-13) the watercolor renderer (the illustrator's figure, watercolor sky and hill from the package's resources, `Resources/watercolor-*.png`), the placeholder as its fallback. Since 28 October 2026 the figure is the PSD's 20 parts (`Resources/figure-part-*.png`) in a `FigurePose` from a pose source (FigureRig), drawn strip by strip. Since 9 November 2026 (D-UI-17) a painted picture is lit by the local time of day the caller passes (`SceneRenderContext.daylight`, `SceneDaylight`), not by the appearance | 读库；读时钟（时刻由调用方给） |
+| | **FigureRig** | The walking figure (D-UI-13; the parts lab ported, `tools/figure-rig/README.md`): animation time and `WalkParameters` → `FigurePose`, the PSD's 20 parts as strips (a source rect and an affine map each) in figure space, which SceneRendering draws. Since 10 November 2026 per body (`FigureBody`: the reference by default; another age or build from its `figure-body-<id>.json`, measured, its clips retargeted, drawn in its own slots); `FigureBodyCatalog` is where the choice of body plugs in. Fixed 240 Hz steps, deterministic, Foundation only, built and tested on Linux | Read a clock or a random source; import SwiftUI or CoreGraphics |
 | | **WidgetCore** | widget 进程的纯逻辑：快照 → 时间线条目、占位判定、按钮状态 | 链接 AppCore |
-| 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–16 节；section 14 is DQ-1's shadow, which replays the engine a second time with the shadow's values; section 15 is CY-1's, which replays it with the temperature-anchored LUTEAL labels; section 16 is RD-2's changepoint shadow over section 3's rows and the engine's labels, with what production did beside each alarm, and no second replay) | 进 app 链接集合 |
+| 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–17 节；section 14 is DQ-1's shadow, which replays the engine a second time with the shadow's values; section 15 is CY-1's, which replays it with the temperature-anchored LUTEAL labels; section 16 is RD-2's changepoint shadow over section 3's rows and the engine's labels, with what production did beside each alarm, and no second replay; section 17 is the figure's daily age over section 3's replay, the last 90 days as a strip with each day's parts, beside the phone's own shadow records) | 进 app 链接集合 |
 | | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |
 | | **CalibrationTrial / CalibrationTrialCLI** | The LP6 personal-calibration trial analysis ([how to run it](plans/2026-10-31-lp6-trial-analysis.md)): matching, baselines, λ selection, the final metrics with bootstrap intervals, the promotion and stability reports, on neutral types with one adapter file for the stored records and check-ins. Pure, Foundation only, Linux-tested; `lr-inspect lp6` runs it on copied stores and encrypted exports | Read a clock or the system random source; enter the app's link set |
 | | **ForecastScoring** | EV-3's scoring harness ([research report](research/2026-11-01-backend-and-prediction-research.md)): the RPS and its skill scores (classical, and Weigel et al.'s debiased one for small ensembles), CORP reliability with the MCB/DSC/UNC decomposition for binary events, the Student-t and normal CRPS and log score, the PIT and counters for interval coverage and the PIT histogram. Pure, deterministic, Linux-tested, golden values from `tools/forecast_scoring_reference.py`; uses ModelEngine's Student-t CDF. Since 2 November 2026 (1.1.0) `IssuedTierEvaluation` scores RD-1's tier probabilities against tomorrow's issued tier, which lr-inspect section 12 shows as an operations view under the draft EV-4 targets ([plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md)); other probabilistic metrics wait for a preregistration (LP3 §6, LP6 §8.2, EV-4) | Enter the app's link set; change an engine's output |
@@ -204,12 +204,31 @@ flowchart LR
   (`tierProbabilities`): the engine service records the settled day's band uncertainty (`bandUncertainty` event, beside the day's
   `engineRun`, from the same run's rows and states), and the record copies the one of the run behind its engine facts, with the
   acute and display rules applied as the report applied them. Never drawn; no engine output, version or fingerprint moved.
+- **The figure's daily age, phase 1** (10 November 2026, shadow only; [design note](plans/2026-11-10-figure-daily-age-design.md)):
+  after each settlement's row and report, `FigureAgeShadowLog` reads the stored `engineRun` outputs of the 118 days before the
+  cycle (the rule's look-back) and the settlement's fresh output, runs `Insights.DailyFigureAge` and appends one
+  `figureAgeShadow` event per cycle, from the cycle's first settlement that has a level, in a store call that checks again that
+  the cycle has none. Later settlements of the cycle add nothing, so the level never changes after the fact (the stickiness that
+  pins the shown slope tier); a failure is logged and never stops the settlement. Read only by lr-inspect section 17; it travels in
+  the encrypted backup with the event log and never in the wellness export. No engine output, version or fingerprint moved.
+- **The figure's daily age, phase 2** (11 November 2026, the picture; pending the Mac round): AppCore's `SceneService` reads the
+  current settlement's cycle's `figureAgeShadow` record (never recomputing the rule) into `SettlementFacts.figureAge`, only while
+  the settlement is current; `SceneComposer` turns it into `SceneParameters.figureAge` (body age off: a grown-up's day; the
+  no-data sketch: none) and the expansion carries it all day, so the stored snapshot gives the widgets the day's age with the app
+  asleep. Home's picture (`App/Home/DrawnFigure.swift`) and the widgets (`WidgetStoreAccess.figureBody`) resolve it, with the
+  person's figure family (`AppPreferences.figureFamily`, default `first`, no picker yet; the widget reads it from the same App
+  Group JSON, `WidgetCore.FigureFamilyPreference`), to a painted body (`SceneRendering.SceneFigureBody.resolved(family:level:)`
+  over FigureRig's `FigureBodyCatalog`) and set it as `sceneFigureBody`; with only the reference painted every age draws the
+  reference. Home's Notes say it (`AppPresentation.FigureAgeReadout`, `FigureAgePage`, read through `InsightsPort.figureAgeRecords`),
+  and the "Today's age" page's first need records the last seven settled cycles that have none, once (`FigureAgeShadowLog.backfill`,
+  marked `backfilled`). The Beta and Internal builds add a drawing-only preview (`LONGROAD_FREE`, `FigureAgeOverride`), never
+  recorded and absent from the public Release build.
 - **组件**：主 app 每次场景变化写一行 `SceneSnapshot`，widget 只读最新一行（内存目标 < 15 MB）。
 
 ## 5. 存储
 
 SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`cloudKitDatabase: .none`、排除 iCloud 备份；只有 app 进程能迁移。
-表分三层（规格 11.1）：原始观测（WHOOP / HealthKit 原样字段）、引擎状态（带 `engineVersion` 的快照与检查点）、只追加的事件表；另有
+表分三层（规格 11.1）：原始观测（WHOOP / HealthKit 原样字段）、引擎状态（带 `engineVersion` 的快照与检查点）、只追加的事件表（superseded rows pruned weekly, below）；另有
 `DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
 WHOOP 凭据只在钥匙串里，永不进备份。
 
@@ -245,7 +264,8 @@ of 28 October 2026: every store the app can open was created at 4.0.0 or later, 
 `group.com.longroad.app` on 25 September 2026, and backups are imported by the envelope's own `schemaVersion` (1–5 are accepted),
 not by SwiftData migration. V4's layout never changes: its two changed classes stay frozen in the `V2` / `V3` namespaces
 (`EngineStateRecordV4.swift`, `DailySettlementV4.swift`), exactly the classes that wrote every 4.0.0 store, and `SchemaV4Tests` pins
-the layout column by column. Changes stay additive (new tables, new columns with defaults), with the one deliberate exception below.
+the layout column by column. Changes stay additive (new tables, new columns with defaults; indexes on the file, below), with the two
+deliberate exceptions below (5.0.0's replaced columns and the prune of superseded event rows).
 
 **5.0.0: no array columns** (owner decision 10, option B, research ST-1, 1 November 2026). 4.0.0 declared three Swift array columns
 (`DailySettlement.contextLabels`, the legacy `EngineStateRecord.mean` and `.covariance`), which SwiftData maps to a transformable
@@ -260,9 +280,62 @@ copies each row's arrays into them in one save and the stage's lightweight part 
 migration can leave (4.0.0, 4.1.0 before the copy, 4.1.0 after it) is a whole store from which the next open resumes, and the copy
 is idempotent (`SchemaMigrationV5Tests` opens each). The 4.0.0 fixture stores committed from Xcode 26.3 and Xcode 27.1
 (`Tests/StorageTests/Fixtures/`) migrate with every value intact on every toolchain that runs the tests, and are kept for good. The
-widget's read-only container opens only a store whose marker is 5.0.0, so it never migrates; until the app has migrated a store, the
-widget shows its "open Longroad" placeholder. A later schema migrates on from V5 (`V5 → V6`), keeps the V4 floor tests and fixtures,
-and freezes V5's classes as V4's are frozen.
+widget's read-only container opens only a store whose marker is the current version, so it never migrates; until the app has
+migrated a store, the widget shows its "open Longroad" placeholder. The committed 5.0.0 fixture stores are kept for good too. A
+later schema migrates on from V5 (`V5 → V6`), keeps the V4 floor tests and fixtures, and freezes V5's classes as V4's are frozen.
+
+**Indexes on the file, not in the model** (the data review's D5; Roger, 9 November 2026: "清理旧记录加索引"). Every read of the
+event log names one `kind` and then a recording time or some cycles, and every read of the raw observations one `kind` and then the
+source's identifier or a time; without an index each was a scan of the whole table, details included. Four SQLite indexes serve
+them: `LR_EVENT_KIND_RECORDEDAT` (ZKIND, ZRECORDEDAT) and `LR_EVENT_KIND_CYCLEID` (ZKIND, ZCYCLEID) on `ZEVENTLOGENTRY`,
+`LR_OBSERVATION_KIND_EXTERNALID` (ZKIND, ZEXTERNALID) and `LR_OBSERVATION_KIND_OBSERVEDAT` (ZKIND, ZOBSERVEDAT) on `ZRAWOBSERVATION`
+(Core Data's names for the two entities' tables and columns, read from the committed fixture stores). They are made on the store's
+file at launch (`VitalsStoreIndexes`), in `VitalsSchema.container(at:)` after the compaction and before the container opens, on a
+plain SQLite connection while no Core Data connection of the process has the file open, as the compaction does: `CREATE INDEX IF
+NOT EXISTS`, each in its own transaction, within 1 s (a busy timeout and a progress handler), then a `wal_checkpoint(TRUNCATE)`
+that a reader in the widget may keep from emptying the log without harm. Once the four exist a launch reads `sqlite_master` and
+writes nothing. A store with no file or no tables yet (the first launch) is left alone and indexed at the next launch, when its
+tables hold a day's rows at most; a second connection beside Core Data's right after the first open is never opened. A failure
+(a lock held past the budget, the budget spent, a column a later schema renamed) is logged, the container opens as before, and the
+next launch tries again; nothing here can fail the launch. The widget's read-only path never writes.
+
+They are not a schema change: no model declares them, the schema stays 5.0.0, the version hashes, the metadata and the marker are
+unchanged, Core Data neither records nor checks them, and every build, older ones included, opens the file as before
+(`StoreIndexesTests`). Additive, with no version change; Roger's approval of the indexes stands. This replaces schema 6.0.0
+(`#Index` on new classes nested in a `V6`, with a hash modifier on `kind`; never shipped), which on Roger's Mac (Xcode 26.3,
+9 November 2026) hashed exactly like 5.0.0: Core Data's version hash leaves indexes out and the modifier did not reach the model,
+so the plan held two versions with one checksum and a 5.0.0 store would never have migrated. A later Core Data migration that
+rebuilds one of the two tables (a changed entity is copied into a new table) drops its indexes with it; the next launch makes them
+again, and a schema that renames an indexed column updates `VitalsStoreIndexes.all` in the same commit. An index changes no row:
+every read returns the same rows, and the ascending reads (by kind and time, by kind and cycles, by one cycle and kinds) return them
+in the same order, equal times included (SQLite's sorter keeps the scan's order on ties, and an index orders ties by row id, which is
+insertion order; `StoreIndexesSQLiteTests`, `StoreIndexesTests.readersAgree`). Only exact ties in three kinds of read can come out in
+another order, and none of their readers depends on it: the unsorted fetches (sets, counts, the import's multiset, dictionaries by a
+unique key), the newest-first reads (`latestDegradationReason`, whose holiday caller checks every recorded reason; `latestCycle(before:)`
+and the Apple night restamp, where two starts never tie), and `cycleEvents`, which splits its kinds apart. The export sorts the
+whole table, which no index orders, so backups are byte for byte as before.
+
+**Superseded rows are pruned** (the data review's D3; Roger, 9 November 2026: "清理旧记录加索引"; the one exception to the event
+log's append-only rule). Every semantic full replay records every day's `engineRun` again (about 10 KB each) and every engine, Age
+or Insights upgrade appends a revised `dailyReport` per cycle, so without a prune a three-year store could hold 40–60k rows. A
+weekly job (`SupersededEventPruneJob`, the last of the weekly jobs after a successful settlement: in the pipeline's pass and its
+background-task assertion, on the store's actor, after that pass's replay and report rebuild) removes the rows a newer row of the same
+cycle replaced for every reader, and nothing else. The rule (`SupersededEvents`, Ingestion, pure and tested on Linux, with the
+readers listed in its type doc): a cycle keeps its newest `engineRun` that decodes as its own output and every row recorded at that
+moment or later; it keeps its latest report in `DailyReportOrder` (the order `DailyReportLog` reads in), the report its shown mark
+points at (`ReportStickiness.anchor`), every report the order cannot tell apart from those, and every row that does not decode; and
+nothing recorded in the last week goes. So every reader returns what it did, and a second prune removes nothing. Each batch of
+cycles is one store call that reads, decides and deletes with one save (`VitalsStore.removeEvents`); a cancelled or failed run
+leaves whole batches and is retried at the next settlement. Each run examines only the cycles with a row recorded since the last
+completed run's cutoff (`weeklyJobs.eventPrune.examinedBefore` in the App Group defaults). The file does not shrink (SQLite reuses
+the freed pages; the launch compaction, bounded to half a second, is for deletions). The launch compaction is no place for the
+prune: it runs on a plain SQLite connection before the container opens, and the decisions need SwiftData and the report decoders.
+
+**Backups carry the store as it is.** The export writes every row the store holds, so a pruned store's backup holds the pruned set
+(and whatever the last week still keeps); the import writes what a backup carries and never prunes, so export → import → export of a
+pruned store is byte-identical (the envelope but its export time). An older, unpruned backup brings its superseded rows back; the
+import then forgets the prune's mark and week (`BackupImport`), and the next settlement's prune removes exactly those rows
+(`SupersededEventPrunerTests.prunedStoreRoundTrips`).
 
 **Compaction after a deletion.** Deleted rows keep their bytes in SQLite's free pages and in `default.store-wal` until they are
 overwritten. After "Delete All Data" the erasure service leaves a `compact-pending` marker file beside the store
@@ -278,10 +351,11 @@ in every case. The widget's read-only path never compacts.
 |---|---|---|
 | ModelEngine | 2.19.0 | 全量重放、重写全部 `engineRun` |
 | AgeEngine | 3.7.0 | 年龄账本重算 (the bump expires `_ageWeekly`, so the current week is recomputed at the next settlement, `_ageLag` and `_bodyShape` are kept, and the stored daily reports are rebuilt once with their body age as shown); 3.7.0 (2 November 2026): body age no longer uses blood pressure, neither cuff readings nor Apple Watch's hypertension notifications, and the weekly SRI leaves out, after an unrecorded night, the minutes a sleep running past noon fills (open decision 11); stored estimates and lag states from 3.6.0 and earlier still decode, without the blood pressure entries (`AgeMetric.retiredRawValues`) |
-| SceneEngine | 3.9.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep); 3.9.0 (30 October 2026, update latency): snapshots carry the pose's own changes while the user sits (`basePostureTimeline`: reading after 10 minutes, resting before bed, reading again as E(t) falls), so the widget changes the pose on time (bitwise 3.8.0 expansion without them) |
+| SceneEngine | 3.12.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep); 3.9.0 (30 October 2026, update latency): snapshots carry the pose's own changes while the user sits (`basePostureTimeline`: reading after 10 minutes, resting before bed, reading again as E(t) falls), so the widget changes the pose on time (bitwise 3.8.0 expansion without them); 3.10.0 (9 November 2026, Roger's figure-color decision): the figure is sketched only when the picture has none of today's data (no sleep record, no step sample, no score); calibration only locks the body and low watch wear changes nothing in the picture; 3.11.0 (10 November 2026, LP4 Step C): the figure's spirit follows current energy (`SpiritPolicy.currentEnergy` in the composition root: a valid energy answer, else the body's prediction, else unknown; never above steady on an acute yellow or red day), carried as `SceneParameters.spiritReading` and changed on time by the expansion from `SceneSnapshot.currentEnergyInputs`; the `.morningTier` rollback reproduces 3.10.0 apart from `sceneVersion`; 3.12.0 (11 November 2026, the figure's daily age, phase 2): `SettlementFacts.figureAge` (the cycle's recorded level) → `SceneParameters.figureAge` (a grown-up's day when body age is off, none while sketched), carried unchanged by the expansion; optional and not encoded when nil, so a composition without a level is bitwise 3.11.0 apart from `sceneVersion` (`MorningTierGoldenTests`, `FigureAgeSceneTests`) |
 | ActionEngine | 1.2.0 | 新决定按新库；旧决定按旧模板重渲染 |
+| SceneRendering | 3.20.0 | Drawing only: no stored data or engine output depends on it. A bump records a change in what a build draws (the picture, the figure's poses, a new body); each version's note is in `SceneRendering.swift`, the pin in `SceneRenderingPackageTests`, and `tools/figure-rig/app-probe/run.sh check`'s `release-poses` digests say which of Release's poses moved. Lanes that bump it in parallel take the next free number when they merge (3.16.0 to 3.18.0 and 3.19.0, 11 November 2026; CHANGELOG) |
 | Experiment | 1.2.0 | 周分析口径 |
-| Insights | 1.3.0 | 历史报告重算一次; 1.3.0: a night whose band position alone is unavailable shows Recover when the acute layer is yellow or red or "something's off" is likely (display only), and bedtimes wrap to 0, not 1440. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
+| Insights | 1.4.0 | 历史报告重算一次; the figure's daily age carries its own rules version, `DailyFigureAge.version` 1.0.0 (10 November 2026: rule A of the design note, moved from the replay lab unchanged), recorded in every `figureAgeShadow` record; a change to its weights, clips, cuts, history or overrides bumps it, and it does not bump the package version while no report or other data product reads it (so no stored report is rebuilt); 1.4.0 (9 November 2026, engines review E1): the rows Insights rebuilds the engine's windows from carry each night's labels as the engine's later days read them (`DailyEngineOutput.persistentLabels(relabel:)`, `Ingestion.InsightsNightRows`), so an R1 night the next night did not confirm is back in the band, the typical ranges, the week's count and the charts from the next day on, as in the engine; 1.3.0: a night whose band position alone is unavailable shows Recover when the acute layer is yellow or red or "something's off" is likely (display only), and bedtimes wrap to 0, not 1440. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
 
 - 改引擎输出的提交必须升版，并在测试里更新按位指纹。Since TS-4 (1 November 2026) each bitwise fingerprint carries two values,
   selected by `PlatformFingerprint.expected(macOS:linux:)` (`Tests/TestSupport`), because Darwin's libm and glibc round some
@@ -293,10 +367,13 @@ in every case. The widget's read-only path never compacts.
   multiply and add on arm64-apple-macosx and on x86_64 Linux, even for an FMA-capable CPU), so the libm calls are the only known
   source of the difference.
 - 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
-  The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026) and the pre-launch move of the three array columns to
-  explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5);
-  otherwise schema changes are additive. The backup envelope's JSON shape did not change with 5.0.0; its `schemaVersion` follows the
-  schema's major (5), and backups from 1 to 5 import. The envelope's members, closed sets and samples are pinned by
+  The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026), the pre-launch move of the three array columns to
+  explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5),
+  and the weekly prune of superseded `engineRun` and `dailyReport` rows (Roger, 9 November 2026: "清理旧记录加索引"; section 5),
+  which removes only rows no reader reads any more and changes no output; otherwise schema changes are additive and the event log is
+  append-only. The four indexes of 9 November 2026 live on the store file, not in the model (section 5), so they changed no schema
+  version and no stored value. The backup envelope's JSON shape did not change with 5.0.0; its `schemaVersion` follows the schema's
+  major (5), and backups from 1 to 5 import. The envelope's members, closed sets and samples are pinned by
   [schemas/backup-envelope.schema.json](schemas/backup-envelope.schema.json) and its tests (section 5).
   A retired value keeps decoding: since AgeEngine 3.7.0 (2 November 2026) the age estimate no longer writes a `systolicBP`
   contribution or `interval.hypertensionUpperExtension`, and the lag state no longer a `systolicBP` level; `ageWeekly` events,
@@ -309,7 +386,7 @@ in every case. The widget's read-only path never compacts.
 
 | 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
 |---|---|
-| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试；since TS-5 (2 November 2026) Storage's two Foundation-only envelope files (`ExportEnvelope*.swift`) with the export schema tests in `StorageTests/Schemas/` (all but the Mac-only `BackupContainerSchemaTests`)。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试；since TS-5 (2 November 2026) Storage's two Foundation-only envelope files (`ExportEnvelope*.swift`) with the export schema tests in `StorageTests/Schemas/` (all but the Mac-only `BackupContainerSchemaTests`); since D-UI-17 (9 November 2026) SceneRendering's picture light by the time of day (`SceneDaylight.swift` with its constants) and `SceneDaylightTests`; since 9 November 2026 Storage's index step (`VitalsStoreIndexes.swift`, Foundation and SQLite) with `StoreIndexesSQLiteTests` against the system SQLite, when libsqlite3-dev's header is installed (`tools/linux-check/sqlite3-shim/`)。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
 
 正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
 
@@ -320,6 +397,23 @@ issues (`withKnownIssue`) are not failures. The glibc values were computed with 
 with FMA), the image `setup-swift.sh` installs; another glibc or CPU may round differently again. Linux numbers stay previews:
 the macOS values remain the authority. `CLAUDE.md` still says that roughly 16 fingerprint tests are known Linux failures; that
 sentence is Roger's to update.
+
+**Slow type-checks (12 November 2026).** The Mac's type checker is slower than Linux's on long chained expressions: the Mac round
+on `78226561` stopped at its compile step on one expression in `HomeLivelyTests` ("unable to type-check this expression in
+reasonable time", Xcode 26.3) that Linux had accepted after 10.7 s. `tools/linux-check/typecheck-time.py` compiles with the
+frontend's timing warnings (`-Xfrontend -warn-long-expression-type-checking=2000 -Xfrontend -warn-long-function-bodies=6000`,
+ms of the frontend's CPU time) and fails on every expression or function body over them, with its file, line and time:
+`run.sh` type-checks every module of the Linux package again after its build (SwiftPM's own commands with `-typecheck`, so
+every file on every run; about 1.5 minutes on 4 cores; `LINUX_CHECK_TYPECHECK_TIME=0` skips it for a quick filtered run, never
+before a Mac round), and `app-typecheck/` adds the flags to its full-body steps (App, Widget, UITests, the Mac-only packages and
+test targets) and lists the offenders at the end of `run-all.sh`. The limits were measured on the 4-core cloud container with
+Swift 6.2.4: the rejected expression 10.7 s (its function 10.75 s); the slowest the Mac had compiled 2.9–3.8 s for an
+expression and 5.2 s for a function (five places in test code, rewritten the same day; the function's time was a `for` loop's
+untyped literal, which counts toward its function only); the slowest left 1.2–1.5 s for an expression and 4.7 s for a function
+body (EngineReplayLab's `menstrualRecordsGrid`, no expression in it over 0.45 s). A reported line is fixed by breaking it into
+explicitly typed steps (`CLAUDE.md`), with no change in behaviour. The guard cannot see what only the Mac's SDK makes slow (its
+overloads), and a machine or toolchain change moves every time: measure again with low limits (the script's docstring) before
+moving them.
 
 ## 8. 测试
 

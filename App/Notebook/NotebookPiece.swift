@@ -289,6 +289,8 @@ struct NotebookPieceRowButtonStyle: ButtonStyle {
         configuration.label
             .notebookPiece(seed: seed, outset: outset, isPressed: configuration.isPressed)
             .contentShape(.rect)
+            // Motion: the press only (docs/specs/notebook-motion.md, "Stamps press").
+            .stampPress(configuration.isPressed, as: .row)
     }
 }
 

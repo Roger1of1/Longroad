@@ -10,13 +10,31 @@ struct LaunchScenario {
         case lockedExpired
         case unlocked
         case unlockedWithHistory
-        /// Field Notebook 的五个首页场景（D-UI-10 第 22 条；app 里 DEBUG 的样例来源答读数）。
+        /// Field Notebook 的首页场景（D-UI-10 第 22 条；app 里 DEBUG 的样例来源答读数）。
         case homeCalibrated
         case homeBodyAgeCalibrating
         case homeFirstRun
         case homeAppleWatchOnly
         case homeSteepRain
+        /// Home's Notes with their longest values (12,345 steps, "Slept 10 h 43 min", "Clear until 11:59 PM"; 9 November 2026).
+        case homeLongValues
+        /// Home on an old-timer's day with a week of recorded ages (the figure's daily age, phase 2, 11 November 2026): the
+        /// older man with his cane.
+        case homeOldTimer
     }
+
+    /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the default, the next one up (the size of Roger's
+    /// iPhone, 9 November 2026), the largest standard size (the last one with Home's pencil notes) and AX3.
+    enum ContentSize {
+        static let large = "UICTContentSizeCategoryL"
+        static let extraLarge = "UICTContentSizeCategoryXL"
+        static let extraExtraExtraLarge = "UICTContentSizeCategoryXXXL"
+        static let accessibility3 = "UICTContentSizeCategoryAccessibilityXXXL"
+    }
+
+    /// The layout width of Roger's iPhone 17 Pro under Display Zoom (`-DVLayoutWidth`, DEBUG): his screenshots of TestFlight
+    /// 1567.2 measure a 320-pt layout scaled up to the 402-pt screen.
+    static let zoomedLayout: [String] = ["-DVLayoutWidth", "320"]
 
     enum Appearance: String {
         case light
@@ -47,6 +65,11 @@ struct LaunchScenario {
     /// chosen after midnight, the date), so two rounds of the same commit took different screenshots. The clock runs on from there
     /// at the device's pace. A test that passes its own `-DVClock` keeps it.
     static let clockPin: [String] = ["-DVClock", "2026-10-15T10:30:00"]
+    /// The notebook's motion stands still (`-DVMotion off`, DEBUG; 10 November 2026, docs/specs/notebook-motion.md): ink is there
+    /// complete, numbers show their value, cards and sheets are in place from their first frame and nothing blooms at launch,
+    /// so a screenshot or an audit never catches a line half drawn or a number on its way. A test that passes its own
+    /// `-DVMotion` keeps it.
+    static let motionPin: [String] = ["-DVMotion", "off"]
 
     init(
         _ scenario: Scenario, language: String? = nil, contentSize: String? = nil, appearance: Appearance? = nil,
@@ -71,6 +94,7 @@ struct LaunchScenario {
         if let whoopConnect { arguments += ["-DVWhoopConnect", whoopConnect] }
         if !extraArguments.contains(Self.figurePin[0]) { arguments += Self.figurePin }
         if !extraArguments.contains(Self.clockPin[0]) { arguments += Self.clockPin }
+        if !extraArguments.contains(Self.motionPin[0]) { arguments += Self.motionPin }
         return arguments + extraArguments
     }
 }

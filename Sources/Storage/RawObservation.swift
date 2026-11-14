@@ -27,6 +27,9 @@ public enum ObservationKind: String, Sendable, CaseIterable {
 ///
 /// 保留原始 JSON 是"从原始观测重放到任意日期"的前提 —— 检测器校准与
 /// 实验事后分析都依赖它。引擎版本升级后可以整段重放而不必重新拉网络。
+///
+/// The table's two indexes, (kind, externalID) and (kind, observedAt), are on the store file, not in this model
+/// (`VitalsStoreIndexes`, 9 November 2026).
 @Model
 public final class RawObservation {
     public var kind: String = ""

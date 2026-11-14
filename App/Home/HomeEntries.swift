@@ -10,6 +10,10 @@ struct HomeReadouts {
     /// 这一档从哪天起（「since Oct 3」；坡度详情页的记录时刻）。
     let slopeSince: Date?
     let weather: WeatherReadout.State
+    /// The figure's energy now (LP4 Step C): the reading the picture draws.
+    let energy: SpiritReadout.State
+    /// Today's age (the daily age's phase 2): the age the picture draws and the morning record's reason.
+    let figureAge: FigureAgeReadout.State
     /// 身体年龄；还没读、关闭或不能出数为 nil。
     let bodyAge: BodyAgeFigures.State?
     let road: RoadReadout.State
@@ -26,8 +30,8 @@ struct HomeReadouts {
 /// 首页的读数条目（样稿 `ul.entries`）：固定顺序坡度、天气、今天的路、身体年龄（哪几条由 `HomeLayout` 定），每条自己画下面那条横线。
 /// Since D-UI-14 (26 October 2026, mock D) they live in Home's "Notes" section, one tap under the summary line,
 /// and all four are full notebook entries again (label and record time, sentence, value with its micro mark, chevron); tapping
-/// one opens its detail sheet as before. At most two pencil notes (English only, `HomeMarginNote`): "Your usual" by the slope's
-/// range and "Then cloudy" by the weather strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、
+/// one opens its detail sheet as before. At most two pencil notes (English only, `ReadoutMeasure`'s `note`): "Your usual" by the
+/// slope's range and "Then cloudy" by the weather strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、
 /// 点了不开（`showsValues == false`）。
 ///
 /// D-UI-15 as revised (27 October 2026; Roger: the entries must not be joined, and the icons go on white): each entry is a paper
@@ -43,18 +47,25 @@ struct HomeEntries: View {
     let onOpen: (HomeLayout.Entry) -> Void
     /// VoiceOver focus on the first entry (`HomeBody` moves it there when the section opens from the toggle).
     let firstEntryFocus: AccessibilityFocusState<Bool>.Binding
+    /// The rows have been told to arrive, one after another (`paperRow`); true: they are simply there (the example).
+    var rowsArrived: Bool = true
+    /// The rows are on the page and may arrive.
+    var onRowsAppeared: () -> Void = {}
 
     var body: some View {
         VStack(spacing: NotebookMetrics.pieceSpacing) {
-            ForEach(entries, id: \.self) { entry in
-                if entry == entries.first {
-                    row(entry)
+            ForEach(entries.indices, id: \.self) { index in
+                if index == 0 {
+                    row(entries[index])
                         .accessibilityFocused(firstEntryFocus)
+                        .paperRow(index, arrived: rowsArrived)
                 } else {
-                    row(entry)
+                    row(entries[index])
+                        .paperRow(index, arrived: rowsArrived)
                 }
             }
         }
+        .onAppear(perform: onRowsAppeared)
     }
 
     @ViewBuilder
@@ -69,6 +80,10 @@ struct HomeEntries: View {
                 BodyAgeEntry(state: readouts.bodyAge, revealed: bodyAgeRevealed, onReveal: onRevealBodyAge) { onOpen(.bodyAge) }
             case .road:
                 RoadEntry(state: readouts.road, stamp: readouts.stamp) { onOpen(.road) }
+            case .energy:
+                EnergyEntry(state: readouts.energy) { onOpen(.energy) }
+            case .figureAge:
+                FigureAgeEntry(state: readouts.figureAge) { onOpen(.figureAge) }
             }
         } else {
             NotYetEntry(entry: entry)
@@ -84,6 +99,8 @@ extension HomeLayout.Entry {
         case .weather: "home.entry.weather.label"
         case .bodyAge: "home.entry.bodyAge.label"
         case .road: "home.entry.road.label"
+        case .energy: "home.entry.energy.label"
+        case .figureAge: "home.entry.figureAge.label"
         }
     }
 
@@ -94,6 +111,8 @@ extension HomeLayout.Entry {
         case .weather: .pending
         case .bodyAge: .bodyAge
         case .road: .todaysRoad
+        case .energy: .checkIn
+        case .figureAge: .person
         }
     }
 
@@ -109,6 +128,8 @@ extension HomeLayout.Entry {
         case .weather: 8
         case .road: 9
         case .bodyAge: 10
+        case .energy: 11
+        case .figureAge: 12
         }
     }
 }
@@ -132,51 +153,6 @@ private struct NotYetEntry: View {
     }
 }
 
-/// A pencil note beside an entry's micro mark (D-UI-9, D-UI-14 mock D): Reenie Beanie in pen blue, tilted a little, starting
-/// `gap` after the mark's trailing edge and raised a little above its middle, over the empty space between the mark and the
-/// chevron, so it takes no room of its own. The note hangs from a zero-width frame at the mark's trailing edge and is moved with
-/// `offset`: two rounds of alignment guides inside the overlay left it centred on the slope's range mark instead (Mac
-/// close-outs of 26 October 2026, `home-more_en_light_default.png`). Decoration only: hidden
-/// from VoiceOver, never the only place a fact appears (the detail page says it), and drawn only in English (D-UI-14 item 4:
-/// Chinese has no handwriting face) and below the accessibility sizes, where the larger value and sentence need that space.
-private struct HomeMarginNote: View {
-    let text: Text
-
-    @Environment(\.copyLanguage) private var language
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        if language == .en, !dynamicTypeSize.isAccessibilitySize {
-            text
-                .notebookText(.chartNote)
-                .fixedSize()
-                .rotationEffect(.degrees(-3))
-                .frame(width: 0, alignment: .leading)
-                .offset(x: Self.gap, y: -Self.lift)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-    }
-
-    /// The space between the mark's trailing edge and the note, and how far the note sits above the mark's middle.
-    private static let gap: CGFloat = 10
-    private static let lift: CGFloat = 7
-}
-
-extension View {
-    /// An entry's pencil note to the right of this micro mark (`HomeMarginNote`); none when `note` is nil.
-    @ViewBuilder
-    fileprivate func marginNote(_ note: Text?) -> some View {
-        if let note {
-            overlay(alignment: .trailing) {
-                HomeMarginNote(text: note)
-            }
-        } else {
-            self
-        }
-    }
-}
-
 // MARK: - 坡度
 
 /// 坡度（样稿 slope 条目）：「Since Mon, Oct 19」、坡与档、7 夜均值（ms）、平常范围的带与点（铅笔注「Your usual」）、置信刻痕；
@@ -190,13 +166,14 @@ private struct SlopeEntry: View {
     var body: some View {
         switch state {
         case .reading(let readout):
+            let domain: ClosedRange<Double>? = MicroMarkDomain.range(band: readout.usualRange, value: readout.milliseconds)
             ReadoutEntry(
                 mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: sinceText, title: Text(ReadoutText.slopeTitle(readout.tier)),
                 confidence: confidence(readout), identifier: HomeLayout.Entry.slope.identifier,
                 pieceSeed: HomeLayout.Entry.slope.pieceSeed, action: action
             ) {
-                ReadoutMeasure(value: Self.value(readout)) {
-                    rangeMark(readout)
+                ReadoutMeasure(value: Self.value(readout), note: Self.usualNote(readout, domain: domain)) {
+                    rangeMark(readout, domain: domain)
                 }
             }
         case .waiting(let wait):
@@ -211,15 +188,20 @@ private struct SlopeEntry: View {
         }
     }
 
-    /// The usual range's band with the 7-night average on it, and the pencil note "Your usual" when there is a range.
+    /// The usual range's band with the 7-night average on it (`domain`: the mark's scale, nil when there is nothing to draw).
     @ViewBuilder
-    private func rangeMark(_ readout: SlopeReadout) -> some View {
-        if let domain = MicroMarkDomain.range(band: readout.usualRange, value: readout.milliseconds) {
+    private func rangeMark(_ readout: SlopeReadout, domain: ClosedRange<Double>?) -> some View {
+        if let domain {
             RangeMicroMark(domain: domain, band: readout.usualRange, value: readout.milliseconds, reference: nil)
-                .marginNote(readout.usualRange == nil ? nil : Text("home.note.usual"))
         } else {
             PendingMicroMark()
         }
+    }
+
+    /// The pencil note "Your usual" by the range mark, when the mark draws a usual range.
+    private static func usualNote(_ readout: SlopeReadout, domain: ClosedRange<Double>?) -> Text? {
+        guard domain != nil, readout.usualRange != nil else { return nil }
+        return Text("home.note.usual")
     }
 
     /// 「Since Mon, Oct 19」：这一档从哪天起。
@@ -268,9 +250,11 @@ private struct WeatherEntry: View {
                 stamp: ReadoutText.time(readout.forecastAt), title: ReadoutText.weatherTitle(readout.title),
                 identifier: HomeLayout.Entry.weather.identifier, pieceSeed: HomeLayout.Entry.weather.pieceSeed, action: action
             ) {
-                ReadoutMeasure(value: Self.value(readout.remaining)) {
+                ReadoutMeasure(
+                    value: Self.value(readout.remaining),
+                    note: readout.next.first.map { span in Text(ReadoutText.weatherThen(span.weather)) }
+                ) {
                     StripMicroMark(segments: StripSegment.make(readout, now: readouts.now))
-                        .marginNote(readout.next.first.map { span in Text(ReadoutText.weatherThen(span.weather)) })
                 }
             }
         case .waiting:
@@ -303,6 +287,71 @@ private struct WeatherEntry: View {
         guard parts.hours > 0 else { return ReadoutValue(segments: [minutes]) }
         let hours = ReadoutValue.Segment(number: Text(parts.hours, format: .number), unit: Text("home.unit.hours"))
         return ReadoutValue(segments: [hours, minutes])
+    }
+}
+
+// MARK: - Energy (LP4 Step C)
+
+/// Energy (LP4-D7, 10 November 2026): the band the figure's spirit draws now, in words, with where it comes from: "Noted 2:40 PM"
+/// for an answer to "How do you feel?", "Estimated" for the body's prediction (the same forecast as the sky), and until when.
+/// On a strain day the line says the figure is kept steady. Neither an answer nor an estimate: "Not known yet", never "steady".
+/// The answer's value is not shown as a number; the measure is `privacySensitive` like the age line.
+private struct EnergyEntry: View {
+    let state: SpiritReadout.State
+    let action: () -> Void
+
+    var body: some View {
+        switch state {
+        case .reading(let readout):
+            ReadoutEntry(
+                mark: .checkIn, label: Text(HomeLayout.Entry.energy.labelKey), stamp: ReadoutText.energyStamp(readout.source),
+                title: Text(ReadoutText.energyBand(readout.band)), identifier: HomeLayout.Entry.energy.identifier,
+                pieceSeed: HomeLayout.Entry.energy.pieceSeed, action: action
+            ) {
+                ReadoutMeasure(value: ReadoutValue(segments: []), context: ReadoutText.energyContext(readout))
+                    .privacySensitive()
+            }
+        case .unknown(let lastAnswerAt):
+            ReadoutEntry(
+                pendingMark: .checkIn, label: Text(HomeLayout.Entry.energy.labelKey), title: Text("home.energy.unknown"),
+                context: ReadoutText.energyUnknownContext(lastAnswerAt: lastAnswerAt), identifier: HomeLayout.Entry.energy.identifier,
+                pieceSeed: HomeLayout.Entry.energy.pieceSeed, action: action
+            )
+        case .waiting:
+            ReadoutEntry(
+                pendingMark: .checkIn, label: Text(HomeLayout.Entry.energy.labelKey), title: Text("home.entry.pending"),
+                context: Text("home.energy.wait.context"), identifier: HomeLayout.Entry.energy.identifier,
+                pieceSeed: HomeLayout.Entry.energy.pieceSeed, action: action
+            )
+        }
+    }
+}
+
+// MARK: - Today's age (the daily age's phase 2)
+
+/// Today's age (11 November 2026): "A child's day", "A grown-up's day" or "An old-timer's day", with the morning record's one-line
+/// reason under it ("Your heart was calmer than usual last night."); no number, no years. Before this morning's age is set:
+/// "Not set yet". The page opens the reason, the three parts, the last seven days and how it is set.
+private struct FigureAgeEntry: View {
+    let state: FigureAgeReadout.State
+    let action: () -> Void
+
+    var body: some View {
+        switch state {
+        case .reading(let readout):
+            ReadoutEntry(
+                mark: .person, label: Text(HomeLayout.Entry.figureAge.labelKey), title: Text(ReadoutText.figureAgeTitle(readout.level)),
+                identifier: HomeLayout.Entry.figureAge.identifier, pieceSeed: HomeLayout.Entry.figureAge.pieceSeed, action: action
+            ) {
+                ReadoutMeasure(value: ReadoutValue(segments: []), context: Text(ReadoutText.figureAgeReason(readout)))
+            }
+        case .waiting:
+            ReadoutEntry(
+                pendingMark: .person, label: Text(HomeLayout.Entry.figureAge.labelKey), title: Text("home.figureAge.pending"),
+                context: Text("home.figureAge.pending.context"), identifier: HomeLayout.Entry.figureAge.identifier,
+                pieceSeed: HomeLayout.Entry.figureAge.pieceSeed, action: action
+            )
+        }
     }
 }
 

@@ -25,13 +25,13 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists)
     }
 
-    /// Field Notebook 的五个首页场景（D-UI-10 第 22 条）：装上 DEBUG 样例来源后照常落到首页，已解锁、没有锁定卡与引导。
+    /// Field Notebook 的首页场景（D-UI-10 第 22 条）：装上 DEBUG 样例来源后照常落到首页，已解锁、没有锁定卡与引导。
     /// 样例在组合根建好时就组装（`UITestReadouts.make`），哪一个场景的样例组装出错，这里在首页出现之前就失败。
     @MainActor
     func testHomeScenariosLaunchScene() {
         continueAfterFailure = false
         let scenarios: [LaunchScenario.Scenario] = [
-            .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain,
+            .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain, .homeLongValues, .homeOldTimer,
         ]
         for scenario in scenarios {
             let app = AppLaunch.launch(LaunchScenario(scenario))

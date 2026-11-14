@@ -24,6 +24,11 @@ public protocol InsightsPort: AnyObject {
     /// 与校准门的六个计数（「as of」那个星期一）。取周序号最大的、同周取最后记下的（重放会补写旧周）。关闭身体年龄、还没有周更或读库失败为 nil：
     /// 关闭时一律不给（隐私：与报告去掉 `bodyAge` 同一偏好）。
     func latestAgeWeekly() async -> AgeWeeklyEvent?
+    /// The figure's daily-age records (`figureAgeShadow` events, one per cycle; the daily age's phase 2), in recording order;
+    /// empty when there are none or the read fails. `backfilling`: first record the last seven settled cycles that have none
+    /// (`Ingestion.FigureAgeShadowLog.backfill`, the week strip's first need; a cycle that has one is never touched). Home reads
+    /// without it; the "Today's age" page with it.
+    func figureAgeRecords(backfilling: Bool) async -> [FigureAgeShadow]
     /// 给医生 / 教练 / 自己的导出结构（只在内存里，预览用）；读库失败为 nil。
     func wellnessExport(audience: ExportAudience, days: ClosedRange<LocalDay>) async -> WellnessExport?
     /// 加密的导出文件写到临时目录，返回它的位置（交给系统分享面板）。只在本人点导出时调；空口令、读库失败照抛。

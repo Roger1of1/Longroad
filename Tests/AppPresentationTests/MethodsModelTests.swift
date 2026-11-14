@@ -52,14 +52,18 @@ struct MethodsModelTests {
         let forecast = try #require(MethodsContent.sections.first { $0.topic == .forecastModel })
         #expect(model.items[experiment - 1] == .section(power))
         #expect(model.items[scorecard - 1] == .section(forecast))
-        #expect(model.items.last == .experiment, "个人实验是最后一节（样稿 § 22）")
+        #expect(model.items.last == .experiment, "the personal experiment is the last section (§ 23; the mock's § 22)")
         #expect(Set(model.items.map(\.id)).count == model.items.count, "跳转标识不重名")
 
-        // 样稿的编号：§ 9 记分卡、§ 10 身体年龄怎么算、§ 22 个人实验。
+        // The mock's numbering plus one since the daily age's section (§ 2, "The figure's age each morning", 11 November 2026)
+        // joined the picture chapter, as `MethodsChapterTests.numbersMatchTheMock` has it: § 10 the scorecard, § 11 how body age
+        // is figured, § 23 the personal experiment (the mock's § 9, § 10 and § 22).
         let bodyAge = try #require(MethodsContent.sections.first { $0.topic == .howBodyAgeIsFigured })
-        #expect(model.number(of: .forecastScorecard) == 9)
-        #expect(model.number(of: .section(bodyAge)) == 10)
-        #expect(model.number(of: .experiment) == 22)
+        let figureAge = try #require(MethodsContent.sections.first { $0.topic == .figureAge })
+        #expect(model.number(of: .section(figureAge)) == 2)
+        #expect(model.number(of: .forecastScorecard) == 10)
+        #expect(model.number(of: .section(bodyAge)) == 11)
+        #expect(model.number(of: .experiment) == 23)
         #expect(model.chapter(of: .forecastScorecard) == .weather && model.chapter(of: .experiment) == .focus)
         #expect(model.chapter(of: .section(bodyAge)) == .bodyAge)
     }

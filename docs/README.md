@@ -6,22 +6,24 @@
 | [architecture.md](architecture.md) | 代码分层、数据流、存储、版本与确定性、平台边界、扩展指南 | 现行 |
 | [schemas/](schemas/README.md) | The formats a person's data leaves the phone in (TS-5, 2 November 2026): JSON Schemas (draft 2020-12) for the backup envelope and the wellness export, column contracts for the wellness CSV and WHOOP's journal CSV, the encrypted container's layout, one committed sample per format version; tests validate the production encoders against them | Current; a format change updates it in the same commit |
 | [progress.md](progress.md) | 现状、任务结果、仍有效的 owner 裁定、阻断、下一步、Mac 验证 | 现行，每一步都更新 |
-| [field-validation.md](field-validation.md) | 实机验证清单（第 0–55 项）与记录表 | 现行 |
+| [field-validation.md](field-validation.md) | 实机验证清单（第 0–83 项）与记录表 | 现行 |
 | [replay-results.md](replay-results.md) | 误报率与检出回放的正式数字（macOS；各节节首写着生成命令） | 生成物，按节标记替换 |
 | [replay-previews-linux.md](replay-previews-linux.md) | 回放的 Linux 预览（非正式，已与正式回放逐数核对） | 记录 |
 | [working-with-roger.md](working-with-roger.md) | Roger's preferences and working habits, product taste in Roger's words, the Mac-round routine, the move to a new Claude account (26 October 2026) | Current; add new preferences |
 | [privacy-policy.md](privacy-policy.md) | 隐私政策（与 app 内 `PrivacyPolicyContent` 逐字一致，测试比对） | 现行 |
 | [ui-screenshots/](ui-screenshots/) | Mac 收口脚本带回的最新截图（UI 测试的合成数据） | 每轮替换 |
 
-## UI 设计（Field Notebook 已实施，待 Mac 验证后合入；美术另轨进行中）
+## UI design (the Field Notebook is in `main` since 26 October 2026; the art continues on its own track)
 
 | 文档 | 内容 |
 |---|---|
-| [specs/ui-design-decisions.md](specs/ui-design-decisions.md) | UI 决定 D-UI-1…11：美术参照与路线、人物动画、app 内读数、Field Notebook 风格、实施前 12 个回答与实施缺省、app 图标 |
+| [specs/ui-design-decisions.md](specs/ui-design-decisions.md) | UI decisions D-UI-1 to D-UI-18: the art's references and route, the figure's animation, the readouts, the Field Notebook style, the implementation answers, the app icon, the UI refresh, the watercolor picture, Home clarity, the yellow pad, cards everywhere, the animation's triggers, the light through the day, art direction v2 |
+| [specs/notebook-motion.md](specs/notebook-motion.md) | The Field Notebook's motion (11 November 2026, D-UI-18): paint breathes, ink writes once, paper settles, stamps press, hero numbers settle, one opening; Reduce Motion and the UI tests' still mode; what the Mac round must check |
 | [specs/ui-scene-elements.md](specs/ui-scene-elements.md) | 画面元素总表：每个元素的含义、背后算法、更新节奏、缺数据画法（按代码核对） |
 | [specs/ui-mocks/index.html](specs/ui-mocks/index.html) | Field Notebook 全屏英文样稿（浏览器打开）与图标生成脚本（`ui-mocks/src/`） |
 | [plans/2026-10-08-ui-animation-plan.md](plans/2026-10-08-ui-animation-plan.md) | 人物动画实施说明书（手绘零件 + 代码骨骼与网格变形） |
 | [plans/2026-10-09-ui-notebook-handoff.md](plans/2026-10-09-ui-notebook-handoff.md) | 把灰盒 UI 替换为 Field Notebook 的实施交接（未决问题 2026-10-09 已答，见 D-UI-10） |
+| [plans/2026-10-26-home-clarity-plan.md](plans/2026-10-26-home-clarity-plan.md) | Home clarity (D-UI-14): the implementation plan for a clear public Home and a hand-made notebook layer one tap deeper (done, 26 October 2026) |
 | [research/2026-10-07-ui-art-pipeline.md](research/2026-10-07-ui-art-pipeline.md) | 手绘画风怎么做：同类作品、技术栈、试稿评分表、版权 |
 | [ui-artist/](ui-artist/) | 给画师的说明页 |
 | [artifacts/](artifacts/README.md) | Copies of the claude.ai pages (style lab, Home directions, icon rounds, art briefs) saved before the first Claude account closed |
@@ -30,13 +32,15 @@
 
 | Document | Contents |
 | --- | --- |
-| [handoffs/figure-animation.md](handoffs/figure-animation.md) | English handoff for the figure's motion (branch `claude/animation-main`: `claude/animation` with `main` merged in, one clip player): the walk (variant C), the Swift rig and renderer, the clip format, player and action editor, the illustrator's step 2 parts, commands, open questions and the improvement backlog |
+| [handoffs/figure-animation.md](handoffs/figure-animation.md) | English handoff for the figure's motion: the clip player (the app's only one), the walk, the run, the ground seat, Home's lively figure and its trigger tables, dropping in new animation, efficiency and CI, open questions and the backlog |
+| [handoffs/characters.md](handoffs/characters.md) | Other ages and builds on the same rig: from the illustrator's drawing (named layers or an unnamed Procreate export) to a body that ships; the grown-up and his coat, the older man's cane, the TEST-ONLY bodies, which body the day's age draws, known limits |
+| [handoffs/prompt-to-motion.md](handoffs/prompt-to-motion.md) | Making and changing the figure's actions from Roger's words: tune, make, compare and audit with the lab's tools and the repo skill `figure-motion` |
 | [handoffs/widget-animation.md](handoffs/widget-animation.md) | English handoff for Claude: timer/font animation, source modification points, required visual variations, integration boundary and measured limitations |
 | [../examples/widget-animation-mvp/](../examples/widget-animation-mvp/) | Standalone iPhone app and widget with reproducible layered 2D frame generation, bundled fonts, attribution and playback measurements |
 
-## plans/：阶段计划（都已做完）
+## plans/: the phase plans (all done), then designs, preregistrations and checklists
 
-每份计划含任务、全局约束与裁定表；代码注释里的 `R-P<阶段>-…` 编号在这里查。
+每份阶段计划含任务、全局约束与裁定表；代码注释里的 `R-P<阶段>-…` 编号在这里查。Each later row gives its document's status.
 
 | 计划 | 阶段 |
 |---|---|
@@ -56,7 +60,7 @@
 | [2026-10-22-public-release-apple-watch-only.md](plans/2026-10-22-public-release-apple-watch-only.md) | Public release scope: Apple-Watch-only public build, WHOOP hidden through a compile-time variant; TestFlight internal + manual release flow (owner decision, 22 October 2026) |
 | [2026-10-22-lp1-nap-aware-preregistration.md](plans/2026-10-22-lp1-nap-aware-preregistration.md) | LP1 preregistration: nap-aware sleep pressure and post-nap inertia (SceneEngine 3.8.0; written as 3.7.0 before LP2 took that number); objective, constraints, declared assumptions, macOS replay reading rule, and the 23 October review addenda |
 | [2026-10-22-lp3-issued-forecast-evaluation.md](plans/2026-10-22-lp3-issued-forecast-evaluation.md) | LP3 pilot preregistration: the issued-forecast record (+60 min band per 30-minute slot), outcome responses (explicit energy answers), matching rule, baselines and metrics; amendments up to the 23 October integration |
-| [2026-10-22-lp4-scene-axes-design.md](plans/2026-10-22-lp4-scene-axes-design.md) | LP4 design (proposal, not adopted): separate slope and spirit inputs, current energy as the spirit source, additive contracts, migration steps A–C, decisions LP4-D1–D16 |
+| [2026-10-22-lp4-scene-axes-design.md](plans/2026-10-22-lp4-scene-axes-design.md) | LP4 design (Steps A and B built 30 October 2026, Step C on 10 November 2026 with Roger's go: the spirit follows current energy, SceneEngine 3.11.0): separate slope and spirit inputs, current energy as the spirit source, additive contracts, migration steps A–C, decisions LP4-D1–D16 |
 | [2026-10-22-lp6-calibration-trial-protocol.md](plans/2026-10-22-lp6-calibration-trial-protocol.md) | LP6 protocol (proposal, not adopted): a bounded shadow trial of one personal threshold offset against the four-parameter calibration, decisions LP6-Q1–Q12 |
 | [2026-10-31-lp6-trial-analysis.md](plans/2026-10-31-lp6-trial-analysis.md) | LP6 analysis code (ready, not run on real data): how to run the development and final analyses, what they report, and every reading the code fixes |
 | [2026-10-30-behavior-week-sunday-night-preregistration.md](plans/2026-10-30-behavior-week-sunday-night-preregistration.md) | Preregistration (draft, awaiting Roger's approval): the weekly sleep-midpoint SD test keeps the finished week's Sunday night (`rows[0...t]` for that channel only); offline lab variant, budgets and decision rule, `--behavior-week` commands |
@@ -67,6 +71,13 @@
 | [2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md) | Approved by Roger on 3 November 2026: closing the Apple Watch gap in the acute layer. The diagnosis behind it (`--acute-gap`, replay section 39), candidates C1–C7 on Apple nights only (a plain RHR rule, a route beside the confirmation, a sleeping-RHR co-gate, gate re-weighting, a baseline fallback window, the R0 multiplier, DQ-1's coverage gate), the matched-budget rule, holdout and fresh confirmation seeds |
 | [2026-11-03-testflight-pilot.md](plans/2026-11-03-testflight-pilot.md) | TestFlight pilot of the Beta build (approved in principle on 3 November 2026): two testers to start, 4–6 weeks, operations, alert load, plausibility and real nights for the shadow sections; consent, weekly questions, the analysis on Roger's Mac; the tester guide is [release/pilot-tester-guide.md](release/pilot-tester-guide.md) |
 | [2026-11-02-rd2-changepoint-shadow.md](plans/2026-11-02-rd2-changepoint-shadow.md) | RD-2 design note (shadow only, not adopted): Bayesian online changepoint detection (Adams & MacKay 2007) on sleeping RHR and the slope's nightly HRV, its declared hazard, prior, truncation and alarm rule, its relation to the labelled resets, the replay evaluation (`--level-shift`, section 41) and what a lane (c) promotion would need |
+| [2026-11-10-figure-daily-age-design.md](plans/2026-11-10-figure-daily-age-design.md) | The figure's daily age (adopted on 10 November 2026, rule A; phase 1 in shadow on 10 November, phase 2 on screen on 11 November): each morning's child / middle / old level from last night's heart, sleep and yesterday's steps against the person's own normal, ranked among the person's own last 56 days; overrides, when it is set, the playful line and week strip, where it would live (Insights, `FigureAgeLevel` for the figure resolver), the spec sections it would change, the lab simulation (`--daily-age`, section 43) and ten questions for Roger |
+| [2026-11-10-picture-combinations-plan.md](plans/2026-11-10-picture-combinations-plan.md) | Picture combinations, as many as the science supports (approved for the plan on 10 November 2026; LP4 Step C built that day): spirit from current energy (LP4 Step C), a downhill, one time scale per part of the picture, and the pinned rules to revisit (R1–R7), with how variety and sense are measured |
+| [2026-11-10-picture-combinations-preregistration.md](plans/2026-11-10-picture-combinations-preregistration.md) | Approved by Roger on 11 November 2026 and previewed on Linux (replay section 44: no downhill, today's reference window and the strain override stay, nothing adopted; the Mac run next): the picture's combinations. A, a downhill (Go held 3 / 5 / 7 mornings, or the 7-day ln rMSSD 1 / 1.5 / 2 half-widths above the band, each with and without a behaviour gate; 5–10% of mornings, never on strain); B, the daily age's heart reference (today's t−21…t−7, the last 7 nights, half-way; lower mutual information with the slope, face validity kept); C, the strain day (forced old, or scored never a child); the common yardstick (coverage, independence, the sense table); the lab's instruments, `--picture-combinations`, section 44 |
+| [2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md) | Validation targets for RD-1's slope-tier probabilities, endpoint E3 (approved by Roger on 2 November 2026): the target, the references and the minimums `lr-inspect` section 12 applies |
+| [2026-11-02-replay-realism-generator-preregistration.md](plans/2026-11-02-replay-realism-generator-preregistration.md) | TS-6 preregistration (approved by Roger on 2 November 2026): realism variants G1–G6 for the replay lab's synthetic users and the realism gate that decides them |
+| [2026-11-02-widget-animation-plan.md](plans/2026-11-02-widget-animation-plan.md) | A moving figure in the Home Screen widget, in gates (approved with the rest on 4 November 2026; step 2, the bake, built as research: [widget bake](research/2026-11-04-widget-bake.md); nothing in the app yet) |
+| [2026-11-03-gpu-mesh-p3-checklist.md](plans/2026-11-03-gpu-mesh-p3-checklist.md) | GPU mesh phase P3: the checklist that compares the Metal path (`-DVFigureRenderer metal`) with the `Canvas` path on Roger's Mac and then his phone (a checklist; it changes no code) |
 
 ## release/：上架
 
@@ -74,6 +85,9 @@
 |---|---|
 | [app-store-submission.md](release/app-store-submission.md) | App Store Connect 的材料与上架前人工清单 |
 | [xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md) | 升级 Xcode 27 的步骤与真机耗电测量 |
+| [builds.md](release/builds.md) | Every build uploaded to App Store Connect, one row each (`tools/generate-project.sh` reads its floor) |
+| [pilot-tester-guide.md](release/pilot-tester-guide.md) | The TestFlight pilot's tester guide, Chinese and English |
+| [xcode-cloud.md](xcode-cloud.md) | Xcode Cloud: the scheduled weekend build and test |
 
 ## research/：调研
 
@@ -96,6 +110,32 @@
 | [2026-10-22-app-store-review-and-release.md](research/2026-10-22-app-store-review-and-release.md) | App Store review time and strictness, TestFlight and release options, new submission gates, and visibility of a new app; fact-checked against Apple's pages on 22 October 2026. Feeds the Apple-Watch-only release plan |
 | [2026-11-01-replay-realism.md](research/2026-11-01-replay-realism.md) | TS-6: the replay lab's synthetic users against open wearable data (LifeSnaps, sleep-accel): variability, tails, missing-night runs, weekly rhythm and between-person spread, with candidate generator changes for a later preregistration. Checks realism, not engine validity |
 | [2026-10-30-animation-tools-survey.md](research/2026-10-30-animation-tools-survey.md) | Open animation tools (DragonBones, Spine concepts, Rive, Godot, three.js, Theatre.js, OpenToonz, Synfig, Blender, Live2D, IK, secondary motion, video pose) for the action bench: what to adopt, ranked editor work, clip format v1.1 additions, licence limits |
+| [2026-11-10-self-relative-audit.md](research/2026-11-10-self-relative-audit.md) | For the "relative to you" pitch (spec §1, picture-combinations plan R8): what every visible variable is compared with (own window, population norm or fixed number), its time scale and cold start; 26 self, 5 partly, 8 not; the pitch table and honest wording for body age, the road and the other fixed comparisons. Facts only, nothing proposed |
+| [2026-10-30-update-latency.md](research/2026-10-30-update-latency.md) | Update latency: how long each signal takes from the body to the app's picture and the widgets, the causes, and what changed (30 October 2026) |
+| [2026-10-31-two-year-performance.md](research/2026-10-31-two-year-performance.md) | Two years of nights: what a long-time user's phone computes, the hot spots, and three changes that leave every output byte as it was |
+| [2026-11-01-backend-and-prediction-research.md](research/2026-11-01-backend-and-prediction-research.md) | Secure the store, then score every forecast: the backend and prediction research synthesis of 1 November 2026 (the ST, DQ, RD, CY, EV, TS, AC and PR recommendations) |
+| [2026-11-01-wellness-wording-audit.md](research/2026-11-01-wellness-wording-audit.md) | PR-2: the wellness wording audit of every user-facing string (applied on 1 November 2026, decision 12) |
+| [2026-11-01-eu-launch-regulatory.md](research/2026-11-01-eu-launch-regulatory.md) | PR-3, part 2: what EU law and Apple's EU rules require before Longroad launches on the EU storefronts |
+| [2026-11-01-smooth-player-research.md](research/2026-11-01-smooth-player-research.md) | Smooth player: what the best animation runtimes do and what the figure's player should change (research only) |
+| [2026-11-01-smoothness-baseline.md](research/2026-11-01-smoothness-baseline.md) | The action player's smoothness baseline: a measuring tool and its numbers over the clip library, before any change |
+| [2026-11-01-smooth-core-changes.md](research/2026-11-01-smooth-core-changes.md) | Smooth player, core changes: the player items of the smooth-player research, built on `claude/smooth-core` |
+| [2026-11-01-smooth-render-changes.md](research/2026-11-01-smooth-render-changes.md) | Smooth render: what changed for the figure's steadiness on screen (`claude/smooth-render`) |
+| [2026-11-01-smooth-clip-variants.md](research/2026-11-01-smooth-clip-variants.md) | Clip variants for Roger to pick (adopted on 4 November 2026 but `pick_up_eye_half`) |
+| [2026-11-01-gpu-mesh-and-pacing-plan.md](research/2026-11-01-gpu-mesh-and-pacing-plan.md) | The figure as GPU meshes and frame pacing from a display link: the plan, phases P0–P3 |
+| [2026-11-02-mesh-p1.md](research/2026-11-02-mesh-p1.md) | GPU mesh phase P1: fixed meshes, pure and Linux-tested; nothing the app draws changed |
+| [2026-11-03-mesh-p2.md](research/2026-11-03-mesh-p2.md) | GPU mesh phase P2: the Metal path behind the DEBUG switch `-DVFigureRenderer metal` |
+| [2026-11-02-keypose-from-sketch.md](research/2026-11-02-keypose-from-sketch.md) | Key poses from the illustrator's sketch: fit the rig to a pencil sketch, deform, key (lab only) |
+| [2026-11-02-widget-animation-limits.md](research/2026-11-02-widget-animation-limits.md) | How far a Home Screen widget can animate the watercolor figure (the timer-font technique re-checked) |
+| [2026-11-04-widget-bake.md](research/2026-11-04-widget-bake.md) | The widget bake: the production figure as timer-font banks, step 2 of the widget animation plan (research; nothing in the app) |
+| [2026-11-04-figure-alive.md](research/2026-11-04-figure-alive.md) | The figure alive: what Release plays in each posture since 4 November 2026 (the breath, the trigger table, nine clips adopted) |
+| [2026-11-04-shoe-specks.md](research/2026-11-04-shoe-specks.md) | Shoe specks: paint torn off the shoes at push-off, and the fix (SceneRendering 3.9.0) |
+| [2026-11-09-run-cycle.md](research/2026-11-09-run-cycle.md) | The run cycle: what the running figure does (the procedural run, the change of gait, the folds) |
+| [2026-11-09-run-arms.md](research/2026-11-09-run-arms.md) | The run's arms: a pendulum against the legs (Roger: "跑步姿势的手臂摆动很不自然") |
+| [2026-11-09-sit-ground.md](research/2026-11-09-sit-ground.md) | Sitting on the ground: resting and reading on Home's hillside, with the book |
+| [2026-11-09-scarf-hair.md](research/2026-11-09-scarf-hair.md) | The scarf hangs, the hair stays with the head (Roger: "围巾动的很不自然，头发没必要动") |
+| [2026-11-09-joint-lines.md](research/2026-11-09-joint-lines.md) | The joint lines: where the figure's parts join, softened in the part images |
+| [2026-11-10-design-qa.md](research/2026-11-10-design-qa.md) | Design QA over every screen (10 November 2026): 23 findings, 18 fixed, the lead's nine decisions |
+| [2026-11-10-picture-v2.md](research/2026-11-10-picture-v2.md) | Picture 2: the figure is the subject of Home's picture, its ground shadow, the sky's dissolve and the living sky (SceneRendering 3.20.0) |
 
 ## history/：已结束的记录
 

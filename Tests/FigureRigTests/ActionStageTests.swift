@@ -199,47 +199,114 @@ struct ActionStageTests {
         let picks = table.idle.map(\.clip)
         #expect(started.count >= 3, "\(started)")
         #expect(started.allSatisfy { picks.contains($0.1) }, "\(started)")
-        if let first = started.first { #expect(first.0 >= table.idleWait.lowerBound && first.0 <= table.idleWait.upperBound + 0.1, "\(first)") }
+        let firstWait = table.firstWait ?? table.idleWait
+        if let first = started.first { #expect(first.0 >= firstWait.lowerBound && first.0 <= firstWait.upperBound + 0.1, "\(first)") }
         var cued = FigureActionStage(program: .triggers(table), time: Self.t0)
         cued.cue(.focusEnded)
         cued.advance(to: Self.t0 + 0.2)
         #expect(Self.tops(cued) == ["stretch"], "the cue's clip: \(Self.tops(cued))")
     }
 
-    @Test("the recommended table names bundled clips that keep the feet where they are")
+    @Test("the product's tables name bundled clips that end by themselves and none picks the breath; each posture of clips its own: the standing one keeps the feet, the seated ones the seat")
     func recommendedClips() {
-        let table = FigureActionTriggers.recommended
-        #expect(table.missingClips(in: .bundled).isEmpty)
-        #expect(table.clips == ["idle_breathe", "look_around", "nod", "shift_weight", "stretch", "scratch_head"])
-        for name in table.idle.map(\.clip) {
-            var stage = FigureActionStage(program: .clip(name), time: Self.t0)
+        let table = FigureActionTriggers.recommended, resting = FigureActionTriggers.resting, reading = FigureActionTriggers.reading
+        for t in [table, resting, reading] { #expect(t.missingClips(in: .bundled).isEmpty) }
+        #expect(table.idle.map(\.clip) == [
+            "look_around", "shift_weight", "look_up_sky", "deep_breath", "nod", "shrug", "scratch_head", "shade_eyes", "kick_stone", "stretch",
+        ])
+        #expect(table.cues == [.focusEnded: "stretch", .longSeated: "scratch_head"])
+        // The seated tables (10 November 2026): only gestures right for a seated figure, measured on the ground seat
+        // (GroundSitTests.seatedPicks), so no shift of the weight from foot to foot; no cue (a stretch starts from the stand).
+        for t in [resting, reading] { #expect(t.cues.isEmpty && !t.idle.contains { $0.clip == "shift_weight" }) }
+        let product = FigurePostureTriggers.recommended
+        #expect(product.table(for: "standing") == table && product.table(for: "resting") == resting && product.table(for: "reading") == reading)
+        #expect(product.table(for: "walking") == nil && product.table(for: "running") == nil)
+        #expect(product.clips == Array(Set(table.clips + resting.clips + reading.clips)).sorted())
+        #expect(product.longSeatedSeconds == 25 * 60)
+        // Roger, 9 November 2026 ("不够在手机里活动度"): standing picks within 1–3 s, then after 3–8 s of the breath; the seated
+        // postures calmer, at the pace the main line gave resting.
+        #expect(table.firstWait == 1...3 && table.idleWait == 3...8)
+        for t in [resting, reading] { #expect(t.firstWait == 2...5 && t.idleWait == 5...12) }
+        for t in [table, resting, reading] {
+            // Not the breath, which shows nothing.
+            #expect(!t.idle.contains { $0.clip == "idle_breathe" })
+            #expect(t.firstWait.map { $0.upperBound <= 5 } == true && t.idleWait.upperBound <= 12, "a glance sees a pick")
+        }
+        // No standing clip of the whole body in a seated table: the stage would refuse it (`keepsSeat`), and the table does not ask.
+        let seat = FigureClipLibrary.bundled["sit_ground_idle"]!
+        for name in Set(resting.clips + reading.clips).sorted() {
+            #expect(FigureActionStage.keepsSeat(FigureClipLibrary.bundled[name]!, over: seat), "\(name) keeps the seat")
+        }
+        for name in Set(table.idle.map(\.clip) + resting.idle.map(\.clip) + reading.idle.map(\.clip)).sorted() {
             let clip = FigureClipLibrary.bundled[name]!
-            Self.run(&stage, seconds: clip.duration + (clip.loop.map { $0.end - $0.start } ?? 0) + 1)
+            // A pick that held a loop would hold the figure in it for good: the posture program releases only its own hold.
+            #expect(clip.loop == nil, "\(name) ends by itself")
+            var stage = FigureActionStage(program: .clip(name), time: Self.t0)
+            Self.run(&stage, seconds: clip.duration + 1)
             #expect(abs(stage.groundDistance) < 2, "\(name) ends where it began: \(stage.groundDistance) px")
         }
     }
 
-    @Test("idle draws: seeded, within the wait, by weight")
+    @Test("an older body's tables: calmer standing picks without the kick and the stretch, the near hand never asked for, the seats' tables as they are")
+    func olderTables() {
+        let older = FigureActionTriggers.older
+        #expect(older.missingClips(in: .bundled).isEmpty)
+        #expect(older.idle.map(\.clip) == ["look_around", "shift_weight", "deep_breath", "look_up_sky", "nod", "scratch_head", "shade_eyes", "shrug"])
+        #expect(older.cues == [.focusEnded: "deep_breath", .longSeated: "scratch_head"] && older.idleWait == 4...10 && older.firstWait == 1...3)
+        // The older man holds his cane in the near hand: no pick reaches with it (an IK target on hand0); a near-hand swap (the
+        // shrug's open palm) is dropped while the hand holds the cane (the player's `holds`).
+        for name in older.clips + FigureActionTriggers.resting.clips + FigureActionTriggers.reading.clips where name != "stretch" {
+            let clip = FigureClipLibrary.bundled[name]!
+            #expect(clip.loop == nil, "\(name) ends by itself")
+            #expect(clip.ik[.hand0] == nil, "\(name) reaches with the near hand")
+        }
+        let product = FigurePostureTriggers.recommended
+        #expect(product.forAge("old") == .older && product.forAge("young") == product && product.forAge(nil) == product)
+        #expect(FigurePostureTriggers.older.table(for: "standing") == older)
+        // (reading and resting sit on the ground: the seat-safe picks, not the standing ones the stage would refuse)
+        #expect(FigurePostureTriggers.older.table(for: "reading") == .reading)
+        #expect(FigurePostureTriggers.older.table(for: "resting") == .resting)
+        // Tables other than the product's are kept as they are, whatever the age.
+        let one = FigurePostureTriggers.standing(.resting)
+        #expect(one.forAge("old") == one)
+    }
+
+    @Test("idle draws: seeded, within the wait, by weight, never the same clip twice in a row while there is another")
     func idleSchedule() {
-        let table = FigureActionTriggers(idleWait: 20...40, idle: [.init("a", weight: 3), .init("b", weight: 1), .init("c", weight: 0)])
+        let table = FigureActionTriggers(
+            idleWait: 20...40, idle: [.init("a", weight: 3), .init("b", weight: 1), .init("c", weight: 1), .init("d", weight: 0)]
+        )
         var a = FigureIdleSchedule(triggers: table, seed: 9, time: 100)
         var b = FigureIdleSchedule(triggers: table, seed: 9, time: 100)
         var counts: [String: Int] = [:]
         var t = 100.0
-        for _ in 0..<400 {
+        var previous: String?
+        for _ in 0..<600 {
             let due = a.due!
             #expect(due - t >= 20 && due - t < 40)
             #expect(a.pick(at: due - 0.01) == nil)
             let pick = a.pick(at: due)!
             #expect(b.pick(at: due) == pick)
+            #expect(pick != previous, "\(pick) twice in a row")
+            #expect(a.lastPick == pick)
+            previous = pick
             counts[pick, default: 0] += 1
             #expect(a.due == nil && a.pick(at: due + 100) == nil, "waits for rearm")
             t = due + 5
             a.rearm(at: t)
             b.rearm(at: t)
         }
-        #expect(counts["c"] == nil)
-        #expect((counts["a"] ?? 0) > 2 * (counts["b"] ?? 0), "\(counts)")
+        #expect(counts["d"] == nil)
+        // After a or another, the next draw is from the rest by weight: a draws about 3/5 of the time after b or c, never after a.
+        #expect((counts["a"] ?? 0) > (counts["b"] ?? 0) && (counts["a"] ?? 0) > (counts["c"] ?? 0), "\(counts)")
+        #expect((counts["b"] ?? 0) > 100 && (counts["c"] ?? 0) > 100, "\(counts)")
+        // A table of one clip draws it every time.
+        var one = FigureIdleSchedule(triggers: FigureActionTriggers(idleWait: 1...2, idle: [.init("nod")]), seed: 3, time: 0)
+        for _ in 0..<5 {
+            let due = one.due!
+            #expect(one.pick(at: due) == "nod")
+            one.rearm(at: due + 1)
+        }
     }
 
     // MARK: - A posture with the trigger table (the product's standing figure, 4 November 2026)
@@ -270,9 +337,12 @@ struct ActionStageTests {
             if s.engine.playing.map(\.clip) == ["idle_breathe"] { breathingAlone.append(t) }
             last = tops
         }
-        #expect(picks.count >= 4, "\(picks)")
-        #expect(picks.allSatisfy { ["look_around", "nod", "shift_weight"].contains($0.clip) }, "\(picks)")
-        if let first = picks.first { #expect(first.start >= table.idleWait.lowerBound, "the first pick after a whole wait: \(first)") }
+        #expect(picks.count >= 10, "\(picks)")
+        #expect(picks.allSatisfy { table.idle.map(\.clip).contains($0.clip) }, "\(picks)")
+        let firstWait = table.firstWait ?? table.idleWait
+        if let first = picks.first {
+            #expect(first.start >= firstWait.lowerBound && first.start <= firstWait.upperBound + 1, "the first pick after a first wait: \(first)")
+        }
         for (a, b) in zip(picks, picks.dropFirst()) {
             #expect(b.start - a.start >= table.idleWait.lowerBound, "a whole wait of breathing between picks: \(a) \(b)")
             #expect(breathingAlone.contains { $0 > a.start && $0 < b.start }, "the breath alone again between \(a) and \(b)")
@@ -357,6 +427,35 @@ struct ActionStageTests {
         var back: Double?
         Self.play(&away, seconds: 15) { t, s in if back == nil && Self.tops(s).contains("look_around") { back = t } }
         #expect(back.map { $0 >= 58 + 10 } == true, "a whole wait from the return: \(String(describing: back))")
+    }
+
+    @Test("a first wait: soon after the stage starts and soon after the figure was away, an idle wait between picks, none after a cue")
+    func firstWait() {
+        let table = FigureActionTriggers(idleWait: 10...12, firstWait: 2...3, idle: [.init("nod")], cues: [.focusEnded: "stretch"])
+        func starts(_ stage: inout FigureActionStage, seconds: Double) -> [Double] {
+            var out: [Double] = [], last: [String] = []
+            Self.play(&stage, seconds: seconds) { t, s in
+                let tops = Self.tops(s)
+                if tops.contains("nod") && !last.contains("nod") { out.append(t) }
+                last = tops
+            }
+            return out
+        }
+        var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        let early = starts(&stage, seconds: 30)
+        #expect(early.first.map { $0 >= 2 && $0 <= 3.1 } == true, "the first pick after a first wait: \(early)")
+        for (a, b) in zip(early, early.dropFirst()) { #expect(b - a >= 10, "an idle wait between picks: \(early)") }
+        // Away for a minute (no frames, the gap skipped): a first wait from the return.
+        stage.advance(to: stage.time + 60)
+        let since = stage.time - stage.startTime
+        let back = starts(&stage, seconds: 6)
+        #expect(back.first.map { $0 - since >= 2 && $0 - since <= 3.1 } == true, "soon after the return: \(back) (back at \(since))")
+        // A cue's clip counts as the first action: the next pick waits an idle wait.
+        var cued = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        cued.cue(.focusEnded)
+        let afterCue = starts(&cued, seconds: 20)
+        let stretch = FigureClipLibrary.bundled["stretch"]!.duration
+        #expect(afterCue.first.map { $0 >= stretch + 10 } == true, "an idle wait after the cue's stretch: \(afterCue)")
     }
 
     @Test("leaving a posture with the table: a pick still playing is cut, nothing more is picked or cued, the figure soon stands")

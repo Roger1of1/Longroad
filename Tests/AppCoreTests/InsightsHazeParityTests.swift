@@ -6,6 +6,7 @@ import Testing
 import VitalsCore
 
 /// 画面与详情同源的地基（阶段 7 Task 3，裁定 R-P7-3）：`Insights.HazeResolver` 与 `SceneComposer` 的线稿态在规格 10.6 的每一种情况上一一对应。
+/// Since SceneEngine 3.10.0 (9 November 2026) the mapping also takes whether any step sample is in today (`sketch(for:stepsToday:)`).
 /// 放在 AppCore 的测试里：`Insights` 不依赖 SceneEngine（计划 Task 3）。另对拍佩戴充分的心率桶门槛（`Insights` 不能依赖 Ingestion，
 /// 那里写的是字面量；裁定 R-P7-56）。
 @Suite("Insights 对拍：haze ↔ 线稿态、心率桶门槛")
@@ -54,16 +55,29 @@ struct InsightsHazeParityTests {
         Case(name: "HealthKit 读不到", facts: facts(watch: false), stepsAvailable: false, haze: haze(watch: false, apple: false)),
         Case(name: "基准年龄校准中", facts: facts(calibrating: true), stepsAvailable: true, haze: haze(calibrating: true)),
         Case(name: "快照过期", facts: facts(scored: false, sleep: false), stepsAvailable: true, haze: haze(scored: false, sleep: false, stale: true)),
+        // SceneEngine 3.10.0 (9 November 2026): the cases where the figure's color turns on today's data.
+        Case(name: "Calibrating, Health data unreadable (sleep record in)", facts: facts(watch: false, calibrating: true),
+             stepsAvailable: false, haze: haze(watch: false, apple: false, calibrating: true)),
+        Case(name: "Stale, no steps yet (none of today's data)", facts: facts(scored: false, sleep: false), stepsAvailable: false,
+             haze: haze(scored: false, sleep: false, stale: true)),
+        Case(name: "Unscored, no sleep record, no steps (none of today's data), calibrating",
+             facts: facts(tier: nil, scored: false, sleep: false, calibrating: true), stepsAvailable: false,
+             haze: haze(scored: false, sleep: false, calibrating: true)),
     ]
 
-    /// haze → 线稿态（不含天气：天气缺失的天空空白与 haze 无关，这里天气恒给）。
-    static func sketch(for haze: Haze) -> SketchFlags {
+    /// haze (+ whether any step sample is in today) → 线稿态（不含天气：天气缺失的天空空白与 haze 无关，这里天气恒给）。
+    /// SceneEngine 3.10.0 (9 November 2026, Roger): the figure is sketched only with none of today's data, which the haze gives
+    /// for the sleep record and the score and the steps give for the rest; the wear reasons map to nothing; calibration only locks
+    /// the body.
+    static func sketch(for haze: Haze, stepsToday: Bool = true) -> SketchFlags {
         var flags: SketchFlags = []
         if haze.isFull { flags.insert(.dashedGround) }
         let reasons = Set(haze.reasons)
-        if reasons.contains(.noSleepRecord) || reasons.contains(.stale) { flags.insert([.dashedGround, .emptySky]) }
-        if reasons.contains(.watchWearLow) || reasons.contains(.appleDataUnavailable) { flags.insert(.figureSketch) }
-        if reasons.contains(.bodyAgeCalibrating) { flags.insert([.figureSketch, .lockedBody]) }
+        let noSleepRecord = reasons.contains(.noSleepRecord) || reasons.contains(.stale)
+        if noSleepRecord { flags.insert([.dashedGround, .emptySky]) }
+        let scored = reasons.isDisjoint(with: [.awaitingScore, .unscorable, .stale])
+        if noSleepRecord && !scored && !stepsToday { flags.insert(.figureSketch) }
+        if reasons.contains(.bodyAgeCalibrating) { flags.insert(.lockedBody) }
         return flags
     }
 
@@ -90,7 +104,7 @@ struct InsightsHazeParityTests {
     func hazeMatchesSceneSketch(index: Int) {
         let testCase = Self.cases[index]
         let haze = HazeResolver.haze(from: testCase.haze)
-        #expect(Self.sketch(for: haze) == Self.compose(testCase), "\(testCase.name)：haze \(haze)")
+        #expect(Self.sketch(for: haze, stepsToday: testCase.stepsAvailable) == Self.compose(testCase), "\(testCase.name)：haze \(haze)")
     }
 
     @Test("佩戴充分的心率桶门槛：Insights 的字面量与 DataQualityAssessor.minimumHeartBuckets 相等")

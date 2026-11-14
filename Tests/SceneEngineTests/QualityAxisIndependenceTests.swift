@@ -5,10 +5,12 @@ import VitalsCore
 
 /// LP5 (22 October 2026, docs/research/2026-10-22-lp5-quality-freshness-audit.md): each quality/freshness rule in
 /// `SceneComposer` touches only its own axis. A missing or stale daily input dashes the slope or blanks the sky but keeps the
-/// chronic body-age information (body shape, age line, opacity); low watch wear sketches only the figure; body-age calibration
-/// locks the body and sketches the figure, while the composed position and projection stay real (consumers that read
-/// `figureSketch` as "position is a placeholder" are audit gap G6). The sketch table itself is pinned in `SceneComposerTests`;
-/// these tests pin the "everything else stays" half by comparing each degraded composition with the complete one, field by field.
+/// chronic body-age information (body shape, age line, opacity); body-age calibration locks the body while the composed position
+/// and projection stay real. Since SceneEngine 3.10.0 (9 November 2026, Roger) low watch wear yesterday changes nothing in the
+/// picture, missing steps only hold the position at the start, and the figure is sketched only with none of today's data, so
+/// `figureSketch` again means "the position is a placeholder" (audit gap G6 closed). The sketch table itself is pinned in
+/// `SceneComposerTests`; these tests pin the "everything else stays" half by comparing each degraded composition with the complete
+/// one, field by field.
 @Suite("LP5: quality and freshness rules stay on their own axis")
 struct QualityAxisIndependenceTests {
 
@@ -52,26 +54,22 @@ struct QualityAxisIndependenceTests {
         #expect(parameters.projectedPosition == Self.complete.projectedPosition)
     }
 
-    @Test("Low watch wear yesterday: only the figure is sketched at the start; slope, sky, body and age line keep their evidence")
-    func lowWearSketchesOnlyFigure() {
+    @Test("Low watch wear yesterday (3.10.0): the picture is the complete day's; the wear is said only in the details")
+    func lowWearChangesNothingInThePicture() {
         let facts = SceneFixtures.facts(statusTier: .care, watchWornYesterday: false)
         let parameters = SceneComposer.compose(SceneFixtures.inputs(facts: facts))
-        #expect(parameters.sketch == [.figureSketch])
-        #expect(parameters.slopeTier == Self.complete.slopeTier)
+        #expect(parameters == Self.complete)
+        #expect(parameters.sketch.isEmpty)
         #expect(parameters.slopeTier == SlopeTier(tier: .care))
-        #expect(parameters.weather == Self.complete.weather)
-        #expect(parameters.body == Self.complete.body)
-        #expect(parameters.ageLine == Self.complete.ageLine)
-        #expect(parameters.figureOpacity == Self.complete.figureOpacity)
-        // The position is a placeholder, not a measurement: u = 0 and no projection even though steps were read.
-        #expect(parameters.position == 0)
-        #expect(parameters.projectedPosition == nil)
+        // Today's steps are today's data: the position and the projection follow them, and the figure is in color.
+        #expect(parameters.position > 0)
+        #expect(parameters.projectedPosition != nil)
     }
 
-    @Test("No intraday steps (Health data unreadable): same as low wear, nothing else changes")
-    func missingStepsSketchesOnlyFigure() {
+    @Test("No intraday steps (Health data unreadable, sleep record in): the figure is in color at the start, nothing else changes")
+    func missingStepsHoldOnlyThePosition() {
         let parameters = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(statusTier: .care), stepsNow: nil))
-        #expect(parameters.sketch == [.figureSketch])
+        #expect(parameters.sketch.isEmpty, "this morning's sleep is today's data")
         #expect(parameters.slopeTier == Self.complete.slopeTier)
         #expect(parameters.weather == Self.complete.weather)
         #expect(parameters.body == Self.complete.body)
@@ -79,13 +77,13 @@ struct QualityAxisIndependenceTests {
         #expect(parameters.projectedPosition == nil)
     }
 
-    @Test("Body-age calibration locks the body and sketches the figure; the composed position, projection, slope and sky stay real")
-    func calibrationLocksBodyAndSketchesFigure() {
+    @Test("Body-age calibration (3.10.0) locks the body; the figure is in color, and position, projection, slope and sky stay real")
+    func calibrationLocksBodyOnly() {
         let facts = SceneFixtures.facts(statusTier: .care, isAgeCalibrating: true, ageDisplayDelta: nil, ageLine: "Calibrating")
         let parameters = SceneComposer.compose(SceneFixtures.inputs(facts: facts))
-        #expect(parameters.sketch == [.figureSketch, .lockedBody])
+        #expect(parameters.sketch == [.lockedBody])
         #expect(parameters.body == .level)
-        // `figureSketch` here does not mean "placeholder at u = 0" (audit gap G6): the position is today's real one.
+        #expect(parameters.ageLine == "Calibrating", "the calibrating line the figure's tap shows in the widget is kept")
         #expect(parameters.position > 0)
         #expect(parameters.position == Self.complete.position)
         #expect(parameters.projectedPosition == Self.complete.projectedPosition)

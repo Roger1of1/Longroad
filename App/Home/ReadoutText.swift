@@ -153,6 +153,78 @@ enum ReadoutText {
         weather.map(NotebookMark.weather) ?? .pending
     }
 
+    // MARK: - Energy (LP4 Step C)
+
+    /// The figure's energy band in words (the Energy entry's sentence and its page's title).
+    static func energyBand(_ band: SpiritBand) -> LocalizedStringKey {
+        switch band {
+        case .high: "home.energy.band.high"
+        case .steady: "home.energy.band.steady"
+        case .low: "home.energy.band.low"
+        case .drained: "home.energy.band.drained"
+        }
+    }
+
+    // MARK: - Today's age (the daily age's phase 2)
+
+    /// "A child's day", "A grown-up's day", "An old-timer's day".
+    static func figureAgeTitle(_ level: FigureAgeLevel) -> LocalizedStringKey {
+        switch level {
+        case .child: "home.figureAge.child"
+        case .middle: "home.figureAge.middle"
+        case .old: "home.figureAge.old"
+        }
+    }
+
+    /// The morning record's one-line reason (design note §8): the stand-out part in the level's direction, or the override.
+    static func figureAgeReason(_ readout: FigureAgeReadout) -> LocalizedStringKey {
+        switch (readout.level, readout.shownReason) {
+        case (.child, .nightHeart): "home.figureAge.reason.child.nightHeart"
+        case (.child, .sleepLength): "home.figureAge.reason.child.sleepLength"
+        case (.child, .movement): "home.figureAge.reason.child.movement"
+        case (.child, _): "home.figureAge.reason.child.usual"
+        case (.middle, .travel): "home.figureAge.reason.middle.travel"
+        case (.middle, _): "home.figureAge.reason.middle.usual"
+        case (.old, .nightHeart): "home.figureAge.reason.old.nightHeart"
+        case (.old, .sleepLength): "home.figureAge.reason.old.sleepLength"
+        case (.old, .lateBedtime): "home.figureAge.reason.old.lateBedtime"
+        case (.old, .movement): "home.figureAge.reason.old.movement"
+        case (.old, .strain): "home.figureAge.reason.old.strain"
+        case (.old, .unwell): "home.figureAge.reason.old.unwell"
+        case (.old, _): "home.figureAge.reason.old.usual"
+        }
+    }
+
+    /// The record time: "Noted 2:40 PM" for an answer, "Estimated" for the body's prediction (LP4: text must say so).
+    static func energyStamp(_ source: SpiritReadout.Source) -> Text {
+        switch source {
+        case .reported(_, let observedAt?):
+            Text("home.energy.noted \(observedAt, format: .dateTime.hour().minute())")
+        case .reported(_, nil):
+            Text("home.energy.noted.now")
+        case .estimated:
+            Text("home.energy.estimated")
+        }
+    }
+
+    /// The line under the sentence: until when it holds, and on a strain day that the figure is kept steady.
+    static func energyContext(_ readout: SpiritReadout) -> Text? {
+        if readout.heldBack { return Text("home.energy.heldBack") }
+        guard let until = readout.until else { return nil }
+        switch readout.source {
+        case .reported:
+            return Text("home.energy.until \(until, format: .dateTime.hour().minute())")
+        case .estimated:
+            return Text("home.energy.estimated.until \(until, format: .dateTime.hour().minute())")
+        }
+    }
+
+    /// Neither an answer nor an estimate: the expired answer's time if there was one today, else where to answer.
+    static func energyUnknownContext(lastAnswerAt: Date?) -> Text {
+        guard let lastAnswerAt else { return Text("home.energy.unknown.context") }
+        return Text("home.energy.expired \(lastAnswerAt, format: .dateTime.hour().minute())")
+    }
+
     // MARK: - 身体年龄
 
     /// 标题按呈现类别（D-UI-10 第 7 条，R-P7-33：差 4 年以内说持平）。

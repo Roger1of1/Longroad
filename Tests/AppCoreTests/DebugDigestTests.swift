@@ -49,6 +49,10 @@ struct DebugDigestTests {
         #expect(value(rows, "体型 κ / σ / ρ / 拄杖") == "0.150 / 1.000 / 0.700 / 否")
         #expect(value(rows, "精神头 ε / 仰角 / 抬脚 / 步频") == "0.60 / -3° / 0.60 / 0.90")
         #expect(value(rows, "姿态") == "reading")
+        #expect(value(rows, "精神头读数") == "—", "LP4 Step C: no reading under the legacy policy")
+        let capped = SpiritReading(source: .reported, band: .high, value: 5).capped(at: .steady)
+        #expect(DebugDigest.spiritSummary(capped, timeZone: zone) == "reported steady 5 (capped from high)")
+        #expect(DebugDigest.spiritSummary(SpiritReading(source: .unknown, noReport: .notReported), timeZone: zone) == "unknown notReported")
         #expect(value(rows, "线稿态") == "坡面虚线、天空空白")
         #expect(value(rows, "字幕") == "等待 WHOOP 打分")
     }

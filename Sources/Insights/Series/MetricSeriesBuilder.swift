@@ -12,11 +12,15 @@ import VitalsCore
 ///   周值的指标没有 7 日线。
 ///   Night metrics never average across a device change: the window stops at the latest hardware change (inclusive, the same
 ///   floor as the engine's `HardwareChangeFloor` and `SWCBand`), and the HRV line keeps only nights with the measure (ln rMSSD
-///   or ln SDNN) of the latest comparable night in the window (LP5 audit gap G7).
+///   or ln SDNN) of the latest comparable night in the window (LP5 audit gap G7). The line ending on an R1 night leaves that
+///   night out, as the engine's 7-night mean does on that day (Insights 1.4.0); later lines count it unless the next night
+///   confirmed it (the rows carry the engine's labels for later days, `SeriesInputs`).
 /// - **带**：`BandCalculator`（每种 `BandKind` 一个函数）。**不确定度**：HRV、睡眠 RHR、步速取 DLM 水平的 90% 区间；VO2 为 ± 单样本 SD；
 ///   身体年龄取它的 Δ 区间。
 /// - **离群只标不删**：基线排除标签（`excludedLabel`，优先）→ |标准化新息| ≥ 3（`extremeInnovation`）→ |基线 z| ≥ 3（`baselineZ`）；
 ///   身体不适（`userTagged`）；VO2 与步行心率的高温（`heatExcluded`：标出、不进 7 日线与摘要）。WHOOP 校准夜与标签夜 `excludedFromBaseline`。
+///   A night's labels are the engine's for its later days (`SeriesInputs`): an R1 night is a labelled night once the next night
+///   confirms it, and an ordinary one when the engine lets it go (Insights 1.4.0).
 /// - **来源**：有值的点记样式的来源设备；设备代次 = 这一天及之前这个来源的换设备次数。HealthKit 的数据不在 → Apple 的指标整段没有值。
 public enum MetricSeriesBuilder {
 
@@ -65,6 +69,11 @@ public enum MetricSeriesBuilder {
         var hrvMeasure: HRVMeasure?
         /// The night is the first one on a new device (`FeatureRow.hardwareChanged`); the 7-night line does not reach past it.
         var hardwareChanged = false
+        /// An R1 night (`DailyEngineOutput.acute == .exogenousSingleNight`) of a metric whose baseline leaves EXOGENOUS out: the
+        /// engine treats it as EXOGENOUS on its own day only (Insights 1.4.0, engines review E1), so the 7-night line ending on
+        /// this night leaves it out, as the engine's 7-night mean does, and later lines count it unless the next night confirmed
+        /// it (then the row carries the relabel and `excluded` is set).
+        var excludedOnItsOwnDay = false
 
         /// 进 7 日线与摘要（与 `SeriesSummarizer.isComparable` 同一规则）。
         var isComparable: Bool { value != nil && !excluded && outlier != .heatExcluded }
@@ -137,6 +146,8 @@ public enum MetricSeriesBuilder {
                 if entry.value != nil {
                     entry.excluded = !row.isDetectorEligible || !row.labels.isDisjoint(with: binding.excludedLabels)
                     entry.outlier = outlier(row: row, output: night.output, binding: binding)
+                    entry.excludedOnItsOwnDay = night.output?.acute == .exogenousSingleNight
+                        && binding.excludedLabels.contains(.exogenous)
                 }
             }
             if entry.value != nil, inputs.userTagged.contains(where: { $0.contains(night.day) }), metric != .sleepDuration, metric != .bedtime {
@@ -246,7 +257,8 @@ public enum MetricSeriesBuilder {
         var window: [Entry] = []
         for offset in 0..<span {
             guard let entry = entries[day.adding(days: -offset)] else { continue }
-            if entry.isComparable { window.append(entry) }
+            // The day's own R1 night is out of its own line (`Entry.excludedOnItsOwnDay`, Insights 1.4.0).
+            if entry.isComparable, offset > 0 || !entry.excludedOnItsOwnDay { window.append(entry) }
             if entry.hardwareChanged { break }
         }
         // Most recent first, so `first` carries the measure the line is drawn in; only HRV entries carry one.

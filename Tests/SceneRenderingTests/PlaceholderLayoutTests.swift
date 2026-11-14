@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 import SceneEngine
 import Testing
@@ -68,16 +67,16 @@ struct PlaceholderLayoutTests {
     func projectionEndsAtProjectedPosition() {
         let layout = Self.layout(.systemMedium, .steep)
         let segment = layout.projectionSegment(from: 0.3, to: 0.72)
-        let lift = CGVector(dx: segment.start.x - layout.groundPoint(at: 0.3).x, dy: segment.start.y - layout.groundPoint(at: 0.3).y)
-        let end = CGPoint(x: segment.end.x - lift.dx, y: segment.end.y - lift.dy)
+        let lift = CGPoint(x: segment.start.x - layout.groundPoint(at: 0.3).x, y: segment.start.y - layout.groundPoint(at: 0.3).y)
+        let end = CGPoint(x: segment.end.x - lift.x, y: segment.end.y - lift.y)
         #expect(isApproximatelyEqual(end, layout.groundPoint(at: 0.72), tolerance: 1e-9))
-        #expect(lift.dy < 0)
+        #expect(lift.y < 0)
     }
 
     @Test("计时细线：走得短也有最短长度，走得长就是整段路，终点不越过坡顶")
     func timerTrack() {
         let layout = Self.layout(.systemSmall, .gentle)
-        let minimum = layout.figureSize * SceneTheme.Placeholder.trackMinLengthFraction
+        let minimum = layout.figureSize * SceneLayoutMetrics.trackMinLengthFraction
         let short = layout.trackSegment(from: 0.4, to: 0.41)
         #expect(isApproximatelyEqual(hypot(short.end.x - short.start.x, short.end.y - short.start.y), minimum, tolerance: 1e-9))
 
@@ -108,12 +107,96 @@ struct PlaceholderLayoutTests {
         #expect(isApproximatelyEqual(layout.groundEnd, moved(inner.groundEnd), tolerance: 1e-6))
         #expect(isApproximatelyEqual(layout.weatherCenter, moved(inner.weatherCenter), tolerance: 1e-6))
         #expect(isApproximatelyEqual(Double(layout.figureSize), Double(inner.figureSize), tolerance: 1e-6))
+        #expect(isApproximatelyEqual(Double(layout.figureHeight), Double(inner.figureHeight), tolerance: 1e-6))
         #expect(isApproximatelyEqual(Double(layout.weatherSize), Double(inner.weatherSize), tolerance: 1e-6))
         for u in [0.0, 0.5, 1.0] {
             #expect(rect.insetBy(dx: -1e-6, dy: -1e-6).contains(layout.figureFrame(at: u)), "the figure stays in the inset rect at u = \(u)")
         }
         // The ground line still runs to both edges of the whole canvas (the wash edge cuts its ends).
         #expect(layout.groundPolyline.first?.x == 0 && layout.groundPolyline.last?.x == size.width)
+    }
+
+    // MARK: - Picture 2 (10 November 2026)
+
+    /// Home's frame and where the scene is laid out in it (`WashMasks.home` in the app: 386 x 428 pt, 22 pt from the top and
+    /// 16 pt from the other sides).
+    private static let homeSize = CGSize(width: 386, height: 428)
+    private static let homeInsets = SceneLayoutInsets(top: 22.0 / 428, leading: 16.0 / 386, bottom: 16.0 / 428, trailing: 16.0 / 386)
+
+    private static func home(_ slope: SlopeTier) -> PlaceholderLayout {
+        PlaceholderLayout(size: homeSize, canvas: .appScreen, slope: slope, insets: homeInsets)
+    }
+
+    @Test("On Home the figure is the subject: 34 % of the frame's height, its feet a fifth of the way up, the road centred")
+    func homeComposition() {
+        for slope in SlopeTier.allCases {
+            let layout = Self.home(slope)
+            let share = Double(layout.figureHeight / Self.homeSize.height)
+            #expect(isApproximatelyEqual(share, 0.342, tolerance: 0.002), "\(slope): the figure's share \(share)")
+            #expect(isApproximatelyEqual(Double(layout.figureHeight), Double(layout.figureSize) * SceneLayoutMetrics.figureHeight, tolerance: 1e-9))
+            // The road starts on the ground line a fifth of the way up the frame (0.82 of the scene's rect).
+            #expect(isApproximatelyEqual(Double(layout.groundStart.y / Self.homeSize.height), 0.8, tolerance: 0.005), "\(slope)")
+            // The road keeps its whole length on every tier (nothing is shortened for the head on Home): the middle 57 % of the
+            // scene, so u = 0.5 is the picture's middle.
+            #expect(isApproximatelyEqual(Double(layout.groundEnd.x - layout.groundStart.x), 0.466 * 354, tolerance: 1e-6), "\(slope)")
+            #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 0.5).x), Double(Self.homeSize.width) / 2, tolerance: 1e-6), "\(slope)")
+        }
+    }
+
+    @Test("The head's room: at the top of every slope the drawn figure, to the top of its hair, stays under the top margin")
+    func headStaysInThePicture() {
+        for canvas in Self.slopedCanvases {
+            let metrics = SceneLayoutMetrics.metrics(for: canvas)
+            for (size, insets) in [(canvas.referenceSize, SceneLayoutInsets.zero), (Self.homeSize, Self.homeInsets)] {
+                let rect: CGRect = insets.frame(in: size)
+                for slope in SlopeTier.allCases {
+                    let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope, insets: insets)
+                    let reach = layout.figureHeight * CGFloat(SceneLayoutMetrics.figureHeadroom)
+                    for u in [0.0, 0.5, 1.0] {
+                        let top = layout.groundPoint(at: u).y - reach
+                        let margin = rect.minY + rect.height * CGFloat(metrics.topMarginY)
+                        // A level road cannot be shortened; every family leaves the room there too.
+                        #expect(top >= margin - 1e-6, "\(canvas) \(slope) u = \(u): the hair at \(top), the margin at \(margin)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("The sky's piece keeps to the half the figure is not in: mirrored once the figure has passed the middle")
+    func weatherKeepsClearOfTheFigure() {
+        for canvas in Self.slopedCanvases {
+            for (size, insets) in [(canvas.referenceSize, SceneLayoutInsets.zero), (Self.homeSize, Self.homeInsets)] {
+                let rect: CGRect = insets.frame(in: size)
+                for slope in SlopeTier.allCases {
+                    let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope, insets: insets)
+                    #expect(layout.weatherPlace(figureAt: 0) == WeatherPlace(center: layout.weatherCenter, side: 1), "\(canvas) \(slope)")
+                    for step in 0...40 {
+                        let u = Double(step) / 40
+                        let figure = layout.groundPoint(at: u)
+                        let place = layout.weatherPlace(figureAt: u)
+                        #expect(place.center.y == layout.weatherCenter.y)
+                        if figure.x - rect.midX > 1e-6 {
+                            #expect(place.side == -1 && place.center.x < rect.midX, "\(canvas) \(slope) u = \(u)")
+                            #expect(isApproximatelyEqual(Double(place.center.x + layout.weatherCenter.x), Double(2 * rect.midX), tolerance: 1e-9))
+                        } else {
+                            #expect(place.side == 1 && place.center.x > rect.midX, "\(canvas) \(slope) u = \(u)")
+                        }
+                        // The piece's centre and the figure are never in the same half, so at least the weather place's own
+                        // distance from the middle lies between them.
+                        let apart = abs(place.center.x - figure.x)
+                        #expect(apart >= abs(layout.weatherCenter.x - rect.midX) - 1e-6, "\(canvas) \(slope) u = \(u): \(apart) pt apart")
+                    }
+                }
+            }
+        }
+        // On Home the piece changes side as the figure passes u = 0.5; on the middle itself it has not passed.
+        let home = Self.home(.gentle)
+        #expect(home.weatherPlace(figureAt: 0.5).side == 1)
+        #expect(home.weatherPlace(figureAt: 0.51).side == -1)
+        // Without a ground (the circular family) the figure does not move and the piece stays.
+        let circular = PlaceholderLayout(size: SceneCanvas.accessoryCircular.referenceSize, canvas: .accessoryCircular, slope: .steep)
+        #expect(circular.weatherPlace(figureAt: 1) == WeatherPlace(center: circular.weatherCenter, side: 1))
     }
 
     @Test("零尺寸容器不产生 NaN")

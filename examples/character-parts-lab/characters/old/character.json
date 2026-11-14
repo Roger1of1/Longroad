@@ -1,0 +1,119 @@
+{
+ "format": "longroad-character",
+ "version": 1,
+ "id": "old",
+ "title": "老人",
+ "age": "old",
+ "note": "The illustrator's older man (Roger, 10 November 2026): an unnamed Procreate export mapped by deliveries/old/layers.json, his skeleton set by hand in deliveries/old/landmarks.json. Stooped, mid-stride, a cane in the near hand.",
+ "family": "first",
+ "art": ".",
+ "walk": "older",
+ "style": {
+  "spirit": 1,
+  "tempo": 1.15
+ },
+ "stand": {
+  "hipHeight": 0.95
+ },
+ "arms": {
+  "far": "still"
+ },
+ "holds": {
+  "hand": "near",
+  "prop": "cane",
+  "tip": [
+   1126,
+   1521
+  ],
+  "pose": {
+   "stand": {
+    "uarm": 2.81,
+    "farm": -37.95,
+    "hand": -11.4
+   },
+   "walk": {
+    "uarm": 7.12,
+    "farm": -33.63,
+    "hand": -7.09
+   }
+  },
+  "plant": {
+   "with": "far",
+   "stance": 0.45,
+   "ahead": 60,
+   "lift": 34,
+   "tilt": [
+    14,
+    -8
+   ],
+   "stand": {
+    "ahead": 180,
+    "tilt": 8
+   }
+  }
+ },
+ "source": {
+  "files": [
+   "figure.psd"
+  ],
+  "imported": "2026-11-10",
+  "layerMap": "deliveries/old/layers.json",
+  "landmarks": "deliveries/old/landmarks.json",
+  "warnings": 0,
+  "standIns": [
+   "chest",
+   "eye.closed",
+   "eye.half",
+   "eye.smile",
+   "eye.up",
+   "hand_far.fist",
+   "hand_far.open",
+   "hand_near.fist",
+   "hand_near.hold",
+   "hand_near.open",
+   "hand_near.palm_up",
+   "hand_near.scratch",
+   "mouth.content",
+   "mouth.yawn",
+   "pelvis",
+   "shoulder_near"
+  ]
+ },
+ "measured": {
+  "heightPx": 1119,
+  "headPx": 183,
+  "headsTall": 6.11,
+  "units": {
+   "thigh": 1.093,
+   "shin": 1.042,
+   "leg": 2.135,
+   "pelvis": 0.849,
+   "chest": 0.973,
+   "neck": 0.186,
+   "arm": [
+    1.626,
+    1.632
+   ],
+   "hand": 0.222,
+   "standHip": 2.303
+  },
+  "ratios": {
+   "height": 0.958,
+   "leg": 1.108,
+   "torso": 0.944,
+   "arm": 1.078,
+   "head": 0.884,
+   "legShareOfHeight": 1.156
+  },
+  "restLeanDeg": [
+   -5.5,
+   13.5,
+   24.8
+  ],
+  "standFeet": [
+   0.089,
+   -0.244
+  ],
+  "standHipShare": 0.95
+ }
+}

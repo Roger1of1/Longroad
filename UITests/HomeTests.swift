@@ -82,6 +82,26 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.reveal(AccessibilityID.Scene.bodyAgeReveal, in: app).exists, "回到首页又是遮着的")
     }
 
+    /// An old-timer's day (the figure's daily age, phase 2): Notes lists "Today's age", which opens its page with the week strip of
+    /// seven days, today last.
+    @MainActor
+    func testTodaysAgeOpensItsPage() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeOldTimer))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        Self.openNotes(in: app)
+        let row = Self.revealEntry("figureAge", in: app)
+        XCTAssertTrue(row.exists && row.isHittable, "Notes lists today's age")
+        Self.tapUpperHalf(of: row)
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("figureAge"), in: app).waitForExistence(timeout: AppLaunch.timeout))
+        let week = AppLaunch.reveal(AccessibilityID.Detail.figureAgeWeek, in: app)
+        XCTAssertTrue(week.exists, "the week strip")
+        for index in 0..<7 {
+            XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.figureAgeDay(index), in: app).exists, "day \(index)")
+        }
+        AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
+    }
+
     /// Opens the Notes section once the readouts are read (the summary line is there then; before, the rows would say "Not yet").
     @MainActor
     private static func openNotes(in app: XCUIApplication) {

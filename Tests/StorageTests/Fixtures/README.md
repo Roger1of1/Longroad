@@ -50,6 +50,10 @@ set and once nil.
   `store-fixture:` lines show how the current toolchain maps and stores the `Data` columns.
 - `writeFixture` runs only when `LONGROAD_WRITE_STORE_FIXTURE` is set. It writes a 5.0.0 fixture to keep.
 - `v4FixturesAreKept` runs every time: the two 4.0.0 fixtures are still here, as 4.0.0 stores.
+- `StoreIndexesTests.committedFixturesAreIndexed` (`../StoreIndexesTests.swift`) runs every time: each fixture, opened twice
+  on a copy through `VitalsSchema.container(at:)`, has the four indexes the launch makes on the file (`VitalsStoreIndexes`,
+  9 November 2026) and every value of its sidecar. A fixture itself holds none: the generator writes a new store, and a new
+  store is indexed only at its next launch.
 
 The migration itself, including stores a migration left half done, is tested from freshly written stores in
 `../SchemaMigrationV5Tests.swift`; the 5.0.0 layout in `../SchemaV5Tests.swift`.

@@ -105,8 +105,10 @@ function installCharacterPage(ARTS, WALKS, CLIPS, TITLES) {
     const g = cv.getContext('2d');
     g.fillStyle = BG; g.fillRect(0, 0, W, H);
     label(g, `${title(id)}: the parts at rest, the pivots and the skeleton; key poses (the reference figure light behind)`, 16, 28, { size: 18, weight: 700 });
-    // A: the parts at rest, back to front (the rig's base order, each slot's default image), at 0.5 px per PSD px
-    const s0 = 0.5, ox = 30 - 420 * s0, oy = 50 - 260 * s0;
+    // A: the parts at rest, back to front (the rig's base order, each slot's default image), at 0.5 px per PSD px; a body drawn
+    // higher on the canvas than y 280 (the grown-up) is moved down to fit
+    const top = Math.min(...b.rig.meshes.map(m => (A.images && A.images[m.image || m.name] || A.parts[m.image || m.name] || { bbox: [0, 280] }).bbox[1]));
+    const s0 = 0.5, ox = 30 - 420 * s0, oy = 50 - Math.min(260, top - 20) * s0;
     g.fillStyle = PAPER; g.fillRect(20, 44, 440, 820);
     for (const m of b.rig.meshes) {
       const key = m.image || m.name, im = b.imgs[key], box = (A.images && A.images[key] || A.parts[key]).bbox;

@@ -11,7 +11,9 @@ import Synchronization
 ///   字号取样稿的像素（390 点宽，像素即点），`relativeTo:` 让它跟随动态字体。The one other way a bundled face is taken is Home's
 ///   lining-figure roles (`LiningRole`, D-UI-14), through a CoreText descriptor at a size the caller scales with the same text style.
 /// - 每个字面按 PostScript 名取（`Face`），不加 `.weight()`、`.bold()`、`.italic()`、`.monospacedDigit()`：那些会合成字形或悄悄换成别的字面；
-///   Alegreya 的数字缺省就是比例旧式数字（D-UI-9 要的），Reddit Mono 缺省是等宽齐线、零不带斜杠。
+///   Alegreya 的数字缺省就是比例旧式数字（D-UI-9 要的），Reddit Mono 缺省是等宽齐线. Its default zero is slashed, though, and D-UI-9
+///   asks for a plain one: the modifiers draw the Reddit Mono roles with the font's `pnum` zero (see "Roles drawn through
+///   CoreText" below).
 /// - 名字拼错时 `Font.custom` 不报错、悄悄退回系统字体：`NotebookFontTests` 在云端从 TTF 的名字表读出 PostScript 名逐个核对；
 ///   DEBUG 构建第一次取字时再核对全部字面在本进程里确实注册了（`registrationChecked`，地图第 2.6 节），注册坏了 UI 测试当场崩。
 /// - 中文没有对应字形，系统逐字回退到苹方；英文、数字与单位仍是这几种字（地图 Q5 的缺省，看过截图再定）。
@@ -40,7 +42,175 @@ enum NotebookFont {
         _ = registrationChecked
         assertBundled(face)
         #endif
+        probe?.note(Request(face: face, size: size, relativeTo: style))
         return Font.custom(face.legible(bold: boldText).rawValue, size: size, relativeTo: style)
+    }
+
+    // MARK: - Roles drawn through CoreText: font features and a named Chinese fallback
+    //
+    // `Font.custom` takes a face by its name and nothing else, and SwiftUI's `Font` has no modifier for an OpenType feature or
+    // for a fallback face. Three things need one (10 November 2026, design QA, docs/research/2026-11-10-design-qa.md):
+    //
+    // - **Reddit Mono's zero.** The bundled files' default zero is slashed; D-UI-9 asks for a plain one ("its zero is plain,
+    //   not slashed, so figures read as a field log rather than code"). The plain zero is the font's proportional-figure form
+    //   (`pnum`, the glyph `zero.lf`). In this monospaced family every glyph keeps its 600-unit advance under `pnum` and the
+    //   other figures do not change, so no number moves.
+    // - **Lining figures.** Home's roles in every language (`LiningRole`, D-UI-14), and in Chinese every Alegreya role:
+    //   old-style figures are drawn for Latin lowercase, and beside full-height Chinese characters they read as shrunken,
+    //   uneven digits.
+    // - **Chinese titles.** A title of 24 pt or more in Alegreya Sans Medium falls back to PingFang SC Medium at the same
+    //   size, and lays about one and a half times the ink of the English title in the same role (1.66 times on the onboarding
+    //   title, 1.46 on Home's verdict, measured on the 9 November 2026 screenshots). There the Chinese falls back to PingFang
+    //   SC Regular and the role is set at 0.92 of its size; Latin words and digits in the title stay Alegreya Sans Medium.
+    //   Smaller roles, labels and body text are as they were.
+    //
+    // Such a role is drawn through a CoreText descriptor that carries the features and the fallback. A font made that way has
+    // a fixed size, so the modifiers scale the role's size themselves with `@ScaledMetric(relativeTo:)`, which follows Dynamic
+    // Type as `Font.custom(_:size:relativeTo:)` does: they ask a role what it is made of (`request(of:)`) and draw it with
+    // `typeset(_:scaledSize:lining:chinese:)`. A role read outside the modifiers (`.font(NotebookFont.…)`) is `Font.custom`'s.
+
+    /// What a role asks `face(_:size:relativeTo:)` for.
+    struct Request: Sendable {
+        let face: Face
+        /// The size at the default text size (points).
+        let size: CGFloat
+        /// The text style the size scales with.
+        let relativeTo: Font.TextStyle
+    }
+
+    /// The request `role` makes: its first `face(_:size:relativeTo:)`. Nil when it makes none (a system font).
+    static func request(of role: () -> Font) -> Request? {
+        let probe = Probe()
+        _ = $probe.withValue(probe, operation: role)
+        return probe.noted
+    }
+
+    /// Set while `request(of:)` reads a role: `face(_:size:relativeTo:)` notes here what it was asked for.
+    @TaskLocal private static var probe: Probe? = nil
+
+    private final class Probe: Sendable {
+        private let request = Mutex<Request?>(nil)
+
+        func note(_ asked: Request) {
+            request.withLock { noted in
+                if noted == nil { noted = asked }
+            }
+        }
+
+        var noted: Request? {
+            request.withLock { $0 }
+        }
+    }
+
+    /// How `typeset` draws a role: the OpenType features switched on, the face Chinese falls back to first, and the share of
+    /// the role's size it is set at.
+    struct Typesetting: Hashable, Sendable {
+        var features: [String] = []
+        /// A PostScript name; nil leaves the fallback to the system (PingFang SC in the weight nearest the face's).
+        var fallback: String? = nil
+        var scale: CGFloat = 1
+
+        /// Nothing `Font.custom` cannot draw.
+        var isPlain: Bool { features.isEmpty && fallback == nil && scale == 1 }
+    }
+
+    /// Chinese titles (see the section's comment).
+    private enum ChineseDisplay {
+        /// The smallest role that counts as a title.
+        static let smallestSize: CGFloat = 24
+        static let scale: CGFloat = 0.92
+        static let fallback: String = "PingFangSC-Regular"
+    }
+
+    /// Whether `locale`'s language is Chinese. The app's and the widget's roots set the environment's locale to the app's
+    /// language (`AppRootView`, `widgetLanguageEnvironment()`).
+    static func isChinese(_ locale: Locale) -> Bool {
+        locale.identifier.hasPrefix("zh")
+    }
+
+    /// How a face asked for at `size` is drawn (see the section's comment). `lining`: the style asks for lining figures
+    /// (`NotebookTextStyle.lining`); `chinese`: the text is in Chinese (`isChinese(_:)`).
+    static func typesetting(of face: Face, size: CGFloat, lining: Bool, chinese: Bool) -> Typesetting {
+        var drawn = Typesetting()
+        switch face {
+        case .monoLight, .mono:
+            drawn.features = ["pnum"]
+        case .text, .textItalic, .textMedium, .smallCaps:
+            if lining || chinese {
+                drawn.features = ["lnum"]
+            }
+            if chinese, face == .textMedium, size >= ChineseDisplay.smallestSize {
+                drawn.scale = ChineseDisplay.scale
+                // Bold Text keeps the system's fallback, PingFang SC Medium: the heavier of the two.
+                if !boldText {
+                    drawn.fallback = ChineseDisplay.fallback
+                }
+            }
+        case .hand:
+            break
+        }
+        return drawn
+    }
+
+    /// `request`'s role at `scaledSize` points (its size already scaled for the text size), drawn through CoreText when its
+    /// typesetting asks for more than `Font.custom` gives. Nil when it does not, or without a request: the caller then reads
+    /// the role itself. Under Bold Text (`boldText`) the face one bundled step heavier, as `face(_:size:relativeTo:)`.
+    static func typeset(_ request: Request?, scaledSize: CGFloat, lining: Bool, chinese: Bool) -> Font? {
+        guard let request, scaledSize > 0 else { return nil }
+        let drawn: Typesetting = typesetting(of: request.face, size: request.size, lining: lining, chinese: chinese)
+        guard !drawn.isPlain else { return nil }
+        return made(request.face, size: scaledSize * drawn.scale, typesetting: drawn)
+    }
+
+    /// A face at a size under a typesetting, made once per face, size and typesetting (8 November 2026, UI review U13:
+    /// CoreText built a descriptor and a font for each read before, and Home's verdict, date and summary read theirs on
+    /// every frame of their text).
+    private static func made(_ face: Face, size: CGFloat, typesetting: Typesetting) -> Font {
+        #if DEBUG
+        _ = registrationChecked
+        assertBundled(face)
+        #endif
+        let key = Made.Key(face: face.legible(bold: NotebookFont.boldText), size: size, typesetting: typesetting)
+        if let font = madeFonts.withLock({ $0[key] }) { return font }
+        let font: Font = make(key)
+        madeFonts.withLock { fonts in
+            // A few dozen keys in practice (the roles on screen, the text sizes in use, the Bold Text faces); the bound only
+            // keeps a pathological caller from growing it.
+            if fonts.count >= Made.capacity { fonts.removeAll() }
+            fonts[key] = font
+        }
+        return font
+    }
+
+    /// The fonts made so far.
+    private enum Made {
+        struct Key: Hashable {
+            let face: Face
+            let size: CGFloat
+            let typesetting: Typesetting
+        }
+
+        static let capacity: Int = 256
+    }
+
+    private static let madeFonts = Mutex<[Made.Key: Font]>([:])
+
+    private static func make(_ key: Made.Key) -> Font {
+        var attributes: [CFString: Any] = [kCTFontNameAttribute: key.face.rawValue]
+        if !key.typesetting.features.isEmpty {
+            let features: [[CFString: Any]] = key.typesetting.features.map { tag in
+                [kCTFontOpenTypeFeatureTag: tag, kCTFontOpenTypeFeatureValue: 1]
+            }
+            attributes[kCTFontFeatureSettingsAttribute] = features
+        }
+        if let fallback = key.typesetting.fallback {
+            // Tried before the system's own fallbacks. A name the system does not have matches nothing that covers Chinese,
+            // and the system's choice follows as before.
+            let first: CTFontDescriptor = CTFontDescriptorCreateWithNameAndSize(fallback as CFString, 0)
+            attributes[kCTFontCascadeListAttribute] = [first]
+        }
+        let descriptor: CTFontDescriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
+        return Font(CTFontCreateWithFontDescriptor(descriptor, key.size, nil))
     }
 
     // MARK: - Bold Text
@@ -117,10 +287,9 @@ enum NotebookFont {
     static var homeSummary: LiningRole { LiningRole(.text, size: 17, relativeTo: .body) }
 
     /// A role whose digits are lining figures (OpenType `lnum`, which Alegreya Sans carries) instead of the face's old-style
-    /// default. `Font.custom` takes no font features and SwiftUI's `Font` has no figure-style modifier, so the face goes through a
-    /// CoreText descriptor that carries the feature. Such a font has a fixed size: the caller scales `size` with
-    /// `@ScaledMetric(relativeTo: relativeTo)` and asks for `font(scaledSize:)`, which then follows Dynamic Type as
-    /// `Font.custom(_:size:relativeTo:)` does (`NotebookTextModifier` does this for every style with a `lining` role).
+    /// default, in every language. `NotebookTextModifier` draws a style on such a role (`NotebookTextStyle.lining`) through
+    /// CoreText with the feature, at the role's size scaled for the text size (`typeset(_:scaledSize:lining:chinese:)`, see
+    /// "Roles drawn through CoreText" above).
     struct LiningRole: Sendable {
         let face: Face
         /// The size at the default text size (points).
@@ -134,46 +303,9 @@ enum NotebookFont {
             self.relativeTo = relativeTo
         }
 
-        /// The role scaling with `relativeTo`, in the face's own figures: where no scaled size is at hand.
+        /// The role scaling with `relativeTo`, in the face's own figures: what the role asks `face(_:size:relativeTo:)` for,
+        /// and what is drawn where no scaled size is at hand.
         var font: Font { NotebookFont.face(face, size: size, relativeTo: relativeTo) }
-
-        /// The role at `scaledSize` points (already scaled for the text size) with lining figures. Made once per face and size
-        /// (`made`): Home's verdict, date and summary read it on every frame of their text.
-        func font(scaledSize: CGFloat) -> Font {
-            #if DEBUG
-            _ = NotebookFont.registrationChecked
-            NotebookFont.assertBundled(face)
-            #endif
-            let key = Made.Key(face: face.legible(bold: NotebookFont.boldText), size: scaledSize)
-            if let font = Self.made.withLock({ $0[key] }) { return font }
-            let font: Font = Self.make(key)
-            Self.made.withLock { fonts in
-                // A handful of keys in practice (three roles, two faces, the text sizes in use); the bound only keeps a
-                // pathological caller from growing it.
-                if fonts.count >= Made.capacity { fonts.removeAll() }
-                fonts[key] = font
-            }
-            return font
-        }
-
-        /// The fonts made so far (8 November 2026, UI review U13): CoreText built a descriptor and a font for each read before.
-        private enum Made {
-            struct Key: Hashable {
-                let face: Face
-                let size: CGFloat
-            }
-
-            static let capacity: Int = 64
-        }
-
-        private static let made = Mutex<[Made.Key: Font]>([:])
-
-        private static func make(_ key: Made.Key) -> Font {
-            let lining: [CFString: Any] = [kCTFontOpenTypeFeatureTag: "lnum", kCTFontOpenTypeFeatureValue: 1]
-            let attributes: [CFString: Any] = [kCTFontNameAttribute: key.face.rawValue, kCTFontFeatureSettingsAttribute: [lining]]
-            let descriptor: CTFontDescriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
-            return Font(CTFontCreateWithFontDescriptor(descriptor, key.size, nil))
-        }
     }
 
     // MARK: - 句子与正文（Alegreya Sans）
@@ -188,6 +320,10 @@ enum NotebookFont {
     static var button: Font { face(.textMedium, size: 17, relativeTo: .body) }
     /// 16 中等：次按钮与动作 `.secondary`、`.act`、`.alt`。
     static var secondaryButton: Font { face(.textMedium, size: 16, relativeTo: .callout) }
+    /// 14 Medium: the Home Screen widget's Start focus and End focus button (Roger, 9 November 2026: the notebook's look, not the
+    /// bold system caption it had). The app's primary button face at the size of that caption, following the same text style;
+    /// Alegreya's smaller x-height makes 14 read as the caption's 12 did. A face the widget already bundles.
+    static var widgetButton: Font { face(.textMedium, size: 14, relativeTo: .caption) }
     /// 16.5：导语与选项 `.lead`、`.k`、`.opt`、`.p-lead`、`.how li`。
     static var lead: Font { face(.text, size: 16.5, relativeTo: .callout) }
     /// 15 中等：药丸、来源行、开关与遮罩里的强调 `.pill`、`.src b`、`.toggle`、`.veilbox b`、`.checks b`、`.flag b`。

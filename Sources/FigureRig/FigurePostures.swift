@@ -2,10 +2,10 @@ import Foundation
 
 /// What the figure plays in each of the scene's postures, as data: the postures manifest (`Resources/postures.json`, format
 /// `longroad-postures`, copied from the parts lab's `clips/postures.json` by `tools/figure-rig/sync_clips.py`; the figure-animation
-/// handoff, "Dropping in new animation"). A posture plays the procedural walk (`walk`), the illustrator's drawn pose (`drawn`),
-/// or clips on the action player (`clips`: a clip that brings the figure into the posture, the loop it holds there, the clip
-/// that takes it out, and the still that widgets and Reduce Motion draw). Adding a posture's animation is new clip files and one
-/// entry here, no code.
+/// handoff, "Dropping in new animation"). A posture plays the procedural walk (`walk`), the procedural run (`run`, running only,
+/// since 9 November 2026), the illustrator's drawn pose (`drawn`), or clips on the action player (`clips`: a clip that brings the
+/// figure into the posture, the loop it holds there, the clip that takes it out, and the still that widgets and Reduce Motion
+/// draw). Adding a posture's animation is new clip files and one entry here, no code.
 ///
 /// The postures are the scene's (SceneEngine's `Posture` raw values: `walking`, `standing`, `running`, `reading`, `resting`);
 /// SceneRendering's `RigPoseSource` asks `plan(_:)`. A posture the manifest does not name, or whose clips the library lacks,
@@ -23,6 +23,10 @@ public struct FigurePostures: Sendable, Equatable {
     public static let drawableArt = "first_psd"
     /// The scene's postures (SceneEngine's `Posture`).
     public static let postureNames: Set<String> = ["walking", "standing", "running", "reading", "resting"]
+    /// The postures that may play the walk: walking, and running where a manifest asks for the walk instead of the run (Release's
+    /// did for a day, 9 November 2026, before the run cycle; the bundled manifest runs since 10 November 2026, and the entry stays
+    /// a way back by data alone).
+    public static let walkingPostures: Set<String> = ["walking", "running"]
 
     /// The clips a posture plays (`plays: "clips"`).
     public struct Clips: Sendable, Hashable {
@@ -50,8 +54,12 @@ public struct FigurePostures: Sendable, Equatable {
 
     /// What a posture plays.
     public enum Plan: Sendable, Hashable {
-        /// The procedural walk (`FigureRig`), with the stretch at a focus session's end.
+        /// The procedural walk (`FigureRig`), with the stretch at a focus session's end: walking, and running where a manifest
+        /// asks for it (`walkingPostures`).
         case walk
+        /// The procedural run (`FigureRig` with `WalkGait.run`): running only. A change between walking and running eases one gait
+        /// into the other with the feet planted.
+        case run
         /// The illustrator's drawn pose (SceneRendering's `RestPoseProvider`).
         case drawn
         /// Clips on the action player.
@@ -104,6 +112,19 @@ public struct FigurePostures: Sendable, Equatable {
         return entry?.postures[posture] ?? (posture == "walking" ? .walk : .drawn)
     }
 
+    /// Whether the reading figure holds its book (SceneRendering draws it at the far hand's grip while the scene's posture is
+    /// reading): where reading draws the PSD's pose, whose far hand holds the book up, and where it plays clips that seat it (the
+    /// ground seat's `read_ground_idle` brings the book up from the far knee; 9 November 2026). Not where reading plays a
+    /// standing hold (Release's did for a day, 9 November 2026: the stand hides the far hand behind the near arm and its picks
+    /// would swing a book about), nor where a manifest has it walk or run.
+    public func readingHoldsBook(in library: FigureClipLibrary = .bundled) -> Bool {
+        switch plan("reading") {
+        case .drawn: return true
+        case .clips(let clips): return library[clips.hold]?.entryPosture == .seated
+        case .walk, .run: return false
+        }
+    }
+
     /// The manifest with every `clips` plan whose clips `library` lacks, or whose `hold` has no loop, playing the drawn pose
     /// instead (the walk for walking): a delivery missing a clip falls back to today's still, never to a broken posture.
     public func checked(against library: FigureClipLibrary) -> FigurePostures {
@@ -128,7 +149,8 @@ public struct FigurePostures: Sendable, Equatable {
 
     /// Reads a manifest, checking every entry (as `tools/figure-rig/sync_clips.py --check` does): the format and version, a
     /// default figure that exists, posture names the scene has, `plays` one of walk, drawn, clips, and a clips plan's names
-    /// (lower_snake_case), its `hold`, and a still time ≥ 0. Unknown keys are refused, as the lab's readers refuse them.
+    /// (lower_snake_case), its `hold`, and a still time ≥ 0; `run` for running only. Unknown keys are refused, as the lab's readers
+    /// refuse them.
     public init(json data: Data) throws {
         let tree: FigureClip.Value
         do {
@@ -175,8 +197,12 @@ public struct FigurePostures: Sendable, Equatable {
                 switch p["plays"]?.string {
                 case "walk":
                     known(p, ["plays", "note"], where_)
-                    if name != "walking" { problems.append("\(where_): only walking plays the walk") }
+                    if !Self.walkingPostures.contains(name) { problems.append("\(where_): only walking and running play the walk") }
                     postures[name] = .walk
+                case "run":
+                    known(p, ["plays", "note"], where_)
+                    if name != "running" { problems.append("\(where_): only running plays the run") }
+                    postures[name] = .run
                 case "drawn":
                     known(p, ["plays", "note"], where_)
                     postures[name] = .drawn
@@ -203,7 +229,7 @@ public struct FigurePostures: Sendable, Equatable {
                     }
                     postures[name] = .clips(Clips(enter: names[0], hold: hold, exit: names[2], stillClip: stillClip, stillAt: stillAt))
                 default:
-                    problems.append("\(where_).plays: walk, drawn or clips")
+                    problems.append("\(where_).plays: walk, run, drawn or clips")
                 }
             }
             figures[id] = Figure(title: f["title"]?.string, art: art, postures: postures)

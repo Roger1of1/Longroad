@@ -134,6 +134,80 @@ test('the test bodies are registered TEST-ONLY and pass the lints on every clip 
   }
 });
 
+test('a body holding a prop that steps (holds.plant): the tip planted where it lands, the arm reaching it, the hand relaxed, no pop', () => {
+  const ART = loadArt({ character: 'old' }), hold = ART.character.holds;
+  assert(hold && hold.hand === 'near' && hold.prop === 'cane' && ART.images.cane && hold.plant && hold.plant.with === 'far', 'old steps his cane with the far leg');
+  const p = R.createActionPlayer(ART, WALKS, { clips: CLIPS, parts: 'v2' }), K = p.rig.kin, C = p.rig.consts, U = 240, A = K.ARM[0];
+  assert(p.rig.slots.some(s => s.slot === 'cane'), 'the cane is drawn');
+  const over = tip => tip.y - p.rig.groundY(tip.x);
+  // the elbow on the drawn arm's side, within the rig's joint limits; the grip within the planted reach
+  const arm = (J, what) => {
+    const a = J.arm[0], flex = K.wrapD(K.angDown(a.elbow, a.wrist) - K.angDown(a.shoulder, a.elbow)), wrist = K.wrapD(K.angDown(a.wrist, a.hand) - K.angDown(a.elbow, a.wrist));
+    const [f0, f1] = R.JOINT_LIMITS['farm0.rot'], [h0, h1] = R.JOINT_LIMITS['hand0.rot'];
+    assert(flex > 5 && flex >= f0 && flex <= f1, `${what}: the elbow bent ${flex}°`);
+    assert(wrist >= h0 && wrist <= h1, `${what}: the wrist ${wrist}°`);
+    const r = Math.hypot(a.wrist.x - a.shoulder.x, a.wrist.y - a.shoulder.y) / (A.UARM + A.FARM);
+    assert(r < 0.99 && r > 0.2, `${what}: the grip ${r} of the arm from the shoulder`);
+  };
+  for (const slope of [0, 5]) {
+    p.setSlope(slope);
+    // Standing: the tip stays on one spot ahead of the stand's root, on the ground, whatever the breath does
+    p.startStanding(0);
+    let spot = null;
+    for (let k = 0; k < 120; k++) {
+      const J = p.update(1 / 30).J, tip = J.held.tip;
+      spot = spot || { ...tip };
+      assert(Math.abs(tip.x - spot.x) * U < 1e-6 && Math.abs(over(tip)) * U < 1e-6, `standing on ${slope}°, the tip moved to ${(tip.x - spot.x) * U} px, ${over(tip) * U} px up`);
+      assert(Math.abs(tip.x - C.PLANT.stand.ahead) < 1e-9 && J.held.planted === 1, 'standing, planted ahead of the root');
+      arm(J, `standing on ${slope}°`);
+    }
+    // Walking, then stopping and walking on (240 Hz): while on the ground the tip does not slide; it lands with the far foot's heel
+    // strike; it never goes under the ground; no step moves it more than a swing does
+    p.startWalking(0);
+    let last = null, lifts = 0, liftedAt = -1;
+    for (let k = 0; k < 240 * 9; k++) {
+      if (k === 240 * 4) p.stop();
+      if (k === 240 * 6) p.walk();
+      const F = p.update(1 / 240), tip = F.J.held.tip, h = over(tip);
+      assert(h > -1e-9, `the tip ${-h * U} px under the ground at ${F.t} s`);
+      if (last && last.h < 1e-9 && h < 1e-9) assert(Math.abs(tip.x - last.x) * U < 1e-6, `the planted tip slid ${(tip.x - last.x) * U} px at ${F.t} s`);
+      if (last) assert(Math.hypot(tip.x - last.x, tip.y - last.y) * U < 16, `the tip jumped ${Math.hypot(tip.x - last.x, tip.y - last.y) * U} px at ${F.t} s`);
+      if (last && last.h > 1e-9 && h < 1e-9) lifts++;
+      if (h > 1e-6) liftedAt = F.t;
+      for (const e of F.events) if (e.name === 'footPlant' && e.data.foot === 1 && F.loco === 'walk' && last.loco === 'walk') assert(h < 1e-9 && F.t - liftedAt < 0.05, `the tip lands with the far heel strike (${h * U} px up at ${F.t} s, in the air until ${liftedAt} s)`);
+      if (k % 8 === 0) arm(F.J, `walking on ${slope}° at ${F.t} s`);
+      last = { x: tip.x, y: tip.y, h, loco: F.loco };
+    }
+    assert(lifts >= 6, `the cane stepped ${lifts} times`);
+  }
+  // The far arm is still: its pose against the chest the same in the walk and the stand
+  const far = J => { const a = J.arm[1], c = K.angUp(J.spineMid, J.neck); return [K.wrapD(K.angDown(a.shoulder, a.elbow) + c), K.wrapD(K.angDown(a.elbow, a.wrist) + c)]; };
+  assert(C.FAR_STILL, 'arms.far is still');
+  const rig = R.createRig(ART, WALKS, { walk: 'older', posture: 'walking', breath: false }), still = far(rig.step(1, 1 / 240));
+  for (let k = 0; k < 600; k++) far(rig.step(1, 1 / 240)).forEach((v, i) => assert(Math.abs(v - still[i]) < 1e-9, 'the far arm swings'));
+  rig.state.posture = 'standing';
+  for (let k = 0; k < 600; k++) far(rig.step(1, 1 / 240)).forEach((v, i) => assert(Math.abs(v - still[i]) < 1e-9, 'the far arm moves standing'));
+  // Through clips: the tip never under the ground and the hand as drawn; seated, still planted; clips with a far-hand target reach it
+  p.setSlope(0);
+  for (const name of ['wave', 'scratch_head', 'shade_eyes', 'sit_down', 'crouch_tie_shoe', 'pick_up', 'look_around', 'shift_weight']) {
+    p.startStanding(0); p.play(name);
+    let near = Infinity;
+    for (let k = 0; k < 240 && p.busy(); k++) {
+      const F = p.update(1 / 30), tip = F.J.held.tip;
+      assert(over(tip) > -1e-6, `${name}: the tip under the ground at step ${k}`);
+      assert(!('hand_near' in F.swaps), `${name}: the held hand swapped`);
+      if (['sit_down', 'look_around', 'shift_weight'].includes(name)) assert(F.J.held.planted === 1 && Math.abs(over(tip)) < 1e-9, `${name}: the cane planted`);
+      near = Math.min(near, Math.hypot(F.J.arm[1].hand.x - F.J.head.x, F.J.arm[1].hand.y - F.J.head.y));
+    }
+    if (['scratch_head', 'shade_eyes'].includes(name)) assert(near * U < 120, `${name}: the far hand reaches the head (${near * U} px)`);
+  }
+  // The reference and the test bodies hold nothing, their far arms swing
+  for (const id of ['young', 'test_elder', 'test_child']) {
+    const c = R.createRig(loadArt(id === 'young' ? {} : { character: id }), WALKS).consts;
+    assert.strictEqual(c.HOLD, null, id); assert.strictEqual(c.PLANT, null, id); assert.strictEqual(c.FAR_STILL, false, id);
+  }
+});
+
 test('walk variants by age: C is untouched, each age has a walk, the older walk is shorter, slower and swings less', () => {
   const V = WALKS.variants;
   assert.deepStrictEqual(Object.keys(V).slice(0, 3), ['A', 'B', 'C']);

@@ -21,30 +21,19 @@ public enum DailyReportLog {
 
     // MARK: - 读
 
-    /// 一个周期的报告事件 → 报告，按「最后一条为准」的顺序（见类型注释）。
+    /// 一个周期的报告事件 → 报告，按「最后一条为准」的顺序（见类型注释；the comparator is `DailyReportOrder.ordered`'s, which the
+    /// prune of superseded reports shares).
     public static func reports(in events: [EventLogSnapshot]) -> [DailyReport] {
-        let decoded = events.enumerated().compactMap { index, event -> (index: Int, recordedAt: Date, report: DailyReport)? in
-            do {
-                return (index, event.recordedAt, try CanonicalJSON.decode(DailyReport.self, from: event.detail))
-            } catch {
-                logger.error("dailyReport 事件解不开，跳过：\(String(describing: error), privacy: .public)")
-                return nil
-            }
+        let ordered = DailyReportOrder.ordered(events.map { (recordedAt: $0.recordedAt, detail: $0.detail) })
+        for failure in ordered.undecodable {
+            logger.error("dailyReport 事件解不开，跳过：\(failure.error, privacy: .public)")
         }
-        return decoded.sorted { lhs, rhs in
-            let generated = lhs.report.generatedAt.timeIntervalSince1970 - rhs.report.generatedAt.timeIntervalSince1970
-            if abs(generated) > ReportStickiness.generatedAtTolerance { return generated < 0 }
-            let lhsEnriched = !lhs.report.versions.action.isEmpty
-            let rhsEnriched = !rhs.report.versions.action.isEmpty
-            if lhsEnriched != rhsEnriched { return rhsEnriched }
-            if lhs.recordedAt != rhs.recordedAt { return lhs.recordedAt < rhs.recordedAt }
-            return lhs.index < rhs.index
-        }.map(\.report)
+        return ordered.entries.map(\.report)
     }
 
-    /// 上屏记号里最早的一条（每个周期只该有一条）；没有或解不开为 nil。
+    /// 上屏记号里最早的一条（每个周期只该有一条）；没有或解不开为 nil（`DailyReportOrder.shownMark`）。
     public static func shownMark(in events: [EventLogSnapshot]) -> ReportShown? {
-        events.sorted { $0.recordedAt < $1.recordedAt }.lazy.compactMap { try? CanonicalJSON.decode(ReportShown.self, from: $0.detail) }.first
+        DailyReportOrder.shownMark(events.map { (recordedAt: $0.recordedAt, detail: $0.detail) })
     }
 
     /// 一个周期的全部报告（顺序同上）。
