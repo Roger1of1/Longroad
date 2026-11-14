@@ -4,15 +4,15 @@
   "version": 2,
   "name": "read_glance_up",
   "title": "看书时抬头看一眼",
-  "note": "A reader's glance up from the page (10 November 2026, the figure branches reconciled): an additive gesture of the head, the neck and the chest over read_ground_idle, whose bowed head (about 18 degrees) it lifts to level; the book stays where the far hand holds it. The head comes up with the neck, the chest straightening a little behind them; a moving hold looking out over the book, the gaze shifting once; then back down to the page, the head leading. Composed from a beat sheet (tools/motion.js compose): pose at 0.767 s, adjust at 1.467 s, adjust at 2.067 s, rest at 2.867 s.",
-  "duration": 3.3,
+  "note": "A reader's glance up from the page (14 November 2026, keyed afresh from beats, tools/picks_phase3.js): the eyes lift first, the head follows 0.12 s later and comes up to look out over the book, the chest opens 2 degrees a few frames after the head; a moving hold of about a second with a blink; back head first, the eyes stay up and on the view until the head is nearly on the page, the chest last. The head is a second look-at (root space, a point ahead at eye height) weighed in and out over the reading hold's look-at on the page, because the hold's look-at would cancel any keyed head rotation; the book stays where the hands hold it (they are in the chest's space, which turns 2 degrees).",
+  "duration": 3.4,
   "fps": 30,
   "loop": null,
   "layer": {
     "track": "gesture",
     "mode": "additive",
-    "reference": "stand",
-    "mask": { "chest": 1, "neck": 1, "head": 1 }
+    "reference": "start",
+    "mask": { "chest": 1 }
   },
   "fade": { "in": 0.12, "out": 0.2 },
   "entry": { "locomotion": "any" },
@@ -22,53 +22,54 @@
     "chest": {
       "rot": [
         { "t": 0, "v": 0 },
-        { "t": 0.0667, "v": 0 },
-        { "t": 0.4333, "v": 0.45 },
-        { "t": 0.9667, "v": -4.5 },
-        { "t": 1.6667, "v": -3.96 },
-        { "t": 2.2667, "v": -3.96 },
-        { "t": 3.2, "v": 0.3168 },
-        { "t": 3.3, "v": 0 }
-      ]
-    },
-    "neck": {
-      "rot": [
-        { "t": 0, "v": 0 },
-        { "t": 0.1, "v": 0 },
-        { "t": 0.3333, "v": 0.7 },
-        { "t": 0.8667, "v": -7 },
-        { "t": 1.5667, "v": -6.2 },
-        { "t": 2.1667, "v": -6.7 },
-        { "t": 2.9667, "v": 0.67 },
-        { "t": 3.2333, "v": 0 }
-      ]
-    },
-    "head": {
-      "rot": [
-        { "t": 0, "v": -3 },
-        { "t": 0.1667, "v": -3 },
-        { "t": 0.4, "v": -0.8 },
-        { "t": 0.9333, "v": -25 },
-        { "t": 1.6333, "v": -22 },
-        { "t": 2.1333, "v": -23.8 },
-        { "t": 2.9333, "v": -0.504 },
-        { "t": 3.2, "v": -3 }
+        { "t": 0.3, "v": 0 },
+        { "t": 0.9667, "v": -1.5 },
+        { "t": 1.7, "v": -1.7 },
+        { "t": 2.3, "v": -1.4 },
+        { "t": 3, "v": 0.15 },
+        { "t": 3.4, "v": 0 }
       ]
     }
   },
-  "ik": {},
+  "ik": {
+    "look": {
+      "space": "root",
+      "x": [
+        { "t": 0, "v": 3 }
+      ],
+      "y": [
+        { "t": 0, "v": 2.4 },
+        { "t": 1.3, "v": 2.5 },
+        { "t": 1.8, "v": 2.36 },
+        { "t": 2.5, "v": 2.4 }
+      ],
+      "weight": [
+        { "t": 0, "v": 0 },
+        { "t": 0.1667, "v": 0 },
+        { "t": 0.7667, "v": 0.28 },
+        { "t": 1.3667, "v": 0.308 },
+        { "t": 1.9667, "v": 0.266 },
+        { "t": 2.0333, "v": 0.266 },
+        { "t": 2.7, "v": 0 },
+        { "t": 3.4, "v": 0 }
+      ]
+    }
+  },
   "swaps": {
     "eye": [
-      { "t": 0.1, "v": "half" },
-      { "t": 0.1667, "v": "closed" },
-      { "t": 0.2667, "v": "half" },
-      { "t": 0.3333, "v": "up" },
-      { "t": 2.8333, "v": "half" },
-      { "t": 2.9333, "v": null }
+      { "t": 0.0333, "v": "up" },
+      { "t": 0.8667, "v": null },
+      { "t": 1.4667, "v": "half" },
+      { "t": 1.5333, "v": "closed" },
+      { "t": 1.5667, "v": "half" },
+      { "t": 1.6667, "v": null },
+      { "t": 2.1, "v": "up" },
+      { "t": 2.6333, "v": "half" },
+      { "t": 2.7333, "v": null }
     ]
   },
   "order": [],
   "events": [
-    { "t": 2.0667, "name": "canInterrupt" }
+    { "t": 2, "name": "canInterrupt" }
   ]
 }
