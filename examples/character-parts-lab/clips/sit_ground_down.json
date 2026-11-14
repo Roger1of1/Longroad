@@ -4,7 +4,7 @@
   "version": 3,
   "name": "sit_ground_down",
   "title": "坐到地上",
-  "note": "From the stand to sitting on the ground, in beats (14 November 2026, Roger: the pose cuts through the model and the action is far too stiff). 0-0.5 the weight arrives: the hips dip a little and recover, the near arm swings on a few frames after them, the far arm later still (never in step). 0.3-0.95 the beat: the head goes down to the ground beside the feet (the anticipation, it says what comes next), a breath out drops the shoulders, the back foot steps up beside the front one. 0.95-1.15 the wind-up: a small lean, the arms a little back. 1.15-2.0 the knees give and the hips go back and down together while the chest leans forward only as far as balance needs (about 30 degrees over the vertical; the spine curves, the pelvis less than the chest, the head held back up so the face reads), the arms forward for balance, the far hand to the far knee. 2.0-2.6 the slow part: the near arm swings back and down (the shoulder is higher than the arm reaches until the hips are within about 0.4 of the ground, so the hand lands only here, but it leads the hips by 0.3 s and takes weight while they sink) and the hips go on down onto the ground; the head looks at the hand. 2.6 the hips land with a small give (the chest folds a few degrees and comes back), 2.8 the head nods a beat later, the feet slide out and the knees come up. 3.0-3.7 the settle: the back leans to its resting line, the near hand leaves the ground for its knee (0.3 s before the far hand reaches its own), one deeper breath with the eyes half closing and opening. The last keys are sit_ground_idle's first frame; the near hand's last ground-space keys are where the knee is on a middle slope (x 0.12, y 1.11: the next clip's target is in the thigh's space, which turns with the ground, so on flat ground the knee is at x 0.31 and on 18 degrees at x -0.01; the previous round's note records the holes the old key left in the forearm). The far hand never touches the ground (it holds the book when the figure sits down to read).",
+  "note": "From the stand to sitting on the ground, in beats (14 November 2026, Roger: the pose cuts through the model, the action is far too stiff, a puppet). 0-0.5 the weight arrives: the hips dip a little and recover, the near arm swings on a few frames after them, the far arm later still (never in step). 0.3-0.95 the beat: the head goes down to the ground beside the feet (the anticipation, it says what comes next), a breath out drops the shoulders, the back foot steps up beside the front one, the near arm gathers (the elbow bends) while the far arm goes forward. 0.95-1.15 the wind-up: a small lean, the near arm a little back. 1.15-2.0 the knees give and the hips go back and down together while the spine curves (pelvis 20 degrees, the chest 13.5 on top of it and 0.1 s behind it, the neck and the head after that, the head held back up so the face reads: 33 degrees over the vertical at most), the arms forward for balance; from 1.85 the far hand goes to its own thigh (a thigh-space target a little short of the knee: at the knee itself the grown-up's arm stretches out forward, the target being out of its reach) and rests there from 2.4 s. 2.0-2.6 the near arm comes down in front of the coat to the ground beside the hip (a ground-space target at x -0.5, the hip's own, never behind the back's line, so the sleeve crosses the coat and explains the hand; the open hand, flat, the fingers forward): it touches at 2.45, 0.15 s before the hips, with the arm nearly straight, and stays planted while the hips come down and the elbow gives. 2.6 the hips land with a small give (the chest folds a few degrees and recovers), 2.85 the head nods a beat later, the feet slide out and the knees come up. 3.0-3.7 the settle: the back leans to its resting line, the near hand leaves the ground at 2.9 (0.3 s after the landing) for its knee, one deeper breath with the eyes half closing and opening. The last keys are sit_ground_idle's first frame; the near hand's last ground-space keys are where the knee is on a middle slope (x 0.12, y 1.11: the next clip's target is in the thigh's space, which turns with the ground, so on flat ground the knee is at x 0.31 and on 18 degrees at x -0.01; the previous round's note records the holes the old key left in the forearm). The far hand never touches the ground (it holds the book when the figure sits down to read).",
   "duration": 3.8,
   "fps": 30,
   "loop": null,
@@ -168,10 +168,10 @@
         { "t": 1.3, "v": 12 },
         { "t": 1.6, "v": 22 },
         { "t": 1.8, "v": 14 },
-        { "t": 2, "v": -4 },
-        { "t": 2.2333, "v": -26 },
-        { "t": 2.5, "v": -32 },
-        { "t": 2.9667, "v": -30 },
+        { "t": 2, "v": 6 },
+        { "t": 2.2667, "v": 2 },
+        { "t": 2.6, "v": 3 },
+        { "t": 2.9667, "v": -2 },
         { "t": 3.3667, "v": -13.6985 },
         { "t": 3.8, "v": -13.6985 }
       ]
@@ -187,9 +187,9 @@
         { "t": 1.3, "v": 20 },
         { "t": 1.6, "v": 22 },
         { "t": 1.8, "v": 18 },
-        { "t": 2, "v": 12 },
-        { "t": 2.3, "v": 10 },
-        { "t": 2.6, "v": 18 },
+        { "t": 2, "v": 14 },
+        { "t": 2.2667, "v": 12 },
+        { "t": 2.6, "v": 20 },
         { "t": 2.9667, "v": 60 },
         { "t": 3.3667, "v": 106.2245 },
         { "t": 3.8, "v": 106.2245 }
@@ -201,10 +201,10 @@
         { "t": 0.9, "v": 8 },
         { "t": 1.5, "v": 0 },
         { "t": 1.9, "v": -4 },
-        { "t": 2.1, "v": -25 },
-        { "t": 2.3, "v": -65 },
-        { "t": 2.5, "v": -72 },
-        { "t": 2.8, "v": -62 },
+        { "t": 2.1, "v": 30 },
+        { "t": 2.3, "v": 75 },
+        { "t": 2.5, "v": 80 },
+        { "t": 2.8, "v": 70 },
         { "t": 3.2, "v": 6 },
         { "t": 3.8, "v": 6 }
       ]
@@ -362,24 +362,24 @@
       "reach": "hand",
       "fold": "forward",
       "x": [
-        { "t": 2.1667, "v": -0.76 },
-        { "t": 2.9, "v": -0.76 },
-        { "t": 3, "v": -0.68 },
-        { "t": 3.1667, "v": -0.26 },
+        { "t": 2.2, "v": -0.5 },
+        { "t": 2.9, "v": -0.5 },
+        { "t": 3, "v": -0.42 },
+        { "t": 3.1667, "v": -0.2 },
         { "t": 3.3667, "v": 0.12 },
         { "t": 3.8, "v": 0.12 }
       ],
       "y": [
-        { "t": 2.1667, "v": 0.47 },
+        { "t": 2.2, "v": 0.47 },
         { "t": 2.9, "v": 0.47 },
-        { "t": 3, "v": 0.63 },
-        { "t": 3.1667, "v": 0.96 },
+        { "t": 3, "v": 0.62 },
+        { "t": 3.1667, "v": 0.92 },
         { "t": 3.3667, "v": 1.11 },
         { "t": 3.8, "v": 1.11 }
       ],
       "weight": [
-        { "t": 2.1, "v": 0 },
-        { "t": 2.4, "v": 1 },
+        { "t": 2.2, "v": 0 },
+        { "t": 2.4667, "v": 1 },
         { "t": 3.8, "v": 1 }
       ]
     },
@@ -388,14 +388,14 @@
       "reach": "hand",
       "fold": "forward",
       "x": [
-        { "t": 3.1, "v": -0.15 }
+        { "t": 1.8667, "v": -0.1 }
       ],
       "y": [
-        { "t": 3.1, "v": 1.16 }
+        { "t": 1.8667, "v": 0.8 }
       ],
       "weight": [
-        { "t": 2.9, "v": 0 },
-        { "t": 3.7, "v": 1 }
+        { "t": 1.8667, "v": 0 },
+        { "t": 2.4, "v": 1 }
       ]
     }
   },
@@ -405,11 +405,15 @@
       { "t": 3.4, "v": "closed" },
       { "t": 3.5667, "v": "half" },
       { "t": 3.6667, "v": null }
+    ],
+    "hand_near": [
+      { "t": 2.3, "v": "open" },
+      { "t": 3.0667, "v": null }
     ]
   },
   "order": [],
   "events": [
-    { "t": 2.3, "name": "contact", "data": {"part": "hand_near"} },
+    { "t": 2.4, "name": "contact", "data": {"part": "hand_near"} },
     { "t": 2.6, "name": "contact", "data": {"part": "hips"} },
     { "t": 3.3, "name": "canInterrupt" }
   ]
