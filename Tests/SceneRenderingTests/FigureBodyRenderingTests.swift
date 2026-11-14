@@ -75,7 +75,7 @@ struct FigureBodyRenderingTests {
         #expect(pose.parts.contains { $0.image == "cane" })
     }
 
-    @Test("the grown-up ships whole: his table and every image in the bundles, his coat's skirt drawn over the legs and under the pelvis")
+    @Test("the grown-up ships whole: his table and every image in the bundles, his coat's skirt drawn over the legs and under the pelvis, or right over it once seated")
     func grownUp() throws {
         let middle = try #require(SceneFigureBody.bundled("middle"))
         #expect(middle.isComplete && middle.body.age == "middle" && middle.body.imageKeys.contains("skirt"))
@@ -85,7 +85,9 @@ struct FigureBodyRenderingTests {
         for posture in [Posture.walking, .standing, .resting] {
             let images = source.pose(for: Self.request(posture: posture, time: 2_000)).parts.compactMap(\.image)
             let skirt = try #require(images.firstIndex(of: "skirt"), "\(posture)")
-            #expect(images.firstIndex(of: "thigh_near")! < skirt && skirt < images.firstIndex(of: "pelvis")!, "\(posture)")
+            let pelvis = try #require(images.firstIndex(of: "pelvis"), "\(posture)")
+            // (seated, the squeezed coat is drawn right over the hip part: no seam between them shows the trousers behind)
+            #expect(images.firstIndex(of: "thigh_near")! < skirt && (skirt < pelvis || (posture == .resting && skirt == pelvis + 1)), "\(posture)")
         }
     }
 }

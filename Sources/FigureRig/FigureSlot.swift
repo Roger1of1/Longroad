@@ -209,7 +209,7 @@ enum SlotSkin {
         let legs = RigMath.ramp(depth(p), 0, skirtDepth * thigh), front = RigMath.ramp(fore(p), middle - half, middle + half)
         let hem = RigMath.ramp(depth(p) - knee, -FigureSkin.kneeZone, FigureSkin.kneeZone)
         var binding = FigureSkin.Binding()
-        binding.add(.pelvis, 1 - legs)
+        binding.add(.skirtTop, 1 - legs)
         binding.add(.skirtFront, legs * front * (1 - hem))
         binding.add(.skirtBack, legs * (1 - front) * (1 - hem))
         binding.add(.skirtFrontHem, legs * front * hem)
@@ -304,16 +304,14 @@ extension StripLayout {
             let image = attachment.flatMap { s.images[$0] } ?? s.defaultImage
             return SlotPose(slot: s.slot, image: image.key, attachment: attachment, isStandIn: image.standIn, strips: placed(image.lattice, skin))
         }
-        // A laid-down prop stands behind the seated figure (`FigureSkin`: its tip on the ground behind the hips, its top leaning in
-        // towards his back), so it is drawn behind the whole body, not over the torso its line crosses (14 November 2026: the older
-        // man's cane was drawn through his torso from behind the neck to the ground). Once more than half down; a clip's own order
-        // still follows.
-        if skin.joints.caneDown > 0.5, let at = out.firstIndex(where: { $0.slot == .cane }) {
-            out.insert(out.remove(at: at), at: 0)
-        }
         if let order {
             let names = ArtSet.order(out.map(\.slot.rawValue), order.moves)
             out = names.compactMap { name in out.first { $0.slot.rawValue == name } }
+        }
+        // A coat squeezed to a band on the ground is drawn over the hip part, so the two overlap and the trousers behind show through no seam.
+        if skin.skirtOverHip, let from = out.firstIndex(where: { $0.slot == .skirt }), let to = out.firstIndex(where: { $0.slot == .pelvis }), from < to {
+            let skirt = out.remove(at: from)
+            out.insert(skirt, at: to)   // the pelvis moved one place down: the skirt now follows it
         }
         return FigureSlotPose(slots: out)
     }

@@ -28,7 +28,7 @@
 > **14 November 2026: the figure's actions are being reworked as animation** (Roger: the seat cuts through the model, the actions
 > are stiff, a puppet): see the first section below. The Mac round waits for it.
 
-## The figure as our own animation (14 November 2026, branch `claude/product-v3` and its lanes)
+## The figure as our own animation (14 November 2026, branch `claude/product-v3`)
 
 **Roger, 14 November 2026, after looking at the seat and the new actions:** "这个姿势还是穿透模型了，你要深度理解每个部位的作用，适当补充
 （隐藏）一些部位来让动画动作变得丝滑。现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做", and then: "主要是你要修补（隐去）一些
@@ -39,40 +39,39 @@ would: frame by frame at the phone's scale, on every body and slope, and what an
 0.1-0.2 s and 2x close-ups, and sorts what it finds: A, what was underneath and is now in the open (a painted shadow, a line, a
 belt, the hips under a hem); B, joints at deep bends; C, contacts and props (the seat on the ground, a hand on a knee or the
 ground, the cane, the book); D, cloth (the coat, the long coat's skirt, the scarf); E, motion (blocks that move together, no weight,
-no curve in the spine, holds that are dead). Rules in the rig, driven by the pose, are preferred to keys in one clip.
+no curve in the spine, holds that are dead). Rules in the rig, driven by the pose, are preferred to keys in one clip. Each lane's
+work was looked at by the lead in its own renders before it was merged; a lane's "passed" was never taken for the look.
 
-| In so far | What | Commit |
+**What is in** (all merged on `claude/product-v3`; the lanes' branches are named for the history):
+
+| Class | What | Where |
 |---|---|---|
-| The review tool | `render_scene_screen.py` draws the reading figure's book, as the app does. Without it the lead's sheet of 14 November judged the reading seat with empty hands and called it fine; it is not (below). | `dbb1a6f0` |
-| A, the child's coat | The illustrator painted the near arm's shadow into the coat; when the arm leaves that place (the walk's back swing, the run, every seat) it stayed behind as a stain. `tools/watercolor-art/fill_coat_shadow.py` lifts it out with her own flat coat wash (her outline, edge and alpha kept; NumPy only), `build_figure_parts.py` applies it to the reference `torso` when it builds the app's part, `figure-parts.json` records the part as interim, and the art brief asks her for the coat painted evenly under the arm ([parts-v2-spec](ui-artist/parts-v2-spec.md), "Coat painted under the arm"). Only `figure-part-torso.png` moved; the alpha is unchanged, so no pose digest or seam moves. The lab's own stand-ins and the widget banks still show the old coat (the banks until the next bake). | `b1492c9a` |
+| Tool | `render_scene_screen.py` draws the reading figure's book, as the app does. Without it the lead's sheet of 14 November judged the reading seat with empty hands and called it fine; it was not. | `dbb1a6f0` |
+| A | The child's coat without the arm's painted shadow: the illustrator painted the near arm's shadow into the coat, and it stayed behind as a stain wherever the arm left it (the walk's back swing, the run, every seat). `fill_coat_shadow.py` lifts it out with her own flat coat wash at build time (her outline, edge and alpha kept; NumPy only); `figure-parts.json` records the part as interim and the art brief asks her for the coat painted evenly ([parts-v2-spec](ui-artist/parts-v2-spec.md)). The lab's own stand-ins and the widget banks still show the old coat (the banks until the next bake). | `claude/v3-figure-art`, `b1492c9a` |
+| C | The resting seat on three bodies: the hands lie on the knees on the child, the grown-up and the older man on all four slopes (targets by each body's own proportions, the seated hip by the pelvis), and the seat's test and the probe's seam check gate all three bodies. | `claude/v3-figure-calm`, `493c1c25` |
+| E | The ground seat's lowering and rise, choreographed anew from sheets (`examples/character-parts-lab/tools/choreo.js`, `clips/choreo/`; the old clips frozen): the weight arrives, a look down and a breath, the hips go back and down with a curve in the spine (33 degrees at most where the old one tipped 46 as a plank), the far hand to its thigh, the near hand down in front of the coat to the ground beside the hip before the hips land, a landing with a give, a nod, the hands to the knees at different times, a sigh; the rise with the feet in, the hand pressing, hips first, chest and head after, a balance and a first step. The stand beat moved from the stage into the clips; the scarf's tail falls once it has lost its support. `sit_ground_down` 3.8 s, `sit_ground_up` 2.55 s. | `claude/v3-figure-motion`, `9b1bddab` to `817bdfe8` |
+| C | The reader's book and the readers: the app drew the book as a shallow V seen edge-on, a 6 px tick on the phone; it is now the back of the near cover with its page edge, held in both hands and tilted to the eyes, drawn in front of a cane (SceneRendering's `drawBook` and its Python mirror). The reading hold looks at the book itself (its look-at aims at the far hand's space), so every body's eyes are on its own book. | `5f5a2693`, `817bdfe8`, `86386610` |
+| D | The grown-up's long coat is cloth: once the hips are low the skirt stops following the thigh and hangs from the hips to the ground (`FigureSkin`, the lab's `bones`), its front may open only by the coat's flare and the knee comes out through the front, its top is the hip part's lower edge at every pose (`skirtTop`), the hem lies on the ground line and pools, the tail behind the seat is at most a quarter of a unit and blunt, and seated the squeezed skirt is drawn over the hip part so nothing dark shows under it. `CoatTests` sweeps hip height, lean and thigh flexion (768 poses). | `claude/v3-figure-coat` `f50edba4` to `019d8cab`; `3a9889eb` |
+| B | A hand below its shoulder keeps its elbow below the shoulder and out of the back's line (`ClipKinematics.opened`, the lab's `openedHand`), for both arms, blended in by how low the hips are and scaled with the body; the walk and the run are bit-identical. | `22ae9923`, `019d8cab` |
+| C | The older man keeps his stick (`Sources/FigureRig/SeatedCane.swift`; the lay-it-down mechanism is gone): before he lowers himself he sets its tip by his toes (a lifted arc, not a slide) and it stays pinned in ground space until he stands; as the hips sink the cane leans onto his near shoulder and its top passes behind the neck, never in front of the face; his hand slides down the shaft, never above the middle of the chest, and lies on the knee when he is down; rising, he draws himself up on it. Seated, his feet are further out (`seat.feetAhead` in his body table) so the knees stay below the chest. The picture's pool of shadow reaches under the seated legs. `GroundSitTests.olderManKeepsHisCane`. | `claude/v3-figure-cane` `cba789b3` to `6ba69f81`; integration |
+| E | The picks keyed afresh from beats (`examples/character-parts-lab/tools/picks_phase3.js`): `look_around` is a look up and away with the eyes first, the head, then the chest, a moving hold and no sway; `shift_weight` is shown in the legs (the front knee unlocks, the hips settle back); `read_glance_up` exists again (the reading hold's look-at had cancelled it); `seat_deep_breath` no longer lifts the book into the face; the nod over reading is a dip of the look. A clip's look-at now leaves with the clip over a crossfade (`lookShare`), so the reader's head no longer jumps as he rises. | `claude/v3-figure-picks`, `86386610`; `d5b2cfb6` |
+| Merge | The four lanes merged with their conflicts resolved, fixtures and digests regenerated, the walk, the run and the stand bit-identical on three bodies to the state before. | `claude/v3-figure-integration`, `c8d3b21b` |
 
-| C, the resting seat on three bodies | The resting hands lie on the knees on the child, the grown-up and the older man on all four slopes (the hand targets by each body's own proportions, an elbow floor, the seated hip by the pelvis), and the seat's test and the probe's seam check gate all three bodies. This closes the finding of 14 November in the next section as far as the hands go; the grown-up's coat and the older man's cane are below. | `493c1c25` (`claude/v3-figure-calm`) |
-| E, the ground seat's lowering and rise | Choreographed anew from sheets (`examples/character-parts-lab/tools/choreo.js`, `clips/choreo/`; the old clips frozen): the weight arrives, a look down and a breath, the hips go back and down with a curve in the spine (33 degrees at most where the old one tipped 46 as a plank), the far hand to its thigh, the near hand down in front of the coat to the ground beside the hip before the hips land, a landing with a give, a nod, the hands to the knees at different times, a sigh; the rise with the feet in, the hand pressing, hips first, chest and head after, a balance and a first step. The stand beat moved from the stage into the clips; the scarf's tail falls once it has lost its support. `sit_ground_down` 3.8 s, `sit_ground_up` 2.55 s; seated 4.4 s after the change (4.7), walking again 4.0 s after it (5.3), the child on the gentle slope. | `9b1bddab`, in `5f5a2693` (`claude/v3-figure-motion`) |
-| C, the reader's book | The app drew the book as a shallow V seen edge-on, a 6 px tick on the phone. It is now the back of the near cover with its page edge, held in both hands and tilted to the eyes (SceneRendering's `drawBook` and its Python mirror). Accepted on the child; the grown-up and the older man still hold it wrongly (below). | `5f5a2693` |
+**Still open** (seen by the lead in the last renders; none is a part through a part):
+- The grown-up, seated: a thin dark dash near the coat's hem (the skirt art's own ink line, squeezed), on all four slopes at the
+  phone's scale.
+- The older man: reading on the steep slope the book's top corner touches his chin; rising on the steep slope the cane's crook
+  shows above and behind his shoulder for about half a second; seated, his hand lies on the knee under the shaft, not on it.
+- The child: on the 11 and 18 degree seats the sleeve's round end stands out behind the back; a fringe of fine lines at the back
+  end of the reading sleeve at 2x; the heel's lift in `shift_weight` is hard to see at the phone's scale (the knee and the hips carry
+  it).
+- Not started: the walk's and the run's details on three bodies (the armhole line that stays on the coat, the grown-up's belt
+  under the arm, the upper arm reading as a hump on the back in the run).
+- The widget banks are baked from the old coat art and the old clips; they change at the next bake on the Mac.
 
-**In progress (the lead reviews each lane by eye before it merges).**
-- `claude/v3-figure-calm`: the grown-up's long coat as cloth (the skirt hangs from the hips instead of riding the thigh, its hem on
-  the ground, no shards in the lowering and the rise, no dark ellipse under the hem), the elbow that rises behind the back when a
-  hand goes to the ground, the older man's cane with its tip pinned ahead of his feet through the lowering, the seat and the rise,
-  and his knees more open on the steeper slopes.
-- `claude/v3-figure-motion`: the grown-up's and the older man's reading (the book in the open, tilted to the face, the eyes on
-  it), then the picks (a look around, a shift of weight, a glance up, a deep breath) with the eyes leading and the body following.
-- Then: the walk's and the run's details on three bodies (the armhole line, the grown-up's belt under the arm, the run's hump at
-  the back).
-
-**Open findings of the lead's review (frames in the lead's scratchpad until the before/after media are made at the end).**
-- The grown-up, lowering, seated and rising: the long coat's skirt breaks into shards and a pointed tail (about 5.5-5.8 s and
-  16.4-16.8 s of the sit script on the uphill slope), balloons over the knee when seated, and the thigh's top shows as a dark
-  ellipse under a hem cut straight in the air; the near upper arm stands up behind the back as a slab while the hand is on the
-  ground.
-- The older man: the cane is flung forward and under the ground line, passes through him to stand behind his back, and passes
-  through him again when he rises; on the steeper slopes his knees reach his chin, so the hands on them read as hands at the mouth.
-- Reading: the grown-up clutches the book upright against his chest and looks past it; the older man's book is hidden between
-  his hands and his chest. The child's horizontal sleeve shows a fringe at its back end at 2x.
-- Picks: `shift_weight` cannot be seen at the phone's scale; `look_around` tips head, chest and hips as one board;
-  `read_glance_up` moves the head only.
-
-**The Mac round waits for this section to say the open findings are closed and the lanes merged.**
+**The Mac round** may take this branch once the checks below are green: the Mac-only tests (`SceneRenderingTests`, among them
+`FigureBodyRenderingTests.grownUp`, whose expectation of the seated coat's draw order moved; the app, widget and UI tests) have
+not run anywhere yet.
 
 ## Product v3 after Roger's look: the direction approved, his three points taken in (13 November 2026, branch `claude/product-v3`)
 

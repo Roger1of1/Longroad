@@ -287,29 +287,80 @@ struct GroundSitTests {
         #expect(drift < 0.6 && slip < 0.5, "the seat holds: the hips \(drift) px, the feet \(slip) px")
     }
 
-    @Test("the older man puts his cane down to sit on the ground: held through the walk, lying on the ground beside his foot while seated, taken up again to stand")
-    func olderManLaysTheCaneDown() throws {
+    @Test("the older man's stick on the ground: the tip is set once and pinned just beyond the toes, the shaft rests on the shoulder and never crosses the face, the hand keeps the stick, the knees open")
+    func olderManKeepsHisCane() throws {
         let body = try CharacterFixture.body("old")
         let skeleton = body.skeleton
         let hold = try #require(skeleton.hold)
+        let unit = RigSkeleton.unit
         for (clips, triggers, name) in [(Self.rest, FigureActionTriggers.resting, "resting"), (Self.read, FigureActionTriggers.reading, "reading")] {
             for slope in Self.slopes {
+                let tag = "\(name) on \(slope) degrees"
                 var stage = FigureActionStage(program: .posture(clips, triggers: triggers), parameters: WalkParameters(slopeDegrees: slope),
                                               time: 0, body: body)
-                var first = -1.0, laidFrames = 0, worstGap = 0.0, frames = 0, last = 0.0
+                var seatedFrames = 0, worstUnder = 0.0, pinned: [Double] = [], pinnedGap = 0.0, restOff = 0.0, tipBehind = 0.0, tipAhead = -1e9
+                var handOff = (distance: 0.0, at: 0.0), faceCross = (amount: -1e9, at: 0.0)
+                var elbowHigh = -1e9, handHigh = -1e9, ceilingOver = -1e9, handNearFace = 1e9, sharpest = 180.0, kneeOverChest = -1e9
+                var knee = (low: 1e9, high: -1e9)
+                var framesWithoutLine = 0
                 func check(_ s: FigureActionStage) {
                     let j = s.engineNow().interpolated().joints
-                    if first < 0 { first = j.caneDown }
-                    last = j.caneDown
-                    frames += 1
-                    guard j.caneDown > 0.999 else { return }
-                    laidFrames += 1
-                    // Where the laid cane's grip end and tip are, through the bone the skin gives it: on the ground, never under it.
+                    func ground(_ x: Double) -> Double { j.groundY + j.tangent * (x - j.originX) }
+                    let height = j.hip.y - ground(j.hip.x)
                     let skin = FigureSkin(joints: j, flex: 0, skeleton: skeleton)
-                    let m = skin.bones[BoneID.cane.rawValue]
-                    // The tip is on the ground; the top is up and never behind the near foot's heel by more than the lean allows.
-                    let tip = m.apply(hold.tip), ground = j.groundY + j.tangent * (tip.x - j.originX)
-                    worstGap = max(worstGap, abs(tip.y - ground) * 240)
+                    let tip = skin.bones[BoneID.cane.rawValue].apply(hold.tip)
+                    worstUnder = max(worstUnder, (ground(tip.x) - tip.y) * unit)
+                    guard let line = j.cane else {
+                        if height < 1.1 { framesWithoutLine += 1 }
+                        return
+                    }
+                    // the tip, from the plant to the stand: one spot of the ground
+                    if height < 1.1 {
+                        pinned.append(line.tip.x)
+                        pinnedGap = max(pinnedGap, abs(line.tip.y - ground(line.tip.x)) * unit)
+                    }
+                    if height < 0.5 { seatedFrames += 1 }
+                    // the near hand is on the stick (the wrist on the line from the tip to the top) in every frame from the stand
+                    // to the stand, except where he is down (the hand may lie on the knee under the shaft: the ceiling) and where
+                    // both hands hold the book
+                    let reads = s.engine.playing.contains { $0.clip == "read_ground_idle" }
+                    if height > Self.handDownHeight && !reads {
+                        let d = Self.distance(from: j.arms.near.wrist, toSegment: line.tip, line.grip) * unit
+                        if d > handOff.distance { handOff = (d, s.time) }
+                    }
+                    // with the hips low no part of the stick comes in front of the face: any point of it above the neck's base (along
+                    // the trunk) is behind the neck (across it)
+                    if height < 1.4 {
+                        let up = (j.neck - j.spineMid).normalized, forward = Vec2(x: up.y, y: -up.x)
+                        for k in 0...40 {
+                            let p = RigMath.lerp(line.tip, line.grip, Double(k) / 40)
+                            if (p - j.neck).dot(up) > 0 { faceCross = (max(faceCross.amount, (p - j.neck).dot(forward) * unit), s.time) }
+                        }
+                    }
+                    // the seat itself: the hold playing alone (not the landing and the settle)
+                    if height < 0.5 && s.engine.playing.count == 1 && s.engine.playing[0].held {
+                        restOff = max(restOff, Self.distance(from: skeleton.seatRest(j), toSegment: line.tip, line.grip) * unit)
+                        let toes = max(skeleton.toeX(j.legs.near), skeleton.toeX(j.legs.far))
+                        tipAhead = max(tipAhead, (line.tip.x - toes) * unit)
+                        tipBehind = max(tipBehind, (max(j.legs.near.ankle.x, j.legs.far.ankle.x) - line.tip.x) * unit)
+                        let l = j.legs.near, a = j.hip - l.knee, b = l.ankle - l.knee
+                        let angle = acos(a.dot(b) / (a.length * b.length)) / RigMath.degree
+                        knee = (min(knee.low, angle), max(knee.high, angle))
+                        kneeOverChest = max(kneeOverChest, l.knee.y - j.neck.y)
+                    }
+                    // the arm that holds the stick (resting; reading hands the arm to the book): never above the shoulder, never in
+                    // front of the face
+                    if name == "resting" {
+                        let arm = j.arms.near
+                        elbowHigh = max(elbowHigh, (arm.elbow.y - arm.shoulder.y) * unit)
+                        handHigh = max(handHigh, (arm.hand.y - arm.shoulder.y) * unit)
+                        // the ceiling: no higher than the middle of the chest, 0.4 of the hip-to-shoulder length under the shoulder along the trunk
+                        let trunk = arm.shoulder - j.hip
+                        ceilingOver = max(ceilingOver, max((arm.hand - arm.shoulder).dot(trunk), (arm.wrist - arm.shoulder).dot(trunk)) / (trunk.length * trunk.length) + 0.4)
+                        handNearFace = min(handNearFace, (arm.hand - j.head).length * unit)
+                        let u = arm.shoulder - arm.elbow, f = arm.wrist - arm.elbow
+                        sharpest = min(sharpest, acos(u.dot(f) / (u.length * f.length)) / RigMath.degree)
+                    }
                 }
                 Self.advance(&stage, to: 30) { _, s in check(s) }
                 stage.leave()
@@ -319,12 +370,74 @@ struct GroundSitTests {
                     stage.advance(to: stage.time + 1.0 / 30)
                     check(stage)
                 }
-                #expect(stage.hasLeft, "\(name) on \(slope) degrees: stood up again")
-                #expect(first < 0.01 && last < 0.01, "\(name) on \(slope) degrees: held when he starts (\(first)) and when he has stood (\(last))")
-                #expect(laidFrames > 300, "\(name) on \(slope) degrees: the cane lies down while he sits (\(laidFrames) frames)")
-                #expect(worstGap < 12, "\(name) on \(slope) degrees: the leaning cane's tip \(worstGap) px off the ground")
+                #expect(stage.hasLeft, "\(tag): stood up again")
+                #expect(seatedFrames > 300, "\(tag): he sits (\(seatedFrames) frames)")
+                #expect(framesWithoutLine == 0, "\(tag): the stick has its own line whenever the hips are low (\(framesWithoutLine) frames)")
+                #expect(worstUnder < 1, "\(tag): the cane's tip \(worstUnder) px under the ground")
+                let spread = ((pinned.max() ?? 0) - (pinned.min() ?? 0)) * unit
+                #expect(!pinned.isEmpty && spread < 0.5, "\(tag): the tip stays on one spot from the plant to the stand (\(spread) px over \(pinned.count) frames)")
+                #expect(pinnedGap < 1, "\(tag): the pinned tip stays on the ground line (\(pinnedGap) px)")
+                #expect(restOff < 2, "\(tag): the shaft lies on the shoulder's rest point (\(restOff) px off it)")
+                #expect(tipAhead < 0.03 * unit + 1, "\(tag): the tip stands no further than just beyond the toes (\(tipAhead) px past them)")
+                #expect(handOff.distance < 2, "\(tag): the hand keeps the stick: \(handOff.distance) px off the line at \(handOff.at) s")
+                #expect(faceCross.amount < 0, "\(tag): no part of the stick in front of the face: \(faceCross.amount) px in front of the neck at \(faceCross.at) s")
+                #expect(tipBehind < skeleton.footLength * unit, "\(tag): the tip stays at the foremost foot, not further back than a foot length behind its ankle (\(tipBehind) px behind the ankle)")
+                #expect(knee.low > 95 && knee.high < 125, "\(tag): the seated knee opens to \(knee.low)-\(knee.high) degrees")
+                #expect(kneeOverChest < -0.5, "\(tag): the knee stays clearly under the neck (\(kneeOverChest) units)")
+                if name == "resting" {
+                    #expect(elbowHigh < 3, "\(tag): no elbow above the shoulder (\(elbowHigh) px)")
+                    #expect(handHigh < 0, "\(tag): the hand stays below the shoulder (\(handHigh) px)")
+                    #expect(ceilingOver < 0.03, "\(tag): the hand never rises above the chest's middle (\(ceilingOver) of the trunk over the ceiling)")
+                    #expect(handNearFace > 160, "\(tag): the hand never comes up to the face (\(handNearFace) px from the head)")
+                    #expect(sharpest > 48, "\(tag): the elbow never folds sharper than \(sharpest) degrees")
+                }
             }
         }
+    }
+
+    /// The head's largest step (px) in one 1/240 s step while the stage rises from a seat held for 20 s (the hand-over of the hold to
+    /// `sit_ground_up` and the rise itself), and how far the look-at's weight fell in a single step.
+    static func riseHeadStep(_ id: String, slope: Double, reading: Bool) -> (step: Double, lookDrop: Double) {
+        let body = SeatPoseTests.body(id)
+        var stage = FigureActionStage(program: .posture(reading ? Self.read : Self.rest, triggers: reading ? .reading : .resting),
+                                      parameters: WalkParameters(slopeDegrees: slope), time: 0, body: body)
+        Self.advance(&stage, to: 20)
+        stage.leave()
+        var last: Vec2?, worst = 0.0, drop = 0.0, lastLook = 0.0
+        var steps = 0
+        while !stage.hasLeft && steps < 240 * 8 {
+            steps += 1
+            stage.advance(to: stage.time + 1.0 / 240)
+            let frame = stage.engineNow().interpolated()
+            let head = frame.joints.head * RigSkeleton.unit
+            if let last { worst = max(worst, (head - last).length) }
+            last = head
+            let look = frame.look?.weight ?? 0
+            drop = max(drop, lastLook - look)
+            lastLook = look
+        }
+        return (worst, drop)
+    }
+
+    @Test("rising from the reading seat the head does not jump when the hold hands over: its look-at leaves with it, eased by the crossfade",
+          arguments: ["reference", "middle", "old"], slopes)
+    func readerRisesWithoutAHeadPop(id: String, slope: Double) {
+        let reading = Self.riseHeadStep(id, slope: slope, reading: true)
+        let resting = Self.riseHeadStep(id, slope: slope, reading: false)
+        // (before: 82 px a step on the child, 51 on the older man, in the step the look was dropped; the rise itself moves the head
+        // a few px a step)
+        #expect(reading.step <= max(5, 1.5 * resting.step), "\(id) \(slope): the head moves \(reading.step) px in one 1/240 s step rising from reading (resting: \(resting.step))")
+        print("RISE \(id) \(slope): head step reading \(reading.step) resting \(resting.step); look drop \(reading.lookDrop)")
+        #expect(reading.lookDrop < 0.05, "\(id) \(slope): the look-at's weight fell \(reading.lookDrop) in one step")
+    }
+
+    /// The hips' height (lab units) under which a hand off the stick is the seat's (the knee under the shaft).
+    static let handDownHeight = 0.9
+
+    /// The distance from `p` to the segment `a`-`b`.
+    static func distance(from p: Vec2, toSegment a: Vec2, _ b: Vec2) -> Double {
+        let ab = b - a, t = RigMath.clamp((p - a).dot(ab) / ab.dot(ab), 0, 1)
+        return (p - (a + ab * t)).length
     }
 
     @Test("the long seat's head scratch stays out of the seated tables: over the ground seat the far arm turns over behind the back")

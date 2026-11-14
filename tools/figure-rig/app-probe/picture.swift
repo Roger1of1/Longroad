@@ -371,7 +371,7 @@ private func checkShadows() {
     for body in pictureBodies {
         let who: String = body?.id ?? "reference"
         let bodyHeight = FigurePartArt.figureHeight * FigureBodyFit.heightRatio(of: body)
-        var hemLowest = Double.infinity, tipOutside = 0.0, tipFrames = 0, lyingFrames = 0, shortest = Double.infinity, longest = 0.0
+        var hemLowest = Double.infinity, tipOutside = 0.0, seatedTipOutside = 0.0, seatedTips = 0, tipFrames = 0, lyingFrames = 0, shortest = Double.infinity, longest = 0.0
         var tipOut = 0, weakest = 1.0, centerLeast = Double.infinity, centerMost = -Double.infinity, differs = 0, frames = 0
         for slope in SlopeTier.allCases {
             let tangent = tan(slope.degrees * .pi / 180)
@@ -404,11 +404,25 @@ private func checkShadows() {
                         let extent = (corners.map(\.x).max() ?? 0) - (corners.map(\.x).min() ?? 0)
                         if extent >= 0.3 * bodyHeight {
                             lyingFrames += 1
+                            // (the older man's stick seated: a long shaft from his shoulder to the ground by his feet; its tip must lie in the
+                            // pool, which reaches out to the feet seated)
+                            if cover.high > cover.low {
+                                for corner in corners where abs(corner.h - lowest) < 1e-6 {
+                                    seatedTipOutside = max(seatedTipOutside, abs(corner.x - pool.center) - pool.length / 2)
+                                    seatedTips += 1
+                                }
+                            }
                         } else {
                             tipFrames += 1
                             for corner in corners where abs(corner.h - lowest) < 1e-6 {
                                 let outside = abs(corner.x - pool.center) - pool.length / 2
-                                tipOutside = max(tipOutside, outside)
+                                if cover.high > cover.low {
+                                    // seated: the pool reaches out to the feet and what is by them (`Cover.low`, `.high`)
+                                    seatedTipOutside = max(seatedTipOutside, outside)
+                                    seatedTips += 1
+                                } else {
+                                    tipOutside = max(tipOutside, outside)
+                                }
                                 if outside > 0 { tipOut += 1 }
                             }
                         }
@@ -423,8 +437,14 @@ private func checkShadows() {
         if tipFrames + lyingFrames > 0 {
             // The cane steps ahead of his feet, so its tip can lie a little past the pool's end (the pool's edge is soft): at most 0.12 of
             // the height (19 pt on Home), and only in a few frames.
-            expect(tipOutside <= 0.12 * bodyHeight, "picture: the planted cane's tip lies \(tipOutside / bodyHeight) of the height outside the pool")
-            report.append(String(format: "%@'s cane: planted in %d frames, its tip inside the pool in %d and at most %.3f of the height past its end in the rest; lying on the ground in %d, with no pool of its own", who, tipFrames, tipFrames - tipOut, tipOutside / bodyHeight, lyingFrames))
+            // (15 November 2026: the older man sets his stick at its seat spot, by his outstretched foot, in the beat before the hips go
+            // down, while the pool is still the standing one: up to 0.16 of the height past its end then. Seated, the pool reaches
+            // out to the feet and the tip lies inside it, within the soft edge.)
+            expect(tipOutside <= 0.16 * bodyHeight, "picture: the planted cane's tip lies \(tipOutside / bodyHeight) of the height outside the pool")
+            // (seated for good the tip lies inside the pool, by 0.01 to 0.13 of the height; for the 0.4 s of the landing, hips down and
+            // feet not yet slid out, the pool is the hips' and the near feet's, and the stick, set before, lies up to 0.15 past it)
+            expect(seatedTipOutside <= 0.15 * bodyHeight, "picture: the seated cane's tip lies \(seatedTipOutside / bodyHeight) of the height outside the pool")
+            report.append(String(format: "%@'s cane: planted in %d frames, its tip inside the pool in %d and at most %.3f of the height past its end in the rest (seated, in %d frames: at most %.3f); lying on the ground in %d, with no pool of its own", who, tipFrames, tipFrames - tipOut, tipOutside / bodyHeight, seatedTips, seatedTipOutside / bodyHeight, lyingFrames))
         }
         report.append(String(format: "%@'s pool %.2f to %.2f of the height long, strength at least %.2f, middle %.3f to %.3f", who, shortest, longest, weakest, centerLeast, centerMost))
     }

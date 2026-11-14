@@ -185,13 +185,18 @@ struct FigureDrawing {
     func draw(in context: inout GraphicsContext) {
         var bookDrawn = false
         let available: Set<String> = Set(attachments.keys)
-        for part in pose.parts {
+        // The book is drawn right after the torso, or after the cane when the pose carries one (14 November 2026: a body whose
+        // stick leans on its shoulder reads with the book in front of the stick; the stick passed over the book's corner).
+        let torsoIndex: Int = pose.parts.firstIndex { $0.part == .torso } ?? 0
+        let caneIndex: Int = pose.parts.lastIndex { $0.image == FigureSlot.cane.rawValue && !$0.isHidden } ?? -1
+        let bookIndex: Int = max(torsoIndex, caneIndex)
+        for (index, part) in pose.parts.enumerated() {
             if let named = part.image {
                 // Another body's slot: its own image, in the image's own space.
                 if !part.isHidden, let set = bodyImages, let image = set.images[named], let rect = set.rects[named] {
                     drawBody(part, image: context.resolve(image), in: CGRect(rect), context: context)
                 }
-                if part.part == .torso, !bookDrawn, let book {
+                if index == bookIndex, !bookDrawn, let book {
                     drawBook(book, context: context)
                     bookDrawn = true
                 }
@@ -212,8 +217,8 @@ struct FigureDrawing {
                     Self.draw(strip, of: resolved, in: imageRect, placement: placement, context: context, clip: clip)
                 }
             }
-            // The book is held in front of the coat, as the five-piece figure held it.
-            if part.part == .torso, let book {
+            // The book is held in front of the coat, as the five-piece figure held it (and in front of a cane on the shoulder).
+            if index == bookIndex, !bookDrawn, let book {
                 drawBook(book, context: context)
                 bookDrawn = true
             }
@@ -301,12 +306,14 @@ struct FigureDrawing {
         let map: RigAffine = placement.map(strip)
         guard map.isDrawable else { return }
         let outline: CGFloat = max(WatercolorArt.bookOutline, WatercolorArt.bookOutlineMinimum / CGFloat(map.linearScale))
-        let corners: [CGPoint] = Self.bookCorners(grip: grip, scale: book.scale, inset: 0)
+        let turn: Double = Self.bookTurn(map: map, grip: grip, scale: book.scale)
+        let corners: [CGPoint] = Self.bookCorners(grip: grip, scale: book.scale, inset: 0, turn: turn)
         let cover: Path = Self.bookPath(corners)
         var bookContext = context
         bookContext.concatenate(CGAffineTransform(map))
         bookContext.fill(cover, with: .color(book.boards))
-        bookContext.fill(Self.bookPagesPath(grip: grip, scale: book.scale), with: .color(book.pages))
+        bookContext.fill(Self.bookPagesPath(grip: grip, scale: book.scale, turn: turn), with: .color(book.pages))
+        bookContext.opacity = WatercolorArt.bookOutlineOpacity
         bookContext.stroke(cover, with: .color(book.outline), lineWidth: outline)
     }
 
@@ -315,9 +322,20 @@ struct FigureDrawing {
         CGSize(width: hand.strips.map { $0.source.x + $0.source.width }.max() ?? 0, height: hand.strips.map { $0.source.y + $0.source.height }.max() ?? 0)
     }
 
+    /// Degrees to turn the cover about the grip in the hand's part space so that its lower edge lies at `WatercolorArt.bookTilt`
+    /// on the page (the strip's map is a turn and a scale, so a turn in part space is the same turn on the page; the Python
+    /// mirror's `book_turn`).
+    static func bookTurn(map: RigAffine, grip: CGPoint, scale: CGFloat) -> Double {
+        let flat: [CGPoint] = bookCorners(grip: grip, scale: scale, inset: 0, turn: 0)
+        let a: (x: Double, y: Double) = map.apply(x: Double(flat[0].x), y: Double(flat[0].y))
+        let b: (x: Double, y: Double) = map.apply(x: Double(flat[1].x), y: Double(flat[1].y))
+        let angle: Double = atan2(b.y - a.y, b.x - a.x) * 180 / Double.pi
+        return WatercolorArt.bookTilt - angle
+    }
+
     /// The cover's corners in the far hand's part space (lower left, lower right, upper right, upper left), `inset` PSD pixels
-    /// inside the cover's edges, turned by `WatercolorArt.bookTilt` about the grip (the Python mirror's `book_quad`).
-    static func bookCorners(grip: CGPoint, scale: CGFloat, inset: CGFloat) -> [CGPoint] {
+    /// inside the cover's edges, turned by `turn` degrees about the grip (the Python mirror's `book_quad`).
+    static func bookCorners(grip: CGPoint, scale: CGFloat, inset: CGFloat, turn: Double) -> [CGPoint] {
         let size = CGSize(width: WatercolorArt.bookSize.width * scale, height: WatercolorArt.bookSize.height * scale)
         let reach: CGPoint = WatercolorArt.bookReach
         let left: CGFloat = grip.x - size.width * reach.x
@@ -326,7 +344,7 @@ struct FigureDrawing {
         let top: CGFloat = bottom - size.height
         let corners: [CGPoint] = [CGPoint(x: left + inset, y: bottom - inset), CGPoint(x: right - inset, y: bottom - inset),
                                   CGPoint(x: right - inset, y: top + inset), CGPoint(x: left + inset, y: top + inset)]
-        let angle: Double = WatercolorArt.bookTilt * Double.pi / 180
+        let angle: Double = turn * Double.pi / 180
         let c = CGFloat(cos(angle)), s = CGFloat(sin(angle))
         return corners.map { corner in
             let dx: CGFloat = corner.x - grip.x, dy: CGFloat = corner.y - grip.y
@@ -346,9 +364,9 @@ struct FigureDrawing {
 
     /// The page block: a light sliver between the cover and an inner quadrilateral, along the upper and the far (right) edges
     /// (the cover's upper left, upper right and lower right corners, then back along the inner ones).
-    static func bookPagesPath(grip: CGPoint, scale: CGFloat) -> Path {
-        let outer: [CGPoint] = bookCorners(grip: grip, scale: scale, inset: 0)
-        let inner: [CGPoint] = bookCorners(grip: grip, scale: scale, inset: WatercolorArt.bookPages)
+    static func bookPagesPath(grip: CGPoint, scale: CGFloat, turn: Double) -> Path {
+        let outer: [CGPoint] = bookCorners(grip: grip, scale: scale, inset: 0, turn: turn)
+        let inner: [CGPoint] = bookCorners(grip: grip, scale: scale, inset: WatercolorArt.bookPages, turn: turn)
         return bookPath([outer[3], outer[2], outer[1], inner[1], inner[2], inner[3]])
     }
 }

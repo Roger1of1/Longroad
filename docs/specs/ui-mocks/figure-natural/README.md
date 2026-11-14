@@ -49,6 +49,20 @@ grown-up and the older man, columns 0°, 5°, 11° and 18°, drawn by `tools/wat
 phone's scale from `app-probe export-home OUT resting:8 --slope TIER [--body ID]`. Resting is wrong for the grown-up on
 5°, 11° and 18° and frayed for the older man on 11° and 18°; reading is fine. See `docs/progress.md`.
 
+## The seat after round 3 (14 November 2026)
+
+Same layout as the "before" sheets (rows the child, the grown-up, the older man; columns 0, 5, 11 and 18 degrees; the steady seat 2 s after
+a cold start, drawn by `render_scene_screen.py` at the phone's scale): `seat-resting.jpg`, `seat-reading.jpg`.
+`seat-zoom-{reference,middle,old}.png`: each body at twice the phone's scale, flat then 11 degrees (resting). `seat-film-*-down.jpg` and
+`-up.jpg`: the lowering (4.8 to 8.4 s of the sit script) and the rise (53.0 to 55.8 s), 0.2 s a frame, the grown-up on flat and 11
+degrees, the older man on 5 and 18 degrees. What changed (details in the commit messages): the hands rest on the knees (an arm that would
+fold shut carries its target down the shin); a grown-up's long coat hangs from the hips to the ground once he is down (no balloon over the
+knee, no pelvis ellipse); a seated hip follows the pelvis, not the leg; the cane is drawn behind the body once it leaves the hand; a hand
+below its shoulder keeps its elbow below it in the lowering and the rise. Still wrong (plainly): the older man's cane is flung back past his
+hips in the lowering and the rise (not planted in front); his knees on 11 and 18 degrees come up to his chin; the grown-up's coat has a
+pointed tail behind and a thin slit at the hem in the crouch (1.0 to 1.6 s of the lowering, 2.0 to 2.2 s of the rise); the child's sleeve
+stands out behind the back on 11 and 18 degrees; the older man's far arm still folds to 40 degrees in the first 0.4 s of the rise.
+
 ## Sitting down and rising, old against new (14 November 2026, `claude/v3-figure-motion`)
 
 Roger, 14 November, after the figure sat down and rested: "这个姿势还是穿透模型了 … 现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做",
@@ -96,3 +110,38 @@ exports from `git archive e6140d3d` with its own `app-probe/run.sh export-home O
 [--body old|middle]`, the new ones the same from this checkout, then `python3 -I tools/figure-rig/film.py --poses OLD=之前 --poses
 NEW=现在 --body BODY --from 3.4 --to 9 --step 0.2 --crop 0.16,0.40,0.66,0.78 --scale 0.6 --out X-sheet.jpg --mp4 X.mp4` (and `--from 14.9
 --to 19.6` for the rise).
+
+## The reading seat and the picks (14 November 2026, round 2)
+
+- **The book** (`WatercolorFigure.drawBook`, `WatercolorArt.book*`; the Python mirror `tools/watercolor-art/render_figure_action.py`
+  `BOOK`, `book_quad`, `book_turn`, equal): a reader's book in side view, not a 6 px white tick. The back of the near cover as a quadrilateral
+  150 x 110 PSD px on the child (times the body's height over the reference's), its lower edge turned to 30 degrees on the page (the top
+  towards the eyes, whichever way the far hand is turned), the page block a light sliver 11 px wide along its upper and far edges, ochre
+  boards, a pencil line at 0.8 opacity and 2.4 PSD px (0.45 pt at least), gripped at the far hand's own centre (shares of its drawn box, the hand is
+  another size on another body).
+- **Reading** (`read_ground_idle`): the hands closer to the chest and lower, the gaze a look-at on the book: the child's head is bowed to it
+  with the face readable, the grown-up's eyes are on the pages, the older man's face is clear of the collar. The older man's book is still mostly
+  behind his hands (he clasps it at his chest): left for his seat once lane 1's cane and near hand are merged.
+- **The picks** (`tools/picks_phase2.js`): `read_glance_up` (a blink, the eyes first, the chest behind the head, the return head first),
+  `seat_deep_breath` (the chest's rise doubled, the shoulders with it), `look_around` (the chest follows the head 0.12 s later and less, the
+  pelvis counter-moves, the first 1.4 s drawn in to 0.9) and `shift_weight` (the hip's swing 1.8x and its drop 3x, the chest against it). The
+  child's `look_around` and `shift_weight` against the old ones are in the lead's hands as filmstrips (`pick-eval.py` in the lane's scratch;
+  not committed).
+
+## The seat after round 3 (14 November 2026)
+
+Same layout as the "before" sheets (rows the child, the grown-up, the older man; columns 0, 5, 11 and 18 degrees; the steady seat 2 s after
+a cold start, drawn by `render_scene_screen.py` at the phone's scale): `seat-resting.jpg`, `seat-reading.jpg`.
+`seat-zoom-{reference,middle,old}.png`: each body at twice the phone's scale, flat then 11 degrees (resting). `seat-film-*-down.jpg` and
+`-up.jpg`: the lowering (4.8 to 8.4 s of the sit script) and the rise (53.0 to 55.8 s), 0.2 s a frame, the grown-up on flat and 11
+degrees, the older man on 5 and 18 degrees. What changed (details in the commit messages): the hands rest on the knees (an arm that would
+fold shut carries its target down the shin); a grown-up's long coat hangs from the hips to the ground once he is down (no balloon over the
+knee, no pelvis ellipse); a seated hip follows the pelvis, not the leg; the cane is drawn behind the body once it leaves the hand; a hand
+below its shoulder keeps its elbow below it in the lowering and the rise. Still wrong (plainly): the older man's cane is flung back past his
+hips in the lowering and the rise (not planted in front); his knees on 11 and 18 degrees come up to his chin; the grown-up's coat has a
+pointed tail behind and a thin slit at the hem in the crouch (1.0 to 1.6 s of the lowering, 2.0 to 2.2 s of the rise); the child's sleeve
+stands out behind the back on 11 and 18 degrees; the older man's far arm still folds to 40 degrees in the first 0.4 s of the rise.
+
+The book is drawn right after the torso, or after the cane part when the pose carries one (`FigureDrawing.draw`'s `bookIndex`, the Python
+mirror's `draw_figure`): the older man's stick leans on his shoulder, so the book reads in front of it. Both book changes were type-checked
+against the stubs (`tools/linux-check/app-typecheck/build-ui.sh`: SceneRendering with full bodies and SceneRenderingTests, 0 errors, 0 warnings).

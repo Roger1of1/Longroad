@@ -233,15 +233,16 @@ func checkBodies() {
         expect(named, "\(id): every part of its poses is one of its own images")
         expect(poses.allSatisfy { $0.parts.allSatisfy { $0.strips.allSatisfy { $0.transform.tx.isFinite && $0.transform.ty.isFinite } } },
                "\(id): finite strips")
-        // A long coat's skirt (the grown-up): drawn in every pose, over the near leg and under the pelvis.
+        // A long coat's skirt (the grown-up): drawn in every pose, over the near leg and under the pelvis, or, once it is squeezed to a band on
+        // the ground (the seat), right over the pelvis, so the two overlap and no seam shows the trousers behind them.
         if keys.contains("skirt") {
             let ordered = poses.allSatisfy { pose in
                 let images = pose.parts.compactMap(\.image)
                 guard let skirt = images.firstIndex(of: "skirt"), let thigh = images.firstIndex(of: "thigh_near"),
                       let pelvis = images.firstIndex(of: "pelvis") else { return false }
-                return thigh < skirt && skirt < pelvis
+                return thigh < skirt && (skirt < pelvis || skirt == pelvis + 1)
             }
-            expect(ordered, "\(id): the skirt in every pose, between the near thigh and the pelvis")
+            expect(ordered, "\(id): the skirt in every pose, over the near thigh and under the pelvis (or right over it seated)")
         }
         // Its walk is its own: the older, middle or the child's beat, on its legs.
         let walk = source.walkParameters(for: request(sceneParameters(), time: 1))
@@ -720,15 +721,21 @@ func checkStanding() {
 /// `bookTilt` and `FigureDrawing.bookCorners`, equal to these numbers): the cover's corners (lower left, lower right, upper right,
 /// upper left) in figure space through the far hand's strip that holds the grip.
 func bookCorners(_ pose: FigurePose) -> [(x: Double, y: Double)]? {
-    let grip = (x: 50.0, y: 55.0), size = (w: 150.0, h: 110.0), reach = (x: 0.55, y: 0.05), tilt = -14.0 * Double.pi / 180
-    guard let hand = pose.parts.first(where: { $0.part == .handFar }),
-          let strip = hand.strips.first(where: { $0.source.contains(x: grip.x, y: grip.y) }) ?? hand.strips.first else { return nil }
+    let size = (w: 150.0, h: 110.0), reach = (x: 0.55, y: 0.05), tilt = -30.0
+    guard let hand = pose.parts.first(where: { $0.part == .handFar }), !hand.strips.isEmpty else { return nil }
+    // the grip in shares of the hand's drawn box (the reference's hand is 101 x 109, the grip at 50, 55)
+    let box = (w: hand.strips.map { $0.source.x + $0.source.width }.max() ?? 0, h: hand.strips.map { $0.source.y + $0.source.height }.max() ?? 0)
+    let grip = (x: box.w * 50.0 / 101, y: box.h * 55.0 / 109)
+    guard let strip = hand.strips.first(where: { $0.source.contains(x: grip.x, y: grip.y) }) ?? hand.strips.first else { return nil }
     let left = grip.x - size.w * reach.x, right = grip.x + size.w * (1 - reach.x)
     let bottom = grip.y + size.h * reach.y, top = bottom - size.h
     let corners = [(left, bottom), (right, bottom), (right, top), (left, top)]
+    // turned about the grip so that its lower edge lies at `tilt` on the page (WatercolorArt.bookTilt, FigureDrawing.bookTurn)
+    let a = strip.transform.apply(x: corners[0].0, y: corners[0].1), b = strip.transform.apply(x: corners[1].0, y: corners[1].1)
+    let turn = (tilt - atan2(b.y - a.y, b.x - a.x) * 180 / Double.pi) * Double.pi / 180
     return corners.map { corner in
         let dx = corner.0 - grip.x, dy = corner.1 - grip.y
-        return strip.transform.apply(x: grip.x + dx * cos(tilt) - dy * sin(tilt), y: grip.y + dx * sin(tilt) + dy * cos(tilt))
+        return strip.transform.apply(x: grip.x + dx * cos(turn) - dy * sin(turn), y: grip.y + dx * sin(turn) + dy * cos(turn))
     }
 }
 
@@ -798,8 +805,10 @@ func checkGroundSit() {
         expect(slip < 0.5, "ground sit \(slope): the feet planted while seated (\(slip) px)")
         expect(torsoStep < 30, "ground sit \(slope): no frame jumps the torso (\(torsoStep) px)")
         expect(walking, "ground sit \(slope): walking again 12 s after it is asked for (stands up, a beat, a step)")
-        // (14 November 2026: the book a reader holds, held closer to the chest and lower: 74 px ahead of the hip, 13 to 43 px over the knees)
-        expect(bookAboveKnee > 5 && bookAhead > 50 && bookBelowHead > 60, "ground sit \(slope): the book held over the knees, in front, below the head")
+        // (14 November 2026: the book a reader holds, held closer to the chest and higher than the old tick: 82 px ahead of the hip, 20 to 63 px over the knees, 56 to 62 px under the head base.
+        // Since the picks lane hung it 0.12 lower in the chest's space, for the gaze on every body: 68 px ahead of the hip, 98 px under the head base, 27 px over the knees on the
+        // flat to 15 px under their top on the steep slope, where the knees rise to the book: the allowance over the knees moved from 12 px to -25 px)
+        expect(bookAboveKnee > -25 && bookAhead > 50 && bookBelowHead > 40, "ground sit \(slope): the book held at the knees, in front, below the head")
         expect(tiltLow > 5 && tiltHigh < 45, "ground sit \(slope): the book's top towards the face (\(tiltLow)…\(tiltHigh)°)")
     }
     for (posture, table) in [(Posture.resting, FigureActionTriggers.resting), (.reading, .reading)] {

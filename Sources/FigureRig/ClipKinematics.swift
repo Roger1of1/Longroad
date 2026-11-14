@@ -266,6 +266,12 @@ struct ClipKinematics: Sendable {
     /// stretch. Held at 40; the rise's far hand is the other lane's key.)
     static let maxElbowBack = 56.0
     static let minElbowAngle = 40.0
+    /// The most the elbow of a hand resting on a leg or below the shoulder may lie in front of straight down (degrees; `resting(onLeg:)`
+    /// and `opened`): 75 leaves it 15 degrees under the shoulder's level. Past it the far arm's upper arm stood up level with the neck
+    /// while its hand crossed to the knee that had come up (the grown-up in the lowering at 6.2 s, 14 November 2026: the arm folded
+    /// shut with the elbow thrown forward and up, then its hand popped 1.5 lab units in one frame), where only a push back of down
+    /// had been limited. The hand is carried down the shin instead, smoothly.
+    static let maxElbowFront = 75.0
 
     /// `target`, a hand's goal in a leg's space (`thigh0`, `shin0`, `thigh1`, `shin1`), kept where the arm `i` that reaches it (as
     /// `reach` will, with the same `hand`, `rot` and `fold`) stays within those limits: otherwise the target is carried round the
@@ -291,7 +297,7 @@ struct ClipKinematics: Sendable {
             let cosElbow = upper.dot(fore) / max(upper.length * fore.length, 1e-9)
             let angle = acos(max(-1, min(1, cosElbow))) / RigMath.degree
             let back = atan2(-e.x, -e.y) / RigMath.degree   // 0 straight down, 90 level behind, negative forward of down
-            return min(angle - Self.minElbowAngle, Self.maxElbowBack - back)
+            return min(angle - Self.minElbowAngle, Self.maxElbowBack - back, back + Self.maxElbowFront)
         }
         guard margin(target) < 0 else { return target }
         let thigh = leg.knee - j.hip, shin = leg.ankle - leg.knee
@@ -316,6 +322,49 @@ struct ClipKinematics: Sendable {
             if margin(carried(mid)) < 0 { low = mid } else { high = mid }
         }
         return carried(high)
+    }
+
+    /// A hand below its shoulder keeps its elbow below it too (14 November 2026: Roger, "it still looks like a puppet"; the lead's
+    /// "the elbow that rises behind the back"). Seated on the ground or crouching, the near hand crosses close to the shoulder on its
+    /// way from the ground behind him to his knee (and back as he rises), and a two-bone arm whose hand is that near the shoulder
+    /// folds shut with the elbow thrown out behind the back level with the shoulder or above it: a yellow slab above the shoulder
+    /// line (the grown-up in the lowering at 2.4 to 3.0 s, the older man's spikes behind the head). Same limits as `resting(onLeg:)`
+    /// (the elbow no more than `maxElbowBack` degrees back of down, no sharper than `minElbowAngle`); when the arm that reaches
+    /// `target` would break them the hand rests further out along the line from the shoulder, the least that holds them (the first of
+    /// 30 steps, then bisected: continuous), and the more so the nearer the hips are to the ground (`share`: 0 from 1.7 lab units
+    /// of hip height up, so every action on the feet is as it was, to 1 under 0.5). Only a hand whose target is below the shoulder.
+    func opened(_ target: Vec2, arm i: Int, hand: Bool, rot: Double?, fold: FigureClip.Fold?, soft: Double, _ j: LabJoints) -> Vec2 {
+        // the hips' height against the body's leg: the thresholds are the reference's, a body of another size scales them (the lab's `RT.k`)
+        let body = K.leg / RigSkeleton.reference.leg
+        let share = 1 - RigMath.ramp((j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))) / body, 0.5, 1.7)
+        let shoulder = j.arms[i].shoulder
+        guard share > 0, target.y < shoulder.y else { return target }
+        func margin(_ point: Vec2) -> Double {
+            var trial = j
+            reach(&trial, i, to: point, weight: 1, soft: soft, hand: hand, rot: rot, fold: fold)
+            let a = trial.arms[i], upper = a.shoulder - a.elbow, fore = a.wrist - a.elbow, e = a.elbow - a.shoulder   // y up
+            let cosElbow = upper.dot(fore) / max(upper.length * fore.length, 1e-9)
+            let angle = acos(max(-1, min(1, cosElbow))) / RigMath.degree
+            let back = atan2(-e.x, -e.y) / RigMath.degree
+            return min(angle - Self.minElbowAngle, Self.maxElbowBack - back, back + Self.maxElbowFront)
+        }
+        guard margin(target) < 0 else { return target }
+        let line = target - shoulder, length = K.arms[i].upperArm + K.arms[i].forearm
+        guard line.length > 1e-9 else { return target }
+        let most = max(1, length / line.length)
+        func pushed(_ m: Double) -> Vec2 { shoulder + line * m }
+        var low = 1.0, high = most
+        var found = false
+        for step in 1...30 {
+            let m = 1 + (most - 1) * Double(step) / 30
+            if margin(pushed(m)) >= 0 { low = 1 + (most - 1) * Double(step - 1) / 30; high = m; found = true; break }
+        }
+        guard found else { return RigMath.lerp(target, pushed(most), share) }
+        for _ in 0..<20 {
+            let mid = 0.5 * (low + high)
+            if margin(pushed(mid)) < 0 { low = mid } else { high = mid }
+        }
+        return RigMath.lerp(target, pushed(high), share)
     }
 
     // MARK: Rig v2: bone spaces and the look-at

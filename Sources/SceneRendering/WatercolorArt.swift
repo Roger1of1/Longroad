@@ -42,16 +42,18 @@ enum WatercolorArt {
     /// size (`bookSize`, times the body's height over the reference's), its lower edge `bookReach.y` of its height below the grip,
     /// which is the point `bookGrip` (shares of the far hand's drawn box: the reference's hand is 101 x 109 PSD px, the grip at 50,
     /// 55) of the far hand's part space, and `bookReach.x` of its width from its left edge (the five-piece figure held its lower
-    /// right there), tilted `bookTilt` degrees about the grip (the top towards the eyes); the page block is a light sliver
+    /// right there), turned about the grip so that its lower edge lies at `bookTilt` degrees on the page (the top towards the eyes, whichever way the hand is turned); the page block is a light sliver
     /// `bookPages` PSD pixels wide along its upper and far edges. The book follows the hand's strip. Its pencil outline is `bookOutline` PSD
     /// pixels, never under `bookOutlineMinimum` points. The Python mirror is tools/watercolor-art/render_figure_action.py BOOK.
     static let bookSize = CGSize(width: 150, height: 110)
     static let bookGrip = CGPoint(x: 50.0 / 101, y: 55.0 / 109)
     static let bookReach = CGPoint(x: 0.55, y: 0.05)
-    static let bookTilt: Double = -14
+    static let bookTilt: Double = -30
     static let bookPages: CGFloat = 11
-    static let bookOutline: CGFloat = 4
-    static let bookOutlineMinimum: CGFloat = 0.6
+    static let bookOutline: CGFloat = 2.4
+    static let bookOutlineMinimum: CGFloat = 0.45
+    /// The outline is a pencil line as soft as the parts' own (14 November 2026: the book's was heavier and blacker).
+    static let bookOutlineOpacity: Double = 0.8
 
     /// One piece of scene art (main actor: views draw on it). `dark` picks the `-dark` file where one exists.
     @MainActor
