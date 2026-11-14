@@ -720,15 +720,21 @@ func checkStanding() {
 /// `bookTilt` and `FigureDrawing.bookCorners`, equal to these numbers): the cover's corners (lower left, lower right, upper right,
 /// upper left) in figure space through the far hand's strip that holds the grip.
 func bookCorners(_ pose: FigurePose) -> [(x: Double, y: Double)]? {
-    let grip = (x: 50.0, y: 55.0), size = (w: 150.0, h: 110.0), reach = (x: 0.55, y: 0.05), tilt = -14.0 * Double.pi / 180
-    guard let hand = pose.parts.first(where: { $0.part == .handFar }),
-          let strip = hand.strips.first(where: { $0.source.contains(x: grip.x, y: grip.y) }) ?? hand.strips.first else { return nil }
+    let size = (w: 150.0, h: 110.0), reach = (x: 0.55, y: 0.05), tilt = -30.0
+    guard let hand = pose.parts.first(where: { $0.part == .handFar }), !hand.strips.isEmpty else { return nil }
+    // the grip in shares of the hand's drawn box (the reference's hand is 101 x 109, the grip at 50, 55)
+    let box = (w: hand.strips.map { $0.source.x + $0.source.width }.max() ?? 0, h: hand.strips.map { $0.source.y + $0.source.height }.max() ?? 0)
+    let grip = (x: box.w * 50.0 / 101, y: box.h * 55.0 / 109)
+    guard let strip = hand.strips.first(where: { $0.source.contains(x: grip.x, y: grip.y) }) ?? hand.strips.first else { return nil }
     let left = grip.x - size.w * reach.x, right = grip.x + size.w * (1 - reach.x)
     let bottom = grip.y + size.h * reach.y, top = bottom - size.h
     let corners = [(left, bottom), (right, bottom), (right, top), (left, top)]
+    // turned about the grip so that its lower edge lies at `tilt` on the page (WatercolorArt.bookTilt, FigureDrawing.bookTurn)
+    let a = strip.transform.apply(x: corners[0].0, y: corners[0].1), b = strip.transform.apply(x: corners[1].0, y: corners[1].1)
+    let turn = (tilt - atan2(b.y - a.y, b.x - a.x) * 180 / Double.pi) * Double.pi / 180
     return corners.map { corner in
         let dx = corner.0 - grip.x, dy = corner.1 - grip.y
-        return strip.transform.apply(x: grip.x + dx * cos(tilt) - dy * sin(tilt), y: grip.y + dx * sin(tilt) + dy * cos(tilt))
+        return strip.transform.apply(x: grip.x + dx * cos(turn) - dy * sin(turn), y: grip.y + dx * sin(turn) + dy * cos(turn))
     }
 }
 

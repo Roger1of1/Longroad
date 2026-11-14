@@ -20,6 +20,34 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-11-14 (round 2) · `read_ground_idle`, `read_glance_up`, `seat_deep_breath`, `look_around`, `shift_weight` · the reading seat and the picks
+
+- Status: shown to the lead on `claude/v3-figure-motion` (the reading seat and its book accepted on the child; the grown-up's and the
+  older man's reading, and the four picks, not yet reviewed). The old clips are frozen as `*.before-2026-11-14.json` beside the lab's
+  tuning examples. The four picks are rebuilt from their frozen predecessors by `tools/picks_phase2.js` (timing and amount edits of the
+  channels they already key); `read_ground_idle` by editing its hand targets and adding a look-at.
+- Read as: Roger, "像木偶一样": the reading figure held a book that drew as a 6 px white tick, bowed its head into the collar (the
+  older man's face under the scarf), and held the far forearm out in front (the grown-up); the picks moved the head only or all of
+  head, chest and pelvis as one board.
+- `read_ground_idle`: both hand targets (chest space) move closer to the chest and lower (far -0.13, -0.10; near -0.15, +0.04); the head
+  and neck are driven by an `ik.look` in chest space at (0.6, 1.21) from 1.33 s (the gaze on the book, with a slow drift of +-0.03 in y at
+  uneven times), so every body's head pitches to its own geometry: the child's is bowed to the book with the face readable, the grown-up's
+  eyes are on the pages and the older man's face is clear of the collar. (Targets lower than y 1.15 on the child hit the look's 45 degree
+  limit and bury the face in the hair; higher than 1.3 looks past the book.)
+- `read_glance_up`: a blink, then the eyes (up) before the head, the chest lifts 1.8x and 0.15 s behind, on the way back the head
+  returns 0.1 s early and the chest 0.12 s late. The book does not sink (it hangs on the far hand's chest target; a gesture cannot move it).
+- `seat_deep_breath`: the chest's rise doubled, the neck 1.5x, the neck and head 0.07 and 0.13 s behind the chest, both shoulders rise 0.032
+  with the breath in and drop on the breath out (the far one 3 frames behind).
+- `look_around`: the first 1.4 s drawn in to 0.9 s; the chest follows the head 0.12 s later at 0.7x, the pelvis counter-moves (-1.2x, 0.2 s
+  later), hands and forearms a frame or two behind their arms.
+- `shift_weight`: the hip's swing 1.8x and its drop 3x, the pelvis 1.6x, the chest against it 2.6x, the head and neck 2x and later, the arms 1.6x
+  and 0.07 s behind.
+- Checks: `clip_check` 0 errors on all five; `test_motion_tune`, `test_player` (walk and run bit for bit), `test_scarf`, `test_smoothness` pass.
+- Judgement: the book and the reading gaze are a clear step; the picks are a first pass and read modestly at the phone's size (look at
+  `docs/specs/ui-mocks/figure-natural/`, "The reading seat and the picks"); the body's rig has no separate rib cage, so a breath is the chest's
+  rotation and the shoulders' rise only.
+- Roger: not yet
+
 ## 2026-11-14 · `sit_ground_down` and `sit_ground_up` (re-choreographed) · "这个姿势还是穿透模型了，你要深度理解每个部位的作用 … 现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做"
 
 - Status: shown to the lead on `claude/v3-figure-motion`; Roger has not seen it. Written to `clips/` with the old files frozen

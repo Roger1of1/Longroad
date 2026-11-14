@@ -96,3 +96,20 @@ exports from `git archive e6140d3d` with its own `app-probe/run.sh export-home O
 [--body old|middle]`, the new ones the same from this checkout, then `python3 -I tools/figure-rig/film.py --poses OLD=之前 --poses
 NEW=现在 --body BODY --from 3.4 --to 9 --step 0.2 --crop 0.16,0.40,0.66,0.78 --scale 0.6 --out X-sheet.jpg --mp4 X.mp4` (and `--from 14.9
 --to 19.6` for the rise).
+
+## The reading seat and the picks (14 November 2026, round 2)
+
+- **The book** (`WatercolorFigure.drawBook`, `WatercolorArt.book*`; the Python mirror `tools/watercolor-art/render_figure_action.py`
+  `BOOK`, `book_quad`, `book_turn`, equal): a reader's book in side view, not a 6 px white tick. The back of the near cover as a quadrilateral
+  150 x 110 PSD px on the child (times the body's height over the reference's), its lower edge turned to 30 degrees on the page (the top
+  towards the eyes, whichever way the far hand is turned), the page block a light sliver 11 px wide along its upper and far edges, ochre
+  boards, a pencil line at 0.8 opacity and 2.4 PSD px (0.45 pt at least), gripped at the far hand's own centre (shares of its drawn box, the hand is
+  another size on another body).
+- **Reading** (`read_ground_idle`): the hands closer to the chest and lower, the gaze a look-at on the book: the child's head is bowed to it
+  with the face readable, the grown-up's eyes are on the pages, the older man's face is clear of the collar. The older man's book is still mostly
+  behind his hands (he clasps it at his chest): left for his seat once lane 1's cane and near hand are merged.
+- **The picks** (`tools/picks_phase2.js`): `read_glance_up` (a blink, the eyes first, the chest behind the head, the return head first),
+  `seat_deep_breath` (the chest's rise doubled, the shoulders with it), `look_around` (the chest follows the head 0.12 s later and less, the
+  pelvis counter-moves, the first 1.4 s drawn in to 0.9) and `shift_weight` (the hip's swing 1.8x and its drop 3x, the chest against it). The
+  child's `look_around` and `shift_weight` against the old ones are in the lead's hands as filmstrips (`pick-eval.py` in the lane's scratch;
+  not committed).

@@ -49,10 +49,10 @@ UNIT = 240.0                               # RigSkeleton.unit: PSD px per lab un
 # the back of the near cover as a quadrilateral about the face's size (`size`, PSD px), its lower edge by the grip, tilted `tilt`
 # degrees about the grip (its top towards the eyes), the page block a light sliver along its upper and far edges (`pages`, PSD px).
 BOOK = dict(boards=(0xB9, 0x8A, 0x4E), pages=(0xF2, 0xEB, 0xDA), outline=(0x3A, 0x2C, 0x26), grip=(50 / 101, 55 / 109), size=(150, 110),
-            reach=(0.55, 0.05), tilt=-14.0, page_px=11, outline_px=4, outline_min_pt=0.6)
+            reach=(0.55, 0.05), tilt=-30.0, page_px=11, outline_px=2.4, outline_min_pt=0.45, outline_alpha=0.8)
 
 
-def book_quad(grip, scale: float = 1.0, inset: float = 0.0):
+def book_quad(grip, scale: float = 1.0, inset: float = 0.0, turn: float = 0.0):
     """The cover's corners in the far hand's part space (lower left, lower right, upper right, upper left), shrunk by `inset` PSD
     px on every side (the page block's edge); the rectangle's lower edge is `reach[1]` of its height below the grip, its right
     edge `1 - reach[0]` of its width right of it, then turned by `tilt` about the grip."""
@@ -62,14 +62,22 @@ def book_quad(grip, scale: float = 1.0, inset: float = 0.0):
     left, right = gx - w * rx, gx + w * (1 - rx)
     bottom, top = gy + h * ry, gy + h * ry - h
     corners = [(left + inset, bottom - inset), (right - inset, bottom - inset), (right - inset, top + inset), (left + inset, top + inset)]
-    c, s_ = math.cos(math.radians(BOOK["tilt"])), math.sin(math.radians(BOOK["tilt"]))
+    c, s_ = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     return [(gx + (x - gx) * c - (y - gy) * s_, gy + (x - gx) * s_ + (y - gy) * c) for x, y in corners]
 
 
-def book_pages(grip, scale: float = 1.0):
+def book_turn(strip, grip, scale: float = 1.0) -> float:
+    """Degrees to turn the cover about the grip in the hand's part space so that its lower edge lies at `BOOK["tilt"]` in figure
+    space (the strip's map is a turn and a scale, so a turn in part space is the same turn on the page)."""
+    corners = [apply(strip, x, y) for x, y in book_quad(grip, scale)[:2]]
+    angle = math.degrees(math.atan2(corners[1][1] - corners[0][1], corners[1][0] - corners[0][0]))
+    return BOOK["tilt"] - angle
+
+
+def book_pages(grip, scale: float = 1.0, turn: float = 0.0):
     """The page block: a light sliver between the cover and an inner quadrilateral, along the upper and the far (right) edges."""
-    outer = book_quad(grip, scale)
-    inner = book_quad(grip, scale, BOOK["page_px"])
+    outer = book_quad(grip, scale, 0.0, turn)
+    inner = book_quad(grip, scale, BOOK["page_px"], turn)
     # the sliver: the cover's upper-left -> upper-right -> lower-right corners, then back along the inner ones
     return [outer[3], outer[2], outer[1], inner[1], inner[2], inner[3]]
 
@@ -104,10 +112,11 @@ def draw_book(sheet: Image.Image, pose, origin, scale: float, body_scale: float 
     width = max(BOOK["outline_px"] * scale * linear, BOOK["outline_min_pt"] * still.K)
     layer = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
-    outer = through(book_quad(grip, body_scale))
+    turn = book_turn(strip, grip, body_scale)
+    outer = through(book_quad(grip, body_scale, 0.0, turn))
     draw.polygon(outer, fill=BOOK["boards"] + (255,))
-    draw.polygon(through(book_pages(grip, body_scale)), fill=BOOK["pages"] + (255,))
-    draw.line(outer + [outer[0]], fill=BOOK["outline"] + (255,), width=max(1, round(width)), joint="curve")
+    draw.polygon(through(book_pages(grip, body_scale, turn)), fill=BOOK["pages"] + (255,))
+    draw.line(outer + [outer[0]], fill=BOOK["outline"] + (round(255 * BOOK["outline_alpha"]),), width=max(1, round(width)), joint="curve")
     sheet.alpha_composite(layer)
 
 
