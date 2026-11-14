@@ -4,7 +4,7 @@
   "version": 3,
   "name": "sit_ground_down",
   "title": "坐到地上",
-  "note": "From the stand to sitting on the ground: the back foot steps up beside the front one, the knees give and the hips go down with the chest leaning forward over the feet and the arms forward for balance; then the hips go back and down behind the heels, the back straightening and leaning a little back as the near hand reaches down to the ground behind them; the hips land on the ground (0.31 units above it at their own x, so on any slope) a moment after the hand, the feet slide forward into the knees-up seat and the hands come to rest over the knees. The far hand never touches the ground (it holds the book when the figure sits down to read).",
+  "note": "From the stand to sitting on the ground: the back foot steps up beside the front one, the knees give and the hips go down with the chest leaning forward over the feet and the arms forward for balance; then the hips go back and down behind the heels, the back straightening and leaning a little back as the near hand reaches down to the ground behind them; the hips land on the ground (0.31 units above it at their own x, so on any slope) a moment after the hand, the feet slide forward into the knees-up seat and the hands come to rest over the knees. (14 November 2026: the near hand's last keys, in ground space, are where the knee is on a middle slope, x 0.12; the next clip's target is in the thigh's space, which turns with the ground, so on flat ground the knee is at x 0.31 and on 18 degrees at x -0.01: the old key (the flat knee) left a 0.32 unit gap on the steep slope that the fade crossed with the hand overshooting through a fold of the arm: holes in the forearm.) The far hand never touches the ground (it holds the book when the figure sits down to read).",
   "duration": 3.3333,
   "fps": 30,
   "loop": null,
@@ -323,16 +323,16 @@
         { "t": 2.6333, "v": -0.83 },
         { "t": 2.8, "v": -0.71 },
         { "t": 2.9667, "v": -0.2599 },
-        { "t": 3.1667, "v": 0.3102 },
-        { "t": 3.3333, "v": 0.3102 }
+        { "t": 3.1667, "v": 0.12 },
+        { "t": 3.3333, "v": 0.12 }
       ],
       "y": [
         { "t": 2.2, "v": 0.47 },
         { "t": 2.6333, "v": 0.47 },
         { "t": 2.8, "v": 0.63 },
         { "t": 2.9667, "v": 0.9599 },
-        { "t": 3.1667, "v": 1.0799 },
-        { "t": 3.3333, "v": 1.0799 }
+        { "t": 3.1667, "v": 1.11 },
+        { "t": 3.3333, "v": 1.11 }
       ],
       "weight": [
         { "t": 2.1667, "v": 0 },
