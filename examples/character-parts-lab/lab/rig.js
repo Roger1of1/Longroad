@@ -2543,11 +2543,11 @@ function createActionPlayer(ART, WALKS, opts) {
   // degrees or fold it sharper than MIN_ELBOW_ANGLE (a knee raised towards the chest, on a long thigh, folds the arm shut and the elbow
   // out behind the back) is carried round the knee until it lies along the shin, then down the shin: the least carry that holds the
   // limits, none for a target that already does. Otherwise the strips of the folded limb fan out at the elbow and the shoulder.
-  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 40;
+  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 40, RAD = Math.PI / 180;
   function restingOnLeg(J, i, p, space, tg) {
     const m = /^(thigh|shin)([01])$/.exec(space || '');
     if (!m) return p;
-    const leg = J.leg[+m[2]], limit = Math.tan(MAX_ELBOW_BACK * D2R), cosLimit = Math.cos(MIN_ELBOW_ANGLE * D2R);
+    const leg = J.leg[+m[2]], limit = Math.tan(MAX_ELBOW_BACK * RAD), cosLimit = Math.cos(MIN_ELBOW_ANGLE * RAD);
     const folded = pt => {
       const T = { ...J, arm: J.arm.map(a => ({ ...a })) };
       K.armReach(T, i, pt, 1, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
@@ -2560,11 +2560,11 @@ function createActionPlayer(ART, WALKS, opts) {
     const thigh = { x: leg.knee.x - J.hip.x, y: leg.knee.y - J.hip.y }, shin = { x: leg.ankle.x - leg.knee.x, y: leg.ankle.y - leg.knee.y };
     const tl = Math.hypot(thigh.x, thigh.y), sl = Math.hypot(shin.x, shin.y);
     if (tl < 1e-9 || sl < 1e-9) return p;
-    const turn = Math.atan2(thigh.x * shin.y - thigh.y * shin.x, thigh.x * shin.x + thigh.y * shin.y) / D2R;
+    const turn = Math.atan2(thigh.x * shin.y - thigh.y * shin.x, thigh.x * shin.x + thigh.y * shin.y) / RAD;
     const offset = { x: p.x - leg.knee.x, y: p.y - leg.knee.y }, along = { x: shin.x / sl, y: shin.y / sl };
     let carried = p;
     for (let step = 1; step <= 60; step++) {
-      const mm = step / 30, r = rot(offset, turn * Math.min(mm, 1)), t = Math.max(mm - 1, 0) * sl;
+      const mm = step / 30, ang = turn * Math.min(mm, 1) * RAD, r = { x: offset.x * Math.cos(ang) - offset.y * Math.sin(ang), y: offset.x * Math.sin(ang) + offset.y * Math.cos(ang) }, t = Math.max(mm - 1, 0) * sl;
       carried = { x: leg.knee.x + r.x + along.x * t, y: leg.knee.y + r.y + along.y * t };
       if (!folded(carried)) break;
     }
