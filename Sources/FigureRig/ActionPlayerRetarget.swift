@@ -25,6 +25,8 @@ struct ClipRetarget: Sendable {
     let scale: [(channel: Int, value: Double)]
     /// The hip's height ratio (`scale` of hip.y), for a hip target's height.
     let hipY: Double
+    /// How much longer than its pelvis a body's leg must be (as ratios over the reference's) for its seat to follow the pelvis.
+    static let longLeg = 1.25
 
     /// The rotations kept against the stand (the lab's `RETARGET_KEEP`).
     static let kept: [FigureClip.Bone] = [.pelvis, .chest, .neck, .head, .uarm0, .farm0, .hand0, .uarm1, .farm1, .hand1]
@@ -118,7 +120,9 @@ struct ClipRetarget: Sendable {
                     // the leg's: the hip's height scales from the pelvis's ratio when seated (authored 0.5 and under) to the stand's
                     // hip ratio standing (1.7 and over), and between by `ramp`. The grown-up's hip sat 0.4 units over the ground
                     // (the leg's ratio, 1.36 against his pelvis's 0.76), the coat's hem hanging in the air above the line.
-                    let seated = space[.pelvis] ?? hipY
+                    // Only for a leg long against the pelvis (over a quarter: the grown-up's 1.8): the older man's (1.15) seat
+                    // already rests, his coat's hem pooled on the ground, and sinking him cost his far arm a fold in the hand-over.
+                    let pelvis = space[.pelvis] ?? hipY, seated = hipY > Self.longLeg * pelvis ? pelvis : hipY
                     map(&y, { $0 * (seated + (hipY - seated) * RigMath.ramp($0, 0.5, 1.7)) }, slope: g)
                 } else {
                     map(&y, { $0 * g }, slope: g)

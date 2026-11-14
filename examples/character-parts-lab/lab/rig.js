@@ -1734,7 +1734,7 @@ function retargetClip(c, M) {
     if (e === 'hip' && t.space === 'ground') {
       // A seated hip's height is the pelvis's, not the leg's (see ClipRetarget.clip): the pelvis's ratio when seated (authored 0.5 and
       // under), the stand's hip ratio standing (1.7 and over), between by ramp
-      const seated = M.space.pelvis !== undefined ? M.space.pelvis : g;
+      const pelvis = M.space.pelvis !== undefined ? M.space.pelvis : g, seated = g > 1.25 * pelvis ? pelvis : g;   // only for a leg over a quarter longer than the pelvis (ClipRetarget.longLeg)
       const ramp = (x, a, b) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
       map(t.y, v => v * (seated + (g - seated) * ramp(v, 0.5, 1.7)), g);
     } else map(t.y, v => v * g, g);

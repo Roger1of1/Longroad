@@ -71,7 +71,8 @@ struct SeatPoseTests {
         let idle = try #require(FigureClipLibrary.bundled["sit_ground_idle"])
         let key = try #require(idle.ik[.hip]?.y?.first?.v)
         let moved = try #require(r.clip(idle).ik[.hip]?.y?.first?.v)
-        #expect(abs(moved - key * r.space[.pelvis]!) < 1e-9, "\(id): the seat's hip height is the pelvis's ratio of the authored 0.31")
+        let pelvis = r.space[.pelvis]!, expected = r.hipY > ClipRetarget.longLeg * pelvis ? pelvis : r.hipY
+        #expect(abs(moved - key * expected) < 1e-9, "\(id): the seat's hip height is the pelvis's ratio of the authored 0.31 for a leg long against it, the stand's otherwise")
         let down = try #require(FigureClipLibrary.bundled["sit_ground_down"])
         let start = try #require(down.ik[.hip]?.y?.first?.v)   // the stand's height
         let high = try #require(r.clip(down).ik[.hip]?.y?.first?.v)
