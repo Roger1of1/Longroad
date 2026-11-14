@@ -15,7 +15,7 @@
 //   beats      [{ t, name, what }]                      documentation, checked to be in time order and inside the clip
 //   clip       { fade, entry, exit, layer, stage, loop, events, pins, springs }   copied into the clip (events' times snap too)
 //   bones      { "<bone>.<channel>": [[t, v], ...] }    e.g. "hip.x", "pelvis.rot"
-//   ik         { "<effector>": { space, reach?, fold?, <channel>: [[t, v], ...] | { "same": "<bone>.<channel>", "from": t },
+//   ik         { "<effector>": { space, reach?, fold?, <channel>: [[t, v], ...] | { "same": "<bone>.<channel>", "from": t, "until": t },
 //                                 weight: [[t, v], ...] } }
 //   swaps      { "<part>": [[t, value|null], ...] }
 //   order      [[t, value|null], ...]
@@ -63,7 +63,7 @@ function compile(sheet) {
         const [bone, channel] = value.same.split('.');
         const source = clip.bones[bone] && clip.bones[bone][channel];
         if (!source) throw new Error(`ik.${name}.${field}: no bone channel ${value.same}`);
-        out[field] = source.filter(k => k.t >= snap(value.from || 0, fps)).map(k => ({ ...k }));
+        out[field] = source.filter(k => k.t >= snap(value.from || 0, fps) && k.t <= (value.until === undefined ? 1e9 : snap(value.until, fps))).map(k => ({ ...k }));
       } else out[field] = value;
     }
     clip.ik[name] = out;

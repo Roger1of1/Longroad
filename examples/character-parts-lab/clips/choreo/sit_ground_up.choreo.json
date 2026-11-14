@@ -1,0 +1,81 @@
+{
+  "format": "longroad-choreo",
+  "version": 1,
+  "name": "sit_ground_up",
+  "title": "从地上站起来",
+  "note": "From the knees-up seat on the ground to the stand, in beats (14 November 2026, Roger: far too stiff; the previous rise took 5 to 6 seconds to the first step). 0-0.45 look ahead: the head comes up and the gaze goes to the path, a breath in lifts the shoulders. 0.2-0.95 the feet draw back under the knees (the anticipation that says what comes next), the near hand goes down to the ground beside the hip and takes the weight early (it leads: it is on the ground at 0.7 s, 0.55 s before the hips leave it), the chest leans forward and the hips rock forward, the far hand lets go of its knee a little after the near one has gone down (never in step). 1.0-1.25 the load: the hips sink a hair. 1.25-2.1 the push: the hips rise first, the pelvis comes up and the chest follows 0.1 s later, the head last; the near hand lifts as the legs straighten (the shoulder is out of the arm's reach by then) and swings forward, the far arm hangs forward for balance and settles after it. The back foot steps back to the stand's place as the legs straighten. 2.1-3.1 the balance: the hips pass the stand's height by a hair and settle, the head lifts and sways a little to find the path, the arms hang on after the body. The last keys are the stand's, so the stand (and the first step) takes over with the feet where they are (front 0.08, back 0.22 behind the hip). The lean is 32 degrees over the vertical at most (the old rise leaned 45).",
+  "duration": 3.1,
+  "beats": [
+    { "t": 0.0, "name": "look ahead", "what": "head up, gaze to the path, breath in" },
+    { "t": 0.2, "name": "prepare", "what": "feet draw back, near hand goes down to the ground and takes weight, chest leans, hips rock forward" },
+    { "t": 1.0, "name": "load", "what": "the hips sink a hair, the far hand has let go" },
+    { "t": 1.25, "name": "push", "what": "hips rise first, chest 0.1 s later, head last; near hand lifts and swings forward" },
+    { "t": 2.1, "name": "balance", "what": "the hips settle, the head lifts and sways, the arms hang on after the body" }
+  ],
+  "clip": {
+    "layer": {
+      "track": "body", "mode": "override",
+      "mask": { "hip": 1, "pelvis": 1, "chest": 1, "neck": 1, "head": 1, "shoulder0": 1, "uarm0": 1, "farm0": 1, "hand0": 1, "shoulder1": 1, "uarm1": 1, "farm1": 1, "hand1": 1 }
+    },
+    "fade": { "in": 0.3, "out": 0.35 },
+    "entry": { "locomotion": "stand", "posture": "seated" },
+    "exit": { "next": null, "posture": "stand" },
+    "stage": { "slope": 0, "seat": null },
+    "events": [
+      { "t": 0.7, "name": "contact", "data": { "part": "hand_near" } },
+      { "t": 1.25, "name": "contact", "data": { "part": "hips", "leaves": true } },
+      { "t": 2.6, "name": "canInterrupt" }
+    ]
+  },
+  "bones": {
+    "hip.x": [[0, -0.55], [0.35, -0.55], [0.7, -0.46], [1.0, -0.37], [1.25, -0.34], [1.5, -0.28], [1.75, -0.2], [2.0, -0.1], [2.25, -0.03], [2.5, 0.025], [2.75, 0.01], [3.1, 0]],
+    "hip.y": [[0, 0.31], [0.7, 0.31], [1.0, 0.3], [1.25, 0.33], [1.45, 0.5], [1.65, 0.82], [1.85, 1.2], [2.05, 1.58], [2.3, 1.92], [2.5, 2.07], [2.7, 2.1], [2.9, 2.085], [3.1, 2.0806]],
+    "pelvis.rot": [[0, 5], [0.3, 6], [0.6, 12], [0.95, 17], [1.2, 18], [1.5, 15], [1.8, 10], [2.1, 5], [2.4, 1], [2.7, -1], [3.1, 0]],
+    "chest.rot": [[0, 3], [0.35, 5], [0.7, 10], [1.05, 14], [1.3, 15], [1.6, 12], [1.9, 8], [2.2, 3], [2.5, 0.5], [2.8, -1], [3.1, 0]],
+    "neck.rot": [[0, -2], [0.25, -5], [0.6, -8], [1.0, -9], [1.4, -7], [1.8, -3], [2.2, 0], [2.6, 1], [3.1, 0]],
+    "head.rot": [[0, -6], [0.3, -11], [0.7, -13], [1.1, -13], [1.5, -10], [1.9, -6], [2.3, -3], [2.6, -1], [2.9, -4], [3.1, -3]],
+    "shoulder0.y": [[0, 0], [0.5, 0.012], [1.0, 0.03], [1.5, 0.024], [2.0, 0.004], [2.5, -0.008], [3.1, 0]],
+    "shoulder1.y": [[0, 0], [0.55, 0.01], [1.1, 0.026], [1.6, 0.02], [2.1, 0.002], [2.6, -0.006], [3.1, 0]],
+    "uarm0.rot": [[0, -13.6985], [0.7, -7.862], [1.25, -7.862], [1.5, 34], [1.75, 48], [2.1, 26], [2.4, 8], [2.7, 5], [3.1, 4]],
+    "farm0.rot": [[0, 106.2245], [0.7, 42.5484], [1.25, 42.5484], [1.5, 70], [1.75, 60], [2.1, 38], [2.4, 22], [2.7, 11], [3.1, 10]],
+    "hand0.rot": [[0, 6], [0.7, 49.8177], [1.25, 49.8177], [1.6, 16], [2.0, 10], [2.4, 8], [3.1, 6]],
+    "uarm1.rot": [[0, 4.9077], [0.5, 4.9077], [1.0, 10], [1.4, 18], [1.8, 10], [2.3, -1], [2.7, -4], [3.1, -3]],
+    "farm1.rot": [[0, 77.4644], [0.5, 77.4644], [1.0, 46], [1.4, 36], [1.8, 20], [2.3, 8], [3.1, 8]],
+    "hand1.rot": [[0, 6], [0.55, 6], [1.1, 10], [1.8, 8], [3.1, 6]]
+  },
+  "ik": {
+    "hip": {
+      "space": "ground",
+      "x": { "same": "hip.x", "until": 2.5 },
+      "y": { "same": "hip.y", "until": 2.5 },
+      "weight": [[0, 1], [1.9, 1], [2.55, 0]]
+    },
+    "footFront": {
+      "space": "ground",
+      "x": [[0, 0.4], [0.4, 0.4], [0.87, 0.08], [3.1, 0.08]],
+      "y": [[0, 0], [0.3, 0], [0.63, 0.03], [0.87, 0.009], [0.97, 0], [3.1, 0]],
+      "roll": [[0, 0], [0.3, 0], [0.63, 3], [0.97, 0], [3.1, 0]],
+      "weight": [[0, 1]]
+    },
+    "footBack": {
+      "space": "ground",
+      "x": [[0, 0.3], [0.5, 0.3], [0.97, 0.05], [1.95, 0.05], [2.4, -0.22], [3.1, -0.22]],
+      "y": [[0, 0], [0.4, 0], [0.73, 0.03], [0.97, 0.009], [1.07, 0], [1.9, 0], [2.2, 0.05], [2.4, 0.015], [2.5, 0], [3.1, 0]],
+      "roll": [[0, 0], [0.4, 0], [0.73, 3], [1.07, 0], [1.85, 0], [2.05, -9], [2.25, 4], [2.4, 3], [2.5, 0], [3.1, 0]],
+      "weight": [[0, 1]]
+    },
+    "hand0": {
+      "space": "ground", "reach": "hand", "fold": "forward",
+      "x": [[0, 0.3102], [0.2, 0.3102], [0.42, 0.1902], [0.62, -0.27], [0.72, -0.3], [1.25, -0.3], [1.55, -0.18], [1.85, 0.02], [3.1, 0.02]],
+      "y": [[0, 1.0799], [0.2, 1.0799], [0.42, 0.6299], [0.62, 0.27], [0.72, 0.22], [1.25, 0.22], [1.55, 0.67], [1.85, 0.97], [3.1, 0.97]],
+      "rot": [[0, 90.5259], [0.2, 90.5259], [0.62, 50], [1.25, 50], [1.7, 20], [3.1, 20]],
+      "weight": [[0, 1], [1.5, 1], [2.0, 0]]
+    },
+    "hand1": {
+      "space": "thigh1", "reach": "hand", "fold": "forward",
+      "x": [[0, -0.15]],
+      "y": [[0, 1.16]],
+      "weight": [[0, 1], [0.5, 1], [1.0, 0]]
+    }
+  }
+}

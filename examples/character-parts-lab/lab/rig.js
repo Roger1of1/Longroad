@@ -880,7 +880,7 @@ function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze) {
   const pts = [knot], angs = [];
   for (let i = 0; i < 3; i++) {
     // (the back holds a lagging segment too: a chest that leans faster than the tail follows pushes it along)
-    const d = smax(live ? spring(Ss.seg[i], targets[i], c.halfLife * (1 + c.lag * i), dt) : targets[i], back, SCARF.soft) + (live && breeze ? breeze[i] : 0);
+    const d = smax(live ? spring(Ss.seg[i], targets[i], scarfHalfLife(c.halfLife * (1 + c.lag * i), Ss.seg[i].x - targets[i]), dt) : targets[i], back, SCARF.soft) + (live && breeze ? breeze[i] : 0);
     const ang = -(d + 90) * D2R;   // the direction (radians, y up): straight down at 0, back (-x) at +90
     angs.push(ang); pts.push(add(pts[i], { x: Math.cos(ang) * tailLen / 3, y: Math.sin(ang) * tailLen / 3 }));
   }
@@ -889,7 +889,21 @@ function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze) {
 // The scarf's constants: g in rig units per s^2 (9.81 m/s^2 with the reference's 0.85 m leg; tools/run_metrics.js), the velocity's and
 // the acceleration's smoothing (s), the back's line against the chest's axis down (degrees back: the drawn back edge), the clearance
 // kept behind it and the smooth maximum's width (degrees), the drift's phases and the second sine's frequency ratio
-const SCARF = { g: 22.24, velTau: 0.2, accTau: 0.15, back: 4.6, clear: 4, soft: 6, phase: [0.9, 2.4], ratio: 1.618 };
+const SCARF = { g: 22.24, velTau: 0.2, accTau: 0.15, back: 4.6, clear: 4, soft: 6, phase: [0.9, 2.4], ratio: 1.618,
+  // 14 November 2026 (Roger: the pose still cuts through the model; the tail stuck out of a leaning back like a board). With the
+  // chest 30 degrees over the vertical the back's line (the chest's axis) holds all three segments straight along it, and after the
+  // chest straightened they stayed out there for half a second, because the springs (half-life 0.24 s, the tip 0.38 s) are slow
+  // for a tail that has lost its support. Now a segment that is more than `fallFrom` degrees further out than its target falls:
+  // its half-life shortens by up to `fall` (over `fallSpan` degrees, smoothly), as a tail does once nothing holds it. Inside the
+  // walk's, the run's and the stand's range (under `fallFrom`) it is the old spring to the bit. (A sag of the lower segments off a
+  // far-leaning back was tried and dropped: it kinked the tail, 2,300 degrees/s^2 against the chest's 1,200; test_scarf.js.)
+  fallFrom: 12, fallSpan: 12, fall: 0.5 };
+// A segment's half-life: shorter while it hangs out further than where it is going (a tail dropping under gravity)
+function scarfHalfLife(h, above) {
+  if (!(above > SCARF.fallFrom)) return h;
+  const u = Math.min(1, (above - SCARF.fallFrom) / SCARF.fallSpan);
+  return h * (1 - SCARF.fall * u * u * (3 - 2 * u));
+}
 // The trail angle (degrees from straight down, + back) of a direction vector
 const trailOfVec = p => Math.atan2(-p.x, -p.y) / D2R;
 const REST_TAIL_TRAIL = trailOfVec(restTailDir);
