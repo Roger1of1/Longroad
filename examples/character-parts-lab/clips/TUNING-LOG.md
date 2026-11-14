@@ -29,19 +29,19 @@ Each entry:
 - Read as: few gestures, each motivated and alive: the eyes lead, the head follows two or three frames later, the chest after the head and
   less, the hands and arms hang and trail, nothing moves as one board, nothing is frozen. Side view: the head only pitches and a weight shift
   shows in the legs.
-- `look_around` (3.2 s, additive over the stand, track `body`, no hip, pelvis or leg keys): a look up and away. The eyes lift at 0.03 s (`eye: up`),
+- `look_around` (3.2 s, track `body`, override, defined from the stand as its predecessor was: hip, pelvis and both planted feet keyed at the stand and not moving, so over a seat it would stand the figure up, `GroundSitTests.standingClipsStayOffTheSeat`; only the eyes, head, neck, chest, shoulders and arms carry the motion): a look up and away. The eyes lift at 0.03 s (`eye: up`),
   the head follows at 0.10 s (9 degrees), the neck 0.07 s later (3.5), the chest 0.3 s in (3.3, about 16 degrees of chin in all), the shoulders
   settle back 0.008; the arms hang from the chest and trail it by 0.13 s (`drag`, a couple of degrees, no swing); a moving hold of 1.2 s with a
   blink at 1.5 s; back eyes first (1.9 s), then the head, the neck and the chest last.
 - `shift_weight` (5.0 s, additive): the hip goes back 0.13 units over the back foot and drops 0.05 (with both feet planted the front knee unlocks and
   eases forward), the front heel lifts with the toe planted (`footFront` roll -12, relative), the pelvis tips 2.6 degrees and the chest counters 3.4,
   the head keeps the gaze level a frame or two late, the arms hang behind the hips; a small overshoot, a moving hold of 2 s, the weight comes back.
-- `read_ground_idle`: the hold's look-at target moves from a fixed point in the chest's space to the far hand's space (0.4 along the hand's up axis, 0.7
-  along it: over the upper half of the page the hand holds), so every body's eyes are on its own book on every slope. Head from the vertical at
-  rest (the gesture-free hold, gentle slope): child 40 degrees (36 before), grown-up 29 (14), older man 21 (-29: he looked at the sky past his book).
+- `read_ground_idle`: the hold's look-at target moves from a fixed point in the chest's space to the far hand's space (0.5 along the hand's up axis, 0.7
+  along it: over the upper half of the page the hand holds), and the book hangs 0.12 lower in the chest's space (both hands), so every body's eyes are on its own book on every slope. Head from the vertical at
+  rest (the gesture-free hold, gentle slope): child 35 degrees (36 before), grown-up 25 (14), older man 15 (-29: he looked at the sky past his book); his chin, which his bowed back brings down onto the book, now clears the book's top edge on all four slopes.
 - `read_glance_up` (3.4 s): the hold's look-at cancels any keyed head rotation (it re-aims the head at the page every substep), so the glance is a
-  second look-at in the gesture, in chest space, far ahead of the page, weighed in and out (0.34): the eyes lift at 0.03 s, the head follows at 0.15 s and
-  is up by 0.75 s (about 20 degrees on the child and the grown-up, about 14 on the older man, whose hold is only 21 degrees bowed and whose face is already at the book, so there is less to lift and it reads little),
+  second look-at in the gesture, in chest space, far ahead of the page, weighed in and out (0.28): the eyes lift at 0.03 s, the head follows at 0.15 s and
+  is up by 0.75 s (about 21 degrees on the child and the grown-up, about 16 on the older man, whose hold is the least bowed),
   the chest opens 1.5 degrees 0.3 s later; a moving hold of 1.2 s with a blink; back head first, the eyes stay up and on the view until the head is nearly
   on the page, then lower; the chest last.
 - `nod`: the same cancellation: over the reading hold a keyed head cannot nod (the old clip's down-nods were cancelled and its up-moves passed, so it
@@ -56,7 +56,7 @@ Each entry:
   picks use `reference: start`.
 - Checks: `clip_check` 0 errors on all six; `test_player` (the walk and the run bit for bit) 47 passed; the Swift tests: see the progress note.
 - Judgement: see the lead's films; honest limits: the older man's nod dips 16 degrees (the look-at is nearer his eyes), the glance lifts him only 13, the
-  heel lift of the weight shift is hard to see at 1x (the knee and the hip carry it), the child's hold bows 4 degrees more than before, and the older man's chin touches the book's top edge in the hold (the book is fixed at his chest; the target could be raised a hair if it should clear).
+  heel lift of the weight shift is hard to see at 1x (the knee and the hip carry it), the child's hold bows as before; the release of the reading hold into `sit_ground_up` still pops the head (82 px in 1/240 s on the child, 51 on the older man): the hold's look-at stays at weight 1 through the crossfade and is dropped in one step. Cure, tested in the lab and not applied (it needs `sit_ground_up.json`): give that clip `ik.look = { space: hand1, x: 0.5, y: 0.7, weight: 1 at 0 and 0.35 s, 0 at 0.95 s }`: the pop goes (child 2.9 px per step, the rise's own speed; older man 14). A tail on the hold after its loop does not work: an inner loop plays on to its end after the release, which would delay the rise by up to 12 s.
 - Roger: not yet
 
 ## 2026-11-14 (round 2) · `read_ground_idle`, `read_glance_up`, `seat_deep_breath`, `look_around`, `shift_weight` · the reading seat and the picks

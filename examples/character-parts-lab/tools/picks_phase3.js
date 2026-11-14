@@ -83,6 +83,8 @@ function build(name, sheet) {
   return c;
 }
 
+// IK key tracks from rows
+const ik = rows => rows.map(([t, v]) => ({ t: snap(t), v }));
 const SHEETS = {};
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -98,19 +100,21 @@ const SHEETS = {};
   const arm = drag(chest, 0.13, 2.2);
   SHEETS.look_around = {
     duration: 3.2,
-    header: { title: '抬头远望', fade: { in: 0.15, out: 0.3 }, layer: { track: 'body', mode: 'additive', reference: 'start', mask: { chest: 1, neck: 1, head: 1, shoulder0: 1, shoulder1: 1, uarm0: 1, farm0: 1, hand0: 1, uarm1: 1, farm1: 1, hand1: 1 } }, entry: { locomotion: 'stand', posture: 'stand' } },
+    header: { title: '抬头远望', fade: { in: 0.15, out: 0.3 }, layer: { track: 'body', mode: 'override', mask: { hip: 1, pelvis: 1, chest: 1, neck: 1, head: 1, shoulder0: 1, shoulder1: 1, uarm0: 1, farm0: 1, hand0: 1, uarm1: 1, farm1: 1, hand1: 1 } }, entry: { locomotion: 'stand', posture: 'stand' } },
     bones: {
       'head.rot': [[0, 0], [0.1, 0.8], [0.78, -9], [1.3, -10.2], [1.9, -8.6], [2.7, 0.7], [3.05, 0]],
       'neck.rot': [[0, 0], [0.17, 0.2], [0.9, -3.5], [1.45, -4], [2.0, -3.4], [2.8, 0.3], [3.1, 0]],
       'chest.rot': chest,
       'shoulder0.x': [[0, 0], [0.4, 0], [1.1, -0.008], [2.2, -0.008], [3.0, 0], [3.2, 0]],
       'shoulder1.x': [[0, 0], [0.47, 0], [1.17, -0.008], [2.27, -0.008], [3.07, 0], [3.2, 0]],
+      'hip.x': [[0, 0]], 'hip.y': [[0, 0]], 'pelvis.rot': [[0, 0]],
       'uarm0.rot': arm,
       'uarm1.rot': arm,
       'farm0.rot': follow(arm, 0.07, -0.5),
       'farm1.rot': follow(arm, 0.07, -0.5),
     },
-    base: { 'shoulder0.x': 0.0048, 'shoulder1.x': -0.0036 },
+    base: { 'shoulder0.x': 0.0048, 'shoulder1.x': -0.0036, 'hip.y': 2.0806 },
+    ik: { foot0: { space: 'ground', roll: ik([[0, 0]]), weight: ik([[0, 1]]) }, foot1: { space: 'ground', roll: ik([[0, 0]]), weight: ik([[0, 1]]) } },
     events: [[2.0, 'canInterrupt']],
     swaps: { eye: [[0.03, 'up'], [1.5, 'half'], [1.57, 'closed'], [1.63, 'half'], [1.7, 'up'], [1.9, 'half'], [1.97, null]] },
     note: "A look up and away (14 November 2026, keyed afresh from beats, tools/picks_phase3.js): the eyes lift at once, the head follows two frames later and the neck with it, the chest opens 0.3 s in, a few degrees, after the head; the hips and the feet stay (the clip keys neither); the arms hang from the chest and trail it by four frames. A moving hold of about a second (the head and the neck creeping, a blink), then back eyes first, the head, the neck, the chest last. Additive over the stand.",
@@ -147,23 +151,27 @@ const SHEETS = {};
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// helpers for the seated sheets: IK key tracks from rows
-const ik = rows => rows.map(([t, v]) => ({ t: snap(t), v }));
+// the reading hold's look-at target (below)
 // the reading hold's look-at target in the far hand's space (x along the hand's up axis, y along the hand): over the page's upper half
-const READ = { x: +(process.env.READ_X || 0.4), y: +(process.env.READ_Y || 0.7) };
+const READ = { x: 0.5, y: 0.7 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // 6. read_ground_idle: the reader's gaze is on HER book. The hold's look-at was a fixed point in the chest's space, so a body whose
 // chest is bowed more or whose head sits higher (the older man) looked past the book. The target is now in the far hand's space (the
-// hand that holds the book): 0.4 units up the hand's frame and 0.7 along it, a point over the upper half of the page, which the
-// player retargets with the hand's own length; a slow drift of a few hundredths in the target as before. Scanned on the three bodies
-// (the picks lane's scan.js): the child's head ends 46 degrees from the vertical (it was 36), the grown-up's 35 (it was 14), the
-// older man's 30 (it was minus 29: he looked at the sky past his book).
+// hand that holds the book): 0.5 units up the hand's frame and 0.7 along it, a point over the page's upper half, which the player
+// retargets with the hand's own length; a slow drift of a few hundredths in the target as before. Head from the vertical at rest on the
+// three bodies (the picks lane's scan.js): child 35 degrees (36 before), grown-up 25 (14), older man 15 (it was minus 29: he looked at the
+// sky past his book). The book hangs 0.12 units lower in the chest's space than in round 2 (both hands), so the older man's chin, which
+// his bowed back brings down to the book, clears its top edge on all four slopes; the child's and the grown-up's book stays under their
+// eyes and clear of their knees.
 {
   const frozen = JSON.parse(fs.readFileSync(path.join(FROZEN, 'read_ground_idle.before-2026-11-14b.json'), 'utf8'));
   const drift = frozen.ik.look.y.map(k => ({ t: k.t, v: r4(READ.y + (k.v - 1.21)) }));
   SHEETS.read_ground_idle = { special: true, build() {
     const c = JSON.parse(JSON.stringify(frozen));
+    // the book hangs 0.12 units lower in the chest's space (14 November 2026, the older man's chin touched the book's top edge): both hands
+    const dy = 0.12;
+    for (const h of ['hand0', 'hand1']) c.ik[h].y = c.ik[h].y.map(k => ({ ...k, v: r4(k.v - dy) }));
     c.ik.look = { space: 'hand1', x: [{ t: 0, v: READ.x }], y: drift, weight: frozen.ik.look.weight };
     c.note = frozen.note + " The reader's gaze (14 November 2026): the look-at's target is in the far hand's space (over the upper half of the page the hand holds), so every body's eyes are on its own book on every slope; before it was a fixed point in the chest's space.";
     return c;
@@ -180,7 +188,7 @@ const READ = { x: +(process.env.READ_X || 0.4), y: +(process.env.READ_Y || 0.7) 
 //   2.05  the head starts down, the eyes stay up and ahead until it is nearly on the page (2.62), then lower; the chest last (to 3.0)
 //   the book stays: the hands are in the chest's space and the chest turns 2 degrees, so they move about 8 PSD px and no more
 {
-  const W = 0.34, GS = 'chest', GX = 2.5, GY = 3.0;
+  const W = 0.28, GS = 'chest', GX = 2.5, GY = 3.0;
   SHEETS.read_glance_up = {
     duration: 3.4,
     header: { fade: { in: 0.12, out: 0.2 }, layer: { track: 'gesture', mode: 'additive', reference: 'start', mask: { chest: 1 } }, entry: { locomotion: 'any' } },
@@ -199,7 +207,7 @@ const READ = { x: +(process.env.READ_X || 0.4), y: +(process.env.READ_Y || 0.7) 
 // hand's up axis for the nod's dip, twice, the second smaller; a small lift before the first (the chin goes up a hair before it goes
 // down: the anticipation) and between the two (the overshoot); the chest follows the head a few frames later.
 {
-  const NOD_END = +(process.env.NOD_END || 1.3);
+  const NOD_END = 1.3;
   SHEETS.nod = {
     duration: NOD_END,
     header: { fade: { in: 0.12, out: 0.2 }, layer: { track: 'gesture', mode: 'additive', reference: 'start', mask: { chest: 1 } }, entry: { locomotion: 'any' } },

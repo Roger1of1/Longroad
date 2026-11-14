@@ -10,9 +10,8 @@
   "loop": null,
   "layer": {
     "track": "body",
-    "mode": "additive",
-    "reference": "start",
-    "mask": { "chest": 1, "neck": 1, "head": 1, "shoulder0": 1, "shoulder1": 1, "uarm0": 1, "farm0": 1, "hand0": 1, "uarm1": 1, "farm1": 1, "hand1": 1 }
+    "mode": "override",
+    "mask": { "hip": 1, "pelvis": 1, "chest": 1, "neck": 1, "head": 1, "shoulder0": 1, "shoulder1": 1, "uarm0": 1, "farm0": 1, "hand0": 1, "uarm1": 1, "farm1": 1, "hand1": 1 }
   },
   "fade": { "in": 0.15, "out": 0.3 },
   "entry": { "locomotion": "stand", "posture": "stand" },
@@ -72,6 +71,22 @@
         { "t": 2.2667, "v": -0.0116 },
         { "t": 3.0667, "v": -0.0036 },
         { "t": 3.2, "v": -0.0036 }
+      ]
+    },
+    "hip": {
+      "x": [
+        { "t": 0, "v": 0 },
+        { "t": 3.2, "v": 0 }
+      ],
+      "y": [
+        { "t": 0, "v": 2.0806 },
+        { "t": 3.2, "v": 2.0806 }
+      ]
+    },
+    "pelvis": {
+      "rot": [
+        { "t": 0, "v": 0 },
+        { "t": 3.2, "v": 0 }
       ]
     },
     "uarm0": {
@@ -143,7 +158,26 @@
       ]
     }
   },
-  "ik": {},
+  "ik": {
+    "foot0": {
+      "space": "ground",
+      "roll": [
+        { "t": 0, "v": 0 }
+      ],
+      "weight": [
+        { "t": 0, "v": 1 }
+      ]
+    },
+    "foot1": {
+      "space": "ground",
+      "roll": [
+        { "t": 0, "v": 0 }
+      ],
+      "weight": [
+        { "t": 0, "v": 1 }
+      ]
+    }
+  },
   "swaps": {
     "eye": [
       { "t": 0.0333, "v": "up" },
