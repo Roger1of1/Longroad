@@ -478,5 +478,11 @@
    "standIn": true,
    "from": "derived from hand_near (tools/art_fill.py)"
   }
+ },
+ "interim": {
+  "torso": {
+   "from": "the illustrator's torso with the near arm's baked shadow lifted out of the coat (tools/watercolor-art/fill_coat_shadow.py)",
+   "replacedBy": "the coat painted evenly under the arm, the arm's shadow as its own layer (docs/ui-artist/parts-v2-spec.md)"
+  }
  }
 }
