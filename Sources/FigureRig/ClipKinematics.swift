@@ -249,6 +249,44 @@ struct ClipKinematics: Sendable {
         }
     }
 
+    // MARK: A hand resting on a leg
+
+    /// The least share of the arm's length (upper arm and forearm) a hand resting on a leg may lie from its shoulder
+    /// (14 November 2026, "the seat is broken for the grown-up"). A target on the thigh was authored on the child; on a body whose
+    /// thigh is long beside its trunk, and on a slope that turns the thigh up towards the chest (the seat's knees rise with the
+    /// ground), the knee comes so near the shoulder that the two-bone arm folds shut (the elbow's interior angle under 40 degrees, the
+    /// share of the arm's length 0.11 for the grown-up on 18 degrees): the strips of a limb folded that far fan out at the elbow and the
+    /// shoulder, the sleeve fringes, and the arm reads as a broken one. The child's seat holds 0.38 or more on every slope.
+    static let minArmReach = 0.36
+
+    /// `target`, a hand's goal in a leg's space (`thigh0`, `shin0`, `thigh1`, `shin1`), kept where the arm `i` of `j` need not fold
+    /// shut: when it lies nearer the shoulder than `minArmReach` of the arm's length it is carried round the knee until it lies along
+    /// the shin, then down the shin (at most 0.7 of its length), the way a hand resting on a raised knee comes to rest on the shin
+    /// when the knee is too near the chest. The least carry that holds the reach; none for a target that already does (every pose of
+    /// the child on gentle and flatter ground), so the carry grows from nothing as the slope steepens and no pose pops. The legs are
+    /// solved before the hands, so `j` has the knee and the ankle. Other spaces: `target`.
+    func resting(onLeg target: Vec2, space: FigureClip.Space, arm i: Int, _ j: LabJoints) -> Vec2 {
+        let leg: LabJoints.Leg
+        switch space {
+        case .thigh0, .shin0: leg = j.legs.near
+        case .thigh1, .shin1: leg = j.legs.far
+        default: return target
+        }
+        let shoulder = j.arms[i].shoulder, need = Self.minArmReach * (K.arms[i].upperArm + K.arms[i].forearm)
+        guard (target - shoulder).length < need else { return target }
+        let thigh = leg.knee - j.hip, shin = leg.ankle - leg.knee
+        guard thigh.length > 1e-9, shin.length > 1e-9 else { return target }
+        let turn = atan2(thigh.cross(shin), thigh.dot(shin)) / RigMath.degree   // from the thigh's direction to the shin's
+        let offset = target - leg.knee, along = shin.normalized
+        var carried = target
+        for step in 1...60 {
+            let m = Double(step) / 30   // 0...1: round the knee; 1...2: down the shin
+            carried = leg.knee + RigMath.rotate(offset, turn * min(m, 1)) + along * (max(m - 1, 0) * shin.length * 0.7)
+            if (carried - shoulder).length >= need { break }
+        }
+        return carried
+    }
+
     // MARK: Rig v2: bone spaces and the look-at
 
     /// A bone's start and end joints (the lab's `boneEnds`), for the version 2 bone spaces.

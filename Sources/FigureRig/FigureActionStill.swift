@@ -202,7 +202,8 @@ final class StillEvaluation {
 
     /// A hand towards its target (the lab's `reachHand`).
     func reachHand(_ j: inout LabJoints, _ s: TargetSample, _ tg: (origin: SpaceOrigin, x: Double, y: Double, roll: Double)) {
-        let point = spaces.world(tg.origin, tg.x, tg.y), side = s.effector.side
+        let side = s.effector.side
+        let point = kin.resting(onLeg: spaces.world(tg.origin, tg.x, tg.y), space: s.space, arm: side, j)
         if s.rot == nil && s.reach != .hand {
             kin.arm(&j, side, to: point, weight: s.weight, soft: PlayerTuning.armSoft, fold: s.fold)
         } else {
