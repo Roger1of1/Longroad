@@ -185,13 +185,18 @@ struct FigureDrawing {
     func draw(in context: inout GraphicsContext) {
         var bookDrawn = false
         let available: Set<String> = Set(attachments.keys)
-        for part in pose.parts {
+        // The book is drawn right after the torso, or after the cane when the pose carries one (14 November 2026: a body whose
+        // stick leans on its shoulder reads with the book in front of the stick; the stick passed over the book's corner).
+        let torsoIndex: Int = pose.parts.firstIndex { $0.part == .torso } ?? 0
+        let caneIndex: Int = pose.parts.lastIndex { $0.image == FigureSlot.cane.rawValue && !$0.isHidden } ?? -1
+        let bookIndex: Int = max(torsoIndex, caneIndex)
+        for (index, part) in pose.parts.enumerated() {
             if let named = part.image {
                 // Another body's slot: its own image, in the image's own space.
                 if !part.isHidden, let set = bodyImages, let image = set.images[named], let rect = set.rects[named] {
                     drawBody(part, image: context.resolve(image), in: CGRect(rect), context: context)
                 }
-                if part.part == .torso, !bookDrawn, let book {
+                if index == bookIndex, !bookDrawn, let book {
                     drawBook(book, context: context)
                     bookDrawn = true
                 }
@@ -212,8 +217,8 @@ struct FigureDrawing {
                     Self.draw(strip, of: resolved, in: imageRect, placement: placement, context: context, clip: clip)
                 }
             }
-            // The book is held in front of the coat, as the five-piece figure held it.
-            if part.part == .torso, let book {
+            // The book is held in front of the coat, as the five-piece figure held it (and in front of a cane on the shoulder).
+            if index == bookIndex, !bookDrawn, let book {
                 drawBook(book, context: context)
                 bookDrawn = true
             }
@@ -308,7 +313,8 @@ struct FigureDrawing {
         bookContext.concatenate(CGAffineTransform(map))
         bookContext.fill(cover, with: .color(book.boards))
         bookContext.fill(Self.bookPagesPath(grip: grip, scale: book.scale, turn: turn), with: .color(book.pages))
-        bookContext.stroke(cover, with: .color(book.outline.opacity(WatercolorArt.bookOutlineOpacity)), lineWidth: outline)
+        bookContext.opacity = WatercolorArt.bookOutlineOpacity
+        bookContext.stroke(cover, with: .color(book.outline), lineWidth: outline)
     }
 
     /// The far hand's drawn box: the union of its strips' source rectangles, from the part's origin.

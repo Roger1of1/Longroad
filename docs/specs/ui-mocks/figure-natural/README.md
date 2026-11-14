@@ -141,3 +141,7 @@ below its shoulder keeps its elbow below it in the lowering and the rise. Still 
 hips in the lowering and the rise (not planted in front); his knees on 11 and 18 degrees come up to his chin; the grown-up's coat has a
 pointed tail behind and a thin slit at the hem in the crouch (1.0 to 1.6 s of the lowering, 2.0 to 2.2 s of the rise); the child's sleeve
 stands out behind the back on 11 and 18 degrees; the older man's far arm still folds to 40 degrees in the first 0.4 s of the rise.
+
+The book is drawn right after the torso, or after the cane part when the pose carries one (`FigureDrawing.draw`'s `bookIndex`, the Python
+mirror's `draw_figure`): the older man's stick leans on his shoulder, so the book reads in front of it. Both book changes were type-checked
+against the stubs (`tools/linux-check/app-typecheck/build-ui.sh`: SceneRendering with full bodies and SceneRenderingTests, 0 errors, 0 warnings).

@@ -167,9 +167,12 @@ def draw_figure(sheet: Image.Image, pose, origin, scale: float, book: bool, body
         figure_parts.draw_pose(sheet, pose, origin, scale, reach)
         return
     torso = next((i for i, p in enumerate(pose) if p["part"] == "torso"), len(pose) - 1)
-    figure_parts.draw_pose(sheet, pose[: torso + 1], origin, scale, reach)
+    # after the torso, or after the cane when the pose carries one (FigureDrawing.draw's `bookIndex`)
+    cane = max((i for i, p in enumerate(pose) if p.get("image") == "cane"), default=-1)
+    after = max(torso, cane)
+    figure_parts.draw_pose(sheet, pose[: after + 1], origin, scale, reach)
     draw_book(sheet, pose, origin, scale, body_height)
-    figure_parts.draw_pose(sheet, pose[torso + 1:], origin, scale, reach)
+    figure_parts.draw_pose(sheet, pose[after + 1:], origin, scale, reach)
 
 
 def save_gif(frames, out: Path, figure_box) -> None:
