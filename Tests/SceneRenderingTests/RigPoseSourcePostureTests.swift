@@ -13,6 +13,10 @@ import Testing
 struct RigPoseSourcePostureTests {
     private static let t0 = 2_000.0
 
+    /// The product's standing table of the requests' cell (the reference with no level at steady energy, at rest).
+    static let standingTable: FigureActionTriggers =
+        FigurePacks.product.triggers(for: FigurePackCell(age: .young, energy: .steady))!.table(for: "standing")!
+
     /// The bundled manifest with reading drawn, as until 9 November 2026: a drawn posture's change and hold, which no bundled
     /// posture has any more.
     private static let drawnReading: FigurePostures = {
@@ -51,20 +55,19 @@ struct RigPoseSourcePostureTests {
         // Each posture of clips plays its own table (9 and 10 November 2026): standing the standing picks; resting and reading,
         // seated, their own of clips that keep the seat. Standing and the seat are different stages; resting and reading are
         // different holds of one seat (`seatChangeOver`).
-        let product = RigPoseSource(triggers: .recommended)
+        let product = RigPoseSource(packs: .product)
         let standing = product.source(for: Self.request(posture: .standing, time: Self.t0))
         let reading = product.source(for: Self.request(posture: .reading, time: Self.t0))
         let resting = product.source(for: Self.request(posture: .resting, time: Self.t0))
         #expect(standing.kind != resting.kind && resting.kind != reading.kind && standing.kind != reading.kind, "posture changes")
-        for (source, want) in [(standing, FigureActionTriggers.recommended), (resting, .resting), (reading, .reading)] {
+        let cell = FigurePacks.product.triggers(for: FigurePackCell(age: .young, energy: .steady))!
+        for (source, want) in [(standing, cell.table(for: "standing")), (resting, cell.table(for: "resting")), (reading, cell.table(for: "reading"))] {
             if case .posture(_, let actions) = source, case .posture(_, let table) = actions.program {
                 #expect(table == want, "each posture its own table")
             } else {
                 Issue.record("a posture of clips plays on a stage")
             }
         }
-        #expect(product.isSeated(Self.request(posture: .resting)) && product.isSeated(Self.request(posture: .reading)))
-        #expect(!product.isSeated(Self.request(posture: .standing)) && !product.isSeated(Self.request(posture: .walking)))
         // Without a change of posture, blending or not draws the same frames.
         for posture in Posture.allCases {
             #expect(Self.frames(RigPoseSource(), [(posture, 20)]) == Self.frames(RigPoseSource(blendsPostures: false), [(posture, 20)]), "\(posture)")
@@ -114,7 +117,7 @@ struct RigPoseSourcePostureTests {
 
     @Test("standing with the table: it blends in from the walk and out to it, breathes, picks soon after the change, never in it")
     func standingAlive() throws {
-        let product = RigPoseSource(triggers: .recommended)
+        let product = RigPoseSource(packs: .product)
         // Walk 1 s, stand 70 s, walk 3 s: no frame moves the torso much further than the walk moves it in a frame, and the stand
         // is not the drawn pose.
         let run = Self.frames(product, [(.walking, 30), (.standing, 2100), (.walking, 90)])
@@ -132,9 +135,9 @@ struct RigPoseSourcePostureTests {
         #expect(run[30 + 60] != drawn && run[30 + 61] != run[30 + 60], "standing breathes, frame by frame")
         // The blend's half second and the first wait's shortest (1 s since 10 November 2026; 2 s on 9 November, 20 s before): the breath
         // alone.
-        let breath = RigPoseSource(triggers: nil)
+        let breath = RigPoseSource(packs: nil)
         let alone = Self.frames(breath, [(.walking, 30), (.standing, 600)])
-        let first = FigureActionTriggers.recommended.firstWait ?? FigureActionTriggers.recommended.idleWait
+        let first = Self.standingTable.firstWait ?? Self.standingTable.idleWait
         let quietUntil = 30 + Int(((0.5 + first.lowerBound) * 30).rounded(.down))
         #expect(Array(run[30..<quietUntil]) == Array(alone[30..<quietUntil]), "no pick during the change or before a first wait")
         // A pick plays within 6 s (1–3 s from the end of the blend): the frames leave the breath-only figure's.
@@ -142,7 +145,7 @@ struct RigPoseSourcePostureTests {
         // Back to walking: the walk alone within a second and a half of being asked for, from the breath and from the middle of
         // a pick (cut, faded out over its own fade, before the blend).
         for standing in [1800, 1920] {
-            let back = RigPoseSource(triggers: .recommended)
+            let back = RigPoseSource(packs: .product)
             _ = Self.frames(back, [(.walking, 30), (.standing, standing), (.walking, 45)])
             let walking: Bool = back.caches.withLock { c in c.transition == nil && c.shown?.source.kind == .walk }
             #expect(walking, "the walk alone 1.5 s after it is asked for, after \(standing / 30) s standing")
@@ -151,7 +154,7 @@ struct RigPoseSourcePostureTests {
 
     @Test("resting and reading change over seated: no stand-up between them; leaving the seat for the walk, the figure stands up first")
     func seatChangeOver() throws {
-        let source = RigPoseSource(triggers: .recommended)
+        let source = RigPoseSource(packs: .product)
         // Walk 1 s, rest 10 s (sit down, rest), read 8 s, rest 4 s, walk 8 s.
         var clipsSeen: [String] = []
         var k = 0
@@ -185,7 +188,7 @@ struct RigPoseSourcePostureTests {
     func stageClockAndSeed() {
         // Before 10 November 2026 a request more than a moment before the stage's time drew its last pose until the clock caught
         // up: here a minute of the same frame.
-        let product = RigPoseSource(triggers: .recommended)
+        let product = RigPoseSource(packs: .product)
         let before = Self.frames(product, [(.standing, 150)])
         var after: [FigurePose] = []
         for k in 0..<90 { after.append(product.pose(for: Self.request(posture: .standing, time: Self.t0 + 5 - 60 + Double(k) / 30))) }
@@ -201,11 +204,11 @@ struct RigPoseSourcePostureTests {
         #expect(RigPoseSource.Staged.seed(startingAt: .nan) == RigPoseSource.actionSeed)
         if case .clips(let clips) = product.plan(for: Self.request(posture: .standing, time: Self.t0)) {
             let moving = RigPoseSource.Staged(
-                parameters: WalkParameters(), actions: FigureActions(program: .posture(clips, triggers: .recommended), freezeAt: nil),
+                parameters: WalkParameters(), actions: FigureActions(program: .posture(clips, triggers: Self.standingTable), freezeAt: nil),
                 firstTime: Self.t0
             )
             let frozen = RigPoseSource.Staged(
-                parameters: WalkParameters(), actions: FigureActions(program: .posture(clips, triggers: .recommended), freezeAt: 0),
+                parameters: WalkParameters(), actions: FigureActions(program: .posture(clips, triggers: Self.standingTable), freezeAt: 0),
                 firstTime: Self.t0
             )
             #expect(moving.stage.engine.seed == RigPoseSource.Staged.seed(startingAt: Self.t0))
@@ -237,13 +240,13 @@ struct RigPoseSourcePostureTests {
             r.picture = picture
             return r
         }
-        let shared = Self.frames(RigPoseSource(triggers: .recommended), script)
+        let shared = Self.frames(RigPoseSource(packs: .product), script)
         let postures: [Posture] = script.flatMap { Array(repeating: $0.0, count: $0.1) }
-        let one = RigPoseSource(triggers: .recommended), own = FigurePicture()
+        let one = RigPoseSource(packs: .product), own = FigurePicture()
         #expect(postures.indices.map { one.pose(for: asked(postures[$0], $0, own)) } == shared, "a picture with its own state")
-        let lone = RigPoseSource(triggers: .recommended)
+        let lone = RigPoseSource(packs: .product)
         let reading: [FigurePose] = postures.indices.map { lone.pose(for: asked(.reading, $0, nil)) }
-        let two = RigPoseSource(triggers: .recommended), a = FigurePicture(), b = FigurePicture()
+        let two = RigPoseSource(packs: .product), a = FigurePicture(), b = FigurePicture()
         var first: [FigurePose] = [], second: [FigurePose] = []
         for k in postures.indices {
             first.append(two.pose(for: asked(postures[k], k, a)))

@@ -147,7 +147,7 @@ struct SceneAnimationHoldTests {
 
     @Test("Release since 9 November 2026: every posture moves, so the clock leaves nothing out and draws every frame as before")
     func releaseNeverHolds() {
-        let release = Self.replay { RigPoseSource(triggers: FigurePoseSources.triggers) }
+        let release = Self.replay { RigPoseSource(packs: FigurePoseSources.packs) }
         #expect(release.mismatches.isEmpty && release.skipped == 0, "\(release.skipped) left out")
     }
 
@@ -159,10 +159,10 @@ struct SceneAnimationHoldTests {
     @Test("with the trigger table on or a posture of clips the replay matches, and those figures keep their frames")
     func otherSources() {
         let product = Self.replay { RigPoseSource(postures: Self.drawnSeats) }
-        let triggered = Self.replay { RigPoseSource(triggers: .recommended, postures: Self.drawnSeats) }
+        let triggered = Self.replay { RigPoseSource(packs: .product, postures: Self.drawnSeats) }
         #expect(triggered.mismatches.isEmpty, "\(triggered.mismatches.prefix(5))")
         // The table plays over the standing figure's breath, which moves with it or without it, and a drawn reading figure
-        // holds either way (its long-seated cue waits for a seated hold): the same frames left out.
+        // holds either way (no cue counts time over a hold): the same frames left out.
         #expect(triggered.skipped > 0 && triggered.skipped == product.skipped)
         let clips = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
         var manifest = Self.drawnSeats
@@ -247,15 +247,15 @@ struct SceneAnimationHoldTests {
         #expect(source.isSettled(stopped), "a preview past its freeze holds")
         stopped.time = Self.t0 + 6
         #expect(source.pose(for: stopped) == stoppedPose && stoppedPose != early, "and shows the frozen frame later on")
-        let tabled = RigPoseSource(triggers: .recommended, postures: Self.drawnSeats)
+        let tabled = RigPoseSource(packs: .product, postures: Self.drawnSeats)
         _ = tabled.pose(for: reading)
-        #expect(tabled.isSettled(reading), "a drawn reading figure holds with the table on: its long-seated cue waits for a seated hold")
+        #expect(tabled.isSettled(reading), "a drawn reading figure holds with the packs on: no cue counts time over a hold")
         #expect(!RestPoseProvider().isSettled(reading), "the protocol's default: every frame is asked for")
         // The standing figure breathes; stopped at a DEBUG freeze (the UI tests' pin), it holds once its stage has stopped.
         let standing = Self.request(Step(posture: .standing, frames: 1), time: Self.t0)
         _ = tabled.pose(for: standing)
         #expect(!tabled.isSettled(standing), "standing breathes")
-        let pinned = RigPoseSource(triggers: .recommended)
+        let pinned = RigPoseSource(packs: .product)
         var frozen = standing
         frozen.postureFreezeAt = 0
         _ = pinned.pose(for: frozen)

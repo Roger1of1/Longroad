@@ -106,11 +106,17 @@ struct WatercolorFigureLayer: View {
         )
     }
 
-    /// The pose request at `time` (nil: the still).
+    /// The pose request at `time` (nil: the still). A moving one says whether a walking segment moves the figure then
+    /// (`FigurePoseRequest.travels`: the walk does not stop while it does).
     private func request(time: TimeInterval?, resumesHold: Bool = false) -> FigurePoseRequest {
-        FigurePoseRequest(
+        var travels: Bool = false
+        if let time {
+            let date: Date = Date(timeIntervalSinceReferenceDate: time)
+            travels = FigureHold.travels(showsGround: layout.showsGround, travel: travel, at: date)
+        }
+        return FigurePoseRequest(
             parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time,
-            focusEnd: time == nil ? nil : focusEnd?.timeIntervalSinceReferenceDate, actions: figurePreview?.actions,
+            focusEnd: time == nil ? nil : focusEnd?.timeIntervalSinceReferenceDate, travels: travels, actions: figurePreview?.actions,
             postureFreezeAt: figurePreview?.postureFreezeAt, resumesHold: resumesHold, picture: time == nil ? nil : figurePicture
         )
     }

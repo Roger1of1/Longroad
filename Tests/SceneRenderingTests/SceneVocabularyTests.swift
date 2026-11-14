@@ -168,11 +168,34 @@ struct SceneVocabularyTests {
         }
     }
 
+    @Test("A walk that stops now and then says so once, after the spirit and the age; never off the walk, never by default")
+    func walkStopsLabel() {
+        for language in CopyLanguage.allCases {
+            let walking = SceneSamples.parameters(slope: .uphill, posture: .walking)
+            let plain = SceneVocabulary.accessibilityLabel(for: walking, language: language)
+            let stopping = SceneVocabulary.accessibilityLabel(for: walking, language: language, walkStops: true)
+            let phrase = language == .en ? "stopping for a rest now and then" : "走一阵歇一会儿"
+            let spirit = SceneVocabulary.spiritWord(for: walking, language: language)
+            #expect(stopping == plain.replacingOccurrences(of: spirit, with: spirit + (language == .en ? ", " : "，") + phrase), "\(stopping)")
+            #expect(!plain.contains(phrase))
+            let standing = SceneSamples.parameters(slope: .uphill, posture: .standing)
+            #expect(SceneVocabulary.accessibilityLabel(for: standing, language: language, walkStops: true)
+                    == SceneVocabulary.accessibilityLabel(for: standing, language: language), "only a walk says it")
+        }
+        // Which walks stop (the packs): the reference walks on when fine and stops when tired; the older man always pauses.
+        #expect(!FigurePoseSources.walkStops(SceneSamples.parameters(slope: .gentle, posture: .walking)))
+        #expect(FigurePoseSources.walkStops(SceneSamples.parameters(slope: .uphill, posture: .walking)))
+        #expect(!FigurePoseSources.walkStops(SceneSamples.parameters(slope: .uphill, posture: .standing)))
+        if let old = SceneFigureBody.bundled("old") {
+            #expect(FigurePoseSources.walkStops(SceneSamples.parameters(slope: .gentle, posture: .walking), body: old.body))
+        }
+    }
+
     @Test("词表目录：两种语言齐全、占位符配对、无数字、三张禁用表都不中")
     func catalog() {
         let catalog = SceneVocabulary.catalog
         #expect(CopyRules.translationIssues(catalog).isEmpty, "\(CopyRules.translationIssues(catalog))")
-        #expect(catalog.count == SlopeTier.allCases.count + Weather.allCases.count + Posture.allCases.count + 5 + 3 + 4 + 1 + 3 + 5)
+        #expect(catalog.count == SlopeTier.allCases.count + Weather.allCases.count + Posture.allCases.count + 5 + 3 + 4 + 1 + 3 + 6)
         for entry in catalog {
             for language in CopyLanguage.allCases {
                 let text = entry.copy.text(language)

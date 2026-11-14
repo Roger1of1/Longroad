@@ -257,6 +257,31 @@ import SwiftUI
 /// colour only, at most 1/255 a channel. The rig v2 eye stand-ins the lab and FigureRig's slots use (examples/character-parts-lab,
 /// make_standins.py) lay the eye white under the pupil too; FigureRig's paint mask of `eye.half` gains the cell under the lid.
 /// Paint masks of every part, boxes, `release-poses` and the Home, widget and example pictures between blinks are unchanged.
+///
+/// 3.22.0 (14 November 2026, the action pruning, `docs/research/2026-11-14-action-pruning.md` section 10; Roger: only actions
+/// that show the body's state, a pack for each age, nothing that reads as sad or unwell, "得给不同年龄段分出真正有意义的走路的姿势包与
+/// 相对应的交互体验"): the moving figure plays FigureRig's `FigurePacks` (`FigurePoseSources.packs`).
+/// - **The cell** (`RigPoseSource.cell(_:body:)`): the body drawn and the day's age (the reference is the child on a child day, the
+///   no-level young figure otherwise; the grown-up and the older man their own), the energy column (the reading's band, steady when
+///   unknown) and SceneEngine 3.13.0's `recovering`. Each posture of clips plays its cell's table: standing at least three
+///   body-state picks (a weight shift, a deep breath, a stretch, the child's bounce on the toes, the grown-up's shoulder roll and
+///   hand on his back, the older man's lean on his cane, a yawn when tired; after a workout the brow wipe and the hands on the
+///   knees), within 1–3 s of Home showing the figure, then every 3–8 s (tired a second slower, the older man a second calmer);
+///   the ground seat a deep breath, with a seated yawn and a doze when tired (no doze over the person's reading). The looks, the
+///   nod, the shrug, the head scratch, the eyes shaded, the pebble kick and the stone chain are in no table (`FigurePacks.retired`;
+///   still bundled). A new cell on the same stand or seat is taken by the stage drawn, in place (`FigureActionStage.change(to:triggers:)`).
+/// - **The check-in's tell** (`energyReported`): a new energy report the picture draws (`SpiritReading.observedAt`, within 30 s)
+///   plays once: a yawn when tired (seated, the seated yawn), a stretch when high (the older man leans on his cane), nothing when
+///   steady. The dead long-seat cue is gone.
+/// - **The walk's stops** (`FigureWalkBreaks`, `FigureBreakSchedule`): a temporary posture instead of the walk now and then, through
+///   the posture changes: the tired child stops for a deep breath; the grown-up stops with a hand on his lower back, rarely when
+///   fine, sooner and longer when tired; the older man pauses on his cane and sits down on the ground (`sit_ground_*`), sooner and
+///   longer when tired, drained sooner and longer than low. Seeded by the second the walk began showing; Home starting on the walk
+///   joins at a random phase (a glance sometimes finds him sitting down), otherwise the first stop comes 3–8 s in; never while a
+///   focus session's walk moves the figure (`FigurePoseRequest.travels`), during the stretch after a session, in a run or a still.
+///   VoiceOver says the walk stops now and then (`SceneVocabulary.accessibilityLabel(for:language:walkStops:)`).
+/// Stills (widgets, Reduce Motion) are unchanged. `release-poses`: the "home standing" and "home reading" cases change (the new
+/// tables' picks); every still, walk, run and stretch case as before.
 public enum SceneRendering {
-    public static let version = "3.21.0"
+    public static let version = "3.22.0"
 }

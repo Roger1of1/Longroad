@@ -33,6 +33,25 @@ changes with a seeded phase, not a new walking stage; three ages × fine/tired; 
 Lanes A (lab and player) and B (engine, stage, SceneRendering) build it; six decisions for Roger follow the recommendations until he
 answers.
 
+**Action pruning, lane B: the packs, the walk's stops, the check-in's tell, `recovering` (14 November 2026; SceneEngine 3.13.0,
+SceneRendering 3.22.0; the research note's section 10, "Lane B as built").** SceneEngine: `SceneParameters.recovering` (E(t) of the
+last workout above the resting threshold, whatever the posture) and `SceneSnapshot.recoveringUntil` (the expansion turns it off on
+time); written only when set, so every composition at rest is bitwise 3.12.0 apart from `sceneVersion`; a new golden for the grid
+recovering. FigureRig: `FigurePacks` replaces `FigureActionTriggers.recommended`, `.resting`, `.reading`, `.older` and
+`FigurePostureTriggers.forAge` (cells by the age drawn, `child`, `young` with no level, `middle`, `old`; the energy column; recovering),
+every standing cell at least three body-state picks, no retired clip in any table (`FigurePacks.retired`, still bundled); the
+`energyReported` cue (a new report the picture draws, within 30 s: tired a yawn, seated a seated yawn, high a stretch, the older man
+his cane rest, steady nothing); the dead `longSeated` cue and its detector removed; a new cell's table taken in place on the same
+stand or seat; `FigureWalkBreaks` and the seeded `FigureBreakSchedule` (the intervals per age and band in the note). SceneRendering:
+`RigPoseSource` picks the cell from the request and draws a walk's stops as temporary postures through the existing posture changes
+(a stand with the stop's gesture first, or the ground seat), joining at a random phase when Home starts on the walk, never while a
+focus session's walk moves the figure (`FigurePoseRequest.travels`); VoiceOver says the walk stops now and then. Kept out for now:
+`hands_on_knees` (the bundled clip holds a loop and its hands kick 31 PSD px a frame, over the calm-hands limit: `FigurePacks.waiting`),
+replaced by `shift_weight` in the recovering cells; the gaze drift (it needs a player option beside lane A's heavy blinks). Waits on
+lane A: the six new clips (`hand_on_back`, `shoulder_roll`, `cane_rest`, `bounce_toes`, `seat_yawn`, `seat_doze`; until they are
+bundled a pick of one is skipped and a stop with one stands and breathes), the heavy blinks for the tired column and the `childDay`
+walk. `release-poses`: "home standing 20 s" and "home reading 45 s" re-recorded. Linux checks: see the lane's report in the merge.
+
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
 under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them
 (`make_standins.py` `face_parts`, `art_fill.py` `eye_up`), so the lab, FigureRig's slots, the option D preview's "her art" side and

@@ -20,7 +20,9 @@
 # the breeze moving the hanging tail and no longer the hair, the seats breathing as deep as the stand, with three "home" cases,
 # Home opened on a standing or resting figure for 20 s and on a reading one for 45 s (the breath, or the sit-down and the seat,
 # and each posture's own table's first picks). The main line's reading that stood and running that walked (9 and 10 November)
-# are not in this file any more: reading sits and running runs.
+# are not in this file any more: reading sits and running runs. Since the action pruning (14 November 2026, SceneRendering 3.22.0,
+# docs/research/2026-11-14-action-pruning.md section 10) the tables are FigurePacks' cells: "home standing 20 s" and "home reading
+# 45 s" play the young steady cell's picks (the looks and the nod retired); every other case as before.
 still standing 8299cc0a27bf766a
 moving standing 89e2128e5f965996
 still walking 2f6bf09380c6df82
@@ -35,6 +37,6 @@ walk gentle body 0 e8a45e1a16bf1ae7
 walk uphill body 2 815ab70c05cd85bb
 focus end, stretch and walk 4f199d771bdeb864
 walk changing body e9f2cc6cf8bc4318
-home standing 20 s e2eb80e422d955dd
+home standing 20 s 05800b9b7f05d432
 home resting 20 s 85d0646a5390cf16
-home reading 45 s 6b2aa4557f4ca130
+home reading 45 s 2bce273a20128ebc

@@ -99,7 +99,7 @@ let package = Package(
         .target(name: "VitalsCore", resources: [.process("Resources")]),
         .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
         .target(name: "FigureRig", resources: [.process("Resources")]),
-        .executableTarget(name: "Probe", dependencies: ["SceneEngine", "FigureRig"], resources: [.process("Resources")]),
+        .executableTarget(name: "Probe", dependencies: ["SceneEngine", "FigureRig", "VitalsCore"], resources: [.process("Resources")]),
     ]
 )
 MANIFEST

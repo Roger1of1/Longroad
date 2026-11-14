@@ -153,9 +153,7 @@ private func picturePoses(
     if let made = madePicturePoses[key] { return made }
     let t0 = 800_000_000.0
     func source() -> RigPoseSource {
-        RigPoseSource(
-            triggers: body.map { FigurePoseSources.triggers?.forAge($0.age) } ?? FigurePoseSources.triggers, body: body ?? .reference
-        )
+        RigPoseSource(packs: FigurePoseSources.packs, body: body ?? .reference)
     }
     var everyday: [FigurePose] = []
     for (posture, seconds) in [(Posture.walking, 2.4), (.running, 2.4), (.standing, 20), (.resting, 20), (.reading, 20)] {

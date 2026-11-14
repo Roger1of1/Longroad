@@ -16,6 +16,7 @@ import VitalsCore
 /// | 用户关闭身体年龄（阶段 7 Task 7） | `lockedBody` | 体型持平、不透明度全实、年龄行空 |
 /// | 天气缺失 | `emptySky` | |
 /// | The figure's age (3.12.0) | — | `figureAge` from the morning's record; grown-up when body age is off; nil while sketched |
+/// | Recovering from a workout (3.13.0) | — | `recovering` while E(t) is above the resting threshold, whatever the posture |
 ///
 /// 3.10.0 (9 November 2026, Roger: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"):
 /// the figure is a sketch only when the picture has none of today's data (`hasTodayData`). Body-age calibration keeps the body lock
@@ -117,8 +118,19 @@ public enum SceneComposer {
             ageLine: facts.bodyAgeOptOut ? "" : facts.ageLine,
             sceneVersion: SceneEngine.version,
             spiritReading: reading,
-            figureAge: figureAge(facts: facts, sketch: sketch)
+            figureAge: figureAge(facts: facts, sketch: sketch),
+            recovering: recovering(exerciseRecovery: inputs.exerciseRecovery)
         )
+    }
+
+    // MARK: - Recovering (3.13.0)
+
+    /// Whether the body is still recovering from a workout (`SceneParameters.recovering`; the action pruning's section 10): E(t)
+    /// of the two-process forecast (`SceneInputs.exerciseRecovery`, 0 without a workout) above the threshold a seated figure rests
+    /// by (`SceneConstants.Activity.PostureRule.restingRecoveryThreshold`, the one `PostureMapper` reads). A value that is not
+    /// finite is not recovering. Nothing else reads it: the posture is `PostureMapper`'s, as before.
+    public static func recovering(exerciseRecovery e: Double) -> Bool {
+        e.isFinite && e > SceneConstants.Activity.PostureRule.restingRecoveryThreshold
     }
 
     // MARK: - The figure's age (3.12.0)

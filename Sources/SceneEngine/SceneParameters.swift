@@ -40,6 +40,15 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// figure as before. Independent of `spiritReading`. Optional and not encoded when nil, so older payloads decode as nil and a
     /// composition without a level encodes as before.
     public let figureAge: FigureAgeLevel?
+    /// Whether the body is still recovering from a workout (SceneEngine 3.13.0, the action pruning,
+    /// `docs/research/2026-11-14-action-pruning.md` section 10): true while the two-process forecast's recovery value E(t) after the
+    /// last workout (`SceneInputs.exerciseRecovery`, its end from `ActivityRecognizer`'s `lastExerciseEnd` or a recorded workout) is
+    /// above the threshold a seated figure rests by (`SceneConstants.Activity.PostureRule.restingRecoveryThreshold`, the rule
+    /// `PostureMapper`'s resting reads), whatever the posture; false with no workout. A state, not a moment: the moving figure plays
+    /// its recovering table while it holds (SceneRendering's pose source, FigureRig's `FigurePacks`), and the snapshot's expansion
+    /// turns it off when E(t) falls to the threshold (`SceneSnapshot.recoveringUntil`). Not encoded when false, so older payloads
+    /// decode as false and a composition without a recent workout encodes as before.
+    public let recovering: Bool
 
     public init(
         slopeTier: SlopeTier,
@@ -56,7 +65,8 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         ageLine: String,
         sceneVersion: String,
         spiritReading: SpiritReading? = nil,
-        figureAge: FigureAgeLevel? = nil
+        figureAge: FigureAgeLevel? = nil,
+        recovering: Bool = false
     ) {
         self.slopeTier = slopeTier
         self.position = position
@@ -73,8 +83,58 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         self.sceneVersion = sceneVersion
         self.spiritReading = spiritReading
         self.figureAge = figureAge
+        self.recovering = recovering
     }
 
     /// 坡角（屏幕视角，度）：坡度档的派生量（`SlopeTier.degrees`，坡度表只在 `SceneConstants.Scene.Slope` 一处），不单独存储、不进编码。
     public var slopeDegrees: Double { slopeTier.degrees }
+
+    // MARK: - Coding
+
+    /// The synthesized keys and coding, with `recovering` written only when true (3.13.0): every payload without it decodes as
+    /// false, and every composition that is not recovering encodes to the bytes it had before.
+    enum CodingKeys: String, CodingKey {
+        case slopeTier, position, projectedPosition, weather, body, spirit, posture, keyframePhase, sketch, figureOpacity, subtitle
+        case ageLine, sceneVersion, spiritReading, figureAge, recovering
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        slopeTier = try c.decode(SlopeTier.self, forKey: .slopeTier)
+        position = try c.decode(Double.self, forKey: .position)
+        projectedPosition = try c.decodeIfPresent(Double.self, forKey: .projectedPosition)
+        weather = try c.decodeIfPresent(Weather.self, forKey: .weather)
+        body = try c.decode(BodyShape.self, forKey: .body)
+        spirit = try c.decode(Spirit.self, forKey: .spirit)
+        posture = try c.decode(Posture.self, forKey: .posture)
+        keyframePhase = try c.decode(Double.self, forKey: .keyframePhase)
+        sketch = try c.decode(SketchFlags.self, forKey: .sketch)
+        figureOpacity = try c.decode(Double.self, forKey: .figureOpacity)
+        subtitle = try c.decode(String.self, forKey: .subtitle)
+        ageLine = try c.decode(String.self, forKey: .ageLine)
+        sceneVersion = try c.decode(String.self, forKey: .sceneVersion)
+        spiritReading = try c.decodeIfPresent(SpiritReading.self, forKey: .spiritReading)
+        figureAge = try c.decodeIfPresent(FigureAgeLevel.self, forKey: .figureAge)
+        recovering = try c.decodeIfPresent(Bool.self, forKey: .recovering) ?? false
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(slopeTier, forKey: .slopeTier)
+        try c.encode(position, forKey: .position)
+        try c.encodeIfPresent(projectedPosition, forKey: .projectedPosition)
+        try c.encodeIfPresent(weather, forKey: .weather)
+        try c.encode(body, forKey: .body)
+        try c.encode(spirit, forKey: .spirit)
+        try c.encode(posture, forKey: .posture)
+        try c.encode(keyframePhase, forKey: .keyframePhase)
+        try c.encode(sketch, forKey: .sketch)
+        try c.encode(figureOpacity, forKey: .figureOpacity)
+        try c.encode(subtitle, forKey: .subtitle)
+        try c.encode(ageLine, forKey: .ageLine)
+        try c.encode(sceneVersion, forKey: .sceneVersion)
+        try c.encodeIfPresent(spiritReading, forKey: .spiritReading)
+        try c.encodeIfPresent(figureAge, forKey: .figureAge)
+        if recovering { try c.encode(true, forKey: .recovering) }
+    }
 }

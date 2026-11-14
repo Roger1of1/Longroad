@@ -68,7 +68,10 @@ public enum SceneVocabulary {
     /// While the figure is sketched (`figureSketch`) the position word is left out: since SceneEngine 3.10.0 (9 November 2026) the
     /// flag means the picture has none of today's data and the figure sits at the start, which is not data. Body-age calibration no
     /// longer sketches the figure, so its real position is read (closes LP5 audit gap G6 for the label; no change to this function).
-    public static func accessibilityLabel(for parameters: SceneParameters, language: CopyLanguage) -> String {
+    /// `walkStops` (14 November 2026, the action pruning): the moving figure stops now and then on this walk (it stands for a moment
+    /// or sits on the ground, `FigurePoseSources.walkStops`), so a walking label says so after the age, once, for the whole walk:
+    /// the label stays the same while he walks and while he stops, as the person's own walk goes on.
+    public static func accessibilityLabel(for parameters: SceneParameters, language: CopyLanguage, walkStops: Bool = false) -> String {
         var parts = [slopeWord(parameters.slopeTier, language: language)]
         if let weather = parameters.weather, !parameters.sketch.contains(.emptySky) {
             parts.append(weatherWord(weather, language: language))
@@ -80,6 +83,9 @@ public enum SceneVocabulary {
         parts.append(spiritWord(for: parameters, language: language))
         if let level = parameters.figureAge {
             parts.append(figureAgeWord(level, language: language))
+        }
+        if walkStops, parameters.posture == .walking {
+            parts.append(Words.walkStops.text(language))
         }
         if parameters.projectedPosition != nil {
             parts.append(Words.projection.text(language))
@@ -118,6 +124,7 @@ public enum SceneVocabulary {
             CopyEntry("scene.projection", Words.projection),
             CopyEntry("scene.slopeNotSet", Words.slopeNotSet),
             CopyEntry("scene.figureSketch", Words.figureSketch),
+            CopyEntry("scene.walkStops", Words.walkStops),
             CopyEntry("scene.separator", Words.separator),
         ]
     }
@@ -241,6 +248,8 @@ public enum SceneVocabulary {
         static let projection = LocalizedCopy(en: "dotted path ahead", zhHans: "前方有一段虚线")
         static let slopeNotSet = LocalizedCopy(en: "Slope not set yet", zhHans: "坡还没定")
         static let figureSketch = LocalizedCopy(en: "figure still a sketch", zhHans: "小人还是线稿")
+        /// The walk's stops (the action pruning, 14 November 2026): the figure stands for a moment or sits down now and then.
+        static let walkStops = LocalizedCopy(en: "stopping for a rest now and then", zhHans: "走一阵歇一会儿")
         static let separator = LocalizedCopy(en: ", ", zhHans: "，")
         /// LP4 Step C: no energy answer is valid and the body gives no estimate (no forecast), or line art (design §4.4).
         static let spiritUnknown = LocalizedCopy(en: "spirits not known yet", zhHans: "精神头还不知道")

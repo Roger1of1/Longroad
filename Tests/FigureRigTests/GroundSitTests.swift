@@ -5,8 +5,9 @@ import Testing
 /// Sitting on the ground (9 November 2026): the ground seat's clips (`sit_ground_down`, `sit_ground_idle`, `read_ground_idle`,
 /// `sit_ground_up`), the stage's posture program over them (the hold played over the seat the enter clip settles in, a seat
 /// reached after the posture was left released, resting and reading changing over without standing up), the contacts on every
-/// slope tier (the hips on the ground at their own x, the feet planted), and the seated trigger tables (10 November 2026): each
-/// pick measured over its own hold, no standing clip over a seat, and why the other candidates stay out.
+/// slope tier (the hips on the ground at their own x, the feet planted), and the seated trigger tables (10 November 2026; the
+/// packs' since 14 November 2026, `FigurePacks`): each pick measured over its own hold, no standing clip over a seat, and why the
+/// other candidates stay out.
 @Suite("Sitting on the ground")
 struct GroundSitTests {
     static let rest = PostureManifestTests.groundRest
@@ -226,16 +227,26 @@ struct GroundSitTests {
     }
 
     /// The seat settled: the sit-down done and the rest held (resting), the book up and the reading loop held (reading).
-    static let settled: [(clips: FigurePostures.Clips, table: FigureActionTriggers, name: String, at: Double)] = [
-        (rest, .resting, "resting", 9), (read, .reading, "reading", 12),
-    ]
+    static let settled: [(clips: FigurePostures.Clips, name: String, at: Double)] = [(rest, "resting", 9), (read, "reading", 12)]
     static let breathing = PostureManifestTests.breathing
+
+    /// Every clip the product's `posture` tables name over the seat, in any cell (its picks and its check-in's tell), sorted.
+    static func seatedClips(_ posture: String) -> [String] {
+        Array(Set(FigurePackCell.all.flatMap { FigurePacks.product.triggers(for: $0)!.table(for: posture)!.clips })).sorted()
+    }
 
     @Test("every pick of the seated tables, over its own hold on every slope tier: the hips and the feet stay, no elbow turns over, no pop")
     func seatedPicks() {
-        for (clips, table, posture, at) in Self.settled {
-            #expect(table.cues.isEmpty, "\(posture): no cue over the seat (a stretch starts from the stand; the scratch: `longSeatScratch`)")
-            for name in table.clips {
+        for (clips, posture, at) in Self.settled {
+            for cell in FigurePackCell.all {
+                #expect(FigurePacks.product.triggers(for: cell)!.table(for: posture)!.cues[.focusEnded] == nil,
+                        "\(cell) \(posture): a stretch starts from the stand")
+            }
+            for name in Self.seatedClips(posture) {
+                guard FigureClipLibrary.bundled[name] != nil else {
+                    Issue.record("\(name) over \(posture) is not bundled yet (lane A's seated clips)")
+                    continue
+                }
                 // The same gesture over the standing breath, which Release has played since 9 November: the far hand's own fastest.
                 let standing = Self.layered(name, over: Self.breathing, slope: 5, settled: 3)
                 for slope in Self.slopes {
@@ -271,9 +282,11 @@ struct GroundSitTests {
             let m = Self.layered(name, over: Self.rest, slope: 5, settled: 9)
             #expect(m.hips > 100 && m.feet > 50, "\(name) over the seat: the hips \(m.hips) px, the feet \(m.feet) px")
         }
-        // A seated posture given the standing table (as a manifest might): two minutes on the seat, none of them plays, and the
-        // seat holds; its nod, a gesture, may.
-        var stage = Self.stage(Self.rest, triggers: .recommended)
+        // A seated posture given a standing table (as a manifest might) with one seated gesture among its picks: two minutes on the
+        // seat, none of the standing picks plays and the seat holds; the gesture may.
+        var mixed = PacksTests.standing
+        mixed.idle.append(.init("seat_deep_breath"))
+        var stage = Self.stage(Self.rest, triggers: mixed)
         #expect(stage.engine.options.idle == 0, "no layered idle on a seated hold")
         Self.advance(&stage, to: 8)
         let hip = Self.hipHeight(stage.engineNow().joints(), slope: 5), feet = Self.ankles(stage)
@@ -284,7 +297,8 @@ struct GroundSitTests {
             slip = max(slip, Self.apart(Self.ankles(s), feet))
         }
         #expect(played.isDisjoint(with: bodyClips), "no standing clip on the seat: \(played.sorted())")
-        #expect(played.contains("nod"), "a gesture of the table plays: \(played.sorted())")
+        #expect(played.isDisjoint(with: PacksTests.standing.idle.map(\.clip)), "no standing pick on the seat: \(played.sorted())")
+        #expect(played.contains("seat_deep_breath"), "a gesture of the table plays: \(played.sorted())")
         #expect(drift < 0.6 && slip < 0.5, "the seat holds: the hips \(drift) px, the feet \(slip) px")
     }
 
@@ -293,7 +307,7 @@ struct GroundSitTests {
         let body = try CharacterFixture.body("old")
         let skeleton = body.skeleton
         let hold = try #require(skeleton.hold)
-        for (clips, triggers, name) in [(Self.rest, FigureActionTriggers.resting, "resting"), (Self.read, FigureActionTriggers.reading, "reading")] {
+        for (clips, triggers, name) in [(Self.rest, PacksTests.table("resting", age: .old), "resting"), (Self.read, PacksTests.table("reading", age: .old), "reading")] {
             for slope in Self.slopes {
                 var stage = FigureActionStage(program: .posture(clips, triggers: triggers), parameters: WalkParameters(slopeDegrees: slope),
                                               time: 0, body: body)
@@ -328,9 +342,9 @@ struct GroundSitTests {
         }
     }
 
-    @Test("the long seat's head scratch stays out of the seated tables: over the ground seat the far arm turns over behind the back")
-    func longSeatScratch() {
-        #expect(FigureActionTriggers.resting.cues[.longSeated] == nil && FigureActionTriggers.reading.cues[.longSeated] == nil)
+    @Test("the head scratch stays out of every table: over the ground seat the far arm turns over behind the back")
+    func seatScratch() {
+        #expect(!FigurePacks.product.clips.contains("scratch_head"))
         // Standing, where Roger chose it (31 October 2026), the far hand climbs to the head with the arm's own keys; over the
         // seat, which holds that hand on its knee until the scratch's reach takes it, the hand crosses in three frames and the
         // elbow turns over on the way (the sleeve shows behind the back).
@@ -341,16 +355,15 @@ struct GroundSitTests {
             #expect(seated.farHand > 1.5 * standing.farHand, "\(slope)°: the far hand \(seated.farHand) px in one frame (standing \(standing.farHand))")
             #expect(seated.elbows.high > 90, "\(slope)°: the far elbow turned over, \(seated.elbows.high)°")
         }
-        // The cue itself still works for a table that names it (a seat-safe scratch can come back by data alone): the stage
-        // takes it on a seated hold, never a stretch.
-        let table = FigureActionTriggers(idleWait: 60...60, idle: [], cues: [.focusEnded: "stretch", .longSeated: "scratch_head"])
+        // A seat's check-in tell is a seated clip, taken on the seated hold; a stretch never is.
+        let table = FigureActionTriggers(idleWait: 60...60, idle: [], cues: [.focusEnded: "stretch", .energyReported: "seat_deep_breath"])
         var stage = Self.stage(Self.rest, triggers: table)
         Self.advance(&stage, to: 8)
-        #expect(stage.accepts(.longSeated) && !stage.accepts(.focusEnded))
-        stage.cue(.longSeated)
-        var scratched = false
-        Self.advance(&stage, to: 12) { _, s in scratched = scratched || s.engine.playing.contains { $0.clip == "scratch_head" } }
-        #expect(scratched, "a table's long-seat cue plays over the seat")
+        #expect(stage.accepts(.energyReported) && !stage.accepts(.focusEnded))
+        stage.cue(.energyReported)
+        var told = false
+        Self.advance(&stage, to: 12) { _, s in told = told || s.engine.playing.contains { $0.clip == "seat_deep_breath" } }
+        #expect(told, "the tell plays over the seat")
     }
 
     /// The clips other than a posture's own chain that start on the stage from now on, with the time (seconds from its start).
@@ -367,7 +380,7 @@ struct GroundSitTests {
 
     @Test("resting picks soon after it settles on the seat and again soon after it was away, only from its table")
     func restingPicks() {
-        let table = FigureActionTriggers.resting
+        let table = PacksTests.resting
         var stage = Self.stage(Self.rest, triggers: table)
         // The seat is reached when the sit-down has handed over to the rest (about 3.1 s); the first wait starts there.
         let seated = Self.settles(&stage, in: "sit_ground_idle", within: 3.5) ?? 3.1
@@ -377,7 +390,7 @@ struct GroundSitTests {
                 "within the first wait of the seat (\(seated) s): \(picks.prefix(2))")
         #expect(picks.count >= 12 && picks.allSatisfy { table.idle.map(\.clip).contains($0.clip) }, "\(picks)")
         for (a, b) in zip(picks, picks.dropFirst()) {
-            #expect(a.clip != b.clip, "never the same gesture twice in a row: \(a) \(b)")
+            #expect(a.clip != b.clip || table.idle.count < 2, "never the same gesture twice in a row: \(a) \(b)")
             #expect(b.at - a.at >= table.idleWait.lowerBound, "at least the idle wait of the seat alone between picks: \(a) \(b)")
         }
         // Away for a minute (no frames) from a moment of the seat alone: seated still, and a first wait from the return.
@@ -395,7 +408,7 @@ struct GroundSitTests {
 
     @Test("reading picks over the page at resting's pace; a change between resting and reading cuts the old table's pick and waits an idle wait")
     func readingPicksAndChangeOver() {
-        let table = FigureActionTriggers.reading
+        let table = PacksTests.reading
         var reading = Self.stage(Self.read, triggers: table)
         // (the book is up about 6 s in: sit down, rest a moment, bring it up)
         let bookUp = Self.settles(&reading, in: "read_ground_idle", within: 8) ?? 6
@@ -409,19 +422,19 @@ struct GroundSitTests {
 
         // Resting, in the middle of a pick, changes to reading: the pick is cut, the book comes up from the seat, and the reading
         // table's first pick waits its idle wait.
-        var stage = Self.stage(Self.rest, triggers: .resting)
+        var stage = Self.stage(Self.rest, triggers: PacksTests.resting)
         let before = Self.picks(&stage, to: 120)
         // (the longest of resting's picks seen: the change comes well inside it)
         guard let pick = before.max(by: { FigureClipLibrary.bundled[$0.clip]!.duration < FigureClipLibrary.bundled[$1.clip]!.duration }) else {
             Issue.record("a pick in two minutes of resting: \(before)")
             return
         }
-        var again = Self.stage(Self.rest, triggers: .resting)
+        var again = Self.stage(Self.rest, triggers: PacksTests.resting)
         Self.advance(&again, to: pick.at + min(1.6, FigureClipLibrary.bundled[pick.clip]!.duration / 2))
         #expect(again.engine.playing.contains { $0.clip == pick.clip }, "in the middle of \(pick.clip)")
         let hip = again.engineNow().joints().hip, feet = Self.ankles(again)
-        let changed = again.change(to: Self.read, triggers: .reading)
-        #expect(changed && again.program == .posture(Self.read, triggers: .reading))
+        let changed = again.change(to: Self.read, triggers: PacksTests.reading)
+        #expect(changed && again.program == .posture(Self.read, triggers: PacksTests.reading))
         let changedAt = again.time - again.startTime
         var moved = 0.0, cutAfter = 0.0, cut = false, stoodUp = false, later: [(String, Double)] = [], last: Set<String> = [pick.clip]
         Self.advance(&again, to: changedAt + 40) { t, s in
@@ -436,13 +449,13 @@ struct GroundSitTests {
         #expect(cutAfter <= 0.75, "\(pick.clip) fades out over its own fade (\(cutAfter) s), not carried on with the book")
         #expect(moved < 0.5 && !stoodUp, "the hips and the feet stay through the change: \(moved) px")
         #expect(again.engine.playing.contains { $0.clip == "read_ground_idle" })
-        #expect(later.first.map { $0.1 >= FigureActionTriggers.reading.idleWait.lowerBound } ?? true, "the next pick an idle wait after the change: \(later)")
+        #expect(later.first.map { $0.1 >= PacksTests.reading.idleWait.lowerBound } ?? true, "the next pick an idle wait after the change: \(later)")
         // And back: the resting table again, its next pick an idle wait after the book is lowered.
-        let back = again.change(to: Self.rest, triggers: .resting)
+        let back = again.change(to: Self.rest, triggers: PacksTests.resting)
         #expect(back)
         let backAt = again.time - again.startTime
         let resting = Self.picks(&again, to: backAt + 60).filter { $0.at > backAt }
-        #expect(resting.first.map { $0.at - backAt >= FigureActionTriggers.resting.idleWait.lowerBound } == true, "\(resting)")
+        #expect(resting.first.map { $0.at - backAt >= PacksTests.resting.idleWait.lowerBound } == true, "\(resting)")
     }
 
     @Test("the clip program sits a ground clip down on the ground first (a DEBUG preview of read_ground_idle)")

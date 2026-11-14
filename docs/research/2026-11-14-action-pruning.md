@@ -574,6 +574,48 @@ set and show; fine and tired must differ at a glance (about twice as often and a
 5. The child day's walk `childDay`, shown beside C and the lab's `child`. Recommended: `childDay`.
 6. No tap response; the check-in's tell instead. Recommended: yes.
 
+**Lane B as built (14 November 2026; SceneEngine 3.13.0, SceneRendering 3.22.0)**
+
+The code: `SceneParameters.recovering` and `SceneSnapshot.recoveringUntil` (SceneEngine); `FigurePacks`, `FigurePackCell`,
+`FigureEnergy`, `FigureWalkBreaks`, `FigureBreakSchedule`, the `energyReported` cue and the table change in place (FigureRig);
+`RigPoseSource.cell(_:body:)`, the stops as temporary postures (`Caches.stopping`) and `FigurePoseRequest.travels`
+(SceneRendering). The matrix above is built as written, with these exceptions and choices:
+
+- **The walking stops** (seconds of walking between stops, drawn uniformly; the rest on the stand after the gesture, or the seat
+  after sitting down; the first stop 3–8 s after Home shows the walk in every cell that stops):
+
+  | Age | High, steady | Low | Drained |
+  | --- | --- | --- | --- |
+  | child, young | none | every 20–30 s a `deep_breath` stop, rest 0.5–1 | every 10–16 s, rest 2–3 |
+  | middle | every 36–54 s a `hand_on_back` stop, rest 0.5–1 | every 18–27 s, rest 1.5–2.5 | every 10–15 s, rest 3–4 |
+  | old | every 30–45 s: a `cane_rest` pause (weight 2) or a sit (1), rest 0.5–1, seated 6–9 | every 15–22 s, pause 1 : sit 1, rest 1–2, seated 10–14 | every 10–15 s, pause 1 : sit 2, rest 1.5–2.5, seated 12–16 |
+
+  Why: Home is seen in glances of seconds to a minute, so fine must read as walking with a rare pause and tired as stopping
+  often. Tired walks about twice as often and twice as long as fine (the mean walk between stops halves; the rest doubles or more),
+  so the share of the time the figure is stopped about doubles (the grown-up's from about 11 % to 23 % at low and 40 % drained; the
+  older man's from about 17 % to 38 % and 54 %, with the nominal 4 s for lane A's new gestures; `PacksTests.fineAndTiredDiffer`).
+  A stop's length is its gesture (or the sit-down) at the body's tempo plus the drawn rest or seat, so a gesture is never cut;
+  the posture change's blend and the getting up come on top. The seat over a walk's sit plays a deep breath, and a seated yawn
+  when tired; no doze on a walk's stop. A glance joins the schedule at a random phase (the chance of finding him stopped is the
+  stopped share; about one glance in two finds the drained older man in a stop, `PacksTests.joiningAtARandomPhase`).
+- **The older man's recovering cell** gets `wipe_sweat` as its third pick: the matrix gives him two (`deep_breath`, `cane_rest`),
+  which with "never twice in a row" would strictly alternate. The brow wipe reaches with the far hand only.
+- **The cane, measured** (`PacksTests.caneBodyClips`, the older man standing on each slope tier): no IK target on the near hand,
+  the cane's plant keeps its tip on the ground (0–0.9 px, as for `deep_breath`), and the hand on the cane moves at most 2.2 PSD px
+  in a frame in `yawn` (`deep_breath` 2.1, `wipe_sweat` 0.4, `shift_weight` 0.4), so `yawn` stays in his tired cell. `cane_rest` is
+  measured the same way once lane A's clip is bundled.
+- **`hands_on_knees` waits** (`FigurePacks.waiting`): the bundled clip holds a loop (0.9–3.1 s), so as a pick it would keep the
+  figure bent over for good, and its hands move up to 31 PSD px in a frame, over the calm-hands limit of about 21
+  (`HomeLivelyTests.picksOverTheHold`). `shift_weight` stands in for it in the recovering cells until a calm-hands pass gives it
+  an end; then it goes back as section 10 has it.
+- **The check-in's tell** reads `spiritReading.observedAt` within 30 s (a session's end has 10 s): the check-in's refresh has to
+  store the new snapshot before Home draws the reading. While the figure walks, the tell waits for a stop within the cue's 10 s
+  lifetime (no gestures over the walk in this version).
+- **VoiceOver** says "stopping for a rest now and then" ("走一阵歇一会儿") after the spirit and the age on a moving walk that
+  stops (not during a focus session's walk, not in widgets), so the label does not change while he stops.
+- **The gaze drift** is not built: it needs a new option of `FigureActionPlayer.Options` beside lane A's heavy blinks (the same
+  struct and initializer) and the lab player's counterpart; it is a small follow-up once lane A is in.
+
 ## Sources
 
 † Read through search-engine summaries only (the pages did not open from this session).

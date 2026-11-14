@@ -72,23 +72,23 @@ struct FigureActionsRenderingTests {
         for posture in [Posture.reading, .resting] {
             #expect(RigPoseSource().pose(for: Self.request(posture: posture, time: Self.t0 + 2)) != standing, "\(posture) sits down, it does not stand and breathe")
         }
-        #expect(FigurePoseSources.triggers == .recommended, "Roger turned the recommended tables on (4 and 9 November 2026)")
+        #expect(FigurePoseSources.packs == .product, "the action pruning's packs (Roger, 14 November 2026)")
     }
 
     @Test("Triggers on: a session's end is one stretch, the walk's while it walks, the table's cue while it stands")
     func oneStretchPerSession() {
         let end = Self.t0 + 1
         // Walking: the walk's stretch, with or without the table; and no cue left for a stage when the figure stops soon after.
-        let withTable = RigPoseSource(triggers: .recommended), without = RigPoseSource()
+        let withTable = RigPoseSource(packs: .product), without = RigPoseSource()
         for k in 0...20 {
             let time = end + Double(k) / 10
             #expect(withTable.pose(for: Self.request(time: time, focusEnd: end)) == without.pose(for: Self.request(time: time, focusEnd: end)))
         }
-        let quiet = RigPoseSource(triggers: .recommended)
+        let quiet = RigPoseSource(packs: .product)
         let stood = Self.request(posture: .standing, time: end + 3, focusEnd: end)
         #expect(withTable.pose(for: stood) == quiet.pose(for: Self.request(posture: .standing, time: end + 3)), "no second stretch")
         // Standing: the table's focusEnded clip (the stretch) plays from the end, as the cue asks.
-        let standing = RigPoseSource(triggers: .recommended), idle = RigPoseSource(triggers: .recommended)
+        let standing = RigPoseSource(packs: .product), idle = RigPoseSource(packs: .product)
         _ = standing.pose(for: Self.request(posture: .standing, time: end - 0.5))
         _ = idle.pose(for: Self.request(posture: .standing, time: end - 0.5))
         let stretched = standing.pose(for: Self.request(posture: .standing, time: end + 1.5, focusEnd: end))
@@ -97,7 +97,7 @@ struct FigureActionsRenderingTests {
 
     @Test("Triggers on: the table plays over the standing posture's breath; the walk is still the walk; the still is the breath's")
     func triggersOn() {
-        let source = RigPoseSource(triggers: .recommended)
+        let source = RigPoseSource(packs: .product)
         let standing = source.pose(for: Self.request(posture: .standing, time: Self.t0))
         #expect(standing != Self.drawn)
         #expect(source.actions(for: Self.request(posture: .standing, time: Self.t0)) == nil, "no actions: the posture plays")
@@ -106,7 +106,7 @@ struct FigureActionsRenderingTests {
             Issue.record("standing plays bundled clips")
             return
         }
-        let program: FigureActionStage.Program = .posture(breath, triggers: .recommended)
+        let program: FigureActionStage.Program = .posture(breath, triggers: RigPoseSourcePostureTests.standingTable)
         #expect(source.source(for: Self.request(posture: .standing, time: Self.t0)) == .posture(
             RigPoseSource.parameters(for: Self.request(posture: .standing, time: Self.t0)), FigureActions(program: program, freezeAt: nil)))
         #expect(source.actions(for: Self.request(posture: .walking, time: Self.t0)) == nil)

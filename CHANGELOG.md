@@ -17,6 +17,30 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The action pruning, lane B (14 November 2026; [docs/research/2026-11-14-action-pruning.md](docs/research/2026-11-14-action-pruning.md),
+  section 10; Roger: only actions that show the body's state, a pack for each age, nothing that reads as sad or unwell): the
+  figure's trigger tables become packs by the age drawn, the energy column and whether the body is recovering from a workout
+  (`FigurePacks`, at least three body-state picks in every standing cell; the looks, the nod, the shrug, the head scratch, the eyes
+  shaded, the pebble kick and the stone chain retired from every table, still bundled); the walk stops now and then by age and
+  energy (the tired child for a deep breath, the grown-up with a hand on his back, the older man on his cane and sitting on the
+  ground), seeded, joining at a random phase, never during a focus session's walk; a check-in plays its tell once (a yawn when
+  tired); the dead long-seat cue is removed. Changed outputs:
+  - SceneEngine 3.12.0 → 3.13.0: `SceneParameters.recovering` (E(t) above the resting threshold 0.1, whatever the posture) and
+    `SceneSnapshot.recoveringUntil` (when it ends; the expansion turns it off then and adds it as an entry time). Both are written
+    only when set, so every composition at rest encodes and expands bitwise as 3.12.0 apart from `sceneVersion`
+    (`MorningTierGoldenTests`' hashes unmoved). New golden: `RecoveringSceneTests.recoveringHash` (`0x916b_fa86_bf85_87f1`, the
+    morning-tier grid recovering, off libm). `BasePostureSchedule.recoveryEnd` is the scan 3.9.0 already made, shared. Tests moved:
+    `SceneEnginePackageTests` (the version). No replay number moves (the scene is not replayed).
+  - SceneRendering 3.21.0 → 3.22.0: the packs, the walking stops, the check-in's tell, VoiceOver's "stopping for a rest now and
+    then" on a walk that stops. `release-poses`: "home standing 20 s" and "home reading 45 s" moved (the new tables' picks; every
+    still, walk, run and stretch case as before). Tests moved: `SceneRenderingPackageTests` (the version), the table pins in
+    `FigureActionsRenderingTests`, `FigureBodyRenderingTests`, `RigPoseSourcePostureTests`, `SceneAnimationHoldTests`,
+    `SceneVocabularyTests` (the catalog count).
+  - FigureRig (no version constant): `FigureActionTriggers.recommended`, `.resting`, `.reading`, `.older`,
+    `FigurePostureTriggers.recommended`, `.older`, `forAge(_:)`, the `longSeated` cue and its detector removed; FigureRig's goldens
+    (the player, the walks, the bodies) unmoved: no clip, walk or player option changed. Tests moved: `ActionStageTests`,
+    `GroundSitTests`, `HomeLivelyTests` (the tables they pinned).
+
 - The eye drawn as her PSD layers it (14 November 2026): the rig v2 eye stand-ins (`examples/character-parts-lab/tools/make_standins.py`
   `face_parts`, and `art_fill.py`'s `eye_up`) laid the eye white (`eye_hi`, layer 31) over the features (layer 32: the pupil, the
   lid, the brow), so the open eye showed a white eye with a sliver of pupil; now the features lie over the white. The half-closed

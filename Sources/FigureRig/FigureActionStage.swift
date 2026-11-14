@@ -16,7 +16,8 @@ import Foundation
 ///   hold (`sit_ground_down` leads to `sit_ground_idle`, the resting seat, whether the figure rests or reads) has the hold
 ///   played over that loop after `sitBeforeClip` seconds; a loop the chain reaches after the posture was left is released at
 ///   once (9 November 2026). With a trigger table (the product's standing figure since 4 November 2026; each posture of clips
-///   its own since 9 and 10 November 2026, `FigurePostureTriggers.recommended`) the posture also plays the table: while the
+///   its own since 9 and 10 November 2026; by age, energy and recovery since 14 November 2026, `FigurePacks`) the posture also
+///   plays the table: while the
 ///   figure idles in its hold (the hold alone, nothing else playing or waiting), an idle pick after each seeded wait (the first,
 ///   and the first after the figure was away, after the table's `firstWait`) and the clip of each cue it accepts
 ///   (`accepts(_:)`), over the hold, which takes over again when the pick ends; a pick of the hold itself only keeps it going.
@@ -231,14 +232,36 @@ public struct FigureActionStage: Sendable {
     /// The posture program: whether the posture has been left and the figure stands again, every clip done.
     public var hasLeft: Bool { left && !engine.isBusy && engine.locomotion == .standing }
 
-    /// The posture program: changes to another posture of the same seat (the same `enter` and `exit` clips, another `hold`:
-    /// resting and reading on the ground, 9 November 2026) without leaving it, so the figure stays seated: the new hold plays over
-    /// the old one when that is held now (reading brings the book up from the resting seat; resting lowers it), else the enter
-    /// clip's chain settles in it as usual (`settleInHold`). The trigger table is the new posture's: a pick of the old one still
-    /// playing is cut (a yawn must not carry the book to the mouth), and the change-over counts as the figure's action, so the
-    /// new table's first pick waits an idle wait, not a first wait. Returns false, changing nothing, when the stage is not such
-    /// a posture or is being left.
+    /// The posture program: changes to another table or to another posture of the same seat without leaving the posture.
+    ///
+    /// - **The same clips, another table** (14 November 2026: a new cell of `FigurePacks`, the energy, the age or the recovery
+    ///   changed while the figure stands or sits): the stage plays on, in place, and draws from the new table from now on
+    ///   (`FigureIdleSchedule.retable`: the wait under way, the seeded stream and the last pick kept); a pick still playing ends as
+    ///   it would, being a body-state clip of the same hold either way.
+    /// - **Another posture of the same seat** (the same `enter` and `exit` clips, another `hold`: resting and reading on the ground,
+    ///   9 November 2026), so the figure stays seated: the new hold plays over the old one when that is held now (reading brings
+    ///   the book up from the resting seat; resting lowers it), else the enter clip's chain settles in it as usual
+    ///   (`settleInHold`). The trigger table is the new posture's: a pick of the old one still playing is cut (a yawn must not
+    ///   carry the book to the mouth), and the change-over counts as the figure's action, so the new table's first pick waits an
+    ///   idle wait, not a first wait.
+    ///
+    /// Returns false, changing nothing, when the stage is not such a posture or is being left.
     public mutating func change(to clips: FigurePostures.Clips, triggers: FigureActionTriggers?) -> Bool {
+        if case .posture(let old, let oldTable) = program, !isLeaving, old == clips {
+            guard triggers != oldTable else { return true }
+            program = .posture(clips, triggers: triggers)
+            if let triggers {
+                if idle != nil {
+                    idle!.retable(triggers)
+                } else {
+                    idle = FigureIdleSchedule(triggers: triggers, seed: seed, time: time)
+                }
+            } else {
+                idle = nil
+                cues = []
+            }
+            return true
+        }
         guard case .posture(let old, let oldTable) = program, !isLeaving, old.enter != nil, old.enter == clips.enter, old.exit == clips.exit,
               old.hold != clips.hold, let hold = player.library[clips.hold], let before = player.library[old.hold],
               hold.entryPosture == .seated, before.entryPosture == .seated else { return false }
@@ -294,9 +317,10 @@ public struct FigureActionStage: Sendable {
         if time.isFinite { quietUntil = max(quietUntil, time) }
     }
 
-    /// Whether the stage plays `cue` now: the triggers program every cue; a posture with a trigger table, until it is left, the
-    /// cues that fit its hold: `focusEnded` (a stretch, from the stand) on a standing hold, `longSeated` on a seated one. The
-    /// other programs play none.
+    /// Whether the stage plays `cue` now: the triggers program every cue; a posture with a trigger table that names the cue, until
+    /// it is left, the cues that fit its hold: `focusEnded` (a stretch, from the stand) on a standing hold only, `energyReported`
+    /// on any hold (its table names the hold's own tell: a seated table a seated clip; the seat's guard, `fits(_:over:)`, refuses any
+    /// other). The other programs play none.
     public func accepts(_ cue: FigureActionTriggers.Cue) -> Bool {
         switch program {
         case .triggers:
@@ -306,7 +330,7 @@ public struct FigureActionStage: Sendable {
             let seated: Bool = engine.library[clips.hold]?.entryPosture == .seated
             switch cue {
             case .focusEnded: return !seated
-            case .longSeated: return seated
+            case .energyReported: return true
             }
         case .clip, .director, .posture:
             return false

@@ -68,8 +68,18 @@ import Foundation
 /// so the app and the widgets draw the day's body from the stored snapshot. Both fields are optional and not encoded when nil:
 /// facts without a level compose and expand bitwise as 3.11.0 apart from `sceneVersion` (`MorningTierGoldenTests`,
 /// `FigureAgeSceneTests`). The spirit, slope, sky, body, posture, position and the forecast are unchanged.
+/// 3.13.0 (14 November 2026, the action pruning, `docs/research/2026-11-14-action-pruning.md` section 10; Roger: only actions that
+/// show the body's state): `SceneParameters.recovering`, true while the recovery value E(t) of the last workout
+/// (`SceneInputs.exerciseRecovery`, the end from `ActivityRecognizer`'s `lastExerciseEnd` or a recorded workout) is above the threshold
+/// a seated figure rests by (`restingRecoveryThreshold`, 0.1, `PostureMapper`'s), whatever the posture (`SceneComposer.recovering`),
+/// so the moving figure plays its recovering table after a workout (a brow wipe, the hands on the knees) for as long as the body is
+/// recovering, not at a moment Home would rarely be open for. The snapshot carries when it ends (`SceneSnapshot.recoveringUntil`,
+/// `BasePostureSchedule.recoveryEnd`, the scan 3.9.0's reading-again instant already made), and the expansion turns it off then.
+/// Both are written only when set: every composition with E(t) at or below the threshold, and every snapshot of one, encodes and
+/// expands bitwise as 3.12.0 apart from `sceneVersion` (`MorningTierGoldenTests`, `RecoveringSceneTests`). The posture, spirit, slope,
+/// sky, body, age, position and the forecast are unchanged.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.12.0"
+    public static let version = "3.13.0"
 }

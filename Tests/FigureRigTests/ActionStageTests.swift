@@ -113,7 +113,7 @@ struct ActionStageTests {
 
     @Test("the same program gives the same pose at a time, however often frames were asked for")
     func frameRateIndependent() {
-        for program in [FigureActionStage.Program.clip("sit_down"), .clip("scratch_head"), .director, .triggers(.recommended)] {
+        for program in [FigureActionStage.Program.clip("sit_down"), .clip("scratch_head"), .director, .triggers(PacksTests.standing)] {
             var a = FigureActionStage(program: program, states: FigureStates.bundled, time: Self.t0)
             var b = a
             let end = Self.t0 + 219 / Self.fps
@@ -185,9 +185,9 @@ struct ActionStageTests {
 
     // MARK: - The triggers program
 
-    @Test("the recommended table: idle picks from its list after its waits, and a cue's clip at once")
+    @Test("a product table on the triggers program: idle picks from its list after its waits, and a cue's clip at once")
     func triggersProgram() {
-        let table = FigureActionTriggers.recommended
+        let table = PacksTests.standing
         var stage = FigureActionStage(program: .triggers(table), time: Self.t0)
         var started: [(Double, String)] = []
         var last: [String] = []
@@ -207,38 +207,26 @@ struct ActionStageTests {
         #expect(Self.tops(cued) == ["stretch"], "the cue's clip: \(Self.tops(cued))")
     }
 
-    @Test("the product's tables name bundled clips that end by themselves and none picks the breath; each posture of clips its own: the standing one keeps the feet, the seated ones the seat")
-    func recommendedClips() {
-        let table = FigureActionTriggers.recommended, resting = FigureActionTriggers.resting, reading = FigureActionTriggers.reading
-        for t in [table, resting, reading] { #expect(t.missingClips(in: .bundled).isEmpty) }
-        #expect(table.idle.map(\.clip) == [
-            "look_around", "shift_weight", "look_up_sky", "deep_breath", "nod", "shrug", "scratch_head", "shade_eyes", "kick_stone", "stretch",
-        ])
-        #expect(table.cues == [.focusEnded: "stretch", .longSeated: "scratch_head"])
-        // The seated tables (10 November 2026): only gestures right for a seated figure, measured on the ground seat
-        // (GroundSitTests.seatedPicks), so no shift of the weight from foot to foot; no cue (a stretch starts from the stand).
-        for t in [resting, reading] { #expect(t.cues.isEmpty && !t.idle.contains { $0.clip == "shift_weight" }) }
-        let product = FigurePostureTriggers.recommended
-        #expect(product.table(for: "standing") == table && product.table(for: "resting") == resting && product.table(for: "reading") == reading)
-        #expect(product.table(for: "walking") == nil && product.table(for: "running") == nil)
-        #expect(product.clips == Array(Set(table.clips + resting.clips + reading.clips)).sorted())
-        #expect(product.longSeatedSeconds == 25 * 60)
-        // Roger, 9 November 2026 ("不够在手机里活动度"): standing picks within 1–3 s, then after 3–8 s of the breath; the seated
-        // postures calmer, at the pace the main line gave resting.
-        #expect(table.firstWait == 1...3 && table.idleWait == 3...8)
-        for t in [resting, reading] { #expect(t.firstWait == 2...5 && t.idleWait == 5...12) }
-        for t in [table, resting, reading] {
-            // Not the breath, which shows nothing.
-            #expect(!t.idle.contains { $0.clip == "idle_breathe" })
-            #expect(t.firstWait.map { $0.upperBound <= 5 } == true && t.idleWait.upperBound <= 12, "a glance sees a pick")
+    @Test("every product table's clips that are bundled end by themselves and where they began; none picks the breath; the standing ones keep the feet, the seated ones the seat")
+    func productClips() {
+        var standingClips: Set<String> = [], seatedClips: Set<String> = []
+        for cell in FigurePackCell.all {
+            let tables = FigurePacks.product.triggers(for: cell)!
+            standingClips.formUnion(tables.table(for: "standing")!.idle.map(\.clip))
+            seatedClips.formUnion(tables.table(for: "resting")!.clips + tables.table(for: "reading")!.clips)
+            for posture in ["standing", "resting", "reading"] {
+                // Not the breath, which shows nothing.
+                #expect(!tables.table(for: posture)!.idle.contains { $0.clip == "idle_breathe" }, "\(cell) \(posture)")
+            }
         }
         // No standing clip of the whole body in a seated table: the stage would refuse it (`keepsSeat`), and the table does not ask.
         let seat = FigureClipLibrary.bundled["sit_ground_idle"]!
-        for name in Set(resting.clips + reading.clips).sorted() {
-            #expect(FigureActionStage.keepsSeat(FigureClipLibrary.bundled[name]!, over: seat), "\(name) keeps the seat")
+        for name in seatedClips.sorted() {
+            guard let clip = FigureClipLibrary.bundled[name] else { continue }   // lane A's seated clips (PacksTests.everyClipIsBundled)
+            #expect(FigureActionStage.keepsSeat(clip, over: seat), "\(name) keeps the seat")
         }
-        for name in Set(table.idle.map(\.clip) + resting.idle.map(\.clip) + reading.idle.map(\.clip)).sorted() {
-            let clip = FigureClipLibrary.bundled[name]!
+        for name in standingClips.union(seatedClips).sorted() {
+            guard let clip = FigureClipLibrary.bundled[name] else { continue }
             // A pick that held a loop would hold the figure in it for good: the posture program releases only its own hold.
             #expect(clip.loop == nil, "\(name) ends by itself")
             var stage = FigureActionStage(program: .clip(name), time: Self.t0)
@@ -247,28 +235,19 @@ struct ActionStageTests {
         }
     }
 
-    @Test("an older body's tables: calmer standing picks without the kick and the stretch, the near hand never asked for, the seats' tables as they are")
+    @Test("the older man's cells: calmer, his near hand (the cane's) never asked for, no stretch (the cane would swing off the ground)")
     func olderTables() {
-        let older = FigureActionTriggers.older
-        #expect(older.missingClips(in: .bundled).isEmpty)
-        #expect(older.idle.map(\.clip) == ["look_around", "shift_weight", "deep_breath", "look_up_sky", "nod", "scratch_head", "shade_eyes", "shrug"])
-        #expect(older.cues == [.focusEnded: "deep_breath", .longSeated: "scratch_head"] && older.idleWait == 4...10 && older.firstWait == 1...3)
-        // The older man holds his cane in the near hand: no pick reaches with it (an IK target on hand0); a near-hand swap (the
-        // shrug's open palm) is dropped while the hand holds the cane (the player's `holds`).
-        for name in older.clips + FigureActionTriggers.resting.clips + FigureActionTriggers.reading.clips where name != "stretch" {
-            let clip = FigureClipLibrary.bundled[name]!
-            #expect(clip.loop == nil, "\(name) ends by itself")
-            #expect(clip.ik[.hand0] == nil, "\(name) reaches with the near hand")
+        for cell in FigurePackCell.all where cell.age == .old {
+            let tables = FigurePacks.product.triggers(for: cell)!
+            let standing = tables.table(for: "standing")!
+            #expect(!standing.clips.contains("stretch") && !standing.clips.contains("hands_on_knees"), "\(cell): \(standing.clips)")
+            #expect(standing.idleWait.lowerBound >= 4, "\(cell): calmer")
+            // The older man holds his cane in the near hand: no pick reaches with it (an IK target on hand0).
+            for name in tables.clips {
+                guard let clip = FigureClipLibrary.bundled[name] else { continue }   // cane_rest, seat_yawn, seat_doze: lane A
+                #expect(clip.ik[.hand0] == nil, "\(name) reaches with the near hand")
+            }
         }
-        let product = FigurePostureTriggers.recommended
-        #expect(product.forAge("old") == .older && product.forAge("young") == product && product.forAge(nil) == product)
-        #expect(FigurePostureTriggers.older.table(for: "standing") == older)
-        // (reading and resting sit on the ground: the seat-safe picks, not the standing ones the stage would refuse)
-        #expect(FigurePostureTriggers.older.table(for: "reading") == .reading)
-        #expect(FigurePostureTriggers.older.table(for: "resting") == .resting)
-        // Tables other than the product's are kept as they are, whatever the age.
-        let one = FigurePostureTriggers.standing(.resting)
-        #expect(one.forAge("old") == one)
     }
 
     @Test("idle draws: seeded, within the wait, by weight, never the same clip twice in a row while there is another")
@@ -307,6 +286,24 @@ struct ActionStageTests {
             #expect(one.pick(at: due) == "nod")
             one.rearm(at: due + 1)
         }
+        // A first pick (a walking stop's gesture) comes first, then the draws as before, never it twice in a row.
+        let first = FigureActionTriggers(idleWait: 1...2, idle: [.init("a"), .init("b")], firstPick: "a")
+        var forced = FigureIdleSchedule(triggers: first, seed: 9, time: 0)
+        var drawn: [String] = []
+        for _ in 0..<6 {
+            let due = forced.due!
+            drawn.append(forced.pick(at: due)!)
+            forced.rearm(at: due + 1)
+        }
+        #expect(drawn == ["a", "b", "a", "b", "a", "b"], "\(drawn)")
+        #expect(first.clips == ["a", "a", "b"])
+        // A new table keeps the wait under way and the last pick (a new cell on the same stage).
+        var retabled = FigureIdleSchedule(triggers: table, seed: 9, time: 100)
+        let due = retabled.due!
+        let other = FigureActionTriggers(idleWait: 50...60, idle: [.init("x"), .init("y")])
+        retabled.retable(other)
+        #expect(retabled.due == due && retabled.triggers == other)
+        #expect(["x", "y"].contains(retabled.pick(at: due)!))
     }
 
     // MARK: - A posture with the trigger table (the product's standing figure, 4 November 2026)
@@ -325,7 +322,7 @@ struct ActionStageTests {
 
     @Test("standing with the table: the breath held, a pick over it after each wait, the breath alone again between picks")
     func standingPicks() {
-        let table = FigureActionTriggers.recommended
+        let table = PacksTests.standing
         var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
         #expect(stage.engine.options.idle == FigureActionStage.standingIdle, "the layered idle on a standing hold")
         var picks: [(start: Double, clip: String)] = []
@@ -376,10 +373,12 @@ struct ActionStageTests {
 
     @Test("cues on a posture: the stretch at a session's end over the breath, then the breath; each hold takes only its own cue")
     func postureCues() {
-        let table = FigureActionTriggers.recommended
+        let table = PacksTests.table("standing", energy: .low)
         var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
         Self.play(&stage, seconds: 2)
-        #expect(stage.accepts(.focusEnded) && !stage.accepts(.longSeated), "a standing hold: the session's end, not the long seat")
+        #expect(stage.accepts(.focusEnded) && stage.accepts(.energyReported), "a standing hold: the session's end and the check-in's tell")
+        #expect(!FigureActionStage(program: .posture(Self.breathing, triggers: PacksTests.standing), time: Self.t0).accepts(.energyReported),
+                "steady has no tell: the table names none")
         stage.cue(.focusEnded)
         Self.play(&stage, seconds: 0.2)
         #expect(Self.tops(stage) == ["stretch"], "\(Self.tops(stage))")
@@ -389,8 +388,49 @@ struct ActionStageTests {
         #expect(abs(stage.groundDistance) < 2, "the feet where they were: \(stage.groundDistance) px")
         #expect(!FigureActionStage(program: .posture(Self.breathing), time: Self.t0).accepts(.focusEnded), "no table, no cue")
         let seated = FigureActionStage(program: .posture(PostureManifestTests.sitting, triggers: table), time: Self.t0)
-        #expect(seated.accepts(.longSeated) && !seated.accepts(.focusEnded), "a seated hold: the long seat, not a stretch from the seat")
+        #expect(seated.accepts(.energyReported) && !seated.accepts(.focusEnded), "a seated hold: the tell, not a stretch from the seat")
         #expect(!FigureActionStage(program: .clip("wave"), time: Self.t0).accepts(.focusEnded))
+        // The check-in's tell over the stand: the yawn at once, then the breath.
+        var told = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
+        Self.play(&told, seconds: 0.5)
+        told.cue(.energyReported)
+        Self.play(&told, seconds: 0.2)
+        #expect(Self.tops(told).contains("yawn"), "the tell: \(Self.tops(told))")
+    }
+
+    @Test("a new cell's table on the same clips plays on in place: the hold, the pick under way and the wait kept, the next pick from the new table")
+    func tableChangesInPlace() throws {
+        let fine = PacksTests.standing, tired = PacksTests.table("standing", energy: .low)
+        var stage = FigureActionStage(program: .posture(Self.breathing, triggers: fine), time: Self.t0)
+        var picked: String?
+        for frame in 1...(30 * 60) where picked == nil {
+            stage.advance(to: Self.t0 + Double(frame) / Self.fps)
+            picked = Self.tops(stage).first { $0 != "idle_breathe" }
+        }
+        let pick = try #require(picked)
+        Self.play(&stage, seconds: 0.5)
+        let before = stage.engineNow().joints()
+        let changed = stage.change(to: Self.breathing, triggers: tired)
+        #expect(changed && stage.program == .posture(Self.breathing, triggers: tired))
+        #expect(Self.tops(stage).contains(pick), "\(pick) plays on")
+        #expect(stage.engineNow().joints() == before, "nothing moves at the change")
+        // The same table again changes nothing; a seat's clips are not this stand's.
+        let again = stage.change(to: Self.breathing, triggers: tired)
+        let toSeat = stage.change(to: PostureManifestTests.groundRest, triggers: PacksTests.resting)
+        #expect(again && !toSeat)
+        var later: [String] = [], last: [String] = Self.tops(stage)
+        Self.play(&stage, seconds: 90) { _, s in
+            let tops = Self.tops(s)
+            for name in tops where !last.contains(name) && name != "idle_breathe" { later.append(name) }
+            last = tops
+        }
+        let tiredPicks = Set(tired.idle.map(\.clip))
+        #expect(!later.isEmpty && later.allSatisfy(tiredPicks.contains), "the new table's picks: \(later)")
+        // A left stage takes no new table.
+        stage.leave()
+        Self.play(&stage, seconds: 0.1)
+        let afterLeaving = stage.change(to: Self.breathing, triggers: fine)
+        #expect(!afterLeaving)
     }
 
     @Test("quiet: nothing picked or cued while a change's blend draws the stage, a whole wait after it; after a gap, a wait from the return")
@@ -460,7 +500,7 @@ struct ActionStageTests {
 
     @Test("leaving a posture with the table: a pick still playing is cut, nothing more is picked or cued, the figure soon stands")
     func leavingCutsThePick() throws {
-        let table = FigureActionTriggers.recommended
+        let table = PacksTests.standing
         var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
         var picked: String?
         for frame in 1...(30 * 120) where picked == nil {
@@ -483,22 +523,42 @@ struct ActionStageTests {
         #expect(quiet, "nothing is picked after the posture is left")
     }
 
-    @Test("cues: a focus session's end once, from its end and only soon after it; a long seated stretch once per stretch")
+    @Test("cues: a focus session's end once, from its end and only soon after it")
     func cues() {
-        var d = FigureCueDetector(longSeatedSeconds: 60)
-        #expect(d.observe(time: 0, focusEnd: nil, seated: false).isEmpty, "no session yet: no end")
-        #expect(d.observe(time: 1, focusEnd: nil, seated: true).isEmpty)
-        #expect(d.observe(time: 30, focusEnd: nil, seated: true).isEmpty)
-        #expect(d.observe(time: 61, focusEnd: nil, seated: true) == [.longSeated])
-        #expect(d.observe(time: 90, focusEnd: nil, seated: true).isEmpty, "once per stretch")
-        #expect(d.observe(time: 90.5, focusEnd: 91, seated: false).isEmpty, "before the end")
-        #expect(d.observe(time: 91, focusEnd: 91, seated: false) == [.focusEnded])
-        #expect(d.observe(time: 92, focusEnd: 91, seated: false).isEmpty, "once per end")
-        #expect(d.observe(time: 100, focusEnd: 91, seated: true).isEmpty)
-        #expect(d.observe(time: 161, focusEnd: 91, seated: true) == [.longSeated], "a new stretch")
-        #expect(d.observe(time: 300, focusEnd: 200, seated: false).isEmpty, "an end seen long after it is not cued")
-        #expect(d.observe(time: 405, focusEnd: 400, seated: false) == [.focusEnded], "a later session's end, within the window")
-        #expect(d.observe(time: 406, focusEnd: .nan, seated: false).isEmpty)
+        var d = FigureCueDetector(focusEndWindow: 10)
+        #expect(d.observe(time: 0, focusEnd: nil).isEmpty, "no session yet: no end")
+        #expect(d.observe(time: 90.5, focusEnd: 91).isEmpty, "before the end")
+        #expect(d.observe(time: 91, focusEnd: 91) == [.focusEnded])
+        #expect(d.observe(time: 92, focusEnd: 91).isEmpty, "once per end")
+        #expect(d.observe(time: 300, focusEnd: 200).isEmpty, "an end seen long after it is not cued")
+        #expect(d.observe(time: 405, focusEnd: 400) == [.focusEnded], "a later session's end, within the window")
+        #expect(d.observe(time: 406, focusEnd: .nan).isEmpty)
+    }
+
+    @Test("energyReported: once per new check-in within its window, never for an old one, never for the same one twice")
+    func energyReportedCue() {
+        var d = FigureCueDetector(focusEndWindow: 10, energyReportWindow: 30)
+        #expect(d.observe(time: 0, focusEnd: nil, energyReport: nil).isEmpty, "no report: no tell")
+        // An old check-in (Home opened an hour after it): never, and not later either.
+        #expect(d.observe(time: 3_600, focusEnd: nil, energyReport: 0).isEmpty)
+        #expect(d.observe(time: 3_601, focusEnd: nil, energyReport: 0).isEmpty)
+        // A new one, seen 4 s after it was made: once.
+        #expect(d.observe(time: 3_700, focusEnd: nil, energyReport: 3_696) == [.energyReported])
+        for k in 1...300 { #expect(d.observe(time: 3_700 + Double(k) / 30, focusEnd: nil, energyReport: 3_696).isEmpty) }
+        // The reading becomes a prediction (nil), then the same report again: not again.
+        #expect(d.observe(time: 3_720, focusEnd: nil, energyReport: nil).isEmpty)
+        #expect(d.observe(time: 3_721, focusEnd: nil, energyReport: 3_696).isEmpty)
+        // A report made after the frame's time (a clock behind) waits until its moment, then counts.
+        #expect(d.observe(time: 4_000, focusEnd: nil, energyReport: 4_002).isEmpty)
+        #expect(d.observe(time: 4_002.5, focusEnd: nil, energyReport: 4_002) == [.energyReported])
+        // At the window's edge and past it.
+        #expect(d.observe(time: 5_030, focusEnd: nil, energyReport: 5_000) == [.energyReported])
+        #expect(d.observe(time: 6_030.5, focusEnd: nil, energyReport: 6_000).isEmpty)
+        #expect(d.observe(time: 6_100, focusEnd: nil, energyReport: .infinity).isEmpty)
+        // With a session's end in the same frame, both.
+        #expect(Set(d.observe(time: 7_005, focusEnd: 7_000, energyReport: 7_001)) == [.focusEnded, .energyReported])
+        // The default windows.
+        #expect(FigureCueDetector().focusEndWindow == 10 && FigureCueDetector().energyReportWindow == 30)
     }
 
     // MARK: - Cost
@@ -570,7 +630,7 @@ struct ActionStageTests {
 
     @Test("at a tick's own time the stage borrows its engine, between ticks it advances a copy: both draw what engineNow() draws")
     func borrowedEngineMatchesCopy() {
-        let programs: [FigureActionStage.Program] = [.clip("step_forward"), .director, .triggers(.recommended), .posture(Self.breathing)]
+        let programs: [FigureActionStage.Program] = [.clip("step_forward"), .director, .triggers(PacksTests.standing), .posture(Self.breathing)]
         for program in programs {
             var stage = FigureActionStage(program: program, states: FigureStates.bundled, stripTolerance: 3, time: Self.t0)
             for k in 1...90 {

@@ -70,7 +70,9 @@ struct FigureBodyRenderingTests {
         let old = try #require(SceneFigureBody.bundled("old"))
         #expect(old.isComplete && old.body.age == "old" && old.body.imageKeys.contains("cane"))
         let source = try #require(FigurePoseSources.source(for: old.body) as? RigPoseSource)
-        #expect(source.triggers == FigurePoseSources.triggers?.forAge("old") && source.triggers?.table(for: "standing") == .older)
+        #expect(source.packs == FigurePoseSources.packs && source.cell(Self.request(posture: .standing, time: 2_000)).age == .old)
+        #expect(source.triggers(for: Self.request(posture: .standing, time: 2_000))?.table(for: "standing")
+                == FigurePacks.product.triggers(for: FigurePackCell(age: .old, energy: .steady))?.table(for: "standing"))
         let pose = source.pose(for: Self.request(posture: .standing, time: 2_000))
         #expect(pose.parts.contains { $0.image == "cane" })
     }
@@ -81,7 +83,7 @@ struct FigureBodyRenderingTests {
         #expect(middle.isComplete && middle.body.age == "middle" && middle.body.imageKeys.contains("skirt"))
         #expect(SceneFigureBody.resolved(family: FigureBodyCatalog.referenceFamily, age: .middle, catalog: .bundled)?.body.id == "middle")
         let source = try #require(FigurePoseSources.source(for: middle.body) as? RigPoseSource)
-        #expect(source.triggers == FigurePoseSources.triggers?.forAge("middle"))
+        #expect(source.packs == FigurePoseSources.packs && source.cell(Self.request(posture: .standing, time: 2_000)).age == .middle)
         for posture in [Posture.walking, .standing, .resting] {
             let images = source.pose(for: Self.request(posture: posture, time: 2_000)).parts.compactMap(\.image)
             let skirt = try #require(images.firstIndex(of: "skirt"), "\(posture)")
