@@ -593,7 +593,7 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    width and never goes under the ground: the coat hangs from the hip as far as that takes (`skirtDip`), and what is left lifts the
    coat (a few hundredths). Checks: `CoatTests` (the lowering, seat and rise on four slopes; a sweep of hip heights, leans and
    thighs with the feet on the ground) and, in the lab, a sweep and a scan of every clip on every slope. Open and small: under
-   the belt, in the squeezed seat, up to some 200 px squared of cloth is turned over where the pelvis leans against the hung coat
+   the belt, in the squeezed seat, up to some 100 px squared of cloth is turned over where the pelvis leans against the hung coat
    (hidden by the hip part); the coat's top front corner on 18 degrees sits below the slope's line (under the thigh). Recommended:
    the coat's front and back panels as two layers (`skirt_front`, `skirt_back`) from the illustrator, which would let the pooled hem
    be painted. Open: the older man's far arm and cane switch pose at the walk-run change, not blended.

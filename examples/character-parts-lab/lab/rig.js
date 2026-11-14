@@ -1038,8 +1038,9 @@ function bones(J) {
       const pooled = A => { const Cc = w * tan * A;
         return (x, y) => [J.hip.x + A * (x - restHip.x), J.hip.y - dp * (1 - Dv) + Dv * (y - restHip.y) + Cc * (x - restHip.x)]; };
       hungF = pooled(1); hungB = pooled(Ab);
-      // the skirt's top (the pelvis's map, squeezed the same way: the cloth under the belt keeps its order down to the hung coat)
-      if (Dv < 1) skT = (x, y) => b.pelvis(x, restHip.y - dp * (1 - Dv) + Dv * (y - restHip.y));
+      // the skirt's top (the pelvis's map, squeezed the same way but about the hip, so its top row stays under the belt: the hung coat is
+      // the squeezed top shifted down by dp (1 - Dv), and the cloth between keeps its order)
+      if (Dv < 1) skT = (x, y) => b.pelvis(x, restHip.y + Dv * (y - restHip.y));
     }
   }
   // A long coat is cloth, not a board on the thigh (see FigureSkin): once the hips are down towards the ground (seated: 0 above 1.7 units,

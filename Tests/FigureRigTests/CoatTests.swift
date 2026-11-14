@@ -14,7 +14,7 @@ struct CoatTests {
     /// Lab units: a quarter of one over the ground is the longest tail, a few thousandths the rounding.
     static let tolerance = 0.003
     /// A flipped cell's share of the skirt that may remain (PSD px squared): the cloth bunched under the belt, hidden by the hip part.
-    static let flipped = 250.0
+    static let flipped = 120.0
 
     /// What the skirt does in one pose.
     struct Look {

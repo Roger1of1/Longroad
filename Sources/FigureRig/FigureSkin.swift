@@ -447,7 +447,7 @@ struct FigureSkin {
                 hungFront = pooled(1)
                 hungBack = pooled(tail)
                 if squeeze < 1 {   // the pelvis's map after the same squeeze of the rest pose
-                    let m = skirtTop, shift = (K.restHip.y - pivot) * (1 - squeeze)
+                    let m = skirtTop, shift = K.restHip.y * (1 - squeeze)   // about the hip: the top row stays under the belt
                     skirtTop = RigAffine(a: m.a, b: m.b, c: m.c * squeeze, d: m.d * squeeze, tx: m.tx + m.c * shift, ty: m.ty + m.d * shift)
                 }
             }
