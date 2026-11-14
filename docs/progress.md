@@ -23,8 +23,49 @@
 > pages in one anatomy and the scene Home behind a Beta-only switch; Roger approved the direction that day, and his three
 > points are in (the notes tied to the picture, a calm figure, the art brief; SceneRendering 3.22.0). Green on Linux, not run
 > on a Mac, not on the work branch. One finding is open and being fixed before the Mac round (14 November: the resting seat
-> of the grown-up and the older man on steep ground, wrong since 3.19.0). See the first two sections below, D-UI-19 and
-> D-UI-20.
+> of the grown-up and the older man on steep ground, wrong since 3.19.0). See the sections below, D-UI-19 and D-UI-20.
+>
+> **14 November 2026: the figure's actions are being reworked as animation** (Roger: the seat cuts through the model, the actions
+> are stiff, a puppet): see the first section below. The Mac round waits for it.
+
+## The figure as our own animation (14 November 2026, branch `claude/product-v3` and its lanes)
+
+**Roger, 14 November 2026, after looking at the seat and the new actions:** "这个姿势还是穿透模型了，你要深度理解每个部位的作用，适当补充
+（隐藏）一些部位来让动画动作变得丝滑。现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做", and then: "主要是你要修补（隐去）一些
+根据特定动作儿发生的细节，这要你完全理解人物与动作。目前这个还是像木偶一样". So the figure's actions are reviewed as an animator
+would: frame by frame at the phone's scale, on every body and slope, and what an action brings out is repaired or hidden.
+
+**How it is judged.** The lead renders what Release draws (the probe's `export-home`, `render_scene_screen.py`) as films at
+0.1-0.2 s and 2x close-ups, and sorts what it finds: A, what was underneath and is now in the open (a painted shadow, a line, a
+belt, the hips under a hem); B, joints at deep bends; C, contacts and props (the seat on the ground, a hand on a knee or the
+ground, the cane, the book); D, cloth (the coat, the long coat's skirt, the scarf); E, motion (blocks that move together, no weight,
+no curve in the spine, holds that are dead). Rules in the rig, driven by the pose, are preferred to keys in one clip.
+
+| In so far | What | Commit |
+|---|---|---|
+| The review tool | `render_scene_screen.py` draws the reading figure's book, as the app does. Without it the lead's sheet of 14 November judged the reading seat with empty hands and called it fine; it is not (below). | `dbb1a6f0` |
+| A, the child's coat | The illustrator painted the near arm's shadow into the coat; when the arm leaves that place (the walk's back swing, the run, every seat) it stayed behind as a stain. `tools/watercolor-art/fill_coat_shadow.py` lifts it out with her own flat coat wash (her outline, edge and alpha kept; NumPy only), `build_figure_parts.py` applies it to the reference `torso` when it builds the app's part, `figure-parts.json` records the part as interim, and the art brief asks her for the coat painted evenly under the arm ([parts-v2-spec](ui-artist/parts-v2-spec.md), "Coat painted under the arm"). Only `figure-part-torso.png` moved; the alpha is unchanged, so no pose digest or seam moves. The lab's own stand-ins and the widget banks still show the old coat (the banks until the next bake). | `b1492c9a` |
+
+**In progress (three lanes; the lead reviews each by eye before it merges).**
+- `claude/v3-figure-calm`: the resting hands on the knees on all three bodies and four slopes and the seat's gate on three bodies
+  are accepted (`493c1c25`, to be merged). Next: the grown-up's long coat as cloth (the skirt hangs from the hips, its hem on the
+  ground, no shards in the lowering and the rise, no dark ellipse under the hem), the elbow that rises behind the back when a
+  hand goes to the ground, the older man's cane with its tip pinned ahead of his feet through the lowering, the seat and the rise,
+  and his knees more open on the steeper slopes.
+- `claude/v3-figure-motion`: the ground seat's lowering and rise are choreographed anew from sheets (`tools/choreo.js`; a look
+  down, the hips back and down with a curve in the spine, a hand to the ground before the hips, a landing with a give, the hands
+  to the knees at different times; the rise with the weight over the feet first). Accepted in structure (`9b1bddab`); it merges
+  after it carries the other lane. Next: the reading seat on three bodies with a book that reads as a book (the app's book is a
+  6 px tick on the phone), then the picks (a look around, a shift of weight, a glance up, a deep breath) with the eyes leading and
+  the body following.
+- Then: the walk's and the run's details on three bodies (the armhole line, the grown-up's belt under the arm, the run's hump at
+  the back).
+
+**Open findings of the lead's audit (child unless said; frames in the lead's scratchpad, to be replaced by before/after media
+at integration).** Reading: the book; the grown-up's far forearm standing out as a block; the older man's face under the scarf's
+collar and the book at his mouth. Seats of the grown-up and the older man: as listed under the first lane. Picks: `shift_weight`
+cannot be seen at the phone's scale; `look_around` tips head, chest and hips as one board; `read_glance_up` moves the head only.
+**The Mac round waits for this section to say the lanes are merged.**
 
 ## Product v3 after Roger's look: the direction approved, his three points taken in (13 November 2026, branch `claude/product-v3`)
 
@@ -47,7 +88,8 @@ slopes.** Looking at the hand-over fix on the other bodies at the phone's scale 
 (`sit_ground_idle`) is wrong where the ground is steep: the grown-up has a fan of strips behind the shoulder on the gentle slope,
 the arms folded across the body on the uphill one, and on the steep one the near upper arm pointing forward at shoulder height
 with no hand on it; the older man has a fringe at the elbow on the uphill slope and at the back of the upper arm on the steep one.
-The child is clean on every slope, and reading is fine on every body. This is in Release since it draws the three bodies by the
+The child is clean on every slope. (Reading was called fine here on 14 November; that was wrong, the sheet was drawn without the
+book: see the section above.) This is in Release since it draws the three bodies by the
 morning's age (SceneRendering 3.19.0, 11 November); the contact sheet of that day showed the gentle slope only and the probe's seam
 check gated the child only. Pictures before the fix (rows: the child, the grown-up, the older man; columns: 0°, 5°, 11°, 18°;
 the steady seat 2 s after a cold start, drawn by `render_scene_screen.py` at the phone's scale):

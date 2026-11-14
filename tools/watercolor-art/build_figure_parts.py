@@ -52,6 +52,12 @@ Feet: the lowest row of ink (alpha over 40) of each shoe, at the mean x of that 
 on passes midway between them, where the five-piece figure stood (its `feet`). The drawn pose's origin is the point of that
 ground under the hip, as the walk's is (FigureRig's `FigureOrigin`, 30 October 2026).
 
+Interim (14 November 2026): the reference figure's `torso` is built from her part with the near arm's shadow lifted out of the coat
+(tools/watercolor-art/fill_coat_shadow.py: the wash is her own flat coat colour, her outline and edge are kept, the alpha is
+untouched), because the shadow stays behind when the arm moves (the walk's back swing, the run, the seated postures). The lab's
+`art/torso.png` and `art/original/torso.png` stay hers; the table's `interim` entry says so. Skipped with `--ref` (a revision's own
+parts) and for the other bodies. Remove it when she paints the coat evenly under the arm (docs/ui-artist/parts-v2-spec.md).
+
 Everything is deterministic: the same parts, numpy and Pillow give the same pixels. `--check` compares decoded pixels (so a
 different zlib does not matter) and the two text files byte for byte.
 """
@@ -67,6 +73,9 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fill_coat_shadow  # noqa: E402  (interim: the near arm's baked shadow lifted out of the child's coat)
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -257,7 +266,7 @@ def attachment_art(table, sources, real, boxes, standins, standin_table):
     return out
 
 
-def build(table, sources, attachments=None):
+def build(table, sources, attachments=None, interim=()):
     names = sorted(table["parts"], key=lambda n: table["parts"][n]["layerIndex"])
     if set(names) != set(CASES):
         raise SystemExit(f"expected the 20 parts of FigurePart, found {sorted(names)}")
@@ -265,6 +274,8 @@ def build(table, sources, attachments=None):
     for name in names:
         box = table["parts"][name]["bbox"]
         part = sources[name]
+        if name in interim:
+            part = fill_coat_shadow.repair(part)
         if part.size != (box[2] - box[0], box[3] - box[1]):
             raise SystemExit(f"{name}: image {part.size} does not match its box {box}")
         grid = scaled_grid(box)
@@ -295,6 +306,8 @@ def build(table, sources, attachments=None):
         "parts": parts,
         "attachments": extras,
     }
+    if interim:
+        record["interim"] = {name: fill_coat_shadow.INTERIM[name] for name in sorted(interim)}
     return images, record
 
 
@@ -530,11 +543,13 @@ def main() -> int:
     if args.ref:
         table, sources = read_from_git(args.ref)
         attachments = {}  # a revision's lab folder: the parts only
+        interim = ()
     else:
         folder = args.parts or ROOT / LAB_ART
         table, sources = read_from_folder(folder)
         attachments = attachment_art(table, sources, *read_attachments_from_folder(folder))
-    images, record = build(table, sources, attachments)
+        interim = tuple(fill_coat_shadow.INTERIM)
+    images, record = build(table, sources, attachments, interim)
     if args.check:
         return check(images, record)
 
