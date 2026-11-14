@@ -46,26 +46,33 @@ no curve in the spine, holds that are dead). Rules in the rig, driven by the pos
 | The review tool | `render_scene_screen.py` draws the reading figure's book, as the app does. Without it the lead's sheet of 14 November judged the reading seat with empty hands and called it fine; it is not (below). | `dbb1a6f0` |
 | A, the child's coat | The illustrator painted the near arm's shadow into the coat; when the arm leaves that place (the walk's back swing, the run, every seat) it stayed behind as a stain. `tools/watercolor-art/fill_coat_shadow.py` lifts it out with her own flat coat wash (her outline, edge and alpha kept; NumPy only), `build_figure_parts.py` applies it to the reference `torso` when it builds the app's part, `figure-parts.json` records the part as interim, and the art brief asks her for the coat painted evenly under the arm ([parts-v2-spec](ui-artist/parts-v2-spec.md), "Coat painted under the arm"). Only `figure-part-torso.png` moved; the alpha is unchanged, so no pose digest or seam moves. The lab's own stand-ins and the widget banks still show the old coat (the banks until the next bake). | `b1492c9a` |
 
-**In progress (three lanes; the lead reviews each by eye before it merges).**
-- `claude/v3-figure-calm`: the resting hands on the knees on all three bodies and four slopes and the seat's gate on three bodies
-  are accepted (`493c1c25`, to be merged). Next: the grown-up's long coat as cloth (the skirt hangs from the hips, its hem on the
-  ground, no shards in the lowering and the rise, no dark ellipse under the hem), the elbow that rises behind the back when a
+| C, the resting seat on three bodies | The resting hands lie on the knees on the child, the grown-up and the older man on all four slopes (the hand targets by each body's own proportions, an elbow floor, the seated hip by the pelvis), and the seat's test and the probe's seam check gate all three bodies. This closes the finding of 14 November in the next section as far as the hands go; the grown-up's coat and the older man's cane are below. | `493c1c25` (`claude/v3-figure-calm`) |
+| E, the ground seat's lowering and rise | Choreographed anew from sheets (`examples/character-parts-lab/tools/choreo.js`, `clips/choreo/`; the old clips frozen): the weight arrives, a look down and a breath, the hips go back and down with a curve in the spine (33 degrees at most where the old one tipped 46 as a plank), the far hand to its thigh, the near hand down in front of the coat to the ground beside the hip before the hips land, a landing with a give, a nod, the hands to the knees at different times, a sigh; the rise with the feet in, the hand pressing, hips first, chest and head after, a balance and a first step. The stand beat moved from the stage into the clips; the scarf's tail falls once it has lost its support. `sit_ground_down` 3.8 s, `sit_ground_up` 2.55 s; seated 4.4 s after the change (4.7), walking again 4.0 s after it (5.3), the child on the gentle slope. | `9b1bddab`, in `5f5a2693` (`claude/v3-figure-motion`) |
+| C, the reader's book | The app drew the book as a shallow V seen edge-on, a 6 px tick on the phone. It is now the back of the near cover with its page edge, held in both hands and tilted to the eyes (SceneRendering's `drawBook` and its Python mirror). Accepted on the child; the grown-up and the older man still hold it wrongly (below). | `5f5a2693` |
+
+**In progress (the lead reviews each lane by eye before it merges).**
+- `claude/v3-figure-calm`: the grown-up's long coat as cloth (the skirt hangs from the hips instead of riding the thigh, its hem on
+  the ground, no shards in the lowering and the rise, no dark ellipse under the hem), the elbow that rises behind the back when a
   hand goes to the ground, the older man's cane with its tip pinned ahead of his feet through the lowering, the seat and the rise,
   and his knees more open on the steeper slopes.
-- `claude/v3-figure-motion`: the ground seat's lowering and rise are choreographed anew from sheets (`tools/choreo.js`; a look
-  down, the hips back and down with a curve in the spine, a hand to the ground before the hips, a landing with a give, the hands
-  to the knees at different times; the rise with the weight over the feet first). Accepted in structure (`9b1bddab`); it merges
-  after it carries the other lane. Next: the reading seat on three bodies with a book that reads as a book (the app's book is a
-  6 px tick on the phone), then the picks (a look around, a shift of weight, a glance up, a deep breath) with the eyes leading and
-  the body following.
+- `claude/v3-figure-motion`: the grown-up's and the older man's reading (the book in the open, tilted to the face, the eyes on
+  it), then the picks (a look around, a shift of weight, a glance up, a deep breath) with the eyes leading and the body following.
 - Then: the walk's and the run's details on three bodies (the armhole line, the grown-up's belt under the arm, the run's hump at
   the back).
 
-**Open findings of the lead's audit (child unless said; frames in the lead's scratchpad, to be replaced by before/after media
-at integration).** Reading: the book; the grown-up's far forearm standing out as a block; the older man's face under the scarf's
-collar and the book at his mouth. Seats of the grown-up and the older man: as listed under the first lane. Picks: `shift_weight`
-cannot be seen at the phone's scale; `look_around` tips head, chest and hips as one board; `read_glance_up` moves the head only.
-**The Mac round waits for this section to say the lanes are merged.**
+**Open findings of the lead's review (frames in the lead's scratchpad until the before/after media are made at the end).**
+- The grown-up, lowering, seated and rising: the long coat's skirt breaks into shards and a pointed tail (about 5.5-5.8 s and
+  16.4-16.8 s of the sit script on the uphill slope), balloons over the knee when seated, and the thigh's top shows as a dark
+  ellipse under a hem cut straight in the air; the near upper arm stands up behind the back as a slab while the hand is on the
+  ground.
+- The older man: the cane is flung forward and under the ground line, passes through him to stand behind his back, and passes
+  through him again when he rises; on the steeper slopes his knees reach his chin, so the hands on them read as hands at the mouth.
+- Reading: the grown-up clutches the book upright against his chest and looks past it; the older man's book is hidden between
+  his hands and his chest. The child's horizontal sleeve shows a fringe at its back end at 2x.
+- Picks: `shift_weight` cannot be seen at the phone's scale; `look_around` tips head, chest and hips as one board;
+  `read_glance_up` moves the head only.
+
+**The Mac round waits for this section to say the open findings are closed and the lanes merged.**
 
 ## Product v3 after Roger's look: the direction approved, his three points taken in (13 November 2026, branch `claude/product-v3`)
 
@@ -365,6 +372,55 @@ and held to their measured level: the steep look up (resting, 19.2 s) leaves 2 h
 (the check does not cover flat there). The earlier statement that the probe's check passed on this branch was wrong: the run used the
 default `python3`, whose Pillow does not import under `-I`, so `run.sh` skipped the seam checks (it prints "the seam check skipped",
 which I did not read); the check was run again from a clean build with `/usr/bin/python3` first on the PATH.
+
+**The motion lane (14 November 2026, branch `claude/v3-figure-motion`, from `claude/product-v3`; Roger: "这个姿势还是穿透模型了，你要深度理解每个部位的作用 …
+现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做", then "主要是你要修补（隐去）一些根据特定动作而发生的细节 … 目前这个还是像木偶一样").**
+The model's integrity in the seat (parts through parts, the coat, the cane) is the lane `claude/v3-figure-calm`'s; this one is the
+motion. *Seen on the child's filmstrip before:* nine identical standing frames from the stop to the first 0.8 s of the lowering, and
+as many after the landing; the stop inside one 0.2 s step; a squat on the toes with the torso a 46-degree plank (pelvis 30, chest
+16) and both arms hanging; the hand reaching the ground as the hips already fell; no weight at the landing; the face never changing;
+even timing; and 4.2 s from the stop to the seat, 5 to 6 s from the seat to the first step. *Now* (`clips/choreo/*.choreo.json`, the
+beats and every key; `tools/choreo.js` compiles them, since the beat sheets of `motion.js` start standing or seated gestures and
+cannot start from the stand and end on the ground with ground-space targets): `sit_ground_down` 3.8 s, the clip starts as soon as the
+stride has stopped (`standBeat` 0.8 s to 0), and holds the beat itself: 0-0.5 the weight arrives (a 0.05 dip of the hips, the near arm
+a few frames behind it, the far arm later), 0.3-0.95 the head and eyes go down to the ground beside the feet, a breath out, the back
+foot steps up, 0.95-1.15 a wind-up (a small lean, the near arm gathers back, the far arm goes forward to the knee), 1.15-2.0 the knees
+give and the hips go back and down together while the spine curves (pelvis 20, chest 13.5, the chest 0.1 s behind the pelvis, the neck
+and the head after it, the head held up: 33 degrees over the vertical at the most) and the near arm swings back and down early,
+2.0-2.6 the hand lands (0.3 s before the hips, which is as early as the arm's reach allows: the shoulder stays higher than the arm
+reaches until the hips are within about 0.4 of the ground) and takes weight as the hips sink, 2.6 the landing gives (the chest folds
+and comes back), 2.85 the head nods, the feet slide out, 3.0-3.7 the back leans to its line, the near hand goes to its knee and the far
+hand 0.3 s later, one sigh (the eyes half closing). `sit_ground_up` 2.55 s (3.3 s): look ahead, the feet come in, the near hand goes
+down and presses 0.5 s before the hips leave it, the hips rise first, the chest 0.1 s later, the head last, the hand lifts as the legs
+straighten, a balance (a small sway and a lifted head); the first step follows after the new `FigureActionStage.stepOffBeat`, 0.25 s
+(was the 0.8 s `standBeat`). Child, gentle slope, seconds from the posture change (`report-transitions`): stop 0.6, then the lowering
+at once, hips on the ground 3.2, seated 4.4 (was 4.7: 0.6 + 0.83 + 3.3 and the hips on the ground at 4.0); resting to walking: risen
+2.6 (3.3), stands 0.33 (0.87), the walk's rig alone 4.0 (5.3). The same table for the other bodies and slopes: the seat at 4.4 to 5.6
+(4.7 to 5.9), the walk's rig 3.8 to 4.4 (5.0 to 5.8). The largest leg or torso step in a frame is unchanged by the lane (the stop's
+last step, 52 to 97 px against the walk's own 52 to 84; resting to walking on steep 119 to 153 px, the player's own start step).
+*The scarf's tail:* the back's line is the chest's axis, a board: with the chest leaning 30 degrees all three segments lay straight along
+it, and the springs (half-life 0.24 s, the tip 0.38 s) are slow for a tail that has lost its support, so they stayed out for half a second
+after the chest straightened. A segment that hangs more than 12 degrees further out than its target now falls with a half-life up to 0.5
+shorter (`lab/rig.js` `SCARF.fall*`, `ScarfModel.fallingHalfLife`; only the action player asks for it, so the walk and the run are bit
+for bit as they were). A sag of the lower segments off a far-leaning back was tried first and dropped: it kinked the tail (2,300 °/s²
+against the chest's 1,200: `test_scarf.js`). *Moved:* `sit_ground_down.json`, `sit_ground_up.json` (the old ones frozen in
+`docs/specs/ui-mocks/actions/tuning-examples/sources/`), the lab's `test_player.js` `player` fingerprint (the walk, meshes, metrics
+and run did not move), the lab goldens `lab-clip-poses.json`, `lab-director.json` and the four `lab-character-*.json`, the Release digests
+`moving resting`, `moving reading`, `home resting 20 s` and `home reading 45 s` (`moving standing`, `home standing 20 s`, every still,
+the walk, the run, the stretch and the body change did not), `FigureBodyFit.measured["old"].reach` 1.082 to 0.966 (the older man's rise
+plants his cane less far ahead; the largest reach, the grown-up's 1.240, sets the layout, so nothing moves), `CalmFigureTests` and the
+probe's `checkCalm` (the beats), and the probe's seam windows in `run.sh` (tied to the new timeline: the lowering's deepest part
+5.2-7.1 s, the hand-over 6.9-8.1 s at 240 Hz and 7.4-8.8 s at 30 fps, the seat at rest 10.5-12.3 s, the rise 53.5-55.2 s at 240 Hz).
+SceneRendering stays 3.22.0. Media: `docs/specs/ui-mocks/figure-natural/` (README, "Sitting down and rising, old against new").
+*Still wrong, plainly:* the near hand reaches the ground only 0.3 s before the hips (geometry: the arm is shorter than the shoulder is
+high until the hips are within 0.4 of the ground; a hand on the knee through the squat would be the way to make it lead sooner), the
+seated hold after the landing is the other lane's `sit_ground_idle` (the figure is nearly still in it apart from the breath), the
+lowering's fast part is the hips' fall from 1.3 to 2.0 s and its speed is even, and the audit's note on the near hand's course at the
+fade into the lowering (score 1.6, 19 px per frame) stays. On 18° the near forearm leaves 2 hole px open in 3 poses in the last frames of the crossfade into the seat (8.0 s;
+the old lowering left 1, 8x zoom: not visible): the probe's 30 fps hand-over window is held to 2 hole px for it, not cured (moving the clip's end,
+its fade or its keys only moved the frames; the cause is not found). The rise's hips stay as far back as the old rise's until the push
+(rocked further forward at that moment the knees fold past what the strips draw cleanly: 59 speck px in the far thigh on 11° against 40), so
+the lean and the hand bring the weight forward.
 
 **Checks (Linux, 13 November 2026).** `tools/figure-rig/ci-tests.sh --small-stack`: 516 tests in 91 suites passed. The probe's `check`: all
 passed (it has `checkCalm`: the stop, the beat, the lowering and the step-off on four slopes and three bodies, the cold launch, the

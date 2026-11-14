@@ -859,7 +859,7 @@ function solve(posture, dt, still) {
 // breeze (the action player's option breeze, BREEZE; 10 November 2026): each segment's lift off where it hangs, in a light breeze
 // (trail degrees, never negative: a breeze lifts the tail off the back, it does not press it in), added to the segment's direction
 // after its spring and the back's line; null: none.
-function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze) {
+function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze, falling) {
   const c = cfg || SPRING_DEFAULTS.scarf;
   const knot = fromLocal(chestF, knotLocal);
   if (live) {
@@ -880,7 +880,7 @@ function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze) {
   const pts = [knot], angs = [];
   for (let i = 0; i < 3; i++) {
     // (the back holds a lagging segment too: a chest that leans faster than the tail follows pushes it along)
-    const d = smax(live ? spring(Ss.seg[i], targets[i], c.halfLife * (1 + c.lag * i), dt) : targets[i], back, SCARF.soft) + (live && breeze ? breeze[i] : 0);
+    const d = smax(live ? spring(Ss.seg[i], targets[i], (falling ? scarfHalfLife : (h => h))(c.halfLife * (1 + c.lag * i), Ss.seg[i].x - targets[i]), dt) : targets[i], back, SCARF.soft) + (live && breeze ? breeze[i] : 0);
     const ang = -(d + 90) * D2R;   // the direction (radians, y up): straight down at 0, back (-x) at +90
     angs.push(ang); pts.push(add(pts[i], { x: Math.cos(ang) * tailLen / 3, y: Math.sin(ang) * tailLen / 3 }));
   }
@@ -889,7 +889,21 @@ function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze) {
 // The scarf's constants: g in rig units per s^2 (9.81 m/s^2 with the reference's 0.85 m leg; tools/run_metrics.js), the velocity's and
 // the acceleration's smoothing (s), the back's line against the chest's axis down (degrees back: the drawn back edge), the clearance
 // kept behind it and the smooth maximum's width (degrees), the drift's phases and the second sine's frequency ratio
-const SCARF = { g: 22.24, velTau: 0.2, accTau: 0.15, back: 4.6, clear: 4, soft: 6, phase: [0.9, 2.4], ratio: 1.618 };
+const SCARF = { g: 22.24, velTau: 0.2, accTau: 0.15, back: 4.6, clear: 4, soft: 6, phase: [0.9, 2.4], ratio: 1.618,
+  // 14 November 2026 (Roger: the pose still cuts through the model; the tail stuck out of a leaning back like a board). With the
+  // chest 30 degrees over the vertical the back's line (the chest's axis) holds all three segments straight along it, and after the
+  // chest straightened they stayed out there for half a second, because the springs (half-life 0.24 s, the tip 0.38 s) are slow
+  // for a tail that has lost its support. Now a segment that is more than `fallFrom` degrees further out than its target falls:
+  // its half-life shortens by up to `fall` (over `fallSpan` degrees, smoothly), as a tail does once nothing holds it. Inside the
+  // action player's (the walk solver and the run do not ask for it: they stay bit for bit as they were) and, inside the walk's and the stand's range (under `fallFrom`), it is the old spring to the bit. (A sag of the lower segments off a
+  // far-leaning back was tried and dropped: it kinked the tail, 2,300 degrees/s^2 against the chest's 1,200; test_scarf.js.)
+  fallFrom: 12, fallSpan: 12, fall: 0.5 };
+// A segment's half-life: shorter while it hangs out further than where it is going (a tail dropping under gravity)
+function scarfHalfLife(h, above) {
+  if (!(above > SCARF.fallFrom)) return h;
+  const u = Math.min(1, (above - SCARF.fallFrom) / SCARF.fallSpan);
+  return h * (1 - SCARF.fall * u * u * (3 - 2 * u));
+}
 // The trail angle (degrees from straight down, + back) of a direction vector
 const trailOfVec = p => Math.atan2(-p.x, -p.y) / D2R;
 const REST_TAIL_TRAIL = trailOfVec(restTailDir);
@@ -1731,7 +1745,13 @@ function retargetClip(c, M) {
     const f = M.space[t.space] !== undefined ? M.space[t.space] : M.k;
     map(t.x, v => v * f, f);
     const g = e === 'hip' && t.space !== 'seat' ? M.scale['hip.y'] : f;   // a hip's height above the ground, as hip.y
-    map(t.y, v => v * g, g);
+    if (e === 'hip' && t.space === 'ground') {
+      // A seated hip's height is the pelvis's, not the leg's (see ClipRetarget.clip): the pelvis's ratio when seated (authored 0.5 and
+      // under), the stand's hip ratio standing (1.7 and over), between by ramp
+      const pelvis = M.space.pelvis !== undefined ? M.space.pelvis : g, seated = g > 1.25 * pelvis ? pelvis : g;   // only for a leg over a quarter longer than the pelvis (ClipRetarget.longLeg)
+      const ramp = (x, a, b) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+      map(t.y, v => v * (seated + (g - seated) * ramp(v, 0.5, 1.7)), g);
+    } else map(t.y, v => v * g, g);
   }
   if (out.stage.seat) for (const key of ['x', 'height', 'depth']) out.stage.seat[key] *= M.k;
   delete out.deform;
@@ -2536,11 +2556,50 @@ function createActionPlayer(ART, WALKS, opts) {
     const rel = s.relative === true, need = rel || CLIP_EFFECTORS_V2[e].capture.some(k => s[k] === undefined);
     if (need && !inst.cap[e]) inst.cap[e] = captureOf(e, s.space, org, P, J, s);
     const v = k => rel ? inst.cap[e][k] + (s[k] !== undefined ? s[k] : 0) : s[k] !== undefined ? s[k] : inst.cap[e][k];
-    return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0, rot: s.rot, reach: s.reach, fold: s.fold, eyes: s.eyes };
+    return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0, rot: s.rot, reach: s.reach, fold: s.fold, eyes: s.eyes, space: s.space };
+  }
+  // A hand resting on a leg (14 November 2026, the calm figure's seat; FigureRig's ClipKinematics.resting(onLeg:)): a target on the
+  // thigh or the shin whose arm (reached as reachHand will) would throw its elbow back of straight down by more than MAX_ELBOW_BACK
+  // degrees or fold it sharper than MIN_ELBOW_ANGLE (a knee raised towards the chest, on a long thigh, folds the arm shut and the elbow
+  // out behind the back) is carried round the knee until it lies along the shin, then down the shin: the least carry that holds the
+  // limits, none for a target that already does. Otherwise the strips of the folded limb fan out at the elbow and the shoulder.
+  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 40, RAD = Math.PI / 180;
+  function restingOnLeg(J, i, p, space, tg) {
+    const m = /^(thigh|shin)([01])$/.exec(space || '');
+    if (!m) return p;
+    const leg = J.leg[+m[2]];
+    // How far the arm that reaches pt is inside the limits (degrees; negative: outside): the elbow's angle over its floor and the upper
+    // arm's turn back of straight down under its ceiling. Continuous in the point.
+    const margin = pt => {
+      const T = { ...J, arm: J.arm.map(a => ({ ...a })) };
+      K.armReach(T, i, pt, 1, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
+      const a = T.arm[i], ux = a.shoulder.x - a.elbow.x, uy = a.shoulder.y - a.elbow.y, fx = a.wrist.x - a.elbow.x, fy = a.wrist.y - a.elbow.y;
+      const ex = a.elbow.x - a.shoulder.x, ey = a.elbow.y - a.shoulder.y;
+      const cosElbow = (ux * fx + uy * fy) / Math.max(Math.hypot(ux, uy) * Math.hypot(fx, fy), 1e-9);
+      const angle = Math.acos(Math.max(-1, Math.min(1, cosElbow))) / RAD, back = Math.atan2(-ex, -ey) / RAD;
+      return Math.min(angle - MIN_ELBOW_ANGLE, MAX_ELBOW_BACK - back);
+    };
+    if (margin(p) >= 0) return p;
+    const thigh = { x: leg.knee.x - J.hip.x, y: leg.knee.y - J.hip.y }, shin = { x: leg.ankle.x - leg.knee.x, y: leg.ankle.y - leg.knee.y };
+    const tl = Math.hypot(thigh.x, thigh.y), sl = Math.hypot(shin.x, shin.y);
+    if (tl < 1e-9 || sl < 1e-9) return p;
+    const turn = Math.atan2(thigh.x * shin.y - thigh.y * shin.x, thigh.x * shin.x + thigh.y * shin.y) / RAD;
+    const offset = { x: p.x - leg.knee.x, y: p.y - leg.knee.y }, along = { x: shin.x / sl, y: shin.y / sl };
+    const carried = mm => {   // 0..1: round the knee; 1..2: down the shin
+      const ang = turn * Math.min(mm, 1) * RAD, r = { x: offset.x * Math.cos(ang) - offset.y * Math.sin(ang), y: offset.x * Math.sin(ang) + offset.y * Math.cos(ang) };
+      const t = Math.max(mm - 1, 0) * sl;
+      return { x: leg.knee.x + r.x + along.x * t, y: leg.knee.y + r.y + along.y * t };
+    };
+    // The least carry that holds the limits: the first of 60 steps along the way that does, then bisected between it and the step before
+    let low = 0, high = 2, found = false;
+    for (let step = 1; step <= 60; step++) { const mm = step / 30; if (margin(carried(mm)) >= 0) { low = (step - 1) / 30; high = mm; found = true; break; } }
+    if (!found) return carried(2);
+    for (let n = 0; n < 20; n++) { const mid = 0.5 * (low + high); if (margin(carried(mid)) < 0) low = mid; else high = mid; }
+    return carried(high);
   }
   // A hand towards its target: version 1's wrist IK, or (version 2) with the hand's angle set or its end landing on the target
   function reachHand(J, e, tg, w) {
-    const p = toWorld(tg.org, tg.x, tg.y), i = +e[4];
+    const i = +e[4], p = restingOnLeg(J, i, toWorld(tg.org, tg.x, tg.y), tg.space, tg);
     if (tg.rot === undefined && tg.reach !== 'hand') K.armTo(J, i, p, w, o.armSoft, tg.fold);
     else K.armReach(J, i, p, w, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
   }
@@ -2760,7 +2819,7 @@ function createActionPlayer(ART, WALKS, opts) {
     FT.prev = cur;
     J.hairRot = o.secondary ? FT.hair.x * S.hair.mix : 0;
     J.tuftRot = o.secondary ? [FT.tuft[0].x * S.tuft0.mix, FT.tuft[1].x * S.tuft1.mix] : [0, 0];
-    K.scarf(J, J.chestF, DT, o.secondary, S2, time, S.scarf, null, o.breeze > 0 && o.secondary ? breezeScarf(time, breezePhase, o.breeze) : null);
+    K.scarf(J, J.chestF, DT, o.secondary, S2, time, S.scarf, null, o.breeze > 0 && o.secondary ? breezeScarf(time, breezePhase, o.breeze) : null, true);
   }
 
   let frame = null;

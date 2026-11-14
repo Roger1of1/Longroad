@@ -76,9 +76,14 @@ public struct FigureActionStage: Sendable {
 
     /// The grid of decisions (s).
     public static let tick = 1.0 / 30
-    /// How long a figure that came off the walk stands before it lowers itself (s): a beat, 0.6 to 1.0 s (Roger, 13 November
-    /// 2026). The same beat stands between a seat and the first step off.
-    public static let standBeat = 0.8
+    /// How long a figure that came off the walk stands, stopped, before its enter clip starts (s): none. On 13 November 2026 this
+    /// was a dead beat of 0.8 s (Roger: nothing unmotivated); on 14 November (Roger: "far too stiff") the beat moved into the clip:
+    /// `sit_ground_down` opens with the weight arriving, the head and the eyes going down to the ground and the back foot stepping
+    /// up (0 to 0.9 s of it), so the figure is never a still picture. The stage still waits for the player's own stop to finish.
+    public static let standBeat = 0.0
+    /// How long a figure that has risen stands before its first step off (s): the rise ends in the balance (the hips settle, the
+    /// head lifts, the arms hang on), so a short beat (a quarter second) is enough; it was 0.8 s of the stand's idle (13 November 2026).
+    public static let stepOffBeat = 0.25
     /// How far before its first frame a `settled` stage begins (s): the longest enter chain (the ground seat's lowering, 3 s, the
     /// rest it settles in, 1.5 s, and the book coming up, about 2 s) and some seconds of the hold, so the first frame is somewhere
     /// in the loop and not at its start. A hold with no enter clip needs only `settleLeadStanding`.
@@ -308,7 +313,7 @@ public struct FigureActionStage: Sendable {
     public var hasLeft: Bool { left && !engine.isBusy && engine.locomotion == .standing }
 
     /// The posture program: asks for the first step into the walk once the posture is left and the figure stands (it stands a beat
-    /// first, `standBeat`); `isWalkingOff` says when the step has landed in the walk. For a posture change from a seat to the walk
+    /// first, `stepOffBeat`); `isWalkingOff` says when the step has landed in the walk. For a posture change from a seat to the walk
     /// (13 November 2026): the figure rises, stands a beat, then steps off; the walk's rig takes over at `walkPhase`.
     public mutating func stepOff() {
         if !steppedOff { stepOffAsked = true }
@@ -551,7 +556,7 @@ public struct FigureActionStage: Sendable {
         return true
     }
 
-    /// The posture program, once left: the figure stood a beat (`standBeat`) and takes its first step into the walk
+    /// The posture program, once left: the figure stood a beat (`stepOffBeat`) and takes its first step into the walk
     /// (`FigureActionPlayer.startWalking()`: the back foot pushes off and steps to where the walk's heel strikes).
     mutating func takeStepOff(at g: Double) {
         guard stepOffAsked else { return }
@@ -561,7 +566,7 @@ public struct FigureActionStage: Sendable {
         }
         let since: Double = stoodSince ?? g
         stoodSince = since
-        guard g - since >= Self.standBeat else { return }
+        guard g - since >= Self.stepOffBeat else { return }
         stepOffAsked = false
         steppedOff = true
         player.startWalking()

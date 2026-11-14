@@ -716,14 +716,20 @@ func checkStanding() {
 
 // MARK: - Sitting on the ground (9 November 2026)
 
-/// The book SceneRendering draws in the far hand while the figure reads (`WatercolorArt.bookHand`, `bookSize`, `FigureDrawing`'s
-/// `drawBook`): its corners in figure space through the far hand's strip that holds the grip.
+/// The book SceneRendering draws in the far hand while the figure reads (`WatercolorArt.bookHand`, `bookSize`, `bookReach`,
+/// `bookTilt` and `FigureDrawing.bookCorners`, equal to these numbers): the cover's corners (lower left, lower right, upper right,
+/// upper left) in figure space through the far hand's strip that holds the grip.
 func bookCorners(_ pose: FigurePose) -> [(x: Double, y: Double)]? {
-    let grip = (x: 50.0, y: 55.0), size = (w: 88.0, h: 60.0)
+    let grip = (x: 50.0, y: 55.0), size = (w: 150.0, h: 110.0), reach = (x: 0.55, y: 0.05), tilt = -14.0 * Double.pi / 180
     guard let hand = pose.parts.first(where: { $0.part == .handFar }),
           let strip = hand.strips.first(where: { $0.source.contains(x: grip.x, y: grip.y) }) ?? hand.strips.first else { return nil }
-    let x0 = grip.x - size.w * 0.7, y0 = grip.y - size.h * 0.9
-    return [(x0, y0), (x0 + size.w, y0), (x0, y0 + size.h), (x0 + size.w, y0 + size.h)].map { strip.transform.apply(x: $0.0, y: $0.1) }
+    let left = grip.x - size.w * reach.x, right = grip.x + size.w * (1 - reach.x)
+    let bottom = grip.y + size.h * reach.y, top = bottom - size.h
+    let corners = [(left, bottom), (right, bottom), (right, top), (left, top)]
+    return corners.map { corner in
+        let dx = corner.0 - grip.x, dy = corner.1 - grip.y
+        return strip.transform.apply(x: grip.x + dx * cos(tilt) - dy * sin(tilt), y: grip.y + dx * sin(tilt) + dy * cos(tilt))
+    }
 }
 
 /// Resting and reading on the ground as Release plays them (the bundled manifest, the trigger tables on), on every slope tier:
@@ -792,7 +798,8 @@ func checkGroundSit() {
         expect(slip < 0.5, "ground sit \(slope): the feet planted while seated (\(slip) px)")
         expect(torsoStep < 30, "ground sit \(slope): no frame jumps the torso (\(torsoStep) px)")
         expect(walking, "ground sit \(slope): walking again 12 s after it is asked for (stands up, a beat, a step)")
-        expect(bookAboveKnee > 20 && bookAhead > 100 && bookBelowHead > 80, "ground sit \(slope): the book held over the knees, in front, below the head")
+        // (14 November 2026: the book a reader holds, held closer to the chest and lower: 74 px ahead of the hip, 13 to 43 px over the knees)
+        expect(bookAboveKnee > 5 && bookAhead > 50 && bookBelowHead > 60, "ground sit \(slope): the book held over the knees, in front, below the head")
         expect(tiltLow > 5 && tiltHigh < 45, "ground sit \(slope): the book's top towards the face (\(tiltLow)…\(tiltHigh)°)")
     }
     for (posture, table) in [(Posture.resting, FigureActionTriggers.resting), (.reading, .reading)] {
@@ -873,8 +880,9 @@ let aliveScripts: [String: [(Posture, Double)]] = ["alive": aliveScript, "sit": 
 /// posture's clips) and whether the book is drawn (reading, `WatercolorFigureStyle.holdsBook`); the poses of the frames inside
 /// `windows` (seconds from the start), for tools/watercolor-art/render_figure_alive.py.
 func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windows: [ClosedRange<Double>], slope: SlopeTier = .gentle,
-                 what: String = "export-alive") -> Int32 {
-    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+                 what: String = "export-alive", body: FigureBody = .reference) -> Int32 {
+    let source = body.isReference ? RigPoseSource(triggers: FigurePoseSources.triggers)
+        : RigPoseSource(triggers: FigurePoseSources.triggers?.forAge(body.age), body: body)
     let t0 = 800_000_000.0
     var frames: [[String: Any]] = []
     var picks: [String] = []
@@ -897,7 +905,7 @@ func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windo
     let document: [String: Any] = [
         "state": String(format: "young body, %@, %@ slope (%.0f°), Release's pose source (the trigger table on), %.0f fps",
                         slope == .gentle ? "Steady" : "the tier's spirit", slope.rawValue, slope.degrees, fps),
-        "slopeDegrees": slope.degrees, "fps": fps, "script": script.map { ["posture": $0.0.rawValue, "seconds": $0.1] },
+        "slopeDegrees": slope.degrees, "fps": fps, "body": body.id, "script": script.map { ["posture": $0.0.rawValue, "seconds": $0.1] },
         "picks": picks, "frames": frames,
     ]
     return write(document, to: path, what: what)
@@ -2775,7 +2783,8 @@ func checkCalm() {
             expect(stood != nil && lowers != nil, "calm: \(label): it stops (\(String(describing: stood))) and lowers itself (\(String(describing: lowers)))")
             guard let stood, let lowers else { continue }
             expect(stood - change <= 1.6, "calm: \(label): the stride finishes and stops within \(stood - change) s")
-            expect(lowers - stood >= 0.55 && lowers - stood <= 1.1, "calm: \(label): stands \(lowers - stood) s before it lowers itself")
+            // (14 November 2026: the beat is the clip's own, so only a tick or two stand between the stop and the lowering)
+            expect(lowers - stood >= FigureActionStage.standBeat - 0.05 && lowers - stood <= 0.3, "calm: \(label): stands \(lowers - stood) s before it lowers itself")
             expect(run.filter { $0.t >= change && $0.t < lowers && $0.locomotion != .standing }.allSatisfy { $0.clips.isEmpty },
                    "calm: \(label): no clip over a stride")
             let worst = run.filter { $0.t >= change && $0.t < lowers + 0.1 }.map(\.step).max() ?? 0
@@ -2805,7 +2814,8 @@ func checkCalm() {
         expect(rose != nil && left != nil && steps != nil && walks != nil,
                "calm: seat -> walk \(label): rose \(String(describing: rose)), stood \(String(describing: left)), stepped \(String(describing: steps)), walks \(String(describing: walks))")
         guard let left, let steps, let walks else { continue }
-        expect(steps - left >= 0.55 && steps - left <= 1.1, "calm: seat -> walk \(label): stands \(steps - left) s before the first step")
+        // (14 November 2026: the rise ends in its balance, so the beat before the step is `stepOffBeat`)
+        expect(steps - left >= FigureActionStage.stepOffBeat - 0.05 && steps - left <= FigureActionStage.stepOffBeat + 0.2, "calm: seat -> walk \(label): stands \(steps - left) s before the first step")
         let worst = run.filter { $0.t >= left }.map(\.step).max() ?? 0
         expect(worst <= bound, "calm: seat -> walk \(label): the torso moves \(worst) px a frame from the stand to the stride (the walk's \(walkStep))")
         print(String(format: "calm resting -> walk %@: rises (%.1f s), stands %.2f s, steps off %.2f s later, the rig walks %.1f s after the change (largest torso step %.1f px)",
@@ -3051,18 +3061,26 @@ case "export-alive" where arguments.count >= 2:
                      what: scriptName == "alive" ? "export-alive" : "export-alive --script \(scriptName)"))
 case "export-sit" where arguments.count >= 2:
     // export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...]: walking, resting and reading on the ground, walking (sitScript).
-    var slope: SlopeTier = .gentle, fps = 30.0, windows: [ClosedRange<Double>] = []
+    var slope: SlopeTier = .gentle, fps = 30.0, windows: [ClosedRange<Double>] = [], body = FigureBody.reference
     var rest = Array(arguments.dropFirst(2))
     while let first = rest.first {
         rest.removeFirst()
         if first == "--slope", let value = rest.first { slope = SlopeTier(rawValue: value) ?? slope; rest.removeFirst() }
+        else if first == "--body", let id = rest.first {
+            guard let found = FigureBody.bundled(id) ?? (try? FigureBody.load(contentsOf: bodyURL(id))) else {
+                print("export-sit: --body names no body (FigureRig's resources or App/Debug/FigureBodies)")
+                exit(2)
+            }
+            body = found
+            rest.removeFirst()
+        }
         else if first == "--fps", let value = rest.first { fps = Double(value) ?? fps; rest.removeFirst() }
         else {
             let ends = first.split(separator: "-").compactMap { Double($0) }
             if ends.count == 2 && ends[0] <= ends[1] { windows.append(ends[0]...ends[1]) }
         }
     }
-    exit(exportAlive(arguments[1], fps: fps, script: sitScript, windows: windows.isEmpty ? [0...1e9] : windows, slope: slope, what: "export-sit"))
+    exit(exportAlive(arguments[1], fps: fps, script: sitScript, windows: windows.isEmpty ? [0...1e9] : windows, slope: slope, what: "export-sit", body: body))
 case "export-home" where arguments.count >= 3:
     // export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [FROM-TO ...]; SCRIPT
     // "walking:3,standing:45".

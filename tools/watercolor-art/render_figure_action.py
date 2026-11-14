@@ -44,9 +44,34 @@ import render_figure_still as still  # noqa: E402
 
 REACH_PT = 0.5                             # FigureDrawing.seamOverlap
 UNIT = 240.0                               # RigSkeleton.unit: PSD px per lab unit (the clips' seats)
-# FigureDrawing.Book and WatercolorArt.book*: ochre boards, paper pages, a pencil outline; in the far hand's part space.
-BOOK = dict(boards=(0xB9, 0x8A, 0x4E), pages=(0xF2, 0xEB, 0xDA), outline=(0x3A, 0x2C, 0x26), hand=(50, 55), size=(88, 60),
-            outline_px=4, outline_min_pt=0.6)
+# FigureDrawing.Book and WatercolorArt.book*: ochre boards, paper pages, a pencil outline; in the far hand's part space. The book
+# a reader holds, in side view (14 November 2026; before, a shallow V seen edge-on, 88 x 60 PSD px: on the phone a 6 px white tick):
+# the back of the near cover as a quadrilateral about the face's size (`size`, PSD px), its lower edge by the grip, tilted `tilt`
+# degrees about the grip (its top towards the eyes), the page block a light sliver along its upper and far edges (`pages`, PSD px).
+BOOK = dict(boards=(0xB9, 0x8A, 0x4E), pages=(0xF2, 0xEB, 0xDA), outline=(0x3A, 0x2C, 0x26), grip=(50 / 101, 55 / 109), size=(150, 110),
+            reach=(0.55, 0.05), tilt=-14.0, page_px=11, outline_px=4, outline_min_pt=0.6)
+
+
+def book_quad(grip, scale: float = 1.0, inset: float = 0.0):
+    """The cover's corners in the far hand's part space (lower left, lower right, upper right, upper left), shrunk by `inset` PSD
+    px on every side (the page block's edge); the rectangle's lower edge is `reach[1]` of its height below the grip, its right
+    edge `1 - reach[0]` of its width right of it, then turned by `tilt` about the grip."""
+    gx, gy = grip
+    w, h = BOOK["size"][0] * scale, BOOK["size"][1] * scale
+    rx, ry = BOOK["reach"]
+    left, right = gx - w * rx, gx + w * (1 - rx)
+    bottom, top = gy + h * ry, gy + h * ry - h
+    corners = [(left + inset, bottom - inset), (right - inset, bottom - inset), (right - inset, top + inset), (left + inset, top + inset)]
+    c, s_ = math.cos(math.radians(BOOK["tilt"])), math.sin(math.radians(BOOK["tilt"]))
+    return [(gx + (x - gx) * c - (y - gy) * s_, gy + (x - gx) * s_ + (y - gy) * c) for x, y in corners]
+
+
+def book_pages(grip, scale: float = 1.0):
+    """The page block: a light sliver between the cover and an inner quadrilateral, along the upper and the far (right) edges."""
+    outer = book_quad(grip, scale)
+    inner = book_quad(grip, scale, BOOK["page_px"])
+    # the sliver: the cover's upper-left -> upper-right -> lower-right corners, then back along the inner ones
+    return [outer[3], outer[2], outer[1], inner[1], inner[2], inner[3]]
 
 
 def apply(strip, x: float, y: float):
@@ -55,21 +80,20 @@ def apply(strip, x: float, y: float):
     return a * x + c * y + tx, b * x + d * y + ty
 
 
-def draw_book(sheet: Image.Image, pose, origin, scale: float) -> None:
-    """The book in the far hand, as `FigureDrawing.drawBook`: an open book seen from the side (a shallow V), its lower right at
-    the hand's grip point, following the far hand's strip that holds it."""
+def draw_book(sheet: Image.Image, pose, origin, scale: float, body_scale: float = 1.0) -> None:
+    """The book in the far hand, as `FigureDrawing.drawBook`: the back of the near cover as a quadrilateral, the page block a light
+    sliver along its upper and far edges, ochre boards, a pencil outline, following the far hand's strip that holds the grip point."""
     hand = next((p for p in pose if p["part"] == "hand_far"), None)
     if not hand or not hand["strips"]:
         return
-    gx, gy = BOOK["hand"]
+    box_w = max(s[0] + s[2] for s in hand["strips"])
+    box_h = max(s[1] + s[3] for s in hand["strips"])
+    grip = (box_w * BOOK["grip"][0], box_h * BOOK["grip"][1])
+    gx, gy = grip
     holding = [s for s in hand["strips"] if s[0] <= gx <= s[0] + s[2] and s[1] <= gy <= s[1] + s[3]]
     strip = (holding or hand["strips"])[0]
-    w, h = BOOK["size"]
-    rect = (gx - w * 0.7, gy - h * 0.9, w, h)
 
-    def path(inset: float):
-        x, y, rw, rh = rect[0] + inset, rect[1] + inset, rect[2] - 2 * inset, rect[3] - 2 * inset
-        points = [(x, y + rh * 0.15), (x + rw / 2, y + rh), (x + rw, y + rh * 0.15), (x + rw, y), (x + rw / 2, y + rh * 0.7), (x, y)]
+    def through(points):
         out = []
         for px, py in points:
             fx, fy = apply(strip, px, py)
@@ -80,9 +104,9 @@ def draw_book(sheet: Image.Image, pose, origin, scale: float) -> None:
     width = max(BOOK["outline_px"] * scale * linear, BOOK["outline_min_pt"] * still.K)
     layer = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
-    outer = path(0)
+    outer = through(book_quad(grip, body_scale))
     draw.polygon(outer, fill=BOOK["boards"] + (255,))
-    draw.polygon(path(rect[3] * 0.12), fill=BOOK["pages"] + (255,))
+    draw.polygon(through(book_pages(grip, body_scale)), fill=BOOK["pages"] + (255,))
     draw.line(outer + [outer[0]], fill=BOOK["outline"] + (255,), width=max(1, round(width)), joint="curve")
     sheet.alpha_composite(layer)
 
@@ -126,15 +150,16 @@ def draw_stone(sheet: Image.Image, seat, root_x: float, origin, scale: float) ->
     sheet.alpha_composite(stone)
 
 
-def draw_figure(sheet: Image.Image, pose, origin, scale: float, book: bool) -> None:
-    """The pose as `WatercolorFigure` draws it; with `book`, the book after the torso."""
+def draw_figure(sheet: Image.Image, pose, origin, scale: float, book: bool, body_height: float = 1.0) -> None:
+    """The pose as `WatercolorFigure` draws it; with `book`, the book after the torso (drawn in proportion to the body: `body_height`
+    is the body's height over the reference's, `FigureBodyFit`'s)."""
     reach = REACH_PT * still.K
     if not book:
         figure_parts.draw_pose(sheet, pose, origin, scale, reach)
         return
     torso = next((i for i, p in enumerate(pose) if p["part"] == "torso"), len(pose) - 1)
     figure_parts.draw_pose(sheet, pose[: torso + 1], origin, scale, reach)
-    draw_book(sheet, pose, origin, scale)
+    draw_book(sheet, pose, origin, scale, body_height)
     figure_parts.draw_pose(sheet, pose[torso + 1:], origin, scale, reach)
 
 

@@ -45,6 +45,24 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     `RigPoseSourceCalmTests`, the probe's `checkCalm`. `sit_ground_down`'s near hand ends at x 0.12, y 1.11 (was 0.31, 1.08: a gap to the thigh-space target of the next clip on steep ground that the fade crossed through a fold of the arm); the lab goldens `lab-clip-poses.json`, `lab-director.json` and the four `lab-character-*.json` follow; `release-poses` did not move. `FigureBodyFit.measured`: the older man's reach 1.041 → 1.082 (his cane planted
     ahead as he steps off a seat); only the grown-up's 1.240 sets `maxReach`, so no layout moves. No engine version, replay number or
     stored byte moved.
+  - The motion lane (14 November 2026; branch `claude/v3-figure-motion`; Roger: "这个姿势还是穿透模型了 … 现在这些动作还远远不够，过于僵硬",
+    "目前这个还是像木偶一样"). SceneRendering stays 3.22.0 (it has not left the branch). What moved: `sit_ground_down` (3.3 s to 3.8 s)
+    and `sit_ground_up` (3.3 s to 2.55 s) are new choreography, compiled from sheets (`examples/character-parts-lab/clips/choreo/`,
+    `tools/choreo.js`), the old ones frozen under `docs/specs/ui-mocks/actions/tuning-examples/sources/*.before-2026-11-14.json`:
+    the lowering holds the beat in itself (the weight arrives, the head and eyes go down, the back foot steps up), leans 33 degrees at
+    most with a curved spine (the old one 46, a plank), reaches the near hand back 0.3 s before the hips land, lands with a give and a
+    nod, settles with a sigh; the rise looks ahead, brings the feet in, presses the near hand down early, lifts hips, chest and head in
+    turn and finds its balance. `FigureActionStage.standBeat` 0.8 s to 0 (the beat is the clip's) and a new `stepOffBeat` of 0.25 s
+    (was 0.8 s of the same constant). The scarf's tail (`lab/rig.js` `SCARF.fall*`, `ScarfModel.fallingHalfLife`, asked for by the action
+    player only, so the walk and the run are bit for bit as they were) falls with a half-life up to 0.5 shorter once it hangs more than
+    12 degrees further out than where it is going: with the chest leaning 30 degrees the back's line held all three segments straight
+    along it and they stayed out half a second after the chest straightened, a board. `FigureBodyFit.measured["old"].reach` 1.082 to
+    0.983 (the older man's rise plants his cane less far ahead; `maxReach` is the grown-up's 1.240, so no layout moves). Release
+    digests `moving resting`, `moving reading`, `home resting 20 s` and `home reading 45 s` moved (the lowering, the seat's first
+    seconds, the rise); `moving standing`, `home standing 20 s`, every still, the walk, the run and the stretch did not. Tests moved:
+    the lab's `test_player.js` `player` fingerprint (the walk, meshes, metrics and run did not), `CalmFigureTests` and the probe's
+    `checkCalm` (the beats), the lab goldens `lab-clip-poses.json`, `lab-director.json` and the four `lab-character-*.json`, the probe's
+    seam windows (`run.sh`, tied to the new timeline). No engine version, replay number or stored byte moved.
 - Product v3, the Notebook and the metric pages (13 November 2026; branches `claude/v3-hub` and `claude/v3-pages`, lanes of
   `claude/product-v3`, which is not on the work branch yet; D-UI-19): the Notebook sheet over Home (Today's cards by time
   scale, This week's ledger; `NotebookWeek`, `HomeReadoutsModel.loadWeek()`), one anatomy for every metric page (the state in
