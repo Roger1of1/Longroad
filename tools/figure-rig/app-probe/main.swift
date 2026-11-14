@@ -804,8 +804,8 @@ func checkGroundSit() {
         expect(slip < 0.5, "ground sit \(slope): the feet planted while seated (\(slip) px)")
         expect(torsoStep < 30, "ground sit \(slope): no frame jumps the torso (\(torsoStep) px)")
         expect(walking, "ground sit \(slope): walking again 12 s after it is asked for (stands up, a beat, a step)")
-        // (14 November 2026: the book a reader holds, held closer to the chest and lower: 74 px ahead of the hip, at least 12 px over the knees)
-        expect(bookAboveKnee > 12 && bookAhead > 50 && bookBelowHead > 60, "ground sit \(slope): the book held over the knees, in front, below the head")
+        // (14 November 2026: the book a reader holds, held closer to the chest and higher than the old tick: 82 px ahead of the hip, 20 to 63 px over the knees, 56 to 62 px under the head base)
+        expect(bookAboveKnee > 12 && bookAhead > 50 && bookBelowHead > 40, "ground sit \(slope): the book held over the knees, in front, below the head")
         expect(tiltLow > 5 && tiltHigh < 45, "ground sit \(slope): the book's top towards the face (\(tiltLow)…\(tiltHigh)°)")
     }
     for (posture, table) in [(Posture.resting, FigureActionTriggers.resting), (.reading, .reading)] {

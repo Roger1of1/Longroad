@@ -38,8 +38,8 @@ still standing 8299cc0a27bf766a
 moving standing e82d1438ea93f1c8
 still walking 2f6bf09380c6df82
 moving walking 97af8ca4c7b8f7d1
-still reading f855b5cc72bc00f3
-moving reading 3bd759b3c646b564
+still reading 40903cdc48be6147
+moving reading 9f385cc8694f5632
 still running 1beb0aa739ff3c77
 moving running 8c6cfd1154c1e219
 still resting 67ab90c2ea16a7d9
@@ -50,4 +50,4 @@ focus end, stretch and walk 4f199d771bdeb864
 walk changing body e9f2cc6cf8bc4318
 home standing 20 s 9b6775fd18714c7e
 home resting 20 s 8e0ca36ea2ed5878
-home reading 45 s 36c221f49e5a6d6b
+home reading 45 s 8876c83fc43a3b3a
