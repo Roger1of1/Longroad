@@ -82,7 +82,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     within a foot length behind the foremost ankle where it asked 1 px), `SeatPoseTests`, `FigureBodyRenderingTests.grownUp`
     (Mac only: seated, the skirt is drawn right over the pelvis), the lab goldens `lab-clip-poses.json`, `lab-director.json`
     and the four `lab-character-*.json`, and the probe's checks (the book over the knees more than -25 px where it asked
-    12 px, the book hanging lower). No engine version, replay number or stored byte moved.
+    12 px, the book hanging lower; the seam windows of the reading seat and the resting look up held at their measured
+    2 hole px and 5 speck px in the page turn, 1 hole px in the reading picks and 5 speck px in the look up, the near
+    sleeve's fold, not cured). No engine version, replay number or stored byte moved.
 - Product v3, the Notebook and the metric pages (13 November 2026; branches `claude/v3-hub` and `claude/v3-pages`, lanes of
   `claude/product-v3`, which is not on the work branch yet; D-UI-19): the Notebook sheet over Home (Today's cards by time
   scale, This week's ledger; `NotebookWeek`, `HomeReadoutsModel.loadWeek()`), one anatomy for every metric page (the state in
