@@ -27,6 +27,19 @@ D-UI-2 unchanged until Roger decides after the prototype. The set needs parts ra
 list, the first results (back and side views: palette and details kept, proportions drifting toward realism) and the cutting method.
 Next: the cutting tool, then batch 1's parts in the lab with before-and-after clips for Roger.
 
+**Option D cutter and showcase (14 November 2026, lab only).** `examples/character-parts-lab/tools/optd/`: `reference.py` rebuilds
+the reference byte for byte; `cut.py` registers an edit to her parts (affine, on the edit's own paper, the head re-registered on the
+hair), refuses images that are not edits of her figure (the back view and the mirrored side view: 1-4 % of her details found, the
+silhouettes 0.43-0.52), and cuts eye and mouth attachments or, when the face changed beyond them, a whole head `face.<name>` in her
+rest pose; `hands.py` places a sheet of generated hands on her wrists; `hidden.py` fills the chest and pelvis under her arm from an
+edit without arms; `assemble.py` and `preview.js` render the lab's clips with her art and with the generated parts side by side
+(`tools/load_art.js` gained an opt-in `override`; default unchanged). Roger's batch 1 (half-closed eye, yawn, sad, happy) and batch 2
+(hands sheet, three-quarter head, no arms) registered at 0.26-0.45 px (median), from an older cream base stretched 5 % by Dreamina;
+the half eye fits her eye slot, the yawn, sad, happy and three-quarter faces need whole-head images. Generated pixels stay in the
+scratchpad; nothing in `art/`, `characters/`, the app or the widget. Thresholds and results:
+[the prototype note](research/2026-11-14-option-d-prototype.md#how-the-parts-are-cut-toolsoptd-14-november-2026). Waiting on
+Roger's look at the showcase and on D-UI-2.
+
 **Research: from the illustrator's drawing to animation (14 November 2026, a research lane off `claude/sleepy-meitner-fcf9up` at
 `18c61f4e`; Roger: "讨论怎么让你真正理解动画。画师作出的其实是草图，你真正要融到动作里还是要添加（隐去）很多细节，这要如何实现").**
 Documentation only: no code, clip, art, drawing or engine output changed; nothing adopted.
