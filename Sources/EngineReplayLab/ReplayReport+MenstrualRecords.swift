@@ -51,18 +51,32 @@ extension ReplayReport {
         var out = ""
         out += "### \(prefix)A. 运行信息\n\n"
         out += "- 引擎 `ModelEngine` \(ModelEngine.version)；生成命令 `\(command)`\n"
-        out += "- 选择种子 \(result.selectionConfiguration.populationSeeds.map(String.init).joined(separator: "、"))，"
-            + "每个种子 \(result.selectionConfiguration.usersPerSeed) 人"
+        // Typed steps and one piece a statement (14 November 2026): the chained concatenations below still took 6.5 s to
+        // type-check on a busy machine after the move. The pieces and their order are the same; the output is byte-identical.
+        let selectionSeeds: [String] = result.selectionConfiguration.populationSeeds.map(String.init)
+        let selectionSeedList: String = selectionSeeds.joined(separator: "、")
+        out += "- 选择种子 \(selectionSeedList)，"
+        out += "每个种子 \(result.selectionConfiguration.usersPerSeed) 人"
         if let confirmation = result.confirmationConfiguration {
-            out += "；确认种子 \(confirmation.populationSeeds.map(String.init).joined(separator: "、"))，每个种子 \(confirmation.usersPerSeed) 人"
+            let confirmationSeeds: [String] = confirmation.populationSeeds.map(String.init)
+            let confirmationSeedList: String = confirmationSeeds.joined(separator: "、")
+            out += "；确认种子 \(confirmationSeedList)，每个种子 \(confirmation.usersPerSeed) 人"
         }
         out += "；AR(1) 校准 \(result.selectionConfiguration.calibrationSimulations) 条模拟路径\n"
         out += "- 场景：空假设（生产口径）与急性注入；每格让引擎整段重跑（`UserReplay.run(menstrual:reproductiveStatus:)`）；V0 读不到生殖区间，"
-            + "两档下引擎输出相同，只按「记没记」分组不同\n"
+        out += "两档下引擎输出相同，只按「记没记」分组不同\n"
+        var handlings: [String] = []
+        for (offset, handling) in MenstrualHandling.allCases.enumerated() {
+            handlings.append("Q\(offset + 1) = 新相位 · \(handling.rawValue)")
+        }
+        let handlingList: String = handlings.joined(separator: "；")
+        let shareTexts: [String] = shares.map { fixed($0, 1) }
+        let shareList: String = shareTexts.joined(separator: " 与 ")
         out += "- 格：V0 = \(MenstrualVariant.control.title)；"
-            + MenstrualHandling.allCases.enumerated().map { "Q\($0.offset + 1) = 新相位 · \($0.element.rawValue)" }.joined(separator: "；")
-            + "；生殖区间按健康 app 记录读到：记经期的激素避孕 / 宫内节育器使用者以概率 p 记了避孕方式（p = "
-            + shares.map { fixed($0, 1) }.joined(separator: " 与 ") + "，两档都要过）\n"
+        out += handlingList
+        out += "；生殖区间按健康 app 记录读到：记经期的激素避孕 / 宫内节育器使用者以概率 p 记了避孕方式（p = "
+        out += shareList
+        out += "，两档都要过）\n"
         out += "- 预注册于计划 T12 第二次预注册（裁定 R-P7-M13），未改动\n\n"
         return out
     }
