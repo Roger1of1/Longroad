@@ -172,22 +172,39 @@ if [ "${1:-}" = check ]; then
         # 1.3-2.9 s) is about 5.1-7.2 s, the hips land at 6.4-6.9 s, `sit_ground_idle` takes over at 7.3-7.8 s and the first pick (a deep
         # breath) plays from 12.5-13.0 s; reading begins at 23 s, resting ends at 53.07 s with `sit_ground_up` (2.55 s: its deep fold
         # is 53.9-55.2 s). Before (13 November): down at 4.6-5.1 s, deepest 6.2-7.8 s, idle at 7.7-8.1 s, first pick 13.3 s.
-        # The hand-over from the lowering into the seat (14 November 2026) on every tier: 240 Hz for the fast part of it and 30 fps for
-        # the seconds after, at the seat's own allowances (before, no window looked at that moment: on 18° the near hand crossed a gap
-        # of 0.32 units in the fade and the forearm showed 150 hole px for a tenth of a second).
+        # The hand-over from the lowering into the seat, the seat at rest and the rise out of it (14 November 2026), on every tier, on
+        # all three bodies: 240 Hz for the child's fast parts (below) and 30 fps for the three bodies over 7.4-12.3 s (the hand-over,
+        # then the steady seat up to the first pick) and over 52.9-56.5 s (the rise). Allowances, each measured after the seat's fixes
+        # (SceneRendering 3.22.0, round 3) and the motion lane, and no looser:
+        #   the child:      seat 2 hole px and 5 speck px a part in a pose (the far shin's constant 1 px hole in the steady seat on
+        #                   flat and steep, the 5 px speck at 9.9 s on 18 degrees, and, with the motion lane's lowering, the near
+        #                   forearm's 2 hole px in 3 poses in the last frames of the crossfade into the seat on 18 degrees (8.0 s;
+        #                   the old clip's fade left 1; 8x zoom: not visible; the cause is not found, and moving the clip's end, its
+        #                   fade or its keys only moved the frames): held, not cured); the rise 3 and 25.
+        #   the grown-up:   a hole of up to 520 px in the near thigh (the coat's skirt, torn where the seat folds it; it also counts
+        #                   2300 speck px, the torn piece) in every pose of the seat, the hand-over and the rise, on every tier, and 27
+        #                   doubled outline px a pose (7111 in the 266 poses of flat, the most; the walk's 8); the rest of him as the
+        #                   child's. NOT cured: the skirt's seated shape is the next piece of work.
+        #   the older man:  the far forearm and upper arm in the first 0.4 s of the rise (hole up to 410 px for about four frames: the
+        #                   far hand is still held on the knee while the back leans, the elbow folds to 40 degrees), the near forearm in
+        #                   the hand-over on 18 degrees (100 px), and the near shin (45 px, constant); 85 speck px (82 on 11 degrees), 10
+        #                   doubled outline px a pose (2474 in the 266 poses of 18 degrees, the most). NOT cured.
+        sit_check() {   # sit_check BODY SLOPE FPS HOLE SPECK DOUBLED-PER-POSE WINDOW...
+            local body=$1 slope=$2 fps=$3 holes=$4 specks=$5 doubled=$6
+            shift 6
+            local extra=()
+            if [ "$body" != reference ]; then extra=(--body "$body"); fi
+            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope "$slope" --fps "$fps" "${extra[@]}" "$@" > /dev/null
+            fold_check --hole-px "$holes" --speck-px "$specks" --doubled-per-pose "$doubled"
+        }
         for slope in flat gentle uphill steep; do
-            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 240 6.9-8.1 > /dev/null
-            fold_check --hole-px 6 --speck-px 40
-            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 30 7.4-8.8 > /dev/null
-            # (14 November 2026: with the new lowering the near forearm leaves 2 hole px open in 3 poses on 18°, the last frames of the
-            # crossfade into the seat, 8.0 s; the same pose at the end of the old clip's 0.3 s fade left 1. 8x zoom: not visible. Held
-            # to that level, not cured: the cause is not found, and moving the clip's end, its fade or its keys only moved the frames.)
-            fold_check --hole-px 2 --speck-px 4
-            # And the rise out of the seat (`sit_ground_up` from 53 s, a deep fold of the legs and arms: the lowering's allowances).
-            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 240 53.5-55.2 > /dev/null
-            fold_check --hole-px 6 --speck-px 40
-            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 30 52.9-56.5 > /dev/null
-            fold_check --hole-px 6 --speck-px 40
+            # The child's fast parts at 240 Hz: the hand-over, and the rise out of the seat (a deep fold of the legs and arms).
+            sit_check reference $slope 240 6 40 8 6.9-8.1
+            sit_check reference $slope 240 6 40 8 53.5-55.2
+            sit_check reference $slope 30 2 5 8 7.4-12.3
+            sit_check reference $slope 30 3 25 8 52.9-56.5
+            sit_check middle $slope 30 520 2300 27 7.4-12.3 52.9-56.5
+            sit_check old $slope 30 410 85 10 7.4-12.3 52.9-56.5
         done
         for slope in gentle steep; do
             # The deepest part of sitting down (5.2-7.1 s: the squat, the hand reaching back, the hips landing), 240 Hz.
@@ -195,9 +212,8 @@ if [ "${1:-}" = check ]; then
                 "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 240 $window > /dev/null
                 fold_check --hole-px 6 --speck-px 40
             done
-            # The seat at rest (30 fps), from 10.5 s (the hand-over done) to 12.3 s (the first pick from 12.5 s) and reading with its
-            # page turns from 30 s.
-            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 30 10.5-12.3 30-36 > /dev/null
+            # Reading with its page turns from 30 s (the seat at rest from 7.4 s is in the windows above).
+            "$WORK/.build/release/Probe" export-sit "$WORK/folds.json" --slope $slope --fps 30 30-36 > /dev/null
             # (11 November 2026: one hole pixel in one pose is allowed here: with the main line's seeds the reading loop's page turn
             # lands at 35.3 s of this script, and the near forearm's fold leaves 1 px open in that one frame (8x zoom: not visible).)
             fold_check --hole-px 1 --speck-px 4
