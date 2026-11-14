@@ -266,6 +266,12 @@ struct ClipKinematics: Sendable {
     /// stretch. Held at 40; the rise's far hand is the other lane's key.)
     static let maxElbowBack = 56.0
     static let minElbowAngle = 40.0
+    /// The most the elbow of a hand resting on a leg or below the shoulder may lie in front of straight down (degrees; `resting(onLeg:)`
+    /// and `opened`): 75 leaves it 15 degrees under the shoulder's level. Past it the far arm's upper arm stood up level with the neck
+    /// while its hand crossed to the knee that had come up (the grown-up in the lowering at 6.2 s, 14 November 2026: the arm folded
+    /// shut with the elbow thrown forward and up, then its hand popped 1.5 lab units in one frame), where only a push back of down
+    /// had been limited. The hand is carried down the shin instead, smoothly.
+    static let maxElbowFront = 75.0
 
     /// `target`, a hand's goal in a leg's space (`thigh0`, `shin0`, `thigh1`, `shin1`), kept where the arm `i` that reaches it (as
     /// `reach` will, with the same `hand`, `rot` and `fold`) stays within those limits: otherwise the target is carried round the
@@ -291,7 +297,7 @@ struct ClipKinematics: Sendable {
             let cosElbow = upper.dot(fore) / max(upper.length * fore.length, 1e-9)
             let angle = acos(max(-1, min(1, cosElbow))) / RigMath.degree
             let back = atan2(-e.x, -e.y) / RigMath.degree   // 0 straight down, 90 level behind, negative forward of down
-            return min(angle - Self.minElbowAngle, Self.maxElbowBack - back)
+            return min(angle - Self.minElbowAngle, Self.maxElbowBack - back, back + Self.maxElbowFront)
         }
         guard margin(target) < 0 else { return target }
         let thigh = leg.knee - j.hip, shin = leg.ankle - leg.knee
@@ -338,7 +344,7 @@ struct ClipKinematics: Sendable {
             let cosElbow = upper.dot(fore) / max(upper.length * fore.length, 1e-9)
             let angle = acos(max(-1, min(1, cosElbow))) / RigMath.degree
             let back = atan2(-e.x, -e.y) / RigMath.degree
-            return min(angle - Self.minElbowAngle, Self.maxElbowBack - back)
+            return min(angle - Self.minElbowAngle, Self.maxElbowBack - back, back + Self.maxElbowFront)
         }
         guard margin(target) < 0 else { return target }
         let line = target - shoulder, length = K.arms[i].upperArm + K.arms[i].forearm
