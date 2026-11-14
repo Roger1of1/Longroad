@@ -391,7 +391,7 @@ function plantPlan(walking, hipX, phase, D) {
 // down, the hand slides down the shaft to the knee (never above the shoulder, never beyond the arm's comfortable reach); the rise is
 // the reverse; seated the near arm is the clips' when they bring that hand to the chest (`seat.release`: the book), and the stick
 // stays on the shoulder either way.
-const SEAT_REST_UP = 0.11, SEAT_REST_FORWARD = 0, SEAT_TIP_GAP = 0.05, SEAT_KNEE_UP = 0.07, SEAT_ARM_FAR = 0.9, SEAT_HAND_BELOW = 0.12;
+const SEAT_HAND_CEILING = 0.5, SEAT_REST_UP = 0.05, SEAT_REST_FORWARD = 0.08, SEAT_TIP_GAP = 0, SEAT_KNEE_UP = 0.07, SEAT_ARM_FAR = 0.9, SEAT_HAND_BELOW = 0.12;
 function seatRest(J) {
   const up = norm(sub(J.neck, J.spineMid)), sh = J.arm[0].shoulder;
   return { x: sh.x + up.x * SEAT_REST_UP + up.y * SEAT_REST_FORWARD, y: sh.y + up.y * SEAT_REST_UP - up.x * SEAT_REST_FORWARD };
@@ -404,9 +404,12 @@ function seatTipX(J) {
   return Math.max(R.x + delta, Math.max(J.leg[0].ankle.x, J.leg[1].ankle.x) + SEAT_TIP_GAP);
 }
 // How far down the shaft the hand holds the stick (units from the top)
-function handOnShaft(top, along, length, shoulder, reach, upper, fore, knee, share) {
+function handOnShaft(top, along, length, shoulder, reach, upper, fore, knee, share, axis, ceiling) {
   let s = Math.min(length, Math.max(0, (knee.x - top.x) * along.x + (knee.y - top.y) * along.y)) * share;
   if (along.y < -1e-9) s = Math.max(s, (top.y - (shoulder.y - SEAT_HAND_BELOW * reach)) / -along.y);
+  // below the ceiling: the hand's height along the trunk, (top - shoulder).axis + s along.axis, at most -ceiling
+  const drop = along.x * axis.x + along.y * axis.y;
+  if (drop < -1e-9) s = Math.max(s, (ceiling + (top.x - shoulder.x) * axis.x + (top.y - shoulder.y) * axis.y) / -drop);
   // where the top of the stick is nearer the shoulder than the elbow can fold (60 degrees), the hand holds it further down, by how far
   // the top is inside that (so the hand never jumps)
   const near = Math.sqrt(upper * upper + fore * fore - upper * fore), vv = Math.hypot(top.x - shoulder.x, top.y - shoulder.y);
@@ -427,7 +430,7 @@ function plantSeated(J, q, seat, w) {
   const h = PLANT.lift, dx = seat.tipX - q.x, x = lerp(q.x, seat.tipX, e);
   const lift = lerp(q.lift, 0, e) + 4 * e * (1 - e) * h * dx * dx / (dx * dx + h * h);
   const tip = { x, y: groundY(x) + lift };
-  const height = J.hip.y - groundY(J.hip.x), sink = smoother(1 - ramp(height, 0.45, 1.9));
+  const height = J.hip.y - groundY(J.hip.x), sink = smoother(1 - ramp(height, 0.45, 2.25));
   const rest = seatRest(J), toRest = norm(sub(rest, tip)), aim = { x: tip.x + toRest.x * L, y: tip.y + toRest.y * L };
   const seated = Math.atan2(tip.x - aim.x, aim.y - tip.y);
   const tilt = lerp(q.tilt, seated, sink);
@@ -436,9 +439,22 @@ function plantSeated(J, q, seat, w) {
   const top = { x: tip.x - L * Math.sin(f), y: tip.y + L * Math.cos(f) };
   J.cane = { tip, grip: top };
   const along = { x: (tip.x - top.x) / L, y: (tip.y - top.y) / L }, A = ARM[0], reach = A.UARM + A.FARM, sh = J.arm[0].shoulder;
-  const s = handOnShaft(top, along, L, sh, reach, A.UARM, A.FARM, { x: J.leg[0].knee.x, y: J.leg[0].knee.y + SEAT_KNEE_UP }, sink);
+  const trunk = sub(sh, J.hip), axis = norm(trunk), ceiling = SEAT_HAND_CEILING * len(trunk), knee = { x: J.leg[0].knee.x, y: J.leg[0].knee.y + SEAT_KNEE_UP };
+  const s = handOnShaft(top, along, L, sh, reach, A.UARM, A.FARM, knee, sink, axis, ceiling);
   if (s > 1e-9 || sink > 0 || !(planted >= 1)) {
-    const g = { x: top.x + along.x * s, y: top.y + along.y * s };
+    let g = { x: top.x + along.x * s, y: top.y + along.y * s };
+    // Where the arm cannot reach below the ceiling along the shaft (a shallow shaft on a steep slope), the hand comes off it by how far
+    // it would be over the ceiling and rests under the shaft on the ceiling's line, forward of the shoulder as far as the knee, never
+    // nearer than the elbow can fold: on the knee itself.
+    const over = (g.x - sh.x) * axis.x + (g.y - sh.y) * axis.y + ceiling;
+    if (over > 0) {
+      const forward = { x: axis.y, y: -axis.x }, near = Math.sqrt(A.UARM * A.UARM + A.FARM * A.FARM - A.UARM * A.FARM);
+      const level = Math.sqrt(Math.max(0, near * near - ceiling * ceiling)), reach9 = 0.9 * reach;
+      const far = Math.max(level, reach9 * reach9 - ceiling * ceiling > 0 ? Math.sqrt(reach9 * reach9 - ceiling * ceiling) : level);
+      const ahead = Math.min(far, Math.max(level, (knee.x - sh.x) * forward.x + (knee.y - sh.y) * forward.y));
+      const rest = { x: sh.x - axis.x * ceiling + forward.x * ahead, y: sh.y - axis.y * ceiling + forward.y * ahead }, k = ramp(over, 0, 0.03);
+      g = { x: g.x + (rest.x - g.x) * k, y: g.y + (rest.y - g.y) * k };
+    }
     const r = ik2(sh, g, A.UARM, A.FARM, HOLD_FOLD, PLANT_REACH[1]), turn = f - Math.PI / 2 - PROP_DIR;
     J.arm[0].elbow = r.mid; J.arm[0].wrist = r.end; J.arm[0].hand = add(r.end, mul(rotR(norm(sub(A.w, A.e)), turn), HAND));
   }

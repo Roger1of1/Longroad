@@ -299,7 +299,7 @@ struct GroundSitTests {
                 var stage = FigureActionStage(program: .posture(clips, triggers: triggers), parameters: WalkParameters(slopeDegrees: slope),
                                               time: 0, body: body)
                 var seatedFrames = 0, worstUnder = 0.0, pinned: [Double] = [], pinnedGap = 0.0, handleOff = 0.0, tipBehind = 0.0
-                var elbowHigh = -1e9, handHigh = -1e9, handNearFace = 1e9, sharpest = 180.0, kneeOverChest = -1e9
+                var elbowHigh = -1e9, handHigh = -1e9, ceilingOver = -1e9, handNearFace = 1e9, sharpest = 180.0, kneeOverChest = -1e9
                 var knee = (low: 1e9, high: -1e9)
                 var framesWithoutLine = 0
                 func check(_ s: FigureActionStage) {
@@ -334,6 +334,9 @@ struct GroundSitTests {
                         let arm = j.arms.near
                         elbowHigh = max(elbowHigh, (arm.elbow.y - arm.shoulder.y) * unit)
                         handHigh = max(handHigh, (arm.hand.y - arm.shoulder.y) * unit)
+                        // the ceiling: no higher than the middle of the chest, 0.4 of the hip-to-shoulder length under the shoulder along the trunk
+                        let trunk = arm.shoulder - j.hip
+                        ceilingOver = max(ceilingOver, max((arm.hand - arm.shoulder).dot(trunk), (arm.wrist - arm.shoulder).dot(trunk)) / (trunk.length * trunk.length) + 0.4)
                         handNearFace = min(handNearFace, (arm.hand - j.head).length * unit)
                         let u = arm.shoulder - arm.elbow, f = arm.wrist - arm.elbow
                         sharpest = min(sharpest, acos(u.dot(f) / (u.length * f.length)) / RigMath.degree)
@@ -361,7 +364,8 @@ struct GroundSitTests {
                 if name == "resting" {
                     #expect(elbowHigh < 3, "\(tag): no elbow above the shoulder (\(elbowHigh) px)")
                     #expect(handHigh < 0, "\(tag): the hand stays below the shoulder (\(handHigh) px)")
-                    #expect(handNearFace > 120, "\(tag): the hand never comes up to the face (\(handNearFace) px from the head)")
+                    #expect(ceilingOver < 0.03, "\(tag): the hand never rises above the chest's middle (\(ceilingOver) of the trunk over the ceiling)")
+                    #expect(handNearFace > 160, "\(tag): the hand never comes up to the face (\(handNearFace) px from the head)")
                     #expect(sharpest > 48, "\(tag): the elbow never folds sharper than \(sharpest) degrees")
                 }
             }

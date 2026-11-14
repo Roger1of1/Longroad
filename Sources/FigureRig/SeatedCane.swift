@@ -24,16 +24,18 @@ extension RigSkeleton {
     }
 
     /// The handle's rest on the shoulder, in the chest's frame: up the chest from the shoulder's joint and forward.
-    static let seatRestUp = 0.11
-    static let seatRestForward = 0.0
+    static let seatRestUp = 0.05
+    static let seatRestForward = 0.08
     /// The tip beyond the foremost ankle at least (lab units).
-    static let seatTipGap = 0.05
+    static let seatTipGap = 0.0
     /// The hand's place on the knee: up from the knee's joint.
     static let seatKneeUp = 0.07
     /// The arm's comfort while the hand slides on the shaft: no further than this share of its length from the shoulder, and
     /// the hand at least this share of its length below it.
     static let seatArmFar = 0.9
     static let seatHandBelow = 0.12
+    /// The wrist's ceiling: never higher than the shoulder's joint less this share of the hip-to-shoulder length, along the trunk (0.4 for the fingers, a tenth more for the palm).
+    static let seatHandCeiling = 0.5
 
     /// The shoulder's rest point for the stick's handle in the pose `j`.
     func seatRest(_ j: LabJoints) -> Vec2 {
@@ -70,7 +72,7 @@ extension RigSkeleton {
         let tip = Vec2(x: x, y: x * tangent + lift)
         // How far down he is: the hips' height over the ground, from standing (1.9) to the seat (0.45).
         let height = j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))
-        let sink = RigMath.smoother(1 - RigMath.ramp(height, 0.45, 1.9))
+        let sink = RigMath.smoother(1 - RigMath.ramp(height, 0.45, 2.25))
         // The stick's lean towards the shoulder's rest point (the handle on the circle round the tip).
         let toRest = seatRest(j) - tip
         let aim = tip + toRest.normalized * length
@@ -85,10 +87,24 @@ extension RigSkeleton {
         j.cane = LabJoints.Cane(tip: tip, grip: top)
         let along = (tip - top) * (1 / length)
         let drawn = arms.near, shoulder = j.arms.near.shoulder, reach = drawn.upperArm + drawn.forearm
+        let trunk = shoulder - j.hip, axis = trunk.normalized, ceiling = Self.seatHandCeiling * trunk.length
+        let knee = j.legs.near.knee + Vec2(x: 0, y: Self.seatKneeUp)
         let s = Self.handOnShaft(top: top, along: along, length: length, shoulder: shoulder, reach: reach, upper: drawn.upperArm,
-                                 fore: drawn.forearm, knee: j.legs.near.knee + Vec2(x: 0, y: Self.seatKneeUp), share: sink)
+                                 fore: drawn.forearm, knee: knee, share: sink, axis: axis, ceiling: ceiling)
         if s > 1e-9 || sink > 0 || planted < 1 {
-            let grip = top + along * s
+            var grip = top + along * s
+            // Where the arm cannot reach below the ceiling along the shaft (a shallow shaft on a steep slope), the hand comes off it by
+            // how far it would be over the ceiling and rests under the shaft on the ceiling's line, forward of the shoulder as far
+            // as the knee, never nearer than the elbow can fold: on the knee itself.
+            let over = (grip - shoulder).dot(axis) + ceiling
+            if over > 0 {
+                let forward = Vec2(x: axis.y, y: -axis.x), near = (drawn.upperArm * drawn.upperArm + drawn.forearm * drawn.forearm - drawn.upperArm * drawn.forearm).squareRoot()
+                let level = max(0, near * near - ceiling * ceiling).squareRoot()
+                let far = max(level, (0.9 * reach) * (0.9 * reach) - ceiling * ceiling > 0 ? ((0.9 * reach) * (0.9 * reach) - ceiling * ceiling).squareRoot() : level)
+                let ahead = RigMath.clamp((knee - shoulder).dot(forward), level, far)
+                let rest = shoulder - axis * ceiling + forward * ahead
+                grip = RigMath.lerp(grip, rest, RigMath.ramp(over, 0, 0.03))
+            }
             let solved = RigMath.twoBoneIK(root: shoulder, target: grip, drawn.upperArm, drawn.forearm, bend: holdFold, soft: Self.plantReach.far)
             let turn = f - Double.pi / 2 - propDirection, direction = (drawn.wrist - drawn.elbow).normalized
             j.arms.near.elbow = solved.mid
@@ -111,13 +127,16 @@ extension RigSkeleton {
     /// nearest `knee`, but no nearer the top than puts the hand `seatHandBelow` of the arm under the shoulder, and no further from
     /// the shoulder than `seatArmFar` of the arm reaches (the reach before everything).
     static func handOnShaft(top: Vec2, along: Vec2, length: Double, shoulder: Vec2, reach: Double, upper: Double, fore: Double,
-                            knee: Vec2, share: Double) -> Double {
+                            knee: Vec2, share: Double, axis: Vec2, ceiling: Double) -> Double {
         var s = RigMath.clamp((knee - top).dot(along), 0, length) * share
         // below the shoulder: the hand's y is top.y + s along.y
         if along.y < -1e-9 {
             let low = (top.y - (shoulder.y - Self.seatHandBelow * reach)) / -along.y
             s = max(s, low)
         }
+        // below the ceiling: the hand's height along the trunk, (top − shoulder)·axis + s along·axis, at most −ceiling
+        let drop = along.dot(axis)
+        if drop < -1e-9 { s = max(s, (ceiling + (top - shoulder).dot(axis)) / -drop) }
         // where the top of the stick is nearer the shoulder than the elbow can fold (60 degrees), the hand holds it further down,
         // by how far the top is inside that (so the hand never jumps)
         let near = (upper * upper + fore * fore - upper * fore).squareRoot(), vv = (top - shoulder).length
