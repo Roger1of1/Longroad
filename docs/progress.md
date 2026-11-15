@@ -43,8 +43,8 @@ hips, the feet and the book). Their tracks, masks, measures and honest ratings a
 retired there and stay in `clips/` and the bundle. Measured (`Tests/FigureRigTests/StateClipsTests.swift`): the seated two over the
 resting and reading seats on all four slope tiers and three bodies keep the hips and feet still, the near hand at most 15 PSD px a
 frame and every kick under 8 px; the older man's cane tip stays on the ground (within 1 px) through `cane_rest`, `yawn`,
-`deep_breath` and `stretch` on every tier (`yawn` plays clean with the cane; `stretch` reads as a one-armed reach). **Found, not fixed (a fault of the
-seat, not of these clips):** the grown-up's resting seat (`sit_ground_idle` on his body) turns his elbows over by itself on the gentle,
+`deep_breath` and `stretch` on every tier (`yawn` plays clean with the cane; `stretch` reads as a one-armed reach). **Found (a fault of the
+seat, not of these clips; fixed the same day by lane C, below):** the grown-up's resting seat (`sit_ground_idle` on his body) turned his elbows over by itself on the gentle,
 uphill and steep tiers, his far hand jumping about 22, 160 and 230 PSD px in a frame (his reading seat is clean). `walk-variants.json`
 gains `childDay` (C with about half the way to `child`: a 1.00 s beat, lift 0.28, arms 28°, lean 1.5°) and FigureRig
 `WalkGait.childDay` (`preset(named: "childDay")`; `byAge` unchanged). The player gains a blink profile: `FigureActionPlayer.BlinkProfile`
@@ -55,6 +55,30 @@ the FigureRig goldens were regenerated (two new sequences, the new clips' stills
 `test_player.js` (48), `ci-tests.sh --small-stack` (516 tests), `intake.py --check`, `app-probe/run.sh check` (release poses as
 before), `linux-check/run.sh --filter FigureRig` (212 tests) and `app-typecheck/run-all.sh` (41 of 42 units clean; the 6 known
 UITests gaps) all green; not yet run on the Mac.
+
+**Action pruning, lane C: the grown-up's hands on a raised knee (14–15 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at
+`13d7e043`).** The cause of lane A's finding: on the ground seat the grown-up's knee comes up to his shoulder (his shins are longer
+than his thighs, and the seat's hips and feet scale with his legs while his torso does not: the knee 185 PSD px from his shoulder on
+the flat tier, 99 px on 18°), and his forearm is 53 px longer than his upper arm (the reference's 16, the older man's 6), so the
+seat's knee targets (`sit_ground_idle`'s and `sit_ground_up`'s, in the thigh's space) came nearer his shoulder than his arm can fold
+to. There `ClipKinematics.reach`'s four-pass hand landing (the lab's `armReach`) cannot settle: the hand turns with the forearm and
+swings the wrist it is solved for round the shoulder, the arm ends folded shut (where the elbow's two sides meet, so `fold` cannot
+hold it forward), and each frame lands on another fold. It struck the hold on 5°, 11° and 18° and the stand-up on every tier (his far
+hand 231 to 400 px in a frame), and the older man's far hand as he stands up on 18° (227 px); not the reference. The fix, in the
+kinematics and the lab alike: a hand target in a thigh's or a shin's space nearer the shoulder than the arm reaches with its wrist a
+hand's length clear of its fold floor rests further down that leg's shin, where it is that far (`ClipKinematics.restOnLeg`,
+`clearReach`; FORMAT.md). Measured in Swift (`GroundSitTests.grownUpRestingSeat`, new): resting, his near hand at most 4.5 px a frame
+and the far 1.1 (were 22 to 233), the elbows folded forward at 138–155° on every tier, the largest kick 3.4 px; sitting down and
+standing up no elbow turns over and no joint kicks more than 2 pt at his size, but on 18°, where the stand-up's far hand still drops
+68 px once (a kick of 66) as the rest's knee target ends: a separate fault, not fixed here, of how a covered clip's IK targets leave
+(the player keeps them at full weight until the clip over them is in; the stand-up's own knee target is already letting go then,
+because its fade in, stretched by the gap from his seat, outlasts 0.4 s; the reference is in by 0.3 s). `StateClipsTests` holds
+`seat_yawn` and `seat_doze` to every limit on his resting seat now (its excuse removed; lane A's 5 failing cells pass: the near
+hand at most 11.7 px a frame, the far 3.9, the largest kick 5.9). The reference is unchanged in every frame; the older man changes
+only as he stands up (his far hand, visibly on 11° and 18°) and in `seat_doze` on 18° (at most 0.2 px). Goldens regenerated with
+`export_clip_poses.js` (`lab-character-middle.json` and `-old.json` stills; the other fixtures only their `rig.js` hash).
+Also found, not fixed: the older man's near hand moves 111–147 px in a frame as he lays his cane down and takes it up (kicks of
+80–145 px), and an elbow of his turns back (+45°) while he sits down on 18°.
 
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
 under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them

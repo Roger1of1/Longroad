@@ -714,15 +714,16 @@ extension FigureActionPlayer {
     }
 
     /// A hand towards its target (the lab's `reachHand`): version 1's wrist IK, or (version 2) with the hand's angle set (its
-    /// `rot` plus the space's turn) or its end landing on the target; `fold` fixes the elbow's side.
+    /// `rot` plus the space's turn) or its end landing on the target; `fold` fixes the elbow's side. A hand on a leg its arm
+    /// cannot fold to rests further down the shin (`ClipKinematics.restOnLeg`).
     mutating func reachHand(_ j: inout LabJoints, _ s: TargetSample, _ p: ChannelPose) {
         guard let tg = resolve(s, p, j) else { return }
-        let point = world(tg.origin, tg.x, tg.y), side = s.effector.side
-        if s.rot == nil && s.reach != .hand {
+        let side = s.effector.side, hand = s.reach == .hand, rot = s.rot.map { $0 + tg.origin.turn }
+        let point = kin.restOnLeg(j, side, world(tg.origin, tg.x, tg.y), space: s.space, hand: hand, rot: rot, fold: s.fold)
+        if s.rot == nil && !hand {
             kin.arm(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, fold: s.fold)
         } else {
-            kin.reach(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, hand: s.reach == .hand,
-                                 rot: s.rot.map { $0 + tg.origin.turn }, fold: s.fold)
+            kin.reach(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, hand: hand, rot: rot, fold: s.fold)
         }
     }
 
