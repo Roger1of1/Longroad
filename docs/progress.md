@@ -247,7 +247,9 @@ tests ran 100 with 0 failures (19 skipped: the 18 full-check audits and one more
 `FigureMetalRenderingTests.sceneInputs` (Mac only) compared `FigureMetalScene.request(at:)` with a request built without
 `travels`, which lane B's packs added (the focus segment's walk does not stop, decision 4) and set on the Metal scene's moving
 frames without updating this test. The code is right; the test now expects `travels: true` while the segment runs and false once
-it has ended (its own `scene.travels(at:)` checks already said so). Review media for Roger, re-recorded at `53d1962d` through Release's pose source at Home's
+it has ended (its own `scene.travels(at:)` checks already said so). On the Mac at `906e9aec`, `swift test --no-parallel --filter
+"FigureMetalRenderingTests|RigPoseSourcePacksTests|FigureActionsRenderingTests"`: 17 tests in 3 suites passed (the next full
+round runs everything again). Review media for Roger, re-recorded at `53d1962d` through Release's pose source at Home's
 size (the eleven cells lane D recorded, the same seeds; the old man's tired walk's seam counts are the same as lane D's before
 these lanes): the action pruning's review page with the fixes marked and a seventh decision, where the older man's cane goes as he
 sits on the ground (it is lifted and let go, then moves on by itself for about half a second to where it is laid behind him; A:
