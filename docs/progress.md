@@ -33,6 +33,29 @@ changes with a seeded phase, not a new walking stage; three ages × fine/tired; 
 Lanes A (lab and player) and B (engine, stage, SceneRendering) build it; six decisions for Roger follow the recommendations until he
 answers.
 
+**Action pruning, lane A: six clips, the child day's walk and heavy blinks (14 November 2026, a lane off
+`claude/sleepy-meitner-fcf9up` at `b7ca6077`; [the note](research/2026-11-14-action-pruning.md), sections 5 and 10).** Six new clips
+from beat sheets (the figure-motion skill; sheets in `docs/specs/ui-mocks/actions/state-clips/`), bundled through
+`tools/figure-rig/intake.py` with the Swift player's goldens on the reference and the four golden bodies: `hand_on_back` (the
+grown-up), `shoulder_roll` (the grown-up: it reads as a neck stretch, the roll barely shows from the side), `cane_rest` (the older man,
+both hands on the cane, its tip planted), `bounce_toes` (the child day), `seat_yawn` and `seat_doze` (the ground seat, keeping the
+hips, the feet and the book). Their tracks, masks, measures and honest ratings are in `clips/LIBRARY.md`; the cut's 20 clips are marked
+retired there and stay in `clips/` and the bundle. Measured (`Tests/FigureRigTests/StateClipsTests.swift`): the seated two over the
+resting and reading seats on all four slope tiers and three bodies keep the hips and feet still, the near hand at most 15 PSD px a
+frame and every kick under 8 px; the older man's cane tip stays on the ground (within 1 px) through `cane_rest`, `yawn`,
+`deep_breath` and `stretch` on every tier (`yawn` plays clean with the cane; `stretch` reads as a one-armed reach). **Found, not fixed (a fault of the
+seat, not of these clips):** the grown-up's resting seat (`sit_ground_idle` on his body) turns his elbows over by itself on the gentle,
+uphill and steep tiers, his far hand jumping about 22, 160 and 230 PSD px in a frame (his reading seat is clean). `walk-variants.json`
+gains `childDay` (C with about half the way to `child`: a 1.00 s beat, lift 0.28, arms 28°, lean 1.5°) and FigureRig
+`WalkGait.childDay` (`preset(named: "childDay")`; `byAge` unchanged). The player gains a blink profile: `FigureActionPlayer.BlinkProfile`
+(`.normal`, `.heavy`: 0.24–0.36 s blinks that close fast and open slowly, and three blinks in ten hold the half lid 0.6–1.2 s),
+`Options.blinkProfile`, and `setBlinkProfile(_:)` on a live player and on `FigureActionStage` (also `FigureDirector`), seeded, in the
+lab's `rig.js` too (golden sequence `opt_heavy_blinks`). No engine, storage or SceneRendering output change, so no version moves;
+the FigureRig goldens were regenerated (two new sequences, the new clips' stills). Linux: `clip_check.js` (39 clips, 0 errors),
+`test_player.js` (48), `ci-tests.sh --small-stack` (516 tests), `intake.py --check`, `app-probe/run.sh check` (release poses as
+before), `linux-check/run.sh --filter FigureRig` (212 tests) and `app-typecheck/run-all.sh` (41 of 42 units clean; the 6 known
+UITests gaps) all green; not yet run on the Mac.
+
 **Action pruning, lane B: the packs, the walk's stops, the check-in's tell, `recovering` (14 November 2026; SceneEngine 3.13.0,
 SceneRendering 3.22.0; the research note's section 10, "Lane B as built").** SceneEngine: `SceneParameters.recovering` (E(t) of the
 last workout above the resting threshold, whatever the posture) and `SceneSnapshot.recoveringUntil` (the expansion turns it off on
@@ -47,10 +70,13 @@ stand or seat; `FigureWalkBreaks` and the seeded `FigureBreakSchedule` (the inte
 (a stand with the stop's gesture first, or the ground seat), joining at a random phase when Home starts on the walk, never while a
 focus session's walk moves the figure (`FigurePoseRequest.travels`); VoiceOver says the walk stops now and then. Kept out for now:
 `hands_on_knees` (the bundled clip holds a loop and its hands kick 31 PSD px a frame, over the calm-hands limit: `FigurePacks.waiting`),
-replaced by `shift_weight` in the recovering cells; the gaze drift (it needs a player option beside lane A's heavy blinks). Waits on
-lane A: the six new clips (`hand_on_back`, `shoulder_roll`, `cane_rest`, `bounce_toes`, `seat_yawn`, `seat_doze`; until they are
-bundled a pick of one is skipped and a stop with one stands and breathes), the heavy blinks for the tired column and the `childDay`
-walk. `release-poses`: "home standing 20 s" and "home reading 45 s" re-recorded. Linux checks: see the lane's report in the merge.
+replaced by `shift_weight` in the recovering cells; the gaze drift (it needs a player option beside lane A's heavy blinks). With
+lane A merged (`13d7e043`): its six clips play in their cells; the tired column sets the heavy blink profile on the stage drawn (the
+fine column the normal one), when the band crosses; the reference walks `childDay` on a child day (C with no level). Held back
+after the merge: `seat_yawn` over the resting seat, which on the steepest tier tears the near arm's fold open by up to 153 PSD px
+(the probe's seam check; clean over the reading seat and on the other tiers), so the resting seat's tired picks are a deep breath
+and a doze until the clip is fixed (`FigurePacks.waiting`). `release-poses`: "home standing 20 s" and "home reading 45 s"
+re-recorded; the probe's seated seam windows follow the new picks. Linux checks: see the lane's report in the merge.
 
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
 under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them

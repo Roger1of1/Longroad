@@ -65,7 +65,7 @@ struct WalkParametersTests {
             let byAge: [String: String]
         }
         let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: url))
-        #expect(Set(file.variants.keys) == ["A", "B", "C", "middle", "older", "child"])
+        #expect(Set(file.variants.keys) == ["A", "B", "C", "middle", "older", "childDay", "child"])
         for (name, gait) in file.variants {
             #expect(WalkGait.preset(named: name) == gait, "\(name)")
             #expect(gait.isWalkable, "\(name)")
@@ -76,11 +76,31 @@ struct WalkParametersTests {
         }
         #expect(WalkGait.preset(named: "c") == .c && WalkGait.preset(named: "Middle") == nil && WalkGait.preset(forAge: "teen") == nil)
         // Each walks: a few cycles from rest stay finite and travel forward.
-        for gait in [WalkGait.middle, .older, .child] {
+        for gait in [WalkGait.middle, .older, .childDay, .child] {
             var rig = FigureRig(parameters: WalkParameters(gait: gait))
             rig.advance(to: 3 * gait.cycle)
             #expect(rig.distanceWalked > 0 && rig.joints().head.y.isFinite)
         }
+    }
+
+    @Test("the child day's walk lies between C and the child's in every key, with the beat the pruning note names")
+    func childDayBetweenCAndChild() {
+        let (c, d, k) = (WalkGait.c, WalkGait.childDay, WalkGait.child)
+        #expect(WalkGait.preset(named: "childDay") == d && WalkGait.preset(forAge: "child") == k && WalkGait.preset(forAge: "young") == c)
+        // A 1.00 s beat (C 1.08, the child 0.84), the stride and the stance as C's; the swing, the arms and the bob livelier.
+        #expect(d.cycle == 1.0 && d.stride == c.stride && d.stepLen == c.stepLen && d.bias == c.bias)
+        let between: [(String, Double, Double, Double)] = [
+            ("cycle", c.cycle, d.cycle, k.cycle), ("beta", c.beta, d.beta, k.beta), ("lift", c.lift, d.lift, k.lift),
+            ("strike", c.strike, d.strike, k.strike), ("push", c.push, d.push, k.push), ("lean", c.lean, d.lean, k.lean),
+            ("leanSway", c.leanSway, d.leanSway, k.leanSway), ("armAmp", c.armAmp, d.armAmp, k.armAmp), ("elbow", c.elbow, d.elbow, k.elbow),
+        ]
+        for (key, a, x, b) in between { #expect(min(a, b) <= x && x <= max(a, b), "\(key): \(x) not between \(a) and \(b)") }
+        // The bob a touch above both (the livelier step), and a walk that travels faster than C's and slower than the child's.
+        #expect(d.bobAmp > c.bobAmp && d.bobAmp > k.bobAmp)
+        #expect(c.stride / c.cycle < d.stride / d.cycle && d.stride / d.cycle < k.stride / k.cycle)
+        var rig = FigureRig(parameters: WalkParameters(gait: d))
+        rig.advance(to: 3 * d.cycle)
+        #expect(d.isWalkable && rig.distanceWalked > 0)
     }
 
     @Test("explicit values win over the lab's rows; unknown keys are ignored")

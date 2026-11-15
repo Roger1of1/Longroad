@@ -602,19 +602,31 @@ The code: `SceneParameters.recovering` and `SceneSnapshot.recoveringUntil` (Scen
   which with "never twice in a row" would strictly alternate. The brow wipe reaches with the far hand only.
 - **The cane, measured** (`PacksTests.caneBodyClips`, the older man standing on each slope tier): no IK target on the near hand,
   the cane's plant keeps its tip on the ground (0–0.9 px, as for `deep_breath`), and the hand on the cane moves at most 2.2 PSD px
-  in a frame in `yawn` (`deep_breath` 2.1, `wipe_sweat` 0.4, `shift_weight` 0.4), so `yawn` stays in his tired cell. `cane_rest` is
-  measured the same way once lane A's clip is bundled.
+  in a frame in `yawn` (`deep_breath` 2.1, `wipe_sweat` 0.4, `shift_weight` 0.4), so `yawn` stays in his tired cell; lane A
+  measured `cane_rest` and `yawn` clean on him too, `stretch` as a one-armed reach (out of his cells), `bounce_toes` crossing the
+  cane over his near leg (the child's only) and `shoulder_roll` lifting the cane's tip 2 px (the grown-up's only), as the cells
+  have them.
+- **The seated yawn waits over the resting seat** (`FigurePacks.waiting`): with lane A's clips bundled, the probe's seam check
+  found `seat_yawn` over the resting seat on the steepest tier (18°) tearing the near arm's fold open, up to 135 px on the forearm
+  and 153 px on the upper arm as the hand goes to the mouth (on the flat, gentle and uphill tiers and over the reading seat it
+  leaves the seat's own 2 px). A Recover morning (the steep slope) with a drained band is the commonest tired seat, so it is out
+  of the resting tables, the resting seat's check-in tell and the older man's walking seat until the clip is fixed there; the
+  reading seat keeps it. `seat_doze` is clean on every tier (at most the seat's 2 px).
 - **`hands_on_knees` waits** (`FigurePacks.waiting`): the bundled clip holds a loop (0.9–3.1 s), so as a pick it would keep the
   figure bent over for good, and its hands move up to 31 PSD px in a frame, over the calm-hands limit of about 21
   (`HomeLivelyTests.picksOverTheHold`). `shift_weight` stands in for it in the recovering cells until a calm-hands pass gives it
   an end; then it goes back as section 10 has it.
+- **Lane A's blinks and walk, wired** (after lane A's merge, 14 November 2026): the tired column sets the stage's heavy blink
+  profile and the fine column the normal one, on the stage drawn when the band crosses (`RigPoseSource.blinkProfile(_:)`,
+  `Staged.setBlinkProfile`), visible on the reference only (the other bodies' lids are stand-ins); the reference walks `childDay` on
+  a child day and C with no level, as this section's table has it.
 - **The check-in's tell** reads `spiritReading.observedAt` within 30 s (a session's end has 10 s): the check-in's refresh has to
   store the new snapshot before Home draws the reading. While the figure walks, the tell waits for a stop within the cue's 10 s
   lifetime (no gestures over the walk in this version).
 - **VoiceOver** says "stopping for a rest now and then" ("走一阵歇一会儿") after the spirit and the age on a moving walk that
   stops (not during a focus session's walk, not in widgets), so the label does not change while he stops.
-- **The gaze drift** is not built: it needs a new option of `FigureActionPlayer.Options` beside lane A's heavy blinks (the same
-  struct and initializer) and the lab player's counterpart; it is a small follow-up once lane A is in.
+- **The gaze drift** is not built: it needs a new option of `FigureActionPlayer.Options` (the struct lane A extended for the heavy
+  blinks) and its counterpart in the lab's player and goldens; a small follow-up of its own, judged on Home-size media.
 
 ## Sources
 

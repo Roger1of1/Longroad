@@ -236,15 +236,18 @@ struct ActionStageTests {
     }
 
     @Test("the older man's cells: calmer, his near hand (the cane's) never asked for, no stretch (the cane would swing off the ground)")
-    func olderTables() {
+    func olderTables() throws {
         for cell in FigurePackCell.all where cell.age == .old {
             let tables = FigurePacks.product.triggers(for: cell)!
             let standing = tables.table(for: "standing")!
             #expect(!standing.clips.contains("stretch") && !standing.clips.contains("hands_on_knees"), "\(cell): \(standing.clips)")
             #expect(standing.idleWait.lowerBound >= 4, "\(cell): calmer")
-            // The older man holds his cane in the near hand: no pick reaches with it (an IK target on hand0).
-            for name in tables.clips {
-                guard let clip = FigureClipLibrary.bundled[name] else { continue }   // cane_rest, seat_yawn, seat_doze: lane A
+            // The older man holds his cane in the near hand while he stands and walks: no standing pick, cue or walking stop's
+            // gesture reaches with it (an IK target on hand0). Seated he lays the cane down and the near hand is free for the
+            // seat's clips (the seated yawn's hand to the mouth; `GroundSitTests.olderManLaysTheCaneDown`).
+            let gestures: [String] = FigurePacks.product.walkBreaks(for: cell)?.gestures ?? []
+            for name in standing.clips + gestures {
+                let clip = try #require(FigureClipLibrary.bundled[name], "\(name) is bundled")
                 #expect(clip.ik[.hand0] == nil, "\(name) reaches with the near hand")
             }
         }

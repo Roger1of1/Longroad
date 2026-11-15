@@ -84,7 +84,10 @@ import Synchronization
 ///   (`FigureCueDetector`) and handed to the stage only while it is drawn on its own (never during a posture change's blend,
 ///   never once it is being left). The `focusEnded` cue reads the same `focusEnd` and defers to the stretch above: a session
 ///   that ends while the figure walks is the walk's stretch, never the stage's too. The `energyReported` cue reads the reported
-///   reading's `observedAt` (`energyReport(_:)`, within `energyReportWindow`): the check-in's tell, once. Standing plays the
+///   reading's `observedAt` (`energyReport(_:)`, within `energyReportWindow`): the check-in's tell, once. The tired column
+///   blinks heavily (`blinkProfile(_:)`: every stage drawn takes `FigureActionPlayer.BlinkProfile.heavy` when the band crosses
+///   from fine to tired, `.normal` back; only the reference's painted lids show it), and the reference walks the child day's
+///   walk on a child day (`walkParameters(for:)`, `WalkGait.childDay`; C with no level and on other days). Standing plays the
 ///   standing table; resting and reading, seated on the ground since 9 November 2026, each their own, of clips that keep the
 ///   seat (no standing clip plays over a seat: `FigureActionStage.keepsSeat(_:over:)`). A still is a still either way.
 /// - **Walking stops** (14 November 2026, `walkStops(for:cell:)`, `Caches.stopping`): a walk whose cell stops
@@ -128,6 +131,10 @@ final class RigPoseSource: FigurePoseSource {
     /// The reference body's walk (set C), what its run slows to before another posture and starts from after one; another body's
     /// is its own walk (`Caches.walkGait`).
     static let walkGait: WalkGait = WalkParameters.defaultGait
+    /// The reference's walk on a child day (`SceneParameters.figureAge` child; walk-variants.json `childDay`, the action pruning's
+    /// section 5): C halfway to the lab's child walk, livelier on the reference's adult legs. With no level, and on any other day,
+    /// the reference walks C.
+    static let childDayGait: WalkGait = .childDay
     /// The run's gait (`WalkGait.run`), on every body: its lengths go on the body's legs in the solver, as the walk's do.
     static let runGait: WalkGait = .run
 
@@ -277,8 +284,11 @@ final class RigPoseSource: FigurePoseSource {
             }
         }
         let walk: WalkParameters = walkParameters(for: request), picture: FigurePicture? = request.picture
+        let blinks: FigureActionPlayer.BlinkProfile = blinkProfile(request), childDay: Bool = Self.isChildDay(request.parameters)
         if let actions = actions(for: request) {
             return withCaches(for: picture) { c -> (frame: Frame, settled: Bool) in
+                c.blinkProfile = blinks
+                c.childDay = childDay
                 let frame: Frame = c.stageFrame(walk, actions, at: time)
                 return (frame, c.isFrozen(actions))
             }
@@ -287,6 +297,8 @@ final class RigPoseSource: FigurePoseSource {
         let stops: WalkStops? = walkStops(for: request, cell: cell(request))
         let clip: FigureClip? = stretch, blends: Bool = blendsPostures, resumes: Bool = request.resumesHold
         let (frame, settled, prepare) = withCaches(for: picture) { c -> (Frame, Bool, Bool) in
+            c.blinkProfile = blinks
+            c.childDay = childDay
             let source: Source = c.stopping(plain, stops: stops, at: time)
             let frame: Frame = c.movingFrame(source, at: time, blends: blends, resumes: resumes)
             let prepare: Bool = clip.map { c.needsHandover(walk, clip: $0) } ?? false
@@ -389,10 +401,24 @@ final class RigPoseSource: FigurePoseSource {
         let lengths: FigureBreakSchedule.Lengths
     }
 
-    /// The walk a request gives this source's body (`parameters(for:)`): the reference's as it is; another body walks its own
-    /// walk (`FigureBody.walking`), its lengths on its legs.
+    /// The walk a request gives this source's body (`parameters(for:)`): the reference's as it is, on the child day's gait on a
+    /// child day (`childDayGait`); another body walks its own walk (`FigureBody.walking`), its lengths on its legs.
     func walkParameters(for request: FigurePoseRequest) -> WalkParameters {
-        body.isReference ? Self.parameters(for: request) : body.walking(Self.parameters(for: request))
+        guard body.isReference else { return body.walking(Self.parameters(for: request)) }
+        var walk: WalkParameters = Self.parameters(for: request)
+        if Self.isChildDay(request.parameters) { walk.gait = Self.childDayGait }
+        return walk
+    }
+
+    /// Whether `parameters` are of a child day (the day's age, `SceneParameters.figureAge`, is FigureRig's `child`).
+    static func isChildDay(_ parameters: SceneParameters) -> Bool {
+        parameters.figureAge?.rawValue == FigureAge.child.rawValue
+    }
+
+    /// The blinks a request's stages play: the tired column's heavy ones (`FigureActionPlayer.BlinkProfile.heavy`), else the
+    /// normal ones; normal without packs.
+    func blinkProfile(_ request: FigurePoseRequest) -> FigureActionPlayer.BlinkProfile {
+        packs != nil && cell(request).energy.isTired ? .heavy : .normal
     }
 
     /// What a moving request draws: the walk (with its stretch after a focus session), the drawn pose, or a posture's stage (its
@@ -515,8 +541,18 @@ final class RigPoseSource: FigurePoseSource {
         /// last asked for.
         var walkStops: (stops: WalkStops, schedule: FigureBreakSchedule, seen: Double)?
 
-        /// The walk the caches' body walks: what its run slows to before another posture and starts from after one.
-        var walkGait: WalkGait { body.isReference ? RigPoseSource.walkGait : body.gait }
+        /// The blinks every stage drawn plays from now (`RigPoseSource.blinkProfile(_:)`, set by each moving request): a stage takes
+        /// a new one when it is drawn (`Staged.setBlinkProfile`), so the profile changes only when the band crosses fine and tired.
+        var blinkProfile: FigureActionPlayer.BlinkProfile = .normal
+        /// Whether the moving requests are of a child day (the reference walks `RigPoseSource.childDayGait`).
+        var childDay = false
+
+        /// The walk the caches' body walks: what its run slows to before another posture and starts from after one (the
+        /// reference's on a child day: the child day's walk).
+        var walkGait: WalkGait {
+            guard body.isReference else { return body.gait }
+            return childDay ? RigPoseSource.childDayGait : RigPoseSource.walkGait
+        }
 
         init(body: FigureBody = .reference) {
             self.body = body
@@ -791,6 +827,7 @@ final class RigPoseSource: FigurePoseSource {
                 let index: Int = stageIndex(parameters, actions, at: time, anyParameters: true)
                 // A blend draws this stage: its trigger table picks nothing and plays no cue until the change is over.
                 stages[index].quiet(until: time)
+                stages[index].setBlinkProfile(blinkProfile)
                 let frame: FigureRigFrame = stages[index].frame(at: time)
                 useStage(at: index)
                 return frame
@@ -884,6 +921,7 @@ final class RigPoseSource: FigurePoseSource {
             _ parameters: WalkParameters, _ actions: FigureActions, at time: Double, anyParameters: Bool = false
         ) -> Frame {
             let index: Int = stageIndex(parameters, actions, at: time, anyParameters: anyParameters)
+            stages[index].setBlinkProfile(blinkProfile)
             // The trigger table's cues go to a stage that plays them now (the DEBUG triggers program, or a posture
             // with the table until it is left: `FigureActionStage.accepts`); the others wait out their lifetime for one.
             cues.removeAll { time - $0.time > RigPoseSource.cueLifetime || $0.time > time }
@@ -1315,6 +1353,13 @@ final class RigPoseSource: FigurePoseSource {
         /// The stage's trigger table stays quiet up to `time` (`FigureActionStage.quiet(until:)`).
         mutating func quiet(until time: Double) {
             stage.quiet(until: time + offset)
+        }
+
+        /// The stage's blinks from now (`FigureActionStage.setBlinkProfile(_:)`), changed only when they differ: the next blink to
+        /// start takes them.
+        mutating func setBlinkProfile(_ profile: FigureActionPlayer.BlinkProfile) {
+            guard stage.blinkProfile != profile else { return }
+            stage.setBlinkProfile(profile)
         }
 
         /// The posture program: ends the posture.

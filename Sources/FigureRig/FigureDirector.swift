@@ -282,6 +282,12 @@ public struct FigureDirector: Sendable {
         }
     }
 
+    /// Changes its player's blink profile (`FigureActionPlayer.setBlinkProfile(_:)`), the one player call the director does not
+    /// make itself.
+    public mutating func setBlinkProfile(_ profile: FigureActionPlayer.BlinkProfile) {
+        player.setBlinkProfile(profile)
+    }
+
     /// Fires a trigger: one of the transitions it takes from the current state (or from any state) becomes the pending one,
     /// drawn by weight when there are several. Returns the target state, or nil when the trigger does nothing here. A trigger
     /// fired by hand cancels a route.

@@ -34,40 +34,54 @@ the uses below are suggestions.
 
 ## Clips
 
+**The action pruning (14 November 2026,** [the research note](../../../docs/research/2026-11-14-action-pruning.md), sections 2, 5
+and 10): Home's figure plays only actions that show the body's state, in a pack per age and energy (lane B's tables). The clips the
+cut leaves out of every table are marked retired below; their files stay in `clips/` and in the app's bundle, since the Swift player's
+goldens and tests and the DEBUG previews play them (moving them to a test-only library is a later cleanup). Six clips were added for
+the packs, made from beat sheets kept in [`docs/specs/ui-mocks/actions/state-clips/`](../../../docs/specs/ui-mocks/actions/state-clips/)
+(`bounce_toes`'s feet are added by `bounce_toes.feet.js` there: the compiler keys no foot roll); their measures are in
+`Tests/FigureRigTests/StateClipsTests.swift`.
+
 Quality is an honest rating on the contact sheets (good: reads at a glance and moves naturally; fair: reads, but limited by the side
 view or by stand-in art). Times are seconds into the clip. Mask "upper body" = hip, pelvis, chest, neck, head, both shoulders and arms.
 
 | Clip | 中文 | Suggested use | Length | Track / mode / mask | Posture in → out | Quality | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle_breathe` | 站着呼吸 | Idle on Home | 6.4 s loop | body / override / upper body | stand → stand | good (subtle by design) | draft |
-| `nod` | 点头 | Acknowledging a finished task or a confirmed setting | 1.2 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good | draft |
-| `shrug` | 耸肩 | Not enough data yet; "who knows" | 1.8 s | gesture / override / upper body (chest 0.6), no hip | any | fair (a side view hides the raised shoulders) | Roger's pick (`shrug_soft_keys`, 4 November 2026) |
-| `wave` | 挥手 | Greeting when the app opens | 3.0 s | gesture / override / near arm, chest 0.5, neck and head 0.6 | any | good | Roger's pick (`wave_calm`, with `overlap: 1`, 4 November 2026) |
+| `nod` | 点头 | Acknowledging a finished task or a confirmed setting | 1.2 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good | retired (14 November 2026, action pruning); was: draft |
+| `shrug` | 耸肩 | Not enough data yet; "who knows" | 1.8 s | gesture / override / upper body (chest 0.6), no hip | any | fair (a side view hides the raised shoulders) | retired (14 November 2026, action pruning); was: Roger's pick (`shrug_soft_keys`, 4 November 2026) |
+| `wave` | 挥手 | Greeting when the app opens | 3.0 s | gesture / override / near arm, chest 0.5, neck and head 0.6 | any | good | retired (14 November 2026, action pruning); was: Roger's pick (`wave_calm`, with `overlap: 1`, 4 November 2026) |
 | `wipe_sweat` | 擦汗 | After a climb or a workout; a hot day | 3.1 s | gesture / override / far arm, chest 0.6, neck, head | any | good (the far hand across the brow since 31 October 2026; the near arm's elbow folded back) | Roger's pick (`wipe_sweat_calm_hands`, 10 November 2026; before it `wipe_sweat_slow_reach`, 4 November) |
 | `yawn` | 打哈欠 | Evening, time to sleep | 4.7 s | gesture / override / both arms, chest 0.8, neck, head | any | good | Roger's pick (`yawn_calm_hands`, 10 November 2026) |
-| `look_up_sky` | 抬头看天 | Weather changes; a clear day | 3.8 s | body / override / upper body | stand → stand | good | draft |
-| `shade_eyes` | 手搭凉棚 | Looking ahead: the road, the week to come (the app icon's pose) | 4.3 s | body / override / upper body | stand → stand | fair (the hand is a stand-in) | Roger's pick (`shade_eyes_calm_hands`, 10 November 2026) |
-| `look_around` | 左右张望 | Stopping on the way to look at the view | 4.6 s | body / override / upper body | stand → stand | fair (pitch and shoulders only) | draft |
+| `look_up_sky` | 抬头看天 | Weather changes; a clear day | 3.8 s | body / override / upper body | stand → stand | good | retired (14 November 2026, action pruning); was: draft |
+| `shade_eyes` | 手搭凉棚 | Looking ahead: the road, the week to come (the app icon's pose) | 4.3 s | body / override / upper body | stand → stand | fair (the hand is a stand-in) | retired (14 November 2026, action pruning); was: Roger's pick (`shade_eyes_calm_hands`, 10 November 2026) |
+| `look_around` | 左右张望 | Stopping on the way to look at the view | 4.6 s | body / override / upper body | stand → stand | fair (pitch and shoulders only) | retired (14 November 2026, action pruning); was: draft |
 | `deep_breath` | 深呼吸 | The end of a focus session; calming down | 6.0 s | body / override / upper body | stand → stand | good | draft |
 | `hands_on_knees` | 弯腰扶膝喘气 | After a steep climb or hard exercise | 4.5 s, inner loop 0.9-3.1 s | body / override / upper body | stand → stand | good | draft |
-| `cheer` | 欢呼 | Reaching the top; a goal met | 3.5 s | body / override / upper body | stand → stand | good | Roger's pick (`cheer_calm`, 4 November 2026) |
-| `crouch_tie_shoe` | 蹲下系鞋带 | Before setting off; rested enough | 5.6 s | body / override / upper body | stand → stand | fair (the squat's silhouette is heavy) | draft |
-| `pick_up` | 弯腰捡东西 | A small find: a little achievement of the day | 3.8 s | body / override / upper body | stand → stand | good (the object is not drawn) | Roger's pick (`pick_up_slow_reach`, 4 November 2026) |
-| `sit_look_around` | 坐着张望 | Now and then while sitting | 4.4 s | body / override / upper body | seated → seated, then `sit_idle` | fair | draft |
+| `cheer` | 欢呼 | Reaching the top; a goal met | 3.5 s | body / override / upper body | stand → stand | good | retired (14 November 2026, action pruning); was: Roger's pick (`cheer_calm`, 4 November 2026) |
+| `crouch_tie_shoe` | 蹲下系鞋带 | Before setting off; rested enough | 5.6 s | body / override / upper body | stand → stand | fair (the squat's silhouette is heavy) | retired (14 November 2026, action pruning); was: draft |
+| `pick_up` | 弯腰捡东西 | A small find: a little achievement of the day | 3.8 s | body / override / upper body | stand → stand | good (the object is not drawn) | retired (14 November 2026, action pruning); was: Roger's pick (`pick_up_slow_reach`, 4 November 2026) |
+| `sit_look_around` | 坐着张望 | Now and then while sitting | 4.4 s | body / override / upper body | seated → seated, then `sit_idle` | fair | retired (14 November 2026, action pruning); was: draft |
 | `shift_weight` | 换重心 | Idle on Home, in turn with `idle_breathe` | 5.4 s | body / additive (`reference: stand`) / upper body; both feet by stance, relative (rolls only) | stand → stand | fair (subtle by design: 17 px of hip travel and a heel that peels) | draft |
-| `kick_stone` | 踢石子 | Stopping on the way; idling | 2.7 s | body / override / upper body; the back foot (`footBack`, relative) | stand → stand | fair (reads as a kick; when the far foot kicks it is half hidden behind the near leg, and the stone is not drawn) | Roger's pick (`kick_stone_soft_keys`, 4 November 2026) |
-| `step_forward` | 上前一步 | Moving closer to look at something; called back | 2.2 s | body / override / root and upper body; `footBack` steps 0.8, `footFront` follows 0.2 | stand → stand (the stand 0.5 ahead, the other foot in front) | good | draft |
-| `step_back` | 退一步 | Making room; stepping back to take in the view; a small start | 2.4 s | body / override / root and upper body; `footFront` steps 0.8 back, `footBack` follows 0.2 | stand → stand (the stand 0.5 behind, the other foot in front) | good | draft |
-| `sit_stretch_legs` | 坐着伸腿 | Now and then while sitting; after a long walk | 4.6 s | body / override / upper body; both feet by stance, relative | seated → seated, then `sit_idle` | fair (the two legs end side by side and read as one; the hands only rest near the thighs) | Roger's pick (`sit_stretch_legs_eye_half`, 4 November 2026) |
-| `sit_down` → `sit_idle` → `stand_up` | 坐下 · 坐着歇一会儿 · 站起来 | Rest; short sleep | 1.4 s, 3.2 s loop, 1.4 s | body / override / upper body | stand → seated → seated → stand | round 1 prototype | prototype |
+| `kick_stone` | 踢石子 | Stopping on the way; idling | 2.7 s | body / override / upper body; the back foot (`footBack`, relative) | stand → stand | fair (reads as a kick; when the far foot kicks it is half hidden behind the near leg, and the stone is not drawn) | retired (14 November 2026, action pruning); was: Roger's pick (`kick_stone_soft_keys`, 4 November 2026) |
+| `step_forward` | 上前一步 | Moving closer to look at something; called back | 2.2 s | body / override / root and upper body; `footBack` steps 0.8, `footFront` follows 0.2 | stand → stand (the stand 0.5 ahead, the other foot in front) | good | retired (14 November 2026, action pruning); was: draft |
+| `step_back` | 退一步 | Making room; stepping back to take in the view; a small start | 2.4 s | body / override / root and upper body; `footFront` steps 0.8 back, `footBack` follows 0.2 | stand → stand (the stand 0.5 behind, the other foot in front) | good | retired (14 November 2026, action pruning); was: draft |
+| `sit_stretch_legs` | 坐着伸腿 | Now and then while sitting; after a long walk | 4.6 s | body / override / upper body; both feet by stance, relative | seated → seated, then `sit_idle` | fair (the two legs end side by side and read as one; the hands only rest near the thighs) | retired (14 November 2026, action pruning); was: Roger's pick (`sit_stretch_legs_eye_half`, 4 November 2026) |
+| `sit_down` → `sit_idle` → `stand_up` | 坐下 · 坐着歇一会儿 · 站起来 | Rest; short sleep | 1.4 s, 3.2 s loop, 1.4 s | body / override / upper body | stand → seated → seated → stand | round 1 prototype | retired (14 November 2026, action pruning); was: prototype |
 | `sit_ground_down` → `sit_ground_idle` → `sit_ground_up` | 坐到地上 · 坐在地上歇一会儿 · 从地上站起来 | Home's resting posture (in Release since 9 November 2026: the hillside is the seat) | 3.3 s, 10 s cyclic loop, 3.3 s | body / override / upper body; the hips a target on the ground at their own x, both feet by stance in ground space, the hands over the knees in the thighs' spaces (the near hand in ground space while sitting down and standing up: on the ground behind the hips, then beside the thigh to push) | stand → seated → seated → stand | good on all four slope tiers (contacts and transitions measured; [the notes](../../../docs/research/2026-11-09-sit-ground.md)) | in Release (resting) |
 | `read_ground_idle` | 坐在地上看书 | Home's reading posture: the book (SceneRendering's) in the far hand | 1.3 s lead-in + 12 s cyclic loop | body / override / upper body; both hands targets in the chest's space | seated → seated, then `sit_ground_up` | good (the book is small: it is the drawn reading pose's) | in Release (reading) |
-| `seat_look_up` | 坐着抬头看天 | A pick of Home's resting figure, seated on the ground: `look_up_sky`'s head, neck and chest alone | 3.7 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over the ground seat on all four slope tiers (the hips, the feet and the hands stay; no joint's step changes by more than 1 PSD px a frame) | in Release (resting's table, 10 November 2026), not yet seen by Roger |
-| `seat_look_around` | 坐着张望 | A pick of Home's resting figure: `look_around`'s head, neck and chest alone, without its rise onto the toes | 4.4 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over the ground seat (as above; 3 PSD px a frame at the most); a side view cannot turn the head, the looking is pitch and lean | in Release (resting's table, 10 November 2026), not yet seen by Roger |
+| `seat_look_up` | 坐着抬头看天 | A pick of Home's resting figure, seated on the ground: `look_up_sky`'s head, neck and chest alone | 3.7 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over the ground seat on all four slope tiers (the hips, the feet and the hands stay; no joint's step changes by more than 1 PSD px a frame) | retired (14 November 2026, action pruning); was: in Release (resting's table, 10 November 2026), not yet seen by Roger |
+| `seat_look_around` | 坐着张望 | A pick of Home's resting figure: `look_around`'s head, neck and chest alone, without its rise onto the toes | 4.4 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over the ground seat (as above; 3 PSD px a frame at the most); a side view cannot turn the head, the looking is pitch and lean | retired (14 November 2026, action pruning); was: in Release (resting's table, 10 November 2026), not yet seen by Roger |
 | `seat_deep_breath` | 坐着深呼吸 | A pick of Home's resting and reading figures: `deep_breath`'s head, neck and chest alone, without its arms | 6.1 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over the ground seat and over the book (as above; under 1 PSD px a frame) | in Release (resting's and reading's tables, 10 November 2026), not yet seen by Roger |
 | `read_glance_up` | 看书时抬头看一眼 | A pick of Home's reading figure: the bowed head comes up to level, looks out over the book and goes back to the page | 3.3 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over `read_ground_idle` (the book stays where the far hand holds it); over the stand it reads as a look up | in Release (reading's table, 10 November 2026), not yet seen by Roger |
-| `scratch_head` | 挠头 | Puzzled: odd data | 3.2 s | gesture / override / chest, neck, head, far arm | stand | the far hand on the crown, its arm behind the head (31 October 2026: the near arm read as a reversed joint) | Roger's pick (`scratch_head_calm_hands`, 10 November 2026; before it `scratch_head_calm`, 4 November) |
+| `scratch_head` | 挠头 | Puzzled: odd data | 3.2 s | gesture / override / chest, neck, head, far arm | stand | the far hand on the crown, its arm behind the head (31 October 2026: the near arm read as a reversed joint) | retired (14 November 2026, action pruning); was: Roger's pick (`scratch_head_calm_hands`, 10 November 2026; before it `scratch_head_calm`, 4 November) |
 | `stretch` | 伸懒腰 | Morning; after sitting long | 3.6 s | body / override / upper body | stand | round 1 prototype | Roger's pick (`stretch_calm_hands`, 10 November 2026; before it `stretch_calm`, 4 November; Release's focus-end stretch is the frozen version 1) |
+| `hand_on_back` | 扶腰 | The grown-up's (middle) standing pick and his tired stop: a working-age back that has been on its feet | 3.7 s | gesture / override / near arm, chest 0.5, neck and head 0.6; the palm a target in the pelvis's space | any | fair (reads as a hand on the lower back; a side view cannot foreshorten the arm, so the elbow sticks out behind at the shoulder blades, half under his scarf, and the arch is small) | new (14 November 2026, action pruning), not yet seen by Roger |
+| `shoulder_roll` | 活动肩颈 | The grown-up's fine standing pick: stiffness | 6.1 s | gesture / override / both shoulders and arms (held as the stand's), chest 0.5, neck, head | any | fair (the neck stretch, chin to chest and up, reads at a glance; the shoulder roll shows only as the arms rising and swinging back a little: a side view has no depth for a roll) | new (14 November 2026, action pruning), not yet seen by Roger |
+| `cane_rest` | 拄拐歇一下 | The older man's (old) standing pick and his pause on the walk: leaning on his cane | 4.8 s (5.6 s at his tempo) | body / override / upper body; the far hand a target in root space on the cane's shaft | stand → stand | good on the older man (the tip planted, the far hand on the shaft on all four slope tiers; the lean is small on a body already stooped); written for him: on the reference the far arm cannot reach | new (14 November 2026, action pruning), not yet seen by Roger |
+| `bounce_toes` | 踮脚弹两下 | The child day's fine standing pick: energy to spare (replaces `kick_stone`) | 2.5 s | body / override / upper body; both feet by side, roll only (the toes stay) | stand → stand | good (two light rises onto the balls of the feet, the weight over them, the arms giving forward) | new (14 November 2026, action pruning), not yet seen by Roger |
+| `seat_yawn` | 坐着打哈欠 | Resting and reading on the ground seat, tired | 6.3 s | gesture / override / near arm (held as the ground seat's), chest 0.5, neck, head; the near hand a target in the head's space | any (made for the ground seat) | good over the ground seat on all four slope tiers and the three bodies (the hips, the feet and the far hand stay; no elbow turns over; no joint's step changes by more than about 7 PSD px a frame), but for the grown-up's resting seat on 5°, 11° and 18°, whose own loop turns his elbows over without any pick; on the older man, whose head is bowed, the hand covers more of the face | new (14 November 2026, action pruning), not yet seen by Roger |
+| `seat_doze` | 坐着打盹 | Resting on the ground seat, drained (never over the person's own reading) | 7.2 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good (as `seat_yawn`'s measures; the head's drop is clear large and modest at Home's size, where the seat's own gaze up can meet it) | new (14 November 2026, action pruning), not yet seen by Roger |
 
 ### Skeleton motion
 
@@ -191,6 +205,33 @@ between parts; "past" is an overshoot that settles.
   down from 2.07 s. A standing clip of the whole body (`look_up_sky`, `look_around`, `deep_breath`) stands a seated figure up, and
   `yawn` over the seat takes the far hand off its knee in a few frames (33 PSD px between frames): none of them is a seated pick.
 
+- **The action pruning's clips** (14 November 2026; the beat sheets in `docs/specs/ui-mocks/actions/state-clips/`; the older man plays
+  his clips at 1.15 times their time):
+  - **`hand_on_back`**: 0.35 the near arm's swing gives a little → 0.83 the arm swings back on an arc and the open palm lands on the
+    lower back (a target in the pelvis's space, (-0.42, -0.06) on the reference: just above the hip at the back; its weight rises over
+    the reach) → 0.9-1.65 the chest arches back about 6° on a slow breath in, the head a little up, the eyes half closed at the top,
+    held to 1.9 → 2.6 back past upright on the breath out, the shoulders let down → 2.7-3.25 the hand comes off and the arm swings down past rest →
+    3.7 settled. Held lower than the beat sheet's first draft (a lumbar target put the grown-up's long arm 74° back at the shoulder).
+  - **`shoulder_roll`**: 1.1 the chin drops slowly towards the chest (neck 12°, head 10°), the eyes half → held 0.45 → 2.45 the head
+    comes up as both shoulders rise and come forward (0.11 and 0.05 units) → 3.07 back with the chest opening 4.5° → 3.87 down past
+    rest on a breath out → 4.55-5.27 a smaller second roll of the shoulders alone → 6.1 rest. The far shoulder three frames behind.
+  - **`cane_rest`**: 0.5 the far arm starts forward and the weight eases onto the cane → 1.17 the far hand on the cane's shaft just
+    under the handle (a target in root space at the older man's grip over his legs' scale), the hips a little forward and down, the
+    back rounding onto the cane on a breath out, the eyes half → 2.1 a slow breath in → 3.05 out, held to 3.25 → 4.0 he straightens and the far hand
+    goes back → 4.8 the stand. The cane's tip never moves (his near arm is the cane's whatever the clip does: `RigSkeleton.holdArm`).
+  - **`bounce_toes`**: 0.27 the weight shifts forward over the balls of the feet with a small dip → 0.57 up onto the toes (the heels
+    peel, roll -18°; the hips 0.09 up; the chin up, the arms forward a little) → held 0.1 → 0.93 down with a small give (the weight kept
+    forward) → 1.23 a second, smaller rise (-13°) → 1.47 the heels down → 2.5 the stand. The far foot a frame behind the near.
+  - **`seat_yawn`** (over the ground seat; its near arm keyed as the seat keys it, so the seat's knee target and the clip's mouth target
+    turn the same arm): 0.85 a slow breath in, the head tipping back, the eyes half → 2.07 the near hand has come up over 1.2 s (its
+    target's weight rising over the whole reach, on an arc) to cover the mouth (head space (0.43, -0.12), drawn in front of the face),
+    the eyes closed, a small tremble → 3.35 the yawn ends behind the hand → 4.55 the hand back on its knee over 1.2 s, the head sinking
+    a little past level → 4.9-5.25 a slow drowsy blink → 6.3 the seat's own.
+  - **`seat_doze`** (additive over the ground seat): 0.6 the eyes half → 1.8-3.3 the head sinks forward, slowly and then faster (the
+    neck 16°, the head 24°, the chest 5° at the bottom), the eyes closed → 3.63 the catch: the head comes up to a little past level in
+    a third of a second, the head first and the chest three frames behind, the eyes open → 4.0-4.3 a blink as it settles back a little
+    → 5.0-5.7 a slower second blink → 7.2 the seat's own.
+
 ### Art the library is waiting for
 
 The clips use the rig v2 stand-ins ([`art/standins/`](../art/standins/), cut from her own pixels); her step 2 parts replace them
@@ -226,19 +267,11 @@ By clip:
 names the clips above pass through are unchanged (28 captured exactly; `stand`, `arms_up`, `cheer`, `wipe_brow`, `reach_ground`,
 `squat_tie` and `crouch` were rebuilt from recipes because they failed the pose checks).
 
-## Proposed state-table additions
+## When the clips play
 
-Not wired into [`states.json`](states.json): when actions play is Roger's decision. A sketch for the director (FORMAT.md, appendix
-"State machine"), using its existing rules:
-
-- `idle` from `stand`: weighted over `idle_breathe` (3), `look_around` (1), `look_up_sky` (1), `shade_eyes` (1), `scratch_head` (1),
-  `stretch` (1); each back to `stand` when it finishes; `idle_breathe` released by any other trigger.
-- `greet` from `stand` or `walk`: `wave` (a gesture: no stop needed). `done` (a goal or a focus session ends): `nod`, or `cheer` for
-  a big one; `deep_breath` after a long focus session.
-- `climb` while walking uphill: `wipe_sweat` over the walk; `summit` at the top: `hands_on_knees`, then `cheer`.
-- `tired` (low energy, late evening): `yawn`; `sit` then, from `sit_idle`, `idle` → `sit_look_around` (back to `sit_idle`), with
-  `nod` and `yawn` as gestures over the seat.
-- `set_off` from `stand`: `crouch_tie_shoe`, then `go`. `find` (a small achievement): `pick_up`.
+The app's tables (lane B of the action pruning, `Sources/FigureRig`) decide; the per-age and per-energy packs and their reasons are in
+[the action pruning note](../../../docs/research/2026-11-14-action-pruning.md), section 10. The director's table here
+([`states.json`](states.json), the app's DEBUG tour) still names retired clips until it is moved to the new vocabulary.
 
 ## Not in this round
 

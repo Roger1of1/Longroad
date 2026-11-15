@@ -267,12 +267,17 @@ import SwiftUI
 ///   body-state picks (a weight shift, a deep breath, a stretch, the child's bounce on the toes, the grown-up's shoulder roll and
 ///   hand on his back, the older man's lean on his cane, a yawn when tired; after a workout the brow wipe and the hands on the
 ///   knees), within 1–3 s of Home showing the figure, then every 3–8 s (tired a second slower, the older man a second calmer);
-///   the ground seat a deep breath, with a seated yawn and a doze when tired (no doze over the person's reading). The looks, the
+///   the ground seat a deep breath, with a doze when tired resting and a seated yawn when tired reading (no doze over the person's
+///   reading; the seated yawn waits over the resting seat, whose near-arm fold it tears on the steepest tier). The looks, the
 ///   nod, the shrug, the head scratch, the eyes shaded, the pebble kick and the stone chain are in no table (`FigurePacks.retired`;
 ///   still bundled). A new cell on the same stand or seat is taken by the stage drawn, in place (`FigureActionStage.change(to:triggers:)`).
+/// - **The tired column blinks heavily** (FigureRig's `FigureActionPlayer.BlinkProfile.heavy`: longer blinks that open slowly, now
+///   and then a held half lid), set on the stage drawn when the band crosses from fine to tired and back
+///   (`RigPoseSource.blinkProfile(_:)`); only the reference's painted lids show it. **The child day walks livelier**: the reference
+///   walks `WalkGait.childDay` (a 1.00 s beat, a higher swing) when the day's age is child, C with no level and on other days.
 /// - **The check-in's tell** (`energyReported`): a new energy report the picture draws (`SpiritReading.observedAt`, within 30 s)
-///   plays once: a yawn when tired (seated, the seated yawn), a stretch when high (the older man leans on his cane), nothing when
-///   steady. The dead long-seat cue is gone.
+///   plays once: a yawn when tired (reading, the seated yawn; resting nothing for now), a stretch when high (the older man leans on
+///   his cane), nothing when steady. The dead long-seat cue is gone.
 /// - **The walk's stops** (`FigureWalkBreaks`, `FigureBreakSchedule`): a temporary posture instead of the walk now and then, through
 ///   the posture changes: the tired child stops for a deep breath; the grown-up stops with a hand on his lower back, rarely when
 ///   fine, sooner and longer when tired; the older man pauses on his cane and sits down on the ground (`sit_ground_*`), sooner and

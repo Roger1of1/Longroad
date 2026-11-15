@@ -120,6 +120,28 @@ struct RigPoseSourcePacksTests {
         #expect(table == FigurePacks.product.triggers(for: FigurePackCell(age: .young, energy: .low))?.table(for: "standing"))
     }
 
+    @Test("lane A's pieces: the tired column blinks heavily on the stage drawn, the fine column normally; the reference walks the child day's walk on a child day, C otherwise")
+    func blinksAndTheChildDaysWalk() throws {
+        let source = RigPoseSource(packs: .product)
+        func profile() -> FigureActionPlayer.BlinkProfile? { source.caches.withLock { $0.stages.last?.stage.blinkProfile } }
+        for k in 0..<60 { _ = source.pose(for: Self.request(Self.parameters(band: .steady), time: Self.t0 + Double(k) / 30)) }
+        #expect(profile() == .normal)
+        let stages: Int = source.caches.withLock { $0.stages.count }
+        for k in 60..<120 { _ = source.pose(for: Self.request(Self.parameters(band: .drained), time: Self.t0 + Double(k) / 30)) }
+        #expect(profile() == .heavy)
+        #expect(source.caches.withLock { $0.stages.count } == stages, "the same stage")
+        for k in 120..<180 { _ = source.pose(for: Self.request(Self.parameters(band: .high), time: Self.t0 + Double(k) / 30)) }
+        #expect(profile() == .normal)
+        #expect(RigPoseSource().blinkProfile(Self.request(Self.parameters(band: .drained), time: Self.t0)) == .normal, "no packs")
+        let child = source.walkParameters(for: Self.request(Self.parameters(posture: .walking, level: .child), time: Self.t0))
+        let none = source.walkParameters(for: Self.request(Self.parameters(posture: .walking), time: Self.t0))
+        let old = source.walkParameters(for: Self.request(Self.parameters(posture: .walking, level: .old), time: Self.t0))
+        #expect(child.gait == .childDay && none.gait == WalkParameters.defaultGait && old.gait == WalkParameters.defaultGait)
+        let older = try #require(SceneFigureBody.bundled("old"))
+        let oldSource = try #require(FigurePoseSources.source(for: older.body) as? RigPoseSource)
+        #expect(oldSource.walkParameters(for: Self.request(Self.parameters(posture: .walking, level: .child), time: Self.t0)).gait == older.body.gait)
+    }
+
     /// What the source drew at every frame for `seconds` of `parameters` walking: "walk", "stand" or "seat".
     static func walk(_ source: RigPoseSource, _ parameters: SceneParameters, seconds: Double, travels: Bool = false, freeze: Bool = false)
         -> [String] {

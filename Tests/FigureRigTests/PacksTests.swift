@@ -112,7 +112,11 @@ struct PacksTests {
         #expect(weights(Self.table("standing", age: .old, energy: .drained, recovering: true))
                 == ["deep_breath": 1, "cane_rest": 1, "wipe_sweat": 1])
         #expect(weights(Self.table("resting")) == ["seat_deep_breath": 1])
-        #expect(weights(Self.table("resting", energy: .drained)) == ["seat_deep_breath": 1, "seat_yawn": 1, "seat_doze": 1])
+        // (Section 10's seated yawn waits over the resting seat: it tears the near arm's fold on 18°, `FigurePacks.waiting`.)
+        #expect(weights(Self.table("resting", energy: .drained)) == ["seat_deep_breath": 1, "seat_doze": 1])
+        #expect(FigurePacks.waiting["seat_yawn"] != nil && FigurePackCell.all.allSatisfy {
+            !FigurePacks.product.triggers(for: $0)!.table(for: "resting")!.clips.contains("seat_yawn")
+        })
         #expect(weights(Self.table("reading")) == ["read_glance_up": 2, "seat_deep_breath": 1])
         #expect(weights(Self.table("reading", energy: .low)) == ["read_glance_up": 2, "seat_deep_breath": 1, "seat_yawn": 1])
     }
@@ -148,7 +152,8 @@ struct PacksTests {
                 for posture in ["resting", "reading"] {
                     let seated = Self.table(posture, age: age, energy: energy)
                     #expect(seated.cues[.focusEnded] == nil, "\(age) \(energy) \(posture): a stretch starts from the stand")
-                    #expect(seated.cues[.energyReported] == (energy.isTired ? "seat_yawn" : nil), "\(age) \(energy) \(posture)")
+                    let seatedTell: String? = energy.isTired && posture == "reading" ? "seat_yawn" : nil
+                    #expect(seated.cues[.energyReported] == seatedTell, "\(age) \(energy) \(posture)")
                 }
             }
         }

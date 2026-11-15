@@ -476,6 +476,13 @@ rig scales them to each body's legs, so a set describes the gait's shape against
 | `armAmp` / `elbow` | 26 / 14° | 23 / 16° | 15 / 22° | 28 / 12° |
 | Measured (`walk_metrics.js`, young body, Steady, 5°): stride / hip height; speed at a 0.85 m leg; knee at mid-stance; arm swing | 1.67; 1.32 m/s; 14°; 48° | 1.63; 1.24 m/s; 17°; 43° | 1.50; 1.10 m/s; 24°; 28° | 1.67 (on the child's legs, about 1.1 m/s); 14°; 49° |
 
+**`childDay`** (14 November 2026, the action pruning; [the note](../../docs/research/2026-11-14-action-pruning.md), section 5): the
+reference figure's walk on a child day, C with about half the way to `child` in each key, since `child`'s 0.84 s beat scurries on
+the reference's adult legs: `cycle` 1.00 s (120 steps/min), `beta` 0.595, `lift` 0.28, `strike` / `push` 19 / −57.5°, `bobAmp` 0.052,
+`lean` 1.5°, `leanSway` 0.9, `armAmp` / `elbow` 28 / 13°, the rest as C. Measured as above: stride over hip height 1.67, 1.42 m/s at a
+0.85 m leg, the knee 14° at mid-stance, an arm swing of 51°, no foot miss, kink ratios between C's and `child`'s. `byAge` keeps C for
+the reference without a level; the scene picks `childDay` by the day's age (Swift `WalkGait.childDay`).
+
 No variant has a foot miss over 0.6 px or a velocity kink over the existing ones in `walk_metrics.js --matrix` (5 bodies × 4
 spirits × 4 slopes). What the numbers follow:
 

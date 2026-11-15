@@ -2046,11 +2046,18 @@ function breezeScarf(t, ph, strength) {
   const g = breezeGust(t, ph), wave = BREEZE.scarfWave * (BREEZE.waveLull + (1 - BREEZE.waveLull) * g), phase = ph[BREEZE.gust.length];
   return [0, 1, 2].map(i => strength * (BREEZE.scarfLean * g + wave * (1 + Math.sin(2 * Math.PI * BREEZE.waveFreq * t - i * BREEZE.waveLag + phase))) * (i + 1) / 3);
 }
+// The blink profiles (createActionPlayer's blinkProfile, setBlinkProfile)
+const BLINK_PROFILES = ['normal', 'heavy'];
 // The player's tunable numbers (FORMAT.md, "Player"): fades, the stop step, breathing, blinks, follow-through
 const PLAYER_DEFAULTS = {
   stopFade: 0.45, startFade: 0.4, stepLift: 0.1, standFront: 0.08, standBack: -0.22, tempo: 1,
   breathPeriod: 4, breathJitter: 0.1, breathChest: -1.6, breathShoulder: 0.03, breathHead: 1.2, breathWalking: 0.3,
   blinkFirst: [1.5, 3.5], blinkGap: [3, 6], blinkDur: [0.1, 0.15], blinkDouble: 0.15, blinkDoubleGap: 0.15,
+  // The heavy blink profile (blinkProfile 'heavy', 14 November 2026: a tired body's blinks, the action pruning): each blink lasts
+  // blinkHeavyLength times the drawn length (0.24-0.36 s), closing fast and opening slowly (half for its first blinkHeavyPhases[0],
+  // closed to blinkHeavyPhases[1], half for the rest), and with blinkHeavyHoldChance the lid then stays half closed for blinkHeavyHold
+  // seconds before it opens (Schleicher et al. 2008: longer blinks and a slow reopening mark sleepiness)
+  blinkHeavyLength: 2.4, blinkHeavyPhases: [0.15, 0.55], blinkHeavyHoldChance: 0.3, blinkHeavyHold: [0.6, 1.2],
   legSoft: 0.997, armSoft: 0.99,
   // Fades sized by the pose gap (FORMAT.md, "Player", "Fades from the gap"): a crossfade over a gap g peaks at 1.875 g / fade, so a
   // clip's fade in or out is at least 1.875 g / fadeSpeed (800 PSD px/s, about 1.2 m/s at life size; tuned with the transition
@@ -2066,13 +2073,19 @@ function createActionPlayer(ART, WALKS, opts) {
   // idle: the layered idle's amplitude (0, the default: off; 1: IDLE_LAYERS as written); blinkShape: 'even' (the default: half,
   // closed, half over 30/40/30 % of 0.10-0.15 s) or 'asymmetric' (closing fast, opening slowly: 20/30/50 % of 0.16-0.24 s);
   // breath: the breath's depth, a factor on breathChest, breathShoulder and breathHead (1, the default); breeze: a light breeze's
-  // strength (0, the default: off; 1: BREEZE as written; Home's standing holds, 10 November 2026)
+  // strength (0, the default: off; 1: BREEZE as written; Home's standing holds, 10 November 2026); blinkProfile: 'normal' (the default:
+  // the blinks above) or 'heavy' (a tired body's: longer, closing fast and opening slowly, now and then the lid held half closed;
+  // PLAYER_DEFAULTS blinkHeavy*), the profile the player starts with: setBlinkProfile changes it on a live player
   const o = Object.assign({ walk: WALKS.chosen || WALKS.recommended || 'A', body: 0, spirit: 1, slope: 0, seed: 1, clips: {},
     breathing: true, blinks: true, secondary: true, flex: 0.8, parts: null, capGain: 0.5, springs: {}, gapFades: true, c2Weights: false, idle: 0,
-    blinkShape: 'even', breath: 1, breeze: 0 }, PLAYER_DEFAULTS, opts || {});
+    blinkShape: 'even', breath: 1, breeze: 0, blinkProfile: 'normal' }, PLAYER_DEFAULTS, opts || {});
   if (o.gapFades === undefined) o.gapFades = true;
   if (o.blinkShape === undefined) o.blinkShape = 'even';
   if (!['even', 'asymmetric'].includes(o.blinkShape)) throw new Error(`blinkShape must be even or asymmetric, not ${o.blinkShape}`);
+  if (o.blinkProfile === undefined) o.blinkProfile = 'normal';
+  if (!BLINK_PROFILES.includes(o.blinkProfile)) throw new Error(`blinkProfile must be ${BLINK_PROFILES.join(' or ')}, not ${o.blinkProfile}`);
+  // The blink profile now (setBlinkProfile; kept by reset, as the slope is)
+  let blinkProfile = o.blinkProfile;
   const common = { walk: o.walk, body: o.body, spirit: o.spirit, secondary: o.secondary, breath: false, skin: 'mesh', flex: o.flex, arms: 'v2' };
   const rigWalk = createRig(ART, WALKS, { ...common, posture: 'walking' });
   const rigStand = createRig(ART, WALKS, { ...common, posture: 'standing' });
@@ -2547,7 +2560,7 @@ function createActionPlayer(ART, WALKS, opts) {
 
   // ---------- Automatic secondary motion ----------
   // (Re)started by reset(): the generators, the breath and blink schedules, the follow-through springs and the final pose's scarf
-  let rngBlink, rngBreath, breath, blink, FT, S2, idlePhase, breezePhase;
+  let rngBlink, rngBreath, rngHeavy, breath, blink, FT, S2, idlePhase, breezePhase;
   const uni = (rng, [a, b]) => a + (b - a) * rng();
   function initAuto() {
     rngBlink = mulberry32(o.seed); rngBreath = mulberry32((o.seed ^ 0x9E3779B9) >>> 0); rngExit = mulberry32((o.seed ^ 0x85EBCA6B) >>> 0);
@@ -2558,7 +2571,9 @@ function createActionPlayer(ART, WALKS, opts) {
     const rngBreeze = mulberry32((o.seed ^ 0x165667B1) >>> 0);
     breezePhase = Array.from({ length: BREEZE.gust.length + 1 }, () => 2 * Math.PI * rngBreeze());
     breath = { phase: 0, period: o.breathPeriod * (1 - o.breathJitter + 2 * o.breathJitter * rngBreath()) };
-    blink = { next: uni(rngBlink, o.blinkFirst), start: -1, dur: 0, dbl: false };
+    // The heavy blinks' half-lid holds, from a generator of their own (seed ^ 0x2C1B3C6D), so the blinks' own draws are as before
+    rngHeavy = mulberry32((o.seed ^ 0x2C1B3C6D) >>> 0);
+    blink = { next: uni(rngBlink, o.blinkFirst), start: -1, dur: 0, dbl: false, heavy: false, hold: 0 };
     FT = { prev: null, farm: [{ x: 0, v: 0 }, { x: 0, v: 0 }], hand: [{ x: 0, v: 0 }, { x: 0, v: 0 }], bow: [{ x: 0, v: 0 }, { x: 0, v: 0 }],
       head: { x: 0, v: 0 }, hair: { x: 0, v: 0 }, tuft: [{ x: 0, v: 0 }, { x: 0, v: 0 }] };
     S2 = K.scarfState();
@@ -2568,18 +2583,26 @@ function createActionPlayer(ART, WALKS, opts) {
     breath.phase += DT / breath.period;
     if (breath.phase >= 1) { breath.phase -= 1; breath.period = o.breathPeriod * (1 - o.breathJitter + 2 * o.breathJitter * rngBreath()); }
     if (!o.blinks) return;
-    if (blink.start >= 0 && time >= blink.start + blink.dur) {
-      const end = blink.start + blink.dur; blink.start = -1;
+    if (blink.start >= 0 && time >= blink.start + blink.dur + blink.hold) {
+      const end = blink.start + blink.dur + blink.hold; blink.start = -1;
       blink.next = end + (blink.dbl ? o.blinkDoubleGap : uni(rngBlink, o.blinkGap));
     }
-    // (an asymmetric blink lasts 1.6 times the drawn length, 0.16-0.24 s, from the same draw: the schedule draws as before)
-    if (blink.start < 0 && time >= blink.next) { blink.start = blink.next; blink.dur = uni(rngBlink, o.blinkDur) * (o.blinkShape === 'asymmetric' ? 1.6 : 1); blink.dbl = rngBlink() < o.blinkDouble; }
+    // (an asymmetric blink lasts 1.6 times the drawn length, 0.16-0.24 s, from the same draw: the schedule draws as before; a heavy
+    // one blinkHeavyLength times, and draws whether its lid then holds half closed, and for how long, from its own generator)
+    if (blink.start < 0 && time >= blink.next) {
+      blink.start = blink.next; blink.heavy = blinkProfile === 'heavy';
+      blink.dur = uni(rngBlink, o.blinkDur) * (blink.heavy ? o.blinkHeavyLength : o.blinkShape === 'asymmetric' ? 1.6 : 1); blink.dbl = rngBlink() < o.blinkDouble;
+      blink.hold = 0;
+      if (blink.heavy) { const held = rngHeavy() < o.blinkHeavyHoldChance, h = uni(rngHeavy, o.blinkHeavyHold); if (held) blink.hold = h; }
+    }
   }
   // The eyes during a blink: half closed for its first and last 30 % and closed between; asymmetric (as people blink, and as Live2D
-  // times it): half for the first 20 %, closed to 50 %, half for the last 50 %
+  // times it): half for the first 20 %, closed to 50 %, half for the last 50 %; heavy: half for the first blinkHeavyPhases[0], closed
+  // to blinkHeavyPhases[1], half for the rest and through its hold
   const blinkState = () => {
     if (blink.start < 0) return null;
     const u = (time - blink.start) / blink.dur;
+    if (blink.heavy) return u < o.blinkHeavyPhases[0] || u >= o.blinkHeavyPhases[1] ? 'eyesHalf' : 'eyesClosed';
     if (o.blinkShape === 'asymmetric') return u < 0.2 || u >= 0.5 ? 'eyesHalf' : 'eyesClosed';
     return u < 0.3 || u > 0.7 ? 'eyesHalf' : 'eyesClosed';
   };
@@ -2795,6 +2818,12 @@ function createActionPlayer(ART, WALKS, opts) {
     addClip(c) { const p = retarget(parseClip(c)); clips[p.name] = p; return p; },
     setSeat(s) { seat = s ? { ...s } : null; userSeat = seat ? { ...seat } : null; },
     setSlope,
+    // The blink profile ('normal' or 'heavy') from now on: the next blink takes it, a blink under way ends as it began; reset keeps it
+    get blinkProfile() { return blinkProfile; },
+    setBlinkProfile(p) {
+      if (!BLINK_PROFILES.includes(p)) throw new Error(`blinkProfile must be ${BLINK_PROFILES.join(' or ')}, not ${p}`);
+      blinkProfile = p;
+    },
     // Rig v2: the art set the final rig draws ('v1' or 'v2'), and the spring settings in force without clips (SPRING_DEFAULTS and
     // the springs option)
     partSet: SET,
@@ -2945,6 +2974,7 @@ function createActionPlayer(ART, WALKS, opts) {
 }
 if (typeof module !== 'undefined') module.exports = { createRig, createActionPlayer, parseClip, sampleClip, sampleKeys, bezierEase, mulberry32, breathCurve,
   CLIP_FORMAT, CLIP_VERSION, CLIP_EASES, CLIP_EASE_NAMES, CLIP_EFFECTORS, CLIP_TRACKS, CLIP_EVENTS, CLIP_PARTS, CLIP_ORDERS, RIG_BONES, RIG_CHANNELS, PLAYER_DEFAULTS,
+  BLINK_PROFILES,
   // Rig v2 and format version 2
   sampleStep, orderParts, swapsFor, clipMinVersion, stanceClip, FOOT_STANCE, retargetMap, retargetClip, RIG_SLOTS, JOINT_LIMITS: RIG_JOINT_LIMITS,
   jointAngle: rigJointAngle, BONE_INFO, JOINT_EDGES, CLIP_VERSIONS, CLIP_VERSION_MAX, CLIP_SLOTS, CLIP_SWAP_KEYS, SWAP_ALIASES,

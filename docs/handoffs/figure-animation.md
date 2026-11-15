@@ -709,11 +709,13 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
      | middle, fine / tired | `shift_weight` 2, `deep_breath`, `shoulder_roll` / `hand_on_back`, `yawn`, `deep_breath`, `shift_weight` |
      | old, fine / tired | `shift_weight` 2, `deep_breath`, `cane_rest` / `deep_breath`, `cane_rest`, `shift_weight`, `yawn` |
      | recovering (any column) | `wipe_sweat`, `hands_on_knees`, `deep_breath`; the older man `deep_breath`, `cane_rest`, `wipe_sweat` |
-     | seated, every age | resting `seat_deep_breath` (tired: with `seat_yawn`, `seat_doze`); reading `read_glance_up` 2, `seat_deep_breath` (tired: with `seat_yawn`); 2–5 s, then every 5–12 s (tired 6–12 s) |
+     | seated, every age | resting `seat_deep_breath` (tired: with `seat_doze`; `seat_yawn` waits, it tears the near arm's fold on 18°: `FigurePacks.waiting`); reading `read_glance_up` 2, `seat_deep_breath` (tired: with `seat_yawn`); 2–5 s, then every 5–12 s (tired 6–12 s) |
 
      Cues: `focusEnded` on a standing hold, `stretch` (the older man `deep_breath`); `energyReported`, the check-in's tell, once
-     for each new report the picture draws (`SpiritReading.observedAt`, seen within 30 s): tired `yawn` (seated `seat_yawn`), high
-     `stretch` (the older man `cane_rest`; seated nothing), steady nothing.
+     for each new report the picture draws (`SpiritReading.observedAt`, seen within 30 s): tired `yawn` (reading `seat_yawn`), high
+     `stretch` (the older man `cane_rest`; seated nothing), steady nothing. The tired column blinks heavily (the stage's
+     `setBlinkProfile(.heavy)`, set when the band crosses; the reference's painted lids only) and the reference walks `childDay` on a
+     child day (C with no level).
 
      **Walking stops** (`FigureWalkBreaks`, `FigureBreakSchedule`): the walk stops now and then, drawn as a temporary posture
      through the posture changes (a stand with the gesture first, or the ground seat with its sit-down and its getting up); no

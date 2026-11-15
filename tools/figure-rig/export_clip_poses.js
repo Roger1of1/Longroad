@@ -503,6 +503,45 @@ const SEQUENCES = [
     },
   },
   {
+    name: 'opt_heavy_blinks', clips: 'lab', slope: 5, seed: 22, start: { op: 'startStanding', x: 0, front: 0 },
+    options: { idle: 1, breath: 2, breeze: 1, blinkProfile: 'heavy' },
+    note: 'the blink profile heavy (14 November 2026, the action pruning): longer blinks that close fast and open slowly, now and then the lid held half closed; standing 12 s on Home\'s hold, set back to normal on the live player for 6 s, heavy again, then the yawn (whose own eyes win over the blink) and its end',
+    driver() {
+      let yawnEnd = null;
+      return (step, events, cmd) => {
+        if (step === 240 * 12) cmd('blinkProfile', { profile: 'normal' });
+        if (step === 240 * 18) cmd('blinkProfile', { profile: 'heavy' });
+        if (step === 240 * 20) cmd('play', { clip: 'yawn' });
+        for (const e of events) if (e.name === 'clipEnd' && e.source === 'yawn') yawnEnd = step;
+        return yawnEnd !== null && step >= yawnEnd + 240 * 3;
+      };
+    },
+  },
+  {
+    name: 'state_clips', clips: 'lab', slope: 5, seed: 23, start: { op: 'startStanding', x: 0, front: 1 },
+    options: { breath: 2, breeze: 1 },
+    note: 'the action pruning\'s clips (14 November 2026) as the packs play them: bounce_toes and hand_on_back standing, then down on the ground seat, seat_yawn and seat_doze over it, and up again',
+    driver() {
+      let phase = 0, at = 0;
+      return (step, events, cmd, p) => {
+        const ended = n => events.some(e => e.name === 'clipEnd' && e.source === n);
+        if (step === 60) cmd('play', { clip: 'bounce_toes' });
+        if (phase === 0 && ended('bounce_toes')) { phase = 1; at = step; }
+        if (phase === 1 && step === at + 120) cmd('play', { clip: 'hand_on_back' });
+        if (phase === 1 && ended('hand_on_back')) { phase = 2; at = step; }
+        if (phase === 2 && step === at + 120) cmd('play', { clip: 'sit_ground_down' });
+        if (phase === 2 && events.some(e => e.name === 'clipStart' && e.source === 'sit_ground_idle')) { phase = 3; at = step; }
+        if (phase === 3 && step === at + 240) cmd('play', { clip: 'seat_yawn' });
+        if (phase === 3 && ended('seat_yawn')) { phase = 4; at = step; }
+        if (phase === 4 && step === at + 120) cmd('play', { clip: 'seat_doze' });
+        if (phase === 4 && ended('seat_doze')) { phase = 5; at = step; }
+        if (phase === 5 && step === at + 120) { cmd('release', { track: 'body' }); phase = 6; }
+        if (phase === 6 && p.loco === 'stand' && !p.busy()) { phase = 7; at = step; }
+        return phase === 7 && step >= at + 120;
+      };
+    },
+  },
+  {
     name: 'v5_deform', clips: 'lab', slope: 0, seed: 18, start: { op: 'startStanding', x: 0, front: 0 },
     note: 'version 5, deform: t_deform on the body track (two shapes on the far forearm, the far hand, the chest as the torso, overlap), t_deform_add (additive) on the gesture track over it',
     partMeshAt: [96, 180, 240, 300, 420, 520],
@@ -543,7 +582,7 @@ const jointsKey = J => JSON.stringify([J.hip, J.spineMid, J.neck, J.headBase, J.
 
 function run(seq) {
   const clips = LIBRARIES[seq.clips];
-  // seq.options: player options a sequence plays with (the opt-in ones: c2Weights, idle, blinkShape, breath, breeze), recorded for the
+  // seq.options: player options a sequence plays with (the opt-in ones: c2Weights, idle, blinkShape, breath, breeze, blinkProfile), recorded for the
   // Swift replay
   const opts = { ...PLAYER, slope: seq.slope, seed: seq.seed, clips, ...(seq.options || {}) };
   const p = R.createActionPlayer(ART, WALKS, opts), p2 = R.createActionPlayer(ART2, WALKS, { ...opts, parts: 'v2' });
@@ -599,6 +638,7 @@ function run(seq) {
       for (const q of [p, p2]) {
         if (op === 'play') q.play(o.clip, o.cut ? { cut: o.cut } : undefined); else if (op === 'release') q.release(o.track);
         else if (op === 'stop') q.stop(); else if (op === 'walk') q.walk(); else if (op === 'cut') q.cut(o.track, o.fade);
+        else if (op === 'blinkProfile') q.setBlinkProfile(o.profile);
       }
     };
     if (drive(step, F.events, cmd, p)) break;
@@ -774,6 +814,7 @@ function runCharacter(seq, CART, player) {
       script.push({ step, op, ...(o || {}) });
       if (op === 'play') p.play(o.clip, o.cut ? { cut: o.cut } : undefined); else if (op === 'release') p.release(o.track);
       else if (op === 'stop') p.stop(); else if (op === 'walk') p.walk(); else if (op === 'cut') p.cut(o.track, o.fade);
+      else if (op === 'blinkProfile') p.setBlinkProfile(o.profile);
     };
     if (drive(step, F.events, cmd, p)) break;
     if (step >= MAX_STEPS) throw new Error(`${seq.name}: did not finish in ${MAX_STEPS} steps`);

@@ -205,7 +205,7 @@ async function cmdPreview(L, argv, compare) {
   const out = opts.out || path.join(L.ROOT, 'build', 'motion');
   const r = await render(items.map(({ clips, name, label, play }) => ({ clips, name, label, play })), { out, base, gif: opts.gif || 'scene', count: opts.count || 12, moves, slope: opts.slope === undefined ? 5 : opts.slope,
     sheet: opts.sheet !== false, paths: opts.paths !== false, ...(opts.tall !== undefined ? { tall: opts.tall } : {}), ...(opts.width ? { width: +opts.width } : {}),
-    ...(opts.focus ? { focus: String(opts.focus).split(',').map(Number) } : {}) });
+    ...(opts.focus ? { focus: String(opts.focus).split(',').map(Number) } : {}), ...(L.character ? { character: L.character } : {}) });
   for (const f of r.written) console.log(f);
 }
 

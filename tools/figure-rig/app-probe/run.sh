@@ -174,23 +174,25 @@ if [ "${1:-}" = check ]; then
             # (11 November 2026: one hole pixel in one pose is allowed here: with the main line's seeds the reading loop's page turn
             # lands at 35.3 s of this script, and the near forearm's fold leaves 1 px open in that one frame (8x zoom: not visible).)
             fold_check --hole-px 1 --speck-px 4
-            # The seated tables' picks (the packs since 14 November 2026), at the seat's own level: Home opened on a resting figure,
-            # gentle (steady) its deep breaths at 5.5 and 47.6 s, steep (drained) its deep breath at 38.7 s (the drained seat's
-            # yawn and doze are lane A's new clips: re-point these windows once they are bundled); on a reading one, a glance up
-            # (gentle) or a deep breath (steep) over the page at 35-37.5 s.
+            # The seated tables' picks (the packs since 14 November 2026), at the seat's own level. Gentle (steady): Home opened on
+            # a resting figure, its deep breaths at 5.5 and 47.6 s; on a reading one, a glance up over the page at 34.3 s.
             if [ "$slope" = gentle ]; then
                 "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 5.5-9 46.5-52.5 > /dev/null
                 fold_check --speck-px 4
+                "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 35-37.5 > /dev/null
+                fold_check --speck-px 4
             else
-                # On 18° the near forearm's fold over the seat (the fold export-sit's allowance above notes) opens up to 2 hole
-                # px and 5 speck px in some frames of the deep breath at 38.7 s and of the seat's own loop alone at 46.5-52.5 s
-                # (about 7.4 s into sit_ground_idle, the hand sliding on the knee), measured on 14 November 2026: the seat's art on
-                # the steepest tier, not a pick's motion. Until then the old table's nod and yawn covered these frames instead.
-                "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 38.5-45 46.5-52.5 > /dev/null
-                fold_check --hole-px 2 --speck-px 5
+                # Steep (drained): resting, its doze at 5.5 s and its deep breath at 51.5 s after the seat's own loop alone; reading,
+                # its seated yawn at 22 s. On 18° the near forearm's fold over the seat (the fold export-sit's allowance above
+                # notes) opens up to 2 hole px, with up to 6 speck px resting and 11 reading (Home draws about 0.1 pt a PSD px),
+                # measured on 14 November 2026: the seat's art on the steepest tier, in the seat's own loop as in these picks. (The
+                # seated yawn over the resting seat tore the fold open by up to 153 px on 18° and is out of the resting tables,
+                # FigurePacks.waiting.)
+                "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 5.5-12 46.5-53 > /dev/null
+                fold_check --hole-px 2 --speck-px 6
+                "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 21.5-27.5 > /dev/null
+                fold_check --hole-px 2 --speck-px 11
             fi
-            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 35-37.5 > /dev/null
-            fold_check --speck-px 4
         done
     elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
         # CI (.github/workflows/figure-linux.yml): a skipped check would pass silently.

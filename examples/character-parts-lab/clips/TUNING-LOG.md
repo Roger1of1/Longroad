@@ -20,6 +20,36 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-11-14 · `hand_on_back`, `shoulder_roll`, `cane_rest`, `bounce_toes`, `seat_yawn`, `seat_doze` (new) · the action pruning's clips
+
+- Status: bundled (lane A of the action pruning, docs/research/2026-11-14-action-pruning.md sections 5 and 10); the packs that play
+  them are lane B's; not yet seen by Roger.
+- Read as: Roger's "老头走着要坐下来，然后中年人走着走着可能要扶一下腰，或者是休息一下，然后小孩走的话可以活泼一点" and the review's
+  three standing picks per cell: the grown-up's hand on his lower back and a loosening of a stiff neck and shoulders; the older man
+  leaning on his cane with both hands; a child's bounce on the toes; and a tired yawn and a doze that keep the ground seat.
+- Before: nothing in the library for a back, stiffness, a cane or a seated yawn (`yawn` over the seat takes the far hand off the knee
+  in a few frames; `nod` was the seat's only head drop, a social gesture, cut).
+- Variants: one each, from beat sheets in `docs/specs/ui-mocks/actions/state-clips/` (`bounce_toes`'s foot rolls added by
+  `bounce_toes.feet.js`), iterated on contact sheets at the size of Home's picture and on these measures: `hand_on_back` (the lumbar
+  target first put the grown-up's long arm 74° back at the shoulder, past the joint's limit: the palm moved down to just above the
+  hip); `seat_yawn` (the first draft's mouth target faded in over 0.23 s while the seat's knee target held the hand, so the hand jumped
+  73 PSD px in a frame: its weight now rises over the whole 1.2 s reach; its near arm keyed as the stand's let the older man's
+  contacts step in as it faded, a 23 px pop: it is now keyed as the ground seat keys it; its elbow side fixed forward, which the
+  grown-up's long forearm otherwise turned over); `bounce_toes` (up on the toes with the weight over the hip the figure tipped back
+  by 16-39 px: the weight shifts forward over the balls first and stays there between the bounces); `seat_doze` (a sharper catch
+  made a velocity break of 203 px/s per step: now smooth, the head leading).
+- Checks: `make`'s verdict "ready to show" on each but `cane_rest` (on the reference its far arm cannot reach the cane: written for the
+  older man); `clip_check.js` 0 errors; over the ground seat (resting and reading, 0/5/11/18°, the reference, the grown-up and the older
+  man) the hips and the feet still, the near hand at most 15 PSD px a frame, the largest kick 7.2 px, the elbows folded forward, except
+  the grown-up's resting seat on 5°, 11° and 18°, whose own loop turns his elbows over without any pick; the older man's cane tip
+  planted (at most 0.9 px off the ground and 0.3 px slid, `deep_breath` on the flat tier; 0 px in the rest) through `cane_rest`,
+  `yawn`, `deep_breath` and `stretch` on all four tiers.
+- Judgement: `bounce_toes`, `seat_yawn` and `cane_rest` (on the older man) read at a glance; `seat_doze` reads, quietly at Home's
+  size; `hand_on_back` reads as a hand on the lower back but the side view puts the elbow out behind the shoulder blades;
+  `shoulder_roll` reads as a neck stretch, the roll itself barely shows from the side.
+- Roger: not yet.
+- Media: lane A's review media (contact sheets and MP4s at Home's size on each body).
+
 ## 2026-11-10 · `seat_look_up`, `seat_look_around`, `seat_deep_breath`, `read_glance_up` (new) · the seated picks
 
 - Status: in Release (the trigger tables of resting and reading, `FigureActionTriggers.resting` and `.reading`), not yet seen by

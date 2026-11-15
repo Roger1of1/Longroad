@@ -590,6 +590,7 @@ func checkPostures() {
     checkStanding()
     checkGroundSit()
     checkWalkStops()
+    checkPackWiring()
 
     // The stretch's hand-over found ahead (off the main thread in the app) gives the same frames as one found on its first frame.
     let walk = RigPoseSource.parameters(for: request(sceneParameters(), time: t0)), clip = FigureActionClips.stretch!
@@ -796,7 +797,12 @@ func checkGroundSit() {
                      bookLow, bookAboveKnee, bookAhead, bookBelowHead, tiltLow, tiltHigh))
         expect(seen == ["sit_ground_down", "sit_ground_idle", "read_ground_idle", "sit_ground_up"],
                "ground sit \(slope): sits down, rests, reads without standing up between, stands up before the walk: \(seen)")
-        let seatedPicks: Set<String> = Set(youngSteady.table(for: "resting")!.clips + youngSteady.table(for: "reading")!.clips)
+        // (The seat plays the tier's spirit's cell: tired on the uphill and steep tiers.)
+        var seatedPicks: Set<String> = []
+        for energy in FigureEnergy.allCases {
+            let cell = FigurePacks.product.triggers(for: FigurePackCell(age: .young, energy: energy))!
+            seatedPicks.formUnion(cell.table(for: "resting")!.clips + cell.table(for: "reading")!.clips)
+        }
         expect(gestures.isSubset(of: seatedPicks) && gestures.contains("seat_deep_breath"),
                "ground sit \(slope): over the seat only the seated tables' gestures, resting's first deep breath among them: \(gestures.sorted())")
         expect(hipLow > seated - 0.6 && hipHigh < seated + 0.6, "ground sit \(slope): the hips on the ground at their own x (\(hipLow)…\(hipHigh) px)")
@@ -935,6 +941,40 @@ func checkWalkStops() {
     // A focus session's walk that moves him: never a stop.
     let travelling = walkRun(RigPoseSource(packs: .product, body: old), level: .old, band: .drained, travels: true)
     expect(travelling.drawn == ["walk"], "walk stops: none while a session's walk moves him (\(travelling.drawn))")
+}
+
+/// Lane A's pieces wired by the packs (14 November 2026): the tired column's stages blink heavily and the fine column's normally,
+/// switched on the stage drawn when the band crosses, not by a new stage; the reference walks the child day's walk on a child
+/// day and C with no level or on another day; another body its own walk.
+func checkPackWiring() {
+    let source = RigPoseSource(packs: .product)
+    func profile() -> FigureActionPlayer.BlinkProfile? { source.caches.withLock { $0.stages.last?.stage.blinkProfile } }
+    let t0 = 11_000.0
+    for k in 0..<60 { _ = source.pose(for: request(withCell(sceneParameters(posture: .standing), level: nil, band: .steady), time: t0 + Double(k) / 30)) }
+    expect(profile() == .normal, "wiring: steady blinks normally (\(String(describing: profile())))")
+    let stages: Int = source.caches.withLock { $0.stages.count }
+    for k in 60..<120 { _ = source.pose(for: request(withCell(sceneParameters(posture: .standing), level: nil, band: .low), time: t0 + Double(k) / 30)) }
+    expect(profile() == .heavy, "wiring: low blinks heavily (\(String(describing: profile())))")
+    expect(source.caches.withLock { $0.stages.count } == stages, "wiring: the same stage takes the heavy blinks")
+    for k in 120..<180 { _ = source.pose(for: request(withCell(sceneParameters(posture: .standing), level: nil, band: .high), time: t0 + Double(k) / 30)) }
+    expect(profile() == .normal, "wiring: high blinks normally again")
+    expect(RigPoseSource(packs: nil).blinkProfile(request(withCell(sceneParameters(), level: nil, band: .drained), time: t0)) == .normal,
+           "wiring: without packs, normal blinks")
+    // The walks.
+    let reference = RigPoseSource(packs: .product)
+    let child = reference.walkParameters(for: request(withCell(sceneParameters(), level: .child, band: .steady), time: t0))
+    let none = reference.walkParameters(for: request(withCell(sceneParameters(), level: nil, band: .steady), time: t0))
+    let middleDay = reference.walkParameters(for: request(withCell(sceneParameters(), level: .middle, band: .steady), time: t0))
+    expect(child.gait == .childDay && none.gait == WalkParameters.defaultGait && middleDay.gait == WalkParameters.defaultGait,
+           "wiring: the reference walks childDay on a child day, C otherwise")
+    if let old = try? FigureBody.load(contentsOf: bodyURL("old")) {
+        let walk = RigPoseSource(packs: .product, body: old).walkParameters(for: request(withCell(sceneParameters(), level: .child, band: .steady), time: t0))
+        expect(walk.gait == old.gait, "wiring: the older man walks his own walk whatever the level")
+    }
+    // A child day's walk moves on the child day's beat (a cycle of 1.00 s, C's 1.08).
+    expect(abs(child.cycleDuration - none.cycleDuration) > 0.01, "wiring: the child day's beat differs from C's (\(child.cycleDuration), \(none.cycleDuration))")
+    print(String(format: "pack wiring: heavy blinks on the tired column, normal on the fine; the child day walks a %.2f s cycle (C %.2f s)",
+                 child.cycleDuration, none.cycleDuration))
 }
 
 // MARK: - export-alive, measure-alive: the figure as Release plays it through Home's postures (4 November 2026)

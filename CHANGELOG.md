@@ -33,7 +33,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     `SceneEnginePackageTests` (the version); `SceneServiceTests.exerciseEndedRecomputesRecovery` checks the recovering end
     (Mac only). No replay number moves (the scene is not replayed).
   - SceneRendering 3.21.0 → 3.22.0: the packs, the walking stops, the check-in's tell, VoiceOver's "stopping for a rest now and
-    then" on a walk that stops. `release-poses`: "home standing 20 s" and "home reading 45 s" moved (the new tables' picks; every
+    then" on a walk that stops; with lane A's merge, the tired column's heavy blinks (set on the stage drawn when the band crosses)
+    and the reference's `childDay` walk on a child day (stills of a child day's walk draw its contact pose); `seat_yawn` kept off
+    the resting seat (it tears the near arm's fold by up to 153 px on 18°, `FigurePacks.waiting`). `release-poses`: "home standing 20 s" and "home reading 45 s" moved (the new tables' picks; every
     still, walk, run and stretch case as before); the probe's seated-picks seam windows follow the new picks (on 18° the near
     forearm's fold over the seat opens up to 2 hole px and 5 speck px in the seat's deep breath and its own loop, frames the old
     table's nod and yawn used to cover: the seat's art, allowed for that step as `export-sit` allows 1). Tests
