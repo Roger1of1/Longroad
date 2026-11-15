@@ -296,6 +296,14 @@ import SwiftUI
 /// (resting or reading; the book's hold itself is as before) without a flip; on an old-timer's day the older man's far hand no longer jumps as he stands up on the steeper tiers (227 px on
 /// the steep one). The reference (the child), walking, running, standing and every still are unchanged (`release-poses`: all
 /// cases as before).
+///
+/// 3.22.0 also (15 November 2026, the hands on the knees; lane E3 of the action pruning): a figure standing after a workout
+/// (`recovering`) first bends over with its hands on its knees, catches its breath twice and pushes off to stand
+/// (`hands_on_knees_once`, within 1–3 s of Home showing it), then draws the brow wipe and the deep breath as before; the weight shift
+/// that stood in for the hands on the knees is out of those cells. FigureRig's library clip held a loop and brought its near hand
+/// onto the knee in four frames (31 PSD px change of step); the one-shot slides both palms down the thighs and back. The child, the
+/// no-level young figure and the grown-up; the older man's recovering stand is as before (his near hand holds the cane). Every
+/// other cell, posture and still is unchanged (`release-poses`: all cases as before: none is recovering).
 public enum SceneRendering {
     public static let version = "3.22.0"
 }

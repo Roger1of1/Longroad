@@ -201,6 +201,11 @@ if [ "${1:-}" = check ]; then
                 "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 21.5-27.5 > /dev/null
                 fold_check --hole-px 2 --speck-px 11
             fi
+            # The recovering stand's first pick (15 November 2026): bent over, the hands on the knees, two breaths, up again
+            # (hands_on_knees_once from 2.07 s): no hole; the near shin's, arm's and forearm's strips leave a stray pixel or two in
+            # some poses (the library's looped clip, the same bend, as many or more).
+            "$WORK/.build/release/Probe" export-home "$WORK/folds.json" standing:9 --recovering --slope $slope --fps 30 1.8-7 > /dev/null
+            fold_check --speck-px 2
         done
     elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
         # CI (.github/workflows/figure-linux.yml): a skipped check would pass silently.

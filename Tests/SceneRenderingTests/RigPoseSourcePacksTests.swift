@@ -63,21 +63,24 @@ struct RigPoseSourcePacksTests {
         #expect(source.cell(Self.request(Self.parameters(recovering: true), time: Self.t0)).recovering)
     }
 
-    @Test("recovering picks the recovering table: standing after a workout plays the brow wipe; seated, the seat's table")
+    @Test("recovering picks the recovering table: standing after a workout bends over, hands on the knees, first, then the brow wipe; seated, the seat's table")
     func recoveringTable() {
         let source = RigPoseSource(packs: .product)
         let recovering = Self.table(source, Self.parameters(recovering: true))
         #expect(recovering == FigurePacks.product.triggers(for: FigurePackCell(age: .young, energy: .steady, recovering: true))?.table(for: "standing"))
-        #expect(recovering?.idle.map(\.clip) == ["wipe_sweat", "deep_breath", "shift_weight"])
+        #expect(recovering?.idle.map(\.clip) == ["hands_on_knees_once", "wipe_sweat", "deep_breath"])
+        #expect(recovering?.firstPick == "hands_on_knees_once")
         #expect(Self.table(source, Self.parameters()) != recovering)
         #expect(Self.table(source, Self.parameters(posture: .resting, recovering: true)) == Self.table(source, Self.parameters(posture: .resting)))
-        // On the stage: within a minute of standing after a workout, a recovering pick plays.
+        // On the stage: within 1–3 s of standing after a workout the hands go on the knees; within a minute the brow wipe plays too.
         var seen: Set<String> = []
+        var first: Double?
         for k in 0..<(60 * 30) {
             _ = source.pose(for: Self.request(Self.parameters(recovering: true), time: Self.t0 + Double(k) / 30))
             source.caches.withLock { c in for p in c.stages.last?.stage.engine.playing ?? [] { seen.insert(p.clip) } }
+            if first == nil, seen.contains("hands_on_knees_once") { first = Double(k) / 30 }
         }
-        #expect(seen.contains("wipe_sweat"), "\(seen.sorted())")
+        #expect(seen.contains("wipe_sweat") && (first ?? 99) <= 3.5, "\(seen.sorted()), the hands on the knees at \(first ?? -1) s")
     }
 
     @Test("the check-in's tell: a new tired report yawns once soon after it; an old report never; steady nothing")

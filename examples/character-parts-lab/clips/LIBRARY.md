@@ -57,7 +57,8 @@ view or by stand-in art). Times are seconds into the clip. Mask "upper body" = h
 | `shade_eyes` | 手搭凉棚 | Looking ahead: the road, the week to come (the app icon's pose) | 4.3 s | body / override / upper body | stand → stand | fair (the hand is a stand-in) | retired (14 November 2026, action pruning); was: Roger's pick (`shade_eyes_calm_hands`, 10 November 2026) |
 | `look_around` | 左右张望 | Stopping on the way to look at the view | 4.6 s | body / override / upper body | stand → stand | fair (pitch and shoulders only) | retired (14 November 2026, action pruning); was: draft |
 | `deep_breath` | 深呼吸 | The end of a focus session; calming down | 6.0 s | body / override / upper body | stand → stand | good | draft |
-| `hands_on_knees` | 弯腰扶膝喘气 | After a steep climb or hard exercise | 4.5 s, inner loop 0.9-3.1 s | body / override / upper body | stand → stand | good | draft |
+| `hands_on_knees` | 弯腰扶膝喘气 | After a steep climb or hard exercise | 4.5 s, inner loop 0.9-3.1 s | body / override / upper body | stand → stand | good (the near hand's knee target comes in over four frames: a 31 PSD px change of step, over the calm-hands limit) | draft; held in the goldens' cyclic-loop sequence and the lab; the packs play `hands_on_knees_once` |
+| `hands_on_knees_once` | 弯腰扶膝喘两口气 | Home's recovering stand, its first pick (the child, the no-level young figure and the grown-up; not the older man, whose near hand holds the cane) | 4.5 s | body / override / upper body; each palm a target in its thigh's space (`reach: hand`), sliding down to just above the knee and back up | stand → stand | good on the reference and the grown-up on all four slope tiers (the near palm on its knee, the feet planted, no elbow turned over, at most 12 PSD px change of step); the reference's far arm, drawn foreshortened, stops short of its knee, straight, behind the coat (the lint's "hand 1's target is at full reach") | new (15 November 2026, lane E3 of the action pruning), not yet seen by Roger |
 | `cheer` | 欢呼 | Reaching the top; a goal met | 3.5 s | body / override / upper body | stand → stand | good | retired (14 November 2026, action pruning); was: Roger's pick (`cheer_calm`, 4 November 2026) |
 | `crouch_tie_shoe` | 蹲下系鞋带 | Before setting off; rested enough | 5.6 s | body / override / upper body | stand → stand | fair (the squat's silhouette is heavy) | retired (14 November 2026, action pruning); was: draft |
 | `pick_up` | 弯腰捡东西 | A small find: a little achievement of the day | 3.8 s | body / override / upper body | stand → stand | good (the object is not drawn) | retired (14 November 2026, action pruning); was: Roger's pick (`pick_up_slow_reach`, 4 November 2026) |
@@ -127,6 +128,16 @@ between parts; "past" is an overshoot that settles.
 - **`hands_on_knees`**: 0.13 a small rise → 0.73 `hands_on_knees` (contact: hips back and down, the pelvis tipping, the chest two
   frames behind, the head coming up to look ahead) → 0.9-3.1 the loop: two heavy breaths (a 0.2 s lift of the chest and shoulders,
   a 0.5 s sag), held while the app wants → 3.3 push off the knee → 3.93 upright, a little past → 4.5 `stand`.
+- **`hands_on_knees_once`** (15 November 2026; the packs' recovering pick; written from `hands_on_knees` by
+  [`state-clips/hands_on_knees_once.build.js`](../../../docs/specs/ui-mocks/actions/state-clips/hands_on_knees_once.build.js)):
+  `hands_on_knees` played once, with calm hands. 0.13 a
+  smaller rise (half the loop clip's) → 0.2-0.8 the bend, while each palm slides down the front of its thigh to just above the knee
+  (thigh space (0.12, 0.85), `reach: hand`; the weight rising over the slide, 0.2-0.53 s; the far hand two frames behind) → 0.9-3.1
+  two heavy breaths, the eyes half → 3.2-3.9 push off: the hips lead up as the palms slide back up the thighs (to (0.14, 0.38)) and
+  let go by 4.0 → 3.93 upright, a hair past → 4.5 `stand`. The arms are keyed where the targets hold them on the reference (solved
+  at full weight), so on the grown-up and on a slope the targets only correct a little; the forearms keep 8° of bend. Why not the
+  loop clip: its near hand's target came in over four frames (0.6-0.73 s) from where the arm's keys had swung the hand, straight
+  out in front, about 100 PSD px from the knee: the near elbow's step changed by 31 PSD px in one frame (48 on the grown-up).
 - **`cheer`**: 0.27 the knees dip and both arms swing back → 0.5 `cheer` (onto the toes, fists up; the near arm up and forward, the
   far arm straight up two frames later) → 0.73-1.33 two pumps with a bounce on the toes → 1.77 the arms down past rest, the heels
   land with a small give → 2.9 `stand`.

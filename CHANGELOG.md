@@ -63,6 +63,21 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - SceneRendering 3.22.0 (the same unreleased version as lane B's packs): Release draws the grown-up's ground seat and its sit-down and
     stand-up, and the older man's stand-up on the steeper tiers, as above. `release-poses`: none moved (the reference). Tests
     moved: `SceneRenderingPackageTests` (the version).
+- The hands on the knees back in the recovering stands (15 November 2026, lane E3 of the action pruning): a new one-shot clip,
+  `hands_on_knees_once` (bend over, the palms sliding down the thighs to just above the knees, two heavy breaths, push off and
+  stand), is the first pick of the child's, the young figure's and the grown-up's recovering stands, with `wipe_sweat` and
+  `deep_breath` (the stand-in `shift_weight` is out; `FigurePacks.waiting` no longer holds `hands_on_knees`). The library's looped
+  `hands_on_knees` is unchanged and stays bundled for the goldens: as a pick it could not end, and its near-hand knee target came in
+  over four frames from about 100 PSD px away (a 31 PSD px change of step in one frame, 48 on the grown-up; the calm-hands limit is
+  about 21). The older man keeps his recovering stand (his near hand holds the cane). Changed outputs:
+  - FigureRig (no version constant): the clip added to the bundle; `FigurePacks.product`'s recovering standing tables (the picks and
+    a `firstPick`). Goldens: the new clip's stills in `lab-clip-poses.json` and the four bodies' `lab-character-*.json`, and its
+    entry in each fixture's `sources` (also `lab-director.json`); every existing frame as before. Tests moved: `PacksTests`,
+    `ActionStageTests.olderTables`, `StateClipsTests` (`handsOnKneesFirstPick`, `handsOnKnees`, new), the Mac-only
+    `RigPoseSourcePacksTests.recoveringTable`. No engine version, replay number or stored byte moved.
+  - SceneRendering 3.22.0 (unreleased, as lanes B and C): a recovering standing figure plays the hands on the knees first.
+    `release-poses`: none moved (no case is recovering). `app-probe/run.sh check` gains the recovering stand's seams (the reference
+    on 5° and 18°: no hole, at most 2 speck px a part in a pose).
 
 - The eye drawn as her PSD layers it (14 November 2026): the rig v2 eye stand-ins (`examples/character-parts-lab/tools/make_standins.py`
   `face_parts`, and `art_fill.py`'s `eye_up`) laid the eye white (`eye_hi`, layer 31) over the features (layer 32: the pupil, the
