@@ -109,6 +109,45 @@ LongroadUITests Linux gaps). Not yet run on the Mac. Release output moves on a g
 3.22.0, the same unreleased version as lane B's packs (merged into the work branch on 15 November 2026, both notes under 3.22.0). The pictures (Release's pose
 source at Home's size, before and after, 5°, 11° and 18°) were shown to the main session from the lane's scratchpad.
 
+**Action pruning, lane E1: the older man sits down on the ground and gets up cleanly (15 November 2026, a lane off
+`claude/sleepy-meitner-fcf9up` at `27f6fd50`; Roger's headline example, "老头走着要坐下来").** The faults lane C found, and their
+causes. (1) His near hand jumped 111 to 157 PSD px in a frame as he put the cane down and took it up (kicks of 79 to 140): his
+planted arm (`plantArm`) faded into the hold's drawn arm as the grip came within 0.2 of the arm of the shoulder, over 0.1 of the arm,
+a band the sinking shoulder crossed in three or four frames (and the other way as he rose: the cane jumped back upright into his
+hand in one frame, as lane D's review video shows at 23 s); the cane itself, blended between that moving hand and its laid place
+(`caneDown`), tipped forward and swept up to 270 px under the ground. (2) On 18° an elbow turned back 45° as he sat: the near arm
+mixed the joints' places between that arm, refolding as the shoulder moved on, and the clips'. (3) The grown-up's far hand dropped
+68 px as he stood up on 18°: the stand-up's fade in (0.55 s, stretched by the gap from his seat) outlasted its own hold on the knee
+(clip time 0.4 s), and the rest's knee target, held at full weight until the stand-up was in, ended in one frame. The fixes, in the
+lab and Swift alike. (1, 2) The hand-over by the hips' height (`propShares`, `carryPlan`, `releaseProp`; Swift `RigSkeleton`,
+`LabJoints.caneAt`): from 2.05 units above the ground (below the walk's lowest hips, 2.22, and every standing clip's) the hand lifts
+the cane straight off its spot (0.25 units) and lets go of it by 1.5, before the shoulder passes the grip (it does with the hips
+between 1.0 and 1.4 on every tier), the arm turned segment by segment from the cane to the clips'; the cane travels on, lifted, and
+is set straight down by 0.5 behind where the ground seat's hips rest (0.55 × `KB` + 0.65 behind the figure's ground point, which the
+ground seat does not move, so the tip stands still while he settles and scoots); the planted arm's fold-out is gone (`PLANT_FOLD`).
+(3) A covered clip's IK target gives way while the new clip's own target on that effector lets go during its fade in (`coverTargets`,
+weight × (1 − w) / (1 − w · b / p), p the target's weight at its highest so far): the limb is the crossfade of the two clips' results;
+while the new target holds or takes hold (the book's hand as reading begins) nothing changes (lane C's player-level try moved the
+reference's resting/reading change-over by 24 px; this one moves no reference frame). Measured in Swift on 0°, 5°, 11° and 18°
+(`GroundSitTests.olderManSitsAndRises`, new): the near hand at most 30 to 35 px a frame as it lets go of the cane and 24 to 32 as it
+takes it (the reference's own sit-down and stand-up move its near hand 35 and 45), kicks 13 to 20 px sitting down and 14 to 17
+standing up (2 pt at his size is 23.3; were 79 to 140), the elbows folded forward at 38 to 163° throughout, resting 1.0 and 0.1 px a
+frame, the cane's tip never under the ground and never sliding on it; the grown-up's steep stand-up's far hand at most 30 px a frame
+with a kick of about 7 (were 67 and 65). Release's pose source at Home's size (app-probe export-home, walking 4 s, resting 14,
+walking 6): the near hand's largest step sitting down 127 → 39 px on 5° and 131 → 41 on 18°, standing up 151 → 36 and 171 → 59 (on
+18° the stand-up's own reach with the hand free), its kick 83 → 13, 117 → 13, 112 → 15, 124 → 28; the cane's image no deeper under
+the ground line than when planted (was 136 to 275 px deeper). Also found, not fixed: on 18° the grown-up's far hand, which the
+stand-up's arm keys put into the slope, rests on the ground (`ClipRetarget.restHands`) and comes off with the arm just straightened, a
+34 px kick of the far elbow (held below 40 px in `GroundSitTests.grownUpRestingSeat`, whose 80 px carve-out for the drop is
+removed); the cane still moves by itself from his side to behind him (a hand cannot place a 2.4-unit cane standing behind a seated
+man), the stone seat and the crouches stop it part of the way (on no table), and `hands_on_knees` (hips at 1.99) loosens his hand on
+it by 1.6 px. The reference is unchanged in every frame (its goldens, `release-poses` 17 cases as before); walking, running and
+standing are unchanged on every body (his standing clips' planted arms never entered the fold band). `FigureBodyFit.measured["old"]`
+reach 1.041 → 1.023 (the probe's measure; no placement moves). Goldens regenerated with `export_clip_poses.js` (`lab-character-old.json`
+stills and sequences; the others only their `rig.js` hash). Release output moves on an old-timer's and a grown-up's day:
+SceneRendering 3.22.0, the same unreleased version (its note has a paragraph). Linux: see the lane's report in the merge. Evidence (5°
+and 18°, before and after, MP4s, contact sheets and close-ups) was shown to the main session from the lane's scratchpad.
+
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
 under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them
 (`make_standins.py` `face_parts`, `art_fill.py` `eye_up`), so the lab, FigureRig's slots, the option D preview's "her art" side and

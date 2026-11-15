@@ -326,10 +326,11 @@ final class StillEvaluation {
     private func finish(_ j: inout LabJoints, _ p: ChannelPose, look: LookResult?, at t: Double, lagIK: [Double]?) -> PlayerFrame {
         typealias C = ChannelPose
         let plan = skeleton.plantPlan(walking: false, hipX: RigMath.lerp(0, p[C.rootX], own[FigureClip.Bone.root.index]), phase: 0, distance: 0)
-        let free = j.arms.near
-        skeleton.plantArm(&j, plan: plan, walk: 0, tangent: tangent)
-        let laid = skeleton.caneDownShare(j)
-        skeleton.releaseProp(&j, free: free, share: laid)
+        let free = j.arms.near, shares = skeleton.propShares(j)
+        let carried = shares.cane > 0 ? plan.map { skeleton.carryPlan($0, rootX: p[C.rootX], share: shares.cane) } : nil
+        skeleton.plantArm(&j, plan: carried ?? plan, walk: 0, tangent: tangent)
+        skeleton.releaseProp(&j, free: free, shares: shares, carried: carried)
+        let laid = shares.hand
         // (the scarf hanging at rest, with the player's own scarf settings, as the lab's evalStatic hangs it)
         var scarfState = ScarfModel.State()
         let tail = ScarfModel.hang(spineMid: j.spineMid, neck: j.neck, chest: RigSkeleton.Frame(origin: j.spineMid, tip: j.neck), dt: 0,

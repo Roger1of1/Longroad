@@ -292,7 +292,12 @@ is a target in the `chest` space instead. A seated clip without a seat belongs t
 (`SEAT_CHAINS` in `tools/clip_check.js`, `FigureActionStage.seatChain(of:)`). Within such a chain, a target a clip holds at its end
 is held at weight 1 by the clip after it from its start (any space), since an override chain keeps the old clip's targets at full
 weight until the new one has faded in and then drops them (and the new clip's target, at weight 1, carries the limb over during the
-fade). A hand target's `rot` is dropped with it, so the clip after one keeps that hand's angle in its channel instead.
+fade). Where the new clip's own target on that effector lets go while it fades in (its weight `b` falls below its highest so far,
+`p`, before a fade that the gap stretched is over: the grown-up's stand-up on the steep tier), the old clip's target gives way with
+it: its weight times (1 − w) / (1 − w · b / p), `w` the new clip's fade, so the limb is the crossfade of the two clips' results and
+nothing ends in one step when the old clip leaves (15 November 2026; `coverTargets` in `lab/rig.js`, `FigureActionPlayer.coverTargets`;
+while the new clip's target holds or takes hold, as the book's hand does when reading begins, the factor is 1). A hand target's
+`rot` is dropped with it, so the clip after one keeps that hand's angle in its channel instead.
 
 ### Look-at (v2)
 

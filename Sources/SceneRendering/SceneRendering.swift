@@ -296,6 +296,17 @@ import SwiftUI
 /// (resting or reading; the book's hold itself is as before) without a flip; on an old-timer's day the older man's far hand no longer jumps as he stands up on the steeper tiers (227 px on
 /// the steep one). The reference (the child), walking, running, standing and every still are unchanged (`release-poses`: all
 /// cases as before).
+///
+/// 3.22.0 also (15 November 2026, the older man sitting down on the ground and getting up; lane E1 of the action pruning, Roger:
+/// "老头走着要坐下来"): on an old-timer's day his near hand no longer jumps (111 to 157 PSD px in a frame) as he puts his cane down
+/// and takes it up, no elbow turns back, and the cane no longer sweeps under the ground. From FigureRig: the hand lifts the cane
+/// straight off its spot as his hips start to sink and lets go of it before his shoulder comes down past the grip, the arm turned
+/// segment by segment to the clips'; the cane travels on and is set straight down behind where his hips come to rest, its tip
+/// still while he settles; rising, the same the other way (`RigSkeleton.propShares`, `carryPlan`, `releaseProp`). On a grown-up's
+/// day his far hand no longer drops 68 px as he stands up on the steep tier: a covered clip's IK target gives way with the new
+/// clip's own while that one lets go (`FigureActionPlayer.coverTargets`). `FigureBodyFit.measured["old"]` reach 1.041 → 1.023 (the
+/// cane no longer swings out ahead as he sits; no placement moves). The reference (the child), walking, running, standing, the
+/// seated holds and every still are unchanged (`release-poses`: all cases as before).
 public enum SceneRendering {
     public static let version = "3.22.0"
 }

@@ -335,18 +335,48 @@ function holdArm(J, w) {
   J.held = { tip: add(a.wrist, rotR(g.tip, tilt)), tilt };
   return J;
 }
+// The held prop put down as the figure sits on the ground and taken up as it rises (RigSkeleton.propShares; 15 November 2026), by
+// the hips' height h above the ground (units) on the way down and the same heights on the way up: `hand`, the near arm's share
+// that is the clips' again, eased from 0 at HAND_RELEASE[1] (below the walk's and every standing clip's lowest hips, 2.22) to 1 at
+// HAND_RELEASE[0] (before the shoulder comes down past the planted grip, which it passes with the hips between 1.0 and 1.4 on every
+// slope tier); `cane`, how far the prop has gone from its plan to where it is laid behind the hips, linear in h from CANE_LAY[1]
+// (0) to CANE_LAY[0] (1: laid; the seated figure). The hand lifts the prop off its spot as the hips start to sink and lets go of
+// it as they go on; the prop travels on (carryPlan) and is set down behind where the hips come to rest.
+const HAND_RELEASE = [1.5, 2.05], CANE_LAY = [0.5, 2.05];
+function propShares(J) {
+  if (!HOLD) return { hand: 0, cane: 0 };
+  const h = J.hip.y - groundY(J.hip.x);
+  return { hand: 1 - ramp(h, HAND_RELEASE[0], HAND_RELEASE[1]), cane: clamp((CANE_LAY[1] - h) / (CANE_LAY[1] - CANE_LAY[0]), 0, 1) };
+}
+// Where the prop is while it is carried from the plan q (plantPlan's, as the locomotion has it) to where it is laid, at the prop's
+// share u: its tip lifted straight off its spot (CANE_LIFT, within the first and the last CANE_TURN of u, so a tip on the ground never
+// slides), across to CANE_BEHIND behind where the ground seat's hips rest (CANE_SEAT·KB behind rootX, the figure's ground point, which
+// the ground seat does not move) and the lean from the plan's to the laid prop's (its top CANE_LEAN in towards the back) in between,
+// eased, then set straight down: { x, lift, tilt } as a plan
+const CANE_SEAT = 0.55, CANE_LIFT = 0.25, CANE_TURN = 0.15;
+function carryPlan(q, rootX, u) {
+  const laid = rootX - CANE_SEAT * KB - CANE_BEHIND, v = smoother((u - CANE_TURN) / (1 - 2 * CANE_TURN));
+  const lift = CANE_LIFT * smoother(u / CANE_TURN) * smoother((1 - u) / CANE_TURN);
+  return { x: lerp(q.x, laid, v), lift: lerp(q.lift, 0, v) + lift, tilt: lerp(q.tilt, -CANE_LEAN, v) };
+}
+// The near arm blended from the held arm to `free` (what the clips and the walk gave it) by the hand's share, each segment turned the
+// short way (the bones keep their lengths and the elbow its side, which mixing the joints' places did not: the elbow turned back as
+// the hips sank on the steep tier), and the prop's share and carried plan kept for the parts (J.caneDown, J.caneAt)
+function releaseProp(J, free, shares, carried) {
+  if (!(shares.hand > 0) && !(shares.cane > 0)) return;
+  if (shares.cane > 0 && carried) { J.caneDown = shares.cane; J.caneAt = { x: carried.x, lift: carried.lift, tilt: carried.tilt }; }
+  const w = shares.hand;
+  if (!(w > 0)) return;
+  const h = J.arm[0], S = h.shoulder, ang = v => Math.atan2(v.y, v.x);
+  const seg = (p0, p1, q0, q1) => { const u = sub(p1, p0), v = sub(q1, q0), a = ang(u) + wrapR(ang(v) - ang(u)) * w, l = lerp(len(u), len(v), w);
+    return { x: l * Math.cos(a), y: l * Math.sin(a) }; };
+  const elbow = add(S, seg(S, h.elbow, free.shoulder, free.elbow));
+  const wrist = add(elbow, seg(h.elbow, h.wrist, free.elbow, free.wrist));
+  const hand = add(wrist, seg(h.wrist, h.hand, free.wrist, free.hand));
+  J.arm[0] = { ...h, elbow, wrist, hand, bow: lerp(h.bow, free.bow, w) };
+}
 // The turn about the shoulder (radians, + forward) that puts the held tip exactly on the ground in the pose J (negative: the tip is
 // clear of it: the turn back that lowers it onto the ground, or -0.8 rad when none within that does). For calibrating `pose`.
-// How far the held prop lies on the ground (RigSkeleton.caneDownShare): 0 held while the hips are high, 1 beside the near foot once
-// they are within half a unit of the ground, eased between
-function caneDownShare(J) { return HOLD ? 1 - ramp(J.hip.y - groundY(J.hip.x), 0.5, 1.7) : 0; }
-// The near arm blended from the held arm to `free` by the laid prop's share w, and J.caneDown set
-function releaseProp(J, free, w) {
-  if (!(w > 0)) return;
-  const h = J.arm[0], m = (p, q) => ({ x: p.x + (q.x - p.x) * w, y: p.y + (q.y - p.y) * w });
-  J.arm[0] = { ...h, elbow: m(h.elbow, free.elbow), wrist: m(h.wrist, free.wrist), hand: m(h.hand, free.hand), bow: h.bow + (free.bow - h.bow) * w };
-  J.caneDown = w;
-}
 function holdGap(J, w) {
   const under = holdOver(J, 0, w) < 0, dir = under ? 0.1 : -0.1;
   let lo = 0, hi = 0;
@@ -372,14 +402,16 @@ if (PLANT && !['far', 'near'].includes(HOLD.plant.with)) throw new Error(`holds.
 if (PLANT && !(PLANT.stance > 0 && PLANT.stance < 1)) throw new Error(`holds.plant.stance must be between 0 and 1, not ${HOLD.plant.stance}`);
 // The prop from the hand's grip (the drawn wrist) to its tip: its length and its drawn direction (radians)
 const PROP = HOLD ? sub(HOLD_TIP, ARM[0].w) : null, PROP_LEN = PROP ? len(PROP) : 0, PROP_DIR = PROP ? Math.atan2(PROP.y, PROP.x) : 0;
-// The planted arm: where the grip at the plan's lean would be further from the shoulder than PLANT_REACH[1] less PLANT_SOFT of the
+// The planted arm: where the grip at the plan's lean would be further from the shoulder than PLANT_REACH less PLANT_SOFT of the
 // arm's length, the prop leans towards the lean that puts its grip nearest the shoulder (in line with it), by e² / (e² + k²) of the
 // way for an excess e, k PLANT_SOFT of the arm: it eases in, so the lean never jumps; the arm reaches the grip by ik2 with its soft
-// reach from PLANT_REACH[1] (the elbow never snaps straight), so a shoulder further from the tip than the prop and the arm together
-// lifts the tip a little off its spot instead (a crouch keeps the prop planted, the hand on its top). Where the grip comes nearer
-// the shoulder than PLANT_REACH[0] of the arm (the elbow folded to its limit), or the shoulder nearer the tip than the prop less the
-// reach, the arm fades into version 1's, over PLANT_FOLD of the arm and PLANT_BAND (units).
-const PLANT_REACH = [0.2, 0.96], PLANT_SOFT = 0.05, PLANT_FOLD = 0.1, PLANT_BAND = 0.15;
+// reach from PLANT_REACH (the elbow never snaps straight), so a shoulder further from the tip than the prop and the arm together
+// lifts the tip a little off its spot instead (a crouch keeps the prop planted, the hand on its top). Where the shoulder comes nearer
+// the tip than the prop less the reach, the arm fades into version 1's over PLANT_BAND (units). (Until 15 November 2026 it also faded
+// into version 1's as the grip came within 0.2 of the arm of the shoulder, over 0.1 of the arm: sitting on the ground, the shoulder
+// crossed that band in three or four frames and the hand jumped up to 157 PSD px; the hand now lets go of the prop as the hips sink,
+// propShares, before the shoulder comes near the grip.)
+const PLANT_REACH = 0.96, PLANT_SOFT = 0.05, PLANT_BAND = 0.15;
 // The elbow's side as the near arm is drawn: +1 counter-clockwise of shoulder -> wrist (ik2's bend)
 const HOLD_FOLD = (A => (A.w.x - A.s.x) * (A.e.y - A.s.y) - (A.w.y - A.s.y) * (A.e.x - A.s.x) > 0 ? 1 : -1)(ARM[0]);
 // Where the planted tip is meant to be, { x (world), lift (above the ground there), tilt (radians) }: walking, at the gait's hipX
@@ -398,18 +430,18 @@ function plantPlan(walking, hipX, phase, D) {
 function plantArm(J, q, w) {
   holdArm(J, w);
   if (!PLANT || !q) return J;
-  const a = J.arm[0], S = a.shoulder, A = ARM[0], reach = A.UARM + A.FARM, far = PLANT_REACH[1] * reach, near = PLANT_REACH[0] * reach;
+  const a = J.arm[0], S = a.shoulder, A = ARM[0], reach = A.UARM + A.FARM, far = PLANT_REACH * reach;
   const T = { x: q.x, y: groundY(q.x) + q.lift }, D = sub(T, S), d = len(D);
   // The grip with the prop leaning by f; the lean that puts it nearest the shoulder (g, the prop in line with it)
   const grip = f => ({ x: T.x - PROP_LEN * Math.sin(f), y: T.y + PROP_LEN * Math.cos(f) });
   const W0 = grip(q.tilt), r0 = len(sub(W0, S));
-  const wp = smoother((d - (PROP_LEN - far)) / PLANT_BAND) * smoother((r0 - near) / (PLANT_FOLD * reach));
+  const wp = smoother((d - (PROP_LEN - far)) / PLANT_BAND);
   J.held.planted = wp;
   if (!(wp > 0)) return J;
   const g = Math.atan2(D.x, -D.y), k = PLANT_SOFT * reach, hi = far - k;
   let f = q.tilt;
   if (r0 > hi) { const e = r0 - hi; f += wrapR(g - f) * (e * e / (e * e + k * k)); }
-  const s = ik2(S, grip(f), A.UARM, A.FARM, HOLD_FOLD, PLANT_REACH[1]), turn = f - Math.PI / 2 - PROP_DIR, along = norm(sub(A.w, A.e));
+  const s = ik2(S, grip(f), A.UARM, A.FARM, HOLD_FOLD, PLANT_REACH), turn = f - Math.PI / 2 - PROP_DIR, along = norm(sub(A.w, A.e));
   if (wp >= 1) {
     a.elbow = s.mid; a.wrist = s.end; a.hand = add(s.end, mul(rotR(along, turn), HAND));
     J.held = { tip: add(s.end, rotR(PROP, turn)), tilt: 0, planted: 1, lean: f };
@@ -963,18 +995,15 @@ function bones(J) {
     b['farm' + i] = boneT(A.e, A.w, a.elbow, a.wrist, false);
     b['hand' + i] = boneT(A.w, add(A.w, sub(A.w, A.e)), a.wrist, add(a.wrist, mul(norm(sub(a.hand, a.wrist)), len(sub(A.w, A.e)))), false);
   });
-  // The held prop: the near hand's map, or the prop standing behind the seated figure (J.caneDown): its tip on the ground behind the
-  // hips, its top leaning in towards the back, a rigid turn of the drawn prop; the two placements blended by
-  // turning and moving the prop, not by mixing their matrices
+  // The held prop: the near hand's map; while it is carried and once it is laid (J.caneDown, J.caneAt: releaseProp, carryPlan), a
+  // rigid turn of the drawn prop with its tip at J.caneAt (x, lifted above the ground there) leaning J.caneAt.tilt (+ forward: the
+  // tip ahead of the grip), as plantArm turns it in the hand; laid, it stands behind the hips with its top leaning in towards the back
   b.cane = b.hand0;
   if (HOLD && J.caneDown > 0) {
-    const tipX = J.hip.x - CANE_BEHIND, ground = groundY(tipX), lean = CANE_LEAN;
-    const tip = { x: tipX, y: ground }, grip = { x: tip.x + PROP_LEN * Math.sin(lean), y: tip.y + PROP_LEN * Math.cos(lean) }, g0 = ARM[0].w;
-    const turn = Math.atan2(tip.y - grip.y, tip.x - grip.x) - PROP_DIR, held = b.hand0, w = J.caneDown;
-    const hg = held(g0.x, g0.y), hTurn = Math.atan2(held(g0.x + 1, g0.y)[1] - hg[1], held(g0.x + 1, g0.y)[0] - hg[0]);
-    const angle = hTurn + wrapR(turn - hTurn) * w, px = hg[0] + (grip.x - hg[0]) * w, py = hg[1] + (grip.y - hg[1]) * w;
-    const ca = Math.cos(angle), sa = Math.sin(angle);
-    b.cane = (x, y) => [px + ca * (x - g0.x) - sa * (y - g0.y), py + sa * (x - g0.x) + ca * (y - g0.y)];
+    const at = J.caneAt || { x: J.hip.x - CANE_BEHIND, lift: 0, tilt: -CANE_LEAN }, g0 = ARM[0].w;
+    const tip = { x: at.x, y: groundY(at.x) + at.lift }, grip = { x: tip.x - PROP_LEN * Math.sin(at.tilt), y: tip.y + PROP_LEN * Math.cos(at.tilt) };
+    const turn = at.tilt - Math.PI / 2 - PROP_DIR, ca = Math.cos(turn), sa = Math.sin(turn);
+    b.cane = (x, y) => [grip.x + ca * (x - g0.x) - sa * (y - g0.y), grip.y + sa * (x - g0.x) + ca * (y - g0.y)];
   }
   // Rig v2, a skirt's legs (skirtMesh). skirtF: the thigh whose knee is ahead along the pelvis's forward direction, skirtB the
   // other, each the two thighs' maps blended by how far one knee is ahead of the other, so they trade places smoothly where the
@@ -1540,7 +1569,7 @@ return {
   gaitInfo, setGait, getGait: () => ({ hipX, phase, simT, gaitK: G.k, anchored }), RUN_SETS, gaitCfg: () => gaitCfg(G.set || WALK_SETS[state.walk], BODY[state.body], SPIRIT[state.spirit], slopeShown),
   // The action player's kinematics (clips/FORMAT.md)
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
-    scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan, caneDownShare, releaseProp,
+    scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan, propShares, carryPlan, releaseProp,
     // Rig v2
     BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, clearReach, restOnLeg, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
     jointAngle: rigJointAngle,
@@ -2637,6 +2666,34 @@ function createActionPlayer(ART, WALKS, opts) {
     return u < 0.3 || u > 0.7 ? 'eyesHalf' : 'eyesClosed';
   };
 
+  // A clip covered by an override clip fading in over it on its track keeps its IK targets at full weight until that clip is in and
+  // then leaves, so the new clip's targets carry the limbs over (clips/FORMAT.md, "Sitting on the ground"). Where the new clip's own
+  // target on the same effector is letting go while it fades in (its weight b below its highest so far, p), the covered target gives
+  // way with it: its weight times (1 − w) / (1 − w · b / p), w the new clip's fade, so the limb is the crossfade of the two clips'
+  // results and nothing is left to end in one step when the covered clip leaves (15 November 2026: on the grown-up on the steep tier,
+  // the stand-up's fade in, stretched by the gap from his seat, outlasts its far hand's hold on the knee, and the rest's knee target
+  // ended in one frame, the far hand dropping 68 PSD px). While the new clip's target holds or takes hold (b at its peak: the book's
+  // hand coming up as reading begins) the factor is 1, as before.
+  function coverTargets(effs) {
+    for (const tr of CLIP_TRACKS) {
+      const list = tracks[tr];
+      for (let j = 1; j < list.length; j++) {
+        const top = list[j];
+        if (!top.fadeIn || top.fadeOut || top.clip.layer.mode === 'additive') continue;
+        const w = weightOf(top);
+        for (const g of effs) {
+          const p = (top.peak && top.peak[g.e]) || 0;
+          if (g.inst !== top || !(g.s.weight < p)) continue;
+          const k = (1 - w) / (1 - w * g.s.weight / p);
+          for (const f of effs) {
+            const i = list.indexOf(f.inst);
+            if (f.e === g.e && i >= 0 && i < j && !f.inst.fadeOut) f.w *= k;
+          }
+        }
+      }
+    }
+  }
+
   // ---------- One substep's final pose ----------
   function compose() {
     const L = locoPose();
@@ -2660,6 +2717,9 @@ function createActionPlayer(ART, WALKS, opts) {
           for (const [b, m] of Object.entries(mask)) own[b] = 1 - (1 - (own[b] || 0)) * (1 - w * m);
         }
         for (const [e, s] of Object.entries(smp.ik)) effs.push({ e, s, inst, w: s.weight * w });
+        // (each target's weight at its highest so far: coverTargets tells a target letting go from one taking hold)
+        inst.peak = inst.peak || {};
+        for (const [e, s] of Object.entries(smp.ik)) inst.peak[e] = Math.max(inst.peak[e] || 0, s.weight);
         if (w >= 0.5) { for (const [part, v] of Object.entries(smp.swaps)) if (v !== null) swaps[part] = v; if (smp.order) order = smp.order; }
         // Activation edges: an unkeyed target channel is captured afresh each time its weight rises from zero (cleared here,
         // taken in target() at the first substep whose effective weight is above zero)
@@ -2678,6 +2738,7 @@ function createActionPlayer(ART, WALKS, opts) {
         }
       }
     }
+    coverTargets(effs);
     if (deform) {
       for (const part of Object.keys(deform)) { deform[part] = deform[part].filter(e => e[2] > 0); if (!deform[part].length) delete deform[part]; }
       if (!Object.keys(deform).length) deform = null;
@@ -2749,12 +2810,14 @@ function createActionPlayer(ART, WALKS, opts) {
     }
     // A body holding a prop (character.json `holds`): the near arm on it, whatever the walk and the clips did, its hand as drawn;
     // a planted prop where the locomotion puts its tip (plantNow)
+    // The prop put down while the figure sits on the ground (propShares): the hand lifts it off its spot and lets go, the near arm
+    // and hand the clips' again; the prop carried on to where it is laid behind the hips (carryPlan), and taken up the same way
     if (HELD) {
-      const free = { ...J.arm[0] };
-      K.plantArm(J, plantNow(L.walkW, P['root.x'], own.root || 0), L.walkW);
-      const laid = K.caneDownShare(J);   // the prop laid down while the figure sits on the ground: the near arm and hand are the clips' again
-      K.releaseProp(J, free, laid);
-      if (laid < 0.5) delete swaps.hand_near;
+      const free = { ...J.arm[0] }, shares = K.propShares(J), plan = plantNow(L.walkW, P['root.x'], own.root || 0);
+      const carried = shares.cane > 0 && plan ? K.carryPlan(plan, P['root.x'], shares.cane) : null;
+      K.plantArm(J, carried || plan, L.walkW);
+      K.releaseProp(J, free, shares, carried);
+      if (shares.hand < 0.5) delete swaps.hand_near;
     }
     // Swaps in this art set's names (SWAP_ALIASES); then the blink unless a clip shows its own eyes; then the look's eyes (v2)
     const sw = swapsFor(swaps, SET), bl = blinkState();
@@ -2968,10 +3031,11 @@ function createActionPlayer(ART, WALKS, opts) {
         if (upto) return { cap: null };
         let laid = 0;
         if (HELD) {
-          const free = { ...J.arm[0] };
-          K.plantArm(J, PLANTED ? K.plantPlan(false, lerp(0, P['root.x'], ownMask.root || 0), 0, 0) : null, 0);
-          laid = K.caneDownShare(J);
-          K.releaseProp(J, free, laid);
+          const free = { ...J.arm[0] }, shares = K.propShares(J), plan = PLANTED ? K.plantPlan(false, lerp(0, P['root.x'], ownMask.root || 0), 0, 0) : null;
+          const carried = shares.cane > 0 && plan ? K.carryPlan(plan, P['root.x'], shares.cane) : null;
+          K.plantArm(J, carried || plan, 0);
+          K.releaseProp(J, free, shares, carried);
+          laid = shares.hand;
         }
         K.scarf(J, J.chestF, 0, false, K.scarfState(), 0, springBase.scarf);
         const raw = {};
