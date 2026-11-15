@@ -6,7 +6,9 @@ import Testing
 /// clips/LIBRARY.md): bundled as made; the two seated ones over the ground seat, resting and reading, on every slope tier and on the
 /// three painted bodies, held to the seated picks' measures (`GroundSitTests.seatedPicks`, `HomeLivelyTests.picksOverTheSeat`); the
 /// standing ones within the calm-hands limit on their own; and the older man's cane planted through his pause on it and through
-/// the clips his pack may give him.
+/// the clips his pack may give him. And `hands_on_knees_once` (15 November 2026), a recovering stand's pick on the bodies
+/// that play it (the reference and the grown-up): it ends by itself, its hands are calm, the feet stay planted, no elbow turns over
+/// and the palms stay on the knees while braced, on every slope tier.
 @Suite("The action pruning's clips")
 struct StateClipsTests {
     static let names = ["hand_on_back", "shoulder_roll", "cane_rest", "bounce_toes", "seat_yawn", "seat_doze"]
@@ -162,6 +164,140 @@ struct StateClipsTests {
             }
             #expect(gap < 1 && slide < 1, "\(name) on \(slope)°: the tip \(gap) px off the ground, slid \(slide) px")
             if name == "cane_rest" { #expect(onShaft < 3, "\(name) on \(slope)°: the far hand \(onShaft) px from the shaft at its nearest") }
+        }
+    }
+
+    // MARK: - The hands on the knees, once (15 November 2026)
+
+    static let knees = "hands_on_knees_once"
+
+    /// The body of an argument: the reference (the child and the no-level young figure) or a painted body.
+    static func body(_ id: String) throws -> FigureBody {
+        id == "young" ? FigureBody.reference : try CharacterFixture.body(id)
+    }
+
+    /// A palm's place against its own thigh (`hip` to `knee`, PSD px, y down), in thigh lengths: along the thigh from the hip, and
+    /// in front of it (the thigh's front: forward for a thigh hanging down).
+    static func onThigh(_ palm: FigureJoints.Point, hip: FigureJoints.Point, knee: FigureJoints.Point) -> (along: Double, front: Double) {
+        let length: Double = hypot(knee.x - hip.x, knee.y - hip.y)
+        let u = (x: (knee.x - hip.x) / length, y: (knee.y - hip.y) / length)
+        let d = (x: palm.x - hip.x, y: palm.y - hip.y)
+        return ((d.x * u.x + d.y * u.y) / length, (d.x * u.y - d.y * u.x) / length)
+    }
+
+    /// The elbow's turn from three of `HomeLivelyTests.points`' joints (shoulder, elbow, wrist; negative: folded forward).
+    static func elbow(_ p: [FigureJoints.Point], _ shoulder: Int) -> Double {
+        let s = p[shoulder], e = p[shoulder + 1], w = p[shoulder + 2]
+        let u = (x: e.x - s.x, y: e.y - s.y), v = (x: w.x - e.x, y: w.y - e.y)
+        return atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y) * 180 / .pi
+    }
+
+    /// What `hands_on_knees_once` does over Home's standing hold (the breath, the layered idle and the breeze) on `body` and
+    /// `slope`, from where the hold stood: the largest kick (`HomeLivelyTests.largestKick`), the ankles' largest move, the elbows'
+    /// highest turn, whether the clip ended, and, while braced (0.9–3.1 s into the clip at the body's tempo), each palm's range
+    /// along and in front of its thigh (near, far).
+    struct Braced {
+        var kick: (px: Double, t: Double) = (0, 0)
+        var feet = 0.0, elbow = -Double.infinity
+        var ended = false
+        var along: [(low: Double, high: Double)] = [(.infinity, -.infinity), (.infinity, -.infinity)]
+        var front: [(low: Double, high: Double)] = [(.infinity, -.infinity), (.infinity, -.infinity)]
+    }
+
+    static func braced(body: FigureBody, slope: Double) -> Braced {
+        let clip = FigureClipLibrary.bundled[knees]!
+        let tempo: Double = body.isReference ? 1 : body.tempo
+        var stage = FigureActionStage(program: .posture(ActionStageTests.breathing, triggers: nil), parameters: WalkParameters(slopeDegrees: slope),
+                                      time: 0, body: body)
+        GroundSitTests.advance(&stage, to: 2)
+        stage.player.play(clip: knees)
+        var out = Braced()
+        var frames: [HomeLivelyTests.Frame] = []
+        GroundSitTests.advance(&stage, to: 2 + clip.duration * tempo + 1) { t, s in
+            let p: [FigureJoints.Point] = HomeLivelyTests.points(s)
+            frames.append((t, p, [], s.engine.playing.map(\.clip)))
+            out.elbow = max(out.elbow, Self.elbow(p, 5), Self.elbow(p, 9))
+            let at: Double = (t - 2) / tempo
+            guard at >= 0.9, at <= 3.1 else { return }
+            for (side, palm, knee) in [(0, 8, 13), (1, 12, 15)] {
+                let o = Self.onThigh(p[palm], hip: p[0], knee: p[knee])
+                out.along[side] = (min(out.along[side].low, o.along), max(out.along[side].high, o.along))
+                out.front[side] = (min(out.front[side].low, o.front), max(out.front[side].high, o.front))
+            }
+        }
+        out.kick = HomeLivelyTests.largestKick(frames)
+        for ankle in [14, 16] {
+            let start = frames[0].points[ankle]
+            for f in frames { out.feet = max(out.feet, hypot(f.points[ankle].x - start.x, f.points[ankle].y - start.y)) }
+        }
+        out.ended = !(frames.last?.playing.contains(knees) ?? true)
+        return out
+    }
+
+    @Test("hands_on_knees_once: a recovering stand's pick on the bodies that play it, drawn by weight (no first pick); when it plays it plays once and ends by itself",
+          arguments: ["young", "middle"])
+    func handsOnKneesPick(_ id: String) throws {
+        let body = try Self.body(id)
+        let clip = try #require(FigureClipLibrary.bundled[Self.knees])
+        // A one-shot of the whole body from the stand back to the stand: no loop for a pick to be stuck in (the library's
+        // hands_on_knees holds one, 0.9–3.1 s), and no near hand on the older man's cane (he never plays it).
+        #expect(clip.loop == nil && clip.track == .body && clip.entry == .stand && clip.exitPosture == .stand)
+        #expect(clip.ik[.hand0]?.space == .thigh0 && clip.ik[.hand1]?.space == .thigh1)
+        let tempo: Double = body.isReference ? 1 : body.tempo
+        let ages: [FigureAge] = id == "young" ? [.child, .young] : [.middle]
+        for age in ages {
+            for energy in FigureEnergy.allCases {
+                let table = PacksTests.table("standing", age: age, energy: energy, recovering: true)
+                #expect(table.idle.contains { $0.clip == Self.knees } && table.firstPick == nil, "\(age) \(energy)")
+            }
+            // Played on its own (the recovering table's waits, the clip as the table's one pick at 1–3 s): once, then the stand.
+            let recovering = PacksTests.table("standing", age: age, energy: .drained, recovering: true)
+            let table = FigureActionTriggers(idleWait: 60...60, firstWait: recovering.firstWait, idle: [], cues: recovering.cues, firstPick: Self.knees)
+            var stage = FigureActionStage(program: .posture(ActionStageTests.breathing, triggers: table), parameters: WalkParameters(slopeDegrees: 5),
+                                          time: 0, body: body)
+            var starts: [Double] = [], ends: [Double] = []
+            var last = false
+            GroundSitTests.advance(&stage, to: 3.2 + clip.duration * tempo + 2) { t, s in
+                let now: Bool = s.engine.playing.contains { $0.clip == Self.knees }
+                if now && !last { starts.append(t) }
+                if !now && last { ends.append(t) }
+                last = now
+            }
+            #expect(starts.count == 1 && (starts.first ?? 0) >= 1 && (starts.first ?? 0) <= 3.2, "\(id) \(age): starts \(starts)")
+            #expect(ends.count == 1, "\(id) \(age): ends \(ends)")
+            if let start = starts.first, let end = ends.first {
+                #expect(end - start <= clip.duration * tempo + 0.5, "\(id) \(age): played \(end - start) s")
+            }
+        }
+    }
+
+    @Test("hands_on_knees_once over Home's standing hold on every slope tier: calm hands, the feet planted, no elbow turned over, the palms on the knees while braced",
+          arguments: ["young", "middle"])
+    func handsOnKnees(_ id: String) throws {
+        let body = try Self.body(id)
+        for slope in Self.slopes {
+            let m = Self.braced(body: body, slope: slope)
+            let label = "\(Self.knees) on \(slope)° (\(id))"
+            #expect(m.ended, "\(label): still playing")
+            // The calm hands (10 November 2026, Roger: "可以"): no joint's step changes by more than about 2 pt in one frame (the
+            // library's looped clip: its near hand 31 PSD px on the reference, 48 on the grown-up, as its knee target came in).
+            #expect(m.kick.px <= 2 * Self.point, "\(label): a joint's step changes by \(m.kick.px) px at \(m.kick.t) s")
+            #expect(m.feet < 1, "\(label): an ankle moved \(m.feet) px")
+            #expect(m.elbow <= 1, "\(label): an elbow turned back to \(m.elbow)° (negative: folded forward)")
+            // The near palm on the front of its thigh just above the knee (its target, thigh (0.12, 0.85), in thigh lengths).
+            #expect(m.along[0].low >= 0.8 && m.along[0].high <= 0.9, "\(label): the near palm along its thigh \(m.along[0])")
+            #expect(m.front[0].low >= 0.06 && m.front[0].high <= 0.18, "\(label): the near palm in front of its thigh \(m.front[0])")
+            if body.isReference {
+                // The reference's far arm is drawn foreshortened (1.28 units, the near arm 1.74) and cannot reach its knee bent over:
+                // straight, its palm stops in front of the thigh's lower half, behind the near arm and the coat.
+                #expect(m.along[1].low >= 0.4 && m.along[1].high <= 0.75 && m.front[1].high <= 0.6, "\(label): the far palm \(m.along[1]), \(m.front[1])")
+            } else {
+                #expect(m.along[1].low >= 0.8 && m.along[1].high <= 0.9, "\(label): the far palm along its thigh \(m.along[1])")
+                #expect(m.front[1].low >= 0.06 && m.front[1].high <= 0.18, "\(label): the far palm in front of its thigh \(m.front[1])")
+            }
+            print(String(format: "KNEES %@ on %.0f°: largest kick %.1f px at %.2f s, ankles %.2f px, elbows up to %.1f°, near palm along %.3f-%.3f front %.3f-%.3f, far along %.3f-%.3f front %.3f-%.3f",
+                         id, slope, m.kick.px, m.kick.t, m.feet, m.elbow, m.along[0].low, m.along[0].high, m.front[0].low, m.front[0].high,
+                         m.along[1].low, m.along[1].high, m.front[1].low, m.front[1].high))
         }
     }
 }

@@ -63,21 +63,22 @@ struct RigPoseSourcePacksTests {
         #expect(source.cell(Self.request(Self.parameters(recovering: true), time: Self.t0)).recovering)
     }
 
-    @Test("recovering picks the recovering table: standing after a workout plays the brow wipe; seated, the seat's table")
+    @Test("recovering picks the recovering table: standing after a workout bends over, hands on the knees, and wipes the brow, drawn by weight; seated, the seat's table")
     func recoveringTable() {
         let source = RigPoseSource(packs: .product)
         let recovering = Self.table(source, Self.parameters(recovering: true))
         #expect(recovering == FigurePacks.product.triggers(for: FigurePackCell(age: .young, energy: .steady, recovering: true))?.table(for: "standing"))
-        #expect(recovering?.idle.map(\.clip) == ["wipe_sweat", "deep_breath", "shift_weight"])
+        #expect(recovering?.idle.map(\.clip) == ["hands_on_knees_once", "wipe_sweat", "deep_breath"])
+        #expect(recovering?.firstPick == nil)
         #expect(Self.table(source, Self.parameters()) != recovering)
         #expect(Self.table(source, Self.parameters(posture: .resting, recovering: true)) == Self.table(source, Self.parameters(posture: .resting)))
-        // On the stage: within a minute of standing after a workout, a recovering pick plays.
+        // On the stage: within two minutes of standing after a workout (some 15 picks, never the same twice running) both play.
         var seen: Set<String> = []
-        for k in 0..<(60 * 30) {
+        for k in 0..<(120 * 30) {
             _ = source.pose(for: Self.request(Self.parameters(recovering: true), time: Self.t0 + Double(k) / 30))
             source.caches.withLock { c in for p in c.stages.last?.stage.engine.playing ?? [] { seen.insert(p.clip) } }
         }
-        #expect(seen.contains("wipe_sweat"), "\(seen.sorted())")
+        #expect(seen.contains("wipe_sweat") && seen.contains("hands_on_knees_once"), "\(seen.sorted())")
     }
 
     @Test("the check-in's tell: a new tired report yawns once soon after it; an old report never; steady nothing")

@@ -20,6 +20,34 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-11-15 · `hands_on_knees_once` (new, from `hands_on_knees`) · the recovering stand's hands on the knees
+
+- Status: bundled (lane E3 of the action pruning, docs/research/2026-11-14-action-pruning.md section 10, "Lane B as built"); a
+  pick of the child's, the young figure's and the grown-up's recovering stands (drawn by weight, Roger: "随机"); not yet seen by Roger.
+- Read as: section 10's "after a workout: the hands on the knees", Roger's "动作要体现身体状态" (14 November 2026), held back by lane B
+  for two faults: as a pick the clip's inner loop (0.9-3.1 s) never ends, and its hands broke the calm-hands rule.
+- Before: `hands_on_knees`' near elbow changed its step by 30.6 PSD px in one frame at 0.63 s (the hand 24.4 at 0.70; on the grown-up
+  48.1), alone from the stand. The cause is the near hand's knee target (thigh0 (0.16, 0.5)): its weight ramps 0 → 1 over four
+  frames (0.6-0.73 s) while the arm's keys (`uarm0` 42°, `farm0` 2° at contact) carry the hand straight out in front, about 100 PSD
+  px from where the target holds it (the target's solution is about 6° and 45°). The keys alone peak at 9.9 px; the only swap is the
+  eye's.
+- Variants: v1, the loop removed, a slower ramp (0.2-0.8 s) and the near arm's contact keys moved towards the target's solution
+  (20.3 px at the elbow as the blend turned); v2, each palm a target that slides down its thigh's front to (0.12, 0.85) with
+  `reach: hand`, the far hand too, the arms baked from the targets at full weight on the reference (8.0 px); v3-v6, the small rise
+  before the bend halved and the fade in 0.3 s (the head's turn at 0.17 s on 18°: 17 → 12 px), the rise's overshoot lowered (an
+  ankle moved 2.25 px on 18° as the back leg straightened: 0.66), the forearms kept at 8° or more (they passed 3-5° back at the end
+  of the push), the ramps moved onto the frame grid and after the elbows start to bend (the near hand's "full reach" lint).
+  Built from `hands_on_knees.json` by `docs/specs/ui-mocks/actions/state-clips/hands_on_knees_once.build.js` (deterministic: it
+  writes the clip byte for byte); the clip's `note` lists the result.
+- Checks: `clip_check.js` 0 errors, one warning (hand 1's target at full reach: the reference's far arm, drawn foreshortened, cannot
+  reach its knee bent over); alone from the stand, at most 9.8-12.2 PSD px change of step on the reference and the grown-up on
+  0/5/11/18°, the feet still, no elbow back; in Swift over Home's hold, `StateClipsTests.handsOnKnees`.
+- Judgement: the hands go down the thighs as he bends instead of swinging out and snapping back; reads as catching his breath at
+  Home's size and stands up by itself. Not for the older man: his near hand is the cane's, and the bend on his stoop folds him over
+  it (on 18° the cane crosses his spine's line for 1.2 s); `cane_rest` is his.
+- Roger: not yet.
+- Media: the lane's report (Home-size MP4s and sheets through Release's pose source; the lab's sheets).
+
 ## 2026-11-14 · `hand_on_back`, `shoulder_roll`, `cane_rest`, `bounce_toes`, `seat_yawn`, `seat_doze` (new) · the action pruning's clips
 
 - Status: bundled (lane A of the action pruning, docs/research/2026-11-14-action-pruning.md sections 5 and 10); the packs that play

@@ -612,10 +612,18 @@ The code: `SceneParameters.recovering` and `SceneSnapshot.recoveringUntil` (Scen
   leaves the seat's own 2 px). A Recover morning (the steep slope) with a drained band is the commonest tired seat, so it is out
   of the resting tables, the resting seat's check-in tell and the older man's walking seat until the clip is fixed there; the
   reading seat keeps it. `seat_doze` is clean on every tier (at most the seat's 2 px).
-- **`hands_on_knees` waits** (`FigurePacks.waiting`): the bundled clip holds a loop (0.9–3.1 s), so as a pick it would keep the
-  figure bent over for good, and its hands move up to 31 PSD px in a frame, over the calm-hands limit of about 21
-  (`HomeLivelyTests.picksOverTheHold`). `shift_weight` stands in for it in the recovering cells until a calm-hands pass gives it
-  an end; then it goes back as section 10 has it.
+- **`hands_on_knees` waited** (`FigurePacks.waiting`, until 15 November 2026): the bundled clip holds a loop (0.9–3.1 s), so as a
+  pick it would keep the figure bent over for good, and its hands move up to 31 PSD px in a frame, over the calm-hands limit of
+  about 21 (`HomeLivelyTests.picksOverTheHold`). `shift_weight` stood in for it in the recovering cells. **Back since lane E3
+  (15 November 2026)** as `hands_on_knees_once`, a one-shot (two heavy breaths, then the push off the knees; the looped clip stays
+  bundled for the goldens): the loop's near-hand knee target came in over four frames (0.6–0.73 s) from where the arm's keys had
+  swung the hand, about 100 PSD px from the knee (its weight ramp, not the keys, which alone peak at 10 px, nor a swap: only the
+  eye swaps); in the one-shot each palm slides down its thigh as the weight comes in, the arms keyed where the targets hold them,
+  at most 12 PSD px change of step on the reference and the grown-up on every tier (`StateClipsTests.handsOnKnees`). The
+  recovering stands (child, young, middle) play `hands_on_knees_once`, `wipe_sweat` and `deep_breath` as the matrix has them,
+  drawn by weight (Roger, 15 November 2026: "随机", no first pick) (`shift_weight` out again); the older man keeps `deep_breath`, `cane_rest`, `wipe_sweat`: his near hand holds the cane
+  (`RigSkeleton.holdArm`), so only his far hand could reach a knee, the bend on his stoop folds him over the cane, and on 18° the
+  cane crosses the line of his spine for 1.2 s.
 - **Lane A's blinks and walk, wired** (after lane A's merge, 14 November 2026): the tired column sets the stage's heavy blink
   profile and the fine column the normal one, on the stage drawn when the band crosses (`RigPoseSource.blinkProfile(_:)`,
   `Staged.setBlinkProfile`), visible on the reference only (the other bodies' lids are stand-ins); the reference walks `childDay` on

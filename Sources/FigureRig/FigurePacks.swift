@@ -64,15 +64,21 @@ public struct FigurePackCell: Sendable, Hashable {
 /// | young (no level) | the child's without `bounce_toes` | the child's |
 /// | middle | `shift_weight` 2, `deep_breath`, `shoulder_roll` | `hand_on_back`, `yawn`, `deep_breath`, `shift_weight` |
 /// | old | `shift_weight` 2, `deep_breath`, `cane_rest` | `deep_breath`, `cane_rest`, `shift_weight`, `yawn` |
-/// | recovering (any column) | `wipe_sweat`, `deep_breath`, `shift_weight` | the same |
+/// | recovering (any column) | `hands_on_knees_once`, `wipe_sweat`, `deep_breath` | the same |
 /// | old, recovering | `deep_breath`, `cane_rest`, `wipe_sweat` | the same |
 ///
 /// The older man's yawn and brow wipe reach with the far hand only and were measured with the cane (its tip stays on the ground,
 /// `PacksTests.caneBodyClips`); `wipe_sweat` gives his recovering cell the third pick section 10's two (`deep_breath`, `cane_rest`)
-/// left it short of. Section 10's `hands_on_knees` waits (`waiting`): the bundled clip holds a loop (0.9–3.1 s), so as a pick it
-/// would keep the figure bent over for good (a posture releases only its own hold), and its hands move up to 31 PSD px in a frame,
-/// over the calm-hands limit of about 2 pt (Roger, 10 November 2026; `HomeLivelyTests.picksOverTheHold`); `shift_weight` (the legs
-/// tired after a workout) stands in until a calm-hands pass gives it an end.
+/// left it short of. Section 10's hands on the knees plays as `hands_on_knees_once` (15 November 2026): the library's
+/// `hands_on_knees` held an inner loop (0.9–3.1 s), so as a pick it would have kept the figure bent over for good (a posture
+/// releases only its own hold), and its near hand's knee target came in over four frames from where the arm's keys had swung the
+/// hand, about 100 PSD px away, a 31 PSD px change of step in one frame, over the calm-hands limit of about 2 pt (Roger, 10 November
+/// 2026; `HomeLivelyTests.picksOverTheHold`). The one-shot plays its two heavy breaths once and stands up, its palms sliding down the
+/// thighs to the knees and back up as the targets' weights fade in and out, the arms keyed where the targets hold them (the loop
+/// stays bundled for the goldens). It is drawn by weight with the others, not first by rule (Roger, 15 November 2026: "随机"). Not
+/// the older man's: his near hand holds the cane
+/// (`RigSkeleton.holdArm`), so only his far hand could reach a knee, and the bend on top of his stoop folds him over the cane (on
+/// the steepest tier the cane crosses the line of his spine for over a second); his pause on the cane (`cane_rest`) is his.
 ///
 /// **Seated** (the ground seat, every age; its own loop drifts the gaze, leans and slides a hand; waits 2–5 s, then every 5–12 s,
 /// tired 6–12 s): resting `seat_deep_breath` (tired: with `seat_doze`; section 10's `seat_yawn` waits, see `waiting`); reading
@@ -141,13 +147,12 @@ public struct FigurePacks: Sendable, Hashable {
     /// stands' and the seats' own loops besides).
     public static let bodyStateClips: Set<String> = [
         "shift_weight", "deep_breath", "stretch", "bounce_toes", "yawn", "shoulder_roll", "hand_on_back", "cane_rest", "wipe_sweat",
-        "hands_on_knees", "seat_deep_breath", "seat_yawn", "seat_doze", "read_glance_up", "sit_ground_down", "sit_ground_idle",
-        "sit_ground_up",
+        "hands_on_knees", "hands_on_knees_once", "seat_deep_breath", "seat_yawn", "seat_doze", "read_glance_up", "sit_ground_down",
+        "sit_ground_idle", "sit_ground_up",
     ]
 
     /// Clips section 10 names that no table plays yet, each with the reason (see the type doc): back in their cells once fixed.
     public static let waiting: [String: String] = [
-        "hands_on_knees": "holds a loop and moves its hands up to 31 PSD px in a frame (the calm-hands limit is about 21)",
         "seat_yawn": "over the resting seat on the steepest slope tier (18°) the near arm's fold tears open, up to 153 PSD px at the "
             + "hand's way to the mouth (2 px on the other tiers and over the reading seat): kept over the reading seat only",
     ]
@@ -170,12 +175,16 @@ enum ProductPacks {
         FigurePostureTriggers(["standing": standing(cell), "resting": resting(cell), "reading": reading(cell)])
     }
 
+    /// The recovering stand's bend (not the older man's): bent over, the hands on the knees, two heavy breaths, then up. Drawn by
+    /// weight like the other picks, never first by rule (Roger, 15 November 2026: "随机").
+    static let recoveringKnees = "hands_on_knees_once"
+
     /// The standing cell's picks (at least three in every cell).
     static func standingPicks(_ cell: FigurePackCell) -> [Pick] {
         let tired: Bool = cell.energy.isTired
         if cell.recovering {
             if cell.age == .old { return [Pick("deep_breath"), Pick("cane_rest"), Pick("wipe_sweat")] }
-            return [Pick("wipe_sweat"), Pick("deep_breath"), Pick("shift_weight")]
+            return [Pick(recoveringKnees), Pick("wipe_sweat"), Pick("deep_breath")]
         }
         switch cell.age {
         case .child, .young:

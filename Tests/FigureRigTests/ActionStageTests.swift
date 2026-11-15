@@ -240,7 +240,8 @@ struct ActionStageTests {
         for cell in FigurePackCell.all where cell.age == .old {
             let tables = FigurePacks.product.triggers(for: cell)!
             let standing = tables.table(for: "standing")!
-            #expect(!standing.clips.contains("stretch") && !standing.clips.contains("hands_on_knees"), "\(cell): \(standing.clips)")
+            #expect(!standing.clips.contains("stretch") && !standing.clips.contains("hands_on_knees")
+                    && !standing.clips.contains("hands_on_knees_once") && standing.firstPick == nil, "\(cell): \(standing.clips)")
             #expect(standing.idleWait.lowerBound >= 4, "\(cell): calmer")
             // The older man holds his cane in the near hand while he stands and walks: no standing pick, cue or walking stop's
             // gesture reaches with it (an IK target on hand0). Seated he lays the cane down and the near hand is free for the

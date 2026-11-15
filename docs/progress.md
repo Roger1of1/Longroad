@@ -148,6 +148,42 @@ stills and sequences; the others only their `rig.js` hash). Release output moves
 SceneRendering 3.22.0, the same unreleased version (its note has a paragraph). Linux: see the lane's report in the merge. Evidence (5°
 and 18°, before and after, MP4s, contact sheets and close-ups) was shown to the main session from the lane's scratchpad.
 
+**Action pruning, lane E3: the hands on the knees back in the recovering stands (15 November 2026, a lane off
+`claude/sleepy-meitner-fcf9up` at `883a953e`).** Lane B kept section 10's `hands_on_knees` out of the recovering cells for two
+faults. The cause of the fast hands: the clip's near-hand knee target (thigh0 (0.16, 0.5)) ramps its weight from 0 to 1 over four
+frames (0.6–0.73 s, `clips/hands_on_knees.json`, `ik.hand0.weight`) while the arm's keys (`uarm0` 42°, `farm0` 2° from 0.73 s)
+hold the hand straight out in front, about 100 PSD px from where the target puts it (the target's solution is about 6° and 45°): the
+near elbow's step changed by 30.6 PSD px in one frame (the hand 24.4; on the grown-up 48), against 9.9 px for the keys alone; the
+only swap is the eye's. The loop could not be changed (FigureRig's goldens play it in `v4_cyclic_loops`), so the packs play a new
+one-shot, `hands_on_knees_once` ("弯腰扶膝喘两口气", 4.5 s; written from the loop by
+`docs/specs/ui-mocks/actions/state-clips/hands_on_knees_once.build.js`, bundled through `intake.py`): the loop's two heavy breaths
+once, then the push off and the stand; each palm a target in its thigh's space (`reach: hand`) that slides down the thigh's front to
+just above the knee (0.12, 0.85) as the body bends and back up as the hands push off, its weight rising and falling over the slides;
+the arms keyed where the targets hold them on the reference; the small rise before the bend halved, the fade in 0.3 s, the rise's
+overshoot lowered. Measured (`StateClipsTests.handsOnKnees`, over Home's standing hold, the reference and the grown-up, 0/5/11/18°):
+the largest change of step 9.0–11.8 PSD px (was 30.6 and 48), the ankles at most 0.7 px, no elbow past straight, the near palm at
+0.85 of its thigh and 0.12 in front on every tier (the grown-up's far palm the same; the reference's far arm, drawn foreshortened,
+cannot reach its knee and stops straight in front of the thigh's lower half, behind the near arm and the coat: the lab lint's "hand
+1's target is at full reach", as `cane_rest` has it). `FigurePacks`: the child's, the young figure's and the grown-up's recovering
+stands are `hands_on_knees_once` (drawn by weight; at first a `firstPick`, dropped on Roger's "随机" the same day), `wipe_sweat`,
+`deep_breath` (lane B's stand-in `shift_weight` out); `waiting` no longer names it. **The older man keeps** `deep_breath`,
+`cane_rest`, `wipe_sweat`: his near hand is the cane's (`RigSkeleton.holdArm`; his clips name no near-hand target,
+`PacksTests.caneBodyClips`), so only his far hand could reach a knee, and the bend on top of his stoop folds him over the cane (on
+18° the cane crosses the line of his spine for 1.2 s); `cane_rest` already says it. Tests: `StateClipsTests.handsOnKneesPick`
+and `.handsOnKnees` (new), `PacksTests`, `ActionStageTests.olderTables`, the Mac-only `RigPoseSourcePacksTests.recoveringTable`;
+`HomeLivelyTests.picksOverTheHold` holds it with the other picks (10.0 px over the hold, 10.7 alone). Release: SceneRendering 3.22.0
+(unreleased) gains a paragraph; `release-poses` as before (no case is recovering); goldens: the new clip's stills and `sources`
+entries only. Seams (Home's strips, `check_figure_seams.py --all-parts`, 1.8–7 s of Home opened on the recovering stand): no hole
+on the reference on any tier, a stray speck pixel or two a part in some poses (the stand alone has none; the looped clip, the same
+bend, as many or more); `app-probe/run.sh check` now holds the reference's to that on 5° and 18°. On the grown-up the near thigh's
+strips, under his coat, open at the hip's fold (up to 159 px; the looped clip's bend 154, his ground seat's sit-down 508), which the
+coat covers in the drawn picture (close-ups at Home's 30 fps). Linux (private check directories): `clip_check.js` (40 clips, 0
+errors; the new clip's one warning as above), `test_player.js` (48), `intake.py --check --no-tests` (everything regenerates as
+committed), `ci-tests.sh --small-stack` (542 tests in 94 suites), `app-probe/run.sh check` (all passed; release poses: 17 cases as
+before; the new seam step within its allowance), `linux-check/run.sh --filter FigureRig` (232 tests in 38 suites, no expression
+over the type-check limits) and `app-typecheck/run-all.sh` (status 0; only the 6 known LongroadUITests Linux gaps) green. Not yet
+run on the Mac.
+
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
 under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them
 (`make_standins.py` `face_parts`, `art_fill.py` `eye_up`), so the lab, FigureRig's slots, the option D preview's "her art" side and

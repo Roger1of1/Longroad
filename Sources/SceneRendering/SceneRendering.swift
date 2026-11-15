@@ -307,6 +307,14 @@ import SwiftUI
 /// clip's own while that one lets go (`FigureActionPlayer.coverTargets`). `FigureBodyFit.measured["old"]` reach 1.041 → 1.023 (the
 /// cane no longer swings out ahead as he sits; no placement moves). The reference (the child), walking, running, standing, the
 /// seated holds and every still are unchanged (`release-poses`: all cases as before).
+///
+/// 3.22.0 also (15 November 2026, the hands on the knees; lane E3 of the action pruning): a figure standing after a workout
+/// (`recovering`) now and then bends over with its hands on its knees, catches its breath twice and pushes off to stand
+/// (`hands_on_knees_once`, drawn by weight with the brow wipe and the deep breath; Roger: "随机", no first pick); the weight shift
+/// that stood in for the hands on the knees is out of those cells. FigureRig's library clip held a loop and brought its near hand
+/// onto the knee in four frames (31 PSD px change of step); the one-shot slides both palms down the thighs and back. The child, the
+/// no-level young figure and the grown-up; the older man's recovering stand is as before (his near hand holds the cane). Every
+/// other cell, posture and still is unchanged (`release-poses`: all cases as before: none is recovering).
 public enum SceneRendering {
     public static let version = "3.22.0"
 }
