@@ -200,14 +200,14 @@ final class StillEvaluation {
         return (origin, s.x ?? held!.x, s.y ?? held!.y, e.isFoot ? (s.roll ?? held!.roll) : 0)
     }
 
-    /// A hand towards its target (the lab's `reachHand`).
+    /// A hand towards its target (the lab's `reachHand`; a hand on a leg its arm cannot fold to rests further down the shin).
     func reachHand(_ j: inout LabJoints, _ s: TargetSample, _ tg: (origin: SpaceOrigin, x: Double, y: Double, roll: Double)) {
-        let point = spaces.world(tg.origin, tg.x, tg.y), side = s.effector.side
-        if s.rot == nil && s.reach != .hand {
+        let side = s.effector.side, hand = s.reach == .hand, rot = s.rot.map { $0 + tg.origin.turn }
+        let point = kin.restOnLeg(j, side, spaces.world(tg.origin, tg.x, tg.y), space: s.space, hand: hand, rot: rot, fold: s.fold)
+        if s.rot == nil && !hand {
             kin.arm(&j, side, to: point, weight: s.weight, soft: PlayerTuning.armSoft, fold: s.fold)
         } else {
-            kin.reach(&j, side, to: point, weight: s.weight, soft: PlayerTuning.armSoft, hand: s.reach == .hand,
-                      rot: s.rot.map { $0 + tg.origin.turn }, fold: s.fold)
+            kin.reach(&j, side, to: point, weight: s.weight, soft: PlayerTuning.armSoft, hand: hand, rot: rot, fold: s.fold)
         }
     }
 

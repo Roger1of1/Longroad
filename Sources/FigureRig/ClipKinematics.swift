@@ -249,6 +249,45 @@ struct ClipKinematics: Sendable {
         }
     }
 
+    /// How near its shoulder arm `i` reaches with the wrist a hand's length clear of the arm's fold floor (|upper arm − forearm|,
+    /// where the elbow has folded shut and its two sides meet; the lab's `clearReach`): the wrist's distance (`handAngle` nil), or
+    /// the hand's end's, the hand at `handAngle` (radians, + forward) to the forearm, the elbow on `fold`'s side. Nearer than this
+    /// `reach`'s hand-landing loop cannot settle: a hand that turns with the forearm moves the wrist it is solved for round the
+    /// shoulder faster than the wrist moves, so each step lands on another fold.
+    func clearReach(_ i: Int, handAngle phi: Double?, fold: FigureClip.Fold?) -> Double {
+        let a = K.arms[i].upperArm, b = K.arms[i].forearm, h = K.hand, wrist = abs(a - b) + h
+        guard let phi else { return wrist }
+        let c = hypot(b + h * cos(phi), h * sin(phi)), psi = atan2(h * sin(phi), b + h * cos(phi))
+        let side: Double = fold == .back ? -1 : 1
+        let turn = side * acos(RigMath.clamp((wrist * wrist - a * a - b * b) / (2 * a * b), -1, 1))
+        return max(0, a * a + c * c + 2 * a * c * cos(turn + psi)).squareRoot()
+    }
+
+    /// A hand resting on a leg (a target `p` in a thigh's or a shin's space; the lab's `restOnLeg`, 14 November 2026): nearer arm
+    /// `i`'s shoulder than `clearReach`, it rests further down that leg's shin instead, where it is that far. A body whose knee comes
+    /// up to its shoulder (the grown-up's long shins and forearm on the ground seat's steeper tiers, and as he stands up) puts the
+    /// knee inside the reach its arm can fold to; the hand slides down the shin, as a hand on a raised knee does, and the elbow
+    /// stays folded forward. Elsewhere `p` is unchanged. `hand`, `rot` (the world angle) and `fold`: as `reach` is given them.
+    func restOnLeg(_ j: LabJoints, _ i: Int, _ p: Vec2, space: FigureClip.Space, hand: Bool, rot: Double?, fold: FigureClip.Fold?) -> Vec2 {
+        let leg: Int
+        switch space {
+        case .thigh0, .shin0: leg = 0
+        case .thigh1, .shin1: leg = 1
+        default: return p
+        }
+        let arm = j.arms[i]
+        // The point measured: the wrist when the hand's angle is set, else the target itself.
+        var at = p
+        if hand, let rot { at = p - RigMath.down(rot, K.hand) }
+        var phi: Double? = nil
+        if hand && rot == nil { phi = Self.wrap(Self.angleDown(arm.wrist, arm.hand) - Self.angleDown(arm.elbow, arm.wrist)) * RigMath.degree }
+        let near = clearReach(i, handAngle: phi, fold: fold)
+        let q = at - arm.shoulder, d = q.length
+        guard d < near else { return p }
+        let u = (j.legs[leg].ankle - j.legs[leg].knee).normalized, qu = q.dot(u)
+        return p + u * (-qu + (qu * qu - d * d + near * near).squareRoot())
+    }
+
     // MARK: Rig v2: bone spaces and the look-at
 
     /// A bone's start and end joints (the lab's `boneEnds`), for the version 2 bone spaces.

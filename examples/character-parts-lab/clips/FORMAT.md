@@ -213,7 +213,13 @@ its target about 0.27 units higher than the surface; the lints warn when the dra
 or the seat (`tools/clip_check.js`). And an option `fold`: `forward` or `back`, the elbow's side (the
 forearm turned counter-clockwise from the upper arm, as a positive `farm.rot`, or clockwise), instead of the solution nearer the
 FK elbow, which can flip in one step while the FK pose is ambiguous (an arm overhead). A hand target on a knee: `space: "thigh0"`, `y` 1.0. Hands are
-solved in the order the clip lists them; a hand in the other arm's space reads that arm as solved so far.
+solved in the order the clip lists them; a hand in the other arm's space reads that arm as solved so far. A hand target in a thigh's
+or a shin's space (a hand resting on a leg) nearer the shoulder than the arm reaches with its wrist a hand's length clear of the
+arm's fold floor (|upper arm − forearm|, where the elbow folds shut and its sides meet) rests further down that leg's shin instead,
+where it is that far (`rig.kin.restOnLeg`, `clearReach`; 14 November 2026): nearer, the four passes cannot settle and the elbow
+turns over from frame to frame. It happens on a body whose knee comes up to its shoulder (the grown-up's long shins and forearm on
+the ground seat's steeper tiers, and as he stands up; the older man's far hand as he stands up on them); the reference never comes
+near it.
 
 Spaces (`x` forward, `y` up):
 

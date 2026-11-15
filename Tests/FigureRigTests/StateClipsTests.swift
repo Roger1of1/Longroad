@@ -93,15 +93,9 @@ struct StateClipsTests {
         (GroundSitTests.rest, "resting", 9), (GroundSitTests.read, "reading", 12),
     ]
 
-    /// The grown-up's resting seat turns his elbows over by itself on every tier but the flat one, with or without a pick (the hold
-    /// alone, `sit_ground_idle` on his body: his arms fold right up at the knees, and the far elbow crosses over, the far hand jumping
-    /// about 22 PSD px in a frame on 5°, 160 on 11° and 230 on 18°; lane A's measurements, 14 November 2026): a fault of the seat on
-    /// that body, not of these clips, so those cells are measured for the clips' own share only (the hips, the feet, the head) until
-    /// the seat is fixed. His reading seat is clean on every tier.
-    static func seatTurnsOver(body: String, seat: String, slope: Double) -> Bool {
-        body == "middle" && seat == "resting" && slope >= 5
-    }
-
+    /// (Until 14 November 2026 the grown-up's resting seat on 5°, 11° and 18° was measured here for the clips' own share only: the
+    /// seat turned his elbows over by itself. A hand on a leg his arm cannot fold to now rests further down the shin,
+    /// `ClipKinematics.restOnLeg`; `GroundSitTests.grownUpRestingSeat`.)
     @Test("seat_yawn and seat_doze over the ground seat on every slope tier and painted body: the hips and the feet stay, no elbow turns over, no pop",
           arguments: ["young", "middle", "old"])
     func seatedClips(_ id: String) throws {
@@ -113,7 +107,6 @@ struct StateClipsTests {
                     let label = "\(name) over \(seat) on \(slope)° (\(id))"
                     #expect(m.hips < 0.6 && m.feet < 0.5, "\(label): the hips move \(m.hips) px, the feet \(m.feet) px")
                     #expect(m.head <= 20, "\(label): the head \(m.head) px in one frame")
-                    guard !Self.seatTurnsOver(body: id, seat: seat, slope: slope) else { continue }
                     #expect(m.nearHand <= 20, "\(label): the near hand \(m.nearHand) px in one frame")
                     // The far hand stays where the seat holds it (its knee, or the book: no more than the book may move).
                     #expect(m.farHand <= 8, "\(label): the far hand \(m.farHand) px in one frame")

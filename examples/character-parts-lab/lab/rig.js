@@ -1422,6 +1422,33 @@ function armReach(J, i, target, w, soft, opt) {
     J.arm[i] = { ...B, hand: add(B.wrist, down(h, HAND)) };
   }
 }
+// How near its shoulder arm i reaches with the wrist a hand's length clear of the arm's fold floor (|UARM - FARM|, where the elbow
+// has folded shut and its two sides meet): the wrist's distance (phi null), or the hand's end's, the hand at phi (radians, + forward)
+// to the forearm, the elbow on fold's side. Nearer than this the hand-landing loop of armReach cannot settle: a hand that turns with
+// the forearm moves the wrist it is solved for round the shoulder faster than the wrist moves, so each step lands on another fold.
+function clearReach(i, phi, fold) {
+  const a = ARM[i].UARM, b = ARM[i].FARM, wrist = Math.abs(a - b) + HAND;
+  if (phi === null) return wrist;
+  const c = Math.hypot(b + HAND * Math.cos(phi), HAND * Math.sin(phi)), psi = Math.atan2(HAND * Math.sin(phi), b + HAND * Math.cos(phi));
+  const turn = (fold === 'back' ? -1 : 1) * Math.acos(clamp((wrist * wrist - a * a - b * b) / (2 * a * b), -1, 1));
+  return Math.sqrt(Math.max(0, a * a + c * c + 2 * a * c * Math.cos(turn + psi)));
+}
+// A hand resting on a leg (a target p in a thigh's or a shin's space; 14 November 2026): nearer arm i's shoulder than clearReach,
+// it rests further down that leg's shin instead, where it is that far. A body whose knee comes up to its shoulder (the grown-up's
+// long shins and forearm on the ground seat's steeper tiers, and as he stands up) puts the knee inside the reach its arm can fold
+// to; the hand slides down the shin, as a hand on a raised knee does, and the elbow stays folded forward. Elsewhere p is unchanged.
+// opt: armReach's (hand, rot, fold); rot as the world angle armReach is given.
+function restOnLeg(J, i, p, space, opt) {
+  const m = /^(?:thigh|shin)([01])$/.exec(space || '');
+  if (!m) return p;
+  const A = J.arm[i], fixed = opt.rot !== null && opt.rot !== undefined;
+  const at = opt.hand && fixed ? sub(p, down(opt.rot, HAND)) : p;
+  const near = clearReach(i, opt.hand && !fixed ? wrapD(angDown(A.wrist, A.hand) - angDown(A.elbow, A.wrist)) * D2R : null, opt.fold);
+  const q = sub(at, A.shoulder), d = len(q);
+  if (!(d < near)) return p;
+  const L = J.leg[+m[1]], u = norm(sub(L.ankle, L.knee)), qu = dot2(q, u);
+  return add(p, mul(u, -qu + Math.sqrt(qu * qu - d * d + near * near)));
+}
 // The eye in a pose of the head (head base, head axis angle), and the elevation its gaze has there (degrees, + up)
 const EYE_LOCAL = ofFrame(axes(restHeadBase, REST_HEAD), REST_EYE);
 const eyeAt = (headBase, headAngle) => inFrame(axes(headBase, headAngle), EYE_LOCAL.x, EYE_LOCAL.y);
@@ -1515,7 +1542,7 @@ return {
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
     scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan, caneDownShare, releaseProp,
     // Rig v2
-    BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
+    BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, clearReach, restOnLeg, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
     jointAngle: rigJointAngle,
     // The drawn fingertips of arm i in a pose J: HAND_TIP past the wrist along the hand
     handTip: (J, i) => { const A = J.arm[i]; return add(A.wrist, mul(norm(sub(A.hand, A.wrist)), HAND_TIP[i])); } },
@@ -2549,13 +2576,16 @@ function createActionPlayer(ART, WALKS, opts) {
     const rel = s.relative === true, need = rel || CLIP_EFFECTORS_V2[e].capture.some(k => s[k] === undefined);
     if (need && !inst.cap[e]) inst.cap[e] = captureOf(e, s.space, org, P, J, s);
     const v = k => rel ? inst.cap[e][k] + (s[k] !== undefined ? s[k] : 0) : s[k] !== undefined ? s[k] : inst.cap[e][k];
-    return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0, rot: s.rot, reach: s.reach, fold: s.fold, eyes: s.eyes };
+    return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0, rot: s.rot, reach: s.reach, fold: s.fold, eyes: s.eyes,
+      space: s.space };
   }
   // A hand towards its target: version 1's wrist IK, or (version 2) with the hand's angle set or its end landing on the target
+  // (a hand on a leg its arm cannot fold to rests further down the shin: K.restOnLeg)
   function reachHand(J, e, tg, w) {
-    const p = toWorld(tg.org, tg.x, tg.y), i = +e[4];
+    const i = +e[4], opt = { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold };
+    const p = K.restOnLeg(J, i, toWorld(tg.org, tg.x, tg.y), tg.space, opt);
     if (tg.rot === undefined && tg.reach !== 'hand') K.armTo(J, i, p, w, o.armSoft, tg.fold);
-    else K.armReach(J, i, p, w, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
+    else K.armReach(J, i, p, w, o.armSoft, opt);
   }
 
   // ---------- Automatic secondary motion ----------

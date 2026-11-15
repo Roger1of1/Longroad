@@ -46,6 +46,23 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     `FigurePostureTriggers.recommended`, `.older`, `forAge(_:)`, the `longSeated` cue and its detector removed; FigureRig's goldens
     (the player, the walks, the bodies) unmoved: no clip, walk or player option changed. Tests moved: `ActionStageTests`,
     `GroundSitTests`, `HomeLivelyTests` (the tables they pinned).
+- The grown-up's hands on a raised knee (14 November 2026, lane C of the action pruning): on the ground seat's 5°, 11° and 18° tiers,
+  and as he stood up on every tier, the grown-up's knee came nearer his shoulder than his arm (the forearm 53 PSD px longer than the
+  upper arm, a hand of 65) can fold to, and the knee targets' four-pass hand landing (`ClipKinematics.reach`, the lab's `armReach`)
+  ended on another fold every frame: his elbows turned over and his hands jumped 22 to 600 PSD px in a frame. A hand target in a
+  thigh's or a shin's space nearer the shoulder than the arm reaches with its wrist a hand's length clear of its fold floor now rests
+  further down that leg's shin (`ClipKinematics.restOnLeg`, `clearReach`; the lab's `restOnLeg`, `clearReach`; clips/FORMAT.md).
+  The reference never comes that near; the older man's far hand does as he stands up on 11° and 18° (it jumped 227 px on 18°).
+  Changed outputs:
+  - FigureRig (no version constant): the grown-up's resting and reading seats and stand-ups, the older man's stand-up on the steeper
+    tiers and his far hand in `seat_doze` on 18° (at most 0.2 px). Goldens: `lab-character-middle.json` (the seat's and the
+    stand-up's stills, at most 39 px), `lab-character-old.json` (the stand-up's still on 5°, 0.05 px); `lab-clip-poses.json`,
+    `lab-director.json` and the TEST-ONLY bodies' goldens change only in their `sources` hash of `rig.js`. Tests moved:
+    `StateClipsTests` (the grown-up's resting seat held to every limit on every tier), `GroundSitTests.grownUpRestingSeat` (new).
+    No engine version, replay number or stored byte moved.
+  - SceneRendering 3.22.0 (the same unreleased version as lane B's packs): Release draws the grown-up's ground seat and its sit-down and
+    stand-up, and the older man's stand-up on the steeper tiers, as above. `release-poses`: none moved (the reference). Tests
+    moved: `SceneRenderingPackageTests` (the version).
 
 - The eye drawn as her PSD layers it (14 November 2026): the rig v2 eye stand-ins (`examples/character-parts-lab/tools/make_standins.py`
   `face_parts`, and `art_fill.py`'s `eye_up`) laid the eye white (`eye_hi`, layer 31) over the features (layer 32: the pupil, the
