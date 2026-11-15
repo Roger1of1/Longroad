@@ -78,7 +78,13 @@ hand at most 11.7 px a frame, the far 3.9, the largest kick 5.9). The reference 
 only as he stands up (his far hand, visibly on 11° and 18°) and in `seat_doze` on 18° (at most 0.2 px). Goldens regenerated with
 `export_clip_poses.js` (`lab-character-middle.json` and `-old.json` stills; the other fixtures only their `rig.js` hash).
 Also found, not fixed: the older man's near hand moves 111–147 px in a frame as he lays his cane down and takes it up (kicks of
-80–145 px), and an elbow of his turns back (+45°) while he sits down on 18°.
+80–145 px), and an elbow of his turns back (+45°) while he sits down on 18°. Linux (private check directories, on `33d58115`):
+`ci-tests.sh --small-stack` 517 tests in 92 suites, `linux-check/run.sh --filter FigureRig` 213 tests in 37 suites (no expression
+over the type-check limits), `app-probe/run.sh check` all passed (release poses: 17 cases as before; the seams within the allowed),
+`intake.py --check --no-tests` everything regenerates as committed, `clip_check.js` (39 clips, 0 errors, its output as before) and
+`test_player.js` (48) green; `app-typecheck/run-all.sh` status 0 with the version bump in (every unit clean but the 6 known
+LongroadUITests Linux gaps). Not yet run on the Mac. The pictures (Release's pose
+source at Home's size, before and after, 5°, 11° and 18°) were shown to the main session from the lane's scratchpad.
 
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
 under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them
