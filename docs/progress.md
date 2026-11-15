@@ -237,8 +237,16 @@ go of the cane as the hips sink below 2.05 units, as E1 designed, while the test
 throughout. The test now holds both while the hips are up (the tip never under the ground throughout), and `intake.py` runs
 `test_characters.js` beside `test_player.js`, in its tests and in `--check`. Linux at the merge: `clip_check.js` (0 errors; the yawn
 and the wipe clean), `test_player.js` 48, `test_characters.js` 9 and `intake.py --check --no-tests` (everything regenerates as
-committed) passed; the full set (`ci-tests.sh --small-stack`, the probe's check, `linux-check/run.sh`, `app-typecheck/run-all.sh`)
-was running as this was committed (its result in the next commit). Not yet run on the Mac.
+committed) passed; at the merge commit `53d1962d`, with private check directories, `ci-tests.sh --small-stack` 548 tests in 95
+suites, `app-probe/run.sh check` all passed (release poses: 17 cases as recorded; every seam window within its limit),
+`linux-check/run.sh` 3137 tests in 458 suites passed (no expression over the type-check limits) and `app-typecheck/run-all.sh`
+status 0 (every unit clean but the 6 known `LongroadUITests` Linux gaps). A full Mac round on `53d1962d` was started the same
+day (its result commit records it). Review media for Roger, re-recorded at `53d1962d` through Release's pose source at Home's
+size (the eleven cells lane D recorded, the same seeds; the old man's tired walk's seam counts are the same as lane D's before
+these lanes): the action pruning's review page with the fixes marked and a seventh decision, where the older man's cane goes as he
+sits on the ground (it is lifted and let go, then moves on by itself for about half a second to where it is laid behind him; A:
+laid down beside him by his hand, recommended; B: held upright in his hand while seated; C: as now). Left as found: the
+grown-up's forearm still pauses in front of his chest as the brow wipe's hand comes down (lane E2's report).
 
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
 under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them
