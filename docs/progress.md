@@ -83,7 +83,8 @@ Also found, not fixed: the older man's near hand moves 111–147 px in a frame a
 over the type-check limits), `app-probe/run.sh check` all passed (release poses: 17 cases as before; the seams within the allowed),
 `intake.py --check --no-tests` everything regenerates as committed, `clip_check.js` (39 clips, 0 errors, its output as before) and
 `test_player.js` (48) green; `app-typecheck/run-all.sh` status 0 with the version bump in (every unit clean but the 6 known
-LongroadUITests Linux gaps). Not yet run on the Mac. The pictures (Release's pose
+LongroadUITests Linux gaps). Not yet run on the Mac. Release output moves on a grown-up's and an old-timer's day: SceneRendering
+3.21.0 → 3.22.0, in its own commit (lane B plans a bump too; one of the two becomes 3.23.0 when they meet). The pictures (Release's pose
 source at Home's size, before and after, 5°, 11° and 18°) were shown to the main session from the lane's scratchpad.
 
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)

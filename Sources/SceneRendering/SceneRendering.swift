@@ -257,6 +257,15 @@ import SwiftUI
 /// colour only, at most 1/255 a channel. The rig v2 eye stand-ins the lab and FigureRig's slots use (examples/character-parts-lab,
 /// make_standins.py) lay the eye white under the pupil too; FigureRig's paint mask of `eye.half` gains the cell under the lid.
 /// Paint masks of every part, boxes, `release-poses` and the Home, widget and example pictures between blinks are unchanged.
+///
+/// 3.22.0 (15 November 2026, the grown-up's hands on a raised knee; lane C of the action pruning): on the ground seat the
+/// grown-up's knee comes up to his shoulder on the gentle, uphill and steep tiers and as he stands up, nearer than his arm can fold
+/// to, and his elbows turned over from frame to frame (his hands jumping 22 to 600 PSD px in a frame). From FigureRig (not a
+/// versioned engine): a hand on a leg its arm cannot fold to rests further down the shin (`ClipKinematics.restOnLeg`), so on a
+/// grown-up's day his resting seat holds his hands on his shins with the elbows folded forward, and he sits down and stands up
+/// (resting or reading; the book's hold itself is as before) without a flip; on an old-timer's day the older man's far hand no longer jumps as he stands up on the steeper tiers (227 px on
+/// the steep one). The reference (the child), walking, running, standing and every still are unchanged (`release-poses`: all
+/// cases as before).
 public enum SceneRendering {
-    public static let version = "3.21.0"
+    public static let version = "3.22.0"
 }

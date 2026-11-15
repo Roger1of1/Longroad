@@ -31,6 +31,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     `lab-director.json` and the TEST-ONLY bodies' goldens change only in their `sources` hash of `rig.js`. Tests moved:
     `StateClipsTests` (the grown-up's resting seat held to every limit on every tier), `GroundSitTests.grownUpRestingSeat` (new).
     No engine version, replay number or stored byte moved.
+  - SceneRendering 3.21.0 → 3.22.0 (its own commit, after the fix): Release draws the grown-up's ground seat and its sit-down and
+    stand-up, and the older man's stand-up on the steeper tiers, as above. `release-poses`: none moved (the reference). Tests
+    moved: `SceneRenderingPackageTests` (the version).
 
 - The eye drawn as her PSD layers it (14 November 2026): the rig v2 eye stand-ins (`examples/character-parts-lab/tools/make_standins.py`
   `face_parts`, and `art_fill.py`'s `eye_up`) laid the eye white (`eye_hi`, layer 31) over the features (layer 32: the pupil, the
