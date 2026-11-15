@@ -29,8 +29,8 @@ What it does, in order, stopping at the first problem (nothing in the repository
      every other body's figure-part-<id>-<key>.png), and the Swift player's lab goldens (tools/figure-rig/export_clip_poses.js:
      every clip's stills, so the Swift player is held to the lab's on the new clips; and with --character on the TEST-ONLY
      bodies, the retargeting's);
-  5. runs the lab's player tests (node tools/test_player.js) and the figure tests on Linux (tools/linux-check/run.sh
-     --filter FigureRigTests; skipped with --no-tests);
+  5. runs the lab's player and character tests (node tools/test_player.js, tools/test_characters.js) and the figure tests on
+     Linux (tools/linux-check/run.sh --filter FigureRigTests; skipped with --no-tests);
   6. prints what changed (git status of the generated paths) and what still needs Roger's eyes.
 
 --check changes nothing: the clips check, every generator's --check (the art's in the order it is made: the parts with their
@@ -186,6 +186,7 @@ def regenerate():
 
 def tests(skip):
     run(['node', 'tools/test_player.js'], 'the lab\'s player tests (test_player.js)', cwd=LAB)
+    run(['node', 'tools/test_characters.js'], 'the lab\'s character tests (test_characters.js)', cwd=LAB)
     if skip:
         print('- the figure tests skipped (--no-tests): run tools/linux-check/run.sh --filter FigureRigTests')
         return
@@ -229,6 +230,7 @@ def check():
                          % os.path.relpath(committed, ROOT))
         print('    the goldens match')
     run(['node', 'tools/test_player.js'], 'the lab\'s player tests (test_player.js)', cwd=LAB)
+    run(['node', 'tools/test_characters.js'], 'the lab\'s character tests (test_characters.js)', cwd=LAB)
     print('intake --check: everything regenerates as committed')
 
 

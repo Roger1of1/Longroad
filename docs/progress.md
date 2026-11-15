@@ -184,6 +184,62 @@ before; the new seam step within its allowance), `linux-check/run.sh --filter Fi
 over the type-check limits) and `app-typecheck/run-all.sh` (status 0; only the 6 known LongroadUITests Linux gaps) green. Not yet
 run on the Mac.
 
+**Action pruning, lane E2: the hands to the face (15 November 2026, a lane off `claude/sleepy-meitner-fcf9up` at `883a953e`; lane D's
+review media).** Lane D saw four faults at Home's size; each is fixed where its cause is. (1) The grown-up's yawning arm swung
+straight out at shoulder height and his hand covered his eye; (2) his brow wipe went straight up over his head like a wave (every
+body swung its arm forward first). Cause: both clips led the far arm with the shoulder, the yawn's hand out at the far arm's length
+at shoulder height (0.95 of the arm on the reference, the elbow open to 77°; 0.93 and 65° on the grown-up) and the wipe raising a
+nearly straight arm over the head and turning the elbow over to fold it back onto the brow (the fingertips 60 px over the
+reference's head, 209 over the grown-up's, 101 over the older man's); on the reference's far arm, drawn foreshortened (155 + 152 PSD
+px), the arcs stayed small, while the grown-up's far arm is his full near arm (220 + 273). Fixed in the clips (`clips/yawn.json`,
+`wipe_sweat.json`; the old files frozen in `docs/specs/ui-mocks/actions/tuning-examples/sources/*.before-2026-11-15.json`): the
+forearm comes up first and the upper arm follows, and comes down the same way, 0.2-0.3 s slower; the yawn's palm 0.04 units lower
+with the fingers tilted 15° forward, so a larger hand stops below the eye; the wipe lays the back of the wrist on the brow with
+the elbow folded forward under it. Now at most 0.77 of the far arm in front of the shoulder at its height with the elbow bent past
+90°, never above the head, no elbow turning over, and calmer (the largest change of a joint's step on its own: the yawn 19.4 ->
+14.3 PSD px a frame on the reference, 42.4 -> 23.8 on the grown-up; the wipe 18.8 -> 11.6 and 28.2 -> 19.1). The grown-up's palm
+was also 34 px from his mouth and the older man's 50 px, over his eye: the head's space was scaled by the head's size alone, but a
+face is not drawn alike on the head's axis (the older man's is painted turned down about 18°). New landmarks `mouth` and `brow`
+(the reference, the grown-up and the older man; their deliveries' landmarks too) give each body a face map (`RigSkeleton.faceMap`,
+the lab's `FACE_MAP`): a hand target in the head's space lands on the body's own face, scaled by the face's size (clips/FORMAT.md,
+"Characters and retargeting"); the reference and the TEST-ONLY bodies (no such landmarks) are as before. The palm now 20-22 px from
+the mouth and the wrist 13-16 px from the brow on the three bodies, and the drawn hand covers none of the eye (it covered 15 % of
+the grown-up's and all of the older man's). (3) The older man's sleeve tore as his yawning hand came down (364 hole px on Home), and
+(4) `seat_yawn` tore the near arm on the resting seat's 18° tier (153 px; this was the reference's near arm, as the hand went back
+to the knee; the grown-up's measured at most 8 px). Cause, for both: the follow-through's bow (up to 0.06 units) on an arm folded
+past about 115°: the bowed limb's drawn curve crosses itself in the fold (a fast swing of the older man's far arm at fixed folds
+tears from about 120° with the bow and nowhere up to 147° without it, the probe's seam check on each). Fixed in the rig, in both
+players: a clip's bow fades as the arm folds past 95° and is gone from 115° (`ClipKinematics.bowRoom`, the lab's `bowRoom`); the
+walk's, the run's and the stand's own bow is untouched. The older man's yawn window has no hole now (specks 9 -> 10 px, his far arm
+drawn bent behind his back), the reference's seated yawn on 18° the seat's own 2 px, the older man's the seat's own 22-26 px on his
+far arm (360 before). `seat_yawn` is back in the resting seat's tired picks, its check-in's tell and the older man's seat on a
+walking stop (`FigurePacks.waiting` is empty since lane E3's `hands_on_knees_once`). Tests: `FaceGestureTests` (new: where the hand lands, never above
+the head or straight out at shoulder height, no elbow turning over, no bow on an arm folded past 115°, on the three bodies and four
+tiers, the seated yawn over both seats; the calm hands at each body's size; the face map; `bowRoom`), `PacksTests` (the resting
+table, the tells, the walk's seat), `test_characters.js` (the older man's head clips aim at his drawn crown and brow); the probe's
+check adds the older man's yawn and wipe and the grown-up's yawn as seam windows, and `check_figure_seams.py` draws another body's
+export with its own images. Release output moves: SceneRendering 3.22.0 (the same unreleased version; its note says what); the
+lab's player fingerprint (the bow only; every joint as before), the goldens, and `release-poses` "home resting 20 s" and "home
+reading 45 s" (the near arm unbowed as it folds onto the knee at the sit-down's end and in the seated picks); walking, running and
+standing as before. Evidence (Release's pose source at Home's size, before | after) is in the lane's scratchpad. Linux checks:
+`clip_check.js` passes (the yawn and the wipe 0 errors, 0 warnings), `test_player.js` 48 and `test_characters.js` 9 passed,
+`intake.py --check` regenerates as committed, `ci-tests.sh --small-stack` 545 tests in 95 suites passed, the probe's check all
+passed (`release-poses` 17 cases as recorded, every seam window within its limit), `run.sh --filter FigureRig` 235 tests passed,
+`app-typecheck/run-all.sh` 0 errors and 0 warnings but the 6 known `LongroadUITests` errors. Not yet run on the Mac.
+
+**Lanes E1, E3 and E2 merged into the work branch (15 November 2026).** E1 (`30f3a687`) and E3 (`d5e8ab54`, the hands on the knees
+drawn by weight on Roger's "随机") first, then E2 (`7e7b3cf8`). The conflicts were text (CHANGELOG, the SceneRendering 3.22.0 note,
+this file, the pruning research note, the tuning log: every side kept) and `FigurePacks.waiting`, which E3 and E2 had each emptied
+of one clip: it is now empty (`PacksTests` expects that). The six generated goldens were regenerated with `export_clip_poses.js`
+(the reference and the four bodies); `release-poses` is E2's (E1 and E3 move none). Found at the merge: E1 had broken
+`test_characters.js`, which no CI script ran: the older man's `sit_down` (the stone seat's), `crouch_tie_shoe` and `pick_up` now let
+go of the cane as the hips sink below 2.05 units, as E1 designed, while the test still held the cane planted and the hand unswapped
+throughout. The test now holds both while the hips are up (the tip never under the ground throughout), and `intake.py` runs
+`test_characters.js` beside `test_player.js`, in its tests and in `--check`. Linux at the merge: `clip_check.js` (0 errors; the yawn
+and the wipe clean), `test_player.js` 48, `test_characters.js` 9 and `intake.py --check --no-tests` (everything regenerates as
+committed) passed; the full set (`ci-tests.sh --small-stack`, the probe's check, `linux-check/run.sh`, `app-typecheck/run-all.sh`)
+was running as this was committed (its result in the next commit). Not yet run on the Mac.
+
 **The eye drawn as her PSD layers it (14 November 2026; SceneRendering 3.21.0).** Her PSD puts the eye white (`eye_hi`, layer 31)
 under the features (layer 32: the dark pupil, the lid, the brow). The rig v2 eye stand-ins laid the white over them
 (`make_standins.py` `face_parts`, `art_fill.py` `eye_up`), so the lab, FigureRig's slots, the option D preview's "her art" side and

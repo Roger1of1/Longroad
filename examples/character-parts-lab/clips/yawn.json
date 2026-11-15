@@ -4,7 +4,7 @@
   "version": 2,
   "name": "yawn",
   "title": "打哈欠",
-  "note": "yawn with its fast hand moves slowed (calm hands round, 10 November 2026; Roger's \"可以\" to slowing the fast hands of Home's picks; docs/handoffs/figure-animation.md, \"Calm hands\"): only the key-to-key stretches where a joint's step changed by more than 20 PSD px from one 30 fps frame to the next (the clip alone from the stand, as HomeLivelyTests measures it) were lengthened, a whole frame at a time, a hand target's weight ramp as one stretch. The far hand's last move to the mouth, where it turned about 100 degrees in 0.1 s (its target's ramp, 1.13-1.37 s), takes 0.37 s instead of 0.23 s; the target's release (2.67-2.90 s) one frame longer and the arm's drop after it (3.03-3.10 s) two frames longer. The largest change of a joint's step 42.6 -> 19.2 px a frame, the largest step 103 -> 68 px; the poses, the mouth, the eyes and the head's sway are unchanged. The clip is 0.23 s longer. Adopted as yawn on 10 November 2026 (Roger: \"可以\"; variant yawn_calm_hands, tuning-examples/calm-hands/; the previous file is tuning-examples/sources/yawn.before-2026-11-10.json).",
+  "note": "yawn with its fast hand moves slowed (calm hands round, 10 November 2026; Roger's \"可以\" to slowing the fast hands of Home's picks; docs/handoffs/figure-animation.md, \"Calm hands\"): only the key-to-key stretches where a joint's step changed by more than 20 PSD px from one 30 fps frame to the next (the clip alone from the stand, as HomeLivelyTests measures it) were lengthened, a whole frame at a time, a hand target's weight ramp as one stretch. The far hand's last move to the mouth, where it turned about 100 degrees in 0.1 s (its target's ramp, 1.13-1.37 s), takes 0.37 s instead of 0.23 s; the target's release (2.67-2.90 s) one frame longer and the arm's drop after it (3.03-3.10 s) two frames longer. The largest change of a joint's step 42.6 -> 19.2 px a frame, the largest step 103 -> 68 px; the poses, the mouth, the eyes and the head's sway are unchanged. The clip is 0.23 s longer. Adopted as yawn on 10 November 2026 (Roger: \"可以\"; variant yawn_calm_hands, tuning-examples/calm-hands/; the previous file is tuning-examples/sources/yawn.before-2026-11-10.json). The far hand comes up elbow first and covers the mouth below the eyes (15 November 2026, the hand-to-face fixes; the previous file is tuning-examples/sources/yawn.before-2026-11-15.json): the forearm rises close to the chest before the upper arm lifts (0.83-1.23 s), and on the way down the upper arm lowers with the elbow still bent before the forearm drops (3.0-3.6 s, 0.2 s slower), so the hand no longer swings out at arm's length at shoulder height (before: the palm 0.95 of the far arm in front of the shoulder there on the reference, 0.93 on the grown-up, whose far arm is his full near arm where the reference's is drawn foreshortened); the palm sits 0.04 units lower over the mouth with the fingers tilted 15 degrees forward (rot 165 -> 150), so a larger hand (the grown-up's) covers the mouth and stops below the eye (it covered his eye; on the reference the hand's top moved from 8 px above the eye's middle to 6 px below it). The largest change of a joint's step on its own 19.4 -> 13.8 px a frame on the reference, 42.4 -> 23.2 on the grown-up.",
   "duration": 4.7333,
   "fps": 30,
   "loop": null,
@@ -141,12 +141,14 @@
         { "t": 0, "v": -3 },
         { "t": 0.1, "v": -2.58 },
         { "t": 0.8333, "v": 4 },
-        { "t": 1.1, "v": 30 },
+        { "t": 1.1, "v": 4 },
+        { "t": 1.2333, "v": 14 },
         { "t": 1.5, "v": 78 },
         { "t": 2.8333, "v": 78 },
-        { "t": 3.0667, "v": 42 },
-        { "t": 3.3667, "v": -8 },
-        { "t": 3.6667, "v": -1 },
+        { "t": 3, "v": 40 },
+        { "t": 3.2, "v": 12 },
+        { "t": 3.6, "v": -6 },
+        { "t": 3.8667, "v": -1 },
         { "t": 4.7333, "v": -3 }
       ]
     },
@@ -155,12 +157,14 @@
         { "t": 0, "v": 8 },
         { "t": 0.1, "v": 8.36 },
         { "t": 0.8333, "v": 14 },
-        { "t": 1.1, "v": 64 },
+        { "t": 1.1, "v": 100 },
+        { "t": 1.2333, "v": 110 },
         { "t": 1.5, "v": 117 },
         { "t": 2.8333, "v": 117 },
-        { "t": 3.0667, "v": 64 },
-        { "t": 3.3667, "v": 6 },
-        { "t": 3.6667, "v": 11 },
+        { "t": 3, "v": 108 },
+        { "t": 3.2, "v": 100 },
+        { "t": 3.6, "v": 14 },
+        { "t": 3.8667, "v": 11 },
         { "t": 4.7333, "v": 8 }
       ]
     },
@@ -185,15 +189,15 @@
       "reach": "hand",
       "fold": "forward",
       "x": [
-        { "t": 1.5, "v": 0.44 },
-        { "t": 2.7667, "v": 0.445 }
+        { "t": 1.5, "v": 0.45 },
+        { "t": 2.7667, "v": 0.455 }
       ],
       "y": [
-        { "t": 1.5, "v": 0.02 },
-        { "t": 2.7667, "v": 0.01 }
+        { "t": 1.5, "v": -0.02 },
+        { "t": 2.7667, "v": -0.03 }
       ],
       "rot": [
-        { "t": 1.5, "v": 165 }
+        { "t": 1.5, "v": 150 }
       ],
       "weight": [
         { "t": 1.1333, "v": 0 },

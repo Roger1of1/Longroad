@@ -488,7 +488,10 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
   `seed ^ 0x2C1B3C6D`.
 - **Follow-through** (only where clips own the bones; the walk and stand keep their own): the forearm trails the upper arm
   (`−0.05 × ` its angular velocity in °/s, ±12°, spring 2.5 Hz, damping 0.55), the hand trails the forearm (`−0.07`, ±22°,
-  3 Hz, 0.45), the arm bows (`−0.0005`, ±0.06, 3 Hz, 0.6); the head nods with the neck's vertical acceleration and lags the
+  3 Hz, 0.45), the arm bows (`−0.0005`, ±0.06, 3 Hz, 0.6) as the arm ends folded allows: all of its bow up to 95° of the elbow's
+  fold (either way), none from 115°, `1 − smoother((fold − 95) / 20)` between (`rig.kin.bowRoom`, `BOW_FOLD`; 15 November 2026: the
+  bow bends the limb's drawn curve sideways at its middle, which on a folded arm lies in the fold, and past about 115° the bowed curve
+  crosses itself and tears the sleeve open as the arm swings; a fast swing at a fixed fold tears nowhere with the bow off); the head nods with the neck's vertical acceleration and lags the
   chest's turn (`0.3 · a − 0.03 · ω`, ±6°, 2.5 Hz, 0.5). Springs are `v += (−ω²(x − target) − 2ζωv) dt; x += v dt`.
 - **Hair**: rigid with the head (9 November 2026, Roger: "头发没必要动"): the `hair` spring's `mix` is 0. A clip or the player's
   `springs` option may still ask for the follow-through with a `mix` above 0: the hair then turns about a point inside the top of
@@ -626,6 +629,7 @@ and the Swift goldens are unchanged).
 | The stand's hip height | `stand.hipHeight` of `LEG` (bent knees below 0.975) | 0.975 of `LEG` |
 | `FIG_H`, `HEAD_SIZE` | from its `crown` landmark (the hair's top) | from the first PSD's 288 px |
 | The eye, the hair's pivot, the tufts' roots | its `eye`, `hairPivot`, `tuftBack`, `tuftFront` landmarks | the first PSD's points |
+| The face a hand reaches for (`FACE`, `FACE_MAP`) | its `mouth` and `brow` landmarks (the middles of its painted mouth and brow), against the reference's | `mouth` and `brow` in `art/landmarks.json`; no map |
 
 **Retargeting a clip** (`retargetMap` and `retargetClip` in `lab/rig.js`; the player does it when a clip is added, `addClip` and
 `evalStatic` too). With `k` = the body's `LEG` over the reference's, and `S`, `S2` the still stands' channels (stand front 0) on
@@ -639,7 +643,7 @@ the reference and on the body:
 | `pelvis`, `chest`, `neck`, `head`, `uarm`, `farm`, `hand` `.rot` | + (`S2` − `S`) of that channel: a channel keeps its difference from the stand (a stooped body keeps its stoop and its gaze) |
 | the legs' `.rot` | as written (their contacts are kept below) |
 | IK targets in `ground`, `root`, `seat` | `x`, `y` × `k`; a `hip` target's `y` in `root` or `ground` space as `hip.y` |
-| IK targets in `head` | × the heads' sizes' ratio (head base to crown) |
+| IK targets in `head` | where both bodies have a `mouth` and a `brow` landmark (15 November 2026): × the face's size (mouth to brow), and the player's head space is the body's face (`FACE_MAP`: the head's frame turned and moved so the reference's mouth and brow land on the body's; the older man's face is painted turned down about 18° from the head's axis); else × the heads' sizes' ratio (head base to crown) |
 | IK targets in a bone space (`pelvis`, `neck`, `thigh0/1`, `shin0/1`, `uarm`, `farm`, `hand`) | × that bone's lengths' ratio |
 | `stage.seat` | `x`, `height`, `depth` × `k` (a seat the scene sets with `setSeat` is the scene's, in world units) |
 | additive clips without `layer.reference` | rotations as written, translations × their scale |
@@ -666,7 +670,8 @@ by dt / tempo; fades stay in seconds); `style.spirit` is the spirit its pages wa
 `node tools/character_check.js lint <id>` plays every clip and pose on a body and marks what the reference does too.
 
 **Limits.** A body drawn in another pose than the first PSD's is measured from its pivots, but the head's axis is assumed drawn as
-on the reference (no pivot gives it). The follow-through springs work on angles and units the same on every body (an arm's bow, the
+on the reference (no pivot gives it); a hand target in the head's space follows the body's face instead where the body has the
+`mouth` and `brow` landmarks (above). The follow-through springs work on angles and units the same on every body (an arm's bow, the
 hair and the scarf respond to accelerations, which do not scale). Hand targets in `ground` or `root` space scale by the legs, so
 on a body whose arms are relatively shorter they can reach full stretch (a lint warning). Joint limits (`rig.JOINT_LIMITS`, each joint
 against its parent; a thigh's as the hip's, `thigh.rot + pelvis.rot`, since the thigh channel is a world angle) are angles and the same for

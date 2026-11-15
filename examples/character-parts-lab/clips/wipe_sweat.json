@@ -4,7 +4,7 @@
   "version": 2,
   "name": "wipe_sweat",
   "title": "擦汗",
-  "note": "wipe_sweat with its fast hand moves slowed (calm hands round, 10 November 2026; Roger's \"可以\" to slowing the fast hands of Home's picks; docs/handoffs/figure-animation.md, \"Calm hands\"): only the key-to-key stretches where a joint's step changed by more than 20 PSD px from one 30 fps frame to the next (the clip alone from the stand, as HomeLivelyTests measures it) were lengthened, a whole frame at a time, a hand target's weight ramp as one stretch. The far arm's rise to the brow (0.33-1.00 s) takes 0.83 s instead of 0.67 s, the hand reaching the brow at 1.17 s instead of 1.0 s; its drop after the wipe (1.47-1.90 s) 0.77 s instead of 0.43 s; and the hand goes back behind the head one frame later (2.0 s), while it is outside the head's outline. The largest change of a joint's step 74.5 -> 19.4 px a frame, the largest step 112 -> 75 px; the poses and the wipe itself are unchanged. The clip is 0.5 s longer. Adopted as wipe_sweat on 10 November 2026 (Roger: \"可以\"; variant wipe_sweat_calm_hands, tuning-examples/calm-hands/; the previous file is tuning-examples/sources/wipe_sweat.before-2026-11-10.json).",
+  "note": "wipe_sweat with its fast hand moves slowed (calm hands round, 10 November 2026; Roger's \"可以\" to slowing the fast hands of Home's picks; docs/handoffs/figure-animation.md, \"Calm hands\"): only the key-to-key stretches where a joint's step changed by more than 20 PSD px from one 30 fps frame to the next (the clip alone from the stand, as HomeLivelyTests measures it) were lengthened, a whole frame at a time, a hand target's weight ramp as one stretch. The far arm's rise to the brow (0.33-1.00 s) takes 0.83 s instead of 0.67 s, the hand reaching the brow at 1.17 s instead of 1.0 s; its drop after the wipe (1.47-1.90 s) 0.77 s instead of 0.43 s; and the hand goes back behind the head one frame later (2.0 s), while it is outside the head's outline. The largest change of a joint's step 74.5 -> 19.4 px a frame, the largest step 112 -> 75 px; the poses and the wipe itself are unchanged. The clip is 0.5 s longer. Adopted as wipe_sweat on 10 November 2026 (Roger: \"可以\"; variant wipe_sweat_calm_hands, tuning-examples/calm-hands/; the previous file is tuning-examples/sources/wipe_sweat.before-2026-11-10.json). The wipe with the elbow in front (15 November 2026, the hand-to-face fixes; the previous file is tuning-examples/sources/wipe_sweat.before-2026-11-15.json): the far hand comes up elbow first, close to the chest, and the back of the wrist lands on the front of the brow with the elbow folded forward under it (`fold: forward`; it was folded back, the elbow above and behind the head, and the arm reached it straight up over the head with the elbow turning over on the way, which on the grown-up's long far arm read as a wave: the fingertips 209 px above his head's top, 60 on the reference, 101 on the older man); the wrist slides back along the brow, the hand turned back over the forehead, and comes off forward; then the upper arm lowers with the elbow still bent before the forearm drops (2.0-2.7 s, 0.3 s slower), so the hand never swings out at arm's length in front of the shoulder (before: 1.07 of the far arm on the reference). The head, the chest and the timing of the wipe are as they were.",
   "duration": 3.0667,
   "fps": 30,
   "loop": null,
@@ -82,15 +82,16 @@
         { "t": 0, "v": 4 },
         { "t": 0.1667, "v": 3.76 },
         { "t": 0.3333, "v": 0 },
-        { "t": 0.6333, "v": 70 },
-        { "t": 0.9, "v": 160 },
-        { "t": 1.1667, "v": 202 },
-        { "t": 1.5333, "v": 206 },
-        { "t": 1.7667, "v": 196 },
-        { "t": 1.9667, "v": 150 },
-        { "t": 2.1667, "v": 60 },
-        { "t": 2.4333, "v": -8 },
-        { "t": 2.7, "v": 6 },
+        { "t": 0.6, "v": 4 },
+        { "t": 0.8, "v": 18 },
+        { "t": 1, "v": 62 },
+        { "t": 1.1667, "v": 100 },
+        { "t": 1.5333, "v": 105 },
+        { "t": 1.7667, "v": 95 },
+        { "t": 2, "v": 50 },
+        { "t": 2.3, "v": 12 },
+        { "t": 2.7, "v": -6 },
+        { "t": 2.9, "v": 5 },
         { "t": 3.0667, "v": 4 }
       ]
     },
@@ -99,15 +100,16 @@
         { "t": 0, "v": 10 },
         { "t": 0.1667, "v": 10.24 },
         { "t": 0.3333, "v": 14 },
-        { "t": 0.6333, "v": 62 },
-        { "t": 0.9, "v": 40 },
-        { "t": 1.1667, "v": -38 },
-        { "t": 1.5333, "v": -42 },
-        { "t": 1.7667, "v": -30 },
-        { "t": 1.9667, "v": 12 },
-        { "t": 2.1667, "v": 36 },
-        { "t": 2.4667, "v": 12 },
-        { "t": 2.7333, "v": 13 },
+        { "t": 0.6, "v": 96 },
+        { "t": 0.8, "v": 108 },
+        { "t": 1, "v": 110 },
+        { "t": 1.1667, "v": 85 },
+        { "t": 1.5333, "v": 80 },
+        { "t": 1.7667, "v": 70 },
+        { "t": 2, "v": 106 },
+        { "t": 2.3, "v": 108 },
+        { "t": 2.7, "v": 14 },
+        { "t": 2.9, "v": 12 },
         { "t": 3.0667, "v": 10 }
       ]
     },
@@ -132,30 +134,29 @@
     "hand1": {
       "space": "head",
       "reach": "wrist",
-      "fold": "back",
+      "fold": "forward",
       "x": [
         { "t": 1.1667, "v": 0.44 },
-        { "t": 1.3333, "v": 0.38 },
-        { "t": 1.5333, "v": 0.24 },
-        { "t": 1.7667, "v": 0.62 }
+        { "t": 1.3667, "v": 0.38 },
+        { "t": 1.5333, "v": 0.33 },
+        { "t": 1.7667, "v": 0.56 }
       ],
       "y": [
-        { "t": 1.1667, "v": 0.32 },
-        { "t": 1.3667, "v": 0.4 },
-        { "t": 1.5333, "v": 0.46 },
-        { "t": 1.7667, "v": 0.32 }
+        { "t": 1.1667, "v": 0.3 },
+        { "t": 1.3667, "v": 0.35 },
+        { "t": 1.5333, "v": 0.38 },
+        { "t": 1.7667, "v": 0.3 }
       ],
       "rot": [
-        { "t": 1.1667, "v": 100 },
-        { "t": 1.5333, "v": 122 },
-        { "t": 1.7667, "v": 92 }
+        { "t": 1.1667, "v": 175 },
+        { "t": 1.5333, "v": 182 },
+        { "t": 1.7667, "v": 150 }
       ],
       "weight": [
-        { "t": 0.7333, "v": 0 },
-        { "t": 0.9, "v": 0.3 },
+        { "t": 0.8, "v": 0 },
         { "t": 1.1667, "v": 1 },
         { "t": 1.6333, "v": 1 },
-        { "t": 1.9667, "v": 0 }
+        { "t": 2, "v": 0 }
       ]
     }
   },

@@ -190,12 +190,12 @@ if [ "${1:-}" = check ]; then
                 "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 35-37.5 > /dev/null
                 fold_check --speck-px 4
             else
-                # Steep (drained): resting, its doze at 5.5 s and its deep breath at 51.5 s after the seat's own loop alone; reading,
-                # its seated yawn at 22 s. On 18° the near forearm's fold over the seat (the fold export-sit's allowance above
-                # notes) opens up to 2 hole px, with up to 6 speck px resting and 11 reading (Home draws about 0.1 pt a PSD px),
-                # measured on 14 November 2026: the seat's art on the steepest tier, in the seat's own loop as in these picks. (The
-                # seated yawn over the resting seat tore the fold open by up to 153 px on 18° and is out of the resting tables,
-                # FigurePacks.waiting.)
+                # Steep (drained): resting, its seated yawn at 5.5 s (back in the resting table since 15 November 2026: its hand's
+                # way back to the knee tore the near arm's fold open by up to 153 px until a folded arm stopped bowing,
+                # `ClipKinematics.bowRoom`) and its doze at 50.8 s; reading, its seated yawn at 22 s. On 18° the near forearm's fold
+                # over the seat (the fold export-sit's allowance above notes) opens up to 2 hole px, with up to 6 speck px resting
+                # and 11 reading (Home draws about 0.1 pt a PSD px), measured on 14 November 2026: the seat's art on the steepest
+                # tier, in the seat's own loop as in these picks.
                 "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 5.5-12 46.5-53 > /dev/null
                 fold_check --hole-px 2 --speck-px 6
                 "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 21.5-27.5 > /dev/null
@@ -207,6 +207,20 @@ if [ "${1:-}" = check ]; then
             "$WORK/.build/release/Probe" export-home "$WORK/folds.json" standing:9 --recovering --slope $slope --fps 30 1.8-7 > /dev/null
             fold_check --speck-px 2
         done
+        # The hands to the face on the bodies whose arms fold furthest for them (15 November 2026): the older man's tired stand,
+        # his yawn at 12.2 s (its hand coming down tore his far sleeve open, 364 hole px, until a folded arm stopped bowing), and
+        # his brow wipe after a workout at 3.0 s; the grown-up's tired stand, his yawn at 12.8 s. No hole; the far arm folded
+        # past 140 degrees for them (his long far arm, the older man's drawn bent behind his back) sheds up to 10-11 speck px a
+        # pose (his yawn shed 9 before), 5 on the grown-up.
+        "$WORK/.build/release/Probe" export-cell "$WORK/folds.json" --posture standing --band drained --level old --seed 5 --seconds 19 \
+            --slope gentle 12.2-18.6 > /dev/null
+        fold_check --speck-px 12
+        "$WORK/.build/release/Probe" export-cell "$WORK/folds.json" --posture standing --band steady --level old --seed 6 --seconds 7 \
+            --slope gentle --recovering 3.0-7.0 > /dev/null
+        fold_check --speck-px 12
+        "$WORK/.build/release/Probe" export-cell "$WORK/folds.json" --posture standing --band drained --level middle --seed 4 --seconds 19 \
+            --slope gentle 12.8-18.4 > /dev/null
+        fold_check --speck-px 6
     elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
         # CI (.github/workflows/figure-linux.yml): a skipped check would pass silently.
         echo "app-probe: the seam check needs Pillow, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2

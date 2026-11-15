@@ -139,6 +139,8 @@ def main() -> int:
     args = parser.parse_args()
 
     document = json.loads(args.poses.read_text())
+    # Another body's export (the probe's export-home --body or a cell's level) names it: its poses draw that body's images.
+    figure_parts.use_body(document.get("body"))
     # A frame is a pose, or (export-focus-end, export-alive) a record holding one under "pose" (export-alive's frames outside
     # its windows hold none).
     poses = [(f"frame {index}", frame["pose"] if isinstance(frame, dict) else frame)

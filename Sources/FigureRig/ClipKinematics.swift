@@ -249,6 +249,23 @@ struct ClipKinematics: Sendable {
         }
     }
 
+    /// The folds (degrees, either way) over which a clip's bow fades out (`bowRoom`).
+    static let bowFold: ClosedRange<Double> = 95...115
+
+    /// The share of its bow arm `a` keeps (15 November 2026; the lab's `bowRoom`): a folded arm does not bow. The bow (the
+    /// follow-through's `bow`, up to 0.06 units, drawn by the flex) bends a limb's drawn curve sideways at its middle; on an arm
+    /// folded past about 115 degrees that middle lies in the fold and the bowed curve crosses itself there, so the sleeve's strips
+    /// tear open as the arm swings (the older man's far arm as his yawning hand comes down, 364 px of hole on Home; the reference's
+    /// near arm as the seated yawn's hand goes back to its knee on the steepest tier, 153 px); a fast swing at a fixed fold tears
+    /// nowhere below about 115 degrees and does from about 120, and tears nowhere with the bow off. All of it up to `bowFold`'s
+    /// lower bound, none from its upper bound.
+    static func bowRoom(_ a: LabJoints.Arm) -> Double {
+        let u = a.elbow - a.shoulder, v = a.wrist - a.elbow
+        let fold: Double = abs(atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y)) / RigMath.degree
+        guard fold > bowFold.lowerBound else { return 1 }
+        return 1 - RigMath.smoother((fold - bowFold.lowerBound) / (bowFold.upperBound - bowFold.lowerBound))
+    }
+
     /// How near its shoulder arm `i` reaches with the wrist a hand's length clear of the arm's fold floor (|upper arm − forearm|,
     /// where the elbow has folded shut and its two sides meet; the lab's `clearReach`): the wrist's distance (`handAngle` nil), or
     /// the hand's end's, the hand at `handAngle` (radians, + forward) to the forearm, the elbow on `fold`'s side. Nearer than this

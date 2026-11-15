@@ -81,12 +81,14 @@ public struct FigurePackCell: Sendable, Hashable {
 /// the steepest tier the cane crosses the line of his spine for over a second); his pause on the cane (`cane_rest`) is his.
 ///
 /// **Seated** (the ground seat, every age; its own loop drifts the gaze, leans and slides a hand; waits 2–5 s, then every 5–12 s,
-/// tired 6–12 s): resting `seat_deep_breath` (tired: with `seat_doze`; section 10's `seat_yawn` waits, see `waiting`); reading
-/// `read_glance_up` 2, `seat_deep_breath` (tired: with `seat_yawn`, never a doze over the person's own reading).
+/// tired 6–12 s): resting `seat_deep_breath` (tired: with `seat_yawn` and `seat_doze`); reading `read_glance_up` 2,
+/// `seat_deep_breath` (tired: with `seat_yawn`, never a doze over the person's own reading). (`seat_yawn` waited over the resting seat
+/// from 14 to 15 November 2026: on the steepest tier the hand's way back to the knee tore the near arm's fold open, the clips' bow on
+/// an arm folded past where it can bow; a folded arm no longer bows, `ClipKinematics.bowRoom`.)
 ///
 /// **Cues** on every table: `focusEnded` a stretch (old: a deep breath) on a standing hold; `energyReported`, the check-in's tell:
-/// tired a yawn (reading, `seat_yawn`; resting nothing while `seat_yawn` waits), high a stretch (old: `cane_rest`; seated nothing,
-/// a stretch starts from the stand), steady nothing.
+/// tired a yawn (seated, `seat_yawn`), high a stretch (old: `cane_rest`; seated nothing, a stretch starts from the stand), steady
+/// nothing.
 ///
 /// **Walking** (`FigureWalkBreaks`): the child walks on (fine) or stops now and then for a deep breath (tired); the grown-up stops
 /// with a hand on his lower back, rarely when fine, sooner and longer when tired; the older man pauses on his cane and now and then
@@ -152,10 +154,9 @@ public struct FigurePacks: Sendable, Hashable {
     ]
 
     /// Clips section 10 names that no table plays yet, each with the reason (see the type doc): back in their cells once fixed.
-    public static let waiting: [String: String] = [
-        "seat_yawn": "over the resting seat on the steepest slope tier (18°) the near arm's fold tears open, up to 153 PSD px at the "
-            + "hand's way to the mouth (2 px on the other tiers and over the reading seat): kept over the reading seat only",
-    ]
+    /// Empty since 15 November 2026: `hands_on_knees` plays as `hands_on_knees_once` (lane E3) and `seat_yawn` is back over the
+    /// resting seat (lane E2, `ClipKinematics.bowRoom`).
+    public static let waiting: [String: String] = [:]
 
     /// The clips the audit retired from every table (section 2: a pose for its own sake, a mood, a social gesture or the view),
     /// with the two it reworked out of the tables (`kick_stone`, whose stone is never drawn, became `bounce_toes`; `scratch_head`
@@ -211,33 +212,28 @@ enum ProductPacks {
     }
 
     static func resting(_ cell: FigurePackCell) -> FigureActionTriggers {
-        // (Section 10's `seat_yawn` waits over the resting seat: `FigurePacks.waiting`.)
-        let picks: [Pick] = cell.energy.isTired ? [Pick("seat_deep_breath"), Pick("seat_doze")] : [Pick("seat_deep_breath")]
-        return FigureActionTriggers(
-            idleWait: seatedWait(cell), firstWait: 2...5, idle: picks, cues: cues(cell, seated: true, seatedYawn: false)
-        )
+        let picks: [Pick] = cell.energy.isTired
+            ? [Pick("seat_deep_breath"), Pick("seat_yawn"), Pick("seat_doze")] : [Pick("seat_deep_breath")]
+        return FigureActionTriggers(idleWait: seatedWait(cell), firstWait: 2...5, idle: picks, cues: cues(cell, seated: true))
     }
 
     static func reading(_ cell: FigurePackCell) -> FigureActionTriggers {
         var picks: [Pick] = [Pick("read_glance_up", weight: 2), Pick("seat_deep_breath")]
         if cell.energy.isTired { picks.append(Pick("seat_yawn")) }
-        return FigureActionTriggers(
-            idleWait: seatedWait(cell), firstWait: 2...5, idle: picks, cues: cues(cell, seated: true, seatedYawn: true)
-        )
+        return FigureActionTriggers(idleWait: seatedWait(cell), firstWait: 2...5, idle: picks, cues: cues(cell, seated: true))
     }
 
     static func seatedWait(_ cell: FigurePackCell) -> ClosedRange<Double> {
         cell.energy.isTired ? 6...12 : 5...12
     }
 
-    /// The cues: the session's end on a standing hold, and the check-in's tell by band (`seatedYawn`: the seat plays `seat_yawn`;
-    /// the resting seat does not while it waits, `FigurePacks.waiting`).
-    static func cues(_ cell: FigurePackCell, seated: Bool, seatedYawn: Bool = true) -> [FigureActionTriggers.Cue: String] {
+    /// The cues: the session's end on a standing hold, and the check-in's tell by band.
+    static func cues(_ cell: FigurePackCell, seated: Bool) -> [FigureActionTriggers.Cue: String] {
         var cues: [FigureActionTriggers.Cue: String] = [:]
         if !seated { cues[.focusEnded] = cell.age == .old ? "deep_breath" : "stretch" }
         switch cell.energy {
         case .low, .drained:
-            if !seated { cues[.energyReported] = "yawn" } else if seatedYawn { cues[.energyReported] = "seat_yawn" }
+            cues[.energyReported] = seated ? "seat_yawn" : "yawn"
         case .high where !seated: cues[.energyReported] = cell.age == .old ? "cane_rest" : "stretch"
         case .high, .steady: break
         }
@@ -279,10 +275,10 @@ enum ProductPacks {
         }
     }
 
-    /// What the older man's seat plays on a walking stop: a deep breath (a seated yawn when tired once `seat_yawn` is fit for the
-    /// resting seat on every tier, `FigurePacks.waiting`); no doze on a stop of a walk.
+    /// What the older man's seat plays on a walking stop: a deep breath, and a seated yawn when tired; no doze on a stop of a walk.
     static func seatTable(tired: Bool) -> FigureActionTriggers {
-        FigureActionTriggers(idleWait: 5...12, firstWait: 1.5...3, idle: [Pick("seat_deep_breath")])
+        let picks: [Pick] = tired ? [Pick("seat_deep_breath"), Pick("seat_yawn")] : [Pick("seat_deep_breath")]
+        return FigureActionTriggers(idleWait: 5...12, firstWait: 1.5...3, idle: picks)
     }
 }
 
