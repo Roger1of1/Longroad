@@ -44,13 +44,21 @@
 #                                                               # (3, 20, 30 and 6 s), for render_figure_alive.py
 #   tools/figure-rig/app-probe/run.sh measure-alive             # what those holds cost at 30 and 15 fps (strips, frame time)
 #   tools/figure-rig/app-probe/run.sh export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME]
-#       [--pick CLIP] [FROM-TO ...]                             # Release's figure through a posture script ("walking:3,reading:45"),
+#       [--pick CLIP] [CELL] [FROM-TO ...]                      # Release's figure through a posture script ("walking:3,reading:45"),
 #                                                               # or what Release played 4-9 November 2026 (--before), for
 #                                                               # tools/watercolor-art/render_figure_home.py; --body: another
 #                                                               # body (FigureRig's resources or App/Debug/FigureBodies); --clip:
 #                                                               # the DEBUG preview's clip instead of the postures; --pick: every
 #                                                               # posture of clips picking one clip (to look at a candidate pick
-#                                                               # over a hold)
+#                                                               # over a hold); CELL, a cell of the packs: --band
+#                                                               # high|steady|low|drained (a predicted reading and its band's
+#                                                               # spirit), --level child|middle|old|none (the day's age; the body
+#                                                               # follows it as Release picks it unless --body), --recovering,
+#                                                               # --seed N (Home opened N s later: another seeded run of picks
+#                                                               # and walking stops), --floor (probe-only, decision 2: the head
+#                                                               # pitch at least -4 degrees, the foot lift at least 0.55)
+#   tools/figure-rig/app-probe/run.sh export-cell OUT.json --posture P [--seconds S] [the options above]
+#                                                               # the same, Home opened on one posture for S s (default 30)
 #   tools/figure-rig/app-probe/run.sh export-clips OUT.json     # the lab's three clips played by the Swift player
 #   tools/figure-rig/app-probe/run.sh export-walk-change OUT.json [cut]
 #                                                               # Home's walk changing body at 0.8 s, blended (or cut, as before)

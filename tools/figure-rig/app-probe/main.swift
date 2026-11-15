@@ -23,10 +23,15 @@
 //   export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]
 //                             the sit chain within the strip budget (or the rule until 1 November 2026), for
 //                             render_figure_pair.py
-//   export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--pick CLIP] [FROM-TO ...]
+//   export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL] [FROM-TO ...]
 //                             Release's figure through a posture script ("walking:3,standing:45"), as Home's clock asks it
 //                             (the 4 November 2026 tables and manifest with --before; with --pick, every posture of clips
-//                             picking that one clip, to look at a candidate pick over a hold), for render_figure_home.py
+//                             picking that one clip, to look at a candidate pick over a hold), for render_figure_home.py;
+//                             CELL: --band high|steady|low|drained, --level child|middle|old|none (the body follows it as
+//                             Release picks it), --recovering, --seed N (Home opened N s later), --floor (probe-only:
+//                             decision 2's floor on the drained walk's head and feet)
+//   export-cell OUT.json --posture P [--seconds S] [the same options]
+//                             the same, Home opened on one posture for S seconds (default 30)
 //   export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run]
 //                             Release's running figure on Home (9 November 2026), or a script of postures, with Chinese
 //                             captions, for render_figure_walk.py
@@ -1029,6 +1034,80 @@ func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windo
     return write(document, to: path, what: what)
 }
 
+/// The cell of the packs an `export-home` or `export-cell` run asks for (the review media of the per-age packs, 15 November 2026;
+/// `docs/research/2026-11-14-action-pruning.md` section 10). Every field left at its default asks what `export-home` asked
+/// before: the slope tier's spirit, no reading, no level, not recovering.
+struct HomeCell {
+    /// `--band`: the energy reading (a prediction, so no check-in's tell is cued) and its band's spirit vector
+    /// (`SpiritBand.spirit`: high the Go vector, steady Steady, low Care, drained Recover); nil, the slope tier's spirit, no reading.
+    var band: SpiritBand?
+    /// `--level`: the day's age (`SceneParameters.figureAge`); nil, no level.
+    var level: FigureAgeLevel?
+    /// `--recovering`: the body is recovering from a workout (`SceneParameters.recovering`).
+    var recovering = false
+    /// `--floor`, probe-only: Roger's pending decision 2 ("the drained walk reads tired, not sad"), previewed by clamping the
+    /// spirit's head pitch to at least `floorHeadPitch` and its foot lift to at least `floorFootLift` before the pose source sees
+    /// it (on the walk and on the stand, both of which read the spirit). Release has no floor.
+    var floor = false
+
+    static let floorHeadPitch: Double = -4
+    static let floorFootLift: Double = 0.55
+
+    /// Whether any field asks for something `export-home` did not ask before.
+    var isSet: Bool { band != nil || level != nil || recovering || floor }
+
+    /// `parameters` in this cell.
+    func parameters(_ parameters: SceneParameters) -> SceneParameters {
+        let spirit: Spirit = band?.spirit ?? parameters.spirit
+        let drawn: Spirit = floor
+            ? Spirit(eyeBrightness: spirit.eyeBrightness, headPitchDegrees: max(spirit.headPitchDegrees, Self.floorHeadPitch),
+                     footLift: max(spirit.footLift, Self.floorFootLift), cadenceScale: spirit.cadenceScale)
+            : spirit
+        let reading: SpiritReading? = band.map { SpiritReading(source: .predicted, band: $0) } ?? parameters.spiritReading
+        return SceneParameters(
+            slopeTier: parameters.slopeTier, position: parameters.position, projectedPosition: parameters.projectedPosition,
+            weather: parameters.weather, body: parameters.body, spirit: drawn, posture: parameters.posture,
+            keyframePhase: parameters.keyframePhase, sketch: parameters.sketch, figureOpacity: parameters.figureOpacity,
+            subtitle: parameters.subtitle, ageLine: parameters.ageLine, sceneVersion: parameters.sceneVersion,
+            spiritReading: reading, figureAge: level ?? parameters.figureAge, recovering: recovering || parameters.recovering
+        )
+    }
+
+    /// The body Release draws on a day of `level` in the default family: the catalog's painting at that age, its nearest painted
+    /// age, or the reference (`SceneFigureBody.resolved(family:level:)`, which builds only on the Mac, resolves the same way).
+    static func body(level: FigureAgeLevel) -> FigureBody {
+        guard let age = FigureAge(rawValue: level.rawValue) else { return .reference }
+        let entry = FigureBodyCatalog.bundled.resolve(family: FigureBodyCatalog.referenceFamily, age: age)
+        guard entry.id != FigureBodyCatalog.referenceEntry.id else { return .reference }
+        return FigureBody.bundled(entry.id) ?? .reference
+    }
+
+    /// The cell for the document.
+    var json: [String: Any] {
+        ["band": band?.rawValue ?? NSNull(), "level": level?.rawValue ?? NSNull(), "recovering": recovering, "floor": floor]
+    }
+}
+
+/// What the source drew last: the walk, a stand (the standing posture, or a walk's stand stop), a seat (the ground seat, or a
+/// walk's sit stop), the drawn pose or a DEBUG stage; while a posture change lets the old posture go (its exit: a sit stop's
+/// getting up), the old one; and the clips on top of that stage's tracks.
+func drawnNow(_ source: RigPoseSource) -> (kind: String, clips: [String]) {
+    source.caches.withLock { c -> (kind: String, clips: [String]) in
+        let leaving: RigPoseSource.Source? = c.transition.flatMap { $0.blendStart == nil ? $0.from : nil }
+        guard let shown = leaving ?? c.shown?.source else { return ("none", []) }
+        switch shown {
+        case .walk: return ("walk", [])
+        case .drawn: return ("drawn", [])
+        case .posture(_, let actions):
+            var kind = "stage"
+            if case .posture(let clips, _) = actions.program { kind = clips.enter == nil ? "stand" : "seat" }
+            guard let staged = c.stages.first(where: { $0.actions == actions }) else { return (kind, []) }
+            let playing = staged.stage.engine.playing
+            return (kind, FigureClip.Track.allCases.compactMap { track in playing.last { $0.track == track }?.clip })
+        }
+    }
+}
+
 /// Release's pose source asked every frame at `fps` through `script` (postures and seconds), as Home's clock asks it, on `slope`
 /// (its tier's spirit, the young body, which a calibrating figure's locked body is): every frame's time, posture and the clips
 /// on the stage it drew, whether the figure draws the reading book (`WatercolorFigureStyle`'s rule), and the poses inside
@@ -1036,9 +1115,13 @@ func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windo
 /// 9 November 2026 (`novemberFourth`), the same frames as that build's with no gap in them. `pick`: instead of the product's
 /// tables, every posture of clips picks this one clip a second after it settles in its hold and every two seconds from then on,
 /// to look at a candidate pick over a hold (the stage's own guard still applies: a clip that would not keep a seated hold's seat
-/// is not played, `FigureActionStage.keepsSeat(_:over:)`).
+/// is not played, `FigureActionStage.keepsSeat(_:over:)`). `cell`: the band, level, recovering and floor asked (`HomeCell`); a
+/// level draws the body Release draws at it unless `body` is given. `seed`: Home opened `seed` seconds later (every stage and a
+/// walk's stops are seeded by the second they start, `Staged.seed(startingAt:)`), to choose a run. Each frame also says what the
+/// source drew (`drawnNow`): a walking posture's stops show as a stand or a seat with their clips.
 func exportHome(_ path: String, script: [(Posture, Double)], slope: SlopeTier, fps: Double, before: Bool, windows: [ClosedRange<Double>],
-                body: FigureBody = .reference, clip: String? = nil, pick: String? = nil) -> Int32 {
+                body: FigureBody = .reference, clip: String? = nil, pick: String? = nil, cell: HomeCell = HomeCell(),
+                seed: Int = 0) -> Int32 {
     // `clip`: the DEBUG preview's actions instead of the postures (`-DVFigureClip`): the clip again and again through its chain.
     let actions: FigureActions? = clip.map { FigureActions(program: .clip($0), freezeAt: nil) }
     let postures: FigurePostures = before ? novemberFourth.postures : .bundled
@@ -1048,33 +1131,43 @@ func exportHome(_ path: String, script: [(Posture, Double)], slope: SlopeTier, f
         packs = .fixed(FigurePostureTriggers(Dictionary(uniqueKeysWithValues: Posture.allCases.map { ($0.rawValue, table) })))
     }
     let source = RigPoseSource(packs: packs, postures: postures, body: body)
-    let t0 = 800_000_000.0
+    let t0 = 800_000_000.0 + Double(seed)
     var frames: [[String: Any]] = []
-    var picks: [String] = []
-    var k = 0, last: [String] = []
+    var picks: [String] = [], changes: [String] = []
+    var k = 0, last: [String] = [], lastKind = ""
     for (posture, seconds) in script {
         let staged: Bool = { if case .clips = postures.plan(posture.rawValue) { return true } else { return false } }()
         let book: Bool = posture == .reading && postures.readingHoldsBook()
+        let plan: FigurePostures.Plan = postures.plan(posture.rawValue)
         for _ in 0..<Int((seconds * fps).rounded()) {
             let t = Double(k) / fps
-            var asked = request(sceneParameters(slope: slope, posture: posture), time: t0 + t)
+            var asked = request(cell.parameters(sceneParameters(slope: slope, posture: posture)), time: t0 + t)
             asked.actions = actions
             let pose = source.pose(for: asked)
-            let tops = staged || actions != nil ? stageTops(source) : []
+            let drawn = drawnNow(source)
+            // A walk's stop draws a stage of its own: its clips are the stop's.
+            let stops: Bool = plan == .walk && actions == nil && (drawn.kind == "stand" || drawn.kind == "seat")
+            let tops = staged || actions != nil ? stageTops(source) : stops ? drawn.clips : []
             for name in tops where !last.contains(name) && name != "idle_breathe" { picks.append(String(format: "%@ at %.2f s", name, t)) }
+            if drawn.kind != lastKind { changes.append(String(format: "%@ at %.2f s", drawn.kind, t)) }
             last = tops
+            lastKind = drawn.kind
             var frame: [String: Any] = ["t": (t * 1e4).rounded() / 1e4, "posture": posture.rawValue, "clips": tops, "book": book,
-                                        "plays": staged ? "clips" : (postures.plan(posture.rawValue) == .walk ? "walk" : postures.plan(posture.rawValue) == .run ? "run" : "drawn")]
+                                        "plays": staged || stops ? "clips" : (plan == .walk ? "walk" : plan == .run ? "run" : "drawn"),
+                                        "drawn": drawn.kind]
             if windows.isEmpty || windows.contains(where: { $0.contains(t) }) { frame["pose"] = json(pose) }
             frames.append(frame)
             k += 1
         }
     }
-    print("app-probe export-home\(before ? " --before" : "")\(pick.map { " --pick \($0)" } ?? ""): clips started \(picks.isEmpty ? "none" : picks.joined(separator: ", "))")
+    let options: String = (before ? " --before" : "") + (pick.map { " --pick \($0)" } ?? "") + (seed != 0 ? " --seed \(seed)" : "")
+    print("app-probe export-home\(options): clips started \(picks.isEmpty ? "none" : picks.joined(separator: ", "))")
+    if cell.isSet { print("app-probe export-home: drawn \(changes.joined(separator: ", "))") }
     let document: [String: Any] = [
         "state": "\(before ? "Release 4–9 November 2026" : "Release"), \(body.isReference ? "the young figure" : "the body \(body.id)"), young body, \(slope) (\(slope.degrees)°), \(fps) fps",
         "slopeDegrees": slope.degrees, "fps": fps, "before": before, "body": body.id, "clip": clip ?? NSNull(),
         "script": script.map { ["posture": $0.0.rawValue, "seconds": $0.1] }, "picks": picks, "frames": frames,
+        "cell": cell.json, "seed": seed, "drawnChanges": changes,
     ]
     return write(document, to: path, what: "export-home")
 }
@@ -2917,17 +3010,31 @@ case "export-sit" where arguments.count >= 2:
         }
     }
     exit(exportAlive(arguments[1], fps: fps, script: sitScript, windows: windows.isEmpty ? [0...1e9] : windows, slope: slope, what: "export-sit"))
-case "export-home" where arguments.count >= 3:
-    // export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [FROM-TO ...]; SCRIPT
-    // "walking:3,standing:45".
-    let script: [(Posture, Double)] = arguments[2].split(separator: ",").compactMap { item in
+case "export-home" where arguments.count >= 3, "export-cell" where arguments.count >= 2:
+    // export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL ...]
+    //     [FROM-TO ...]; SCRIPT "walking:3,standing:45".
+    // export-cell OUT.json --posture walking|standing|resting|reading|running [--seconds S] [the same options]: one posture for S
+    //     seconds (default 30), Home opened on it.
+    // CELL (HomeCell): --band high|steady|low|drained, --level child|middle|old|none (the body follows the level as Release
+    //     picks it, unless --body), --recovering, --seed N (Home opened N seconds later: another run of the seeded picks and
+    //     stops), --floor (probe-only: decision 2's floor on the head pitch and the foot lift).
+    let what: String = arguments[0]
+    var script: [(Posture, Double)] = what == "export-cell" ? [] : arguments[2].split(separator: ",").compactMap { item in
         let parts = item.split(separator: ":")
         guard parts.count == 2, let posture = Posture(rawValue: String(parts[0])), let seconds = Double(parts[1]) else { return nil }
         return (posture, seconds)
     }
-    var slope = SlopeTier.gentle, fps = 30.0, before = false, windows: [ClosedRange<Double>] = [], body = FigureBody.reference
-    var clip: String?, pick: String? = nil
-    var rest = Array(arguments.dropFirst(3))
+    var slope = SlopeTier.gentle, fps = 30.0, before = false, windows: [ClosedRange<Double>] = [], body: FigureBody? = nil
+    var clip: String?, pick: String? = nil, cell = HomeCell(), seed = 0, posture: Posture?, seconds = 30.0
+    var rest = Array(arguments.dropFirst(what == "export-cell" ? 2 : 3))
+    func value(_ flag: String) -> String {
+        guard let first = rest.first else {
+            print("\(what): \(flag) needs a value")
+            exit(2)
+        }
+        rest.removeFirst()
+        return first
+    }
     while let argument = rest.first {
         rest.removeFirst()
         switch argument {
@@ -2938,7 +3045,7 @@ case "export-home" where arguments.count >= 3:
         case "--body":
             // Another body's table (`figure-body-<id>.json`): FigureRig's bundle, else App/Debug/FigureBodies (TEST-ONLY bodies).
             guard let id = rest.first, let found = FigureBody.bundled(id) ?? (try? FigureBody.load(contentsOf: bodyURL(id))) else {
-                print("export-home: --body names no body (FigureRig's resources or App/Debug/FigureBodies)")
+                print("\(what): --body names no body (FigureRig's resources or App/Debug/FigureBodies)")
                 exit(2)
             }
             body = found
@@ -2946,20 +3053,62 @@ case "export-home" where arguments.count >= 3:
         case "--clip":
             clip = rest.first
             if !rest.isEmpty { rest.removeFirst() }
+        case "--band":
+            guard let band = SpiritBand(rawValue: value(argument)) else {
+                print("\(what): --band is one of \(SpiritBand.allCases.map(\.rawValue).joined(separator: ", "))")
+                exit(2)
+            }
+            cell.band = band
+        case "--level":
+            let name = value(argument)
+            guard name == "none" || FigureAgeLevel(rawValue: name) != nil else {
+                print("\(what): --level is one of \(FigureAgeLevel.allCases.map(\.rawValue).joined(separator: ", ")), none")
+                exit(2)
+            }
+            cell.level = FigureAgeLevel(rawValue: name)
+        case "--recovering": cell.recovering = true
+        case "--floor": cell.floor = true
+        case "--seed":
+            guard let n = Int(value(argument)), abs(n) < 1_000_000_000 else {
+                print("\(what): --seed is a whole number of seconds")
+                exit(2)
+            }
+            seed = n
+        case "--posture":
+            guard let named = Posture(rawValue: value(argument)) else {
+                print("\(what): --posture is one of \(Posture.allCases.map(\.rawValue).joined(separator: ", "))")
+                exit(2)
+            }
+            posture = named
+        case "--seconds":
+            guard let s = Double(value(argument)), s > 0, s.isFinite else {
+                print("\(what): --seconds is a positive number")
+                exit(2)
+            }
+            seconds = s
         default:
             let ends = argument.split(separator: "-").compactMap { Double($0) }
             if ends.count == 2 && ends[0] <= ends[1] { windows.append(ends[0]...ends[1]) }
         }
+    }
+    if what == "export-cell" {
+        guard let posture else {
+            print("export-cell: --posture names the posture Home is opened on")
+            exit(2)
+        }
+        script = [(posture, seconds)]
     }
     guard !script.isEmpty else {
         print("export-home: SCRIPT is postures and seconds, e.g. walking:3,standing:45")
         exit(2)
     }
     if let pick, FigureClipLibrary.bundled[pick] == nil {
-        print("export-home: --pick is a bundled clip, not \(pick)")
+        print("\(what): --pick is a bundled clip, not \(pick)")
         exit(2)
     }
-    exit(exportHome(arguments[1], script: script, slope: slope, fps: fps, before: before, windows: windows, body: body, clip: clip, pick: pick))
+    let drawnBody: FigureBody = body ?? cell.level.map { HomeCell.body(level: $0) } ?? .reference
+    exit(exportHome(arguments[1], script: script, slope: slope, fps: fps, before: before, windows: windows, body: drawnBody, clip: clip,
+                    pick: pick, cell: cell, seed: seed))
 case "measure-alive":
     exit(measureAlive())
 case "export-run" where arguments.count >= 2:
@@ -2991,6 +3140,6 @@ case "release-poses":
     for line in releasePoses() { print(line) }
     exit(0)
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour] | export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [FROM-TO ...] | measure-alive | check-picture | export-layout OUT.json | release-poses")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour] | export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL] [FROM-TO ...] | export-cell OUT.json --posture P [--seconds S] [OPTIONS] | measure-alive | check-picture | export-layout OUT.json | release-poses")
     exit(2)
 }

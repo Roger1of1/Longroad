@@ -7,7 +7,8 @@ Usage (a Python with Pillow, and ffmpeg with libx264; run with -I):
     tools/figure-rig/app-probe/run.sh export-home /tmp/after.json standing:45
     python3 -I tools/watercolor-art/render_figure_home.py --poses /tmp/before.json /tmp/after.json --labels 之前,现在 \
         --out docs/specs/ui-mocks/actions/alive-2/standing-before-after.mp4 [--dark] [--slope 5] [--u 0.62] [--projected 0.86|none]
-        [--sketch] [--scale 1.0] [--zoom] [--sheet SHEET.png] [--seconds 0-45]
+        [--sketch] [--scale 1.0] [--zoom] [--sheet SHEET.png] [--sheet-every S] [--sheet-columns N] [--sheet-scale F]
+        [--seconds 0-45] [--zero]
 
 Another body (the probe's `export-home --body ID`, docs/handoffs/characters.md): each export names its body, and its panel draws
 that body's own images (figure_parts.use_body), so the reference and other bodies can stand side by side.
@@ -19,8 +20,9 @@ per point. `--sketch` draws the figure as the sketch states do (`.figureSketch`:
 wear): colourless, its lower half faded to 0.45 from half its height over 0.14 of it, and the whole at 0.55
 (`WatercolorFigure`, `SceneTheme.Placeholder`). Only the figure's canvas (`WatercolorArt.figureCanvas`) is redrawn each
 frame, through the same frame and masks, so a frame is the whole picture's. Under each panel: its label, what the figure does
-(the posture and the clip on its stage) and the second. Her painted parts only; nothing generated. Deterministic, apart from
-the encoder's own bits.
+(the posture and the clip on its stage; a walk's stop, which the probe's frames name as `drawn`, as "停下" and its clip) and the
+second (`--zero`: from the window's start). A sheet stamps each frame's second in its corner. Her painted parts only; nothing
+generated. Deterministic, apart from the encoder's own bits.
 """
 from __future__ import annotations
 
@@ -50,7 +52,9 @@ CLIP = {"idle_breathe": "呼吸", "nod": "点头", "look_around": "左右张望"
         "shade_eyes": "手搭凉棚远望", "kick_stone": "踢石子", "wipe_sweat": "擦汗", "wave": "挥手", "sit_down": "坐下",
         "sit_idle": "坐着", "stand_up": "站起来", "hand_on_back": "扶腰", "shoulder_roll": "活动肩颈", "cane_rest": "拄拐歇一下",
         "bounce_toes": "踮脚弹两下", "seat_yawn": "坐着打哈欠", "seat_doze": "坐着打盹", "seat_deep_breath": "坐着深呼吸",
-        "read_glance_up": "看书时抬头", "hands_on_knees": "弯腰扶膝喘气"}
+        "read_glance_up": "看书时抬头", "hands_on_knees": "弯腰扶膝喘气", "sit_ground_down": "慢慢坐到地上",
+        "sit_ground_up": "站起来", "sit_ground_idle": "坐着歇", "read_ground_idle": "看书"}
+HOLDS = ("idle_breathe", "sit_ground_idle", "read_ground_idle")   # a posture's own hold: named only when nothing else plays
 INK = {False: (60, 52, 44), True: (226, 214, 196)}
 PAPER = {False: (246, 240, 228), True: (42, 36, 28)}
 
@@ -63,10 +67,15 @@ def caption(frame: dict) -> str:
         return f"{posture}：静止的画" + ("（拿着书）" if frame.get("book") else "")
     if plays == "walk":
         return f"{posture}：走路（原地）" if frame["posture"] == "walking" else f"{posture}：暂用走路"
-    picks = [CLIP.get(c, c) for c in frame.get("clips", []) if c != "idle_breathe"]
+    clips = frame.get("clips", [])
+    picks = [CLIP.get(c, c) for c in clips if c not in HOLDS]
+    holds = [CLIP[c] for c in ("read_ground_idle", "sit_ground_idle") if c in clips]   # the book's hold first
+    # A walk's stop (the probe's "drawn": the stand or the ground seat drawn instead of the walk, `RigPoseSource`).
+    if frame["posture"] == "walking" and frame.get("drawn") in ("stand", "seat"):
+        return f"停下：{'、'.join(picks or holds or ['歇一会儿'])}"
     if picks:
         return f"{posture}：{'、'.join(picks)}"
-    return f"{posture}：呼吸"
+    return f"{posture}：{holds[0] if holds else '呼吸'}"
 
 
 def sketch_figure(layer: Image.Image, origin: tuple[float, float], scale: float) -> Image.Image:
@@ -149,8 +158,11 @@ def main() -> int:
     parser.add_argument("--scale", type=float, default=1.0, help="output pixels per point")
     parser.add_argument("--zoom", action="store_true", help="a close-up: the figure's canvas only, at --scale pixels per point")
     parser.add_argument("--seconds", default="", help="FROM-TO: only these seconds of the exports")
+    parser.add_argument("--zero", action="store_true", help="count the seconds shown from the window's start (--seconds)")
     parser.add_argument("--sheet", type=Path, default=None, help="also a contact sheet: one frame every --sheet-every seconds")
     parser.add_argument("--sheet-every", type=float, default=3.0)
+    parser.add_argument("--sheet-columns", type=int, default=0, help="the sheet's columns (default 3, one panel 5)")
+    parser.add_argument("--sheet-scale", type=float, default=0.0, help="a sheet frame's size over the video's (default 1/2, one panel 2/3)")
     parser.add_argument("--crf", type=int, default=26)
     args = parser.parse_args()
 
@@ -195,10 +207,11 @@ def main() -> int:
             draw = ImageDraw.Draw(composed)
             label = labels[i] if i < len(labels) else ""
             draw.text((x + 8, size[1] + bar_h * 0.3), (f"{label}  " if label else "") + caption(frame), font=font, fill=ink, anchor="lm")
-            draw.text((x + 8, size[1] + bar_h * 0.75), f"第 {int(frame['t'])} 秒", font=small, fill=ink, anchor="lm")
+            shown = frame["t"] - (window[0] if args.zero else 0.0)
+            draw.text((x + 8, size[1] + bar_h * 0.75), f"第 {int(shown + 1e-6)} 秒", font=small, fill=ink, anchor="lm")
         encoder.stdin.write(composed.tobytes())
         if args.sheet is not None and panels[0][k]["t"] >= next_sheet - 1e-6:
-            sheet.append(composed.copy())
+            sheet.append((composed.copy(), panels[0][k]["t"] - (window[0] if args.zero else 0.0)))
             next_sheet += args.sheet_every
     encoder.stdin.close()
     if encoder.wait() != 0:
@@ -209,12 +222,17 @@ def main() -> int:
     for d, label in zip(documents, labels):
         print(f"  {label or d.get('state', '')}: picks {', '.join(d.get('picks', [])) or 'none'}")
     if args.sheet is not None and sheet:
-        cols = 3 if len(panels) > 1 else 5
-        thumb = (width // 2, height // 2) if len(panels) > 1 else (width * 2 // 3, height * 2 // 3)
+        cols = args.sheet_columns or (3 if len(panels) > 1 else 5)
+        share = args.sheet_scale or (1 / 2 if len(panels) > 1 else 2 / 3)
+        thumb = (round(width * share), round(height * share))
         rows = (len(sheet) + cols - 1) // cols
         grid = Image.new("RGB", (cols * thumb[0], rows * thumb[1]), paper)
-        for i, image in enumerate(sheet):
-            grid.paste(image.resize(thumb, Image.LANCZOS), ((i % cols) * thumb[0], (i // cols) * thumb[1]))
+        stamp = ImageFont.truetype(str(FONT), max(12, thumb[1] // 14)) if FONT.exists() else ImageFont.load_default()
+        for i, (image, t) in enumerate(sheet):
+            cell = image.resize(thumb, Image.LANCZOS)
+            # The second, large enough to read on the sheet (the frame's own line is small at a sheet's size).
+            ImageDraw.Draw(cell).text((8, 6), f"{t:.1f} 秒", font=stamp, fill=ink, anchor="la")
+            grid.paste(cell, ((i % cols) * thumb[0], (i // cols) * thumb[1]))
         grid.save(args.sheet, optimize=True)
         print(f"{args.sheet.relative_to(ROOT) if args.sheet.is_relative_to(ROOT) else args.sheet}: {len(sheet)} frames")
     return 0
