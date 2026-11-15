@@ -240,8 +240,14 @@ and the wipe clean), `test_player.js` 48, `test_characters.js` 9 and `intake.py 
 committed) passed; at the merge commit `53d1962d`, with private check directories, `ci-tests.sh --small-stack` 548 tests in 95
 suites, `app-probe/run.sh check` all passed (release poses: 17 cases as recorded; every seam window within its limit),
 `linux-check/run.sh` 3137 tests in 458 suites passed (no expression over the type-check limits) and `app-typecheck/run-all.sh`
-status 0 (every unit clean but the 6 known `LongroadUITests` Linux gaps). A full Mac round on `53d1962d` was started the same
-day (its result commit records it). Review media for Roger, re-recorded at `53d1962d` through Release's pose source at Home's
+status 0 (every unit clean but the 6 known `LongroadUITests` Linux gaps). The full Mac round on `53d1962d` (`0d9068b4`, macOS 15.7.7, Xcode
+26.3): the app and the widget build with 0 warnings in Debug, Release, Internal and Beta, the release harness is clean, the UI
+tests ran 100 with 0 failures (19 skipped: the 18 full-check audits and one more, as before; 184 screenshots brought back), and
+`swift test` (`DV_SLOW_TESTS=1`) ran 5234 tests with one new failure besides the 2 known issues:
+`FigureMetalRenderingTests.sceneInputs` (Mac only) compared `FigureMetalScene.request(at:)` with a request built without
+`travels`, which lane B's packs added (the focus segment's walk does not stop, decision 4) and set on the Metal scene's moving
+frames without updating this test. The code is right; the test now expects `travels: true` while the segment runs and false once
+it has ended (its own `scene.travels(at:)` checks already said so). Review media for Roger, re-recorded at `53d1962d` through Release's pose source at Home's
 size (the eleven cells lane D recorded, the same seeds; the old man's tired walk's seam counts are the same as lane D's before
 these lanes): the action pruning's review page with the fixes marked and a seventh decision, where the older man's cane goes as he
 sits on the ground (it is lifted and let go, then moves on by itself for about half a second to where it is laid behind him; A:

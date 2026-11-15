@@ -75,8 +75,11 @@ struct FigureMetalRenderingTests {
                                      pixelsPerPoint: 3)
         let time = Self.t0 + 150
         let request = scene.request(at: time)
+        // (While the segment runs the request says the figure travels, so the walk does not stop: the action pruning's decision
+        // 4, `FigurePoseRequest.travels`; once it has ended, not.)
         #expect(request == FigurePoseRequest(parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time,
-                                             focusEnd: end.timeIntervalSinceReferenceDate, actions: actions))
+                                             focusEnd: end.timeIntervalSinceReferenceDate, travels: true, actions: actions))
+        #expect(!scene.request(at: Self.t0 + 300).travels)
         #expect(abs(scene.position(at: time) - 0.5) < 1e-9, "half way along the segment")
         #expect(scene.travels(at: time) && scene.travels(at: Self.t0 - 10), "before and while the segment runs")
         #expect(!scene.travels(at: Self.t0 + 300), "a segment that has ended: the drawn pose may hold")
