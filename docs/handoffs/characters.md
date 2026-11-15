@@ -241,12 +241,20 @@ fallback and as the rule for a body whose `holds` has no `plant`.
   by the walk's weight, as the locomotion's channels are, and the tip lifted over the way between them (up to the step's lift, the
   more the further apart: `4w(1 − w) · lift · dx² / (dx² + lift²)`), so the cane takes one small step to its standing spot instead
   of sliding. A clip that moves the root (the step clips) takes the stand's spot along by the share it owns the root.
-- **Clips**: the hold still overrides every clip's near arm, its IK targets and its hand swaps. Sitting puts the cane down (since
-  SceneRendering 3.19.0, 11 November 2026): as his hips sink the near hand lowers it, and seated it stands on the ground behind
-  his hips, his near hand free for the seat's clips (`LabJoints.caneDown`, `RigSkeleton.caneDownShare`; the figure-animation
-  handoff, open question 5); this lane first kept it planted with the hand on its top. Where the grip would come within 0.2 of the arm
-  from the shoulder (the elbow at its limit: a deep crouch onto the cane) or the shoulder nearer the tip than the cane less the
-  reach, the arm fades into version 1's (`PLANT_FOLD`, `PLANT_BAND`).
+- **Clips**: the hold still overrides every clip's near arm, its IK targets and its hand swaps while the hips are high. Sitting
+  puts the cane down (since SceneRendering 3.19.0, 11 November 2026; the figure-animation handoff, open question 5); this lane first
+  kept it planted with the hand on its top. Since 15 November 2026 (`propShares`, `carryPlan`, `releaseProp`; Swift
+  `RigSkeleton.propShares`, `carryPlan`, `releaseProp`, `LabJoints.caneDown`, `caneAt`), by the hips' height above the ground:
+  from 2.05 units (below the walk's lowest, 2.22, and every standing clip's) the hand lifts the cane straight off its spot (0.25
+  units) and lets go of it by 1.5, its arm turned segment by segment to the clips' (the shoulder passes the standing grip with the
+  hips between 1.0 and 1.4 on every tier, so the hand is gone by then); the cane travels on, its lean turning from the plan's to
+  the laid one, and is set straight down by 0.5 units, standing behind where the ground seat's hips rest (0.65 units behind them,
+  0.55 × `KB` behind the figure's ground point, which the ground seat does not move, so the tip stands still while the hips settle
+  and scoot), its top leaning 5° in towards his back. Rising, the same the other way. Before, the planted arm faded into version 1's
+  as the grip came within 0.2 of the arm of the shoulder (`PLANT_FOLD`), a band the sinking shoulder crossed in three or four
+  frames: the hand jumped up to 157 PSD px, an elbow turned back 45° on 18°, and the cane, blended between the moving hand and its
+  laid place, swept up to 270 px under the ground. That fade is gone; where the shoulder comes nearer the tip than the cane less the
+  reach the arm still fades into version 1's (`PLANT_BAND`).
 - **The still far arm** (`arms.far`: `still`, default `swing`; `stillArm`, Swift `RigSkeleton.stillArm`): in the walk and the stand
   the far arm keeps its drawn pose against the chest, the hand behind his back, turned only as the chest turns (the breath's small
   movement shows), with no swing, follow-through or bow. The player retargets every clip against this stand (`retargetMap`'s
@@ -254,10 +262,11 @@ fallback and as the rule for a body whose `holds` has no `plant`.
   and a clip moves the far arm from there; the clips that use the far hand on purpose still play and reach where they reach on
   the reference: the head scratch, shading the eyes (both on the older standing table), the yawn and wiping the brow (on no table
   since the seats got their own, 3.19.0), by their hand targets.
-- **What still looks wrong** (none of these is on his tables): `wave`, `pick_up`, `crouch_tie_shoe` and `hands_on_knees` keep the
-  near hand on the cane instead of doing what the clip's hand does; in `crouch_tie_shoe` and `pick_up` the body comes down onto the
-  cane's top and the arm hands over to version 1's quickly (a lint warning: the near wrist's speed jumps by about 5,300 and 3,800
-  px/s in one 1/240 s step); in `step_forward` and `step_back` the tip slides along with the step instead of stepping; `stretch` and
+- **What still looks wrong** (none of these is on his tables): `wave` keeps the near hand on the cane instead of doing what the
+  clip's hand does; `pick_up`, `crouch_tie_shoe` and the stone seat's chain take the hips below 2.05 units without sitting on the
+  ground, so the hand lets go and the cane stops part of the way to its laid place, lifted (it hung part of the way before 15
+  November 2026 too), and `hands_on_knees` (its hips at 1.99) loosens the hand on the cane by up to 1.6 px; a rock to sit on will
+  want its own place for the cane; in `step_forward` and `step_back` the tip slides along with the step instead of stepping; `stretch` and
   `cheer` raise the far arm about 30° less high than the reference does (their arms have no targets, so they move from the hand
   behind the back). A clip that uses the near hand would need it to let go of the cane (a hand target that replaces the hold for a
   while, the cane leaning on the body or the ground).

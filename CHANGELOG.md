@@ -63,6 +63,35 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - SceneRendering 3.22.0 (the same unreleased version as lane B's packs): Release draws the grown-up's ground seat and its sit-down and
     stand-up, and the older man's stand-up on the steeper tiers, as above. `release-poses`: none moved (the reference). Tests
     moved: `SceneRenderingPackageTests` (the version).
+- The older man sits down on the ground and gets up cleanly (15 November 2026, lane E1 of the action pruning; Roger's "老头走着要坐下来"):
+  his near hand jumped 111 to 157 PSD px in a frame as he put his cane down and took it up (kicks of 79 to 140), because his planted
+  arm faded into the hold's drawn arm over a band the sinking shoulder crossed in three or four frames (and back as he rose); on
+  18° an elbow turned back 45° (the joints' places mixed between that arm and the clips'), and the cane, blended between the moving
+  hand and its laid place, swept up to 270 px under the ground and slid along it. Now the hand lifts the cane straight off its spot
+  as the hips start to sink (2.05 units above the ground) and lets go of it by 1.5, before the shoulder comes down past the grip,
+  the arm turned segment by segment to the clips'; the cane travels on and is set straight down behind where the hips come to rest
+  (its tip still while he settles); rising, the same the other way (`RigSkeleton.propShares`, `carryPlan`, `releaseProp`,
+  `LabJoints.caneAt`; the lab's `propShares`, `carryPlan`, `releaseProp`; the planted arm's fold-out to version 1's is gone). And
+  the grown-up's far hand no longer drops 68 px as he stands up on 18°: a covered clip's IK target gives way with the new clip's
+  own target on that effector while that one lets go, by (1 − w) / (1 − w · b / p), so the limb is the crossfade of the two clips'
+  results (`FigureActionPlayer.coverTargets`, the lab's `coverTargets`, clips/FORMAT.md "Sitting on the ground"; 1 while the new
+  target holds or takes hold, so the reference's reading entry and every chain hand-over at full weight are as before). Changed
+  outputs:
+  - FigureRig (no version constant): the older man's ground sit-down and stand-up (0° to 18°: the near hand at most 30 to 35 px a
+    frame as it lets go of the cane and 24 to 32 as it takes it, kicks 13 to 20 px, the elbows folded forward, the cane's tip
+    never under the ground or sliding on it), his crouches and the stone seat's chain (lab only, on no table: the hand lets go
+    there too and the cane stops part of the way, lifted), `hands_on_knees` on him (at most 1.6 px); the grown-up's stand-up on
+    11° and 18° (on 18° the far hand's largest step 30 px, its kick about 7; was 67 and 65). Goldens: `lab-character-old.json`
+    (the crouches', the stone seat's and the ground sit's stills and sequences, at most 320 px); `lab-clip-poses.json`,
+    `lab-director.json`, `lab-character-middle.json` and the TEST-ONLY bodies' change only in their `sources` hash of `rig.js`.
+    Tests moved: `GroundSitTests.olderManSitsAndRises` (new), `GroundSitTests.grownUpRestingSeat` (the 80 px carve-out for the
+    drop removed; the steep stand-up held below 40 px for a separate fault, the far hand's rest on the slope,
+    `ClipRetarget.restHands`, letting go with a 34 px kick of the far elbow). No engine version, replay number or stored byte
+    moved.
+  - SceneRendering 3.22.0 (the same unreleased version): Release draws the older man's sit-down and stand-up on the ground (his
+    walking stops and the resting and reading postures) and the grown-up's steep stand-up as above; `FigureBodyFit.measured["old"]`
+    reach 1.041 → 1.023 (the probe's measure: the cane no longer swings out ahead as he sits; no placement moves, the grown-up's
+    1.240 sets the composition and every bundled body is drawn at the layout's scale). `release-poses`: none moved.
 
 - The eye drawn as her PSD layers it (14 November 2026): the rig v2 eye stand-ins (`examples/character-parts-lab/tools/make_standins.py`
   `face_parts`, and `art_fill.py`'s `eye_up`) laid the eye white (`eye_hi`, layer 31) over the features (layer 32: the pupil, the

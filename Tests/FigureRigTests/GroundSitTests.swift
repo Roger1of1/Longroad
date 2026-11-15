@@ -270,16 +270,19 @@ struct GroundSitTests {
     /// The resting seat with no pick on `body` and `slope`: sit down, rest until `rest` s, stand up. Per phase (sitting down until
     /// `sit_ground_idle` is held alone, resting, standing up from `leave()` until the stage has left): the elbows' range (`elbow`:
     /// negative folded forward), each hand's largest step in one 30 fps frame and the largest kick (a joint's step changing from
-    /// one frame to the next), PSD px.
+    /// one frame to the next), PSD px; on a body holding a prop, its tip as drawn (`FigureSkin`'s bone): how far it goes under the
+    /// ground at the deepest and the largest step of a tip on the ground (within 1 px of it in both frames), and the near hand's
+    /// largest step while the hips are where the hand lets go of the prop or takes it (`RigSkeleton.handRelease`), PSD px.
     struct SeatPhase {
         var nearHand = 0.0, farHand = 0.0, kick = 0.0
         var elbows: (low: Double, high: Double) = (.infinity, -.infinity)
+        var tipUnder = 0.0, tipSlide = 0.0, handOver = 0.0
     }
 
     static func restingSeat(body: FigureBody, slope: Double, rest: Double = 16) -> (down: SeatPhase, hold: SeatPhase, up: SeatPhase, left: Bool) {
         var stage = FigureActionStage(program: .posture(Self.rest, triggers: nil), parameters: WalkParameters(slopeDegrees: slope),
                                       time: 0, body: body)
-        var frames: [(phase: Int, points: [FigureJoints.Point], elbows: [Double])] = []
+        var frames: [(phase: Int, points: [FigureJoints.Point], elbows: [Double], tip: (x: Double, gap: Double)?, hip: Double)] = []
         var seated = false, leaving = false
         func record(_ s: FigureActionStage) {
             let playing = s.engine.playing
@@ -289,7 +292,13 @@ struct GroundSitTests {
             var points: [FigureJoints.Point] = [j.hip, j.spineMid, j.neck, j.headBase, j.head]
             for arm in j.arms { points += [arm.shoulder, arm.elbow, arm.wrist, arm.hand] }
             for leg in j.legs { points += [leg.knee, leg.ankle] }
-            frames.append((phase, points, j.arms.map(Self.elbow)))
+            var tip: (x: Double, gap: Double)?
+            if let hold = body.skeleton.hold {
+                let lab = s.engineNow().interpolated().joints
+                let point = FigureSkin(joints: lab, flex: 0, skeleton: body.skeleton).bones[BoneID.cane.rawValue].apply(hold.tip)
+                tip = (point.x * 240, (point.y - lab.groundY - lab.tangent * (point.x - lab.originX)) * 240)
+            }
+            frames.append((phase, points, j.arms.map(Self.elbow), tip, Self.hipHeight(j, slope: slope)))
         }
         Self.advance(&stage, to: rest) { _, s in record(s) }
         stage.leave()
@@ -306,9 +315,17 @@ struct GroundSitTests {
         for k in frames.indices {
             let p = frames[k].phase
             for e in frames[k].elbows { phases[p].elbows = (min(phases[p].elbows.low, e), max(phases[p].elbows.high, e)) }
+            if let tip = frames[k].tip { phases[p].tipUnder = max(phases[p].tipUnder, -tip.gap) }
             guard k > 0 else { continue }
             phases[p].nearHand = max(phases[p].nearHand, step(k, 8))
             phases[p].farHand = max(phases[p].farHand, step(k, 12))
+            if let a = frames[k - 1].tip, let b = frames[k].tip, abs(a.gap) < 1, abs(b.gap) < 1 {
+                phases[p].tipSlide = max(phases[p].tipSlide, abs(b.x - a.x))
+            }
+            let release = RigSkeleton.handRelease, letsGo = { (h: Double) in h >= release.low * 240 && h <= release.high * 240 }
+            if body.skeleton.hold != nil, letsGo(frames[k - 1].hip), letsGo(frames[k].hip) {
+                phases[p].handOver = max(phases[p].handOver, step(k, 8))
+            }
             guard k + 1 < frames.count else { continue }
             for i in frames[k].points.indices {
                 let a = frames[k - 1].points[i], b = frames[k].points[i], c = frames[k + 1].points[i]
@@ -324,7 +341,14 @@ struct GroundSitTests {
     /// 18°, and 230 to 400 px as he stood up on every tier). A hand on a leg its arm cannot fold to now rests further down the shin
     /// (`ClipKinematics.restOnLeg`). Held to `StateClipsTests`' limits while he rests (the near hand 20 px a frame, the far hand 8,
     /// a kick 2 pt, the elbows folded forward past 20°); sitting down and standing up his elbows stay folded forward and no joint
-    /// kicks more than 2 pt at his size (the reference's sit-down kicks 20 px on 18°, the same motion at his size 27).
+    /// kicks more than 2 pt at his size (the reference's sit-down kicks 20 px on 18°, the same motion at his size 27). Until 15
+    /// November 2026 his far hand dropped 68 px once on the steep tier as he stood up (a kick of 66): the stand-up's fade in,
+    /// stretched by the gap from his seat, outlasted its own hold on the knee, and the rest's knee target, at full weight until
+    /// then, ended in one frame. A covered clip's target now gives way with the new clip's (`FigureActionPlayer.coverTargets`): the
+    /// far hand lets go of the knee within 30 px a frame and kicks about 7. On that tier the stand-up's far arm keys then put his
+    /// hand into the slope, `ClipRetarget.restHands` rests it on the ground, and it comes off with the arm just straightened: the
+    /// far elbow's step changes by 34 px once (2 pt at his size is 28.6). A separate fault of that rest (a contact switched on and
+    /// off), found on 15 November 2026 and not fixed here: held below 40 px on the steep stand-up so it cannot grow unseen.
     @Test("the grown-up rests on the ground on every slope tier with his elbows folded forward: no elbow turns over, no hand jumps",
           arguments: GroundSitTests.slopes)
     func grownUpRestingSeat(_ slope: Double) throws {
@@ -338,15 +362,41 @@ struct GroundSitTests {
         let size = body.skeleton.leg / RigSkeleton.reference.leg
         for (name, phase) in [("sitting down", m.down), ("standing up", m.up)] {
             #expect(phase.elbows.high < 0, "\(slope)°, \(name): an elbow at \(phase.elbows.high)° (negative: folded forward)")
-            // On the steep tier the stand-up's own knee target lets go of the far hand before its fade in, stretched by the gap
-            // from his seat, has covered the rest: the rest's knee target, at full weight until then, ends in one frame and the
-            // far hand drops about 68 px towards the stand-up's arm keys (a kick of about 66 px). A separate fault of how a
-            // covered clip's targets leave (the player keeps them at full weight until the clip over them is in; docs/progress.md,
-            // 14 November 2026); the reference's stand-up is in before its knee target lets go. Held below 80 px here, so it
-            // cannot grow unseen, until that is fixed.
-            let steepStandUp = slope >= 18 && name == "standing up"
-            let limit: Double = steepStandUp ? 80 : 2 * HomeLivelyTests.point * size
+            let limit: Double = slope >= 18 && name == "standing up" ? 40 : 2 * HomeLivelyTests.point * size
             #expect(phase.kick <= limit, "\(slope)°, \(name): a joint kicks \(phase.kick) px (limit \(limit))")
+        }
+    }
+
+    /// The older man sits on the ground and gets up again (15 November 2026; the action pruning's walking stop, Roger's "老头走着要
+    /// 坐下来"). Until then his near hand jumped 111 to 157 PSD px in a frame as he put his cane down and took it up (kicks of 79
+    /// to 140): his planted arm faded into the hold's drawn arm as the shoulder came within 0.2 of the arm of the grip, a band the
+    /// sinking shoulder crossed in three or four frames; on the steep tier one elbow turned back 45°, the joints' places mixed
+    /// between that arm and the clips'; and the cane swept under the ground (up to 270 px) and slid along it. Now the hand lifts the
+    /// cane straight off its spot as the hips start to sink and lets go of it before the shoulder comes near the grip, the arm
+    /// turned segment by segment from the cane to the clips' (`RigSkeleton.propShares`, `releaseProp`), and the cane is carried on
+    /// and set down behind where his hips come to rest (`carryPlan`); rising, the same the other way. Held on every tier: no elbow
+    /// turns over; resting, `StateClipsTests`' hands (the near hand 20 px a frame, the far hand 8); sitting down and standing up,
+    /// letting go of the cane and taking it moves the near hand no faster than the reference's own sit-down and stand-up move its
+    /// near hand, at his size (35 and 45 px a frame on the reference, the shared clips' reach to the ground behind and back up;
+    /// StateClipsTests' 20 and 8 hold only the seat: the clips themselves move the reference's hands faster as it sits down and
+    /// stands up, and his own, retargeted, up to 40 and 52 px on the steep tier, away from the cane); no joint kicks more than 2 pt
+    /// at his size; the cane's tip never under the ground and never sliding while it is on it.
+    @Test("the older man puts his cane down to sit on the ground and takes it up to stand on every slope tier: no hand jumps, no elbow turns over, the cane's tip never slides or sinks",
+          arguments: GroundSitTests.slopes)
+    func olderManSitsAndRises(_ slope: Double) throws {
+        let body = try CharacterFixture.body("old")
+        let m = Self.restingSeat(body: body, slope: slope), reference = Self.restingSeat(body: .reference, slope: slope)
+        #expect(m.left, "\(slope)°: stood up and left")
+        let size = body.skeleton.leg / RigSkeleton.reference.leg
+        #expect(m.hold.nearHand <= 20 && m.hold.farHand <= 8, "\(slope)°, resting: the hands \(m.hold.nearHand) and \(m.hold.farHand) px in one frame")
+        for (name, phase, own) in [("sitting down", m.down, reference.down), ("resting", m.hold, reference.hold), ("standing up", m.up, reference.up)] {
+            #expect(phase.elbows.high < 0, "\(slope)°, \(name): an elbow at \(phase.elbows.high)° (negative: folded forward)")
+            #expect(phase.kick <= 2 * HomeLivelyTests.point * size, "\(slope)°, \(name): a joint kicks \(phase.kick) px")
+            #expect(phase.tipUnder < 1 && phase.tipSlide < 0.5,
+                    "\(slope)°, \(name): the cane's tip \(phase.tipUnder) px under the ground, sliding \(phase.tipSlide) px a frame on it")
+            guard name != "resting" else { continue }
+            #expect(phase.handOver > 0 && phase.handOver <= max(20, own.nearHand * size),
+                    "\(slope)°, \(name): the near hand \(phase.handOver) px in one frame as it takes or leaves the cane (the reference's own \(own.nearHand), at his size)")
         }
     }
 
