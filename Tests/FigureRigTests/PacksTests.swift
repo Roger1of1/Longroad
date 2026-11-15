@@ -112,11 +112,10 @@ struct PacksTests {
         #expect(weights(Self.table("standing", age: .old, energy: .drained, recovering: true))
                 == ["deep_breath": 1, "cane_rest": 1, "wipe_sweat": 1])
         #expect(weights(Self.table("resting")) == ["seat_deep_breath": 1])
-        // (Section 10's seated yawn waits over the resting seat: it tears the near arm's fold on 18°, `FigurePacks.waiting`.)
-        #expect(weights(Self.table("resting", energy: .drained)) == ["seat_deep_breath": 1, "seat_doze": 1])
-        #expect(FigurePacks.waiting["seat_yawn"] != nil && FigurePackCell.all.allSatisfy {
-            !FigurePacks.product.triggers(for: $0)!.table(for: "resting")!.clips.contains("seat_yawn")
-        })
+        // (Section 10's seated yawn waited over the resting seat from 14 to 15 November 2026: the bow tore the near arm's fold on 18°;
+        // a folded arm no longer bows, `ClipKinematics.bowRoom`.)
+        #expect(weights(Self.table("resting", energy: .drained)) == ["seat_deep_breath": 1, "seat_yawn": 1, "seat_doze": 1])
+        #expect(FigurePacks.waiting["seat_yawn"] == nil)
         #expect(weights(Self.table("reading")) == ["read_glance_up": 2, "seat_deep_breath": 1])
         #expect(weights(Self.table("reading", energy: .low)) == ["read_glance_up": 2, "seat_deep_breath": 1, "seat_yawn": 1])
     }
@@ -152,7 +151,7 @@ struct PacksTests {
                 for posture in ["resting", "reading"] {
                     let seated = Self.table(posture, age: age, energy: energy)
                     #expect(seated.cues[.focusEnded] == nil, "\(age) \(energy) \(posture): a stretch starts from the stand")
-                    let seatedTell: String? = energy.isTired && posture == "reading" ? "seat_yawn" : nil
+                    let seatedTell: String? = energy.isTired ? "seat_yawn" : nil
                     #expect(seated.cues[.energyReported] == seatedTell, "\(age) \(energy) \(posture)")
                 }
             }
@@ -208,6 +207,8 @@ struct PacksTests {
                 case .old:
                     #expect(breaks?.gestures == ["cane_rest"] && breaks?.sits == true, "\(energy)")
                     #expect(breaks?.seatTable?.clips.contains("seat_doze") == false, "no doze on a stop of a walk")
+                    // A seated yawn on the walk's seat when tired (the deep breath alone when fine).
+                    #expect(breaks?.seatTable?.clips.contains("seat_yawn") == energy.isTired, "\(energy): a seated yawn on the walk's seat")
                 }
                 #expect(breaks.map { $0.first == 3...8 } ?? true, "\(age) \(energy): the first stop 3–8 s after Home shows the walk")
             }

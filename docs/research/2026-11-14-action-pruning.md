@@ -611,7 +611,10 @@ The code: `SceneParameters.recovering` and `SceneSnapshot.recoveringUntil` (Scen
   and 153 px on the upper arm as the hand goes to the mouth (on the flat, gentle and uphill tiers and over the reading seat it
   leaves the seat's own 2 px). A Recover morning (the steep slope) with a drained band is the commonest tired seat, so it is out
   of the resting tables, the resting seat's check-in tell and the older man's walking seat until the clip is fixed there; the
-  reading seat keeps it. `seat_doze` is clean on every tier (at most the seat's 2 px).
+  reading seat keeps it. `seat_doze` is clean on every tier (at most the seat's 2 px). **Fixed on 15 November 2026 (lane E2):** the
+  tear was the reference's near arm (the hand's way back to the knee, not to the mouth), folded about 134° and bowing with the
+  follow-through; a folded arm no longer bows (`ClipKinematics.bowRoom`), the seam check finds the seat's own 2 px, and
+  `seat_yawn` is back in the resting seat's tired picks, its check-in's tell and the older man's seat on a walking stop.
 - **`hands_on_knees` waits** (`FigurePacks.waiting`): the bundled clip holds a loop (0.9–3.1 s), so as a pick it would keep the
   figure bent over for good, and its hands move up to 31 PSD px in a frame, over the calm-hands limit of about 21
   (`HomeLivelyTests.picksOverTheHold`). `shift_weight` stands in for it in the recovering cells until a calm-hands pass gives it

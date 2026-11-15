@@ -290,7 +290,14 @@ struct TargetSpaces: Sendable {
         case .root: return .level(x: p[ChannelPose.rootX])
         case .seat: return seat.map { .seatTop(x: $0.x, y: groundY($0.x) + $0.height) }
         case .head:
-            return j.map { .frame(ClipKinematics.Axes($0.headBase, angle: $0.headAngle), turn: -($0.headAngle - skeleton.restHeadAngle)) }
+            guard let j else { return nil }
+            let head = ClipKinematics.Axes(j.headBase, angle: j.headAngle)
+            // On a body whose face is drawn otherwise than the reference's, the head's space is its face's (`RigSkeleton.faceMap`):
+            // the head's frame turned and moved so the reference's mouth and brow land on the body's.
+            guard let face = skeleton.faceMap else { return .frame(head, turn: -(j.headAngle - skeleton.restHeadAngle)) }
+            let angle: Double = j.headAngle + face.turn
+            return .frame(ClipKinematics.Axes(head.point(x: face.origin.x, y: face.origin.y), angle: angle),
+                          turn: -(angle - skeleton.restHeadAngle))
         case .chest:
             return j.map { j in
                 let a = ClipKinematics.angleUp(j.spineMid, j.neck)
@@ -903,6 +910,17 @@ extension FigureActionPlayer {
             for s in targets where s.effector.isHand && s.weight > 0 && s.onHead { reachHand(&j, s, p) }
         }
         retarget?.restHands(&j, kin: kin, tangent: tangent, armSoft: Tuning.armSoft)
+        // The clips' bow as the arm ends folded (`ClipKinematics.bowRoom`: a folded arm does not bow); the walk's and the stand's
+        // own, under no clip, as before.
+        if secondary {
+            for i in 0...1 {
+                let owned = own[FigureClip.Bone.upperArm(i).index]
+                let room: Double = owned > 0 ? ClipKinematics.bowRoom(j.arms[i]) : 1
+                if room < 1 {
+                    j.arms[i].bow = RigMath.lerp(base.bow[i], auto.bow[i].x * springs[.bow(i)].mix * room, owned)
+                }
+            }
+        }
         // A body holding a prop: the near arm on it, whatever the walk and the clips did (the lab's `holdArm`), planted where the
         // locomotion puts its tip (`plantNow`).
         let plan = plantNow(walkShare: base.walkShare, rootX: p[C.rootX], ownRoot: own[FigureClip.Bone.root.index])

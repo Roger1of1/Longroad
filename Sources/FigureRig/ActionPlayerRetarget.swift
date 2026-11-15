@@ -9,8 +9,9 @@ import Foundation
 ///   reference's stand is the body's own stand and the ground stays the ground;
 /// - the spine's, the head's and the arms' rotations keep their difference from the still stand (offset by the body's stand minus
 ///   the reference's: a body drawn stooped stays stooped and keeps its gaze); the legs keep their angles;
-/// - the shoulders' offsets scale by the chest's length; an IK target in the head's space by the head's size, in a bone's space
-///   by that bone's length; the stage's seat by `k`;
+/// - the shoulders' offsets scale by the chest's length; an IK target in the head's space by the face's size where both bodies
+///   have a mouth and a brow (`RigSkeleton.faceMap`; the target spaces then turn the head's space onto the body's face), else by
+///   the head's size; in a bone's space by that bone's length; the stage's seat by `k`;
 /// - additive clips without a reference keep their rotations and scale their translations by `k`;
 /// - version 5 deformations are dropped: a lattice is fitted to one painting's pixels, so it does not carry to another body's art.
 /// On the reference nothing changes (the player has no retarget then).
@@ -35,9 +36,10 @@ struct ClipRetarget: Sendable {
         let Q = RigSkeleton.reference
         let s = Self.stillStand(Q, parameters), s2 = Self.stillStand(C, parameters)
         k = C.leg / Q.leg
+        // The head's targets scale by the face's size where the body has a face map (`RigSkeleton.faceMap`), else by the head's.
+        let head: Double = C.faceMap?.scale ?? C.headSize / Q.headSize
         var space: [FigureClip.Space: Double] = [
-            .ground: k, .root: k, .seat: k, .head: C.headSize / Q.headSize, .chest: C.chest / Q.chest, .pelvis: C.pelvis / Q.pelvis,
-            .neck: C.neck / Q.neck,
+            .ground: k, .root: k, .seat: k, .head: head, .chest: C.chest / Q.chest, .pelvis: C.pelvis / Q.pelvis, .neck: C.neck / Q.neck,
         ]
         for i in 0...1 {
             let a = C.arms[i], b = Q.arms[i]

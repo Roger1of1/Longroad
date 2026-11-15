@@ -20,6 +20,33 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-11-15 · `yawn`, `wipe_sweat` · the hands to the face (lane E2 of the action pruning; lane D's review media)
+
+- Status: adopted as a fault fix (the main session's lane brief); not yet seen by Roger. The previous files are
+  `docs/specs/ui-mocks/actions/tuning-examples/sources/yawn.before-2026-11-15.json` and `wipe_sweat.before-2026-11-15.json`.
+- Read as: lane D's notes on the review media at Home's size: the grown-up's yawning arm "先向前平伸出去、像在够东西，手捂的是眼睛一带
+  而不是嘴"; in the brow wipe every body swings the arm forward first, and the grown-up's goes straight up over his head "像在挥手".
+- Before: both clips led the far arm with the shoulder: the yawn's hand swung out at the far arm's length at shoulder height (0.95
+  of the arm on the reference, 0.93 on the grown-up, the elbow open to 65-77°), and the wipe raised a nearly straight arm over the
+  head and turned the elbow over to fold it back down onto the brow (the fingertips 60 px over the reference's head, 209 over the
+  grown-up's, 101 over the older man's). On the reference's far arm, drawn foreshortened (155 + 152 px), the arcs stayed small; the
+  grown-up's far arm is his full near arm (220 + 273 px).
+- Variants: about a dozen key sets for each (lane E2's scratchpad), judged by the suite now in `FaceGestureTests` (where the hand
+  lands, never over the head, never straight out at shoulder height, no elbow turning over) and the calm hands on each body; the
+  kept ones: the forearm comes up first close to the chest and the upper arm follows (and on the way down the upper arm lowers
+  with the elbow still bent before the forearm drops, 0.2-0.3 s slower); the yawn's palm 0.04 units lower with the fingers tilted
+  15° forward, so the grown-up's larger hand stops below his eye; the wipe with the elbow folded forward under the brow, the back
+  of the wrist sliding back along the brow, the hand turned back over the forehead. The elbow's curl keys stay at or under 110° so
+  that the older man's far arm (drawn bent behind his back, so his clips' elbow keys come 31° tighter) folds no further than 150°.
+- Checks: `clip_check.js` clean; the hand 20-22 px from the mouth and 13-16 px from the brow on the three bodies, never above the
+  head, at most 0.77 of the far arm in front of the shoulder at its height with the elbow bent past 90°; the largest change of a
+  joint's step on its own 14.3 (yawn) and 11.6 (wipe) px a frame on the reference (19.4 and 18.8 before), 23.8 and 19.1 on the
+  grown-up (42.4 and 28.2).
+- Judgement: the arcs read as a hand brought to the face on every body; on the grown-up the forearm still passes a forearm's
+  length in front of the elbow at waist height for a few frames as it comes up (his long forearm), which no curl can avoid.
+- Roger: not yet
+- Media: the lane's before/after MP4s and contact sheets at Home's size (Release's pose source), in its scratchpad.
+
 ## 2026-11-14 · `hand_on_back`, `shoulder_roll`, `cane_rest`, `bounce_toes`, `seat_yawn`, `seat_doze` (new) · the action pruning's clips
 
 - Status: bundled (lane A of the action pruning, docs/research/2026-11-14-action-pruning.md sections 5 and 10); the packs that play

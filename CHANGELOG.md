@@ -63,6 +63,23 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - SceneRendering 3.22.0 (the same unreleased version as lane B's packs): Release draws the grown-up's ground seat and its sit-down and
     stand-up, and the older man's stand-up on the steeper tiers, as above. `release-poses`: none moved (the reference). Tests
     moved: `SceneRenderingPackageTests` (the version).
+- The hands to the face (15 November 2026, lane E2 of the action pruning; lane D's review media): the yawn's far hand comes up elbow
+  first and covers the mouth below the eyes, and the brow wipe lays the back of the wrist on the brow with the elbow in front (they
+  swung out at arm's length at shoulder height and over the head, a wave on the grown-up's long far arm); a hand target in the head's
+  space lands on each body's own face (landmarks `mouth`, `brow`: `RigSkeleton.faceMap`, the lab's `FACE_MAP`; the older man's face is
+  painted turned down about 18°); and a clip's bow fades as the arm folds past 95°, gone from 115° (`ClipKinematics.bowRoom`, the lab's
+  `bowRoom`: the bowed limb crossed itself in the fold and tore the older man's sleeve, 364 px, and the reference's near arm in the
+  seated yawn on 18°, 153 px), so `seat_yawn` is back in the resting seat's tired picks. Changed outputs:
+  - FigureRig (no version constant): `yawn` and `wipe_sweat` on every body; every head-space target on the grown-up and the older
+    man; the bow of a clip's arm folded past 95° (drawing only: every joint as before). Goldens: `lab-clip-poses.json`,
+    `lab-director.json` and the four bodies' `lab-character-*.json` regenerated (the two clips' stills; the head-space clips on the
+    grown-up and the older man); the lab's player fingerprint (`test_player.js`, the bow only); walk, meshes, metrics, run as before.
+    Tests moved: `PacksTests` (the resting table, the tells, the walk's seat), `test_characters.js` (the older man's head clips aim at
+    his drawn crown and brow); new `FaceGestureTests`. No engine version, replay number or stored byte moved.
+  - SceneRendering 3.22.0 (the same unreleased version): Release plays the new yawn and wipe, the face map on the grown-up's and the
+    older man's days, the unbowed folded arms, and the seated yawn over the resting seat when tired. `release-poses`: "home resting
+    20 s" and "home reading 45 s" (the near arm unbowed as it folds onto the knee at the sit-down's end and in the seated picks); every
+    other case as before. The probe's check adds three seam windows (the older man's yawn and wipe, the grown-up's yawn).
 
 - The eye drawn as her PSD layers it (14 November 2026): the rig v2 eye stand-ins (`examples/character-parts-lab/tools/make_standins.py`
   `face_parts`, and `art_fill.py`'s `eye_up`) laid the eye white (`eye_hi`, layer 31) over the features (layer 32: the pupil, the

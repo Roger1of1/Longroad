@@ -187,8 +187,14 @@ test('a body holding a prop that steps (holds.plant): the tip planted where it l
   for (let k = 0; k < 600; k++) far(rig.step(1, 1 / 240)).forEach((v, i) => assert(Math.abs(v - still[i]) < 1e-9, 'the far arm swings'));
   rig.state.posture = 'standing';
   for (let k = 0; k < 600; k++) far(rig.step(1, 1 / 240)).forEach((v, i) => assert(Math.abs(v - still[i]) < 1e-9, 'the far arm moves standing'));
-  // Through clips: the tip never under the ground and the hand as drawn; seated, still planted; clips with a far-hand target reach it
+  // Through clips: the tip never under the ground and the hand as drawn; seated, still planted; clips with a far-hand target reach
+  // the part of his drawn head they aim at (15 November 2026: his head is painted turned down about 18 degrees from the head's axis,
+  // so the axis's end is not where his crown is; the targets land on his face, FACE_MAP): the crown for the scratch, the brow for the
+  // hand shading the eyes
   p.setSlope(0);
+  const restHead = K.axes({ x: ART.landmarks.headBase[0] / U, y: -ART.landmarks.headBase[1] / U }, C.REST_HEAD);
+  const drawn = k => K.ofFrame(restHead, { x: ART.landmarks[k][0] / U, y: -ART.landmarks[k][1] / U });
+  const aim = { scratch_head: drawn('crown'), shade_eyes: drawn('brow') };
   for (const name of ['wave', 'scratch_head', 'shade_eyes', 'sit_down', 'crouch_tie_shoe', 'pick_up', 'look_around', 'shift_weight']) {
     p.startStanding(0); p.play(name);
     let near = Infinity;
@@ -197,9 +203,12 @@ test('a body holding a prop that steps (holds.plant): the tip planted where it l
       assert(over(tip) > -1e-6, `${name}: the tip under the ground at step ${k}`);
       assert(!('hand_near' in F.swaps), `${name}: the held hand swapped`);
       if (['sit_down', 'look_around', 'shift_weight'].includes(name)) assert(F.J.held.planted === 1 && Math.abs(over(tip)) < 1e-9, `${name}: the cane planted`);
-      near = Math.min(near, Math.hypot(F.J.arm[1].hand.x - F.J.head.x, F.J.arm[1].hand.y - F.J.head.y));
+      if (aim[name]) {
+        const q = K.inFrame(K.axes(F.J.headBase, F.J.headAngle), aim[name].x, aim[name].y);
+        near = Math.min(near, Math.hypot(F.J.arm[1].hand.x - q.x, F.J.arm[1].hand.y - q.y));
+      }
     }
-    if (['scratch_head', 'shade_eyes'].includes(name)) assert(near * U < 120, `${name}: the far hand reaches the head (${near * U} px)`);
+    if (aim[name]) assert(near * U < 60, `${name}: the far hand reaches his ${name === 'shade_eyes' ? 'brow' : 'crown'} (${near * U} px)`);
   }
   // The reference and the test bodies hold nothing, their far arms swing
   for (const id of ['young', 'test_elder', 'test_child']) {

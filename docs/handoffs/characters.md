@@ -100,7 +100,10 @@ cd examples/character-parts-lab
 - **The landmarks** (`deliveries/old/landmarks.json`, PSD px, keys starting with `_` are comments): the 15 pivots and the heels,
   toes and eye, read off each part's ends and overlaps on a fine grid (each joint at the centre of the round ends two parts share),
   then moved a few pixels until `--check` names no joint end that stops short and no far limb shorter than the near one (all
-  within 3 %). The crown, the hair's pivot, the tufts' roots and the scarf's tip are carried over by the importer. His three
+  within 3 %). The crown, the hair's pivot, the tufts' roots and the scarf's tip are carried over by the importer. The `mouth` and
+  the `brow` (15 November 2026: the middles of his painted mouth and brow; the reference's are in `art/landmarks.json`, the
+  grown-up's in his) are set by hand: with both, a hand target in the head's space (a yawn, a brow wipe) lands on his own face,
+  which is painted turned down about 18° from the head's axis (clips/FORMAT.md, "Characters and retargeting"). His three
   hidden 95 px circles (at the head, the shoulder and the front thigh, on a near-vertical line) are a balance guide, not joint
   marks: they sit on no joint. His foot is measured on the near shoe, the push-off one: its heel and toe sit on its sole.
 - **His stand** (`character.json` `stand.hipHeight` 0.95, the knees a little bent): with the reference's 0.975 his longer legs

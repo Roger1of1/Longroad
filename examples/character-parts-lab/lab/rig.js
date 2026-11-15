@@ -1422,6 +1422,19 @@ function armReach(J, i, target, w, soft, opt) {
     J.arm[i] = { ...B, hand: add(B.wrist, down(h, HAND)) };
   }
 }
+// A folded arm does not bow (15 November 2026). The bow (the follow-through's `bow`, up to 0.06 units, drawn by `flex`) bends a
+// limb's drawn curve sideways at its middle; on an arm folded past about 115 degrees that middle lies in the fold, and the bowed curve
+// crosses itself there, so the sleeve's strips tear open as the arm swings (the older man's far arm as his yawning hand comes down,
+// 364 px of hole on Home; the reference's near arm as the seated yawn's hand goes back to its knee on the steepest tier, 153 px). A
+// fast swing at a fixed fold (the probe's seam check) tears nowhere below about 115 degrees and does from about 120, and tears nowhere
+// with the bow off (up to 147 degrees). The share of its bow arm A keeps: all of it up to BOW_FOLD[0] degrees of fold (either way),
+// none from BOW_FOLD[1].
+const BOW_FOLD = [95, 115];
+function bowRoom(A) {
+  const u = sub(A.elbow, A.shoulder), v = sub(A.wrist, A.elbow);
+  const fold = Math.abs(Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y)) / D2R;
+  return fold <= BOW_FOLD[0] ? 1 : 1 - smoother((fold - BOW_FOLD[0]) / (BOW_FOLD[1] - BOW_FOLD[0]));
+}
 // How near its shoulder arm i reaches with the wrist a hand's length clear of the arm's fold floor (|UARM - FARM|, where the elbow
 // has folded shut and its two sides meet): the wrist's distance (phi null), or the hand's end's, the hand at phi (radians, + forward)
 // to the forearm, the elbow on fold's side. Nearer than this the hand-landing loop of armReach cannot settle: a hand that turns with
@@ -1449,6 +1462,27 @@ function restOnLeg(J, i, p, space, opt) {
   const L = J.leg[+m[1]], u = norm(sub(L.ankle, L.knee)), qu = dot2(q, u);
   return add(p, mul(u, -qu + Math.sqrt(qu * qu - d * d + near * near)));
 }
+// The face a hand reaches for (15 November 2026): the mouth and the brow (landmarks `mouth`, `brow`) in the head's frame at rest, or
+// null. Every body's head is assumed drawn on the reference's axis (REST_HEAD; no pivot gives it), but a face is not drawn alike on
+// it: the older man's is painted turned down about 18 degrees, so a target in the head's space scaled by the head's size alone put
+// his yawning hand over his eye. On a body whose art and the reference's both have them, FACE_MAP is the turn (degrees, + forward),
+// the scale and the origin (in the head's frame at rest) that carry the reference's mouth and brow onto the body's; the player's head
+// space is that frame (spaceOrigin) and retargetMap scales the head's targets by its scale. null on the reference (and on a body
+// without the landmarks: the head's size scales them, as before).
+const faceOf = M => {
+  if (!M || !M.mouth || !M.brow) return null;
+  const P = k => ({ x: M[k][0] / U, y: -M[k][1] / U }), F = axes(P('headBase'), REST_HEAD);
+  return { mouth: ofFrame(F, P('mouth')), brow: ofFrame(F, P('brow')) };
+};
+const FACE = faceOf(L);
+const FACE_MAP = (() => {
+  const ref = CHAR ? faceOf(CHAR.reference.landmarks) : null;
+  if (!FACE || !ref) return null;
+  const vr = sub(ref.brow, ref.mouth), vb = sub(FACE.brow, FACE.mouth), scale = len(vb) / len(vr);
+  const turn = (Math.atan2(vb.x, vb.y) - Math.atan2(vr.x, vr.y)) / D2R, c = Math.cos(turn * D2R), s = Math.sin(turn * D2R);
+  const m = mul(ref.mouth, scale), o = sub(FACE.mouth, { x: m.x * c + m.y * s, y: -m.x * s + m.y * c });
+  return { turn, scale, o };
+})();
 // The eye in a pose of the head (head base, head axis angle), and the elevation its gaze has there (degrees, + up)
 const EYE_LOCAL = ofFrame(axes(restHeadBase, REST_HEAD), REST_EYE);
 const eyeAt = (headBase, headAngle) => inFrame(axes(headBase, headAngle), EYE_LOCAL.x, EYE_LOCAL.y);
@@ -1528,6 +1562,8 @@ return {
     WAIST: restMid, Z_WAIST, REST_CHEST, REST_UARM0, REST_EYE, LOOK, TUFT_ROOT, STAND_FEET,
     // Characters: the hand's length, the head's size (head base to crown), the leg against the reference's, the drawn lean kept
     HAND, HEAD_SIZE, KB, REST_LEAN, STAND_HIP,
+    // The face a hand reaches for (mouth, brow in the head's frame at rest), and its map from the reference's (both null on the reference)
+    FACE, FACE_MAP,
     // A prop held (character.json `holds`), or null; the near arm's hold (holdArm) applies it to a pose; its planted step
     // (holds.plant, units and radians), or null; whether the far arm is still (arms.far)
     HOLD, PLANT, FAR_STILL,
@@ -1542,7 +1578,7 @@ return {
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
     scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan, caneDownShare, releaseProp,
     // Rig v2
-    BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, clearReach, restOnLeg, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
+    BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, clearReach, restOnLeg, bowRoom, BOW_FOLD, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
     jointAngle: rigJointAngle,
     // The drawn fingertips of arm i in a pose J: HAND_TIP past the wrist along the hand
     handTip: (J, i) => { const A = J.arm[i]; return add(A.wrist, mul(norm(sub(A.hand, A.wrist)), HAND_TIP[i])); } },
@@ -1726,8 +1762,9 @@ function clipMinVersion(c) {
 //   reference's stand is the body's own stand and the ground stays the ground;
 // - the spine's, the head's and the arms' rotations keep their difference from the still stand (offset by the body's stand minus the
 //   reference's: a body drawn stooped stays stooped and keeps its gaze); the legs keep their angles;
-// - the shoulders' offsets scale by the chest's length; an IK target in the head's space by the head's size, in a bone's space by
-//   that bone's length; the stage's seat by k;
+// - the shoulders' offsets scale by the chest's length; an IK target in the head's space by the face's size where both bodies have a
+//   mouth and a brow (createRig's FACE_MAP; the player then turns the head's space onto the body's face), else by the head's size; in
+//   a bone's space by that bone's length; the stage's seat by k;
 // - additive clips without a reference keep their rotations and scale their translations by k.
 // - version 5 deformations are dropped: a lattice is fitted to one painting's pixels (its box is in that PSD's px), so it does not
 //   carry to another body's art.
@@ -1735,7 +1772,8 @@ function clipMinVersion(c) {
 const RETARGET_KEEP = ['pelvis', 'chest', 'neck', 'head', 'uarm0', 'farm0', 'hand0', 'uarm1', 'farm1', 'hand1'];   // rotations kept against the stand
 function retargetMap(rig, ref, S, S2) {
   const C = rig.consts, Q = ref.consts, A = rig.kin.ARM, B = ref.kin.ARM, k = C.LEG / Q.LEG;
-  const space = { ground: k, root: k, seat: k, head: C.HEAD_SIZE / Q.HEAD_SIZE, chest: C.CHEST / Q.CHEST, pelvis: C.PELVIS / Q.PELVIS, neck: C.NECK / Q.NECK };
+  const head = C.FACE_MAP ? C.FACE_MAP.scale : C.HEAD_SIZE / Q.HEAD_SIZE;   // the face's size, or the head's (createRig's FACE_MAP)
+  const space = { ground: k, root: k, seat: k, head, chest: C.CHEST / Q.CHEST, pelvis: C.PELVIS / Q.PELVIS, neck: C.NECK / Q.NECK };
   for (const i of [0, 1]) Object.assign(space, { ['thigh' + i]: C.THIGH / Q.THIGH, ['shin' + i]: C.SHIN / Q.SHIN, ['uarm' + i]: A[i].UARM / B[i].UARM,
     ['farm' + i]: A[i].FARM / B[i].FARM, ['hand' + i]: C.HAND / Q.HAND });
   const offset = Object.fromEntries(RETARGET_KEEP.map(b => [`${b}.rot`, S2[`${b}.rot`] - S[`${b}.rot`]]));
@@ -2543,7 +2581,14 @@ function createActionPlayer(ART, WALKS, opts) {
     if (space === 'ground') return { x: inst.anchorX, ground: true };
     if (space === 'root') return { x: P['root.x'], ground: true };
     if (space === 'seat') return seat ? { x: seat.x, y: seatTop(), ground: false } : null;
-    if (space === 'head') return { frame: K.axes(J.headBase, J.headAngle), turn: -(J.headAngle - rig.consts.REST_HEAD) };
+    if (space === 'head') {
+      // On a body whose face is drawn otherwise than the reference's (createRig's FACE_MAP), the head's space is its face's: the
+      // head's frame turned and moved so the reference's mouth and brow land on the body's
+      const F = rig.consts.FACE_MAP;
+      if (!F) return { frame: K.axes(J.headBase, J.headAngle), turn: -(J.headAngle - rig.consts.REST_HEAD) };
+      const a = J.headAngle + F.turn;
+      return { frame: K.axes(K.inFrame(K.axes(J.headBase, J.headAngle), F.o.x, F.o.y), a), turn: -(a - rig.consts.REST_HEAD) };
+    }
     if (space === 'chest') { const a = K.angUp(J.spineMid, J.neck); return { frame: K.axes(J.spineMid, a), turn: -(a - rig.consts.REST_CHEST) }; }
     // Version 2: bone spaces (rig.kin.boneFrame): origin at the bone's start, y along it, x to its front
     if (K.BONE_SPACES.includes(space)) return J ? { frame: K.boneFrame(space, J), turn: K.boneTurn(space, J) } : null;
@@ -2747,6 +2792,12 @@ function createActionPlayer(ART, WALKS, opts) {
       const ccw = (A.elbow.x - A.shoulder.x) * (A.wrist.y - A.elbow.y) - (A.elbow.y - A.shoulder.y) * (A.wrist.x - A.elbow.x) > 0;
       K.armReach(J, i, { x: A.hand.x, y: groundY(A.hand.x) }, 1, o.armSoft, { hand: true, rot: K.angDown(A.wrist, A.hand), fold: ccw ? 'forward' : 'back' });
     }
+    // The clips' bow as the arm ends folded (rig.kin.bowRoom: a folded arm does not bow); the walk's and the stand's own, under no
+    // clip, as before
+    if (o.secondary) J.arm.forEach((a, i) => {
+      const ow = own[`uarm${i}`] || 0, room = ow ? K.bowRoom(a) : 1;
+      if (room < 1) a.bow = lerp(L.bow[i], FT.bow[i].x * cfg[`bow${i}`].mix * room, ow);
+    });
     // A body holding a prop (character.json `holds`): the near arm on it, whatever the walk and the clips did, its hand as drawn;
     // a planted prop where the locomotion puts its tip (plantNow)
     if (HELD) {

@@ -248,8 +248,48 @@ final class RigSkeleton: Sendable {
     /// The line the hair's tiles are laid along (PSD px): from the hair's pivot 182 px down through the hair.
     let hairAxis: (from: Vec2, to: Vec2)
     /// The head's size, head base to crown (the landmark `crown`; PSD px 288 on the first PSD), lab units: a hand target in the
-    /// head's space scales by it on another body.
+    /// head's space scales by it on another body without a face map (`faceMap`).
     let headSize: Double
+
+    /// A face's turn, size and place against the reference's (the lab's `FACE_MAP`): the head's frame turned by `turn` (degrees,
+    /// + forward) about its base and moved to `origin` (in the head's frame at rest) carries the reference's mouth and brow, scaled
+    /// by `scale`, onto the body's.
+    struct FaceMap: Sendable, Equatable {
+        let turn: Double
+        let scale: Double
+        let origin: Vec2
+    }
+
+    /// The face a hand reaches for (15 November 2026), on a body whose landmarks and the reference's both have a `mouth` and a
+    /// `brow`, or nil (the reference, and a body without them). Every body's head is assumed drawn on the reference's axis
+    /// (`restHeadAngle`; no pivot gives it), but a face is not drawn alike on it: the older man's is painted turned down about 18
+    /// degrees, so a hand target in the head's space scaled by the head's size alone put his yawning hand over his eye. On such a
+    /// body the head's target space is the face's (`TargetSpaces.origin`) and the retarget scales the head's targets by the face's
+    /// size (`ClipRetarget`).
+    let faceMap: FaceMap?
+
+    /// The mouth and the brow in the head's frame at rest (lab units), from landmarks (PSD px), or nil without them.
+    static func face(_ m: [String: Vec2], restHeadAngle: Double) -> (mouth: Vec2, brow: Vec2)? {
+        guard let base = m["headBase"], let mouth = m["mouth"], let brow = m["brow"] else { return nil }
+        let axes = ClipKinematics.Axes(rest(base), angle: restHeadAngle)
+        func local(_ p: Vec2) -> Vec2 {
+            let l = axes.local(rest(p))
+            return Vec2(x: l.x, y: l.y)
+        }
+        return (local(mouth), local(brow))
+    }
+
+    /// The map carrying the reference's face (`reference`) onto a body's (`own`), or nil if either has none.
+    static func faceMap(own: (mouth: Vec2, brow: Vec2)?, reference: (mouth: Vec2, brow: Vec2)?) -> FaceMap? {
+        guard let own, let reference else { return nil }
+        let vr = reference.brow - reference.mouth, vb = own.brow - own.mouth
+        let scale = vb.length / vr.length
+        let turn = (atan2(vb.x, vb.y) - atan2(vr.x, vr.y)) / RigMath.degree
+        let c = cos(turn * RigMath.degree), s = sin(turn * RigMath.degree)
+        let m = reference.mouth * scale
+        let origin = own.mouth - Vec2(x: m.x * c + m.y * s, y: -m.x * s + m.y * c)
+        return FaceMap(turn: turn, scale: scale, origin: origin)
+    }
 
     func restHandEnd(_ side: Int) -> Vec2 {
         let arm = arms[side]
@@ -378,6 +418,13 @@ final class RigSkeleton: Sendable {
         hairPivot = Self.rest(pivot)
         hairAxis = (pivot, Vec2(x: pivot.x, y: pivot.y + 182))
         headSize = (m["headBase"]!.y - (m["crown"]?.y ?? 288)) / Self.unit
+        let headAngle: Double = restHeadAngle
+        if let character {
+            let own = Self.face(m, restHeadAngle: headAngle), reference = Self.face(character.reference, restHeadAngle: headAngle)
+            faceMap = Self.faceMap(own: own, reference: reference)
+        } else {
+            faceMap = nil
+        }
     }
 
     /// The lean a drawing's spine has, per bone (pelvis: hip to waist, chest: waist to neck base, neck: neck base to head base;

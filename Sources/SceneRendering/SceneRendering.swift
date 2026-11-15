@@ -267,8 +267,8 @@ import SwiftUI
 ///   body-state picks (a weight shift, a deep breath, a stretch, the child's bounce on the toes, the grown-up's shoulder roll and
 ///   hand on his back, the older man's lean on his cane, a yawn when tired; after a workout the brow wipe and the hands on the
 ///   knees), within 1–3 s of Home showing the figure, then every 3–8 s (tired a second slower, the older man a second calmer);
-///   the ground seat a deep breath, with a doze when tired resting and a seated yawn when tired reading (no doze over the person's
-///   reading; the seated yawn waits over the resting seat, whose near-arm fold it tears on the steepest tier). The looks, the
+///   the ground seat a deep breath, with a seated yawn and a doze when tired resting and a seated yawn when tired reading (no doze
+///   over the person's reading; the seated yawn waited over the resting seat until the hands-to-the-face fixes below). The looks, the
 ///   nod, the shrug, the head scratch, the eyes shaded, the pebble kick and the stone chain are in no table (`FigurePacks.retired`;
 ///   still bundled). A new cell on the same stand or seat is taken by the stage drawn, in place (`FigureActionStage.change(to:triggers:)`).
 /// - **The tired column blinks heavily** (FigureRig's `FigureActionPlayer.BlinkProfile.heavy`: longer blinks that open slowly, now
@@ -276,7 +276,7 @@ import SwiftUI
 ///   (`RigPoseSource.blinkProfile(_:)`); only the reference's painted lids show it. **The child day walks livelier**: the reference
 ///   walks `WalkGait.childDay` (a 1.00 s beat, a higher swing) when the day's age is child, C with no level and on other days.
 /// - **The check-in's tell** (`energyReported`): a new energy report the picture draws (`SpiritReading.observedAt`, within 30 s)
-///   plays once: a yawn when tired (reading, the seated yawn; resting nothing for now), a stretch when high (the older man leans on
+///   plays once: a yawn when tired (seated, the seated yawn), a stretch when high (the older man leans on
 ///   his cane), nothing when steady. The dead long-seat cue is gone.
 /// - **The walk's stops** (`FigureWalkBreaks`, `FigureBreakSchedule`): a temporary posture instead of the walk now and then, through
 ///   the posture changes: the tired child stops for a deep breath; the grown-up stops with a hand on his lower back, rarely when
@@ -296,6 +296,16 @@ import SwiftUI
 /// (resting or reading; the book's hold itself is as before) without a flip; on an old-timer's day the older man's far hand no longer jumps as he stands up on the steeper tiers (227 px on
 /// the steep one). The reference (the child), walking, running, standing and every still are unchanged (`release-poses`: all
 /// cases as before).
+///
+/// 3.22.0 also (15 November 2026, the hands to the face; lane E2 of the action pruning): from FigureRig, the yawn, the brow wipe
+/// and the seated yawn read right on every body at Home's size. The far hand comes up elbow first and covers the mouth below the
+/// eyes (it swung out at arm's length at shoulder height, and on the grown-up's long far arm covered his eye); the brow wipe lays
+/// the back of the wrist on the brow with the elbow in front (it went straight up over the head with the elbow turning over, a
+/// wave on the grown-up); a hand target in the head's space lands on each body's own face (`RigSkeleton.faceMap`: the older man's
+/// is painted turned down about 18 degrees, so his yawning hand covered his eye); and a folded arm no longer bows
+/// (`ClipKinematics.bowRoom`: the bowed limb crossed itself, tearing the older man's sleeve open as his yawning hand came down,
+/// 364 px of hole, and the near arm as the seated yawn's hand went back to the knee on the steepest tier, 153 px), so the seated
+/// yawn is back in the resting seat's tired picks, its check-in's tell and the older man's seat on a walking stop.
 public enum SceneRendering {
     public static let version = "3.22.0"
 }
