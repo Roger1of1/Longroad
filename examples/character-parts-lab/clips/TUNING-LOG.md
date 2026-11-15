@@ -22,8 +22,8 @@ Each entry:
 
 ## 2026-11-15 · `hands_on_knees_once` (new, from `hands_on_knees`) · the recovering stand's hands on the knees
 
-- Status: bundled (lane E3 of the action pruning, docs/research/2026-11-14-action-pruning.md section 10, "Lane B as built"); the
-  first pick of the child's, the young figure's and the grown-up's recovering stands; not yet seen by Roger.
+- Status: bundled (lane E3 of the action pruning, docs/research/2026-11-14-action-pruning.md section 10, "Lane B as built"); a
+  pick of the child's, the young figure's and the grown-up's recovering stands (drawn by weight, Roger: "随机"); not yet seen by Roger.
 - Read as: section 10's "after a workout: the hands on the knees", Roger's "动作要体现身体状态" (14 November 2026), held back by lane B
   for two faults: as a pick the clip's inner loop (0.9-3.1 s) never ends, and its hands broke the calm-hands rule.
 - Before: `hands_on_knees`' near elbow changed its step by 30.6 PSD px in one frame at 0.63 s (the hand 24.4 at 0.70; on the grown-up

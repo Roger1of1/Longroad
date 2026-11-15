@@ -80,12 +80,12 @@ struct PacksTests {
         for cell in FigurePackCell.all {
             let tables = FigurePacks.product.triggers(for: cell)!
             let standing = tables.table(for: "standing")!.idle.map(\.clip)
-            // Section 10's hands on the knees: the one-shot (15 November 2026), the recovering stand's first pick but the older
-            // man's (his near hand holds the cane); never the library's looped clip, which would hold the figure bent over.
+            // Section 10's hands on the knees: the one-shot (15 November 2026), a recovering stand's pick but the older man's (his
+            // near hand holds the cane), drawn by weight, no table's first pick (Roger: "随机"); never the library's looped clip,
+            // which would hold the figure bent over.
             let knees: Bool = cell.recovering && cell.age != .old
             #expect(standing.contains("hands_on_knees_once") == knees && !standing.contains("hands_on_knees"), "\(cell): \(standing)")
-            let first: String? = knees ? "hands_on_knees_once" : nil
-            #expect(tables.table(for: "standing")!.firstPick == first, "\(cell): the first pick")
+            #expect(tables.table(for: "standing")!.firstPick == nil, "\(cell): no first pick")
             #expect(standing.contains("wipe_sweat") == cell.recovering, "\(cell): the brow wipe only after a workout")
             #expect(!standing.contains("bounce_toes") || cell.age == .child, "\(cell)")
             #expect(tables.table(for: "resting")!.idle.contains { $0.clip == "seat_doze" } == cell.energy.isTired, "\(cell)")
@@ -126,7 +126,7 @@ struct PacksTests {
         #expect(weights(Self.table("reading", energy: .low)) == ["read_glance_up": 2, "seat_deep_breath": 1, "seat_yawn": 1])
     }
 
-    @Test("recovering picks the recovering table: the hands on the knees first, the brow wipe, a deep breath (the older man: his cane instead of the hands on the knees)")
+    @Test("recovering picks the recovering table: the hands on the knees, the brow wipe, a deep breath, drawn by weight (the older man: his cane instead of the hands on the knees)")
     func recoveringPicksTheRecoveringTable() {
         for age in FigureAge.allCases {
             for energy in FigureEnergy.allCases {
@@ -135,8 +135,7 @@ struct PacksTests {
                 #expect(recovering != rested, "\(age) \(energy)")
                 #expect(recovering.idle.contains { $0.clip == "wipe_sweat" } && recovering.idle.contains { $0.clip == "deep_breath" })
                 #expect(recovering.idle.contains { $0.clip == (age == .old ? "cane_rest" : "hands_on_knees_once") }, "\(age) \(energy)")
-                let first: String? = age == .old ? nil : "hands_on_knees_once"
-                #expect(recovering.firstPick == first && rested.firstPick == nil, "\(age) \(energy)")
+                #expect(recovering.firstPick == nil && rested.firstPick == nil, "\(age) \(energy)")
                 // The same in both columns; the cues still follow the band.
                 #expect(recovering.idle == Self.table("standing", age: age, energy: .drained, recovering: true).idle)
                 #expect(recovering.cues == rested.cues, "\(age) \(energy)")

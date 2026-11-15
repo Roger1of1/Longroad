@@ -126,11 +126,11 @@ the largest change of step 9.0–11.8 PSD px (was 30.6 and 48), the ankles at mo
 0.85 of its thigh and 0.12 in front on every tier (the grown-up's far palm the same; the reference's far arm, drawn foreshortened,
 cannot reach its knee and stops straight in front of the thigh's lower half, behind the near arm and the coat: the lab lint's "hand
 1's target is at full reach", as `cane_rest` has it). `FigurePacks`: the child's, the young figure's and the grown-up's recovering
-stands are `hands_on_knees_once` (also their `firstPick`, so Home opened after a workout shows it within 1–3 s), `wipe_sweat`,
+stands are `hands_on_knees_once` (drawn by weight; at first a `firstPick`, dropped on Roger's "随机" the same day), `wipe_sweat`,
 `deep_breath` (lane B's stand-in `shift_weight` out); `waiting` no longer names it. **The older man keeps** `deep_breath`,
 `cane_rest`, `wipe_sweat`: his near hand is the cane's (`RigSkeleton.holdArm`; his clips name no near-hand target,
 `PacksTests.caneBodyClips`), so only his far hand could reach a knee, and the bend on top of his stoop folds him over the cane (on
-18° the cane crosses the line of his spine for 1.2 s); `cane_rest` already says it. Tests: `StateClipsTests.handsOnKneesFirstPick`
+18° the cane crosses the line of his spine for 1.2 s); `cane_rest` already says it. Tests: `StateClipsTests.handsOnKneesPick`
 and `.handsOnKnees` (new), `PacksTests`, `ActionStageTests.olderTables`, the Mac-only `RigPoseSourcePacksTests.recoveringTable`;
 `HomeLivelyTests.picksOverTheHold` holds it with the other picks (10.0 px over the hold, 10.7 alone). Release: SceneRendering 3.22.0
 (unreleased) gains a paragraph; `release-poses` as before (no case is recovering); goldens: the new clip's stills and `sources`

@@ -64,7 +64,7 @@ public struct FigurePackCell: Sendable, Hashable {
 /// | young (no level) | the child's without `bounce_toes` | the child's |
 /// | middle | `shift_weight` 2, `deep_breath`, `shoulder_roll` | `hand_on_back`, `yawn`, `deep_breath`, `shift_weight` |
 /// | old | `shift_weight` 2, `deep_breath`, `cane_rest` | `deep_breath`, `cane_rest`, `shift_weight`, `yawn` |
-/// | recovering (any column) | `hands_on_knees_once` (the first pick), `wipe_sweat`, `deep_breath` | the same |
+/// | recovering (any column) | `hands_on_knees_once`, `wipe_sweat`, `deep_breath` | the same |
 /// | old, recovering | `deep_breath`, `cane_rest`, `wipe_sweat` | the same |
 ///
 /// The older man's yawn and brow wipe reach with the far hand only and were measured with the cane (its tip stays on the ground,
@@ -75,8 +75,8 @@ public struct FigurePackCell: Sendable, Hashable {
 /// hand, about 100 PSD px away, a 31 PSD px change of step in one frame, over the calm-hands limit of about 2 pt (Roger, 10 November
 /// 2026; `HomeLivelyTests.picksOverTheHold`). The one-shot plays its two heavy breaths once and stands up, its palms sliding down the
 /// thighs to the knees and back up as the targets' weights fade in and out, the arms keyed where the targets hold them (the loop
-/// stays bundled for the goldens). It is the recovering stand's first pick, so a glance at Home soon after a workout finds the
-/// figure bent over catching its breath, then drawn by weight with the others. Not the older man's: his near hand holds the cane
+/// stays bundled for the goldens). It is drawn by weight with the others, not first by rule (Roger, 15 November 2026: "随机"). Not
+/// the older man's: his near hand holds the cane
 /// (`RigSkeleton.holdArm`), so only his far hand could reach a knee, and the bend on top of his stoop folds him over the cane (on
 /// the steepest tier the cane crosses the line of his spine for over a second); his pause on the cane (`cane_rest`) is his.
 ///
@@ -175,20 +175,16 @@ enum ProductPacks {
         FigurePostureTriggers(["standing": standing(cell), "resting": resting(cell), "reading": reading(cell)])
     }
 
-    /// The recovering stand's first pick (not the older man's): bent over, the hands on the knees, two heavy breaths, then up.
-    static let recoveringFirst = "hands_on_knees_once"
-
-    /// The standing cell's first pick: the hands on the knees when recovering (the older man none), else drawn like the others.
-    static func standingFirstPick(_ cell: FigurePackCell) -> String? {
-        cell.recovering && cell.age != .old ? recoveringFirst : nil
-    }
+    /// The recovering stand's bend (not the older man's): bent over, the hands on the knees, two heavy breaths, then up. Drawn by
+    /// weight like the other picks, never first by rule (Roger, 15 November 2026: "随机").
+    static let recoveringKnees = "hands_on_knees_once"
 
     /// The standing cell's picks (at least three in every cell).
     static func standingPicks(_ cell: FigurePackCell) -> [Pick] {
         let tired: Bool = cell.energy.isTired
         if cell.recovering {
             if cell.age == .old { return [Pick("deep_breath"), Pick("cane_rest"), Pick("wipe_sweat")] }
-            return [Pick(recoveringFirst), Pick("wipe_sweat"), Pick("deep_breath")]
+            return [Pick(recoveringKnees), Pick("wipe_sweat"), Pick("deep_breath")]
         }
         switch cell.age {
         case .child, .young:
@@ -211,10 +207,7 @@ enum ProductPacks {
         let lower: Double = 3 + calm + slower
         let upper: Double = 8 + calm + slower
         let idleWait: ClosedRange<Double> = lower...upper
-        return FigureActionTriggers(
-            idleWait: idleWait, firstWait: 1...3, idle: standingPicks(cell), cues: cues(cell, seated: false),
-            firstPick: standingFirstPick(cell)
-        )
+        return FigureActionTriggers(idleWait: idleWait, firstWait: 1...3, idle: standingPicks(cell), cues: cues(cell, seated: false))
     }
 
     static func resting(_ cell: FigurePackCell) -> FigureActionTriggers {

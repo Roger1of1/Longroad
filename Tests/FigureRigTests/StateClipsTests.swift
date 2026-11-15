@@ -6,7 +6,7 @@ import Testing
 /// clips/LIBRARY.md): bundled as made; the two seated ones over the ground seat, resting and reading, on every slope tier and on the
 /// three painted bodies, held to the seated picks' measures (`GroundSitTests.seatedPicks`, `HomeLivelyTests.picksOverTheSeat`); the
 /// standing ones within the calm-hands limit on their own; and the older man's cane planted through his pause on it and through
-/// the clips his pack may give him. And `hands_on_knees_once` (15 November 2026), the recovering stand's first pick on the bodies
+/// the clips his pack may give him. And `hands_on_knees_once` (15 November 2026), a recovering stand's pick on the bodies
 /// that play it (the reference and the grown-up): it ends by itself, its hands are calm, the feet stay planted, no elbow turns over
 /// and the palms stay on the knees while braced, on every slope tier.
 @Suite("The action pruning's clips")
@@ -234,9 +234,9 @@ struct StateClipsTests {
         return out
     }
 
-    @Test("hands_on_knees_once: the recovering stand's first pick on the bodies that play it, once within 1–3 s of Home showing the figure, and it ends by itself",
+    @Test("hands_on_knees_once: a recovering stand's pick on the bodies that play it, drawn by weight (no first pick); when it plays it plays once and ends by itself",
           arguments: ["young", "middle"])
-    func handsOnKneesFirstPick(_ id: String) throws {
+    func handsOnKneesPick(_ id: String) throws {
         let body = try Self.body(id)
         let clip = try #require(FigureClipLibrary.bundled[Self.knees])
         // A one-shot of the whole body from the stand back to the stand: no loop for a pick to be stuck in (the library's
@@ -247,9 +247,12 @@ struct StateClipsTests {
         let ages: [FigureAge] = id == "young" ? [.child, .young] : [.middle]
         for age in ages {
             for energy in FigureEnergy.allCases {
-                #expect(PacksTests.table("standing", age: age, energy: energy, recovering: true).firstPick == Self.knees, "\(age) \(energy)")
+                let table = PacksTests.table("standing", age: age, energy: energy, recovering: true)
+                #expect(table.idle.contains { $0.clip == Self.knees } && table.firstPick == nil, "\(age) \(energy)")
             }
-            let table = PacksTests.table("standing", age: age, energy: .drained, recovering: true)
+            // Played on its own (the recovering table's waits, the clip as the table's one pick at 1–3 s): once, then the stand.
+            let recovering = PacksTests.table("standing", age: age, energy: .drained, recovering: true)
+            let table = FigureActionTriggers(idleWait: 60...60, firstWait: recovering.firstWait, idle: [], cues: recovering.cues, firstPick: Self.knees)
             var stage = FigureActionStage(program: .posture(ActionStageTests.breathing, triggers: table), parameters: WalkParameters(slopeDegrees: 5),
                                           time: 0, body: body)
             var starts: [Double] = [], ends: [Double] = []

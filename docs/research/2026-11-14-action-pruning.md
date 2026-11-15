@@ -620,8 +620,8 @@ The code: `SceneParameters.recovering` and `SceneSnapshot.recoveringUntil` (Scen
   swung the hand, about 100 PSD px from the knee (its weight ramp, not the keys, which alone peak at 10 px, nor a swap: only the
   eye swaps); in the one-shot each palm slides down its thigh as the weight comes in, the arms keyed where the targets hold them,
   at most 12 PSD px change of step on the reference and the grown-up on every tier (`StateClipsTests.handsOnKnees`). The
-  recovering stands (child, young, middle) play `hands_on_knees_once` first, then `wipe_sweat` and `deep_breath` as the matrix
-  has them (`shift_weight` out again); the older man keeps `deep_breath`, `cane_rest`, `wipe_sweat`: his near hand holds the cane
+  recovering stands (child, young, middle) play `hands_on_knees_once`, `wipe_sweat` and `deep_breath` as the matrix has them,
+  drawn by weight (Roger, 15 November 2026: "随机", no first pick) (`shift_weight` out again); the older man keeps `deep_breath`, `cane_rest`, `wipe_sweat`: his near hand holds the cane
   (`RigSkeleton.holdArm`), so only his far hand could reach a knee, the bend on his stoop folds him over the cane, and on 18° the
   cane crosses the line of his spine for 1.2 s.
 - **Lane A's blinks and walk, wired** (after lane A's merge, 14 November 2026): the tired column sets the stage's heavy blink
