@@ -74,12 +74,30 @@ D-UI-21 and in the [plan](plans/2026-11-16-figure-drawn-frames-plan.md): the rig
   (`ops/inbox/00b`). Consequence to keep in view: what the web product makes is for looking at; frames that ship in the app
   need a route whose terms allow it (the API's, or another generator's), which is undecided.
 
-**State:**
-- Tool lanes (Opus, own branches): `claude/v3-frames-kit` (the kit: the character sheet from her originals is built, the key
-  poses, mannequins, blocking videos and run sheet in progress) and `claude/v3-frames-proto` (keying, registration, the
-  rulers, the page that plays frames beside the rig's version, proven on labelled stand-ins).
-- Roger signed in in the operator's session on the evening of 16 November; the operator runs 00 to 03 by itself overnight,
-  and both sessions have an hourly resume task.
+**The night of 16 November, what came out:**
+- **Tools** (branch `claude/v3-figure-frames`, off this branch): `tools/figure-frames/kit/make_kit.py` (the character sheet
+  from her original parts, ten key poses as grey mannequins and colour renders, blocking videos, 12 a second frames; built
+  deterministically) and `tools/figure-frames/ingest/` (a key for white, blue or green backgrounds with the key colour
+  sampled from the border, registration to the blocking's ground and height, the rulers: pose overlap, colour by garment,
+  face drift, size wobble, ground contact, edge width; the page builder and the comparison video; a self-test).
+- **Generations on Dreamina** (Roger's account, Basic plan; Seedream 5.0 Pro at 2K): G0 passed on the first try (her child
+  in her paint, the pose changed to standing; small drift: a rounder eye with a highlight, longer legs); G1, a three-quarter
+  view, shows the clothes and paint held and the face invented (Roger preferred the slighter turn); nine of ten key poses
+  repainted as whole drawings on blue passed the operator's four questions (K08, hips lifting, failed twice). The rulers on
+  them: pose overlap 0.77 to 0.97, contact 0 pt, clean edges at 1.5 to 1.7 px; colour 3 to 7 CIEDE2000 off her painting on
+  trousers, scarf and shoes; K09 has both legs straight where the pose bends one. 312 credits spent, 1503 left.
+- **The video was refused.** The first video generation (the rest loop, Seedance 2.0 Fast, first and last frames) was
+  refused by the service's risk control ("unusual activity in your account", fail code 4013; nothing charged), most
+  likely because of the automation. The operator stopped at once and holds (`ops/inbox/04`); its hourly resume task was
+  deleted. Before that it accepted, in Roger's name, a one-time dialog confirming rights to uploaded material (quoted in
+  `ops/out/log.md`).
+- **The prototype Roger was shown** (`docs/specs/ui-mocks/figure-frames/index.html` on `claude/v3-figure-frames`, published
+  for him): the rig's version beside the nine real key drawings held pose to pose at their key times, no in-betweens, with
+  the rulers and a list of what looks generated, and two comparison videos. It shows how the drawings look in the picture;
+  it cannot show the motion.
+- **Next, Roger's to choose:** he presses the three remaining video generations himself in his own browser (a Chinese
+  sheet and the three key files were sent; about 120 credits), or a developer API account is opened for the lasting
+  workflow. Either way the clips come back through ingest into the same page.
 - Nothing in the app has changed. The round below ("The figure as our own animation") stays the app's figure and becomes
   the blocking for this one.
 
