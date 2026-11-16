@@ -141,3 +141,13 @@ Budget from 02b: 600 credits from 08:01. Exact balance read from the page's cred
 A first V-A1 run was stopped before the button was pressed (nothing spent): V-A1 costs 370 at 720P (185 for the
 5 s output plus 185 for the 5 s reference video), more than the 360 left. V-C1 costs 333 (its reference video is
 3.8 s), so V-C1 is the one video tonight; after it 27 credits remain and nothing else fits. Section D was skipped (02b).
+
+## 03b applied (seen 08:58 UTC)
+
+03b assumed V-A1 was generating; it was not (stopped before the press, see above). V-C1 was also stopped before its
+uploads when 03b arrived (nothing spent; balance still 1503). So tonight's video is 03b's two cheap ones: V-B1 and V-C2,
+Dreamina Seedance 2.0 Fast, First and last frames, 40 credits each (70 struck through). V-A1 (370) does not fit the 280
+that will be left under the cap after them, so it is not run; the lead may decide in a new file.
+
+Page behaviour in this mode: after both frames are added, the ratio control shows "Default" (it follows the frames,
+which are 1:1) and the duration control is no longer shown; the price stays 40.
