@@ -1,8 +1,8 @@
 # The figure as drawn frames: tools (D-UI-21)
 
 Tools for the prototype of D-UI-21 (`docs/specs/ui-design-decisions.md`): the rig directs and blocks an action, an image and
-video model repaints the figure as whole drawings in the illustrator's style, a frame player shows them. Nothing here is
-used by the app.
+video model repaints the figure as whole drawings in the illustrator's style, a frame player shows them. The kit and the
+ingest are not used by the app; the packer (`pack/`, below) writes the bank the app draws behind its beta switch.
 
 ## The generation kit (`kit/`)
 
@@ -164,3 +164,32 @@ enclosed pockets, and an edge pixel keeps the brightness it unmixes to with the 
 brighter than it), which takes out the teal and lilac tints. Seen at 4x on dark and light (`look.py`): the face, the hands,
 the scarf's tail, the coat's back and the shoes are clean; a few single pinkish pixels can stay where skin or scarf meets the
 key.
+
+## The app's bank (`pack/`)
+
+`pack/pack_bank.py` packs ingested drawings into the bank SceneRendering draws on Home behind the beta switch "Drawn figure
+(beta)" (SceneRendering 3.23.0; [the app handoff](../../docs/plans/2026-11-16-figure-drawn-frames-app-handoff.md)):
+`Sources/SceneRendering/Resources/DrawnFrames/reference/drawn-reference.json` (format `longroad-drawn-frames`, version 1; FigureRig's
+`FigureFrameBank` reads it and holds its rules) and one lossless WebP with alpha per distinct drawing, each cropped to its box in
+the ingest's cell. Python with Pillow and NumPy only, deterministic.
+
+```sh
+KIT=$FRAMES_KIT_DIR
+python3 -I tools/figure-frames/pack/pack_bank.py --kit $KIT --keys $S/keys            # the key drawings, pose to pose
+python3 -I tools/figure-frames/pack/pack_bank.py --kit $KIT --keys $S/keys \
+    --clip down=$S/clips/down --clip rest=$S/clips/rest --clip up=$S/clips/up            # in-betweens replace the keys' clips
+python3 -I tools/figure-frames/pack/pack_bank.py --kit $KIT --keys $S/keys --check    # rebuild elsewhere, compare bytes
+python3 -I tools/figure-frames/pack/pack_bank.py --kit $KIT --keys $S/keys --measure  # PNG and WebP sizes, nothing written
+```
+
+- A bank clip stands for one of the ground seat's rig clips (`down` for `sit_ground_down`, `rest` for the held `sit_ground_idle`,
+  `up` for `sit_ground_up`) over its own time; the kit's `moments` turn the export's seconds into each clip's own. The app shows
+  a drawing while its rig clip is on top of the stage's body track (FigureRig's `FigureFrameSchedule`, `FigureFramePlayhead`).
+- Keys play pose to pose: each from its time until the next; a clip opens with the key held as it starts; the rest is the keys
+  timed inside it. A key after its clip's end, or without a drawing, is left out and listed under `source.skipped`.
+- Ingested clips play at their own rate, which must divide 30 (ingest the lowering and the rise with `--fps 15`, the rest with
+  `--fps 10`; the ingest's default 12 is refused). The lowering and the rise are laid on their rig clip from its first frame;
+  the rest is one loop.
+- Resolution: the cell's pixels per figure unit (0.3356 at the ingest's 2 px a point), brought down to 450 px for the child
+  (sharp at @3x for a 150 pt figure) when an ingest is finer; never up. `--format png` or `--quality Q` (lossy WebP) change the
+  encoding; on the nine keys of 16 November 2026 lossless WebP is 387 KB, PNG 544 KB, WebP q95 156 KB.
