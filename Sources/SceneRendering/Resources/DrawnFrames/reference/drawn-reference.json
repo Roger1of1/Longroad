@@ -33,7 +33,7 @@
    "name": "down",
    "rigClip": "sit_ground_down",
    "from": 0.0,
-   "to": 3.833333,
+   "to": 3.8,
    "loops": false,
    "rate": null,
    "canvas": [

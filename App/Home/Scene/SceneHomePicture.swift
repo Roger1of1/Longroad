@@ -51,6 +51,8 @@ struct SceneHomePicture: View {
             .environment(\.sceneFigureBody, Self.figureBody(model: model, parameters: parameters, at: date))
         }
         .modifier(DrawnFigure.Refresh())
+        // The drawn figure (D-UI-21's prototype): the beta builds' setting, DEBUG's `-DVFigureFrames on`; never in Release.
+        .environment(\.sceneFigureFrames, FigureFrames.isOn)
         #if DEBUG
         .environment(\.sceneFigurePreview, Self.figurePreview)
         .environment(\.sceneFrameLog, Self.frameLog)

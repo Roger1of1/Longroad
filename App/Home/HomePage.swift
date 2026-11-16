@@ -313,6 +313,8 @@ struct HomePicture: View {
             .environment(\.sceneFigureBody, figureBody(for: parameters, at: date))
         }
         .modifier(DrawnFigure.Refresh())
+        // The drawn figure (D-UI-21's prototype): the beta builds' setting, DEBUG's `-DVFigureFrames on`; never in Release.
+        .environment(\.sceneFigureFrames, fixedTime == nil && FigureFrames.isOn)
         #if DEBUG
         // `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`: the figure's actions on this picture (DEBUG only).
         .environment(\.sceneFigurePreview, Self.figurePreview)

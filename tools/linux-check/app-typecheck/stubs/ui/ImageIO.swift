@@ -4,6 +4,7 @@ import CoreGraphics
 public typealias CFURL = URL
 public typealias CFDictionary = NSDictionary
 public final class CGImageSource {}
+public let kCGImageSourceShouldCacheImmediately: CFString = "kCGImageSourceShouldCacheImmediately" as NSString
 public func CGImageSourceCreateWithURL(_ url: CFURL, _ options: CFDictionary?) -> CGImageSource? { nil }
 public func CGImageSourceCreateImageAtIndex(_ isrc: CGImageSource, _ index: Int, _ options: CFDictionary?) -> CGImage? { nil }
 public final class CGImageDestination {}

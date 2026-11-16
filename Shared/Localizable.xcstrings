@@ -15086,6 +15086,24 @@
         }
       }
     },
+    "settings.figureFrames.title" : {
+      "comment" : "Beta builds only: the row that draws the figure's sitting down, resting and rising from drawn frames instead of the rig.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawn figure (beta)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐帧人物（测试）"
+          }
+        }
+      }
+    },
     "settings.hardwareChanges.add" : {
       "comment" : "换设备页的登记按钮",
       "extractionState" : "manual",

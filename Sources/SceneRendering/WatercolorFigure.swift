@@ -22,6 +22,10 @@ struct WatercolorFigure: View {
     /// Another body drawn in its own slots (the environment's `sceneFigureBody`), whose images its parts name
     /// (`PartPose.image`); nil, the reference figure.
     var figureBody: SceneFigureBody? = nil
+    /// A drawn frame drawn instead of the pose's parts (D-UI-21's prototype, `sceneFigureFrames`), or nil: the parts.
+    var drawnFrame: DrawnFigureFrame? = nil
+    /// The ground's slope under the figure (degrees, rising to the right): a drawn frame is turned to it about its anchor.
+    var slopeDegrees: Double = 0
 
     var body: some View {
         let bookScale: CGFloat = figureBody.map { CGFloat(FigureBodyFit.fit(of: $0.body).height) } ?? 1
@@ -33,8 +37,17 @@ struct WatercolorFigure: View {
         )
         let log: SceneFrameLog? = frameLog
         let time: Double? = frameTime
+        let drawn: DrawnFigureFrame? = drawnFrame
+        let placed: FigurePlacement = self.placement
+        let slope: Double = slopeDegrees
         let canvas = Canvas { context, _ in
-            FigureSignposts.draw { drawing.draw(in: &context) }
+            FigureSignposts.draw {
+                if let drawn {
+                    Self.draw(drawn, placement: placed, slopeDegrees: slope, in: &context)
+                } else {
+                    drawing.draw(in: &context)
+                }
+            }
             if let log, let time {
                 log.recordDraw(date: time)
             }
@@ -96,6 +109,21 @@ struct WatercolorFigure: View {
         }
         return images
     }()
+
+    /// A drawn frame (D-UI-21): its anchor, figure space's origin, on the placement's origin (the ground point the rig's pose is
+    /// placed from), at the figure's scale (the placement's points per unit over the frame's pixels per unit), turned about the
+    /// anchor to the ground's slope, as the ground shadow's sprite is turned; drawn with high-quality interpolation.
+    static func draw(_ frame: DrawnFigureFrame, placement: FigurePlacement, slopeDegrees: Double, in context: inout GraphicsContext) {
+        let scale: Double = frame.pixelsPerUnit > 0 ? placement.pointsPerUnit / frame.pixelsPerUnit : 0
+        guard scale.isFinite, scale > 0 else { return }
+        let slope: Double = slopeDegrees.isFinite ? slopeDegrees : 0
+        let image: Image = Image(decorative: frame.image, scale: 1).interpolation(.high).antialiased(true)
+        var drawn: GraphicsContext = context
+        drawn.translateBy(x: placement.origin.x, y: placement.origin.y)
+        drawn.rotate(by: .degrees(-slope))
+        drawn.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+        drawn.draw(image, in: frame.rect)
+    }
 
     /// The sketch's fade: drawn down to half the figure's height, then fading to a faint lower half (feet still on the line).
     @ViewBuilder

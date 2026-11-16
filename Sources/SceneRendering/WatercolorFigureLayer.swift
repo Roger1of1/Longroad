@@ -42,6 +42,8 @@ struct WatercolorFigureLayer: View {
     /// found draws as the reference.
     @Environment(\.sceneFigureBody) private var sceneFigureBody
     @Environment(\.displayScale) private var displayScale
+    /// The drawn figure (D-UI-21's prototype; the beta builds' setting): drawn frames where the bank has them (`drawnFrame`).
+    @Environment(\.sceneFigureFrames) private var figureFrames
 
     /// Another body to draw, when the environment names one that is whole.
     private var figureBody: SceneFigureBody? { sceneFigureBody.flatMap { $0.isComplete ? $0 : nil } }
@@ -53,9 +55,9 @@ struct WatercolorFigureLayer: View {
 
     var body: some View {
         if drivesLimbClock {
-            // The Metal path draws the reference's meshes only: another body stays on `Canvas`.
+            // The Metal path draws the reference's meshes only: another body stays on `Canvas`, and so does the drawn figure.
             if let metal = FigureMetalLayer(
-                renderer: figureBody == nil ? figureRenderer : .canvas, parameters: parameters, layout: layout, travel: travel,
+                renderer: figureBody == nil && !figureFrames ? figureRenderer : .canvas, parameters: parameters, layout: layout, travel: travel,
                 focusEnd: focusEnd, actions: figurePreview?.actions, silhouette: silhouette, poseSource: source, displayScale: displayScale,
                 postureFreezeAt: figurePreview?.postureFreezeAt, picture: figurePicture, fallback: { AnyView(canvasClock) }
             ) {
@@ -115,6 +117,19 @@ struct WatercolorFigureLayer: View {
         )
     }
 
+    /// The drawn frame (D-UI-21's prototype) to draw instead of the moving pose's parts just posed for `request`, or nil: only with
+    /// the drawn figure on (`sceneFigureFrames`), for the child (no other body), without the reading book (the bank has none), from
+    /// the child's bank when it can be read (`DrawnFrameBank.reference`; nil, the rig draws), when the pose source has a drawing for
+    /// this frame (`FigurePoseSource.drawnFrame(for:schedule:)`: the ground seat's clips) and it can be decoded. Its ground shadow
+    /// stays the rig's pose's (the pose is still made every frame).
+    private func drawnFrame(
+        for request: FigurePoseRequest, from source: any FigurePoseSource, style: WatercolorFigureStyle
+    ) -> DrawnFigureFrame? {
+        guard figureFrames, figureBody == nil, !style.holdsBook, let bank = DrawnFrameBank.reference,
+              let drawing = source.drawnFrame(for: request, schedule: bank.schedule) else { return nil }
+        return bank.frame(drawing)
+    }
+
     /// A walking segment's continuous position along the line (families with a ground line only).
     private func position(at date: Date) -> Double {
         guard layout.showsGround, let travel else { return parameters.position }
@@ -134,16 +149,20 @@ struct WatercolorFigureLayer: View {
         let pose: FigurePose = time == nil
             ? source.pose(for: poseRequest)
             : FigureSignposts.pose(parameters.posture.rawValue) { source.pose(for: poseRequest) }
+        let style = WatercolorFigureStyle(parameters: parameters)
+        let drawnImage: DrawnFigureFrame? = time == nil ? nil : drawnFrame(for: poseRequest, from: source, style: style)
         let drawn = WatercolorFigure(
             pose: pose,
-            style: WatercolorFigureStyle(parameters: parameters),
+            style: style,
             placement: placement.relative(to: box.origin),
             size: box.size,
             theme: theme,
             silhouette: silhouette,
             frameLog: time == nil || !logs ? nil : frameLog,
             frameTime: time,
-            figureBody: figureBody
+            figureBody: figureBody,
+            drawnFrame: drawnImage,
+            slopeDegrees: RigPoseSource.slopeDegrees(for: poseRequest)
         )
         // Always applied (white by day and in a sketch), so the figure's identity and its clock never change with the light.
         .colorMultiply(life.light.color)

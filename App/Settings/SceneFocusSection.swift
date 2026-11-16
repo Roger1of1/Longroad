@@ -32,6 +32,8 @@ struct SceneFocusSection: View {
         ) {
             // The beta builds' choice of Home, the picture or the classic page; nothing in the public build.
             SceneHome.settingsRow
+            // The beta builds' drawn figure (D-UI-21's prototype), on by default; nothing in the public build.
+            FigureFrames.settingsRow
             TickBoxRow(title: Text("settings.sceneFocus.bodyAge"), subtitle: Text("settings.sceneFocus.bodyAge.footer"), isOn: $model.showsBodyAge)
                 .accessibilityIdentifier(AccessibilityID.Settings.bodyAgeToggle)
             // 身体年龄关掉时首页本来就没有那一条，这一项只在开着时有意义。

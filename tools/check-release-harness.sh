@@ -36,6 +36,8 @@
 #      DVMotion               the UI tests' still motion (`DebugLaunchScreen.pinsMotion`, `-DVMotion off`;
 #                             docs/specs/notebook-motion.md): a shipping build that read it could have its ink, numbers and
 #                             cards stand still
+#      DVFigureFrames         DEBUG's drawn figure (`DebugLaunchScreen.figureFramesOn`, `-DVFigureFrames on`; D-UI-21's
+#                             prototype): a shipping build that read it could switch the drawn figure on in the public build
 #                             `BuildVariantGuardTests` fails when an app source reads a `DV…` launch argument not listed here
 #      AuditLabScreen, DebugScreen  the DEBUG-only screens (the audit lab, the developer's data page)
 #      LONGROAD-TEST-ONLY-FIGURE-BODY  the marker in every TEST-ONLY figure body's table (`App/Debug/FigureBodies/
@@ -53,6 +55,10 @@
 #                             the app and the widget read, all under `#if LONGROAD_FREE` (`App/Home/DrawnFigure.swift`,
 #                             `Widget/WidgetStoreAccess.swift`); found in Release, the public build would let a person draw an age
 #                             their days did not give
+#      FigureFramesSetting    the beta builds' drawn figure (D-UI-21's prototype, 16 November 2026): the app's
+#                             `FigureFramesSetting` / `FigureFramesRow` and the user-defaults key `LongroadFigureFrames` (its other
+#                             needle), under the purchase-free builds' flag (`App/Home/Scene/FigureFrames.swift`); found in Release,
+#                             the public build would carry a switch to AI-made frames that only the prototype has
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
 #    NSPrivacyAccessedAPITypes, every required-reason API category its executable references (Apple, "Describing use of required
@@ -79,9 +85,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFigureFrames)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview HomeStyleSetting LongroadHomeStyle)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview HomeStyleSetting LongroadHomeStyle FigureFramesSetting LongroadFigureFrames)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.

@@ -80,16 +80,50 @@ struct BuildVariantGuardTests {
     /// Since the daily age's phase 2 (11 November 2026) the beta builds' figure preview is compiled only under the flag, so the
     /// public Release build has none of it: the app's `DrawnFigure.swift` holds the whole preview, the widget reads its key in
     /// `WidgetStoreAccess`.
-    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure and HomeStyle, the widget only in WidgetStoreAccess")
+    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure, HomeStyle and FigureFrames, the widget only in WidgetStoreAccess")
     func freeFlagReadInOnePlacePerTarget() throws {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
         #expect(packages.isEmpty, "package code reads the build flag: \(packages)")
         let targets = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"])
             .filter { $0.source.contains(Self.freeFlag) }.map(\.path)
-        #expect(
-            Set(targets) == ["App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "App/Home/Scene/HomeStyle.swift", "Widget/WidgetStoreAccess.swift"],
-            "\(targets)"
+        let readers: Set<String> = [
+            "App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "App/Home/Scene/HomeStyle.swift", "App/Home/Scene/FigureFrames.swift",
+            "Widget/WidgetStoreAccess.swift",
+        ]
+        #expect(Set(targets) == readers, "\(targets)")
+    }
+
+    /// The beta builds' drawn figure (D-UI-21's prototype, 16 November 2026), gated as the choice of Home is: the public Release
+    /// build never draws it, so the setting, its row and its user-defaults key are compiled only under the flag, in one file, and
+    /// the release harness looks for both names in Release only; the DEBUG launch argument is a needle for every build.
+    @Test("The drawn figure's setting is compiled only under LONGROAD_FREE, in FigureFrames.swift, and the release harness looks for it in Release only")
+    func figureFramesAreBetaOnly() throws {
+        let script = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
         )
+        let lines = script.split(separator: "\n").map(String.init)
+        let releaseOnly = try #require(lines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
+        let needles = try #require(lines.first { $0.hasPrefix("NEEDLES=(") })
+        for token in ["FigureFramesSetting", "LongroadFigureFrames"] {
+            #expect(releaseOnly.contains(token), "\(token)")
+            #expect(!needles.contains(token), "Beta and Internal carry the setting on purpose: \(token) is not a needle for every build")
+        }
+        #expect(needles.contains("DVFigureFrames"), "DEBUG's launch argument is a needle for every build")
+        let tokens: [String] = ["FigureFramesSetting", "FigureFramesRow", "LongroadFigureFrames"]
+        var readers: Set<String> = []
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
+            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            for (index, line) in code.enumerated() where !line.hasPrefix("//") && !line.hasPrefix("///") && tokens.contains(where: { line.contains($0) }) {
+                readers.insert(file.path)
+                let opening = try #require(code[..<index].lastIndex { $0.hasPrefix("#if") }, "\(file.path):\(index + 1)")
+                #expect(code[opening] == "#if LONGROAD_FREE", "\(file.path):\(index + 1)")
+                #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(file.path):\(index + 1)")
+            }
+        }
+        #expect(readers == ["App/Home/Scene/FigureFrames.swift"], "\(readers.sorted())")
+        // Package code reads only the environment value the app sets; the app sets it only from `FigureFrames`.
+        let setters = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"]).filter { $0.source.contains("\\.sceneFigureFrames") }.map(\.path)
+        #expect(Set(setters) == ["App/Home/HomePage.swift", "App/Home/Scene/SceneHomePicture.swift"], "\(setters)")
     }
 
     /// The beta builds' choice of Home (product v3, 13 November 2026): the public Release build always draws the classic Home, so the

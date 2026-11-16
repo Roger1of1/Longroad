@@ -234,6 +234,16 @@ final class RigPoseSource: FigurePoseSource {
         }
     }
 
+    /// The drawn frame to show instead of the parts of the moving frame just drawn for `request` (D-UI-21's prototype, 16 November
+    /// 2026): while that frame was a posture's stage (or a DEBUG preview's) drawn on its own, never in a posture change's blend, the
+    /// drawing its playhead (`FigureFramePlayhead`, one per stage, `Staged.drawing(_:)`) gives for what the stage is doing at its
+    /// last tick; nil otherwise, and for another body than the reference (the bank is the child's). Asked only by the drawn
+    /// figure's switch (`sceneFigureFrames`): with it off nothing here runs, and nothing it does changes a pose.
+    func drawnFrame(for request: FigurePoseRequest, schedule: FigureFrameSchedule) -> FigureFrameSchedule.Drawing? {
+        guard body.isReference, let time = request.time, time.isFinite else { return nil }
+        return withCaches(for: request.picture) { c -> FigureFrameSchedule.Drawing? in c.drawing(at: time, schedule: schedule) }
+    }
+
     /// Whether the moving pose just drawn for `request` stays as it is while the request does: the drawn pose, or a posture's
     /// clips stopped by `FigurePoseRequest.postureFreezeAt` (DEBUG: UI tests), with no posture change under way; or a DEBUG
     /// preview's actions stopped at their `freezeAt`. The clock then holds the frame (`SceneAnimationHold`), and the Metal path's
@@ -425,6 +435,10 @@ final class RigPoseSource: FigurePoseSource {
         /// just came into sight, `walking` for the stage that takes over from the walk) and `stageIndex` reads it when it makes a
         /// stage; the stages already made keep going whatever it says.
         var entry: FigureActionStage.Entry = .fresh
+        /// The stage whose own frame was drawn last (`stageFrame`), and the time it was drawn for: the drawn frames
+        /// (`drawing(at:schedule:)`) follow that stage, and only on that frame. A posture change's blend draws skeletons
+        /// (`frame(_:at:)`), never this.
+        var lastStageFrame: (actions: FigureActions, time: Double)?
 
         /// The walk the caches' body walks: what its run slows to before another posture and starts from after one.
         var walkGait: WalkGait { body.isReference ? RigPoseSource.walkGait : body.gait }
@@ -871,8 +885,17 @@ final class RigPoseSource: FigurePoseSource {
             for cue in taken { stages[index].cue(cue) }
             cues.removeAll { taken.contains($0.cue) }
             let pose: Frame = Frame.of(&stages[index], at: time)
+            lastStageFrame = (stages[index].actions, time)
             useStage(at: index)
             return pose
+        }
+
+        /// The drawn frame for the frame drawn at `time` (`RigPoseSource.drawnFrame(for:schedule:)`): the playhead of the stage
+        /// drawn on its own then, advanced to what that stage is doing; nil when the frame was not such a stage's.
+        mutating func drawing(at time: Double, schedule: FigureFrameSchedule) -> FigureFrameSchedule.Drawing? {
+            guard let last = lastStageFrame, last.time == time,
+                  let index = stages.firstIndex(where: { $0.actions == last.actions }) else { return nil }
+            return stages[index].drawing(schedule)
         }
 
         /// Finds the trigger table's cues in a moving request. A session's end that the walk stretches for (`walkStretches`) is
@@ -1225,6 +1248,8 @@ final class RigPoseSource: FigurePoseSource {
         private var latest: (time: Double, pose: FigurePose)?
         /// The latest mesh frame (the Metal path), kept as `latest` is.
         private var latestMesh: (time: Double, frame: FigureMeshFrame)?
+        /// Which drawn frame this stage shows (D-UI-21), followed tick by tick when the drawn figure is asked for.
+        private var playhead = FigureFramePlayhead()
 
         /// Starting at `firstTime`, with the bundled clips and state table, on `body`.
         init(parameters: WalkParameters, actions: FigureActions, firstTime: Double, body: FigureBody = .reference,
@@ -1264,6 +1289,11 @@ final class RigPoseSource: FigurePoseSource {
         /// The posture program: ends the posture.
         mutating func leave() {
             stage.leave()
+        }
+
+        /// The drawn frame for what the stage is doing at its last tick (`FigureFramePlayhead.advance(stage:schedule:)`), or nil.
+        mutating func drawing(_ schedule: FigureFrameSchedule) -> FigureFrameSchedule.Drawing? {
+            playhead.advance(stage: stage, schedule: schedule)
         }
 
         /// The posture program: once left, stands a beat and steps off into the walk (`FigureActionStage.stepOff()`).

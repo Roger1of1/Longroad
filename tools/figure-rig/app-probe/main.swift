@@ -582,6 +582,7 @@ func checkPostures() {
     checkStanding()
     checkGroundSit()
     checkCalm()
+    checkDrawnFrames()
 
     // The stretch's hand-over found ahead (off the main thread in the app) gives the same frames as one found on its first frame.
     let walk = RigPoseSource.parameters(for: request(sceneParameters(), time: t0)), clip = FigureActionClips.stretch!
@@ -2762,6 +2763,52 @@ func playCalm(_ source: RigPoseSource, _ script: [(Posture?, Double)], slope: Sl
 /// Roger, 13 November 2026 ("走着走着突然蹲下来，就是非常不自然"): the figure never sits down from a stride (the stride finishes, slows and
 /// stops on a planted foot, the figure stands a beat, then lowers itself); rises, stands a beat and steps off instead of a blend
 /// from the seat into mid-stride; and a posture change nobody watched (a cold launch, the picture out of sight) is not acted out.
+/// The drawn figure (D-UI-21's prototype, SceneRendering 3.23.0): the child's bank as the app bundles it
+/// (`Sources/SceneRendering/Resources/DrawnFrames/reference/`), followed by Release's pose source through a walk that sits down to
+/// rest and walks on (`RigPoseSource.drawnFrame(for:schedule:)`): no drawing while the walk's rig or a blend draws, the lowering, the
+/// rest and the rise in order while the stage draws them alone, no drawing shown for fewer frames than its hold, and the poses frame
+/// for frame the same whether the drawn frames are asked for or not (the switch off changes nothing).
+func checkDrawnFrames() {
+    let path = "Sources/SceneRendering/Resources/DrawnFrames/reference/drawn-reference.json"
+    guard let data = FileManager.default.contents(atPath: path), let bank = try? FigureFrameBank(json: data) else {
+        expect(false, "drawn frames: the bundled bank reads (\(path))")
+        return
+    }
+    let schedule = FigureFrameSchedule(bank: bank)
+    let t0 = 4_000.0, fps = 30.0
+    for slope in [SlopeTier.flat, .steep] {
+        let asked = RigPoseSource(triggers: FigurePoseSources.triggers), plain = RigPoseSource(triggers: FigurePoseSources.triggers)
+        var shown: [FigureFrameSchedule.Drawing?] = []
+        var same = true
+        var k = 0
+        for (posture, seconds) in [(Posture.walking, 2.0), (.resting, 30.0), (.walking, 8.0)] {
+            for _ in 0..<Int(seconds * fps) {
+                let r = request(sceneParameters(slope: slope, posture: posture), time: t0 + Double(k) / fps)
+                let pose = asked.pose(for: r)
+                shown.append(asked.drawnFrame(for: r, schedule: schedule))
+                same = same && pose == plain.pose(for: r)
+                k += 1
+            }
+        }
+        let label = "drawn frames on \(slope.rawValue)"
+        expect(same, "\(label): the poses are the same whether the drawn frames are asked for or not")
+        expect(shown.prefix(Int(2 * fps)).allSatisfy { $0 == nil }, "\(label): none while the figure walks")
+        expect(shown.suffix(Int(2 * fps)).allSatisfy { $0 == nil }, "\(label): none once it walks on")
+        var order: [Int] = []
+        for c in shown.compactMap({ $0?.clip }) where order.last != c { order.append(c) }
+        expect(order == [0, 1, 2], "\(label): the lowering, the rest, the rise (\(order))")
+        var runs: [(drawing: FigureFrameSchedule.Drawing?, count: Int)] = []
+        for d in shown {
+            if let last = runs.last, last.drawing == d { runs[runs.count - 1].count += 1 } else { runs.append((d, 1)) }
+        }
+        let short = runs.filter { run in run.drawing.map { run.count < schedule.minimumFrames(of: $0) } ?? false }
+        expect(short.isEmpty, "\(label): no drawing held under its hold (\(short.map { "\($0.drawing!) \($0.count)" }))")
+        let first: Int = shown.firstIndex { $0 != nil } ?? -1, last: Int = shown.lastIndex { $0 != nil } ?? -1
+        print(String(format: "%@: drawn from %.2f s to %.2f s, %d drawings shown", label, Double(first) / fps, Double(last) / fps,
+                     runs.filter { $0.drawing != nil }.count))
+    }
+}
+
 func checkCalm() {
     let t0 = 2_000.0, fps = 30.0
     var walkStep = 0.0

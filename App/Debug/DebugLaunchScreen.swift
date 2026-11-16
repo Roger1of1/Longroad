@@ -270,6 +270,20 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
+    /// `-DVFigureFrames on` (DEBUG only, 16 November 2026): Home's figure is drawn from the child's drawn frames where the bank has
+    /// them (`FigureFrames`, SceneRendering's `sceneFigureFrames`; D-UI-21's prototype). Off by default, so every existing UI test and
+    /// screenshot draws the rig's figure. With `-DVFigureClip sit_ground_down` the figure sits down, rests and rises again and again,
+    /// whatever the posture (the quickest way to watch the drawn seat):
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVFigureFrames on -DVFigureClip sit_ground_down
+    static var figureFramesOn: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "DVFigureFrames") == "on"
+        #else
+        false
+        #endif
+    }
+
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {
         #if DEBUG

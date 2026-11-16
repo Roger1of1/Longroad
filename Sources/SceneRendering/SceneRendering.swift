@@ -277,6 +277,19 @@ import SwiftUI
 /// between picks are as they were. The stretch stays as the cue of a focus session's end; the long-seat cue plays `seat_deep_breath`.
 /// The engine's posture, `PostureMapper` and the frame-rate constants are untouched. `release-poses` moves for the postures of clips
 /// (their first frames and picks); the walk, the run, the stretch at a focus session's end and the widgets' stills do not.
+///
+/// 3.23.0 (16 November 2026, `claude/v3-figure-frames-app`; D-UI-21, Roger: "做出一个最小的粒子…推到 test flight，我通过手机来实测"):
+/// **the drawn figure, a prototype behind a switch**. With the environment's `sceneFigureFrames` on (the app's beta builds' "Drawn
+/// figure (beta)", on by default in Beta and Internal; Release has no such setting and never sets it), while the child's stage
+/// plays the ground seat's clips (`sit_ground_down`, the resting hold `sit_ground_idle`, `sit_ground_up`), the moving figure is
+/// drawn from the child's bank of drawn frames (`Resources/DrawnFrames/reference/`, written by
+/// tools/figure-frames/pack/pack_bank.py; the nine AI key drawings of 16 November 2026, pose to pose) instead of the rig's parts:
+/// the drawing the stage's playhead gives (FigureRig's `FigureFrameSchedule`, `FigureFramePlayhead`: held, never blended, every
+/// hand-over on a drawing boundary) is drawn with its anchor on the figure's ground point, at the figure's scale, turned to the
+/// slope (`WatercolorFigure.draw(_:placement:slopeDegrees:in:)`); the ground shadow is the rig's pose's. The rig still decides
+/// when (posture, bridging, beats); a blend, the walk, another body, the reading book and every still stay the rig's. Drawings
+/// are decoded on demand, a few kept (`DrawnFrameBank`); a bank that cannot be read leaves the rig drawing. With the switch off
+/// nothing is drawn differently: `release-poses` unchanged, no pose, frame-rate constant or widget touched.
 public enum SceneRendering {
-    public static let version = "3.22.0"
+    public static let version = "3.23.0"
 }

@@ -74,10 +74,16 @@ protocol FigurePoseSource: Sendable {
     /// time while the request stays the same apart from its time. If so, the clock may stop asking until the request changes
     /// (`SceneAnimationHold`). The default is false: the clock asks every frame.
     func isSettled(_ request: FigurePoseRequest) -> Bool
+
+    /// The drawn frame (D-UI-21) to show instead of the parts of the pose just drawn for `request` (a moving request, asked for
+    /// with `pose(for:)` first), from the bank `schedule` reads, or nil: the parts are drawn. The default is nil.
+    func drawnFrame(for request: FigurePoseRequest, schedule: FigureFrameSchedule) -> FigureFrameSchedule.Drawing?
 }
 
 extension FigurePoseSource {
     func isSettled(_ request: FigurePoseRequest) -> Bool { false }
+
+    func drawnFrame(for request: FigurePoseRequest, schedule: FigureFrameSchedule) -> FigureFrameSchedule.Drawing? { nil }
 }
 
 /// The pose source every watercolor figure draws with: the skeleton's walk (28 October 2026) and run (9 November 2026), the
