@@ -2,7 +2,7 @@
 """A generated video (or a folder of stills) of one clip of the figure's action becomes clean, registered frames.
 
     python3 -I tools/figure-frames/ingest/ingest.py --kit KIT_DIR --clip down|rest|up --out OUT_DIR \\
-        (--video GEN.mp4 | --stills DIR) [--background white|green] [--fps 12] [--start 0] [--offset 0] \\
+        (--video GEN.mp4 | --stills DIR) [--background white|blue|green] [--key R,G,B] [--fps 12] [--start 0] [--offset 0] \\
         [--scale-from OTHER/clip.json] [--feather 0.5] [--grow 0] [--stand-in]
 
 Steps (it never invents or repaints a pixel: it only cuts, scales by one factor for the whole clip, and moves):
@@ -179,7 +179,8 @@ def main() -> int:
     src = parser.add_mutually_exclusive_group(required=True)
     src.add_argument("--video", type=Path)
     src.add_argument("--stills", type=Path)
-    parser.add_argument("--background", choices=["white", "green"], default="white")
+    parser.add_argument("--background", choices=["white", "blue", "green"], default="white")
+    parser.add_argument("--key", help="R,G,B of a blue or green key; default: each frame's border median")
     parser.add_argument("--fps", type=float, default=12.0)
     parser.add_argument("--start", type=float, default=0.0, help="seconds of the source skipped before frame 0")
     parser.add_argument("--frames", type=int, help="at most this many frames")
@@ -213,7 +214,8 @@ def main() -> int:
     # 2. matte
     mattes, reports = [], []
     for rgb in frames:
-        a, report = matting.matte(rgb, background=args.background, feather=args.feather, grow=args.grow)
+        a, report = matting.matte(rgb, background=args.background, feather=args.feather, grow=args.grow,
+                                  key=tuple(int(v) for v in args.key.split(",")) if args.key else None)
         mattes.append(np.clip(np.round(a * 255), 0, 255).astype(np.uint8))
         reports.append(report)
     params = reports[0]["params"]

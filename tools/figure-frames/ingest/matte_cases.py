@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""The matte measured on the stand-in hard cases (standin.py hard), against their true alpha.
+"""The matte measured on the stand-in hard cases (standin.py hard), against the figure as drawn (its alpha and colours).
 
     python3 -I tools/figure-frames/ingest/matte_cases.py HARD_DIR [OUT.json] [--sheet OUT.png]
 
 Per case: the silhouette's overlap with the truth (IoU of alpha > 0.5), the alpha's mean error in the edge band, what the
-matte lost inside the figure (true figure pixels it made background) and kept outside it (background it kept), the edge
-colours' fringe (how much lighter, or greener, the kept edge pixels are than the truth's), and for the named parts (the pale
-skin, the shoes) how much of the part survived. The sheet shows each case at 4x round its hardest place.
+matte lost inside the figure (true figure pixels it made background) and kept outside it (background it kept), the rim's
+colour against the figure as drawn (CIEDE2000, and how far it moved toward blue or green: Lab b and a; overall and on the
+yellow coat's rim, where a blue cast must not survive), and for the named parts (the pale skin, the shoes) how much of the
+part survived. The background is taken from the case's name (blue-*, green*, else white). The sheet shows each case at 4x round its hardest place.
 """
 from __future__ import annotations
 
@@ -28,8 +29,9 @@ FONT = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
 
 def evaluate(case_dir: Path, name: str):
     rgb = np.asarray(Image.open(case_dir / f"{name}.png").convert("RGB"))
-    truth = np.asarray(Image.open(case_dir / f"{name}-truth.png"), np.float32) / 255
-    background = "green" if name == "green" else "white"
+    drawn = fflib.rgba_array(Image.open(case_dir / f"{name}-truth.png"))     # the figure as drawn (RGBA)
+    truth = drawn[..., 3]
+    background = "blue" if name.startswith("blue") else "green" if name.startswith("green") else "white"
     out, report = matte.matte(rgb, background=background)
     a = out[..., 3]
     t = truth > 0.5
@@ -45,11 +47,25 @@ def evaluate(case_dir: Path, name: str):
                shadowPixelsCut=report.get("shadowPixels"), removedPieces=report.get("removedPieceCount"))
     # fringe: kept edge pixels' colour against the truth's colour there (the render's own colour at that pixel)
     src = rgb.astype(np.float32) / 255
-    ring = (a > 0.05) & (a < 0.95)
+    # the kept figure's outer rim: semi-transparent pixels and the outer 2 px of the solid ones, where the figure was drawn
+    ring = ((a > 0.05) & (a < 0.95)) | (m & ~fflib.erode(m, 2))
+    ring &= truth > 0.3
     if ring.any():
-        lum = out[..., :3] @ np.array([0.299, 0.587, 0.114], np.float32)
-        res["edgeLuma"] = round(float(lum[ring].mean()), 4)
-        res["edgeGreenExcess"] = round(float((out[..., 1] - np.maximum(out[..., 0], out[..., 2]))[ring].clip(0).mean()), 4)
+        lab_out = fflib.srgb_to_lab(out[..., :3][ring].astype(np.float64))
+        lab_true = fflib.srgb_to_lab(drawn[..., :3][ring].astype(np.float64))
+        de = fflib.delta_e2000(lab_out, lab_true)
+        res["edgeColourError"] = round(float(np.median(de)), 2)
+        res["edgeColourErrorP90"] = round(float(np.percentile(de, 90)), 2)
+        # the key's colour left on the rim: how far the rim moved toward blue (Lab b down) or green (Lab a down)
+        res["edgeBlueShift"] = round(float(np.mean(lab_out[:, 2] - lab_true[:, 2])), 2)
+        res["edgeGreenShift"] = round(float(np.mean(lab_out[:, 1] - lab_true[:, 1])), 2)
+        coat = (drawn[..., 0] > 0.75) & (drawn[..., 1] > 0.6) & (drawn[..., 2] < 0.6)      # yellow: the coat
+        yr = ring & coat
+        if yr.any():
+            ly = fflib.srgb_to_lab(out[..., :3][yr].astype(np.float64))
+            lt = fflib.srgb_to_lab(drawn[..., :3][yr].astype(np.float64))
+            res["coatRimColourError"] = round(float(np.median(fflib.delta_e2000(ly, lt))), 2)
+            res["coatRimBlueShift"] = round(float(np.mean(ly[:, 2] - lt[:, 2])), 2)
     for part in ("skin", "shoes"):
         if (case_dir / f"{name}-{part}.npy").exists():
             pm = np.load(case_dir / f"{name}-{part}.npy")

@@ -50,6 +50,8 @@ THRESHOLDS = dict(
     wobble=0.03,            # above (3 % frame to frame): the figure breathes in size
     contact_pt=2.0,         # above (points on the phone, either way): off the ground
     edge_width=2.0,         # above (px at 2 px per point; the stand-in's is about 1.5): a soft, dirty edge
+    edge_width_keyed=2.4,   # the same on a blue or green key: a video's colour is at half resolution, so a keyed edge is
+                            # softer (the blue stand-in: about 2.0)
 )
 GARMENTS = dict(
     coat=("torso", "uarm_near", "farm_near", "uarm_far", "farm_far"),
@@ -251,6 +253,8 @@ def measure_clip(clip_dir: Path, kit_dir: Path, offsets: int = 6) -> dict:
             f["contactVsBlockingPt"] = round(f["contactPt"] - f["blockingContactPt"], 2)
 
     T = THRESHOLDS
+    keyed = clip["matte"]["params"].get("background") in ("blue", "green")
+    edge_limit = T["edge_width_keyed"] if keyed else T["edge_width"]
     for f in frames:
         flags = []
         if f.get("iou") is not None and f["iou"] < T["pose_iou"]:
@@ -263,7 +267,7 @@ def measure_clip(clip_dir: Path, kit_dir: Path, offsets: int = 6) -> dict:
             flags.append("wobble")
         if abs(f.get("contactVsBlockingPt") or 0) > T["contact_pt"]:
             flags.append("contact")
-        if (f.get("edgeWidth") or 0) > T["edge_width"]:
+        if (f.get("edgeWidth") or 0) > edge_limit:
             flags.append("edges")
         f["flags"] = flags
 
@@ -312,7 +316,7 @@ def measure_clip(clip_dir: Path, kit_dir: Path, offsets: int = 6) -> dict:
         drift=f"脸部逐帧变化：{words_drift(summary['driftMedian'] or 0)}",
         wobble=f"大小忽大忽小：{'小' if (summary['areaWobbleMedian'] or 0) < 0.01 else '稍有' if (summary['areaWobbleMedian'] or 0) < 0.03 else '明显'}",
         contact=f"脚或坐处离地：{abs(summary['contactVsBlockingMedianPt'] or 0):.1f} 点（最差 {summary['contactWorstPt']:.1f} 点）",
-        edges=f"边缘干净度：{'干净' if (summary['edgeWidthMedian'] or 0) < 1.75 else '略软' if (summary['edgeWidthMedian'] or 0) < THRESHOLDS['edge_width'] else '发虚'}",
+        edges=f"边缘干净度：{'干净' if (summary['edgeWidthMedian'] or 0) < edge_limit - 0.25 else '略软' if (summary['edgeWidthMedian'] or 0) < edge_limit else '发虚'}",
         timing="节奏与底稿对齐" if best == 0 else f"比底稿{'晚' if best > 0 else '早'} {abs(best)} 帧",
         flagged=f"有问题的帧：{len(summary['flagged'])} / {len(frames)}",
     )

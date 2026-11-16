@@ -12,8 +12,12 @@ model's loop will be). `--bad` also writes `standin-down-bad.mp4` with deliberat
 the coat recoloured (a greener, paler yellow), frames 30-31 shifted 4 % of the height to the right and down, frames 42-43
 blurred.
 
-`hard` writes still cases with their true alpha (`*-truth.png`) for matte.py: pale skin on white, the green background with
-spill and a green shadow, a dark shadow touching grey shoes, a seated figure's shadow under the seat.
+`--background blue|green` writes the clips on the operator's flat blue (#1040FF) or green instead of the paper
+(`standin-<clip>-blue.mp4`), with the key's darker shadow.
+
+`hard` writes still cases with the figure as drawn (`*-truth.png`, RGBA) for matte_cases.py: pale skin on white, a dark
+shadow touching grey shoes, a seated figure's shadow under the seat; green and blue with spill and the key's shadow; blue
+with a blue cast painted on the figure's outer rim; pale skin and a shadow under the shoes on blue.
 """
 from __future__ import annotations
 
@@ -39,6 +43,8 @@ PAPER = (247, 245, 240)
 LABEL = "占位：还不是 AI 画的"
 FONT = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
 REST_SECONDS = 5.0
+BLUE = (0x10, 0x40, 0xFF)    # the operator's prompt colour for the generations' background
+GREEN = (0x00, 0xB1, 0x40)
 SKIN = ("face", "hand_near", "hand_far", "neck")
 SHOES = ("shoe_near", "shoe_far")
 COAT = ("torso", "uarm_near", "farm_near", "uarm_far", "farm_far")
@@ -119,6 +125,9 @@ def command_video(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     ground = paper()
+    if args.background != "white":
+        key = np.array(BLUE if args.background == "blue" else GREEN, np.float32) / 255
+        ground = key[None, None, :] * (0.97 + 0.03 * (ground - ground.mean()) / 0.01)
     rng = np.random.default_rng(11)
     clips = args.clips.split(",")
     made = {}
@@ -151,7 +160,7 @@ def command_video(args) -> int:
                 frame = fflib.to_image(img).convert("RGBA")
                 watermark(frame)
                 fflib.save_png(frame.convert("RGB"), tmp / f"{k:04d}.png", level=1)
-            name = f"standin-{clip}.mp4"
+            name = f"standin-{clip}{'' if args.background == 'white' else '-' + args.background}.mp4"
             fflib.write_video(tmp, "%04d.png", FPS, out / name)
         made[clip] = dict(file=name, frames=n, seconds=round(n / FPS, 4), blockingStart=round(t0, 4))
         print(f"stand-in {clip}: {n} frames at {FPS} fps -> {out / name}")
@@ -159,7 +168,7 @@ def command_video(args) -> int:
         standIn=True, label=LABEL,
         note="STAND-IN, not AI-made: the rig's own figure on white paper with a soft shadow, grain, a watermark, made 6 % "
              "larger and shifted, one-pixel jitter. Written by tools/figure-frames/ingest/standin.py.",
-        size=[SIZE, SIZE], fps=FPS, grow=GROW, shift=list(SHIFT), kit=str(Path(args.kit).name),
+        size=[SIZE, SIZE], fps=FPS, background=args.background, grow=GROW, shift=list(SHIFT), kit=str(Path(args.kit).name),
         faults=dict(recoloured=[18, 19], shifted=[30, 31], blurred=[42, 43]) if args.bad else None,
         clips=made), out / "standin.json")
     return 0
@@ -182,8 +191,24 @@ def command_hard(args) -> int:
         frame = fflib.to_image(img).convert("RGBA")
         watermark(frame)
         fflib.save_png(frame.convert("RGB"), out / f"{name}.png")
-        fflib.save_png(fig.getchannel("A"), out / f"{name}-truth.png")
+        fflib.save_png(fig, out / f"{name}-truth.png")           # the figure as drawn: its alpha and its own colours
         cases[name] = notes
+
+    def keyed(name, fig, key_rgb, shadow, notes, spill=0.25, cast=0.0):
+        """The figure on a flat key colour with faint paper texture, the key's darker shadow, its outer edge pixels mixed
+        with the key (spill), and with `cast` its opaque outer rim (2 px) tinted with the key as a model may paint it."""
+        key = np.array(key_rgb, np.float32) / 255
+        base = key[None, None, :] * (0.97 + 0.03 * (ground - ground.mean()) / 0.01)
+        f = fflib.rgba_array(fig)
+        a = f[..., 3:]
+        outside = fflib.dilate(fflib.flood(a[..., 0] < 0.02, fflib.border(a.shape[:2])), 2)[..., None]
+        edge = (a > 0) & (a < 1) & outside
+        colour = f[..., :3] * (1 - spill * edge) + key * spill * edge
+        if cast:
+            rim = (fflib.dilate(fflib.flood(a[..., 0] < 0.5, fflib.border(a.shape[:2])), 2)[..., None] & (a >= 1))
+            colour = colour * (1 - cast * rim) + key * cast * rim
+        img = np.clip(base * shadow[..., None], 0, 1) * (1 - a) + colour * a
+        save(name, img, fig, notes)
 
     ground = paper(3)
     for name, t in (("stand", t_stand), ("sit", t_sit)):
@@ -201,6 +226,8 @@ def command_hard(args) -> int:
                 m = (skin * light)[..., None]
                 f[..., :3] = f[..., :3] * (1 - m) + pale * m
                 pale_fig = fflib.to_image(f)
+                if outline:
+                    pale_fig_kept = pale_fig
                 save(case, compose(pale_fig, ground, soft_shadow(fx, origin[1] + 2, fw * 1.1, 0.18)), pale_fig,
                      f"skin (face, hands, neck) {round((1 - share) * 100)} % of the way to white, "
                      + ("the dark outline kept" if outline else "the outline paled too"))
@@ -211,17 +238,21 @@ def command_hard(args) -> int:
             np.save(out / "shadow-on-shoes-shoes.npy", (shoes > 0.5))
             np.save(out / "pale-skin-skin.npy", (skin > 0.5))
             np.save(out / "pale-skin-no-outline-skin.npy", (skin > 0.5))
-            # green: the figure on #00B140, its edge pixels mixed with the green (spill), a darker green shadow
-            key = np.array([0x00, 0xB1, 0x40], np.float32) / 255
-            gbase = np.ones((SIZE, SIZE, 3), np.float32) * key * (0.97 + 0.03 * (ground - ground.mean()) / 0.01)
-            gshadow = soft_shadow(fx, origin[1] + 2, fw * 1.1, 0.35)
-            f = fflib.rgba_array(fig)
-            a = f[..., 3:]
-            outside = fflib.dilate(fflib.flood(a[..., 0] < 0.02, fflib.border(a.shape[:2])), 2)[..., None]
-            edge = (a > 0) & (a < 1) & outside
-            spill = f[..., :3] * (1 - 0.25 * edge) + key * 0.25 * edge
-            img = gbase * gshadow[..., None] * (1 - a) + spill * a
-            save("green", img, fig, "the figure on #00B140 with a darker green shadow; edge pixels 25 % green (spill)")
+            # keyed backgrounds: green (#00B140) and the operator's blue (#1040FF), each with its darker shadow and spill
+            keyed("green", fig, GREEN, soft_shadow(fx, origin[1] + 2, fw * 1.1, 0.35),
+                  "the figure on #00B140 with a darker green shadow; edge pixels 25 % green (spill)")
+            keyed("blue", fig, BLUE, soft_shadow(fx, origin[1] + 2, fw * 1.1, 0.35),
+                  "the figure on #1040FF with paper texture, a darker blue shadow; edge pixels 25 % blue (spill)")
+            keyed("blue-cast", fig, BLUE, soft_shadow(fx, origin[1] + 2, fw * 1.1, 0.35),
+                  "as blue, and the opaque outer 2 px of the figure (the coat's edge among them) tinted 30 % blue",
+                  cast=0.3)
+            keyed("blue-pale-skin", pale_fig_kept, BLUE, soft_shadow(fx, origin[1] + 2, fw * 1.1, 0.35),
+                  "skin 60 % of the way to white (outline kept) on #1040FF with spill")
+            keyed("blue-shadow-on-shoes", fig, BLUE, soft_shadow(fx, origin[1] - 6, fw * 1.6, 0.42, depth=0.22),
+                  "a dark (42 %) blue shadow running under and round the grey shoes, on #1040FF")
+            for case in ("blue-pale-skin",):
+                np.save(out / f"{case}-skin.npy", (skin > 0.5))
+            np.save(out / "blue-shadow-on-shoes-shoes.npy", (shoes > 0.5))
         else:
             save("sit-shadow", compose(fig, ground, soft_shadow(fx - 10, origin[1] + 1, fw * 1.15, 0.30)), fig,
                  "the seated figure with a 30 % shadow under the seat and feet")
@@ -239,6 +270,8 @@ def main() -> int:
     v.add_argument("out", type=Path)
     v.add_argument("--clips", default="down,rest,up")
     v.add_argument("--bad", action="store_true")
+    v.add_argument("--background", choices=["white", "blue", "green"], default="white",
+                   help="the paper, or the operator's flat blue (#1040FF) or green (#00B140) with faint texture")
     v.add_argument("--seconds", type=float, help="at most this long a clip (the self-test's short stand-in)")
     h = sub.add_parser("hard")
     h.add_argument("poses", type=Path)

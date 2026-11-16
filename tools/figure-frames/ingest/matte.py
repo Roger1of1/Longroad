@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
-"""The matte: a figure on a plain white (or flat green) background becomes the figure with a soft, clean alpha.
+"""The matte: a figure on a plain white (or a flat blue or green) background becomes the figure with a soft, clean alpha.
 
-    python3 -I tools/figure-frames/ingest/matte.py IN.png OUT.png [--background white|green] [--feather 0.5] [--grow 0]
+    python3 -I tools/figure-frames/ingest/matte.py IN.png OUT.png [--background white|blue|green] [--key R,G,B] \
+        [--feather 0.5] [--grow 0]
 
 (a module for ingest.py; the command mattes one still, for looking at a case). It only ever cuts: every colour it keeps is
 the image's own, except where an edge pixel's colour is unmixed from the background it was blended with (a pixel that is
 40 % white paper and 60 % coat keeps the coat's 60 %). Steps:
 
-1. The background's colour from the image border (median) and its grain (median absolute deviation).
+1. The background's colour from the image border (median) and its grain (median absolute deviation). For a keyed
+   background (blue or green) that sampled colour is the key, so whatever blue or green the model really painted is keyed
+   (`--key` overrides it).
 2. The background region: pixels connected to the border whose distance to the background colour is within the tolerance
-   (white: RGB distance; green: chromaticity distance, so a darker green shadow is background too). Whites inside the
-   figure (the eye's highlight, pale skin enclosed by the outline) are not connected to the border and stay.
+   (white: RGB distance; blue and green: chromaticity distance, so a darker shadow of the key colour is background too).
+   Whites inside the figure (the eye's highlight, pale skin enclosed by the outline) are not connected to the border and stay.
 3. White only: a soft grey shadow under the feet joins the background where it is grey (low chroma), lighter than the
    outline, smooth, and within a band above the lowest point of the figure.
 4. A thin ground line (long horizontal runs no thicker than a few pixels) is cut away; pixels where it runs under a shoe stay.
 5. A trimap round the edge (2 px either side); in it alpha is the projection of the pixel between the local background
    colour and the nearest inside colour. Feather (Gaussian, px) and grow (px, fractional, negative shrinks) act on that alpha.
-6. Colours of edge pixels unmixed from the local background (no white or green fringe); green: despill (G no higher than the
-   larger of R and B) near the edge.
+6. Colours of edge pixels unmixed from the local background (no white, blue or green fringe); keyed: despill near the
+   edge (the key's strongest channel no higher than the larger of the other two: B for blue, G for green).
 7. Only the figure's own pieces stay: the largest connected piece and pieces close to it (a scarf's tip); a watermark in a
    corner, specks and stray marks go.
 """
@@ -37,8 +40,9 @@ import fflib  # noqa: E402
 DEFAULTS = dict(
     background="white",
     tolerance=0.06,          # white: RGB distance to the background colour (0..1 per channel, Euclidean / sqrt 3)
-    green_tolerance=0.10,    # green: chromaticity distance (r, g, b sum to 1)
-    green_min_luma=0.08,     # chromaticity is noise below this luma: such pixels are never background
+    key=None,                # blue or green: the key colour (R, G, B 0..255); None samples it from the border
+    key_tolerance=0.10,      # blue or green: chromaticity distance (r, g, b sum to 1)
+    key_min_luma=0.08,       # chromaticity is noise below this luma: such pixels are never background
     shadow=True,             # white: a soft grey shadow under the feet becomes background
     shadow_chroma=9.0,       # Lab chroma below which a pixel can be shadow
     shadow_min_l=55.0,       # Lab L above which a pixel can be shadow (the outline is darker)
@@ -48,6 +52,8 @@ DEFAULTS = dict(
     line_share=0.25,         # of the width: a row with that many thin pixels is a line's row
     hole_min_area=0.002,     # white: of the figure's area, the smallest enclosed piece that can be a hole
     hole_delta_e=2.0,        # white: a hole's mean colour within this CIEDE2000 of the paper's (pale skin is about 5)
+    cast_depth=3,            # blue or green: px of the opaque rim where a painted cast of the key is taken out
+    cast_residual=0.08,      # blue or green: how close to the inside-to-key line a rim colour must lie to count as cast
     band=2,                  # px either side of the background's edge where alpha is estimated
     feather=0.5,             # px (Gaussian sigma on alpha)
     grow=0.0,                # px (edge moved outward; negative inward)
@@ -109,21 +115,23 @@ def matte(rgb: np.ndarray, **params) -> tuple[np.ndarray, dict]:
     h, w, _ = img.shape
     edge = fflib.border((h, w))
     bg_colour = np.median(img[edge], axis=0)
-    green = p["background"] == "green"
-    if green:
+    keyed = p["background"] in ("blue", "green")
+    if keyed:
+        if p["key"] is not None:
+            bg_colour = np.asarray(p["key"], np.float32) / 255.0
         chroma = _chromaticity(img)
         key = _chromaticity(bg_colour[None, None, :])[0, 0]
         luma = img @ np.array([0.299, 0.587, 0.114], np.float32)
         dist = np.linalg.norm(chroma - key, axis=2)
-        dist = np.where(luma < p["green_min_luma"], 1.0, dist)
-        tol = p["green_tolerance"]
+        dist = np.where(luma < p["key_min_luma"], 1.0, dist)
+        tol = p["key_tolerance"]
     else:
         dist = np.linalg.norm(img - bg_colour, axis=2) / np.sqrt(3)
         tol = p["tolerance"]
     grain = float(np.median(np.abs(dist[edge] - np.median(dist[edge]))) * 1.4826)
     tol = max(tol, 4 * grain)
     background = fflib.flood(dist < tol, edge)
-    report = dict(background=p["background"], backgroundColour=[round(float(v) * 255, 1) for v in bg_colour],
+    report = dict(background=p["background"], keySampled=keyed and p["key"] is None, backgroundColour=[round(float(v) * 255, 1) for v in bg_colour],
                   grain=round(grain, 4), tolerance=round(float(tol), 4))
 
     # the figure's extent so far (for the shadow band): its largest piece, so that a watermark does not count
@@ -143,7 +151,7 @@ def matte(rgb: np.ndarray, **params) -> tuple[np.ndarray, dict]:
 
     # 3. a soft grey shadow under the feet (white only)
     shadow_pixels = 0
-    if not green and p["shadow"]:
+    if not keyed and p["shadow"]:
         y0 = max(0, bottom - int(p["shadow_band"] * height))
         lab = fflib.srgb_to_lab(img[y0:])                           # only the band where a shadow may be
         chroma_ab = np.hypot(lab[..., 1], lab[..., 2])
@@ -157,8 +165,8 @@ def matte(rgb: np.ndarray, **params) -> tuple[np.ndarray, dict]:
         _, bottom, height = _main_extent(fg)
     report["shadowPixels"] = shadow_pixels
 
-    # 2b. holes: background enclosed by the figure (between an arm and the body, between the legs). Green: every enclosed
-    # piece of the key colour. White: an enclosed piece is a hole only when it is large and its mean colour is the paper's
+    # 2b. holes: background enclosed by the figure (between an arm and the body, between the legs). Blue or green: every
+    # enclosed piece of the key colour. White: an enclosed piece is a hole only when it is large and its mean colour is the paper's
     # (CIEDE2000 under 2; the paper's grain is under 1, the palest skin painted about 5), so that the eye's
     # highlight and pale skin inside the outline stay.
     near = (dist < tol) & ~background
@@ -167,7 +175,7 @@ def matte(rgb: np.ndarray, **params) -> tuple[np.ndarray, dict]:
         labels, n = fflib.label(near)
         areas = np.bincount(labels.ravel(), minlength=n + 1)
         fig_area = max(int(fg.sum()), 1)
-        if not green:
+        if not keyed:
             paper_lab = fflib.srgb_to_lab(bg_colour[None, :].astype(np.float64))[0]
             inside = labels > 0
             near_lab = fflib.srgb_to_lab(img[inside].astype(np.float64))
@@ -175,7 +183,7 @@ def matte(rgb: np.ndarray, **params) -> tuple[np.ndarray, dict]:
             means = means / np.maximum(areas, 1)[:, None]
             closeness = fflib.delta_e2000(means, paper_lab[None, :])
         for k in range(1, n + 1):
-            if green or (areas[k] >= p["hole_min_area"] * fig_area and closeness[k] < p["hole_delta_e"]):
+            if keyed or (areas[k] >= p["hole_min_area"] * fig_area and closeness[k] < p["hole_delta_e"]):
                 holes |= labels == k
     report["holePixels"] = int(holes.sum())
     background = background | holes
@@ -240,20 +248,45 @@ def matte(rgb: np.ndarray, **params) -> tuple[np.ndarray, dict]:
     report["removedPieces"] = removed[:12]
     report["removedPieceCount"] = len(removed)
 
-    # 6. unmix the edge colours from the background; despill green
+    # 6. unmix the edge colours from the background; despill a key
     a3 = np.maximum(alpha, 1e-3)[..., None]
     unmixed = np.clip((img - (1 - alpha[..., None]) * local_bg) / a3, 0, 1)
     wgt = np.clip((alpha - 0.15) / 0.6, 0, 1)[..., None]
     colour = np.where(sure_fg[..., None], img, wgt * unmixed + (1 - wgt) * inside)
-    if green:
-        near_edge = fflib.dilate(~sure_fg, 4) | (alpha < 1)
-        rb = np.maximum(colour[..., 0], colour[..., 2])
-        colour[..., 1] = np.where(near_edge, np.minimum(colour[..., 1], rb), colour[..., 1])
+    if keyed:
+        colour, decast = _decast(colour, alpha, bg_colour, p["cast_depth"], p["cast_residual"])
+        report["decastPixels"] = decast
+        near_edge = (alpha < 0.98) | ~fflib.erode(alpha > 0.5, p["cast_depth"])   # the edge and the opaque rim
+        strong = int(np.argmax(bg_colour))                    # B for a blue key, G for a green one
+        others = [c for c in range(3) if c != strong]
+        cap = np.maximum(colour[..., others[0]], colour[..., others[1]])
+        colour[..., strong] = np.where(near_edge, np.minimum(colour[..., strong], cap), colour[..., strong])
     out = np.concatenate([np.clip(colour, 0, 1), alpha[..., None]], axis=2)
     out[alpha <= 0] = 0
     report["params"] = {k: v for k, v in p.items()}
     report["figureBox"] = [int(v) for v in _box(alpha > 0.5)]
     return out.astype(np.float32), report
+
+
+def _decast(colour: np.ndarray, alpha: np.ndarray, key: np.ndarray, depth: int, residual: float):
+    """A key-coloured cast painted on the figure's opaque rim (a yellow coat's edge gone bluish) taken out: a rim pixel
+    (within `depth` px of the outside) whose colour lies on the line from the colour just inside it toward the key, within
+    `residual`, is moved back along that line to the inside colour's side. The outline's ink and anything else that is not a
+    mix of the inside colour and the key is left alone. Returns the colours and how many pixels were changed."""
+    solid = alpha > 0.5
+    deep = fflib.erode(solid, depth)
+    rim = solid & ~deep
+    if not rim.any() or not deep.any():
+        return colour, 0
+    inner, have = _propagate(colour, deep, depth + 3)
+    ik = key[None, None, :] - inner
+    denom = np.maximum((ik * ik).sum(axis=2), 1e-6)
+    s = ((colour - inner) * ik).sum(axis=2) / denom
+    off = np.linalg.norm(colour - (inner + s[..., None] * ik), axis=2)
+    cast = rim & have & (s > 0.02) & (off < residual)
+    s = np.clip(s, 0, 0.7)
+    fixed = np.clip((colour - s[..., None] * key[None, None, :]) / (1 - s[..., None]), 0, 1)
+    return np.where(cast[..., None], fixed, colour), int(cast.sum())
 
 
 def _main_extent(fg: np.ndarray) -> tuple[int, int, int]:
@@ -280,12 +313,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--background", choices=["white", "green"], default="white")
+    parser.add_argument("--background", choices=["white", "blue", "green"], default="white")
+    parser.add_argument("--key", help="R,G,B of the key (blue or green); default: sampled from the border")
     parser.add_argument("--feather", type=float, default=DEFAULTS["feather"])
     parser.add_argument("--grow", type=float, default=DEFAULTS["grow"])
     args = parser.parse_args()
     rgb = np.asarray(Image.open(args.input).convert("RGB"))
-    out, report = matte(rgb, background=args.background, feather=args.feather, grow=args.grow)
+    key = tuple(int(v) for v in args.key.split(",")) if args.key else None
+    out, report = matte(rgb, background=args.background, key=key, feather=args.feather, grow=args.grow)
     fflib.save_png(fflib.to_image(out), args.output)
     print({k: v for k, v in report.items() if k != "params"})
     return 0
