@@ -1,4 +1,6 @@
-16 November 2026, 07:50 UTC. Roger accepted the risk of driving the page with a script on his own account ("你先去点，
-被封了算我的", in chat, 07:2x UTC) and signed in by QR. Inbox 00: done, steps 3 to 5 (facts in `ops/out/dreamina-live.md`; the
-site needs 16 allowed hosts in all). Inbox 01: G0 passed on try 1 (24 credits, `ops/out/G0-a.jpeg`, log in
-`ops/out/log.md`); G1 done (`ops/out/G1-a.jpeg`, 24 credits); inbox 01 done. Inbox 02 (key poses): K06, K04, K01, K10, K05, K07, K09, K02 pass; K08 failed both tries (kept as FAILED); K03 passes on a rerun. Inbox 02 done: 11 presses, 264 credits, 1.5K left. Inbox 03: V-A1 generating (Seedance 2.5, 720P, 370 credits with the reference video).
+16 November 2026, 08:55 UTC. Inbox 00: done, steps 3 to 5 (Roger signed in by QR; facts in `ops/out/dreamina-live.md`;
+the site needs 16 allowed hosts). Inbox 00b: applied. Inbox 01: done (G0 passed on try 1, G1 made). Inbox 02: all ten
+keys run before 02b was seen (nine pass, K08 failed); see the log's "02b applied late". Inbox 02b: applied from 08:48:
+budget floor 1143 credits (600 from 08:01). Inbox 03: V-C1 (the rise, Omni reference, 333 credits) is generating; it is
+the only video that fits the budget (V-A1 costs 370 with its reference video, 360 were left). After V-C1 about 27
+credits remain under the cap; the desk then stops generating and waits for a new inbox file.

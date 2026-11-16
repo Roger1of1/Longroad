@@ -129,3 +129,15 @@ closed the page while it still said "Sending..."; no images, nothing in Assets);
 Presses: 11 (K06, K04, K01, K08 x2, K10, K05, K07, K09, K02, K03), 264 credits; two hung attempts that produced
 nothing. Nine keys pass; K08 failed (try 1 right pose but 1.4x too large, try 2 two children). `02-keys.jpg`: each row
 the mannequin key, then the chosen result, in key order. Credits left after 02: the account menu shows "Credit balance:1.5K".
+
+## 02b applied late
+
+Inbox 02b (committed 08:01 UTC) reached this desk only at about 08:47, after 02 had run all ten keys at two images a
+press. So 02 spent 10 presses (240 credits) after 02b's cut-off that 02b would not have spent (it allowed the seat only,
+one image a press). Owner's note recorded: for G1 Roger prefers image 1 (left, the slight turn), not the chosen image 2.
+
+Budget from 02b: 600 credits from 08:01. Exact balance read from the page's credit service: `vip_credit` 1503 at 08:48
+(after 02), so 1743 at 08:01 (1503 + the 240 spent since), and the floor for tonight is 1143. Left: 360.
+A first V-A1 run was stopped before the button was pressed (nothing spent): V-A1 costs 370 at 720P (185 for the
+5 s output plus 185 for the 5 s reference video), more than the 360 left. V-C1 costs 333 (its reference video is
+3.8 s), so V-C1 is the one video tonight; after it 27 credits remain and nothing else fits. Section D was skipped (02b).
