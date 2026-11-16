@@ -502,7 +502,12 @@
 - **What changes in D-UI-2:** for the figure's animation, frames may be made by an AI model from the illustrator's
   originals. D-UI-2 stands for everything else (the scenery, the icon, the UI's own drawing). Open, Roger's to settle:
   whether generated frames ship as they come or after the illustrator has corrected and approved them (the lead recommended
-  the second), and her agreement to her originals being given to a model as reference (asked on 16 November, not answered).
+  the second).
+- **The illustrator's agreement:** Roger, 16 November 2026: "她已经同意" (she has agreed to her originals being used as the
+  reference). The research of that day found that without a written agreement the copyright in her paintings stays with her
+  (mainland China, the United States, the EU alike) and that the generator's terms take a broad licence over what is
+  uploaded, so the lead recommended a short written note of her agreement (which tools, credit, whether she approves the
+  frames, whether her work may be used for training); whether to write one is Roger's to decide.
 - **Why the lead agrees about the ceiling:** every part is one fixed painting that the skeleton moves, so shapes that should
   be redrawn when cloth, sleeves and legs overlap (the seat) cannot change; and the illustrator painted one side view
   standing, so the figure cannot turn. Polishing does not remove either.

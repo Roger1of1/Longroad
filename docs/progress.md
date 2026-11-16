@@ -37,9 +37,9 @@
 
 **Owner decision, 16 November 2026:** Roger judges that a skeleton moving painted parts stays a puppet however far it is
 polished, opened "no AI imagery" for the figure's animation ("需要放开") and asked for a prototype example made on Dreamina
-with his account; Opus agents do the basic work, the lead sets direction and plans. The decision, its open points (does the
-illustrator correct the frames; has she agreed to her originals being used as reference) and the method are in
-[D-UI-21](specs/ui-design-decisions.md).
+with his account; Opus agents do the basic work, the lead sets direction and plans. The illustrator has agreed to her
+originals being used as the reference (Roger, 16 November: "她已经同意"). The decision, its open point (does the illustrator
+correct the frames) and the method are in [D-UI-21](specs/ui-design-decisions.md).
 
 **The method in one line:** the rig stays as director and blocking (which action, when, the key poses and timing); a model
 repaints the keys as whole drawings in the illustrator's style and fills the in-betweens at about 12 drawings a second; a
