@@ -1,6 +1,7 @@
-16 November 2026, 08:55 UTC. Inbox 00: done, steps 3 to 5 (Roger signed in by QR; facts in `ops/out/dreamina-live.md`;
-the site needs 16 allowed hosts). Inbox 00b: applied. Inbox 01: done (G0 passed on try 1, G1 made). Inbox 02: all ten
-keys run before 02b was seen (nine pass, K08 failed); see the log's "02b applied late". Inbox 02b: applied from 08:48:
-budget floor 1143 credits (600 from 08:01). Inbox 03b applied: V-C1 and V-A1 not run (V-C1 stopped before uploading; nothing spent). V-B1 (Seedance 2.0 Fast, first = last = K06, 40 credits) is generating, then V-C2 (K06 to K10, 40). It was
-the only video that fits the budget (V-A1 costs 370 with its reference video, 360 were left). After V-C1 about 27
-credits remain under the cap; the desk then stops generating and waits for a new inbox file.
+16 November 2026, 09:40 UTC. **Stopped: the service refused a video generation for "unusual activity in your account"**
+(risk control, fail code 4013, nothing charged; `ops/out/screens/08-risk-control-block.png`). Per inbox 00b the desk
+stopped at once and is waiting for Roger and the lead; it will not press generate again until a new inbox file (or Roger in
+chat) says so. Before that: inbox 00 done; 01 done (G0 pass, G1 made); 02 ran all ten keys before 02b was seen (nine pass,
+K08 failed); 02b and 03b applied; V-A1 and V-C1 not run (budget, then 03b); V-B1 refused as above; V-C2 not run. The
+operator also accepted a one-time "Acknowledgment" dialog about rights to uploaded material, on Roger's account (quoted in
+the log). Credits: 1503 (02b's floor is 1143). No video was made tonight.

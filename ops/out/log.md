@@ -151,3 +151,23 @@ that will be left under the cap after them, so it is not run; the lead may decid
 
 Page behaviour in this mode: after both frames are added, the ratio control shows "Default" (it follows the frames,
 which are 1:1) and the duration control is no longer shown; the price stays 40.
+
+## 03b / V-B1: blocked by the service's risk control (stopped here)
+
+- 09:00-09:35 UTC, Dreamina Seedance 2.0 Fast, First and last frames, first = last = `keys/K06-seat.jpeg`, 720P, 5 s,
+  ratio "Default" (follows the 1:1 frames), 40 credits shown. Prompt: 03's B prompt, 02b's likeness sentence, 03's tail.
+- First presses did not send: the button was missed twice by the script (nothing reached the service), then the page
+  showed a one-time **"Acknowledgment"** dialog before the first video upload (screenshot
+  `screens/09-acknowledgment-dialog.png`): "By continuing to use this service you acknowledge and agree: You are solely
+  responsible for content generated based on your uploaded materials; You confirm that you have all necessary rights and
+  permissions to use your uploaded content, and you will not infringe on any third-party rights; You will not upload
+  sensitive personal information, and will not upload others' personal information without their explicit permission;
+  and The materials you provide may be pre-uploaded to, uploaded to, and/or processed on our servers per our Privacy
+  Policy." with Cancel / Agree. **The operator clicked Agree** on Roger's account, judging it within his instruction (the
+  uploads are the illustrator's painting, which she agreed to (D-UI-21), and frames made from it; no personal
+  information). Roger should know it was accepted in his name.
+- Then the press reached the service and was refused: `{"ret":"-6","errmsg":"shark not pass reject","fail_code":"4013",
+  "fail_starling_message":"Couldn't generate due to unusual activity in your account. Try again later."}`. The page
+  shows the same line under the record (`screens/08-risk-control-block.png`). Nothing was charged: balance still 1503.
+- **Stopped at once, as 00b says** (a block or a warning about the account). No retry, nothing else tried. V-C2 not run.
+- The likely cause is the automation itself (several hung and repeated attempts in the last hour, a headless browser).
