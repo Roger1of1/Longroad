@@ -1,0 +1,270 @@
+{
+ "format": "longroad-drawn-frames",
+ "version": 1,
+ "body": "reference",
+ "displayRate": 30,
+ "note": "Written by tools/figure-frames/pack/pack_bank.py; read by FigureRig's FigureFrameBank, drawn by SceneRendering (D-UI-21). Do not edit by hand.",
+ "source": {
+  "kit": "kit-child-sit",
+  "kitGitCommit": "f5f655a79cbdc3403c5692d7c5f12463c1692913",
+  "moments": {
+   "sitGroundDownStarts": 3.8333,
+   "sitGroundIdleStarts": 7.3333,
+   "sitGroundUpStarts": 15.0667
+  },
+  "format": "webp lossless",
+  "skipped": [
+   {
+    "tag": "K08",
+    "name": "hips-up",
+    "t": 16.4,
+    "why": "no usable drawing"
+   },
+   {
+    "tag": "K10",
+    "name": "standing",
+    "t": 17.8333,
+    "why": "timed after the end of the seat's clips (the rig draws the stand after the rise)"
+   }
+  ]
+ },
+ "clips": [
+  {
+   "name": "down",
+   "rigClip": "sit_ground_down",
+   "from": 0.0,
+   "to": 3.833333,
+   "loops": false,
+   "rate": null,
+   "canvas": [
+    392,
+    490
+   ],
+   "anchor": [
+    196.0,
+    450.8
+   ],
+   "pixelsPerUnit": 0.335616,
+   "drawings": [
+    {
+     "file": "drawn-reference-down-00.webp",
+     "at": [
+      119,
+      37
+     ],
+     "size": [
+      130,
+      420
+     ],
+     "t": 0.0,
+     "source": {
+      "tag": "K01",
+      "name": "stand",
+      "exportSeconds": 3.8,
+      "generation": "K01-stand.jpeg",
+      "generationSha256": "c83b38ee2b5ca8dedcfc4499ca875f2c380d323bcb413d35a570c5fc81dba388"
+     }
+    },
+    {
+     "file": "drawn-reference-down-01.webp",
+     "at": [
+      127,
+      53
+     ],
+     "size": [
+      149,
+      404
+     ],
+     "t": 0.966667,
+     "source": {
+      "tag": "K02",
+      "name": "look-down",
+      "exportSeconds": 4.8,
+      "generation": "K02-look-down.jpeg",
+      "generationSha256": "706d59e5ca8ef95c8188676d3bd570f5c476e38757f4b3b6f2f4d914194f51cb"
+     }
+    },
+    {
+     "file": "drawn-reference-down-02.webp",
+     "at": [
+      127,
+      74
+     ],
+     "size": [
+      174,
+      383
+     ],
+     "t": 1.333333,
+     "source": {
+      "tag": "K03",
+      "name": "hips-back",
+      "exportSeconds": 5.1667,
+      "generation": "K03-hips-back.jpeg",
+      "generationSha256": "7b5ec4589c8a0c33856c570aebfa8452c9acf8dfec99ed7b624aec8fb352329f"
+     }
+    },
+    {
+     "file": "drawn-reference-down-03.webp",
+     "at": [
+      101,
+      184
+     ],
+     "size": [
+      172,
+      273
+     ],
+     "t": 2.3,
+     "source": {
+      "tag": "K04",
+      "name": "crouch",
+      "exportSeconds": 6.1333,
+      "generation": "K04-crouch.jpeg",
+      "generationSha256": "0b62372a363501cddec05c9eee1b16f44f15348e8487871e76fcf1055f80bab2"
+     }
+    },
+    {
+     "file": "drawn-reference-down-04.webp",
+     "at": [
+      71,
+      185
+     ],
+     "size": [
+      179,
+      272
+     ],
+     "t": 2.5,
+     "source": {
+      "tag": "K05",
+      "name": "land",
+      "exportSeconds": 6.3333,
+      "generation": "K05-land.jpeg",
+      "generationSha256": "1e8a80d1d45c18ec731f8f847b235b9a1d0be82f74510bee7c1bdd7f53e16ce1"
+     }
+    }
+   ],
+   "source": {
+    "keys": "keys"
+   }
+  },
+  {
+   "name": "rest",
+   "rigClip": "sit_ground_idle",
+   "from": 0.0,
+   "to": 10.0,
+   "loops": true,
+   "rate": null,
+   "canvas": [
+    392,
+    490
+   ],
+   "anchor": [
+    196.0,
+    450.8
+   ],
+   "pixelsPerUnit": 0.335616,
+   "drawings": [
+    {
+     "file": "drawn-reference-rest-00.webp",
+     "at": [
+      82,
+      182
+     ],
+     "size": [
+      189,
+      275
+     ],
+     "t": 0.0,
+     "source": {
+      "tag": "K06",
+      "name": "seat",
+      "exportSeconds": 7.8667,
+      "generation": "K06-seat.jpeg",
+      "generationSha256": "662dd15ce9cb365ae9fe10802fef0414a73724e790aa0ca012c2d649c34a918f"
+     }
+    }
+   ],
+   "source": {
+    "keys": "keys"
+   }
+  },
+  {
+   "name": "up",
+   "rigClip": "sit_ground_up",
+   "from": 0.0,
+   "to": 2.6,
+   "loops": false,
+   "rate": null,
+   "canvas": [
+    392,
+    490
+   ],
+   "anchor": [
+    196.0,
+    450.8
+   ],
+   "pixelsPerUnit": 0.335616,
+   "drawings": [
+    {
+     "file": "drawn-reference-rest-00.webp",
+     "at": [
+      82,
+      182
+     ],
+     "size": [
+      189,
+      275
+     ],
+     "t": 0.0,
+     "source": {
+      "tag": "K06",
+      "name": "seat",
+      "exportSeconds": 7.8667,
+      "generation": "K06-seat.jpeg",
+      "generationSha256": "662dd15ce9cb365ae9fe10802fef0414a73724e790aa0ca012c2d649c34a918f"
+     }
+    },
+    {
+     "file": "drawn-reference-up-01.webp",
+     "at": [
+      96,
+      201
+     ],
+     "size": [
+      188,
+      256
+     ],
+     "t": 0.833333,
+     "source": {
+      "tag": "K07",
+      "name": "press",
+      "exportSeconds": 15.9,
+      "generation": "K07-press.jpeg",
+      "generationSha256": "74b16f6eb2ec63231b6f38fb2dc2cd47d9c1a5e58b827d02e14cf39bcb09746a"
+     }
+    },
+    {
+     "file": "drawn-reference-up-02.webp",
+     "at": [
+      113,
+      57
+     ],
+     "size": [
+      176,
+      398
+     ],
+     "t": 1.9,
+     "source": {
+      "tag": "K09",
+      "name": "nearly-up",
+      "exportSeconds": 16.9667,
+      "generation": "K09-nearly-up.jpeg",
+      "generationSha256": "3b097d1868554ec5fcb69888a892d28fd5dc8f0e6bcb0cb092df1d539ccf5455"
+     }
+    }
+   ],
+   "source": {
+    "keys": "keys"
+   }
+  }
+ ]
+}
