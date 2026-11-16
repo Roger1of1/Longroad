@@ -1,4 +1,4 @@
-16 November 2026, 18:10 UTC. Inbox 05 started: the official CLI's pages were read with curl (no browser) and its
-international installer found and read (`ops/out/cli-help.md`). **Blocked:** running the installer was refused by this
-session's own permission check, so the CLI is not installed and no sign-in was started. Waiting for Roger to allow it (or
-for the lead). Nothing generated; the web page was not opened.
+16 November 2026, 18:05 UTC. **CLI ready, nothing generated.** Inbox 05: Dreamina's official CLI `dreamina-canvas`
+1.3.0 (global) installed with Roger's permission, signed in by device authorization (Roger confirmed the link; valid until
+2027-01-15), 1503 credits available; models, modes and the verbatim help are in `ops/out/cli-help.md`. The web page is no
+longer driven by a browser. Waiting for the lead's generation file.
