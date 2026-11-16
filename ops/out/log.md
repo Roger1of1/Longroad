@@ -60,3 +60,25 @@ closed the page while it still said "Sending..."; no images, nothing in Assets);
   rounded, head up looking ahead, strict side view facing right; the near leg and arm are in front. 3. One drawing: yes,
   the coat folds over the thigh, no seams. 4. Frame: yes, whole figure, about the mannequin's size and place, flat blue
   (about #0746F1 with a faint paper grain, not perfectly flat), no ground, no shadow. Image 2 is nearly the same.
+
+### K04 crouch, try 1 (mannequin): pass
+
+- 08:00 UTC. Output `keys/K04-crouch.jpeg` (image 1). 1. Yes. 2. Yes: knees fully bent, hips low behind the heels,
+  just above the ground, the near hand down beside the heel as in the mannequin (the far hand hidden), head up, side
+  view facing right. 3. Yes, one drawing; the coat bunches over the thighs. 4. Yes, same size and place, blue, no ground.
+
+### K01 stand, try 1 (mannequin): pass
+
+- 08:02 UTC. Output `keys/K01-stand.jpeg` (image 1). 1. Yes. 2. Yes: standing on both feet, arms hanging, looking
+  ahead, strict side view facing right. 3. Yes. 4. Yes. Both images nearly identical.
+
+### K08 hips-up, try 1 (mannequin): not good enough
+
+- 08:04 UTC. Not kept in the repository (try 2 follows). 1. Yes. 2. Roughly: hips lifted from a deep crouch, weight
+  over the feet, the near hand hanging down behind. 3. Yes. 4. **No**: the figure is about 1.4 times the mannequin's size
+  and fills much of the frame, in both images.
+
+### K10 standing, try 1 (mannequin): pass
+
+- 08:06 UTC. Output `keys/K10-standing.jpeg` (image 1). 1. Yes. 2. Yes: upright, still, side view facing right.
+  3. Yes. 4. Yes.
