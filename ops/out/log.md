@@ -42,3 +42,21 @@ about what the reference is for (no character/style/pose choice appeared for See
   Mostly yes: hair, blush, scarf, coat, trousers and shoes are hers, and the paint is the same; but the face reads a
   little more like generic cute illustration once both eyes show (round eyes with white catch-lights, a wider smile),
   which her side view does not have. No second try was made.
+
+## 02, key poses
+
+Every key below: AI image, Seedream 5.0 Pro, 1:1, 2K, 2 images a press (24 credits a press). References in order:
+first the pose image, second `character-sheet.png` (the page shows them in the order they were added; it offers no
+"what is this reference for" choice for this model). Prompt: inbox 02's template with the key's `line` from
+`keys.json` (English, the language that passed G0). Results are 2048 x 2048 JPEGs as the page's Download gives them,
+so the files are named `.jpeg`, not `.png`. A first attempt at K06 at 07:52 UTC never reached the service (the script
+closed the page while it still said "Sending..."; no images, nothing in Assets); it is not counted as a press.
+
+### K06 seat, try 1 (mannequin): pass
+
+- 07:58 UTC, references `mannequin/key-06-seat.png`, `character-sheet.png`. Output `keys/K06-seat.jpeg` (image 1).
+- 1. Her child and her paint: yes (as G0: hair, round-sleeved yellow coat, scarf, trousers, grey shoes; the eye is a
+  little rounder than hers). 2. Pose: yes: sitting on the ground, knees drawn up, both hands on the knees, back softly
+  rounded, head up looking ahead, strict side view facing right; the near leg and arm are in front. 3. One drawing: yes,
+  the coat folds over the thigh, no seams. 4. Frame: yes, whole figure, about the mannequin's size and place, flat blue
+  (about #0746F1 with a faint paper grain, not perfectly flat), no ground, no shadow. Image 2 is nearly the same.
