@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The page's comparison as an mp4 to send as a file: 骨架版 (the rig, 30 fps) beside 逐帧版 (the drawn frames, each drawing
-held), on Home's backdrop, through the whole action once, at 30 fps.
+"""The page's comparison as an mp4 to send as a file: 骨架版 (the rig, 30 fps) beside the drawn side (a clip's frames, or
+key drawings held pose to pose, each drawing held), on Home's backdrop, through the whole action once, at 30 fps.
 
     python3 -I tools/figure-frames/ingest/make_video.py OUT.mp4 [--page docs/specs/ui-mocks/figure-frames] [--close]
         [--loops 1] [--scale 1.25]
@@ -27,6 +27,8 @@ import fflib  # noqa: E402
 FONT = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
 FPS = 30
 CLIP_ZH = dict(down="坐下", rest="坐着休息", up="站起来")
+KEY_ZH = {"stand": "站着", "look-down": "低头看", "hips-back": "屁股往后", "crouch": "蹲下", "land": "坐到地上",
+          "seat": "坐好", "press": "手撑地", "hips-up": "屁股抬起", "nearly-up": "快站起来", "standing": "站直"}
 
 
 def load_data(page: Path) -> dict:
@@ -35,7 +37,15 @@ def load_data(page: Path) -> dict:
 
 
 def drawn_at(D: dict, t: float):
-    """The page's drawnAt: build_page.py's plan says which clip plays when; down and up hold their ends, the rest loops."""
+    """The page's drawnAt: key drawings held pose to pose (the last key at or before t, the first before it); else
+    build_page.py's plan says which clip plays when; down and up hold their ends, the rest loops."""
+    if D.get("keys"):
+        at = t + D["rig"]["actionStart"]
+        k = 0
+        for n, key in enumerate(D["keys"]["keys"]):
+            if key["t"] <= at + 1e-9:
+                k = n
+        return "keys", D["keys"], k
     seg = D["segments"][-1]
     for s in D["segments"]:
         if t < s["until"] - 1e-9:
@@ -65,6 +75,8 @@ def main() -> int:
     rig = [Image.open(args.page / s).convert("RGBA") for s in R["sheets"]]
     shadow = [Image.open(args.page / s).convert("RGB") for s in R["shadowSheets"]]
     drawn = {n: [Image.open(args.page / s).convert("RGBA") for s in c["sheets"]] for n, c in D["clips"].items()}
+    if D.get("keys"):
+        drawn["keys"] = [Image.open(args.page / s).convert("RGBA") for s in D["keys"]["sheets"]]
     ox, oy = R["origin"]
     if args.close:
         H = R["figureHeight"]
@@ -108,7 +120,7 @@ def main() -> int:
             right = base(i)
             name, clip, kk = drawn_at(D, t)
             if clip is not None:
-                a = clip["frames"][kk]
+                a = clip["keys"][kk]["frame"] if name == "keys" else clip["frames"][kk]
                 ppp = clip["pxPerPoint"]
                 x0, y0 = ox - clip["anchor"][0] / ppp, oy - clip["anchor"][1] / ppp
                 piece, pos = place(drawn[name][a[0]], a[1:5], x0 + a[5] / ppp, y0 + a[6] / ppp, ppp)
@@ -119,9 +131,18 @@ def main() -> int:
             frame.paste(right.convert("RGB").crop(box), (vw + gap, title_h))
             draw = ImageDraw.Draw(frame)
             draw.text((10, 6), "骨架版（每秒 30 帧）", fill=(47, 38, 32), font=font)
-            fps = clip["fps"] if clip else 12
-            draw.text((vw + gap + 10, 6), f"逐帧版（每秒 {fps:g} 张画）", fill=(47, 38, 32), font=font)
-            draw.text((vw + gap + 10, title_h + 8), f"{CLIP_ZH[name]}  {t:4.1f} 秒", fill=(90, 70, 55), font=small)
+            if name == "keys":
+                title = f"AI 关键帧（{len(clip['keys'])} 张，没有中间帧）"
+                key = clip["keys"][kk]
+                where = f"{key['tag']} {KEY_ZH.get(key['name'], key['name'])}  {t:4.1f} 秒"
+            else:
+                title = f"逐帧版（每秒 {clip['fps'] if clip else 12:g} 张画）"
+                where = f"{CLIP_ZH[name]}  {t:4.1f} 秒"
+            tf = font
+            while draw.textlength(title, font=tf) > vw - 20 and tf.size > 12:
+                tf = ImageFont.truetype(FONT, tf.size - 2)
+            draw.text((vw + gap + 10, 6 + (font.size - tf.size) // 2), title, fill=(47, 38, 32), font=tf)
+            draw.text((vw + gap + 10, title_h + 8), where, fill=(90, 70, 55), font=small)
             if clip is None:
                 draw.text((vw + gap + 10, title_h + 40), "这一段还没有画", fill=(150, 40, 20), font=font)
             if D.get("standIn"):

@@ -63,6 +63,7 @@ the blocking, and shown beside the rig's own version at the phone's scale. Pytho
 | `standin.py` | STAND-IN material, labelled "占位：还不是 AI 画的": a "generated" video made from the rig's own figure (paper grain, soft shadow, watermark, 6 % larger, shifted, 1 px jitter), a faulty one for the rulers, and the matte's hard cases with their truth. |
 | `matte_cases.py` | The matte measured on the hard cases. |
 | `look.py` | A matte close up: crops at 4x over a dark and a light background. |
+| `keys_clip.py` | Key drawings played pose to pose: each generated key still ingested and measured on its own at its time in the export (kit `keys.json`), held until the next key's time (nothing blended or drawn in between; a key without a usable drawing is skipped), with the jumps in head size and foot position between neighbours, and each drawing beside its mannequin pose for looking at large. |
 | `selftest.py` | Stand-in kit, stand-in video, ingest and rulers twice; asserts sanity and identical outputs. |
 
 ### Commands
@@ -83,6 +84,10 @@ python3 -I tools/figure-frames/ingest/rig.py page $S/sit.json $S/page-rig
 python3 -I tools/figure-frames/ingest/build_page.py --rig $S/page-rig \
     --clip $S/clips/down --clip $S/clips/rest --clip $S/clips/up [--turnaround G1.png]
 python3 -I tools/figure-frames/ingest/make_video.py $S/compare.mp4 [--close]
+
+# key stills only (no video): KEYS holds KNN-<name>.jpeg; the page then plays them pose to pose
+python3 -I tools/figure-frames/ingest/keys_clip.py --kit $KIT --keys KEYS --out $S/keys
+python3 -I tools/figure-frames/ingest/build_page.py --rig $S/page-rig --keys $S/keys
 
 python3 -I tools/figure-frames/ingest/selftest.py [--poses $S/sit.json]     # about 5 minutes
 ```

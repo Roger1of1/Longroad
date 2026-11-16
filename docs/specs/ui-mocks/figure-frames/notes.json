@@ -1,4 +1,11 @@
 {
- "note": "The lead edits this list after looking at real generated frames; build_page.py copies it into notes.js.",
- "items": []
+ "note": "The lead edits this list after looking at the generated frames; build_page.py copies it into notes.js.",
+ "items": [
+  "颜色有偏差：裤子、围巾和鞋子的颜色和画师的原画不太一样（大多数关键帧上能看出来）。",
+  "脸的画法变了：有几张眼睛画得更圆，还带一个高光点，和画师原来的眼睛不一样。",
+  "K09 快站起来：AI 把两条腿都画直了，骨架姿势里一条腿在前、弯着。",
+  "K10 站直：鞋子是偏蓝的灰色，原画是中性的灰。",
+  "K08 屁股抬起：没画成，用不了，播放时直接跳过（K07 一直停到 K09）。",
+  "整个动作是 9 张画跳着播的，中间没有过渡，所以看起来一顿一顿的；这是因为今晚视频模型被服务风控挡住了，不是最终效果。"
+ ]
 }

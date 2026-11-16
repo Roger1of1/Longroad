@@ -36,7 +36,8 @@ p { margin: 4px 0 8px; }
 .banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 8px 12px; font-weight: 600;
   margin: 10px 0; }
 .phones { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
-.phone-wrap { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.phone-wrap { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
+.phone-title { text-align: center; }  /* a title that wraps lifts its title, not its phone: the phones stay level */
 .phone-title { font-weight: 700; margin-bottom: 6px; }
 .phone-title small { font-weight: 400; color: var(--muted); }
 /* the whole phone and the controls fit the window: the width follows the window's height at the phone's proportions */
@@ -66,6 +67,14 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
 .small { font-size: 13px; color: var(--muted); }
 .turn img { max-width: 100%; border-radius: 10px; background: #fff; display: block; }
 .empty { color: var(--muted); }
+.phone-note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.thumb { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px;
+  color: var(--ink); text-decoration: none; min-width: 0; }
+.thumb img { width: 100%; height: auto; display: block; border-radius: 8px; }
+.thumb span { display: block; font-size: 13px; margin-top: 4px; }
+.thumb.skipped { color: var(--muted); display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 120px; }
 /* a phone's own width: the two phones stay side by side (about 170 px each), never stacked, so both play in view */
 @media (max-width: 640px) {
   .phones { gap: 8px; }
@@ -81,7 +90,7 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
 <body>
 <h1>小人逐帧动画 · 原型</h1>
 <p class="lede">同一个动作：站着、坐到地上、坐着歇一会、站起来。左边是现在 App 里的骨架版，右边是一张一张画出来的逐帧版。两边一起播，时间对齐。</p>
-<div class="banner" id="standin-banner" hidden>右边现在是占位：还不是 AI 画的。它是骨架版自己的画面，只用来检查流程，不是结果。</div>
+<div class="banner" id="standin-banner" hidden></div>
 
 <div class="phones">
   <div class="phone-wrap">
@@ -89,13 +98,14 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
     <div class="phone"><canvas id="left" aria-label="骨架版"></canvas></div>
   </div>
   <div class="phone-wrap">
-    <div class="phone-title">逐帧版 <small id="right-fps">每秒 12 张画</small></div>
+    <div class="phone-title"><span id="right-title">逐帧版</span> <small id="right-fps">每秒 12 张画</small></div>
     <div class="phone"><canvas id="right" aria-label="逐帧版"></canvas>
       <div class="ribbon" id="ribbon" hidden></div>
       <div class="missing" id="missing">这一段还没有画</div>
     </div>
   </div>
 </div>
+<p class="phone-note" id="right-note" hidden></p>
 
 <div class="controls">
   <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="进度">
@@ -107,6 +117,12 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
   </div>
   <div class="status"><span class="phase" id="phase">站着</span> · <span id="clock">0.00 秒</span> · <span id="frames"></span></div>
 </div>
+
+<section id="keys-strip" hidden>
+<h2>关键帧一张张看</h2>
+<p class="small">左边是 AI 画的，右边是给它的骨架姿势。点一张看大图。</p>
+<div class="thumbs" id="thumbs"></div>
+</section>
 
 <h2>尺子量出来的数</h2>
 <p class="small" id="rulers-note">每一张画都和骨架版同一时刻的那一帧比。数字的及格线是暂定的，等真的生成画来了再调。</p>
@@ -150,6 +166,13 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
   // Which drawn frame shows at action time t (seconds): build_page.py's plan (D.segments) says which clip plays when and
   // the action time of its frame 0; down and up play once and hold their first and last drawings, the rest loops.
   function drawnAt(t) {
+    if (D.keys) {
+      // key drawings held pose to pose: the last key at or before t, the first before it
+      const at = t + D.rig.actionStart;
+      let k = 0;
+      D.keys.keys.forEach(function (key, n) { if (key.t <= at + 1e-9) k = n; });
+      return { name: "keys", keys: D.keys, k: k };
+    }
     let seg = D.segments[D.segments.length - 1];
     for (const s of D.segments) if (t < s.until - 1e-9) { seg = s; break; }
     const clip = D.clips[seg.clip];
@@ -214,7 +237,15 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
     const d = drawnAt(state.t);
     document.getElementById("missing").style.display = d.missing ? "block" : "none";
     let rightText = "";
-    if (!d.missing && d.clip) {
+    if (d.keys) {
+      const key = d.keys.keys[d.k];
+      const a = key.frame;
+      const sheet = assets.keys[a[0]];
+      const ppp = d.keys.pxPerPoint;
+      const x0 = D.rig.origin[0] - d.keys.anchor[0] / ppp, y0 = D.rig.origin[1] - d.keys.anchor[1] / ppp;
+      if (sheet) rc.drawImage(sheet, a[1], a[2], a[3], a[4], x0 + a[5] / ppp, y0 + a[6] / ppp, a[3] / ppp, a[4] / ppp);
+      rightText = " · 右边：" + key.tag + " " + key.nameZh + "（" + (d.k + 1) + " / " + d.keys.keys.length + "）";
+    } else if (!d.missing && d.clip) {
       const a = d.clip.frames[d.k];
       const sheet = assets.drawn[d.name] && assets.drawn[d.name][a[0]];
       const ppp = d.clip.pxPerPoint;
@@ -239,7 +270,9 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
 
   function fillText() {
     if (D.standIn) {
-      document.getElementById("standin-banner").hidden = false;
+      const banner = document.getElementById("standin-banner");
+      banner.hidden = false;
+      banner.textContent = "右边现在是" + D.label + "。它是骨架版自己的画面，只用来检查流程，不是结果。";
       const r = document.getElementById("ribbon");
       r.hidden = false;
       r.textContent = D.label;
@@ -248,12 +281,12 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
     if (fpsSet.length) document.getElementById("right-fps").textContent = "每秒 " + fpsSet[0] + " 张画";
     const box = document.getElementById("rulers");
     box.textContent = "";
-    for (const name of ["down", "rest", "up"]) {
+    for (const name of D.keys ? [] : ["down", "rest", "up"]) {
       const c = D.clips[name];
       const card = document.createElement("div");
       card.className = "card";
       const h = document.createElement("h3");
-      h.textContent = CLIP_ZH[name] + (c && c.standIn ? "（占位）" : "");
+      h.textContent = CLIP_ZH[name] + (c && c.standIn ? "（" + D.label.split("：")[0] + "）" : "");
       card.appendChild(h);
       const ul = document.createElement("ul");
       const words = c && c.rulers ? c.rulers.words : null;
@@ -273,13 +306,14 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
       card.appendChild(ul);
       box.appendChild(card);
     }
+    if (D.keys) fillKeys();
     const notes = document.getElementById("notes");
     notes.textContent = "";
     const items = NOTES.items || [];
     if (!items.length) {
       const li = document.createElement("li");
       li.className = "empty";
-      li.textContent = D.standIn ? "现在右边是占位画面，没有可以说的。等真的生成画来了再填。" : "还没填。";
+      li.textContent = "还没填。";
       notes.appendChild(li);
     }
     for (const it of items) {
@@ -287,8 +321,70 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
       li.textContent = typeof it === "string" ? it : (it.text || "");
       notes.appendChild(li);
     }
-    const src = Object.entries(D.clips).map(function (e) { return CLIP_ZH[e[0]] + "：" + e[1].source; }).join("；");
+    const src = D.keys ? D.keys.keys.map(function (k) { return k.source; }).join("、")
+      : Object.entries(D.clips).map(function (e) { return CLIP_ZH[e[0]] + "：" + e[1].source; }).join("；");
     document.getElementById("source").textContent = "来源：骨架版 " + (D.rig.source.export || "") + (src ? "；逐帧版 " + src : "");
+  }
+
+  // the key drawings: the right phone's title and note, the strip of drawings beside their poses, the rulers per key
+  function fillKeys() {
+    const K = D.keys;
+    document.getElementById("right-title").textContent = "AI 关键帧（" + K.keys.length + " 张，没有中间帧）";
+    document.getElementById("right-fps").textContent = "按时间一张张停留";
+    const note = document.getElementById("right-note");
+    note.hidden = false;
+    note.textContent = "右边：这是 Dreamina 按骨架姿势重画的 " + K.keys.length + " 张关键帧，按时间一张张停留播放。" +
+      "中间帧要用视频模型补，今晚被服务风控挡住了，所以动作是跳着的。";
+    const strip = document.getElementById("thumbs");
+    strip.textContent = "";
+    const all = K.keys.map(function (k) { return { k: k }; })
+      .concat(K.skipped.map(function (s) { return { s: s }; }))
+      .sort(function (a, b) { return (a.k || a.s).tag < (b.k || b.s).tag ? -1 : 1; });
+    for (const item of all) {
+      if (item.s) {
+        const div = document.createElement("div");
+        div.className = "thumb skipped";
+        div.textContent = item.s.tag + " " + item.s.nameZh + "：这张没画成，跳过";
+        strip.appendChild(div);
+        continue;
+      }
+      const a = document.createElement("a");
+      a.className = "thumb";
+      a.href = item.k.pair;
+      a.target = "_blank";
+      const img = document.createElement("img");
+      img.src = item.k.pair;
+      img.alt = item.k.tag + " " + item.k.nameZh;
+      img.loading = "lazy";
+      const cap = document.createElement("span");
+      cap.textContent = item.k.tag + " " + item.k.nameZh + " · " + (item.k.t - D.rig.actionStart).toFixed(1) + " 秒";
+      a.appendChild(img);
+      a.appendChild(cap);
+      strip.appendChild(a);
+    }
+    document.getElementById("keys-strip").hidden = false;
+    const box = document.getElementById("rulers");
+    const card = document.createElement("div");
+    card.className = "card";
+    const h = document.createElement("h3");
+    h.textContent = "AI 关键帧，每张和同一时刻的骨架姿势比";
+    card.appendChild(h);
+    const ul = document.createElement("ul");
+    for (const k of K.keys) {
+      const li = document.createElement("li");
+      li.textContent = k.words;
+      ul.appendChild(li);
+    }
+    for (const sk of K.skipped) {
+      const li = document.createElement("li");
+      li.textContent = sk.tag + " " + sk.nameZh + "：没画成，跳过，前一张一直停到下一张";
+      ul.appendChild(li);
+    }
+    card.appendChild(ul);
+    box.appendChild(card);
+    document.getElementById("rulers-note").textContent =
+      "颜色偏差的数是和骨架版同一时刻比的（2 左右人眼刚能看出，6 以上就是另一种颜色）。及格线还是暂定的，" +
+      "只看过这 9 张真画，等有了视频再定。姿势重合 85% 以下算不像。";
   }
 
   function wire(assets) {
@@ -340,10 +436,11 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
 
   async function start() {
     fillText();
-    const assets = { backdrop: null, rig: [], shadow: [], drawn: {} };
+    const assets = { backdrop: null, rig: [], shadow: [], drawn: {}, keys: [] };
     const jobs = [load("backdrop.jpg").then(function (i) { assets.backdrop = i; })];
     D.rig.sheets.forEach(function (s, n) { jobs.push(load(s).then(function (i) { assets.rig[n] = i; })); });
     D.rig.shadowSheets.forEach(function (s, n) { jobs.push(load(s).then(function (i) { assets.shadow[n] = i; })); });
+    if (D.keys) D.keys.sheets.forEach(function (s, n) { jobs.push(load(s).then(function (i) { assets.keys[n] = i; })); });
     Object.entries(D.clips).forEach(function (e) {
       assets.drawn[e[0]] = [];
       e[1].sheets.forEach(function (s, n) { jobs.push(load(s).then(function (i) { assets.drawn[e[0]][n] = i; })); });
