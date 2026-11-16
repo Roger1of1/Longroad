@@ -118,3 +118,14 @@ closed the page while it still said "Sending..."; no images, nothing in Assets);
 
 - 08:28 UTC. Output `keys/K02-look-down.jpeg` (image 1). 1. Yes. 2. Yes: upright, head bowed looking at the ground in
   front, arms hanging, the near foot a little forward. 3. Yes. 4. Yes.
+
+### K03 hips-back, try 1 (mannequin, rerun): pass
+
+- 08:41 UTC. Output `keys/K03-hips-back.jpeg` (image 1). 1. Yes. 2. Yes: knees bent, hips starting back, torso tipped
+  forward over the feet, both arms forward for balance, head bowed a little, side view facing right. 3. Yes. 4. Yes.
+
+### 02 summary
+
+Presses: 11 (K06, K04, K01, K08 x2, K10, K05, K07, K09, K02, K03), 264 credits; two hung attempts that produced
+nothing. Nine keys pass; K08 failed (try 1 right pose but 1.4x too large, try 2 two children). `02-keys.jpg`: each row
+the mannequin key, then the chosen result, in key order. Credits left after 02: the account menu shows "Credit balance:1.5K".
