@@ -58,14 +58,28 @@ D-UI-21 and in the [plan](plans/2026-11-16-figure-drawn-frames-plan.md): the rig
   code passes through chat.
 - The two sessions work through the branch `claude/v3-frames-ops` (never merged): `ops/inbox/` and `ops/kit/` from the lead,
   `ops/out/` and `ops/STATUS.md` from the operator; `ops/README.md` there is the protocol and its rules.
-- Sent so far: `00` (reach the site, sign-in, record what the page offers and what its terms say; nothing generated) and
-  `01` (the identity check on the character sheet, and one three-quarter view).
+- Sent so far: `00` (reach the site, sign-in, record what the page offers and what its terms say), `01` (the identity
+  check on the character sheet, and one three-quarter view), `02` (the ten key poses repainted as whole drawings) and `03`
+  (the motion: the lowering following the blocking video, the rest as a loop, the rise, then pinned keys for comparison).
+- **The generator's terms, and Roger's decision (16 November).** The operator stopped before sign-in because Dreamina's
+  Terms of Service (22 January 2026, section 5) forbid "automated scripts or other technologies to ... interact with the
+  Services", which is what a session driving the page is. It also quoted: outputs are the user's "if you comply with these
+  Terms", but the terms forbid use "for any commercial ... purposes" and incorporation into another product "except as
+  expressly permitted" (a paid plan's wording could not be read); uploads give the company, its affiliates and other users
+  a perpetual, irrevocable, sub-licensable licence "for the purpose of providing the Services"; the privacy policy allows
+  training on content and states no opt-out (`ops/out/dreamina-live.md` on the ops branch). The lead put the three routes
+  to Roger (the developer API; Roger pressing the buttons himself; the operator going on at his account's risk) and
+  recommended the API for the lasting workflow and against the third. **Roger chose the third for the prototype: "我选地3点
+  了没事".** The operator drives the page at a person's pace and stops at any CAPTCHA, rate limit, block or account warning
+  (`ops/inbox/00b`). Consequence to keep in view: what the web product makes is for looking at; frames that ship in the app
+  need a route whose terms allow it (the API's, or another generator's), which is undecided.
 
 **State:**
 - Tool lanes (Opus, own branches): `claude/v3-frames-kit` (the kit: the character sheet from her originals is built, the key
   poses, mannequins, blocking videos and run sheet in progress) and `claude/v3-frames-proto` (keying, registration, the
   rulers, the page that plays frames beside the rig's version, proven on labelled stand-ins).
-- Waiting on Roger: the sign-in in the operator's session. Without it nothing can be generated.
+- Roger signed in in the operator's session on the evening of 16 November; the operator runs 00 to 03 by itself overnight,
+  and both sessions have an hourly resume task.
 - Nothing in the app has changed. The round below ("The figure as our own animation") stays the app's figure and becomes
   the blocking for this one.
 

@@ -36,8 +36,12 @@ verbatim, settings, credits, a verdict) and `ops/STATUS.md`. The protocol and th
 purchases or settings changes, no passwords or codes in chat, prompts that name no person or project, never remove a
 watermark or an AI label, credits are Roger's money) are in `ops/README.md` on that branch.
 
-When the volume grows, the same instructions can be run through the models' API instead of the web page (the same model
-family is offered to developers); that is a later decision and needs a developer account.
+**The generator's terms.** Dreamina's Terms of Service forbid automated interaction with the service, forbid commercial use
+of the web product's results unless expressly permitted, and take a broad licence over uploads (quoted in
+`ops/out/dreamina-live.md` on the ops branch). Roger was told and chose, for the prototype, to have the operator drive the
+page at his account's risk (16 November 2026). So the web page is for the prototype only. The lasting workflow, and
+anything that ships, goes through a route whose terms allow it: the same model family is offered to developers through an
+API, which needs a developer account and is a later decision.
 
 ## What the model is given (the kit, `tools/figure-frames/kit/make_kit.py`)
 
