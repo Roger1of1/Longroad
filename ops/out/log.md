@@ -82,3 +82,39 @@ closed the page while it still said "Sending..."; no images, nothing in Assets);
 
 - 08:06 UTC. Output `keys/K10-standing.jpeg` (image 1). 1. Yes. 2. Yes: upright, still, side view facing right.
   3. Yes. 4. Yes.
+
+### K08 hips-up, try 2 (colour key first, with the cut-out sentence): fail
+
+- 08:09 UTC, references `colour/key-08-hips-up.png`, `character-sheet.png`; prompt with the sentence added. Rejected
+  (small still `keys/K08-b-rejected-still.jpg`). Both images paint **two children**: a crouching one in roughly the key's
+  pose and, beside it, the walking child of the character sheet copied whole. With a coloured child as the first image the
+  model took both images as characters to show. Neither try passes, so the better one, try 1 image 1 (right pose, too
+  large), is kept as `keys/K08-hips-up-FAILED.jpeg`: the figure is about 1.4 times the key's size; its pose is usable,
+  its scale needs fixing by hand or by the lead.
+
+### K03 hips-back, first attempt: hung
+
+- 08:13 UTC. The page showed "Sending..." for 8 minutes and no images arrived, as with the first K06 attempt; no images
+  in the record. Rerun below.
+
+### K05 land, try 1 (mannequin): pass, with a note
+
+- 08:22 UTC. Output `keys/K05-land.jpeg` (image 1). 1. Yes. 2. Yes for the pose image: hips down on the ground behind
+  the heels, knees up in front, head up, side view facing right. The near hand rests on the thigh beside the hip, as in
+  the mannequin, not flat on the ground as `keys.json`'s line says. 3. Yes. 4. Yes.
+
+### K07 press, try 1 (mannequin): pass
+
+- 08:24 UTC. Output `keys/K07-press.jpeg` (image 2, where the near hand is clearly flat on the ground). 1. Yes. 2. Yes:
+  low crouch leaning forward, feet drawn in, the near hand pressing on the ground in front of the feet as in the
+  mannequin. 3. Yes. 4. Yes.
+
+### K09 nearly-up, try 1 (mannequin): pass
+
+- 08:26 UTC. Output `keys/K09-nearly-up.jpeg` (image 1). 1. Yes. 2. Yes: knees still a little bent, torso upright over
+  the feet, the near arm swinging forward. 3. Yes. 4. Yes.
+
+### K02 look-down, try 1 (mannequin): pass
+
+- 08:28 UTC. Output `keys/K02-look-down.jpeg` (image 1). 1. Yes. 2. Yes: upright, head bowed looking at the ground in
+  front, arms hanging, the near foot a little forward. 3. Yes. 4. Yes.
