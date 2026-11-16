@@ -86,8 +86,17 @@ struct LimbCurve {
     }
 
     private static func tangents(_ points: [Vec2]) -> [Vec2] {
-        let last = points.count - 1
-        return (0...last).map { (points[min(last, $0 + 1)] - points[max(0, $0 - 1)]).normalized }
+        // In explicitly typed steps: the one-expression `map` took 1.9-2.3 s to type-check on Linux (the guard's limit is 2 s).
+        let last: Int = points.count - 1
+        var out: [Vec2] = []
+        out.reserveCapacity(points.count)
+        for k in 0...last {
+            let ahead: Vec2 = points[min(last, k + 1)]
+            let behind: Vec2 = points[max(0, k - 1)]
+            let chord: Vec2 = ahead - behind
+            out.append(chord.normalized)
+        }
+        return out
     }
 
     /// The posed point for a rest point on `segment` (0: root to middle joint, 1: middle to end). Not finite when a joint is
