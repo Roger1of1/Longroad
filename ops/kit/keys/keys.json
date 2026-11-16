@@ -1,0 +1,151 @@
+{
+ "keys": [
+  {
+   "index": 1,
+   "name": "stand",
+   "file": "key-01-stand.png",
+   "t": 3.8,
+   "exportFrame": 114,
+   "line": "Standing still on both feet after the stride has stopped, arms hanging, looking ahead.",
+   "zh": "站定，两脚着地，双手自然下垂，看前方",
+   "posture": "resting",
+   "clips": [],
+   "plays": "clips",
+   "loco": "stopping"
+  },
+  {
+   "index": 2,
+   "name": "look-down",
+   "file": "key-02-look-down.png",
+   "t": 4.8,
+   "exportFrame": 144,
+   "line": "Looks down at the spot on the ground and takes a breath; the near foot has shuffled forward, the body still upright.",
+   "zh": "低头看地面，吸一口气；近侧的脚往前挪了一点，身体还直立",
+   "posture": "resting",
+   "clips": [
+    "sit_ground_down"
+   ],
+   "plays": "clips",
+   "loco": "standing"
+  },
+  {
+   "index": 3,
+   "name": "hips-back",
+   "file": "key-03-hips-back.png",
+   "t": 5.1667,
+   "exportFrame": 155,
+   "line": "The hips start back and down, the knees bend, the torso tips forward over the feet and the arms come forward for balance.",
+   "zh": "臀部开始往后往下，膝盖弯曲，上身前倾，手臂往前保持平衡",
+   "posture": "resting",
+   "clips": [
+    "sit_ground_down"
+   ],
+   "plays": "clips",
+   "loco": "standing"
+  },
+  {
+   "index": 4,
+   "name": "crouch",
+   "file": "key-04-crouch.png",
+   "t": 6.1333,
+   "exportFrame": 184,
+   "line": "Deepest crouch just above the ground: knees fully bent, the hips low behind the heels, the near hand reaching back for the ground.",
+   "zh": "蹲到最低、还没坐地：膝盖完全弯曲，臀部低到脚跟后面，近侧的手往后伸去够地面",
+   "posture": "resting",
+   "clips": [
+    "sit_ground_down"
+   ],
+   "plays": "clips",
+   "loco": "standing"
+  },
+  {
+   "index": 5,
+   "name": "land",
+   "file": "key-05-land.png",
+   "t": 6.3333,
+   "exportFrame": 190,
+   "line": "The hips touch down on the ground behind the heels, the near hand on the ground beside the hip, the knees up in front.",
+   "zh": "臀部落地，近侧的手撑在臀部旁的地上，膝盖竖在前面",
+   "posture": "resting",
+   "clips": [
+    "sit_ground_down"
+   ],
+   "plays": "clips",
+   "loco": "standing"
+  },
+  {
+   "index": 6,
+   "name": "seat",
+   "file": "key-06-seat.png",
+   "t": 7.8667,
+   "exportFrame": 236,
+   "line": "Settled seat on the ground: knees drawn up, both hands resting on the knees, back rounded softly.",
+   "zh": "坐稳：膝盖收起，两手搭在膝盖上，背微微弓",
+   "posture": "resting",
+   "clips": [
+    "sit_ground_idle"
+   ],
+   "plays": "clips",
+   "loco": "standing"
+  },
+  {
+   "index": 7,
+   "name": "press",
+   "file": "key-07-press.png",
+   "t": 15.9,
+   "exportFrame": 477,
+   "line": "Ready to rise: the feet drawn in close to the hips, the near hand pressing on the ground beside the hip, the body leaning forward.",
+   "zh": "准备起身：两脚收到臀部前，近侧的手在臀部旁撑地，身体前倾",
+   "posture": "walking",
+   "clips": [
+    "sit_ground_up"
+   ],
+   "plays": "clips",
+   "loco": "standing"
+  },
+  {
+   "index": 8,
+   "name": "hips-up",
+   "file": "key-08-hips-up.png",
+   "t": 16.4,
+   "exportFrame": 492,
+   "line": "The hips lift off the ground, the weight comes forward over the feet, the near hand leaving the ground.",
+   "zh": "臀部离地，重心移到脚上，近侧的手离开地面",
+   "posture": "walking",
+   "clips": [
+    "sit_ground_up"
+   ],
+   "plays": "clips",
+   "loco": "standing"
+  },
+  {
+   "index": 9,
+   "name": "nearly-up",
+   "file": "key-09-nearly-up.png",
+   "t": 16.9667,
+   "exportFrame": 509,
+   "line": "Nearly standing: the knees straightening, the torso coming upright over the feet, the near arm swinging forward.",
+   "zh": "快站直了：膝盖伸直，上身回到脚的上方，近侧的手臂往前摆",
+   "posture": "walking",
+   "clips": [
+    "sit_ground_up"
+   ],
+   "plays": "clips",
+   "loco": "standing"
+  },
+  {
+   "index": 10,
+   "name": "standing",
+   "file": "key-10-standing.png",
+   "t": 17.8333,
+   "exportFrame": 535,
+   "line": "Standing balanced again, upright and still, about to step off.",
+   "zh": "重新站稳，直立不动，准备迈步",
+   "posture": "walking",
+   "clips": [],
+   "plays": "clips",
+   "loco": "standing"
+  }
+ ],
+ "note": "t: seconds into source/export-home.json; exportFrame: its index (30 fps). Found by the rules in make_kit.py's moments()."
+}
