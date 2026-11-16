@@ -1,6 +1,4 @@
-16 November 2026, 07:25 UTC. Inbox 00 stopped at step 3, before sign-in, on purpose: Dreamina's Terms of Service
-(22 January 2026, section 5) forbid "automated scripts or other technologies to ... interact with the Services", which is
-what this desk does. The site is reachable (13 hosts now allowed), the QR sign-in works, the terms are quoted in
-`ops/out/dreamina-live.md` with the decisions they raise. Nothing generated, nothing uploaded, account not signed in.
-Waiting for an inbox file that records Roger's choice on automation (and, before anything ships, commercial use).
-Inbox 00: blocked (terms), not done.
+16 November 2026, 07:50 UTC. Roger accepted the risk of driving the page with a script on his own account ("你先去点，
+被封了算我的", in chat, 07:2x UTC) and signed in by QR. Inbox 00: done (facts in `ops/out/dreamina-live.md`; the
+site needs 16 allowed hosts in all). Inbox 01: G0 passed on try 1 (24 credits, `ops/out/G0-a.jpeg`, log in
+`ops/out/log.md`); G1 try 1 is generating now. Next look: when G1 is in, then every 10 minutes.
