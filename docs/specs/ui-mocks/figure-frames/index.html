@@ -36,7 +36,6 @@ p { margin: 4px 0 8px; }
 .banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 8px 12px; font-weight: 600;
   margin: 10px 0; }
 .phones { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
-@media (max-width: 640px) { .phones { grid-template-columns: 1fr; } }
 .phone-wrap { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .phone-title { font-weight: 700; margin-bottom: 6px; }
 .phone-title small { font-weight: 400; color: var(--muted); }
@@ -67,6 +66,16 @@ input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent)
 .small { font-size: 13px; color: var(--muted); }
 .turn img { max-width: 100%; border-radius: 10px; background: #fff; display: block; }
 .empty { color: var(--muted); }
+/* a phone's own width: the two phones stay side by side (about 170 px each), never stacked, so both play in view */
+@media (max-width: 640px) {
+  .phones { gap: 8px; }
+  .phone { width: 100%; padding: 4px; border-radius: 20px; }
+  .phone canvas { border-radius: 16px; }
+  .phone-title { font-size: 14px; }
+  .phone-title small { display: block; text-align: center; font-size: 11px; }
+  .ribbon { top: 10px; font-size: 11px; padding: 2px 8px; }
+  .missing { font-size: 12px; }
+}
 </style>
 </head>
 <body>
