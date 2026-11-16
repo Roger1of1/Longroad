@@ -1,7 +1,7 @@
 # Dreamina, as found on 16 November 2026 (inbox 00)
 
-Status: **stopped before sign-in.** Nothing was generated, nothing was uploaded, Roger's account was not signed in.
-The reason is the Terms of Service, item 4 below, which forbid the way this desk was set up to drive the site.
+Status: first written stopped before sign-in (the Terms, item 4). Roger then chose to go on at his own risk (inbox 00b);
+he signed in by QR at 07:26 UTC and section 3 was filled in from the signed-in page.
 
 ## 1. Reaching the site
 
@@ -29,9 +29,31 @@ Continue with Google; Continue with TikTok; Continue with Facebook; Continue wit
 proxy: one code was generated and sent to Roger at 07:17 UTC; the sign-in script was stopped at 07:18 before it was
 scanned (the code is not kept in the repository).
 
-## 3. Plan, credits, models, limits
+## 3. Plan, credits, models, limits (signed in, 16 November 2026, 07:30-08:45 UTC)
 
-Not read: they show only when signed in.
+- **Plan and credits:** the account menu says "Basic" and "Credit balance:1.7K" at the start (1.5K after 01 and 02).
+  The menu offers "Remove watermarks" marked as a paid feature (a star); image downloads on this plan carry no visible
+  watermark (checked at full size); videos: see the log. Every page carries the line "The content above was generated
+  by AI." The page offers no private/public choice for a generation. A "Plugins & CLI" entry exists in the account menu
+  (not opened). Nothing was bought or changed.
+- **Image models** (as listed): Seedream 5.0 Pro, GPT Image 2.5 Flare, GPT Image 2.5 Sunburst, GPT Image 2, Nano Banana
+  Pro, Seedream 5.0 Flash, Seedream 4.6, Seedream 4.5, Seedream 4.1, Seedream 4.0, Seedream 3.0.
+- **Image generator:** references are added through the "+" slot left of the prompt (several can be stacked; the order
+  they are added in is kept); no "what is this reference for" choice appeared with Seedream 5.0 Pro; references can be
+  mentioned in the prompt with "@". Ratios: Auto, 1:1, 9:16, 16:9, 3:4, 4:3, 2:3, 3:2, 9:21, 21:9. Resolution: 2K, 4K,
+  Custom (W x H). 1 to 4 images a press. Seedream 5.0 Pro: 12 credits an image at 2K (16 struck through), 18 at 4K
+  (21 struck through). Downloads: JPEG, 2048 x 2048 at 2K 1:1, via the image viewer's Download.
+- **Video models** (as listed): Dreamina Seedance 2.5 Draft ("480p drafts"), Dreamina Seedance 2.5 ("Up to 50
+  references"), Dreamina Recreate (motion transfer, up to 30 s), Dreamina Seedance 2.0 Mini, Dreamina Seedance 2.0 Fast,
+  Dreamina Seedance 2.0, Dreamina Seedance 1.5 Pro (with sound), Dreamina Seedance 1.0 Mini.
+- **Video modes:** Omni reference, First and last frames, Multiframes, Smart edit, Long video, Video recreator (one mode
+  a generation). Omni reference takes images, videos and audio mixed ("Upload up to 50 references" for Seedance 2.5; "up
+  to 12" for 2.0 Fast). References are named in the prompt by typing "@" and picking one; the page's own example reads
+  "Make the character in @Image 1 dance using the moves in @Video 1 and add the music from @Audio 1."
+- **Video settings (Seedance 2.5):** ratios 21:9, 16:9, 4:3, 1:1, 3:4, 9:16; resolutions 480P, 720P, 1080P (2K and 4K
+  are listed for other models); duration 5 to 30 s in 5 s steps. No audio switch is shown. No seed or "same as before"
+  option was seen. Credits for 5 s at 1:1: 185 at 720P, 455 at 1080P; with a 5 s reference video added, 370 at 720P (the
+  reference video's length is charged too). Seedance 2.0 Fast 16:9 720P 5 s: 40 (70 struck through).
 
 ## 4. Terms (quoted from the pages linked from the sign-in dialog)
 
