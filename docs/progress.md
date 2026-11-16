@@ -45,13 +45,27 @@ correct the frames) and the method are in [D-UI-21](specs/ui-design-decisions.md
 repaints the keys as whole drawings in the illustrator's style and fills the in-betweens at about 12 drawings a second; a
 frame player draws them. Prototype: the child sitting down, resting and rising, beside the rig's version at the phone's scale.
 
+**Research (16 November, at Roger's request):** [how comparable projects make AI frame-by-frame character
+animation](research/2026-11-16-figure-drawn-frames.md); the Chinese report went to Roger the same day. What it changed is in
+D-UI-21 and in the [plan](plans/2026-11-16-figure-drawn-frames-plan.md): the rig gives the action and the model only paints;
+15 and 10 drawings a second; a still paper layer; three routes compared; other angles are drafts for the illustrator.
+
+**The workflow (Roger, 16 November: "主要看你和dreamina那边怎么形成一个工作流"; then "把新的思路上到git，晚上和操作员沟通把工作流
+跑好醒来我要看到一个proto"):**
+- The lead's session cannot reach the generator (its network denies `dreamina.capcut.com`) and could not be moved to another
+  environment while running. Roger approved a cloud environment "Longroad" that may reach it; a child session on it, the
+  **Dreamina operator** (Opus), drives the web page. Roger signs in himself in that session (a QR code); no password or
+  code passes through chat.
+- The two sessions work through the branch `claude/v3-frames-ops` (never merged): `ops/inbox/` and `ops/kit/` from the lead,
+  `ops/out/` and `ops/STATUS.md` from the operator; `ops/README.md` there is the protocol and its rules.
+- Sent so far: `00` (reach the site, sign-in, record what the page offers and what its terms say; nothing generated) and
+  `01` (the identity check on the character sheet, and one three-quarter view).
+
 **State:**
-- Blocker: the cloud session has no browser signed in to Roger's Dreamina account (no browser of his computer is linked to
-  it, and the container's network denies `dreamina.capcut.com`); Roger was asked on 16 November for one of three ways in
-  (his computer's browser linked to the session, he runs the generations from a kit, or an API key for the same models).
-- In progress, not depending on that: the generation kit (a character sheet from her originals, the rig's key poses and a
-  blocking video of the action, the prompts) and the prototype's own tools (keying, registration, the rulers, the page that
-  plays frames beside the rig's version).
+- Tool lanes (Opus, own branches): `claude/v3-frames-kit` (the kit: the character sheet from her originals is built, the key
+  poses, mannequins, blocking videos and run sheet in progress) and `claude/v3-frames-proto` (keying, registration, the
+  rulers, the page that plays frames beside the rig's version, proven on labelled stand-ins).
+- Waiting on Roger: the sign-in in the operator's session. Without it nothing can be generated.
 - Nothing in the app has changed. The round below ("The figure as our own animation") stays the app's figure and becomes
   the blocking for this one.
 

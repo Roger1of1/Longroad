@@ -524,7 +524,23 @@
   tens of megabytes if nothing is done about it); generated frames can drift from frame to frame and can look generated
   (Roger rejected the generated icons for that, D-UI-11); the generation happens outside the repository, so its inputs,
   prompts, model names and outputs are recorded with the frames.
+- **After the research of 16 November 2026** ([research](../research/2026-11-16-figure-drawn-frames.md),
+  [plan](../plans/2026-11-16-figure-drawn-frames-plan.md); Roger had asked: "原画可以做成角色参考，之后的动画动作有ai来演算制作，
+  如果需要补齐图片dreamina来？。或者看一下网上类似项目的实现方式，资料找的齐全确保"): his division holds with one change. The
+  original as the character reference is what every documented pipeline starts from; the action should not be the model's
+  own invention, which is where the others' drift comes from, but the rig's; the model paints. Nothing comparable has been
+  published for a painterly character, so the prototype decides. The method above is amended: drawings are shown at 15 a
+  second for an action and 10 for a hold (12 does not divide 30); paper grain is one still layer over the figure, so it
+  cannot boil; other angles are drafts for the illustrator to correct, one view at a time, and are not part of the
+  prototype; three routes are compared on the same blocking (repainted keys carried over the rig's render; the generator's
+  video model with pinned first and last frames, and with the blocking video as motion reference; a second generator as a
+  control if Roger wants one).
+- **The workflow** (Roger: "主要看你和dreamina那边怎么形成一个工作流"): the lead writes each generation as an instruction with
+  its files; an operator session on a cloud environment whose network may reach the generator drives its web page in a
+  browser Roger signs in to himself; results come back through a working branch (`claude/v3-frames-ops`, never merged) and
+  the lead's tools take them in. Every generation is logged (model, references, prompt, settings, credits).
 - **Prototype:** the child sitting down, resting and rising, as drawn frames beside the rig's version at the phone's scale.
+  Roger, 16 November: "把新的思路上到git，晚上和操作员沟通把工作流跑好醒来我要看到一个proto".
 - **Unchanged:** the 30 frames a second cap, no third-party packages in the app, the privacy position, D-UI-19's structure.
 
 ## 附：美术路线调研（2026-10-07）
