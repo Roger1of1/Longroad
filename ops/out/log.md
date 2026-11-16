@@ -28,3 +28,17 @@ about what the reference is for (no character/style/pose choice appeared for See
   - Image 2: the same, but the scarf's tail flies out sideways as in the walking painting, which does not fit a
     figure standing still; image 1 is the chosen take.
 - G0 passed on try 1, so tries 2 and 3 were not run.
+
+## 01 / G1, try 1 (`G1-a`): for the owner to look at
+
+- When: 2026-11-16 07:50 UTC. Mode, model, settings as G0 (Seedream 5.0 Pro, 1:1, 2K, 2 images). References:
+  `character-sheet.png`. Prompt, verbatim: inbox 01, G1. Credits: 24.
+- Outputs: `G1-a.jpeg` (image 2, the downloaded file), `G1-a-all.jpg` (both, image 1 left).
+- What I see: both are three-quarter front views, standing, facing right, whole body, near-white ground-less background.
+  Image 1 is turned only a little (the far eye is just a sliver); image 2 is turned halfway with both eyes clearly
+  visible, so it is the chosen take. Invented where the painting shows nothing: the far side of the face with a second
+  eye; the scarf wrapped all round the neck as a thick collar (no knot is shown at all); the coat's front as one closed,
+  seamless pullover front (no opening, no buttons); the far arm and leg in full. Does it still look like her child?
+  Mostly yes: hair, blush, scarf, coat, trousers and shoes are hers, and the paint is the same; but the face reads a
+  little more like generic cute illustration once both eyes show (round eyes with white catch-lights, a wider smile),
+  which her side view does not have. No second try was made.
