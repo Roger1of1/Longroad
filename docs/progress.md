@@ -28,7 +28,32 @@
 > **14 November 2026: the figure's actions reworked as animation** (Roger: the seat cuts through the model, the actions are
 > stiff, a puppet): the lowering and the rise, the seats on three bodies, the long coat as cloth, the older man's stick, the
 > reader's book and the idle gestures are in on `claude/product-v3`, green on Linux and ready for the Mac round; what is still
-> open is listed in the first section below (D-UI-20, decision 5).
+> open is listed in the section "The figure as our own animation" below (D-UI-20, decision 5).
+>
+> **16 November 2026: the figure as drawn frames, a prototype** (Roger: the skeleton route stays a puppet; AI-made frames
+> allowed for the figure's animation, D-UI-21): see the first section below.
+
+## The figure as drawn frames (16 November 2026, prototype; branch `claude/v3-figure-frames`)
+
+**Owner decision, 16 November 2026:** Roger judges that a skeleton moving painted parts stays a puppet however far it is
+polished, opened "no AI imagery" for the figure's animation ("需要放开") and asked for a prototype example made on Dreamina
+with his account; Opus agents do the basic work, the lead sets direction and plans. The decision, its open points (does the
+illustrator correct the frames; has she agreed to her originals being used as reference) and the method are in
+[D-UI-21](specs/ui-design-decisions.md).
+
+**The method in one line:** the rig stays as director and blocking (which action, when, the key poses and timing); a model
+repaints the keys as whole drawings in the illustrator's style and fills the in-betweens at about 12 drawings a second; a
+frame player draws them. Prototype: the child sitting down, resting and rising, beside the rig's version at the phone's scale.
+
+**State:**
+- Blocker: the cloud session has no browser signed in to Roger's Dreamina account (no browser of his computer is linked to
+  it, and the container's network denies `dreamina.capcut.com`); Roger was asked on 16 November for one of three ways in
+  (his computer's browser linked to the session, he runs the generations from a kit, or an API key for the same models).
+- In progress, not depending on that: the generation kit (a character sheet from her originals, the rig's key poses and a
+  blocking video of the action, the prompts) and the prototype's own tools (keying, registration, the rulers, the page that
+  plays frames beside the rig's version).
+- Nothing in the app has changed. The round below ("The figure as our own animation") stays the app's figure and becomes
+  the blocking for this one.
 
 ## The figure as our own animation (14 November 2026, branch `claude/product-v3`)
 

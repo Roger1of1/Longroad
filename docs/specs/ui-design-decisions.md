@@ -486,6 +486,42 @@
 - **Unchanged:** D-UI-19's structure (the scene Home behind its Beta-only switch, the notebook, the pages), the 30 frames a
   second cap and every frame-rate constant, no generated imagery.
 
+## D-UI-21 The figure as drawn frames: AI-made imagery allowed for the figure's animation, a prototype first (16 November 2026)
+
+- **Roger, 16 November 2026,** after the round of D-UI-20's decision 5: "我感觉这条思路不论做得再丝滑，还是通过一个骨架驱动，但是
+  如果你直接做成那种风格统一的动画，然后根据画师的原版去推断其他角度长什么样，然后直接把它做成活灵活现的动画，当然也要遵守一些
+  我们软件的限制，这样的话是不是会好一点？…不如用 AI 的分析和预测去补齐这个矩阵，而不是说去在骨架上打磨" (however smooth it
+  gets, it is still parts driven by a skeleton; make animation in one style directly, infer the other angles from the
+  illustrator's originals, keep the app's limits; let AI analysis and prediction fill in the matrix instead of polishing the
+  skeleton). Asked whether "no AI imagery" should be opened for the figure's animation: "需要放开，我感觉骨架路线优化的再好也是
+  人偶的感觉" (it has to be opened; however well the skeleton route is optimised it still feels like a puppet). He named the
+  tool, Dreamina on his own account, asked for a prototype example ("按你的最优思路做好拿一个proto例子给我看"), and set who does
+  what: "基础干活让opus，fable来定方向计划" (Opus agents do the basic work; the lead sets direction and plans).
+- **Status:** the exception is an owner decision. The method below is the lead's proposal and is judged on the prototype;
+  nothing in the app changes until Roger has seen it.
+- **What changes in D-UI-2:** for the figure's animation, frames may be made by an AI model from the illustrator's
+  originals. D-UI-2 stands for everything else (the scenery, the icon, the UI's own drawing). Open, Roger's to settle:
+  whether generated frames ship as they come or after the illustrator has corrected and approved them (the lead recommended
+  the second), and her agreement to her originals being given to a model as reference (asked on 16 November, not answered).
+- **Why the lead agrees about the ceiling:** every part is one fixed painting that the skeleton moves, so shapes that should
+  be redrawn when cloth, sleeves and legs overlap (the seat) cannot change; and the illustrator painted one side view
+  standing, so the figure cannot turn. Polishing does not remove either.
+- **Method (proposal): the skeleton is the director and the blocking, no longer the picture.**
+  1. A character sheet from her originals (side view first; a three-quarter view once she or Roger has approved one).
+  2. The rig exports an action's key poses and its timing; the model does not invent the action.
+  3. The model repaints the keys as whole drawings in her style and fills the in-betweens, at about 12 drawings a second
+     (hand-drawn animation's usual rate, inside the 30 frames a second cap).
+  4. Rulers on every frame: her palette, the silhouette against the blocking, flicker in the face, the feet on the ground.
+  5. In the app, a frame player beside the rig: the engine's posture and the stage's bridging rules decide what plays, as
+     now. The seats first (longest on screen, most wrong); the walk stays rigged for now (Roger chose it as natural, and it
+     follows every slope).
+- **Known costs, said plainly:** the matrix is large (three bodies, a dozen actions, four slopes: some thousands of frames,
+  tens of megabytes if nothing is done about it); generated frames can drift from frame to frame and can look generated
+  (Roger rejected the generated icons for that, D-UI-11); the generation happens outside the repository, so its inputs,
+  prompts, model names and outputs are recorded with the frames.
+- **Prototype:** the child sitting down, resting and rising, as drawn frames beside the rig's version at the phone's scale.
+- **Unchanged:** the 30 frames a second cap, no third-party packages in the app, the privacy position, D-UI-19's structure.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

@@ -34,6 +34,8 @@ preference.
 - Efficiency matters. Roger says "不高效" when a plan looks slow; choose the faster sound route and say why.
 - Who does what (Roger, 10 November 2026): execution goes to sub-agents (lanes) on the standard model; the main session's
   stronger model is kept for the hard problems, new ideas and architecture, and for reviewing and merging the lanes' work.
+  **16 November 2026:** "基础干活让opus，fable来定方向计划": the lanes now run on Opus (set `model: "opus"` when starting one);
+  the main session sets direction, plans, reviews and merges.
   Set the lanes' model explicitly when starting them; a lane otherwise inherits the main session's.
 - When Roger asks "你能直接帮我做吗", do it if the session can. If it cannot (Roger's Mac, App Store Connect, a GitHub
   setting this session's access cannot change), say so in one line and give the shortest path: one script, or numbered
@@ -154,7 +156,13 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   what a part is doing there (cloth hangs, a hand has a reason to be where it is, a prop stays in the hand, weight arrives
   before the hips go down), and cure what shows with a rule in the rig where one can do it. Show him old against new as
   video in the side panel, and say plainly what is still not right (D-UI-20, decision 5).
-- All final art is hand-made, with no AI imagery (D-UI-2). Generated icon rounds were rejected as "AI 味太重" and "太丑"
+- 16 November 2026, the figure as drawn frames: "我感觉骨架路线优化的再好也是人偶的感觉" and "不如用 AI 的分析和预测去补齐这个
+  矩阵，而不是说去在骨架上打磨". Roger opened "no AI imagery" for the figure's animation ("需要放开") and asked for a prototype
+  made on Dreamina with his account; the skeleton becomes blocking and timing, a model repaints whole frames in the
+  illustrator's style (D-UI-21). Judge it the way he does: on a phone-sized example beside the old one, and watch for the
+  "AI 味" he rejected in the generated icons.
+- All final art is hand-made, with no AI imagery (D-UI-2), except the figure's animation frames since 16 November 2026
+  (D-UI-21). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
 - Privacy is a selling point: no third-party analytics, crash or other SDKs, and the privacy label stays "Data Not
   Collected" (8 October 2026; CLAUDE.md).
