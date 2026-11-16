@@ -11,7 +11,7 @@ the blocking, and shown beside the rig's own version at the phone's scale. Pytho
 | File | What |
 |---|---|
 | `ingest.py` | A video (sampled by time at 12 fps) or a folder of stills of one clip (`down`, `rest`, `up`) becomes `frames/NNNN.png` (RGBA, one fixed cell), `atlas-0.png` and `clip.json`. Mattes, registers (one scale and one move for the whole clip), crops. Never repaints a pixel. |
-| `matte.py` | The matte: white (border-connected background, soft shadow under the feet, ground line, enclosed holes) or a blue or green key (the key colour sampled from the frame's border, chromaticity distance, a painted cast on the rim taken out, despill); soft edges, colours unmixed from the background, stray pieces (a watermark) dropped. |
+| `matte.py` | The matte: white (border-connected background, soft shadow under the feet, ground line, enclosed holes) or a blue or green key (the key colour sampled from the frame's border; the region by chromaticity distance, alpha by colour difference; edge pixels keep their brightness and take the hue of the nearest opaque pixels; a painted cast on the rim taken out; despill); soft edges, colours unmixed from the background, stray pieces (a watermark) dropped. |
 | `rulers.py` | Per frame against the blocking at the same time: pose (silhouette IoU, the largest disagreement and where), palette (garment colours, CIEDE2000), drift (face), size wobble, ground contact, edges; `rulers.json` and a contact sheet with the worst frames marked. |
 | `rig.py` | The rig's side, drawn by the repository's own renderer from an app-probe export: the page's backdrop, rig frames and shadow (`page`); a stand-in blocking kit in the kit's contract (`kit`). |
 | `build_page.py` | Writes the page's data and images into `docs/specs/ui-mocks/figure-frames/` (the page itself, `index.html`, is hand-written). |
@@ -47,15 +47,20 @@ python3 -I tools/figure-frames/ingest/selftest.py [--poses $S/sit.json]     # ab
 export second the source's frame 0 shows (default: the kit's start of the clip, i.e. a generation that follows the
 blocking video from its start); `--offset S` shifts the comparison when the rulers report a better offset;
 `--scale-from OTHER/clip.json` reuses another clip's scale (same framing in the source); `--feather`, `--grow` (px) tune the
-matte's edge; `--key R,G,B` fixes a blue or green key instead of sampling it from each frame's border. The list "看得出是生成的地方" on the page is `docs/specs/ui-mocks/figure-frames/notes.json` (`items`, plain
-strings); edit it and run `build_page.py` again.
+matte's edge; `--key R,G,B` fixes a blue or green key instead of sampling it from each frame's border. The list
+"看得出是生成的地方" on the page is `docs/specs/ui-mocks/figure-frames/notes.json` (`items`, plain strings); edit it and run
+`build_page.py` again.
+
+Key stills are separate generations, each drawn at its own size in its frame: ingest each on its own (a folder holding just
+that file) with `--source-start` set to the key's time in the export (`keys.json` of the kit), so each gets its own scale.
 
 ### Registration: what is assumed
 
 - **Scale, one factor per clip.** From frames that stand (within 3 % of the clip's tallest): their median height against
-  the blocking's standing height, measured the same way (top of the hair to the lowest point). A clip with no standing
-  frame (the rest) is scaled so that its median seated height matches the blocking's at the same times; a seated pose that
-  is lower or taller than the blocking's is then partly scaled away, so the rest's pose overlap is optimistic. Never per
+  the blocking's standing height, measured the same way (top of the hair to the lowest point). A clip with fewer
+  than 3 standing frames (the rest, or a single still: "matched heights") is scaled so that its median height matches the
+  blocking's at the same times; a pose that is lower or taller than the blocking's is then partly scaled away, so its pose
+  overlap is optimistic and its height ratio says nothing. Never per
   frame: the figure would breathe in size.
 - **Ground:** the lowest point of those frames onto the blocking's.
 - **x:** the middle of the lowest band (6 % of the standing height): the planted feet while standing, seat and feet while
@@ -89,15 +94,24 @@ Measured by `matte_cases.py` on `standin.py hard` (1080 px frames, the figure ab
 |---|---|---|
 | Seated, 30 % shadow under seat and feet | 0.993 | Shadow cut; a faint grey rim of 1-2 px can stay where the shadow meets the shoe. |
 | Dark (42 %) shadow running under grey shoes | 0.989 | Shoes kept whole; about 1 % of the figure's area of shadow stays as a rim round the shoes (the shadow's own edge next to ink is not smooth enough to be recognised). |
-| Green (#00B140), green shadow, 25 % spill on the edge | 0.988 | Clean; no green left on the edge. Green holes between the limbs are always background. |
+| Green (#00B140), green shadow, 25 % spill on the edge | 0.991 | Clean; the rim within CIEDE2000 1.8 (median) of the drawing. Enclosed key between the limbs is background. |
 | Skin 60 % paler, the outline kept | 0.971 | Skin enclosed by a closed outline stays; where the painted outline has gaps (the hands), the white flood runs in and a pale hand is lost (88 % of the skin kept). Closing outline gaps was tried and made the shadow cases worse; not adopted. |
 | Skin 85 % paler, the outline paled too | 0.768 | Fails: the face and hands go with the background. A model that drops the outline on pale skin needs a blue or green background. |
-| Blue (#1040FF, faint texture), blue shadow, 25 % spill on the edge | 0.990 | Clean: no blue on the rim. The rim comes out slightly warmer than drawn (Lab b +8 on average, CIEDE2000 median 5 on the outer 2 px; the coat's rim 1.3): unmixing a dark outline pixel from blue overshoots a little toward yellow. |
-| Blue, and a 30 % blue cast painted on the opaque outer 2 px | 0.990 | The cast is taken out of the coat's rim (CIEDE2000 4.3 without the fix, 2.1 with it; Lab b from 11 bluer to 1 warmer). Single outline pixels mixed with the cast can stay as faint lilac dots at 4x. |
-| Blue, skin 60 % paler | 0.990 | Fine on blue: 98 % of the skin kept (88 % on white). |
-| Blue, a dark blue shadow under the grey shoes | 0.989 | Shadow keyed with the background (it is the key's colour, darker); 97 % of the shoes kept. |
+| Blue (#1040FF, faint texture), blue shadow, 25 % spill on the edge | 0.993 | Clean: the outer 2 px within CIEDE2000 1.5 (median) of the drawing, no shift toward blue (Lab b +0.7). |
+| Blue, and a 30 % blue cast painted on the opaque outer 2 px | 0.992 | Mostly taken out: the coat's rim CIEDE2000 2.9 from the drawing (4.3 with the cast left in), still a little bluer (Lab b -4.7). |
+| Blue, skin 60 % paler | 0.993 | Fine on blue: 99 % of the skin kept (88 % on white). |
+| Blue, a dark blue shadow under the grey shoes | 0.993 | Shadow keyed with the background (it is the key's colour, darker); 96 % of the shoes kept. |
 
 Also: an enclosed white region counts as a hole (background) only when it is at least 0.2 % of the figure's area and its
 mean colour is the paper's (CIEDE2000 under 2); a large pure-white highlight inside the figure could be cut, a small paper
-gap between the limbs stays white. A ground line touching the soles leaves a sliver under the shoe. The matte has not met
-a real generated frame yet.
+gap between the limbs stays white. A ground line touching the soles leaves a sliver under the shoe.
+
+**On the first real generations (16 November 2026; Seedream key stills, 2048 x 2048 JPEG on blue, the figure about
+780 px tall):** the first blue key (chromaticity distance with a projected alpha, as for white) left a dark teal rim of
+3-4 px round the outline (the model's soft edge and the JPEG's ringing are dark mixes of ink and blue, too far from the key
+in chromaticity and wider than the 2 px band) and kept a pocket of blue between the hair and the scarf. Since then a key's
+alpha is the colour difference (blue above red and green, against the background's own), which is right for dark mixes and
+enclosed pockets, and an edge pixel keeps the brightness it unmixes to with the hue of the nearest opaque pixel (never
+brighter than it), which takes out the teal and lilac tints. Seen at 4x on dark and light (`look.py`): the face, the hands,
+the scarf's tail, the coat's back and the shoes are clean; a few single pinkish pixels can stay where skin or scarf meets the
+key.

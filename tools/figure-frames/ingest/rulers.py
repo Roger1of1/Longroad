@@ -337,13 +337,16 @@ def contact_sheet(clip_dir: Path, kit_dir: Path, result: dict, out: Path, column
     clip = json.loads((clip_dir / "clip.json").read_text())
     kit = fflib.load_kit(kit_dir)
     files = sorted((clip_dir / "frames").glob("*.png"))
+    if len(files) <= 4:                                  # a few stills: full size, in a row
+        columns, scale = len(files), 1.0
+    columns = max(1, min(columns, len(files)))
     cell = tuple(clip["cell"])
     font = ImageFont.truetype(FONT, 14)
     big = ImageFont.truetype(FONT, 20)
     cw, ch = round(cell[0] * scale), round(cell[1] * scale)
     rows = (len(files) + columns - 1) // columns
     head = 64
-    sheet = Image.new("RGB", (columns * (cw + 6) + 6, head + rows * (ch + 26)), (250, 248, 244))
+    sheet = Image.new("RGB", (max(columns * (cw + 6) + 6, 1000), head + rows * (ch + 26)), (250, 248, 244))
     draw = ImageDraw.Draw(sheet)
     title = f"{clip['clip']}: {result['words']['pose']}  {result['words']['colour']}  {result['words']['flagged']}"
     if clip.get("standIn"):

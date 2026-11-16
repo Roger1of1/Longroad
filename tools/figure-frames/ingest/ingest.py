@@ -256,13 +256,15 @@ def main() -> int:
         assumed.append(f"{len(standing)} frames stand (within {round((1 - STANDING_SHARE) * 100)} % of the tallest); "
                        "their median height is the blocking's standing height")
     else:
-        mode = "seated"
+        mode = "matched heights"
         pairs = [(gm[k]["height"], bm[block_index[k]]["height"]) for k in range(len(gm))
                  if gm[k] and block_index[k] in bm and bm[block_index[k]]]
         s = float(np.median([b / g for g, b in pairs]))
         use, buse = list(range(len(gm))), [i for i in block_index if i in bm]
-        assumed.append("no standing frames: the scale makes the median seated height the blocking's at the same times "
-                       "(so a pose that is lower or taller than the blocking's is partly scaled away; see the rulers)")
+        assumed.append("fewer than 3 standing frames (a seated clip, or a single still): the scale makes the median height "
+                       "the blocking's at the same times, so a pose that is lower or taller than the blocking's is partly "
+                       "scaled away and the rulers' height ratio says nothing; a standing still's height is its standing "
+                       "height")
     band_g = band_b / s
     g_bottom = float(np.median([gm[k]["bottom"] for k in use]))
     b_bottom = float(np.median([bm[i]["bottom"] for i in buse]))
@@ -271,7 +273,7 @@ def main() -> int:
     t = (b_x - g_x * s, b_bottom - g_bottom * s)          # source px -> kit px: kit = src * s + t
     assumed.append(f"the lowest point of those frames lies on the blocking's ({b_bottom:.1f} px in the kit; the kit's ground "
                    f"line is at {kit['ground_y']:.1f})")
-    assumed.append("x: the middle of the lowest band (" + ("the planted feet" if mode == "standing" else "seat and feet")
+    assumed.append("x: the middle of the lowest band (" + ("the planted feet" if mode == "standing" else "the feet, or seat and feet")
                    + ") onto the blocking's; one translation for the whole clip")
 
     # 4. crop to the fixed cell

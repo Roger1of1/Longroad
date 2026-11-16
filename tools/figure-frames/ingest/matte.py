@@ -18,7 +18,8 @@ the image's own, except where an edge pixel's colour is unmixed from the backgro
    outline, smooth, and within a band above the lowest point of the figure.
 4. A thin ground line (long horizontal runs no thicker than a few pixels) is cut away; pixels where it runs under a shoe stay.
 5. A trimap round the edge (2 px either side); in it alpha is the projection of the pixel between the local background
-   colour and the nearest inside colour. Feather (Gaussian, px) and grow (px, fractional, negative shrinks) act on that alpha.
+   colour and the nearest inside colour. Blue or green: alpha is the colour difference instead (the key's strongest channel
+   above the other two, against the background's own), everywhere a pixel carries some of the key. Feather (Gaussian, px) and grow (px, fractional, negative shrinks) act on that alpha.
 6. Colours of edge pixels unmixed from the local background (no white, blue or green fringe); keyed: despill near the
    edge (the key's strongest channel no higher than the larger of the other two: B for blue, G for green).
 7. Only the figure's own pieces stay: the largest connected piece and pieces close to it (a scarf's tip); a watermark in a
@@ -42,6 +43,8 @@ DEFAULTS = dict(
     tolerance=0.06,          # white: RGB distance to the background colour (0..1 per channel, Euclidean / sqrt 3)
     key=None,                # blue or green: the key colour (R, G, B 0..255); None samples it from the border
     key_tolerance=0.10,      # blue or green: chromaticity distance (r, g, b sum to 1)
+    key_opaque=0.85,         # blue or green: a colour-difference alpha above this is opaque (a cool grey's small excess)
+    key_floor=0.1,           # blue or green: a colour-difference alpha below this is background (compression noise)
     key_min_luma=0.08,       # chromaticity is noise below this luma: such pixels are never background
     shadow=True,             # white: a soft grey shadow under the feet becomes background
     shadow_chroma=9.0,       # Lab chroma below which a pixel can be shadow
@@ -211,14 +214,34 @@ def matte(rgb: np.ndarray, **params) -> tuple[np.ndarray, dict]:
     alpha = np.where(sure_fg, 1.0, np.where(sure_bg, 0.0, est)).astype(np.float32)
     # background pixels inside the band with almost no difference are background
     alpha = np.where(background & (dist < tol * 0.5), 0.0, alpha)
+    if keyed:
+        # a colour-difference key: how much the key's strongest channel stands above the other two (blue above red and
+        # green), against the background's own excess nearby. Nothing in the figure has that excess, and a mix of the key
+        # with any colour, however dark (the outline's antialiasing, a JPEG's ringing round it), has it in proportion to
+        # the key's share, so this alpha is right for dark edges and for key enclosed by the figure (between the hair and
+        # the scarf), where the chromaticity distance is not. A pixel with a small excess (a cool grey) stays opaque.
+        strong = int(np.argmax(bg_colour))
+        others = [c for c in range(3) if c != strong]
+
+        def excess(x):
+            return x[..., strong] - np.maximum(x[..., others[0]], x[..., others[1]])
+
+        full = max(float(excess(bg_colour[None, None, :])[0, 0]), 1e-3)
+        local = np.maximum(excess(local_bg), 0.5 * full)
+        key_alpha = 1 - np.clip(excess(img) / local, 0, 1)
+        key_alpha = np.where(key_alpha < p["key_opaque"], key_alpha, 1.0)
+        key_alpha = np.clip((key_alpha - p["key_floor"]) / (1 - p["key_floor"]), 0, 1)   # a JPEG's noise in the key
+        alpha = np.where(background & (dist < tol * 0.5), 0.0, key_alpha).astype(np.float32)
+        report["keyExcess"] = round(full, 4)
 
     # feather and grow: alpha through a Gaussian, the edge moved by `grow` px (exact for a straight edge)
     if p["feather"] > 0 or p["grow"]:
         sigma = max(p["feather"], 0.35)
+        opaque = alpha >= 1.0                                  # stays opaque away from any edge
         blurred = fflib.gaussian(alpha, sigma)
         shifted = fflib.ndtr(fflib.ndtri(blurred) + p["grow"] / sigma)
         alpha = np.where((blurred > 1e-4) & (blurred < 1 - 1e-4), shifted, blurred).astype(np.float32)
-        alpha = np.where(sure_fg & ~fflib.dilate(~sure_fg, 2), 1.0, alpha)
+        alpha = np.where(opaque & ~fflib.dilate(~opaque, 2), 1.0, alpha)
 
     # 7. only the figure's pieces
     solid = alpha > 0.5
@@ -253,6 +276,17 @@ def matte(rgb: np.ndarray, **params) -> tuple[np.ndarray, dict]:
     unmixed = np.clip((img - (1 - alpha[..., None]) * local_bg) / a3, 0, 1)
     wgt = np.clip((alpha - 0.15) / 0.6, 0, 1)[..., None]
     colour = np.where(sure_fg[..., None], img, wgt * unmixed + (1 - wgt) * inside)
+    if keyed:
+        # on a key, a soft edge pixel keeps the brightness it unmixes to and takes its hue from the nearest opaque pixels
+        # (the outline's ink, mostly): unmixing a compressed blue leaves a teal or lilac tint wherever its alpha is a little
+        # off, and the hue is what shows; the brightness carries the edge's own drawing
+        opaque_src = alpha >= 0.98
+        nearest, have_near = _propagate(img, opaque_src, 3 * band + 4)
+        luma = np.array([0.299, 0.587, 0.114], np.float32)
+        want = np.clip(colour, 0, 1) @ luma
+        has = np.maximum(nearest @ luma, 1e-3)
+        toned = np.clip(nearest * np.minimum(want / has, 1.0)[..., None], 0, 1)    # darker toward the ink, never brighter
+        colour = np.where(((alpha < 0.98) & have_near)[..., None], toned, colour)
     if keyed:
         colour, decast = _decast(colour, alpha, bg_colour, p["cast_depth"], p["cast_residual"])
         report["decastPixels"] = decast
