@@ -166,6 +166,14 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   work."). So: no negative-looking states (tired, never sad), nothing "out of nowhere" (a cheer, a point at the sky, a wave), no detail
   nobody will notice; each age its own walk and the few actions that age and energy explain. The audit and the per-age packs:
   [research/2026-11-14-action-pruning.md](research/2026-11-14-action-pruning.md).
+- 16 November 2026, the figure as drawn frames (D-UI-21, recorded on `claude/product-v3`) and new skins later: a new outfit must
+  not mean paying to regenerate every clip. In his words: "100美元以下都没关系，主要是400美元重新生成所有视频就太亏了" (anything
+  under about 100 US dollars is fine; about 400 dollars to regenerate every video is too costly). So the frame pipeline is chosen
+  for what a new skin costs as well as for how it looks: repainted keys carried onto the in-betweens (images, cheap; the
+  carrying is not a generative model) as the main route, a video model only where that fails; colour changes as a recolour of
+  a marked clothing region and accessories pinned to the rig's per-frame head and body positions, neither regenerated; every
+  generation's inputs, prompts and settings recorded so that a new outfit is a rerun, not a project. The prototype measures a
+  second outfit's real cost.
 
 ## People
 
