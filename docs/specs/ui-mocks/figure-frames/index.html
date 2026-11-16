@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>逐帧小人原型</title>
+<!--
+  The figure as drawn frames (D-UI-21), the prototype page for Roger: the rig's own frames (left, 30 fps) beside the drawn
+  frames (right, their own fps, each held), on Home's backdrop at the phone's proportions (402 x 874 pt).
+  Data: data.js and notes.js, written by tools/figure-frames/ingest/build_page.py; images beside this file.
+  No external requests; works opened from disk and published with its files.
+-->
+<style>
+:root {
+  --paper: #f6f2ea; --ink: #2f2620; --muted: #7a6c60; --line: #ddd3c4; --card: #fffdf8; --accent: #b0532c;
+  --warn-bg: #ffe9c7; --warn-ink: #8a2e12; --phone: #1d1a17; --button: #efe7da; --button-on: #2f2620; --button-on-ink: #fffaf2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #17150f; --ink: #efe7da; --muted: #a99c8c; --line: #3a342c; --card: #211e18; --accent: #e08a5c;
+    --warn-bg: #4a2a12; --warn-ink: #ffd9b0; --phone: #050403; --button: #2c2720; --button-on: #efe7da; --button-on-ink: #17150f;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #17150f; --ink: #efe7da; --muted: #a99c8c; --line: #3a342c; --card: #211e18; --accent: #e08a5c;
+  --warn-bg: #4a2a12; --warn-ink: #ffd9b0; --phone: #050403; --button: #2c2720; --button-on: #efe7da; --button-on-ink: #17150f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); }
+body { font: 15px/1.55 -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  padding: 16px; max-width: 980px; margin: 0 auto; overflow-x: hidden; }
+h1 { font-size: 20px; margin: 4px 0 4px; }
+h2 { font-size: 16px; margin: 22px 0 8px; }
+p { margin: 4px 0 8px; }
+.lede { color: var(--muted); }
+.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 8px 12px; font-weight: 600;
+  margin: 10px 0; }
+.phones { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+@media (max-width: 640px) { .phones { grid-template-columns: 1fr; } }
+.phone-wrap { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.phone-title { font-weight: 700; margin-bottom: 6px; }
+.phone-title small { font-weight: 400; color: var(--muted); }
+/* the whole phone and the controls fit the window: the width follows the window's height at the phone's proportions */
+.phone { position: relative; width: min(100%, 402px, max(200px, calc((100svh - 330px) * 402 / 874))); background: var(--phone);
+  border-radius: 34px; padding: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+.phone canvas { width: 100%; aspect-ratio: 402 / 874; display: block; border-radius: 27px; background: #ece4d6; }
+.ribbon { position: absolute; left: 50%; transform: translateX(-50%); top: 22px; background: var(--warn-bg);
+  color: var(--warn-ink); font-weight: 700; padding: 4px 12px; border-radius: 999px; font-size: 14px; white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.missing { position: absolute; inset: 40% 12% auto 12%; text-align: center; color: #5b4a3c; background: rgba(255,250,240,.85);
+  border-radius: 10px; padding: 8px; font-size: 14px; display: none; }
+.controls { position: sticky; bottom: 0; background: var(--paper); padding: 10px 0 6px; margin-top: 10px;
+  border-top: 1px solid var(--line); z-index: 2; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+button { font: inherit; border: 1px solid var(--line); background: var(--button); color: var(--ink); border-radius: 999px;
+  padding: 6px 12px; min-height: 36px; cursor: pointer; }
+button[aria-pressed="true"] { background: var(--button-on); color: var(--button-on-ink); border-color: var(--button-on); }
+.group { display: inline-flex; gap: 4px; }
+input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent); }
+.status { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.phase { font-weight: 700; color: var(--accent); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.card h3 { margin: 0 0 6px; font-size: 15px; }
+.card ul { margin: 0; padding-left: 18px; }
+.card li { margin: 2px 0; }
+.small { font-size: 13px; color: var(--muted); }
+.turn img { max-width: 100%; border-radius: 10px; background: #fff; display: block; }
+.empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<h1>小人逐帧动画 · 原型</h1>
+<p class="lede">同一个动作：站着、坐到地上、坐着歇一会、站起来。左边是现在 App 里的骨架版，右边是一张一张画出来的逐帧版。两边一起播，时间对齐。</p>
+<div class="banner" id="standin-banner" hidden>右边现在是占位：还不是 AI 画的。它是骨架版自己的画面，只用来检查流程，不是结果。</div>
+
+<div class="phones">
+  <div class="phone-wrap">
+    <div class="phone-title">骨架版 <small>每秒 30 帧</small></div>
+    <div class="phone"><canvas id="left" aria-label="骨架版"></canvas></div>
+  </div>
+  <div class="phone-wrap">
+    <div class="phone-title">逐帧版 <small id="right-fps">每秒 12 张画</small></div>
+    <div class="phone"><canvas id="right" aria-label="逐帧版"></canvas>
+      <div class="ribbon" id="ribbon" hidden></div>
+      <div class="missing" id="missing">这一段还没有画</div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="进度">
+  <div class="row">
+    <button id="play" aria-pressed="true">暂停</button>
+    <span class="group"><button id="back" aria-label="后退一帧">◀ 一帧</button><button id="fwd" aria-label="前进一帧">一帧 ▶</button></span>
+    <span class="group" id="speeds"><button data-speed="1" aria-pressed="true">1x</button><button data-speed="0.5">0.5x</button><button data-speed="0.25">0.25x</button></span>
+    <span class="group" id="zooms"><button data-zoom="1" aria-pressed="true">原大</button><button data-zoom="2">放大 2 倍</button></span>
+  </div>
+  <div class="status"><span class="phase" id="phase">站着</span> · <span id="clock">0.00 秒</span> · <span id="frames"></span></div>
+</div>
+
+<h2>尺子量出来的数</h2>
+<p class="small" id="rulers-note">每一张画都和骨架版同一时刻的那一帧比。数字的及格线是暂定的，等真的生成画来了再调。</p>
+<div class="cards" id="rulers"></div>
+
+<h2>转面图</h2>
+<div class="card turn" id="turn"><p class="empty">还没有（等即梦生成的转面图放进来）。</p></div>
+
+<h2>看得出是生成的地方</h2>
+<div class="card"><ul id="notes"></ul></div>
+
+<p class="small" id="source"></p>
+
+<script src="data.js"></script>
+<script src="notes.js"></script>
+<script>
+(function () {
+  "use strict";
+  const D = window.FIGURE_FRAMES;
+  const NOTES = window.FIGURE_FRAMES_NOTES || { items: [] };
+  const SCREEN_W = D.rig.screen[0], SCREEN_H = D.rig.screen[1];
+  const DURATION = D.rig.duration;
+  const RIG_FPS = D.rig.fps;
+  const CLIP_ZH = { down: "坐下", rest: "坐着休息", up: "站起来" };
+  const PHASE_ZH = { stand: "站着", down: "坐下", rest: "坐着休息", up: "站起来" };
+
+  function load(src) {
+    return new Promise(function (resolve) {
+      const img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
+  }
+
+  const state = { t: 0, playing: true, speed: 1, zoom: 1, last: null };
+  const left = document.getElementById("left");
+  const right = document.getElementById("right");
+  const scrub = document.getElementById("scrub");
+
+  // Which drawn frame shows at action time t (seconds): build_page.py's plan (D.segments) says which clip plays when and
+  // the action time of its frame 0; down and up play once and hold their first and last drawings, the rest loops.
+  function drawnAt(t) {
+    let seg = D.segments[D.segments.length - 1];
+    for (const s of D.segments) if (t < s.until - 1e-9) { seg = s; break; }
+    const clip = D.clips[seg.clip];
+    if (!clip) return { name: seg.clip, missing: true };
+    let k = Math.floor((t - seg.start) * clip.fps + 1e-6);
+    if (seg.mode === "loop") k = ((k % clip.frameCount) + clip.frameCount) % clip.frameCount;
+    else k = Math.max(0, Math.min(clip.frameCount - 1, k));
+    return { name: seg.clip, clip: clip, k: k };
+  }
+
+  function rigIndex(t) {
+    return Math.max(0, Math.min(D.rig.frames.length - 1, Math.floor(t * RIG_FPS + 1e-6)));
+  }
+
+  function phaseAt(t) {
+    let key = "stand";
+    for (const p of D.rig.phases) if (t >= p[0] - 1e-9) key = p[1];
+    return key;
+  }
+
+  function sizeCanvas(c) {
+    const r = c.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  }
+
+  // points -> canvas pixels, with the close-up centred on the figure's middle
+  function setView(ctx, c) {
+    const k = c.width / SCREEN_W;
+    const z = state.zoom;
+    const cx = D.rig.origin[0], cy = D.rig.origin[1] - D.rig.figureHeight * 0.5;
+    ctx.setTransform(k * z, 0, 0, k * z, c.width / 2 - cx * k * z + (z === 1 ? (cx - SCREEN_W / 2) * k : 0),
+      c.height / 2 - cy * k * z + (z === 1 ? (cy - SCREEN_H / 2) * k : 0));
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+  }
+
+  function drawBase(ctx, c, assets, i) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    setView(ctx, c);
+    if (assets.backdrop) ctx.drawImage(assets.backdrop, 0, 0, SCREEN_W, SCREEN_H);
+    const s = D.rig.frames[i][1];
+    const sheet = assets.shadow[s[0]];
+    if (sheet) {
+      ctx.globalCompositeOperation = "multiply";
+      ctx.drawImage(sheet, s[1], s[2], s[3], s[4], s[5], s[6], s[3] / D.rig.shadowScale, s[4] / D.rig.shadowScale);
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
+
+  function render(assets) {
+    sizeCanvas(left); sizeCanvas(right);
+    const i = rigIndex(state.t);
+    const lc = left.getContext("2d"), rc = right.getContext("2d");
+    drawBase(lc, left, assets, i);
+    const f = D.rig.frames[i][0];
+    const rs = assets.rig[f[0]];
+    if (rs) lc.drawImage(rs, f[1], f[2], f[3], f[4], f[5], f[6], f[3] / D.rig.scale, f[4] / D.rig.scale);
+    drawBase(rc, right, assets, i);
+    const d = drawnAt(state.t);
+    document.getElementById("missing").style.display = d.missing ? "block" : "none";
+    let rightText = "";
+    if (!d.missing && d.clip) {
+      const a = d.clip.frames[d.k];
+      const sheet = assets.drawn[d.name] && assets.drawn[d.name][a[0]];
+      const ppp = d.clip.pxPerPoint;
+      // the cell's anchor (the ground point under the hips) on Home's ground point
+      const x0 = D.rig.origin[0] - d.clip.anchor[0] / ppp, y0 = D.rig.origin[1] - d.clip.anchor[1] / ppp;
+      if (sheet) rc.drawImage(sheet, a[1], a[2], a[3], a[4], x0 + a[5] / ppp, y0 + a[6] / ppp, a[3] / ppp, a[4] / ppp);
+      rightText = " · 逐帧版：" + CLIP_ZH[d.name] + "第 " + (d.k + 1) + " / " + d.clip.frameCount + " 张";
+    }
+    document.getElementById("phase").textContent = PHASE_ZH[phaseAt(state.t)];
+    document.getElementById("clock").textContent = state.t.toFixed(2) + " / " + DURATION.toFixed(1) + " 秒";
+    document.getElementById("frames").textContent = "骨架版：第 " + (i + 1) + " / " + D.rig.frames.length + " 帧" + rightText;
+    scrub.value = String(Math.round(state.t / DURATION * 1000));
+  }
+
+  function setPlaying(on) {
+    state.playing = on;
+    const b = document.getElementById("play");
+    b.textContent = on ? "暂停" : "播放";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    state.last = null;
+  }
+
+  function fillText() {
+    if (D.standIn) {
+      document.getElementById("standin-banner").hidden = false;
+      const r = document.getElementById("ribbon");
+      r.hidden = false;
+      r.textContent = D.label;
+    }
+    const fpsSet = Object.values(D.clips).map(function (c) { return c.fps; });
+    if (fpsSet.length) document.getElementById("right-fps").textContent = "每秒 " + fpsSet[0] + " 张画";
+    const box = document.getElementById("rulers");
+    box.textContent = "";
+    for (const name of ["down", "rest", "up"]) {
+      const c = D.clips[name];
+      const card = document.createElement("div");
+      card.className = "card";
+      const h = document.createElement("h3");
+      h.textContent = CLIP_ZH[name] + (c && c.standIn ? "（占位）" : "");
+      card.appendChild(h);
+      const ul = document.createElement("ul");
+      const words = c && c.rulers ? c.rulers.words : null;
+      if (!words) {
+        const li = document.createElement("li");
+        li.className = "empty";
+        li.textContent = c ? "还没量" : "还没有画";
+        ul.appendChild(li);
+      } else {
+        for (const key of ["pose", "colour", "drift", "wobble", "contact", "edges", "timing", "flagged"]) {
+          if (!words[key]) continue;
+          const li = document.createElement("li");
+          li.textContent = words[key];
+          ul.appendChild(li);
+        }
+      }
+      card.appendChild(ul);
+      box.appendChild(card);
+    }
+    const notes = document.getElementById("notes");
+    notes.textContent = "";
+    const items = NOTES.items || [];
+    if (!items.length) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = D.standIn ? "现在右边是占位画面，没有可以说的。等真的生成画来了再填。" : "还没填。";
+      notes.appendChild(li);
+    }
+    for (const it of items) {
+      const li = document.createElement("li");
+      li.textContent = typeof it === "string" ? it : (it.text || "");
+      notes.appendChild(li);
+    }
+    const src = Object.entries(D.clips).map(function (e) { return CLIP_ZH[e[0]] + "：" + e[1].source; }).join("；");
+    document.getElementById("source").textContent = "来源：骨架版 " + (D.rig.source.export || "") + (src ? "；逐帧版 " + src : "");
+  }
+
+  function wire(assets) {
+    document.getElementById("play").addEventListener("click", function () { setPlaying(!state.playing); });
+    function step(n) {
+      setPlaying(false);
+      state.t = Math.max(0, Math.min(DURATION - 1 / RIG_FPS, (rigIndex(state.t) + n) / RIG_FPS));
+      render(assets);
+    }
+    document.getElementById("back").addEventListener("click", function () { step(-1); });
+    document.getElementById("fwd").addEventListener("click", function () { step(1); });
+    scrub.addEventListener("input", function () {
+      setPlaying(false);
+      state.t = Math.min(DURATION - 1e-3, Number(scrub.value) / 1000 * DURATION);
+      render(assets);
+    });
+    for (const b of document.querySelectorAll("#speeds button")) {
+      b.addEventListener("click", function () {
+        state.speed = Number(b.dataset.speed);
+        for (const o of document.querySelectorAll("#speeds button")) o.setAttribute("aria-pressed", o === b ? "true" : "false");
+      });
+    }
+    for (const b of document.querySelectorAll("#zooms button")) {
+      b.addEventListener("click", function () {
+        state.zoom = Number(b.dataset.zoom);
+        for (const o of document.querySelectorAll("#zooms button")) o.setAttribute("aria-pressed", o === b ? "true" : "false");
+        render(assets);
+      });
+    }
+    window.addEventListener("resize", function () { render(assets); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === " ") { e.preventDefault(); setPlaying(!state.playing); }
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") step(-1);
+    });
+    function tick(now) {
+      if (state.playing) {
+        if (state.last !== null) {
+          state.t += (now - state.last) / 1000 * state.speed;
+          if (state.t >= DURATION) state.t %= DURATION;
+        }
+        state.last = now;
+        render(assets);
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  async function start() {
+    fillText();
+    const assets = { backdrop: null, rig: [], shadow: [], drawn: {} };
+    const jobs = [load("backdrop.jpg").then(function (i) { assets.backdrop = i; })];
+    D.rig.sheets.forEach(function (s, n) { jobs.push(load(s).then(function (i) { assets.rig[n] = i; })); });
+    D.rig.shadowSheets.forEach(function (s, n) { jobs.push(load(s).then(function (i) { assets.shadow[n] = i; })); });
+    Object.entries(D.clips).forEach(function (e) {
+      assets.drawn[e[0]] = [];
+      e[1].sheets.forEach(function (s, n) { jobs.push(load(s).then(function (i) { assets.drawn[e[0]][n] = i; })); });
+    });
+    if (D.turnaround) {
+      jobs.push(load(D.turnaround).then(function (img) {
+        if (!img) return;
+        const box = document.getElementById("turn");
+        box.textContent = "";
+        img.alt = "转面图";
+        box.appendChild(img);
+      }));
+    }
+    await Promise.all(jobs);
+    render(assets);
+    wire(assets);
+  }
+  start();
+})();
+</script>
+</body>
+</html>
