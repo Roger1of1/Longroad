@@ -244,20 +244,22 @@ fallback and as the rule for a body whose `holds` has no `plant`.
   by the walk's weight, as the locomotion's channels are, and the tip lifted over the way between them (up to the step's lift, the
   more the further apart: `4w(1 − w) · lift · dx² / (dx² + lift²)`), so the cane takes one small step to its standing spot instead
   of sliding. A clip that moves the root (the step clips) takes the stand's spot along by the share it owns the root.
-- **Clips**: the hold still overrides every clip's near arm, its IK targets and its hand swaps while the hips are high. Sitting
-  puts the cane down (since SceneRendering 3.19.0, 11 November 2026; the figure-animation handoff, open question 5); this lane first
-  kept it planted with the hand on its top. Since 15 November 2026 (`propShares`, `carryPlan`, `releaseProp`; Swift
-  `RigSkeleton.propShares`, `carryPlan`, `releaseProp`, `LabJoints.caneDown`, `caneAt`), by the hips' height above the ground:
-  from 2.05 units (below the walk's lowest, 2.22, and every standing clip's) the hand lifts the cane straight off its spot (0.25
-  units) and lets go of it by 1.5, its arm turned segment by segment to the clips' (the shoulder passes the standing grip with the
-  hips between 1.0 and 1.4 on every tier, so the hand is gone by then); the cane travels on, its lean turning from the plan's to
-  the laid one, and is set straight down by 0.5 units, standing behind where the ground seat's hips rest (0.65 units behind them,
-  0.55 × `KB` behind the figure's ground point, which the ground seat does not move, so the tip stands still while the hips settle
-  and scoot), its top leaning 5° in towards his back. Rising, the same the other way. Before, the planted arm faded into version 1's
-  as the grip came within 0.2 of the arm of the shoulder (`PLANT_FOLD`), a band the sinking shoulder crossed in three or four
-  frames: the hand jumped up to 157 PSD px, an elbow turned back 45° on 18°, and the cane, blended between the moving hand and its
-  laid place, swept up to 270 px under the ground. That fade is gone; where the shoulder comes nearer the tip than the cane less the
-  reach the arm still fades into version 1's (`PLANT_BAND`).
+- **Clips**: the hold still overrides every clip's near arm, its IK targets and its hand swaps while the hips are high. On the
+  ground seat he keeps the stick (since the merge of `claude/product-v3` into the work branch, 17 November 2026; built there on 14
+  November, Roger: "这个姿势还是穿透模型了 ... 目前这个还是像木偶一样"; `SeatedCane.swift`, `RigSkeleton.plantSeated`, `seatTipX`,
+  `LabJoints.cane`; the lab's `plantSeated`, `seatTipX`): in the lowering the tip is set down just beyond the toes of the foremost
+  foot in the beat before the hips go back (by the weight of the clips' hip target on the ground, lifted in a small arc, never
+  slid) and stays pinned there until he stands; the stick's top turns round the tip from the hand to the line over his near
+  shoulder by the time the hips are half way down, so it never crosses his face; the hand keeps the stick the whole way, sliding
+  down the shaft towards the knee as he sinks (never above the middle of his chest) and up again as he rises. Seated, the shaft
+  rests on the shoulder and what is left of it runs on behind the neck, under the collar and the head; the near arm is the clips'
+  where they bring that hand to the chest (the book) or to the face (the seated yawn, since the same merge: the stick stays on
+  the shoulder while the hand is at the mouth), the stick staying where it is. Before: from 11 November 2026 (SceneRendering
+  3.19.0) sitting put the cane down, laid behind the hips; lane E1 of the action pruning (15 November 2026: `propShares`,
+  `carryPlan`, `releaseProp`, `LabJoints.caneAt`) replaced the jumping hand-over of that laying-down by one keyed to the hips'
+  height. Both are gone with the merge (Roger, 16-17 November 2026: product v3's way into and out of the seat and its stick win);
+  E1's other half, a covered clip's IK target giving way while the new clip's own lets go (`FigureActionPlayer.coverTargets`), is
+  kept.
 - **The still far arm** (`arms.far`: `still`, default `swing`; `stillArm`, Swift `RigSkeleton.stillArm`): in the walk and the stand
   the far arm keeps its drawn pose against the chest, the hand behind his back, turned only as the chest turns (the breath's small
   movement shows), with no swing, follow-through or bow. The player retargets every clip against this stand (`retargetMap`'s

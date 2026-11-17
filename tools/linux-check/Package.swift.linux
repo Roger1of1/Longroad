@@ -42,11 +42,12 @@ let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 /// SceneRendering's files that import only Foundation, SceneEngine and FigureRig, and the tests that need nothing else.
 let pureSceneRendering = [
     "SceneDaylight.swift", "SceneRenderingConstants.swift", "SceneRenderingConstants+Daylight.swift",
-    "SceneCanvas.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift", "PlaceholderLayout.swift", "WatercolorSky.swift",
+    "SceneCanvas.swift", "SceneComposition.swift", "SceneGeometry.swift", "SceneAnnotationLayout.swift", "SceneRenderContext.swift", "SceneFocusTimer.swift",
+    "SceneFocusTimer+Travel.swift", "SceneLayers.swift", "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift", "PlaceholderLayout.swift", "WatercolorSky.swift",
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift",
 ]
 let pureSceneRenderingTests = [
-    "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
+    "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift", "SceneAnnotationLayoutTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
     "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "TestSupport.swift",
 ]
 
@@ -94,8 +95,8 @@ let package = Package(
         // number, the written-once memory and the Notes unfold are AppPresentation's `Motion/` files, which import only
         // Foundation, so they build here alone with `Readouts/DurationParts.swift` (the settling duration's parts) and their
         // tests run. The rest of AppPresentation needs AppCore and stays Mac-only.
-        .target(name: "AppPresentation", sources: ["Motion", "Readouts/DurationParts.swift"]),
-        .testTarget(name: "AppPresentationTests", dependencies: ["AppPresentation"], sources: ["Motion"]),
+        .target(name: "AppPresentation", sources: ["Motion", "Readouts/DurationParts.swift", "Readouts/ChartScrub.swift", "Readouts/ChartRange.swift"]),
+        .testTarget(name: "AppPresentationTests", dependencies: ["AppPresentation"], sources: ["Motion", "Readouts/ChartScrubTests.swift", "Readouts/ChartRangeTests.swift"]),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
         .target(name: "FocusSession", dependencies: ["VitalsCore"]),

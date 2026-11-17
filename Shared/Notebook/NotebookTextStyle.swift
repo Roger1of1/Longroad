@@ -24,6 +24,8 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     // MARK: 标题（Alegreya Sans Medium）
     /// 详情页、设置页、弹层的标题 `.s-title`、`.p-title`（27）。
     case pageTitle
+    /// A metric page's state in words, the hero card's first line (34 Medium; product v3).
+    case pageState
     /// 锁定卡的标题 `.lc-b h2`（24）。
     case cardHeadline
     /// 索引卡与方法页小节的标题 `.card h2`、`.msec h3`（20）。
@@ -89,11 +91,15 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     case homeLabel
     /// Home's "Notes" toggle `.notes` (16 Medium, pen blue).
     case homeToggle
+    /// The scene Home's notes on the picture, one line each: the quiet name (15 regular) and the value (15 medium).
+    case sceneNoteName
+    case sceneNoteValue
 
     /// 字体角色。
     var font: Font {
         switch self {
         case .pageTitle: NotebookFont.pageTitle
+        case .pageState: NotebookFont.pageState
         case .cardHeadline: NotebookFont.cardHeadline
         case .sectionTitle: NotebookFont.sectionTitle
         case .sectionCaption, .penCaption: NotebookFont.entryLabel
@@ -119,6 +125,8 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .homeDate: NotebookFont.homeDate.font
         case .homeLabel: NotebookFont.link
         case .homeToggle: NotebookFont.secondaryButton
+        case .sceneNoteName: NotebookFont.sceneNoteName
+        case .sceneNoteValue: NotebookFont.sceneNoteValue
         }
     }
 
@@ -136,11 +144,11 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// "labels one size larger and darker"); ink-3 stays for drawn marks (pending icons, chevrons, dashed baselines).
     var color: NotebookColor {
         switch self {
-        case .pageTitle, .cardHeadline, .sectionTitle, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue,
-             .homeVerdict:
+        case .pageTitle, .pageState, .cardHeadline, .sectionTitle, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue,
+             .homeVerdict, .sceneNoteValue:
             .ink
         case .sectionCaption, .liveActivityCaption, .marginLabel, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit,
-             .heroUnit, .stamp, .homeSummary, .homeDate, .homeLabel:
+             .heroUnit, .stamp, .homeSummary, .homeDate, .homeLabel, .sceneNoteName:
             .ink2
         case .penCaption, .link, .chartNote, .homeToggle:
             .pen
@@ -150,11 +158,11 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// 与 `NotebookFont` 里这个角色同一个文字样式：字距与行距按它缩放。
     var relativeTo: Font.TextStyle {
         switch self {
-        case .pageTitle, .cardHeadline, .homeVerdict: .title
+        case .pageTitle, .pageState, .cardHeadline, .homeVerdict: .title
         case .sectionTitle, .value, .factValue: .title3
         case .sectionCaption, .penCaption, .liveActivityCaption: .caption
         case .marginLabel, .factLabel, .unit, .stamp: .caption2
-        case .headerLabel, .body: .subheadline
+        case .headerLabel, .body, .sceneNoteName, .sceneNoteValue: .subheadline
         case .entrySentence, .settingValue, .homeSummary, .homeDate: .body
         case .lead, .homeToggle: .callout
         case .secondary, .fine, .link, .heroUnit, .homeLabel: .footnote
@@ -167,6 +175,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     var tracking: CGFloat {
         switch self {
         case .pageTitle: -0.135
+        case .pageState: -0.17
         case .cardHeadline: -0.12
         case .sectionTitle: -0.06
         case .sectionCaption: 1.08
@@ -180,7 +189,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .factValue: -0.38
         case .settingValue: -0.17
         case .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .chartNote,
-             .homeVerdict, .homeSummary, .homeDate, .homeLabel, .homeToggle:
+             .homeVerdict, .homeSummary, .homeDate, .homeLabel, .homeToggle, .sceneNoteName, .sceneNoteValue:
             0
         }
     }
@@ -209,6 +218,9 @@ enum NotebookTextStyle: CaseIterable, Sendable {
 struct NotebookTextModifier: ViewModifier {
     let style: NotebookTextStyle
     let color: NotebookColor
+    /// A colour of the caller's own in place of the token's (the scene Home's words on the picture, whose ink follows the time of
+    /// day, not the appearance: `SceneInk`); nil: the token's.
+    let ink: Color?
     /// What the style's role asks `NotebookFont.face` for (nil for none).
     private let request: NotebookFont.Request?
     @ScaledMetric private var tracking: CGFloat
@@ -218,10 +230,11 @@ struct NotebookTextModifier: ViewModifier {
     @Environment(\.legibilityWeight) private var legibilityWeight
     @Environment(\.locale) private var locale
 
-    init(style: NotebookTextStyle, color: NotebookColor? = nil) {
+    init(style: NotebookTextStyle, color: NotebookColor? = nil, ink: Color? = nil) {
         let request: NotebookFont.Request? = NotebookFont.request(of: { style.font })
         self.style = style
         self.color = color ?? style.color
+        self.ink = ink
         self.request = request
         _tracking = ScaledMetric(wrappedValue: style.tracking, relativeTo: style.relativeTo)
         _lineSpacing = ScaledMetric(wrappedValue: style.lineSpacing, relativeTo: style.relativeTo)
@@ -233,7 +246,7 @@ struct NotebookTextModifier: ViewModifier {
             .font(font)
             .kerning(tracking)
             .lineSpacing(lineSpacing)
-            .foregroundStyle(color.color)
+            .foregroundStyle(ink ?? color.color)
     }
 
     private var font: Font {
@@ -276,6 +289,12 @@ extension View {
     /// 在后面再写 `.foregroundStyle` 不起作用。
     func notebookText(_ style: NotebookTextStyle, color: NotebookColor? = nil) -> some View {
         modifier(NotebookTextModifier(style: style, color: color))
+    }
+
+    /// The style in a colour of the caller's own (`ink`), where the words lie on the picture and take the time of day's ink, not the
+    /// appearance's (the scene Home, `SceneInk`).
+    func notebookText(_ style: NotebookTextStyle, ink: Color) -> some View {
+        modifier(NotebookTextModifier(style: style, ink: ink))
     }
 
     /// One `NotebookFont` role (`.notebookFont(NotebookFont.lead)`) that follows Bold Text, in place of `.font(NotebookFont.lead)`,

@@ -572,25 +572,34 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    a focus session's end flicks its hands as the arms come down (64 PSD px change of step in a frame, against 20 for Home's picks
    now). Recommended: play the library's calm `stretch` there too (one stretch everywhere); it changes Release's focus end, so it
    waits for Roger.
-5. **The older man's cane when he sits** (11 November 2026; the coordinator's reviews, built): he puts it down, and it stays within
-   the body's own reach. As his hips sink (below 1.7 units above the ground) the near hand lowers it and the arm returns to the
-   clips; seated (hips within 0.5 units) the cane stands on the ground behind his hips, its tip 0.65 units behind them and its top
-   leaning 5 degrees in towards his back, clear of his face and the book, his near hand free for the seat's clips
-   (`LabJoints.caneDown`, `RigSkeleton.caneDownShare`, `BoneID.cane`; the lab's `caneDownShare`, `b.cane`); rising, it is taken up
-   again and the walk's hold resumes. The two placements are blended by turning and moving the prop, not by mixing matrices. Seated
-   stills show it. Why behind: lying it reached 108 pt ahead of the ground point at Home's scale (1.7 times the child's), in front
-   of him it crossed his face and the book. Measured through the probe (`run.sh check-picture`, which prints the cane's own reach
-   and the frames over 68 pt): the older man now reaches 67 pt ahead and 53 behind, the cane alone 66 ahead and 46 behind, against
-   the grown-up's 65 and 67 (`FigureBodyFit.measured["old"].reach` is 1.041; the picture lane retunes the layout). The standing
-   plant's reach is 180 px instead of 200 (`holds.plant.stand.ahead`; 170 broke the lab's sit_down plant). Open: the lowering
-   follows the hips' height, not a clip's beat, so a crouch preview lowers it partly, and it is a rigid turn, not a hand placing it.
-6. **The grown-up's coat when he sits** (11 November 2026; built): the back panel hangs from the hip, turned back by at most 28
-   degrees and then shortened along its hang until its hem rests on the ground (`FigureSkin.skirtTurn`, the lab's `hung`), so the
-   coat pools in a fold at the hips instead of standing out. Not clipped at the ground line: a clip would be a path on the
-   `Canvas` and the Metal path draws the reference only; the squash is bone-level and agrees in the lab and Swift. At the run's full
-   stride the hem's front corner still flares like a bell (the main line's note). Recommended: the coat's front and back panels as two
-   layers (`skirt_front`, `skirt_back`) from the illustrator, which would let the pooled hem be painted. Open and small: the
-   older man's far arm and cane switch pose at the walk-run change, not blended.
+5. **The older man's cane when he sits** (11 November 2026; reworked on `claude/product-v3` on 14 November 2026, on the work
+   branch since its merge, 17 November 2026; built): he keeps it. In the lowering the tip is set down just beyond the toes of his
+   foremost foot in the beat before the hips go back and stays pinned until he stands; the top turns round the tip from his hand
+   to the line over his near shoulder by the time his hips are half way down, never across his face; his hand slides down the
+   shaft as he sinks (never above the middle of his chest) and up again as he rises. Seated, the shaft rests on the shoulder and
+   runs on behind the neck, under the collar and the head; the near arm is the clips' only where they bring that hand to the chest
+   (the book) or to the face (the seated yawn), the stick staying on the shoulder (`SeatedCane.swift`: `RigSkeleton.plantSeated`,
+   `seatTipX`, `SeatCane`, `LabJoints.cane`; the lab's `plantSeated`, `seatTipX`, `seatOf`; `GroundSitTests.olderManKeepsHisCane`).
+   Before: from 11 November he put it down behind his hips as they sank (`caneDownShare`), and lane E1 of the action pruning (15
+   November) made that a hand-over by the hips' height (`propShares`, `carryPlan`, `releaseProp`, `LabJoints.caneAt`); both are
+   gone with the merge. `FigureBodyFit.measured["old"].reach` is 0.966 (the probe's measure at the merge, as on product v3). Open: a rigid prop, not a hand that grips it.
+6. **The grown-up's coat as cloth** (11 November 2026, reworked 14 November 2026; built): a rule in the rig driven by the pose, in the
+   lab's `bones` and `FigureSkin` alike, not keys in a clip. The hung coat (the rest pose carried with the hip) is squeezed
+   vertically about a point under the belt until its hem lies on the ground line, the hem's slope following the ground's, and its
+   back drawn in to a tail of at most 0.25 lab units behind the hip (`skirtTail`: the coat lying on the ground, blunt); the top
+   bone `skirtTop` is the pelvis's map squeezed the same way, so the cloth under the belt keeps its order. Going down and up (the
+   hips under 1.25 to 1.33 times the coat's length, or both thighs up past 60 to 80 degrees; a walk and a run, whose hips stay
+   above 1.35 and whose smaller thigh flexion stays under 52 degrees, never get there: bit for bit as before) the back hangs
+   with its hem as soon as its thigh comes up, and the front edge follows the thigh only until it has turned `skirtFlare` (12
+   degrees, on top of the 34 the coat is cut with) from the back; past it the front joins the hanging coat over `skirtFollow`, and the
+   thigh and the knee come out through the front of the coat (the legs are drawn before the skirt). The hem is sampled across its
+   width and never goes under the ground: the coat hangs from the hip as far as that takes (`skirtDip`), and what is left lifts the
+   coat (a few hundredths). Checks: `CoatTests` (the lowering, seat and rise on four slopes; a sweep of hip heights, leans and
+   thighs with the feet on the ground) and, in the lab, a sweep and a scan of every clip on every slope. Open and small: under
+   the belt, in the squeezed seat, up to some 100 px squared of cloth is turned over where the pelvis leans against the hung coat
+   (hidden by the hip part); the coat's top front corner on 18 degrees sits below the slope's line (under the thigh). Recommended:
+   the coat's front and back panels as two layers (`skirt_front`, `skirt_back`) from the illustrator, which would let the pooled hem
+   be painted. Open: the older man's far arm and cane switch pose at the walk-run change, not blended.
 
 ## Improvement backlog (known issues first)
 

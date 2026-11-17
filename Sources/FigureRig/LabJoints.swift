@@ -42,11 +42,14 @@ struct LabJoints: Sendable, Equatable {
     /// The ground's slope (the tangent of its angle, rising forward) where the skeleton stands: the ground is `groundY + tangent × (x − originX)`.
     /// Set by the walk and the action player; a skeleton that does not know it (the rest pose) has 0.
     var tangent: Double = 0
-    /// How far a held prop has gone from the near hand to where it is laid (0 held, 1 laid down: the older man seated;
-    /// `RigSkeleton.propShares`), and while it is above 0 where it is (its tip's x, its lift above the ground there and its lean:
-    /// `RigSkeleton.carryPlan`).
-    var caneDown: Double = 0
-    var caneAt: RigSkeleton.PlantPlan?
+    /// The held prop's line when it is not simply in the near hand (the older man down on the ground, `RigSkeleton.plantSeated`),
+    /// or nil: the prop's tip on the ground, and the point of its top that the drawn wrist stands for.
+    var cane: Cane?
+
+    struct Cane: Sendable, Equatable {
+        var tip: Vec2
+        var grip: Vec2
+    }
 
     /// Lab space to figure space: PSD px, origin at the ground under `originX` (the walk: under the hip), x forward, y down.
     var toFigure: RigAffine {
@@ -67,6 +70,7 @@ struct LabJoints: Sendable, Equatable {
         j.legs = legs.map { Leg(knee: move($0.knee), ankle: move($0.ankle), pitch: $0.pitch, toe: $0.toe, miss: $0.miss) }
         j.arms = arms.map { Arm(shoulder: move($0.shoulder), elbow: move($0.elbow), wrist: move($0.wrist), hand: move($0.hand), bow: $0.bow) }
         j.tail = tail.map(move)
+        j.cane = cane.map { Cane(tip: move($0.tip), grip: move($0.grip)) }
         j.groundY = 0
         j.originX = 0
         return j
@@ -86,20 +90,18 @@ struct LabJoints: Sendable, Equatable {
             return Arm(shoulder: mix(p.shoulder, q.shoulder), elbow: mix(p.elbow, q.elbow), wrist: mix(p.wrist, q.wrist),
                        hand: mix(p.hand, q.hand), bow: mix(p.bow, q.bow))
         }
-        // A prop starting to travel or coming to rest between the steps: where it is on the step that has it.
-        var caneAt = b.caneAt ?? a.caneAt
-        if let p = a.caneAt, let q = b.caneAt { caneAt = RigSkeleton.PlantPlan(x: mix(p.x, q.x), lift: mix(p.lift, q.lift), tilt: mix(p.tilt, q.tilt)) }
         // The phase wraps from just under 1 to just over 0 within a step.
         let nextPhase = b.phase < a.phase - 0.5 ? b.phase + 1 : b.phase
         var phase = mix(a.phase, nextPhase)
         if phase >= 1 { phase -= 1 }
+        var cane = t < 0.5 ? a.cane : b.cane
+        if let p = a.cane, let q = b.cane { cane = Cane(tip: mix(p.tip, q.tip), grip: mix(p.grip, q.grip)) }
         return LabJoints(
             hip: mix(a.hip, b.hip), spineMid: mix(a.spineMid, b.spineMid), neck: mix(a.neck, b.neck),
             headBase: mix(a.headBase, b.headBase), head: mix(a.head, b.head), headAngle: mix(a.headAngle, b.headAngle),
             legs: legs, arms: arms,
             tail: zip(a.tail, b.tail).map { mix($0, $1) }, tailAngles: zip(a.tailAngles, b.tailAngles).map { mix($0, $1) },
-            groundY: mix(a.groundY, b.groundY), phase: phase, originX: mix(a.originX, b.originX), tangent: mix(a.tangent, b.tangent), caneDown: mix(a.caneDown, b.caneDown),
-            caneAt: caneAt
+            groundY: mix(a.groundY, b.groundY), phase: phase, originX: mix(a.originX, b.originX), tangent: mix(a.tangent, b.tangent), cane: cane
         )
     }
 }

@@ -17,6 +17,38 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- `claude/product-v3` merged into the work branch (17 November 2026; Roger: one line carrying all the recent work, so a
+  TestFlight build has everything): the scene Home and the Notebook behind the Beta-only switch, the metric pages, the calm
+  figure and the figure's actions as animation join the action pruning on one line. How each overlap was settled (Roger, 16–17
+  November 2026): what plays when is the pruning's (the packs by age, energy and recovery, their cues, walking stops and six
+  clips, `hands_on_knees_once`, the re-keyed yawn and wipe with the face map and `bowRoom`; product v3's four-gesture tables are
+  gone, and the clips the pruning retired, `look_around` and `nod` among the ones product v3 keyed afresh, stay bundled in no
+  table); how the body moves into and out of the ground seat, the coat, the stick, the reader, the look-at and the elbow are
+  product v3's (its lowering and rise, `SeatedCane.swift` in place of lane E1's cane hand-over `propShares`/`carryPlan`/
+  `releaseProp`/`LabJoints.caneAt`, its `ClipKinematics.resting(onLeg:)` and `opened` in place of lane C's `restOnLeg` and
+  `clearReach`). Kept from both: lane E1's `coverTargets` on product v3's seat; the calm figure's bridged changes and settled
+  entry, which the walking stops now go through too. Four combinations where the pruning's picks met product v3's body, in
+  FigureRig and the lab alike: the older man's seated yawn takes his near hand from the stick to his mouth while the stick stays
+  on his shoulder (`RigSkeleton.SeatCane.release` counts a near-hand target in the head's space as it counts the book's in the
+  chest's); the hand's come-off from the shaft to the knee is gradual (`RigSkeleton.seatHandOff`, 0.4: it jumped 178 PSD px in a
+  frame as he rose on the steep tier, 31 in the seated doze); product v3's hand-on-leg rule applies as the hips come down only
+  (the recovering stand's `hands_on_knees_once` kept its palms on its knees); the body track's look gives way to an override
+  gesture that turns the head (the reading hold's look held the head down through the seated yawn, the grown-up's arm folding
+  shut). Found and not cured: product v3's resting seat pops the grown-up's near hand 65 px down the shin and back on the flat
+  tier from its second turn (`StateClipsTests` holds it at that). Changed outputs:
+  - SceneRendering: product v3's 3.21.0 (the full-screen composition) and 3.22.0 (the calm figure and the figure as animation),
+    built in parallel with the work branch's own 3.21.0 (the eye) and 3.22.0 (the pruning), take the next free numbers as
+    docs/architecture.md says for parallel bumps: 3.23.0 and 3.24.0; the line is at 3.24.0, whose note says what the merge draws.
+    `release-poses`: `moving reading`, `moving resting`, `home standing 20 s`, `home resting 20 s` and
+    `home reading 45 s` moved against both lines; `moving standing` and `still reading` are product v3's (new against the work
+    branch); every other case as on both. `FigureBodyFit.measured["old"]` stays product v3's 0.966 (the probe's measure). Tests moved: `SceneRenderingPackageTests` (the version);
+    `RigPoseSourceCalmTests` and `RigPoseSourcePostureTests` (Mac only: the packs' source, the
+    motion lane's beats), FigureRigTests' `CalmFigureTests` (the packs' tables), `GroundSitTests` (`grownUpRestingSeat` held at
+    product v3's choreography's kicks, `olderManSitsAndRises` about product v3's stick, the seats' tables the packs'),
+    `StateClipsTests` (a pick over a seat that pops by itself adds nothing to it), `HomeLivelyTests`, `ActionStageTests`; the
+    probe's `checkCalm`, `checkGroundSit` and seam windows. Goldens regenerated (`export_clip_poses.js`, the reference and the four bodies); the lab's `test_player.js`
+    `player` fingerprint `fe4c77cf…` (966b7d67… here before, 1d21136d… on product v3). No engine version, replay number or stored byte moved (SceneEngine 3.13.0, the pruning's,
+    is the only engine change on either side).
 - The action pruning, lane B (14 November 2026; [docs/research/2026-11-14-action-pruning.md](docs/research/2026-11-14-action-pruning.md),
   section 10; Roger: only actions that show the body's state, a pack for each age, nothing that reads as sad or unwell): the
   figure's trigger tables become packs by the age drawn, the energy column and whether the body is recovering from a workout
@@ -53,6 +85,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   thigh's or a shin's space nearer the shoulder than the arm reaches with its wrist a hand's length clear of its fold floor now rests
   further down that leg's shin (`ClipKinematics.restOnLeg`, `clearReach`; the lab's `restOnLeg`, `clearReach`; clips/FORMAT.md).
   The reference never comes that near; the older man's far hand does as he stands up on 11° and 18° (it jumped 227 px on 18°).
+  (Replaced at the merge of `claude/product-v3`, 17 November 2026, by product v3's limits for a hand resting on a leg or below
+  its shoulder, `ClipKinematics.resting(onLeg:)` and `opened`, which hold the same seats; `restOnLeg` and `clearReach` are gone.)
   Changed outputs:
   - FigureRig (no version constant): the grown-up's resting and reading seats and stand-ups, the older man's stand-up on the steeper
     tiers and his far hand in `seat_doze` on 18° (at most 0.2 px). Goldens: `lab-character-middle.json` (the seat's and the
@@ -71,7 +105,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   as the hips start to sink (2.05 units above the ground) and lets go of it by 1.5, before the shoulder comes down past the grip,
   the arm turned segment by segment to the clips'; the cane travels on and is set straight down behind where the hips come to rest
   (its tip still while he settles); rising, the same the other way (`RigSkeleton.propShares`, `carryPlan`, `releaseProp`,
-  `LabJoints.caneAt`; the lab's `propShares`, `carryPlan`, `releaseProp`; the planted arm's fold-out to version 1's is gone). And
+  `LabJoints.caneAt`; the lab's `propShares`, `carryPlan`, `releaseProp`; the planted arm's fold-out to version 1's is gone; all
+  of this replaced at the merge of `claude/product-v3`, 17 November 2026, by product v3's stick, which he keeps on the ground,
+  `SeatedCane.swift`). And
   the grown-up's far hand no longer drops 68 px as he stands up on 18°: a covered clip's IK target gives way with the new clip's
   own target on that effector while that one lets go, by (1 − w) / (1 − w · b / p), so the limb is the crossfade of the two clips'
   results (`FigureActionPlayer.coverTargets`, the lab's `coverTargets`, clips/FORMAT.md "Sitting on the ground"; 1 while the new
@@ -145,6 +181,91 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The child's coat without the arm's painted shadow (14 November 2026; branch `claude/v3-figure-art`, lane of `claude/product-v3`;
+  Roger: "主要是你要修补（隐去）一些根据特定动作儿发生的细节"): the illustrator's coat carried the near arm's shadow, which stayed behind as
+  a stain wherever the arm left it (the walk's back swing, the run, every seat). `fill_coat_shadow.py` lifts it out with her own
+  coat wash at build time (interim art, recorded in `figure-parts.json`; the art brief asks her for the coat painted evenly).
+  Changed outputs: None (`figure-part-torso.png` changed its colours, not its alpha; no engine, pose digest or seam moved;
+  SceneRendering's version stays 3.22.0, unreleased; 3.24.0 on the work branch since the merge, 17 November 2026).
+- Product v3, the scene Home's notes, second version (13 November 2026; branch `claude/v3-scene`; Roger: the marks on the main
+  screen lack a focal point; D-UI-20): one line a note, tied to what it names by a thin leader (the sky's piece, the figure's
+  head, the slope's line, the feet); the second lines moved to the notebook; `SceneAnnotationLayout` places them by rule.
+  Changed outputs: None (no drawing of the picture changed; SceneRendering's version is the figure's 3.22.0 below, 3.24.0 since
+  the merge).
+- A calm figure (13 November 2026; branch `claude/v3-figure-calm`, lane of `claude/product-v3`; Roger: "这个人物得去掉有一些莫名其妙的动作，
+  比如说走着走着突然蹲下来，就是非常不自然"; D-UI-19): a change of level is bridged (walking or running to a seat or a stand, the stride
+  finishes, slows and stops on a planted foot, the figure stands a beat of 0.8 s and only then lowers itself; a seat to the walk, it rises,
+  stands a beat, takes one step and the walk's rig takes over at that step's phase), a posture change nobody watched is not acted out (a cold
+  launch, the app back from the background or a sheet closing over the picture find the figure already in its posture, somewhere in its
+  loop), and the idle gestures are four (a look around, a slow shift of the weight, a deep breath, a look up at the sky; the first 2-4 s
+  after the figure comes into sight, then every 6-14 s, an older body's 8-16 s) where there were ten; the resting seat lost its nod. The
+  breath and the breeze between picks are as they were. The engine's posture, `PostureMapper` and every frame-rate constant are
+  untouched. Changed outputs:
+  - SceneRendering 3.21.0 → 3.22.0 (3.23.0 → 3.24.0 on the work branch: built on `claude/product-v3` while the work branch took
+    3.21.0 and 3.22.0, renumbered when it was merged after them, 17 November 2026): what the figure draws over time in the postures of clips (the stand, resting and reading) and in
+    the changes between them and the walk or the run. `release-poses`: the digests `moving standing`, `moving reading`, `moving resting`,
+    `home standing 20 s`, `home resting 20 s` and `home reading 45 s` moved (a cold start is settled, the picks are the new tables'); the
+    stills, the walk, the run, the stretch at a focus session's end and the walk changing body did not. Tests moved: `SceneRenderingPackageTests`
+    (the version), `RigPoseSourcePostureTests` and `RigPoseSourceRunTests` (the walk is asked for after the beat and the step, not within
+    1.5 s), FigureRigTests' `ActionStageTests`, `HomeLivelyTests` and `GroundSitTests` (the tables); new `CalmFigureTests`,
+    `RigPoseSourceCalmTests`, the probe's `checkCalm`. `sit_ground_down`'s near hand ends at x 0.12, y 1.11 (was 0.31, 1.08: a gap to the thigh-space target of the next clip on steep ground that the fade crossed through a fold of the arm); the lab goldens `lab-clip-poses.json`, `lab-director.json` and the four `lab-character-*.json` follow; `release-poses` did not move. `FigureBodyFit.measured`: the older man's reach 1.041 → 1.082 (his cane planted
+    ahead as he steps off a seat); only the grown-up's 1.240 sets `maxReach`, so no layout moves. No engine version, replay number or
+    stored byte moved.
+  - The motion lane (14 November 2026; branch `claude/v3-figure-motion`; Roger: "这个姿势还是穿透模型了 … 现在这些动作还远远不够，过于僵硬",
+    "目前这个还是像木偶一样"). SceneRendering stays 3.22.0 (it has not left the branch). What moved: `sit_ground_down` (3.3 s to 3.8 s)
+    and `sit_ground_up` (3.3 s to 2.55 s) are new choreography, compiled from sheets (`examples/character-parts-lab/clips/choreo/`,
+    `tools/choreo.js`), the old ones frozen under `docs/specs/ui-mocks/actions/tuning-examples/sources/*.before-2026-11-14.json`:
+    the lowering holds the beat in itself (the weight arrives, the head and eyes go down, the back foot steps up), leans 33 degrees at
+    most with a curved spine (the old one 46, a plank), reaches the near hand back 0.3 s before the hips land, lands with a give and a
+    nod, settles with a sigh; the rise looks ahead, brings the feet in, presses the near hand down early, lifts hips, chest and head in
+    turn and finds its balance. `FigureActionStage.standBeat` 0.8 s to 0 (the beat is the clip's) and a new `stepOffBeat` of 0.25 s
+    (was 0.8 s of the same constant). The scarf's tail (`lab/rig.js` `SCARF.fall*`, `ScarfModel.fallingHalfLife`, asked for by the action
+    player only, so the walk and the run are bit for bit as they were) falls with a half-life up to 0.5 shorter once it hangs more than
+    12 degrees further out than where it is going: with the chest leaning 30 degrees the back's line held all three segments straight
+    along it and they stayed out half a second after the chest straightened, a board. `FigureBodyFit.measured["old"].reach` 1.082 to
+    0.983 (the older man's rise plants his cane less far ahead; `maxReach` is the grown-up's 1.240, so no layout moves). Release
+    digests `moving resting`, `moving reading`, `home resting 20 s` and `home reading 45 s` moved (the lowering, the seat's first
+    seconds, the rise); `moving standing`, `home standing 20 s`, every still, the walk, the run and the stretch did not. Tests moved:
+    the lab's `test_player.js` `player` fingerprint (the walk, meshes, metrics and run did not), `CalmFigureTests` and the probe's
+    `checkCalm` (the beats), the lab goldens `lab-clip-poses.json`, `lab-director.json` and the four `lab-character-*.json`, the probe's
+    seam windows (`run.sh`, tied to the new timeline). No engine version, replay number or stored byte moved.
+  - The coat, the stick, the readers and the idle gestures (14 November 2026; branches `claude/v3-figure-coat`,
+    `claude/v3-figure-cane` and `claude/v3-figure-picks`, merged by `claude/v3-figure-integration`; Roger: "主要是你要修补（隐去）一些
+    根据特定动作儿发生的细节，这要你完全理解人物与动作。目前这个还是像木偶一样"). SceneRendering stays 3.22.0 (it has not left the branch).
+    What moved: the grown-up's long coat is cloth once the hips are low (`FigureSkin`'s skirt hangs from the hips to the ground
+    line, opens by the coat's flare at most, pools at the hem and is drawn right over the hip part when seated; new `CoatTests`,
+    768 poses); a hand below its shoulder keeps its elbow below the shoulder (`ClipKinematics.opened`, blended in by how low the
+    hips are, so the walk and the run are bit for bit as they were); the older man keeps his stick to sit and to rise
+    (`SeatedCane.swift`: the tip pinned by his toes, the shaft on his near shoulder, the hand sliding on the shaft; the path that
+    laid the cane down is gone; `figure-body-old.json` gains an optional `seat.feetAhead`, an additive key); the reader's book is
+    the near cover with its page edge, drawn in front of a cane (`WatercolorFigure.drawBook`), and `read_ground_idle` looks at
+    the book and holds it 0.12 lower; `look_around`, `shift_weight`, `read_glance_up`, `nod` and `seat_deep_breath` are keyed
+    afresh from beats (`examples/character-parts-lab/tools/picks_phase3.js`); a clip's look-at leaves with the clip over a
+    crossfade (`lookShare`), so the reader's head no longer jumps as he rises; the pool of shadow under a seated figure reaches
+    out to the feet (`FigureGroundShadow`). Release digests `still reading`, `moving reading`, `moving resting`,
+    `home resting 20 s` and `home reading 45 s` moved; `moving standing`, `home standing 20 s`, the other stills, the walk, the
+    run, the stretch and the walk changing body did not. Tests moved: `GroundSitTests` (the older man keeps his cane; its tip
+    within a foot length behind the foremost ankle where it asked 1 px), `SeatPoseTests`, `FigureBodyRenderingTests.grownUp`
+    (Mac only: seated, the skirt is drawn right over the pelvis), the lab goldens `lab-clip-poses.json`, `lab-director.json`
+    and the four `lab-character-*.json`, and the probe's checks (the book over the knees more than -25 px where it asked
+    12 px, the book hanging lower; the seam windows of the reading seat and the resting look up held at their measured
+    2 hole px and 5 speck px in the page turn, 1 hole px in the reading picks and 5 speck px in the look up, the near
+    sleeve's fold, not cured). No engine version, replay number or stored byte moved.
+- Product v3, the Notebook and the metric pages (13 November 2026; branches `claude/v3-hub` and `claude/v3-pages`, lanes of
+  `claude/product-v3`, which is not on the work branch yet; D-UI-19): the Notebook sheet over Home (Today's cards by time
+  scale, This week's ledger; `NotebookWeek`, `HomeReadoutsModel.loadWeek()`), one anatomy for every metric page (the state in
+  words, the number, the drawing against your usual, what it means today, the record, facts as rows, the method folded),
+  charts read with a finger (`ChartScrub`), a range choice of 7, 28 or 90 nights on Recovery's chart (`ChartRange`), and plain
+  names as the entries' labels (Recovery, Energy, Day so far, You today). Changed outputs: None (no engine version, replay
+  number or stored byte moved; the sample day's HRV series is 90 nights long, its last 28 unchanged).
+- Product v3, the scene (13 November 2026; branch `claude/v3-scene`, lane of `claude/product-v3`;
+  docs/plans/2026-11-13-product-v3.md): a full-screen composition of the picture and its public geometry
+  (`SceneComposition.fullScreen`, `SceneGeometry`), the scene Home (`HomeScenePage`) behind a Beta-only switch (`HomeStyleSetting`,
+  DEBUG `-DVHome`). Changed outputs:
+  - SceneRendering 3.20.0 → 3.21.0 (3.22.0 → 3.23.0 on the work branch, renumbered at the merge as above): the new composition only;
+    the framed picture, every widget and the onboarding example draw
+    exactly as in 3.20.0. `release-poses`: none moved. Tests moved: `SceneRenderingPackageTests` (the version); new
+    `FullScreenLayoutTests`, `SceneGeometryTests`. No engine version, replay number or stored byte moved.
 - Art direction v2 (10–11 November 2026; branch `claude/aesthetic`, on the work branch since 11 November; Roger:
   "现在用你的判断来升级审美与动画（包括人物和app
   UI）", "主要显得顶尖设计而且没有ai味道"; D-UI-18): the figure is the subject of Home's picture with a pool of ground pigment under

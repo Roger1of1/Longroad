@@ -77,6 +77,10 @@ enum DebugLaunchScreen: String {
     /// (`exampleRain`, `ExampleHomeScreen` starts on it). For the screenshot tour; the example itself is in every build.
     case example
     case exampleRain
+    /// The Notebook hub opened over Home, on its Today tab (`notebook`) or its This week tab (`notebookWeek`): the screenshot tour,
+    /// the accessibility audit and the UI tests.
+    case notebook
+    case notebookWeek
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: DebugLaunchScreen? {
@@ -248,6 +252,19 @@ enum DebugLaunchScreen: String {
     static var pinsMotion: Bool {
         #if DEBUG
         UserDefaults.standard.string(forKey: "DVMotion") == "off"
+        #else
+        false
+        #endif
+    }
+
+    /// `-DVHome scene|classic` (DEBUG only, 13 November 2026): which Home is drawn (`SceneHome`). Classic by default, so every existing
+    /// UI test and screenshot draws the Home it always did; `scene` draws the picture over the whole screen with its notes on it
+    /// (`HomeScenePage`, product v3) wherever Home is in its normal state:
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene
+    static var homeStyleIsScene: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "DVHome") == "scene"
         #else
         false
         #endif

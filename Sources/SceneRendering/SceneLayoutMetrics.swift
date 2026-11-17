@@ -74,6 +74,46 @@ enum SceneLayoutMetrics {
         }
     }
 
+    /// The full-screen composition of the app screen (the scene Home, product v3, 13 November 2026; `SceneComposition.fullScreen`),
+    /// on the 402 x 874 pt screen of the prototype (`docs/specs/ui-mocks/product-v3`) and as fractions of the screen for every
+    /// other size, 375 x 667 up to 440 x 956 pt. The numbers are the prototype's, held in a rule so that no size breaks a clearance:
+    /// - the ground's low end at `groundY` of the height (never nearer the bottom than `bottomFree` pt: the actions strip and the
+    ///   home indicator), the road over `roadStartX` to `roadEndX` of the width, narrowed where a body's furthest frame would come
+    ///   within `sideMargin` of an edge (`reachAhead`, `reachBehind`);
+    ///   (the picture's own road is shorter than the prototype's 0.214 to 0.786: its running older man reaches 0.61 of the child's
+    ///   height ahead of his feet, and 86 pt from the edge leaves 0.36);
+    /// - the child stands `childHeight` of the height tall (or `childHeightOfWidth` of the width where that is less), every body at
+    ///   the one common scale (`FigureBodyFit`);
+    /// - the sky's piece is centred at `weatherX` of the width (mirrored once the figure has passed the middle) and `weatherY` of
+    ///   the height, its sun `sunWidth` pt wide on the 402-pt screen (`WatercolorSky.sunWidth` weather sizes);
+    /// - nothing of the sky's piece or of the figure rises above `topClearY` of the height: the verdict's block is there.
+    /// `tools/watercolor-art/scene_picture.py` copies them: change both together.
+    enum FullScreen {
+        static let groundY: Double = 0.707
+        static let roadStartX: Double = 86.0 / 402
+        static let roadEndX: Double = 316.0 / 402
+        static let childHeight: Double = 196.0 / 874
+        static let childHeightOfWidth: Double = 196.0 / 402
+        static let weatherX: Double = 0.79
+        static let weatherY: Double = 0.364
+        static let sunWidth: Double = 92
+        static let sunWidthOfWidth: Double = 92.0 / 402
+        static let topClearY: Double = 0.29
+        static let sideMargin: Double = 16
+        static let bottomFree: Double = 150
+        /// How far a body's furthest frame reaches ahead of and behind its ground point, as a multiple of the child's drawn height
+        /// (measured over every posture Release plays, all three bodies: `tools/figure-rig/app-probe` `check`).
+        static let reachAhead: Double = 0.62
+        static let reachBehind: Double = 0.47
+        /// How far above its ground point the highest frame of any body reaches at the top of a step, in the child's drawn heights
+        /// (1.313 measured: the grown-up on the steep slope).
+        static let headroom: Double = 1.49
+        /// Where, as a fraction of the width, the figure passes for the sky's piece to change sides: not the middle (0.5), because the
+        /// grown-up's stretch after a focus session reaches 0.61 of the child's height ahead and would touch the piece on the far side
+        /// from there (the app probe's check holds both places clear of it; 0.48 is where the steepest slope's two places both do, to 9 pt).
+        static let sideChangeX: Double = 0.48
+    }
+
     /// The drawn figure's height (the PSD's, `FigurePartArt.figureHeight`) as a multiple of the figure box
     /// (`PlaceholderLayout.figureSize`): the painting is all detail, and at the box's own height its face and hands were lost on
     /// Home (the 24 October mock-ups at both sizes).

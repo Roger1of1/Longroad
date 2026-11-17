@@ -346,6 +346,203 @@
   timing. Also wanted from her (figure-animation handoff): the grown-up's coat as front and back panels, the older man seated
   with his cane.
 
+## D-UI-19 Product v3: the scene is the cover, the notebook is underneath; plain names lead (13 November 2026)
+
+- **Request:** Roger, 13 November 2026, before going to sleep: "熬夜加班吧整个app的UI设计，交互方式，用户数据中心和所有指标都拉到
+  一个行业顶尖高度，把整个app当做你的自己的产品，代码库当作自己的产业，家。去维护升级" ("raise the whole app's UI design, its
+  interaction, the place where a person's data lives and every metric to the top of the industry; treat the app as your own
+  product and the code base as your own home"). The lead reads "用户诗句中心" in his message as 用户数据中心. It answers what he
+  said on 10 November ("Home direction, under discussion" in docs/progress.md): Home is hard to read ("有点不知所云"), a tap leads
+  to pages without a visual focus, some people dislike notebook-style apps, and his own idea was to let the background show
+  the state.
+- **Status:** the lead's decisions under that mandate, each Roger's to overrule; Roger approved the direction on 13 November
+  2026 after using the prototype, with three points (D-UI-20). Built on `claude/product-v3`, green on Linux,
+  not yet run on a Mac or seen on a phone; nothing is in `main` or in a TestFlight build. The plan, with the diagnosis and
+  what was built or left out, is [docs/plans/2026-11-13-product-v3.md](../plans/2026-11-13-product-v3.md); the design source
+  is the interactive prototype in [ui-mocks/product-v3/](ui-mocks/product-v3/) (both languages).
+- **Decisions:**
+  1. **The picture is the interface.** The scene Home is the watercolor picture edge to edge, with nothing of the notebook on
+     it: no paper, no cards, no margin rule. A person who does not care for notebooks sees a painting and one sentence. This
+     takes D-UI-14's "clear public Home" one step further and keeps its second layer whole. As built (SceneRendering 3.21.0,
+     `SceneComposition.fullScreen`): on a 402 x 874 pt screen the ground's low end is at 0.707 of the height, the child stands
+     196 pt tall with every body at the one common scale, and the slope's line spans 0.214 to 0.786 of the width. The figure
+     walks the inner part of that line, so that every body's furthest frame (the running older man, the seated grown-up) stays
+     16 pt inside the screen. The framed picture, every widget and the frame-rate policy are as in 3.20.0.
+  2. **One sentence first.** The verdict is the largest thing on Home, at the top of the sky; one line under it says why in
+     plain words ("Recovery is steady, and your energy is clear until 2:39 PM."). It replaces the line that named the picture's
+     code ("Gentle slope · Clear · 62% of today's road").
+  3. **The picture explains itself.** Four annotations stand on the picture, each a plain name and one or two short lines, each
+     a button to its page: **Energy** beside the sky's piece, **You, today** beside the figure's head, **Recovery** under the
+     low end of the slope, **Day so far** under its high end. The sky's piece and the figure are buttons too. D-UI-8 asked that
+     each element of the picture carry its value; this is that, in words a new person knows. The words are in the ink that
+     suits the sky behind them: ink by day, chalk by night, changed zone by zone with a soft veil, and the contrast is measured
+     over the washes (`tools/watercolor-art/check_scene_ink.py`; the worst case is 4.52 to 1).
+  4. **The notebook is where the data lives.** One tap (or a swipe up) opens the Notebook over the picture, on the notebook's
+     paper with its cards and hand notes (D-UI-9, 14, 15 unchanged). **Today** holds every reading in one anatomy, by time
+     scale: now (Energy), today (Day so far), last night (Recovery; You, today), longer (Body age, veiled until shown).
+     **This week** is a ledger: seven columns, one row a reading, today's column washed in pen blue, a dashed line for the
+     person's own usual.
+  5. **Every metric in one anatomy.** The plain name and where it is in the picture; the state in words, against the person's
+     own usual; the number; one drawing of the number against "your usual"; "What it means today" in one or two sentences; the
+     record as a chart that answers a finger (a cursor, the value and its day, a tick of haptics a point; on Recovery a choice
+     of 7, 28 or 90 nights); the facts as rows; the method and the data source folded away. Energy is one page (now, and the
+     rest of the day).
+  6. **Plain names lead; the picture's words are the gloss.** Recovery / 恢复 (the slope), Energy / 精力 (the sky), Day so far /
+     今天走到哪 (the road), You, today / 今天的你 (the figure), Body age / 身体年龄. The picture's words stay as the second
+     word of a label and in the onboarding's tour of the picture.
+  7. **Everything against yourself.** The band named "your usual" is the one recurring drawing: on the notebook's cards, on the
+     pages and in the week's ledger. It follows the foundation Roger adopted on 10 November.
+  8. **How it ships.** The Notebook and the new pages are for everyone. The scene Home is behind a switch until Roger has
+     seen it on a phone: on by default in the Beta configuration (a row in Settings brings the classic Home back), absent
+     from Release, selectable in DEBUG (`-DVHome scene`) for the UI tests. First run, the locked Home and every state
+     without a painted picture keep the classic Home.
+- **Unchanged:** the watercolor picture and the illustrator's figure (D-UI-13, 16), no generated imagery (D-UI-2), the fonts,
+  the pen blue, the paper and its cards one level down (D-UI-15), D-UI-18's motion language, and the picture's hard limit of
+  30 frames a second (D-UI-16; Roger, 10 November 2026: "这个不能改，这是硬限制"). No engine output, stored byte or frame-rate
+  policy changes.
+- **Open for Roger:** the direction itself; the plain names in both languages; whether the scene Home becomes everyone's
+  default after he has seen it on a phone; which rows the week's ledger should carry.
+
+## D-UI-20 After Roger's look at product v3: notes tied to the picture, a calm figure, the scenery to be painted (13 November 2026)
+
+- **Roger, 13 November 2026, after using the prototype of D-UI-19:** "方向可以" (the direction is fine), "总体思路是可以的，所以
+  就可以照着这个思路继续做" (carry on along it), with three points:
+  1. "现在的地图背景，然后以及地面，还有那个天气都非常的不好…首先你告诉我一下需要画什么" (the background, the ground and the
+     weather look poor; first tell me what needs painting).
+  2. "这个人物得去掉有一些莫名其妙的动作，比如说走着走着突然蹲下来，就是非常不自然" (the figure must lose its inexplicable
+     actions; for example it walks along and suddenly squats, which is very unnatural).
+  3. "在主 UI 上，它这些标记啊什么的，可能有点缺乏重心，或者是莫名其妙…把这些笔记做的融入自然，然后别人又能看到" (the marks
+     on the main screen lack a focal point and feel arbitrary; make the notes part of the picture, and still visible). "按行业
+     顶尖标准做吧，我只是给你提点建议…你就一条龙做好就行" (do it to the top of the industry; these are suggestions; do the whole
+     thing end to end).
+- **Status:** the direction of D-UI-19 is approved by Roger. What follows are the lead's decisions on his three points, each
+  his to overrule. Built on `claude/product-v3`; not yet run on a Mac or seen on a phone.
+- **Decisions:**
+  1. **The scenery is to be painted, and this is the list** ([art brief](ui-mocks/product-v3/art-brief/README.md); the
+     illustrator's Chinese copy is the fifth batch of the parts document). Six skies (clear, cloudy, rain, each by day and by
+     night) on a portrait canvas of 1320 x 2868 px whose top 29 % stays calm for the words; two grounds; the sky's pieces (sun,
+     moon, cloud, rain cloud, stars) as separate transparent files; optional scenery (far hills, grass, stones, a milestone
+     for "Day so far"). The figure is not repainted. Until her files arrive the stand-in washes stay (D-UI-2: nothing is
+     generated). It replaces the fourth batch, which was sized for the framed picture.
+  2. **A note is one line, tied to what it names** (the scene Home's notes, second version). Each note is a quiet name and its
+     value ("Energy · Clear until 2:39 PM", "Recovery · Steady", "Day so far · 62%"); the figure's note is its sentence alone
+     ("An old-timer's day"). A thin leader with a dot ties it to its subject: the sky's piece, the figure's head, the slope's
+     line, the feet. No chevrons and no second lines: the focus time left, the milliseconds and the steps moved to the
+     notebook, so Home says what things mean and the notebook holds the numbers. The verdict stays the one large thing; the
+     notes gather round the figure, which gives the screen its centre. Placement is a rule with tests (the sky's note rises
+     beside its piece when a tall figure stands near and never crowds the verdict; the two notes on the ground stand on
+     different halves of the road); every state on five screen sizes has a clear place for every note. VoiceOver keeps full
+     sentences.
+  3. **The figure does nothing without a reason** (SceneRendering 3.22.0). What Roger saw: after ten minutes of sitting still
+     the scene's posture becomes reading or resting, both seated on the ground since 10 November, and the figure went from a
+     stride to the lowering clip in 0.03 s; and Home acted the sitting out again on every launch. Now:
+     - while it walks or runs it only walks or runs;
+     - a change of level is bridged: the stride stops on a planted foot, the figure stands for a beat (about 0.85 s), then
+       lowers itself; from a seat it rises, stands a beat, then steps off;
+     - Home never acts out a change nobody watched: when the picture comes into sight the figure is already in its posture;
+     - standing, four calm gestures remain (a look around, a shift of the weight, a deep breath, a look up at the sky), the
+       first within 2 to 4 s and then every 6 to 14 s (the older man 8 to 16 s). The kick at a pebble, the shrug, the head
+       scratch, shading the eyes, the nod and the idle stretch are gone. The deeper breath and the breeze between gestures stay
+       as they were: they are what answered "it sometimes feels stuck" (9 November), and the stillest second of a standing
+       minute still moves.
+     - the lowering hands over to the seat without the near hand crossing a gap (14 November: on the steepest slope the hand
+       overshot and the forearm tore for a tenth of a second; `sit_ground_down`'s near hand now ends where the knee is on a
+       middle slope, and the probe watches the hand-over and the rise on every slope).
+     The engine's decision of the posture is unchanged (SceneEngine is untouched). This narrows the lively standing table Roger
+     approved on 10 November; his words of 13 November are the reason.
+  4. **A pose is judged by eye on every body and every slope, not on the child alone.** Checking item 3 showed that the resting
+     seat of the grown-up and the older man is wrong on the steeper slopes (an arm over-folded, the limb's strips fanned at the
+     shoulder or the elbow), and has been since Release began drawing those bodies (SceneRendering 3.19.0): the seam check
+     gated the child only and the contact sheet showed the gentle slope only. From now on a posture's evidence is a sheet of
+     the three bodies on the four slopes at the phone's scale, and the probe's seam check gates every body. The state of that
+     fix is in `docs/progress.md`.
+  5. **An action is ours to animate: what it brings out is repaired or hidden (14 November 2026).** Roger, after the seat and
+     the new actions: "这个姿势还是穿透模型了，你要深度理解每个部位的作用，适当补充（隐藏）一些部位来让动画动作变得丝滑。现在这些动作还远远不够，
+     过于僵硬，你要当作自己的动画一样去做" (the pose still cuts through the model; understand what each part does and add or hide
+     parts so the motion is smooth; the actions are far from enough and too stiff; treat it as your own animation), then
+     "主要是你要修补（隐去）一些根据特定动作儿发生的细节，这要你完全理解人物与动作。目前这个还是像木偶一样" (mainly repair or hide the details
+     a given action brings out, which takes a full understanding of the figure and the action; it is still like a puppet).
+     The lead's decisions, his to overrule:
+     - an action is judged as an animator would judge it: films at 0.1 to 0.2 s and 2x close-ups of what Release draws, on
+       three bodies and four slopes; a check that passes is not the look;
+     - what an action brings out is sorted (what was underneath and is now in the open; joints at deep bends; contacts and
+       props; cloth; motion) and cured by a rule in the rig that the pose drives, not by a key in one clip, wherever a rule
+       can do it;
+     - cloth is cloth: the long coat hangs from the hips to the ground and is no plate on the thigh; the scarf's tail falls
+       once it has lost its support;
+     - a prop stays in the hand for a reason: the older man keeps his stick to sit (he lowers himself on it, it leans on his
+       shoulder while he sits, he draws himself up on it); the reader looks at the book they hold, and the book is drawn as
+       a book;
+     - an action has weight and an order: the lowering and the rise are choreographed from sheets (a look down and a breath
+       first, the hand to the ground before the hips land, a give at the landing; rising, hips, then chest, then head), and
+       the idle gestures are keyed from beats with the eyes leading;
+     - the illustrator's art is repaired only with her own pixels (the arm's shadow lifted out of the child's coat with her
+       own wash, recorded as interim; D-UI-2 holds), and the art brief asks her for the part painted evenly.
+     What is in and what is still open: `docs/progress.md`, "The figure as our own animation".
+- **Left for later, said plainly:** the stretch at a focus session's end still starts from a stride without a bridge (a cued
+  moment with its own path); the stop takes 0.4 to 1.3 s (the
+  player's own, not retuned); rising from a seat to walking takes 5 to 6 s in all, which may feel slow on a phone; the leaders
+  arrive with their notes rather than being written stroke by stroke.
+- **Unchanged:** D-UI-19's structure (the scene Home behind its Beta-only switch, the notebook, the pages), the 30 frames a
+  second cap and every frame-rate constant, no generated imagery.
+
+## D-UI-21 The figure as drawn frames: AI-made imagery allowed for the figure's animation, a prototype first (16 November 2026)
+
+- **Roger, 16 November 2026,** after the round of D-UI-20's decision 5: "我感觉这条思路不论做得再丝滑，还是通过一个骨架驱动，但是
+  如果你直接做成那种风格统一的动画，然后根据画师的原版去推断其他角度长什么样，然后直接把它做成活灵活现的动画，当然也要遵守一些
+  我们软件的限制，这样的话是不是会好一点？…不如用 AI 的分析和预测去补齐这个矩阵，而不是说去在骨架上打磨" (however smooth it
+  gets, it is still parts driven by a skeleton; make animation in one style directly, infer the other angles from the
+  illustrator's originals, keep the app's limits; let AI analysis and prediction fill in the matrix instead of polishing the
+  skeleton). Asked whether "no AI imagery" should be opened for the figure's animation: "需要放开，我感觉骨架路线优化的再好也是
+  人偶的感觉" (it has to be opened; however well the skeleton route is optimised it still feels like a puppet). He named the
+  tool, Dreamina on his own account, asked for a prototype example ("按你的最优思路做好拿一个proto例子给我看"), and set who does
+  what: "基础干活让opus，fable来定方向计划" (Opus agents do the basic work; the lead sets direction and plans).
+- **Status:** the exception is an owner decision. The method below is the lead's proposal and is judged on the prototype;
+  nothing in the app changes until Roger has seen it.
+- **What changes in D-UI-2:** for the figure's animation, frames may be made by an AI model from the illustrator's
+  originals. D-UI-2 stands for everything else (the scenery, the icon, the UI's own drawing). Open, Roger's to settle:
+  whether generated frames ship as they come or after the illustrator has corrected and approved them (the lead recommended
+  the second).
+- **The illustrator's agreement:** Roger, 16 November 2026: "她已经同意" (she has agreed to her originals being used as the
+  reference). The research of that day found that without a written agreement the copyright in her paintings stays with her
+  (mainland China, the United States, the EU alike) and that the generator's terms take a broad licence over what is
+  uploaded, so the lead recommended a short written note of her agreement (which tools, credit, whether she approves the
+  frames, whether her work may be used for training); whether to write one is Roger's to decide.
+- **Why the lead agrees about the ceiling:** every part is one fixed painting that the skeleton moves, so shapes that should
+  be redrawn when cloth, sleeves and legs overlap (the seat) cannot change; and the illustrator painted one side view
+  standing, so the figure cannot turn. Polishing does not remove either.
+- **Method (proposal): the skeleton is the director and the blocking, no longer the picture.**
+  1. A character sheet from her originals (side view first; a three-quarter view once she or Roger has approved one).
+  2. The rig exports an action's key poses and its timing; the model does not invent the action.
+  3. The model repaints the keys as whole drawings in her style and fills the in-betweens, at about 12 drawings a second
+     (hand-drawn animation's usual rate, inside the 30 frames a second cap).
+  4. Rulers on every frame: her palette, the silhouette against the blocking, flicker in the face, the feet on the ground.
+  5. In the app, a frame player beside the rig: the engine's posture and the stage's bridging rules decide what plays, as
+     now. The seats first (longest on screen, most wrong); the walk stays rigged for now (Roger chose it as natural, and it
+     follows every slope).
+- **Known costs, said plainly:** the matrix is large (three bodies, a dozen actions, four slopes: some thousands of frames,
+  tens of megabytes if nothing is done about it); generated frames can drift from frame to frame and can look generated
+  (Roger rejected the generated icons for that, D-UI-11); the generation happens outside the repository, so its inputs,
+  prompts, model names and outputs are recorded with the frames.
+- **After the research of 16 November 2026** ([research](../research/2026-11-16-figure-drawn-frames.md),
+  [plan](../plans/2026-11-16-figure-drawn-frames-plan.md); Roger had asked: "原画可以做成角色参考，之后的动画动作有ai来演算制作，
+  如果需要补齐图片dreamina来？。或者看一下网上类似项目的实现方式，资料找的齐全确保"): his division holds with one change. The
+  original as the character reference is what every documented pipeline starts from; the action should not be the model's
+  own invention, which is where the others' drift comes from, but the rig's; the model paints. Nothing comparable has been
+  published for a painterly character, so the prototype decides. The method above is amended: drawings are shown at 15 a
+  second for an action and 10 for a hold (12 does not divide 30); paper grain is one still layer over the figure, so it
+  cannot boil; other angles are drafts for the illustrator to correct, one view at a time, and are not part of the
+  prototype; three routes are compared on the same blocking (repainted keys carried over the rig's render; the generator's
+  video model with pinned first and last frames, and with the blocking video as motion reference; a second generator as a
+  control if Roger wants one).
+- **The workflow** (Roger: "主要看你和dreamina那边怎么形成一个工作流"): the lead writes each generation as an instruction with
+  its files; an operator session on a cloud environment whose network may reach the generator drives its web page in a
+  browser Roger signs in to himself; results come back through a working branch (`claude/v3-frames-ops`, never merged) and
+  the lead's tools take them in. Every generation is logged (model, references, prompt, settings, credits).
+- **Prototype:** the child sitting down, resting and rising, as drawn frames beside the rig's version at the phone's scale.
+  Roger, 16 November: "把新的思路上到git，晚上和操作员沟通把工作流跑好醒来我要看到一个proto".
+- **Unchanged:** the 30 frames a second cap, no third-party packages in the app, the privacy position, D-UI-19's structure.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

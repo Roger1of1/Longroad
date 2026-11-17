@@ -191,15 +191,21 @@ test('blinks: on schedule, 100-150 ms, and a clip showing its own eyes wins', ()
 // little ahead (`armGait`). Over the run's, the walk's, the stand's and the
 // change of gait's cases, every joint but the arms' (shoulder, elbow, wrist, hand, bow) and every part's mesh but the arms' are bit
 // for bit as they were (a comparison of the two rigs, 26 cases of 1,200 steps); walk, meshes, metrics and player are unchanged.
+// player, 14 November 2026 (claude/v3-figure-motion; was ab6d2cfc…): the ground seat's lowering and rise are new choreography
+// (sit_ground_down and sit_ground_up, clips/choreo/), and the scarf's tail falls faster once it hangs more than 12 degrees further
+// out than where it is going (lab/rig.js, SCARF.fall*). The walk, its meshes, its metrics and the run are bit for bit as they were.
 // player, 15 November 2026 (a folded arm does not bow, rig.kin.bowRoom; was ab6d2cfc…): the clips' bow fades as an arm owned by a
 // clip folds past 95 degrees (none from 115), so the version 1 head scratch's raised arm bows less; every joint is as it was (the bow
 // bends only the drawn limb), and with the fade turned off the hash is the old one. walk, meshes, metrics, run and runMeshes are
 // unchanged.
+// player, 17 November 2026 (claude/product-v3 merged into the work branch; was 1d21136d… there, 966b7d67… here): the two changes
+// above together, with the work branch's covered targets giving way (coverTargets) and the face map over product v3's seat, coat,
+// stick and look-at. walk, meshes, metrics, run and runMeshes are unchanged.
 const GOLDEN = {
   walk: '53cee1ec772b5dd304c7b543f4ab288c982bd7150c8f12ad9c83ce586ce5b9d4',
   meshes: '255aea019dc7ecc0c3e1051141dba295f6b9335d0fa8a623828ad631b9f1f385',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
-  player: '966b7d677df853c60a9ce537cb2468c27b316dc95510969aa78e261ea4780f1d',
+  player: 'fe4c77cff987fe2e6012bafd63fb70f69a067b5e2afc6bab3c31af9f2f327782',
   run: '01e9db1b59d427364f5833422b373cdcce2559588c625c207789bedc45fc6208',
   runMeshes: 'a0cd444b94977a3c408ab65672939ed3bca01192ecfd9adca1bd7d413c721a32',
 };

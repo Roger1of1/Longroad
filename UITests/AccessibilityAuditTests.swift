@@ -94,6 +94,36 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "homeMore"), anchor: AccessibilityID.Scene.bodyAgeReveal)
     }
 
+    /// The scene Home (product v3, `-DVHome scene`): the picture over the whole screen with the verdict, the why line and the four
+    /// annotations on it, light and dark (the appearance only colours the cards and the sheets; the words take the time of day's
+    /// ink). The anchor is the why line, there once the readouts are read.
+    @MainActor
+    func testHomeScene() throws {
+        try audit(LaunchScenario(.homeCalibrated).sceneHome(), anchor: AccessibilityID.Scene.summary)
+    }
+
+    @MainActor
+    func testHomeSceneDark() throws {
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark).sceneHome(), anchor: AccessibilityID.Scene.summary)
+    }
+
+    /// The Notebook hub (product v3): Today's cards and This week's ledger, light and dark; the anchors wait until the readouts
+    /// and the week are read (a card's identifier is there from the first frame, the ledger's only once it is loaded).
+    @MainActor
+    func testNotebook() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "notebook"), anchor: AccessibilityID.Notebook.card("slope"))
+    }
+
+    @MainActor
+    func testNotebookDark() throws {
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "notebook"), anchor: AccessibilityID.Notebook.card("slope"))
+    }
+
+    @MainActor
+    func testNotebookWeek() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "notebookWeek"), anchor: AccessibilityID.Notebook.week)
+    }
+
     /// "See an example" (31 October 2026) in the public build: the example's Home over Home's first-run state, with its marker
     /// (the anchor), the sample readouts and its own footer (the way out and the day switch).
     @MainActor

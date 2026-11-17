@@ -209,7 +209,7 @@ enum SlotSkin {
         let legs = RigMath.ramp(depth(p), 0, skirtDepth * thigh), front = RigMath.ramp(fore(p), middle - half, middle + half)
         let hem = RigMath.ramp(depth(p) - knee, -FigureSkin.kneeZone, FigureSkin.kneeZone)
         var binding = FigureSkin.Binding()
-        binding.add(.pelvis, 1 - legs)
+        binding.add(.skirtTop, 1 - legs)
         binding.add(.skirtFront, legs * front * (1 - hem))
         binding.add(.skirtBack, legs * (1 - front) * (1 - hem))
         binding.add(.skirtFrontHem, legs * front * hem)
@@ -307,6 +307,11 @@ extension StripLayout {
         if let order {
             let names = ArtSet.order(out.map(\.slot.rawValue), order.moves)
             out = names.compactMap { name in out.first { $0.slot.rawValue == name } }
+        }
+        // A coat squeezed to a band on the ground is drawn over the hip part, so the two overlap and the trousers behind show through no seam.
+        if skin.skirtOverHip, let from = out.firstIndex(where: { $0.slot == .skirt }), let to = out.firstIndex(where: { $0.slot == .pelvis }), from < to {
+            let skirt = out.remove(at: from)
+            out.insert(skirt, at: to)   // the pelvis moved one place down: the skirt now follows it
         }
         return FigureSlotPose(slots: out)
     }

@@ -724,16 +724,19 @@ extension FigureActionPlayer {
     }
 
     /// A hand towards its target (the lab's `reachHand`): version 1's wrist IK, or (version 2) with the hand's angle set (its
-    /// `rot` plus the space's turn) or its end landing on the target; `fold` fixes the elbow's side. A hand on a leg its arm
-    /// cannot fold to rests further down the shin (`ClipKinematics.restOnLeg`).
+    /// `rot` plus the space's turn) or its end landing on the target; `fold` fixes the elbow's side. A hand resting on a leg or
+    /// below the shoulder keeps the elbow's limits (`ClipKinematics.resting(onLeg:)`, `opened`).
     mutating func reachHand(_ j: inout LabJoints, _ s: TargetSample, _ p: ChannelPose) {
         guard let tg = resolve(s, p, j) else { return }
-        let side = s.effector.side, hand = s.reach == .hand, rot = s.rot.map { $0 + tg.origin.turn }
-        let point = kin.restOnLeg(j, side, world(tg.origin, tg.x, tg.y), space: s.space, hand: hand, rot: rot, fold: s.fold)
-        if s.rot == nil && !hand {
+        let side = s.effector.side
+        let onLeg = kin.resting(onLeg: world(tg.origin, tg.x, tg.y), space: s.space, arm: side, hand: s.reach == .hand, rot: s.rot.map { $0 + tg.origin.turn },
+                                fold: s.fold, soft: Tuning.armSoft, j)
+        let point = kin.opened(onLeg, arm: side, hand: s.reach == .hand, rot: s.rot.map { $0 + tg.origin.turn }, fold: s.fold, soft: Tuning.armSoft, j)
+        if s.rot == nil && s.reach != .hand {
             kin.arm(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, fold: s.fold)
         } else {
-            kin.reach(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, hand: hand, rot: rot, fold: s.fold)
+            kin.reach(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, hand: s.reach == .hand,
+                                 rot: s.rot.map { $0 + tg.origin.turn }, fold: s.fold)
         }
     }
 
@@ -766,6 +769,20 @@ extension FigureActionPlayer {
         }
     }
 
+    /// The seat the stick leans in for this step, or nil (`FigureActionPlayer.seatCane`); the tip's place is worked out once per
+    /// slope.
+    mutating func seatCaneNow(_ targets: [TargetSample]) -> RigSkeleton.SeatCane? {
+        guard skeleton.hold?.plant != nil else { return nil }
+        let tracks = self.tracks
+        return Self.seatCane(targets, anchor: { tracks[$0.track][$0.instance].anchorX }, tipOffset: {
+            let slope = parameters.slopeDegrees
+            if let hit = seatTipCache[slope] { return hit }
+            let offset = Self.seatTipOffset(parameters: parameters, body: body)
+            if let offset { seatTipCache[slope] = offset }
+            return offset
+        })
+    }
+
     /// The lab's `compose`: the locomotion, the tracks layered over it, follow-through on what the clips own, breathing, the
     /// hip targets, forward kinematics, the feet (the transition's or the stand's, then the clips'), the hands and the look-at,
     /// then the swaps, the draw order and the blink.
@@ -788,6 +805,26 @@ extension FigureActionPlayer {
         var deform: [String: [DeformTerm]]?
         for tr in 0..<2 {
             let below = p
+            // A clip's look-at leaves with the clip (the hand-over, 14 November 2026): the instances above an override clip, crossfading in
+            // over it, take its look's weight by how far they are in (an old hold keeps weight 1 under the entering clip, and its look would
+            // drop in one step when it ends: the reader's head jumped 82 px as he rose). `lookShare`: the product of (1 - weight) over the
+            // override instances above.
+            var lookShare = [Double](repeating: 1, count: tracks[tr].count)
+            var above = 1.0
+            for k in tracks[tr].indices.reversed() {
+                lookShare[k] = above
+                if tracks[tr][k].clip.clip.mode != .additive { above *= 1 - tracks[tr][k].weight }
+            }
+            // And the body track's look gives way to an override gesture that turns the head, by its weight and its mask's share of
+            // the head (17 November 2026, the merge: the reading hold's look on the book held the head down through the seated yawn,
+            // so the hand that came to the mouth folded the arm shut, a 290 px pop on the grown-up).
+            if tr == 0 {
+                var gesture = 1.0
+                for instance in tracks[1] where instance.clip.clip.mode != .additive {
+                    gesture *= 1 - instance.weight * (instance.clip.clip.mask[.head] ?? 0)
+                }
+                for k in lookShare.indices { lookShare[k] *= gesture }
+            }
             for k in tracks[tr].indices {
                 let instance = tracks[tr][k], clip = instance.clip, w = instance.weight, t = instance.t, seam = clip.seam
                 let lagIK = clip.overlapWeights(instance.targets, at: t, c2Weights: options.c2Weights), wrapped = instance.wrapped
@@ -823,7 +860,7 @@ extension FigureActionPlayer {
                         roll: target.roll.map { FigureClip.value(of: $0, at: t, seam: seam) },
                         rot: target.rot.map { FigureClip.value(of: $0, at: t, seam: seam) },
                         reach: target.reach, fold: target.fold, eyes: target.eyes, relative: target.relative == true,
-                        track: tr, instance: k, weight: clipWeight * w
+                        track: tr, instance: k, weight: clipWeight * w * (e == .look ? lookShare[k] : 1)
                     ))
                     // Activation edges: an unkeyed channel is captured afresh each time the weight rises from zero.
                     if clipWeight <= 0 { tracks[tr][k].captures[e.index] = nil }
@@ -954,15 +991,13 @@ extension FigureActionPlayer {
             }
         }
         // A body holding a prop: the near arm on it, whatever the walk and the clips did (the lab's `holdArm`), planted where the
-        // locomotion puts its tip (`plantNow`). Put down while the figure sits on the ground (`propShares`): the hand lifts it off its
-        // spot and lets go, the near arm and hand the clips' again, the prop carried on to where it is laid behind the hips
-        // (`carryPlan`); taken up the same way.
+        // locomotion puts its tip (`plantNow`).
         let plan = plantNow(walkShare: base.walkShare, rootX: p[C.rootX], ownRoot: own[FigureClip.Bone.root.index])
-        let free = j.arms.near, shares = skeleton.propShares(j)
-        let carried = shares.cane > 0 ? plan.map { skeleton.carryPlan($0, rootX: p[C.rootX], share: shares.cane) } : nil
-        skeleton.plantArm(&j, plan: carried ?? plan, walk: base.walkShare, tangent: tangent)
-        skeleton.releaseProp(&j, free: free, shares: shares, carried: carried)
-        if skeleton.hold != nil && shares.hand < 0.5 { swaps.remove(FigureSlot.handNear.rawValue) }
+        // Down on the ground the stick leans on his near shoulder, its tip set once and kept (`RigSkeleton.plantSeated`); the near arm
+        // is the clips' there when they bring that hand to the chest (the book).
+        let seat = seatCaneNow(targets)
+        skeleton.plantSeated(&j, plan: plan, seat: seat, walk: base.walkShare, tangent: tangent)
+        if skeleton.hold != nil && (seat?.release ?? 0) < 0.5 { swaps.remove(FigureSlot.handNear.rawValue) }
         j.phase = loco.mode == .walk ? loco.walk.phase : 0
         return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps,
                            blink: auto.blinkState(clock: clock, shape: options.blinkShape), look: look, drawOrder: drawOrder, walkShare: base.walkShare,

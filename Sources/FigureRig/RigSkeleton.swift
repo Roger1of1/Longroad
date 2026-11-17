@@ -40,6 +40,13 @@ final class RigSkeleton: Sendable {
         var farArmStill = false
         /// The bottom of a long coat's skirt image in the drawing (PSD y), or nil: how far its back hangs from the hip.
         var skirtBottom: Double? = nil
+        /// Where the feet sit when the body is down on the ground (character.json `seat.feetAhead`): the front and the back foot's
+        /// ankle ahead of the hip, in lab units, or nil: the reference's seat, scaled by the leg.
+        var seatFeet: (front: Double, back: Double)? = nil
+        /// The skirt image's left and right edges in the drawing (PSD x): how far it reaches behind the hip and in front of it.
+        var skirtSides: (left: Double, right: Double)? = nil
+        /// The skirt image's box in the drawing (PSD px), or nil.
+        var skirtBox: RigRect? = nil
     }
 
     /// A held prop that steps (character.json `holds.plant`, version 2; the lab's `PLANT`, Roger of the older man, 11 November
@@ -66,31 +73,14 @@ final class RigSkeleton: Sendable {
         var tilt: Double
     }
 
-    /// The planted arm (the lab's `PLANT_REACH`, `PLANT_SOFT`, `PLANT_BAND`): past `plantReach − plantSoft` of the arm's length
-    /// from the shoulder, the grip's lean eases towards the prop in line with the shoulder; the arm's reach softens from
-    /// `plantReach`; the arm fades into version 1's as the shoulder comes nearer the tip than the prop less the reach (over
-    /// `plantBand`, lab units). (Until 15 November 2026 it also faded into version 1's as the grip came within 0.2 of the arm of the
-    /// shoulder, over 0.1 of the arm: sitting on the ground the shoulder crossed that band in three or four frames and the hand jumped
-    /// up to 157 PSD px. The hand now lets go of the prop as the hips sink, `propShares`, before the shoulder comes near the grip.)
-    static let plantReach = 0.96
+    /// The planted arm (the lab's `PLANT_REACH`, `PLANT_SOFT`, `PLANT_FOLD`, `PLANT_BAND`): past `far − plantSoft` of the arm's
+    /// length from the shoulder, the grip's lean eases towards the prop in line with the shoulder; the arm's reach softens from
+    /// `far`; the arm fades into version 1's as the grip comes within `near` (over `plantFold` of the arm) or the shoulder nearer the
+    /// tip than the prop less the reach (over `plantBand`, lab units).
+    static let plantReach = (near: 0.2, far: 0.96)
     static let plantSoft = 0.05
+    static let plantFold = 0.1
     static let plantBand = 0.15
-
-    /// The held prop put down as the figure sits on the ground and taken up as it rises (the lab's `HAND_RELEASE`, `CANE_LAY`,
-    /// `CANE_SEAT`, `CANE_LIFT`, `CANE_TURN`, `CANE_BEHIND`, `CANE_LEAN`; 15 November 2026), by the hips' height above the ground
-    /// (lab units): the hand lets go over `handRelease` (from below the walk's and every standing clip's lowest hips, 2.22, to before
-    /// the shoulder comes down past the planted grip, which it passes with the hips between 1.0 and 1.4 on every slope tier); the
-    /// prop goes from its plan to where it is laid over `caneLay` (linear), lifted `caneLift` straight off its spot within the first
-    /// and the last `caneTurn` of the way, so a tip on the ground never slides; laid, its tip stands `caneBehind` behind where the
-    /// ground seat's hips rest (`caneSeat` × `kb` behind the figure's ground point, which the ground seat does not move) and its top
-    /// leans `caneLean` in towards the back.
-    static let handRelease = (low: 1.5, high: 2.05)
-    static let caneLay = (low: 0.5, high: 2.05)
-    static let caneSeat = 0.55
-    static let caneLift = 0.25
-    static let caneTurn = 0.15
-    static let caneBehind = 0.65
-    static let caneLean = 5 * RigMath.degree
 
     /// A prop the body holds in its near hand (the lab's `HOLD`, `holdArm`): while it holds it, the near arm keeps one pose
     /// against the chest whatever the walk or a clip does with it (the drawn upper arm, forearm and hand, each turned by the
@@ -208,9 +198,16 @@ final class RigSkeleton: Sendable {
     let holdFold: Double
     /// Whether the far arm keeps its drawn pose against the chest in the walk and the stand (the lab's `FAR_STILL`).
     let farArmStill: Bool
-    /// How far the coat's skirt hangs from the hip (lab units), or 0 without one: the back panel, hung from the hip when seated, is
-    /// turned back about the hip until its hem is on the ground (`FigureSkin`).
+    /// Where the feet sit ahead of the hip when the body sits on the ground (lab units), or nil (`Character.seatFeet`).
+    let seatFeet: (front: Double, back: Double)?
+    /// How far the coat's skirt hangs from the hip (lab units), or 0 without one: the coat, hung from the hip when seated, is
+    /// squeezed until its hem is on the ground line (`FigureSkin`).
     let skirtHem: Double
+    /// How far the skirt reaches behind the hip and in front of it (lab units; the lab's `SKIRT_BACK`, `SKIRT_FRONT`), or 0 without one.
+    let skirtBack: Double
+    let skirtFront: Double
+    /// The skirt image's box in the drawing (PSD px), or nil: the hem's samples for the ground check.
+    let skirtBox: RigRect?
     /// The chest's direction as drawn (radians from +x; the lab's `REST_CHEST_DIR`): what the held arm's turn is measured from.
     let restChestDirection: Double
 
@@ -381,12 +378,17 @@ final class RigSkeleton: Sendable {
         hold = held
         let hipY = rest("hip").y
         skirtHem = character?.skirtBottom.map { hipY - Self.rest(Vec2(x: 0, y: $0)).y } ?? 0
+        let hipX = rest("hip").x
+        skirtBack = character?.skirtSides.map { max(hipX - Self.rest(Vec2(x: $0.left, y: 0)).x, 0.01) } ?? 0
+        skirtFront = character?.skirtSides.map { Self.rest(Vec2(x: $0.right, y: 0)).x - hipX } ?? 0
+        skirtBox = character?.skirtBox
         let drawnNear = arms.near
         prop = held.map { $0.tip - drawnNear.wrist } ?? .zero
         propLength = held != nil ? prop.length : 0
         propDirection = held != nil ? atan2(prop.y, prop.x) : 0
         holdFold = (drawnNear.wrist - drawnNear.shoulder).cross(drawnNear.elbow - drawnNear.shoulder) > 0 ? 1 : -1
         farArmStill = character?.farArmStill ?? false
+        seatFeet = character?.seatFeet
         let near = restChest.local(arms.near.shoulder)
         shoulderLocal = Sides(Vec2(x: near.a, y: near.b), Vec2(x: near.a, y: near.b - scaled(0.04)))
         let knot = restChest.local(rest("scarfKnot"))
@@ -496,52 +498,6 @@ final class RigSkeleton: Sendable {
         j.arms.near.bow = 0
     }
 
-    /// How far a held prop is put down on the joints `j` (the lab's `propShares`): `hand`, the near arm's share that is the clips'
-    /// again (eased over `handRelease`), and `cane`, how far the prop has gone from its plan to where it is laid (linear over
-    /// `caneLay`); both 0 while the hips are high, by the hips' height above the ground on the way down and the same heights up.
-    func propShares(_ j: LabJoints) -> (hand: Double, cane: Double) {
-        guard hold != nil else { return (0, 0) }
-        let height = j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))
-        let hand = 1 - RigMath.ramp(height, Self.handRelease.low, Self.handRelease.high)
-        let cane = RigMath.clamp((Self.caneLay.high - height) / (Self.caneLay.high - Self.caneLay.low), 0, 1)
-        return (hand, cane)
-    }
-
-    /// Where the prop is while it is carried from the plan `q` to where it is laid, at the prop's share `u` (the lab's
-    /// `carryPlan`): lifted straight off its spot, across to `caneBehind` behind where the ground seat's hips rest (`caneSeat` ×
-    /// `kb` behind `rootX`, the figure's ground point) with the lean going from the plan's to the laid prop's, eased, then set
-    /// straight down.
-    func carryPlan(_ q: PlantPlan, rootX: Double, share u: Double) -> PlantPlan {
-        let laid = rootX - Self.caneSeat * kb - Self.caneBehind
-        let v = RigMath.smoother((u - Self.caneTurn) / (1 - 2 * Self.caneTurn))
-        let lift = Self.caneLift * RigMath.smoother(u / Self.caneTurn) * RigMath.smoother((1 - u) / Self.caneTurn)
-        return PlantPlan(x: RigMath.lerp(q.x, laid, v), lift: RigMath.lerp(q.lift, 0, v) + lift, tilt: RigMath.lerp(q.tilt, -Self.caneLean, v))
-    }
-
-    /// The near arm on the joints `j` blended from the held arm to `free` (what the clips and the walk gave it) by the hand's share,
-    /// each segment turned the short way (the bones keep their lengths and the elbow its side; mixing the joints' places turned the
-    /// elbow back as the hips sank on the steep tier), and the prop's share and the plan it is carried on kept for the parts
-    /// (`j.caneDown`, `j.caneAt`; the lab's `releaseProp`).
-    func releaseProp(_ j: inout LabJoints, free: LabJoints.Arm, shares: (hand: Double, cane: Double), carried: PlantPlan?) {
-        guard shares.hand > 0 || shares.cane > 0 else { return }
-        if shares.cane > 0, let carried {
-            j.caneDown = shares.cane
-            j.caneAt = carried
-        }
-        let w = shares.hand
-        guard w > 0 else { return }
-        let held = j.arms.near, s = held.shoulder
-        func segment(_ p0: Vec2, _ p1: Vec2, _ q0: Vec2, _ q1: Vec2) -> Vec2 {
-            let u = p1 - p0, v = q1 - q0, a = atan2(u.y, u.x), b = atan2(v.y, v.x)
-            let angle = a + ScarfModel.wrapRadians(b - a) * w, length = RigMath.lerp(u.length, v.length, w)
-            return Vec2(x: length * cos(angle), y: length * sin(angle))
-        }
-        let elbow = s + segment(s, held.elbow, free.shoulder, free.elbow)
-        let wrist = elbow + segment(held.elbow, held.wrist, free.elbow, free.wrist)
-        let hand = wrist + segment(held.wrist, held.hand, free.wrist, free.hand)
-        j.arms.near = LabJoints.Arm(shoulder: s, elbow: elbow, wrist: wrist, hand: hand, bow: RigMath.lerp(held.bow, free.bow, w))
-    }
-
     /// `v` turned counterclockwise by `a` radians (the lab's `rotR`).
     static func turned(_ v: Vec2, _ a: Double) -> Vec2 {
         let c = cos(a), s = sin(a)
@@ -569,17 +525,18 @@ final class RigSkeleton: Sendable {
     /// two-bone IK from the shoulder on its drawn side with its reach softened from `far` (a shoulder too far lifts the tip a
     /// little), the hand and the prop turned together to the lean; blended by angle with version 1's arm as the grip comes within
     /// `near` of the shoulder or the shoulder too near the tip.
-    func plantArm(_ j: inout LabJoints, plan: PlantPlan?, walk w: Double, tangent: Double) {
+    @discardableResult
+    func plantArm(_ j: inout LabJoints, plan: PlantPlan?, walk w: Double, tangent: Double) -> Double {
         holdArm(&j, walk: w, tangent: tangent)
-        guard hold?.plant != nil, let q = plan else { return }
+        guard hold?.plant != nil, let q = plan else { return 0 }
         let drawn = arms.near, s = j.arms.near.shoulder, reach = drawn.upperArm + drawn.forearm
-        let far = Self.plantReach * reach
+        let far = Self.plantReach.far * reach, near = Self.plantReach.near * reach
         let tip = Vec2(x: q.x, y: q.x * tangent + q.lift), dv = tip - s, d = dv.length
         let length = propLength
         func grip(_ f: Double) -> Vec2 { Vec2(x: tip.x - length * sin(f), y: tip.y + length * cos(f)) }
         let r0 = (grip(q.tilt) - s).length
-        let wp = RigMath.smoother((d - (length - far)) / Self.plantBand)
-        guard wp > 0 else { return }
+        let wp = RigMath.smoother((d - (length - far)) / Self.plantBand) * RigMath.smoother((r0 - near) / (Self.plantFold * reach))
+        guard wp > 0 else { return 0 }
         // The lean that puts the grip nearest the shoulder (the prop in line with it).
         let g = atan2(dv.x, -dv.y), k = Self.plantSoft * reach, hi = far - k
         var f = q.tilt
@@ -587,13 +544,13 @@ final class RigSkeleton: Sendable {
             let e = r0 - hi
             f += ScarfModel.wrapRadians(g - f) * (e * e / (e * e + k * k))
         }
-        let solved = RigMath.twoBoneIK(root: s, target: grip(f), drawn.upperArm, drawn.forearm, bend: holdFold, soft: Self.plantReach)
+        let solved = RigMath.twoBoneIK(root: s, target: grip(f), drawn.upperArm, drawn.forearm, bend: holdFold, soft: Self.plantReach.far)
         let turn = f - Double.pi / 2 - propDirection, along = (drawn.wrist - drawn.elbow).normalized
         if wp >= 1 {
             j.arms.near.elbow = solved.mid
             j.arms.near.wrist = solved.end
             j.arms.near.hand = solved.end + Self.turned(along, turn) * hand
-            return
+            return 1
         }
         // Partly planted: each segment's angle between version 1's and the planted arm's; the tip on or over the ground.
         func angle(_ v: Vec2) -> Double { atan2(v.y, v.x) }
@@ -626,6 +583,7 @@ final class RigSkeleton: Sendable {
         j.arms.near.elbow = elbow
         j.arms.near.wrist = wrist
         j.arms.near.hand = wrist + Self.turned(along, handTurn + tilt) * hand
+        return wp
     }
 
     /// The far arm as drawn from the shoulder `s` on a chest turned `t` radians from the drawing (the lab's `stillArm`): a body

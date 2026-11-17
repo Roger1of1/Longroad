@@ -1,0 +1,32 @@
+# Product v3 prototype (13 November 2026)
+
+The design source for [the product v3 plan](../../../plans/2026-11-13-product-v3.md): the scene as Home, the notebook hub
+and a metric's page, as one interactive page.
+
+- `index.html`: open it in a browser. On a wide window the panel beside the phone changes the state (weather, time of day,
+  slope, the day's figure, posture, place on the road, the notebook's paper); on a phone it fills the screen. Tap an
+  annotation, the sky's piece or the figure to open that page; tap the notebook button or swipe up for the notebook; drag
+  along a chart to read it. URL parameters set the same states (`?open=nb&view=week`, `?open=recovery`,
+  `?weather=rain&tier=steep&body=old&time=dusk&pose=rest&u=0.85`).
+- Both languages are in it: it follows the browser's language, the link at the foot of the notebook switches, and
+  `?lang=zh` or `?lang=en` sets it. In Chinese the hand notes are printed upright in the text face, as in the app
+  (D-UI-14 item 4). On a phone, tapping the date steps through other days.
+- The motion is D-UI-18's: the picture blooms in, the words settle in a short stagger, a chart's line is written once;
+  nothing bounces, and with Reduce Motion nothing moves.
+- `shots/`: the screens as rendered here (402 x 874 pt). `overview.jpg` is six of them side by side, `overview-zh.jpg` four in Chinese.
+- `a/`: the app's own assets, copied: the fonts (`Shared/Fonts`, `App/Fonts`), the stand-in washes and sky pieces
+  (`Sources/SceneRendering/Resources/watercolor-*.png`) and the figure as sprites of the app's own poses (`fig-*.png`,
+  `head-*.png`), made by `sprites.py` from `tools/figure-rig/app-probe/run.sh export-home` exports of the three bodies
+  drawn with `tools/watercolor-art/figure_parts.py`. Nothing is generated; the scenery is still the stand-in art.
+
+**The notes on the picture, second version (13 November 2026, after Roger's look: "这些标记…有点缺乏重心，或者是莫名其妙…做的
+融入自然，然后别人又能看到").** Each note is one line, a quiet name and its value ("Energy · Clear until 2:39 PM"), set beside
+what it names and tied to it by a thin leader with a dot: the sky's piece, the figure's head (its sentence alone, "An
+old-timer's day"), the slope's line (Recovery) and the feet (Day so far). The second lines (the focus time, the milliseconds,
+the steps) are gone from Home: they live in the notebook. The two notes on the ground stand on different halves of the road; the
+sky's note rises beside its piece when a tall figure stands near, and never crowds the verdict. `shots/home-notes-v31-zh.jpg`
+and `shots/home-notes-v31-en.jpg` show it; the earlier `shots/home*.jpg` show the first version.
+
+What is real and what is not: the layout, type, colours, words and interaction are the design; the numbers are the UI
+tests' sample values; the scene is composed in the browser from the app's images, not by the app's renderer, so the
+figure does not walk (it breathes) and the sky's motion is approximate.

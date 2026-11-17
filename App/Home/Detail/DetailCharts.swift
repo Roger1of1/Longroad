@@ -37,7 +37,7 @@ struct NightsChart: View {
                     .frame(height: 172)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("detail.slope.chart.a11y \(nights.count)"))
-                    .accessibilityValue(spokenValue)
+                    .chartScrubbing(points: scrubPoints(domain: domain), insets: Self.insets, summary: spokenValue)
             }
             .inkWritesOnce(at: "detail.slope.chart", data: inkData)
         }
@@ -62,6 +62,21 @@ struct NightsChart: View {
         let fromDay: Text = ReadoutText.shortDay(firstDate)
         let toDay: Text = ReadoutText.shortDay(lastDate)
         return Text("detail.slope.chart.a11yValue \(ReadoutConstants.rollingNights) \(from) \(fromDay) \(to) \(toDay)")
+    }
+
+    /// The points a finger can read: each night with a value, on the 7-night line where it has one, else on its own dot; the readout
+    /// is that value in milliseconds and the night's day.
+    private func scrubPoints(domain: ClosedRange<Double>) -> [ChartScrubPoint] {
+        let scale = ChartScale.Linear(domain: domain, range: 0...1, flipped: true)
+        var points: [ChartScrubPoint] = []
+        for index in nights.indices {
+            guard let value = nights[index].rolling7 ?? nights[index].milliseconds,
+                  let date = nights[index].day.startDate(in: calendar) else { continue }
+            let marker = ChartPoint(x: x(index), y: scale.position(of: value))
+            let amount: Text = Text("detail.scrub.ms \(Int(value.rounded()))")
+            points.append(ChartScrubPoint(marker: marker, readout: Text("detail.scrub.line \(amount) \(ReadoutText.shortDay(date))")))
+        }
+        return points
     }
 
     /// The 7-night line reaches the last night (where the arrow points).
@@ -91,12 +106,14 @@ struct NightsChart: View {
         let lower: [ChartPoint] = banded.compactMap { index in
             nights[index].usualRange.map { ChartPoint(x: x(index), y: scale.position(of: $0.lowerBound)) }
         }
+        // A long range thins its dots (`ChartRange.dotIndices`; 28 nights keep every one); the 7-night line is never thinned.
+        let kept: Set<Int> = Set(ChartRange.dotIndices(count: nights.count))
         let dots: [ChartPoint] = nights.indices.compactMap { index in
-            guard !nights[index].isFlagged else { return nil }
+            guard kept.contains(index), !nights[index].isFlagged else { return nil }
             return nights[index].milliseconds.map { ChartPoint(x: x(index), y: scale.position(of: $0)) }
         }
         let flagged: [ChartPoint] = nights.indices.compactMap { index in
-            guard nights[index].isFlagged else { return nil }
+            guard kept.contains(index), nights[index].isFlagged else { return nil }
             return nights[index].milliseconds.map { ChartPoint(x: x(index), y: scale.position(of: $0)) }
         }
         // One line per run of nights with a 7-night value: a nil night (data gap, device or HRV-measure switch) breaks the line
@@ -134,12 +151,19 @@ struct NightsChart: View {
 
     /// 横轴：第一夜、中间一夜、最后一夜的日子。
     private var dayLabels: [ChartLabel] {
-        guard !nights.isEmpty else { return [] }
-        let picks: [(Int, Alignment)] = [(0, .topLeading), (nights.count / 2, .top), (nights.count - 1, .topTrailing)]
-        return picks.compactMap { index, anchor in
-            nights[index].day.startDate(in: calendar).map { date in
-                ChartLabel(text: ReadoutText.shortDay(date), at: ChartPoint(x: x(index), y: 1), anchor: anchor, dy: 8)
+        ChartRange.axisPicks(count: nights.count).compactMap { pick in
+            let anchor: Alignment = Self.anchor(pick.place)
+            return nights[pick.index].day.startDate(in: calendar).map { date in
+                ChartLabel(text: ReadoutText.shortDay(date), at: ChartPoint(x: x(pick.index), y: 1), anchor: anchor, dy: 8)
             }
+        }
+    }
+
+    private static func anchor(_ place: ChartRange.Place) -> Alignment {
+        switch place {
+        case .leading: .topLeading
+        case .center: .top
+        case .trailing: .topTrailing
         }
     }
 
@@ -319,7 +343,7 @@ struct WeeklyAgeChart: View {
                 .frame(height: 150)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("detail.bodyAge.chart.a11y \(ReadoutConstants.bodyAgeChartWeeks)"))
-                .accessibilityValue(spokenValue)
+                .chartScrubbing(points: scrubPoints(domain: domain), insets: Self.insets, summary: spokenValue)
                 .inkWritesOnce(at: "detail.bodyAge.chart", data: MotionFingerprint.of(weeks.count, weeks.last?.day, weeks.last?.value ?? 0))
         }
     }
@@ -379,6 +403,19 @@ struct WeeklyAgeChart: View {
             ChartLabels(labels: endLabel(line.last), insets: Self.insets, style: .factValue, color: NotebookColor.pen)
                 .inkSetDown(.marks)
         }
+    }
+
+    /// The points a finger can read: each week on the line, its age in years and the week's day.
+    private func scrubPoints(domain: ClosedRange<Double>) -> [ChartScrubPoint] {
+        let scale = ChartScale.Linear(domain: domain, range: 0...1, flipped: true)
+        var points: [ChartScrubPoint] = []
+        for index in weeks.indices {
+            guard let date = weeks[index].day.startDate(in: calendar) else { continue }
+            let marker = ChartPoint(x: x(index), y: scale.position(of: weeks[index].value))
+            let amount: Text = Text("detail.scrub.years \(Int(weeks[index].value.rounded()))")
+            points.append(ChartScrubPoint(marker: marker, readout: Text("detail.scrub.line \(amount) \(ReadoutText.shortDay(date))")))
+        }
+        return points
     }
 
     private func referenceLabels(_ y: Double) -> [ChartLabel] {
@@ -483,7 +520,7 @@ struct StepsChart: View {
                     .frame(height: 160)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("detail.road.chart.a11y"))
-                    .accessibilityValue(spokenValue(now: last))
+                    .chartScrubbing(points: scrubPoints(start: first.at, now: last), insets: insets, summary: spokenValue(now: last))
             }
             .inkWritesOnce(at: "detail.road.chart", data: MotionFingerprint.of(first.at, projection != nil))
         }
@@ -502,11 +539,31 @@ struct StepsChart: View {
         return Text("detail.road.chart.a11yValue.pace \(steps) \(time) \(projected) \(endTime)")
     }
 
-    private func plot(start: Date, now: StepsCurve.Point) -> some View {
+    /// The chart's two scales (time across, steps up), and where its time axis ends.
+    private func scales(start: Date, now: StepsCurve.Point) -> (end: Date, x: ChartScale.Linear, y: ChartScale.Linear) {
         let end: Date = max(projection?.last?.at ?? now.at, start.addingTimeInterval(3_600))
         let xScale = ChartScale.Linear(domain: start.timeIntervalSinceReferenceDate...end.timeIntervalSinceReferenceDate, range: 0...1)
         let top: Double = max(stepCap, projection?.last?.steps ?? 0, now.steps) * 1.05
         let yScale = ChartScale.Linear(domain: 0...top, range: 0...1, flipped: true)
+        return (end, xScale, yScale)
+    }
+
+    /// The points a finger can read: the day's steps so far, each at its time ("5,935 steps · 12:24 PM").
+    private func scrubPoints(start: Date, now: StepsCurve.Point) -> [ChartScrubPoint] {
+        let scale = scales(start: start, now: now)
+        return actual.map { point in
+            let marker = ChartPoint(x: scale.x.position(of: point.at.timeIntervalSinceReferenceDate), y: scale.y.position(of: point.steps))
+            let amount: Text = Text("detail.scrub.steps \(Text(Int(point.steps.rounded()), format: .number))")
+            return ChartScrubPoint(marker: marker, readout: Text("detail.scrub.line \(amount) \(ReadoutText.time(point.at))"))
+        }
+    }
+
+    private func plot(start: Date, now: StepsCurve.Point) -> some View {
+        let scale = scales(start: start, now: now)
+        let end: Date = scale.end
+        let xScale: ChartScale.Linear = scale.x
+        let top: Double = scale.y.domain.upperBound
+        let yScale: ChartScale.Linear = scale.y
         let map: (StepsCurve.Point) -> ChartPoint = { point in
             ChartPoint(x: xScale.position(of: point.at.timeIntervalSinceReferenceDate), y: yScale.position(of: point.steps))
         }

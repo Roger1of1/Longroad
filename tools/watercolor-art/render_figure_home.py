@@ -47,7 +47,8 @@ CANVAS = (-0.8, -1.3, 1.6, 1.55)  # WatercolorArt.figureCanvas, in figure height
 SKETCH = dict(opacity=0.55, reveal=0.5, fade=0.14, lower=0.45)   # SceneTheme.Placeholder's sketch figure
 FONT = Path("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc")
 POSTURE = {"walking": "走路", "standing": "站着", "resting": "歇着", "reading": "读书", "running": "跑步"}
-CLIP = {"idle_breathe": "呼吸", "nod": "点头", "look_around": "左右张望", "look_up_sky": "抬头看天", "deep_breath": "深呼吸",
+CLIP = {"seat_look_up": "坐着抬头", "seat_look_around": "坐着张望",
+        "idle_breathe": "呼吸", "nod": "点头", "look_around": "左右张望", "look_up_sky": "抬头看天", "deep_breath": "深呼吸",
         "yawn": "打哈欠", "shift_weight": "换重心", "stretch": "伸懒腰", "shrug": "耸肩", "scratch_head": "挠头",
         "shade_eyes": "手搭凉棚远望", "kick_stone": "踢石子", "wipe_sweat": "擦汗", "wave": "挥手", "sit_down": "坐下",
         "sit_idle": "坐着", "stand_up": "站起来", "hand_on_back": "扶腰", "shoulder_roll": "活动肩颈", "cane_rest": "拄拐歇一下",
@@ -75,6 +76,16 @@ def caption(frame: dict) -> str:
         return f"停下：{'、'.join(picks or holds or ['歇一会儿'])}"
     if picks:
         return f"{posture}：{'、'.join(picks)}"
+    # Coming off the walk and going back to it (13 November 2026): the stage walks in place, stops on a planted foot, stands a beat.
+    loco = frame.get("loco")
+    if loco == "walking":
+        return f"{posture}：走（原地）"
+    if loco == "stopping":
+        return f"{posture}：收步，停在落脚处"
+    if loco == "starting":
+        return f"{posture}：起步"
+    if frame["posture"] != "standing" and not frame.get("clips") and loco == "standing":
+        return f"{posture}：站一会儿"   # the beat before it lowers itself, or before it steps off
     return f"{posture}：{holds[0] if holds else '呼吸'}"
 
 
@@ -212,7 +223,7 @@ def main() -> int:
         encoder.stdin.write(composed.tobytes())
         if args.sheet is not None and panels[0][k]["t"] >= next_sheet - 1e-6:
             sheet.append((composed.copy(), panels[0][k]["t"] - (window[0] if args.zero else 0.0)))
-            next_sheet += args.sheet_every
+            next_sheet = max(next_sheet, panels[0][k]["t"]) + args.sheet_every   # (after a gap in the frames, from the frame's own time)
     encoder.stdin.close()
     if encoder.wait() != 0:
         print("render_figure_home: ffmpeg failed", file=sys.stderr)

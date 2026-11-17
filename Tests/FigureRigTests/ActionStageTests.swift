@@ -244,8 +244,9 @@ struct ActionStageTests {
                     && !standing.clips.contains("hands_on_knees_once") && standing.firstPick == nil, "\(cell): \(standing.clips)")
             #expect(standing.idleWait.lowerBound >= 4, "\(cell): calmer")
             // The older man holds his cane in the near hand while he stands and walks: no standing pick, cue or walking stop's
-            // gesture reaches with it (an IK target on hand0). Seated he lays the cane down and the near hand is free for the
-            // seat's clips (the seated yawn's hand to the mouth; `GroundSitTests.olderManLaysTheCaneDown`).
+            // gesture reaches with it (an IK target on hand0). Seated the stick leans on his shoulder and the near hand is the seat's
+            // clips' where they bring it to the chest or the face (the book, the seated yawn's hand to the mouth; `SeatedCane.swift`,
+            // `GroundSitTests.olderManKeepsHisCane`).
             let gestures: [String] = FigurePacks.product.walkBreaks(for: cell)?.gestures ?? []
             for name in standing.clips + gestures {
                 let clip = try #require(FigureClipLibrary.bundled[name], "\(name) is bundled")

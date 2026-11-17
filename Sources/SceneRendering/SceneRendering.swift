@@ -295,7 +295,8 @@ import SwiftUI
 /// grown-up's day his resting seat holds his hands on his shins with the elbows folded forward, and he sits down and stands up
 /// (resting or reading; the book's hold itself is as before) without a flip; on an old-timer's day the older man's far hand no longer jumps as he stands up on the steeper tiers (227 px on
 /// the steep one). The reference (the child), walking, running, standing and every still are unchanged (`release-poses`: all
-/// cases as before).
+/// cases as before). (Replaced at 3.24.0's merge, 17 November 2026, by product v3's limits for a hand resting on a leg or below
+/// its shoulder, `ClipKinematics.resting(onLeg:)` and `opened`, which hold the same seat: `GroundSitTests.grownUpRestingSeat`.)
 ///
 /// 3.22.0 also (15 November 2026, the older man sitting down on the ground and getting up; lane E1 of the action pruning, Roger:
 /// "老头走着要坐下来"): on an old-timer's day his near hand no longer jumps (111 to 157 PSD px in a frame) as he puts his cane down
@@ -306,7 +307,8 @@ import SwiftUI
 /// day his far hand no longer drops 68 px as he stands up on the steep tier: a covered clip's IK target gives way with the new
 /// clip's own while that one lets go (`FigureActionPlayer.coverTargets`). `FigureBodyFit.measured["old"]` reach 1.041 → 1.023 (the
 /// cane no longer swings out ahead as he sits; no placement moves). The reference (the child), walking, running, standing, the
-/// seated holds and every still are unchanged (`release-poses`: all cases as before).
+/// seated holds and every still are unchanged (`release-poses`: all cases as before). (The hand-over is replaced at 3.24.0's merge,
+/// 17 November 2026, by product v3's stick, which he keeps on the ground: `SeatedCane.swift`; `coverTargets` stays.)
 ///
 /// 3.22.0 also (15 November 2026, the hands on the knees; lane E3 of the action pruning): a figure standing after a workout
 /// (`recovering`) now and then bends over with its hands on its knees, catches its breath twice and pushes off to stand
@@ -327,6 +329,73 @@ import SwiftUI
 /// yawn is back in the resting seat's tired picks, its check-in's tell and the older man's seat on a walking stop. `release-poses`:
 /// "home resting 20 s" and "home reading 45 s" (the near arm unbowed as it folds onto the knee at the sit-down's end and in the
 /// seated picks); every other case as before.
+///
+/// 3.23.0 (13 November 2026, product v3, branch `claude/v3-scene`; docs/plans/2026-11-13-product-v3.md; built as 3.21.0 on
+/// `claude/product-v3` while the work branch took 3.21.0 and 3.22.0, and renumbered when it was merged after them, 17 November
+/// 2026, as docs/architecture.md's rule for parallel bumps says): a second composition of the
+/// app screen, **the picture over the whole screen** (`SceneComposition.fullScreen`, `SceneRenderContext.appFullScreen`), for the scene
+/// Home, which names each part of it in words and opens its page, and the public geometry a host places those words from
+/// (`SceneGeometry`, Foundation only). The washes run to every edge; the ground's low end is at 0.707 of the height, the child stands
+/// 0.224 of the height tall (196 pt on a 402 x 874 pt screen, every body at the one common scale `FigureBodyFit`), the sky's piece is
+/// 92 pt wide at 0.79 of the width and 0.364 of the height, and nothing of it or of the figure rises above 0.29 of the height; the
+/// road keeps every body's furthest frame 16 pt inside both edges, so it is shorter than the prototype's (it was drawn 0.214 to 0.786
+/// of the width, which let the running older man out of the screen: `SceneLayoutMetrics.FullScreen.reachAhead`, `reachBehind`), and
+/// the sky's piece changes sides at 0.48 of the width instead of the middle. The app probe's `check` holds all of it for the three
+/// bodies, every posture Release plays, the four tiers and every twentieth of the road on five screens, 375 x 667 to 440 x 956 pt.
+/// The hill's wash fills the band the hill can occupy (`PlaceholderLayout.hillTop`), not the whole screen. `SceneAnnotationLayout`
+/// (public, Foundation only, tested on the real geometry) places a host's four annotations against those parts.
+/// The framed picture, every widget family, the figure's poses and the frame-rate policy are exactly as in 3.20.0 (`release-poses`
+/// unchanged, no frame-rate constant touched; the full-screen picture is paused by the same clock as the framed one).
+///
+/// 3.24.0 (13 November 2026, `claude/v3-figure-calm`; built as 3.22.0 on `claude/product-v3`, renumbered at its merge, as 3.23.0;
+/// Roger, after using the app: "这个人物得去掉有一些莫名其妙的动作，比如说走着走着突然蹲下来，
+/// 就是非常不自然"; D-UI-19): **a calm figure**: nothing the figure does may look unmotivated, and it never looks frozen. (1) A change of
+/// level is bridged: walking or running to a seat or a stand, the stride finishes, slows and stops on a planted foot (the player's own
+/// stop), the figure stands a beat (0.8 s), then lowers itself (`FigureActionStage.Entry.walking`); a seat to the walk, it rises, stands
+/// a beat, takes one step and the walk's rig takes over at that step's gait phase (`FigureActionStage.stepOff()`, `Caches.stepsOff`,
+/// `seedWalk`), instead of the stride being blended into the stand or the seat into mid-stride. (2) Nothing nobody watched is acted out:
+/// when the picture comes into sight (a cold launch, the app back from the background, a sheet closing over it: no frame asked for in
+/// `Walk.showing`), a stage made now begins in its posture, somewhere in its loop (`FigureActionStage.Entry.settled`), and a change
+/// under way is over. (3) The idle gestures: standing keeps four (a look around, a slow shift of the weight, a deep breath, a look up at
+/// the sky), the first 2-4 s after the figure comes into sight and then every 6-14 s (an older body's 8-16 s); the kick, the shrug, the
+/// head scratch, shading the eyes, the nod and the idle stretch are gone, and so is the resting seat's nod. The breath and the breeze
+/// between picks are as they were. The stretch stays as the cue of a focus session's end; the long-seat cue plays `seat_deep_breath`.
+/// The engine's posture, `PostureMapper` and the frame-rate constants are untouched. `release-poses` moves for the postures of clips
+/// (their first frames and picks); the walk, the run, the stretch at a focus session's end and the widgets' stills do not.
+///
+/// 3.24.0 also (14 November 2026, product v3's figure as animation: `claude/v3-figure-motion`, `-coat`, `-cane`, `-picks`, merged by
+/// `claude/v3-figure-integration`; Roger: "这个姿势还是穿透模型了 … 现在这些动作还远远不够，过于僵硬", "目前这个还是像木偶一样"): the ground
+/// seat's lowering and rise are new choreography from beat sheets (`sit_ground_down` 3.8 s, `sit_ground_up` 2.55 s; the beat before
+/// the lowering is the clip's own, `FigureActionStage.standBeat` 0, and the step off follows `stepOffBeat`, 0.25 s); the scarf's
+/// tail falls faster once unsupported; the grown-up's long coat is cloth once the hips are low (`FigureSkin`: hung from the hips to
+/// the ground line, a blunt tail, drawn right over the hip part when seated); a hand below its shoulder keeps its elbow below it
+/// and a hand resting on a leg keeps its arm from folding shut (`ClipKinematics.opened`, `resting(onLeg:)`); the older man keeps
+/// his stick to sit and to rise (`SeatedCane.swift`: the tip pinned beyond his toes, the shaft on his near shoulder, the hand
+/// sliding on it; `figure-body-old.json` gains an optional `seat.feetAhead`); the reader's book is the near cover with its page
+/// edge, drawn in front of a cane (`WatercolorFigure.drawBook`), and `read_ground_idle` looks at it; `look_around`, `shift_weight`,
+/// `read_glance_up`, `nod` and `seat_deep_breath` are keyed afresh; a clip's look-at leaves with the clip; the pool of shadow
+/// under a seated figure reaches out to the feet (`FigureGroundShadow`). `FigureBodyFit.measured["old"].reach` 0.966.
+///
+/// 3.24.0 also (17 November 2026, `claude/product-v3` merged into the work branch; Roger: one line carrying all the recent work,
+/// for a TestFlight build with everything): the two lines' figure in one. What plays when is the action pruning's (3.22.0): the
+/// packs by age, energy and recovery, their cues and walking stops, its six clips and `hands_on_knees_once`, the yawn and the wipe
+/// re-keyed with the face map and `bowRoom`; product v3's four calm idle gestures and its tables are replaced by the packs, and
+/// the clips the pruning retired (`look_around`, `nod` among them) stay bundled but in no table. How the body moves into and out
+/// of the ground seat, the coat, the stick, the reader, the look-at and the elbow are product v3's (3.24.0 above): its rise and
+/// lowering under the packs' seated picks and the older man's walking stops; its stick in place of lane E1's hand-over; its elbow
+/// limits in place of lane C's `restOnLeg`; the calm figure's bridged changes and settled entry for the walking stops too (a stop
+/// is a posture change from the walk: the stride stops on a planted foot first). Combined where both changed one rule: a covered
+/// clip's target gives way as the new clip's own lets go (lane E1's `coverTargets`, kept) on top of product v3's seat; the face
+/// map over product v3's look-at; the older man's seated yawn takes his near hand off the stick to his mouth, the stick staying on
+/// his shoulder (`RigSkeleton.SeatCane.release` counts a near-hand target in the head's space, as it counts the book's in the
+/// chest's); his hand comes off the shaft to the knee gradually (`RigSkeleton.seatHandOff`: it jumped 178 PSD px in a frame as he
+/// rose on the steep tier, 31 in the seated doze); product v3's hand-on-leg rule applies as the hips come down only (the
+/// recovering stand's hands on its knees keep their targets); and the body track's look gives way to an override gesture that
+/// turns the head (the reading hold's look held the head down through the seated yawn, the grown-up's arm folding shut).
+/// `release-poses`: "moving reading", "moving resting", "home standing 20 s", "home resting 20 s" and "home reading 45 s" move
+/// against both lines; "moving standing" and "still reading" are product v3's; every other case as on both. Found and not cured:
+/// the grown-up's resting seat on the flat tier pops his near hand 65 PSD px down the shin and back from its second turn (product
+/// v3's carry of a hand on a leg, `ClipKinematics.resting(onLeg:)`, as on its own branch).
 public enum SceneRendering {
-    public static let version = "3.22.0"
+    public static let version = "3.24.0"
 }

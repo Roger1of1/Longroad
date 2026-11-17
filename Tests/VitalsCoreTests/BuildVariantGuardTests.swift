@@ -80,13 +80,48 @@ struct BuildVariantGuardTests {
     /// Since the daily age's phase 2 (11 November 2026) the beta builds' figure preview is compiled only under the flag, so the
     /// public Release build has none of it: the app's `DrawnFigure.swift` holds the whole preview, the widget reads its key in
     /// `WidgetStoreAccess`.
-    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant and DrawnFigure, the widget only in WidgetStoreAccess")
+    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure and HomeStyle, the widget only in WidgetStoreAccess")
     func freeFlagReadInOnePlacePerTarget() throws {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
         #expect(packages.isEmpty, "package code reads the build flag: \(packages)")
         let targets = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"])
             .filter { $0.source.contains(Self.freeFlag) }.map(\.path)
-        #expect(Set(targets) == ["App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "Widget/WidgetStoreAccess.swift"], "\(targets)")
+        #expect(
+            Set(targets) == ["App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "App/Home/Scene/HomeStyle.swift", "Widget/WidgetStoreAccess.swift"],
+            "\(targets)"
+        )
+    }
+
+    /// The beta builds' choice of Home (product v3, 13 November 2026): the public Release build always draws the classic Home, so the
+    /// setting, its row and its user-defaults key are compiled only under the flag, in one file, and the release harness looks for
+    /// both names in Release only.
+    @Test("The home style setting is compiled only under LONGROAD_FREE, in HomeStyle.swift, and the release harness looks for it in Release only")
+    func homeStyleIsBetaOnly() throws {
+        let script = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
+        )
+        let lines = script.split(separator: "\n").map(String.init)
+        let releaseOnly = try #require(lines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
+        let needles = try #require(lines.first { $0.hasPrefix("NEEDLES=(") })
+        for token in ["HomeStyleSetting", "LongroadHomeStyle"] {
+            #expect(releaseOnly.contains(token), "\(token)")
+            #expect(!needles.contains(token), "Beta and Internal carry the setting on purpose: \(token) is not a needle for every build")
+        }
+        let tokens: [String] = ["HomeStyleSetting", "HomeStyleRow", "LongroadHomeStyle"]
+        var readers: Set<String> = []
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
+            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            for (index, line) in code.enumerated() where !line.hasPrefix("//") && tokens.contains(where: { line.contains($0) }) {
+                readers.insert(file.path)
+                let opening = try #require(code[..<index].lastIndex { $0.hasPrefix("#if") }, "\(file.path):\(index + 1)")
+                #expect(code[opening] == "#if LONGROAD_FREE", "\(file.path):\(index + 1)")
+                #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(file.path):\(index + 1)")
+            }
+        }
+        #expect(readers == ["App/Home/Scene/HomeStyle.swift"], "\(readers.sorted())")
+        // Home reads the choice only through `SceneHome`, which is false in the public build.
+        let choosers = try RepositorySources.swiftFiles(in: ["App"]).filter { $0.source.contains("SceneHome.isChosen") }.map(\.path)
+        #expect(choosers == ["App/Screens/SceneScreenContent.swift"], "\(choosers)")
     }
 
     @Test("The launch arguments that force the public and the purchase-free behaviour live in BuildVariant only, inside #if DEBUG")

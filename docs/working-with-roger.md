@@ -36,6 +36,8 @@ preference.
 - Efficiency matters. Roger says "不高效" when a plan looks slow; choose the faster sound route and say why.
 - Who does what (Roger, 10 November 2026): execution goes to sub-agents (lanes) on the standard model; the main session's
   stronger model is kept for the hard problems, new ideas and architecture, and for reviewing and merging the lanes' work.
+  **16 November 2026:** "基础干活让opus，fable来定方向计划": the lanes now run on Opus (set `model: "opus"` when starting one);
+  the main session sets direction, plans, reviews and merges.
   Set the lanes' model explicitly when starting them; a lane otherwise inherits the main session's.
 - When Roger asks "你能直接帮我做吗", do it if the session can. If it cannot (Roger's Mac, App Store Connect, a GitHub
   setting this session's access cannot change), say so in one line and give the shortest path: one script, or numbered
@@ -134,7 +136,35 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - 9 November 2026: Home's figure has to be seen moving whenever Home is open, whatever the posture: a breath too faint to see
   counts as still ("现在首页还是没在动，你尝试让它动起来我看看"), and it should keep moving while Notes is open ("笔记展开的时候，
   它也可以继续动"). He looks at his own phone (dark appearance), so show his own case as well as the usual light one.
-- All final art is hand-made, with no AI imagery (D-UI-2). Generated icon rounds were rejected as "AI 味太重" and "太丑"
+- 13 November 2026, after using the product v3 prototype: "方向可以"; "按行业顶尖标准做吧，我只是给你提点建议…你就一条龙做好
+  就行" (the direction is fine; work to the top of the industry; these are suggestions; do it end to end). On the scene Home:
+  "这些标记…可能有点缺乏重心，或者是莫名其妙…把这些笔记做的融入自然，然后别人又能看到" (marks on the main screen need a focal
+  point and a reason to be where they are: part of the picture, and still visible). So a note is one line beside what it
+  names, tied to it by a thin leader, and numbers that do not say what a thing means go one level down (D-UI-20). On the
+  scenery: "现在的地图背景，然后以及地面，还有那个天气都非常的不好" (the stand-in sky, ground and weather look poor): ask
+  what he wants painted by giving him the list first ([art brief](specs/ui-mocks/product-v3/art-brief/README.md)).
+- 13 November 2026, after using the app: the figure must lose its inexplicable actions, "走着走着突然蹲下来，就是非常不自然" (it
+  is walking along and suddenly squats down). Both of his notes hold: never look frozen (9 November), and nothing it does may look
+  unmotivated (13 November). So a change of level is always bridged (the stride stops on a planted foot, the figure stands a beat,
+  then lowers itself; a seat is left by rising, standing a beat and stepping off), a posture change nobody watched is not acted out
+  when the picture comes into sight, and an idle gesture needs a visible reason or is the breath's own (a look around, a shift of the
+  weight, a deep breath, a look up; not a kick at nothing, a shrug, a scratch, a nod at nobody). Evidence he can watch:
+  [figure-natural](specs/ui-mocks/figure-natural/README.md).
+- 14 November 2026, after looking at the seat and the new actions: "这个姿势还是穿透模型了，你要深度理解每个部位的作用，适当补充（隐藏）
+  一些部位来让动画动作变得丝滑。现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做", then "主要是你要修补（隐去）一些根据特定动作儿
+  发生的细节，这要你完全理解人物与动作。目前这个还是像木偶一样" (the pose cuts through the model; the actions are stiff, a puppet;
+  understand every part and every action, and repair or hide what each action brings out; own it as your own animation). So
+  an action is not done when its checks pass: look at it frame by frame at the phone's scale on every body and slope, ask
+  what a part is doing there (cloth hangs, a hand has a reason to be where it is, a prop stays in the hand, weight arrives
+  before the hips go down), and cure what shows with a rule in the rig where one can do it. Show him old against new as
+  video in the side panel, and say plainly what is still not right (D-UI-20, decision 5).
+- 16 November 2026, the figure as drawn frames: "我感觉骨架路线优化的再好也是人偶的感觉" and "不如用 AI 的分析和预测去补齐这个
+  矩阵，而不是说去在骨架上打磨". Roger opened "no AI imagery" for the figure's animation ("需要放开") and asked for a prototype
+  made on Dreamina with his account; the skeleton becomes blocking and timing, a model repaints whole frames in the
+  illustrator's style (D-UI-21). Judge it the way he does: on a phone-sized example beside the old one, and watch for the
+  "AI 味" he rejected in the generated icons.
+- All final art is hand-made, with no AI imagery (D-UI-2), except the figure's animation frames since 16 November 2026
+  (D-UI-21). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
 - Privacy is a selling point: no third-party analytics, crash or other SDKs, and the privacy label stays "Data Not
   Collected" (8 October 2026; CLAUDE.md).

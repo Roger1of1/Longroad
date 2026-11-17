@@ -37,13 +37,23 @@ enum WatercolorArt {
     static let rainHillShade: Double = 0.2
 
     /// The book a reading figure holds (PSD pixels: ochre boards, paper pages), in the far hand, which the PSD draws swung
-    /// forward. `bookHand` is the point of that hand's part space under the book's lower right, where the five-piece figure
-    /// held it; the book follows the hand's strip. Its pencil outline is `bookOutline` PSD pixels, never under
-    /// `bookOutlineMinimum` points.
-    static let bookSize = CGSize(width: 88, height: 60)
-    static let bookHand = CGPoint(x: 50, y: 55)
-    static let bookOutline: CGFloat = 4
-    static let bookOutlineMinimum: CGFloat = 0.6
+    /// forward. Since 14 November 2026 (Roger: the figure is a puppet; before, a shallow V seen edge-on, 88 x 60 PSD px, on the phone
+    /// a 6 px white tick) the book a reader holds in side view: the back of the near cover as a quadrilateral about the face's
+    /// size (`bookSize`, times the body's height over the reference's), its lower edge `bookReach.y` of its height below the grip,
+    /// which is the point `bookGrip` (shares of the far hand's drawn box: the reference's hand is 101 x 109 PSD px, the grip at 50,
+    /// 55) of the far hand's part space, and `bookReach.x` of its width from its left edge (the five-piece figure held its lower
+    /// right there), turned about the grip so that its lower edge lies at `bookTilt` degrees on the page (the top towards the eyes, whichever way the hand is turned); the page block is a light sliver
+    /// `bookPages` PSD pixels wide along its upper and far edges. The book follows the hand's strip. Its pencil outline is `bookOutline` PSD
+    /// pixels, never under `bookOutlineMinimum` points. The Python mirror is tools/watercolor-art/render_figure_action.py BOOK.
+    static let bookSize = CGSize(width: 150, height: 110)
+    static let bookGrip = CGPoint(x: 50.0 / 101, y: 55.0 / 109)
+    static let bookReach = CGPoint(x: 0.55, y: 0.05)
+    static let bookTilt: Double = -30
+    static let bookPages: CGFloat = 11
+    static let bookOutline: CGFloat = 2.4
+    static let bookOutlineMinimum: CGFloat = 0.45
+    /// The outline is a pencil line as soft as the parts' own (14 November 2026: the book's was heavier and blacker).
+    static let bookOutlineOpacity: Double = 0.8
 
     /// One piece of scene art (main actor: views draw on it). `dark` picks the `-dark` file where one exists.
     @MainActor

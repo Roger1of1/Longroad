@@ -20,27 +20,49 @@
 # the breeze moving the hanging tail and no longer the hair, the seats breathing as deep as the stand, with three "home" cases,
 # Home opened on a standing or resting figure for 20 s and on a reading one for 45 s (the breath, or the sit-down and the seat,
 # and each posture's own table's first picks). The main line's reading that stood and running that walked (9 and 10 November)
-# are not in this file any more: reading sits and running runs. Since the action pruning (14 November 2026, SceneRendering 3.22.0,
+# are not in this file any more: reading sits and running runs.
+# Since the calm figure (13 November 2026; Roger: "这个人物得去掉有一些莫名其妙的动作，比如说走着走着突然蹲下来，就是非常不自然";
+# claude/v3-figure-calm, SceneRendering 3.22.0): the moving cases of a posture of clips and the three "home" cases changed (a
+# stage made at the first frame begins in its posture, somewhere in its loop, so the first frames are no longer a sit-down, and
+# its picks are the new tables': a look around, a shift of the weight, a deep breath, a look up; resting without the nod). Every
+# still, the walk, the run, the stretch at a focus session's end and the walk changing body are as before.
+# Since the motion lane (14 November 2026; Roger: "这个姿势还是穿透模型了 … 现在这些动作还远远不够，过于僵硬", claude/v3-figure-motion):
+# `moving resting`, `moving reading`, `home resting 20 s` and `home reading 45 s` moved (the ground seat's lowering and rise are new
+# choreography, the stage's beats moved into the clips, the scarf's tail falls faster once it is unsupported); `moving standing`,
+# `home standing 20 s`, every still, the walk, the run, the stretch and the walk changing body are as before.
+# Then the reading seat (14 November 2026, the motion lane, round 2): `still reading`, `moving reading` and `home reading 45 s` moved
+# (the book a reader holds, in side view, in place of a 6 px white tick; the hands closer to the chest and lower; the gaze a look-at
+# on the book, so the head is no longer bowed into the collar; the book turned to 30 degrees on the page, its line softer; the nod 0.88 of
+# its swing; the phase 2 seated picks); every other case as before.
+# Then the picks lane (14 November 2026, claude/v3-figure-picks, merged into claude/v3-figure-integration): `read_ground_idle`'s look is aimed
+# at the far hand's space and the book hangs 0.12 lower in the chest's space (the reader looks at the book on every body): `still reading`,
+# `moving reading` and `home reading 45 s` moved; every other case as before.
+# Since the action pruning (14 November 2026, SceneRendering 3.22.0,
 # docs/research/2026-11-14-action-pruning.md section 10) the tables are FigurePacks' cells: "home standing 20 s" and "home reading
 # 45 s" play the young steady cell's picks (the looks and the nod retired); every other case as before. Since a folded arm stopped
 # bowing (15 November 2026, SceneRendering 3.22.0, FigureRig's ClipKinematics.bowRoom: the clips' follow-through bow fades as an arm
 # folds past 95 degrees, none from 115; a bowed arm folded past about 115 degrees drew its sleeve across itself and tore it), "home
 # resting 20 s" and "home reading 45 s" draw the end of the sit-down (the near arm folding onto the knee at 112-122 degrees,
 # bowing up to 0.06 units before) and the seated picks' folded arms unbowed; the joints, and every other case, as before.
+# Since claude/product-v3 was merged into the work branch (17 November 2026, SceneRendering 3.24.0): `moving reading`, `moving
+# resting`, `home standing 20 s`, `home resting 20 s` and `home reading 45 s` moved against both lines (the packs' tables over
+# product v3's settled stages, re-keyed picks and seat; the work branch's folded arms unbowed and covered targets giving way on
+# product v3's lowering and rise); `moving standing` and `still reading` are product v3's (its settled stand; its book), new against
+# the work branch; every other still, the walk, the run, the stretch and the walk changing body as on both.
 still standing 8299cc0a27bf766a
-moving standing 89e2128e5f965996
+moving standing e82d1438ea93f1c8
 still walking 2f6bf09380c6df82
 moving walking 97af8ca4c7b8f7d1
-still reading c256a0b630ff17f9
-moving reading f79f6c24439a7430
+still reading fab03be2e6b6406d
+moving reading 7e04350140d923a1
 still running 1beb0aa739ff3c77
 moving running 8c6cfd1154c1e219
 still resting 67ab90c2ea16a7d9
-moving resting f79f6c24439a7430
+moving resting 9a5cde95df57bb2f
 walk gentle body 0 e8a45e1a16bf1ae7
 walk uphill body 2 815ab70c05cd85bb
 focus end, stretch and walk 4f199d771bdeb864
 walk changing body e9f2cc6cf8bc4318
-home standing 20 s 05800b9b7f05d432
-home resting 20 s d04fd9dc795fad34
-home reading 45 s 9f9a263e1ee45405
+home standing 20 s 6d0f46a50f047fe2
+home resting 20 s ffddc9c02a73005d
+home reading 45 s d77a12d83371d105

@@ -1,0 +1,97 @@
+import AppPresentation
+import FocusSession
+import SceneEngine
+import SceneRendering
+import SwiftUI
+
+/// The scene Home (product v3, 13 November 2026; docs/plans/2026-11-13-product-v3.md): the picture is the page. It fills the screen
+/// (`SceneHomePicture`), the verdict is set on its sky with the why line under it in plain words, and four small annotations on the
+/// picture name what each of its parts means and open its page (`SceneHomeOverlay`): Energy beside the sky's piece, You, today
+/// beside the figure's head, Recovery under the low end of the slope, Day so far under its high end. The actions strip stays at
+/// the foot. A swipe up, or the notebook button in the header, opens the notebook.
+///
+/// Used in place of `HomePage` only where Home is in its normal state: unlocked, the picture painted, the readouts shown
+/// (`SceneScreenContent.showsSceneHome`), and only where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the
+/// public build never). The first run, the locked Home, a picture not yet painted and the example keep the classic Home.
+///
+/// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then the verdict, the why line, the four
+///   annotations 35 ms apart and the strip; the still mode and Reduce Motion show everything at rest (`openingPart`).
+/// - VoiceOver reads the verdict, the why line, the four annotations, the picture's description, then the actions.
+struct HomeScenePage: View {
+    let model: SceneScreenModel
+    /// What Home draws at a moment (`SceneScreenContent.homeFrame(at:)`).
+    let homeFrame: (Date) -> HomeFrame
+    /// The footer's part of it alone (`SceneScreenContent.homeLayout(at:)`).
+    let homeLayout: (Date) -> HomeLayout.Layout
+    let mentionsWhoop: Bool
+    let noted: NotedSegment?
+    let actions: HomeActions
+
+    /// The cold-launch opening: begun when Home's first data is read or after `Opening.longestWait`, played once per run of the app.
+    @State private var opening = HomeOpening()
+    /// The annotations' measured sizes (`SceneHomeOverlay`), kept across the schedule's restarts.
+    @State private var measured: [String: CGSize] = [:]
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size: CGSize = proxy.size
+            let insets: EdgeInsets = proxy.safeAreaInsets
+            ZStack(alignment: .topLeading) {
+                SceneHomePicture(model: model, size: size)
+                    .openingPart(.picture, of: opening)
+                HomeTextTimeline(model: model) { date in
+                    SceneHomeOverlay(
+                        model: model, frame: homeFrame(date), date: date, size: size, insets: insets, mentionsWhoop: mentionsWhoop,
+                        noted: noted, actions: actions, opening: opening, onDataRead: { opening.begin() }, measured: $measured
+                    )
+                }
+                // The footer keeps its own schedule and its place across the session starting (Start focus becomes End focus).
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    // While a focus session runs, its entry in a card of its own above the strip.
+                    HomeTextTimeline(model: model) { date in
+                        sessionCard(homeFrame(date))
+                    }
+                    HomeTextTimeline(model: model, restarts: false) { date in
+                        HomeFooter(layout: homeLayout(date), actions: actions)
+                    }
+                    .padding(.bottom, max(insets.bottom - 6, 0))
+                    .openingPart(.sceneStrip, of: opening)
+                    .accessibilitySortPriority(10)
+                }
+                .frame(width: size.width, height: size.height)
+            }
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .contentShape(.rect)
+            // A swipe up on the picture opens the notebook, as its button does; the annotations and the strip keep their taps.
+            .simultaneousGesture(swipeUp)
+        }
+        .ignoresSafeArea()
+        .task {
+            // Never held up by a slow store: the opening starts at the latest after `Opening.longestWait`.
+            try? await Task.sleep(for: .seconds(NotebookMotion.Opening.longestWait))
+            opening.begin()
+        }
+    }
+
+    @ViewBuilder
+    private func sessionCard(_ frame: HomeFrame) -> some View {
+        if frame.layout.showsSessionEntry, let panel = frame.panel {
+            SessionEntry(
+                panel: panel, now: frame.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, placement: .ownCard,
+                onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
+            )
+            .padding(.horizontal, NotebookMetrics.trailingGutter)
+            .padding(.bottom, 4)
+            .accessibilitySortPriority(20)
+        }
+    }
+
+    private var swipeUp: some Gesture {
+        DragGesture(minimumDistance: 30)
+            .onEnded { (value: DragGesture.Value) in
+                let up: CGFloat = -value.translation.height
+                if up > 70, up > 1.5 * abs(value.translation.width) { actions.openNotebook() }
+            }
+    }
+}

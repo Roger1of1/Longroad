@@ -73,6 +73,8 @@ enum AccessibilityID {
         static let landingNotRelevant = "scene.landingNotRelevant"
         static let landingUseful = "scene.landingUseful"
         static let settingsButton = "scene.settingsButton"
+        /// Home's header button that opens the Notebook hub.
+        static let notebookButton = "scene.notebookButton"
         static let setupPrompt = "scene.setupPrompt"
         static let trialEndingSoon = "scene.trialEndingSoon"
         /// 首页唯一的专注按钮空闲时（「Start focus」；会话中同一颗按钮换成 `Focus.endButton`，A1）。
@@ -90,6 +92,12 @@ enum AccessibilityID {
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
         static func entry(_ rawValue: String) -> String { "scene.entry." + rawValue }
+        /// The scene Home's annotations on the picture (`scene.annotation.weather`, `.figureAge`, `.slope`, `.road`; the suffix is the
+        /// entry's `HomeLayout.Entry` rawValue that the annotation opens).
+        static func annotation(_ rawValue: String) -> String { "scene.annotation." + rawValue }
+        /// The picture's own taps on the scene Home: the sky's piece and the figure open the pages their annotations do.
+        static let skyPiece = "scene.skyPiece"
+        static let figure = "scene.figure"
     }
 
     /// "See an example" (31 October 2026): Home on sample data, over the onboarding page or the Home it was opened from. Inside
@@ -108,6 +116,20 @@ enum AccessibilityID {
         static let actions = "example.actions"
     }
 
+    /// The Notebook hub: a sheet over Home with every reading in one anatomy, and the week's ledger.
+    enum Notebook {
+        static let sheet = "notebook.sheet"
+        static let close = "notebook.close"
+        /// The two tabs; `tab("today")` is "notebook.tab.today".
+        static func tab(_ raw: String) -> String { "notebook.tab.\(raw)" }
+        /// A reading's card on the Today tab, by its entry's raw value.
+        static func card(_ raw: String) -> String { "notebook.card.\(raw)" }
+        /// The week's ledger.
+        static let week = "notebook.week"
+        /// "Tap to show" on the veiled body-age card.
+        static let bodyAgeReveal = "notebook.bodyAgeReveal"
+    }
+
     /// 首页读数的详情页（Field Notebook 第 2 步，计划第 4 节）：一个弹层，四页按条目换。
     enum Detail {
         static let sheet = "detail.sheet"
@@ -123,6 +145,9 @@ enum AccessibilityID {
         /// The "Today's age" page's week strip, and one of its days (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
         static let figureAgeWeek = "detail.figureAgeWeek"
         static func figureAgeDay(_ index: Int) -> String { "detail.figureAgeDay." + String(index) }
+        /// The Recovery chart's range choice (7 / 28 / 90 nights): the group, and one choice (`detail.slopeRange.<nights>`).
+        static let slopeRangeGroup = "detail.slopeRange"
+        static func slopeRange(_ nights: Int) -> String { "detail.slopeRange." + String(nights) }
     }
 
     /// 「我的感觉」（2026-10-08）。

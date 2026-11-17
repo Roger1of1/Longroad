@@ -5,8 +5,8 @@ Usage (standard library, and Pillow for the art's own pixels; run with -I):
     tools/figure-rig/app-probe/run.sh export-layout /tmp/layout.json     # SceneRendering's own layout, from Swift
     python3 -I tools/watercolor-art/check_scene_picture.py --layout /tmp/layout.json
 
-The export holds, for every size family at its reference size, Home's frame and the onboarding example's, on every slope
-tier: the layout's numbers (`PlaceholderLayout`), and at every twentieth of the road the ground point, the weather place and
+The export holds, for every size family at its reference size, Home's frame and the onboarding example's, and the scene Home's
+full-screen picture on five screens (375 x 667 to 440 x 956 pt), on every slope tier: the layout's numbers (`PlaceholderLayout`), and at every twentieth of the road the ground point, the weather place and
 each sky's pieces (`WatercolorSky.pieces`). This script computes the same with scene_picture.py and fails on any value that
 differs by more than 1e-9 pt, so the review renders cannot drift from the app's picture unnoticed.
 
@@ -72,7 +72,8 @@ def check_layouts(document: dict, comparison: Comparison) -> int:
         what = f"{entry['frame']} {entry['slope']}"
         if scene_picture.SLOPE_DEGREES[entry["slope"]] != entry["slopeDegrees"]:
             comparison.failures.append(f"{what}: the tier's angle is {entry['slopeDegrees']} in Swift")
-        layout = scene_picture.Layout(tuple(entry["size"]), entry["canvas"], entry["slopeDegrees"], tuple(entry["insets"]))
+        layout = scene_picture.Layout(tuple(entry["size"]), entry["canvas"], entry["slopeDegrees"], tuple(entry["insets"]),
+                                      composition=entry.get("composition", "framed"))
         comparison.same(f"{what} groundStart", entry["groundStart"], layout.ground_start)
         comparison.same(f"{what} groundEnd", entry["groundEnd"], layout.ground_end)
         comparison.same(f"{what} figureSize", entry["figureSize"], layout.figure_size)
@@ -159,6 +160,35 @@ def check_wash(document: dict, failures: list[str]) -> tuple[int, float]:
     return count, least
 
 
+def check_full_screen(document: dict, failures: list[str]) -> tuple[int, float, float]:
+    """The scene Home's clearances on every full-screen frame, from the figure's reach in the export (every posture Release plays,
+    all three bodies): 16 pt inside both edges, nothing of the figure or of a sky's piece above 0.29 of the height, the ground's low
+    end 150 pt over the bottom. Returns the places checked, the least room at the sides and the least under the top line (pt)."""
+    count, side, top = 0, float("inf"), float("inf")
+    for entry in document["layouts"]:
+        if entry.get("composition") != "fullScreen":
+            continue
+        width, height = entry["size"]
+        what = f"{entry['frame']} {entry['slope']}"
+        if height - entry["groundStart"][1] < 150 - 1e-6:
+            failures.append(f"{what}: the ground's low end is {height - entry['groundStart'][1]:.1f} pt over the bottom edge")
+        for place in entry["road"]:
+            for weather, pieces in place["skies"].items():
+                for art, (x, y, w, h) in pieces:
+                    px, py, pw, ph = scene_picture.PAINT[art]
+                    if y + py * h < 0.29 * height - 1e-6:
+                        failures.append(f"{what} u={place['u']} {weather} {art}: the sky's piece rises into the verdict's block")
+            x, y, w, h = place["reach"]
+            count += 1
+            side = min(side, x, width - (x + w))
+            top = min(top, y - 0.29 * height)
+            if x < 16 - 1e-6 or width - (x + w) < 16 - 1e-6:
+                failures.append(f"{what} u={place['u']}: the figure comes within {min(x, width - (x + w)):.1f} pt of an edge")
+            if y < 0.29 * height - 1e-6:
+                failures.append(f"{what} u={place['u']}: the figure rises {0.29 * height - y:.1f} pt into the verdict's block")
+    return count, side, top
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--layout", type=Path, required=True, help="tools/figure-rig/app-probe/run.sh export-layout's JSON")
@@ -180,13 +210,15 @@ def main() -> int:
     failures: list[str] = []
     sheets = check_art(failures)
     rects, least = check_wash(document, failures)
+    places, side, top = check_full_screen(document, failures)
     for failure in failures[:20]:
         print("FAIL:", failure)
     if failures:
         print(f"check_scene_picture: {len(failures)} failed")
         return 1
     print(f"check_scene_picture: {sheets} sky sheets hold their paint where WatercolorSky says; the figure lies on the wash in "
-          f"{rects} places (the edge mask at least {least:.2f} opaque under it)")
+          f"{rects} places (the edge mask at least {least:.2f} opaque under it); on the full screen {places} places keep the figure "
+          f"{side:.1f} pt inside the edges at the least and {top:.1f} pt under the verdict's top line")
     return 0
 
 

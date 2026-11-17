@@ -100,7 +100,14 @@ struct VitalsStorePurgeTests {
         let before = try await store.rowCounts()
         let purged = try await store.purgeWhoopData(retainingEventKinds: ["experimentLifecycle"])
         let after = try await store.rowCounts()
-        #expect(purged == before.keys.reduce(0) { $0 + (before[$1] ?? 0) - (after[$1] ?? 0) })
+        // Typed steps: the compiler was slow on the reduce inside the macro (the type-check guard).
+        var removed: Int = 0
+        for key in before.keys {
+            let was: Int = before[key] ?? 0
+            let left: Int = after[key] ?? 0
+            removed += was - left
+        }
+        #expect(purged == removed)
         #expect(try await store.events(kind: "engineRun").isEmpty)
         #expect(try await store.latestSceneSnapshot() == nil)
 

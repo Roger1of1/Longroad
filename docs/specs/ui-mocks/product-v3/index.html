@@ -1,0 +1,617 @@
+<title>Longroad v3 prototype</title>
+<style>
+/* Longroad product v3 prototype (13 November 2026). The scene is the cover; the notebook is one pull away.
+   Real assets only: the illustrator's figure (the app's own poses), the app's stand-in washes, the app's fonts and tokens. */
+@font-face { font-family: "Alegreya Sans"; src: url(a/AlegreyaSans-Regular.ttf); font-weight: 400; }
+@font-face { font-family: "Alegreya Sans"; src: url(a/AlegreyaSans-Medium.ttf); font-weight: 500; }
+@font-face { font-family: "Alegreya Sans SC"; src: url(a/AlegreyaSansSC-Medium.ttf); font-weight: 500; }
+@font-face { font-family: "Reddit Mono"; src: url(a/RedditMono-Light.ttf); font-weight: 300; }
+@font-face { font-family: "Reddit Mono"; src: url(a/RedditMono-Regular.ttf); font-weight: 400; }
+@font-face { font-family: "Reenie Beanie"; src: url(a/ReenieBeanie.ttf); }
+:root {
+  --paper: #F2EBDA; --sheet: #F5EFE1; --piece: #FCF9F1; --ink: #262C38; --ink-2: #4D5566; --ink-3: #5F6677;
+  --pen: #34498A; --rule: #E4DCC8; --grid: rgba(120,96,62,.09); --margin: rgba(176,86,72,.28);
+  --wash-clear: #F2D6BE; --wash-cloud: #C9CFE6; --wash-rain: #8C9AC0; --wash-band: #E2E7F0; --hatch: rgba(111,127,166,.42);
+  --contact-1: rgba(96,72,36,.14); --contact-2: rgba(96,72,36,.06); --ambient: rgba(110,84,44,.18);
+  --pen-wash: rgba(52,73,138,.07); --desk: #E9E3D6; --desk-ink: #4D5566;
+  --words: "Alegreya Sans", "PingFang SC", system-ui, sans-serif; --caps: "Alegreya Sans SC", "Alegreya Sans", sans-serif;
+  --mono: "Reddit Mono", ui-monospace, Menlo, monospace; --hand: "Reenie Beanie", cursive;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #1B1814; --desk-ink: #B5B0A4; color-scheme: dark; } }
+:root[data-theme="dark"] { --desk: #1B1814; --desk-ink: #B5B0A4; color-scheme: dark; }
+.night-paper { --paper: #2A241C; --sheet: #30291F; --piece: #3A332A; --ink: #E7E6DF; --ink-2: #B5B0A4; --ink-3: #9C978B;
+  --pen: #9FB0E2; --rule: #4C4539; --grid: rgba(235,212,170,.05); --margin: rgba(183,96,78,.42);
+  --wash-clear: #5D4634; --wash-cloud: #414868; --wash-rain: #58648A; --wash-band: #4A4335; --hatch: rgba(159,176,226,.3);
+  --contact-1: rgba(0,0,0,.34); --contact-2: rgba(0,0,0,.16); --ambient: rgba(0,0,0,.5); --pen-wash: rgba(159,176,226,.1); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--desk); color: var(--desk-ink); font: 15px/1.5 var(--words); overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.stage { height: 100%; display: flex; align-items: center; justify-content: center; gap: 28px; padding: 16px; }
+.phone-slot { width: 402px; height: 874px; flex: none; position: relative; }
+.phone { width: 402px; height: 874px; position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; border-radius: 44px;
+  background: #cfc6b4; box-shadow: 0 0 0 9px #1d1b19, 0 0 0 10.5px #4a4640, 0 30px 60px rgba(40,30,10,.28); color: var(--ink); font-family: var(--words); }
+.panel { width: 250px; flex: none; display: grid; gap: 14px; align-content: start; font-size: 14px; }
+.panel h1 { font: 500 22px/1.2 var(--words); margin: 0; color: var(--desk-ink); }
+.panel p { margin: 0; opacity: .85; }
+.panel fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.panel legend { font: 500 12px/1 var(--caps); letter-spacing: .08em; text-transform: lowercase; padding: 0 0 4px; opacity: .8; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { border: 1px solid color-mix(in srgb, var(--desk-ink) 45%, transparent); border-radius: 8px; padding: 4px 10px; font-size: 13.5px; }
+.seg button[aria-pressed="true"] { background: var(--desk-ink); color: var(--desk); border-color: var(--desk-ink); }
+@media (max-width: 760px) {
+  .stage { padding: 0; gap: 0; align-items: flex-start; justify-content: flex-start; }
+  .panel { display: none; }
+  .phone { border-radius: 0; box-shadow: none; }
+}
+
+/* ---------- status bar ---------- */
+.status { position: absolute; left: 0; right: 0; top: 0; height: 54px; z-index: 30; display: flex; justify-content: space-between; align-items: flex-end;
+  padding: 0 34px 8px 44px; font: 600 16px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; color: var(--scene-ink); pointer-events: none; }
+.status .right { display: flex; gap: 6px; align-items: center; }
+.status svg { display: block; }
+
+/* ---------- the scene (Home) ---------- */
+.scene { position: absolute; inset: 0; --scene-ink: #262C38; --scene-ink-2: #4D5566; --pencil: #3A2C26; --halo: rgba(252,249,241,.0); overflow: hidden; background: #E9DFD2; }
+.scene[data-time="night"] { --scene-ink: #ECE6DA; --scene-ink-2: #C9C2B4; --pencil: #E2D6C4; }
+.scene img { position: absolute; display: block; user-select: none; -webkit-user-drag: none; }
+.sky { left: 0; top: 0; width: 402px; height: 690px; object-fit: fill; transition: opacity 1.2s ease; }
+.sky.nightsky { opacity: 0; }
+.scene[data-time="night"] .sky.nightsky { opacity: 1; }
+.glow { position: absolute; left: 0; top: 0; width: 402px; height: 690px; opacity: 0; transition: opacity 1.2s ease; mix-blend-mode: multiply;
+  background: linear-gradient(180deg, rgba(255,214,170,0) 0%, rgba(255,196,140,.55) 62%, rgba(246,160,110,.8) 100%); }
+.scene[data-time="dusk"] .glow { opacity: 1; }
+.hill { position: absolute; left: 0; top: 0; width: 402px; height: 874px; background-size: 620px 344px; background-position: 50% 100%; background-repeat: no-repeat; transition: opacity 1.2s ease; }
+.hill::before { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 330px; background: inherit; background-size: 620px 344px; background-position: 50% 0; transform: scaleY(-1); opacity: 1; }
+.hill.day { background-image: url(a/watercolor-hill.png); }
+.hill.nighthill { background-image: url(a/watercolor-hill-dark.png); opacity: 0; }
+.scene[data-time="night"] .hill.nighthill { opacity: 1; }
+.scene[data-time="dusk"] .hill.day { filter: saturate(1.08) brightness(.96) sepia(.12); }
+.lines { position: absolute; inset: 0; pointer-events: none; }
+.piece-sky { transition: opacity .9s ease, left 0s, top 0s; }
+.shadow { position: absolute; height: 16px; border-radius: 50%; background: radial-gradient(closest-side, rgba(86,58,24,.50), rgba(86,58,24,.22) 55%, rgba(86,58,24,0) 100%); mix-blend-mode: multiply; filter: blur(.6px); }
+.scene[data-time="night"] .shadow { opacity: .25; }
+.figure { transform-origin: 50% 100%; animation: breathe 4.2s ease-in-out infinite; filter: none; }
+.scene[data-time="night"] .figure { filter: brightness(.74) saturate(.86) hue-rotate(-6deg); }
+.scene[data-time="dusk"] .figure { filter: sepia(.14) saturate(1.06); }
+@keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.008) translateY(-.4px); } }
+.sunrays { animation: rays 6s ease-in-out infinite; transform-origin: 50% 50%; }
+@keyframes rays { 0%, 100% { transform: scale(1) rotate(-1.5deg); } 50% { transform: scale(1.05) rotate(1.5deg); } }
+.cloud { animation: sway 40s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .figure, .sunrays, .cloud { animation: none; } }
+
+.home-head { position: absolute; left: 22px; right: 14px; top: 62px; height: 40px; display: flex; align-items: center; justify-content: space-between; z-index: 6; }
+.home-date { cursor: pointer; padding: 12px 0; font: 500 14px/1 var(--caps); letter-spacing: .09em; text-transform: lowercase; color: var(--scene-ink-2); }
+.head-buttons { display: flex; gap: 2px; }
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--scene-ink); border-radius: 12px; }
+.icon-btn:active { background: rgba(38,44,56,.06); }
+.verdict { position: absolute; left: 22px; right: 28px; top: 108px; z-index: 6; display: grid; gap: 8px; }
+.verdict h2 { margin: 0; font: 500 31px/1.12 var(--words); letter-spacing: -.005em; color: var(--scene-ink); text-wrap: balance; }
+.verdict p { margin: 0; font: 400 17px/1.32 var(--words); color: var(--scene-ink-2); max-width: 320px; text-wrap: pretty; }
+
+/* annotations on the picture: each names in plain words what that part of the picture means, and opens its page */
+.tag { position: absolute; z-index: 7; display: flex; align-items: baseline; gap: 0; white-space: nowrap; color: var(--scene-ink); padding: 12px 8px; border-radius: 10px; font: 400 15px/1.2 var(--words); }
+.tag:active { background: rgba(38,44,56,.07); }
+.tag .k { color: var(--scene-ink-2); }
+.tag .k::after { content: "\00b7"; margin: 0 .42em; opacity: .75; }
+.tag .v { font-weight: 500; }
+.tag .n { display: none; }
+#tagYou .k { display: none; }
+.lead line { stroke: var(--scene-ink); stroke-width: 1; opacity: .5; stroke-linecap: round; }
+.lead circle { fill: var(--scene-ink); opacity: .72; }
+.lead.g line { stroke: #2B2620; } .lead.g circle { fill: #2B2620; }
+.scene[data-time="night"] .lead.g line { stroke: #EFE6D4; } .scene[data-time="night"] .lead.g circle { fill: #EFE6D4; }
+
+.tag.on-ground { --scene-ink: #2B2620; --scene-ink-2: #4C4233; }
+.scene[data-time="night"] .tag.on-ground { --scene-ink: #EFE6D4; --scene-ink-2: #D2C6AE; }
+.hit { position: absolute; z-index: 5; border-radius: 50%; }
+
+.strip { position: absolute; left: 16px; right: 16px; bottom: 30px; height: 62px; z-index: 8; border-radius: 16px; background: var(--piece);
+  box-shadow: 0 .6px 0 var(--contact-1), 0 1.4px 0 var(--contact-2), 0 6px 16px -4px var(--ambient); display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
+.stamp { height: 46px; padding: 0 16px 0 13px; border: 1.5px solid var(--pen); border-radius: 8px; color: var(--pen); font: 500 17px/1 var(--words); display: flex; align-items: center; gap: 9px; transition: transform .08s ease-out; }
+.stamp:active { transform: scale(.97); background: var(--pen-wash); }
+.link { height: 44px; padding: 0 10px; color: var(--pen); font: 500 16.5px/1 var(--words); display: flex; align-items: center; gap: 8px; border-radius: 8px; }
+.link:active { background: var(--pen-wash); }
+.home-indicator { position: absolute; left: 50%; bottom: 8px; width: 138px; height: 5px; margin-left: -69px; border-radius: 3px; background: var(--scene-ink); opacity: .82; z-index: 40; pointer-events: none; }
+
+/* ---------- the notebook (a sheet over the scene) ---------- */
+.dim { position: absolute; inset: 0; background: rgba(20,16,10,.28); opacity: 0; pointer-events: none; transition: opacity .32s ease; z-index: 20; }
+.phone.open .dim { opacity: 1; pointer-events: auto; }
+.nb { position: absolute; left: 0; right: 0; top: 58px; bottom: 0; z-index: 25; border-radius: 22px 22px 0 0; background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 15px 15px;
+  transform: translateY(104%); transition: transform .42s cubic-bezier(.2,.9,.25,1); overflow: hidden; display: flex; flex-direction: column; color: var(--ink);
+  box-shadow: 0 -8px 30px rgba(30,20,6,.22); }
+.phone.open .nb { transform: none; }
+.nb::before { content: ""; position: absolute; left: 30px; top: 0; bottom: 0; width: 3px; border-left: 1px solid var(--margin); border-right: 1px solid var(--margin); pointer-events: none; }
+.grabber { width: 38px; height: 5px; border-radius: 3px; background: var(--ink-3); opacity: .45; margin: 8px auto 0; flex: none; }
+.nb-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 0 46px; height: 50px; }
+.nb-title { display: flex; align-items: baseline; gap: 10px; }
+.nb-title b { font: 500 25px/1 var(--words); }
+.nb-title span { font: 500 12.5px/1 var(--caps); letter-spacing: .09em; text-transform: lowercase; color: var(--ink-3); }
+.tabs { flex: none; display: flex; gap: 22px; padding: 2px 16px 0 46px; border-bottom: 1px solid var(--rule); }
+.tabs button { font: 500 16.5px/1 var(--words); color: var(--ink-3); padding: 10px 0 11px; position: relative; }
+.tabs button[aria-selected="true"] { color: var(--ink); }
+.tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: -2px; right: -2px; bottom: -1.5px; height: 2.5px; background: var(--pen); border-radius: 2px 3px 2px 3px; transform: rotate(-.4deg); }
+.nb-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 120px; scrollbar-width: none; }
+.nb-body::-webkit-scrollbar { display: none; }
+.view { display: none; } .view.on { display: block; }
+.when { margin: 18px 0 8px 30px; display: flex; align-items: baseline; gap: 8px; font: 500 12.5px/1 var(--caps); letter-spacing: .1em; text-transform: lowercase; color: var(--ink-2); }
+.when small { font: 400 12px/1 var(--mono); letter-spacing: 0; color: var(--ink-3); text-transform: none; }
+.card { position: relative; display: block; width: 100%; text-align: left; background: var(--piece); border-radius: 16px; padding: 14px 16px 14px 16px; margin: 0 0 10px;
+  box-shadow: 0 .6px 0 var(--contact-1), 0 1.4px 0 var(--contact-2), 0 5px 14px -5px var(--ambient); transition: transform .1s ease-out; }
+button.card:active { transform: scale(.985); }
+.card .top { display: flex; align-items: center; gap: 9px; color: var(--ink-2); }
+.card .top .name { font: 500 12.5px/1 var(--caps); letter-spacing: .1em; text-transform: lowercase; }
+.card .top .key { font: 400 12.5px/1 var(--words); color: var(--ink-3); }
+.card .top .chev { margin-left: auto; width: 7px; height: 7px; border-right: 1.5px solid var(--ink-3); border-top: 1.5px solid var(--ink-3); transform: rotate(45deg); }
+.card .say { margin: 9px 0 2px; font: 500 22px/1.15 var(--words); }
+.card .sub { font: 400 15px/1.3 var(--words); color: var(--ink-2); }
+.card .viz { margin: 12px 0 2px; }
+.card .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.num { font: 300 30px/1 var(--mono); letter-spacing: -.01em; }
+.num small { font: 400 12px/1 var(--mono); color: var(--ink-2); margin-left: 3px; }
+.hand { font: 400 21px/1 var(--hand); color: var(--pen); }
+.mono { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.veil { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.veil i { width: 56px; height: 22px; border: 1px dashed var(--ink-3); border-radius: 4px; background: repeating-linear-gradient(135deg, var(--hatch) 0 1.2px, transparent 1.2px 5px); }
+.veil span { font: 500 12.5px/1 var(--caps); letter-spacing: .1em; text-transform: lowercase; color: var(--pen); }
+.foot-links { display: flex; gap: 20px; margin: 18px 0 0 30px; }
+.foot-links button { color: var(--pen); font: 500 16px/1 var(--words); padding: 12px 0; }
+.faces { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.face { display: grid; justify-items: center; gap: 4px; font: 400 11px/1 var(--mono); color: var(--ink-3); }
+.face i { width: 36px; height: 36px; background-repeat: no-repeat; display: block; }
+.face.today i { outline: 1.6px solid var(--pen); outline-offset: 2px; border-radius: 50%; }
+.face.today { color: var(--pen); }
+
+/* week ledger */
+.ledger { background: var(--piece); border-radius: 16px; padding: 6px 10px 12px; box-shadow: 0 .6px 0 var(--contact-1), 0 1.4px 0 var(--contact-2), 0 5px 14px -5px var(--ambient); }
+.ledger table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.ledger th, .ledger td { text-align: center; padding: 9px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.ledger tr:last-child td, .ledger tr:last-child th { border-bottom: 0; }
+.ledger thead th { font: 400 11.5px/1 var(--mono); color: var(--ink-3); padding: 10px 0 8px; }
+.ledger tbody th { width: 76px; text-align: left; padding-left: 6px; font: 500 12px/1.15 var(--caps); letter-spacing: .08em; text-transform: lowercase; color: var(--ink-2); }
+.ledger tbody th small { display: block; font: 400 11.5px/1.2 var(--words); letter-spacing: 0; text-transform: none; color: var(--ink-3); margin-top: 2px; }
+.ledger td.t, .ledger th.t { background: var(--pen-wash); }
+.ledger thead th.t { color: var(--pen); border-radius: 8px 8px 0 0; }
+.ledger .face i { width: 30px; height: 30px; }
+.bar { width: 14px; margin: 0 auto; border-radius: 2px; background: var(--ink-2); opacity: .8; }
+.barbox { height: 34px; display: flex; align-items: flex-end; justify-content: center; position: relative; }
+.barbox::after { content: ""; position: absolute; left: 3px; right: 3px; border-top: 1px dashed var(--ink-3); opacity: .6; bottom: var(--usual, 60%); }
+.week-note { margin: 12px 4px 0 30px; font: 400 15px/1.35 var(--words); color: var(--ink-2); }
+
+/* metric page */
+.page { position: absolute; inset: 0; background: inherit; background-color: var(--paper); transform: translateX(104%); transition: transform .36s cubic-bezier(.2,.9,.25,1); display: flex; flex-direction: column; z-index: 3;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 15px 15px; }
+.page.on { transform: none; }
+.page-head { flex: none; height: 58px; padding: 14px 8px 0 8px; display: flex; align-items: center; justify-content: space-between; }
+.back { height: 44px; padding: 0 10px; color: var(--pen); font: 500 16.5px/1 var(--words); display: flex; align-items: center; gap: 6px; border-radius: 8px; }
+.back::before { content: ""; width: 8px; height: 8px; border-left: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg); }
+.pager { display: flex; gap: 2px; }
+.pager button { width: 40px; height: 40px; display: grid; place-items: center; color: var(--ink-3); border-radius: 10px; position: relative; }
+.pager button[aria-current="true"] { color: var(--pen); }
+.pager button[aria-current="true"]::after { content: ""; position: absolute; left: 11px; right: 11px; bottom: 3px; height: 2px; background: var(--pen); border-radius: 2px; }
+.page-body { flex: 1; overflow-y: auto; padding: 2px 16px 110px; scrollbar-width: none; }
+.page-body::-webkit-scrollbar { display: none; }
+.title { margin: 6px 0 12px 30px; }
+.title h3 { margin: 0; font: 500 28px/1.1 var(--words); }
+.title p { margin: 5px 0 0; font: 400 15.5px/1.3 var(--words); color: var(--ink-2); }
+.hero { padding: 18px 18px 16px; }
+.hero .state { font: 500 34px/1.05 var(--words); letter-spacing: -.005em; }
+.hero .state-sub { margin-top: 5px; font: 400 16px/1.3 var(--words); color: var(--ink-2); }
+.hero .bignum { margin: 16px 0 0; display: flex; align-items: baseline; gap: 12px; }
+.hero .bignum .num { font-size: 52px; }
+.hero .bignum .num small { font-size: 15px; }
+.hero .bignum span { font: 400 14.5px/1.25 var(--words); color: var(--ink-2); }
+.scale4 { display: grid; grid-template-columns: repeat(4, 1fr); margin: 16px -4px 0; }
+.scale4 div { text-align: center; padding: 8px 0 7px; color: var(--ink-3); position: relative; }
+.scale4 b { display: block; font: 500 12px/1 var(--caps); letter-spacing: .1em; text-transform: lowercase; margin-top: 5px; }
+.scale4 span { display: block; font: 400 13.5px/1.2 var(--words); margin-top: 2px; }
+.scale4 .now { color: var(--ink); }
+.scale4 .now::before { content: ""; position: absolute; inset: 0 3px; border: 1.6px solid var(--pen); border-radius: 46% 54% 50% 50% / 52% 48% 54% 46%; transform: rotate(-2deg); }
+.means { font: 400 17px/1.4 var(--words); }
+.means b { font-weight: 500; }
+.h { display: flex; align-items: baseline; justify-content: space-between; font: 500 12.5px/1 var(--caps); letter-spacing: .1em; text-transform: lowercase; color: var(--ink-2); margin-bottom: 10px; }
+.h .mono { letter-spacing: 0; text-transform: none; }
+.chips { display: flex; gap: 6px; }
+.chips button { font: 400 12px/1 var(--mono); padding: 6px 9px; border-radius: 7px; color: var(--ink-2); border: 1px solid transparent; }
+.chips button[aria-pressed="true"] { border-color: var(--pen); color: var(--pen); }
+.chart { position: relative; touch-action: none; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.readout { position: absolute; top: -4px; transform: translateX(-50%); background: var(--ink); color: var(--piece); border-radius: 7px; padding: 5px 8px; font: 400 12px/1 var(--mono); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; }
+.readout.on { opacity: 1; }
+.rows { padding: 2px 16px; }
+.rows .r { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--rule); font: 400 16.5px/1.25 var(--words); }
+.rows .r:last-child { border-bottom: 0; }
+.rows .r span:last-child { color: var(--ink-2); font-size: 15px; text-align: right; }
+.rows .r .mono { font-size: 15px; color: var(--ink); }
+details.card summary { list-style: none; display: flex; align-items: center; justify-content: space-between; font: 500 16.5px/1.2 var(--words); color: var(--pen); cursor: pointer; }
+details.card summary::-webkit-details-marker { display: none; }
+details.card summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .2s; margin-right: 4px; }
+details.card[open] summary::after { transform: rotate(-135deg); }
+details.card p { margin: 10px 0 0; font: 400 16px/1.42 var(--words); color: var(--ink-2); }
+.daybar { display: flex; height: 30px; border-radius: 5px; overflow: hidden; position: relative; }
+.daybar div { display: flex; align-items: center; padding-left: 8px; font: 500 11px/1 var(--caps); letter-spacing: .1em; text-transform: lowercase; color: var(--ink); white-space: nowrap; overflow: hidden; }
+.daybar-wrap { position: relative; padding-top: 16px; }
+.nowtick { position: absolute; top: 2px; bottom: -4px; width: 0; border-left: 1.6px solid var(--ink); }
+.nowtick::before { content: "now"; position: absolute; top: -3px; left: 5px; font: 400 11px/1 var(--mono); color: var(--ink-2); }
+.dayends { display: flex; justify-content: space-between; margin-top: 7px; font: 400 11.5px/1 var(--mono); color: var(--ink-3); }
+.toast { position: absolute; left: 50%; bottom: 108px; transform: translate(-50%, 12px); background: var(--ink); color: var(--piece); padding: 9px 14px; border-radius: 10px; font: 400 14.5px/1.2 var(--words); opacity: 0; transition: opacity .2s, transform .2s; z-index: 50; white-space: nowrap; pointer-events: none; }
+.toast.on { opacity: .96; transform: translate(-50%, 0); }
+.zh .verdict h2 { font-weight: 400; font-size: 29px; letter-spacing: 0; line-height: 1.22; }
+.zh .when, .zh .card .top .name, .zh .h, .zh .home-date, .zh .nb-title span, .zh .scale4 b, .zh .ledger tbody th, .zh .veil span { letter-spacing: .04em; font-family: var(--words); font-weight: 500; }
+.zh .hand { font: 500 15px/1.3 var(--words) !important; }
+.zh .nowtick::before { content: "现在"; font-family: var(--words); white-space: nowrap; }
+.verdict h2 { text-wrap: balance; }
+.zh .hero .state { font-weight: 400; font-size: 31px; }
+.zh .title h3, .zh .nb-title b, .zh .card .say { font-weight: 400; }
+/* motion: paint blooms, ink writes, paper settles (D-UI-18); nothing bounces, nothing loops but the picture */
+@keyframes bloom { from { opacity: 0; transform: scale(.985); } }
+@keyframes settle { from { opacity: 0; transform: translateY(6px); } }
+@keyframes write { from { stroke-dashoffset: var(--len, 900); } }
+.boot .sky, .boot .hill, .boot #skyPieces, .boot .lines, .boot .shadow { animation: bloom .7s ease-out backwards; }
+.boot .figure { animation: bloom .7s ease-out backwards, breathe 4.2s ease-in-out .7s infinite; }
+.boot .verdict { animation: settle .38s cubic-bezier(.2,.8,.2,1) .25s backwards; }
+.boot .tag { animation: settle .38s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.32s + var(--i, 0) * .035s); }
+.boot .strip { animation: settle .38s cubic-bezier(.2,.8,.2,1) .5s backwards; }
+.phone.open .view.on > .card, .phone.open .view.on > .when, .phone.open .view.on > .ledger { animation: settle .38s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.18s + var(--i, 0) * .035s); }
+.page.on .page-body > * { animation: settle .38s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.12s + var(--i, 0) * .035s); }
+.page.on .chart path.ink { stroke-dasharray: var(--len, 900); animation: write .7s ease-out .45s backwards; }
+@media (prefers-reduced-motion: reduce) { .boot *, .phone.open .view.on > *, .page.on .page-body > *, .page.on .chart path.ink { animation: none !important; } }
+</style>
+
+<div class="stage">
+  <div class="phone-slot"><div class="phone" id="phone">
+    <!-- ================= HOME: the scene ================= -->
+    <div class="scene boot" id="scene" data-time="day">
+      <img class="sky daysky" id="skyDay" src="a/watercolor-sky-clear.png" alt="">
+      <img class="sky nightsky" id="skyNight" src="a/watercolor-sky-clear-dark.png" alt="">
+      <div class="glow"></div>
+      <div id="skyPieces"></div>
+      <div class="hill day" id="hillDay"></div>
+      <div class="hill nighthill" id="hillNight"></div>
+      <svg class="lines" id="lines" viewBox="0 0 402 874" width="402" height="874"></svg>
+      <div class="shadow" id="shadow"></div>
+      <img class="figure" id="figure" alt="">
+      <div class="status"><span>9:41</span><span class="right">
+        <svg width="18" height="12" viewBox="0 0 18 12"><path d="M1 9h2v3H1zM5.5 6.5h2V12h-2zM10 4h2v8h-2zM14.5 1h2v11h-2z" fill="currentColor"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2.2c2.5 0 4.7 1 6.3 2.6l1-1.1C13.400 1.800 10.800.6 8 .6S2.600 1.800.7 3.700l1 1.100C3.300 3.200 5.500 2.200 8 2.200zm0 3.300c1.500 0 2.900.6 3.900 1.600l1-1.100C11.600 4.700 9.900 3.900 8 3.900s-3.600.8-4.900 2.100l1 1.100c1-1 2.400-1.600 3.900-1.600zm0 3.200c-.8 0-1.500.3-2 .9l2 2.200 2-2.200c-.5-.6-1.200-.9-2-.9z" fill="currentColor"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".6" y=".6" width="22.800" height="11.800" rx="3.600" fill="none" stroke="currentColor" opacity=".4" stroke-width="1.2"/><rect x="2.200" y="2.200" width="19.600" height="8.600" rx="2.200" fill="currentColor"/><path d="M25 4.300v4.400c.9-.3 1.500-1.200 1.500-2.200S25.900 4.600 25 4.300z" fill="currentColor" opacity=".45"/></svg>
+      </span></div>
+      <div class="home-head">
+        <span class="home-date" id="homeDate">Thursday, October 15</span>
+        <span class="head-buttons">
+          <button class="icon-btn" id="openNb" aria-label="Notebook">
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6.800C10.900 5.300 8 4.800 4.600 5.300v14.200c3.300-.5 6.300.1 8.400 1.500 2.100-1.400 5.100-2 8.400-1.500V5.300C18 4.800 15.100 5.300 13 6.800zM13 6.800V21"/></svg>
+          </button>
+          <button class="icon-btn" aria-label="Settings" data-toast="Settings (unchanged in this prototype)">
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4.500 8h9.500M19.500 8h2M4.500 13h2.500M12 13h9.500M4.500 18h11M21 18h.5"/><circle cx="16.800" cy="8" r="2.300"/><circle cx="9.400" cy="13" r="2.300"/><circle cx="18.300" cy="18" r="2.300"/></svg>
+          </button>
+        </span>
+      </div>
+      <div class="verdict"><h2 id="vSay"></h2><p id="vWhy"></p></div>
+      <button class="tag" id="tagEnergy" data-open="energy" style="--i:0"><span class="k">energy</span><span class="v"></span><span class="n"></span></button>
+      <button class="tag" id="tagYou" data-open="you" style="--i:1"><span class="k">you, today</span><span class="v"></span></button>
+      <button class="tag on-ground" id="tagRecovery" data-open="recovery" style="--i:2"><span class="k">recovery</span><span class="v"></span><span class="n"></span></button>
+      <button class="tag on-ground right" id="tagRoad" data-open="road" style="--i:3"><span class="k">day so far</span><span class="v"></span><span class="n"></span></button>
+      <button class="hit" id="hitSky" data-open="energy" aria-label="Energy"></button>
+      <button class="hit" id="hitFigure" data-open="you" aria-label="You, today"></button>
+      <div class="strip">
+        <button class="stamp" data-toast="Start focus (unchanged in this prototype)">
+          <svg width="24" height="24" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6.800C10.900 5.300 8 4.800 4.600 5.300v14.200c3.300-.5 6.300.1 8.400 1.500 2.100-1.400 5.100-2 8.400-1.500V5.300C18 4.800 15.100 5.300 13 6.800zM13 6.800V21"/></svg>
+          Start focus</button>
+        <button class="link" data-toast="Check-in (unchanged in this prototype)">
+          <svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 4.500l3 3L8 17l-4 1 1-4 9.500-9.500zM3 20.500c1.500-.9 2.600.6 4 0"/></svg>
+          How do you feel?</button>
+      </div>
+    </div>
+    <div class="dim" id="dim"></div>
+
+    <!-- ================= NOTEBOOK ================= -->
+    <div class="nb" id="nb">
+      <div class="grabber"></div>
+      <div class="nb-head">
+        <span class="nb-title"><b>Notebook</b><span id="nbDate">thu, oct 15</span></span>
+        <button class="icon-btn" id="closeNb" aria-label="Close" style="color:var(--ink-2)"><svg width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l10 10M16 6L6 16"/></svg></button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-view="today">Today</button>
+        <button role="tab" aria-selected="false" data-view="week">This week</button>
+      </div>
+      <div class="nb-body">
+        <div class="view on" id="view-today"></div>
+        <div class="view" id="view-week"></div>
+      </div>
+      <div class="page" id="page">
+        <div class="page-head"><button class="back" id="back">Notebook</button><span class="pager" id="pager"></span></div>
+        <div class="page-body" id="pageBody"></div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="home-indicator" id="homeInd"></div>
+  </div></div>
+
+  <aside class="panel">
+    <h1>Longroad v3</h1>
+    <p>The picture is Home. Each part says in plain words what it means and opens its page. The notebook, with all your readings, is one tap away.</p>
+    <fieldset><legend>weather (energy today)</legend><div class="seg" data-k="weather"><button>clear</button><button>cloudy</button><button>rain</button></div></fieldset>
+    <fieldset><legend>time of day</legend><div class="seg" data-k="time"><button>day</button><button>dusk</button><button>night</button></div></fieldset>
+    <fieldset><legend>slope (recovery)</legend><div class="seg" data-k="tier"><button>flat</button><button>gentle</button><button>uphill</button><button>steep</button></div></fieldset>
+    <fieldset><legend>you, today</legend><div class="seg" data-k="body"><button>child</button><button>middle</button><button>old</button></div></fieldset>
+    <fieldset><legend>posture</legend><div class="seg" data-k="pose"><button>walk</button><button>stand</button><button>rest</button><button>read</button><button>run</button></div></fieldset>
+    <fieldset><legend>day so far</legend><div class="seg" data-k="u"><button>0.2</button><button>0.45</button><button>0.62</button><button>0.85</button></div></fieldset>
+    <fieldset><legend>notebook paper</legend><div class="seg" data-k="paper"><button>light</button><button>dark</button></div></fieldset>
+    <fieldset><legend>language</legend><div class="seg" data-k="lang"><button>en</button><button>zh</button></div></fieldset>
+  </aside>
+</div>
+
+<script>
+/*SPRITES*/const SPRITES = {"child-walk":{"w":162,"h":380,"ox":72.0,"oy":373.5},"child-stand":{"w":121,"h":380,"ox":71.5,"oy":377.5},"child-rest":{"w":178,"h":246,"ox":104.5,"oy":244.5},"child-read":{"w":172,"h":227,"ox":99.0,"oy":225.5},"child-run":{"w":169,"h":309,"ox":75.0,"oy":306.0},"middle-walk":{"w":240,"h":454,"ox":99.5,"oy":445.0},"middle-stand":{"w":164,"h":454,"ox":79.5,"oy":449.0},"middle-rest":{"w":216,"h":270,"ox":128.5,"oy":269.5},"middle-read":{"w":202,"h":250,"ox":114.0,"oy":249.5},"middle-run":{"w":206,"h":344,"ox":85.5,"oy":342.5},"old-walk":{"w":174,"h":374,"ox":70.0,"oy":366.0},"old-stand":{"w":157,"h":376,"ox":74.5,"oy":372.0},"old-rest":{"w":178,"h":242,"ox":103.0,"oy":231.0},"old-read":{"w":176,"h":209,"ox":101.0,"oy":198.5},"old-run":{"w":202,"h":278,"ox":71.5,"oy":245.0}};/*END*/
+const TIERS = { flat: { deg: 0, word: "Flat", do: "Go", plain: "Fully recovered", lead: "You are fully recovered", n: 58 }, gentle: { deg: 5, word: "Gentle slope", do: "Steady", plain: "Steady", lead: "Recovery is steady", n: 46 },
+  uphill: { deg: 11, word: "Uphill", do: "Care", plain: "A bit strained", lead: "Your body is a bit strained", n: 39 }, steep: { deg: 18, word: "Steep", do: "Recover", plain: "Strained", lead: "Your body is under strain", n: 33 } };
+const WEATHER = { clear: { say: "Plenty of energy", tag: "Clear until 2:39 PM", n: "4 h 10 m of focus" }, cloudy: { say: "Energy is fading", tag: "Cloudy until 8:29 PM", n: "light work suits now" }, rain: { say: "Low energy", tag: "Rain into the evening", n: "rest, or easy tasks" } };
+const BODIES = { child: { tag: "A child's day", why: "Better heart and sleep than your usual." }, middle: { tag: "A grown-up's day", why: "About your usual." }, old: { tag: "An old-timer's day", why: "A shorter night than usual." } };
+const VERDICT = { flat: "A good day for something hard.", gentle: "A 25-minute walk will do.", uphill: "Go gently today. A short walk is enough.", steep: "Rest today. Your body is asking for it." };
+const S = { weather: "clear", time: "day", tier: "gentle", body: "old", pose: "stand", u: 0.62, paper: "light" };
+const ZH = {"· last night": "· 昨晚", "· at today's pace": "· 按今天的节奏", "Plenty of energy · estimated": "精力充沛 · 估算", "Energy is fading · estimated": "精力在回落 · 估算", "Low energy · estimated": "精力偏低 · 估算", "Each night your watch records how much your heartbeat varies while you sleep. Longroad compares the last seven nights with your own last few weeks, never with other people.": "每晚睡着时，手表会记下你心跳快慢的变化。Longroad 拿最近七晚和你自己前几周比，从不和别人比。", "Apple Watch, overnight heart rate variability and sleeping heart rate, read from Apple Health on this iPhone.": "Apple Watch 夜间的心率变异性和睡眠心率，从这台 iPhone 的“健康”里读取。", "Built from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and sleep debt. It's tuned to your answers to \"How do you feel?\".": "根据你醒了多久、昨晚的睡眠、生物钟的午后低谷、最近的运动和欠下的睡眠来估算，并按你对“现在感觉怎么样？”的回答校准。", "Your place on the road comes from today's steps, counted against fixed steps along the way, and starts a little further back after a night under 6 hours.": "你在路上的位置来自今天的步数，对照路上固定的几段；前一晚睡不到 6 小时，起点会靠后一点。", "Against your own recent days, never your birthday or other people. Set once each morning and kept all day.": "只和你自己最近这些天比，不看生日，也不和别人比。每天早上定一次，全天不变。", "You today": "今天的你", "Thursday, October 15": "10月15日 星期四", "thu, oct 15": "10月15日 周四", "Notebook": "笔记本", "Today": "今天", "This week": "这一周", "Start focus": "开始专注", "How do you feel?": "现在感觉怎么样？", "energy": "精力", "you, today": "今天的你", "recovery": "恢复", "day so far": "今天走到哪", "body age": "身体年龄", "the sky": "天空", "the road": "路", "the slope": "坡", "the figure": "人物", "12 weeks": "12 周", "A good day for something hard.": "今天适合做点难的事。", "A 25-minute walk will do.": "走 25 分钟就好。", "Go gently today. A short walk is enough.": "悠着点，走一小段就够。", "Rest today. Your body is asking for it.": "今天好好歇一歇。", "Clear until 2:39 PM": "晴到下午 2:39", "4 h 10 m of focus": "还能专注 4 小时 10 分", "Cloudy until 8:29 PM": "多云到晚上 8:29", "light work suits now": "适合做轻一点的事", "Rain into the evening": "雨一直到晚上", "rest, or easy tasks": "休息，或做简单的事", "A child's day": "小孩的一天", "A grown-up's day": "大人的一天", "An old-timer's day": "老人的一天", "Fully recovered": "完全恢复", "Steady": "平稳", "A bit strained": "有点吃力", "Strained": "很吃力", "46 ms, your usual": "46 毫秒，在你的平常范围", "58 ms, your usual": "58 毫秒，在你的平常范围", "39 ms, below your usual": "39 毫秒，低于你的平常", "33 ms, below your usual": "33 毫秒，低于你的平常", "6,240 steps so far": "已走 6,240 步", "now": "现在", "today": "今天", "last night": "昨晚", "longer": "长期", "Plenty of energy": "精力充沛", "Energy is fading": "精力在回落", "Low energy": "精力偏低", "Better heart and sleep than your usual.": "心率和睡眠都比你平常好。", "About your usual.": "和你平常差不多。", "A shorter night than usual.": "昨晚睡得比平常短。", "Hidden for privacy": "为保护隐私已隐藏", "tap to show": "点一下显示", "How it's figured": "这是怎么算的", "clear": "晴", "cloudy": "多云", "rain": "雨", "steps": "步", "ms": "毫秒", "yrs": "岁", "your usual": "你的平常", "Fri": "五", "Sat": "六", "Sun": "日", "Mon": "一", "Tue": "二", "Wed": "三", "Thu": "四", "against your own usual": "和你自己的平常比", "oct 9 to oct 15": "10月9日 至 10月15日", "you": "你", "your answers": "自评", "sleep": "睡眠", "hours": "小时", "road": "路", "Dashed lines are your usual.": "虚线是你的平常水平。", "short nights, old-timer's days": "睡得短的那天，就是老人的一天", "Recovery": "恢复", "How your body is coping, from your heart overnight. In the picture: the slope.": "身体扛得怎么样，看的是你夜里的心跳。在画里：坡的陡缓。", "Inside your own usual range.": "在你自己的平常范围里。", "Below your own usual range.": "低于你自己的平常范围。", "heart rate variability,": "心率变异性，", "7-night average": "7 晚平均", "Flat": "平地", "Gentle": "缓坡", "Uphill": "上坡", "Steep": "陡坡", "Go": "放开走", "Care": "悠着点", "Recover": "歇一歇", "what it means today": "今天怎么安排", "last 28 nights": "最近 28 晚", "Sleeping heart rate": "睡眠心率", "Confidence": "把握程度", "Where the data comes from": "数据从哪来", "Energy": "精力", "How much you have in the tank through today. In the picture: the sky.": "今天一天你还有多少劲。在画里：天空。", "of focus time left": "的专注时间，", "before the next dip": "在下一次回落之前", "Right now": "现在", "Then cloudy": "之后转多云", "Then rain": "之后转雨", "How often it's right": "它有多准", "Day so far": "今天走到哪", "How far through today's movement you are. In the picture: where you stand on the road.": "今天的活动量走到哪了。在画里：你站在路上的位置。", "On pace for about 9,100 steps by bedtime.": "照这个节奏，睡前大约 9,100 步。", "so far today": "今天到现在", "Slept": "昨晚睡了", "By bedtime": "到睡前", "You, today": "今天的你", "Today's body against your own recent days. In the picture: the figure.": "今天的身体，和你自己最近这些天比。在画里：人物。", "against your usual": "和你的平常比", "Last night's heart": "昨晚的心率", "Last night's sleep": "昨晚的睡眠", "Yesterday's movement": "昨天的活动", "Above your usual": "比平常好", "Below your usual": "比平常差", "About your usual": "和平常差不多", "Body age": "身体年龄", "The slow picture, over months. Compared with people your age and sex.": "慢慢变化的那一面，按月看。和同龄同性别的人比。", "On par with your peers": "和同龄人差不多", "Likely range 31 to 35. Your age by the calendar: 36.": "大概在 31 到 35 岁之间。你的实际年龄：36。", "updated Mon, Oct 12": "10月12日 周一更新", "last 12 weeks": "最近 12 周", "what moves it": "什么在影响它", "Cardio fitness (VO₂ max)": "心肺能力（VO₂ max）", "Sleep regularity": "睡眠规律", "Helps": "加分", "Adds years": "减分", "Tap the date to see other days": "点日期，看看别的日子"};
+const PAT = [["^Jan (\\d+)$", "1月$1日"], ["^Feb (\\d+)$", "2月$1日"], ["^Mar (\\d+)$", "3月$1日"], ["^Apr (\\d+)$", "4月$1日"], ["^May (\\d+)$", "5月$1日"], ["^Jun (\\d+)$", "6月$1日"], ["^Jul (\\d+)$", "7月$1日"], ["^Aug (\\d+)$", "8月$1日"], ["^Sep (\\d+)$", "9月$1日"], ["^Oct (\\d+)$", "10月$1日"], ["^Nov (\\d+)$", "11月$1日"], ["^Dec (\\d+)$", "12月$1日"], ["^(\\d+) bpm$", "$1 次/分"], ["^High · (\\d+) of (\\d+) nights$", "高 · $2 晚里有 $1 晚"], ["^Medium · (\\d+) of (\\d+) nights$", "中 · $2 晚里有 $1 晚"], ["^of your (\\d+) answers$", "按你的 $1 次回答"], ["^· (\\d+:\\d+ [AP]M) to (\\d+:\\d+ [AP]M)$", "· $1 至 $2"], ["^~([\\d,]+) steps$", "约 $1 步"], ["^(\\d+) % of the road$", "今天的路走了 $1%"], ["^(\\d+) % of today's road$", "今天的路走了 $1%"], ["^Recovery is steady, and (.*)$", "恢复得平稳，$1"], ["^You are fully recovered, and (.*)$", "你已经完全恢复，$1"], ["^Your body is a bit strained, and (.*)$", "身体有点吃力，$1"], ["^Your body is under strain, and (.*)$", "身体负担不小，$1"], ["your energy is clear until 2:39 PM\\.$", "下午 2:39 前精力都好。"], ["your energy is fading through the afternoon\\.$", "下午精力会慢慢回落。"], ["your energy is low for the rest of today\\.$", "今天接下来精力偏低。"], ["^Gentle slope · steady$", "缓坡 · 稳着来"], ["^Flat · go$", "平地 · 放开走"], ["^Uphill · care$", "上坡 · 悠着点"], ["^Steep · recover$", "陡坡 · 歇一歇"], ["^Gentle slope\\. ", "缓坡。"], ["Inside your own usual range\\.$", "在你自己的平常范围里。"], ["Below your own usual range\\.$", "低于你自己的平常范围。"], ["^Flat\\. ", "平地。"], ["^Uphill\\. ", "上坡。"], ["^Steep\\. ", "陡坡。"], ["^Clear until 2:39 PM · 4 h 10 m of focus$", "晴到下午 2:39 · 还能专注 4 小时 10 分"], ["^Cloudy until 8:29 PM · light work suits now$", "多云到晚上 8:29 · 适合做轻一点的事"], ["^Rain into the evening · rest, or easy tasks$", "雨一直到晚上 · 休息，或做简单的事"], ["^Clear until 2:39 PM\\.$", "晴到下午 2:39。"], ["^Cloudy until 8:29 PM\\.$", "多云到晚上 8:29。"], ["^Rain into the evening\\.$", "雨一直到晚上。"]].map(([a, b]) => [new RegExp(a), b]);
+const MEANS = {"Your body is under strain. <b>Rest today</b>, and keep tomorrow light.": "身体负担不小。<b>今天歇一歇</b>，明天也安排轻一点。", "A harder morning than usual. <b>Go gently</b>: short walks, an early night.": "今天早上比平常吃力。<b>悠着点</b>：走一小段，早点睡。", "Your body is handling things as usual. <b>A normal day</b>: a 25-minute walk will do.": "身体和平常一样扛得住。<b>平常的一天</b>：走 25 分钟就好。", "Do the demanding work <b>before 2:39 PM</b>. After that, lighter tasks; wind down from 8:29 PM.": "费脑的事放在<b>下午 2:39 之前</b>。之后做轻一点的；晚上 8:29 以后慢慢收尾。", "A <b>25-minute walk</b> this afternoon keeps you on your usual road.": "下午<b>走 25 分钟</b>，就跟上你平常的路了。", "One short night makes an old-timer's day. <b>It resets each morning</b>: an earlier night tonight changes tomorrow's figure.": "睡短了一晚，就成了老人的一天。<b>每天早上重新算</b>：今晚早点睡，明天的人物就变了。", "A light, quick day. <b>Use it.</b>": "轻快的一天。<b>好好用。</b>", "An ordinary day for you.": "对你来说是平常的一天。"};
+S.lang = (navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+/* the Chinese copy: every text the prototype draws is looked up, so the two languages stay one design */
+function zh(s) { const k = s.trim(); if (!k) return s; if (ZH[k] !== undefined) return s.replace(k, ZH[k]); let out = k, hit = false; for (const [re, to] of PAT) if (re.test(out)) { out = out.replace(re, to); hit = true; } return hit ? s.replace(k, out) : s; }
+function localize(root) { if (S.lang !== "zh") return; for (const m of $$(".means", root)) { const h = m.innerHTML.trim(); if (MEANS[h]) m.innerHTML = MEANS[h]; }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes) { if (n.parentNode.closest("script,style,.status,.panel")) continue; const v = zh(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+  for (const el of $$("svg text", root)) { const v = zh(el.textContent); if (v !== el.textContent) el.textContent = v; if (el.getAttribute("font-family") === "Reenie Beanie") { el.setAttribute("font-family", "Alegreya Sans, PingFang SC, sans-serif"); el.setAttribute("font-weight", "500"); el.setAttribute("font-size", "13"); el.setAttribute("dy", "-2"); } }
+  $("#phone").classList.add("zh"); }
+const W = 402, BASE = 618, X0 = 86, X1 = 316, CHILD_PT = 196;
+
+function geometry() {
+  const deg = TIERS[S.tier].deg, span = X1 - X0, rise = span * Math.tan(deg * Math.PI / 180);
+  const gp = u => ({ x: X0 + u * span, y: BASE - u * rise });
+  return { deg, rise, gp, line: [[0, BASE], [X0, BASE], [X1, BASE - rise], [W, BASE - rise]] };
+}
+function drawScene() {
+  const sc = $("#scene"), g = geometry(), f = g.gp(S.u);
+  sc.dataset.time = S.time;
+  $("#skyDay").src = `a/watercolor-sky-${S.weather}.png`; $("#skyNight").src = `a/watercolor-sky-${S.weather}-dark.png`;
+  const poly = g.line.map(p => `${p[0]}px ${p[1]}px`).join(",") + `,${W}px 874px,0px 874px`;
+  for (const id of ["#hillDay", "#hillNight"]) $(id).style.clipPath = `polygon(${poly})`;
+  // lines: the pencil ground line and the day's projection
+  const proj = g.gp(Math.min(1, S.u + 0.24));
+  $("#lines").innerHTML = `<polyline points="${g.line.map(p => p.join(",")).join(" ")}" fill="none" stroke="var(--pencil)" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>
+    <line x1="${f.x + 16}" y1="${f.y - 4 - (16 * Math.tan(g.deg * Math.PI / 180))}" x2="${proj.x}" y2="${proj.y - 4}" stroke="#B98A4E" stroke-width="1.5" stroke-dasharray="3 4" opacity=".85"/>
+    <circle cx="${proj.x}" cy="${proj.y - 4}" r="2.6" fill="#B98A4E"/>`;
+  // the figure, one scale for every body
+  const key = `${S.body}-${S.pose}`, m = SPRITES[key], k = SPRITES["child-stand"] ? CHILD_PT / SPRITES["child-stand"].h : .3, fig = $("#figure");
+  if (m) { fig.src = `a/fig-${key}.png`; fig.style.width = m.w * k + "px"; fig.style.left = f.x - m.ox * k + "px"; fig.style.top = f.y - m.oy * k + "px";
+    fig.style.rotate = "0deg";
+    const sh = $("#shadow"), sw = Math.max(70, m.w * k * .9); sh.style.width = sw + "px"; sh.style.left = f.x - sw * .5 - 6 + "px"; sh.style.top = f.y - 6 + "px"; sh.style.rotate = -g.deg + "deg";
+    const hit = $("#hitFigure"); hit.style.left = f.x - m.ox * k - 6 + "px"; hit.style.top = f.y - m.oy * k - 6 + "px"; hit.style.width = m.w * k + 12 + "px"; hit.style.height = m.h * k + 12 + "px"; hit.style.borderRadius = "24px"; }
+  const figH = m ? m.h * k : 200, figTop = f.y - figH;
+  // the sky's piece on the half the figure is not in
+  const left = f.x > W / 2 + 1, px = left ? 84 : W - 84, py = 318, size = 92, night = S.time === "night";
+  let html = "";
+  if (S.weather === "clear" || S.weather === "cloudy") {
+    if (night) html += `<img class="piece-sky" src="a/watercolor-moon.png" style="left:${px - size * .5}px;top:${py - size * .5}px;width:${size}px">`;
+    else html += `<img class="piece-sky sunrays" src="a/watercolor-sun.png" style="left:${px - size * .62}px;top:${py - size * .62}px;width:${size * 1.24}px">`;
+  }
+  if (S.weather !== "clear") html += `<img class="piece-sky cloud" src="a/watercolor-cloud${night ? "-dark" : ""}.png" style="left:${px - size * .86 + (left ? 16 : -16)}px;top:${py - size * .30}px;width:${size * 1.72}px">`;
+  if (S.weather === "rain") html += `<img class="piece-sky cloud" src="a/watercolor-rain${night ? "-dark" : ""}.png" style="left:${px - size * .62}px;top:${py + size * .34}px;width:${size * 1.24}px">`;
+  $("#skyPieces").innerHTML = html;
+  const hs = $("#hitSky"); hs.style.left = px - 70 + "px"; hs.style.top = py - 70 + "px"; hs.style.width = "140px"; hs.style.height = "140px";
+  // words
+  $("#vSay").textContent = VERDICT[S.tier];
+  const w = WEATHER[S.weather], t = TIERS[S.tier], b = BODIES[S.body];
+  $("#vWhy").textContent = `${t.lead}, and ${S.weather === "clear" ? "your energy is clear until 2:39 PM" : S.weather === "cloudy" ? "your energy is fading through the afternoon" : "your energy is low for the rest of today"}.`;
+  // notes (v3.1): one line each, set beside what it names and tied to it by a thin leader; the two on the ground
+  // stand under the slope and under the feet, on different halves of the road
+  const set = (el, k, v) => { el.querySelector(".k").textContent = k; el.querySelector(".v").textContent = v; el.classList.remove("right"); el.style.right = ""; localize(el); };
+  const put = (el, x, y) => { const wd = el.offsetWidth; const cx = Math.min(Math.max(x, 6), W - wd - 6); el.style.left = cx + "px"; el.style.top = y + "px"; return { x: cx, y, w: wd, h: el.offsetHeight }; };
+  const lead = [], L = (x1, y1, x2, y2, ground) => lead.push(`<g class="lead${ground ? " g" : ""}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x1}" cy="${y1}" r="2.2"/></g>`);
+  const te = $("#tagEnergy"); set(te, "Energy", w.tag);
+  const rim = S.weather === "clear" ? 54 : 90, ex = left ? px + rim : px - rim;
+  const half0 = m ? m.w * k * .5 : 40, figBox = { x: f.x - half0 - 10, y: figTop - 10, w: half0 * 2 + 20, h: figH + 10 };
+  const hits = (r, b) => r.x < b.x + b.w && b.x < r.x + r.w && r.y < b.y + b.h && b.y < r.y + r.h;
+  // the words' own box (the button's padding is not ink)
+  const ink = r => ({ x: r.x + 8, y: r.y + 12, w: r.w - 16, h: r.h - 24 });
+  const eh = te.offsetHeight, exText = left ? ex + 22 : ex - 22 - te.offsetWidth;
+  let ey = py, er = put(te, exText, ey - eh / 2);
+  if (hits(ink(er), figBox)) {   // a tall figure near the middle: the note rises beside its piece, as far as the piece's shoulder
+    ey = Math.max(py - 38, figBox.y - 6 - (eh - 24) / 2); er = put(te, exText, ey - eh / 2);
+  }
+  if (!hits(ink(er), figBox)) L(ex, ey, ex + (left ? 16 : -16), ey);
+  else {   // still no room: above the piece when the verdict leaves space, else under it
+    const vd = $(".verdict"), vBottom = vd.offsetTop + vd.offsetHeight, top = py - (S.weather === "clear" ? 60 : 44);
+    if (top - 14 - (eh - 12) >= vBottom + 18) { er = put(te, px - te.offsetWidth / 2, top - 14 - eh + 12); L(px, top, px, top - 16); }
+    else { const bot = py + (S.weather === "clear" ? 60 : S.weather === "rain" ? 100 : 64); er = put(te, px - te.offsetWidth / 2, bot + 14 - 12); L(px, bot, px, bot + 16); }
+  }
+  const ty = $("#tagYou"); set(ty, "You today", b.tag);
+  const youRight = f.x < W / 2 + 1, seated = S.pose === "rest" || S.pose === "read";
+  const hy = Math.max(py + (S.weather === "clear" ? 72 : S.weather === "rain" ? 112 : 92), figTop + figH * (seated ? .2 : .12));
+  // the side with room for it, the outer side first
+  const reach = figH * (seated ? .3 : .17), fits = right => right ? f.x + reach + 22 + ty.offsetWidth <= W - 6 : f.x - reach - 22 - ty.offsetWidth >= 6;
+  const side = fits(youRight) ? youRight : fits(!youRight) ? !youRight : youRight, sx = f.x + (side ? 1 : -1) * reach;
+  put(ty, side ? sx + 22 : sx - 22 - ty.offsetWidth, hy - ty.offsetHeight / 2);
+  L(sx, hy, sx + (side ? 16 : -16), hy);
+  const tr = $("#tagRecovery"); set(tr, "Recovery", t.plain);
+  const us = S.u > .5 ? .16 : .84, ps = g.gp(us), sRight = us > .5;
+  const rr = put(tr, sRight ? ps.x - 10 : ps.x + 10 - tr.offsetWidth, ps.y + 20);
+  L(ps.x, ps.y + 5, ps.x, ps.y + 24, true);
+  const td = $("#tagRoad"); set(td, "Day so far", `${Math.round(S.u * 100)}%`);
+  let dy = f.y + 20; const dx = sRight ? f.x + 10 - td.offsetWidth : f.x - 10;
+  let rd = put(td, dx, dy);
+  if (rd.x < rr.x + rr.w + 6 && rr.x < rd.x + rd.w + 6 && Math.abs(rd.y - rr.y) < rr.h - 6) rd = put(td, dx, dy + rr.h - 8);
+  L(f.x, f.y + 5, f.x, rd.y + 12, true);
+  $("#lines").insertAdjacentHTML("beforeend", lead.join(""));
+  $("#homeDate").textContent = "Thursday, October 15"; $("#nbDate").textContent = "thu, oct 15"; for (const b of $$(".strip button")) b.lastChild.nodeValue = b.classList.contains("stamp") ? "\n          Start focus" : "\n          How do you feel?";
+  $(".nb-title b").textContent = "Notebook"; $$("[role=tab]")[0].textContent = "Today"; $$("[role=tab]")[1].textContent = "This week"; $("#back").textContent = "Notebook";
+  $("#phone").classList.toggle("zh", S.lang === "zh"); localize($("#scene")); localize($(".nb-head")); localize($(".tabs")); localize($(".page-head"));
+  $("#nb").classList.toggle("night-paper", S.paper === "dark");
+  $("#homeInd").style.background = $("#phone").classList.contains("open") ? (S.paper === "dark" ? "#E7E6DF" : "#262C38") : (S.time === "night" ? "#ECE6DA" : "#262C38");
+}
+
+/* ---------- small drawings ---------- */
+const GLYPH = {
+  energy: `<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="11" cy="11" r="3.600"/><path d="M11 2.500v2.200M11 17.300v2.200M2.500 11h2.200M17.300 11h2.200M5 5l1.500 1.500M15.500 15.500L17 17M17 5l-1.500 1.500M6.500 15.500L5 17"/></svg>`,
+  road: `<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 17.500c3-.5 4.500-2.500 6-5s3.500-4 6-4.500" /><path d="M16.500 7.800l2.800-.8" stroke-dasharray="1.5 2.500"/><circle cx="15" cy="8" r="1.300" fill="currentColor"/></svg>`,
+  recovery: `<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 16.500h4l9-4.500h4"/><path d="M6.500 19h9" opacity=".5"/></svg>`,
+  you: `<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="11" cy="7.500" r="3.300"/><path d="M4.500 19c.6-3.600 3.200-5.600 6.500-5.600s5.900 2 6.500 5.600"/></svg>`,
+  bodyage: `<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.500" y="6" width="11" height="13" rx="3"/><path d="M8.500 6V4.500a2.500 2.500 0 015 0V6M8.500 12.500h5"/></svg>` };
+function band(v, lo, hi, min, max, w = 330, big = false) {
+  const x = n => 8 + (n - min) / (max - min) * (w - 16), h = big ? 74 : 52, y = big ? 44 : 38;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%"><line x1="4" y1="${y}" x2="${w - 4}" y2="${y}" stroke="var(--ink-3)" stroke-width="1" opacity=".55"/>
+    <rect x="${x(lo)}" y="${y - (big ? 11 : 7)}" width="${x(hi) - x(lo)}" height="${big ? 22 : 14}" rx="3" fill="var(--wash-band)"/>
+    <path d="M${x(lo)} ${y - (big ? 17 : 12)}v-4h${x(hi) - x(lo)}v4" fill="none" stroke="var(--pen)" stroke-width="1.1" opacity=".8"/>
+    <text x="${(x(lo) + x(hi)) / 2}" y="${y - (big ? 26 : 19)}" text-anchor="middle" font-family="Reenie Beanie" font-size="${big ? 22 : 18}" fill="var(--pen)">your usual</text>
+    <circle cx="${x(v)}" cy="${y}" r="${big ? 6.500 : 4.800}" fill="var(--pen)"/><circle cx="${x(v)}" cy="${y}" r="${big ? 10.500 : 8}" fill="none" stroke="var(--pen)" stroke-width="1" opacity=".35"/>
+    ${big ? `<text x="${x(lo)}" y="${y + 26}" text-anchor="middle" font-family="Reddit Mono" font-size="12" fill="var(--ink-2)">${lo}</text><text x="${x(hi)}" y="${y + 26}" text-anchor="middle" font-family="Reddit Mono" font-size="12" fill="var(--ink-2)">${hi}</text><text x="${x(v)}" y="${y + 26}" text-anchor="middle" font-family="Reddit Mono" font-size="12" fill="var(--pen)">${v}</text>` : ""}</svg>`;
+}
+function daybar(big) {
+  return `<div class="daybar-wrap"><div class="daybar"><div style="flex:4.150;background:var(--wash-clear)">clear</div><div style="flex:5.830;background:var(--wash-cloud)">cloudy</div><div style="flex:3;background:var(--wash-rain)">rain</div></div>
+    <i class="nowtick" style="left:0"></i></div><div class="dayends"><span>10:30 AM</span><span>2:39 PM</span><span>8:29 PM</span><span>11:29 PM</span></div>`;
+}
+function roadline() {
+  return `<svg viewBox="0 0 330 46" width="100%"><path d="M6 36C60 34 96 30 140 22S186 14 204 12" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M204 12C240 8 280 7 318 6" fill="none" stroke="var(--pen)" stroke-width="1.5" stroke-dasharray="2.500 4" stroke-linecap="round"/>
+    <circle cx="204" cy="12" r="4.800" fill="var(--pen)"/><circle cx="318" cy="6" r="3.600" fill="var(--piece)" stroke="var(--pen)" stroke-width="1.4"/>
+    <text x="204" y="34" text-anchor="middle" font-family="Reddit Mono" font-size="12" fill="var(--ink-2)">now</text><text x="324" y="26" text-anchor="end" font-family="Reddit Mono" font-size="12" fill="var(--pen)">~9,100</text></svg>`;
+}
+const WEEK = ["child", "middle", "middle", "old", "child", "middle", "old"], DAYS = ["Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu"];
+const faceStyle = b => `background-image:url(a/head-${b}.png);background-size:100% 100%`;
+function faces(cls = "") { return `<div class="faces ${cls}">${WEEK.map((b, i) => `<span class="face${i === 6 ? " today" : ""}"><i style="${faceStyle(b)}"></i>${DAYS[i]}</span>`).join("")}</div>`; }
+
+/* ---------- notebook: today ---------- */
+function drawToday() {
+  const t = TIERS[S.tier], w = WEATHER[S.weather], b = BODIES[S.body];
+  $("#view-today").innerHTML = `
+  <div class="when">now <small>10:30 AM</small></div>
+  <button class="card" data-open="energy"><div class="top">${GLYPH.energy}<span class="name">energy</span><span class="key">the sky</span><i class="chev"></i></div>
+    <div class="say">${w.say}</div><div class="sub">${w.tag} · ${w.n}</div><div class="viz">${daybar()}</div></button>
+  <div class="when">today</div>
+  <button class="card" data-open="road"><div class="top">${GLYPH.road}<span class="name">day so far</span><span class="key">the road</span><i class="chev"></i></div>
+    <div class="row"><div class="say">${Math.round(S.u * 100)} % of today's road</div><span class="num" style="font-size:22px">6,240<small>steps</small></span></div>
+    <div class="viz">${roadline()}</div></button>
+  <div class="when">last night</div>
+  <button class="card" data-open="recovery"><div class="top">${GLYPH.recovery}<span class="name">recovery</span><span class="key">the slope</span><i class="chev"></i></div>
+    <div class="row"><div><div class="say">${t.plain}</div><div class="sub">${t.word} · ${t.do.toLowerCase()}</div></div><span class="num">${t.n}<small>ms</small></span></div>
+    <div class="viz">${band(t.n, 41, 55, 30, 62)}</div></button>
+  <button class="card" data-open="you"><div class="top">${GLYPH.you}<span class="name">you, today</span><span class="key">the figure</span><i class="chev"></i></div>
+    <div class="say">${b.tag}</div><div class="sub">${b.why}</div><div class="viz">${faces()}</div></button>
+  <div class="when">longer</div>
+  <button class="card" data-open="bodyage"><div class="top">${GLYPH.bodyage}<span class="name">body age</span><span class="key">12 weeks</span><i class="chev"></i></div>
+    <div class="say">Hidden for privacy</div><div class="veil"><i></i><span>tap to show</span></div></button>
+  <div class="foot-links"><button data-toast="Methods (unchanged in this prototype)">How it's figured</button><button id="langBtn">${S.lang === "zh" ? "English" : "中文"}</button></div>`;
+  localize($("#view-today"));
+}
+/* ---------- notebook: this week (the ledger) ---------- */
+function drawWeek() {
+  const tiers = ["gentle", "flat", "gentle", "uphill", "flat", "gentle", S.tier], steps = [72, 96, 58, 44, 88, 81, 62], sleep = [7.4, 8.1, 6.900, 5.800, 7.900, 7.300, 6.400], energy = [2, 3, 2, 1, 3, 2, 2];
+  const slopeGlyph = k => { const d = TIERS[k].deg, r = 30 * Math.tan(d * Math.PI / 180); return `<svg width="30" height="20" viewBox="0 0 30 20"><path d="M3 ${16}h4l16 ${-r}h4" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
+  const dots = n => `<svg width="26" height="12" viewBox="0 0 26 12">${[0, 1, 2].map(i => `<circle cx="${5 + i * 8}" cy="6" r="2.600" fill="${i < n ? "var(--ink)" : "none"}" stroke="var(--ink-2)" stroke-width="1"/>`).join("")}</svg>`;
+  const col = i => i === 6 ? ' class="t"' : "";
+  $("#view-week").innerHTML = `<div class="when">oct 9 to oct 15 <small>against your own usual</small></div>
+  <div class="ledger"><table><thead><tr><th></th>${DAYS.map((d, i) => `<th${col(i)}>${d}</th>`).join("")}</tr></thead><tbody>
+    <tr><th>you<small>the figure</small></th>${WEEK.map((b, i) => `<td${col(i)}><span class="face"><i style="${faceStyle(b)}"></i></span></td>`).join("")}</tr>
+    <tr><th>recovery<small>the slope</small></th>${tiers.map((k, i) => `<td${col(i)}>${slopeGlyph(k)}</td>`).join("")}</tr>
+    <tr><th>energy<small>your answers</small></th>${energy.map((n, i) => `<td${col(i)}>${dots(n)}</td>`).join("")}</tr>
+    <tr><th>sleep<small>hours</small></th>${sleep.map((h, i) => `<td${col(i)}><div class="barbox" style="--usual:${7.2 / 9 * 100}%"><div class="bar" style="height:${h / 9 * 100}%"></div></div></td>`).join("")}</tr>
+    <tr><th>road<small>steps</small></th>${steps.map((p, i) => `<td${col(i)}><div class="barbox" style="--usual:70%"><div class="bar" style="height:${p}%;${i === 6 ? "background:var(--pen)" : ""}"></div></div></td>`).join("")}</tr>
+  </tbody></table></div>
+  <p class="week-note">Dashed lines are your usual. <span class="hand" style="font-size:22px;margin-left:6px">short nights, old-timer's days</span></p>`;
+  localize($("#view-week"));
+}
+
+/* ---------- metric pages ---------- */
+const ORDER = ["energy", "road", "recovery", "you", "bodyage"];
+function series(n, base, spread, seed) { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; return Array.from({ length: n }, (_, i) => +(base + (r() - .5) * spread + Math.sin(i / 4) * spread * .2).toFixed(0)); }
+function lineChart(id, pts, lo, hi, unit, labels) {
+  const w = 338, h = 150, min = Math.min(lo, ...pts) - 4, max = Math.max(hi, ...pts) + 4, x = i => 26 + i * (w - 46) / (pts.length - 1), y = v => 12 + (max - v) / (max - min) * (h - 40);
+  const mean = pts.reduce((p, c) => p + c, 0) / pts.length; const avg = pts.map((_, i) => { const a = pts.slice(Math.max(0, i - 6), i + 1); return (a.reduce((p, c) => p + c, 0) + mean * (7 - a.length)) / 7; });
+  return `<div class="chart" id="${id}" data-pts='${JSON.stringify(pts)}' data-unit="${unit}" data-labels='${JSON.stringify(labels)}'><div class="readout"></div>
+  <svg viewBox="0 0 ${w} ${h}"><rect x="26" y="${y(hi)}" width="${w - 46}" height="${y(lo) - y(hi)}" fill="var(--wash-band)" rx="2"/>
+  <text x="4" y="${y(hi) + 4}" font-family="Reddit Mono" font-size="11" fill="var(--ink-3)">${hi}</text><text x="4" y="${y(lo) + 4}" font-family="Reddit Mono" font-size="11" fill="var(--ink-3)">${lo}</text>
+  ${pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="2" fill="var(--ink-2)" opacity=".75"/>`).join("")}
+  <path class="ink" d="M${avg.map((v, i) => `${x(i)} ${y(v)}`).join("L")}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="${x(pts.length - 1)}" cy="${y(avg[avg.length - 1])}" r="5" fill="var(--pen)"/>
+  <line class="cursor" x1="0" x2="0" y1="6" y2="${h - 24}" stroke="var(--ink)" stroke-width="1" opacity="0"/>
+  <text x="26" y="${h - 4}" font-family="Reddit Mono" font-size="11" fill="var(--ink-3)">${labels[0]}</text><text x="${w - 20}" y="${h - 4}" text-anchor="end" font-family="Reddit Mono" font-size="11" fill="var(--ink-3)">${labels[1]}</text></svg></div>`;
+}
+function pageHTML(k) {
+  const t = TIERS[S.tier], w = WEATHER[S.weather], b = BODIES[S.body];
+  if (k === "recovery") return `<div class="title"><h3>Recovery</h3><p>How your body is coping, from your heart overnight. In the picture: the slope.</p></div>
+    <div class="card hero"><div class="state">${t.plain}</div><div class="state-sub">${t.word}. ${S.tier === "gentle" || S.tier === "flat" ? "Inside your own usual range." : "Below your own usual range."}</div>
+      <div class="bignum"><span class="num">${t.n}<small>ms</small></span><span>heart rate variability,<br>7-night average</span></div>
+      <div class="viz" style="margin-top:14px">${band(t.n, 41, 55, 30, 62, 330, true)}</div>
+      <div class="scale4">${Object.entries(TIERS).map(([key, v]) => `<div class="${key === S.tier ? "now" : ""}"><svg width="34" height="18" viewBox="0 0 34 18"><path d="M3 15h5l17 ${-24 * Math.tan(v.deg * Math.PI / 180)}h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>${v.word.split(" ")[0]}</b><span>${v.do}</span></div>`).join("")}</div></div>
+    <div class="card"><div class="h">what it means today</div><div class="means">${S.tier === "steep" ? "Your body is under strain. <b>Rest today</b>, and keep tomorrow light." : S.tier === "uphill" ? "A harder morning than usual. <b>Go gently</b>: short walks, an early night." : "Your body is handling things as usual. <b>A normal day</b>: a 25-minute walk will do."}</div></div>
+    <div class="card"><div class="h"><span>last 28 nights</span><span class="chips"><button aria-pressed="false">7</button><button aria-pressed="true">28</button><button aria-pressed="false">90</button></span></div>${lineChart("chRecovery", series(28, t.n + 2, 16, 7), 41, 55, "ms", ["Sep 17", "Oct 14"])}</div>
+    <div class="card rows"><div class="r"><span>Sleeping heart rate</span><span><span class="mono">54 bpm</span> · last night</span></div><div class="r"><span>Confidence</span><span>High · 26 of 28 nights</span></div></div>
+    <details class="card"><summary>How it's figured</summary><p>Each night your watch records how much your heartbeat varies while you sleep. Longroad compares the last seven nights with your own last few weeks, never with other people.</p></details>
+    <details class="card"><summary>Where the data comes from</summary><p>Apple Watch, overnight heart rate variability and sleeping heart rate, read from Apple Health on this iPhone.</p></details>`;
+  if (k === "energy") return `<div class="title"><h3>Energy</h3><p>How much you have in the tank through today. In the picture: the sky.</p></div>
+    <div class="card hero"><div class="state">${w.say}</div><div class="state-sub">${w.tag}.</div>
+      <div class="bignum"><span class="num">4<small>h</small> 10<small>m</small></span><span>of focus time left<br>before the next dip</span></div>
+      <div class="viz" style="margin-top:16px">${daybar(true)}</div></div>
+    <div class="card"><div class="h">what it means today</div><div class="means">Do the demanding work <b>before 2:39 PM</b>. After that, lighter tasks; wind down from 8:29 PM.</div></div>
+    <div class="card rows"><div class="r"><span>Right now</span><span>Plenty of energy · estimated</span></div><div class="r"><span>Then cloudy</span><span class="mono">2:39 PM</span></div><div class="r"><span>Then rain</span><span class="mono">8:29 PM</span></div><div class="r"><span>How often it's right</span><span><span class="mono">73%</span> of your 48 answers</span></div></div>
+    <details class="card"><summary>How it's figured</summary><p>Built from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and sleep debt. It's tuned to your answers to "How do you feel?".</p></details>`;
+  if (k === "road") return `<div class="title"><h3>Day so far</h3><p>How far through today's movement you are. In the picture: where you stand on the road.</p></div>
+    <div class="card hero"><div class="state">${Math.round(S.u * 100)} % of today's road</div><div class="state-sub">On pace for about 9,100 steps by bedtime.</div>
+      <div class="bignum"><span class="num">6,240<small>steps</small></span><span>so far today</span></div><div class="viz" style="margin-top:10px">${roadline()}</div></div>
+    <div class="card"><div class="h">what it means today</div><div class="means">A <b>25-minute walk</b> this afternoon keeps you on your usual road.</div></div>
+    <div class="card rows"><div class="r"><span>Slept</span><span><span class="mono">7 h 20 m</span> · 11:19 PM to 6:59 AM</span></div><div class="r"><span>By bedtime</span><span><span class="mono">~9,100 steps</span> · at today's pace</span></div></div>
+    <details class="card"><summary>How it's figured</summary><p>Your place on the road comes from today's steps, counted against fixed steps along the way, and starts a little further back after a night under 6 hours.</p></details>`;
+  if (k === "you") return `<div class="title"><h3>You, today</h3><p>Today's body against your own recent days. In the picture: the figure.</p></div>
+    <div class="card hero"><div class="state">${b.tag}</div><div class="state-sub">${b.why}</div><div class="viz" style="margin-top:18px">${faces()}</div></div>
+    <div class="card rows"><div class="h" style="margin:12px 0 0">against your usual</div><div class="r"><span>Last night's heart</span><span>${S.body === "child" ? "Above your usual" : S.body === "old" ? "Below your usual" : "About your usual"}</span></div><div class="r"><span>Last night's sleep</span><span>${S.body === "old" ? "Below your usual" : "About your usual"}</span></div><div class="r"><span>Yesterday's movement</span><span>About your usual</span></div></div>
+    <div class="card"><div class="h">what it means today</div><div class="means">${S.body === "old" ? "One short night makes an old-timer's day. <b>It resets each morning</b>: an earlier night tonight changes tomorrow's figure." : S.body === "child" ? "A light, quick day. <b>Use it.</b>" : "An ordinary day for you."}</div></div>
+    <details class="card"><summary>How it's figured</summary><p>Against your own recent days, never your birthday or other people. Set once each morning and kept all day.</p></details>`;
+  return `<div class="title"><h3>Body age</h3><p>The slow picture, over months. Compared with people your age and sex.</p></div>
+    <div class="card hero"><div class="state">On par with your peers</div><div class="state-sub">Likely range 31 to 35. Your age by the calendar: 36.</div>
+      <div class="bignum"><span class="num">33<small>yrs</small></span><span>updated Mon, Oct 12</span></div></div>
+    <div class="card"><div class="h"><span>last 12 weeks</span></div>${lineChart("chAge", [36, 36, 36, 35, 35, 34, 34, 33, 33, 33, 33, 33], 31, 35, "yrs", ["Jul 27", "Oct 12"])}</div>
+    <div class="card rows"><div class="h" style="margin:12px 0 0">what moves it</div><div class="r"><span>Cardio fitness (VO₂ max)</span><span>Helps</span></div><div class="r"><span>Sleeping heart rate</span><span>Helps</span></div><div class="r"><span>Sleep regularity</span><span>Adds years</span></div></div>`;
+}
+function openPage(k) {
+  $("#pager").innerHTML = ORDER.map(o => `<button data-open="${o}" aria-current="${o === k}" aria-label="${o}">${GLYPH[o]}</button>`).join("");
+  $("#pageBody").innerHTML = pageHTML(k); localize($("#pageBody")); $("#pageBody").scrollTop = 0; stagger($("#pageBody")); for (const l of $$("#pageBody .chart path.ink")) l.style.setProperty("--len", Math.ceil(l.getTotalLength()) + 2); $("#page").classList.add("on"); $("#page").dataset.k = k; bindCharts();
+}
+function bindCharts() {
+  for (const c of $$(".chart")) {
+    const pts = JSON.parse(c.dataset.pts), svg = $("svg", c), cur = $(".cursor", c), ro = $(".readout", c);
+    const move = e => { const r = svg.getBoundingClientRect(), vw = 338, px = (e.clientX - r.left) / r.width * vw, i = Math.max(0, Math.min(pts.length - 1, Math.round((px - 26) / ((vw - 46) / (pts.length - 1))))), x = 26 + i * (vw - 46) / (pts.length - 1);
+      cur.setAttribute("x1", x); cur.setAttribute("x2", x); cur.setAttribute("opacity", ".5"); ro.textContent = `${pts[i]} ${c.dataset.unit} · ${pts.length - 1 - i === 0 ? "latest" : (pts.length - 1 - i) + " back"}`; ro.style.left = x / vw * 100 + "%"; ro.classList.add("on");
+      if (c._i !== i && navigator.vibrate) navigator.vibrate(4); c._i = i; };
+    c.onpointerdown = e => { c.setPointerCapture(e.pointerId); move(e); }; c.onpointermove = e => { if (e.buttons || e.pointerType === "touch") move(e); };
+    c.onpointerup = c.onpointercancel = () => { cur.setAttribute("opacity", "0"); ro.classList.remove("on"); };
+  }
+}
+
+/* ---------- wiring ---------- */
+function stagger(root) { [...root.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 8))); }
+function openNb(k) { drawToday(); drawWeek(); stagger($("#view-today")); stagger($("#view-week")); $("#phone").classList.add("open"); if (k) openPage(k); else $("#page").classList.remove("on"); drawScene(); }
+function closeNb() { $("#phone").classList.remove("open"); setTimeout(() => $("#page").classList.remove("on"), 300); drawScene(); }
+document.addEventListener("click", e => {
+  const o = e.target.closest("[data-open]"); if (o) { if ($("#phone").classList.contains("open")) openPage(o.dataset.open); else openNb(o.dataset.open); return; }
+  const t = e.target.closest("[data-toast]"); if (t) { const el = $("#toast"); el.textContent = t.dataset.toast; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 1600); return; }
+  const tab = e.target.closest("[role=tab]"); if (tab) { $$("[role=tab]").forEach(b => b.setAttribute("aria-selected", b === tab)); $$(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + tab.dataset.view)); return; }
+  const chip = e.target.closest(".chips button"); if (chip) { $$("button", chip.parentNode).forEach(b => b.setAttribute("aria-pressed", b === chip)); return; }
+  if (e.target.id === "langBtn") { S.lang = S.lang === "zh" ? "en" : "zh"; sync(); drawToday(); drawWeek(); return; }
+  const seg = e.target.closest(".seg button"); if (seg) { const k = seg.parentNode.dataset.k; S[k] = k === "u" ? +seg.textContent : seg.textContent; sync(); }
+});
+const DEMO = [{ weather: "clear", time: "day", tier: "gentle", body: "old", pose: "stand", u: .62 }, { weather: "cloudy", time: "day", tier: "uphill", body: "middle", pose: "walk", u: .3 },
+  { weather: "rain", time: "dusk", tier: "steep", body: "old", pose: "rest", u: .85 }, { weather: "clear", time: "night", tier: "flat", body: "child", pose: "read", u: .45 }, { weather: "clear", time: "day", tier: "flat", body: "child", pose: "run", u: .5 }];
+let demo = 0; $("#homeDate").onclick = () => { demo = (demo + 1) % DEMO.length; Object.assign(S, DEMO[demo]); sync(); };
+$("#openNb").onclick = () => openNb(); $("#closeNb").onclick = closeNb; $("#dim").onclick = closeNb; $("#back").onclick = () => $("#page").classList.remove("on");
+let sy = null; $("#scene").addEventListener("pointerdown", e => sy = e.clientY); $("#scene").addEventListener("pointerup", e => { if (sy !== null && sy - e.clientY > 70) openNb(); sy = null; });
+function sync() { $$(".seg").forEach(s => $$("button", s).forEach(b => b.setAttribute("aria-pressed", String(S[s.dataset.k]) === b.textContent))); drawScene(); if ($("#phone").classList.contains("open")) { drawToday(); drawWeek(); if ($("#page").classList.contains("on")) openPage($("#page").dataset.k); } }
+function fit() { const st = $(".stage"), vw = st.clientWidth, vh = st.clientHeight, slot = $(".phone-slot"), small = vw <= 760, s = small ? Math.min(vw / 402, vh / 874) : Math.min(1, (vh - 32) / 874);
+  $("#phone").style.transform = `scale(${s})`; slot.style.width = 402 * s + "px"; slot.style.height = 874 * s + "px"; slot.style.margin = small ? `0 ${Math.max(0, (vw - 402 * s) / 2)}px` : ""; }
+addEventListener("resize", fit); fit();
+const q = new URLSearchParams(location.search); for (const k of Object.keys(S)) if (q.has(k)) S[k] = k === "u" ? +q.get(k) : q.get(k);
+sync(); if (!location.search) setTimeout(() => { const el = $("#toast"); el.textContent = zh("Tap the date to see other days"); el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 2600); }, 900);
+if (q.get("open") === "nb") openNb(); else if (q.get("open")) openNb(q.get("open")); if (q.get("view") === "week") $('[data-view="week"]').click();
+document.fonts && document.fonts.ready.then(() => drawScene());
+</script>

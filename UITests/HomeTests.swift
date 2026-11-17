@@ -102,6 +102,82 @@ final class HomeTests: XCTestCase {
         AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
     }
 
+    /// The Notebook hub (product v3): the header's button opens it over Home; a card opens its reading's detail page over the hub
+    /// (the detail's close key folds that page only); the "This week" tab shows the ledger; the hub's close key folds it.
+    @MainActor
+    func testNotebookOpensFromHome() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeCalibrated))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "读数读到了")
+        let button = AppLaunch.element(AccessibilityID.Scene.notebookButton, in: app)
+        XCTAssertTrue(button.exists && button.isHittable, "Home's header has the Notebook button")
+        button.tap()
+        let hub = AppLaunch.element(AccessibilityID.Notebook.sheet, in: app)
+        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "the button opens the hub")
+
+        let card = AppLaunch.reveal(AccessibilityID.Notebook.card("slope"), in: app)
+        XCTAssertTrue(card.exists && card.isHittable, "the hub has the recovery card")
+        card.tap()
+        let detail = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
+        XCTAssertTrue(detail.waitForExistence(timeout: AppLaunch.timeout), "a card opens its detail page")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("slope"), in: app).waitForExistence(timeout: AppLaunch.timeout))
+        AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: detail), "the detail's close key folds the page")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Notebook.sheet, in: app).exists, "the hub is still open under it")
+
+        let week = AppLaunch.element(AccessibilityID.Notebook.tab("week"), in: app)
+        XCTAssertTrue(week.waitForExistence(timeout: AppLaunch.timeout) && week.isHittable, "the hub has the This week tab")
+        week.tap()
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Notebook.week, in: app).waitForExistence(timeout: AppLaunch.timeout), "the ledger")
+
+        AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub), "the hub's close key folds it")
+    }
+
+    /// The scene Home (product v3, `-DVHome scene`): each annotation on the picture is a button that opens its entry's page (the sky's piece and
+    /// the figure open the same pages by touch, with no element of their own for VoiceOver: the annotations are the way in). The calm
+    /// sample day has no age; the old-timer's day has one.
+    @MainActor
+    func testSceneAnnotationsOpenTheirPages() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeCalibrated).sceneHome())
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "the why line is there once the readouts are read")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists, "the picture")
+        for entry in ["weather", "slope", "road"] {
+            let annotation = AppLaunch.element(AccessibilityID.Scene.annotation(entry), in: app)
+            XCTAssertTrue(annotation.waitForExistence(timeout: AppLaunch.timeout) && annotation.isHittable, "the picture names the part: \(entry)")
+            annotation.tap()
+            let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
+            XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "the annotation opens its page: \(entry)")
+            XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page(entry), in: app).waitForExistence(timeout: AppLaunch.timeout))
+            AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
+            XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet), "the close key folds the page: \(entry)")
+        }
+        // The header's button opens the notebook, as a swipe up on the picture does.
+        let button = AppLaunch.element(AccessibilityID.Scene.notebookButton, in: app)
+        XCTAssertTrue(button.exists && button.isHittable, "the notebook button")
+        button.tap()
+        let hub = AppLaunch.element(AccessibilityID.Notebook.sheet, in: app)
+        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "the button opens the notebook")
+        AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.settingsButton, in: app).isHittable, "Settings keeps its button")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).exists, "the actions strip is at the foot")
+    }
+
+    /// On an old-timer's day the picture also names the figure: "You, today" opens today's age page.
+    @MainActor
+    func testSceneNamesTheFigure() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeOldTimer).sceneHome())
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        let annotation = AppLaunch.element(AccessibilityID.Scene.annotation("figureAge"), in: app)
+        XCTAssertTrue(annotation.waitForExistence(timeout: AppLaunch.timeout) && annotation.isHittable, "the picture names the figure")
+        annotation.tap()
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("figureAge"), in: app).waitForExistence(timeout: AppLaunch.timeout))
+        AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
+    }
+
     /// Opens the Notes section once the readouts are read (the summary line is there then; before, the rows would say "Not yet").
     @MainActor
     private static func openNotes(in app: XCUIApplication) {

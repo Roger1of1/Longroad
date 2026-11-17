@@ -214,12 +214,18 @@ or the seat (`tools/clip_check.js`). And an option `fold`: `forward` or `back`, 
 forearm turned counter-clockwise from the upper arm, as a positive `farm.rot`, or clockwise), instead of the solution nearer the
 FK elbow, which can flip in one step while the FK pose is ambiguous (an arm overhead). A hand target on a knee: `space: "thigh0"`, `y` 1.0. Hands are
 solved in the order the clip lists them; a hand in the other arm's space reads that arm as solved so far. A hand target in a thigh's
-or a shin's space (a hand resting on a leg) nearer the shoulder than the arm reaches with its wrist a hand's length clear of the
-arm's fold floor (|upper arm − forearm|, where the elbow folds shut and its sides meet) rests further down that leg's shin instead,
-where it is that far (`rig.kin.restOnLeg`, `clearReach`; 14 November 2026): nearer, the four passes cannot settle and the elbow
-turns over from frame to frame. It happens on a body whose knee comes up to its shoulder (the grown-up's long shins and forearm on
-the ground seat's steeper tiers, and as he stands up; the older man's far hand as he stands up on them); the reference never comes
-near it.
+or a shin's space (a hand resting on a leg) whose arm would throw its elbow more than 56 degrees back of straight down, more than 75
+in front of it, or fold it sharper than 40 degrees is carried round the knee until it lies along the shin, then down the shin, the
+least that holds those limits, as the hips come down (none from 1.7 lab units of hip height up on the reference, all of it under
+0.5, scaled by the leg: since the merge, 17 November 2026, a standing figure's hands on its knees keep their targets) (`restingOnLeg`
+in `lab/rig.js`, `ClipKinematics.resting(onLeg:)`; 14 November 2026, the calm
+figure's seat); and with the hips low (under 1.7 lab units on the reference, scaled by the leg) a hand below its shoulder whose arm
+would break them rests further out along the line from the shoulder (`openedHand`, `ClipKinematics.opened`). It happens on a body
+whose knee comes up to its shoulder (the grown-up's long thighs and forearm on the ground seat's steeper tiers, and as he sits down
+and stands up; the older man's far hand as he stands up on them); the child's seat is within the limits. (On the work branch, from
+14 November 2026 until the merge of `claude/product-v3` on 17 November, a target nearer the shoulder than the arm reaches with its
+wrist a hand's length clear of its fold floor rested further down the shin instead, `restOnLeg` and `clearReach`: the same
+seats, product v3's rule kept.)
 
 Spaces (`x` forward, `y` up):
 
@@ -306,7 +312,10 @@ the rest, so that the gaze from the eye (the pupil in the first PSD, PSD px 1000
 head is at REST_HEAD) passes through the target, the head's axis kept within 55° up and 45° down of the chest's; then the turn is
 applied with the target's weight. Past the upper limit by more than 8°, the eyes look up: the swap `eye: up` (unless a clip shows
 its own eyes, a blink is on, or `eyes: false`). A target more than 100° from the face's forward direction fades out by 140°. An
-unkeyed `x`/`y` captures the point one unit along the current gaze (a held gaze). Numbers: `rig.consts.LOOK`.
+unkeyed `x`/`y` captures the point one unit along the current gaze (a held gaze). Numbers: `rig.consts.LOOK`. A look leaves with its
+clip: an override clip crossfading in over it on its track takes the look's weight by how far it is in (14 November 2026), and an
+override clip on the gesture track whose mask turns the head takes the body track's look by its weight times its head mask (17
+November 2026, the merge of `claude/product-v3`: the reading hold's look on the book held the head down through the seated yawn).
 
 ## Part swaps and draw order
 

@@ -335,46 +335,6 @@ function holdArm(J, w) {
   J.held = { tip: add(a.wrist, rotR(g.tip, tilt)), tilt };
   return J;
 }
-// The held prop put down as the figure sits on the ground and taken up as it rises (RigSkeleton.propShares; 15 November 2026), by
-// the hips' height h above the ground (units) on the way down and the same heights on the way up: `hand`, the near arm's share
-// that is the clips' again, eased from 0 at HAND_RELEASE[1] (below the walk's and every standing clip's lowest hips, 2.22) to 1 at
-// HAND_RELEASE[0] (before the shoulder comes down past the planted grip, which it passes with the hips between 1.0 and 1.4 on every
-// slope tier); `cane`, how far the prop has gone from its plan to where it is laid behind the hips, linear in h from CANE_LAY[1]
-// (0) to CANE_LAY[0] (1: laid; the seated figure). The hand lifts the prop off its spot as the hips start to sink and lets go of
-// it as they go on; the prop travels on (carryPlan) and is set down behind where the hips come to rest.
-const HAND_RELEASE = [1.5, 2.05], CANE_LAY = [0.5, 2.05];
-function propShares(J) {
-  if (!HOLD) return { hand: 0, cane: 0 };
-  const h = J.hip.y - groundY(J.hip.x);
-  return { hand: 1 - ramp(h, HAND_RELEASE[0], HAND_RELEASE[1]), cane: clamp((CANE_LAY[1] - h) / (CANE_LAY[1] - CANE_LAY[0]), 0, 1) };
-}
-// Where the prop is while it is carried from the plan q (plantPlan's, as the locomotion has it) to where it is laid, at the prop's
-// share u: its tip lifted straight off its spot (CANE_LIFT, within the first and the last CANE_TURN of u, so a tip on the ground never
-// slides), across to CANE_BEHIND behind where the ground seat's hips rest (CANE_SEAT·KB behind rootX, the figure's ground point, which
-// the ground seat does not move) and the lean from the plan's to the laid prop's (its top CANE_LEAN in towards the back) in between,
-// eased, then set straight down: { x, lift, tilt } as a plan
-const CANE_SEAT = 0.55, CANE_LIFT = 0.25, CANE_TURN = 0.15;
-function carryPlan(q, rootX, u) {
-  const laid = rootX - CANE_SEAT * KB - CANE_BEHIND, v = smoother((u - CANE_TURN) / (1 - 2 * CANE_TURN));
-  const lift = CANE_LIFT * smoother(u / CANE_TURN) * smoother((1 - u) / CANE_TURN);
-  return { x: lerp(q.x, laid, v), lift: lerp(q.lift, 0, v) + lift, tilt: lerp(q.tilt, -CANE_LEAN, v) };
-}
-// The near arm blended from the held arm to `free` (what the clips and the walk gave it) by the hand's share, each segment turned the
-// short way (the bones keep their lengths and the elbow its side, which mixing the joints' places did not: the elbow turned back as
-// the hips sank on the steep tier), and the prop's share and carried plan kept for the parts (J.caneDown, J.caneAt)
-function releaseProp(J, free, shares, carried) {
-  if (!(shares.hand > 0) && !(shares.cane > 0)) return;
-  if (shares.cane > 0 && carried) { J.caneDown = shares.cane; J.caneAt = { x: carried.x, lift: carried.lift, tilt: carried.tilt }; }
-  const w = shares.hand;
-  if (!(w > 0)) return;
-  const h = J.arm[0], S = h.shoulder, ang = v => Math.atan2(v.y, v.x);
-  const seg = (p0, p1, q0, q1) => { const u = sub(p1, p0), v = sub(q1, q0), a = ang(u) + wrapR(ang(v) - ang(u)) * w, l = lerp(len(u), len(v), w);
-    return { x: l * Math.cos(a), y: l * Math.sin(a) }; };
-  const elbow = add(S, seg(S, h.elbow, free.shoulder, free.elbow));
-  const wrist = add(elbow, seg(h.elbow, h.wrist, free.elbow, free.wrist));
-  const hand = add(wrist, seg(h.wrist, h.hand, free.wrist, free.hand));
-  J.arm[0] = { ...h, elbow, wrist, hand, bow: lerp(h.bow, free.bow, w) };
-}
 // The turn about the shoulder (radians, + forward) that puts the held tip exactly on the ground in the pose J (negative: the tip is
 // clear of it: the turn back that lowers it onto the ground, or -0.8 rad when none within that does). For calibrating `pose`.
 function holdGap(J, w) {
@@ -402,16 +362,14 @@ if (PLANT && !['far', 'near'].includes(HOLD.plant.with)) throw new Error(`holds.
 if (PLANT && !(PLANT.stance > 0 && PLANT.stance < 1)) throw new Error(`holds.plant.stance must be between 0 and 1, not ${HOLD.plant.stance}`);
 // The prop from the hand's grip (the drawn wrist) to its tip: its length and its drawn direction (radians)
 const PROP = HOLD ? sub(HOLD_TIP, ARM[0].w) : null, PROP_LEN = PROP ? len(PROP) : 0, PROP_DIR = PROP ? Math.atan2(PROP.y, PROP.x) : 0;
-// The planted arm: where the grip at the plan's lean would be further from the shoulder than PLANT_REACH less PLANT_SOFT of the
+// The planted arm: where the grip at the plan's lean would be further from the shoulder than PLANT_REACH[1] less PLANT_SOFT of the
 // arm's length, the prop leans towards the lean that puts its grip nearest the shoulder (in line with it), by e² / (e² + k²) of the
 // way for an excess e, k PLANT_SOFT of the arm: it eases in, so the lean never jumps; the arm reaches the grip by ik2 with its soft
-// reach from PLANT_REACH (the elbow never snaps straight), so a shoulder further from the tip than the prop and the arm together
-// lifts the tip a little off its spot instead (a crouch keeps the prop planted, the hand on its top). Where the shoulder comes nearer
-// the tip than the prop less the reach, the arm fades into version 1's over PLANT_BAND (units). (Until 15 November 2026 it also faded
-// into version 1's as the grip came within 0.2 of the arm of the shoulder, over 0.1 of the arm: sitting on the ground, the shoulder
-// crossed that band in three or four frames and the hand jumped up to 157 PSD px; the hand now lets go of the prop as the hips sink,
-// propShares, before the shoulder comes near the grip.)
-const PLANT_REACH = 0.96, PLANT_SOFT = 0.05, PLANT_BAND = 0.15;
+// reach from PLANT_REACH[1] (the elbow never snaps straight), so a shoulder further from the tip than the prop and the arm together
+// lifts the tip a little off its spot instead (a crouch keeps the prop planted, the hand on its top). Where the grip comes nearer
+// the shoulder than PLANT_REACH[0] of the arm (the elbow folded to its limit), or the shoulder nearer the tip than the prop less the
+// reach, the arm fades into version 1's, over PLANT_FOLD of the arm and PLANT_BAND (units).
+const PLANT_REACH = [0.2, 0.96], PLANT_SOFT = 0.05, PLANT_FOLD = 0.1, PLANT_BAND = 0.15;
 // The elbow's side as the near arm is drawn: +1 counter-clockwise of shoulder -> wrist (ik2's bend)
 const HOLD_FOLD = (A => (A.w.x - A.s.x) * (A.e.y - A.s.y) - (A.w.y - A.s.y) * (A.e.x - A.s.x) > 0 ? 1 : -1)(ARM[0]);
 // Where the planted tip is meant to be, { x (world), lift (above the ground there), tilt (radians) }: walking, at the gait's hipX
@@ -425,23 +383,133 @@ function plantPlan(walking, hipX, phase, D) {
   const u = (p - b) / (1 - b), m = (t1 - t0) / b * (1 - b);
   return { x: x + D * smoother(u), lift: PLANT.lift * bump(u), tilt: hermite(t1, t0, m, m, u) };
 }
+// What an old man does with his stick when he sits on the ground (RigSkeleton, SeatedCane.swift; Roger, 14 November 2026): seated it
+// leans on his near shoulder. seatTipX: the tip stands just beyond the toes of the foremost foot, never further ahead than where the
+// stick, taut (less SEAT_TIP_MARGIN), still reaches the shoulder's rest point. The shaft lies on the rest point, SEAT_REST_ALONG of
+// the way from the shoulder's joint to the base of the neck; what is left of the stick's length runs on past the shoulder behind the
+// neck, where the collar and the head (drawn after the stick) cover it. plantSeated: in the lowering the tip is set there in the beat
+// before the hips go back (`seat.engage`, the hip target's weight: lifted in an arc) and stays; while the hips are high it is no
+// further from the shoulder than the arm can reach the stick; the stick's top travels the circle round the tip to the line over the
+// shoulder early (by the time the hips are about half way down), leaning on towards the shoulder where the arm could not reach the
+// top; the hand keeps the stick the whole way (the handle while he stands, down the shaft as he sinks, never above the middle of the
+// chest once he is down); the rise is the reverse; seated the near arm is the clips' when they bring that hand to the chest
+// (`seat.release`: the book), and the stick stays on the shoulder either way.
+const SEAT_HAND_CEILING = 0.5, SEAT_REST_ALONG = 0.05, SEAT_TIP_GAP = 0.03, SEAT_TIP_MARGIN = 0.15, SEAT_KNEE_UP = 0.07, SEAT_ARM_FAR = 0.9, SEAT_HAND_BELOW = 0.12;
+const SEAT_LEAN = [2.3, 1.4], SEAT_TIP_REACH = 0.8, SEAT_PIN_HEIGHT = 1.1, SEAT_HAND_DOWN = [1.0, 0.6];
+// How far over the ceiling (units) the hand on the shaft would be for it to come off all the way to the knee; below that it is held on
+// the ceiling's line between the two (17 November 2026, the merge; 0.03 before: the hand jumped 178 PSD px in a frame as the older man
+// rose on the steep tier, 31 as his chest dropped in the seated doze). FigureRig's RigSkeleton.seatHandOff.
+const SEAT_HAND_OFF = 0.4;
+function seatRest(J) {
+  const sh = J.arm[0].shoulder;
+  return { x: sh.x + (J.neck.x - sh.x) * SEAT_REST_ALONG, y: sh.y + (J.neck.y - sh.y) * SEAT_REST_ALONG };
+}
+// The toes of a foot (world x): the shoe's front end, from the ankle along the sole.
+function toeX(leg) { return leg.ankle.x + (BALL + TOE) * Math.cos(leg.pitch) + ANK * Math.sin(leg.pitch); }
+function seatTipX(J) {
+  if (!PLANT || !(PROP_LEN > 0)) return null;
+  const toes = Math.max(toeX(J.leg[0]), toeX(J.leg[1])) + SEAT_TIP_GAP;
+  const R = seatRest(J), t = groundY(1) - groundY(0), ru = R.y - t * R.x, disc = (1 + t * t) * PROP_LEN * PROP_LEN - ru * ru;
+  if (!(disc > 0)) return toes;
+  const delta = (t * ru + Math.sqrt(disc)) / (1 + t * t);
+  return Math.min(toes, R.x + delta - SEAT_TIP_MARGIN);
+}
+// The furthest the tip may stand (world x) for a shoulder at sh, on ground rising by t with the tip lifted by `lift`: the stick's
+// length and SEAT_TIP_REACH of the arm from the shoulder.
+function seatTipCap(sh, t, lift) {
+  const A = ARM[0], far = PROP_LEN + SEAT_TIP_REACH * (A.UARM + A.FARM), ry = lift - sh.y;
+  const a = 1 + t * t, b = -2 * sh.x + 2 * t * ry, c = sh.x * sh.x + ry * ry - far * far, disc = b * b - 4 * a * c;
+  return disc > 0 ? (-b + Math.sqrt(disc)) / (2 * a) : sh.x;
+}
+// How far down the shaft the hand holds the stick (units from the top)
+function handOnShaft(top, along, length, shoulder, reach, upper, fore, knee, share, axis, ceiling) {
+  let s = Math.min(length, Math.max(0, (knee.x - top.x) * along.x + (knee.y - top.y) * along.y)) * share;
+  if (along.y < -1e-9) s = Math.max(s, (top.y - (shoulder.y - SEAT_HAND_BELOW * reach)) / -along.y);
+  // below the ceiling: the hand's height along the trunk, (top - shoulder).axis + s along.axis, at most -ceiling
+  const drop = along.x * axis.x + along.y * axis.y;
+  if (drop < -1e-9) s = Math.max(s, (ceiling + (top.x - shoulder.x) * axis.x + (top.y - shoulder.y) * axis.y) / -drop);
+  // where the top of the stick is nearer the shoulder than the elbow can fold (60 degrees), the hand holds it further down, by how far
+  // the top is inside that (so the hand never jumps)
+  const near = Math.sqrt(upper * upper + fore * fore - upper * fore), vv = Math.hypot(top.x - shoulder.x, top.y - shoulder.y);
+  const bb = (top.x - shoulder.x) * along.x + (top.y - shoulder.y) * along.y, inside = near * near - vv * vv + bb * bb;
+  if (inside > 0) s = Math.max(s, ramp(near - vv, 0, 0.4 * near) * Math.max(0, -bb + Math.sqrt(inside)));
+  const v = sub(top, shoulder), b = v.x * along.x + v.y * along.y, far = SEAT_ARM_FAR * reach, disc = b * b - (v.x * v.x + v.y * v.y) + far * far;
+  if (disc >= 0) { const root = Math.sqrt(disc); s = Math.min(-b + root, Math.max(-b - root, s)); } else s = -b;
+  return Math.min(length, Math.max(0, s));
+}
+function releaseArm(J, free, w) {
+  if (!(w > 0)) return;
+  const h = J.arm[0], m = (p, q) => ({ x: p.x + (q.x - p.x) * w, y: p.y + (q.y - p.y) * w });
+  J.arm[0] = { ...h, elbow: m(h.elbow, free.elbow), wrist: m(h.wrist, free.wrist), hand: m(h.hand, free.hand), bow: h.bow + (free.bow - h.bow) * w };
+}
+function plantSeated(J, q, seat, w) {
+  if (!seat || !(seat.engage > 0) || !PLANT || !q) return plantArm(J, q, w);
+  const free = { ...J.arm[0] }, e = seat.engage, L = PROP_LEN, A = ARM[0], reach = A.UARM + A.FARM, sh = J.arm[0].shoulder;
+  // How far down he is: the hips' height over the ground, from standing (2.25) to the seat (0.45).
+  const height = J.hip.y - groundY(J.hip.x);
+  // The tip: from the stand's spot to the seat's, lifted in an arc over the way; while the hips are high no further from the shoulder
+  // than the arm can reach the stick (the shoulder goes back before it goes down).
+  const h = PLANT.lift, dx = seat.tipX - q.x;
+  let x = lerp(q.x, seat.tipX, e);
+  const lift = lerp(q.lift, 0, e) + 4 * e * (1 - e) * h * dx * dx / (dx * dx + h * h);
+  const capped = ramp(height, SEAT_PIN_HEIGHT, SEAT_PIN_HEIGHT + 0.2);
+  x = lerp(x, Math.min(x, Math.max(q.x, seatTipCap(sh, groundY(1) - groundY(0), lift))), capped);
+  const tip = { x, y: groundY(x) + lift };
+  const sink = smoother(1 - ramp(height, 0.45, 2.25)), lean = smoother(1 - ramp(height, SEAT_LEAN[1], SEAT_LEAN[0]));
+  // The stick's lean: towards the line over the shoulder's rest point (the top on the circle round the tip), as the hips go down; where
+  // the arm could not reach the top at that lean, the stick leans on towards the shoulder (as plantArm's does).
+  const rest = seatRest(J), toRest = norm(sub(rest, tip)), aim = { x: tip.x + toRest.x * L, y: tip.y + toRest.y * L };
+  const seated = Math.atan2(tip.x - aim.x, aim.y - tip.y);
+  let tilt = lerp(q.tilt, seated, lean);
+  const dv = sub(tip, sh), r0 = len(sub({ x: tip.x - L * Math.sin(tilt), y: tip.y + L * Math.cos(tilt) }, sh));
+  const kk = PLANT_SOFT * reach, hi = PLANT_REACH[1] * reach - kk;
+  if (r0 > hi) { const o = r0 - hi; tilt += wrapR(Math.atan2(dv.x, -dv.y) - tilt) * (o * o / (o * o + kk * kk)); }
+  plantArm(J, { x, lift, tilt }, w);
+  const planted = J.held ? J.held.planted : 0, wr = J.arm[0].wrist, f = lean > 0 || sink > 0 || !(planted >= 1) ? tilt : Math.atan2(tip.x - wr.x, wr.y - tip.y);
+  const top = { x: tip.x - L * Math.sin(f), y: tip.y + L * Math.cos(f) };
+  J.cane = { tip, grip: top };
+  const along = { x: (tip.x - top.x) / L, y: (tip.y - top.y) / L };
+  const trunk = sub(sh, J.hip), axis = norm(trunk), ceiling = SEAT_HAND_CEILING * len(trunk), knee = { x: J.leg[0].knee.x, y: J.leg[0].knee.y + SEAT_KNEE_UP };
+  const s = handOnShaft(top, along, L, sh, reach, A.UARM, A.FARM, knee, sink, axis, ceiling);
+  if (s > 1e-9 || sink > 0 || lean > 0 || !(planted >= 1)) {
+    let g = { x: top.x + along.x * s, y: top.y + along.y * s };
+    // Where the arm cannot reach below the ceiling along the shaft (a shallow shaft on a steep slope), the hand comes off it by how far
+    // it would be over the ceiling and rests under the shaft on the ceiling's line, forward of the shoulder as far as the knee, never
+    // nearer than the elbow can fold: on the knee itself.
+    const over = (g.x - sh.x) * axis.x + (g.y - sh.y) * axis.y + ceiling;
+    if (over > 0) {
+      const forward = { x: axis.y, y: -axis.x }, near = Math.sqrt(A.UARM * A.UARM + A.FARM * A.FARM - A.UARM * A.FARM);
+      const level = Math.sqrt(Math.max(0, near * near - ceiling * ceiling)), reach9 = 0.9 * reach;
+      const far = Math.max(level, reach9 * reach9 - ceiling * ceiling > 0 ? Math.sqrt(reach9 * reach9 - ceiling * ceiling) : level);
+      const ahead = Math.min(far, Math.max(level, (knee.x - sh.x) * forward.x + (knee.y - sh.y) * forward.y));
+      const rest = { x: sh.x - axis.x * ceiling + forward.x * ahead, y: sh.y - axis.y * ceiling + forward.y * ahead }, k = ramp(over, 0, SEAT_HAND_OFF);
+      // (only once he is down: in the lowering the hand stays on the shaft, where the arm reaches; held on the ceiling's line, then off
+      // towards the knee by how far over it the shaft would put it)
+      const down = smoother(1 - ramp(height, SEAT_HAND_DOWN[1], SEAT_HAND_DOWN[0])), g1 = { x: g.x - axis.x * over * down, y: g.y - axis.y * over * down };
+      g = { x: g1.x + (rest.x - g1.x) * k * down, y: g1.y + (rest.y - g1.y) * k * down };
+    }
+    const r = ik2(sh, g, A.UARM, A.FARM, HOLD_FOLD, PLANT_REACH[1]), turn = f - Math.PI / 2 - PROP_DIR;
+    J.arm[0].elbow = r.mid; J.arm[0].wrist = r.end; J.arm[0].hand = add(r.end, mul(rotR(norm(sub(A.w, A.e)), turn), HAND));
+  }
+  releaseArm(J, free, seat.release);
+}
 // The planted arm on a pose J (its chest and near shoulder as they are) for a plan q (plantPlan's, or the player's blend of two),
 // w the walk's weight for version 1's arm under it. J.held gains `planted` (1: the tip on its spot; 0: version 1's arm) and `lean`.
 function plantArm(J, q, w) {
   holdArm(J, w);
   if (!PLANT || !q) return J;
-  const a = J.arm[0], S = a.shoulder, A = ARM[0], reach = A.UARM + A.FARM, far = PLANT_REACH * reach;
+  const a = J.arm[0], S = a.shoulder, A = ARM[0], reach = A.UARM + A.FARM, far = PLANT_REACH[1] * reach, near = PLANT_REACH[0] * reach;
   const T = { x: q.x, y: groundY(q.x) + q.lift }, D = sub(T, S), d = len(D);
   // The grip with the prop leaning by f; the lean that puts it nearest the shoulder (g, the prop in line with it)
   const grip = f => ({ x: T.x - PROP_LEN * Math.sin(f), y: T.y + PROP_LEN * Math.cos(f) });
   const W0 = grip(q.tilt), r0 = len(sub(W0, S));
-  const wp = smoother((d - (PROP_LEN - far)) / PLANT_BAND);
+  const wp = smoother((d - (PROP_LEN - far)) / PLANT_BAND) * smoother((r0 - near) / (PLANT_FOLD * reach));
   J.held.planted = wp;
   if (!(wp > 0)) return J;
   const g = Math.atan2(D.x, -D.y), k = PLANT_SOFT * reach, hi = far - k;
   let f = q.tilt;
   if (r0 > hi) { const e = r0 - hi; f += wrapR(g - f) * (e * e / (e * e + k * k)); }
-  const s = ik2(S, grip(f), A.UARM, A.FARM, HOLD_FOLD, PLANT_REACH), turn = f - Math.PI / 2 - PROP_DIR, along = norm(sub(A.w, A.e));
+  const s = ik2(S, grip(f), A.UARM, A.FARM, HOLD_FOLD, PLANT_REACH[1]), turn = f - Math.PI / 2 - PROP_DIR, along = norm(sub(A.w, A.e));
   if (wp >= 1) {
     a.elbow = s.mid; a.wrist = s.end; a.hand = add(s.end, mul(rotR(along, turn), HAND));
     J.held = { tip: add(s.end, rotR(PROP, turn)), tilt: 0, planted: 1, lean: f };
@@ -473,6 +541,8 @@ function plantArm(J, q, w) {
 const FAR_ARM = CHAR && CHAR.arms && CHAR.arms.far !== undefined ? CHAR.arms.far : 'swing';
 if (!['swing', 'still'].includes(FAR_ARM)) throw new Error(`arms.far must be 'swing' or 'still', not ${FAR_ARM}`);
 const FAR_STILL = FAR_ARM === 'still';
+// Where the feet sit ahead of the hip on the ground (character.json `seat.feetAhead`: front, back; PSD px), in units, or null: the reference's seat scaled by the leg
+const SEAT_FEET = CHAR && CHAR.seat && CHAR.seat.feetAhead ? { front: CHAR.seat.feetAhead[0] / U, back: CHAR.seat.feetAhead[1] / U } : null;
 // The drawn far arm from the shoulder S on a chest turned by t (radians) from the drawing
 function stillArm(S, t) {
   const A = ARM[1], elbow = add(S, rotR(sub(A.e, A.s), t)), wrist = add(elbow, rotR(sub(A.w, A.e), t));
@@ -891,7 +961,7 @@ function solve(posture, dt, still) {
 // breeze (the action player's option breeze, BREEZE; 10 November 2026): each segment's lift off where it hangs, in a light breeze
 // (trail degrees, never negative: a breeze lifts the tail off the back, it does not press it in), added to the segment's direction
 // after its spring and the back's line; null: none.
-function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze) {
+function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze, falling) {
   const c = cfg || SPRING_DEFAULTS.scarf;
   const knot = fromLocal(chestF, knotLocal);
   if (live) {
@@ -912,7 +982,7 @@ function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze) {
   const pts = [knot], angs = [];
   for (let i = 0; i < 3; i++) {
     // (the back holds a lagging segment too: a chest that leans faster than the tail follows pushes it along)
-    const d = smax(live ? spring(Ss.seg[i], targets[i], c.halfLife * (1 + c.lag * i), dt) : targets[i], back, SCARF.soft) + (live && breeze ? breeze[i] : 0);
+    const d = smax(live ? spring(Ss.seg[i], targets[i], (falling ? scarfHalfLife : (h => h))(c.halfLife * (1 + c.lag * i), Ss.seg[i].x - targets[i]), dt) : targets[i], back, SCARF.soft) + (live && breeze ? breeze[i] : 0);
     const ang = -(d + 90) * D2R;   // the direction (radians, y up): straight down at 0, back (-x) at +90
     angs.push(ang); pts.push(add(pts[i], { x: Math.cos(ang) * tailLen / 3, y: Math.sin(ang) * tailLen / 3 }));
   }
@@ -921,7 +991,21 @@ function scarf(J, chestF, dt, live, Ss, t, cfg, seed, breeze) {
 // The scarf's constants: g in rig units per s^2 (9.81 m/s^2 with the reference's 0.85 m leg; tools/run_metrics.js), the velocity's and
 // the acceleration's smoothing (s), the back's line against the chest's axis down (degrees back: the drawn back edge), the clearance
 // kept behind it and the smooth maximum's width (degrees), the drift's phases and the second sine's frequency ratio
-const SCARF = { g: 22.24, velTau: 0.2, accTau: 0.15, back: 4.6, clear: 4, soft: 6, phase: [0.9, 2.4], ratio: 1.618 };
+const SCARF = { g: 22.24, velTau: 0.2, accTau: 0.15, back: 4.6, clear: 4, soft: 6, phase: [0.9, 2.4], ratio: 1.618,
+  // 14 November 2026 (Roger: the pose still cuts through the model; the tail stuck out of a leaning back like a board). With the
+  // chest 30 degrees over the vertical the back's line (the chest's axis) holds all three segments straight along it, and after the
+  // chest straightened they stayed out there for half a second, because the springs (half-life 0.24 s, the tip 0.38 s) are slow
+  // for a tail that has lost its support. Now a segment that is more than `fallFrom` degrees further out than its target falls:
+  // its half-life shortens by up to `fall` (over `fallSpan` degrees, smoothly), as a tail does once nothing holds it. Inside the
+  // action player's (the walk solver and the run do not ask for it: they stay bit for bit as they were) and, inside the walk's and the stand's range (under `fallFrom`), it is the old spring to the bit. (A sag of the lower segments off a
+  // far-leaning back was tried and dropped: it kinked the tail, 2,300 degrees/s^2 against the chest's 1,200; test_scarf.js.)
+  fallFrom: 12, fallSpan: 12, fall: 0.5 };
+// A segment's half-life: shorter while it hangs out further than where it is going (a tail dropping under gravity)
+function scarfHalfLife(h, above) {
+  if (!(above > SCARF.fallFrom)) return h;
+  const u = Math.min(1, (above - SCARF.fallFrom) / SCARF.fallSpan);
+  return h * (1 - SCARF.fall * u * u * (3 - 2 * u));
+}
 // The trail angle (degrees from straight down, + back) of a direction vector
 const trailOfVec = p => Math.atan2(-p.x, -p.y) / D2R;
 const REST_TAIL_TRAIL = trailOfVec(restTailDir);
@@ -995,15 +1079,12 @@ function bones(J) {
     b['farm' + i] = boneT(A.e, A.w, a.elbow, a.wrist, false);
     b['hand' + i] = boneT(A.w, add(A.w, sub(A.w, A.e)), a.wrist, add(a.wrist, mul(norm(sub(a.hand, a.wrist)), len(sub(A.w, A.e)))), false);
   });
-  // The held prop: the near hand's map; while it is carried and once it is laid (J.caneDown, J.caneAt: releaseProp, carryPlan), a
-  // rigid turn of the drawn prop with its tip at J.caneAt (x, lifted above the ground there) leaning J.caneAt.tilt (+ forward: the
-  // tip ahead of the grip), as plantArm turns it in the hand; laid, it stands behind the hips with its top leaning in towards the back
+  // The held prop: the near hand's map, or (the older man down on the ground, plantSeated) a rigid turn of the drawn prop that puts its
+  // drawn wrist at the handle's point and its tip on the ground
   b.cane = b.hand0;
-  if (HOLD && J.caneDown > 0) {
-    const at = J.caneAt || { x: J.hip.x - CANE_BEHIND, lift: 0, tilt: -CANE_LEAN }, g0 = ARM[0].w;
-    const tip = { x: at.x, y: groundY(at.x) + at.lift }, grip = { x: tip.x - PROP_LEN * Math.sin(at.tilt), y: tip.y + PROP_LEN * Math.cos(at.tilt) };
-    const turn = at.tilt - Math.PI / 2 - PROP_DIR, ca = Math.cos(turn), sa = Math.sin(turn);
-    b.cane = (x, y) => [grip.x + ca * (x - g0.x) - sa * (y - g0.y), grip.y + sa * (x - g0.x) + ca * (y - g0.y)];
+  if (HOLD && J.cane) {
+    const g0 = ARM[0].w, turn = Math.atan2(J.cane.tip.y - J.cane.grip.y, J.cane.tip.x - J.cane.grip.x) - PROP_DIR, ca = Math.cos(turn), sa = Math.sin(turn);
+    b.cane = (x, y) => [J.cane.grip.x + ca * (x - g0.x) - sa * (y - g0.y), J.cane.grip.y + sa * (x - g0.x) + ca * (y - g0.y)];
   }
   // Rig v2, a skirt's legs (skirtMesh). skirtF: the thigh whose knee is ahead along the pelvis's forward direction, skirtB the
   // other, each the two thighs' maps blended by how far one knee is ahead of the other, so they trade places smoothly where the
@@ -1018,25 +1099,84 @@ function bones(J) {
   const flexion = [0, 1].map(i => { const d = sub(J.leg[i].knee, J.hip); return Math.atan2(dot2(d, fwd_), -dot2(d, up_)) / D2R; });
   const low = [0, 1].map(i => mix(b['thigh' + i], b['shin' + i], ramp(flexion[i], SKIRT_HANG[0], SKIRT_HANG[1])));
   let hung = (x, y) => [x + J.hip.x - restHip.x, y + J.hip.y - restHip.y];   // the rest pose carried with the hip, unturned: hanging
+  // The coat seated is cloth on the ground, not a board (14 November 2026): when the hips come near the ground (hipH under the coat's
+  // length SKIRT_HEM, a little more on a slope) the hung coat is one band from the hip to the ground. It is squeezed vertically (Dv)
+  // about a point under the belt (SKIRT_D0 below the hip, or half the hips' height when that is lower) until its hem lies on the
+  // ground line, the hem's slope following the ground's (w), and its back is drawn in towards the hip (Ab, a tail of at most
+  // SKIRT_TAIL behind it: the coat lying on the ground behind him, blunt). Above that, and in a walk or a run, it is the rest
+  // pose carried with the hip, unturned, exactly as before.
+  const hipH = J.hip.y - groundY(J.hip.x);
+  let hungF = hung, hungB = hung, hungBH = hung, skT = b.pelvis;
   if (SKIRT_HEM > 0) {
-    // A coat's back that would hang below the ground (seated on it): turned back about the hip by at most SKIRT_TURN, then shortened
-    // along its hang until its hem is on the ground, so the coat pools in a fold at the hips instead of standing out behind;
-    // a bisection of 40 halvings each
-    const over = (t, k) => J.hip.y - SKIRT_HEM * k * Math.cos(t) - groundY(J.hip.x - SKIRT_HEM * k * Math.sin(t));
-    if (over(0, 1) < 0) {
-      let lo = 0, hi = SKIRT_TURN;
-      if (over(hi, 1) < 0) lo = hi;
-      else for (let k = 0; k < 40; k++) { const m = 0.5 * (lo + hi); if (over(m, 1) < 0) lo = m; else hi = m; }
-      const t = hi;
-      let k = 1;
-      if (over(t, 1) < 0) { let l = 0, h = 1; for (let n = 0; n < 40; n++) { const m = 0.5 * (l + h); if (over(t, m) < 0) h = m; else l = m; } k = l; }
-      const c = Math.cos(t), s = Math.sin(t);
-      hung = (x, y) => [J.hip.x + c * (x - restHip.x) + s * k * (y - restHip.y), J.hip.y - s * (x - restHip.x) + c * k * (y - restHip.y)];
+    const H = SKIRT_HEM, tan = groundY(J.hip.x + 1) - groundY(J.hip.x), reach = Math.abs(tan) * Math.max(SKIRT_FRONT, SKIRT_BACK);
+    const w = reach > 1e-9 ? 1 - clamp((hipH - H) / reach, 0, 1) : hipH < H ? 1 : 0;
+    const dp = Math.min(SKIRT_D0, 0.5 * Math.max(hipH, 0));
+    const Dv = clamp((hipH - dp) / (H - dp), 0, 1);
+    if (w > 0 || Dv < 1) {
+      const Ab = 1 - (1 - Math.min(1, SKIRT_TAIL / SKIRT_BACK)) * ramp(1 - Dv, 0, 0.5);   // the whole tail once the coat is half squeezed
+      const pooled = A => { const Cc = w * tan * A;
+        return (x, y) => [J.hip.x + A * (x - restHip.x), J.hip.y - dp * (1 - Dv) + Dv * (y - restHip.y) + Cc * (x - restHip.x)]; };
+      hungF = pooled(1); hungB = pooled(1); hungBH = pooled(Ab);
+      // the skirt's top (the pelvis's map, squeezed the same way but about the hip, so its top row stays under the belt: the hung coat is
+      // the squeezed top shifted down by dp (1 - Dv), and the cloth between keeps its order)
+      if (Dv < 1) skT = (x, y) => b.pelvis(x, restHip.y + Dv * (y - restHip.y));
     }
   }
-  const back = [0, 1].map(i => mix(b['thigh' + i], hung, ramp(flexion[i], SKIRT_SIT[0], SKIRT_SIT[1])));
-  b.skirtF = mix(b.thigh1, b.thigh0, sF); b.skirtB = mix(back[0], back[1], sF);
-  b.skirtFL = mix(low[1], low[0], sF); b.skirtBL = mix(low[0], low[1], sF);
+  // A long coat is cloth, not a board on the thigh (see FigureSkin): once the hips are down towards the ground (seated: 0 above 1.7 units,
+  // 1 under 0.5; a walk and a run never go there) the front and the hem hang from the hip too, so seated the coat is a short band from
+  // the hips to the ground over the thigh's top
+  const seatedShare = 1 - ramp(hipH, 0.5, 1.7);
+  // In the descent and the rise (lowered: the hips under SKIRT_CLAMP of the coat's length) the back, with its hem, hangs from the hip
+  // as soon as its thigh comes up, or the knees' band between the back and the hem tears (the hem would go to the shin, the back stay
+  // on the thigh); in a walk and a run (lowered 0) it is as it was. Lowered too: both thighs up, whatever the hips' height (hands on the knees)
+  const lowered = SKIRT_HEM > 0 ? Math.max(1 - ramp(hipH, SKIRT_CLAMP[0] * SKIRT_HEM, SKIRT_CLAMP[1] * SKIRT_HEM), ramp(Math.min(flexion[0], flexion[1]), SKIRT_BOTH[0], SKIRT_BOTH[1])) : 0;
+  const asBefore = [0, 1].map(i => Math.max(ramp(flexion[i], SKIRT_SIT[0], SKIRT_SIT[1]), seatedShare));
+  const hangs = [0, 1].map(i => Math.max(asBefore[i], ramp(flexion[i], SKIRT_DROP[0], SKIRT_DROP[1])));
+  const hangBack = [0, 1].map(i => asBefore[i] + lowered * (hangs[i] - asBefore[i]));   // the back's share of the hung coat, and its hem's the same:
+  const hangHem = [0, 1].map(i => seatedShare + lowered * (hangs[i] - seatedShare));    // equal where lowered is 1, so the knees' band holds
+  const back = [0, 1].map(i => mix(b['thigh' + i], hungB, hangBack[i]));
+  const front = [0, 1].map(i => mix(b['thigh' + i], hungF, seatedShare));
+  const lowFront = [0, 1].map(i => mix(low[i], hungF, seatedShare)), lowBack = [0, 1].map(i => mix(low[i], hungBH, hangHem[i]));
+  let skF = mix(front[1], front[0], sF), skB = mix(back[0], back[1], sF);
+  let skFL = mix(lowFront[1], lowFront[0], sF);
+  // The coat's flare (14 November 2026, the crouch): the cloth between its front edge and its back is only so wide, so the front edge
+  // follows the thigh only until it has turned SKIRT_FLARE from the back; further the coat's front (its hem with it, or the two would
+  // tear apart at the knees) hangs from the hip at that flare, over SKIRT_FOLLOW of the thigh's turn past it, and the thigh and the
+  // knee come out through the front of the coat (the legs are drawn before the skirt). Only in the descent and the rise, the hips
+  // under SKIRT_CLAMP of the coat's length (a walk or a run keeps its stride's wide opening).
+  if (SKIRT_HEM > 0) {
+    const gate = lowered;
+    if (gate > 0) {
+      const turnOf = M => { const p0 = M(restHip.x, restHip.y), p1 = M(restHip.x, restHip.y - 1); return Math.atan2(p1[0] - p0[0], p0[1] - p1[1]); };
+      const turnB = turnOf(skB), excess = turnOf(skF) - turnB - SKIRT_FLARE;
+      if (excess > 0) {
+        const th = turnB + SKIRT_FLARE, c = Math.cos(th), s = Math.sin(th), o = J.hip;   // hungF turned about the hip to the flare
+        const flared = (x, y) => { const p = hungF(x, y), vx = p[0] - o.x, vy = p[1] - o.y; return [o.x + c * vx - s * vy, o.y + s * vx + c * vy]; };
+        const k = gate * ramp(excess, 0, SKIRT_FOLLOW);
+        skFL = mix(skFL, flared, k);
+        skF = mix(skF, flared, k);
+      }
+    }
+  }
+  let skBL = mix(lowBack[0], lowBack[1], sF);
+  // The hem never goes under the ground (14 November 2026): where it would (a leg behind in a crouch, a seat on a slope) the coat hangs
+  // from the hip as far as that takes (the hung coat's hem lies on the ground), and what is left, a few hundredths, lifts the coat.
+  if (SKIRT_HEM > 0 && lowered > 0) {
+    const row = skirtHemRow();
+    const clear = () => { let m = Infinity;
+      for (const q of row) { let X = 0, Y = 0, W = 0;
+        for (const [bn, w] of q.w) { const M = bn === 'skirtFL' ? skFL : bn === 'skirtBL' ? skBL : bn === 'skirtF' ? skF : bn === 'skirtB' ? skB : skT, r = M(q.x, q.y); X += r[0] * w; Y += r[1] * w; W += w; }
+        m = Math.min(m, Y / W - groundY(X / W)); }
+      return m; };
+    let u = clear();
+    if (u < 0) {
+      const k = ramp(-u, SKIRT_DIP[0], SKIRT_DIP[1]);
+      if (k > 0) { skF = mix(skF, hungF, k); skFL = mix(skFL, hungF, k); skB = mix(skB, hungB, k); skBL = mix(skBL, hungBH, k); u = clear(); }
+      if (u < 0) { const lift = -u, up = M => (x, y) => { const r = M(x, y); return [r[0], r[1] + lift]; }; skF = up(skF); skB = up(skB); skFL = up(skFL); skBL = up(skBL); skT = up(skT); }
+    }
+  }
+  b.skirtT = skT; b.skirtF = skF; b.skirtB = skB;
+  b.skirtFL = skFL; b.skirtBL = skBL;
   for (let i = 0; i < 3; i++) b['tail' + i] = boneT(restTailPts[i], restTailPts[i + 1], J.tail[i], J.tail[i + 1], false);
   b.tailRigid = boneT(restTailPts[0], restTailPts[3], J.tail[0], add(J.tail[0], { x: Math.cos(J.tailAng[1]) * tailLen, y: Math.sin(J.tailAng[1]) * tailLen }), false);
   // Rig v2. The shoulder cap (cap0): at the near shoulder, turned with the chest plus capGain of the upper arm's turn against the
@@ -1157,8 +1297,6 @@ const waistMesh = p => { const d = along(p, restHip, restNeck) - PELVIS; const w
 // the coat opens over a stride, closes as the legs pass and lies on the lap when both thighs come up; below the knees (within
 // Z_KNEE of them, as a thigh's mesh) the hem takes the legs' hanging maps (skirtFL, skirtBL). At most four bones a point: the
 // legs' share is whole before the knees' band begins.
-const SKIRT_TURN = 28 * D2R;   // the most a seated coat's back turns back about the hip
-const CANE_BEHIND = 0.65, CANE_LEAN = 5 * D2R;   // a prop put down: its tip behind the hips, and how far its top leans in towards the back
 const SKIRT_DEPTH = 0.25, SKIRT_BAND = 0.6, SKIRT_CROSS = 0.08, SKIRT_HANG = [40, 80], SKIRT_SIT = [45, 105];
 const skirtMesh = box => {
   const u = norm(sub(restMid, restHip)), f = { x: u.y, y: -u.x }, depth = q => -dot2(sub(q, restHip), u), fore = q => dot2(sub(q, restHip), f);
@@ -1167,7 +1305,7 @@ const skirtMesh = box => {
   const lo = Math.min(...corners), hi = Math.max(...corners), mid = (lo + hi) / 2, half = SKIRT_BAND * (hi - lo) / 2;
   return p => {
     const legs = ramp(depth(p), 0, SKIRT_DEPTH * thigh), front = ramp(fore(p), mid - half, mid + half), hem = ramp(depth(p) - knee, -Z_KNEE, Z_KNEE);
-    return [['pelvis', 1 - legs], ['skirtF', legs * front * (1 - hem)], ['skirtB', legs * (1 - front) * (1 - hem)],
+    return [['skirtT', 1 - legs], ['skirtF', legs * front * (1 - hem)], ['skirtB', legs * (1 - front) * (1 - hem)],
       ['skirtFL', legs * front * hem], ['skirtBL', legs * (1 - front) * hem]].filter(([, w]) => w > 0);
   };
 };
@@ -1175,6 +1313,21 @@ const V1_RULES = Object.fromEntries(PARTS);
 // An image by key: ART.images (stand-ins and step 2 art, build.py and tools/load_art.js) or a first-PSD part of that name
 const imageOf = k => (ART.images && ART.images[k]) || (ART.parts && ART.parts[k] ? { bbox: ART.parts[k].bbox, src: ART.parts[k].src } : null);
 const SKIRT_HEM = (k => k ? restHip.y + k.bbox[3] / U : 0)(imageOf('skirt'));   // how far a coat's skirt hangs from the hip (units), or 0
+// The skirt's reach in front of the hip and behind it (units), the depth under the hip where the legs have taken over from the pelvis
+// (the squeezed coat keeps the cloth above it as it is), and the coat's pooling and flare (see `bones`): the longest tail lying behind
+// the hip (units), how far the front edge may open from the back (radians), the hips' height over the coat's length between which that
+// limit comes in, and the turn (radians) of the thigh past it over which the front then joins the hanging coat.
+const SKIRT_BOX = imageOf('skirt') ? imageOf('skirt').bbox : null;
+const SKIRT_BACK = SKIRT_BOX ? Math.max(restHip.x - SKIRT_BOX[0] / U, 0.01) : 0, SKIRT_FRONT = SKIRT_BOX ? SKIRT_BOX[2] / U - restHip.x : 0;
+const SKIRT_D0 = SKIRT_DEPTH * (len(sub(restLeg[0].k, restHip)) + len(sub(restLeg[1].k, restHip))) / 2;
+// The skirt's hem as 29 samples across its width (rest point and the mesh weights there), for the ground check in `bones`
+let skirtRowCache = null;
+const skirtHemRow = () => {
+  if (skirtRowCache) return skirtRowCache;
+  const box = SKIRT_BOX, w = skirtMesh(box);
+  return skirtRowCache = Array.from({ length: 29 }, (_, i) => { const p = { x: (box[0] + (box[2] - box[0]) * i / 28) / U, y: -box[3] / U }; return { x: p.x, y: p.y, w: w(p) }; });
+};
+const SKIRT_TAIL = 0.25, SKIRT_FLARE = 12 * D2R, SKIRT_CLAMP = [1.1, 1.33], SKIRT_FOLLOW = 25 * D2R, SKIRT_DROP = [15, 60], SKIRT_BOTH = [60, 80], SKIRT_DIP = [0.04, 0.3];
 const hasToe = [!!imageOf('toe_near'), !!imageOf('toe_far')];
 const V2_RULES = {
   shoe_far: hasToe[1] ? { rigid: 'foot1' } : V1_RULES.shoe_far, toe_far: { rigid: 'toe1' },
@@ -1464,33 +1617,6 @@ function bowRoom(A) {
   const fold = Math.abs(Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y)) / D2R;
   return fold <= BOW_FOLD[0] ? 1 : 1 - smoother((fold - BOW_FOLD[0]) / (BOW_FOLD[1] - BOW_FOLD[0]));
 }
-// How near its shoulder arm i reaches with the wrist a hand's length clear of the arm's fold floor (|UARM - FARM|, where the elbow
-// has folded shut and its two sides meet): the wrist's distance (phi null), or the hand's end's, the hand at phi (radians, + forward)
-// to the forearm, the elbow on fold's side. Nearer than this the hand-landing loop of armReach cannot settle: a hand that turns with
-// the forearm moves the wrist it is solved for round the shoulder faster than the wrist moves, so each step lands on another fold.
-function clearReach(i, phi, fold) {
-  const a = ARM[i].UARM, b = ARM[i].FARM, wrist = Math.abs(a - b) + HAND;
-  if (phi === null) return wrist;
-  const c = Math.hypot(b + HAND * Math.cos(phi), HAND * Math.sin(phi)), psi = Math.atan2(HAND * Math.sin(phi), b + HAND * Math.cos(phi));
-  const turn = (fold === 'back' ? -1 : 1) * Math.acos(clamp((wrist * wrist - a * a - b * b) / (2 * a * b), -1, 1));
-  return Math.sqrt(Math.max(0, a * a + c * c + 2 * a * c * Math.cos(turn + psi)));
-}
-// A hand resting on a leg (a target p in a thigh's or a shin's space; 14 November 2026): nearer arm i's shoulder than clearReach,
-// it rests further down that leg's shin instead, where it is that far. A body whose knee comes up to its shoulder (the grown-up's
-// long shins and forearm on the ground seat's steeper tiers, and as he stands up) puts the knee inside the reach its arm can fold
-// to; the hand slides down the shin, as a hand on a raised knee does, and the elbow stays folded forward. Elsewhere p is unchanged.
-// opt: armReach's (hand, rot, fold); rot as the world angle armReach is given.
-function restOnLeg(J, i, p, space, opt) {
-  const m = /^(?:thigh|shin)([01])$/.exec(space || '');
-  if (!m) return p;
-  const A = J.arm[i], fixed = opt.rot !== null && opt.rot !== undefined;
-  const at = opt.hand && fixed ? sub(p, down(opt.rot, HAND)) : p;
-  const near = clearReach(i, opt.hand && !fixed ? wrapD(angDown(A.wrist, A.hand) - angDown(A.elbow, A.wrist)) * D2R : null, opt.fold);
-  const q = sub(at, A.shoulder), d = len(q);
-  if (!(d < near)) return p;
-  const L = J.leg[+m[1]], u = norm(sub(L.ankle, L.knee)), qu = dot2(q, u);
-  return add(p, mul(u, -qu + Math.sqrt(qu * qu - d * d + near * near)));
-}
 // The face a hand reaches for (15 November 2026): the mouth and the brow (landmarks `mouth`, `brow`) in the head's frame at rest, or
 // null. Every body's head is assumed drawn on the reference's axis (REST_HEAD; no pivot gives it), but a face is not drawn alike on
 // it: the older man's is painted turned down about 18 degrees, so a target in the head's space scaled by the head's size alone put
@@ -1595,7 +1721,7 @@ return {
     FACE, FACE_MAP,
     // A prop held (character.json `holds`), or null; the near arm's hold (holdArm) applies it to a pose; its planted step
     // (holds.plant, units and radians), or null; whether the far arm is still (arms.far)
-    HOLD, PLANT, FAR_STILL,
+    HOLD, PLANT, FAR_STILL, SEAT_FEET,
     // The drawn hands' reach past the wrist (near, far): the fingertips (`hand` above is the palm)
     HAND_TIP },
   // Characters: the art's `character` (characters/<id>/character.json, with the reference's landmarks), or null for the reference
@@ -1605,9 +1731,9 @@ return {
   gaitInfo, setGait, getGait: () => ({ hipX, phase, simT, gaitK: G.k, anchored }), RUN_SETS, gaitCfg: () => gaitCfg(G.set || WALK_SETS[state.walk], BODY[state.body], SPIRIT[state.spirit], slopeShown),
   // The action player's kinematics (clips/FORMAT.md)
   kin: { BONES, CHANNELS, MOVES, fk, decompose, footFromContact, contactOf, legTo, armTo, axes, inFrame, ofFrame, angUp, angDown, wrapD,
-    scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan, propShares, carryPlan, releaseProp,
+    scarf, scarfState, scarfTargets, SCARF, ARM, shoulderLocal, holdArm, holdGap, plantArm, plantPlan, plantSeated, seatTipX,
     // Rig v2
-    BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, clearReach, restOnLeg, bowRoom, BOW_FOLD, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
+    BONE_SPACES: BONE_SPACE_NAMES, boneFrame, boneTurn, armReach, bowRoom, BOW_FOLD, lookAt, eyeAt, gazeOf, headFromChannels, JOINT_LIMITS: RIG_JOINT_LIMITS,
     jointAngle: rigJointAngle,
     // The drawn fingertips of arm i in a pose J: HAND_TIP past the wrist along the hand
     handTip: (J, i) => { const A = J.arm[i]; return add(A.wrist, mul(norm(sub(A.hand, A.wrist)), HAND_TIP[i])); } },
@@ -1810,12 +1936,13 @@ function retargetMap(rig, ref, S, S2) {
     'shoulder1.x': space.chest, 'shoulder1.y': space.chest };
   // A pose of this body as the reference's channels (the inverse of the map), for keepContacts
   const toReference = P => { const out = { ...P }; for (const [c, d] of Object.entries(offset)) out[c] -= d; for (const [c, f] of Object.entries(scale)) out[c] /= f; return out; };
-  return { k, S, S2, space, offset, scale, ref, toReference };
+  return { k, S, S2, space, offset, scale, ref, toReference, seatFeet: C.SEAT_FEET };
 }
 function retargetClip(c, M) {
   const out = JSON.parse(JSON.stringify(c));
   const map = (keys, f, slope) => { for (const key of keys || []) { key.v = f(key.v); if (key.tin !== undefined) key.tin *= slope; if (key.tout !== undefined) key.tout *= slope; } };
   const delta = out.layer.mode === 'additive' && !out.layer.reference;
+  const SEATED = (out.entry && out.entry.posture === 'seated') || (out.exit && out.exit.posture === 'seated');
   for (const [b, chans] of Object.entries(out.bones)) for (const [ch, keys] of Object.entries(chans)) {
     const n = `${b}.${ch}`, d = M.offset[n], f = M.scale[n] !== undefined ? M.scale[n] : 1;
     if (ch === 'rot') { if (!delta && d) map(keys, v => v + d, 1); }
@@ -1825,7 +1952,22 @@ function retargetClip(c, M) {
     const f = M.space[t.space] !== undefined ? M.space[t.space] : M.k;
     map(t.x, v => v * f, f);
     const g = e === 'hip' && t.space !== 'seat' ? M.scale['hip.y'] : f;   // a hip's height above the ground, as hip.y
-    map(t.y, v => v * g, g);
+    if (e === 'hip' && t.space === 'ground') {
+      // A seated hip's height is the pelvis's, not the leg's (see ClipRetarget.clip): the pelvis's ratio when seated (authored 0.5 and
+      // under), the stand's hip ratio standing (1.7 and over), between by ramp
+      const pelvis = M.space.pelvis !== undefined ? M.space.pelvis : g, seated = g > 1.25 * pelvis ? pelvis : g;   // only for a leg over a quarter longer than the pelvis (ClipRetarget.longLeg)
+      const ramp = (x, a, b) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+      map(t.y, v => v * (seated + (g - seated) * ramp(v, 0.5, 1.7)), g);
+    } else map(t.y, v => v * g, g);
+    if (M.seatFeet && (e === 'footFront' || e === 'footBack') && t.space === 'ground' && t.relative !== true && SEATED && t.x) {
+      // (A target relative to the foot's contact is an offset, not a place: it is not moved.)
+      // The feet of a seat on the ground: the body's own distance ahead of its hip, by how far the key is from the stance to the seat
+      // (see ClipRetarget.clip), so a body of long thighs opens its knees
+      const front = e === 'footFront', seated = front ? 0.4 : 0.3, stance = front ? 0.08 : 0.03;
+      const extra = (front ? M.seatFeet.front : M.seatFeet.back) - 0.55 * M.k - seated * M.k;
+      const was = (c.ik[e].x || []);
+      t.x.forEach((key, i) => { key.v += extra * Math.min(1, Math.max(0, (was[i].v - stance) / (seated - stance))); });
+    }
   }
   if (out.stage.seat) for (const key of ['x', 'height', 'depth']) out.stage.seat[key] *= M.k;
   delete out.deform;
@@ -2471,6 +2613,26 @@ function createActionPlayer(ART, WALKS, opts) {
     if (!m.has(key)) { const r = api.evalStatic(c, t, { front }); m.set(key, { J: r.J, root: r.P['root.x'] }); }
     return m.get(key);
   }
+  // The older man's seat (RigSkeleton.SeatCane): from the targets in play, how far the hips are on their seat target (the weight of the
+  // clips' hip targets on the ground), how far the near arm is the clips' (a hand target in the chest's space: the book), and the world x
+  // of the stick's tip: the anchor of the heaviest hip target and the tip's place in the seated pose of sit_ground_idle (per slope)
+  const seatTips = new Map();
+  function seatTipOffset() {
+    if (seatTips.has(slope)) return seatTips.get(slope);
+    const c = clips.sit_ground_idle, v = c ? K.seatTipX(api.evalStatic(c, 0, { front: 0, probe: true }).J) : null;
+    if (v !== null) seatTips.set(slope, v);
+    return v;
+  }
+  function seatOf(list) {
+    let engage = 0, release = 0, best = 0, anchorX = 0;
+    for (const f of list) {
+      if (f.e === 'hip' && f.space === 'ground') { engage += f.w; if (f.w > best) { best = f.w; anchorX = f.anchorX; } }
+      if (f.e === 'hand0' && (f.space === 'chest' || f.space === 'head')) release += f.w;   // the book; the seated yawn's hand at the mouth
+    }
+    if (!(engage > 0)) return null;
+    const offset = seatTipOffset();
+    return offset === null ? null : { engage: Math.min(1, engage), release: Math.min(1, release), tipX: anchorX + offset };
+  }
   // A clip's fade in: from the figure as it is (an additive clip: from the still stand, the reference it adds to)
   function fadeInFor(clip, front) {
     if (!o.gapFades) return clip.fade.in;
@@ -2650,16 +2812,87 @@ function createActionPlayer(ART, WALKS, opts) {
     const rel = s.relative === true, need = rel || CLIP_EFFECTORS_V2[e].capture.some(k => s[k] === undefined);
     if (need && !inst.cap[e]) inst.cap[e] = captureOf(e, s.space, org, P, J, s);
     const v = k => rel ? inst.cap[e][k] + (s[k] !== undefined ? s[k] : 0) : s[k] !== undefined ? s[k] : inst.cap[e][k];
-    return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0, rot: s.rot, reach: s.reach, fold: s.fold, eyes: s.eyes,
-      space: s.space };
+    return { org, x: v('x'), y: v('y'), roll: e.startsWith('foot') ? v('roll') : 0, rot: s.rot, reach: s.reach, fold: s.fold, eyes: s.eyes, space: s.space };
+  }
+  // A hand resting on a leg (14 November 2026, the calm figure's seat; FigureRig's ClipKinematics.resting(onLeg:)): a target on the
+  // thigh or the shin whose arm (reached as reachHand will) would throw its elbow back of straight down by more than MAX_ELBOW_BACK
+  // degrees or fold it sharper than MIN_ELBOW_ANGLE (a knee raised towards the chest, on a long thigh, folds the arm shut and the elbow
+  // out behind the back) is carried round the knee until it lies along the shin, then down the shin: the least carry that holds the
+  // limits, none for a target that already does. Otherwise the strips of the folded limb fan out at the elbow and the shoulder.
+  const MAX_ELBOW_BACK = 56, MIN_ELBOW_ANGLE = 40, MAX_ELBOW_FRONT = 75, RAD = Math.PI / 180;
+  function restingOnLeg(J, i, p, space, tg) {
+    const m = /^(thigh|shin)([01])$/.exec(space || '');
+    if (!m) return p;
+    const leg = J.leg[+m[2]];
+    // Only as the hips come down (as openedHand's share; 17 November 2026, the merge: the recovering stand's hands on its knees, bent
+    // over, were carried round the knee)
+    const sm = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const share = 1 - sm((J.hip.y - groundY(J.hip.x)) / (RT ? RT.k : 1), 0.5, 1.7);
+    if (!(share > 0)) return p;
+    const toShare = q => ({ x: p.x + (q.x - p.x) * share, y: p.y + (q.y - p.y) * share });
+    // How far the arm that reaches pt is inside the limits (degrees; negative: outside): the elbow's angle over its floor and the upper
+    // arm's turn back of straight down under its ceiling. Continuous in the point.
+    const margin = pt => {
+      const T = { ...J, arm: J.arm.map(a => ({ ...a })) };
+      K.armReach(T, i, pt, 1, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
+      const a = T.arm[i], ux = a.shoulder.x - a.elbow.x, uy = a.shoulder.y - a.elbow.y, fx = a.wrist.x - a.elbow.x, fy = a.wrist.y - a.elbow.y;
+      const ex = a.elbow.x - a.shoulder.x, ey = a.elbow.y - a.shoulder.y;
+      const cosElbow = (ux * fx + uy * fy) / Math.max(Math.hypot(ux, uy) * Math.hypot(fx, fy), 1e-9);
+      const angle = Math.acos(Math.max(-1, Math.min(1, cosElbow))) / RAD, back = Math.atan2(-ex, -ey) / RAD;
+      return Math.min(angle - MIN_ELBOW_ANGLE, MAX_ELBOW_BACK - back, back + MAX_ELBOW_FRONT);
+    };
+    if (margin(p) >= 0) return p;
+    const thigh = { x: leg.knee.x - J.hip.x, y: leg.knee.y - J.hip.y }, shin = { x: leg.ankle.x - leg.knee.x, y: leg.ankle.y - leg.knee.y };
+    const tl = Math.hypot(thigh.x, thigh.y), sl = Math.hypot(shin.x, shin.y);
+    if (tl < 1e-9 || sl < 1e-9) return p;
+    const turn = Math.atan2(thigh.x * shin.y - thigh.y * shin.x, thigh.x * shin.x + thigh.y * shin.y) / RAD;
+    const offset = { x: p.x - leg.knee.x, y: p.y - leg.knee.y }, along = { x: shin.x / sl, y: shin.y / sl };
+    const carried = mm => {   // 0..1: round the knee; 1..2: down the shin
+      const ang = turn * Math.min(mm, 1) * RAD, r = { x: offset.x * Math.cos(ang) - offset.y * Math.sin(ang), y: offset.x * Math.sin(ang) + offset.y * Math.cos(ang) };
+      const t = Math.max(mm - 1, 0) * sl;
+      return { x: leg.knee.x + r.x + along.x * t, y: leg.knee.y + r.y + along.y * t };
+    };
+    // The least carry that holds the limits: the first of 60 steps along the way that does, then bisected between it and the step before
+    let low = 0, high = 2, found = false;
+    for (let step = 1; step <= 60; step++) { const mm = step / 30; if (margin(carried(mm)) >= 0) { low = (step - 1) / 30; high = mm; found = true; break; } }
+    if (!found) return toShare(carried(2));
+    for (let n = 0; n < 20; n++) { const mid = 0.5 * (low + high); if (margin(carried(mid)) < 0) low = mid; else high = mid; }
+    return toShare(carried(high));
+  }
+  // A hand below its shoulder keeps its elbow below it too (see ClipKinematics.opened): when the arm that reaches the target would break the
+  // seat's limits, the hand rests further out along the line from the shoulder, the least that holds them, the more so the nearer the hips are
+  // to the ground (0 from 1.7 units of hip height up: every action on the feet is as it was).
+  function openedHand(J, i, p, tg) {
+    const sh = J.arm[i].shoulder, u = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const body = RT ? RT.k : 1;   // the hips' height against the body's leg: the thresholds are the reference's, a body of another size scales them
+    const share = 1 - u((J.hip.y - groundY(J.hip.x)) / body, 0.5, 1.7);
+    if (!(share > 0) || !(p.y < sh.y)) return p;
+    const RAD = Math.PI / 180;
+    const margin = pt => {
+      const T = { ...J, arm: J.arm.map(a => ({ ...a })) };
+      K.armReach(T, i, pt, 1, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
+      const a = T.arm[i], ux = a.shoulder.x - a.elbow.x, uy = a.shoulder.y - a.elbow.y, fx = a.wrist.x - a.elbow.x, fy = a.wrist.y - a.elbow.y;
+      const ex = a.elbow.x - a.shoulder.x, ey = a.elbow.y - a.shoulder.y;
+      const cosElbow = (ux * fx + uy * fy) / Math.max(Math.hypot(ux, uy) * Math.hypot(fx, fy), 1e-9);
+      const angle = Math.acos(Math.max(-1, Math.min(1, cosElbow))) / RAD, back = Math.atan2(-ex, -ey) / RAD;
+      return Math.min(angle - MIN_ELBOW_ANGLE, MAX_ELBOW_BACK - back, back + MAX_ELBOW_FRONT);
+    };
+    if (margin(p) >= 0) return p;
+    const lx = p.x - sh.x, ly = p.y - sh.y, len = Math.hypot(lx, ly), reachLen = K.ARM[i].UARM + K.ARM[i].FARM;
+    if (len < 1e-9) return p;
+    const most = Math.max(1, reachLen / len), pushed = m => ({ x: sh.x + lx * m, y: sh.y + ly * m });
+    const mix = (q) => ({ x: p.x + (q.x - p.x) * share, y: p.y + (q.y - p.y) * share });
+    let low = 1, high = most, found = false;
+    for (let step = 1; step <= 30; step++) { const m = 1 + (most - 1) * step / 30; if (margin(pushed(m)) >= 0) { low = 1 + (most - 1) * (step - 1) / 30; high = m; found = true; break; } }
+    if (!found) return mix(pushed(most));
+    for (let n = 0; n < 20; n++) { const mid = 0.5 * (low + high); if (margin(pushed(mid)) < 0) low = mid; else high = mid; }
+    return mix(pushed(high));
   }
   // A hand towards its target: version 1's wrist IK, or (version 2) with the hand's angle set or its end landing on the target
-  // (a hand on a leg its arm cannot fold to rests further down the shin: K.restOnLeg)
   function reachHand(J, e, tg, w) {
-    const i = +e[4], opt = { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold };
-    const p = K.restOnLeg(J, i, toWorld(tg.org, tg.x, tg.y), tg.space, opt);
+    const i = +e[4], p = openedHand(J, i, restingOnLeg(J, i, toWorld(tg.org, tg.x, tg.y), tg.space, tg), tg);
     if (tg.rot === undefined && tg.reach !== 'hand') K.armTo(J, i, p, w, o.armSoft, tg.fold);
-    else K.armReach(J, i, p, w, o.armSoft, opt);
+    else K.armReach(J, i, p, w, o.armSoft, { hand: tg.reach === 'hand', rot: tg.rot === undefined ? null : tg.rot + (tg.org.turn || 0), fold: tg.fold });
   }
 
   // ---------- Automatic secondary motion ----------
@@ -2747,7 +2980,18 @@ function createActionPlayer(ART, WALKS, opts) {
     let order = null, deform = null;
     for (const tr of CLIP_TRACKS) {
       const below = { ...P };
-      for (const inst of tracks[tr]) {
+      // A clip's look-at leaves with the clip (the hand-over, 14 November 2026): the instances above an override clip, crossfading in over it,
+      // take its look's weight by how far they are in (an old hold keeps weight 1 under the entering clip, and its look would drop in one step
+      // when it ends: the reader's head jumped 82 px as he rose). `lookShare`: the product of (1 - weight) over the override instances above.
+      const lookShare = []; { let run = 1; for (let k = tracks[tr].length - 1; k >= 0; k--) { lookShare[k] = run; if (tracks[tr][k].clip.layer.mode !== 'additive') run *= 1 - weightOf(tracks[tr][k]); } }
+      // And the body track's look gives way to an override gesture that turns the head, by its weight and its mask's share of the head
+      // (17 November 2026, the merge: the reading hold's look held the head down through the seated yawn, the arm folding shut)
+      if (tr === 'body') {
+        let g = 1;
+        for (const inst of tracks.gesture) if (inst.clip.layer.mode !== 'additive') g *= 1 - weightOf(inst) * (inst.clip.layer.mask.head || 0);
+        for (let k = 0; k < lookShare.length; k++) lookShare[k] *= g;
+      }
+      for (const [ki, inst] of tracks[tr].entries()) {
         const w = weightOf(inst);
         const smp = sampleClip(inst.clip, inst.t, o.c2Weights, inst.wrapped), mask = inst.clip.layer.mask, ref = inst.ref;
         if ('root.x' in smp.ch && !ref) smp.ch['root.x'] += inst.anchorX;
@@ -2761,7 +3005,7 @@ function createActionPlayer(ART, WALKS, opts) {
           for (const c of K.CHANNELS) P[c] = lerp(P[c], full[c], w);
           for (const [b, m] of Object.entries(mask)) own[b] = 1 - (1 - (own[b] || 0)) * (1 - w * m);
         }
-        for (const [e, s] of Object.entries(smp.ik)) effs.push({ e, s, inst, w: s.weight * w });
+        for (const [e, s] of Object.entries(smp.ik)) effs.push({ e, s, inst, w: s.weight * w * (e === 'look' ? lookShare[ki] : 1) });
         // (each target's weight at its highest so far: coverTargets tells a target letting go from one taking hold)
         inst.peak = inst.peak || {};
         for (const [e, s] of Object.entries(smp.ik)) inst.peak[e] = Math.max(inst.peak[e] || 0, s.weight);
@@ -2861,14 +3105,12 @@ function createActionPlayer(ART, WALKS, opts) {
     });
     // A body holding a prop (character.json `holds`): the near arm on it, whatever the walk and the clips did, its hand as drawn;
     // a planted prop where the locomotion puts its tip (plantNow)
-    // The prop put down while the figure sits on the ground (propShares): the hand lifts it off its spot and lets go, the near arm
-    // and hand the clips' again; the prop carried on to where it is laid behind the hips (carryPlan), and taken up the same way
     if (HELD) {
-      const free = { ...J.arm[0] }, shares = K.propShares(J), plan = plantNow(L.walkW, P['root.x'], own.root || 0);
-      const carried = shares.cane > 0 && plan ? K.carryPlan(plan, P['root.x'], shares.cane) : null;
-      K.plantArm(J, carried || plan, L.walkW);
-      K.releaseProp(J, free, shares, carried);
-      if (shares.hand < 0.5) delete swaps.hand_near;
+      // down on the ground the stick leans on his near shoulder, its tip set once and kept (K.plantSeated); the near arm is the clips'
+      // there when they bring that hand to the chest (the book)
+      const seat = seatOf(effs.map(f => ({ e: f.e, space: f.s.space, w: f.w, anchorX: f.inst.anchorX })));
+      K.plantSeated(J, plantNow(L.walkW, P['root.x'], own.root || 0), seat, L.walkW);
+      if (!(seat && seat.release >= 0.5)) delete swaps.hand_near;
     }
     // Swaps in this art set's names (SWAP_ALIASES); then the blink unless a clip shows its own eyes; then the look's eyes (v2)
     const sw = swapsFor(swaps, SET), bl = blinkState();
@@ -2927,7 +3169,7 @@ function createActionPlayer(ART, WALKS, opts) {
     FT.prev = cur;
     J.hairRot = o.secondary ? FT.hair.x * S.hair.mix : 0;
     J.tuftRot = o.secondary ? [FT.tuft[0].x * S.tuft0.mix, FT.tuft[1].x * S.tuft1.mix] : [0, 0];
-    K.scarf(J, J.chestF, DT, o.secondary, S2, time, S.scarf, null, o.breeze > 0 && o.secondary ? breezeScarf(time, breezePhase, o.breeze) : null);
+    K.scarf(J, J.chestF, DT, o.secondary, S2, time, S.scarf, null, o.breeze > 0 && o.secondary ? breezeScarf(time, breezePhase, o.breeze) : null, true);
   }
 
   let frame = null;
@@ -3080,17 +3322,14 @@ function createActionPlayer(ART, WALKS, opts) {
           if (early) return early;
         }
         if (upto) return { cap: null };
-        let laid = 0;
+        let seat = null;
         if (HELD) {
-          const free = { ...J.arm[0] }, shares = K.propShares(J), plan = PLANTED ? K.plantPlan(false, lerp(0, P['root.x'], ownMask.root || 0), 0, 0) : null;
-          const carried = shares.cane > 0 && plan ? K.carryPlan(plan, P['root.x'], shares.cane) : null;
-          K.plantArm(J, carried || plan, 0);
-          K.releaseProp(J, free, shares, carried);
-          laid = shares.hand;
+          if (!st.probe && PLANTED) seat = seatOf(Object.entries(smp.ik).map(([e, v]) => ({ e, space: v.space, w: v.weight, anchorX: 0 })));
+          K.plantSeated(J, PLANTED ? K.plantPlan(false, lerp(0, P['root.x'], ownMask.root || 0), 0, 0) : null, seat, 0);
         }
         K.scarf(J, J.chestF, 0, false, K.scarfState(), 0, springBase.scarf);
         const raw = {};
-        for (const [part, v] of Object.entries(smp.swaps)) if (v !== null && !(HELD && laid < 0.5 && part === 'hand_near')) raw[part] = v;
+        for (const [part, v] of Object.entries(smp.swaps)) if (v !== null && !(HELD && !(seat && seat.release >= 0.5) && part === 'hand_near')) raw[part] = v;
         const swaps = swapsFor(raw, SET);
         if (SET === 'v2' && look && look.eye && !('eye' in swaps)) swaps.eye = look.eye;
         const res = { P, J, swaps, order: smp.order, look };

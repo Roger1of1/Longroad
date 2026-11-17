@@ -42,20 +42,25 @@ the packs, made from beat sheets kept in [`docs/specs/ui-mocks/actions/state-cli
 (`bounce_toes`'s feet are added by `bounce_toes.feet.js` there: the compiler keys no foot roll); their measures are in
 `Tests/FigureRigTests/StateClipsTests.swift`.
 
+**Product v3's clips on the same line (17 November 2026,** the merge of `claude/product-v3` into the work branch): the rows below
+take its re-keyed `look_around`, `shift_weight`, `read_glance_up`, `nod`, `seat_deep_breath` and the re-choreographed ground seat
+(`sit_ground_down`, `sit_ground_up`) as it left them, and keep the pruning's status: `look_around` and `nod` stay retired (bundled,
+in no table) and the packs play the other three with the new keys. No clip was re-keyed in the merge (the tuning log, 17 November).
+
 Quality is an honest rating on the contact sheets (good: reads at a glance and moves naturally; fair: reads, but limited by the side
 view or by stand-in art). Times are seconds into the clip. Mask "upper body" = hip, pelvis, chest, neck, head, both shoulders and arms.
 
 | Clip | 中文 | Suggested use | Length | Track / mode / mask | Posture in → out | Quality | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle_breathe` | 站着呼吸 | Idle on Home | 6.4 s loop | body / override / upper body | stand → stand | good (subtle by design) | draft |
-| `nod` | 点头 | Acknowledging a finished task or a confirmed setting | 1.2 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good | retired (14 November 2026, action pruning); was: draft |
+| `nod` | 点头 | A pick of Home's reading figure (14 November 2026, keyed afresh: the look-at's target dips twice, since the reading hold's look-at cancels a keyed head) | 1.6 s | gesture / additive (`reference: start`) / chest, and a look-at in the far hand's space | any | good over `read_ground_idle` | retired (14 November 2026, action pruning; keyed afresh the same day on `claude/product-v3`, still bundled for the goldens and the previews); was: draft |
 | `shrug` | 耸肩 | Not enough data yet; "who knows" | 1.8 s | gesture / override / upper body (chest 0.6), no hip | any | fair (a side view hides the raised shoulders) | retired (14 November 2026, action pruning); was: Roger's pick (`shrug_soft_keys`, 4 November 2026) |
 | `wave` | 挥手 | Greeting when the app opens | 3.0 s | gesture / override / near arm, chest 0.5, neck and head 0.6 | any | good | retired (14 November 2026, action pruning); was: Roger's pick (`wave_calm`, with `overlap: 1`, 4 November 2026) |
 | `wipe_sweat` | 擦汗 | After a climb or a workout; a hot day | 3.1 s | gesture / override / far arm, chest 0.6, neck, head | any | good (the back of the far wrist across the brow, the elbow folded forward under it, since 15 November 2026: before, the arm went straight up over the head with the elbow turning over, a wave on the grown-up's long far arm) | Roger's pick (`wipe_sweat_calm_hands`, 10 November 2026; before it `wipe_sweat_slow_reach`, 4 November); its arm's path fixed 15 November 2026, not yet seen by Roger |
 | `yawn` | 打哈欠 | Evening, time to sleep | 4.7 s | gesture / override / both arms, chest 0.8, neck, head | any | good (the far hand comes up elbow first and covers the mouth below the eyes, since 15 November 2026: before, it swung out at arm's length at shoulder height and covered the grown-up's eye) | Roger's pick (`yawn_calm_hands`, 10 November 2026); its arm's path fixed 15 November 2026, not yet seen by Roger |
 | `look_up_sky` | 抬头看天 | Weather changes; a clear day | 3.8 s | body / override / upper body | stand → stand | good | retired (14 November 2026, action pruning); was: draft |
 | `shade_eyes` | 手搭凉棚 | Looking ahead: the road, the week to come (the app icon's pose) | 4.3 s | body / override / upper body | stand → stand | fair (the hand is a stand-in) | retired (14 November 2026, action pruning); was: Roger's pick (`shade_eyes_calm_hands`, 10 November 2026) |
-| `look_around` | 左右张望 | Stopping on the way to look at the view | 4.6 s | body / override / upper body | stand → stand | fair (pitch and shoulders only) | retired (14 November 2026, action pruning); was: draft |
+| `look_around` | 抬头远望 | A pick of Home's standing figure (14 November 2026, keyed afresh): a look up and away, the eyes first, then the head, the neck and the chest; hips and feet stay | 3.2 s | body / additive (`reference: start`) / chest, neck, head, shoulders, arms | stand → stand | good (picks_phase3.js) | retired (14 November 2026, action pruning; keyed afresh the same day on `claude/product-v3`, still bundled for the goldens and the previews); was: draft |
 | `deep_breath` | 深呼吸 | The end of a focus session; calming down | 6.0 s | body / override / upper body | stand → stand | good | draft |
 | `hands_on_knees` | 弯腰扶膝喘气 | After a steep climb or hard exercise | 4.5 s, inner loop 0.9-3.1 s | body / override / upper body | stand → stand | good (the near hand's knee target comes in over four frames: a 31 PSD px change of step, over the calm-hands limit) | draft; held in the goldens' cyclic-loop sequence and the lab; the packs play `hands_on_knees_once` |
 | `hands_on_knees_once` | 弯腰扶膝喘两口气 | Home's recovering stand, drawn by weight with the brow wipe and the deep breath (the child, the no-level young figure and the grown-up; not the older man, whose near hand holds the cane) | 4.5 s | body / override / upper body; each palm a target in its thigh's space (`reach: hand`), sliding down to just above the knee and back up | stand → stand | good on the reference and the grown-up on all four slope tiers (the near palm on its knee, the feet planted, no elbow turned over, at most 12 PSD px change of step); the reference's far arm, drawn foreshortened, stops short of its knee, straight, behind the coat (the lint's "hand 1's target is at full reach") | new (15 November 2026, lane E3 of the action pruning), not yet seen by Roger |
@@ -63,18 +68,18 @@ view or by stand-in art). Times are seconds into the clip. Mask "upper body" = h
 | `crouch_tie_shoe` | 蹲下系鞋带 | Before setting off; rested enough | 5.6 s | body / override / upper body | stand → stand | fair (the squat's silhouette is heavy) | retired (14 November 2026, action pruning); was: draft |
 | `pick_up` | 弯腰捡东西 | A small find: a little achievement of the day | 3.8 s | body / override / upper body | stand → stand | good (the object is not drawn) | retired (14 November 2026, action pruning); was: Roger's pick (`pick_up_slow_reach`, 4 November 2026) |
 | `sit_look_around` | 坐着张望 | Now and then while sitting | 4.4 s | body / override / upper body | seated → seated, then `sit_idle` | fair | retired (14 November 2026, action pruning); was: draft |
-| `shift_weight` | 换重心 | Idle on Home, in turn with `idle_breathe` | 5.4 s | body / additive (`reference: stand`) / upper body; both feet by stance, relative (rolls only) | stand → stand | fair (subtle by design: 17 px of hip travel and a heel that peels) | draft |
+| `shift_weight` | 换重心 | Idle on Home, in turn with `idle_breathe` | 5.0 s | body / additive (`reference: start`) / hip, pelvis, chest, neck, head, shoulders, arms; the front foot's roll, relative (14 November 2026, keyed afresh: the weight goes over the back leg, the front knee unlocks, the heel lifts) | stand → stand | good (picks_phase3.js) | in Release (the packs' standing tables, 14 November 2026), not yet seen by Roger |
 | `kick_stone` | 踢石子 | Stopping on the way; idling | 2.7 s | body / override / upper body; the back foot (`footBack`, relative) | stand → stand | fair (reads as a kick; when the far foot kicks it is half hidden behind the near leg, and the stone is not drawn) | retired (14 November 2026, action pruning); was: Roger's pick (`kick_stone_soft_keys`, 4 November 2026) |
 | `step_forward` | 上前一步 | Moving closer to look at something; called back | 2.2 s | body / override / root and upper body; `footBack` steps 0.8, `footFront` follows 0.2 | stand → stand (the stand 0.5 ahead, the other foot in front) | good | retired (14 November 2026, action pruning); was: draft |
 | `step_back` | 退一步 | Making room; stepping back to take in the view; a small start | 2.4 s | body / override / root and upper body; `footFront` steps 0.8 back, `footBack` follows 0.2 | stand → stand (the stand 0.5 behind, the other foot in front) | good | retired (14 November 2026, action pruning); was: draft |
 | `sit_stretch_legs` | 坐着伸腿 | Now and then while sitting; after a long walk | 4.6 s | body / override / upper body; both feet by stance, relative | seated → seated, then `sit_idle` | fair (the two legs end side by side and read as one; the hands only rest near the thighs) | retired (14 November 2026, action pruning); was: Roger's pick (`sit_stretch_legs_eye_half`, 4 November 2026) |
 | `sit_down` → `sit_idle` → `stand_up` | 坐下 · 坐着歇一会儿 · 站起来 | Rest; short sleep | 1.4 s, 3.2 s loop, 1.4 s | body / override / upper body | stand → seated → seated → stand | round 1 prototype | retired (14 November 2026, action pruning); was: prototype |
-| `sit_ground_down` → `sit_ground_idle` → `sit_ground_up` | 坐到地上 · 坐在地上歇一会儿 · 从地上站起来 | Home's resting posture (in Release since 9 November 2026: the hillside is the seat) | 3.3 s, 10 s cyclic loop, 3.3 s | body / override / upper body; the hips a target on the ground at their own x, both feet by stance in ground space, the hands over the knees in the thighs' spaces (the near hand in ground space while sitting down and standing up: on the ground behind the hips, then beside the thigh to push) | stand → seated → seated → stand | good on all four slope tiers (contacts and transitions measured; [the notes](../../../docs/research/2026-11-09-sit-ground.md)) | in Release (resting) |
+| `sit_ground_down` → `sit_ground_idle` → `sit_ground_up` | 坐到地上 · 坐在地上歇一会儿 · 从地上站起来 | Home's resting posture (in Release since 9 November 2026: the hillside is the seat) | 3.8 s, 10 s cyclic loop, 2.55 s (re-choreographed 14 November 2026, [choreo sheets](choreo/)) | body / override / upper body; the hips a target on the ground at their own x, both feet by stance in ground space, the hands over the knees in the thighs' spaces (the near hand in ground space while sitting down and standing up: on the ground behind the hips, then beside the thigh to push) | stand → seated → seated → stand | good on all four slope tiers (contacts and transitions measured; [the notes](../../../docs/research/2026-11-09-sit-ground.md)) | in Release (resting) |
 | `read_ground_idle` | 坐在地上看书 | Home's reading posture: the book (SceneRendering's) in the far hand | 1.3 s lead-in + 12 s cyclic loop | body / override / upper body; both hands targets in the chest's space | seated → seated, then `sit_ground_up` | good (the book is small: it is the drawn reading pose's) | in Release (reading) |
 | `seat_look_up` | 坐着抬头看天 | A pick of Home's resting figure, seated on the ground: `look_up_sky`'s head, neck and chest alone | 3.7 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over the ground seat on all four slope tiers (the hips, the feet and the hands stay; no joint's step changes by more than 1 PSD px a frame) | retired (14 November 2026, action pruning); was: in Release (resting's table, 10 November 2026), not yet seen by Roger |
 | `seat_look_around` | 坐着张望 | A pick of Home's resting figure: `look_around`'s head, neck and chest alone, without its rise onto the toes | 4.4 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over the ground seat (as above; 3 PSD px a frame at the most); a side view cannot turn the head, the looking is pitch and lean | retired (14 November 2026, action pruning); was: in Release (resting's table, 10 November 2026), not yet seen by Roger |
-| `seat_deep_breath` | 坐着深呼吸 | A pick of Home's resting and reading figures: `deep_breath`'s head, neck and chest alone, without its arms | 6.1 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over the ground seat and over the book (as above; under 1 PSD px a frame) | in Release (resting's and reading's tables, 10 November 2026), not yet seen by Roger |
-| `read_glance_up` | 看书时抬头看一眼 | A pick of Home's reading figure: the bowed head comes up to level, looks out over the book and goes back to the page | 3.3 s | gesture / additive (`reference: stand`) / chest, neck, head | any | good over `read_ground_idle` (the book stays where the far hand holds it); over the stand it reads as a look up | in Release (reading's table, 10 November 2026), not yet seen by Roger |
+| `seat_deep_breath` | 坐着深呼吸 | A pick of Home's resting and reading figures: `deep_breath`'s head, neck and chest alone, without its arms | 6.0 s | gesture / additive (`reference: start`) / chest, neck, head, shoulders; both hands pinned in the world at 0.65 over the book (14 November 2026, keyed afresh: a small breath, 4.5 degrees and 0.04 of shoulder) | any | good over the ground seat and over the book | in Release (the packs' seated tables, 14 November 2026; before, resting's and reading's tables, 10 November 2026), not yet seen by Roger |
+| `read_glance_up` | 看书时抬头看一眼 | A pick of Home's reading figure: the bowed head comes up to level, looks out over the book and goes back to the page | 3.4 s | gesture / additive (`reference: start`) / chest, and a second look-at in chest space weighed in and out (14 November 2026, keyed afresh: the eyes lift first, the head follows, the chest after) | any | good over `read_ground_idle` (the book stays where the far hand holds it) | in Release (the packs' reading tables, 14 November 2026; before, reading's table, 10 November 2026), not yet seen by Roger |
 | `scratch_head` | 挠头 | Puzzled: odd data | 3.2 s | gesture / override / chest, neck, head, far arm | stand | the far hand on the crown, its arm behind the head (31 October 2026: the near arm read as a reversed joint) | retired (14 November 2026, action pruning); was: Roger's pick (`scratch_head_calm_hands`, 10 November 2026; before it `scratch_head_calm`, 4 November) |
 | `stretch` | 伸懒腰 | Morning; after sitting long | 3.6 s | body / override / upper body | stand | round 1 prototype | Roger's pick (`stretch_calm_hands`, 10 November 2026; before it `stretch_calm`, 4 November; Release's focus-end stretch is the frozen version 1) |
 | `hand_on_back` | 扶腰 | The grown-up's (middle) standing pick and his tired stop: a working-age back that has been on its feet | 3.7 s | gesture / override / near arm, chest 0.5, neck and head 0.6; the palm a target in the pelvis's space | any | fair (reads as a hand on the lower back; a side view cannot foreshorten the arm, so the elbow sticks out behind at the shoulder blades, half under his scarf, and the arch is small) | new (14 November 2026, action pruning), not yet seen by Roger |
@@ -173,16 +178,25 @@ between parts; "past" is an overshoot that settles.
   side by side), heels down, while the body leans back and the hands slide along the thighs (`sit_legs_out`-like) → 1.5-2.0 the
   ankles flex, toes pulled back, with a small tremble, the eyes closed and a sigh in the shoulders → 3.4 the feet lift and come back
   to where they were as the body comes forward → 4.6 `sit_idle`'s first frame (it chains there).
-- **`sit_ground_down`** (9 November 2026; no seat: the ground is the seat, so it sits on any slope): 0.2-0.75 the back foot steps
-  up beside the front one (a small push-off, the stance knee giving a little) → 0.9-1.9 the knees give and the hips go down a little
-  back, the chest leaning forward over the feet (pelvis 30°), the arms forward for balance (`squat`-like) → 1.9-2.4 the hips go back
-  and down behind the heels, the back straightening and leaning a little back while the near hand reaches down to the ground behind
-  them (a palm target turned back, the drawn fingers on the ground) → 2.47 the hand touches, 2.57 the hips land (the hip 0.31 units
-  above the ground at its own x: the hip target is in ground space) → 2.5-3.0 the feet slide forward on a small lift into the
-  knees-up seat (front 0.40, back 0.30 ahead of where the stand's root was) → 2.6-3.2 the near hand leaves the ground and comes up
-  over the thigh to its knee by its own target (ground space, so it is there before the rest fades in), the far hand to its knee:
-  `sit_ground_idle`'s first frame. The far hand never touches the ground (it carries the book when the figure sits down to read).
-  The near hand's angle on the ground is in its channel, not a `rot` on its target (see the override chain below).
+- **`sit_ground_down`** (9 November 2026; re-choreographed 14 November 2026 from `choreo/sit_ground_down.choreo.json`, which holds
+  the beats and every key: `node tools/choreo.js choreo/sit_ground_down.choreo.json --out sit_ground_down.json`; no seat: the ground
+  is the seat, so it sits on any slope; Roger: the pose cuts through the model, the action is far too stiff). The clip starts as
+  soon as the stride has stopped on a planted foot, and holds the beat in itself: 0-0.5 the weight arrives (the hips dip 0.05 and
+  recover, the near arm swings on a few frames after them, the far arm later still) → 0.3-0.95 the head goes down to the ground
+  beside the feet (the anticipation: it says what comes), a breath out drops the shoulders, the back foot steps up beside the front
+  one → 0.95-1.15 a small lean, the arms a little back → 1.15-2.0 the knees give and the hips go back and down together while the
+  chest leans forward only as far as balance needs (pelvis 20 + chest 13 = 33 degrees over the vertical at the deepest, the old one
+  45: the spine curves, the head is held back up so the face reads), the arms forward for balance, the far hand coming to the far
+  knee → 2.0-2.6 the near arm swings back and down (the arm only reaches the ground once the hips are within about 0.4 of it, so the
+  hand lands here, 0.3 s before the hips do, and takes weight while they sink) and the hips go down onto the ground (the hip 0.31
+  units above it at its own x: the hip target is in ground space) → 2.6 the hips land with a give (the chest folds 3 degrees and
+  recovers), 2.85 the head nods a beat later, the feet slide out on a small lift into the knees-up seat (front 0.40, back 0.30
+  ahead of where the stand's root was) → 3.0-3.7 the back leans to its resting line, the near hand leaves the ground for its knee
+  (ground space, so it is there before the rest fades in), the far hand reaches its own 0.3 s later (never together), one deeper
+  breath with the eyes half closing and opening: `sit_ground_idle`'s first frame. The far hand never touches the ground (it carries
+  the book when the figure sits down to read). The near hand's angle on the ground is in its channel, not a `rot` on its target
+  (see the override chain below). Old (frozen as `docs/specs/ui-mocks/actions/tuning-examples/sources/sit_ground_down.before-2026-11-14.json`):
+  3.3 s after a dead beat of 0.8 s, the hips landing at 2.6 s.
 - **`sit_ground_idle`** (a cyclic 10 s loop; the hips, feet and hands as targets; the wrists over the knees and the hands hanging
   in front of them, thigh space (−0.10, 1.15) and (−0.15, 1.16): on top of the knees the arms folded up behind the back on 18°,
   where the knees rise towards the shoulders): 0-2.5 the gaze drifts out and up to the sky
@@ -198,14 +212,21 @@ between parts; "past" is an overshoot that settles.
   chest's space, so the book and the page turn sit the same against the body on every slope (the knees come up towards them on an
   upward slope; in the near thigh's space, the page turn missed the book on 18°). The book's angle comes from the far hand's own
   channel (no `rot` on its target), so `sit_ground_up` takes the far hand over without a jump.
-- **`sit_ground_up`** (both hands start where the seat holds them, at weight 1): 0.13-0.73 the feet draw back towards the hips, the
-  back leans forward and the hips rock forward on the ground until the weight is over the feet; the far hand lets go of its knee
-  (0.4-0.87) and the arm hangs forward for balance, the near hand goes down beside the thigh to the ground (0.17-0.67, a ground-space
-  target, the palm turned forward) → 0.67-1.07 it pushes, 1.2 the hips leave the ground → 1.07-1.4 the hand lifts off the ground,
-  1.4-1.87 it lets go, the arm forward and bent → 1.7-2.5 the figure rises out of the squat as the legs straighten → 2.4-2.8 the back foot
-  steps back to the stand's place (front 0.08, back 0.22 behind the hip), so the stand takes over with its feet where they are.
-  (Kept on the knees through the lean, the hands folded the arms with the elbows up behind the back, the far sleeve's hidden top
-  showing over the coat; on 18° the near arm folded too.)
+- **`sit_ground_up`** (both hands start where the seat holds them, at weight 1; re-choreographed 14 November 2026 from
+  `choreo/sit_ground_up.choreo.json`; Roger: far too stiff, the old rise took 5 to 6 s to the first step): 0-0.4 look ahead (the
+  head comes up, the gaze goes to the path, a breath in lifts the shoulders) → 0.18-0.84 the feet draw back under the knees (the
+  anticipation), the near hand goes down to the ground beside the hip and takes the weight early (a ground-space target, the palm
+  turned forward; on the ground at 0.62 s, 0.5 s before the hips leave), the chest leans and the hips rock forward (32 degrees over
+  the vertical at the most; the old rise leaned 45), the far hand lets go of its knee a little after the near one has gone down
+  → 0.88-1.1 the load (the hips sink a hair) → 1.1-1.85 the push: the hips rise first, the pelvis comes up and the chest follows
+  0.1 s later, the head last; the near hand lifts as the legs straighten (the shoulder is out of the arm's reach by then) and swings
+  forward, the far arm hangs forward for balance and settles after it; the back foot steps back to the stand's place (front 0.08,
+  back 0.22 behind the hip) as the legs straighten → 1.85-2.55 the balance: the hips pass the stand's height by a hair and settle,
+  the head lifts and sways, the arms hang on after the body; the stand (and the first step, after `FigureActionStage.stepOffBeat`
+  of 0.25 s) takes over with its feet where they are. 2.55 s (was 3.3 s, then a dead beat of 0.8 s before the step: seat to the
+  walk about 4.2 s on the gentle slope for the child, was 5.3 s). (Kept on the knees through the lean, the hands folded the arms
+  with the elbows up behind the back, the far sleeve's hidden top showing over the coat; on 18° the near arm folded too.) The old
+  rise is frozen as `docs/specs/ui-mocks/actions/tuning-examples/sources/sit_ground_up.before-2026-11-14.json`.
 - **`sit_down` / `sit_idle` / `stand_up`, `scratch_head`, `stretch`** (round 1): `sit` is `sit_idle` at 0.4 s, `hand_head` is
   `scratch_head` at 1.0 s, `arms_up` is `stretch` at 1.4 s; their beats are in each file's `note` and in the
   [lab README](../README.md#actions-28-october-2026).

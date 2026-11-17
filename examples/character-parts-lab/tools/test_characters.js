@@ -201,10 +201,10 @@ test('a body holding a prop that steps (holds.plant): the tip planted where it l
     for (let k = 0; k < 240 && p.busy(); k++) {
       const F = p.update(1 / 30), tip = F.J.held.tip;
       assert(over(tip) > -1e-6, `${name}: the tip under the ground at step ${k}`);
-      // While the hips are up the hand holds the cane as drawn and, in the clips that stay on their feet, keeps it planted. (Since
-      // 15 November 2026, lane E1's hand-over by the hips' height, propShares: as the hips sink below 2.05 units the hand lifts the
-      // cane off its spot and lets go of it, the hand the clip's again; the stone seat's `sit_down` and the crouches, on no table,
-      // stop it part of the way, lifted: progress.md, lane E1. Its tip never under the ground holds throughout.)
+      // While the hips are up the hand holds the cane as drawn and, in the clips that stay on their feet, keeps it planted. (Lower
+      // down the stick is the seat's: since the merge of claude/product-v3, 17 November 2026, plantSeated leans it on the near
+      // shoulder with its tip pinned once the clips' hip target is on the ground, and lane E1's hand-over by the hips' height,
+      // which this check was loosened for on 15 November, is gone. Its tip never under the ground holds throughout.)
       const hipsUp = F.J.hip.y - p.rig.groundY(F.J.hip.x) >= 2.05;
       if (hipsUp) assert(!('hand_near' in F.swaps), `${name}: the held hand swapped`);
       if (hipsUp && ['sit_down', 'crouch_tie_shoe', 'pick_up', 'look_around', 'shift_weight'].includes(name)) {

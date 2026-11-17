@@ -20,6 +20,26 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-11-17 · the merge of `claude/product-v3` into the work branch · no clip re-keyed; the pruning's picks over product v3's body
+
+- Status: on the work branch (Roger, 17 November 2026: one line for a TestFlight build with everything). No clip file changed in
+  the merge: each side's clips are as that side left them (product v3's `look_around`, `shift_weight`, `read_glance_up`, `nod`,
+  `seat_deep_breath`, `read_ground_idle`, `sit_ground_down`, `sit_ground_up`; the pruning's six clips, `hands_on_knees_once`, the
+  re-keyed `yawn` and `wipe_sweat`). `look_around` and `nod` are in no table (the pruning retired them); the packs play
+  `shift_weight`, `read_glance_up` and `seat_deep_breath` with product v3's keys.
+- What moved under the clips (rig rules, not keys): over product v3's seat, look-at and stick, four of the pruning's picks went
+  wrong and were fixed in the rig: the seated yawn over the book (the reading hold's look held the head down and the grown-up's
+  arm folded shut: the body track's look now gives way to an override gesture that turns the head), the older man's seated yawn
+  (his hand stayed on the stick: `SeatCane.release` counts the head's space too), the older man's doze (his hand jumped 31 px off
+  the shaft: the come-off is gradual, `SEAT_HAND_OFF`) and the recovering stand's hands on the knees (product v3's hand-on-leg
+  rule carried the palms round the knees: it applies as the hips come down only). Measured in the lab after the fixes: the seated
+  yawn over the book on the grown-up the near hand 14 PSD px a frame, a kick 3, the elbow at most 151° (as before the merge); the
+  doze on the older man on 18° 5.5 px; `hands_on_knees_once` on the grown-up 12, 20 and 9 px (as before the merge).
+- Judgement: the picks read as they did on the work branch; product v3's lowering and rise are what Roger last saw on its
+  branch (its films in `docs/specs/ui-mocks/figure-natural/`).
+- Roger: not yet.
+- Media: none new (the Mac round's screenshots and the next review films).
+
 ## 2026-11-15 · `yawn`, `wipe_sweat` · the hands to the face (lane E2 of the action pruning; lane D's review media)
 
 - Status: adopted as a fault fix (the main session's lane brief); not yet seen by Roger. The previous files are
@@ -105,6 +125,99 @@ Each entry:
   `shoulder_roll` reads as a neck stretch, the roll itself barely shows from the side.
 - Roger: not yet.
 - Media: lane A's review media (contact sheets and MP4s at Home's size on each body).
+
+## 2026-11-14 (round 3) · `look_around`, `shift_weight`, `read_glance_up`, `nod`, `seat_deep_breath`, `read_ground_idle` · the picks keyed afresh, the reader's gaze on her book
+
+- Status: shown to the lead on `claude/v3-figure-picks` (child, grown-up and older man; films in the lead's scratchpad). Roger, 14 November
+  2026, after seeing round 2: "现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做", "目前这个还是像木偶一样". The phase 2 clips
+  (scaled and shifted old keys) are frozen as `*.before-2026-11-14b.json` beside the lab's tuning examples; the new ones are written by
+  `tools/picks_phase3.js`, whose tables are the beat sheets (one row per beat per channel, kept with the clips; byte-for-byte rebuildable).
+- Read as: few gestures, each motivated and alive: the eyes lead, the head follows two or three frames later, the chest after the head and
+  less, the hands and arms hang and trail, nothing moves as one board, nothing is frozen. Side view: the head only pitches and a weight shift
+  shows in the legs.
+- `look_around` (3.2 s, track `body`, override, defined from the stand as its predecessor was: hip, pelvis and both planted feet keyed at the stand and not moving, so over a seat it would stand the figure up, `GroundSitTests.standingClipsStayOffTheSeat`; only the eyes, head, neck, chest, shoulders and arms carry the motion): a look up and away. The eyes lift at 0.03 s (`eye: up`),
+  the head follows at 0.10 s (9 degrees), the neck 0.07 s later (3.5), the chest 0.3 s in (3.3, about 16 degrees of chin in all), the shoulders
+  settle back 0.008; the arms hang from the chest and trail it by 0.13 s (`drag`, a couple of degrees, no swing); a moving hold of 1.2 s with a
+  blink at 1.5 s; back eyes first (1.9 s), then the head, the neck and the chest last.
+- `shift_weight` (5.0 s, additive): the hip goes back 0.13 units over the back foot and drops 0.05 (with both feet planted the front knee unlocks and
+  eases forward), the front heel lifts with the toe planted (`footFront` roll -12, relative), the pelvis tips 2.6 degrees and the chest counters 3.4,
+  the head keeps the gaze level a frame or two late, the arms hang behind the hips; a small overshoot, a moving hold of 2 s, the weight comes back.
+- `read_ground_idle`: the hold's look-at target moves from a fixed point in the chest's space to the far hand's space (0.5 along the hand's up axis, 0.7
+  along it: over the upper half of the page the hand holds), and the book hangs 0.12 lower in the chest's space (both hands), so every body's eyes are on its own book on every slope. Head from the vertical at
+  rest (the gesture-free hold, gentle slope): child 35 degrees (36 before), grown-up 25 (14), older man 15 (-29: he looked at the sky past his book); his chin, which his bowed back brings down onto the book, now clears the book's top edge on all four slopes.
+- `read_glance_up` (3.4 s): the hold's look-at cancels any keyed head rotation (it re-aims the head at the page every substep), so the glance is a
+  second look-at in the gesture, in chest space, far ahead of the page, weighed in and out (0.28): the eyes lift at 0.03 s, the head follows at 0.15 s and
+  is up by 0.75 s (about 21 degrees on the child and the grown-up, about 16 on the older man, whose hold is the least bowed),
+  the chest opens 1.5 degrees 0.3 s later; a moving hold of 1.2 s with a blink; back head first, the eyes stay up and on the view until the head is nearly
+  on the page, then lower; the chest last.
+- `nod`: the same cancellation: over the reading hold a keyed head cannot nod (the old clip's down-nods were cancelled and its up-moves passed, so it
+  read as chin lifts, a twitch). Now a look-at of its own in the hold's space whose target dips twice (child 9 degrees, grown-up 8, older man 16;
+  the second smaller; 1.3 s: a longer nod moved a pick across the first-wait test's 30 s boundary, `ActionStageTests.firstWait`) with a small lift before the first dip and between them, and the chest following.
+- `seat_deep_breath` (6.0 s): the chest opens 4.5 degrees and both shoulders rise 0.04 (3 to 4 px at the phone's scale; it was 12 degrees with a
+  shrug of 0.016, which carried the book into the face), the neck and the head follow the chest at 0.3 and 0.25 and later; over the book both hands get a
+  second target of their own, pinned in the world at 0.65 of the weight, so they take about a third of the chest's travel and never reach the face; the
+  eyes half close on the breath out.
+- Found on the way: the picks' `layer.reference: stand` measured the keys from the still stand, whose chest leans with the slope: over a seated hold on
+  a slope each pick pulled the chest by the stand's lean (0.7 degrees on the gentle slope, 2.4 on the steep one) as it faded in and out. All the new
+  picks use `reference: start`.
+- Checks: `clip_check` 0 errors on all six; `test_player` (the walk and the run bit for bit) 47 passed; the Swift tests: see the progress note.
+- Judgement: see the lead's films; honest limits: the older man's nod dips 16 degrees (the look-at is nearer his eyes), the glance lifts him only 13, the
+  heel lift of the weight shift is hard to see at 1x (the knee and the hip carry it), the child's hold bows as before; the release of the reading hold into `sit_ground_up` still pops the head (82 px in 1/240 s on the child, 51 on the older man): the hold's look-at stays at weight 1 through the crossfade and is dropped in one step. Cure, tested in the lab and not applied (it needs `sit_ground_up.json`): give that clip `ik.look = { space: hand1, x: 0.5, y: 0.7, weight: 1 at 0 and 0.35 s, 0 at 0.95 s }`: the pop goes (child 2.9 px per step, the rise's own speed; older man 14). A tail on the hold after its loop does not work: an inner loop plays on to its end after the release, which would delay the rise by up to 12 s.
+- Roger: not yet
+
+## 2026-11-14 (round 2) · `read_ground_idle`, `read_glance_up`, `seat_deep_breath`, `look_around`, `shift_weight` · the reading seat and the picks
+
+- Status: shown to the lead on `claude/v3-figure-motion` (the reading seat and its book accepted on the child; the grown-up's and the
+  older man's reading, and the four picks, not yet reviewed). The old clips are frozen as `*.before-2026-11-14.json` beside the lab's
+  tuning examples. The four picks are rebuilt from their frozen predecessors by `tools/picks_phase2.js` (timing and amount edits of the
+  channels they already key); `read_ground_idle` by editing its hand targets and adding a look-at.
+- Read as: Roger, "像木偶一样": the reading figure held a book that drew as a 6 px white tick, bowed its head into the collar (the
+  older man's face under the scarf), and held the far forearm out in front (the grown-up); the picks moved the head only or all of
+  head, chest and pelvis as one board.
+- `read_ground_idle`: both hand targets (chest space) move closer to the chest and lower (far -0.13, -0.03; near -0.15, +0.11: 0.07 higher than first, the knees come up to the book on 18 degrees); the head
+  and neck are driven by an `ik.look` in chest space at (0.6, 1.21) from 1.33 s (the gaze on the book, with a slow drift of +-0.03 in y at
+  uneven times), so every body's head pitches to its own geometry: the child's is bowed to the book with the face readable, the grown-up's
+  eyes are on the pages and the older man's face is clear of the collar. (Targets lower than y 1.15 on the child hit the look's 45 degree
+  limit and bury the face in the hair; higher than 1.3 looks past the book.)
+- `read_glance_up`: a blink, then the eyes (up) before the head, the chest lifts 1.8x and 0.15 s behind, on the way back the head
+  returns 0.1 s early and the chest 0.12 s late. The book does not sink (it hangs on the far hand's chest target; a gesture cannot move it).
+- `seat_deep_breath`: the chest's rise doubled, the neck 1.5x, the neck and head 0.07 and 0.13 s behind the chest, both shoulders rise 0.032
+  with the breath in and drop on the breath out (the far one 3 frames behind).
+- `look_around`: the first 1.4 s drawn in to 0.9 s; the chest follows the head 0.12 s later at 0.7x, the pelvis counter-moves (-1.2x, 0.2 s
+  later), hands and forearms a frame or two behind their arms.
+- `shift_weight`: the hip's swing 1.8x and its drop 3x, the pelvis 1.6x, the chest against it 2.6x, the head and neck 2x and later, the arms 1.6x
+  and 0.07 s behind.
+- Checks: `clip_check` 0 errors on all five; `test_motion_tune`, `test_player` (walk and run bit for bit), `test_scarf`, `test_smoothness` pass.
+- Judgement: the book and the reading gaze are a clear step; the picks are a first pass and read modestly at the phone's size (look at
+  `docs/specs/ui-mocks/figure-natural/`, "The reading seat and the picks"); the body's rig has no separate rib cage, so a breath is the chest's
+  rotation and the shoulders' rise only.
+- Roger: not yet
+
+## 2026-11-14 · `sit_ground_down` and `sit_ground_up` (re-choreographed) · "这个姿势还是穿透模型了，你要深度理解每个部位的作用 … 现在这些动作还远远不够，过于僵硬，你要当作自己的动画一样去做"
+
+- Status: shown to the lead on `claude/v3-figure-motion`; Roger has not seen it. Written to `clips/` with the old files frozen
+  (`docs/specs/ui-mocks/actions/tuning-examples/sources/sit_ground_down.before-2026-11-14.json`, `sit_ground_up.before-2026-11-14.json`)
+  so old can be shown against new; he can still refuse.
+- Read as: the figure's stop, sitting down on the ground, settling, and later rising and walking on were stiff: nine frames of the same
+  standing pose before the lowering, a squat on the toes with the torso a 45-degree plank and both arms hanging, the hand reaching the
+  ground as the hips were already falling, a landing with no weight, a face that never changed, even timing. The sheets are
+  `clips/choreo/*.choreo.json` (format `longroad-choreo`, compiled by `tools/choreo.js`): beats with times and every channel's keys,
+  because the beat sheets of `motion.js` start standing or seated gestures and cannot start from the stand and end on the ground with
+  hip, foot and hand targets in ground space.
+- Before: `stats sit_ground_down`: 3.33 s, two moves, the head moving in a straight line, the weight 68 px behind the feet at 2.4 s.
+  The stage stood a dead beat of 0.8 s first; the lowering leaned 46 degrees (pelvis 30 + chest 16).
+- Variants: one reading, by the animator's own direction: the beat is part of the clip (the weight arrives, the head and eyes go down,
+  the back foot steps up); the knees give and the hips go back and down together with the chest leaning at most 33 degrees and the
+  spine curved (pelvis 20, chest 13, the head held back up); the near hand leads the hips by 0.3 s (the arm only reaches the ground
+  once the hips are within 0.4 of it, so that is the earliest it can); the landing gives (chest +3.5, the head nods 0.25 s later); the
+  near hand leaves for its knee 0.3 s before the far hand reaches its own; one sigh with the eyes half closing. The rise: look ahead,
+  feet draw back, the near hand goes down and takes weight, hips rise first, the chest 0.1 s later, the head last, a balance.
+- Checks: `clip_check` 0 errors, 0 warnings on both; `test_player` (the walk, meshes, metrics and run fingerprints as they were; the
+  player's changed); the transitions audit (see the calm-figure entry of `docs/progress.md`).
+- Judgement: much better than the old; see the filmstrips in `docs/specs/ui-mocks/figure-natural/`. What still looks wrong is listed
+  there and in the hand-back.
+- Roger: not yet
+- Media: `docs/specs/ui-mocks/figure-natural/sit-motion-*.{mp4,jpg}`
 
 ## 2026-11-10 · `seat_look_up`, `seat_look_around`, `seat_deep_breath`, `read_glance_up` (new) · the seated picks
 

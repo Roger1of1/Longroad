@@ -26,6 +26,15 @@ struct ClipRetarget: Sendable {
     let scale: [(channel: Int, value: Double)]
     /// The hip's height ratio (`scale` of hip.y), for a hip target's height.
     let hipY: Double
+    /// Where the body's feet sit ahead of its hip on the ground (`RigSkeleton.seatFeet`), or nil: the reference's, scaled by `k`.
+    let seatFeet: (front: Double, back: Double)?
+    /// How much longer than its pelvis a body's leg must be (as ratios over the reference's) for its seat to follow the pelvis.
+    static let longLeg = 1.25
+
+    /// The ground seat's authored feet (lab units, on the reference): seated and standing, front and back, and the hip.
+    static let seatedFeet = (front: 0.4, back: 0.3)
+    static let stanceFeet = (front: 0.08, back: 0.03)
+    static let seatedHip = -0.55
 
     /// The rotations kept against the stand (the lab's `RETARGET_KEEP`).
     static let kept: [FigureClip.Bone] = [.pelvis, .chest, .neck, .head, .uarm0, .farm0, .hand0, .uarm1, .farm1, .hand1]
@@ -36,6 +45,7 @@ struct ClipRetarget: Sendable {
         let Q = RigSkeleton.reference
         let s = Self.stillStand(Q, parameters), s2 = Self.stillStand(C, parameters)
         k = C.leg / Q.leg
+        seatFeet = C.seatFeet
         // The head's targets scale by the face's size where the body has a face map (`RigSkeleton.faceMap`), else by the head's.
         let head: Double = C.faceMap?.scale ?? C.headSize / Q.headSize
         var space: [FigureClip.Space: Double] = [
@@ -115,8 +125,35 @@ struct ClipRetarget: Sendable {
             // A hip's height above the ground, as hip.y.
             let g = effector == .hip && t.space != .seat ? hipY : f
             if var y = t.y {
-                map(&y, { $0 * g }, slope: g)
+                if effector == .hip && t.space == .ground {
+                    // A seated hip's height is the pelvis's (the buttocks and the thigh's underside are what rest on the ground), not
+                    // the leg's: the hip's height scales from the pelvis's ratio when seated (authored 0.5 and under) to the stand's
+                    // hip ratio standing (1.7 and over), and between by `ramp`. The grown-up's hip sat 0.4 units over the ground
+                    // (the leg's ratio, 1.36 against his pelvis's 0.76), the coat's hem hanging in the air above the line.
+                    // Only for a leg long against the pelvis (over a quarter: the grown-up's 1.8): the older man's (1.15) seat
+                    // already rests, his coat's hem pooled on the ground, and sinking him cost his far arm a fold in the hand-over.
+                    let pelvis = space[.pelvis] ?? hipY, seated = hipY > Self.longLeg * pelvis ? pelvis : hipY
+                    map(&y, { $0 * (seated + (hipY - seated) * RigMath.ramp($0, 0.5, 1.7)) }, slope: g)
+                } else {
+                    map(&y, { $0 * g }, slope: g)
+                }
                 t.y = y
+            }
+            if let feet = seatFeet, effector == .footFront || effector == .footBack, t.space == .ground, t.relative != true,
+               c.entryPosture == .seated || c.exitPosture == .seated, var x = t.x {
+                // (A target relative to the foot's contact is an offset, not a place: it is not moved.)
+                // The feet of a seat on the ground (the clips' seated and standing values, 0.4 and 0.08 for the front foot, 0.3 and
+                // 0.03 for the back foot, the hip at -0.55): the body's own distance ahead of its hip, by how far the key is from
+                // the stance to the seat (the lab's `retargetClip`), so a body of long thighs opens its knees.
+                let seated = effector == .footFront ? Self.seatedFeet.front : Self.seatedFeet.back
+                let stance = effector == .footFront ? Self.stanceFeet.front : Self.stanceFeet.back
+                let want = (effector == .footFront ? feet.front : feet.back) + Self.seatedHip * k
+                let extra = want - seated * k
+                for i in x.indices {
+                    let v = c.ik[effector]!.x![i].v
+                    x[i].v += extra * RigMath.clamp((v - stance) / (seated - stance), 0, 1)
+                }
+                t.x = x
             }
             out.ik[effector] = t
         }

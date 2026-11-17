@@ -205,6 +205,13 @@ public enum NotebookMotion {
             case summary
             case firstAction
             case secondAction
+            /// The scene Home's own parts (product v3), after the classic Home's: its four annotations 35 ms apart after the
+            /// why line (`summary`), then its actions strip. The classic Home never plays them.
+            case energyNote
+            case youNote
+            case recoveryNote
+            case roadNote
+            case sceneStrip
         }
 
         /// When `part` starts after the opening does.
@@ -215,6 +222,11 @@ public enum NotebookMotion {
         /// How long the opening takes, from its start to its last part at rest.
         public static var length: TimeInterval {
             max(bloom.duration, lead(.secondAction) + Paper.settle.settlingTime())
+        }
+
+        /// The same for the scene Home, whose last part is its actions strip after the four annotations.
+        public static var sceneLength: TimeInterval {
+            max(bloom.duration, lead(.sceneStrip) + Paper.settle.settlingTime())
         }
     }
 
