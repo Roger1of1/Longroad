@@ -1,0 +1,144 @@
+import CoreGraphics
+import FigureRig
+import Foundation
+import SceneEngine
+import SwiftUI
+import Testing
+@testable import SceneRendering
+
+/// A drawn still in place of the figure's still (`SceneDrawnFigure`, the environment's `sceneDrawnFigure`; D-UI-21, the
+/// drawn-figure widget prototype of 17 November 2026): its origin pixel lands where the rig figure's origin lands
+/// (`FigurePlacement.scene`, the ground point at u), in the arithmetic and in a render of the widget's figure layer, in colour
+/// and in monochrome.
+@MainActor
+@Suite("Drawn figure: a drawn still in place of the figure's still")
+struct SceneDrawnFigureTests {
+
+    /// The test picture: transparent, with an opaque square of `markSide` pixels centred on `origin`, the pixel at figure space's
+    /// origin. At 0.1 pixel per figure unit it is 600 × 1200 units, about the reference's height (1168).
+    private static let pictureSize = (width: 60, height: 120)
+    private static let origin = CGPoint(x: 30, y: 110)
+    private static let markSide = 6
+    private static let pixelsPerUnit = 0.1
+    private static let scale: CGFloat = 2
+
+    private static func picture() throws -> CGImage {
+        let width: Int = pictureSize.width, height: Int = pictureSize.height
+        let context = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.clear(CGRect(x: 0, y: 0, width: width, height: height))
+        context.setFillColor(CGColor(red: 0.8, green: 0.3, blue: 0.2, alpha: 1))
+        // The context's y runs up from the bottom; the origin pixel's y is counted down from the top.
+        let half: CGFloat = CGFloat(markSide) / 2
+        let rect = CGRect(
+            x: origin.x - half, y: CGFloat(height) - origin.y - half, width: CGFloat(markSide), height: CGFloat(markSide)
+        )
+        context.fill(rect)
+        return try #require(context.makeImage())
+    }
+
+    private static func drawn() throws -> SceneDrawnFigure {
+        try #require(SceneDrawnFigure(image: try picture(), pixelsPerUnit: pixelsPerUnit, originPixel: origin))
+    }
+
+    private static func parameters(posture: Posture = .standing) -> SceneParameters {
+        SceneSamples.parameters(slope: .uphill, position: 0.4, weather: .clear, posture: posture)
+    }
+
+    @Test("the arithmetic: the picture's origin pixel lands on the rig figure's origin, the ground point at u where there is ground")
+    func originLandsOnTheRigFiguresOrigin() throws {
+        let drawn: SceneDrawnFigure = try Self.drawn()
+        let canvases: [SceneCanvas] = [.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .appScreen]
+        for canvas in canvases {
+            for slope in SlopeTier.allCases {
+                let layout = PlaceholderLayout(size: canvas.referenceSize, canvas: canvas, slope: slope)
+                for u in [0.0, 0.4, 1.0] {
+                    // The rig's still is placed at the reference's scale (`FigureBodyFit.scale(of: nil)` is 1).
+                    let rig: FigurePlacement = FigurePlacement.scene(layout, at: u, bodyScale: FigureBodyFit.scale(of: nil))
+                    let box: CGRect = rig.rect(drawn.figureRect)
+                    let k: Double = rig.pointsPerUnit / Self.pixelsPerUnit
+                    let landed = CGPoint(x: Double(box.minX) + Double(Self.origin.x) * k, y: Double(box.minY) + Double(Self.origin.y) * k)
+                    #expect(isApproximatelyEqual(landed, rig.origin, tolerance: 1e-9), "\(canvas) \(slope) u \(u): \(landed) vs \(rig.origin)")
+                    #expect(isApproximatelyEqual(Double(box.width), Double(Self.pictureSize.width) * k, tolerance: 1e-9))
+                    #expect(isApproximatelyEqual(Double(box.height), Double(Self.pictureSize.height) * k, tolerance: 1e-9))
+                    if layout.showsGround {
+                        #expect(isApproximatelyEqual(rig.origin, layout.groundPoint(at: u), tolerance: 1e-9), "\(canvas) \(slope) u \(u)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test(
+        "the render: the widget's figure layer draws the picture's origin pixel where the rig figure's origin lands, in colour and in one ink",
+        arguments: [SceneCanvas.systemSmall, .systemMedium, .accessoryCircular]
+    )
+    func renderPutsTheOriginOnTheRigFiguresOrigin(canvas: SceneCanvas) throws {
+        let drawn: SceneDrawnFigure = try Self.drawn()
+        let parameters: SceneParameters = Self.parameters()
+        let size: CGSize = canvas.referenceSize
+        let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier)
+        let expected: CGPoint = FigurePlacement.scene(layout, at: parameters.position).origin
+        for monochrome in [false, true] {
+            let view = SceneView(parameters: parameters, context: .widget(canvas, monochrome: monochrome, layers: .figure))
+                .frame(width: size.width, height: size.height)
+                .environment(\.sceneDrawnFigure, drawn)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = Self.scale
+            let image: CGImage = try #require(renderer.cgImage)
+            let mark: CGPoint = try #require(Self.alphaCentroid(of: image), "\(canvas) monochrome \(monochrome): nothing drawn")
+            // The square is a few points wide: its centre lands within half a point of the rig figure's origin.
+            #expect(isApproximatelyEqual(mark, expected, tolerance: 0.5), "\(canvas) monochrome \(monochrome): \(mark) vs \(expected)")
+        }
+    }
+
+    @Test("nil by default; a picture with no scale, a negative or unbounded one, or an origin that is not a number is refused")
+    func refusesWhatCannotBePlaced() throws {
+        #expect(EnvironmentValues().sceneDrawnFigure == nil)
+        let picture: CGImage = try Self.picture()
+        #expect(SceneDrawnFigure(image: picture, pixelsPerUnit: 0, originPixel: Self.origin) == nil)
+        #expect(SceneDrawnFigure(image: picture, pixelsPerUnit: -0.5, originPixel: Self.origin) == nil)
+        #expect(SceneDrawnFigure(image: picture, pixelsPerUnit: .infinity, originPixel: Self.origin) == nil)
+        #expect(SceneDrawnFigure(image: picture, pixelsPerUnit: 0.5, originPixel: CGPoint(x: Double.nan, y: 1)) == nil)
+        let figure = try #require(SceneDrawnFigure(image: picture, pixelsPerUnit: 0.5, originPixel: Self.origin))
+        #expect(figure.figureRect == RigRect(x: -60, y: -220, width: 120, height: 240))
+    }
+
+    @Test("figureEnergyBand names the band whose vector the spirit drawn is, as the packs read it")
+    func energyBand() {
+        for band in SpiritBand.allCases {
+            let parameters: SceneParameters = SceneSamples.parameters(spirit: band.spirit, posture: .standing)
+            #expect(parameters.figureEnergyBand == band, "\(band)")
+        }
+    }
+
+    /// The alpha-weighted centre of what the render paints (points, from the top left); nil when it paints nothing.
+    private static func alphaCentroid(of image: CGImage) -> CGPoint? {
+        let width: Int = image.width, height: Int = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        var total: Double = 0, sumX: Double = 0, sumY: Double = 0
+        for row in 0..<height {
+            for column in 0..<width {
+                let alpha: Double = Double(pixels[(row * width + column) * 4 + 3])
+                guard alpha > 0 else { continue }
+                total += alpha
+                sumX += alpha * (Double(column) + 0.5)
+                sumY += alpha * (Double(row) + 0.5)
+            }
+        }
+        guard total > 0 else { return nil }
+        let scale = Double(Self.scale)
+        return CGPoint(x: sumX / total / scale, y: sumY / total / scale)
+    }
+}

@@ -330,6 +330,13 @@ import SwiftUI
 /// "home resting 20 s" and "home reading 45 s" (the near arm unbowed as it folds onto the knee at the sit-down's end and in the
 /// seated picks); every other case as before.
 ///
+/// 3.22.0 also (17 November 2026, the drawn-figure widget prototype; D-UI-21): a drawn still can stand in for the figure's still
+/// (`SceneDrawnFigure`, the environment's `sceneDrawnFigure`: a picture, its pixels per figure unit and its pixel at figure space's
+/// origin), placed where the rig figure's origin lands at the reference's scale, lit, inked in monochrome and faded in a sketch as
+/// the rig's figure is; the moving figure ignores it. `SceneParameters.figureEnergyBand` names the band the figure is drawn at
+/// (the packs' column) for choosing a still. Only the Internal and Beta builds' prototype widget sets one; nil, the default, draws
+/// exactly as before (`release-poses`: all cases as before).
+///
 /// 3.23.0 (13 November 2026, product v3, branch `claude/v3-scene`; docs/plans/2026-11-13-product-v3.md; built as 3.21.0 on
 /// `claude/product-v3` while the work branch took 3.21.0 and 3.22.0, and renumbered when it was merged after them, 17 November
 /// 2026, as docs/architecture.md's rule for parallel bumps says): a second composition of the
@@ -395,7 +402,9 @@ import SwiftUI
 /// `release-poses`: "moving reading", "moving resting", "home standing 20 s", "home resting 20 s" and "home reading 45 s" move
 /// against both lines; "moving standing" and "still reading" are product v3's; every other case as on both. Found and not cured:
 /// the grown-up's resting seat on the flat tier pops his near hand 65 PSD px down the shin and back from its second turn (product
-/// v3's carry of a hand on a leg, `ClipKinematics.resting(onLeg:)`, as on its own branch).
+/// v3's carry of a hand on a leg, `ClipKinematics.resting(onLeg:)`, as on its own branch). The drawn-figure widget prototype
+/// (3.22.0 above, merged with the work branch's later head the same day) is unchanged: a drawn still stands in for the still
+/// only where the Internal and Beta builds' prototype widget sets one, and nil draws every picture as this line draws it.
 public enum SceneRendering {
     public static let version = "3.24.0"
 }

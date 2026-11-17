@@ -98,13 +98,20 @@ struct WatercolorFigure: View {
     }()
 
     /// The sketch's fade: drawn down to half the figure's height, then fading to a faint lower half (feet still on the line).
-    @ViewBuilder
     private var sketchMask: some View {
-        if style.isSketch {
+        let top: CGPoint = placement.point(x: 0, y: FigurePartArt.restBounds.y)
+        return Self.fadeMask(sketch: style.isSketch, top: top.y, ground: placement.origin.y, height: size.height)
+    }
+
+    /// The mask over a figure drawn `height` points tall: for a sketch, the sketch's fade from `top` (the figure's top) to `ground`
+    /// (its ground point), both in the view's points; otherwise the whole view (the opacity's offscreen pass alone). Shared with
+    /// a drawn still (`SceneDrawnFigureView`).
+    @ViewBuilder
+    static func fadeMask(sketch: Bool, top: CGFloat, ground: CGFloat, height: CGFloat) -> some View {
+        if sketch {
             let reveal = SceneTheme.Placeholder.sketchRevealFraction
             let lower = Color.black.opacity(SceneTheme.Placeholder.sketchLowerOpacity)
-            let top: CGPoint = placement.point(x: 0, y: FigurePartArt.restBounds.y)
-            let height: CGFloat = max(size.height, 1)
+            let span: CGFloat = max(height, 1)
             LinearGradient(
                 stops: [
                     .init(color: .black, location: 0),
@@ -112,8 +119,8 @@ struct WatercolorFigure: View {
                     .init(color: lower, location: reveal + SceneTheme.Placeholder.sketchFadeFraction),
                     .init(color: lower, location: 1),
                 ],
-                startPoint: UnitPoint(x: 0.5, y: top.y / height),
-                endPoint: UnitPoint(x: 0.5, y: placement.origin.y / height)
+                startPoint: UnitPoint(x: 0.5, y: top / span),
+                endPoint: UnitPoint(x: 0.5, y: ground / span)
             )
         } else {
             Rectangle()

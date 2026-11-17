@@ -35,7 +35,10 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   (the recovering stand's `hands_on_knees_once` kept its palms on its knees); the body track's look gives way to an override
   gesture that turns the head (the reading hold's look held the head down through the seated yawn, the grown-up's arm folding
   shut). Found and not cured: product v3's resting seat pops the grown-up's near hand 65 px down the shin and back on the flat
-  tier from its second turn (`StateClipsTests` holds it at that). Changed outputs:
+  tier from its second turn (`StateClipsTests` holds it at that). Merged again the same day with the work branch's later head
+  (`a8348c23`: the drawn-figure widget prototype, the next entry, and its Mac results): the prototype is unchanged on this line;
+  `BuildVariantGuardTests` and `tools/check-release-harness.sh` carry both lines' Beta-only items (product v3's choice of Home
+  and the prototype widget). Changed outputs:
   - SceneRendering: product v3's 3.21.0 (the full-screen composition) and 3.22.0 (the calm figure and the figure as animation),
     built in parallel with the work branch's own 3.21.0 (the eye) and 3.22.0 (the pruning), take the next free numbers as
     docs/architecture.md says for parallel bumps: 3.23.0 and 3.24.0; the line is at 3.24.0, whose note says what the merge draws.
@@ -49,6 +52,19 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     probe's `checkCalm`, `checkGroundSit` and seam windows. Goldens regenerated (`export_clip_poses.js`, the reference and the four bodies); the lab's `test_player.js`
     `player` fingerprint `fe4c77cf…` (966b7d67… here before, 1d21136d… on product v3). No engine version, replay number or stored byte moved (SceneEngine 3.13.0, the pruning's,
     is the only engine change on either side).
+- The drawn-figure widget prototype (17 November 2026, D-UI-21; Internal and Beta builds only): a second Home Screen widget,
+  "Longroad — drawn figure (prototype)" (small and medium), shows the Hillside Walker's picture with the figure as one of six
+  drawings of the child: five AI-made in the illustrator's manner (standing; standing yawning, the tired stand and walk; bent
+  over, hands on the knees, only after a workout; seated, leaning back; seated yawning) and her own hand-painted walking child,
+  not generated (her original parts as she painted them, the colour brought to the others'; walking and running in the fine
+  column), chosen by posture, energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`); SceneRendering draws a
+  supplied still in place of the figure's still (`SceneDrawnFigure`, the environment's `sceneDrawnFigure`) where the rig figure's
+  origin lands. The Release build neither registers the widget nor compiles its code nor bundles its drawings (only the packages'
+  unused seam and two gallery strings are compiled in; project.yml, `tools/check-release-harness.sh`, `BuildVariantGuardTests`);
+  the harness also fails an Internal or Beta build whose widget lacks the table or a drawing it names, and the widget logs a fault
+  when one cannot be read. The drawings' provenance is in `Widget/DrawnFigure/PROVENANCE.md`, bundled nowhere. Changed outputs:
+  None (SceneRendering stays 3.22.0 on the work branch, 3.24.0 on the merged line above: nothing sets a drawn still outside the
+  prototype, so every picture draws as before).
 - The action pruning, lane B (14 November 2026; [docs/research/2026-11-14-action-pruning.md](docs/research/2026-11-14-action-pruning.md),
   section 10; Roger: only actions that show the body's state, a pack for each age, nothing that reads as sad or unwell): the
   figure's trigger tables become packs by the age drawn, the energy column and whether the body is recovering from a workout

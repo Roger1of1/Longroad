@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Release harness check: no UI-test or DEBUG harness in any shipping build (phase 6 Task 3, ruling R-P6-17), and a privacy
-# manifest in every bundle that declares the required-reason APIs its executable references.
+# Release harness check: no UI-test or DEBUG harness in any shipping build (phase 6 Task 3, ruling R-P6-17), a privacy manifest
+# in every bundle that declares the required-reason APIs its executable references, and the drawn-figure prototype's drawings in
+# the Internal and Beta widgets only.
 #
 # The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 3 and 9; project.yml):
 #   Release   the public App Store build, the one App Review sees (no WHOOP, with the trial and the one-time unlock)
@@ -53,6 +54,12 @@
 #                             the app and the widget read, all under `#if LONGROAD_FREE` (`App/Home/DrawnFigure.swift`,
 #                             `Widget/WidgetStoreAccess.swift`); found in Release, the public build would let a person draw an age
 #                             their days did not give
+#      drawn-prototype        the drawn-figure widget prototype (17 November 2026, D-UI-21): its kind,
+#                             `com.longroad.app.widget.drawn-prototype` (`Widget/DrawnFigure/DrawnFigureWidget.swift`, compiled and
+#                             registered only under `#if LONGROAD_FREE`); found in Release, the public build would offer a prototype
+#                             widget with AI-made drawings in the gallery
+#      drawn-standing         the same prototype's table, `drawn-figure.json` (it names `drawn-standing.png`): project.yml leaves the
+#                             drawings and their table out of every configuration but Internal and Beta (EXCLUDED_SOURCE_FILE_NAMES)
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
 #    NSPrivacyAccessedAPITypes, every required-reason API category its executable references (Apple, "Describing use of required
@@ -60,6 +67,12 @@
 #    the API names Apple lists (as Objective-C selectors, constants or Swift symbols) and its imported C functions for stat,
 #    getattrlist and statfs and their relatives. Which reason codes fit is a review question; this checks only that no category is
 #    missing. A category the manifest declares but the executable no longer references is reported, not failed.
+#
+# 3. The drawn-figure prototype's drawings (17 November 2026, D-UI-21; `Widget/DrawnFigure/`). Internal and Beta: the widget
+#    extension (PlugIns/LongroadWidget.appex/) carries the table, drawn-figure.json, and every PNG the table names (its entries'
+#    "file"); without them the prototype widget would quietly draw the rig's figure (its code logs a fault, category
+#    drawn-figure). Release: no file of that name anywhere in the app (the table and the PNGs the repository's table names), on
+#    top of its needles in 1. above.
 #
 # Usage: tools/check-release-harness.sh [--no-build] [CONFIGURATION ...]
 #        tools/check-release-harness.sh --app <path/to/Longroad.app> CONFIGURATION
@@ -81,8 +94,12 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview HomeStyleSetting LongroadHomeStyle)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview HomeStyleSetting LongroadHomeStyle drawn-prototype drawn-standing)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
+# The drawn-figure prototype (see 3. above): its table, where the Internal and Beta builds carry it, and the repository's copy.
+DRAWN_FIGURE_TABLE=drawn-figure.json
+DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex
+DRAWN_FIGURE_SOURCE=Widget/DrawnFigure/drawn-figure.json
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
 REQUIRED_REASON_NAMES=(
@@ -180,6 +197,63 @@ check_needles() {
       fail "${config}: could not search $(basename "${app}") for '${needle}' (grep exit status ${status})"
     fi
   done
+}
+
+# Prints the file names a drawn-figure table (`$1`) gives its drawings (each entry's "file"), one per line; fails when it gives
+# none or cannot be read.
+drawn_figure_files() {
+  grep -o -E '"file"[[:space:]]*:[[:space:]]*"[^"]+"' "$1" | sed -E 's/^.*"([^"]+)"$/\1/'
+}
+
+check_drawn_figure() {
+  local config=$1 app=$2 widget files name found file count status before
+  if [ "${config}" = Release ]; then
+    status=0
+    files=$(drawn_figure_files "${DRAWN_FIGURE_SOURCE}") || status=$?
+    if [ "${status}" != 0 ]; then
+      fail "${config}: could not read the drawings' names from ${DRAWN_FIGURE_SOURCE}"
+      return 0
+    fi
+    while IFS= read -r name; do
+      found=$(find "${app}" -name "${name}" -print 2>/dev/null || true)
+      if [ -n "${found}" ]; then
+        while IFS= read -r file; do
+          fail "${config}: the drawn-figure prototype's ${name} in ${file#"$(dirname "${app}")"/}"
+        done <<<"${found}"
+      fi
+    done <<<"$(printf '%s\n%s\n' "${DRAWN_FIGURE_TABLE}" "${files}")"
+    return 0
+  fi
+  widget="${app}/${DRAWN_FIGURE_WIDGET}"
+  if [ ! -d "${widget}" ]; then
+    fail "${config}: no widget extension at ${DRAWN_FIGURE_WIDGET}"
+    return 0
+  fi
+  if [ ! -f "${widget}/${DRAWN_FIGURE_TABLE}" ]; then
+    fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${DRAWN_FIGURE_TABLE} (the drawn-figure prototype's table)"
+    return 0
+  fi
+  status=0
+  files=$(drawn_figure_files "${widget}/${DRAWN_FIGURE_TABLE}") || status=$?
+  if [ "${status}" != 0 ]; then
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_FIGURE_TABLE} names no drawing"
+    return 0
+  fi
+  count=0
+  before=${FINDINGS}
+  while IFS= read -r name; do
+    count=$((count + 1))
+    case "${name}" in
+      *.png) ;;
+      *) fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_FIGURE_TABLE} names ${name}, not a PNG" ;;
+    esac
+    if [ ! -f "${widget}/${name}" ]; then
+      fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${name} (named in its ${DRAWN_FIGURE_TABLE})"
+    fi
+  done <<<"${files}"
+  if [ "${FINDINGS}" = "${before}" ]; then
+    echo "   ${config}: $(basename "${widget}") carries ${DRAWN_FIGURE_TABLE} and the ${count} drawing(s) it names"
+  fi
 }
 
 # Prints the categories (one per line, sorted, each with the names that matched) that the executable `$1` references.
@@ -289,11 +363,12 @@ for config in ${CONFIGS}; do
   before=${FINDINGS}
   check_needles "${config}" "${app}"
   check_manifests "${config}" "${app}"
+  check_drawn_figure "${config}" "${app}"
   if [ "${FINDINGS}" = "${before}" ]; then
     if [ "${config}" = Release ]; then
-      echo "   ${config}: clean ($((${#NEEDLES[@]} + ${#RELEASE_ONLY_NEEDLES[@]})) needles absent; privacy manifests complete)"
+      echo "   ${config}: clean ($((${#NEEDLES[@]} + ${#RELEASE_ONLY_NEEDLES[@]})) needles absent; privacy manifests complete; no drawn-figure file)"
     else
-      echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete)"
+      echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete; the drawn figure's table and drawings in the widget)"
     fi
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"

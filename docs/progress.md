@@ -8,12 +8,14 @@
 > work (Roger, 17 November 2026: a TestFlight build should have everything): since #6 its own action pruning (the figure's packs
 > by age, energy and recovery, the walking stops, the check-in's tell, `recovering`; lanes A to E) and, merged on 17 November,
 > all of `claude/product-v3` (the scene Home and the Notebook behind the Beta-only switch, the metric pages, the calm figure, the
-> figure's actions as animation, the drawn-frames research and its prototype's notes). How the two were put together is the
-> section "product v3 merged into the work branch" below. Versions: ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0,
+> figure's actions as animation, the drawn-frames research and its prototype's notes), and its own drawn-figure widget prototype
+> for the Internal and Beta builds (D-UI-21, 17 November). How the two were put together is the section "product v3 merged into
+> the work branch" below. Versions: ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0,
 > Insights 1.4.0, SceneRendering 3.24.0 (product v3's 3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md
 > says for parallel bumps). **Checks:** green on Linux at the merge; **nothing of product v3 has run on a Mac yet**, so the next
-> full Mac round is its first (the work branch's last full round: `0d9068b4` on `53d1962d`, one test failing, fixed at `906e9aec`
-> and passing there in a filtered run). **`main`** is at `515231d2` (#6, 14 November); everything since waits for that round and Roger. **TestFlight:**
+> full Mac round is its first (the work branch's last full round, before the merge: `a8c20d3f` on `a271fc6b`, green, 5,243 tests
+> with the 2 known issues, 0 warnings, the release harness clean, UI 100 with 0 failures; the six-drawing table test fixed after
+> it at `a8348c23`, its targeted re-run still to come). **`main`** is at `515231d2` (#6, 14 November); everything since waits for that round and Roger. **TestFlight:**
 > 1780.2 (12 November) in beta testing. Each step's detail is in the sections below, newest first. Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
 
@@ -87,7 +89,91 @@ behaviours are kept. Not pushed, not in `main`.
 
 **Checks on Linux at the merge** (private check directories): `clip_check.js` 0 errors on all 40 clips; `test_player.js` 48 and `test_characters.js` 9 passed; `intake.py --check --no-tests` regenerates as committed; `tools/figure-rig/ci-tests.sh --small-stack` 565 tests in 98 suites passed; `tools/figure-rig/app-probe/run.sh check` passed (release poses 17 cases as re-recorded above; every seam window within its allowance: the seated picks' windows moved to the merged timeline, measured at no hole but the reading seat's 1 px pin-prick and 3 to 5 speck px; the hands to the face on the older man's and the grown-up's tired stands held at 14 and 8 speck px of the far forearm, were 12 and 6; the full run stopped at the first of those three last windows, which were then run as the script runs them, all passing); `tools/linux-check/run.sh` 3191 tests in 466 suites passed, no expression over the type-check limits (38 modules in 196 s); `app-typecheck/run-all.sh` status 0 (41 of 42 units clean, `LongroadUITests` the 6 known Linux gaps); `tools/strings.py check` the catalog matches the sources. Not run on a Mac.
 
-**For the Mac round, first:** (1) product v3's whole app side has never run on a Mac: the scene Home and its Beta-only switch, the Notebook hub, the metric pages, their UI tests and the Mac-only SceneRendering tests it added (`FullScreenLayoutTests`, `SceneAnnotationLayoutTests`, `SceneGeometryTests`, `RigPoseSourceCalmTests`, `RigPoseSourceRunTests`); (2) the Mac-only tests edited here: `RigPoseSourceCalmTests` (the packs' source; the motion lane's beats, 0.8 s before it), `RigPoseSourcePostureTests` (the packs and the stop on a planted foot), `SceneRenderingPackageTests` (3.24.0); the probe's `checkCalm` runs the same off the Mac and passes; (3) the figure where the two lines meet, to look at in the screenshots and films: the four combinations above (the older man's seated yawn and doze, his steep rise, the recovering hands on the knees, the seated yawn over the book), product v3's rise and lowering on the grown-up (kicks held at 36 to 55 px) and on the older man (the stick's tip set down along the ground), and the grown-up's resting seat on the flat tier (the 65 px pop above); (4) the widget banks are baked from the old coat and clips (product v3's note: they change at the next bake on the Mac); (5) SceneRendering's number: 3.24.0 by the architecture's rule for parallel bumps; keeping one 3.22.0 for both lines was the other way, Roger's call if he prefers it.
+**For the Mac round, first:** (1) product v3's whole app side has never run on a Mac: the scene Home and its Beta-only switch, the Notebook hub, the metric pages, their UI tests and the Mac-only SceneRendering tests it added (`FullScreenLayoutTests`, `SceneAnnotationLayoutTests`, `SceneGeometryTests`, `RigPoseSourceCalmTests`, `RigPoseSourceRunTests`); (2) the Mac-only tests edited here: `RigPoseSourceCalmTests` (the packs' source; the motion lane's beats, 0.8 s before it), `RigPoseSourcePostureTests` (the packs and the stop on a planted foot), `SceneRenderingPackageTests` (3.24.0); the probe's `checkCalm` runs the same off the Mac and passes; (3) the figure where the two lines meet, to look at in the screenshots and films: the four combinations above (the older man's seated yawn and doze, his steep rise, the recovering hands on the knees, the seated yawn over the book), product v3's rise and lowering on the grown-up (kicks held at 36 to 55 px) and on the older man (the stick's tip set down along the ground), and the grown-up's resting seat on the flat tier (the 65 px pop above); (4) the widget banks are baked from the old coat and clips (product v3's note: they change at the next bake on the Mac); (5) SceneRendering's number: 3.24.0 by the architecture's rule for parallel bumps; keeping one 3.22.0 for both lines was the other way, Roger's call if he prefers it; (6) the drawn-figure widget prototype on
+the merged line (merged in below): its Mac-only tests (`SceneDrawnFigureTests`, `DrawnFigurePrototypeTests`, the targeted re-run
+`a8348c23` waited for), the release harness with both lines' Beta-only needles, and the Beta archive.
+
+**Merged again with the work branch's later head (17 November 2026).** While the merge above was being checked the work
+branch moved on to `a8348c23` (the drawn-figure widget prototype, `14f6191d` to `e706972f`; its Mac results `a8c20d3f`; the
+table test's file list `a8348c23`: the section below). It is merged on top of the merge above, keeping all of it. Conflicts:
+the CHANGELOG and this file (both entries kept, newest first); SceneRendering's version note (the prototype's paragraph stays a
+3.22.0 note, before 3.23.0; the line stays 3.24.0; the merge's note says the prototype is unchanged); `BuildVariantGuardTests`
+and `tools/check-release-harness.sh` (both lines' Beta-only items: the files that may read `LONGROAD_FREE` are both sides',
+`RELEASE_ONLY_NEEDLES` carries `HomeStyleSetting`, `LongroadHomeStyle`, `drawn-prototype` and `drawn-standing`, and product v3's
+`homeStyleIsBetaOnly` test stays beside the prototype's). Merged by git without a conflict and read: `WatercolorFigure`'s
+shared fade mask beside product v3's book, `WatercolorFigureLayer`'s drawn still, project.yml, the screenshots of the Mac round
+on `a271fc6b` (the work branch's screens without product v3; the next round re-takes them). FigureRig, the lab, the clips and
+every file the app probe compiles are as at the merge above. **Checks on Linux after it:** `tools/linux-check/run.sh` 3192 tests
+in 466 suites passed (the prototype's guard among them), no expression over the type-check limits (38 modules in 122 s);
+`app-typecheck/run-all.sh` status 0 (41 of 42 units clean, `SceneRenderingTests` and `WidgetCoreTests` among them, App and Widget
+in all four configurations SIL clean; `LongroadUITests` the 6 known Linux gaps); `tools/strings.py check` the catalog matches the
+sources (the prototype's two gallery strings); `bash -n` and shellcheck clean on the release harness;
+`tools/figure-rig/app-probe/run.sh check` passed in full (release poses 17 cases as recorded at the merge; all 50 seam windows
+within their allowances); `clip_check.js` 0 errors on 40 clips, `test_player.js` 48 and `test_characters.js` 9 passed,
+`intake.py --check --no-tests` regenerates as committed; `tools/figure-rig/ci-tests.sh --small-stack` 565 tests in 98 suites passed. Not
+run on a Mac: the prototype's Mac-only tests (`SceneDrawnFigureTests`, `DrawnFigurePrototypeTests`) on the merged line, the
+widget's build and the release harness against built apps.
+
+## The drawn figure on the Home Screen: a widget prototype (17 November 2026, D-UI-21)
+
+**What it is.** A second Home Screen widget, "Longroad — drawn figure (prototype)" ("Longroad 手绘小人（原型）"), small and
+medium: the Hillside Walker's picture (same snapshot, timeline, caption and focus button) with the figure as one of six
+drawings of the child instead of the rig's figure (D-UI-21; Roger allowed AI-made frames for the figure on 16 November): five
+AI-made in the illustrator's watercolour manner, and the walking one, which is **her own hand-painted original, not generated**
+(its colour brought to the others' brighter, more vivid colour at Roger's request, 17 November).
+A widget cannot animate, so the drawing is a still chosen by the figure's state
+(WidgetCore's `DrawnFigureDrawing`; revised on 17 November after the idle-action research: hands on knees reads as having just
+exercised, a tired body keeps its head up and yawns, every still must read as a one-colour silhouette): seated for resting and
+reading (leaning back on one hand, knees up with a gap), yawning with the hand loosely before the mouth, elbow out, when the band
+is tired (low, drained); bent over with both hands on the knees only when recovering from a workout; a standing yawn (head up,
+hand at the mouth, elbow forward) when standing, walking or running with a tired band; walking for a walk or a run in the fine
+column (steady, high); standing for a stand in the fine column. The child is shown whatever the day's body is (only the child is drawn so far). The drawings and their table are
+in `Widget/DrawnFigure/` (`drawn-figure.json`: each PNG, 0.48 px per figure unit, its origin pixel). Their provenance is in
+`Widget/DrawnFigure/PROVENANCE.md` beside them (bundled in no configuration: the widget target's `excludes`): Seedream 5 Pro,
+Veo 3.1 and Seedance 2.0 on Replicate from her originals and the rig's key poses, the yawn repainted from the seat by Seedream 5
+Pro, matted with `tools/figure-frames/ingest/matte.py`; the walking still (`drawn-walking.png`, 326 x 577 px) is her 20 original
+parts (`examples/character-parts-lab/art/original/`) at their painted boxes in her layer order, as `make_kit.py`'s character
+sheet composes them (branch `claude/v3-figure-frames`) but on a transparent background, at 0.48 px per PSD pixel, cropped 6 px
+outside the ink, its origin pixel (133.68, 568.88) from her `hip` landmark (x) and her lowest sole (y, PSD 1456).
+SceneRendering draws a supplied still in place of the figure's still
+(`SceneDrawnFigure`, the environment's `sceneDrawnFigure`): its origin pixel where the rig figure's origin lands (the ground point
+at u, the reference's scale), with the figure's light, one ink in tinted and Lock Screen rendering (so `.widgetAccentable()`
+still separates it), the sketch's fade; not drawn: the reading book and the slope (a drawing stands on level ground, so on a hill
+one foot sinks a little). The pool of shadow under it is the rig's still's.
+
+**Internal and Beta builds only.** `LongroadWidgetBundle` registers `DrawnFigureWidget` under `#if LONGROAD_FREE`; project.yml
+leaves the six files out of the Release and Debug widget bundles; `tools/check-release-harness.sh` refuses its kind
+(`drawn-prototype`) and its table (`drawn-standing`) in Release, and any file of the table's names anywhere in the Release app;
+`BuildVariantGuardTests` checks all three. SceneRendering keeps 3.22.0 (nothing outside the prototype sets a drawn still; on the
+merged line it is part of 3.24.0, see the section above).
+
+**Proof the drawings ship where they should** (the review before the Mac round, 17 November 2026): the release harness fails an
+Internal or Beta build unless `PlugIns/LongroadWidget.appex/` holds `drawn-figure.json` and every PNG it names, and the widget logs
+a fault (`Logger`, subsystem `com.longroad.app.widget`, category `drawn-figure`; visible in Console) when the table or a drawing
+cannot be read, instead of quietly drawing the rig's figure. The widget keeps each drawing in its own immutable `static let`
+(read lazily, once), as `WatercolorFigure.partImages` does, instead of a mutable cache.
+
+**How Roger adds it** (after a Beta or Internal TestFlight build that has it): long-press the Home Screen, tap + (top left),
+choose Longroad, swipe to "Longroad — drawn figure (prototype)", pick small or medium, Add Widget.
+
+**Checks (Linux):** `app-typecheck/run-all.sh` clean (41 units without an error or warning, App and Widget in all four
+configurations included, SIL clean; the 6 known UITests gaps; no slow type-check; the stub SDK gained `CGColor` and three
+`CGContext` calls the new test uses); `linux-check/run.sh --filter VitalsCoreTests` 275 tests passed (`BuildVariantGuardTests` 11,
+the new prototype guard among them); `strings.py check` clean. Not yet built on the Mac: SceneRendering's and WidgetCore's tests
+(`SceneDrawnFigureTests`: the drawing's origin pixel lands on the rig figure's origin, in the arithmetic and in a render in colour
+and one ink; `DrawnFigurePrototypeTests`: the choice and the bundled table) run only there, as do the widget's build and the release
+harness. After the review's changes (the walking still, the harness's Internal and Beta check, the fault log, PROVENANCE.md, the
+static lets): `app-typecheck/run-all.sh` again 41 units clean (WidgetCoreTests and SceneRenderingTests type-checked, App and
+Widget in all four configurations, SIL clean), only the 6 known UITests errors; `run.sh --filter VitalsCoreTests` 275 passed
+(`BuildVariantGuardTests` 11); `strings.py check` clean; `bash -n` and shellcheck clean on the harness, and its new branch run on
+Linux against hand-made app folders (Internal complete: passes, 5 drawings; a PNG or the table missing, no widget, a table naming a
+non-PNG: each fails; Release with a drawing inside: fails; Release without: passes).
+
+**Checks (Mac):** the full round on `a271fc6b` (five drawings) is green (its result commit `a8c20d3f`: 5,243 tests with the 2 known
+issues, 0 warnings in all four configurations, the release harness clean, UI 100 with 0 failures). The targeted re-run on
+`e706972f` (six drawings) failed one expectation: `DrawnFigurePrototypeTests`' table test names each drawing's file, and its list
+lacked the standing yawn (`files[drawing]` was nil). The list now names `drawn-standing-yawn`; the Linux type-check of the test
+targets is clean again. The targeted tests and the Beta archive run on the Mac next.
 
 ## The figure as drawn frames (16 November 2026, prototype; branch `claude/v3-figure-frames`)
 

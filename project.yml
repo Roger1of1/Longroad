@@ -181,6 +181,8 @@ targets:
         excludes:
           - "*.entitlements"
           - "Info.plist"
+          # Where the drawn-figure prototype's drawings come from (not a resource; every configuration).
+          - "DrawnFigure/PROVENANCE.md"
       # 同 app：Live Activity 的属性、意图，Field Notebook 的记号、字体与 `Shared/Notebook/`（widget 的 Info.plist 同样注册字体）。
       - path: Shared
     dependencies:
@@ -207,6 +209,17 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Widget/LongroadWidget.entitlements
         SKIP_INSTALL: YES
         ENABLE_PREVIEWS: YES
+        # The drawn-figure prototype's drawings and their table (17 November 2026, D-UI-21; `Widget/DrawnFigure/`): only the
+        # Internal and Beta builds register that widget (LONGROAD_FREE, `LongroadWidgetBundle`), so every configuration leaves the
+        # files out by name and those two (below) bundle them. tools/check-release-harness.sh refuses the prototype in Release and
+        # requires the table and every drawing it names in Internal's and Beta's widget; BuildVariantGuardTests checks these lines
+        # against the folder. The folder's PROVENANCE.md is left out of every configuration above (`excludes`).
+        EXCLUDED_SOURCE_FILE_NAMES: "drawn-figure.json drawn-standing.png drawn-standing-yawn.png drawn-walking.png drawn-knees.png drawn-seated.png drawn-seated-yawn.png"
+      configs:
+        Internal:
+          EXCLUDED_SOURCE_FILE_NAMES: ""
+        Beta:
+          EXCLUDED_SOURCE_FILE_NAMES: ""
 
   # 阶段 6 Task 3：关键流程的 XCUITest（裁定 R-P6-17、R-P6-18）。app 以 `-DVUITest <场景>` 启动（DEBUG 专用组合：临时库、易失 defaults、
   # 内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权），只按 `AccessibilityID` 定位——所以这个 target 也编
