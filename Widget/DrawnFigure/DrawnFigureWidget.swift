@@ -73,6 +73,7 @@ enum DrawnFigureArt {
     }()
 
     private static let standing: SceneDrawnFigure? = load(.standing)
+    private static let standingYawn: SceneDrawnFigure? = load(.standingYawn)
     private static let walking: SceneDrawnFigure? = load(.walking)
     private static let knees: SceneDrawnFigure? = load(.knees)
     private static let seated: SceneDrawnFigure? = load(.seated)
@@ -82,6 +83,7 @@ enum DrawnFigureArt {
     static func figure(for parameters: SceneParameters) -> SceneDrawnFigure? {
         switch DrawnFigureDrawing(parameters: parameters) {
         case .standing: standing
+        case .standingYawn: standingYawn
         case .walking: walking
         case .knees: knees
         case .seated: seated

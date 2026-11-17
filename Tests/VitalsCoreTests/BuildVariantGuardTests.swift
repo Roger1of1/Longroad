@@ -174,7 +174,8 @@ struct BuildVariantGuardTests {
         let files: [String] = try FileManager.default.contentsOfDirectory(atPath: folder).filter { !$0.hasPrefix(".") }.sorted()
         let drawings: [String] = files.filter { !$0.hasSuffix(".swift") && $0 != "PROVENANCE.md" }
         let expected: [String] = [
-            "drawn-figure.json", "drawn-knees.png", "drawn-seated-yawn.png", "drawn-seated.png", "drawn-standing.png", "drawn-walking.png",
+            "drawn-figure.json", "drawn-knees.png", "drawn-seated-yawn.png", "drawn-seated.png", "drawn-standing-yawn.png", "drawn-standing.png",
+            "drawn-walking.png",
         ]
         #expect(drawings == expected, "\(drawings)")
         #expect(files.contains("PROVENANCE.md"), "the drawings' provenance is not beside them: \(files)")

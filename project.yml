@@ -214,7 +214,7 @@ targets:
         # files out by name and those two (below) bundle them. tools/check-release-harness.sh refuses the prototype in Release and
         # requires the table and every drawing it names in Internal's and Beta's widget; BuildVariantGuardTests checks these lines
         # against the folder. The folder's PROVENANCE.md is left out of every configuration above (`excludes`).
-        EXCLUDED_SOURCE_FILE_NAMES: "drawn-figure.json drawn-standing.png drawn-walking.png drawn-knees.png drawn-seated.png drawn-seated-yawn.png"
+        EXCLUDED_SOURCE_FILE_NAMES: "drawn-figure.json drawn-standing.png drawn-standing-yawn.png drawn-walking.png drawn-knees.png drawn-seated.png drawn-seated-yawn.png"
       configs:
         Internal:
           EXCLUDED_SOURCE_FILE_NAMES: ""

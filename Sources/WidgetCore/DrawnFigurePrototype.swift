@@ -4,41 +4,46 @@ import SceneRendering
 
 /// The drawn-figure widget prototype (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; the Internal and Beta
 /// builds' "drawn figure (prototype)" widget, `Widget/DrawnFigure/`): the Hillside Walker's picture with the figure as one of
-/// five drawn stills in the illustrator's watercolour manner instead of the rig's figure. A widget cannot animate, so the still is
-/// chosen by the figure's state. Only the child is drawn so far: the widget shows the child whatever the day's body is. Four of
-/// the stills are AI-made; `walking` is her own hand-painted original (`Widget/DrawnFigure/PROVENANCE.md`).
+/// six drawn stills in the illustrator's watercolour manner instead of the rig's figure. A widget cannot animate, so the still is
+/// chosen by the figure's state. Only the child is drawn so far: the widget shows the child whatever the day's body is. Five of
+/// the stills are AI-made; `walking` is her own hand-painted original, its colour brought to the others' (Roger, 17 November
+/// 2026; `Widget/DrawnFigure/PROVENANCE.md`).
 public enum DrawnFigureDrawing: String, Sendable, CaseIterable, Hashable {
     /// Standing, looking along the road.
     case standing
+    /// Standing, yawning: the near hand loosely in front of the open mouth, the elbow forward, the head tipped back and up (the
+    /// tired stand and walk; tired keeps the head up, never dropped).
+    case standingYawn
     /// Mid-stride, side view, facing right: the illustrator's own painting of the child (her original parts at their painted
     /// places, in her layer order), not generated. Also the run in the fine column: no run is drawn yet.
     case walking
-    /// Bent forward, both hands on the knees, catching breath.
+    /// Bent forward, both hands on the knees, catching breath: only after a workout (`recovering`), never for a tired body.
     case knees
-    /// Sitting on the ground, knees drawn up (no book: reading draws it too).
+    /// Sitting on the ground, leaning back on the far hand, knees up with a gap before the chest, the near hand on the knee (no
+    /// book: reading draws it too).
     case seated
-    /// Sitting on the ground, the near hand over the mouth, yawning: the tired seat.
+    /// The seated drawing yawning: the near hand loosely in front of the open mouth, the elbow out: the tired seat.
     case seatedYawn
 
     /// The drawing for a posture, the energy band the figure is drawn at and whether the body is recovering from a workout
-    /// (`SceneParameters.recovering`). The band's column: tired (low, drained) or fine (steady, high).
+    /// (`SceneParameters.recovering`). The band's column: tired (low, drained) or fine (steady, high). After the idle-action
+    /// research of 17 November 2026 (hands on knees reads as having just exercised, so it stays with recovery; tired yawns):
     /// - resting and reading: `seatedYawn` in the tired column, `seated` otherwise, recovering or not;
     /// - recovering, in any other posture: `knees`;
-    /// - standing or walking in the tired column: `knees`;
+    /// - standing, walking or running in the tired column: `standingYawn`;
     /// - walking and running in the fine column: `walking`;
-    /// - otherwise (standing in the fine column, or a run in the tired column): `standing`.
+    /// - standing in the fine column: `standing`.
     public static func drawing(posture: Posture, band: SpiritBand, recovering: Bool) -> DrawnFigureDrawing {
         let tired: Bool = band == .low || band == .drained
         switch posture {
         case .resting, .reading:
             return tired ? .seatedYawn : .seated
         case .standing:
-            return recovering || tired ? .knees : .standing
-        case .walking:
-            return recovering || tired ? .knees : .walking
-        case .running:
             if recovering { return .knees }
-            return tired ? .standing : .walking
+            return tired ? .standingYawn : .standing
+        case .walking, .running:
+            if recovering { return .knees }
+            return tired ? .standingYawn : .walking
         }
     }
 

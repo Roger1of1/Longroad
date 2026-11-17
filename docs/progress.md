@@ -19,14 +19,17 @@
 ## The drawn figure on the Home Screen: a widget prototype (17 November 2026, D-UI-21)
 
 **What it is.** A second Home Screen widget, "Longroad — drawn figure (prototype)" ("Longroad 手绘小人（原型）"), small and
-medium: the Hillside Walker's picture (same snapshot, timeline, caption and focus button) with the figure as one of five
-drawings of the child instead of the rig's figure (D-UI-21; Roger allowed AI-made frames for the figure on 16 November): four
-AI-made in the illustrator's watercolour manner, and the walking one, which is **her own hand-painted original, not generated**.
+medium: the Hillside Walker's picture (same snapshot, timeline, caption and focus button) with the figure as one of six
+drawings of the child instead of the rig's figure (D-UI-21; Roger allowed AI-made frames for the figure on 16 November): five
+AI-made in the illustrator's watercolour manner, and the walking one, which is **her own hand-painted original, not generated**
+(its colour brought to the others' brighter, more vivid colour at Roger's request, 17 November).
 A widget cannot animate, so the drawing is a still chosen by the figure's state
-(WidgetCore's `DrawnFigureDrawing`): seated for resting and reading, yawning with a hand over the mouth when the band is tired
-(low, drained); bent over with both hands on the knees when recovering from a workout, or standing or walking with a tired band;
-walking for a walk or a run in the fine column (steady, high); standing otherwise (standing in the fine column, a run in the
-tired column). The child is shown whatever the day's body is (only the child is drawn so far). The drawings and their table are
+(WidgetCore's `DrawnFigureDrawing`; revised on 17 November after the idle-action research: hands on knees reads as having just
+exercised, a tired body keeps its head up and yawns, every still must read as a one-colour silhouette): seated for resting and
+reading (leaning back on one hand, knees up with a gap), yawning with the hand loosely before the mouth, elbow out, when the band
+is tired (low, drained); bent over with both hands on the knees only when recovering from a workout; a standing yawn (head up,
+hand at the mouth, elbow forward) when standing, walking or running with a tired band; walking for a walk or a run in the fine
+column (steady, high); standing for a stand in the fine column. The child is shown whatever the day's body is (only the child is drawn so far). The drawings and their table are
 in `Widget/DrawnFigure/` (`drawn-figure.json`: each PNG, 0.48 px per figure unit, its origin pixel). Their provenance is in
 `Widget/DrawnFigure/PROVENANCE.md` beside them (bundled in no configuration: the widget target's `excludes`): Seedream 5 Pro,
 Veo 3.1 and Seedance 2.0 on Replicate from her originals and the rig's key poses, the yawn repainted from the seat by Seedream 5

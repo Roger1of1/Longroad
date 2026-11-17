@@ -8,6 +8,14 @@
     603.14
    ]
   },
+  "standingYawn": {
+   "file": "drawn-standing-yawn.png",
+   "pxPerUnit": 0.48,
+   "originPx": [
+    120.22,
+    604.67
+   ]
+  },
   "walking": {
    "file": "drawn-walking.png",
    "pxPerUnit": 0.48,
@@ -28,16 +36,16 @@
    "file": "drawn-seated.png",
    "pxPerUnit": 0.48,
    "originPx": [
-    241.07,
-    385.07
+    275.87,
+    398.85
    ]
   },
   "seatedYawn": {
    "file": "drawn-seated-yawn.png",
    "pxPerUnit": 0.48,
    "originPx": [
-    236.95,
-    400.38
+    272.28,
+    404.99
    ]
   }
  }

@@ -18,10 +18,11 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
 - The drawn-figure widget prototype (17 November 2026, D-UI-21; Internal and Beta builds only): a second Home Screen widget,
-  "Longroad — drawn figure (prototype)" (small and medium), shows the Hillside Walker's picture with the figure as one of five
-  drawings of the child: four AI-made in the illustrator's manner (standing; bent over, hands on the knees; seated; seated
-  yawning) and her own hand-painted walking child, not generated (her original parts as she painted them; walking and running in
-  the fine column), chosen by posture, energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`); SceneRendering draws a
+  "Longroad — drawn figure (prototype)" (small and medium), shows the Hillside Walker's picture with the figure as one of six
+  drawings of the child: five AI-made in the illustrator's manner (standing; standing yawning, the tired stand and walk; bent
+  over, hands on the knees, only after a workout; seated, leaning back; seated yawning) and her own hand-painted walking child,
+  not generated (her original parts as she painted them, the colour brought to the others'; walking and running in the fine
+  column), chosen by posture, energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`); SceneRendering draws a
   supplied still in place of the figure's still (`SceneDrawnFigure`, the environment's `sceneDrawnFigure`) where the rig figure's
   origin lands. The Release build neither registers the widget nor compiles its code nor bundles its drawings (only the packages'
   unused seam and two gallery strings are compiled in; project.yml, `tools/check-release-harness.sh`, `BuildVariantGuardTests`);

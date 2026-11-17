@@ -10,7 +10,7 @@ import Testing
 @Suite("Drawn figure prototype: the drawing for a scene, and the drawings' table")
 struct DrawnFigurePrototypeTests {
 
-    @Test("seated for resting and reading, yawning when tired; knees when recovering, or standing or walking tired; walking for a walk or a run in the fine column; standing otherwise")
+    @Test("seated for resting and reading, yawning when tired; knees only when recovering; a standing yawn when tired on foot; walking for a walk or a run in the fine column; standing otherwise")
     func drawingByState() {
         for band in SpiritBand.allCases {
             let tired: Bool = band == .low || band == .drained
@@ -19,26 +19,21 @@ struct DrawnFigurePrototypeTests {
                 let seat: DrawnFigureDrawing = tired ? .seatedYawn : .seated
                 #expect(DrawnFigureDrawing.drawing(posture: .resting, band: band, recovering: recovering) == seat, "\(seen)")
                 #expect(DrawnFigureDrawing.drawing(posture: .reading, band: band, recovering: recovering) == seat, "\(seen)")
-                let standing: DrawnFigureDrawing = recovering || tired ? .knees : .standing
+                let standing: DrawnFigureDrawing = recovering ? .knees : (tired ? .standingYawn : .standing)
                 #expect(DrawnFigureDrawing.drawing(posture: .standing, band: band, recovering: recovering) == standing, "\(seen)")
-                let walking: DrawnFigureDrawing = recovering || tired ? .knees : .walking
-                #expect(DrawnFigureDrawing.drawing(posture: .walking, band: band, recovering: recovering) == walking, "\(seen)")
-                let running: DrawnFigureDrawing = recovering ? .knees : (tired ? .standing : .walking)
-                #expect(DrawnFigureDrawing.drawing(posture: .running, band: band, recovering: recovering) == running, "\(seen)")
+                let onFoot: DrawnFigureDrawing = recovering ? .knees : (tired ? .standingYawn : .walking)
+                #expect(DrawnFigureDrawing.drawing(posture: .walking, band: band, recovering: recovering) == onFoot, "\(seen)")
+                #expect(DrawnFigureDrawing.drawing(posture: .running, band: band, recovering: recovering) == onFoot, "\(seen)")
             }
         }
-        // The walk, spelled out: the fine column (steady, high) walks, walking or running; a tired walk keeps the knees, a tired
-        // run stands, as before; recovering, both catch breath.
+        // Spelled out: hands on knees only after a workout; a tired body yawns, head up; the fine column walks.
         #expect(DrawnFigureDrawing.drawing(posture: .walking, band: .steady, recovering: false) == .walking)
-        #expect(DrawnFigureDrawing.drawing(posture: .walking, band: .high, recovering: false) == .walking)
         #expect(DrawnFigureDrawing.drawing(posture: .running, band: .high, recovering: false) == .walking)
-        #expect(DrawnFigureDrawing.drawing(posture: .running, band: .steady, recovering: false) == .walking)
-        #expect(DrawnFigureDrawing.drawing(posture: .walking, band: .low, recovering: false) == .knees)
-        #expect(DrawnFigureDrawing.drawing(posture: .running, band: .drained, recovering: false) == .standing)
+        #expect(DrawnFigureDrawing.drawing(posture: .walking, band: .low, recovering: false) == .standingYawn)
+        #expect(DrawnFigureDrawing.drawing(posture: .standing, band: .drained, recovering: false) == .standingYawn)
+        #expect(DrawnFigureDrawing.drawing(posture: .standing, band: .drained, recovering: true) == .knees)
         #expect(DrawnFigureDrawing.drawing(posture: .walking, band: .high, recovering: true) == .knees)
-        #expect(DrawnFigureDrawing.drawing(posture: .running, band: .steady, recovering: true) == .knees)
         #expect(DrawnFigureDrawing.drawing(posture: .standing, band: .high, recovering: false) == .standing)
-        // The tired seat, spelled out: a low or drained band yawns, resting or reading, recovering or not; steady and high do not.
         #expect(DrawnFigureDrawing.drawing(posture: .resting, band: .low, recovering: false) == .seatedYawn)
         #expect(DrawnFigureDrawing.drawing(posture: .reading, band: .drained, recovering: true) == .seatedYawn)
         #expect(DrawnFigureDrawing.drawing(posture: .resting, band: .steady, recovering: true) == .seated)
