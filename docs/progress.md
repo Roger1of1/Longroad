@@ -70,6 +70,12 @@ Widget in all four configurations, SIL clean), only the 6 known UITests errors; 
 Linux against hand-made app folders (Internal complete: passes, 5 drawings; a PNG or the table missing, no widget, a table naming a
 non-PNG: each fails; Release with a drawing inside: fails; Release without: passes).
 
+**Checks (Mac):** the full round on `a271fc6b` (five drawings) is green (its result commit `a8c20d3f`: 5,243 tests with the 2 known
+issues, 0 warnings in all four configurations, the release harness clean, UI 100 with 0 failures). The targeted re-run on
+`e706972f` (six drawings) failed one expectation: `DrawnFigurePrototypeTests`' table test names each drawing's file, and its list
+lacked the standing yawn (`files[drawing]` was nil). The list now names `drawn-standing-yawn`; the Linux type-check of the test
+targets is clean again. The targeted tests and the Beta archive run on the Mac next.
+
 ## Art direction v2 integrated (10–11 November 2026, branch `claude/aesthetic`)
 
 **Action pruning proposed (14 November 2026, an audit lane off `claude/sleepy-meitner-fcf9up` at `46e76da5`; Roger, on the option D

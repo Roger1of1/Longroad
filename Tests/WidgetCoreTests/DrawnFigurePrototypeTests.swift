@@ -65,8 +65,8 @@ struct DrawnFigurePrototypeTests {
         #expect(keys == ["drawings"], "\(keys)")
         let provenance: String = try String(contentsOf: folder.appendingPathComponent("PROVENANCE.md"), encoding: .utf8)
         let files: [DrawnFigureDrawing: String] = [
-            .standing: "drawn-standing", .walking: "drawn-walking", .knees: "drawn-knees", .seated: "drawn-seated",
-            .seatedYawn: "drawn-seated-yawn",
+            .standing: "drawn-standing", .standingYawn: "drawn-standing-yawn", .walking: "drawn-walking", .knees: "drawn-knees",
+            .seated: "drawn-seated", .seatedYawn: "drawn-seated-yawn",
         ]
         for drawing in DrawnFigureDrawing.allCases {
             let entry = try #require(manifest.entry(drawing), "\(drawing)")
