@@ -56,8 +56,14 @@ public final class CGDataProvider: @unchecked Sendable {
 public enum CGImageAlphaInfo: UInt32, Sendable {
     case none = 0, premultipliedLast, premultipliedFirst, last, first, noneSkipLast, noneSkipFirst, alphaOnly
 }
+public final class CGColor: @unchecked Sendable {
+    public init(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {}
+}
 public final class CGContext: @unchecked Sendable {
     public init?(data: UnsafeMutableRawPointer?, width: Int, height: Int, bitsPerComponent: Int, bytesPerRow: Int, space: CGColorSpace, bitmapInfo: UInt32) {}
     public func draw(_ image: CGImage, in rect: CGRect, byTiling: Bool = false) {}
     public func makeImage() -> CGImage? { nil }
+    public func clear(_ rect: CGRect) {}
+    public func setFillColor(_ color: CGColor) {}
+    public func fill(_ rect: CGRect) {}
 }

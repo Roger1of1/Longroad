@@ -47,6 +47,12 @@
 #                             the app and the widget read, all under `#if LONGROAD_FREE` (`App/Home/DrawnFigure.swift`,
 #                             `Widget/WidgetStoreAccess.swift`); found in Release, the public build would let a person draw an age
 #                             their days did not give
+#      drawn-prototype        the drawn-figure widget prototype (17 November 2026, D-UI-21): its kind,
+#                             `com.longroad.app.widget.drawn-prototype` (`Widget/DrawnFigure/DrawnFigureWidget.swift`, compiled and
+#                             registered only under `#if LONGROAD_FREE`); found in Release, the public build would offer a prototype
+#                             widget with AI-made drawings in the gallery
+#      drawn-standing         the same prototype's table, `drawn-figure.json` (it names `drawn-standing.png`): project.yml leaves the
+#                             drawings and their table out of every configuration but Internal and Beta (EXCLUDED_SOURCE_FILE_NAMES)
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
 #    NSPrivacyAccessedAPITypes, every required-reason API category its executable references (Apple, "Describing use of required
@@ -75,7 +81,7 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview drawn-prototype drawn-standing)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.

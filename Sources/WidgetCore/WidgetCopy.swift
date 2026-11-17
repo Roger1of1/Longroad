@@ -13,6 +13,14 @@ public enum WidgetCopy {
         en: "Today's slope, how far you've come, and your energy ahead.", zhHans: "今天的坡、走到了哪、接下来的精神。"
     )
 
+    /// The drawn-figure prototype's name and description in the widget gallery (D-UI-21; registered only in the Internal and Beta
+    /// builds, `DrawnFigureDrawing`). The name is the one Roger is given, written as the prototype's label rather than in title case.
+    public static let drawnPrototypeName = LocalizedCopy(en: "Longroad — drawn figure (prototype)", zhHans: "Longroad 手绘小人（原型）")
+    public static let drawnPrototypeDescription = LocalizedCopy(
+        en: "The figure as a drawing: standing, sitting or catching its breath, as your day goes.",
+        zhHans: "画出来的小人：随你的状态站着、坐着或歇口气。"
+    )
+
     /// 专注按钮（规格 10.5、10.6：组件上唯一的按钮）。
     public static let startFocus = LocalizedCopy(en: "Start focus", zhHans: "开始专注")
     public static let endFocus = LocalizedCopy(en: "End focus", zhHans: "结束专注")
@@ -63,6 +71,8 @@ public enum WidgetCopy {
     public static let catalog: [CopyEntry] = [
         CopyEntry("widget.displayName", displayName),
         CopyEntry("widget.description", description),
+        CopyEntry("widget.drawnPrototype.name", drawnPrototypeName),
+        CopyEntry("widget.drawnPrototype.description", drawnPrototypeDescription),
         CopyEntry("widget.startFocus", startFocus),
         CopyEntry("widget.endFocus", endFocus),
         CopyEntry("widget.figure", figure),

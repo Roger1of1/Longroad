@@ -79,14 +79,19 @@ struct BuildVariantGuardTests {
 
     /// Since the daily age's phase 2 (11 November 2026) the beta builds' figure preview is compiled only under the flag, so the
     /// public Release build has none of it: the app's `DrawnFigure.swift` holds the whole preview, the widget reads its key in
-    /// `WidgetStoreAccess`.
-    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant and DrawnFigure, the widget only in WidgetStoreAccess")
+    /// `WidgetStoreAccess`. Since 17 November 2026 the widget's drawn-figure prototype (D-UI-21) is compiled and registered only
+    /// under it too: `Widget/DrawnFigure/DrawnFigureWidget.swift` holds the whole widget, `LongroadWidgetBundle` registers it.
+    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant and DrawnFigure, the widget only in WidgetStoreAccess and the drawn-figure prototype")
     func freeFlagReadInOnePlacePerTarget() throws {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
         #expect(packages.isEmpty, "package code reads the build flag: \(packages)")
         let targets = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"])
             .filter { $0.source.contains(Self.freeFlag) }.map(\.path)
-        #expect(Set(targets) == ["App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "Widget/WidgetStoreAccess.swift"], "\(targets)")
+        let expected: Set<String> = [
+            "App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "Widget/WidgetStoreAccess.swift",
+            "Widget/LongroadWidgetBundle.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift",
+        ]
+        #expect(Set(targets) == expected, "\(targets)")
     }
 
     @Test("The launch arguments that force the public and the purchase-free behaviour live in BuildVariant only, inside #if DEBUG")
@@ -138,6 +143,61 @@ struct BuildVariantGuardTests {
             }
         }
         #expect(readers == ["App/Home/DrawnFigure.swift", "Widget/WidgetStoreAccess.swift"], "\(readers.sorted())")
+    }
+
+    /// The widget's drawn-figure prototype (D-UI-21, 17 November 2026) must leave no trace in the public Release build: every code
+    /// line that names it sits inside `#if LONGROAD_FREE`, its drawings are left out of every configuration but Internal and Beta
+    /// (project.yml, `EXCLUDED_SOURCE_FILE_NAMES` on the widget target), and the release harness looks for its kind and its table in
+    /// Release only.
+    @Test("The drawn-figure prototype widget is compiled only under LONGROAD_FREE, its drawings ship only in Internal and Beta, and the release harness looks for it in Release only")
+    func drawnFigurePrototypeIsBetaOnly() throws {
+        let tokens: [String] = ["DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype"]
+        var readers: Set<String> = []
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"]) {
+            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            for (index, line) in code.enumerated() where !line.hasPrefix("//") && tokens.contains(where: { line.contains($0) }) {
+                readers.insert(file.path)
+                let opening = try #require(code[..<index].lastIndex { $0.hasPrefix("#if") }, "\(file.path):\(index + 1)")
+                #expect(code[opening] == "#if LONGROAD_FREE", "\(file.path):\(index + 1)")
+                #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(file.path):\(index + 1)")
+            }
+        }
+        #expect(readers == ["Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/LongroadWidgetBundle.swift"], "\(readers.sorted())")
+        let widget = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("Widget/DrawnFigure/DrawnFigureWidget.swift"), encoding: .utf8
+        )
+        #expect(widget.contains("\"com.longroad.app.widget.drawn-prototype\""), "the widget's kind is what the release harness looks for")
+
+        // project.yml: the widget target leaves the drawings out by name, and only Internal and Beta take them in.
+        let folder: String = RepositorySources.root.appendingPathComponent("Widget/DrawnFigure").path
+        let drawings: [String] = try FileManager.default.contentsOfDirectory(atPath: folder)
+            .filter { !$0.hasSuffix(".swift") && !$0.hasPrefix(".") }.sorted()
+        let expected: [String] = ["drawn-figure.json", "drawn-knees.png", "drawn-seated-yawn.png", "drawn-seated.png", "drawn-standing.png"]
+        #expect(drawings == expected, "\(drawings)")
+        let lines = try Self.projectLines()
+        let widgetTarget = try #require(lines.firstIndex(of: "  LongroadWidget:"))
+        let block: ArraySlice<String> = lines[(widgetTarget + 1)...].prefix { $0.isEmpty || $0.hasPrefix("    ") }
+        let excluded: [String] = block.filter { $0.contains("EXCLUDED_SOURCE_FILE_NAMES:") }.map { $0.trimmingCharacters(in: .whitespaces) }
+        let base = try #require(excluded.first, "the widget target excludes nothing")
+        for name in drawings {
+            #expect(base.contains(name), "\(name) is not left out of the widget's base settings: \(base)")
+        }
+        let cleared: [String] = Array(excluded.dropFirst())
+        #expect(cleared == ["EXCLUDED_SOURCE_FILE_NAMES: \"\"", "EXCLUDED_SOURCE_FILE_NAMES: \"\""], "\(excluded)")
+        let names: Set<String> = ["Debug:", "Release:", "Internal:", "Beta:"]
+        let configs: [String] = block.map { $0.trimmingCharacters(in: .whitespaces) }.filter { names.contains($0) }
+        #expect(configs == ["Internal:", "Beta:"], "only Internal and Beta take the drawings in: \(configs)")
+
+        let script = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
+        )
+        let scriptLines: [String] = script.split(separator: "\n").map(String.init)
+        let releaseOnly = try #require(scriptLines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
+        let needles = try #require(scriptLines.first { $0.hasPrefix("NEEDLES=(") })
+        for needle in ["drawn-prototype", "drawn-standing"] {
+            #expect(releaseOnly.contains(needle), "\(needle)")
+            #expect(!needles.contains(needle), "Beta and Internal carry the prototype on purpose: \(needle) is not a needle for every build")
+        }
     }
 
     @Test("The release harness check looks for every DEBUG launch argument the app's sources read (`forKey: \"DV…\"`, `\"-DV…\"`)")

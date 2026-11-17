@@ -16,6 +16,40 @@
 > "Last updated" line this replaced is in git history (`git show 32cb7966:docs/progress.md`). Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## The drawn figure on the Home Screen: a widget prototype (17 November 2026, D-UI-21)
+
+**What it is.** A second Home Screen widget, "Longroad — drawn figure (prototype)" ("Longroad 手绘小人（原型）"), small and
+medium: the Hillside Walker's picture (same snapshot, timeline, caption and focus button) with the figure as one of four AI-made
+drawings of the child in the illustrator's watercolour manner instead of the rig's figure (D-UI-21; Roger allowed AI-made frames
+for the figure on 16 November). A widget cannot animate, so the drawing is a still chosen by the figure's state
+(WidgetCore's `DrawnFigureDrawing`): seated for resting and reading, yawning with a hand over the mouth when the band is tired
+(low, drained); bent over with both hands on the knees when recovering from a workout, or standing or walking with a tired band;
+standing otherwise (walking and running too: no drawn walk yet). The child is shown whatever the day's body is (only the child
+is drawn so far). The drawings and their table are in `Widget/DrawnFigure/` (`drawn-figure.json`: each PNG, 0.48 px per figure
+unit, its origin pixel, and their provenance: Seedream 5 Pro, Veo 3.1 and Seedance 2.0 on Replicate from her originals and the
+rig's key poses, the yawn repainted from the seat by Seedream 5 Pro, matted with `tools/figure-frames/ingest/matte.py`).
+SceneRendering draws a supplied still in place of the figure's still
+(`SceneDrawnFigure`, the environment's `sceneDrawnFigure`): its origin pixel where the rig figure's origin lands (the ground point
+at u, the reference's scale), with the figure's light, one ink in tinted and Lock Screen rendering (so `.widgetAccentable()`
+still separates it), the sketch's fade; not drawn: the reading book and the slope (a drawing stands on level ground, so on a hill
+one foot sinks a little). The pool of shadow under it is the rig's still's.
+
+**Internal and Beta builds only.** `LongroadWidgetBundle` registers `DrawnFigureWidget` under `#if LONGROAD_FREE`; project.yml
+leaves the five files out of the Release and Debug widget bundles; `tools/check-release-harness.sh` refuses its kind
+(`drawn-prototype`) and its table (`drawn-standing`) in Release; `BuildVariantGuardTests` checks all three. SceneRendering keeps
+3.22.0 (nothing outside the prototype sets a drawn still).
+
+**How Roger adds it** (after a Beta or Internal TestFlight build that has it): long-press the Home Screen, tap + (top left),
+choose Longroad, swipe to "Longroad — drawn figure (prototype)", pick small or medium, Add Widget.
+
+**Checks (Linux):** `app-typecheck/run-all.sh` clean (41 units without an error or warning, App and Widget in all four
+configurations included, SIL clean; the 6 known UITests gaps; no slow type-check; the stub SDK gained `CGColor` and three
+`CGContext` calls the new test uses); `linux-check/run.sh --filter VitalsCoreTests` 275 tests passed (`BuildVariantGuardTests` 11,
+the new prototype guard among them); `strings.py check` clean. Not yet built on the Mac: SceneRendering's and WidgetCore's tests
+(`SceneDrawnFigureTests`: the drawing's origin pixel lands on the rig figure's origin, in the arithmetic and in a render in colour
+and one ink; `DrawnFigurePrototypeTests`: the choice and the bundled table) run only there, as do the widget's build and the release
+harness.
+
 ## Art direction v2 integrated (10–11 November 2026, branch `claude/aesthetic`)
 
 **Action pruning proposed (14 November 2026, an audit lane off `claude/sleepy-meitner-fcf9up` at `46e76da5`; Roger, on the option D
