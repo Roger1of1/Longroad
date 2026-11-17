@@ -33,45 +33,58 @@ struct HomeScenePage: View {
     @State private var measured: [String: CGSize] = [:]
 
     var body: some View {
-        GeometryReader { proxy in
-            let size: CGSize = proxy.size
-            let insets: EdgeInsets = proxy.safeAreaInsets
-            ZStack(alignment: .topLeading) {
-                SceneHomePicture(model: model, size: size)
-                    .openingPart(.picture, of: opening)
-                HomeTextTimeline(model: model) { date in
-                    SceneHomeOverlay(
-                        model: model, frame: homeFrame(date), date: date, size: size, insets: insets, mentionsWhoop: mentionsWhoop,
-                        noted: noted, actions: actions, opening: opening, onDataRead: { opening.begin() }, measured: $measured
-                    )
-                }
-                // The footer keeps its own schedule and its place across the session starting (Start focus becomes End focus).
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    // While a focus session runs, its entry in a card of its own above the strip.
-                    HomeTextTimeline(model: model) { date in
-                        sessionCard(homeFrame(date))
-                    }
-                    HomeTextTimeline(model: model, restarts: false) { date in
-                        HomeFooter(layout: homeLayout(date), actions: actions)
-                    }
-                    .padding(.bottom, max(insets.bottom - 6, 0))
-                    .openingPart(.sceneStrip, of: opening)
-                    .accessibilitySortPriority(10)
-                }
-                .frame(width: size.width, height: size.height)
+        // Two readers. The outer keeps to the safe area, only to learn its insets: a reader that ignores the safe area is told
+        // none, which left the header under the status bar and the strip on the home indicator (Mac round on 477ff45c, 17 November
+        // 2026). The inner one ignores it, so the page is laid out over the whole screen, in the screen's own coordinates.
+        GeometryReader { safe in
+            let insets: EdgeInsets = safe.safeAreaInsets
+            GeometryReader { proxy in
+                page(size: proxy.size, insets: insets)
             }
-            .frame(width: size.width, height: size.height, alignment: .topLeading)
-            .contentShape(.rect)
-            // A swipe up on the picture opens the notebook, as its button does; the annotations and the strip keep their taps.
-            .simultaneousGesture(swipeUp)
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
+        // The container's insets only (the status bar, the home indicator), never a keyboard's.
+        .ignoresSafeArea(.keyboard)
         .task {
             // Never held up by a slow store: the opening starts at the latest after `Opening.longestWait`.
             try? await Task.sleep(for: .seconds(NotebookMotion.Opening.longestWait))
             opening.begin()
         }
+    }
+
+    /// The page over the whole screen (`size`, safe areas included): the picture to every edge; the header and the verdict below
+    /// the status bar (`insets.top`, in `SceneHomeOverlay`), the strip above the home indicator (`insets.bottom`); the notes where
+    /// the picture's own geometry puts them, which knows nothing of the insets.
+    private func page(size: CGSize, insets: EdgeInsets) -> some View {
+        ZStack(alignment: .topLeading) {
+            SceneHomePicture(model: model, size: size)
+                .openingPart(.picture, of: opening)
+            HomeTextTimeline(model: model) { date in
+                SceneHomeOverlay(
+                    model: model, frame: homeFrame(date), date: date, size: size, insets: insets, mentionsWhoop: mentionsWhoop,
+                    noted: noted, actions: actions, opening: opening, onDataRead: { opening.begin() }, measured: $measured
+                )
+            }
+            // The footer keeps its own schedule and its place across the session starting (Start focus becomes End focus).
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                // While a focus session runs, its entry in a card of its own above the strip.
+                HomeTextTimeline(model: model) { date in
+                    sessionCard(homeFrame(date))
+                }
+                HomeTextTimeline(model: model, restarts: false) { date in
+                    HomeFooter(layout: homeLayout(date), actions: actions)
+                }
+                .padding(.bottom, max(insets.bottom - 6, 0))
+                .openingPart(.sceneStrip, of: opening)
+                .accessibilitySortPriority(10)
+            }
+            .frame(width: size.width, height: size.height)
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .contentShape(.rect)
+        // A swipe up on the picture opens the notebook, as its button does; the annotations and the strip keep their taps.
+        .simultaneousGesture(swipeUp)
     }
 
     @ViewBuilder

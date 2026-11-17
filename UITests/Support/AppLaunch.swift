@@ -21,15 +21,33 @@ enum AppLaunch {
     }
 
     /// 往上滑到元素出现且可点为止（最多 `maxSwipes` 次）。
+    ///
+    /// With `evidence`, the screen before the first swipe and after each one is attached to that test, kept only when it fails
+    /// (`.deleteOnSuccess`): what each swipe did to the page, for a reveal that does not get there. Evidence only: the swipes are
+    /// the same either way.
     @discardableResult
-    static func reveal(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+    static func reveal(_ identifier: String, in app: XCUIApplication, evidence test: XCTestCase? = nil) -> XCUIElement {
         let element = element(identifier, in: app)
         var swipes = 0
         while !(element.exists && element.isHittable), swipes < maxSwipes {
+            if let test, swipes == 0 {
+                keepScreen(of: app, named: "reveal \(identifier) before swiping", in: test)
+            }
             app.swipeUp()
             swipes += 1
+            if let test {
+                keepScreen(of: app, named: "reveal \(identifier) after swipe \(swipes)", in: test)
+            }
         }
         return element
+    }
+
+    /// The app's screen as an attachment of `test`, kept only when the test fails.
+    private static func keepScreen(of app: XCUIApplication, named name: String, in test: XCTestCase) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .deleteOnSuccess
+        test.add(shot)
     }
 
     /// 元素消失（等到超时为止）。

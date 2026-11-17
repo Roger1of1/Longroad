@@ -12,8 +12,11 @@ import VitalsCore
 /// what they read is `NotebookWeek`'s; a day without a value shows the notebook's dash. At the accessibility sizes the seven
 /// columns would not hold the text, so each row becomes a list of its days.
 ///
-/// VoiceOver reads the ledger by row: a row is a container named for its reading, and each day in it says its weekday and its
-/// value ("Friday, 7 h 24 min").
+/// VoiceOver reads the ledger by row: a row is one element named for its reading, and its value is the week in order, each day
+/// with its weekday and its value ("Friday, 7 h 24 min. Saturday, 6 h 50 min. …"). One element a row, not one a day: a day's
+/// drawing is far smaller than a finger (28 × 17 pt, the audit's "Hit area is too small" in the Mac round on 477ff45c, 17
+/// November 2026), and a row's seven short days heard in one go tell the week in four stops instead of twenty-eight, with no
+/// gesture to learn; the charts' adjustable stepping suits their tens of points, not seven.
 struct NotebookHubWeekView: View {
     let week: NotebookWeek
     /// The figure-age page's week: each day's recorded level (matched to the ledger's days by day).
@@ -142,13 +145,14 @@ struct NotebookHubWeekView: View {
             label(row)
                 .frame(width: labelColumn, alignment: .leading)
             ForEach(week.days.indices, id: \.self) { index in
-                cell(row, index)
+                drawing(row, index)
                     .frame(maxWidth: .infinity, minHeight: Self.cellHeight)
                     .background(week.days[index].isToday ? NotebookColor.penWash.color : Color.clear)
             }
         }
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(rowName(row))
+        .accessibilityValue(spokenWeek(row))
     }
 
     /// The accessibility sizes: the reading's name, then a line for each day.
@@ -160,7 +164,7 @@ struct NotebookHubWeekView: View {
                 HStack(alignment: .center, spacing: 12) {
                     weekday(index, style: .abbreviated)
                         .frame(minWidth: 56, alignment: .leading)
-                    cell(row, index)
+                    drawing(row, index)
                         .frame(minWidth: 56, minHeight: NotebookMetrics.minimumHitTarget)
                     Spacer(minLength: 0)
                 }
@@ -168,8 +172,9 @@ struct NotebookHubWeekView: View {
                 .background(week.days[index].isToday ? NotebookColor.penWash.color : Color.clear)
             }
         }
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(rowName(row))
+        .accessibilityValue(spokenWeek(row))
     }
 
     private func label(_ row: Row) -> some View {
@@ -216,15 +221,23 @@ struct NotebookHubWeekView: View {
 
     // MARK: Cells
 
-    /// A day's cell in a row: the drawing, and the sentence VoiceOver reads for it ("Friday, 7 h 24 min").
-    private func cell(_ row: Row, _ index: Int) -> some View {
-        let what: Text = spoken(row, index)
-        let weekdayWord: Text = Text(date(of: week.days[index].day), format: .dateTime.weekday(.wide))
-        return drawing(row, index)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("home.notebook.week.day.a11y \(weekdayWord) \(what)"))
+    /// A row's week as VoiceOver reads it, the days in order, one sentence each ("Friday, 7 h 24 min. Saturday, 6 h 50 min.").
+    private func spokenWeek(_ row: Row) -> Text {
+        let days: [Text] = week.days.indices.map { (index: Int) -> Text in spokenDay(row, index) }
+        guard let first = days.first else { return Text(verbatim: "") }
+        return days.dropFirst().reduce(first) { (said: Text, next: Text) -> Text in
+            Text("home.notebook.week.days.a11y \(said) \(next)")
+        }
     }
 
+    /// One day of a row as VoiceOver reads it: the weekday and the value ("Friday, 7 h 24 min").
+    private func spokenDay(_ row: Row, _ index: Int) -> Text {
+        let what: Text = spoken(row, index)
+        let weekdayWord: Text = Text(date(of: week.days[index].day), format: .dateTime.weekday(.wide))
+        return Text("home.notebook.week.day.a11y \(weekdayWord) \(what)")
+    }
+
+    /// A day's drawing in a row (not an accessibility element of its own: the row speaks for its days, `spokenWeek`).
     @ViewBuilder
     private func drawing(_ row: Row, _ index: Int) -> some View {
         let isToday: Bool = week.days[index].isToday

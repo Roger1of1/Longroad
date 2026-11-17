@@ -12,8 +12,9 @@
 > for the Internal and Beta builds (D-UI-21, 17 November). How the two were put together is the section "product v3 merged into
 > the work branch" below. Versions: ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0,
 > Insights 1.4.0, SceneRendering 3.24.0 (product v3's 3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md
-> says for parallel bumps). **Checks:** green on Linux at the merge; **nothing of product v3 has run on a Mac yet**, so the next
-> full Mac round is its first (the work branch's last full round, before the merge: `a8c20d3f` on `a271fc6b`, green, 5,243 tests
+> says for parallel bumps). **Checks:** green on Linux at the merge; the first full Mac round on the merged line (`477ff45c`,
+> results `b489aae8`) was green but for 5 of product v3's UI tests, fixed since and waiting for their rerun ("The first Mac round
+> on the merged line", below) (the work branch's last full round, before the merge: `a8c20d3f` on `a271fc6b`, green, 5,243 tests
 > with the 2 known issues, 0 warnings, the release harness clean, UI 100 with 0 failures; the six-drawing table test fixed after
 > it at `a8348c23`, its targeted re-run still to come). **`main`** is at `515231d2` (#6, 14 November); everything since waits for that round and Roger. **TestFlight:**
 > 1780.2 (12 November) in beta testing. Each step's detail is in the sections below, newest first. Sections 1–7 below are still
@@ -113,6 +114,46 @@ within their allowances); `clip_check.js` 0 errors on 40 clips, `test_player.js`
 `intake.py --check --no-tests` regenerates as committed; `tools/figure-rig/ci-tests.sh --small-stack` 565 tests in 98 suites passed. Not
 run on a Mac: the prototype's Mac-only tests (`SceneDrawnFigureTests`, `DrawnFigurePrototypeTests`) on the merged line, the
 widget's build and the release harness against built apps.
+
+**The first Mac round on the merged line** (`477ff45c`; results `b489aae8`, failure evidence `a5e6979a` in
+`docs/ui-screenshots/failures-477ff45c/`): green (5,316 tests with the 2 known issues, 0 warnings in all four configurations, the
+release harness clean) except 5 UI tests, all product v3's. Fixed on 17 November 2026, checked on Linux, not yet rerun on a Mac:
+1. `HomeTests.testSceneAnnotationsOpenTheirPages`, the notebook button not hittable. App bug: `HomeScenePage` read the safe area's
+   insets from a `GeometryReader` that ignores the safe area, which is told none, so the header (date, notebook, settings) sat under
+   the status bar in every `home-scene*` shot and the strip on the home indicator. An outer reader that keeps to the safe area now
+   reads the insets; the page is still laid out over the whole screen by an inner one. What moves: the header, the verdict and the
+   why line (and a landing card) down by the top inset (62 pt on the test phone), the strip and a session's card up by the bottom
+   inset less 6 (28 pt); the picture and the four notes stay. These are the places the design assumed: `check_scene_ink.py` holds
+   the date at 70–96 pt, and the notes' bottom limit, 104 pt above the foot, is about where the strip's top now is (106).
+2. `HomeTests.testBodyAgeIsVeiledUntilShown`, "Hide on Home again" never hittable: the body-age page did not move for six swipes.
+   The one gesture product v3 added to the pages is the charts' scrub, a SwiftUI `DragGesture(minimumDistance: 8)` through
+   `.simultaneousGesture`, which takes a touch whichever way the finger goes and only then asks whether it is sideways, so whether
+   the page still scrolls from a chart was the platform's call. Taken as an app bug, since a thumb scrolls where the charts sit:
+   the scrub is now a UIKit pan over the chart (`ChartScrubTouch`, `ChartScrubbing.swift`) that begins only when the drag so far is
+   clearly sideways (`ChartScrub.isScrub`) and fails on any other, and the scroll view's pan waits for that answer; the cursor,
+   the readout, the tick and VoiceOver's stepping are unchanged. Not certain: `app.swipeUp()` is believed to start at the screen's
+   middle, which on this page is the hero card's foot (the 12-week chart spans 460–700 pt), and nothing on the hero card takes a
+   touch. The test now keeps the screen before and after each swipe when it fails (`AppLaunch.reveal(_:in:evidence:)`), so the
+   rerun settles it. The landing card's flick (`FlickAway`, `PaperArrival.swift`) is the same `.simultaneousGesture` pattern on
+   Home's scroll view; left as it is until the rerun says whether the scrub was the cause.
+3. `AccessibilityAuditTests.testNotebook` and 4. `testNotebookDark`, [pseudo] "Text clipped", 3 issues each without an element: the
+   Energy card's sky bar wrote "Clear Clear", "Cloudy Cloudy" and "Rain Rain" with a one-line limit in each block's fixed width (the
+   only such texts on the screen; hidden from VoiceOver, so the audit names no element). A block now writes its word only when the
+   whole word, measured unseen at the current size in the language shown, fits with 8 pt at either end, and draws it at its own
+   width, never cut (the detail charts' labels do the same, `ChartLabels`).
+5. `AccessibilityAuditTests.testNotebookWeek`, [en] "Hit area is too small", 6 issues without an element: the ledger's days were
+   accessibility elements of 28 × 16.7 pt (seven in the one row the sample has). Each row is now one element, its name with the week
+   as its value, the days in order ("Friday, Fully recovered. Saturday, Steady. …", key `home.notebook.week.days.a11y`): four stops
+   for the week instead of twenty-eight, and no gesture to learn. The tabs: each button now reaches 12 pt beyond its word on both
+   sides (half the gap; nothing moves), so "Today" is a 66-pt target, not 42.
+Checks on Linux: `app-typecheck/run-all.sh` status 0 (41 of 42 units clean, App and Widget in all four configurations SIL clean,
+`LongroadUITests` the 6 known Linux gaps, no slow type-check; the stubs gained UIKit's gesture recognizers and `UIScrollView`);
+`tools/strings.py check` clean. The pan's target and action need the Objective-C runtime, so that part is compiled only on the Mac.
+To rerun on the Mac (a subset, `LONGROAD_UI_ONLY`): the five above, the tests that reach the changed views
+(`HomeTests/testSceneNamesTheFigure`, `testEntriesOpenTheirDetailPage`, `testNotebookOpensFromHome`;
+`AccessibilityAuditTests/testHomeScene`, `testHomeSceneDark`, `testHomeDetail`, `testHomeDetailDark`), and the tour's stops for
+them (`ScreenshotTourTests/testTour` with `TEST_RUNNER_DV_SCREENSHOT_TOUR_ONLY` set to the `home-scene*`, `notebook*`,
+`detail-slope`, `detail-road` and `detail-bodyAge*` stops); scrubbing and scrolling from a chart want a finger on a phone too.
 
 ## The drawn figure on the Home Screen: a widget prototype (17 November 2026, D-UI-21)
 

@@ -34,6 +34,40 @@ import Foundation
     open func didMoveToWindow() {}
     open func layoutSubviews() {}
     open func setNeedsLayout() {}
+    open func addGestureRecognizer(_ gestureRecognizer: UIGestureRecognizer) {}
+}
+
+@MainActor open class UIScrollView: UIView {}
+
+// Gesture recognizers (17 November 2026, the charts' scrub, `ChartScrubbing.swift`; SDK shapes). The target-action initializer
+// takes a `Selector`, which needs the Objective-C runtime: code that makes a recognizer sits under `#if _runtime(_ObjC)` and is
+// read, not compiled, here.
+@MainActor open class UIGestureRecognizer: NSObject {
+    public enum State: Int, @unchecked Sendable { case possible = 0, began, changed, ended, cancelled, failed }
+    open var state: UIGestureRecognizer.State { .possible }
+    weak open var delegate: (any UIGestureRecognizerDelegate)?
+    open var isEnabled: Bool = true
+    open var view: UIView? { nil }
+    open var cancelsTouchesInView: Bool = true
+    open func location(in view: UIView?) -> CGPoint { .zero }
+}
+
+@MainActor open class UIPanGestureRecognizer: UIGestureRecognizer {
+    open var minimumNumberOfTouches: Int = 1
+    open var maximumNumberOfTouches: Int = Int.max
+    open func translation(in view: UIView?) -> CGPoint { .zero }
+    open func velocity(in view: UIView?) -> CGPoint { .zero }
+}
+
+// The SDK's protocol is Objective-C with optional requirements, which Swift on Linux cannot declare: the ones the app implements
+// have defaults here, so a conformer may implement them or not.
+@MainActor public protocol UIGestureRecognizerDelegate: NSObjectProtocol {
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool
+}
+extension UIGestureRecognizerDelegate {
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool { true }
+    public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool { false }
 }
 
 @MainActor open class UIScreen: NSObject {

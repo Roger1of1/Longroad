@@ -72,7 +72,9 @@ final class HomeTests: XCTestCase {
 
         Self.tapUpperHalf(of: AppLaunch.reveal(AccessibilityID.Scene.entry("bodyAge"), in: app))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("bodyAge"), in: app).waitForExistence(timeout: AppLaunch.timeout))
-        let hide = AppLaunch.reveal(AccessibilityID.Detail.bodyAgeHide, in: app)
+        // The screen after each swipe is kept if this fails (Mac round on 477ff45c: the page did not move for six swipes; the
+        // charts' scrub no longer takes a vertical drag, `ChartScrubbing.swift`).
+        let hide = AppLaunch.reveal(AccessibilityID.Detail.bodyAgeHide, in: app, evidence: self)
         XCTAssertTrue(hide.exists && hide.isHittable, "显出时详情页有「Hide on Home again」")
         hide.tap()
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.bodyAgeShow, in: app).waitForExistence(timeout: AppLaunch.timeout), "再遮上：详情页换成「Show」")

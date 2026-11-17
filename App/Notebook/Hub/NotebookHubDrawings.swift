@@ -11,14 +11,22 @@ import SwiftUI
 // MARK: - The sky
 
 /// The rest of the day's weather as one bar: a block per stretch of clear, cloudy or rain, a pen-ink tick and "now" at its
-/// start, and the times at both ends. A stretch's word is written in its block only when the block is wide enough to hold it at
-/// the current text size.
+/// start, and the times at both ends. A stretch's word is written in its block only when the whole word fits there, `wordInset`
+/// from either end, at the current text size and in the language shown: each word is measured unseen (`measurers`) and drawn at
+/// its own width, never cut short. With a one-line limit in the block's width (the first version) the audit's pseudo-language
+/// pass flagged "Clear Clear", "Cloudy Cloudy" and "Rain Rain" as text that may be clipped: three findings without an element,
+/// the strip being hidden from VoiceOver (Mac round on 477ff45c, 17 November 2026).
 struct NotebookHubSkyStrip: View {
     let segments: [StripSegment]
     let start: Date
     let end: Date
 
     @ScaledMetric(relativeTo: .caption) private var barHeight: CGFloat = 26
+    /// Each weather's word as drawn now (`measurers`).
+    @State private var wordSizes: [Weather: CGSize] = [:]
+
+    /// The paper kept between a word and either end of its block.
+    private static let wordInset: CGFloat = 8
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -44,7 +52,37 @@ struct NotebookHubSkyStrip: View {
                     .notebookText(.stamp)
             }
         }
+        .background(alignment: .topLeading) { measurers }
         .accessibilityHidden(true)
+    }
+
+    /// A weather's word in a block, at its own size.
+    private func word(_ weather: Weather) -> some View {
+        Text(ReadoutText.weatherWord(weather))
+            .notebookText(.marginLabel)
+            .fixedSize()
+    }
+
+    /// Every weather's word, drawn unseen for its size.
+    private var measurers: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Weather.allCases, id: \.self) { weather in
+                word(weather)
+                    .onGeometryChange(for: CGSize.self) { proxy in
+                        proxy.size
+                    } action: { newSize in
+                        if wordSizes[weather] != newSize { wordSizes[weather] = newSize }
+                    }
+            }
+        }
+        .hidden()
+        .allowsHitTesting(false)
+    }
+
+    /// Whether `weather`'s word, as measured, fits a block `blockWidth` wide with `wordInset` at either end and the bar's height.
+    private func wordFits(_ weather: Weather, in blockWidth: CGFloat) -> Bool {
+        guard let size = wordSizes[weather] else { return false }
+        return size.width + 2 * Self.wordInset <= blockWidth && size.height <= barHeight
     }
 
     private func bar(width: CGFloat) -> some View {
@@ -59,15 +97,13 @@ struct NotebookHubSkyStrip: View {
 
     private func block(_ segment: StripSegment, width: CGFloat) -> some View {
         let blockWidth: CGFloat = CGFloat(segment.upper - segment.lower) * width
-        let roomForWord: CGFloat = 64 * barHeight / 26
+        let showsWord: Bool = wordFits(segment.weather, in: blockWidth)
         return ZStack(alignment: .leading) {
             Rectangle()
                 .fill(WeatherWash.color(segment.weather))
-            if blockWidth >= roomForWord {
-                Text(ReadoutText.weatherWord(segment.weather))
-                    .notebookText(.marginLabel)
-                    .lineLimit(1)
-                    .padding(.leading, 8)
+            if showsWord {
+                word(segment.weather)
+                    .padding(.leading, Self.wordInset)
             }
         }
         .frame(width: blockWidth, height: barHeight)

@@ -111,17 +111,22 @@ struct NotebookHubSheet: View {
         }
     }
 
-    /// "Today" and "This week": side by side while they fit, under one another when the text is large.
+    /// "Today" and "This week": side by side while they fit, under one another when the text is large. The words are 24 pt apart
+    /// and the first starts on the text column, as drawn; each button reaches `tabReach` beyond its word on both sides, half the
+    /// gap, so a short word is still a full-size target ("Today" alone was 42 pt wide, "今天" less).
     private var tabs: some View {
-        RowOrColumnLayout(rowSpacing: 24, columnSpacing: 0) {
+        RowOrColumnLayout(rowSpacing: 0, columnSpacing: 0) {
             ForEach(NotebookHubTab.allCases) { each in
                 tabButton(each)
             }
         }
-        .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, NotebookMetrics.trailingGutter)
+        .padding(.leading, NotebookMetrics.textLeading - Self.tabReach)
+        .padding(.trailing, NotebookMetrics.trailingGutter - Self.tabReach)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    /// How far a tab button reaches beyond its word on either side: half the 24 pt between the two words.
+    private static let tabReach: CGFloat = 12
 
     private func tabButton(_ each: NotebookHubTab) -> some View {
         let selected: Bool = each == tab
@@ -141,6 +146,7 @@ struct NotebookHubSheet: View {
                     }
                 }
                 .padding(.bottom, 6)
+                .padding(.horizontal, Self.tabReach)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

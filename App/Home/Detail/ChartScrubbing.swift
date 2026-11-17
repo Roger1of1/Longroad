@@ -1,11 +1,18 @@
 import AppPresentation
 import SwiftUI
+import UIKit
 
 // Charts you can read with a finger (product v3, "A metric's page"): a drag sideways along a chart puts a hairline cursor on the
 // nearest point, with a small readout (the value with its unit, and the day), and gives one selection tick for each point passed;
-// lifting the finger takes it away. The page still scrolls: a drag only counts as a scrub when it is clearly sideways
-// (`ChartScrub.isScrub`, the rule that moves a landing card), decided once at the start of the drag. The rules of where a touch
-// lands and which point is nearest are `ChartScrub` (AppPresentation, tested); this file measures and draws.
+// lifting the finger takes it away. The rules of where a touch lands and which point is nearest are `ChartScrub` (AppPresentation,
+// tested); this file measures and draws.
+//
+// The page still scrolls from a chart. The finger is read by a UIKit pan over the chart (`ChartScrubTouch`) that is asked, before
+// it takes the touch, whether the drag so far is clearly sideways (`ChartScrub.isScrub`, the rule that moves a landing card), and
+// declines anything else; the page's scroll view waits for that answer, so a vertical or diagonal drag is the page's and a scrub
+// never moves the page. A SwiftUI `DragGesture` (the first version) cannot decline: it takes the touch at its minimum distance
+// whichever way the finger goes and only then learns the direction, and whether the scroll view still gets that touch is left
+// to the platform. In the Mac round on 477ff45c (17 November 2026) the body-age page did not move for six swipes.
 //
 // VoiceOver: the chart stays the one element it was (its label), and is adjustable: swipe up or down steps from point to point,
 // and the value then is that point's readout. Not an `AXChartDescriptor`: its titles and categories are plain `String`s, and
@@ -33,14 +40,16 @@ private struct ChartScrubbing: ViewModifier {
 
     /// The point the cursor is on (nil: no cursor).
     @State private var selected: Int?
-    /// This drag has been counted as a scrub.
-    @State private var scrubbing: Bool = false
     @State private var size: CGSize = .zero
 
     @ScaledMetric(relativeTo: .caption) private var dotRadius: CGFloat = 5
 
     func body(content: Content) -> some View {
         content
+            .overlay {
+                ChartScrubTouch(onMove: { (x: CGFloat) in select(atX: x) }, onEnd: { selected = nil })
+                    .accessibilityHidden(true)
+            }
             .overlay {
                 cursor
                     .allowsHitTesting(false)
@@ -51,7 +60,6 @@ private struct ChartScrubbing: ViewModifier {
             } action: { newSize in
                 size = newSize
             }
-            .simultaneousGesture(drag)
             .choiceFeedback(selected)
             .accessibilityValue(selected.flatMap(readout) ?? summary)
             .accessibilityHint(Text("detail.scrub.hint"))
@@ -62,22 +70,8 @@ private struct ChartScrubbing: ViewModifier {
 
     // MARK: - Touch
 
-    private var drag: some Gesture {
-        DragGesture(minimumDistance: 8)
-            .onChanged { (value: DragGesture.Value) in
-                if !scrubbing {
-                    let sideways: Bool = ChartScrub.isScrub(dx: Double(value.translation.width), dy: Double(value.translation.height))
-                    guard sideways else { return }
-                    scrubbing = true
-                }
-                select(atX: value.location.x)
-            }
-            .onEnded { (_: DragGesture.Value) in
-                scrubbing = false
-                selected = nil
-            }
-    }
-
+    /// The finger at `x`, in the chart's own coordinates (`ChartScrubTouch` lies exactly over the chart): the cursor goes to the
+    /// nearest point.
     private func select(atX x: CGFloat) {
         let plot: CGRect = insets.plot(in: CGRect(origin: .zero, size: size))
         let fraction: Double = ChartScrub.fraction(ofX: Double(x), plotMinX: Double(plot.minX), plotWidth: Double(plot.width))
@@ -165,5 +159,77 @@ private struct ScrubReadoutLayout: Layout {
         }
         x = min(max(x, 0), max(bounds.width - size.width, 0))
         subview.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(size))
+    }
+}
+
+/// The finger's part of the scrubber: a clear view exactly over the chart whose pan begins only on a clearly sideways drag
+/// (`ChartScrubPan`), and tells where the finger is across the chart while it moves (`onMove`, the chart's own x) and when it
+/// lifts (`onEnd`). It is no accessibility element: the chart is one, adjustable.
+private struct ChartScrubTouch: UIViewRepresentable {
+    let onMove: (CGFloat) -> Void
+    let onEnd: () -> Void
+
+    func makeCoordinator() -> ChartScrubPan {
+        ChartScrubPan()
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.isAccessibilityElement = false
+        context.coordinator.attach(to: view)
+        context.coordinator.onMove = onMove
+        context.coordinator.onEnd = onEnd
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        context.coordinator.onMove = onMove
+        context.coordinator.onEnd = onEnd
+    }
+}
+
+/// The pan over a chart and its two rules (UIKit's, which the gesture system applies before any touch is taken):
+/// - it begins only when the drag so far is clearly sideways (`ChartScrub.isScrub` on its translation), and fails on any other;
+/// - a scroll view's pan waits for it to fail, so the page scrolls on every drag the chart declines and stays still under a scrub.
+@MainActor
+private final class ChartScrubPan: NSObject, UIGestureRecognizerDelegate {
+    var onMove: (CGFloat) -> Void = { _ in }
+    var onEnd: () -> Void = {}
+
+    /// Puts a one-finger pan on `view`, with this as its target and delegate. The target and action need the Objective-C runtime:
+    /// without it (the Linux type-check) the view gets none.
+    func attach(to view: UIView) {
+        #if _runtime(_ObjC)
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = self
+        view.addGestureRecognizer(pan)
+        #endif
+    }
+
+    #if _runtime(_ObjC)
+    @objc private func panned(_ pan: UIPanGestureRecognizer) {
+        switch pan.state {
+        case .began, .changed:
+            onMove(pan.location(in: pan.view).x)
+        default:
+            // Ended or cancelled (a failed pan sends no action).
+            onEnd()
+        }
+    }
+    #endif
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+        let moved: CGPoint = pan.translation(in: pan.view)
+        return ChartScrub.isScrub(dx: Double(moved.x), dy: Double(moved.y))
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        otherGestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer.view is UIScrollView
     }
 }

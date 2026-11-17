@@ -6785,6 +6785,24 @@
         }
       }
     },
+    "home.notebook.week.days.a11y %@ %@" : {
+      "comment" : "The Notebook's week ledger as VoiceOver reads a row: joins two days' sentences (a weekday and its value) with a full stop.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@。%2$@"
+          }
+        }
+      }
+    },
     "home.notebook.week.empty" : {
       "extractionState" : "manual",
       "localizations" : {
