@@ -5,11 +5,12 @@ import Testing
 @testable import WidgetCore
 
 /// The drawn-figure widget prototype (D-UI-21; the Internal and Beta builds only): which drawing a scene shows, and the drawings'
-/// table in `Widget/DrawnFigure/` (read from the repository, as `WidgetCopyTests` reads the string catalog).
+/// table in `Widget/DrawnFigure/` (read from the repository, as `WidgetCopyTests` reads the string catalog), with its
+/// `PROVENANCE.md` beside it.
 @Suite("Drawn figure prototype: the drawing for a scene, and the drawings' table")
 struct DrawnFigurePrototypeTests {
 
-    @Test("seated for resting and reading, yawning when tired; knees when recovering, or standing or walking tired; standing otherwise (walking and running too)")
+    @Test("seated for resting and reading, yawning when tired; knees when recovering, or standing or walking tired; walking for a walk or a run in the fine column; standing otherwise")
     func drawingByState() {
         for band in SpiritBand.allCases {
             let tired: Bool = band == .low || band == .drained
@@ -18,13 +19,25 @@ struct DrawnFigurePrototypeTests {
                 let seat: DrawnFigureDrawing = tired ? .seatedYawn : .seated
                 #expect(DrawnFigureDrawing.drawing(posture: .resting, band: band, recovering: recovering) == seat, "\(seen)")
                 #expect(DrawnFigureDrawing.drawing(posture: .reading, band: band, recovering: recovering) == seat, "\(seen)")
-                let upright: DrawnFigureDrawing = recovering || tired ? .knees : .standing
-                #expect(DrawnFigureDrawing.drawing(posture: .standing, band: band, recovering: recovering) == upright, "\(seen)")
-                #expect(DrawnFigureDrawing.drawing(posture: .walking, band: band, recovering: recovering) == upright, "\(seen)")
-                let running: DrawnFigureDrawing = recovering ? .knees : .standing
+                let standing: DrawnFigureDrawing = recovering || tired ? .knees : .standing
+                #expect(DrawnFigureDrawing.drawing(posture: .standing, band: band, recovering: recovering) == standing, "\(seen)")
+                let walking: DrawnFigureDrawing = recovering || tired ? .knees : .walking
+                #expect(DrawnFigureDrawing.drawing(posture: .walking, band: band, recovering: recovering) == walking, "\(seen)")
+                let running: DrawnFigureDrawing = recovering ? .knees : (tired ? .standing : .walking)
                 #expect(DrawnFigureDrawing.drawing(posture: .running, band: band, recovering: recovering) == running, "\(seen)")
             }
         }
+        // The walk, spelled out: the fine column (steady, high) walks, walking or running; a tired walk keeps the knees, a tired
+        // run stands, as before; recovering, both catch breath.
+        #expect(DrawnFigureDrawing.drawing(posture: .walking, band: .steady, recovering: false) == .walking)
+        #expect(DrawnFigureDrawing.drawing(posture: .walking, band: .high, recovering: false) == .walking)
+        #expect(DrawnFigureDrawing.drawing(posture: .running, band: .high, recovering: false) == .walking)
+        #expect(DrawnFigureDrawing.drawing(posture: .running, band: .steady, recovering: false) == .walking)
+        #expect(DrawnFigureDrawing.drawing(posture: .walking, band: .low, recovering: false) == .knees)
+        #expect(DrawnFigureDrawing.drawing(posture: .running, band: .drained, recovering: false) == .standing)
+        #expect(DrawnFigureDrawing.drawing(posture: .walking, band: .high, recovering: true) == .knees)
+        #expect(DrawnFigureDrawing.drawing(posture: .running, band: .steady, recovering: true) == .knees)
+        #expect(DrawnFigureDrawing.drawing(posture: .standing, band: .high, recovering: false) == .standing)
         // The tired seat, spelled out: a low or drained band yawns, resting or reading, recovering or not; steady and high do not.
         #expect(DrawnFigureDrawing.drawing(posture: .resting, band: .low, recovering: false) == .seatedYawn)
         #expect(DrawnFigureDrawing.drawing(posture: .reading, band: .drained, recovering: true) == .seatedYawn)
@@ -45,20 +58,28 @@ struct DrawnFigurePrototypeTests {
         }
     }
 
-    @Test("the bundled table: a usable entry for every drawing, its PNG beside it, the origin pixel inside the picture, a provenance")
+    @Test("the bundled table: a usable entry for every drawing at 0.48 px a unit, its PNG beside it, the origin pixel inside the picture; the provenance beside it, not in it")
     func bundledTable() throws {
         let folder: URL = Self.root.appendingPathComponent("Widget/DrawnFigure")
-        let manifest = try DrawnFigureManifest.decode(Data(contentsOf: folder.appendingPathComponent("drawn-figure.json")))
-        #expect(!manifest.provenance.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        let data: Data = try Data(contentsOf: folder.appendingPathComponent("drawn-figure.json"))
+        let manifest = try DrawnFigureManifest.decode(data)
         #expect(Set(manifest.drawings.keys) == Set(DrawnFigureDrawing.allCases.map(\.rawValue)))
+        // The shipped table holds the drawings only; how they were made is in PROVENANCE.md, which is not bundled.
+        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let keys: [String] = (object?.keys).map { $0.sorted() } ?? []
+        #expect(keys == ["drawings"], "\(keys)")
+        let provenance: String = try String(contentsOf: folder.appendingPathComponent("PROVENANCE.md"), encoding: .utf8)
         let files: [DrawnFigureDrawing: String] = [
-            .standing: "drawn-standing", .knees: "drawn-knees", .seated: "drawn-seated", .seatedYawn: "drawn-seated-yawn",
+            .standing: "drawn-standing", .walking: "drawn-walking", .knees: "drawn-knees", .seated: "drawn-seated",
+            .seatedYawn: "drawn-seated-yawn",
         ]
         for drawing in DrawnFigureDrawing.allCases {
             let entry = try #require(manifest.entry(drawing), "\(drawing)")
             let name: String = try #require(files[drawing], "\(drawing)")
             #expect(entry.file == name + ".png", "\(drawing)")
             #expect(entry.resource.name == name && entry.resource.extension == "png", "\(drawing)")
+            #expect(entry.pxPerUnit == 0.48, "\(drawing): every drawing at the reference's scale")
+            #expect(provenance.contains(entry.file), "PROVENANCE.md does not say where \(entry.file) comes from")
             let png: Data = try Data(contentsOf: folder.appendingPathComponent(entry.file))
             let size = try #require(Self.pngSize(png), "\(entry.file) is not a PNG")
             let origin = try #require(entry.origin, "\(drawing)")
@@ -67,6 +88,18 @@ struct DrawnFigurePrototypeTests {
             // Small enough for a widget's memory: decoded at 4 bytes a pixel, under 1 MB each.
             #expect(size.width * size.height * 4 < 1_000_000, "\(drawing): \(size.width) x \(size.height)")
         }
+        // The walking still is her own painting (not generated), placed by her landmarks (PSD pixels, the parts lab's
+        // `landmarks.json`): x her hip, y her ground line, the near sole's bottom (`heelN`, the composite's lowest opaque row's
+        // bottom edge), each at 0.48 px a unit less the crop's top-left corner on that grid, (258, 130) (PROVENANCE.md).
+        let walking = try #require(manifest.entry(.walking)?.origin)
+        let art: URL = Self.root.appendingPathComponent("examples/character-parts-lab/art")
+        let landmarks: Data = try Data(contentsOf: art.appendingPathComponent("landmarks.json"))
+        let joints = try JSONDecoder().decode([String: [Double]].self, from: landmarks)
+        let hip: [Double] = try #require(joints["hip"])
+        let heel: [Double] = try #require(joints["heelN"])
+        #expect(abs(walking.x - (hip[0] * 0.48 - 258)) < 0.01, "\(walking.x)")
+        #expect(abs(walking.y - (heel[1] * 0.48 - 130)) < 0.01, "\(walking.y)")
+        #expect(provenance.contains("hand-painted original, not generated"))
     }
 
     @Test("an entry that cannot be placed is refused: no PNG name, no positive finite scale, an origin that is not two finite numbers")
@@ -84,7 +117,7 @@ struct DrawnFigurePrototypeTests {
         #expect(good.isUsable)
         for entry in bad {
             #expect(!entry.isUsable, "\(entry)")
-            let manifest = DrawnFigureManifest(drawings: ["standing": entry, "knees": good], provenance: "test")
+            let manifest = DrawnFigureManifest(drawings: ["standing": entry, "knees": good])
             #expect(manifest.entry(.standing) == nil, "\(entry)")
             #expect(manifest.entry(.knees) == good)
             #expect(manifest.entry(.seated) == nil)

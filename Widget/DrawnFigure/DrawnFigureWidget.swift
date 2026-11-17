@@ -1,5 +1,6 @@
 #if LONGROAD_FREE
 import Foundation
+import os
 import SceneEngine
 import SceneRendering
 import SwiftUI
@@ -9,12 +10,14 @@ import WidgetKit
 /// The drawn-figure widget, a prototype (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; WidgetCore's
 /// `DrawnFigureDrawing`). Compiled and registered only in the Internal and Beta builds (`LONGROAD_FREE`, `LongroadWidgetBundle`):
 /// project.yml leaves its drawings out of the Release and Debug bundles, and tools/check-release-harness.sh looks for its kind in
-/// Release.
+/// Release and for its table and drawings in Internal's and Beta's widget.
 ///
 /// The Hillside Walker's picture (`SceneWidget`: the same provider, entries and views), on the Home Screen only, with the figure
-/// drawn as one of four stills instead of the rig's figure (SceneRendering's `sceneDrawnFigure`): a widget cannot animate, so the
-/// still is chosen by the entry's posture, energy band and `recovering`. The drawn child is shown whatever the day's body is
-/// (the grown-up, the older man): only the child is drawn so far. A drawing that cannot be read leaves the rig's figure.
+/// drawn as one of five stills instead of the rig's figure (SceneRendering's `sceneDrawnFigure`): a widget cannot animate, so the
+/// still is chosen by the entry's posture, energy band and `recovering`. Four stills are AI-made; the walking one is the
+/// illustrator's own hand-painted child, not generated (`Widget/DrawnFigure/PROVENANCE.md`). The drawn child is shown whatever
+/// the day's body is (the grown-up, the older man): only the child is drawn so far. A drawing that cannot be read leaves the rig's
+/// figure, with a fault in the log (`DrawnFigureArt`).
 struct DrawnFigureWidget: Widget {
     static let kind = "com.longroad.app.widget.drawn-prototype"
 
@@ -47,31 +50,63 @@ struct DrawnFigureEntryView: View {
 }
 
 /// The drawings in the widget's bundle (`drawn-figure.json` and its PNGs, from `Widget/DrawnFigure/`): the table read once, each
-/// drawing read when first asked for and kept for the process's life (four pictures of about 0.5 MB each once decoded, well
-/// inside a widget's memory budget).
+/// drawing read the first time it is asked for and kept for the process's life (five pictures of 0.45–0.75 MB each once
+/// decoded, well inside a widget's memory budget). One immutable `static let` per drawing, as `WatercolorFigure.partImages`:
+/// Swift initialises each lazily and exactly once, so there is no cache to mutate. A table or drawing that cannot be read logs a
+/// fault (subsystem com.longroad.app.widget, category drawn-figure; visible in Console) once per process, and the rig's figure is
+/// drawn instead.
 @MainActor
 enum DrawnFigureArt {
+    private static let logger = Logger(subsystem: "com.longroad.app.widget", category: "drawn-figure")
+
     private static let manifest: DrawnFigureManifest? = {
-        guard let url = Bundle.main.url(forResource: "drawn-figure", withExtension: "json"),
-              let data = try? Data(contentsOf: url)
-        else { return nil }
-        return try? DrawnFigureManifest.decode(data)
+        guard let url = Bundle.main.url(forResource: "drawn-figure", withExtension: "json") else {
+            logger.fault("drawn-figure.json is not in the widget's bundle: the rig's figure is drawn instead")
+            return nil
+        }
+        do {
+            return try DrawnFigureManifest.decode(Data(contentsOf: url))
+        } catch {
+            logger.fault("drawn-figure.json cannot be read: \(String(describing: error), privacy: .public)")
+            return nil
+        }
     }()
 
-    private static var loaded: [DrawnFigureDrawing: SceneDrawnFigure] = [:]
+    private static let standing: SceneDrawnFigure? = load(.standing)
+    private static let walking: SceneDrawnFigure? = load(.walking)
+    private static let knees: SceneDrawnFigure? = load(.knees)
+    private static let seated: SceneDrawnFigure? = load(.seated)
+    private static let seatedYawn: SceneDrawnFigure? = load(.seatedYawn)
 
     /// The drawn still for `parameters` (WidgetCore's `DrawnFigureDrawing`), or nil when its drawing cannot be read.
     static func figure(for parameters: SceneParameters) -> SceneDrawnFigure? {
-        let drawing = DrawnFigureDrawing(parameters: parameters)
-        if let known = loaded[drawing] { return known }
-        guard let entry = manifest?.entry(drawing), let origin = entry.origin,
-              let url = Bundle.main.url(forResource: entry.resource.name, withExtension: entry.resource.extension)
-        else { return nil }
-        let originPixel = CGPoint(x: origin.x, y: origin.y)
-        guard let figure = SceneDrawnFigure.load(contentsOf: url, pixelsPerUnit: entry.pxPerUnit, originPixel: originPixel) else {
+        switch DrawnFigureDrawing(parameters: parameters) {
+        case .standing: standing
+        case .walking: walking
+        case .knees: knees
+        case .seated: seated
+        case .seatedYawn: seatedYawn
+        }
+    }
+
+    /// `drawing` read from the bundle as the table places it; nil, with a fault logged, when it cannot be (a missing table has
+    /// already logged its own).
+    private static func load(_ drawing: DrawnFigureDrawing) -> SceneDrawnFigure? {
+        guard let manifest else { return nil }
+        let name: String = drawing.rawValue
+        guard let entry = manifest.entry(drawing), let origin = entry.origin else {
+            logger.fault("drawn-figure.json has no usable entry for \(name, privacy: .public): the rig's figure is drawn instead")
             return nil
         }
-        loaded[drawing] = figure
+        guard let url = Bundle.main.url(forResource: entry.resource.name, withExtension: entry.resource.extension) else {
+            logger.fault("\(entry.file, privacy: .public) (\(name, privacy: .public)) is not in the widget's bundle")
+            return nil
+        }
+        let originPixel = CGPoint(x: origin.x, y: origin.y)
+        guard let figure = SceneDrawnFigure.load(contentsOf: url, pixelsPerUnit: entry.pxPerUnit, originPixel: originPixel) else {
+            logger.fault("\(entry.file, privacy: .public) (\(name, privacy: .public)) cannot be read as an image")
+            return nil
+        }
         return figure
     }
 }

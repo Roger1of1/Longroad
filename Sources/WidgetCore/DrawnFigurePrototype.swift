@@ -4,11 +4,15 @@ import SceneRendering
 
 /// The drawn-figure widget prototype (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; the Internal and Beta
 /// builds' "drawn figure (prototype)" widget, `Widget/DrawnFigure/`): the Hillside Walker's picture with the figure as one of
-/// four drawn stills in the illustrator's watercolour manner instead of the rig's figure. A widget cannot animate, so the still is
-/// chosen by the figure's state. Only the child is drawn so far: the widget shows the child whatever the day's body is.
+/// five drawn stills in the illustrator's watercolour manner instead of the rig's figure. A widget cannot animate, so the still is
+/// chosen by the figure's state. Only the child is drawn so far: the widget shows the child whatever the day's body is. Four of
+/// the stills are AI-made; `walking` is her own hand-painted original (`Widget/DrawnFigure/PROVENANCE.md`).
 public enum DrawnFigureDrawing: String, Sendable, CaseIterable, Hashable {
-    /// Standing, looking along the road. Also the walk and the run: neither is drawn yet.
+    /// Standing, looking along the road.
     case standing
+    /// Mid-stride, side view, facing right: the illustrator's own painting of the child (her original parts at their painted
+    /// places, in her layer order), not generated. Also the run in the fine column: no run is drawn yet.
+    case walking
     /// Bent forward, both hands on the knees, catching breath.
     case knees
     /// Sitting on the ground, knees drawn up (no book: reading draws it too).
@@ -17,20 +21,24 @@ public enum DrawnFigureDrawing: String, Sendable, CaseIterable, Hashable {
     case seatedYawn
 
     /// The drawing for a posture, the energy band the figure is drawn at and whether the body is recovering from a workout
-    /// (`SceneParameters.recovering`):
-    /// - resting and reading: `seatedYawn` with a tired band (low, drained), `seated` otherwise, recovering or not;
+    /// (`SceneParameters.recovering`). The band's column: tired (low, drained) or fine (steady, high).
+    /// - resting and reading: `seatedYawn` in the tired column, `seated` otherwise, recovering or not;
     /// - recovering, in any other posture: `knees`;
-    /// - standing or walking with a tired band: `knees`;
-    /// - otherwise (a fine band, or a run): `standing`.
+    /// - standing or walking in the tired column: `knees`;
+    /// - walking and running in the fine column: `walking`;
+    /// - otherwise (standing in the fine column, or a run in the tired column): `standing`.
     public static func drawing(posture: Posture, band: SpiritBand, recovering: Bool) -> DrawnFigureDrawing {
         let tired: Bool = band == .low || band == .drained
         switch posture {
         case .resting, .reading:
             return tired ? .seatedYawn : .seated
-        case .standing, .walking:
+        case .standing:
             return recovering || tired ? .knees : .standing
+        case .walking:
+            return recovering || tired ? .knees : .walking
         case .running:
-            return recovering ? .knees : .standing
+            if recovering { return .knees }
+            return tired ? .standing : .walking
         }
     }
 
@@ -43,8 +51,8 @@ public enum DrawnFigureDrawing: String, Sendable, CaseIterable, Hashable {
 
 /// The drawings' table, `drawn-figure.json` beside them in the widget's bundle (`Widget/DrawnFigure/`): for each drawing (keyed by
 /// `DrawnFigureDrawing`'s raw value) its PNG, its pixels per figure unit (FigureRig's unit: one pixel of the illustrator's PSD) and
-/// the pixel at figure space's origin (the ground point under the standing hip; x, y from the image's top left); and how the
-/// drawings were made (`provenance`: the models, the references and the matte).
+/// the pixel at figure space's origin (the ground point under the standing hip; x, y from the image's top left). How each drawing
+/// was made is in `Widget/DrawnFigure/PROVENANCE.md` beside them, which is not bundled.
 public struct DrawnFigureManifest: Sendable, Equatable, Decodable {
 
     public struct Entry: Sendable, Equatable, Decodable {
@@ -80,11 +88,9 @@ public struct DrawnFigureManifest: Sendable, Equatable, Decodable {
     }
 
     public let drawings: [String: Entry]
-    public let provenance: String
 
-    public init(drawings: [String: Entry], provenance: String) {
+    public init(drawings: [String: Entry]) {
         self.drawings = drawings
-        self.provenance = provenance
     }
 
     /// The table in `data` (the JSON file's bytes).

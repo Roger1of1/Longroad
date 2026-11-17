@@ -147,9 +147,10 @@ struct BuildVariantGuardTests {
 
     /// The widget's drawn-figure prototype (D-UI-21, 17 November 2026) must leave no trace in the public Release build: every code
     /// line that names it sits inside `#if LONGROAD_FREE`, its drawings are left out of every configuration but Internal and Beta
-    /// (project.yml, `EXCLUDED_SOURCE_FILE_NAMES` on the widget target), and the release harness looks for its kind and its table in
-    /// Release only.
-    @Test("The drawn-figure prototype widget is compiled only under LONGROAD_FREE, its drawings ship only in Internal and Beta, and the release harness looks for it in Release only")
+    /// (project.yml, `EXCLUDED_SOURCE_FILE_NAMES` on the widget target), its PROVENANCE.md out of every configuration (the widget
+    /// target's `excludes`), and the release harness looks for its kind and its table in Release only and requires the table and
+    /// its drawings in Internal's and Beta's widget.
+    @Test("The drawn-figure prototype widget is compiled only under LONGROAD_FREE, its drawings ship only in Internal and Beta (and must be there), its provenance in none, and the release harness looks for it in Release only")
     func drawnFigurePrototypeIsBetaOnly() throws {
         let tokens: [String] = ["DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype"]
         var readers: Set<String> = []
@@ -170,18 +171,23 @@ struct BuildVariantGuardTests {
 
         // project.yml: the widget target leaves the drawings out by name, and only Internal and Beta take them in.
         let folder: String = RepositorySources.root.appendingPathComponent("Widget/DrawnFigure").path
-        let drawings: [String] = try FileManager.default.contentsOfDirectory(atPath: folder)
-            .filter { !$0.hasSuffix(".swift") && !$0.hasPrefix(".") }.sorted()
-        let expected: [String] = ["drawn-figure.json", "drawn-knees.png", "drawn-seated-yawn.png", "drawn-seated.png", "drawn-standing.png"]
+        let files: [String] = try FileManager.default.contentsOfDirectory(atPath: folder).filter { !$0.hasPrefix(".") }.sorted()
+        let drawings: [String] = files.filter { !$0.hasSuffix(".swift") && $0 != "PROVENANCE.md" }
+        let expected: [String] = [
+            "drawn-figure.json", "drawn-knees.png", "drawn-seated-yawn.png", "drawn-seated.png", "drawn-standing.png", "drawn-walking.png",
+        ]
         #expect(drawings == expected, "\(drawings)")
+        #expect(files.contains("PROVENANCE.md"), "the drawings' provenance is not beside them: \(files)")
         let lines = try Self.projectLines()
         let widgetTarget = try #require(lines.firstIndex(of: "  LongroadWidget:"))
         let block: ArraySlice<String> = lines[(widgetTarget + 1)...].prefix { $0.isEmpty || $0.hasPrefix("    ") }
         let excluded: [String] = block.filter { $0.contains("EXCLUDED_SOURCE_FILE_NAMES:") }.map { $0.trimmingCharacters(in: .whitespaces) }
         let base = try #require(excluded.first, "the widget target excludes nothing")
-        for name in drawings {
-            #expect(base.contains(name), "\(name) is not left out of the widget's base settings: \(base)")
-        }
+        let baseNames: [String] = base.drop { $0 != "\"" }.dropFirst().prefix { $0 != "\"" }.split(separator: " ").map(String.init)
+        #expect(baseNames.sorted() == drawings, "the widget's base settings leave out \(baseNames.sorted()), the folder has \(drawings)")
+        // PROVENANCE.md is no resource in any configuration: the widget's source `excludes`, which no configuration overrides.
+        let sourceExcludes: [String] = block.map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("- \"") }
+        #expect(sourceExcludes.contains("- \"DrawnFigure/PROVENANCE.md\""), "\(sourceExcludes)")
         let cleared: [String] = Array(excluded.dropFirst())
         #expect(cleared == ["EXCLUDED_SOURCE_FILE_NAMES: \"\"", "EXCLUDED_SOURCE_FILE_NAMES: \"\""], "\(excluded)")
         let names: Set<String> = ["Debug:", "Release:", "Internal:", "Beta:"]
@@ -198,6 +204,11 @@ struct BuildVariantGuardTests {
             #expect(releaseOnly.contains(needle), "\(needle)")
             #expect(!needles.contains(needle), "Beta and Internal carry the prototype on purpose: \(needle) is not a needle for every build")
         }
+        // Internal and Beta: the harness requires the table and every drawing it names in the widget extension.
+        #expect(scriptLines.contains("DRAWN_FIGURE_TABLE=drawn-figure.json"), "the release harness does not name the drawings' table")
+        #expect(scriptLines.contains("DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex"), "the release harness does not look in the widget")
+        #expect(lines.contains("        PRODUCT_NAME: LongroadWidget"), "the widget extension is no longer LongroadWidget.appex")
+        #expect(scriptLines.contains("  check_drawn_figure \"${config}\" \"${app}\""), "the release harness does not run the drawn-figure check")
     }
 
     @Test("The release harness check looks for every DEBUG launch argument the app's sources read (`forKey: \"DV…\"`, `\"-DV…\"`)")

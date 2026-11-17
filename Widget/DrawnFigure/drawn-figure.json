@@ -8,6 +8,14 @@
     603.14
    ]
   },
+  "walking": {
+   "file": "drawn-walking.png",
+   "pxPerUnit": 0.48,
+   "originPx": [
+    133.68,
+    568.88
+   ]
+  },
   "knees": {
    "file": "drawn-knees.png",
    "pxPerUnit": 0.48,
@@ -32,6 +40,5 @@
     400.38
    ]
   }
- },
- "provenance": "Prototype drawings of the child (D-UI-21), 17 November 2026, generated on Replicate from the illustrator's originals (she agreed to their use as the reference) and the rig's key poses: standing, Seedream 5 Pro (pose from the stand key, likeness from her character sheet); knees, a Veo 3.1 first/last-frame in-between of the hips-back and land keys, its face repainted by Seedream 5 Pro; seated, a frame (2.6 s) of a Seedance 2.0 first/last-frame clip from the knees drawing to the land key. Matted from a blue key with tools/figure-frames/ingest/matte.py; originPx is figure space's origin (the ground point under the standing hip; FigureRig units, one PSD pixel) in each PNG's pixels, the ground taken at the lowest opaque row. seatedYawn: the seated drawing with a yawn (the near hand over the mouth, the eye shut, the head tilted up) repainted by Seedream 5 Pro, the illustrator's character sheet as the style reference."
+ }
 }

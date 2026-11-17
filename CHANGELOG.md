@@ -18,13 +18,16 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
 - The drawn-figure widget prototype (17 November 2026, D-UI-21; Internal and Beta builds only): a second Home Screen widget,
-  "Longroad — drawn figure (prototype)" (small and medium), shows the Hillside Walker's picture with the figure as one of four
-  AI-made drawings of the child in the illustrator's manner (standing; bent over, hands on the knees; seated; seated yawning),
-  chosen by posture, energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`); SceneRendering draws a supplied still in
-  place of the figure's still (`SceneDrawnFigure`, the environment's `sceneDrawnFigure`) where the rig figure's origin lands. The Release build
-  neither registers the widget nor compiles its code nor bundles its drawings (only the packages' unused seam and two gallery
-  strings are compiled in; project.yml, `tools/check-release-harness.sh`, `BuildVariantGuardTests`). Changed
-  outputs: None (SceneRendering stays 3.22.0: nothing sets a drawn still outside the prototype, so every picture draws as before).
+  "Longroad — drawn figure (prototype)" (small and medium), shows the Hillside Walker's picture with the figure as one of five
+  drawings of the child: four AI-made in the illustrator's manner (standing; bent over, hands on the knees; seated; seated
+  yawning) and her own hand-painted walking child, not generated (her original parts as she painted them; walking and running in
+  the fine column), chosen by posture, energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`); SceneRendering draws a
+  supplied still in place of the figure's still (`SceneDrawnFigure`, the environment's `sceneDrawnFigure`) where the rig figure's
+  origin lands. The Release build neither registers the widget nor compiles its code nor bundles its drawings (only the packages'
+  unused seam and two gallery strings are compiled in; project.yml, `tools/check-release-harness.sh`, `BuildVariantGuardTests`);
+  the harness also fails an Internal or Beta build whose widget lacks the table or a drawing it names, and the widget logs a fault
+  when one cannot be read. The drawings' provenance is in `Widget/DrawnFigure/PROVENANCE.md`, bundled nowhere. Changed outputs:
+  None (SceneRendering stays 3.22.0: nothing sets a drawn still outside the prototype, so every picture draws as before).
 - The action pruning, lane B (14 November 2026; [docs/research/2026-11-14-action-pruning.md](docs/research/2026-11-14-action-pruning.md),
   section 10; Roger: only actions that show the body's state, a pack for each age, nothing that reads as sad or unwell): the
   figure's trigger tables become packs by the age drawn, the energy column and whether the body is recovering from a workout
