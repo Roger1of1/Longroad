@@ -55,8 +55,8 @@ silhouette at about 60 pt) and Roger's notes:
 ## The loops (18 November 2026): `drawn-loops.json` and its fonts (`LRDrawn*.ttf`)
 
 The prototype moves (Roger, 18 November 2026, after TestFlight 1826.2: "手机桌面上的widget完全不在动"): the walking drawing plays a
-one-second loop of 30 frames with the timer-font technique (`DrawnFigureLoopView.swift`; standing would play a `stand` loop
-the same way, once there are frames for it). `tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --install`
+one-second loop of 30 frames with the timer-font technique (`DrawnFigureLoopView.swift`), and the standing drawing a `stand`
+loop the same way (added later the same day). `tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --install`
 turns the frames (`tools/widget-bake/drawn-frames/`: transparent PNGs, their `loops.json` with each loop's pixels per figure
 unit and origin pixel, and the frame lane's full record `NOTES.md`; not bundled, outside the widget's sources) into 30 fonts of
 one picture each, `LRDrawnWalk0-Regular.ttf` ... `LRDrawnWalk29-Regular.ttf` (a square tile round the box the loop sweeps,
@@ -67,6 +67,7 @@ Internal and Beta widget's Info.plist: `Widget/Info.plist` with the fonts in UIA
 | Loop | Frames | Made by |
 | --- | --- | --- |
 | walk | `tools/widget-bake/drawn-frames/walk/frame-00.png` ... `frame-29.png` (348 x 599 px, 0.48 px a unit, origin pixel [158, 590]) | AI (Veo 3.1, image-to-video from the illustrator's walking drawing), 18 November 2026: below |
+| stand | `tools/widget-bake/drawn-frames/stand/frame-00.png` ... `frame-29.png` (220 x 616 px, 0.48 px a unit, origin pixel [149, 607]) | AI (Veo 3.1, image-to-video from the standing drawing), 18 November 2026: below |
 
 **walk** (the animation-loops lane, 18 November 2026; its record is `tools/widget-bake/drawn-frames/NOTES.md`): Google Veo 3.1 on
 Replicate (`google/veo-3.1`), image-to-video, 720p 9:16, 4 s, seed 23, no audio, from her walking child (her 20 original parts
@@ -80,6 +81,14 @@ one second: 120 steps a minute. Colour checked against `drawn-walking.png` (coat
 in the widget) above the line during its own step (frames 9-19), as her own still draws the far foot higher for depth, and no
 foot touches the line in frames 20-22 (up to 2.2 pt); frame 16's passing foot is motion-blurred in Veo's own frames. Rejected
 clips (Seedance 2.0, Kling 2.5 Turbo Pro, two other Veo seeds) and why: NOTES.md.
+
+**stand** (the same lane, 18 November 2026; NOTES.md): Veo 3.1, image-to-video from `drawn-standing.png` on the blue key with the
+same picture as first and last frame, seed 23. Every stand clip (Veo seeds 11 and 23, Seedance 2.0) blew the scarf from hanging to
+level, a gust rather than a breeze, with no seamless one- or two-second cycle; so only the clip's first quarter second (its
+frames 0-6, the scarf's end drifting gently out) is used, played out and back with cosine easing: a one-second sway that comes to
+rest on the drawing itself (seam 29 -> 0: 0.06 levels against a median step of 0.49), the feet still, no breath (a breath a second
+would read as panting). Baked (measured): a 138 px tile, 414 KB of fonts, 2.18 MiB decoded, 3.28 MB on screen. Roger, on the MVP:
+"mvp不用这么讲究没事" (it need not be this refined), so it ships as made.
 
 A loop can also be a **stand-in** (`drawn_bake.py standin`: the walking still slid a few pixels per frame, to try the pipeline
 before drawn frames exist); `drawn-loops.json` then marks it (`standIn`) and the release harness fails an Internal or Beta build

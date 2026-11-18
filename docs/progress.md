@@ -171,8 +171,7 @@ figure's opacity; the tap target stays the still's picture), over the same live 
 burst: Roger glances for about five seconds) with the timeline unchanged (iOS redraws timer text itself). The still is drawn
 instead (WidgetCore's `DrawnFigureMotion`, tested): any rendering mode but full colour (tinted and clear Home Screens, the Lock
 Screen, StandBy at night), StandBy (no container background), Always-On (`isLuminanceReduced`), Reduce Motion, a family other than
-small and medium, a sketched figure, every drawing without a loop (yawning, kneeling, seated; standing until a `stand` loop is
-baked: the code plays one when the frames include it), and whenever the loop's table or one of its fonts cannot be loaded (a
+small and medium, a sketched figure, every drawing without a loop (yawning, kneeling, seated), and whenever the loop's table or one of its fonts cannot be loaded (a
 fault in the log, category `drawn-figure`). Low Power Mode is not a fallback here: it would need the timeline.
 - **The bake, one command:** `tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --install`
   (`tools/widget-bake/drawn_bake.py`): a folder
@@ -197,8 +196,13 @@ fault in the log, category `drawn-figure`). Low Power Mode is not a fallback her
   transparency at most 1 level; the lanes: no wrong millisecond, never zero or two lanes, 29.99 changes a second, all 30
   pictures; a second bake byte-identical. **Look at on the phone:** 15 frames stand above the ground line (frames 9-19 by
   1.2-1.5 pt: Veo draws the far foot planted higher for depth, as her own still draws hers; frames 20-22 up to 2.2 pt: no foot
-  on its plant level for two frames), and frame 16's passing foot is motion-blurred in Veo's own frames. `stand` is still being
-  made: the standing drawing stays a still.
+  on its plant level for two frames), and frame 16's passing foot is motion-blurred in Veo's own frames. Roger approved the walk
+  from its preview ("可以的").
+- **The stand's frames** (same lane, same day): every stand clip blew the scarf into a gust, so the loop is the first quarter
+  second of a Veo clip (the scarf's end drifting out) played out and back with cosine easing, one second, resting on the
+  drawing; a 138 px tile, 414 KB of fonts, 2.18 MiB decoded, 3.28 MB on screen; seam 0.06 levels against a median step of 0.49.
+  Roger: "mvp不用这么讲究没事", so it ships as made. Both loops: 61 fonts with the shutter, a second bake byte-identical. The
+  frame lane spent $6.87 of its $20 (Seedance 2.0 $2.52, Kling 2.5 $0.35, Veo 3.1 $4.00).
 - **A stand-in** (`bake.sh --drawn standin`: the walking still slid a few pixels per frame) tries the pipeline without drawn
   frames; its table marks it (`standIn`), the widget logs a notice, and the release harness fails an Internal or Beta build that
   carries one. Used to build this before the frames came; none is installed.

@@ -27,6 +27,33 @@
     "maxStep": 13.296,
     "ratio": 0.84
    }
+  },
+  "stand": {
+   "frames": 30,
+   "fps": 30,
+   "seconds": 1.0,
+   "canvas": [
+    220,
+    616
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    149.0,
+    607.0
+   ],
+   "still": "Widget/DrawnFigure/drawn-standing.png",
+   "sourceClip": "clips/stand-v2.mp4",
+   "sourceCycle": {
+    "startFrame": 0,
+    "lengthFrames": 6.0,
+    "sourceFps": 24
+   },
+   "seam": {
+    "step29to0": 0.063,
+    "medianStep": 0.488,
+    "maxStep": 0.771,
+    "ratio": 0.129
+   }
   }
  }
 }
