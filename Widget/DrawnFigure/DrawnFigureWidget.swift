@@ -219,7 +219,11 @@ enum DrawnFigureArt {
         return SceneDrawnFigure.Motion(
             pixelSize: CGSize(width: side, height: side), pixelsPerUnit: loop.pxPerUnit, originPixel: CGPoint(x: origin.x, y: origin.y)
         ) { size in
-            AnyView(DrawnFigureLoopView(loop: loop, blinkFont: blink, reference: reference, edge: min(size.width, size.height)))
+            // Never stretched (`DrawnFigureTile`): the box is the tile at the still's scale, its natural side on the 170 pt
+            // reference (one tile pixel on one device pixel of a 3x screen) and less on every smaller widget, so this only guards a
+            // box larger than any iPhone widget gives (the tile would then sit at its natural side in the box's middle).
+            let edge: Double = loop.edge(fitting: Double(min(size.width, size.height)))
+            return AnyView(DrawnFigureLoopView(loop: loop, blinkFont: blink, reference: reference, edge: CGFloat(edge)))
         }
     }
 

@@ -15,7 +15,8 @@ struct DrawnFigureLoopView: View {
     let blinkFont: String
     /// Every lane counts from here (`DrawnFigureLanes.reference(for:)` of the entry's date).
     let reference: Date
-    /// The tile's side (points).
+    /// The tile's side (points): at most `loop.naturalEdge` (`DrawnFigureTile`: one tile pixel on one device pixel of a 3x screen),
+    /// so the renderer never stretches its pixels; both callers see to it.
     let edge: CGFloat
 
     var body: some View {

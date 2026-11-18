@@ -12,9 +12,14 @@ import WidgetKit
 /// starting with "TEST"). It plays through Reduce Motion and every rendering mode on purpose, saying so on the line.
 ///
 /// What it tells: if it moves on the phone and the prototype does not, the prototype's gating is the cause; if neither moves, the
-/// technique is. The medium size adds two probes beside the loop: the shutter font alone (a square on even seconds: the system
-/// finds the loop's fonts and redraws their timers once a second) and a plain timer in the system font (the system redraws
-/// timers at all). The loop needs more than both: 180 timers redrawn at sub-second phases, through masks.
+/// technique is. It moved on Roger's phone (TestFlight 1962.2, 18 November 2026) but looked soft ("清晰度感觉差（模糊）"): the 2x
+/// walk tile was stretched to 0.7 of the widget's height, 2.7 device pixels a tile pixel. Since then the loops are baked at 3x and
+/// the tile is drawn at its natural side (`MotionTestPlacement`), pixel for pixel on a 3x screen: the child stands 61-64 pt tall,
+/// as in the prototype on the 170 pt reference.
+///
+/// The medium size adds two probes beside the loop: the shutter font alone (a square on even seconds: the system finds the loop's
+/// fonts and redraws their timers once a second) and a plain timer in the system font (the system redraws timers at all). The loop
+/// needs more than both: 180 timers redrawn at sub-second phases, through masks.
 ///
 /// Its timeline is one entry, renewed every six hours; the loop needs none (iOS redraws timer text itself).
 struct MotionTestWidget: Widget {
@@ -79,6 +84,7 @@ struct MotionTestView: View {
     @Environment(\.isLuminanceReduced) private var luminanceReduced
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.showsWidgetContainerBackground) private var showsContainerBackground
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         let environment = DrawnFigureMotion.Environment.reading(
@@ -90,16 +96,22 @@ struct MotionTestView: View {
             .line(WidgetLanguage.current)
         let reference: Date = DrawnFigureLanes.reference(for: entry.date)
         let name: String = WidgetCopy.motionTestName.text(WidgetLanguage.current)
+        let loop: DrawnFigureLoops.Loop? = decision == .play(.walk) ? DrawnFigureArt.playable(.walk) : nil
+        let blink: String? = DrawnFigureArt.blinkFont
+        let probes: Bool = family == .systemMedium
         GeometryReader { proxy in
             let size: CGSize = proxy.size
-            let edge: CGFloat = min(size.height * 0.7, size.width * 0.9)
-            HStack(spacing: 12) {
-                MotionTestLoop(decision: decision, reference: reference, edge: edge)
-                if family == .systemMedium {
-                    MotionTestProbes(reference: reference, edge: edge * 0.36)
+            let placement = MotionTestPlacement(size: size, loop: loop, probes: probes, displayScale: displayScale)
+            ZStack(alignment: .topLeading) {
+                MotionTestLoop(loop: loop, blinkFont: blink, reference: reference, edge: placement.edge)
+                    .offset(x: placement.corner.x, y: placement.corner.y)
+                if probes {
+                    MotionTestProbes(reference: reference, edge: MotionTestPlacement.probeEdge)
+                        .frame(width: size.width - placement.probesX, height: placement.band, alignment: .leading)
+                        .offset(x: placement.probesX)
                 }
             }
-            .frame(width: size.width, height: size.height * 0.8)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
         }
         .overlay(alignment: .bottom) {
             DrawnFigureDiagnosticLine(text: line)
@@ -109,16 +121,56 @@ struct MotionTestView: View {
     }
 }
 
+/// Where the motion test draws its loop: the tile at its natural side (`DrawnFigureTile`: edgePx / scale points, one tile pixel on
+/// one device pixel of a 3x screen; 66 pt for the 3x walk), never stretched to the widget, smaller only where the room above the
+/// diagnostic line is smaller; centred, left of the probes in the medium size, its corner on the pixel grid so its pixels land on
+/// the screen's. An empty square (the loop cannot play) is the walk's size.
+private struct MotionTestPlacement {
+    /// The empty square's side (points) when there is no loop: about the 3x walk's.
+    static let emptyEdge: Double = 66
+    /// The medium size's shutter probe (points).
+    static let probeEdge: CGFloat = 24
+
+    /// The tile's side (points).
+    let edge: CGFloat
+    /// The tile's top-left corner, from the widget's (points, whole device pixels).
+    let corner: CGPoint
+    /// The height above the diagnostic line (points).
+    let band: CGFloat
+    /// Where the medium size's probes start, from the widget's left edge (points).
+    let probesX: CGFloat
+
+    init(size: CGSize, loop: DrawnFigureLoops.Loop?, probes: Bool, displayScale: CGFloat) {
+        let band: CGFloat = size.height * 0.8
+        let room: Double = Double(min(band * 0.9, size.width * 0.9))
+        let side: Double
+        if let loop {
+            side = loop.edge(fitting: room)
+        } else {
+            side = min(Self.emptyEdge, room)
+        }
+        let centre: Double = Double(probes ? size.width * 0.36 : size.width / 2)
+        let scale = Double(displayScale)
+        let x: Double = DrawnFigureTile.snapped(centre - side / 2, displayScale: scale)
+        let y: Double = DrawnFigureTile.snapped((Double(band) - side) / 2, displayScale: scale)
+        self.edge = CGFloat(side)
+        self.corner = CGPoint(x: x, y: y)
+        self.band = band
+        self.probesX = size.width * 0.6
+    }
+}
+
 /// The loop itself (the prototype's walk), or an empty outlined square when the bundle cannot play it (the line says why), over
 /// a short ground line through the loop's origin pixel.
 private struct MotionTestLoop: View {
-    let decision: DrawnFigureMotion.Decision
+    let loop: DrawnFigureLoops.Loop?
+    let blinkFont: String?
     let reference: Date
     let edge: CGFloat
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if decision == .play(.walk), let loop = DrawnFigureArt.playable(.walk), let blink = DrawnFigureArt.blinkFont {
+            if let loop, let blink = blinkFont {
                 let ground: CGFloat = edge * CGFloat(loop.origin?.y ?? Double(loop.edgePx)) / CGFloat(loop.edgePx)
                 Rectangle()
                     .fill(Color(red: 0.45, green: 0.52, blue: 0.40))

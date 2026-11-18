@@ -8,7 +8,7 @@
 #
 # --drawn FRAMES (18 November 2026, the drawn-figure widget prototype, D-UI-21): instead of the rig's catalog, the drawn frames
 # in the folder FRAMES (its loops.json: `walk`, and any of `stand`, `standYawn`, `seated`, `seatedYawn`, `knees`; drawn_bake.py's
-# docstring) become plan A banks at 2x with their checks (drawn_bake.py bake), baked a second time (every font byte-identical),
+# docstring) become plan A banks at 3x with their checks (drawn_bake.py bake), baked a second time (every font byte-identical),
 # then the bake's tests; with --install, the fonts and their table (drawn-loops.json) go into Widget/DrawnFigure/, with the
 # Internal and Beta Info.plists that register the fonts (Widget/DrawnFigure/Info-Prototype.plist and App/Info-Prototype.plist).
 # `--drawn standin` bakes a STAND-IN made from the walking still (drawn_bake.py standin), labelled as one all the way to the

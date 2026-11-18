@@ -60,7 +60,7 @@ loop the same way (added later the same day). `tools/widget-bake/bake.sh --drawn
 turns the frames (`tools/widget-bake/drawn-frames/`: transparent PNGs, their `loops.json` with each loop's pixels per figure
 unit and origin pixel, and the frame lane's full record `NOTES.md`; not bundled, outside the widget's sources) into 30 fonts of
 one picture each, `LRDrawnWalk0-Regular.ttf` ... `LRDrawnWalk29-Regular.ttf` (a square tile round the box the loop sweeps,
-scaled to 2x of the 170 pt reference by area averaging on premultiplied alpha), the shutter `LRDrawnBlink-Regular.ttf`, the
+scaled to 3x of the 170 pt reference by area averaging on premultiplied alpha; 2x until the night of 18 November 2026, below), the shutter `LRDrawnBlink-Regular.ttf`, the
 table `drawn-loops.json` (each loop's fonts, its tile's side, pixels per unit and origin pixel) and `Info-Prototype.plist` (the
 Internal and Beta widget's Info.plist: `Widget/Info.plist` with the fonts in UIAppFonts). Since the night of 18 November 2026
 the Internal and Beta app bundles the same fonts and registers them too (`App/Info-Prototype.plist`, written by the same
@@ -93,7 +93,7 @@ same picture as first and last frame, seed 23. Every stand clip (Veo seeds 11 an
 level, a gust rather than a breeze, with no seamless one- or two-second cycle; so only the clip's first quarter second (its
 frames 0-6, the scarf's end drifting gently out) is used, played out and back with cosine easing: a one-second sway that comes to
 rest on the drawing itself (seam 29 -> 0: 0.06 levels against a median step of 0.49), the feet still, no breath (a breath a second
-would read as panting). Baked (measured): a 138 px tile, 414 KB of fonts, 2.18 MiB decoded, 3.28 MB on screen. Roger, on the MVP:
+would read as panting). Baked at 2x (measured): a 138 px tile, 414 KB of fonts, 2.18 MiB decoded, 3.28 MB on screen. Roger, on the MVP:
 "mvp不用这么讲究没事" (it need not be this refined), so it ships as made.
 
 **standYawn, seated, seatedYawn, knees** (the second animation-loops lane, the night of 18 November 2026, after Roger saw
@@ -108,11 +108,33 @@ the figure (the shins and feet, the seat) pinned to frame 0 in every frame, so n
 on the still (Veo's own re-encoding corrected by the still's difference carried along the flow), so **frame 0 is the shipped
 still exactly** (0 levels), lying on the loop's canvas at its `stillOffsetPx`. What moves: mostly the scarf; the yawns' chest,
 head and raised hand rise a little with the breath; knees keeps the head bowed and the mouth shut. Seams 29 -> 0: 0.12, 0.05,
-0.11 and 0.11 levels against median steps of 0.71, 0.27, 0.60 and 0.64. Baked (measured): tiles of 139, 111, 110 and 82 px;
+0.11 and 0.11 levels against median steps of 0.71, 0.27, 0.60 and 0.64. Baked at 2x (measured): tiles of 139, 111, 110 and 82 px;
 fonts 481, 510, 565 and 394 KB; decoded 2.21, 1.41, 1.38 and 0.77 MiB; on screen with the systemMedium backdrop 3.31, 2.47, 2.44
 and 1.80 MB (spec 11.6's target 15 MB). All six loops together: 181 fonts (180 frames and the shutter), 2.81 MB on disk,
 registered at launch but decoded only for the loop that plays: one drawing is shown at a time, so the most the widget decodes
 is the standing yawn's 2.21 MiB.
+
+**At 3x** (the night of 18 November 2026; Roger, on TestFlight 1962.2: the motion test moved on his iPhone 17 Pro but "清晰度感觉差
+（模糊）"). At 2x the tile drawn at the still's scale put 1.5 device pixels on each tile pixel of his 3x screen, and the motion test
+stretched it to 2.7; the same frames are now baked at 3x (0.1572 px a figure unit; the frames hold 0.48, three times as much),
+so the tile drawn at the still's scale is pixel for pixel, and the widget never draws one larger (WidgetCore's
+`DrawnFigureTile`). Nothing else changed: the same frames, the same area averaging on premultiplied alpha, the same checks, the
+same 181 font names and table format. Measured, every check passing, two bakes byte-identical:
+
+| Loop | Tile | Fonts | Decoded (30 tiles) | On screen (with the systemMedium backdrop at 3x, 2.23 MB) | Seam / median step (levels) |
+| --- | --- | --- | --- | --- | --- |
+| walk | 198 px (66 pt) | 810 KB | 4.49 MiB | 6.93 MB | 4.30 / 5.05 |
+| stand | 204 px | 779 KB | 4.76 MiB | 7.22 MB | 0.02 / 0.15 |
+| standYawn | 205 px | 917 KB | 4.81 MiB | 7.27 MB | 0.03 / 0.19 |
+| seated | 164 px | 985 KB | 3.08 MiB | 5.46 MB | 0.03 / 0.16 |
+| seatedYawn | 162 px | 1,090 KB | 3.00 MiB | 5.38 MB | 0.06 / 0.29 |
+| knees | 120 px | 743 KB | 1.65 MiB | 3.96 MB | 0.07 / 0.45 |
+
+All six: 5.33 MB of fonts (2.81 MB at 2x), in the widget and once more in the Internal and Beta app. One drawing is shown at a
+time, so the most decoded is the standing yawn's 4.81 MiB (2.21 MiB at 2x). The seated yawn's fonts are over the rig bake's
+1.0 MB walk-tile cap (set over its flat-coloured 3x walks, 0.74-0.76 MB; the drawn frames' watercolour grain compresses less), so
+the drawn loops have their own cap, 1.5 MB a loop: about the October MVP's 510 px watercolour loop (1.43 MB). It is a size cap;
+memory is the on-screen check's.
 
 A loop can also be a **stand-in** (`drawn_bake.py standin`: the walking still slid a few pixels per frame, to try the pipeline
 before drawn frames exist); `drawn-loops.json` then marks it (`standIn`) and the release harness fails an Internal or Beta build

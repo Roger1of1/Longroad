@@ -7,8 +7,8 @@ reads (`drawn-loops.json`). Run by `bake.sh --drawn FRAMES` beside it; the subco
   standin OUT                          a STAND-IN frame folder made from Widget/DrawnFigure/drawn-walking.png (the still slid a
                                        few pixels per frame), labelled as one in its loops.json, so the widget's table and the
                                        release harness say so; never the drawn frames
-  bake FRAMES --out RUN [--scale K]    the banks: tiles at K px per pt of the 170 pt reference (default 2), fonts, the checks,
-       [--fonts-only]                  RUN/drawn-loops.json and RUN/report.json; exit 1 on a breach
+  bake FRAMES --out RUN [--scale K]    the banks: tiles at K px per pt of the 170 pt reference (default 3, `SCALE`), fonts,
+       [--fonts-only]                  the checks, RUN/drawn-loops.json and RUN/report.json; exit 1 on a breach
   compare RUN1 RUN2                    every font of RUN2 byte-identical to RUN1's; exit 1 otherwise
   install RUN [--widget DIR]           the fonts and the table into Widget/DrawnFigure/ (the old bank fonts removed first), and
                                        the Internal and Beta Info.plists (`plists`, below)
@@ -34,7 +34,12 @@ loop's seam (the step from frame 29 to frame 0 against
 the loop's median step); no paint on the tile's border; the tile over a light and a dark sky against the frame laid on the same
 sky at full size and scaled (a matte halo shows as a large difference); the fonts re-opened (names, all 60 seconds pairs, every
 picture one of the bank's, an em-high line so the picture fills its frame exactly); the lane timers played at 1 ms steps for
-two minutes on the bank's own fonts (lanes.py); bytes and decoded memory against the budget.
+two minutes on the bank's own fonts (lanes.py); bytes and decoded memory against the budget (`check_budget`).
+
+The scale: 3 tile pixels a point since 18 November 2026 (Roger, TestFlight 1962.2: the motion test moved on his iPhone 17 Pro,
+a 3x screen, "但是清晰度感觉差（模糊）"). At 2x a tile drawn at the still's scale put 1.5 device pixels on each tile pixel, and the
+motion test stretched it to 2.7; at 3x the still's scale is one device pixel a tile pixel, and the widget never draws a tile
+larger than that (WidgetCore's `DrawnFigureTile`). The frames hold 0.48 px a figure unit, three times what 3x takes (0.157).
 """
 from __future__ import annotations
 
@@ -80,6 +85,16 @@ CONTACT_BELOW_PT = 1.3
 RESAMPLE = Image.BOX
 RESAMPLE_REACH = 1
 SEAM_FLOOR = 0.05   # a mean step this small (levels) is still: a standing loop's seam passes under it whatever its median
+# Tile pixels per point of the 170 pt reference: a 3x screen's, so a tile drawn at the still's scale lays one tile pixel on one
+# device pixel (WidgetCore's `DrawnFigureTile.bakedScale`; the table's `scale`).
+SCALE = 3
+# A loop's fonts at most (bytes on disk; Internal and Beta carry every loop twice, in the widget and in the app). Not the rig
+# bake's walk-tile cap (catalog.json, 1.0 MB): that was set over its flat-coloured 3x walks (0.74-0.76 MB), and the drawn frames'
+# watercolour grain compresses less (0.74-1.09 MB a loop at 3x, 18 November 2026). This one is about the October MVP's 510 px
+# watercolour loop (examples/widget-animation-mvp/Banks/watercolor-walk-510-q88: 1.43 MB in 30 fonts of up to 48 KB, where the
+# drawn loops' fonts are at most 37 KB each). It is about the bundle's size; memory, what a widget can run out of, is the
+# on-screen check's (decoded tiles and backdrop against spec 11.6's 15 MB target).
+FONT_BYTES_CAP = 1_500_000
 
 
 def load(path: Path) -> dict:
@@ -384,15 +399,15 @@ def check_blink(folder: Path, blink: dict) -> dict:
 
 
 def check_budget(entry: dict) -> dict:
-    """Font bytes against the rig bake's walk-tile cap; on screen, every frame decoded at the tile's size plus the systemMedium
-    backdrop at the bank's scale, against spec 11.6's 15 MB target."""
+    """Font bytes against the drawn loops' cap (`FONT_BYTES_CAP`); on screen, every frame decoded at the tile's size plus the
+    systemMedium backdrop at the bank's scale, against spec 11.6's 15 MB target (the widget extension's limit is about 30 MB)."""
     limits = CATALOG["checks"]
     w, h = CATALOG["widget"]["families"]["systemMedium"]
     k = entry["scale"]
     backdrop = round(w * k) * round(h * k) * 4
     decoded = entry["edgePx"] ** 2 * 4 * entry["frames"]
     on_screen = decoded + backdrop
-    result = {"fontBytes": entry["fontBytes"], "fontBytesCap": limits["fontBytesPerBank"]["walk-tile"], "decodedBytes": decoded,
+    result = {"fontBytes": entry["fontBytes"], "fontBytesCap": FONT_BYTES_CAP, "decodedBytes": decoded,
               "backdropBytes": backdrop, "onScreenBytes": on_screen, "onScreenCap": limits["onScreenBytes"]}
     result["ok"] = entry["fontBytes"] <= result["fontBytesCap"] and on_screen <= limits["onScreenBytes"]
     return result
@@ -569,7 +584,7 @@ def main() -> int:
     p = sub.add_parser("bake")
     p.add_argument("frames")
     p.add_argument("--out", required=True)
-    p.add_argument("--scale", type=int, choices=(2, 3), default=2)
+    p.add_argument("--scale", type=int, choices=(2, 3), default=SCALE)
     p.add_argument("--fonts-only", action="store_true")
     p = sub.add_parser("compare")
     p.add_argument("first")

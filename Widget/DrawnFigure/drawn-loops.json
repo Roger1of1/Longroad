@@ -8,12 +8,12 @@
  "blinkFile": "LRDrawnBlink-Regular.ttf",
  "loops": {
   "walk": {
-   "scale": 2,
-   "edgePx": 134,
-   "pxPerUnit": 0.104795,
+   "scale": 3,
+   "edgePx": 198,
+   "pxPerUnit": 0.157192,
    "originPx": [
-    63.3977,
-    130.3134
+    93.5965,
+    193.97
    ],
    "frames": 30,
    "fonts": [
@@ -80,17 +80,17 @@
     "LRDrawnWalk28-Regular.ttf",
     "LRDrawnWalk29-Regular.ttf"
    ],
-   "fontBytes": 440364,
-   "framesDigest": "b35294f0ddc6ecef",
-   "fontsDigest": "d33118ded3f63039"
+   "fontBytes": 809568,
+   "framesDigest": "f04b784d644c480a",
+   "fontsDigest": "ae81bc0016f3c26d"
   },
   "stand": {
-   "scale": 2,
-   "edgePx": 138,
-   "pxPerUnit": 0.104795,
+   "scale": 3,
+   "edgePx": 204,
+   "pxPerUnit": 0.157192,
    "originPx": [
-    77.5146,
-    134.2783
+    114.7718,
+    199.9174
    ],
    "frames": 30,
    "fonts": [
@@ -157,17 +157,17 @@
     "LRDrawnStand28-Regular.ttf",
     "LRDrawnStand29-Regular.ttf"
    ],
-   "fontBytes": 413656,
-   "framesDigest": "c3411f4bd7ba7361",
-   "fontsDigest": "4bb728c2d2ade43c"
+   "fontBytes": 779472,
+   "framesDigest": "d01ba448ac181362",
+   "fontsDigest": "89a58ddd87a09626"
   },
   "standYawn": {
-   "scale": 2,
-   "edgePx": 139,
-   "pxPerUnit": 0.104795,
+   "scale": 3,
+   "edgePx": 205,
+   "pxPerUnit": 0.157192,
    "originPx": [
-    71.0763,
-    135.1429
+    104.8644,
+    200.9643
    ],
    "frames": 30,
    "fonts": [
@@ -234,17 +234,17 @@
     "LRDrawnStandYawn28-Regular.ttf",
     "LRDrawnStandYawn29-Regular.ttf"
    ],
-   "fontBytes": 481208,
-   "framesDigest": "74fdd6b865be2301",
-   "fontsDigest": "54bcaeaa044e53a1"
+   "fontBytes": 916668,
+   "framesDigest": "dec0af1d9c4e8f8d",
+   "fontsDigest": "8ea6f8358a470aad"
   },
   "seated": {
-   "scale": 2,
-   "edgePx": 111,
-   "pxPerUnit": 0.104795,
+   "scale": 3,
+   "edgePx": 164,
+   "pxPerUnit": 0.157192,
    "originPx": [
-    67.6976,
-    98.695
+    100.2965,
+    146.7925
    ],
    "frames": 30,
    "fonts": [
@@ -311,17 +311,17 @@
     "LRDrawnSeated28-Regular.ttf",
     "LRDrawnSeated29-Regular.ttf"
    ],
-   "fontBytes": 510260,
-   "framesDigest": "ef3f2e775f88056d",
-   "fontsDigest": "e2d47ba70ae741e4"
+   "fontBytes": 984984,
+   "framesDigest": "23fe8dab306142d1",
+   "fontsDigest": "f316cba4777d2ad7"
   },
   "seatedYawn": {
-   "scale": 2,
-   "edgePx": 110,
-   "pxPerUnit": 0.104795,
+   "scale": 3,
+   "edgePx": 162,
+   "pxPerUnit": 0.157192,
    "originPx": [
-    65.3223,
-    98.7714
+    96.4834,
+    146.657
    ],
    "frames": 30,
    "fonts": [
@@ -388,17 +388,17 @@
     "LRDrawnSeatedYawn28-Regular.ttf",
     "LRDrawnSeatedYawn29-Regular.ttf"
    ],
-   "fontBytes": 565392,
-   "framesDigest": "b449fe668e4595ff",
-   "fontsDigest": "69e57197b0372545"
+   "fontBytes": 1090412,
+   "framesDigest": "21105f4c8a94a36d",
+   "fontsDigest": "6322ea7b1505f797"
   },
   "knees": {
-   "scale": 2,
-   "edgePx": 82,
-   "pxPerUnit": 0.104795,
+   "scale": 3,
+   "edgePx": 120,
+   "pxPerUnit": 0.157192,
    "originPx": [
-    33.8565,
-    78.464
+    49.2848,
+    116.1961
    ],
    "frames": 30,
    "fonts": [
@@ -465,9 +465,9 @@
     "LRDrawnKnees28-Regular.ttf",
     "LRDrawnKnees29-Regular.ttf"
    ],
-   "fontBytes": 394484,
-   "framesDigest": "dd809126d4ae0764",
-   "fontsDigest": "87d2193dbc153962"
+   "fontBytes": 743264,
+   "framesDigest": "7a398dac7c2c609b",
+   "fontsDigest": "615db2cc68f08c10"
   }
  }
 }
