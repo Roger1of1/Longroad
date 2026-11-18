@@ -4,6 +4,7 @@ import Foundation
 import os
 import SceneEngine
 import SceneRendering
+import Storage
 import SwiftUI
 import WidgetCore
 import WidgetKit
@@ -29,6 +30,13 @@ import WidgetKit
 /// one of its fonts missing) (`DrawnFigureMotion`). A line at the bottom edge says which, and why (`DrawnFigureDiagnostic`), so
 /// a look at the phone tells the cause. The timeline is the scene widget's: the loop needs no reload, and the drawing follows
 /// the app's snapshot exactly as the Hillside Walker's figure does (same provider, same entries, same reloads).
+///
+/// While a loop plays, the picture is light (18 November 2026; Roger, TestFlight 1962.2: the prototype was a black box on his
+/// phone, with no crash and no memory kill of the widget, while the motion test, a plain sky and the loop alone, moved): the
+/// sky as a plain gradient in the picture's colours, the ground line, the loop at the still's place and scale and the line
+/// (`DrawnFigureLightScene`, SceneRendering's `SceneDrawnLightView`), instead of the painted scene with its caption and buttons.
+/// The painted scene stays wherever the still is drawn. Each drawn entry leaves a breadcrumb in the App Group
+/// (`DrawnFigureBreadcrumb`).
 struct DrawnFigureWidget: Widget {
     static let kind = "com.longroad.app.widget.drawn-prototype"
 
@@ -49,8 +57,8 @@ struct DrawnFigureWidget: Widget {
     }
 }
 
-/// The scene widget's view for the entry, with the entry's drawn still in the environment, its loop where it may move, and the
-/// diagnostic line at the bottom edge.
+/// The scene widget's view for the entry with the entry's drawn still in the environment; where its loop plays, the light picture
+/// with the loop instead (`DrawnFigureLightScene`); the diagnostic line at the bottom edge either way.
 struct DrawnFigureEntryView: View {
     let entry: SceneEntry
 
@@ -73,11 +81,22 @@ struct DrawnFigureEntryView: View {
             subject: .prototype, decision: decision, environment: environment, stillMissing: drawn == nil,
             placeholder: entry.content.placeholder
         )
-        SceneEntryView(entry: entry)
-            .environment(\.sceneDrawnFigure, drawn)
-            .overlay(alignment: .bottom) {
-                DrawnFigureDiagnosticLine(text: diagnostic.line(WidgetLanguage.current))
+        let line: String = diagnostic.line(WidgetLanguage.current)
+        let motion: SceneDrawnFigure.Motion? = drawn?.motion
+        let _: Void = DrawnFigureBreadcrumb.record(
+            .prototype, line: line, picture: motion == nil ? .painted : .light, family: family, entryDate: entry.date
+        )
+        Group {
+            if let motion {
+                DrawnFigureLightScene(entry: entry, motion: motion)
+            } else {
+                SceneEntryView(entry: entry)
+                    .environment(\.sceneDrawnFigure, drawn)
             }
+        }
+        .overlay(alignment: .bottom) {
+            DrawnFigureDiagnosticLine(text: line)
+        }
     }
 
     /// What the widget's environment says, for `DrawnFigureMotion`.
@@ -86,6 +105,75 @@ struct DrawnFigureEntryView: View {
             family: family, renderingMode: renderingMode, luminanceReduced: luminanceReduced, reduceMotion: reduceMotion,
             showsContainerBackground: showsContainerBackground
         )
+    }
+}
+
+/// The prototype's picture while its loop plays (18 November 2026; the painted scene and the 60-lane loop together drew a black
+/// box on Roger's phone): SceneRendering's `SceneDrawnLightView`, its backdrop (the sky as a plain gradient in the entry's light,
+/// the ground line) and its figure (the loop at the still's place and scale, pixel for pixel at 3x on the 170 pt reference) laid
+/// as two views, the figure `.widgetAccentable()`, as `LayeredSceneView` lays the scene; one ink outside full colour. No
+/// caption, focus button or age-line button: the whole widget opens the app (`widgetURL`). The entry and its parameters are the
+/// scene widget's, so the drawing and its loop follow the app's snapshot as before.
+struct DrawnFigureLightScene: View {
+    let entry: SceneEntry
+    let motion: SceneDrawnFigure.Motion
+
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    var body: some View {
+        let parameters: SceneParameters = entry.content.parameters
+        let canvas: SceneCanvas = family == .systemMedium ? .systemMedium : .systemSmall
+        let monochrome: Bool = renderingMode != .fullColor
+        let daylight = SceneDaylight(at: entry.date, calendar: .autoupdatingCurrent)
+        let backdrop: SceneRenderContext = .widget(canvas, monochrome: monochrome, layers: .backdrop, daylight: daylight)
+        let figure: SceneRenderContext = .widget(canvas, monochrome: monochrome, layers: .figure, daylight: daylight)
+        ZStack {
+            SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion)
+            SceneDrawnLightView(parameters: parameters, context: figure, motion: motion)
+                .widgetAccentable()
+        }
+    }
+}
+
+/// A breadcrumb the app can read later (18 November 2026: the prototype was a black box on Roger's phone, and the phone's live
+/// log could not be read from the Mac): whenever a drawn-figure widget draws an entry it writes what it showed to the App Group's
+/// defaults (`VitalsSchema.appGroupIdentifier`, the suite the widget already reads), one dictionary per widget, replaced each
+/// time: `widget.drawnFigure.prototype` and `widget.drawnFigure.motionTest`, each with `line` (the diagnostic line as shown),
+/// `picture` (`light`: the loop on the light picture; `painted`: the painted scene with the still or the rig's figure; `test`:
+/// the motion test), `family`, `entryDate` and `drawnAt` (seconds since 1970). Internal and Beta only (this file is compiled
+/// under `LONGROAD_FREE`). Nothing reads it yet; Delete All Data clears it with the rest of the App Group's defaults, and the
+/// backup leaves it out (`AppStateBackup` keeps a list of what it takes).
+enum DrawnFigureBreadcrumb {
+    enum Picture: String {
+        case light, painted, test
+    }
+
+    /// The defaults key for `subject`'s breadcrumb.
+    static func key(_ subject: DrawnFigureDiagnostic.Subject) -> String {
+        switch subject {
+        case .prototype: "widget.drawnFigure.prototype"
+        case .motionTest: "widget.drawnFigure.motionTest"
+        }
+    }
+
+    /// Writes `subject`'s breadcrumb; nothing when the App Group cannot be opened.
+    static func record(
+        _ subject: DrawnFigureDiagnostic.Subject, line: String, picture: Picture, family: WidgetFamily, entryDate: Date,
+        now: Date = Date()
+    ) {
+        guard let defaults = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) else { return }
+        let familyName: String
+        switch family {
+        case .systemSmall: familyName = "systemSmall"
+        case .systemMedium: familyName = "systemMedium"
+        default: familyName = "other"
+        }
+        let crumb: [String: Any] = [
+            "line": line, "picture": picture.rawValue, "family": familyName,
+            "entryDate": entryDate.timeIntervalSince1970, "drawnAt": now.timeIntervalSince1970,
+        ]
+        defaults.set(crumb, forKey: key(subject))
     }
 }
 

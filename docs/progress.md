@@ -5,8 +5,9 @@
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
 > Last updated: 18 November 2026 (TestFlight 1962.2 on Roger's phone: the motion test moves but is blurry, the prototype is
-> black; the loops are now baked at 3x and drawn pixel for pixel: "The motion test moves but is blurry" below; not yet built on
-> the Mac. Before that, the same night: the drawn widget says why on its bottom edge, moves in every Home Screen style with a loop
+> black; the loops are now baked at 3x and drawn pixel for pixel, and the prototype draws a light picture while its loop plays,
+> with a breadcrumb in the App Group: "The prototype's black box" and "The motion test moves but is blurry" below; not yet built
+> on the Mac. Before that, the same night: the drawn widget says why on its bottom edge, moves in every Home Screen style with a loop
 > for each of its six drawings, has an ungated motion test beside it, and a simulator check the Mac can run unattended).
 > **The work branch** `claude/sleepy-meitner-fcf9up` is the one line carrying all the recent
 > work (Roger, 17 November 2026: a TestFlight build should have everything): since #6 its own action pruning (the figure's packs
@@ -23,6 +24,60 @@
 > it at `a8348c23`, its targeted re-run still to come). **`main`** is at `515231d2` (#6, 14 November); everything since waits for that round and Roger. **TestFlight:**
 > 1780.2 (12 November) in beta testing. Each step's detail is in the sections below, newest first. Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## The prototype's black box: a light picture while its loop plays, and a breadcrumb (18 November 2026)
+
+**The evidence (from Roger's phone, collected by the main session):** no crash report and no jetsam of `LongroadWidget`; the
+extension's footprint 17-26 MB, peaking near 26 MB; the phone's live log cannot be read on the Mac. The motion test (a plain sky
+and the loop) moves on the same phone. So the working reading is that the painted scene and the 60-lane loop together fail to
+render or archive (too heavy or too complex for WidgetKit's renderer), not the technique, the fonts or a crash.
+
+**The change (Internal and Beta only; not yet built on the Mac):**
+1. **A light picture while the loop plays** (`DrawnFigureLightScene` in `Widget/DrawnFigure/DrawnFigureWidget.swift`, drawing
+   SceneRendering's new `SceneDrawnLightView`): the sky as a plain gradient in the picture's sky colours (`PlaceholderPalette` in
+   the entry's light, the tokens the watercolour sky is tinted with; the paper where the sky is blank or in one ink), the ground
+   line with the hill's colour under it (dashed in a sketch), the drawing's loop at the still's place and scale (the 3x tile
+   pixel for pixel on the 170 pt reference, its corner on whole device pixels), and the diagnostic line. Backdrop and figure are
+   two views, the figure `.widgetAccentable()`, as `LayeredSceneView` lays the scene. Not drawn there: the watercolour art, the
+   weather piece, the pool of shadow, the figure's light (`.colorMultiply`), a sketch's fade, the caption, the focus button and the
+   age-line button (the whole widget opens the app). The painted scene stays wherever the still is drawn (Reduce Motion,
+   Always-On, a loop the bundle cannot play), and a still that cannot be read still draws the rig's figure there. The drawing →
+   loop mapping, the provider and its entries are unchanged, so the drawing follows the app's snapshot as before.
+   SceneRendering keeps 3.24.0 (only the prototype draws the new view; a note under the version says so).
+2. **A breadcrumb** (`DrawnFigureBreadcrumb`): whenever either drawn-figure widget draws an entry, it writes to the App Group's
+   defaults (`group.com.longroad.app`, the suite the widget already reads), under `widget.drawnFigure.prototype` and
+   `widget.drawnFigure.motionTest`, a dictionary: `line` (the diagnostic line as shown), `picture` (`light`, `painted` or `test`),
+   `family`, `entryDate` and `drawnAt` (seconds since 1970). Internal and Beta only (compiled under `LONGROAD_FREE`;
+   `BuildVariantGuardTests` now also holds `DrawnFigureLightScene`, `DrawnFigureBreadcrumb` and the key prefix inside the flag).
+   Nothing reads it yet: the run report (Settings > Data) is built in AppCore under its privacy rules (no times finer than a day,
+   its own tests), so adding it there is a separate change. Delete All Data clears it with the App Group's defaults; the backup
+   leaves it out (listed in `AppStateBackup`'s notes).
+
+**Weight, light against the motion test and the old prototype (estimates from the code, not measured; at 3x, per entry drawn):**
+
+| | Views drawn | Painted art decoded | Offscreen passes | Loop tiles decoded |
+| --- | --- | --- | --- | --- |
+| Motion test (moves on his phone) | 183 small, 187 medium: 180 lane texts (60 pictures, 120 shutter masks), a sky gradient, a ground rectangle, the line (medium: 4 probe views) | none | none outside the lanes' masks | walk 4.49 MiB |
+| Light prototype | 185: 180 lane texts, a sky gradient, two ground paths, the line | none | none outside the lanes' masks | 1.65-4.81 MiB (the drawing's loop) |
+| Old prototype (black) | about 200-215: the 180 lane texts plus the painted scene's 12-25 views (sky wash, hill, the lines' Canvas, the weather piece, the shadow's Canvas, the figure's anchor) and the caption, focus button and age-line button | 3.4-6.3 MiB (sky wash 1.68, hill 1.22, sun or cloud 0.42-0.49; the night washes too at twilight and night) | 3-8: the night masks, the glow's multiply, the weather piece's groups, the figure's `.colorMultiply` over the 180 lanes; each up to the widget's size (1.0 MiB small, 2.1 MiB medium) | 0.77-2.21 MiB at 2x |
+
+So the light picture is the motion test's tree with one more path and the drawing's own loop: about 3-7 MiB (tiles, plus the
+gradient and the ground if rasterized at the widget's size) where the old one carried roughly 8-25 MiB more for its art,
+canvases and offscreen passes, which fits the measured 17-26 MB footprint. The timeline is unchanged (up to 48 entries, the motion
+test's one): if WidgetKit renders entries ahead, each now costs about what the motion test's one does.
+
+**What Roger will see:** where the loop plays, the prototype shows a plain sky, a ground line and the moving child (no caption, no
+button), with the line at the bottom; where it shows a still, the painted scene as before. If the light picture still shows a
+black box, the breadcrumb says what the widget last drew (an Internal build or the next lane can read it from the App Group), and
+the next suspects are the timeline's 48 entries and the full scene under the still.
+
+**Checks (Linux, private check directories; this change and the 3x one below together):** `app-typecheck/run-all.sh`: 41 of 42
+units clean (App and Widget in Debug, Release, Internal and Beta, SIL included; SceneRendering with the new view and
+SceneRenderingTests with its new test; WidgetCore and WidgetCoreTests; VitalsCoreTests), `LongroadUITests` the 6 known Linux gaps
+and nothing else, no slow type-check (58 logs); `linux-check/run.sh --filter "WidgetCoreTests|VitalsCoreTests"` 277 tests passed
+(`BuildVariantGuardTests`, 13, with the new names among them; no slow type-check); `strings.py check` clean (no copy changed).
+Mac only, not run: SceneRenderingTests' new light-picture test (the loop's origin pixel on the rig figure's origin in a render,
+the backdrop filling the canvas), the widget's build and the release harness, and the widget on a Home Screen.
 
 ## The motion test moves but is blurry; the prototype is black: the loops at 3x, drawn pixel for pixel (18 November 2026)
 
@@ -93,8 +148,8 @@ millisecond, never zero or two lanes, 29.99 changes a second, all 30 pictures; b
 byte-identical (181 fonts and the table, each run's own second bake too); the bake's tests 33 run, 27 passed, 6 skipped (the
 rig's negative controls); the WidgetCore loop, diagnostic and copy tests (`DrawnFigureLoopsTests` with the new tile test,
 `DrawnFigureDiagnosticTests`, the copy catalogue) 14 passed in a scratch package with SceneEngine and VitalsCore, 0 warnings;
-`strings.py check` clean. `app-typecheck/run-all.sh` and `linux-check/run.sh` ran on the next step's tree (the light scene,
-below this section's heading in the next commit), which carries this one.
+`strings.py check` clean. `app-typecheck/run-all.sh` and `linux-check/run.sh` ran on the tree with the light picture as well
+(the section above), which carries this change: clean.
 
 ## The drawn widget did not move: it says why, moves everywhere, and has a motion test (the night of 18 November 2026)
 

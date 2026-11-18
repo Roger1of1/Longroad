@@ -99,6 +99,7 @@ struct MotionTestView: View {
         let loop: DrawnFigureLoops.Loop? = decision == .play(.walk) ? DrawnFigureArt.playable(.walk) : nil
         let blink: String? = DrawnFigureArt.blinkFont
         let probes: Bool = family == .systemMedium
+        let _: Void = DrawnFigureBreadcrumb.record(.motionTest, line: line, picture: .test, family: family, entryDate: entry.date)
         GeometryReader { proxy in
             let size: CGSize = proxy.size
             let placement = MotionTestPlacement(size: size, loop: loop, probes: probes, displayScale: displayScale)
