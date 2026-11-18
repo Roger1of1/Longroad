@@ -214,7 +214,7 @@ non-PNG: each fails; Release with a drawing inside: fails; Release without: pass
 issues, 0 warnings in all four configurations, the release harness clean, UI 100 with 0 failures). The targeted re-run on
 `e706972f` (six drawings) failed one expectation: `DrawnFigurePrototypeTests`' table test names each drawing's file, and its list
 lacked the standing yawn (`files[drawing]` was nil). The list now names `drawn-standing-yawn`; the Linux type-check of the test
-targets is clean again. The targeted tests and the Beta archive run on the Mac next.
+targets is clean again. On `a8348c23` the targeted tests passed (27 in 4 suites) and the Beta build was archived as 1.0.0 (1826.2) (the harness: the table and its 6 drawings in the Beta widget); Roger uploaded it from the Organizer on 17 November 2026 (`docs/release/builds.md`). App Store Connect warned that it was built with the iOS 26.2 SDK: from April 2027 only builds made with the iOS 27 SDK (Xcode 27) are taken, so the Mac needs Xcode 27 before then (Xcode Cloud already runs 27.1).
 
 ## The figure as drawn frames (16 November 2026, prototype; branch `claude/v3-figure-frames`)
 
