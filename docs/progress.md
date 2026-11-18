@@ -36,8 +36,9 @@ run's fingerprints are unchanged. `walk-variants.json`, the Swift port and the g
 (Linux): `test_player` 48, `test_run` 7, `test_characters` 9, `test_scarf` 8, `test_smoothness` 11 pass, `clip_check` clean,
 `tools/figure-rig/app-probe/run.sh check` passes (FigureRig untouched);
 `test_motion_tune` fails at the base `09cc2532` as well (`bounce_toes amplitude: ik.foot0.roll key at 0.31 is off the grid`), not
-this work's. **Next:** Roger's pick; then the adoption steps in the README (FigureRig's two keys and preset, the run goldens, the
-tests' bounds, `release-poses`, SceneRendering's version, a Mac round).
+this work's. **Roger, 18 November 2026, on the three:** "姿势还是太猥琐了，先放到一边" — all three still look furtive (the
+hunched, sneaking look his taste rules out); the run is parked, none adopted, the app keeps today's run. Before trying again: the
+lean that reads as purpose rather than sneaking (upright chest, lean from the ankles, head level and up), and Roger's go-ahead.
 
 ## `claude/product-v3` merged into the work branch (17 November 2026)
 
