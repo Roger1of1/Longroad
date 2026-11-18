@@ -19,6 +19,10 @@ preference.
   了吗". Answer with the state, what Roger has to do, and an honest time estimate. When Roger asks for an assessment
   ("实话"), give it straight, without flattery.
 - "快问快答" means one or two lines per answer.
+- **Times in Seattle time, always.** Roger lives in Seattle: every time said to him (when a round started, when to check back,
+  when a build will be ready) is Pacific time (PST, UTC−8; PDT, UTC−7, in summer), written like "上午 10:20（西雅图时间）",
+  never UTC. "说了多少遍了用西雅图时间" (18 November 2026): he had asked before. Tools and logs speak UTC; convert before
+  writing to him.
 - Batch questions. Number them, give a recommendation for each, and say that anything left unanswered follows the
   recommendation. Roger answers tersely ("b", "可以", "都按建议", "可以除了 3 不需要视频"). When Roger is about to
   leave ("我要出门了"), ask everything at once.
