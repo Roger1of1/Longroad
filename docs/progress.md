@@ -22,6 +22,23 @@
 > 1780.2 (12 November) in beta testing. Each step's detail is in the sections below, newest first. Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## The run: three candidates for Roger (18 November 2026; none adopted)
+
+Roger, after TestFlight 1826.2 on his phone: "目前跑步姿势完全不自然要改". Diagnosed on the app's own drawing of the child (a scratch
+build of the app probe): no visible lean (the coat as upright as the walk's), the legs working in front of a low hip (a high-kneed
+prance), a 3.2 % bounce that hides the flight, and her open hand pointing ahead at the front of the swing; no technical fault (no
+foot slide, no joint bent backwards, seam 0 px). Three run sets, **A 自然慢跑** (recommended: the same beat, leaning from the hip,
+landing under itself, a 4.7 % bounce, a relaxed hand), **B 更有劲** (quicker, longer, leaning more) and **C 孩子气一点** (quick short
+steps, bouncier, more upright), are in `docs/specs/ui-mocks/run/` (`run-variants.json`, films and sheets for the child, the grown-up
+and the older man); measures, checks and what adopting one changes: the lab README, "The run", "Candidates after Roger's look", and
+`clips/TUNING-LOG.md`. lab/rig.js gained two run-only keys (`leanHip`, `wristDrop`), inert until a set uses them: the walk's and the
+run's fingerprints are unchanged. `walk-variants.json`, the Swift port and the goldens are untouched until Roger picks. Checks
+(Linux): `test_player` 48, `test_run` 7, `test_characters` 9, `test_scarf` 8, `test_smoothness` 11 pass, `clip_check` clean,
+`tools/figure-rig/app-probe/run.sh check` passes (FigureRig untouched);
+`test_motion_tune` fails at the base `09cc2532` as well (`bounce_toes amplitude: ik.foot0.roll key at 0.31 is off the grid`), not
+this work's. **Next:** Roger's pick; then the adoption steps in the README (FigureRig's two keys and preset, the run goldens, the
+tests' bounds, `release-poses`, SceneRendering's version, a Mac round).
+
 ## `claude/product-v3` merged into the work branch (17 November 2026)
 
 **Owner decision, 16–17 November 2026:** Roger wants one line carrying all the recent work, so that a TestFlight build has
