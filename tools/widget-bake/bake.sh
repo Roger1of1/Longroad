@@ -7,11 +7,12 @@
 #   tools/widget-bake/bake.sh --drawn FRAMES|standin [--install]
 #
 # --drawn FRAMES (18 November 2026, the drawn-figure widget prototype, D-UI-21): instead of the rig's catalog, the drawn frames
-# in the folder FRAMES (its loops.json: `walk`, and `stand` if there is one; drawn_bake.py's docstring) become plan A banks at 2x
-# with their checks (drawn_bake.py bake), baked a second time (every font byte-identical), then the bake's tests; with --install,
-# the fonts, their table (drawn-loops.json) and the Internal and Beta widget's Info.plist (Info-Prototype.plist) go into
-# Widget/DrawnFigure/. `--drawn standin` bakes a STAND-IN made from the walking still (drawn_bake.py standin), labelled as one
-# all the way to the release harness, which refuses it in Internal and Beta. About 10 seconds.
+# in the folder FRAMES (its loops.json: `walk`, and any of `stand`, `standYawn`, `seated`, `seatedYawn`, `knees`; drawn_bake.py's
+# docstring) become plan A banks at 2x with their checks (drawn_bake.py bake), baked a second time (every font byte-identical),
+# then the bake's tests; with --install, the fonts and their table (drawn-loops.json) go into Widget/DrawnFigure/, with the
+# Internal and Beta Info.plists that register the fonts (Widget/DrawnFigure/Info-Prototype.plist and App/Info-Prototype.plist).
+# `--drawn standin` bakes a STAND-IN made from the walking still (drawn_bake.py standin), labelled as one all the way to the
+# release harness, which refuses it in Internal and Beta. About 30 seconds for the six loops.
 #
 #   1. probe      the catalog's poses from the app's code (probe/probe.sh: FigureRig in loop mode via RigPoseSource's mapping,
 #                 the action stage for bursts), twice (the second export must be byte-identical)

@@ -4,8 +4,9 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 18 November 2026 (the drawn-figure widget prototype walks on the Home Screen, a Veo 3.1 loop from the
-> illustrator's walking drawing: "The drawn figure on the Home Screen" below; not yet built on the Mac).
+> Last updated: the night of 18 November 2026 (TestFlight 1953.2's drawn widget stood still on Roger's phone: it now says why on
+> its bottom edge, moves in every Home Screen style with a loop for each of its six drawings, has an ungated motion test beside
+> it, and a simulator check the Mac can run unattended: "The drawn widget did not move" below; not yet built on the Mac).
 > **The work branch** `claude/sleepy-meitner-fcf9up` is the one line carrying all the recent
 > work (Roger, 17 November 2026: a TestFlight build should have everything): since #6 its own action pruning (the figure's packs
 > by age, energy and recovery, the walking stops, the check-in's tell, `recovering`; lanes A to E) and, merged on 17 November,
@@ -21,6 +22,102 @@
 > it at `a8348c23`, its targeted re-run still to come). **`main`** is at `515231d2` (#6, 14 November); everything since waits for that round and Roger. **TestFlight:**
 > 1780.2 (12 November) in beta testing. Each step's detail is in the sections below, newest first. Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## The drawn widget did not move: it says why, moves everywhere, and has a motion test (the night of 18 November 2026)
+
+Roger, after TestFlight 1953.2 (`48a269cf`, the walk and stand loops; the Mac's harness had found the 61 fonts registered in the
+Beta widget): "widget还是没动，这个问题注意。今晚就负责解决让widget实时动起来而且和app同步的问题。mvp就行不需要过多动作，只要让widget动起来我看到效果".
+He was asleep; nobody could ask what his screen showed. Internal and Beta builds only, as before; not pushed.
+
+**Most likely cause: the gating, not the technique.** In 1953.2 only two of the six drawings had a loop (walking: the walk,
+standing: the stand), and the still was drawn whenever the Home Screen was not full colour. In the evening with the phone in
+his hand Roger was sitting: ten minutes of sitting is `reading`, after his habitual bedtime less 30 minutes `resting`
+(`PostureMapper`), both drawn seated, and in the tired column yawning: none of those had a loop, so the widget showed its still
+whatever else was right. A tinted or clear Home Screen would also have kept the still. Not ruled out: the technique itself on
+the Home Screen (never measured on a phone's Home Screen: the October MVP was seen moving on iOS 27.2 beta, app or Home Screen
+not recorded; one report has the timer-font technique stop on iOS 26.2 with apps built by Xcode 26.1.1), and the fonts reaching
+the process that draws the timers. The work below tells the three apart on his phone.
+
+1. **A diagnostic line** at the drawn prototype's bottom edge (WidgetCore's `DrawnFigureDiagnostic`, drawn by
+   `DrawnFigureDiagnosticLine` in `Widget/DrawnFigure/DrawnFigureWidget.swift`; in the widget's language): `▶ walk loop · full
+   colour` (the loop plays), `■ still: seated has no loop yet`, `■ still: Reduce Motion is on`, `■ still: 3 walk loop font(s) not
+   loaded`, `■ still: the loop table is missing`, `■ rig figure: the drawing is missing`; then the rendering mode (`full colour`,
+   `tinted or clear`, `one ink (vibrant)`) and the flags (`Low Power on`, `dimmed`, `StandBy`, and `not the app's scene: …` when the
+   entry is a placeholder: no snapshot, an old one, the store unreadable). Chinese: `▶ 走路循环在播 · 全彩`, `■ 静止：坐着还没有循环 · 全彩`.
+2. **Moves in every Home Screen style** (`DrawnFigureMotion`): full colour, tinted and clear (SceneRendering's new
+   `SceneDrawnMotionView` inks the moving picture in one colour there, as it inks the still: a moving one-ink figure), StandBy, a
+   sketched figure (colourless and faded, as the still). The still only for Reduce Motion, Always-On (`isLuminanceReduced`: the
+   system stops animating, and a frozen lane could show no figure), a family the widget does not offer, and a loop the bundle
+   cannot play (`DrawnFigureMotion.resolve`, `DrawnFigureLoops.availability`). Small and medium, as before.
+3. **"Longroad — motion test (MVP)"** ("Longroad 动画测试（MVP）", `WidgetCopy.motionTestName`; `Widget/DrawnFigure/MotionTestWidget.swift`,
+   registered under `#if LONGROAD_FREE` beside the prototype): the walk loop always playing on a plain sky, no scene, no snapshot,
+   no decision but whether the bundle can play it, through Reduce Motion and every rendering mode, with the same line starting
+   `TEST`. Medium adds two probes: the shutter font alone (a square on even seconds: the fonts reach the renderer and their timers
+   tick) and a plain system-font timer (timers tick at all). Its timeline is one entry renewed every six hours.
+4. **Fonts where the system can find them:** the Internal and Beta app bundles the loop fonts too (project.yml: the app target
+   takes `Widget/DrawnFigure/LRDrawn*.ttf` by pattern; base and Debug leave them out by name, Internal and Beta take them in) and
+   registers them in `App/Info-Prototype.plist` (App/Info.plist plus the fonts, written by `drawn_bake.py install` or `plists`),
+   as the October MVP did. Release and Debug read App/Info.plist, which names none. The release harness requires every font the
+   widget's table names at the Internal and Beta app's root and in its UIAppFonts (`check_app_loop_fonts`), refuses the motion
+   test's kind in Release (`widget.motion-test`), and `BuildVariantGuardTests` holds project.yml's lines, both prototype plists and
+   the harness's lines.
+5. **Every drawing moves:** `DrawnFigureLoopName` has a loop per drawing (`walk`, `stand`, `standYawn`, `seated`, `seatedYawn`,
+   `knees`; font families `LRDrawn` and the name with its first letter in capitals), and the four new ones came from the second
+   animation-loops lane the same night (Veo 3.1, $4.00; the frames in `tools/widget-bake/drawn-frames/<loop>/`, its record
+   `NOTES-loops2.md`, `Widget/DrawnFigure/PROVENANCE.md`): one second each, out and back from the still with cosine easing, the
+   feet and seat pinned, frame 0 the shipped still exactly; mostly the scarf moves, the yawns breathe. Baked and installed with
+   every check passing (seams 0.05-0.12 levels against median steps 0.27-0.71); the walk's and the stand's fonts are byte-identical
+   to the ones shipped. **Memory:** tiles of 134, 138, 139, 111, 110 and 82 px; fonts 440, 414, 481, 510, 565 and 394 KB, 181
+   fonts and 2.81 MB in all (in the widget, and once more in the app for Internal and Beta); decoded 2.05, 2.18, 2.21, 1.41,
+   1.38 and 0.77 MiB, on screen with the systemMedium backdrop at most 3.31 MB against spec 11.6's 15 MB. One drawing is shown at a
+   time, so one loop is decoded at a time. A loop missing from the table keeps that drawing's still, and the line says so.
+6. **In step with the app ("和app同步"): no gap found; how they stay in step.** The prototype uses the Hillside Walker's provider,
+   so its drawing comes from the same snapshot by the same function the app's Home uses (`SceneTimelineBuilder` through
+   `SceneWidgetPlanner` and `SceneScreenFrame.parameters`), and the drawing follows posture, energy band and `recovering` exactly
+   as the app's figure does. The app writes a snapshot on every refresh and reloads every widget kind (`WidgetCenterReloader`:
+   `reloadAllTimelines`) when the widget would draw something else (`WidgetReloadRecord` compares every parameter but tiny
+   position moves, so a posture or band change always reloads); the figure preview's choice reloads too
+   (`FigureAgePreviewSetting.choose`; the prototype always draws the child). Worst-case delay: with the app open, a 5-minute
+   bucket plus 20 s for the live refresh, then a reload WidgetKit does not count, seconds; with the app in the background, the
+   next HealthKit delivery (steps and heart rate at most hourly) and the budget's 10-minute spacing, 24 posture reloads a day;
+   changes the snapshot already holds (the sky, sessions, the pose timeline while sitting) switch on time with no reload. When
+   the widget is not drawing the app's scene the line now says so (`not the app's scene: …`).
+7. **A simulator check the Mac runs unattended:** `tools/widget-sim-check.sh` erases and boots a simulator of its own ("Longroad
+   Widget Check", an iPhone 17 Pro on the newest runtime), pins the status bar, builds the Internal configuration through the new
+   `Longroad Widget Check` scheme (Internal with a test action; no other scheme or configuration changed) and runs
+   `LongroadUITests/WidgetSimCheckTests`, which drives SpringBoard (long-press, Edit, Add Widget, search Longroad, swipe to the
+   widget, Add Widget, Done; every step logged as `[widget-sim]` with a kept screenshot, every lookup in one snapshot of
+   SpringBoard's tree, a failure listing the labels it saw) to place the motion test and the prototype, both small, and reports
+   their rectangles; skipped unless the script sets `TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1`, so the close-out's Debug UI tests
+   do not touch the Home Screen. Then 30 screenshots about 0.1 s apart (`simctl io screenshot --type=bmp`) and
+   `tools/widget-sim-check/analyze.py` (standard library): for each widget rectangle the number of distinct pictures (a moving
+   loop many, a still 1), every changed region of the screen found on its own, contact sheets, `report.txt`; the verdict is the
+   last two lines. Run folder: `~/longroad-close-out-logs/widget-sim-<date>-<time>-<commit>/`.
+
+**For the Mac (in this order):** `cd ~/Longroad && git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase
+&& tools/widget-sim-check.sh` (about 15 minutes; a first try of SpringBoard's labels: if it stops, its log names the labels it
+saw); then `caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow`; then the Beta archive,
+`tools/testflight-upload.sh --scheme "Longroad Beta" --archive-only`, and the upload from the Organizer.
+
+**On Roger's phone:** the line at the bottom of each widget. Motion test moving and prototype still: the line names the cause;
+neither moving although both say `▶`: the technique (then the medium motion test's probes say how far it gets: the square blinks
+once a second when the fonts reach the renderer, the timer counts when timers tick at all); both moving: done, and the line says
+which drawing plays.
+
+**Checks (Linux, private check directories):** the bake of the six loops passes every check and bakes byte-identical twice (181
+fonts and the table); the bake's tests 27 passed, 6 skipped (the rig's negative controls); the analyzer's tests 6 passed; the
+WidgetCore loop, diagnostic and copy tests 13 passed in a scratch package with SceneEngine and VitalsCore (WidgetCore needs
+SceneRendering: Mac only); `bash -n` and shellcheck clean on the new script and the harness; the harness's new branch played on
+hand-made app folders (Internal complete: clean, 181 fonts in the app; no app fonts, one missing, one unregistered: each fails;
+Release clean: clean; Release with a loop font: fails); the script dry-run end to end with stand-in Mac tools (a moving and a
+still square: MOVES 7 distinct, STILL 1); `tools/linux-check/run.sh --filter "WidgetCoreTests|VitalsCoreTests"` 277 tests passed
+(VitalsCoreTests, `BuildVariantGuardTests` with its extended lines among them; no slow type-check); `app-typecheck/run-all.sh`:
+41 of 42 units clean (App and Widget in Debug, Release, Internal and Beta, SIL included; SceneRenderingTests, WidgetCoreTests),
+`LongroadUITests` the 6 known Linux gaps and nothing else (the stubs gained `XCUIApplication(bundleIdentifier:)`, `XCUIScreen`,
+`XCUIElement.snapshot()` with `XCUIElementSnapshot`, the long presses, four element queries and types, and `UIImage.scale`;
+`stub-guard.py` 0 findings), no slow type-check; `tools/strings.py check` clean. Not run on a Mac: everything Swift above, the
+xcodegen of the app's new font source and the new scheme, the harness against built apps, and the simulator check itself (its
+SpringBoard labels are a first guess for iOS 26: the log says which it saw).
 
 ## The run: three candidates for Roger (18 November 2026; none adopted)
 

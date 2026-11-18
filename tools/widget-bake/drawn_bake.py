@@ -11,11 +11,16 @@ reads (`drawn-loops.json`). Run by `bake.sh --drawn FRAMES` beside it; the subco
        [--fonts-only]                  RUN/drawn-loops.json and RUN/report.json; exit 1 on a breach
   compare RUN1 RUN2                    every font of RUN2 byte-identical to RUN1's; exit 1 otherwise
   install RUN [--widget DIR]           the fonts and the table into Widget/DrawnFigure/ (the old bank fonts removed first), and
-                                       Widget/DrawnFigure/Info-Prototype.plist: Widget/Info.plist with the fonts in UIAppFonts
-                                       (the Internal and Beta widget's Info.plist, project.yml)
+                                       the Internal and Beta Info.plists (`plists`, below)
+  plists [--widget DIR]                from the installed table: Widget/DrawnFigure/Info-Prototype.plist (Widget/Info.plist with the
+                                       fonts in UIAppFonts, the Internal and Beta widget's) and App/Info-Prototype.plist
+                                       (App/Info.plist with the same fonts, the Internal and Beta app's: since 18 November 2026 the
+                                       app bundles the fonts too, as the October MVP did, so the system finds them whichever
+                                       process draws the timer)
 
-The frame folder (the frame lane's output): loops.json with one entry per loop, `walk` (played for the walking drawing) and, if
-there is one, `stand` (the standing drawing); any other loop is reported and left out. Each entry: "pxPerUnit" (image pixels per
+The frame folder (the frame lanes' output): loops.json with one entry per loop, `walk` (played for the walking drawing, required)
+and any of `stand`, `standYawn`, `seated`, `seatedYawn` and `knees` (the other five drawings, WidgetCore's `DrawnFigureLoopName`);
+any other loop is reported and left out. Each entry: "pxPerUnit" (image pixels per
 figure unit, FigureRig's unit: one pixel of the illustrator's PSD), "originPx" ([x, y], the image pixel at figure space's origin,
 the ground point under the standing hip, y down), and its 30 frames (one second at 30 fps): "frames" (file names relative to the
 folder), or "dir" (a folder of PNGs, in name order), or else a folder named after the loop, or else the folder's `<loop>*.png`.
@@ -56,13 +61,15 @@ FORMAT = "longroad-drawn-loops"
 VERSION = 1
 FPS = 30
 FRAMES = 30
-# The loops a drawing plays (WidgetCore's `DrawnFigureLoopName`), and their font families: LRDrawn<Loop><frame>-Regular.
-LOOPS = ("walk", "stand")
+# The loops a drawing plays (WidgetCore's `DrawnFigureLoopName`, in its order), and their font families:
+# LRDrawn<Loop><frame>-Regular, the loop's name with its first letter in capitals (`family`).
+LOOPS = ("walk", "stand", "standYawn", "seated", "seatedYawn", "knees")
 PREFIX = "LRDrawn"
 BLINK_FAMILY = PREFIX + "Blink"
 TABLE = "drawn-loops.json"
 PLIST = "Info-Prototype.plist"
 WIDGET = ROOT / "Widget" / "DrawnFigure"
+APP = ROOT / "App"
 STILLS = WIDGET
 # Contact with the ground line (pt; positive above it): the rig bake's 1.6 pt pencil line plus 0.5 pt below, its top edge above.
 CONTACT_ABOVE_PT = 0.8
@@ -77,6 +84,11 @@ SEAM_FLOOR = 0.05   # a mean step this small (levels) is still: a standing loop'
 
 def load(path: Path) -> dict:
     return json.loads(Path(path).read_text())
+
+
+def family(name: str) -> str:
+    """The loop's font family (`DrawnFigureLoopName.fontFamily`): LRDrawnWalk, LRDrawnStandYawn."""
+    return PREFIX + name[:1].upper() + name[1:]
 
 
 CATALOG = load(HERE / "catalog.json")
@@ -402,7 +414,7 @@ def bake_loop(name: str, entry: dict, k: int, out: Path, fonts_only: bool) -> di
     tiles = [resample(f, g) for f in frames]
     pictures = [wb.png(t) for t in tiles]
     digests = [lanes.picture_digest(p) for p in pictures]
-    fonts = pack_loop(pictures, PREFIX + name.capitalize(), out / "Fonts")
+    fonts = pack_loop(pictures, family(name), out / "Fonts")
     origin = [round((entry["originPx"][0] - g["left"]) * g["factor"], 4), round((entry["originPx"][1] - g["top"]) * g["factor"], 4)]
     result = {
         "loop": name, "scale": k, "edgePx": g["edge"], "pxPerUnit": round(reference_px_per_unit(k), 6), "originPx": origin,
@@ -470,13 +482,13 @@ def cmd_bake(args) -> int:
         marks = " ".join(f"{n} {'ok' if v['ok'] else 'FAIL'}" for n, v in c.items())
         if "edgePx" in b:
             budget = c["budget"]
-            print(f"drawn-bake: {b['loop']:5} {b['frames']} frames, tile {b['edgePx']} px at {b['scale']}x, fonts "
+            print(f"drawn-bake: {b['loop']:10} {b['frames']} frames, tile {b['edgePx']} px at {b['scale']}x, fonts "
                   f"{b['fontBytes'] / 1e3:.0f} KB, decoded {budget['decodedBytes'] / 2**20:.2f} MiB, on screen "
                   f"{budget['onScreenBytes'] / 1e6:.2f} MB" + ("  [STAND-IN]" if b.get("standIn") else ""))
-        print(f"drawn-bake: {b['loop']:5} {marks}")
+        print(f"drawn-bake: {b['loop']:10} {marks}")
         lifted = c.get("ground", {}).get("liftedFrames")
         if lifted:
-            print(f"drawn-bake: {b['loop']:5} NOTE {len(lifted)} frame(s) stand above the ground line (pt; a far foot drawn "
+            print(f"drawn-bake: {b['loop']:10} NOTE {len(lifted)} frame(s) stand above the ground line (pt; a far foot drawn "
                   f"higher for depth, or a float; look at them): {lifted}")
         for n, v in c.items():
             if not v["ok"]:
@@ -502,7 +514,8 @@ def cmd_compare(args) -> int:
 # MARK: - Install
 
 def prototype_plist(base: Path, files: list[str]) -> bytes:
-    """Widget/Info.plist with the bank's font files added to UIAppFonts: the Internal and Beta widget's Info.plist."""
+    """`base` (Widget/Info.plist or App/Info.plist) with the bank's font files added to UIAppFonts: the Internal and Beta
+    widget's or app's Info.plist."""
     info = plistlib.loads(base.read_bytes())
     info["UIAppFonts"] = list(info.get("UIAppFonts", [])) + files
     return plistlib.dumps(info, sort_keys=True)
@@ -527,10 +540,24 @@ def cmd_install(args) -> int:
     for name in files:
         shutil.copyfile(run / "Fonts" / name, widget / name)
     shutil.copyfile(run / TABLE, widget / TABLE)
-    (widget / PLIST).write_bytes(prototype_plist(Path(args.plist), files))
+    write_plists(widget, Path(args.plist), Path(args.app_plist), Path(args.app_out))
     stand_in = [name for name, loop in table["loops"].items() if loop.get("standIn")]
-    print(f"drawn-bake install: {len(files)} fonts, {TABLE} and {PLIST} -> {widget}"
+    print(f"drawn-bake install: {len(files)} fonts, {TABLE} and the two {PLIST}s -> {widget}, {Path(args.app_out).parent}"
           + (f" (STAND-IN: {', '.join(stand_in)}; the release harness refuses it in Internal and Beta)" if stand_in else ""))
+    return 0
+
+
+def write_plists(widget: Path, widget_base: Path, app_base: Path, app_out: Path) -> list[str]:
+    """The Internal and Beta Info.plists from the installed table's fonts: the widget's beside the table, the app's at app_out."""
+    files = table_files(load(widget / TABLE))
+    (widget / PLIST).write_bytes(prototype_plist(widget_base, files))
+    app_out.write_bytes(prototype_plist(app_base, files))
+    return files
+
+
+def cmd_plists(args) -> int:
+    files = write_plists(Path(args.widget), Path(args.plist), Path(args.app_plist), Path(args.app_out))
+    print(f"drawn-bake plists: {len(files)} fonts in {Path(args.widget) / PLIST} and {args.app_out}")
     return 0
 
 
@@ -547,12 +574,17 @@ def main() -> int:
     p = sub.add_parser("compare")
     p.add_argument("first")
     p.add_argument("second")
-    p = sub.add_parser("install")
-    p.add_argument("run")
-    p.add_argument("--widget", default=str(WIDGET))
-    p.add_argument("--plist", default=str(ROOT / "Widget" / "Info.plist"))
+    for command in ("install", "plists"):
+        p = sub.add_parser(command)
+        if command == "install":
+            p.add_argument("run")
+        p.add_argument("--widget", default=str(WIDGET))
+        p.add_argument("--plist", default=str(ROOT / "Widget" / "Info.plist"))
+        p.add_argument("--app-plist", default=str(APP / "Info.plist"))
+        p.add_argument("--app-out", default=str(APP / PLIST))
     args = parser.parse_args()
-    return {"standin": cmd_standin, "bake": cmd_bake, "compare": cmd_compare, "install": cmd_install}[args.command](args)
+    commands = {"standin": cmd_standin, "bake": cmd_bake, "compare": cmd_compare, "install": cmd_install, "plists": cmd_plists}
+    return commands[args.command](args)
 
 
 if __name__ == "__main__":

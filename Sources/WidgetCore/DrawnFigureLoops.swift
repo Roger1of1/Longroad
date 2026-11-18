@@ -7,21 +7,42 @@ import SceneEngine
 /// `FigureOverlayAnimation`: 60 timer glyphs, each a transparent picture of the figure, each open for exactly 1/30 s of every two
 /// seconds), at the still's place, and the still everywhere else. The loops are baked from drawn frames by
 /// `tools/widget-bake/bake.sh --drawn` into `Widget/DrawnFigure/` (`drawn-loops.json` and its fonts).
+///
+/// Since the night of 18 November 2026 (Roger, after TestFlight 1953.2: "widget还是没动 … 只要让widget动起来我看到效果") every one of
+/// the six drawings has a loop name, so each moves as soon as the table carries its loop; until then that drawing keeps its
+/// still and the widget's diagnostic line says so (`DrawnFigureDiagnostic`).
 public enum DrawnFigureLoopName: String, Sendable, CaseIterable, Hashable {
     /// One second of the walk, for the walking drawing.
     case walk
-    /// One second of standing, for the standing drawing (played only when the frames include one).
+    /// One second of standing, for the standing drawing.
     case stand
+    /// The standing yawn's loop, for the standing yawn (the tired stand and walk).
+    case standYawn
+    /// The ground seat's loop, for the seated drawing (resting and reading).
+    case seated
+    /// The seated yawn's loop, for the seated yawn (the tired seat).
+    case seatedYawn
+    /// Hands on the knees, catching breath, for the kneeling-over drawing (recovering).
+    case knees
+
+    /// The font family of the loop's frames, as tools/widget-bake/drawn_bake.py names them: `LRDrawn` and the name with its
+    /// first letter in capitals (`LRDrawnWalk`, `LRDrawnStandYawn`); frame `n` is `<family><n>-Regular`.
+    public var fontFamily: String {
+        "LRDrawn" + rawValue.prefix(1).uppercased() + rawValue.dropFirst()
+    }
 }
 
 extension DrawnFigureDrawing {
-    /// The loop this drawing plays where it may move: the walk for walking (the fine column's walk and run), the stand for
-    /// standing; nil for the others, which stay stills.
-    public var loop: DrawnFigureLoopName? {
+    /// The loop this drawing plays where it may move: each drawing its own (walking the walk, standing the stand, the yawns,
+    /// the seat and the knees theirs). Whether it can play is the table's (`DrawnFigureLoops.availability(_:isRegistered:)`).
+    public var loop: DrawnFigureLoopName {
         switch self {
         case .walking: .walk
         case .standing: .stand
-        case .standingYawn, .knees, .seated, .seatedYawn: nil
+        case .standingYawn: .standYawn
+        case .seated: .seated
+        case .seatedYawn: .seatedYawn
+        case .knees: .knees
         }
     }
 }
@@ -121,36 +142,56 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         guard let loop = loop(name) else { return [] }
         return loop.fonts + [blinkFont]
     }
+
+    /// Whether the loop `name` can play from this table, `isRegistered` saying whether a PostScript name is a registered font
+    /// (the widget asks CoreText): `.ready`, or why not.
+    public func availability(_ name: DrawnFigureLoopName, isRegistered: (String) -> Bool) -> DrawnFigureMotion.Availability {
+        guard isReadable else { return .noTable }
+        guard loop(name) != nil else { return .notInTable }
+        let missing: Int = fontNames(name).filter { !isRegistered($0) }.count
+        return missing == 0 ? .ready : .fontsMissing(missing)
+    }
 }
 
-/// Whether the drawn figure moves or stays a still (the widget animation plan's fallbacks, docs/plans/2026-11-02-widget-animation-
-/// plan.md: motion only on a full-colour Home Screen, small or medium).
+/// Whether the drawn figure moves or stays a still. Since the night of 18 November 2026 (Roger, after TestFlight 1953.2: the widget
+/// still did not move on his phone) the loop plays in every Home Screen style, full colour and the accented tinted and clear
+/// styles alike (there SceneRendering inks it in one colour, as it inks the still), in StandBy, and over a sketched figure
+/// (desaturated and faded, as the still is). The still stays only for Reduce Motion, for Always-On (the system dims the screen
+/// and stops animating: a frozen lane could show no figure at all), for a family the prototype does not offer, and for a loop
+/// the bundle cannot play (`Availability`).
 public enum DrawnFigureMotion {
 
     /// What the widget's environment says, read by its view (`widgetFamily`, `widgetRenderingMode`, `isLuminanceReduced`,
-    /// `accessibilityReduceMotion`, `showsWidgetContainerBackground`). Free of SwiftUI so it can be tested anywhere.
+    /// `accessibilityReduceMotion`, `showsWidgetContainerBackground`, and Low Power Mode from `ProcessInfo`). Free of SwiftUI so
+    /// it can be tested anywhere.
     public struct Environment: Sendable, Equatable {
         public enum Family: Sendable, Equatable { case systemSmall, systemMedium, other }
 
+        /// `widgetRenderingMode`: full colour; accented (the tinted and clear Home Screens: two inks, the figure in the accent);
+        /// vibrant (the Lock Screen, StandBy at night: one ink by luminance).
+        public enum Rendering: Sendable, Equatable { case fullColor, accented, vibrant }
+
         public var family: Family
-        /// `widgetRenderingMode == .fullColor`: tinted and clear Home Screens (accented), the Lock Screen and StandBy at night
-        /// (vibrant) are drawn in one ink, which a picture tile cannot take.
-        public var fullColor: Bool
+        public var rendering: Rendering
         /// `isLuminanceReduced`: Always-On, where the system performs no animation.
         public var luminanceReduced: Bool
         public var reduceMotion: Bool
         /// `showsWidgetContainerBackground`: false in StandBy, which removes the background and scales the widget up.
         public var showsContainerBackground: Bool
+        /// Low Power Mode (`ProcessInfo.isLowPowerModeEnabled` when the entry was drawn): not a reason for the still, said on the
+        /// diagnostic line because the system may slow its timers.
+        public var lowPower: Bool
 
         public init(
-            family: Family = .systemSmall, fullColor: Bool = true, luminanceReduced: Bool = false, reduceMotion: Bool = false,
-            showsContainerBackground: Bool = true
+            family: Family = .systemSmall, rendering: Rendering = .fullColor, luminanceReduced: Bool = false,
+            reduceMotion: Bool = false, showsContainerBackground: Bool = true, lowPower: Bool = false
         ) {
             self.family = family
-            self.fullColor = fullColor
+            self.rendering = rendering
             self.luminanceReduced = luminanceReduced
             self.reduceMotion = reduceMotion
             self.showsContainerBackground = showsContainerBackground
+            self.lowPower = lowPower
         }
 
         /// A small full-colour Home Screen widget, nothing reduced: where a loop plays.
@@ -159,15 +200,15 @@ public enum DrawnFigureMotion {
 
     /// Why the still is drawn.
     public enum Still: Sendable, Equatable {
-        /// The drawing has no loop (seated, kneeling, yawning).
-        case noLoop(DrawnFigureDrawing)
-        /// The figure is sketched (today is not known): the still is drawn colourless and faded, which a tile cannot be.
-        case sketch
         case reduceMotion
         case luminanceReduced
-        case notFullColor
-        case noContainerBackground
         case family
+        /// The loops' table has no usable loop of this name (its frames are not made yet).
+        case noLoop(DrawnFigureLoopName)
+        /// The loops' table is missing or cannot be read.
+        case noTable
+        /// This many of the loop's fonts (its frames and the shutter) are not registered (the widget's `UIAppFonts`).
+        case fontsMissing(DrawnFigureLoopName, count: Int)
     }
 
     public enum Decision: Sendable, Equatable {
@@ -175,25 +216,44 @@ public enum DrawnFigureMotion {
         case still(Still)
     }
 
-    /// The loop `drawing` plays in `environment`, or why the still is drawn. The environment is asked first, so a widget that
-    /// cannot move says why whatever its drawing.
-    public static func decide(drawing: DrawnFigureDrawing, figureSketch: Bool, environment: Environment) -> Decision {
-        if environment.reduceMotion { return .still(.reduceMotion) }
-        if environment.luminanceReduced { return .still(.luminanceReduced) }
-        if !environment.fullColor { return .still(.notFullColor) }
-        if !environment.showsContainerBackground { return .still(.noContainerBackground) }
-        if environment.family == .other { return .still(.family) }
-        if figureSketch { return .still(.sketch) }
-        guard let loop = drawing.loop else { return .still(.noLoop(drawing)) }
-        return .play(loop)
+    /// Whether the bundle can play a loop: its table, the loop in it and every font registered.
+    public enum Availability: Sendable, Equatable {
+        case ready
+        case noTable
+        case notInTable
+        case fontsMissing(Int)
     }
 
-    /// The decision for a scene: its drawing (`DrawnFigureDrawing(parameters:)`) and whether its figure is sketched.
+    /// The loop `drawing` plays in `environment`, or why the environment keeps the still. The environment is asked first, so a
+    /// widget that may not move says why whatever its drawing; then `resolve(_:availability:)` asks the bundle.
+    public static func decide(drawing: DrawnFigureDrawing, environment: Environment) -> Decision {
+        if environment.reduceMotion { return .still(.reduceMotion) }
+        if environment.luminanceReduced { return .still(.luminanceReduced) }
+        if environment.family == .other { return .still(.family) }
+        return .play(drawing.loop)
+    }
+
+    /// The decision for a scene: its drawing (`DrawnFigureDrawing(parameters:)`).
     public static func decide(parameters: SceneParameters, environment: Environment) -> Decision {
-        decide(
-            drawing: DrawnFigureDrawing(parameters: parameters), figureSketch: parameters.sketch.contains(.figureSketch),
-            environment: environment
-        )
+        decide(drawing: DrawnFigureDrawing(parameters: parameters), environment: environment)
+    }
+
+    /// `decision` with what the bundle holds for the loop it plays (`availability`): a loop that cannot play becomes the still,
+    /// saying why. A still stays as it is.
+    public static func resolve(_ decision: Decision, availability: Availability) -> Decision {
+        guard case .play(let name) = decision else { return decision }
+        switch availability {
+        case .ready: return decision
+        case .noTable: return .still(.noTable)
+        case .notInTable: return .still(.noLoop(name))
+        case .fontsMissing(let count): return .still(.fontsMissing(name, count: count))
+        }
+    }
+
+    /// The motion test widget's decision (`Widget/DrawnFigure/MotionTestWidget.swift`): the walk whatever the environment, unless
+    /// the bundle cannot play it.
+    public static func motionTest(availability: Availability) -> Decision {
+        resolve(.play(.walk), availability: availability)
     }
 }
 

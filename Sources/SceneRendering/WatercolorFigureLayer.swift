@@ -12,7 +12,7 @@ import SwiftUI
 /// the figure can draw (`PlaceholderLayout.figureReach`) is scrolled out of sight. Widgets, the onboarding example and Reduce
 /// Motion (the context has already turned the clock off) ask once, for the settled still pose; with a drawn still in the environment
 /// (`SceneDrawnFigure`, the drawn-figure widget prototype's) they draw that picture instead, placed as the still, or its moving loop
-/// where it carries one (`SceneDrawnFigure.Motion`, full colour and unsketched only). Each moving request carries
+/// where it carries one (`SceneDrawnFigure.Motion`, inked and faded as the still). Each moving request carries
 /// when the last focus session ended (the stretch after it) and the environment's figure preview (`SceneFigurePreview`: actions
 /// instead of the walk; only the app's DEBUG launch arguments set one). With the environment's frame log (`SceneFrameLog`, the
 /// DEBUG launch argument `-DVFrameLog`), each moving frame's draw is recorded with the clock's date it was posed at. A frame
@@ -78,29 +78,29 @@ struct WatercolorFigureLayer: View {
         }
     }
 
-    /// A drawn figure (`SceneDrawnFigure`) where the rig's still would stand: its moving picture where it has one and the figure
-    /// is drawn in full colour and unsketched (`drawnMotion`), its still otherwise (`drawnPicture`).
+    /// A drawn figure (`SceneDrawnFigure`) where the rig's still would stand: its moving picture where it has one (`drawnMotion`:
+    /// in every rendering mode and in a sketch, since the night of 18 November 2026), its still otherwise (`drawnPicture`).
     @ViewBuilder
     private func drawnStill(_ drawn: SceneDrawnFigure) -> some View {
-        let style = WatercolorFigureStyle(parameters: parameters)
-        if let motion = drawn.motion, silhouette == nil, !style.isSketch {
-            drawnMotion(motion, still: drawn, style: style)
+        if let motion = drawn.motion {
+            drawnMotion(motion, still: drawn, style: WatercolorFigureStyle(parameters: parameters))
         } else {
             drawnPicture(drawn)
         }
     }
 
     /// A drawn figure's moving picture (`SceneDrawnFigure.Motion`, the prototype widget's loop) placed as its still would be: its
-    /// origin pixel on the rig figure's origin, lit as the rig's figure and at its opacity; the figure's anchor is the still's
-    /// picture, so the tap target does not change while it moves. Full colour and unsketched only (`drawnStill`).
+    /// origin pixel on the rig figure's origin, treated as the still is (`SceneDrawnMotionView`: one ink in monochrome, so the
+    /// tinted and clear Home Screens show a moving one-ink figure; colourless and faded in a sketch), lit as the rig's figure and
+    /// at its opacity; the figure's anchor is the still's picture, so the tap target does not change while it moves.
     private func drawnMotion(_ motion: SceneDrawnFigure.Motion, still: SceneDrawnFigure, style: WatercolorFigureStyle) -> some View {
         let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position)
         let box: CGRect = placement.rect(motion.figureRect)
         let anchor: CGRect = placement.rect(still.figureRect)
-        let moving = motion.content(box.size)
-            .frame(width: box.width, height: box.height)
+        let moving = SceneDrawnMotionView(
+            motion: motion, style: style, placement: placement.relative(to: box.origin), size: box.size, silhouette: silhouette
+        )
             .colorMultiply(life.light.color)
-            .opacity(style.layerOpacity)
             .position(x: box.midX, y: box.midY)
         let target = Color.clear
             .frame(width: anchor.width, height: anchor.height)

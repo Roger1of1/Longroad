@@ -21,12 +21,14 @@ import WidgetKit
 /// man): only the child is drawn so far. A drawing that cannot be read leaves the rig's figure, with a fault in the log
 /// (`DrawnFigureArt`).
 ///
-/// It moves (18 November 2026; Roger, after TestFlight 1826.2: "手机桌面上的widget完全不在动"): where the drawing has a baked loop
-/// (walking: the walk; standing: the stand, when the frames include one; `DrawnFigureDrawing.loop`), the loop plays continuously
-/// at the still's place while the widget is on a full-colour Home Screen, small or medium (`DrawnFigureMotion`; the timer-font
-/// technique of `examples/widget-animation-mvp/`, `DrawnFigureLoopView`). Everywhere else (tinted and clear Home Screens, StandBy,
-/// the Lock Screen, Always-On, Reduce Motion, a sketched figure, any other drawing) and whenever the loop's fonts are not
-/// registered, the still. The timeline is the scene widget's: the loop needs no reload.
+/// It moves (18 November 2026; Roger, after TestFlight 1826.2: "手机桌面上的widget完全不在动"): each drawing plays its own baked loop
+/// (`DrawnFigureDrawing.loop`; all six since the night of 18 November) continuously at the still's place, small or medium, with
+/// the timer-font technique of `examples/widget-animation-mvp/` (`DrawnFigureLoopView`). Since that night (Roger, after TestFlight
+/// 1953.2: "widget还是没动") it plays in every Home Screen style, the tinted and clear ones as a one-ink figure, in StandBy and
+/// over a sketch; the still stays only for Reduce Motion, Always-On, and a loop the bundle cannot play (its table, its loop or
+/// one of its fonts missing) (`DrawnFigureMotion`). A line at the bottom edge says which, and why (`DrawnFigureDiagnostic`), so
+/// a look at the phone tells the cause. The timeline is the scene widget's: the loop needs no reload, and the drawing follows
+/// the app's snapshot exactly as the Hillside Walker's figure does (same provider, same entries, same reloads).
 struct DrawnFigureWidget: Widget {
     static let kind = "com.longroad.app.widget.drawn-prototype"
 
@@ -47,7 +49,8 @@ struct DrawnFigureWidget: Widget {
     }
 }
 
-/// The scene widget's view for the entry, with the entry's drawn still in the environment, and its loop where it may move.
+/// The scene widget's view for the entry, with the entry's drawn still in the environment, its loop where it may move, and the
+/// diagnostic line at the bottom edge.
 struct DrawnFigureEntryView: View {
     let entry: SceneEntry
 
@@ -59,24 +62,76 @@ struct DrawnFigureEntryView: View {
 
     var body: some View {
         let parameters: SceneParameters = entry.content.parameters
-        let decision: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(parameters: parameters, environment: motionEnvironment)
+        let environment: DrawnFigureMotion.Environment = motionEnvironment
+        let drawing = DrawnFigureDrawing(parameters: parameters)
+        let wanted: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(drawing: drawing, environment: environment)
+        let decision: DrawnFigureMotion.Decision = DrawnFigureMotion.resolve(
+            wanted, availability: DrawnFigureArt.availability(drawing.loop)
+        )
         let drawn: SceneDrawnFigure? = DrawnFigureArt.figure(for: parameters, decision: decision, date: entry.date)
+        let diagnostic = DrawnFigureDiagnostic(
+            subject: .prototype, decision: decision, environment: environment, stillMissing: drawn == nil,
+            placeholder: entry.content.placeholder
+        )
         SceneEntryView(entry: entry)
             .environment(\.sceneDrawnFigure, drawn)
+            .overlay(alignment: .bottom) {
+                DrawnFigureDiagnosticLine(text: diagnostic.line(WidgetLanguage.current))
+            }
     }
 
-    /// What the widget's environment allows, for `DrawnFigureMotion`.
+    /// What the widget's environment says, for `DrawnFigureMotion`.
     private var motionEnvironment: DrawnFigureMotion.Environment {
-        let kind: DrawnFigureMotion.Environment.Family
+        DrawnFigureMotion.Environment.reading(
+            family: family, renderingMode: renderingMode, luminanceReduced: luminanceReduced, reduceMotion: reduceMotion,
+            showsContainerBackground: showsContainerBackground
+        )
+    }
+}
+
+extension DrawnFigureMotion.Environment {
+    /// The environment from what a widget's view reads (both drawn-figure widgets), with Low Power Mode as the process sees it
+    /// when the entry is drawn.
+    static func reading(
+        family: WidgetFamily, renderingMode: WidgetRenderingMode, luminanceReduced: Bool, reduceMotion: Bool,
+        showsContainerBackground: Bool
+    ) -> DrawnFigureMotion.Environment {
+        let kind: Family
         switch family {
         case .systemSmall: kind = .systemSmall
         case .systemMedium: kind = .systemMedium
         default: kind = .other
         }
+        let rendering: Rendering
+        if renderingMode == .fullColor {
+            rendering = .fullColor
+        } else if renderingMode == .accented {
+            rendering = .accented
+        } else {
+            rendering = .vibrant
+        }
         return DrawnFigureMotion.Environment(
-            family: kind, fullColor: renderingMode == .fullColor, luminanceReduced: luminanceReduced, reduceMotion: reduceMotion,
-            showsContainerBackground: showsContainerBackground
+            family: kind, rendering: rendering, luminanceReduced: luminanceReduced, reduceMotion: reduceMotion,
+            showsContainerBackground: showsContainerBackground, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled
         )
+    }
+}
+
+/// The diagnostic line (`DrawnFigureDiagnostic`) at a drawn-figure widget's bottom edge: small, on a band of paper so it reads
+/// over any sky, at most two lines. Internal and Beta builds only, like both widgets.
+struct DrawnFigureDiagnosticLine: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.caption2)
+            .foregroundStyle(Color.black)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .frame(maxWidth: .infinity)
+            .background(Color.white.opacity(0.78))
     }
 }
 
@@ -130,14 +185,23 @@ enum DrawnFigureArt {
         }
     }()
 
-    /// Whether each loop can play: in the table, usable, and every font it draws with registered (the Internal and Beta widget's
-    /// `UIAppFonts`; a font that is not would draw the timer's digits). Checked once per process.
-    private static let walkPlays: Bool = plays(.walk)
-    private static let standPlays: Bool = plays(.stand)
+    /// Whether each loop can play (`DrawnFigureMotion.Availability`): in the table, usable, and every font it draws with registered
+    /// (the Internal and Beta widget's `UIAppFonts`; a font that is not would draw the timer's digits). Checked once per process.
+    private static let availabilities: [DrawnFigureLoopName: DrawnFigureMotion.Availability] = {
+        var found: [DrawnFigureLoopName: DrawnFigureMotion.Availability] = [:]
+        for name in DrawnFigureLoopName.allCases {
+            found[name] = check(name)
+        }
+        return found
+    }()
 
-    /// The drawn figure for `parameters`: its still (`figure(for:)`), carrying its loop when `decision` plays one and that loop can
-    /// play (`SceneDrawnFigure.Motion`, its lanes counting from the minute of `date`, the entry's); nil when the still cannot be
-    /// read.
+    /// Whether the loop `name` can play from this bundle.
+    static func availability(_ name: DrawnFigureLoopName) -> DrawnFigureMotion.Availability {
+        availabilities[name] ?? .noTable
+    }
+
+    /// The drawn figure for `parameters`: its still (`figure(for:)`), carrying its loop when `decision` plays one
+    /// (`SceneDrawnFigure.Motion`, its lanes counting from the minute of `date`, the entry's); nil when the still cannot be read.
     static func figure(for parameters: SceneParameters, decision: DrawnFigureMotion.Decision, date: Date) -> SceneDrawnFigure? {
         guard var still = figure(for: parameters) else { return nil }
         if case .play(let name) = decision {
@@ -148,11 +212,7 @@ enum DrawnFigureArt {
 
     /// The loop `name` as a moving picture, or nil when it cannot play.
     private static func motion(_ name: DrawnFigureLoopName, date: Date) -> SceneDrawnFigure.Motion? {
-        let ready: Bool = switch name {
-        case .walk: walkPlays
-        case .stand: standPlays
-        }
-        guard ready, let loops, let loop = loops.loop(name), let origin = loop.origin else { return nil }
+        guard let loop = playable(name), let loops, let origin = loop.origin else { return nil }
         let side = CGFloat(loop.edgePx)
         let blink: String = loops.blinkFont
         let reference: Date = DrawnFigureLanes.reference(for: date)
@@ -163,31 +223,45 @@ enum DrawnFigureArt {
         }
     }
 
-    /// Whether the loop `name` can play, with a fault logged when the walk cannot (it must: the Internal and Beta widget carries
-    /// it) or a loop's fonts are not registered, and a notice when the frames are a stand-in.
-    private static func plays(_ name: DrawnFigureLoopName) -> Bool {
-        guard let loops else { return false }
-        let label: String = name.rawValue
-        guard let loop = loops.loop(name) else {
-            if name == .walk {
-                logger.fault("drawn-loops.json has no usable walk loop: the walking drawing does not move")
-            }
-            return false
-        }
-        let missing: [String] = loops.fontNames(name).filter { !isRegistered($0) }
-        if !missing.isEmpty {
-            let names: String = missing.prefix(3).joined(separator: ", ")
-            logger.fault("\(missing.count) font(s) of the \(label, privacy: .public) loop are not registered (\(names, privacy: .public)): it does not move")
-            return false
-        }
-        if let standIn = loop.standIn {
-            logger.notice("the \(label, privacy: .public) loop is a stand-in: \(standIn, privacy: .public)")
-        }
-        return true
+    /// The loop `name` and the shutter's font, when it can play (the motion test's walk, `MotionTestWidget`).
+    static func playable(_ name: DrawnFigureLoopName) -> DrawnFigureLoops.Loop? {
+        guard availability(name) == .ready else { return nil }
+        return loops?.loop(name)
     }
 
-    /// Whether a font of this PostScript name is registered: CoreText answers a missing name with a fallback font.
-    private static func isRegistered(_ postScriptName: String) -> Bool {
+    /// The shutter's PostScript name, when the table can be read.
+    static var blinkFont: String? { loops?.blinkFont }
+
+    /// Whether the loop `name` can play, with a fault logged when the walk cannot (it must: the Internal and Beta widget carries
+    /// it) or a loop's fonts are not registered, and a notice when the frames are a stand-in.
+    private static func check(_ name: DrawnFigureLoopName) -> DrawnFigureMotion.Availability {
+        guard let loops else { return .noTable }
+        let label: String = name.rawValue
+        let availability: DrawnFigureMotion.Availability = loops.availability(name, isRegistered: isRegistered)
+        switch availability {
+        case .ready:
+            if let standIn = loops.loop(name)?.standIn {
+                logger.notice("the \(label, privacy: .public) loop is a stand-in: \(standIn, privacy: .public)")
+            }
+        case .noTable:
+            logger.fault("drawn-loops.json cannot be played: the drawn figure does not move")
+        case .notInTable:
+            if name == .walk {
+                logger.fault("drawn-loops.json has no usable walk loop: the walking drawing does not move")
+            } else {
+                logger.notice("drawn-loops.json has no \(label, privacy: .public) loop yet: that drawing stays a still")
+            }
+        case .fontsMissing(let count):
+            let missing: [String] = loops.fontNames(name).filter { !isRegistered($0) }
+            let names: String = missing.prefix(3).joined(separator: ", ")
+            logger.fault("\(count) font(s) of the \(label, privacy: .public) loop are not registered (\(names, privacy: .public)): it does not move")
+        }
+        return availability
+    }
+
+    /// Whether a font of this PostScript name is registered: CoreText answers a missing name with a fallback font. Nonisolated:
+    /// the table's `availability(_:isRegistered:)` calls it.
+    nonisolated private static func isRegistered(_ postScriptName: String) -> Bool {
         let font: CTFont = CTFontCreateWithName(postScriptName as CFString, 12, nil)
         let found: String = CTFontCopyPostScriptName(font) as String
         return found == postScriptName

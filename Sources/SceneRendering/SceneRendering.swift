@@ -409,7 +409,8 @@ import SwiftUI
 /// 3.24.0 also (18 November 2026, the drawn-figure widget prototype moves; D-UI-21): a drawn still may carry a moving picture
 /// (`SceneDrawnFigure.Motion`: a view its host draws, a picture of a given size with its pixels per figure unit and its origin
 /// pixel), drawn instead of the still at the same placement (its origin pixel on the rig figure's origin), lit and at the figure's
-/// opacity, in full colour and unsketched only (in one ink and in a sketch the still is drawn); the figure's anchor stays the
+/// opacity, in full colour and unsketched only (in one ink and in a sketch the still was drawn; since the night of 18 November 2026
+/// the moving picture is drawn there too, inked and faded as the still, `SceneDrawnMotionView`); the figure's anchor stays the
 /// still's picture. Only the Internal and Beta builds' prototype widget sets one (its timer-font loop); without it nothing is
 /// drawn differently (`release-poses`: all cases as before), so the version is not bumped, as for the drawn still.
 public enum SceneRendering {

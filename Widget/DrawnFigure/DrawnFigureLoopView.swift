@@ -30,6 +30,21 @@ struct DrawnFigureLoopView: View {
     }
 }
 
+/// The motion test's shutter probe (the night of 18 November 2026; `MotionTestWidget`, medium): the shutter font alone, unmasked,
+/// counting from `reference`: a square on even seconds and nothing on odd ones. It blinks once a second when the system both
+/// finds the loop's fonts and redraws their timers; the loop beside it also needs the sub-second lanes and their masks.
+struct DrawnFigureShutterProbe: View {
+    let blinkFont: String
+    let reference: Date
+    let edge: CGFloat
+
+    var body: some View {
+        DrawnFigureGlyph(date: reference, font: blinkFont, edge: edge)
+            .frame(width: edge, height: edge)
+            .accessibilityHidden(true)
+    }
+}
+
 /// One lane: its frame's picture timer, masked by its two shutters, the first counting from R + i/30 and the second from
 /// R + (i + 1)/30 - 1: both show their square only during [i/30, (i + 1)/30) of every two seconds (`DrawnFigureLanes.dates`).
 private struct DrawnFigureLane: View {

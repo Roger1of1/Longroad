@@ -17,6 +17,18 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn-figure widget prototype says why it is still, moves in every Home Screen style, has a loop for every drawing, and has
+  an ungated motion test (the night of 18 November 2026; Internal and Beta builds only; Roger, after TestFlight 1953.2: "widget还是
+  没动"): a diagnostic line at the widget's bottom edge (WidgetCore's `DrawnFigureDiagnostic`: "▶ walk loop · full colour",
+  "■ still: Reduce Motion is on", the fonts or the table missing, a placeholder instead of the app's scene); the loop plays in full
+  colour and in the tinted and clear styles (a one-ink figure, SceneRendering's `SceneDrawnMotionView`), in StandBy and over a
+  sketch, the still only for Reduce Motion, Always-On and a loop the bundle cannot play; four more loops (`standYawn`, `seated`,
+  `seatedYawn`, `knees`, Veo 3.1, frame 0 the still itself), so all six drawings move (181 fonts, 2.81 MB, at most 2.21 MiB decoded:
+  one loop plays at a time); "Longroad — motion test (MVP)" (`MotionTestWidget`: the walk on a plain sky, no scene or decision, and
+  in medium a shutter and a timer probe); the loop fonts also bundled and registered in the Internal and Beta app
+  (`App/Info-Prototype.plist`), as the October MVP did; `tools/widget-sim-check.sh` (a SpringBoard-driving UI test on the
+  Internal configuration, `Longroad Widget Check` scheme, and a count of the distinct pictures each widget shows). Changed outputs:
+  None (SceneRendering stays 3.24.0: only the prototype sets a moving picture).
 - The drawn-figure widget prototype moves (18 November 2026, D-UI-21; Internal and Beta builds only; Roger, after TestFlight
   1826.2: "手机桌面上的widget完全不在动"): the walking drawing plays a one-second loop of 30 frames with the timer-font technique
   (plan A of the widget animation plan, its gate 0 skipped for the prototype at his request), a transparent tile at the still's

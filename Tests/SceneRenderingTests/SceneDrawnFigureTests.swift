@@ -95,7 +95,8 @@ struct SceneDrawnFigureTests {
     }
 
     /// A moving picture for the test (`SceneDrawnFigure.Motion`, 18 November 2026): a square picture of 40 pixels, its origin
-    /// pixel (20, 36), drawn by its content as a green mark of `markSide` pixels centred on that pixel, at the still's scale.
+    /// pixel (20, 36), drawn by its content as a green mark twice as wide as it is high (`markSide` high) centred on that pixel,
+    /// at the still's scale: so the render tells it from the still's square mark in one ink, where both are one colour.
     private static let motionSide: CGFloat = 40
     private static let motionOrigin = CGPoint(x: 20, y: 36)
 
@@ -109,7 +110,7 @@ struct SceneDrawnFigureTests {
             return AnyView(
                 Rectangle()
                     .fill(Color(red: 0.1, green: 0.8, blue: 0.2))
-                    .frame(width: mark * k, height: mark * k)
+                    .frame(width: 2 * mark * k, height: mark * k)
                     .position(x: origin.x * k, y: origin.y * k)
                     .frame(width: size.width, height: size.height)
             )
@@ -119,18 +120,19 @@ struct SceneDrawnFigureTests {
     }
 
     @Test(
-        "a moving picture: in colour it is drawn instead of the still, its origin pixel where the rig figure's origin lands; in one ink and in a sketch the still is",
+        "a moving picture is drawn instead of the still, its origin pixel where the rig figure's origin lands: in colour as it is, in one ink inked, in a sketch colourless (since the night of 18 November 2026: the tinted Home Screen moves too)",
         arguments: [SceneCanvas.systemSmall, .systemMedium]
     )
     func motionDrawsAtTheStillsPlace(canvas: SceneCanvas) throws {
         let figure: SceneDrawnFigure = try Self.moving()
         let size: CGSize = canvas.referenceSize
+        // (parameters, monochrome, drawn green): the moving picture in every case; green only in colour.
         let cases: [(SceneParameters, Bool, Bool)] = [
             (Self.parameters(), false, true),
             (Self.parameters(), true, false),
             (SceneSamples.parameters(slope: .uphill, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]), false, false),
         ]
-        for (parameters, monochrome, moves) in cases {
+        for (parameters, monochrome, inColour) in cases {
             let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier)
             let expected: CGPoint = FigurePlacement.scene(layout, at: parameters.position).origin
             let view = SceneView(parameters: parameters, context: .widget(canvas, monochrome: monochrome, layers: .figure))
@@ -143,7 +145,22 @@ struct SceneDrawnFigureTests {
             let mark: CGPoint = try #require(Self.alphaCentroid(of: image), "\(seen): nothing drawn")
             #expect(isApproximatelyEqual(mark, expected, tolerance: 0.5), "\(seen): \(mark) vs \(expected)")
             let green: Bool = try #require(Self.mostlyGreen(image) as Bool?, "\(seen): nothing drawn")
-            #expect(green == moves, "\(seen): the moving picture drawn \(green), expected \(moves)")
+            #expect(green == inColour, "\(seen): drawn green \(green), expected \(inColour)")
+            // The moving picture's mark is twice as wide as high, the still's square: the moving one is drawn in every case.
+            let aspect: Double = try #require(Self.alphaAspect(of: image), "\(seen): nothing drawn")
+            #expect(aspect > 1.5 && aspect < 2.5, "\(seen): the mark drawn is \(aspect) times as wide as high: the still, not the loop")
+        }
+        // Without its moving picture the same figure draws its square still in every case.
+        let still: SceneDrawnFigure = try Self.drawn()
+        for (parameters, monochrome, _) in cases {
+            let view = SceneView(parameters: parameters, context: .widget(canvas, monochrome: monochrome, layers: .figure))
+                .frame(width: size.width, height: size.height)
+                .environment(\.sceneDrawnFigure, still)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = Self.scale
+            let image: CGImage = try #require(renderer.cgImage)
+            let aspect: Double = try #require(Self.alphaAspect(of: image), "\(canvas) monochrome \(monochrome): nothing drawn")
+            #expect(aspect > 0.7 && aspect < 1.4, "\(canvas) monochrome \(monochrome): the still's mark is \(aspect) times as wide as high")
         }
     }
 
@@ -205,6 +222,32 @@ struct SceneDrawnFigureTests {
         }
         guard total > 0 else { return nil }
         return green > red && green > blue
+    }
+
+    /// The width over the height of the box round every pixel the render paints; nil when it paints nothing.
+    private static func alphaAspect(of image: CGImage) -> Double? {
+        let width: Int = image.width, height: Int = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        var minX: Int = width, maxX: Int = -1, minY: Int = height, maxY: Int = -1
+        for row in 0..<height {
+            for column in 0..<width where pixels[(row * width + column) * 4 + 3] > 0 {
+                minX = min(minX, column)
+                maxX = max(maxX, column)
+                minY = min(minY, row)
+                maxY = max(maxY, row)
+            }
+        }
+        guard maxX >= minX, maxY >= minY else { return nil }
+        return Double(maxX - minX + 1) / Double(maxY - minY + 1)
     }
 
     /// The alpha-weighted centre of what the render paints (points, from the top left); nil when it paints nothing.

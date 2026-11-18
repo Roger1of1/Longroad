@@ -293,12 +293,59 @@ class DrawnLoops(unittest.TestCase):
 
     def test_the_prototype_info_plist_is_the_widgets_plus_the_fonts(self):
         import plistlib
-        base = db.ROOT / "Widget" / "Info.plist"
-        files = ["LRDrawnWalk0-Regular.ttf", "LRDrawnBlink-Regular.ttf"]
-        made = plistlib.loads(db.prototype_plist(base, files))
-        info = plistlib.loads(base.read_bytes())
-        self.assertEqual(made["UIAppFonts"], info["UIAppFonts"] + files)
-        self.assertEqual({k: v for k, v in made.items() if k != "UIAppFonts"}, {k: v for k, v in info.items() if k != "UIAppFonts"})
+        for base in (db.ROOT / "Widget" / "Info.plist", db.ROOT / "App" / "Info.plist"):
+            files = ["LRDrawnWalk0-Regular.ttf", "LRDrawnBlink-Regular.ttf"]
+            made = plistlib.loads(db.prototype_plist(base, files))
+            info = plistlib.loads(base.read_bytes())
+            self.assertEqual(made["UIAppFonts"], info["UIAppFonts"] + files, base)
+            self.assertEqual({k: v for k, v in made.items() if k != "UIAppFonts"},
+                             {k: v for k, v in info.items() if k != "UIAppFonts"}, base)
+
+    def test_every_drawing_has_a_loop_and_a_font_family(self):
+        # WidgetCore's DrawnFigureLoopName, in its order, and its fontFamily.
+        self.assertEqual(db.LOOPS, ("walk", "stand", "standYawn", "seated", "seatedYawn", "knees"))
+        self.assertEqual([db.family(n) for n in db.LOOPS], ["LRDrawnWalk", "LRDrawnStand", "LRDrawnStandYawn", "LRDrawnSeated",
+                                                             "LRDrawnSeatedYawn", "LRDrawnKnees"])
+        bank = db.bake_loop("seatedYawn", self.entry, 2, self.scratch / "names-run", True)
+        self.assertEqual(bank["fonts"], [f"LRDrawnSeatedYawn{i}-Regular" for i in range(30)])
+        self.assertEqual(bank["files"], [f"LRDrawnSeatedYawn{i}-Regular.ttf" for i in range(30)])
+
+    def test_the_six_loops_are_read_and_any_other_is_left_out(self):
+        folder = self.scratch / "frames"
+        table = json.loads((folder / "loops.json").read_text())
+        walk = table["loops"]["walk"]
+        named = self.scratch / "named"
+        named.mkdir(exist_ok=True)
+        loops = {name: dict(walk, frames=[str(folder / f) for f in walk["frames"]]) for name in db.LOOPS + ("wave",)}
+        (named / "loops.json").write_text(json.dumps({"loops": loops}))
+        read, notes = db.read_loops(named)
+        self.assertEqual(set(read), set(db.LOOPS))
+        self.assertEqual(len(notes), 1)
+        self.assertIn("'wave' left out", notes[0])
+        del loops["walk"]
+        (named / "loops.json").write_text(json.dumps({"loops": loops}))
+        with self.assertRaises(SystemExit):
+            db.read_loops(named)
+
+    def test_plists_writes_the_widget_and_the_app_info_plist_from_the_installed_table(self):
+        import plistlib
+        widget = self.scratch / "widget"
+        widget.mkdir(exist_ok=True)
+        files = [f"LRDrawnKnees{i}-Regular.ttf" for i in range(30)]
+        table = {"blinkFile": "LRDrawnBlink-Regular.ttf", "loops": {"walk": {"files": files[:2]}, "knees": {"files": files}}}
+        (widget / db.TABLE).write_text(json.dumps(table))
+        app_out = self.scratch / "App-Info-Prototype.plist"
+        written = db.write_plists(widget, db.ROOT / "Widget" / "Info.plist", db.ROOT / "App" / "Info.plist", app_out)
+        self.assertEqual(written, files[:2] + files + ["LRDrawnBlink-Regular.ttf"])
+        for made, base in ((widget / db.PLIST, db.ROOT / "Widget" / "Info.plist"), (app_out, db.ROOT / "App" / "Info.plist")):
+            info = plistlib.loads(made.read_bytes())
+            self.assertEqual(info["UIAppFonts"], plistlib.loads(base.read_bytes())["UIAppFonts"] + written)
+
+    def test_the_installed_plists_match_the_installed_table(self):
+        import plistlib
+        files = db.table_files(db.load(db.WIDGET / db.TABLE))
+        for made, base in ((db.WIDGET / db.PLIST, db.ROOT / "Widget" / "Info.plist"), (db.APP / db.PLIST, db.ROOT / "App" / "Info.plist")):
+            self.assertEqual(made.read_bytes(), db.prototype_plist(base, files), f"{made}: rerun drawn_bake.py plists")
 
 
 if __name__ == "__main__":

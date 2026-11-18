@@ -63,7 +63,10 @@
 #      LRDrawn                the prototype's loop fonts (18 November 2026, `LRDrawnWalk0-Regular` ... and the shutter
 #                             `LRDrawnBlink-Regular`, tools/widget-bake/bake.sh --drawn): every one carries the prefix in its name
 #                             table, and so does its file name in an Info.plist's UIAppFonts; project.yml leaves the fonts out of
-#                             Release and gives only Internal and Beta the widget Info.plist that registers them
+#                             Release and gives only Internal and Beta the widget and app Info.plists that register them
+#      widget.motion-test     the prototype's motion test (the night of 18 November 2026): its kind,
+#                             `com.longroad.app.widget.motion-test` (`Widget/DrawnFigure/MotionTestWidget.swift`, compiled and
+#                             registered only under `#if LONGROAD_FREE`); found in Release, the public build would offer a test widget
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
 #    NSPrivacyAccessedAPITypes, every required-reason API category its executable references (Apple, "Describing use of required
@@ -82,6 +85,9 @@
 #    (UIAppFonts); a font that is not registered would leave the prototype a still. A loop the table marks as a stand-in
 #    ("standIn": frames made from a still to try the pipeline, not drawn ones) fails, so a stand-in never reaches a TestFlight
 #    build. Release: no drawn-loops.json and no LRDrawn* file anywhere in the app.
+#    Since the night of 18 November 2026 the Internal and Beta app carries the same fonts at its root, each registered in the
+#    app's Info.plist (UIAppFonts), as the October MVP did (examples/widget-animation-mvp), so the system finds them whichever
+#    process draws the widget's timers: the check requires every font the widget's table names there too.
 #
 # Usage: tools/check-release-harness.sh [--no-build] [CONFIGURATION ...]
 #        tools/check-release-harness.sh --app <path/to/Longroad.app> CONFIGURATION
@@ -103,7 +109,7 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview HomeStyleSetting LongroadHomeStyle drawn-prototype drawn-standing LRDrawn)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview HomeStyleSetting LongroadHomeStyle drawn-prototype drawn-standing widget.motion-test LRDrawn)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn-figure prototype (see 3. above): its table, where the Internal and Beta builds carry it, and the repository's copy.
 DRAWN_FIGURE_TABLE=drawn-figure.json
@@ -248,6 +254,7 @@ check_drawn_figure() {
     return 0
   fi
   check_drawn_loops "${config}" "${widget}"
+  check_app_loop_fonts "${config}" "${app}" "${widget}"
   if [ ! -f "${widget}/${DRAWN_FIGURE_TABLE}" ]; then
     fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${DRAWN_FIGURE_TABLE} (the drawn-figure prototype's table)"
     return 0
@@ -313,6 +320,37 @@ check_drawn_loops() {
   done <<<"${fonts}"
   if [ "${FINDINGS}" = "${before}" ]; then
     echo "   ${config}: $(basename "${widget}") carries ${DRAWN_LOOPS_TABLE} and the ${count} font(s) it names, each registered"
+  fi
+}
+
+# Internal and Beta (see 3. above): the app `$2` carries at its root every font file the widget `$3`'s loops table names, each
+# registered in the app's Info.plist.
+check_app_loop_fonts() {
+  local config=$1 app=$2 widget=$3 table fonts registered name count before status
+  table="${widget}/${DRAWN_LOOPS_TABLE}"
+  [ -f "${table}" ] || return 0 # check_drawn_loops has failed it already
+  before=${FINDINGS}
+  status=0
+  fonts=$(grep -o -E '"LRDrawn[A-Za-z0-9]+-Regular\.ttf"' "${table}" | tr -d '"' | sort -u) || status=$?
+  if [ "${status}" != 0 ] || [ -z "${fonts}" ]; then
+    return 0 # check_drawn_loops has failed it already
+  fi
+  if ! registered=$(plutil -extract UIAppFonts xml1 -o - "${app}/Info.plist" 2>/dev/null); then
+    fail "${config}: $(basename "${app}")/Info.plist has no UIAppFonts (the drawn loops' fonts are not registered in the app)"
+    registered=""
+  fi
+  count=0
+  while IFS= read -r name; do
+    count=$((count + 1))
+    if [ ! -f "${app}/${name}" ]; then
+      fail "${config}: $(basename "${app}") has no ${name} at its root (the widget's ${DRAWN_LOOPS_TABLE} names it)"
+    fi
+    if ! grep -q -F "<string>${name}</string>" <<<"${registered}"; then
+      fail "${config}: $(basename "${app}")/Info.plist does not register ${name} (UIAppFonts)"
+    fi
+  done <<<"${fonts}"
+  if [ "${FINDINGS}" = "${before}" ]; then
+    echo "   ${config}: $(basename "${app}") carries the ${count} loop font(s) too, each registered in its Info.plist"
   fi
 }
 
@@ -428,7 +466,7 @@ for config in ${CONFIGS}; do
     if [ "${config}" = Release ]; then
       echo "   ${config}: clean ($((${#NEEDLES[@]} + ${#RELEASE_ONLY_NEEDLES[@]})) needles absent; privacy manifests complete; no drawn-figure file)"
     else
-      echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget)"
+      echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget and the app)"
     fi
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"

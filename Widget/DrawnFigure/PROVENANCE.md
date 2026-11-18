@@ -62,12 +62,18 @@ unit and origin pixel, and the frame lane's full record `NOTES.md`; not bundled,
 one picture each, `LRDrawnWalk0-Regular.ttf` ... `LRDrawnWalk29-Regular.ttf` (a square tile round the box the loop sweeps,
 scaled to 2x of the 170 pt reference by area averaging on premultiplied alpha), the shutter `LRDrawnBlink-Regular.ttf`, the
 table `drawn-loops.json` (each loop's fonts, its tile's side, pixels per unit and origin pixel) and `Info-Prototype.plist` (the
-Internal and Beta widget's Info.plist: `Widget/Info.plist` with the fonts in UIAppFonts).
+Internal and Beta widget's Info.plist: `Widget/Info.plist` with the fonts in UIAppFonts). Since the night of 18 November 2026
+the Internal and Beta app bundles the same fonts and registers them too (`App/Info-Prototype.plist`, written by the same
+install), as the October MVP did, so the system finds them whichever process draws the timers.
 
 | Loop | Frames | Made by |
 | --- | --- | --- |
 | walk | `tools/widget-bake/drawn-frames/walk/frame-00.png` ... `frame-29.png` (348 x 599 px, 0.48 px a unit, origin pixel [158, 590]) | AI (Veo 3.1, image-to-video from the illustrator's walking drawing), 18 November 2026: below |
 | stand | `tools/widget-bake/drawn-frames/stand/frame-00.png` ... `frame-29.png` (220 x 616 px, 0.48 px a unit, origin pixel [149, 607]) | AI (Veo 3.1, image-to-video from the standing drawing), 18 November 2026: below |
+| standYawn | `tools/widget-bake/drawn-frames/standYawn/frame-00.png` ... `frame-29.png` (262 x 620 px, 0.48 px a unit, origin pixel [137.22, 610.67]) | AI (Veo 3.1, image-to-video from the standing yawn), 18 November 2026 (night): below |
+| seated | `tools/widget-bake/drawn-frames/seated/frame-00.png` ... `frame-29.png` (494 x 414 px, origin pixel [302.87, 404.85]) | AI (Veo 3.1, image-to-video from the seated drawing), the same night: below |
+| seatedYawn | `tools/widget-bake/drawn-frames/seatedYawn/frame-00.png` ... `frame-29.png` (486 x 420 px, origin pixel [289.28, 410.99]) | AI (Veo 3.1, image-to-video from the seated yawn), the same night: below |
+| knees | `tools/widget-bake/drawn-frames/knees/frame-00.png` ... `frame-29.png` (344 x 361 px, origin pixel [137.78, 351.6]) | AI (Veo 3.1, image-to-video from the knees drawing), the same night: below |
 
 **walk** (the animation-loops lane, 18 November 2026; its record is `tools/widget-bake/drawn-frames/NOTES.md`): Google Veo 3.1 on
 Replicate (`google/veo-3.1`), image-to-video, 720p 9:16, 4 s, seed 23, no audio, from her walking child (her 20 original parts
@@ -89,6 +95,24 @@ frames 0-6, the scarf's end drifting gently out) is used, played out and back wi
 rest on the drawing itself (seam 29 -> 0: 0.06 levels against a median step of 0.49), the feet still, no breath (a breath a second
 would read as panting). Baked (measured): a 138 px tile, 414 KB of fonts, 2.18 MiB decoded, 3.28 MB on screen. Roger, on the MVP:
 "mvp不用这么讲究没事" (it need not be this refined), so it ships as made.
+
+**standYawn, seated, seatedYawn, knees** (the second animation-loops lane, the night of 18 November 2026, after Roger saw
+TestFlight 1953.2 standing still on his phone; its record is `tools/widget-bake/drawn-frames/NOTES-loops2.md`; $4.00 of Veo 3.1):
+the stand's method for the other four drawings, one loop each, so every drawing the prototype shows can move. Each still's 2K
+matte on the blue key at 0.72 px a unit, sent to Veo 3.1 (`google/veo-3.1`, image-to-video, the still as first and last frame,
+720p, 4 s, seed 23; prompted to hold the pose with a light breeze in the scarf and a calm breath, the yawns told to hold the
+yawn); the clip's first 4-6 source frames played out and back with cosine easing over one second (standYawn 0-4, seated 0, 2, 4,
+6 as Veo drew it on twos, seatedYawn 0-5, knees 0-6 from the second clip: the first had her lift her head and pant), in-betweens
+from bidirectional optical flow blended (the motion is small: no double edges), matted, scaled 0.48 / 0.72; the lowest part of
+the figure (the shins and feet, the seat) pinned to frame 0 in every frame, so nothing on the ground moves; every frame anchored
+on the still (Veo's own re-encoding corrected by the still's difference carried along the flow), so **frame 0 is the shipped
+still exactly** (0 levels), lying on the loop's canvas at its `stillOffsetPx`. What moves: mostly the scarf; the yawns' chest,
+head and raised hand rise a little with the breath; knees keeps the head bowed and the mouth shut. Seams 29 -> 0: 0.12, 0.05,
+0.11 and 0.11 levels against median steps of 0.71, 0.27, 0.60 and 0.64. Baked (measured): tiles of 139, 111, 110 and 82 px;
+fonts 481, 510, 565 and 394 KB; decoded 2.21, 1.41, 1.38 and 0.77 MiB; on screen with the systemMedium backdrop 3.31, 2.47, 2.44
+and 1.80 MB (spec 11.6's target 15 MB). All six loops together: 181 fonts (180 frames and the shutter), 2.81 MB on disk,
+registered at launch but decoded only for the loop that plays: one drawing is shown at a time, so the most the widget decodes
+is the standing yawn's 2.21 MiB.
 
 A loop can also be a **stand-in** (`drawn_bake.py standin`: the walking still slid a few pixels per frame, to try the pipeline
 before drawn frames exist); `drawn-loops.json` then marks it (`standIn`) and the release harness fails an Internal or Beta build

@@ -186,6 +186,8 @@ open class UIImage: NSObject, @unchecked Sendable {
     open var cgImage: CGImage? { nil }
     open func pngData() -> Data? { nil }
     open var size: CGSize { .zero }
+    /// The SDK's `UIImage.scale` (UITests/WidgetSimCheckTests: a screenshot's pixels per point).
+    open var scale: CGFloat { 1 }
 }
 
 @MainActor public enum UIAccessibility {

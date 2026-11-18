@@ -10,58 +10,82 @@ import Testing
 @Suite("Drawn figure prototype: the loops, when they play, their lanes and their table")
 struct DrawnFigureLoopsTests {
 
-    @Test("walking plays the walk, standing the stand; every other drawing stays a still")
+    @Test("every drawing has its own loop: walking the walk, standing the stand, the yawns, the seat and the knees theirs; each with its font family")
     func loopByDrawing() {
-        let expected: [DrawnFigureDrawing: DrawnFigureLoopName?] = [
-            .walking: .walk, .standing: .stand, .standingYawn: nil, .knees: nil, .seated: nil, .seatedYawn: nil,
+        let expected: [DrawnFigureDrawing: DrawnFigureLoopName] = [
+            .walking: .walk, .standing: .stand, .standingYawn: .standYawn, .knees: .knees, .seated: .seated, .seatedYawn: .seatedYawn,
         ]
         for drawing in DrawnFigureDrawing.allCases {
-            #expect(drawing.loop == expected[drawing] ?? nil, "\(drawing)")
+            #expect(drawing.loop == expected[drawing], "\(drawing)")
+        }
+        #expect(Set(DrawnFigureDrawing.allCases.map(\.loop)) == Set(DrawnFigureLoopName.allCases), "a loop no drawing plays")
+        let families: [DrawnFigureLoopName: String] = [
+            .walk: "LRDrawnWalk", .stand: "LRDrawnStand", .standYawn: "LRDrawnStandYawn", .seated: "LRDrawnSeated",
+            .seatedYawn: "LRDrawnSeatedYawn", .knees: "LRDrawnKnees",
+        ]
+        for name in DrawnFigureLoopName.allCases {
+            #expect(name.fontFamily == families[name], "\(name)")
         }
     }
 
-    @Test("a loop plays only on a full-colour small or medium widget with nothing reduced and the background shown; the environment is asked before the drawing")
-    func stillWherever() {
+    @Test("the loop plays in every Home Screen style (full colour, tinted and clear), small or medium, in StandBy, under Low Power and over a sketch; only Reduce Motion, Always-On and another family keep the still, asked before the drawing")
+    func stillOnlyWhereItMustBe() {
         typealias Environment = DrawnFigureMotion.Environment
-        let home = Environment.homeScreen
-        #expect(DrawnFigureMotion.decide(drawing: .walking, figureSketch: false, environment: home) == .play(.walk))
-        #expect(DrawnFigureMotion.decide(drawing: .standing, figureSketch: false, environment: home) == .play(.stand))
-        var medium = home
-        medium.family = .systemMedium
-        #expect(DrawnFigureMotion.decide(drawing: .walking, figureSketch: false, environment: medium) == .play(.walk))
-
+        let playing: [Environment] = [
+            .homeScreen, Environment(family: .systemMedium), Environment(rendering: .accented), Environment(rendering: .vibrant),
+            Environment(family: .systemMedium, rendering: .accented), Environment(showsContainerBackground: false),
+            Environment(lowPower: true),
+        ]
+        for environment in playing {
+            for drawing in DrawnFigureDrawing.allCases {
+                #expect(DrawnFigureMotion.decide(drawing: drawing, environment: environment) == .play(drawing.loop), "\(drawing) in \(environment)")
+            }
+        }
         let cases: [(Environment, DrawnFigureMotion.Still)] = [
             (Environment(reduceMotion: true), .reduceMotion),
             (Environment(luminanceReduced: true), .luminanceReduced),
-            (Environment(fullColor: false), .notFullColor),
-            (Environment(showsContainerBackground: false), .noContainerBackground),
             (Environment(family: .other), .family),
-            (Environment(family: .other, fullColor: false, reduceMotion: true), .reduceMotion),
+            (Environment(family: .other, rendering: .accented, reduceMotion: true), .reduceMotion),
+            (Environment(family: .other, luminanceReduced: true), .luminanceReduced),
         ]
         for (environment, reason) in cases {
             for drawing in DrawnFigureDrawing.allCases {
-                for sketch in [false, true] {
-                    let decision = DrawnFigureMotion.decide(drawing: drawing, figureSketch: sketch, environment: environment)
-                    #expect(decision == .still(reason), "\(drawing) sketch \(sketch) in \(environment)")
-                }
+                #expect(DrawnFigureMotion.decide(drawing: drawing, environment: environment) == .still(reason), "\(drawing) in \(environment)")
             }
-        }
-        #expect(DrawnFigureMotion.decide(drawing: .walking, figureSketch: true, environment: home) == .still(.sketch))
-        for drawing in [DrawnFigureDrawing.standingYawn, .knees, .seated, .seatedYawn] {
-            #expect(DrawnFigureMotion.decide(drawing: drawing, figureSketch: false, environment: home) == .still(.noLoop(drawing)))
         }
     }
 
-    @Test("a scene's decision reads its drawing and whether its figure is sketched")
+    @Test("what the bundle holds decides last: a missing table, a loop not in it or fonts not registered keep the still and say why; a still stays a still")
+    func resolvedByTheBundle() {
+        typealias Motion = DrawnFigureMotion
+        for name in DrawnFigureLoopName.allCases {
+            #expect(Motion.resolve(.play(name), availability: .ready) == .play(name))
+            #expect(Motion.resolve(.play(name), availability: .noTable) == .still(.noTable))
+            #expect(Motion.resolve(.play(name), availability: .notInTable) == .still(.noLoop(name)))
+            #expect(Motion.resolve(.play(name), availability: .fontsMissing(3)) == .still(.fontsMissing(name, count: 3)))
+        }
+        for availability in [Motion.Availability.ready, .noTable, .notInTable, .fontsMissing(1)] {
+            #expect(Motion.resolve(.still(.reduceMotion), availability: availability) == .still(.reduceMotion))
+            // The motion test plays the walk whatever the environment, unless the bundle cannot.
+            #expect(Motion.motionTest(availability: availability) == Motion.resolve(.play(.walk), availability: availability))
+        }
+        let walk = Self.loop()
+        let table = DrawnFigureLoops(blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: ["walk": walk])
+        #expect(table.availability(.walk) { _ in true } == .ready)
+        #expect(table.availability(.walk) { $0 != "B-Regular" && $0 != "LRDrawnWalk7-Regular" } == .fontsMissing(2))
+        #expect(table.availability(.seated) { _ in true } == .notInTable)
+        let unreadable = DrawnFigureLoops(fps: 15, blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: ["walk": walk])
+        #expect(unreadable.availability(.walk) { _ in true } == .noTable)
+    }
+
+    @Test("a scene's decision reads its drawing")
     func decisionForParameters() {
         for posture in Posture.allCases {
             for sketch in [SketchFlags(), [.figureSketch], [.dashedGround]] {
                 let parameters = Self.parameters(posture: posture, sketch: sketch)
-                let expected = DrawnFigureMotion.decide(
-                    drawing: DrawnFigureDrawing(parameters: parameters), figureSketch: sketch.contains(.figureSketch),
-                    environment: .homeScreen
-                )
+                let expected = DrawnFigureMotion.decide(drawing: DrawnFigureDrawing(parameters: parameters), environment: .homeScreen)
                 #expect(DrawnFigureMotion.decide(parameters: parameters, environment: .homeScreen) == expected, "\(posture) \(sketch)")
+                #expect(expected == .play(DrawnFigureDrawing(parameters: parameters).loop), "\(posture) \(sketch)")
             }
         }
     }
@@ -92,25 +116,32 @@ struct DrawnFigureLoopsTests {
         #expect(loop.fontName(forLane: 59) == "LRDrawnWalk29-Regular")
     }
 
-    @Test("the bundled table: a usable walk of 30 fonts, each file beside it, the origin inside the square tile; every font name the loop plays with, the shutter last")
+    @Test("the bundled table: a usable loop of 30 fonts for every drawing (the walk first of all), each file beside it, named after its loop, the origin inside the square tile; every font name the loop plays with, the shutter last")
     func bundledTable() throws {
         let folder: URL = Self.root.appendingPathComponent("Widget/DrawnFigure")
         let table = try DrawnFigureLoops.decode(Data(contentsOf: folder.appendingPathComponent("drawn-loops.json")))
         #expect(table.isReadable)
-        let walk = try #require(table.loop(.walk), "no usable walk loop")
-        #expect(walk.files == walk.fonts.map { $0 + ".ttf" })
-        let origin = try #require(walk.origin)
-        #expect(origin.x > 0 && origin.x < Double(walk.edgePx) && origin.y > 0 && origin.y < Double(walk.edgePx), "\(origin)")
-        // The still's scale in the widget at 2x of the 170 pt reference: 170 x 0.30 x 1.2 pt over 1168 figure units, twice.
-        #expect(abs(walk.pxPerUnit - 2 * 170 * 0.30 * 1.2 / 1168) < 1e-5, "\(walk.pxPerUnit)")
-        #expect(walk.edgePx * walk.edgePx * 4 * walk.frames < 6_000_000, "decoded \(walk.edgePx) px tiles")
-        for file in walk.files + [table.blinkFile] {
-            #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(file).path), "\(file)")
+        _ = try #require(table.loop(.walk), "no usable walk loop")
+        #expect(Set(table.loops.keys).isSubset(of: Set(DrawnFigureLoopName.allCases.map(\.rawValue))), "\(table.loops.keys.sorted())")
+        // Since the night of 18 November 2026 every drawing has its frames (tools/widget-bake/drawn-frames/).
+        for name in DrawnFigureLoopName.allCases {
+            let loop = try #require(table.loop(name), "no usable \(name) loop")
+            #expect(loop.fonts == (0..<30).map { "\(name.fontFamily)\($0)-Regular" }, "\(name)")
+            #expect(loop.files == loop.fonts.map { $0 + ".ttf" }, "\(name)")
+            #expect(loop.standIn == nil, "\(name) is a stand-in")
+            let origin = try #require(loop.origin)
+            #expect(origin.x > 0 && origin.x < Double(loop.edgePx) && origin.y > 0 && origin.y < Double(loop.edgePx), "\(name): \(origin)")
+            // The still's scale in the widget at 2x of the 170 pt reference: 170 x 0.30 x 1.2 pt over 1168 figure units, twice.
+            #expect(abs(loop.pxPerUnit - 2 * 170 * 0.30 * 1.2 / 1168) < 1e-5, "\(name): \(loop.pxPerUnit)")
+            // One loop plays at a time (one drawing is shown): each one's decoded tiles stay well inside the widget's memory.
+            #expect(loop.edgePx * loop.edgePx * 4 * loop.frames < 6_000_000, "\(name): decoded \(loop.edgePx) px tiles")
+            for file in loop.files {
+                #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(file).path), "\(file)")
+            }
+            #expect(table.fontNames(name) == loop.fonts + [table.blinkFont])
+            #expect(table.availability(name) { _ in true } == .ready)
         }
-        #expect(table.fontNames(.walk) == walk.fonts + [table.blinkFont])
-        if table.loop(.stand) == nil {
-            #expect(table.fontNames(.stand).isEmpty)
-        }
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(table.blinkFile).path), "\(table.blinkFile)")
     }
 
     @Test("a loop or a table that cannot be played is refused: too few fonts, no scale, no origin, no tile; another format, a later version, another frame rate")
