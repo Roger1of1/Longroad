@@ -100,6 +100,19 @@ still remains the fallback, and the switch can be turned off in an update if iOS
 - iOS changes timer-text or font rendering: the switch and the still fallback cover it; the bake check catches nothing on the
   device, so the Mac round and Roger's phone are the guard.
 - App Review rejects the technique: ship with the switch off; nothing else depends on it.
+  App Store precedent, checked 18 November 2026 (Roger asked whether a public release can use the technique): several apps
+  whose whole product is a moving Home Screen widget are on the App Store and keep passing review with new versions, though
+  none says how it animates. **Video Widget** (id6745773941; 4.3 stars from 548 ratings) plays 1-, 2-, 3- or 4-second video and
+  GIF loops continuously in small, medium and large widgets. Its FAQ says playback pauses when the screen is off or the Home
+  Screen is hidden. It shipped versions on 16 July, 19 August, 30 September and 1 November 2026, the last one requiring iOS 27.
+  The App Store also lists **Lively Widget** (id1642056665; "frame-by-frame animated widgets", including health widgets),
+  **OC - Widget Video Player** (id6480260219; tap to play; iOS 26 support in 2.1.0) and **Animated Widgets - GIF Widgets**
+  (id6450894627); its "You Might Also Like" row shows more, such as Gifling.
+  Video Widget's loop lengths and its pausing match the timer technique's limits. That is an inference: none of these apps
+  documents its method. Against this, an animation vendor's blog post claims the trick means "a guaranteed rejection" (Medium,
+  unverified). Apple has published nothing either way, and WWDC26 added no widget animation API: its WidgetKit session covers
+  the new systemExtraLargePortrait family. So review risk remains, but it is not a blanket ban. Keep the moving figure an
+  option the person adds, with the still widget the default.
 - Memory measured above 15 MB: smaller tiles (255–340 px), fewer frames per loop (15 fps), or plan B's smaller catalog.
 
 ## Open questions for Roger
