@@ -17,6 +17,18 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn-figure widget prototype moves (18 November 2026, D-UI-21; Internal and Beta builds only; Roger, after TestFlight
+  1826.2: "手机桌面上的widget完全不在动"): the walking drawing plays a one-second loop of 30 frames with the timer-font technique
+  (plan A of the widget animation plan, its gate 0 skipped for the prototype at his request), a transparent tile at the still's
+  place, continuously on a full-colour small or medium Home Screen widget, the still everywhere else (WidgetCore's
+  `DrawnFigureMotion`, `DrawnFigureLanes`, `DrawnFigureLoops`; `Widget/DrawnFigure/DrawnFigureLoopView.swift`; SceneRendering's
+  `SceneDrawnFigure.Motion`). The loop is baked from a folder of drawn frames by `tools/widget-bake/bake.sh --drawn`
+  (`drawn_bake.py`, with its checks and tests): the walk from `tools/widget-bake/drawn-frames/`, 30 frames Veo 3.1 made from the
+  illustrator's walking drawing (`Widget/DrawnFigure/PROVENANCE.md`); a stand-in loop, which the bake can make to try the
+  pipeline, is refused by the release harness in Internal and Beta. The fonts are registered by `UIAppFonts` in an Info.plist
+  only Internal and Beta read (`Widget/DrawnFigure/Info-Prototype.plist`); Release carries none of it (project.yml,
+  `tools/check-release-harness.sh`, `BuildVariantGuardTests`). Changed outputs: None (SceneRendering stays 3.24.0: nothing outside
+  the prototype sets a motion, so every picture draws as before).
 - `claude/product-v3` merged into the work branch (17 November 2026; Roger: one line carrying all the recent work, so a
   TestFlight build has everything): the scene Home and the Notebook behind the Beta-only switch, the metric pages, the calm
   figure and the figure's actions as animation join the action pruning on one line. How each overlap was settled (Roger, 16–17

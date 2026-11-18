@@ -4,6 +4,15 @@
 **4 November 2026:** Roger approved the plan with the rest ("全面开干"); step 2, the bake from the production rig, was built as
 tools and research ([widget bake](../research/2026-11-04-widget-bake.md)); gate 0, the phone test, and the widget itself are not
 done, so nothing in the app or the widget has changed.
+**18 November 2026: the drawn-figure prototype skipped gate 0 at Roger's request.** After TestFlight 1826.2 he found its widget
+did not move ("手机桌面上的widget完全不在动"; "不是放了一个解法在git里面钻了一下篓子吗": the repository already holds a way), so the
+Internal and Beta builds' "drawn figure (prototype)" widget (D-UI-21, `Widget/DrawnFigure/`) plays plan A's figure tile with the
+exclusive lanes now, with no phone test first: the drawn walk (`tools/widget-bake/bake.sh --drawn`), continuously while it is on
+a full-colour Home Screen (Roger glances for about five seconds, so a burst would rarely be seen), the still in every fallback
+of step 3 below except Low Power Mode, which needs the timeline (unchanged). It is a prototype for judging the look: TestFlight
+internal builds are not App Reviewed, the Release build carries none of it (project.yml, the release harness,
+`BuildVariantGuardTests`), and the measures of gate 0 (frame delivery, memory, power) are still owed before anything reaches the
+Hillside Walker or Release. Details: `docs/progress.md`, "The drawn figure on the Home Screen".
 Branch `claude/player-smooth`. Basis: [How far a Home Screen widget can animate the watercolor figure](../research/2026-11-02-widget-animation-limits.md)
 (2 November), the [22 October feasibility spike](../research/2026-10-22-widget-animation-feasibility.md), the standalone MVP in
 [`examples/widget-animation-mvp/`](../../examples/widget-animation-mvp/), and the smooth-player round (`docs/progress.md`, top section).

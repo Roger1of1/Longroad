@@ -542,6 +542,19 @@
 - **Prototype:** the child sitting down, resting and rising, as drawn frames beside the rig's version at the phone's scale.
   Roger, 16 November: "把新的思路上到git，晚上和操作员沟通把工作流跑好醒来我要看到一个proto".
 - **Unchanged:** the 30 frames a second cap, no third-party packages in the app, the privacy position, D-UI-19's structure.
+- **The Home Screen prototype (17–18 November 2026; the Internal and Beta builds only):** a second widget, "drawn figure
+  (prototype)", draws the Hillside Walker's picture with the figure as one of six drawn stills of the child, chosen by the
+  figure's state (17 November; `docs/progress.md`, "The drawn figure on the Home Screen"). Roger, 18 November, after TestFlight
+  1826.2: "手机桌面上的widget完全不在动" (the widget on the Home Screen does not move at all) and "不是放了一个解法在git里面钻了一下篓子吗"
+  (didn't we put a way through the gap in git?). Since then the walking drawing plays a one-second loop of AI-made frames (Veo 3.1
+  image-to-video from her walking child, `Widget/DrawnFigure/PROVENANCE.md`) with that
+  technique (the timer-font lanes of `examples/widget-animation-mvp/`, plan A of the widget animation plan: a transparent figure
+  tile over the live picture, at the still's place), continuously while the widget is on a full-colour Home Screen, small or
+  medium; everywhere else (tinted and clear Home Screens, StandBy, the Lock Screen, Always-On, Reduce Motion, a sketched figure)
+  and for every other drawing, the still. Roger, the same day: an MVP that shows the motion is enough, the walk first, the stand
+  only if it comes for free. It skips the plan's gate 0 (the phone test) at his request, for the prototype only: the frame
+  delivery, memory and power measures are still owed before any of it reaches the Hillside Walker or Release, which carries
+  none of it.
 
 ## 附：美术路线调研（2026-10-07）
 

@@ -1,0 +1,32 @@
+{
+ "note": "Frames W/<loop>/frame-00.png .. frame-NN.png, RGBA, one canvas per loop; originPx is figure space origin (the ground point under the standing hip; one figure unit = one PSD pixel) in canvas pixels, as drawn-figure.json.",
+ "loops": {
+  "walk": {
+   "frames": 30,
+   "fps": 30,
+   "seconds": 1.0,
+   "canvas": [
+    348,
+    599
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    158.0,
+    590.0
+   ],
+   "still": "Widget/DrawnFigure/drawn-walking.png",
+   "sourceClip": "clips/walk-v2.mp4",
+   "sourceCycle": {
+    "startFrame": 8,
+    "lengthFrames": 27.0,
+    "sourceFps": 24
+   },
+   "seam": {
+    "step29to0": 7.811,
+    "medianStep": 9.294,
+    "maxStep": 13.296,
+    "ratio": 0.84
+   }
+  }
+ }
+}

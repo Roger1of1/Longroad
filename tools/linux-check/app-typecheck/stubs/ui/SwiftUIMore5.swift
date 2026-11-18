@@ -226,3 +226,21 @@ public struct GestureMask: OptionSet, Sendable {
 extension View {
     public func simultaneousGesture<T>(_ gesture: T, including mask: GestureMask = .all) -> some View where T: Gesture { _Modified<Self>() }
 }
+
+// The drawn-figure widget prototype's loop (18 November 2026, `Widget/DrawnFigure/`), as the iOS 26 SDK's SwiftUI interface
+// declares them: `static func custom(_ name: String, fixedSize: CGFloat) -> Font` (iOS 14), `var isLuminanceReduced: Bool
+// { get set }` (iOS 16) and `var layoutDirection: LayoutDirection { get set }` with `enum LayoutDirection { case leftToRight,
+// rightToLeft }` (iOS 13); the standalone widget MVP (examples/widget-animation-mvp/Shared/RunnerGlyph.swift) built against the
+// SDK with the first and the last.
+extension Font {
+    public static func custom(_ name: String, fixedSize: CGFloat) -> Font { Font() }
+}
+
+public enum LayoutDirection: Hashable, CaseIterable, Sendable {
+    case leftToRight, rightToLeft
+}
+
+extension EnvironmentValues {
+    public var isLuminanceReduced: Bool { get { false } set {} }
+    public var layoutDirection: LayoutDirection { get { .leftToRight } set {} }
+}

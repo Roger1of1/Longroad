@@ -60,6 +60,10 @@
 #                             widget with AI-made drawings in the gallery
 #      drawn-standing         the same prototype's table, `drawn-figure.json` (it names `drawn-standing.png`): project.yml leaves the
 #                             drawings and their table out of every configuration but Internal and Beta (EXCLUDED_SOURCE_FILE_NAMES)
+#      LRDrawn                the prototype's loop fonts (18 November 2026, `LRDrawnWalk0-Regular` ... and the shutter
+#                             `LRDrawnBlink-Regular`, tools/widget-bake/bake.sh --drawn): every one carries the prefix in its name
+#                             table, and so does its file name in an Info.plist's UIAppFonts; project.yml leaves the fonts out of
+#                             Release and gives only Internal and Beta the widget Info.plist that registers them
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
 #    NSPrivacyAccessedAPITypes, every required-reason API category its executable references (Apple, "Describing use of required
@@ -73,6 +77,11 @@
 #    "file"); without them the prototype widget would quietly draw the rig's figure (its code logs a fault, category
 #    drawn-figure). Release: no file of that name anywhere in the app (the table and the PNGs the repository's table names), on
 #    top of its needles in 1. above.
+#    Its loops (18 November 2026; tools/widget-bake/bake.sh --drawn): Internal and Beta: the widget carries the loops' table,
+#    drawn-loops.json, with a walk loop, and every font file it names (LRDrawn*.ttf), each registered in the widget's Info.plist
+#    (UIAppFonts); a font that is not registered would leave the prototype a still. A loop the table marks as a stand-in
+#    ("standIn": frames made from a still to try the pipeline, not drawn ones) fails, so a stand-in never reaches a TestFlight
+#    build. Release: no drawn-loops.json and no LRDrawn* file anywhere in the app.
 #
 # Usage: tools/check-release-harness.sh [--no-build] [CONFIGURATION ...]
 #        tools/check-release-harness.sh --app <path/to/Longroad.app> CONFIGURATION
@@ -94,12 +103,15 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview HomeStyleSetting LongroadHomeStyle drawn-prototype drawn-standing)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview HomeStyleSetting LongroadHomeStyle drawn-prototype drawn-standing LRDrawn)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn-figure prototype (see 3. above): its table, where the Internal and Beta builds carry it, and the repository's copy.
 DRAWN_FIGURE_TABLE=drawn-figure.json
 DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex
 DRAWN_FIGURE_SOURCE=Widget/DrawnFigure/drawn-figure.json
+# Its loops (see 3. above): their table and the file names of their fonts.
+DRAWN_LOOPS_TABLE=drawn-loops.json
+DRAWN_LOOPS_FONTS='LRDrawn*'
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
 REQUIRED_REASON_NAMES=(
@@ -222,6 +234,12 @@ check_drawn_figure() {
         done <<<"${found}"
       fi
     done <<<"$(printf '%s\n%s\n' "${DRAWN_FIGURE_TABLE}" "${files}")"
+    found=$(find "${app}" \( -name "${DRAWN_LOOPS_TABLE}" -o -name "${DRAWN_LOOPS_FONTS}" \) -print 2>/dev/null || true)
+    if [ -n "${found}" ]; then
+      while IFS= read -r file; do
+        fail "${config}: the drawn-figure prototype's loop file ${file#"$(dirname "${app}")"/}"
+      done <<<"${found}"
+    fi
     return 0
   fi
   widget="${app}/${DRAWN_FIGURE_WIDGET}"
@@ -229,6 +247,7 @@ check_drawn_figure() {
     fail "${config}: no widget extension at ${DRAWN_FIGURE_WIDGET}"
     return 0
   fi
+  check_drawn_loops "${config}" "${widget}"
   if [ ! -f "${widget}/${DRAWN_FIGURE_TABLE}" ]; then
     fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${DRAWN_FIGURE_TABLE} (the drawn-figure prototype's table)"
     return 0
@@ -253,6 +272,47 @@ check_drawn_figure() {
   done <<<"${files}"
   if [ "${FINDINGS}" = "${before}" ]; then
     echo "   ${config}: $(basename "${widget}") carries ${DRAWN_FIGURE_TABLE} and the ${count} drawing(s) it names"
+  fi
+}
+
+# Internal and Beta (see 3. above): the widget `$2` carries the loops' table with a walk loop, none of them a stand-in, and every
+# font file the table names, each registered in the widget's Info.plist.
+check_drawn_loops() {
+  local config=$1 widget=$2 table fonts registered name count before status
+  table="${widget}/${DRAWN_LOOPS_TABLE}"
+  before=${FINDINGS}
+  if [ ! -f "${table}" ]; then
+    fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${DRAWN_LOOPS_TABLE} (the drawn-figure prototype's loops: it would not move)"
+    return 0
+  fi
+  if ! grep -q -E '"walk"[[:space:]]*:' "${table}"; then
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} has no walk loop"
+  fi
+  if grep -q -E '"standIn"[[:space:]]*:' "${table}"; then
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} holds a STAND-IN loop, not drawn frames: bake the drawn frames (tools/widget-bake/bake.sh --drawn <frames> --install) before a TestFlight build"
+  fi
+  status=0
+  fonts=$(grep -o -E '"LRDrawn[A-Za-z0-9]+-Regular\.ttf"' "${table}" | tr -d '"' | sort -u) || status=$?
+  if [ "${status}" != 0 ] || [ -z "${fonts}" ]; then
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} names no font"
+    return 0
+  fi
+  if ! registered=$(plutil -extract UIAppFonts xml1 -o - "${widget}/Info.plist" 2>/dev/null); then
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/Info.plist has no UIAppFonts (the drawn loops' fonts are not registered)"
+    registered=""
+  fi
+  count=0
+  while IFS= read -r name; do
+    count=$((count + 1))
+    if [ ! -f "${widget}/${name}" ]; then
+      fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${name} (named in its ${DRAWN_LOOPS_TABLE})"
+    fi
+    if ! grep -q -F "<string>${name}</string>" <<<"${registered}"; then
+      fail "${config}: ${DRAWN_FIGURE_WIDGET}/Info.plist does not register ${name} (UIAppFonts)"
+    fi
+  done <<<"${fonts}"
+  if [ "${FINDINGS}" = "${before}" ]; then
+    echo "   ${config}: $(basename "${widget}") carries ${DRAWN_LOOPS_TABLE} and the ${count} font(s) it names, each registered"
   fi
 }
 
@@ -368,7 +428,7 @@ for config in ${CONFIGS}; do
     if [ "${config}" = Release ]; then
       echo "   ${config}: clean ($((${#NEEDLES[@]} + ${#RELEASE_ONLY_NEEDLES[@]})) needles absent; privacy manifests complete; no drawn-figure file)"
     else
-      echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete; the drawn figure's table and drawings in the widget)"
+      echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget)"
     fi
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"
