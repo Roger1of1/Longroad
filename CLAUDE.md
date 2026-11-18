@@ -28,7 +28,10 @@
 - Work on a task branch. Merge into `main` only when explicitly authorized for that action and after required validation. Historical R-P7-I7 does not override the current publication rule.
 - Before an authorized merge, run the full macOS tests, app/widget zero-warning builds, and UI tests on Roger's Mac.
 - Engine output changes require version and fingerprint updates. Storage and encoding changes are additive. One exception, approved by Roger on 28 October 2026: the unused pre-launch schemas V1–V3 were removed, so schema V4 is the floor every later schema migrates from (`docs/architecture.md`, sections 5 and 6).
-- Do not add third-party packages, SDKs, or precompiled dependencies (owner decision, 8 October 2026).
+- Third-party packages, SDKs or precompiled dependencies only with Roger's approval of each one by name (owner decision, 18 November 2026, replacing the blanket ban of 8 October 2026). Record each approved SDK here with its purpose and privacy settings, and widen `ThirdPartyDependencyGuardTests` for it in the same commit that adds it, never before. Approved, not yet added:
+  - **RevenueCat**: purchases and subscriptions, when Longroad moves to an annual subscription and paid acquisition. Only purchase events may leave the device; never health data.
+  - **PostHog**: product analytics for later growth work ("vibe marketing", AI go-to-market). Usage events only (screens, steps, taps), never health values or state words; opt-in consent before anything is sent; session replay off; anonymous IDs; no autocapture of on-screen text.
+  - Adding either changes the privacy policy (`docs/privacy-policy.md`), the App Store privacy label (no longer "Data Not Collected") and the privacy manifests; Washington's My Health My Data Act applies, so get a legal review before shipping them.
 
 ## Build and validation
 

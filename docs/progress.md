@@ -127,6 +127,16 @@ still square: MOVES 7 distinct, STILL 1); `tools/linux-check/run.sh --filter "Wi
 xcodegen of the app's new font source and the new scheme, the harness against built apps, and the simulator check itself (its
 SpringBoard labels are a first guess for iOS 26: the log says which it saw).
 
+## Owner decision: third-party SDKs by name (18 November 2026)
+
+Roger replaced the blanket ban on third-party SDKs (8 October 2026) with approval of each one by name, and approved two for
+later: **RevenueCat** (when Longroad moves to an annual subscription and paid acquisition; its web checkout can avoid Apple's
+commission for US buyers while the court-ordered link-out rules last) and **PostHog** (product analytics for later growth work:
+usage events only, opt-in, no session replay, anonymous). Neither is added yet; CLAUDE.md records the rule, the two approvals
+and their privacy conditions. Adding either changes the privacy policy, the App Store privacy label ("Data Not Collected") and
+the privacy manifests, widens `ThirdPartyDependencyGuardTests` in the same commit, and needs a legal review first (Washington's
+My Health My Data Act).
+
 ## The run: three candidates for Roger (18 November 2026; none adopted)
 
 Roger, after TestFlight 1826.2 on his phone: "目前跑步姿势完全不自然要改". Diagnosed on the app's own drawing of the child (a scratch
