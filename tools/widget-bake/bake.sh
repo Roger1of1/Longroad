@@ -4,6 +4,14 @@
 # checked, and described in a manifest. Linux or a Mac; nothing in App/, Widget/ or Sources/ is touched.
 #
 #   tools/widget-bake/bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE]
+#   tools/widget-bake/bake.sh --drawn FRAMES|standin [--install]
+#
+# --drawn FRAMES (18 November 2026, the drawn-figure widget prototype, D-UI-21): instead of the rig's catalog, the drawn frames
+# in the folder FRAMES (its loops.json: `walk`, and `stand` if there is one; drawn_bake.py's docstring) become plan A banks at 2x
+# with their checks (drawn_bake.py bake), baked a second time (every font byte-identical), then the bake's tests; with --install,
+# the fonts, their table (drawn-loops.json) and the Internal and Beta widget's Info.plist (Info-Prototype.plist) go into
+# Widget/DrawnFigure/. `--drawn standin` bakes a STAND-IN made from the walking still (drawn_bake.py standin), labelled as one
+# all the way to the release harness, which refuses it in Internal and Beta. About 10 seconds.
 #
 #   1. probe      the catalog's poses from the app's code (probe/probe.sh: FigureRig in loop mode via RigPoseSource's mapping,
 #                 the action stage for bursts), twice (the second export must be byte-identical)
@@ -32,13 +40,16 @@ CATALOG=$HERE/catalog.json
 INSTALL=0
 REPRO=1
 ONLY=()
+DRAWN=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --install) INSTALL=1 ;;
         --no-repro) REPRO=0 ;;
         --only) ONLY=(--only "$2"); shift ;;
         --catalog) CATALOG=$(cd "$(dirname "$2")" && pwd)/$(basename "$2"); shift ;;
-        *) echo "usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE]" >&2; exit 2 ;;
+        --drawn) DRAWN=$2; shift ;;
+        *) echo "usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --drawn FRAMES|standin [--install]" >&2
+           exit 2 ;;
     esac
     shift
 done
@@ -65,6 +76,28 @@ else
 fi
 # Fonts carry a creation time; a fixed one makes two runs byte-identical (fontTools honours SOURCE_DATE_EPOCH).
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1793750400}   # 4 November 2026, 00:00 UTC
+
+if [ -n "$DRAWN" ]; then
+    # The drawn frames' banks (drawn_bake.py): bake with the checks, bake again and compare, the tests, then --install.
+    if [ "$DRAWN" = standin ]; then
+        DRAWN=$OUT/drawn-standin
+        "$PY" -I -B "$HERE/drawn_bake.py" standin "$DRAWN"
+    fi
+    "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" --out "$OUT/drawn"
+    "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" --out "$OUT/drawn-repro" --fonts-only > /dev/null
+    "$PY" -I -B "$HERE/drawn_bake.py" compare "$OUT/drawn" "$OUT/drawn-repro" | tee "$OUT/drawn/compare.txt"
+    if ! WIDGET_BAKE_DRAWN="$DRAWN" "$PY" -I -B "$HERE/tests/test_widget_bake.py" > "$OUT/drawn/tests.txt" 2>&1; then
+        tail -20 "$OUT/drawn/tests.txt" >&2
+        echo "bake.sh: BREACH: the bake's tests (see $OUT/drawn/tests.txt)" >&2
+        exit 1
+    fi
+    tail -1 "$OUT/drawn/tests.txt"
+    if [ "$INSTALL" = 1 ]; then
+        "$PY" -I -B "$HERE/drawn_bake.py" install "$OUT/drawn"
+    fi
+    echo "bake.sh: the drawn loops pass every check; outputs in $OUT/drawn"
+    exit 0
+fi
 export WIDGET_BAKE_PROBE_DIR=${WIDGET_BAKE_PROBE_DIR:-${TMPDIR:-/tmp}/longroad-widget-bake-probe}
 
 started=$(date +%s)

@@ -19,7 +19,9 @@ import SwiftUI
 /// faded in a sketch, and at the figure's opacity, as the rig's figure is (`SceneDrawnFigureView`). The pool of ground shadow
 /// under it is the rig's still's. Not drawn: the reading book (a drawing holds what it holds), and the slope (a drawing stands on
 /// level ground, so on a hill one foot sinks a little and the other floats). The moving figure (Home's clock) ignores it: a still
-/// does not walk. Nil, the default, draws the rig's figure exactly as before.
+/// does not walk. Nil, the default, draws the rig's figure exactly as before. With a `motion` (18 November 2026: the prototype
+/// widget's timer-font loop), that moving picture is drawn at the same place instead of the still, in full colour and unsketched
+/// only.
 public struct SceneDrawnFigure: Sendable {
     /// The picture, as SwiftUI draws it.
     let image: Image
@@ -27,6 +29,9 @@ public struct SceneDrawnFigure: Sendable {
     let pixelSize: CGSize
     public let pixelsPerUnit: Double
     public let originPixel: CGPoint
+    /// A moving picture to draw instead of the still where it can be drawn (`Motion`; the prototype widget's loop, 18 November
+    /// 2026); nil, the still.
+    public var motion: Motion?
 
     /// `image` with its scale and origin; nil for an empty image or a scale or origin that is not a finite number (a scale must be
     /// positive).
@@ -38,6 +43,38 @@ public struct SceneDrawnFigure: Sendable {
         self.pixelSize = CGSize(width: image.width, height: image.height)
         self.pixelsPerUnit = pixelsPerUnit
         self.originPixel = originPixel
+        self.motion = nil
+    }
+
+    /// A moving drawn figure (the drawn-figure widget prototype's loop, 18 November 2026): a view the host draws (its timer-font
+    /// lanes), filling a picture of `pixelSize` pixels placed as a still is, its `originPixel` on the rig figure's origin at
+    /// `pixelsPerUnit`. Drawn in full colour only: where the figure is inked in one colour (`silhouette`) or sketched, the still is
+    /// drawn instead. Lit and faded as the still; the figure's anchor (the widget's tap target) stays the still's picture.
+    public struct Motion: Sendable {
+        let pixelSize: CGSize
+        public let pixelsPerUnit: Double
+        public let originPixel: CGPoint
+        /// The moving picture for a view of the given size (points).
+        let content: @MainActor @Sendable (CGSize) -> AnyView
+
+        /// Nil for an empty picture, or a scale or origin that is not a finite number (a scale must be positive).
+        public init?(
+            pixelSize: CGSize, pixelsPerUnit: Double, originPixel: CGPoint, content: @escaping @MainActor @Sendable (CGSize) -> AnyView
+        ) {
+            guard Double(pixelSize.width) > 0, Double(pixelSize.height) > 0, Double(pixelSize.width).isFinite,
+                  Double(pixelSize.height).isFinite, pixelsPerUnit.isFinite, pixelsPerUnit > 0, Double(originPixel.x).isFinite,
+                  Double(originPixel.y).isFinite
+            else { return nil }
+            self.pixelSize = pixelSize
+            self.pixelsPerUnit = pixelsPerUnit
+            self.originPixel = originPixel
+            self.content = content
+        }
+
+        /// Where the picture lies in figure space, as `SceneDrawnFigure.figureRect`.
+        var figureRect: RigRect {
+            SceneDrawnFigure.figureRect(pixelSize: pixelSize, pixelsPerUnit: pixelsPerUnit, originPixel: originPixel)
+        }
     }
 
     /// The picture in the image file at `url` (PNG), or nil when it cannot be read. Read once: the caller keeps the value, which
@@ -51,6 +88,11 @@ public struct SceneDrawnFigure: Sendable {
 
     /// Where the picture lies in figure space: its origin pixel at the origin, `pixelsPerUnit` pixels to a unit.
     var figureRect: RigRect {
+        Self.figureRect(pixelSize: pixelSize, pixelsPerUnit: pixelsPerUnit, originPixel: originPixel)
+    }
+
+    /// A picture of `pixelSize` pixels in figure space: `originPixel` at the origin, `pixelsPerUnit` pixels to a unit.
+    static func figureRect(pixelSize: CGSize, pixelsPerUnit: Double, originPixel: CGPoint) -> RigRect {
         let unit: Double = 1 / pixelsPerUnit
         let x: Double = -Double(originPixel.x) * unit
         let y: Double = -Double(originPixel.y) * unit

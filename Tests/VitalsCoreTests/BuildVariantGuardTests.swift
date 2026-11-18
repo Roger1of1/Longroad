@@ -81,7 +81,8 @@ struct BuildVariantGuardTests {
     /// public Release build has none of it: the app's `DrawnFigure.swift` holds the whole preview, the widget reads its key in
     /// `WidgetStoreAccess`. Since 13 November 2026 (product v3) the beta builds' choice of Home is compiled only under it, in
     /// `HomeStyle.swift`. Since 17 November 2026 the widget's drawn-figure prototype (D-UI-21) is compiled and registered only under
-    /// it too: `Widget/DrawnFigure/DrawnFigureWidget.swift` holds the whole widget, `LongroadWidgetBundle` registers it.
+    /// it too: `Widget/DrawnFigure/DrawnFigureWidget.swift` holds the whole widget, `LongroadWidgetBundle` registers it; since 18
+    /// November 2026 its moving loop is `Widget/DrawnFigure/DrawnFigureLoopView.swift`, compiled under the flag too.
     @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure and HomeStyle, the widget only in WidgetStoreAccess and the drawn-figure prototype")
     func freeFlagReadInOnePlacePerTarget() throws {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
@@ -90,7 +91,7 @@ struct BuildVariantGuardTests {
             .filter { $0.source.contains(Self.freeFlag) }.map(\.path)
         let expected: Set<String> = [
             "App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "App/Home/Scene/HomeStyle.swift", "Widget/WidgetStoreAccess.swift",
-            "Widget/LongroadWidgetBundle.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift",
+            "Widget/LongroadWidgetBundle.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/DrawnFigure/DrawnFigureLoopView.swift",
         ]
         #expect(Set(targets) == expected, "\(targets)")
     }
@@ -185,7 +186,7 @@ struct BuildVariantGuardTests {
     /// its drawings in Internal's and Beta's widget.
     @Test("The drawn-figure prototype widget is compiled only under LONGROAD_FREE, its drawings ship only in Internal and Beta (and must be there), its provenance in none, and the release harness looks for it in Release only")
     func drawnFigurePrototypeIsBetaOnly() throws {
-        let tokens: [String] = ["DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype"]
+        let tokens: [String] = ["DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype", "DrawnFigureLoopView"]
         var readers: Set<String> = []
         for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"]) {
             let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
@@ -196,7 +197,10 @@ struct BuildVariantGuardTests {
                 #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(file.path):\(index + 1)")
             }
         }
-        #expect(readers == ["Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/LongroadWidgetBundle.swift"], "\(readers.sorted())")
+        let expectedReaders: Set<String> = [
+            "Widget/DrawnFigure/DrawnFigureLoopView.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/LongroadWidgetBundle.swift",
+        ]
+        #expect(readers == expectedReaders, "\(readers.sorted())")
         let widget = try String(
             contentsOf: RepositorySources.root.appendingPathComponent("Widget/DrawnFigure/DrawnFigureWidget.swift"), encoding: .utf8
         )
@@ -205,7 +209,11 @@ struct BuildVariantGuardTests {
         // project.yml: the widget target leaves the drawings out by name, and only Internal and Beta take them in.
         let folder: String = RepositorySources.root.appendingPathComponent("Widget/DrawnFigure").path
         let files: [String] = try FileManager.default.contentsOfDirectory(atPath: folder).filter { !$0.hasPrefix(".") }.sorted()
-        let drawings: [String] = files.filter { !$0.hasSuffix(".swift") && $0 != "PROVENANCE.md" }
+        // The loops' fonts and their table (18 November 2026) are the other drawn-figure test's; Info-Prototype.plist is no resource.
+        let loopFiles: Set<String> = Set(files.filter { $0 == "drawn-loops.json" || $0.hasPrefix(Self.drawnLoopFontPrefix) })
+        let drawings: [String] = files.filter {
+            !$0.hasSuffix(".swift") && $0 != "PROVENANCE.md" && $0 != "Info-Prototype.plist" && !loopFiles.contains($0)
+        }
         let expected: [String] = [
             "drawn-figure.json", "drawn-knees.png", "drawn-seated-yawn.png", "drawn-seated.png", "drawn-standing-yawn.png", "drawn-standing.png",
             "drawn-walking.png",
@@ -218,7 +226,8 @@ struct BuildVariantGuardTests {
         let excluded: [String] = block.filter { $0.contains("EXCLUDED_SOURCE_FILE_NAMES:") }.map { $0.trimmingCharacters(in: .whitespaces) }
         let base = try #require(excluded.first, "the widget target excludes nothing")
         let baseNames: [String] = base.drop { $0 != "\"" }.dropFirst().prefix { $0 != "\"" }.split(separator: " ").map(String.init)
-        #expect(baseNames.sorted() == drawings, "the widget's base settings leave out \(baseNames.sorted()), the folder has \(drawings)")
+        let stillNames: [String] = baseNames.filter { $0 != "drawn-loops.json" && $0 != Self.drawnLoopFontPattern }
+        #expect(stillNames.sorted() == drawings, "the widget's base settings leave out \(baseNames.sorted()), the folder has \(drawings)")
         // PROVENANCE.md is no resource in any configuration: the widget's source `excludes`, which no configuration overrides.
         let sourceExcludes: [String] = block.map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("- \"") }
         #expect(sourceExcludes.contains("- \"DrawnFigure/PROVENANCE.md\""), "\(sourceExcludes)")
@@ -243,6 +252,105 @@ struct BuildVariantGuardTests {
         #expect(scriptLines.contains("DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex"), "the release harness does not look in the widget")
         #expect(lines.contains("        PRODUCT_NAME: LongroadWidget"), "the widget extension is no longer LongroadWidget.appex")
         #expect(scriptLines.contains("  check_drawn_figure \"${config}\" \"${app}\""), "the release harness does not run the drawn-figure check")
+    }
+
+    /// The file names of the drawn loops' fonts start with this (`LRDrawnWalk0-Regular.ttf`, `LRDrawnBlink-Regular.ttf`: the
+    /// PostScript names tools/widget-bake/drawn_bake.py gives them), and project.yml leaves them out by this pattern.
+    static let drawnLoopFontPrefix = "LRDrawn"
+    static let drawnLoopFontPattern = "LRDrawn*.ttf"
+
+    /// The drawn-figure prototype's loops (18 November 2026, D-UI-21; tools/widget-bake/bake.sh --drawn): their timer fonts and
+    /// table ship in the Internal and Beta widget only, registered there by an Info.plist only those two read, and never in
+    /// Release. In the folder: the table (`drawn-loops.json`, with a walk loop) and exactly the fonts it names; project.yml leaves
+    /// them out of every configuration but Internal and Beta and points those two, and only those, at `Info-Prototype.plist`,
+    /// which is `Widget/Info.plist` with exactly the table's fonts added to UIAppFonts (so Release's Info.plist names none); the
+    /// release harness looks for the fonts in Release only and requires them, registered, in Internal's and Beta's widget, and
+    /// refuses a stand-in loop there.
+    @Test("The drawn-figure prototype's loops: fonts and table only in Internal and Beta, registered by an Info.plist only those two read (Widget/Info.plist plus the fonts), and the release harness refuses them in Release and requires them, registered and drawn, in Internal and Beta")
+    func drawnFigureLoopsAreBetaOnly() throws {
+        let root: URL = RepositorySources.root
+        let folder: URL = root.appendingPathComponent("Widget/DrawnFigure")
+        let files: [String] = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { !$0.hasPrefix(".") }.sorted()
+        let table = try #require(
+            try JSONSerialization.jsonObject(with: Data(contentsOf: folder.appendingPathComponent("drawn-loops.json"))) as? [String: Any]
+        )
+        let loops = try #require(table["loops"] as? [String: [String: Any]], "drawn-loops.json has no loops")
+        #expect(loops["walk"] != nil, "drawn-loops.json has no walk loop: the walking drawing would not move")
+        #expect(Set(loops.keys).isSubset(of: ["walk", "stand"]), "\(loops.keys.sorted())")
+        var named: [String] = []
+        for name in ["walk", "stand"] {
+            guard let loop = loops[name] else { continue }
+            let fonts = try #require(loop["files"] as? [String], "\(name)")
+            #expect(fonts.count == 30, "\(name): \(fonts.count) fonts")
+            named += fonts
+        }
+        named.append(try #require(table["blinkFile"] as? String, "drawn-loops.json names no shutter"))
+        #expect(named.allSatisfy { $0.hasPrefix(Self.drawnLoopFontPrefix) && $0.hasSuffix("-Regular.ttf") }, "\(named)")
+        #expect(Set(named).count == named.count, "a font named twice: \(named)")
+        let inFolder: [String] = files.filter { $0.hasPrefix(Self.drawnLoopFontPrefix) }
+        #expect(inFolder == named.sorted(), "the folder holds \(inFolder), the table names \(named.sorted())")
+        // No other file of the widget or Shared starts with the prefix, so project.yml's pattern leaves out exactly these.
+        for other in ["Widget", "Shared"] {
+            let enumerator = FileManager.default.enumerator(atPath: root.appendingPathComponent(other).path)
+            while let path = enumerator?.nextObject() as? String {
+                let name: String = URL(fileURLWithPath: path).lastPathComponent
+                if name.hasPrefix(Self.drawnLoopFontPrefix) {
+                    #expect(path.hasPrefix("DrawnFigure/") && named.contains(name), "\(other)/\(path)")
+                }
+            }
+        }
+
+        // project.yml: the widget leaves the table and the fonts out (base) and only Internal and Beta take them in, with their
+        // own Info.plist; Info-Prototype.plist is no resource.
+        let lines = try Self.projectLines()
+        let widgetTarget = try #require(lines.firstIndex(of: "  LongroadWidget:"))
+        let block: [String] = lines[(widgetTarget + 1)...].prefix { $0.isEmpty || $0.hasPrefix("    ") }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        let base = try #require(block.first { $0.hasPrefix("EXCLUDED_SOURCE_FILE_NAMES: \"drawn-figure.json") })
+        let baseNames: [String] = base.drop { $0 != "\"" }.dropFirst().prefix { $0 != "\"" }.split(separator: " ").map(String.init)
+        #expect(baseNames.contains("drawn-loops.json") && baseNames.contains(Self.drawnLoopFontPattern), "\(baseNames)")
+        #expect(block.contains("- \"DrawnFigure/Info-Prototype.plist\""), "Info-Prototype.plist would be copied as a resource")
+        let plists: [String] = block.filter { $0.hasPrefix("INFOPLIST_FILE:") }
+        #expect(
+            plists == [
+                "INFOPLIST_FILE: Widget/Info.plist", "INFOPLIST_FILE: Widget/DrawnFigure/Info-Prototype.plist",
+                "INFOPLIST_FILE: Widget/DrawnFigure/Info-Prototype.plist",
+            ], "\(plists)"
+        )
+        // The two configuration lines follow the Internal and the Beta headers (the only configurations the widget sets).
+        let internalAt = try #require(block.firstIndex(of: "Internal:"))
+        let betaAt = try #require(block.firstIndex(of: "Beta:"))
+        #expect(block[internalAt...].dropFirst().prefix(2).contains("INFOPLIST_FILE: Widget/DrawnFigure/Info-Prototype.plist"))
+        #expect(block[betaAt...].dropFirst().prefix(2).contains("INFOPLIST_FILE: Widget/DrawnFigure/Info-Prototype.plist"))
+
+        // Info-Prototype.plist is Widget/Info.plist with exactly the table's fonts added to UIAppFonts; Widget/Info.plist names none.
+        func plist(_ path: String) throws -> [String: Any] {
+            let data = try Data(contentsOf: root.appendingPathComponent(path))
+            return try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any], "\(path)")
+        }
+        var widgetInfo = try plist("Widget/Info.plist")
+        var prototypeInfo = try plist("Widget/DrawnFigure/Info-Prototype.plist")
+        let widgetFonts: [String] = widgetInfo.removeValue(forKey: "UIAppFonts") as? [String] ?? []
+        let prototypeFonts: [String] = prototypeInfo.removeValue(forKey: "UIAppFonts") as? [String] ?? []
+        #expect(!widgetFonts.contains { $0.hasPrefix(Self.drawnLoopFontPrefix) }, "Release's widget Info.plist registers \(widgetFonts)")
+        #expect(prototypeFonts == widgetFonts + named, "Info-Prototype.plist registers \(prototypeFonts): rerun drawn_bake.py install")
+        #expect(
+            NSDictionary(dictionary: widgetInfo).isEqual(NSDictionary(dictionary: prototypeInfo)),
+            "Info-Prototype.plist differs from Widget/Info.plist apart from UIAppFonts"
+        )
+
+        // The release harness: the prefix is a Release-only needle, the check runs for Internal and Beta.
+        let script = try String(contentsOf: root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8)
+        let scriptLines: [String] = script.split(separator: "\n").map(String.init)
+        let releaseOnly = try #require(scriptLines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
+        let needles = try #require(scriptLines.first { $0.hasPrefix("NEEDLES=(") })
+        #expect(releaseOnly.contains(" \(Self.drawnLoopFontPrefix))"), "\(releaseOnly)")
+        #expect(!needles.contains(Self.drawnLoopFontPrefix), "Beta and Internal carry the loops on purpose")
+        #expect(scriptLines.contains("DRAWN_LOOPS_TABLE=drawn-loops.json"))
+        #expect(scriptLines.contains("DRAWN_LOOPS_FONTS='\(Self.drawnLoopFontPrefix)*'"))
+        #expect(scriptLines.contains("  check_drawn_loops \"${config}\" \"${widget}\""), "the release harness does not check the loops")
+        #expect(script.contains("grep -o -E '\"\(Self.drawnLoopFontPrefix)[A-Za-z0-9]+-Regular\\.ttf\"'"), "the harness reads the table's fonts")
+        #expect(script.contains("'\"standIn\"[[:space:]]*:'"), "the release harness does not refuse a stand-in loop")
     }
 
     @Test("The release harness check looks for every DEBUG launch argument the app's sources read (`forKey: \"DV…\"`, `\"-DV…\"`)")

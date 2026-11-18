@@ -183,6 +183,8 @@ targets:
           - "Info.plist"
           # Where the drawn-figure prototype's drawings come from (not a resource; every configuration).
           - "DrawnFigure/PROVENANCE.md"
+          # The Internal and Beta widget's Info.plist (below; not a resource in any configuration).
+          - "DrawnFigure/Info-Prototype.plist"
       # 同 app：Live Activity 的属性、意图，Field Notebook 的记号、字体与 `Shared/Notebook/`（widget 的 Info.plist 同样注册字体）。
       - path: Shared
     dependencies:
@@ -214,12 +216,19 @@ targets:
         # files out by name and those two (below) bundle them. tools/check-release-harness.sh refuses the prototype in Release and
         # requires the table and every drawing it names in Internal's and Beta's widget; BuildVariantGuardTests checks these lines
         # against the folder. The folder's PROVENANCE.md is left out of every configuration above (`excludes`).
-        EXCLUDED_SOURCE_FILE_NAMES: "drawn-figure.json drawn-standing.png drawn-standing-yawn.png drawn-walking.png drawn-knees.png drawn-seated.png drawn-seated-yawn.png"
+        # Since 18 November 2026 the prototype moves: its loops' timer fonts (`LRDrawn*.ttf`, one picture each, and the shutter)
+        # and their table (`drawn-loops.json`), from tools/widget-bake/bake.sh --drawn, are left out the same way, and Internal
+        # and Beta read the widget Info.plist that registers them (`Info-Prototype.plist`: Widget/Info.plist with the fonts added
+        # to UIAppFonts, written by the same bake), so Release's and Debug's Info.plist names none of them. The release harness
+        # refuses the fonts in Release and requires each, registered, in Internal's and Beta's widget.
+        EXCLUDED_SOURCE_FILE_NAMES: "drawn-figure.json drawn-standing.png drawn-standing-yawn.png drawn-walking.png drawn-knees.png drawn-seated.png drawn-seated-yawn.png drawn-loops.json LRDrawn*.ttf"
       configs:
         Internal:
           EXCLUDED_SOURCE_FILE_NAMES: ""
+          INFOPLIST_FILE: Widget/DrawnFigure/Info-Prototype.plist
         Beta:
           EXCLUDED_SOURCE_FILE_NAMES: ""
+          INFOPLIST_FILE: Widget/DrawnFigure/Info-Prototype.plist
 
   # 阶段 6 Task 3：关键流程的 XCUITest（裁定 R-P6-17、R-P6-18）。app 以 `-DVUITest <场景>` 启动（DEBUG 专用组合：临时库、易失 defaults、
   # 内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权），只按 `AccessibilityID` 定位——所以这个 target 也编

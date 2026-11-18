@@ -94,6 +94,74 @@ struct SceneDrawnFigureTests {
         }
     }
 
+    /// A moving picture for the test (`SceneDrawnFigure.Motion`, 18 November 2026): a square picture of 40 pixels, its origin
+    /// pixel (20, 36), drawn by its content as a green mark of `markSide` pixels centred on that pixel, at the still's scale.
+    private static let motionSide: CGFloat = 40
+    private static let motionOrigin = CGPoint(x: 20, y: 36)
+
+    private static func moving() throws -> SceneDrawnFigure {
+        var figure: SceneDrawnFigure = try drawn()
+        let side: CGFloat = motionSide, origin: CGPoint = motionOrigin, mark = CGFloat(markSide)
+        let motion: SceneDrawnFigure.Motion = try #require(SceneDrawnFigure.Motion(
+            pixelSize: CGSize(width: side, height: side), pixelsPerUnit: pixelsPerUnit, originPixel: origin
+        ) { size in
+            let k: CGFloat = size.width / side
+            return AnyView(
+                Rectangle()
+                    .fill(Color(red: 0.1, green: 0.8, blue: 0.2))
+                    .frame(width: mark * k, height: mark * k)
+                    .position(x: origin.x * k, y: origin.y * k)
+                    .frame(width: size.width, height: size.height)
+            )
+        })
+        figure.motion = motion
+        return figure
+    }
+
+    @Test(
+        "a moving picture: in colour it is drawn instead of the still, its origin pixel where the rig figure's origin lands; in one ink and in a sketch the still is",
+        arguments: [SceneCanvas.systemSmall, .systemMedium]
+    )
+    func motionDrawsAtTheStillsPlace(canvas: SceneCanvas) throws {
+        let figure: SceneDrawnFigure = try Self.moving()
+        let size: CGSize = canvas.referenceSize
+        let cases: [(SceneParameters, Bool, Bool)] = [
+            (Self.parameters(), false, true),
+            (Self.parameters(), true, false),
+            (SceneSamples.parameters(slope: .uphill, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]), false, false),
+        ]
+        for (parameters, monochrome, moves) in cases {
+            let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier)
+            let expected: CGPoint = FigurePlacement.scene(layout, at: parameters.position).origin
+            let view = SceneView(parameters: parameters, context: .widget(canvas, monochrome: monochrome, layers: .figure))
+                .frame(width: size.width, height: size.height)
+                .environment(\.sceneDrawnFigure, figure)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = Self.scale
+            let image: CGImage = try #require(renderer.cgImage)
+            let seen = "\(canvas) monochrome \(monochrome) sketch \(parameters.sketch.rawValue)"
+            let mark: CGPoint = try #require(Self.alphaCentroid(of: image), "\(seen): nothing drawn")
+            #expect(isApproximatelyEqual(mark, expected, tolerance: 0.5), "\(seen): \(mark) vs \(expected)")
+            let green: Bool = try #require(Self.mostlyGreen(image) as Bool?, "\(seen): nothing drawn")
+            #expect(green == moves, "\(seen): the moving picture drawn \(green), expected \(moves)")
+        }
+    }
+
+    @Test("a moving picture with no size, no scale or an origin that is not a number is refused; it lies in figure space as a still of its size")
+    func motionRefusesWhatCannotBePlaced() {
+        let content: @MainActor @Sendable (CGSize) -> AnyView = { _ in AnyView(Color.clear) }
+        let origin = CGPoint(x: 20, y: 36)
+        #expect(SceneDrawnFigure.Motion(pixelSize: .zero, pixelsPerUnit: 0.1, originPixel: origin, content: content) == nil)
+        #expect(SceneDrawnFigure.Motion(pixelSize: CGSize(width: 40, height: 40), pixelsPerUnit: 0, originPixel: origin, content: content) == nil)
+        #expect(
+            SceneDrawnFigure.Motion(
+                pixelSize: CGSize(width: 40, height: 40), pixelsPerUnit: 0.1, originPixel: CGPoint(x: Double.nan, y: 1), content: content
+            ) == nil
+        )
+        let motion = SceneDrawnFigure.Motion(pixelSize: CGSize(width: 40, height: 40), pixelsPerUnit: 0.5, originPixel: origin, content: content)
+        #expect(motion?.figureRect == RigRect(x: -40, y: -72, width: 80, height: 80))
+    }
+
     @Test("nil by default; a picture with no scale, a negative or unbounded one, or an origin that is not a number is refused")
     func refusesWhatCannotBePlaced() throws {
         #expect(EnvironmentValues().sceneDrawnFigure == nil)
@@ -112,6 +180,31 @@ struct SceneDrawnFigureTests {
             let parameters: SceneParameters = SceneSamples.parameters(spirit: band.spirit, posture: .standing)
             #expect(parameters.figureEnergyBand == band, "\(band)")
         }
+    }
+
+    /// Whether what the render paints is mostly the moving test picture's green (its alpha-weighted mean green above both its
+    /// red and its blue); nil when it paints nothing.
+    private static func mostlyGreen(_ image: CGImage) -> Bool? {
+        let width: Int = image.width, height: Int = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        var red: Double = 0, green: Double = 0, blue: Double = 0, total: Double = 0
+        for index in stride(from: 0, to: pixels.count, by: 4) where pixels[index + 3] > 0 {
+            red += Double(pixels[index])
+            green += Double(pixels[index + 1])
+            blue += Double(pixels[index + 2])
+            total += Double(pixels[index + 3])
+        }
+        guard total > 0 else { return nil }
+        return green > red && green > blue
     }
 
     /// The alpha-weighted centre of what the render paints (points, from the top left); nil when it paints nothing.

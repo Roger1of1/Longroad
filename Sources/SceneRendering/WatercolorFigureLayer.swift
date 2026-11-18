@@ -11,7 +11,8 @@ import SwiftUI
 /// (`Travel.position(at:)`). The clock holds while the app is not active, while the host hides the picture, and while everywhere
 /// the figure can draw (`PlaceholderLayout.figureReach`) is scrolled out of sight. Widgets, the onboarding example and Reduce
 /// Motion (the context has already turned the clock off) ask once, for the settled still pose; with a drawn still in the environment
-/// (`SceneDrawnFigure`, the drawn-figure widget prototype's) they draw that picture instead, placed as the still. Each moving request carries
+/// (`SceneDrawnFigure`, the drawn-figure widget prototype's) they draw that picture instead, placed as the still, or its moving loop
+/// where it carries one (`SceneDrawnFigure.Motion`, full colour and unsketched only). Each moving request carries
 /// when the last focus session ended (the stretch after it) and the environment's figure preview (`SceneFigurePreview`: actions
 /// instead of the walk; only the app's DEBUG launch arguments set one). With the environment's frame log (`SceneFrameLog`, the
 /// DEBUG launch argument `-DVFrameLog`), each moving frame's draw is recorded with the clock's date it was posed at. A frame
@@ -77,12 +78,49 @@ struct WatercolorFigureLayer: View {
         }
     }
 
-    /// A drawn still (`SceneDrawnFigure`) where the rig's still would stand: its origin pixel on the rig figure's origin
-    /// (`FigurePlacement.scene` at u, the reference's scale: only the child is drawn, so the body the environment names does not
-    /// scale it), lit as the rig's figure, inked and faded by `SceneDrawnFigureView`, its whole picture the figure's anchor (the
-    /// widget's tap target). The pool of ground shadow under it, where the picture lays one, is the rig's still's, as the backdrop
-    /// drawn alone lays it.
+    /// A drawn figure (`SceneDrawnFigure`) where the rig's still would stand: its moving picture where it has one and the figure
+    /// is drawn in full colour and unsketched (`drawnMotion`), its still otherwise (`drawnPicture`).
+    @ViewBuilder
     private func drawnStill(_ drawn: SceneDrawnFigure) -> some View {
+        let style = WatercolorFigureStyle(parameters: parameters)
+        if let motion = drawn.motion, silhouette == nil, !style.isSketch {
+            drawnMotion(motion, still: drawn, style: style)
+        } else {
+            drawnPicture(drawn)
+        }
+    }
+
+    /// A drawn figure's moving picture (`SceneDrawnFigure.Motion`, the prototype widget's loop) placed as its still would be: its
+    /// origin pixel on the rig figure's origin, lit as the rig's figure and at its opacity; the figure's anchor is the still's
+    /// picture, so the tap target does not change while it moves. Full colour and unsketched only (`drawnStill`).
+    private func drawnMotion(_ motion: SceneDrawnFigure.Motion, still: SceneDrawnFigure, style: WatercolorFigureStyle) -> some View {
+        let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position)
+        let box: CGRect = placement.rect(motion.figureRect)
+        let anchor: CGRect = placement.rect(still.figureRect)
+        let moving = motion.content(box.size)
+            .frame(width: box.width, height: box.height)
+            .colorMultiply(life.light.color)
+            .opacity(style.layerOpacity)
+            .position(x: box.midX, y: box.midY)
+        let target = Color.clear
+            .frame(width: anchor.width, height: anchor.height)
+            .sceneFigureAnchor()
+            .allowsHitTesting(false)
+            .position(x: anchor.midX, y: anchor.midY)
+        return ZStack(alignment: .topLeading) {
+            if life.ground != nil {
+                life.shadow(under: poseSource.pose(for: request(time: nil)), at: parameters.position, layout: layout, body: nil)
+            }
+            moving
+            target
+        }
+    }
+
+    /// A drawn still where the rig's still would stand: its origin pixel on the rig figure's origin (`FigurePlacement.scene` at u,
+    /// the reference's scale: only the child is drawn, so the body the environment names does not scale it), lit as the rig's
+    /// figure, inked and faded by `SceneDrawnFigureView`, its whole picture the figure's anchor (the widget's tap target). The pool
+    /// of ground shadow under it, where the picture lays one, is the rig's still's, as the backdrop drawn alone lays it.
+    private func drawnPicture(_ drawn: SceneDrawnFigure) -> some View {
         let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position)
         let box: CGRect = placement.rect(drawn.figureRect)
         let figure = SceneDrawnFigureView(

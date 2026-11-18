@@ -4,7 +4,9 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 17 November 2026. **The work branch** `claude/sleepy-meitner-fcf9up` is the one line carrying all the recent
+> Last updated: 18 November 2026 (the drawn-figure widget prototype walks on the Home Screen, a Veo 3.1 loop from the
+> illustrator's walking drawing: "The drawn figure on the Home Screen" below; not yet built on the Mac).
+> **The work branch** `claude/sleepy-meitner-fcf9up` is the one line carrying all the recent
 > work (Roger, 17 November 2026: a TestFlight build should have everything): since #6 its own action pruning (the figure's packs
 > by age, energy and recovery, the walking stops, the check-in's tell, `recovering`; lanes A to E) and, merged on 17 November,
 > all of `claude/product-v3` (the scene Home and the Notebook behind the Beta-only switch, the metric pages, the calm figure, the
@@ -155,14 +157,95 @@ To rerun on the Mac (a subset, `LONGROAD_UI_ONLY`): the five above, the tests th
 them (`ScreenshotTourTests/testTour` with `TEST_RUNNER_DV_SCREENSHOT_TOUR_ONLY` set to the `home-scene*`, `notebook*`,
 `detail-slope`, `detail-road` and `detail-bodyAge*` stops); scrubbing and scrolling from a chart want a finger on a phone too.
 
-## The drawn figure on the Home Screen: a widget prototype (17 November 2026, D-UI-21)
+## The drawn figure on the Home Screen: a widget prototype (17–18 November 2026, D-UI-21)
+
+**It moves (18 November 2026; not pushed).** Roger, after installing TestFlight 1826.2: "手机桌面上的widget完全不在动" and "不是放了一个
+解法在git里面钻了一下篓子吗" (the repository already holds a way to move a widget: the timer-font technique of
+`examples/widget-animation-mvp/`); then: an MVP that shows the motion is enough, the walk first, the stand only if it comes for
+free. So the walking drawing (the fine column's walk and run) plays a one-second loop of 30 frames on the Home Screen, plan A of
+the [widget animation plan](plans/2026-11-02-widget-animation-plan.md) (gate 0, the phone test, skipped at Roger's request for
+this prototype; noted there): a transparent square tile of the figure, 60 timer-glyph lanes each open for exactly 1/30 s of
+every two seconds (the MVP's `FigureOverlayAnimation`, `Widget/DrawnFigure/DrawnFigureLoopView.swift`), drawn exactly where the
+still is (SceneRendering's `SceneDrawnFigure.Motion`: its origin pixel on the rig figure's origin, as the still's; lit and at the
+figure's opacity; the tap target stays the still's picture), over the same live picture. It plays continuously while visible (no
+burst: Roger glances for about five seconds) with the timeline unchanged (iOS redraws timer text itself). The still is drawn
+instead (WidgetCore's `DrawnFigureMotion`, tested): any rendering mode but full colour (tinted and clear Home Screens, the Lock
+Screen, StandBy at night), StandBy (no container background), Always-On (`isLuminanceReduced`), Reduce Motion, a family other than
+small and medium, a sketched figure, every drawing without a loop (yawning, kneeling, seated; standing until a `stand` loop is
+baked: the code plays one when the frames include it), and whenever the loop's table or one of its fonts cannot be loaded (a
+fault in the log, category `drawn-figure`). Low Power Mode is not a fallback here: it would need the timeline.
+- **The bake, one command:** `tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --install`
+  (`tools/widget-bake/drawn_bake.py`): a folder
+  of transparent PNG frames and its `loops.json` (per loop: pixels per figure unit, origin pixel, 30 frames) become per loop 30
+  one-picture fonts (`LRDrawnWalk0-Regular` ... `LRDrawnWalk29-Regular`) of a square tile round the box the loop sweeps, scaled
+  to 2x of the 170 pt reference (0.1048 px per figure unit) by area averaging on premultiplied alpha in float (Lanczos rang round
+  the ink: 42 levels against the frame laid on the sky first), each font's line one em high (font_builder's line gap of 100 units
+  removed, so the picture fills its slot whatever the system does with a gap); the shutter `LRDrawnBlink-Regular`; the table
+  `drawn-loops.json`; and `Info-Prototype.plist`. Checks per loop: 30 frames on one canvas with alpha and nothing cut off at its
+  edge; the origin inside it, no frame's lowest paint sinking more than 1.3 pt below the ground line through it and the loop's
+  lowest paint within 0.8 pt above it (the rig bake's contact band), frames standing higher reported, not refused (a whole
+  drawing's pixels cannot tell a far foot drawn higher for depth from a float; the rig bake measures the shoe parts); the seam (the step from frame 29 to frame 0 at most 1.6 times the median step); a clear
+  tile border; the tile over a light and a dark sky against the frame laid on the sky first, then scaled (at most 2 levels); the
+  fonts re-opened (names, all 60 seconds pairs, every picture one of the loop's, the one-em line) and the shutter's 60 pairs;
+  the lanes played at 1 ms steps for two minutes on the loop's own fonts (`lanes.py`); fonts at most 1.0 MB, on screen at most
+  15 MB; a second bake byte-identical; the bake's tests (10 new, each check failing on an injected fault). About 10 seconds.
+- **The walk's frames** (`tools/widget-bake/drawn-frames/`, from the animation-loops lane, 18 November; its record `NOTES.md`
+  beside them, summed up in `Widget/DrawnFigure/PROVENANCE.md`): Veo 3.1 image-to-video from her walking child, seed 23, one gait
+  cycle (27 frames at 24 fps) resampled by optical flow to 30 frames, 348 x 599 px at 0.48 px a unit, origin [158, 590]; 120 steps
+  a minute played as one second. Baked (measured): a 134 px tile, 440 KB of fonts for the loop (plus 1.1 KB of shutter), 2.05 MiB
+  decoded (30 tiles), 3.14 MB on screen with the systemMedium backdrop at 2x; seam 4.1 levels against a median step of 4.8;
+  transparency at most 1 level; the lanes: no wrong millisecond, never zero or two lanes, 29.99 changes a second, all 30
+  pictures; a second bake byte-identical. **Look at on the phone:** 15 frames stand above the ground line (frames 9-19 by
+  1.2-1.5 pt: Veo draws the far foot planted higher for depth, as her own still draws hers; frames 20-22 up to 2.2 pt: no foot
+  on its plant level for two frames), and frame 16's passing foot is motion-blurred in Veo's own frames. `stand` is still being
+  made: the standing drawing stays a still.
+- **A stand-in** (`bake.sh --drawn standin`: the walking still slid a few pixels per frame) tries the pipeline without drawn
+  frames; its table marks it (`standIn`), the widget logs a notice, and the release harness fails an Internal or Beta build that
+  carries one. Used to build this before the frames came; none is installed.
+- **Fonts per configuration: `UIAppFonts`, from an Info.plist only Internal and Beta read.** project.yml points those two at
+  `Widget/DrawnFigure/Info-Prototype.plist` (Widget/Info.plist with the loops' fonts added, written by the bake's install), and
+  leaves the fonts and the table out of Release and Debug like the drawings (`LRDrawn*.ttf drawn-loops.json`). Not runtime
+  registration (`CTFontManagerRegisterFontsForURL`): a timer glyph is redrawn by the system outside the extension's process,
+  and only `UIAppFonts` is known to reach it (the MVP played on Roger's phone with it); a process-scoped registration might draw
+  the timer's digits. The widget checks each font by its PostScript name with CoreText before it plays.
+- **Release stays clean:** the release harness refuses `LRDrawn` (every loop font's name, and its file name in a UIAppFonts
+  entry) and any `drawn-loops.json` or `LRDrawn*` file in Release, and requires in Internal's and Beta's widget the table with a
+  walk loop, no stand-in, and every font it names, each registered in the widget's Info.plist; `BuildVariantGuardTests` (new
+  test) checks project.yml, the two Info.plists (the prototype's is the widget's plus exactly the table's fonts) and the
+  harness's lines; the new Swift is all under `#if LONGROAD_FREE` (the prototype's guard test counts `DrawnFigureLoopView`).
+  SceneRendering keeps 3.24.0 (a note under it: nothing outside the prototype sets a motion).
+- **To add the stand or new walk frames:** put them in `tools/widget-bake/drawn-frames/` (a `stand/` folder of 30 frames and its
+  entry in `loops.json`), run `tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --install`, record them in
+  `PROVENANCE.md`, commit the frames, the fonts, `drawn-loops.json` and `Info-Prototype.plist`, and update these numbers. No Swift
+  or project.yml change: the standing drawing plays `stand` as soon as the table has it.
+- **Checks (Linux, 18 November):** the bake of the walk passes every check, a second bake byte-identical (31 fonts and the
+  table), the bake's tests 23 passed and 6 skipped (the rig's negative controls, which need the rig's pose export; unchanged);
+  `app-typecheck/run-all.sh` clean but for the 6 known UITests errors (after its full run, the steps the last edits touched again:
+  SceneRendering and SceneRenderingTests, WidgetCore and WidgetCoreTests, App and Widget in Debug, Release, Internal and Beta, SIL
+  for the widget and the packages: 0 errors, 0 warnings, no slow type-check; the stub SDK gained `Font.custom(_:fixedSize:)`,
+  `isLuminanceReduced` and `layoutDirection`); `linux-check/run.sh --filter "WidgetCoreTests|VitalsCoreTests"` 277 passed
+  (VitalsCoreTests; WidgetCore builds only on the Mac); the new WidgetCore tests (`DrawnFigureLoopsTests`, 6) run on Linux in a
+  scratch package with SceneEngine (passed, 0 warnings); `strings.py check` clean; `bash -n` and shellcheck clean on the harness
+  (bake.sh keeps its one old SC2086 note); the harness's loop check played on hand-made app folders (Internal and Beta complete:
+  pass; a font missing, an unregistered font, no table, no walk, a stand-in: each fails; Release with a loop font or the table:
+  fails, without: passes). Two existing guards caught the new code and now list it with its reason: `BuildVariantGuardTests`
+  (the files that read `LONGROAD_FREE`) and `DynamicTypeSourceGuardTests` (a picture font is set with `fixedSize:`: the
+  glyph is a picture its tile's size, not a letter, so it must not follow Dynamic Type; one file, every `.custom(` there fixed
+  and hidden from VoiceOver).
+- **Owed on the Mac:** `xcodegen generate`; the four configurations with zero warnings; WidgetCoreTests (`DrawnFigureLoopsTests`)
+  and SceneRenderingTests (`SceneDrawnFigureTests`' two new tests: the moving picture drawn in colour at the still's place, the
+  still in one ink and in a sketch); the release harness (Release clean; Internal and Beta carry the table, the 31 fonts and
+  their UIAppFonts); the simulator: the prototype widget on the Home Screen moves, the tile sits where the still sits (no jump
+  when the rendering mode changes), no digits, no double figure, no blink at the wrap. **On Roger's phone** (an Internal or Beta
+  TestFlight build): the same, small and medium, for a minute and after unlocking; tinted and clear Home Screens, StandBy and
+  Reduce Motion show the still; whether the far foot standing higher reads as depth or as floating; battery over a day.
 
 **What it is.** A second Home Screen widget, "Longroad — drawn figure (prototype)" ("Longroad 手绘小人（原型）"), small and
 medium: the Hillside Walker's picture (same snapshot, timeline, caption and focus button) with the figure as one of six
 drawings of the child instead of the rig's figure (D-UI-21; Roger allowed AI-made frames for the figure on 16 November): five
 AI-made in the illustrator's watercolour manner, and the walking one, which is **her own hand-painted original, not generated**
 (its colour brought to the others' brighter, more vivid colour at Roger's request, 17 November).
-A widget cannot animate, so the drawing is a still chosen by the figure's state
+The drawing is a still chosen by the figure's state (the walking one moves since 18 November, above)
 (WidgetCore's `DrawnFigureDrawing`; revised on 17 November after the idle-action research: hands on knees reads as having just
 exercised, a tired body keeps its head up and yawns, every still must read as a one-colour silhouette): seated for resting and
 reading (leaning back on one hand, knees up with a gap), yawning with the hand loosely before the mouth, elbow out, when the band
