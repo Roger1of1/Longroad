@@ -589,7 +589,14 @@ const liftCurve = (u, peak) => { if (peak === undefined || peak === 0.5) return 
 // the walk's), airReach (below, `airEase`; 0 the walk's), followThrough (below; 1 the walk's) and armLead (below; 0 the walk's).
 // `running` plays RUN_SETS[state.run], `walking` WALK_SETS[state.walk].
 const RUN_SETS = CHAR ? Object.fromEntries(Object.entries(WALKS.runs || {}).map(([k, W]) => [k, scaleWalk(W)])) : (WALKS.runs || {});
-const GAIT_DEFAULTS = { liftPeak: 0.5, cadenceGain: 1, leanSlope: 0.3, strideSlope: 0, armOffset: 0, airReach: 0, followThrough: 1, armLead: 0 };
+const GAIT_DEFAULTS = { liftPeak: 0.5, cadenceGain: 1, leanSlope: 0.3, strideSlope: 0, armOffset: 0, airReach: 0, followThrough: 1, armLead: 0,
+  leanHip: SPLIT[0], wristDrop: 0 };
+// leanHip and wristDrop (two more keys only a run may have, 18 November 2026, Roger: "目前跑步姿势完全不自然要改"; clips/TUNING-LOG.md;
+// no run set uses them until he picks one): leanHip is the pelvis's share of the lean (SPLIT[0], 0.35, the walk's; the chest takes
+// what the pelvis and the chest share less it, the neck its own), so a run can lean its whole trunk from the hip instead of bending
+// the coat at the waist (with the walk's split a larger lean tips the chest and leaves the coat's hem where it was); wristDrop is
+// degrees the hand hangs below the forearm's line (0 the walk's), a relaxed runner's hand instead of her open hand pointing ahead
+// along a level forearm. A set without them (every walk set, and every run until one adopts them) takes the arithmetic as it was.
 // followThrough (a run's seventh key; 1 the walk's): the share of the arm's swing speed the forearm's and wrist's follow-through and
 // the arm's bow read. The run's arm swings twice as fast as the walk's, which would hold them at their limits half the time and
 // kink where they reach them.
@@ -810,7 +817,7 @@ function solve(posture, dt, still) {
   const J = {};
   const kLean = B.k * SPINE_MAX;
   // seed: the hip's own velocity (the scarf's first live step starts from it, so a fresh walk or run starts with its trail)
-  let extraLean = 0, headDown = 0, legs, ikSoft = 0.965, follow = 1, seed = { x: 0, y: 0 };
+  let extraLean = 0, headDown = 0, legs, ikSoft = 0.965, follow = 1, seed = { x: 0, y: 0 }, split = SPLIT, wristDrop = 0;
   if (posture === 'walking' || posture === 'running') {
     const run = posture === 'running';
     // the walk parameter set (walk-variants.json; scaled to a character's legs), or the run's; while the gait changes, the mix
@@ -843,6 +850,9 @@ function solve(posture, dt, still) {
     legs = [fA, fB];
     ikSoft = W.ikSoft;
     if (W.followThrough !== undefined) follow = W.followThrough;
+    // leanHip and wristDrop (GAIT_DEFAULTS): only a set that has them, and then only away from the walk's own values
+    if (W.leanHip !== undefined && W.leanHip !== SPLIT[0]) split = [W.leanHip, SPLIT[0] + SPLIT[1] - W.leanHip, SPLIT[2]];
+    if (W.wristDrop) wristDrop = W.wristDrop;
     extraLean = W.lean + th * (W.leanSlope ?? 0.3) + W.leanSway * Math.sin(4 * Math.PI * phase);
     const v3 = state.arms === 'v3';   // Round 4 (Roger): the round-3 arm change is withdrawn; the round-2 swing is the default (a walk option)
     // The arms' gait (armGait, above): while a change of gait to or from a run is under way, the arms' targets read the change a
@@ -880,7 +890,7 @@ function solve(posture, dt, still) {
   }
   J.phase = phase;
   const total = kLean + extraLean + ART_LEAN;
-  let lean1 = total * SPLIT[0], lean2 = lean1 + total * SPLIT[1], lean3 = lean2 + total * SPLIT[2];
+  let lean1 = total * split[0], lean2 = lean1 + total * split[1], lean3 = lean2 + total * split[2];
   if (REST_LEAN) { lean1 += REST_LEAN[0]; lean2 += REST_LEAN[0] + REST_LEAN[1]; lean3 += REST_LEAN[0] + REST_LEAN[1] + REST_LEAN[2]; }
   J.spineMid = add(J.hip, up(lean1, PELVIS));
   J.neck = add(J.spineMid, up(lean2 + 0.6 * breath, CHEST));
@@ -928,7 +938,7 @@ function solve(posture, dt, still) {
     const wrist = add(elbow, down(a0 + el, A.FARM));
     // Round 5: while swinging, the whole arm bows back into an arc (air drag) and springs back at the end of the swing
     const bow = state.secondary && !still ? spring(S.bow[i], clamp(-av * 0.0006, -0.065, 0.065), 0.06, dt) : 0;
-    return { shoulder, elbow, wrist, hand: add(wrist, down(a0 + el + 6 + wl, HAND)), bow };
+    return { shoulder, elbow, wrist, hand: add(wrist, down(wristDrop ? a0 + el + 6 + wl - wristDrop : a0 + el + 6 + wl, HAND)), bow };
   });
   if (!B.cane || posture === 'running') J.cane = null;
   // A held prop: version 1's pose, or planted (holds.plant) where the walk's phase or the stand's root puts its tip; in the run it

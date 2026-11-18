@@ -20,6 +20,47 @@ Each entry:
 - Media: the compare GIF and the contact sheet
 ```
 
+## 2026-11-18 · the run (`walk-variants.json` `runs.run`, a gait, not a clip) · "目前跑步姿势完全不自然要改"
+
+- Status: three candidates made, none adopted (`chosenRun` and the Swift port unchanged). Roger said it after watching TestFlight
+  1826.2 on his phone, without saying what was wrong.
+- Read as: the whole running posture, on the child first (the reference figure on a child day), then the grown-up and the older man
+  must not get worse. Diagnosed from the app's own drawing (the app probe built in a scratch folder with the run read from a file,
+  byte-identical to the stock probe for the current run; `render_figure_walk.py --zoom`, `render_figure_home.py`), 30 fps, frame by
+  frame, against how a person and a child jog.
+- Before (young body, Steady, 5°; `run_metrics.js`): no visible lean (trunk 5–7°, the coat 6–8° behind her drawing, as upright as
+  the walk's); the legs working in front of a low hip (thigh −12…+62°, knee 37° at strike, 54° at mid-stance, 30° at toe-off, never
+  under 24°; the ankle lands 115 px ahead of the hip): a high-kneed prance; a 3.2 % bounce, so the flight hardly shows; her open
+  hand pointing ahead along a level forearm at the front of the swing. No technical fault: foot slide 0.25 px, no joint bent
+  backwards, the far leg drawn, the seam 0 px, the arms against the legs. `lean` alone cannot tilt the coat (the walk's split bends
+  it at the waist) and no key turns the hand, so lab/rig.js gained two run-only keys, `leanHip` and `wristDrop` (README, "The
+  run", "Candidates after Roger's look"), inert for every set that lacks them (`test_player.js`: the walk's and the run's
+  fingerprints unchanged).
+- Variants (`docs/specs/ui-mocks/run/run-variants.json`, whole run sets): the legs from a grid search against human jogging with the
+  bounce's shape held, then the matrix's corners; the trunk, arms and hands by eye.
+  - `A` 自然慢跑 (natural jog): the same 171 steps a minute; the trunk tilted from the hip (`lean` 12, `leanHip` 0.8), the foot landing
+    closer under the hip and the push-off leg extending behind (thigh −16…+52°, knee 27/50/22/99°), a 4.7 % bounce, the hand hanging
+    20° below the forearm.
+  - `B` 更有劲 (more drive): A quicker and longer (182 steps a minute, 3.2 m/s), leaning more (`lean` 15), a little more arm.
+  - `C` 孩子气一点 (more childlike): A in quick short steps (194 steps a minute), bouncier (5.2 %), more upright (`lean` 9), a looser
+    hand (25°).
+- Checks: `run_metrics.js` (the table in README "The run"), `test_run.js`'s checks as if each were adopted (A: all but the trunk-lean
+  bound the redesign moves, a duty of 0.327 against 0.33 in one case and the arms' opposition on the lab's oldest body row, −0.59
+  against −0.6), `motion.js smooth`'s run scenes (toe tips as now and sub-visible knee pops at 354 px/s; no arm, no C1 break), the
+  30 fps frame steps through walk ↔ run (A's arms 82 against the steady gaits' 71 px, within 1.2 times). A scratch Swift port of the
+  two keys matched the lab's run fixture for A within 0.00001 px, so the films show what the measures describe.
+- Judgement: A fixes what reads wrong without changing the beat Roger has seen: it leans into the run, lands under itself, pushes
+  off behind and bounces; the grown-up looks more like a runner, and the older man leans 3° more than now (B 6°, more stooped,
+  which Roger rejects; C less). B reads as hurrying; C as a small child scampering, more than the reference figure's proportions
+  suggest. Recommendation: A. Still not right in all three: the knee bends 50° at mid-stance (people 40–45°), the swinging foot
+  reaches 64 px past where it lands before it comes back (the swing curve's own, not a key), and the open hand is still her open
+  hand (a loose fist needs her art).
+- Roger: not yet.
+- Media (`docs/specs/ui-mocks/run/`): `run-compare-flat.gif` (the steady run, the child, level ground, 2 × 2: 原来, A, B, C);
+  `run-compare-flat.mp4` and `run-compare-uphill.mp4` (a child day on Home: walking 1.5 s, running 4.2 s, walking 2 s, so both changes
+  of gait show; level ground and 11°); `run-bodies.mp4` (the grown-up and the older man, now against A, 5°); `run-sheet-flat.png`,
+  `run-sheet-uphill.png` (one cycle per row, every 1/15 s) and `run-sheet-bodies.png` (both bodies, all four runs).
+
 ## 2026-11-17 · the merge of `claude/product-v3` into the work branch · no clip re-keyed; the pruning's picks over product v3's body
 
 - Status: on the work branch (Roger, 17 November 2026: one line for a TestFlight build with everything). No clip file changed in
