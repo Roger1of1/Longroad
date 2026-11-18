@@ -70,6 +70,15 @@ preference.
   plus any approved official replay commands, and read the result commits from GitHub. That session only runs the
   commands and pushes the script's own result commits: no code edits, one round at a time. When the Mac is not connected
   (the terminal closed, the Mac asleep), give Roger the command as before. The first such round ran on `421da007`.
+- **The build cache lives on Roger's T7 (18 November 2026).** The Mac mini's disk is nearly full (about 11 GB free after the
+  move), so the rounds' DerivedData and logs are inside a disk image at the top level of the Samsung T7 ("T7 Shield", exFAT,
+  which also holds Roger's own files: never erase, move or touch them): `Longroad 编译缓存 (Longroad build cache).sparsebundle`
+  (HFS+, 300 GB maximum, volume "Longroad Build"), with `Longroad 编译缓存 说明.txt` beside it saying what it is. Roger's
+  words: "资料不丢，放在明显的地方以后也找得到就行". Every round and archive must use it, or the cache is rebuilt on the Mac
+  and fills the disk: mount it if needed (`hdiutil attach "/Volumes/T7 Shield/Longroad 编译缓存 (Longroad build cache).sparsebundle"`),
+  then prefix the commands with `LONGROAD_DERIVED_DATA="/Volumes/Longroad Build/DerivedData-LongroadCloseOut"
+  LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs"` (`tools/testflight-upload.sh` reads only the log root,
+  `tools/widget-sim-check.sh` only the DerivedData). An APFS image would not mount on the exFAT drive; HFS+ signs code fine.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since
