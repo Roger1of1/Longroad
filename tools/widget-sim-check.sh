@@ -137,6 +137,16 @@ if [ "${ERASE}" = 1 ]; then
 fi
 xcrun simctl boot "${UDID}" >/dev/null 2>&1 || true
 xcrun simctl bootstatus "${UDID}" -b >>"${LOG}" 2>&1 || die "the simulator did not boot"
+# SpringBoard in English: an erased simulator takes the Mac's language (on Roger's Mac, Chinese: "编辑", "完成"), and the UI
+# test looks for SpringBoard's English labels. Set the device's language and reboot it once when it is not English yet.
+if [ "$(xcrun simctl spawn "${UDID}" defaults read -g AppleLanguages 2>/dev/null | tr -d ' \n()"' | cut -d, -f1)" != "en" ]; then
+  xcrun simctl spawn "${UDID}" defaults write -g AppleLanguages -array en
+  xcrun simctl spawn "${UDID}" defaults write -g AppleLocale -string en_US
+  xcrun simctl shutdown "${UDID}" >/dev/null 2>&1 || true
+  xcrun simctl boot "${UDID}" >/dev/null 2>&1 || true
+  xcrun simctl bootstatus "${UDID}" -b >>"${LOG}" 2>&1 || die "the simulator did not boot again in English"
+  say "set the simulator's language to English (SpringBoard's labels)"
+fi
 open -a Simulator --args -CurrentDeviceUDID "${UDID}" >/dev/null 2>&1 || true
 xcrun simctl status_bar "${UDID}" override --time "9:41" --batteryState charged --batteryLevel 100 \
   --cellularBars 4 --wifiBars 3 >/dev/null 2>&1 || say "  (the status bar could not be pinned: its clock may count as a change)"

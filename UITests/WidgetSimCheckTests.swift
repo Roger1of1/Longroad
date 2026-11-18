@@ -159,11 +159,20 @@ final class WidgetSimCheckTests: XCTestCase {
         }
         snap("gallery-search")
         let resultTypes: [XCUIElement.ElementType] = [.cell, .button, .staticText, .other, .any]
-        guard let result = find(springboard, labels: ["Longroad"], types: resultTypes, excluding: .searchField, below: search.frame.maxY)
-        else {
-            throw stop("the gallery's search found no Longroad", springboard)
+        if let result = find(springboard, labels: ["Longroad"], types: resultTypes, excluding: .searchField, below: search.frame.maxY) {
+            tap(result, in: springboard)
+        } else {
+            // iOS 26.2's gallery draws its search results outside SpringBoard's accessibility tree (only the search field and the
+            // keyboard are seen), so tap the first result row by its place: about 57 points under the search field, on the left
+            // third where its name is (the 18 November 2026 run's step screenshot `widget_sim_05_gallery-search`).
+            let row = Seen(
+                type: .other,
+                frame: CGRect(x: springboard.frame.width * 0.3 - 1, y: search.frame.maxY + 56, width: 2, height: 2),
+                label: "the first search result (by its place)"
+            )
+            log("no Longroad in SpringBoard's tree: tapping the first result row at \(describe(row.frame))")
+            tap(row, in: springboard)
         }
-        tap(result, in: springboard)
         Thread.sleep(forTimeInterval: 1.5)
         snap("gallery-longroad")
         log("opened Longroad's widgets")
@@ -219,29 +228,40 @@ final class WidgetSimCheckTests: XCTestCase {
         let screen: CGRect = springboard.frame
         let elements: [Seen] = seen(springboard)
         var boxes: [CGRect] = []
-        var words: [Seen] = []
+        // iOS 26.2 reports the elements inside a widget in the widget's own coordinates ((0, 0) at its corner), so the words
+        // are tied to the widget icon (a large .icon in SpringBoard's tree) that comes before them, depth first, and the
+        // rectangle is the smallest on-screen box inside that icon (its picture, without the name under it).
+        var icon: CGRect?
+        var words: [(seen: Seen, icon: CGRect?)] = []
         for element in elements {
             let frame: CGRect = element.frame
+            if element.type == .icon, frame.width >= 100, frame.height >= 100 { icon = frame }
             if frame.width >= 100, frame.height >= 100, frame.width < screen.width * 0.95 {
                 boxes.append(frame)
                 log("ELEMENT \(element.type.rawValue) \(describe(frame)) \(element.label.prefix(80))")
             }
             if element.label.contains("▶") || element.label.contains("■") {
-                words.append(element)
+                words.append((element, icon))
                 log("WORDS \(describe(frame)) \(element.label.prefix(120))")
             }
         }
         for widget in Self.widgets {
             let isTest: Bool = widget.tag == "motion-test"
-            let match: Seen? = words.first { ($0.label.contains("TEST") || $0.label.contains("motion test")) == isTest }
+            let match = words.first { ($0.seen.label.contains("TEST") || $0.seen.label.contains("motion test")) == isTest }
             guard let match else {
                 log("RECT \(widget.tag) unknown")
                 continue
             }
-            let centre = CGPoint(x: match.frame.midX, y: match.frame.midY)
-            let around: [CGRect] = boxes.filter { $0.contains(centre) }
-            let smallest: CGRect? = around.min { $0.width * $0.height < $1.width * $1.height }
-            log("RECT \(widget.tag) \(describe(smallest ?? match.frame))")
+            let rect: CGRect
+            if let home = match.icon {
+                let inside: [CGRect] = boxes.filter { $0 != home && home.contains($0) }
+                rect = inside.min { $0.width * $0.height < $1.width * $1.height } ?? home
+            } else {
+                let centre = CGPoint(x: match.seen.frame.midX, y: match.seen.frame.midY)
+                let around: [CGRect] = boxes.filter { $0.contains(centre) }
+                rect = around.min { $0.width * $0.height < $1.width * $1.height } ?? match.seen.frame
+            }
+            log("RECT \(widget.tag) \(describe(rect))")
         }
     }
 
@@ -288,7 +308,8 @@ final class WidgetSimCheckTests: XCTestCase {
                 continue
             }
             for label in labels {
-                if let match = ofType.first(where: { $0.label == label }) { return match }
+                // Trimmed: iOS 26.2 labels the gallery's button " Add Widget", a space where its "+" glyph is.
+                if let match = ofType.first(where: { $0.label.trimmingCharacters(in: .whitespaces) == label }) { return match }
             }
         }
         return nil
