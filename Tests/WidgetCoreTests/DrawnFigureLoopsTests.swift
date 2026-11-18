@@ -24,8 +24,15 @@ struct DrawnFigureLoopsTests {
             .seatedYawn: "LRDrawnSeatedYawn", .knees: "LRDrawnKnees",
         ]
         for name in DrawnFigureLoopName.allCases {
-            #expect(name.fontFamily == families[name], "\(name)")
+            #expect(Self.fontFamily(name) == families[name], "\(name)")
         }
+    }
+
+    /// The font family tools/widget-bake/drawn_bake.py gives a loop's frames: `LRDrawn` and the loop's name with its first letter
+    /// in capitals (`LRDrawnWalk`, `LRDrawnStandYawn`); frame `n` is `<family><n>-Regular`. Here, not in WidgetCore: the prefix is
+    /// a Release harness needle, and WidgetCore is built into Release.
+    static func fontFamily(_ name: DrawnFigureLoopName) -> String {
+        "LRDrawn" + name.rawValue.prefix(1).uppercased() + name.rawValue.dropFirst()
     }
 
     @Test("the loop plays in every Home Screen style (full colour, tinted and clear), small or medium, in StandBy, under Low Power and over a sketch; only Reduce Motion, Always-On and another family keep the still, asked before the drawing")
@@ -126,7 +133,7 @@ struct DrawnFigureLoopsTests {
         // Since the night of 18 November 2026 every drawing has its frames (tools/widget-bake/drawn-frames/).
         for name in DrawnFigureLoopName.allCases {
             let loop = try #require(table.loop(name), "no usable \(name) loop")
-            #expect(loop.fonts == (0..<30).map { "\(name.fontFamily)\($0)-Regular" }, "\(name)")
+            #expect(loop.fonts == (0..<30).map { "\(Self.fontFamily(name))\($0)-Regular" }, "\(name)")
             #expect(loop.files == loop.fonts.map { $0 + ".ttf" }, "\(name)")
             #expect(loop.standIn == nil, "\(name) is a stand-in")
             let origin = try #require(loop.origin)

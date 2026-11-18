@@ -27,7 +27,15 @@
 
 Roger, after TestFlight 1953.2 (`48a269cf`, the walk and stand loops; the Mac's harness had found the 61 fonts registered in the
 Beta widget): "widget还是没动，这个问题注意。今晚就负责解决让widget实时动起来而且和app同步的问题。mvp就行不需要过多动作，只要让widget动起来我看到效果".
-He was asleep; nobody could ask what his screen showed. Internal and Beta builds only, as before; not pushed.
+He was asleep; nobody could ask what his screen showed. Internal and Beta builds only, as before.
+
+**The Mac, the same night (`e7f15495`, `4eba5ea1`, `abcc5434`):** `tools/widget-sim-check.sh` got through iOS 26.2's SpringBoard
+after a fix to the test, and both widgets move on the simulator's Home Screen: the motion test showed 20 distinct pictures in
+three seconds, the drawn prototype 17 (evidence in `docs/ui-screenshots/widget-sim-fda82c0e/`). The close-out was red on one
+release-harness finding: `LRDrawn`, the loop fonts' prefix and a Release-only needle, was in the Release widget's binary, from
+WidgetCore's `DrawnFigureLoopName.fontFamily` (WidgetCore is built into every configuration; Release ships no font). Fixed by
+spelling no font name in WidgetCore at all: the widget only ever read the names from `drawn-loops.json`, and the bake's naming
+is now checked in `DrawnFigureLoopsTests` alone.
 
 **Most likely cause: the gating, not the technique.** In 1953.2 only two of the six drawings had a loop (walking: the walk,
 standing: the stand), and the still was drawn whenever the Home Screen was not full colour. In the evening with the phone in

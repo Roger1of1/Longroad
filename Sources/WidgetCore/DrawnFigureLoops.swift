@@ -25,11 +25,9 @@ public enum DrawnFigureLoopName: String, Sendable, CaseIterable, Hashable {
     /// Hands on the knees, catching breath, for the kneeling-over drawing (recovering).
     case knees
 
-    /// The font family of the loop's frames, as tools/widget-bake/drawn_bake.py names them: `LRDrawn` and the name with its
-    /// first letter in capitals (`LRDrawnWalk`, `LRDrawnStandYawn`); frame `n` is `<family><n>-Regular`.
-    public var fontFamily: String {
-        "LRDrawn" + rawValue.prefix(1).uppercased() + rawValue.dropFirst()
-    }
+    // The fonts' names come only from the table (`Loop.fonts`): WidgetCore is built into every configuration, and the loop
+    // fonts' prefix is a Release harness needle (tools/check-release-harness.sh), so no font name is spelled out here. The
+    // tests check the bake's naming (DrawnFigureLoopsTests).
 }
 
 extension DrawnFigureDrawing {
