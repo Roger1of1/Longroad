@@ -4,9 +4,11 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: the night of 18 November 2026 (TestFlight 1953.2's drawn widget stood still on Roger's phone: it now says why on
-> its bottom edge, moves in every Home Screen style with a loop for each of its six drawings, has an ungated motion test beside
-> it, and a simulator check the Mac can run unattended: "The drawn widget did not move" below; not yet built on the Mac).
+> Last updated: 18 November 2026 (TestFlight 1962.2 on Roger's phone: the motion test moves but is blurry, the prototype is
+> black; the loops are now baked at 3x and drawn pixel for pixel, and the prototype draws a light picture while its loop plays,
+> with a breadcrumb in the App Group: "The prototype's black box" and "The motion test moves but is blurry" below; not yet built
+> on the Mac. Before that, the same night: the drawn widget says why on its bottom edge, moves in every Home Screen style with a loop
+> for each of its six drawings, has an ungated motion test beside it, and a simulator check the Mac can run unattended).
 > **The work branch** `claude/sleepy-meitner-fcf9up` is the one line carrying all the recent
 > work (Roger, 17 November 2026: a TestFlight build should have everything): since #6 its own action pruning (the figure's packs
 > by age, energy and recovery, the walking stops, the check-in's tell, `recovering`; lanes A to E) and, merged on 17 November,
@@ -22,6 +24,132 @@
 > it at `a8348c23`, its targeted re-run still to come). **`main`** is at `515231d2` (#6, 14 November); everything since waits for that round and Roger. **TestFlight:**
 > 1780.2 (12 November) in beta testing. Each step's detail is in the sections below, newest first. Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## The prototype's black box: a light picture while its loop plays, and a breadcrumb (18 November 2026)
+
+**The evidence (from Roger's phone, collected by the main session):** no crash report and no jetsam of `LongroadWidget`; the
+extension's footprint 17-26 MB, peaking near 26 MB; the phone's live log cannot be read on the Mac. The motion test (a plain sky
+and the loop) moves on the same phone. So the working reading is that the painted scene and the 60-lane loop together fail to
+render or archive (too heavy or too complex for WidgetKit's renderer), not the technique, the fonts or a crash.
+
+**The change (Internal and Beta only; not yet built on the Mac):**
+1. **A light picture while the loop plays** (`DrawnFigureLightScene` in `Widget/DrawnFigure/DrawnFigureWidget.swift`, drawing
+   SceneRendering's new `SceneDrawnLightView`): the sky as a plain gradient in the picture's sky colours (`PlaceholderPalette` in
+   the entry's light, the tokens the watercolour sky is tinted with; the paper where the sky is blank or in one ink), the ground
+   line with the hill's colour under it (dashed in a sketch), the drawing's loop at the still's place and scale (the 3x tile
+   pixel for pixel on the 170 pt reference, its corner on whole device pixels), and the diagnostic line. Backdrop and figure are
+   two views, the figure `.widgetAccentable()`, as `LayeredSceneView` lays the scene. Not drawn there: the watercolour art, the
+   weather piece, the pool of shadow, the figure's light (`.colorMultiply`), a sketch's fade, the caption, the focus button and the
+   age-line button (the whole widget opens the app). The painted scene stays wherever the still is drawn (Reduce Motion,
+   Always-On, a loop the bundle cannot play), and a still that cannot be read still draws the rig's figure there. The drawing →
+   loop mapping, the provider and its entries are unchanged, so the drawing follows the app's snapshot as before.
+   SceneRendering keeps 3.24.0 (only the prototype draws the new view; a note under the version says so).
+2. **A breadcrumb** (`DrawnFigureBreadcrumb`): whenever either drawn-figure widget draws an entry, it writes to the App Group's
+   defaults (`group.com.longroad.app`, the suite the widget already reads), under `widget.drawnFigure.prototype` and
+   `widget.drawnFigure.motionTest`, a dictionary: `line` (the diagnostic line as shown), `picture` (`light`, `painted` or `test`),
+   `family`, `entryDate` and `drawnAt` (seconds since 1970). Internal and Beta only (compiled under `LONGROAD_FREE`;
+   `BuildVariantGuardTests` now also holds `DrawnFigureLightScene`, `DrawnFigureBreadcrumb` and the key prefix inside the flag).
+   Nothing reads it yet: the run report (Settings > Data) is built in AppCore under its privacy rules (no times finer than a day,
+   its own tests), so adding it there is a separate change. Delete All Data clears it with the App Group's defaults; the backup
+   leaves it out (listed in `AppStateBackup`'s notes).
+
+**Weight, light against the motion test and the old prototype (estimates from the code, not measured; at 3x, per entry drawn):**
+
+| | Views drawn | Painted art decoded | Offscreen passes | Loop tiles decoded |
+| --- | --- | --- | --- | --- |
+| Motion test (moves on his phone) | 183 small, 187 medium: 180 lane texts (60 pictures, 120 shutter masks), a sky gradient, a ground rectangle, the line (medium: 4 probe views) | none | none outside the lanes' masks | walk 4.49 MiB |
+| Light prototype | 185: 180 lane texts, a sky gradient, two ground paths, the line | none | none outside the lanes' masks | 1.65-4.81 MiB (the drawing's loop) |
+| Old prototype (black) | about 200-215: the 180 lane texts plus the painted scene's 12-25 views (sky wash, hill, the lines' Canvas, the weather piece, the shadow's Canvas, the figure's anchor) and the caption, focus button and age-line button | 3.4-6.3 MiB (sky wash 1.68, hill 1.22, sun or cloud 0.42-0.49; the night washes too at twilight and night) | 3-8: the night masks, the glow's multiply, the weather piece's groups, the figure's `.colorMultiply` over the 180 lanes; each up to the widget's size (1.0 MiB small, 2.1 MiB medium) | 0.77-2.21 MiB at 2x |
+
+So the light picture is the motion test's tree with one more path and the drawing's own loop: about 3-7 MiB (tiles, plus the
+gradient and the ground if rasterized at the widget's size) where the old one carried roughly 8-25 MiB more for its art,
+canvases and offscreen passes, which fits the measured 17-26 MB footprint. The timeline is unchanged (up to 48 entries, the motion
+test's one): if WidgetKit renders entries ahead, each now costs about what the motion test's one does.
+
+**What Roger will see:** where the loop plays, the prototype shows a plain sky, a ground line and the moving child (no caption, no
+button), with the line at the bottom; where it shows a still, the painted scene as before. If the light picture still shows a
+black box, the breadcrumb says what the widget last drew (an Internal build or the next lane can read it from the App Group), and
+the next suspects are the timeline's 48 entries and the full scene under the still.
+
+**Checks (Linux, private check directories; this change and the 3x one below together):** `app-typecheck/run-all.sh`: 41 of 42
+units clean (App and Widget in Debug, Release, Internal and Beta, SIL included; SceneRendering with the new view and
+SceneRenderingTests with its new test; WidgetCore and WidgetCoreTests; VitalsCoreTests), `LongroadUITests` the 6 known Linux gaps
+and nothing else, no slow type-check (58 logs); `linux-check/run.sh --filter "WidgetCoreTests|VitalsCoreTests"` 277 tests passed
+(`BuildVariantGuardTests`, 13, with the new names among them; no slow type-check); `strings.py check` clean (no copy changed).
+Mac only, not run: SceneRenderingTests' new light-picture test (the loop's origin pixel on the rig figure's origin in a render,
+the backdrop filling the canvas), the widget's build and the release harness, and the widget on a Home Screen.
+
+## The motion test moves but is blurry; the prototype is black: the loops at 3x, drawn pixel for pixel (18 November 2026)
+
+**Roger, 18 November, on TestFlight 1962.2 (`8ed0438a`):** the motion test moves on his phone but is blurry ("mvp能动但是清晰度感觉差
+（模糊）"); the prototype is black. So the timer-font technique works on his iPhone 17 Pro's Home Screen with the fonts in
+UIAppFonts, and what is left is sharpness (here) and the black prototype (not explained yet: evidence is being collected from his
+phone; the prototype's scene path is left as it is in this change).
+
+**Cause of the blur (from the code, by arithmetic):** the loops were baked at 2x of the 170 pt reference (0.1048 px a figure unit;
+the walk's tile 134 px, 67 pt), and his screen is 3x. The motion test stretched the tile to 0.7 of the widget's height
+(`min(size.height * 0.7, size.width * 0.9)`, about 110-119 pt): 134 tile pixels over 330-357 device pixels, 2.5-2.7 device pixels
+a tile pixel. The prototype draws it at the still's scale, 67 pt on the 170 pt reference: 1.5. (His Display Zoom stretches the
+whole screen a little more, the system's own text too.)
+
+**The fix (not yet built on the Mac):**
+1. **The loops baked at 3x** (`tools/widget-bake/drawn_bake.py`, `SCALE`, now the default; 0.1572 px a figure unit, from frames
+   that hold 0.48): at the still's scale one tile pixel is one device pixel of a 3x screen. The same frames, the same area
+   averaging on premultiplied alpha, the same checks, the same 181 font names, both Info-Prototype.plists unchanged (same files);
+   `drawn-loops.json` keeps its format and version 1 (its `scale` was always written; WidgetCore now reads it).
+2. **Never stretched:** WidgetCore's `DrawnFigureTile` (tested): a tile's natural side is `edgePx / scale` points, it is drawn at
+   that or less (`edge(edgePx:scale:fitting:)`), `devicePixelsPerTilePixel` says how sharp, `snapped(_:displayScale:)` puts a
+   point on whole device pixels; `DrawnFigureLoops.Loop` reads `scale` (`naturalEdge`, `edge(fitting:)`; a loop without a
+   positive scale is unusable).
+3. **The motion test** draws the walk at its natural side, 66 pt, centred (left of the probes in the medium size), its corner on
+   whole device pixels: the child stands 61-64 pt tall, as the prototype's does on the 170 pt reference, about two fifths of a
+   small widget's height. Smaller than before (it filled 0.7 of the height), and sharp. The medium size's shutter probe is 24 pt.
+4. **The prototype** keeps its placement: the tile at the still's scale, 66 pt on the 170 pt reference (pixel for pixel), less on
+   a smaller widget (0.93 of it at 158 pt: scaled down, never stretched); its loop view's side is clamped to the natural side, which
+   changes nothing on any iPhone widget. Its corner is where the still's would be, not snapped to the pixel grid (the still's is
+   not either): up to half a device pixel of softening is left there while the black screen is open.
+
+**Sizes and memory, 2x to 3x (measured; every check passing, two full bakes byte-identical):**
+
+| Loop | Tile (px) | Fonts | Decoded (30 tiles) | On screen with the systemMedium backdrop |
+| --- | --- | --- | --- | --- |
+| walk | 134 → 198 (66 pt) | 440 → 810 KB | 2.05 → 4.49 MiB | 3.14 → 6.93 MB |
+| stand | 138 → 204 | 414 → 779 KB | 2.18 → 4.76 MiB | 3.28 → 7.22 MB |
+| standYawn | 139 → 205 | 481 → 917 KB | 2.21 → 4.81 MiB | 3.31 → 7.27 MB |
+| seated | 111 → 164 | 510 → 985 KB | 1.41 → 3.08 MiB | 2.47 → 5.46 MB |
+| seatedYawn | 110 → 162 | 565 → 1,090 KB | 1.38 → 3.00 MiB | 2.44 → 5.38 MB |
+| knees | 82 → 120 | 394 → 743 KB | 0.77 → 1.65 MiB | 1.80 → 3.96 MB |
+
+All six loops' fonts: 2.81 → 5.33 MB, in the widget and once more in the Internal and Beta app (10.7 MB in all). One drawing is
+shown at a time, so at most one loop is decoded: 4.81 MiB at most (the 2 November research estimated 4.4-4.9 MiB for a 3x walk).
+"On screen" adds the systemMedium backdrop at 3x (1092 x 510 px, 2.23 MB) against spec 11.6's 15 MB target; the widget
+extension's limit is about 30 MB. **Font cap:** the seated yawn's 1.09 MB is over the rig bake's 1.0 MB walk-tile cap, which was
+set over its flat-coloured 3x walks (0.74-0.76 MB); the drawn frames' watercolour grain compresses less. The drawn loops now have
+their own cap, 1.5 MB a loop (`FONT_BYTES_CAP`): about the October MVP's 510 px watercolour loop (1.43 MB in 30 fonts of up to 48
+KB; the drawn loops' fonts are at most 37 KB each). It is a cap on the bundle's size; memory is the on-screen check's.
+
+**Risk for the black prototype (said plainly):** 3x adds 0.9-2.6 MiB of decoded pictures for the loop on screen (2.4-2.6 MiB
+for the walk and the two stands: its 30 tiles at 3x instead of 2x), wherever the system decodes them; the lanes' own layers are
+sized in points, so they do not grow (the motion test's shrink to about a third of their area). If the prototype is black because something runs out of memory, 3x makes that a
+little worse, not better. Candidates seen in the code, none confirmed: (1) the prototype is the scene (its watercolour art, the
+shadow pool) plus the 180 timer views in one widget, under one `.colorMultiply` (the figure's light) and, in a sketch, a mask and
+an opacity over all of them, where the motion test has the 180 views alone; (2) its timeline is the scene provider's, up to 48
+entries (`SceneConstants.Scene.Timeline.maxEntries`), each with the scene and 180 timer views, where the motion test's has one
+entry: if WidgetKit renders entries ahead, the prototype's extension does many times the motion test's work; (3) the Hillside
+Walker, the same provider and scene with the rig's figure, is the control: if it shows on his phone, the difference is the loop.
+A one-entry prototype, or one without the `.colorMultiply`, in an Internal build would tell (1) and (2) apart.
+
+**What Roger will see (the next Internal or Beta build):** the motion test's child smaller (about two fifths of the small widget's
+height) and as sharp as the drawn still; the prototype's moving child as sharp as its still, where it shows at all.
+
+**Checks (Linux, private check directories):** the bake of the six loops at 3x passes every check (frames, ground, seam,
+border, transparency at most 1 level on light and dark skies, fonts, the lanes at 1 ms steps for two minutes: no wrong
+millisecond, never zero or two lanes, 29.99 changes a second, all 30 pictures; budget) and two full `bake.sh --drawn` runs are
+byte-identical (181 fonts and the table, each run's own second bake too); the bake's tests 33 run, 27 passed, 6 skipped (the
+rig's negative controls); the WidgetCore loop, diagnostic and copy tests (`DrawnFigureLoopsTests` with the new tile test,
+`DrawnFigureDiagnosticTests`, the copy catalogue) 14 passed in a scratch package with SceneEngine and VitalsCore, 0 warnings;
+`strings.py check` clean. `app-typecheck/run-all.sh` and `linux-check/run.sh` ran on the tree with the light picture as well
+(the section above), which carries this change: clean.
 
 ## The drawn widget did not move: it says why, moves everywhere, and has a motion test (the night of 18 November 2026)
 
@@ -75,7 +203,7 @@ the process that draws the timers. The work below tells the three apart on his p
    `NOTES-loops2.md`, `Widget/DrawnFigure/PROVENANCE.md`): one second each, out and back from the still with cosine easing, the
    feet and seat pinned, frame 0 the shipped still exactly; mostly the scarf moves, the yawns breathe. Baked and installed with
    every check passing (seams 0.05-0.12 levels against median steps 0.27-0.71); the walk's and the stand's fonts are byte-identical
-   to the ones shipped. **Memory:** tiles of 134, 138, 139, 111, 110 and 82 px; fonts 440, 414, 481, 510, 565 and 394 KB, 181
+   to the ones shipped. **Memory (at 2x; at 3x since the section above):** tiles of 134, 138, 139, 111, 110 and 82 px; fonts 440, 414, 481, 510, 565 and 394 KB, 181
    fonts and 2.81 MB in all (in the widget, and once more in the app for Internal and Beta); decoded 2.05, 2.18, 2.21, 1.41,
    1.38 and 0.77 MiB, on screen with the systemMedium backdrop at most 3.31 MB against spec 11.6's 15 MB. One drawing is shown at a
    time, so one loop is decoded at a time. A loop missing from the table keeps that drawing's still, and the line says so.
@@ -310,7 +438,7 @@ fault in the log, category `drawn-figure`). Low Power Mode is not a fallback her
   (`tools/widget-bake/drawn_bake.py`): a folder
   of transparent PNG frames and its `loops.json` (per loop: pixels per figure unit, origin pixel, 30 frames) become per loop 30
   one-picture fonts (`LRDrawnWalk0-Regular` ... `LRDrawnWalk29-Regular`) of a square tile round the box the loop sweeps, scaled
-  to 2x of the 170 pt reference (0.1048 px per figure unit) by area averaging on premultiplied alpha in float (Lanczos rang round
+  to 2x of the 170 pt reference (0.1048 px per figure unit; 3x since 18 November 2026, the section at the top) by area averaging on premultiplied alpha in float (Lanczos rang round
   the ink: 42 levels against the frame laid on the sky first), each font's line one em high (font_builder's line gap of 100 units
   removed, so the picture fills its slot whatever the system does with a gap); the shutter `LRDrawnBlink-Regular`; the table
   `drawn-loops.json`; and `Info-Prototype.plist`. Checks per loop: 30 frames on one canvas with alpha and nothing cut off at its

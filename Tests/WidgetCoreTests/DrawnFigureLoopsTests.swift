@@ -138,8 +138,17 @@ struct DrawnFigureLoopsTests {
             #expect(loop.standIn == nil, "\(name) is a stand-in")
             let origin = try #require(loop.origin)
             #expect(origin.x > 0 && origin.x < Double(loop.edgePx) && origin.y > 0 && origin.y < Double(loop.edgePx), "\(name): \(origin)")
-            // The still's scale in the widget at 2x of the 170 pt reference: 170 x 0.30 x 1.2 pt over 1168 figure units, twice.
-            #expect(abs(loop.pxPerUnit - 2 * 170 * 0.30 * 1.2 / 1168) < 1e-5, "\(name): \(loop.pxPerUnit)")
+            // Baked at 3x (Roger, 18 November 2026: the 2x loops were blurry on his 3x phone): the still's scale in the widget, 170 x
+            // 0.30 x 1.2 pt over 1168 figure units, three times.
+            #expect(loop.scale == DrawnFigureTile.bakedScale, "\(name): \(loop.scale)x")
+            #expect(abs(loop.pxPerUnit - 3 * 170 * 0.30 * 1.2 / 1168) < 1e-5, "\(name): \(loop.pxPerUnit)")
+            // The prototype draws the tile at the still's scale (`SceneDrawnFigure.Motion`: edgePx / pxPerUnit figure units at the
+            // layout's points per unit): on the 170 pt reference its natural side, pixel for pixel on a 3x screen; on a smaller
+            // widget (every other iPhone's) less, scaled down, never stretched.
+            let placed: Double = Double(loop.edgePx) / loop.pxPerUnit * Self.referencePointsPerUnit
+            #expect(abs(placed - loop.naturalEdge) < 1e-3, "\(name): \(placed) pt against \(loop.naturalEdge)")
+            #expect(abs(DrawnFigureTile.devicePixelsPerTilePixel(edge: placed, edgePx: loop.edgePx, displayScale: 3) - 1) < 1e-4, "\(name)")
+            #expect(loop.edge(fitting: placed) == min(placed, loop.naturalEdge), "\(name)")
             // One loop plays at a time (one drawing is shown): each one's decoded tiles stay well inside the widget's memory.
             #expect(loop.edgePx * loop.edgePx * 4 * loop.frames < 6_000_000, "\(name): decoded \(loop.edgePx) px tiles")
             for file in loop.files {
@@ -151,7 +160,44 @@ struct DrawnFigureLoopsTests {
         #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(table.blinkFile).path), "\(table.blinkFile)")
     }
 
-    @Test("a loop or a table that cannot be played is refused: too few fonts, no scale, no origin, no tile; another format, a later version, another frame rate")
+    @Test("a tile is drawn at most at its natural side, edgePx / scale points (one tile pixel on one device pixel of a 3x screen), never stretched, its corner on the pixel grid")
+    func tileOnScreen() {
+        typealias Tile = DrawnFigureTile
+        #expect(Tile.bakedScale == 3)
+        // The 3x walk (198 px): 66 pt, pixel for pixel on a 3x screen, scaled down on a 2x one.
+        #expect(Tile.naturalEdge(edgePx: 198, scale: 3) == 66)
+        #expect(Tile.devicePixelsPerTilePixel(edge: 66, edgePx: 198, displayScale: 3) == 1)
+        #expect(Tile.devicePixelsPerTilePixel(edge: 66, edgePx: 198, displayScale: 2) < 1)
+        // What Roger saw (TestFlight 1962.2): the motion test stretched the 2x walk (134 px) to 0.7 of a 170 pt widget, 2.7 device
+        // pixels a tile pixel; the prototype drew it at the still's scale (67 pt), 1.5.
+        let stretched: Double = Tile.devicePixelsPerTilePixel(edge: 0.7 * 170, edgePx: 134, displayScale: 3)
+        #expect(stretched > 2.6 && stretched < 2.7, "\(stretched)")
+        #expect(abs(Tile.devicePixelsPerTilePixel(edge: Tile.naturalEdge(edgePx: 134, scale: 2), edgePx: 134, displayScale: 3) - 1.5) < 1e-9)
+        // Never stretched: more room keeps the natural side, less room takes less, none takes nothing.
+        for room in [66.0, 119, 170, 1000, .infinity] {
+            #expect(Tile.edge(edgePx: 198, scale: 3, fitting: room) == 66, "\(room)")
+        }
+        #expect(Tile.edge(edgePx: 198, scale: 3, fitting: 50) == 50)
+        for room in [0.0, -5, .nan] {
+            #expect(Tile.edge(edgePx: 198, scale: 3, fitting: room) == 0, "\(room)")
+        }
+        #expect(Tile.naturalEdge(edgePx: 0, scale: 3) == 0)
+        #expect(Tile.naturalEdge(edgePx: 198, scale: 0) == 0)
+        #expect(Tile.devicePixelsPerTilePixel(edge: 66, edgePx: 0, displayScale: 3) == 0)
+        // On the pixel grid: the nearest whole device pixel.
+        #expect(abs(Tile.snapped(51.5, displayScale: 3) * 3 - 155) < 1e-9)
+        #expect(Tile.snapped(52, displayScale: 3) == 52)
+        #expect(Tile.snapped(10.2, displayScale: 2) == 10)
+        #expect(Tile.snapped(10.3, displayScale: 2) == 10.5)
+        #expect(Tile.snapped(10.3, displayScale: 0) == 10.3)
+        let loop = Self.loop()
+        #expect(loop.scale == 3)
+        #expect(loop.naturalEdge == Double(loop.edgePx) / 3)
+        #expect(loop.edge(fitting: 500) == loop.naturalEdge)
+        #expect(loop.edge(fitting: 40) == 40)
+    }
+
+    @Test("a loop or a table that cannot be played is refused: too few fonts, no scale, no origin, no tile, no bake scale; another format, a later version, another frame rate")
     func unusable() {
         let good = Self.loop()
         #expect(good.isUsable)
@@ -164,6 +210,7 @@ struct DrawnFigureLoopsTests {
             .init(pxPerUnit: good.pxPerUnit, originPx: [59], edgePx: 131, frames: 30, fonts: good.fonts, files: good.files),
             .init(pxPerUnit: good.pxPerUnit, originPx: [59, .infinity], edgePx: 131, frames: 30, fonts: good.fonts, files: good.files),
             .init(pxPerUnit: good.pxPerUnit, originPx: good.originPx, edgePx: 0, frames: 30, fonts: good.fonts, files: good.files),
+            .init(pxPerUnit: good.pxPerUnit, originPx: good.originPx, edgePx: 131, scale: 0, frames: 30, fonts: good.fonts, files: good.files),
         ]
         for loop in bad {
             #expect(!loop.isUsable, "\(loop)")
@@ -189,10 +236,14 @@ struct DrawnFigureLoopsTests {
     private static let root: URL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
+    /// Points per figure unit on the 170 pt reference, where the drawn still stands: the layout's figure 170 x 0.30 x 1.2 pt tall
+    /// over FigurePartArt's 1168 units (SceneRendering's `FigurePlacement.scene`).
+    private static let referencePointsPerUnit: Double = 170 * 0.30 * 1.2 / 1168
+
     private static func loop() -> DrawnFigureLoops.Loop {
         let fonts: [String] = (0..<30).map { "LRDrawnWalk\($0)-Regular" }
         return DrawnFigureLoops.Loop(
-            pxPerUnit: 0.104795, originPx: [59.1, 127.4], edgePx: 131, frames: 30, fonts: fonts, files: fonts.map { $0 + ".ttf" }
+            pxPerUnit: 0.157192, originPx: [94.1, 191.6], edgePx: 198, frames: 30, fonts: fonts, files: fonts.map { $0 + ".ttf" }
         )
     }
 

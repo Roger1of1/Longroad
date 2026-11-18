@@ -164,6 +164,54 @@ struct SceneDrawnFigureTests {
         }
     }
 
+    @Test(
+        "the light picture (18 November 2026: the painted scene and the loop together drew a black box on Roger's phone): its loop's origin pixel lands where the rig figure's origin lands, its corner on whole device pixels, in colour; its backdrop fills the canvas with no figure",
+        arguments: [SceneCanvas.systemSmall, .systemMedium]
+    )
+    func lightPictureDrawsTheLoopAtTheStillsPlace(canvas: SceneCanvas) throws {
+        let motion: SceneDrawnFigure.Motion = try #require(try Self.moving().motion)
+        let size: CGSize = canvas.referenceSize
+        let parameters: SceneParameters = Self.parameters()
+        let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier)
+        let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position)
+        // The arithmetic: the still's placement, moved by at most half a device pixel onto the pixel grid, its size kept.
+        let placed: CGRect = placement.rect(motion.figureRect)
+        for displayScale in [2.0, 3.0] {
+            let box: CGRect = SceneDrawnLightView.box(
+                motion: motion, layout: layout, position: parameters.position, displayScale: displayScale
+            )
+            #expect(box.size == placed.size, "\(canvas) at \(displayScale)x")
+            for (moved, was) in [(box.minX, placed.minX), (box.minY, placed.minY)] {
+                let pixels: Double = Double(moved) * displayScale
+                #expect(abs(pixels - pixels.rounded()) < 1e-6, "\(canvas) at \(displayScale)x: \(moved) is not on the grid")
+                #expect(abs(Double(moved - was)) <= 0.5 / displayScale + 1e-9, "\(canvas) at \(displayScale)x: moved \(moved - was)")
+            }
+        }
+        #expect(SceneDrawnLightView.box(motion: motion, layout: layout, position: parameters.position, displayScale: 0) == placed)
+        // The render: the figure layer alone draws the loop (the moving test picture's green mark, twice as wide as high) with its
+        // origin pixel on the rig figure's origin.
+        let figure = SceneDrawnLightView(parameters: parameters, context: .widget(canvas, layers: .figure), motion: motion)
+            .frame(width: size.width, height: size.height)
+        let figureRenderer = ImageRenderer(content: figure)
+        figureRenderer.scale = Self.scale
+        let figureImage: CGImage = try #require(figureRenderer.cgImage)
+        let expected: CGPoint = placement.origin
+        let mark: CGPoint = try #require(Self.alphaCentroid(of: figureImage), "\(canvas): nothing drawn")
+        #expect(isApproximatelyEqual(mark, expected, tolerance: 0.75), "\(canvas): \(mark) vs \(expected)")
+        #expect(Self.mostlyGreen(figureImage) == true, "\(canvas): the loop is drawn as it is, in colour")
+        let aspect: Double = try #require(Self.alphaAspect(of: figureImage), "\(canvas): nothing drawn")
+        #expect(aspect > 1.5 && aspect < 2.5, "\(canvas): the mark drawn is \(aspect) times as wide as high")
+        // The backdrop alone: the sky and the ground over the whole canvas, nothing green.
+        let backdrop = SceneDrawnLightView(parameters: parameters, context: .widget(canvas, layers: .backdrop), motion: motion)
+            .frame(width: size.width, height: size.height)
+        let backdropRenderer = ImageRenderer(content: backdrop)
+        backdropRenderer.scale = Self.scale
+        let backdropImage: CGImage = try #require(backdropRenderer.cgImage)
+        let filled: Double = try #require(Self.alphaAspect(of: backdropImage), "\(canvas): no backdrop")
+        #expect(abs(filled - Double(size.width / size.height)) < 0.02, "\(canvas): the backdrop covers \(filled), not the canvas")
+        #expect(Self.mostlyGreen(backdropImage) == false, "\(canvas): the backdrop draws a figure")
+    }
+
     @Test("a moving picture with no size, no scale or an origin that is not a number is refused; it lies in figure space as a still of its size")
     func motionRefusesWhatCannotBePlaced() {
         let content: @MainActor @Sendable (CGSize) -> AnyView = { _ in AnyView(Color.clear) }

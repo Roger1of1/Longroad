@@ -191,7 +191,8 @@ struct BuildVariantGuardTests {
     func drawnFigurePrototypeIsBetaOnly() throws {
         let tokens: [String] = [
             "DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype", "DrawnFigureLoopView", "MotionTestWidget",
-            "MotionTestView", "motion-test", "DrawnFigureDiagnosticLine", "DrawnFigureShutterProbe",
+            "MotionTestView", "motion-test", "DrawnFigureDiagnosticLine", "DrawnFigureShutterProbe", "DrawnFigureLightScene",
+            "DrawnFigureBreadcrumb", "widget.drawnFigure.",
         ]
         var readers: Set<String> = []
         for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"]) {

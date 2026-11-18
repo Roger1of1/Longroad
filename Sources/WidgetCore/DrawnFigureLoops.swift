@@ -46,9 +46,9 @@ extension DrawnFigureDrawing {
 }
 
 /// The loops' table, `drawn-loops.json` in the widget's bundle (written by tools/widget-bake/drawn_bake.py): for each loop its 30
-/// fonts (one transparent square tile each, `edgePx` on a side), its pixels per figure unit and the tile's pixel at figure space's
-/// origin (placed as the drawn stills are: `SceneDrawnFigure`), and the shutter font every lane masks with. Unknown fields are
-/// ignored, so the bake can add to it.
+/// fonts (one transparent square tile each, `edgePx` on a side, baked at `scale` pixels a point), its pixels per figure unit and
+/// the tile's pixel at figure space's origin (placed as the drawn stills are: `SceneDrawnFigure`), and the shutter font every lane
+/// masks with. Unknown fields are ignored, so the bake can add to it.
 public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
     public static let format = "longroad-drawn-loops"
     public static let version = 1
@@ -58,6 +58,9 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         /// `[x, y]`, from the tile's top-left corner.
         public let originPx: [Double]
         public let edgePx: Int
+        /// Tile pixels per point of the 170 pt reference (3 since 18 November 2026; the bake has always written it): the tile is
+        /// sharpest drawn `edgePx / scale` points on a side (`naturalEdge`, `DrawnFigureTile`).
+        public let scale: Int
         public let frames: Int
         /// The PostScript names, frame 0 first.
         public let fonts: [String]
@@ -67,11 +70,13 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         public let standIn: String?
 
         public init(
-            pxPerUnit: Double, originPx: [Double], edgePx: Int, frames: Int, fonts: [String], files: [String], standIn: String? = nil
+            pxPerUnit: Double, originPx: [Double], edgePx: Int, scale: Int = DrawnFigureTile.bakedScale, frames: Int, fonts: [String],
+            files: [String], standIn: String? = nil
         ) {
             self.pxPerUnit = pxPerUnit
             self.originPx = originPx
             self.edgePx = edgePx
+            self.scale = scale
             self.frames = frames
             self.fonts = fonts
             self.files = files
@@ -84,10 +89,23 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
             return (originPx[0], originPx[1])
         }
 
-        /// Whether the loop can be played: one second of 30 frames, a font for each, a positive finite scale, a tile and an origin.
+        /// Whether the loop can be played: one second of 30 frames, a font for each, a positive finite scale, a tile baked at a
+        /// positive scale and an origin.
         public var isUsable: Bool {
             let complete: Bool = frames == DrawnFigureLanes.framesPerSecond && fonts.count == frames && files.count == frames
-            return complete && !fonts.contains("") && pxPerUnit.isFinite && pxPerUnit > 0 && edgePx > 0 && origin != nil
+            let tile: Bool = edgePx > 0 && scale > 0
+            return complete && !fonts.contains("") && pxPerUnit.isFinite && pxPerUnit > 0 && tile && origin != nil
+        }
+
+        /// The tile's side (points) at which one tile pixel lies on one device pixel of a `scale`x screen: the most it is ever
+        /// drawn at (`DrawnFigureTile`).
+        public var naturalEdge: Double {
+            DrawnFigureTile.naturalEdge(edgePx: edgePx, scale: scale)
+        }
+
+        /// The side to draw the tile at where `available` points are free: never more than `naturalEdge`.
+        public func edge(fitting available: Double) -> Double {
+            DrawnFigureTile.edge(edgePx: edgePx, scale: scale, fitting: available)
         }
 
         /// The font lane `lane` of the 60 draws: frame `lane` mod 30.
@@ -148,6 +166,45 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         guard loop(name) != nil else { return .notInTable }
         let missing: Int = fontNames(name).filter { !isRegistered($0) }.count
         return missing == 0 ? .ready : .fontsMissing(missing)
+    }
+}
+
+/// A loop's square tile on screen (18 November 2026; Roger, after TestFlight 1962.2: the motion test moved on his iPhone 17 Pro, a
+/// 3x screen, "但是清晰度感觉差（模糊）"). The bake lays `scale` tile pixels on a point of the 170 pt reference (3 since that night;
+/// tools/widget-bake/drawn_bake.py), so a tile drawn `edgePx / scale` points on a side puts one tile pixel on one device pixel of a
+/// 3x screen. Drawn larger, the renderer stretches its pixels and the figure goes soft: the motion test drew the 2x walk tile (134
+/// px) about 119 pt on a side, 2.7 device pixels a tile pixel, and the prototype at the still's scale 1.5. So a tile is never drawn
+/// larger than its natural side, only smaller where there is less room (`edge(edgePx:scale:fitting:)`), and the motion test puts
+/// its corner on the pixel grid (`snapped(_:displayScale:)`). Pure arithmetic, tested anywhere.
+public enum DrawnFigureTile {
+    /// The scale the loops are baked at: tile pixels per point, a 3x screen's (drawn_bake.py's `SCALE`).
+    public static let bakedScale = 3
+
+    /// The natural side (points): `edgePx` tile pixels at `scale` a point. Zero for an empty tile or a scale that is not positive.
+    public static func naturalEdge(edgePx: Int, scale: Int) -> Double {
+        guard edgePx > 0, scale > 0 else { return 0 }
+        return Double(edgePx) / Double(scale)
+    }
+
+    /// The side to draw the tile at where `available` points are free: the natural side, or less where less is free; never more,
+    /// so the tile is never stretched. Zero when nothing is free.
+    public static func edge(edgePx: Int, scale: Int, fitting available: Double) -> Double {
+        guard !available.isNaN, available > 0 else { return 0 }
+        return min(naturalEdge(edgePx: edgePx, scale: scale), available)
+    }
+
+    /// Device pixels each tile pixel covers when the tile is drawn `edge` points on a side on a screen of `displayScale` pixels a
+    /// point: 1 is pixel for pixel, less is scaled down (still sharp), more is stretched (soft). Zero for an empty tile.
+    public static func devicePixelsPerTilePixel(edge: Double, edgePx: Int, displayScale: Double) -> Double {
+        guard edgePx > 0 else { return 0 }
+        return edge * displayScale / Double(edgePx)
+    }
+
+    /// `points` on the screen's pixel grid: the nearest whole device pixel at `displayScale` pixels a point (unchanged for a scale
+    /// that is not positive), so a tile drawn at its natural side lays its pixels on the screen's rather than between them.
+    public static func snapped(_ points: Double, displayScale: Double) -> Double {
+        guard displayScale.isFinite, displayScale > 0, points.isFinite else { return points }
+        return (points * displayScale).rounded() / displayScale
     }
 }
 

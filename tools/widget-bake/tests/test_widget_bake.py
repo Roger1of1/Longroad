@@ -209,7 +209,7 @@ class DrawnLoops(unittest.TestCase):
         cls.entry = cls.loops["walk"]
         from PIL import Image
         cls.frames = [Image.open(p).convert("RGBA") for p in cls.entry["paths"]]
-        cls.geometry = db.tile_geometry(cls.frames, cls.entry["pxPerUnit"], 2)
+        cls.geometry = db.tile_geometry(cls.frames, cls.entry["pxPerUnit"], db.SCALE)
         cls.tiles = [db.resample(f, cls.geometry) for f in cls.frames]
 
     @classmethod
@@ -217,13 +217,18 @@ class DrawnLoops(unittest.TestCase):
         shutil.rmtree(cls.scratch, ignore_errors=True)
 
     def test_the_stand_in_bakes_and_says_it_is_one(self):
-        bank = db.bake_loop("walk", self.entry, 2, self.scratch / "run", False)
+        bank = db.bake_loop("walk", self.entry, db.SCALE, self.scratch / "run", False)
         self.assertTrue(bank["ok"], {k: v for k, v in bank["checks"].items() if not v["ok"]})
         self.assertIn("STAND-IN", bank["standIn"])
         self.assertEqual(bank["fonts"], [f"LRDrawnWalk{i}-Regular" for i in range(30)])
         self.assertEqual(bank["files"], [f"LRDrawnWalk{i}-Regular.ttf" for i in range(30)])
-        # The still's scale in the widget at 2x of the 170 pt reference: 170 x 0.30 x 1.2 pt over 1168 units, twice.
-        self.assertAlmostEqual(bank["pxPerUnit"], 2 * 170 * 0.30 * 1.2 / 1168, places=6)
+        # The still's scale in the widget at 3x of the 170 pt reference (a 3x screen's: one tile pixel a device pixel; Roger,
+        # 18 November 2026, the 2x loops were blurry on his phone): 170 x 0.30 x 1.2 pt over 1168 units, three times.
+        self.assertEqual(db.SCALE, 3)
+        self.assertEqual(bank["scale"], 3)
+        self.assertAlmostEqual(bank["pxPerUnit"], 3 * 170 * 0.30 * 1.2 / 1168, places=6)
+        # The tile's side is whole tile pixels at 3 a point: drawn edgePx / 3 points, it is one tile pixel a device pixel.
+        self.assertEqual(bank["edgePx"], self.geometry["edge"])
         self.assertTrue(db.table_entry(bank)["standIn"])
         blink = db.pack_blink(self.scratch / "run" / "Fonts")
         self.assertTrue(db.check_blink(self.scratch / "run" / "Fonts", blink)["ok"])
@@ -286,10 +291,12 @@ class DrawnLoops(unittest.TestCase):
         self.assertEqual(db.check_em_line(folder, fonts), [])
 
     def test_a_bank_over_budget(self):
-        entry = {"scale": 2, "edgePx": 131, "frames": 30, "fontBytes": 480_000}
-        self.assertTrue(db.check_budget(entry)["ok"])
-        self.assertFalse(db.check_budget(dict(entry, fontBytes=1_200_000))["ok"])
-        self.assertFalse(db.check_budget(dict(entry, edgePx=360))["ok"])     # 30 x 360 px squares: 15.6 MB with the backdrop
+        entry = {"scale": 3, "edgePx": 205, "frames": 30, "fontBytes": 1_090_000}     # the largest 3x loop (18 November 2026)
+        result = db.check_budget(entry)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["backdropBytes"], 1092 * 510 * 4)                    # systemMedium at 3x
+        self.assertFalse(db.check_budget(dict(entry, fontBytes=1_600_000))["ok"])
+        self.assertFalse(db.check_budget(dict(entry, edgePx=340))["ok"])     # 30 x 340 px squares: 13.9 MB, 16.1 MB with the backdrop
 
     def test_the_prototype_info_plist_is_the_widgets_plus_the_fonts(self):
         import plistlib
@@ -306,7 +313,7 @@ class DrawnLoops(unittest.TestCase):
         self.assertEqual(db.LOOPS, ("walk", "stand", "standYawn", "seated", "seatedYawn", "knees"))
         self.assertEqual([db.family(n) for n in db.LOOPS], ["LRDrawnWalk", "LRDrawnStand", "LRDrawnStandYawn", "LRDrawnSeated",
                                                              "LRDrawnSeatedYawn", "LRDrawnKnees"])
-        bank = db.bake_loop("seatedYawn", self.entry, 2, self.scratch / "names-run", True)
+        bank = db.bake_loop("seatedYawn", self.entry, db.SCALE, self.scratch / "names-run", True)
         self.assertEqual(bank["fonts"], [f"LRDrawnSeatedYawn{i}-Regular" for i in range(30)])
         self.assertEqual(bank["files"], [f"LRDrawnSeatedYawn{i}-Regular.ttf" for i in range(30)])
 

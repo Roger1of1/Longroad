@@ -413,6 +413,12 @@ import SwiftUI
 /// the moving picture is drawn there too, inked and faded as the still, `SceneDrawnMotionView`); the figure's anchor stays the
 /// still's picture. Only the Internal and Beta builds' prototype widget sets one (its timer-font loop); without it nothing is
 /// drawn differently (`release-poses`: all cases as before), so the version is not bumped, as for the drawn still.
+///
+/// 3.24.0 also (18 November 2026; Roger, TestFlight 1962.2: the prototype was a black box on his phone while its motion test, a
+/// plain sky and the loop alone, moved): `SceneDrawnLightView`, a light picture for a moving drawn figure (a plain sky gradient
+/// in the picture's sky colours, the ground line, the loop at the still's place with its corner on the pixel grid; no painted
+/// art, no blend or fade over the figure), which the prototype draws instead of the watercolour picture while its loop plays.
+/// Only the prototype draws it; every other picture is drawn as before, so the version is not bumped.
 public enum SceneRendering {
     public static let version = "3.24.0"
 }
