@@ -34,6 +34,13 @@
 动"; "有时候打开widget会闪烁". For tonight: "注重人物动作能在widget完整显示出来 … 背景都不是很重要 … 确保我醒来能看到一个至少有两个动作
 变化，不卡能动的widget".
 
+**Verified on the Mac the same night:** the close-out at `7da97d3e` is green (`b63d512e`: 5,338 tests, 0 warnings in all four
+configurations, the harness clean); both widgets change action on the simulator's Home Screen (`docs/ui-screenshots/widget-sim-a2e2ec9f/`);
+and `tools/widget-sim-check/timed_check.py` (`895d570d`: screenshots one after another with the clock around each, the motion
+test's figure compared with the phase sequence A must be at) agreed on 81 of 81 judged screenshots, VERDICT IN ORDER, its sheet
+sorted by phase reading walk → stop → arms overhead → walk (`docs/ui-screenshots/widget-sim-b63d512e/`). The Beta build 1.0.0
+(1975.2) was archived and left open in the Organizer for Roger to upload. Not yet seen on his phone.
+
 **What changed (lane `lane-widget-seq`, not pushed):**
 
 1. **Multi-second sequences in the timer-font engine** (`tools/widget-bake/lanes.py`, "exclusive sequence"; WidgetCore's
