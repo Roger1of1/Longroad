@@ -139,3 +139,21 @@ memory is the on-screen check's.
 A loop can also be a **stand-in** (`drawn_bake.py standin`: the walking still slid a few pixels per frame, to try the pipeline
 before drawn frames exist); `drawn-loops.json` then marks it (`standIn`) and the release harness fails an Internal or Beta build
 that carries it. None is installed.
+
+## The sequences (19 November 2026): `drawn-loops.json`'s `sequences` and their fonts
+
+The figure changes what it does, not only how it steps (Roger, after TestFlight 1970.2: "没有动作变化"): two multi-second
+sequences at 12 frames a second, each played by 24 lanes of one font each, `LRDrawnWalkStopStretch0-Regular.ttf` ...
+`LRDrawnWalkStopStretch23-Regular.ttf` and `LRDrawnTiredYawn0-Regular.ttf` ... `LRDrawnTiredYawn23-Regular.ttf` (lane i's font
+holds the frames 24 m + i, each picture its frame's ink on the sequence's W x H tile at 3x; `tools/widget-bake/drawn_bake.py`,
+`lanes.py`), baked by `tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences
+tools/widget-bake/drawn-sequences --install`.
+
+| Sequence | Frames | Made by |
+| --- | --- | --- |
+| walkStopStretch (A: the fine walk and stand, the motion test), 10 s | `tools/widget-bake/drawn-sequences/walkStopStretch/frame-000.png` ... `frame-119.png` (399 x 741 px, 0.48 px a unit, origin pixel [162, 729]); its record `sequences.json` and `walkStopStretch/build.json` beside them | AI (Veo 3.1 image-to-video clips from the illustrator's walking drawing and the delivered walk, joined by the sequence lane), 19 November 2026: frames 0-19 the delivered walk's clip; 20-52 a slowing last step to standing (stop-v2); 53-89 both arms up overhead, a hold (shortened) and down (stretch-v1); 90-119 starting to walk again (start-v1, one gait cycle skipped), its last frame the walk clip's frame 13, so frame 0 follows |
+| tiredYawn (B: the tired yawns, standing and seated), 6 s | `tools/widget-bake/drawn-sequences/tiredYawn/frame-000.png` ... `frame-071.png` (341 x 625 px, 0.48 px a unit, origin pixel [164, 615]); its record in the same `sequences.json` | AI (Veo 3.1), 19 November 2026: frames 0-50 a standing yawn (yawn-v2: hand up to the mouth, head back, eyes shut, mouth wide, held, hand down); 51-71 the stand loop's clip (stand-v2) swaying out and back, cross-faded into the yawn's first frame (the seam). A standing yawn: the seated yawn drawing plays it too in this MVP |
+
+Before the drawn frames, the bake could cut a sequence together from the loops (`drawn_bake.py assemble`, `bake.sh --sequences
+assembled`: real drawn frames, hard cuts), marked `assembledFromLoops` in the table and "(from loops)" on the widget's line; the
+release harness lets it pass (drawn frames), unlike a `standIn`. None is installed.

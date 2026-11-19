@@ -102,7 +102,13 @@ struct DrawnFigureLoopsTests {
         let entry = Date(timeIntervalSince1970: 1_795_000_000.4)
         let reference = DrawnFigureLanes.reference(for: entry)
         #expect(reference.timeIntervalSince1970.truncatingRemainder(dividingBy: 60) == 0)
-        #expect(entry.timeIntervalSince(reference) >= 60 && entry.timeIntervalSince(reference) < 120)
+        // The hour's start less a minute (19 November 2026: every entry and reload of the hour draws the same timers).
+        #expect((reference.timeIntervalSince1970 + 60).truncatingRemainder(dividingBy: 3_600) == 0)
+        #expect(entry.timeIntervalSince(reference) >= 60 && entry.timeIntervalSince(reference) < 3_660)
+        let later = entry.addingTimeInterval(1_500)
+        if (later.timeIntervalSince1970 / 3_600).rounded(.down) == (entry.timeIntervalSince1970 / 3_600).rounded(.down) {
+            #expect(DrawnFigureLanes.reference(for: later) == reference, "an entry later in the hour moved the timers")
+        }
         for lane in 0..<DrawnFigureLanes.count {
             let dates = DrawnFigureLanes.dates(lane: lane, reference: reference)
             for date in [dates.picture, dates.opens, dates.closes] {
@@ -231,7 +237,165 @@ struct DrawnFigureLoopsTests {
         }
     }
 
+    // MARK: - Sequences (19 November 2026)
+
+    @Test("the fine walk and stand play sequence A, the tired yawns sequence B, the seat and the knees their loops; a sequence the bundle cannot play leaves the loop; the motion test plays A, else the walk")
+    func sequenceByDrawing() {
+        typealias Motion = DrawnFigureMotion
+        let expected: [DrawnFigureDrawing: DrawnFigureSequenceName?] = [
+            .walking: .walkStopStretch, .standing: .walkStopStretch, .standingYawn: .tiredYawn, .seatedYawn: .tiredYawn,
+            .seated: nil, .knees: nil,
+        ]
+        for drawing in DrawnFigureDrawing.allCases {
+            #expect(drawing.sequence == expected[drawing] ?? nil, "\(drawing)")
+            let wanted = Motion.decide(drawing: drawing, environment: .homeScreen)
+            let ready = Motion.resolve(wanted, drawing: drawing, sequence: .ready, loop: .ready)
+            if let sequence = drawing.sequence {
+                #expect(ready == .playSequence(sequence), "\(drawing)")
+            } else {
+                #expect(ready == .play(drawing.loop), "\(drawing)")
+            }
+            // A sequence that cannot play: the loop, or the loop's own reason.
+            for missing in [Motion.Availability.noTable, .notInTable, .fontsMissing(2)] {
+                #expect(Motion.resolve(wanted, drawing: drawing, sequence: missing, loop: .ready) == .play(drawing.loop))
+                #expect(Motion.resolve(wanted, drawing: drawing, sequence: missing, loop: .fontsMissing(1))
+                    == .still(.fontsMissing(drawing.loop, count: 1)))
+            }
+            // The environment still decides first.
+            let still = Motion.decide(drawing: drawing, environment: Motion.Environment(reduceMotion: true))
+            #expect(Motion.resolve(still, drawing: drawing, sequence: .ready, loop: .ready) == .still(.reduceMotion))
+        }
+        #expect(Motion.motionTest(sequence: .ready, loop: .ready) == .playSequence(.walkStopStretch))
+        #expect(Motion.motionTest(sequence: .notInTable, loop: .ready) == .play(.walk))
+        #expect(Motion.motionTest(sequence: .fontsMissing(3), loop: .noTable) == .still(.noTable))
+    }
+
+    @Test("a sequence's lanes: 2F lanes, exactly one open at every moment, each drawing the frame due (F t mod F L) over two whole sequences and across the seconds field's wrap at 60; the picture's value holds half a second either side of its window; every date is past")
+    func sequenceLanes() {
+        typealias Lanes = DrawnFigureSequenceLanes
+        let entry = Date(timeIntervalSince1970: 1_795_000_000.4)
+        let reference = DrawnFigureLanes.reference(for: entry)
+        let fps = Lanes.framesPerSecond
+        #expect(fps == 12)
+        for (seconds, lanes) in [(10, 24), (6, 24)] {
+            #expect(Lanes.isPlayable(fps: fps, seconds: seconds))
+            for lane in 0..<lanes {
+                let dates = Lanes.dates(lane: lane, fps: fps, reference: reference)
+                for date in [dates.picture, dates.opens, dates.closes] {
+                    #expect(date < entry, "lane \(lane): a timer counting down")
+                }
+            }
+            // Mid-frame instants over two whole sequences from 55 s after a whole minute past R, so the 60 s wrap is crossed.
+            let start: Double = 60 * 7 + 55
+            var shown: [Int] = []
+            for step in 0..<(2 * seconds * fps) {
+                let now = reference.addingTimeInterval(start + (Double(step) + 0.5) / Double(fps))
+                let open: [Int] = (0..<lanes).filter { Lanes.isOpen(lane: $0, fps: fps, at: now, reference: reference) }
+                #expect(open.count == 1, "\(seconds) s, step \(step): lanes \(open)")
+                guard let lane = open.first else { continue }
+                let drawn = Lanes.frameDrawn(lane: lane, fps: fps, seconds: seconds, at: now, reference: reference)
+                #expect(drawn == Lanes.frameDue(fps: fps, seconds: seconds, at: now, reference: reference), "\(seconds) s, step \(step)")
+                shown.append(drawn)
+                // Half a second before the window opens and just before it closes, the picture's timer shows the same value.
+                let picture = Lanes.dates(lane: lane, fps: fps, reference: reference).picture
+                let value = Lanes.secondsShown(at: now, countingFrom: picture)
+                let window = Lanes.dates(lane: lane, fps: fps, reference: reference).opens
+                let opened: Double = (now.timeIntervalSince(window)).truncatingRemainder(dividingBy: 2)
+                let opening: Date = now.addingTimeInterval(-opened)
+                #expect(Lanes.secondsShown(at: opening.addingTimeInterval(-0.49), countingFrom: picture) == value)
+                #expect(Lanes.secondsShown(at: opening.addingTimeInterval(1 / Double(fps) - 0.001), countingFrom: picture) == value)
+                #expect(value % 2 == 1, "the value through a window is odd")
+            }
+            // Every frame, in order, each once a sequence.
+            let first = shown[0]
+            #expect(shown == (0..<shown.count).map { (first + $0) % (seconds * fps) }, "\(seconds) s")
+        }
+        for (fps, seconds) in [(12, 7), (12, 5), (12, 8), (31, 10), (0, 10), (12, 0)] {
+            #expect(!Lanes.isPlayable(fps: fps, seconds: seconds), "\(fps) fps, \(seconds) s")
+        }
+        #expect([59, 0, 1, 2, 3, 9].map { Lanes.glyph(forSecondsValue: $0, seconds: 10) } == [0, 1, 1, 2, 2, 0])
+        #expect(Lanes.frame(lane: 5, glyph: 3, fps: 12) == 77)
+    }
+
+    @Test("the bundled sequences: A (walk, stop, stretch: 10 s) and B (tired yawn: 6 s), both drawn, 24 lanes at 12 fps, one font a lane named after the sequence, each file beside them, a tall tile at 3x placed pixel for pixel on the 170 pt reference")
+    func bundledSequences() throws {
+        let folder: URL = Self.root.appendingPathComponent("Widget/DrawnFigure")
+        let table = try DrawnFigureLoops.decode(Data(contentsOf: folder.appendingPathComponent("drawn-loops.json")))
+        let shape: [DrawnFigureSequenceName: Int] = [.walkStopStretch: 10, .tiredYawn: 6]
+        for name in DrawnFigureSequenceName.allCases {
+            let sequence = try #require(table.sequence(name), "no usable \(name) sequence")
+            #expect(sequence.seconds == shape[name] && sequence.fps == 12 && sequence.lanes == 24, "\(name)")
+            #expect(sequence.frames == sequence.fps * sequence.seconds)
+            let family: String = "LRDrawn" + name.rawValue.prefix(1).uppercased() + name.rawValue.dropFirst()
+            #expect(sequence.fonts == (0..<24).map { "\(family)\($0)-Regular" }, "\(name)")
+            #expect(sequence.files == sequence.fonts.map { $0 + ".ttf" }, "\(name)")
+            #expect(sequence.standIn == nil, "\(name) is a stand-in")
+            #expect(sequence.heightPx > sequence.widthPx, "\(name): a tall figure, a tall tile")
+            #expect(sequence.scale == DrawnFigureTile.bakedScale)
+            #expect(abs(sequence.pxPerUnit - 3 * 170 * 0.30 * 1.2 / 1168) < 1e-5, "\(name)")
+            let origin = try #require(sequence.origin)
+            #expect(origin.x > 0 && origin.x < Double(sequence.widthPx) && origin.y > 0 && origin.y < Double(sequence.heightPx))
+            // At the still's scale on the 170 pt reference the tile is its natural size: one tile pixel on one device pixel at 3x.
+            let placedHeight: Double = Double(sequence.heightPx) / sequence.pxPerUnit * Self.referencePointsPerUnit
+            #expect(abs(placedHeight - sequence.naturalSize.height) < 1e-3, "\(name)")
+            for file in sequence.files {
+                #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(file).path), "\(file)")
+            }
+            #expect(table.fontNames(name) == sequence.fonts + [table.blinkFont])
+            #expect(table.availability(name) { _ in true } == .ready)
+            #expect(table.availability(name) { $0 != table.blinkFont } == .fontsMissing(1))
+        }
+        // Both drawn (tools/widget-bake/drawn-sequences), neither cut together from the loops.
+        #expect(table.sequence(.walkStopStretch)?.assembledFromLoops == nil)
+        #expect(table.sequence(.tiredYawn)?.assembledFromLoops == nil)
+    }
+
+    @Test("a sequence is drawn at most at its natural size, smaller by one factor both ways where less is free; one that cannot be played is refused")
+    func sequenceSizeAndUsable() {
+        let good = Self.sequence()
+        #expect(good.isUsable)
+        #expect(good.naturalSize.width == 44 && abs(good.naturalSize.height - 244.0 / 3) < 1e-9)
+        let roomy = good.size(fittingWidth: 400, height: 400)
+        #expect(roomy.width == good.naturalSize.width && roomy.height == good.naturalSize.height)
+        let tight = good.size(fittingWidth: 400, height: good.naturalSize.height / 2)
+        #expect(abs(tight.width - 22) < 1e-9 && abs(tight.height - good.naturalSize.height / 2) < 1e-9)
+        let none = good.size(fittingWidth: 0, height: 100)
+        #expect(none.width == 0 && none.height == 0)
+        let fonts23 = Array(good.fonts.prefix(23))
+        let bad: [DrawnFigureLoops.Sequence] = [
+            .init(fps: 12, seconds: 7, lanes: 24, frames: 84, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: good.fonts, files: good.files),
+            .init(fps: 12, seconds: 10, lanes: 24, frames: 119, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: good.fonts, files: good.files),
+            .init(fps: 12, seconds: 10, lanes: 23, frames: 120, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: fonts23, files: Array(good.files.prefix(23))),
+            .init(fps: 12, seconds: 10, lanes: 24, frames: 120, widthPx: 0, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: good.fonts, files: good.files),
+            .init(fps: 12, seconds: 10, lanes: 24, frames: 120, widthPx: 132, heightPx: 244, pxPerUnit: .nan, originPx: [50, 230], fonts: good.fonts, files: good.files),
+            .init(fps: 12, seconds: 10, lanes: 24, frames: 120, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50], fonts: good.fonts, files: good.files),
+        ]
+        for sequence in bad {
+            #expect(!sequence.isUsable, "\(sequence)")
+            let table = DrawnFigureLoops(
+                blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: [:], sequences: ["walkStopStretch": sequence, "tiredYawn": good]
+            )
+            #expect(table.sequence(.walkStopStretch) == nil)
+            #expect(table.sequence(.tiredYawn) == good)
+            #expect(table.availability(.walkStopStretch) { _ in true } == .notInTable)
+        }
+        // A table baked before the sequences has none: every drawing plays its loop.
+        let old = DrawnFigureLoops(blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: ["walk": Self.loop()])
+        #expect(old.sequence(.walkStopStretch) == nil)
+        #expect(old.availability(.walkStopStretch) { _ in true } == .notInTable)
+        let unreadable = DrawnFigureLoops(fps: 15, blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: [:], sequences: ["walkStopStretch": good])
+        #expect(unreadable.availability(.walkStopStretch) { _ in true } == .noTable)
+    }
+
     // MARK: - Helpers
+
+    private static func sequence() -> DrawnFigureLoops.Sequence {
+        let fonts: [String] = (0..<24).map { "LRDrawnWalkStopStretch\($0)-Regular" }
+        return DrawnFigureLoops.Sequence(
+            fps: 12, seconds: 10, lanes: 24, frames: 120, widthPx: 132, heightPx: 244, pxPerUnit: 0.157192, originPx: [52.4, 232.6],
+            fonts: fonts, files: fonts.map { $0 + ".ttf" }
+        )
+    }
 
     private static let root: URL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

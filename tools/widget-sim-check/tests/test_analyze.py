@@ -145,5 +145,66 @@ class Analyze(unittest.TestCase):
             analyze.analyze(lone, 1, [], 0, self.scratch / "lone-out")
 
 
+def figure_shot(width_pt: float, height_pt: float, shift_pt: int = 0):
+    """A 40 x 60 pt "widget" (at 10, 20 pt) on a vertical sky gradient with a ground band, the diagnostic band at its bottom, and a
+    dark "figure" of the given size standing on the ground line at x = 20 + shift pt."""
+    widget = (10, 20, 40, 60)
+
+    def pixel(x: int, y: int):
+        px, py = x / SCALE, y / SCALE
+        if inside(x, y, widget):
+            wy = py - widget[1]
+            if wy >= 60 * (1 - analyze.DIAGNOSTIC_SHARE):
+                return (250, 250, 250) if int(px) % 3 else (0, 0, 0)       # the diagnostic line's text
+            ground = 46
+            if 20 + shift_pt <= px - widget[0] < 20 + shift_pt + width_pt and ground - height_pt <= wy < ground:
+                return (60, 40, 30)
+            if wy >= ground:
+                return (110, 140, 90)
+            return (180 - int(wy), 200 - int(wy), 240)
+        return (240, 240, 250)
+    return pixel, widget
+
+
+class Actions(unittest.TestCase):
+    """The figure's changes of action (19 November 2026): a walk whose legs open and close is one action; stopping (narrower)
+    and raising the arms (taller) are changes."""
+
+    def film(self, sizes, name):
+        folder = Path(tempfile.mkdtemp(prefix=f"widget-sim-{name}-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        for i, (w, h, shift) in enumerate(sizes):
+            pixel, widget = figure_shot(w, h, shift)
+            analyze.write_bmp(folder / f"shot-{i:03d}.bmp", WIDTH_PT * SCALE, HEIGHT_PT * SCALE, pixel)
+        shots = [analyze.read_bmp(f) for f in sorted(folder.glob("*.bmp"))]
+        box = analyze.to_pixels(list(widget), SCALE)
+        return analyze.actions(shots, box, SCALE, 0.25)
+
+    def test_the_ink_box_is_the_figure_above_the_diagnostic_line(self):
+        pixel, widget = figure_shot(8, 20)
+        folder = Path(tempfile.mkdtemp(prefix="widget-sim-box-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        analyze.write_bmp(folder / "one.bmp", WIDTH_PT * SCALE, HEIGHT_PT * SCALE, pixel)
+        found = analyze.ink_box(analyze.read_bmp(folder / "one.bmp"), analyze.to_pixels(list(widget), SCALE), SCALE)
+        self.assertEqual(found, (20, 26, 28, 46))
+
+    def test_a_walk_alone_is_one_action(self):
+        walk = [(12 if i % 2 else 7, 20, 0) for i in range(24)]          # legs open and closed, every quarter second
+        result = self.film(walk, "walk")
+        self.assertEqual(result["actionChanges"], 0, result)
+        self.assertEqual(result["verdict"], "one action")
+
+    def test_walk_stop_arms_up_and_walk_again_changes_action(self):
+        film = ([(12 if i % 2 else 7, 20, 0) for i in range(12)] + [(6, 20, 0)] * 8 + [(6, 28, 0)] * 8
+                + [(12 if i % 2 else 7, 20, 0) for i in range(12)])
+        result = self.film(film, "sequence")
+        self.assertGreaterEqual(result["actionChanges"], 2, result)
+        self.assertEqual(result["verdict"], "changes action")
+
+    def test_no_figure_is_said(self):
+        result = self.film([(0, 0, 0)] * 4, "empty")
+        self.assertEqual(result["verdict"], "no figure found")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -4,7 +4,10 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 18 November 2026 (TestFlight 1962.2 on Roger's phone: the motion test moves but is blurry, the prototype is
+> Last updated: 19 November 2026 (TestFlight 1970.2: the motion test walks, sharp, "但是没有动作变化", and the widget sometimes
+> flickers as it appears; the drawn widgets now play multi-second sequences, walk-stop-stretch and a tired yawn, and their timers
+> refuse transitions and keep their dates for the hour: "Sequences: the figure changes what it does" below; not yet built on the
+> Mac). Before that, 18 November 2026 (TestFlight 1962.2 on Roger's phone: the motion test moves but is blurry, the prototype is
 > black; the loops are now baked at 3x and drawn pixel for pixel, and the prototype draws a light picture while its loop plays,
 > with a breadcrumb in the App Group: "The prototype's black box" and "The motion test moves but is blurry" below; not yet built
 > on the Mac. Before that, the same night: the drawn widget says why on its bottom edge, moves in every Home Screen style with a loop
@@ -24,6 +27,67 @@
 > it at `a8348c23`, its targeted re-run still to come). **`main`** is at `515231d2` (#6, 14 November); everything since waits for that round and Roger. **TestFlight:**
 > 1780.2 (12 November) in beta testing. Each step's detail is in the sections below, newest first. Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
+
+## Sequences: the figure changes what it does; the flicker (19 November 2026)
+
+**Roger, on TestFlight 1970.2 (iPhone 17 Pro):** the motion test "一直在走清晰度也好得多但是没有动作变化"; the prototype "一直打哈欠也没
+动"; "有时候打开widget会闪烁". For tonight: "注重人物动作能在widget完整显示出来 … 背景都不是很重要 … 确保我醒来能看到一个至少有两个动作
+变化，不卡能动的widget".
+
+**What changed (lane `lane-widget-seq`, not pushed):**
+
+1. **Multi-second sequences in the timer-font engine** (`tools/widget-bake/lanes.py`, "exclusive sequence"; WidgetCore's
+   `DrawnFigureSequenceLanes`). L seconds at F frames a second (L even and dividing 60; F = 12): 2F = 24 lanes over the same
+   two-second shutter cycle, lane i open exactly [i/12, (i + 1)/12) of every two seconds by the loops' two shutters (R + i/F and
+   R + (i + 1)/F - 1). Its picture timer counts from R + 1/2 + i/F, so through its window in the n-th two seconds it shows the
+   seconds value s = 2n - 1, unchanged from half a second before the window to half a second after (a loop's picture changes
+   value as its window opens: harmless with one picture a font, but a sequence's would show the frame of two seconds earlier for
+   as long as its timer lagged). Lane i's font holds the L/2 frames 2F m + i, glyph m = (((s | 1) + 1) mod L) / 2, so the frame
+   shown t seconds after R is 12 t mod 12 L, and the seconds field's wrap at 60 is seamless because L divides 60. The one-second
+   loops are unchanged (their fonts byte-identical). Simulated on the baked fonts at 1 ms for 64 s (more than two sequences,
+   across two minute wraps): 0 ms with a wrong frame, 0 with no lane, 0 with two; all 120 (72) frames in order, each shown 83-84
+   ms; 0 faults in the first 2 ms of every two-second cycle and every minute. The minutes field never reaches the slot
+   (`check_timer_tail`, every timer value to 3 h and every 7 s to 50 h: the last glyph is always the seconds pair's picture,
+   every glyph one width, no digit or colon draws, at most 5 of the 9 slots used).
+2. **The tile** is a W x H rectangle round the box the sequence sweeps (a tall figure), still 3 tile pixels a point, drawn at
+   its natural size (one tile pixel on one device pixel of a 3x screen). The fonts' em is the tile's height in units (one unit
+   one tile pixel), every glyph the tile's width, and each glyph's picture is its frame's ink alone, placed in the tile: sequence
+   A's raised arms make the tile 132 x 244 px (44 x 81 pt), and its 120 whole tiles would decode to 15.5 MB (17.7 MB on screen
+   with the backdrop, over spec 11.6's 15 MB); cropped to their ink, 8.2 MB (10.4 MB on screen). At most 24 pictures are drawn
+   at once (3.1 MB). Sequence B: 4.1 MB cropped (6.3 MB on screen), 2.2 MB at once.
+3. **The frames** (`tools/widget-bake/drawn-sequences/`, from the sequence lane, Veo 3.1 clips joined to the delivered loops).
+   Sequence A, `walkStopStretch` (10 s, 120 frames, tile 132 x 244 px): walk about 4 s, a slowing last step, both arms up
+   overhead, a hold and down, walk again. Sequence B, `tiredYawn` (6 s, 72 frames, tile 113 x 206 px): a standing yawn (hand to
+   the mouth, head back, mouth wide, held, hand down) and a breathing sway. B is a standing yawn, so the seated yawn drawing
+   stands up to yawn in this MVP. A seated sequence C (`seatedStretch`, 68 frames, 5.67 s, in the sequence lane's folder) came
+   too late for tonight and is not used: L must divide 60, so it needs padding to 72 frames (6 s, holding its settled seated
+   pose at the end) and a name in WidgetCore's `DrawnFigureSequenceName` and the bake's `SEQUENCES`; until then the seated
+   drawing keeps its loop. Until the drawn frames arrived, the bake could cut sequences
+   together from the drawn loops (`drawn_bake.py assemble`, `--sequences assembled`); such a sequence is flagged
+   `assembledFromLoops` in the table and "(from loops)" / "（循环拼成）" on the widget's line; none is installed now. A synthetic
+   `standIn` is still refused by the release harness.
+4. **What each widget plays.** The motion test: sequence A (else the walk loop, else the empty square; the line says which).
+   The prototype: the fine walk and stand (walking, standing) sequence A; the tired drawings (standing yawn, seated yawn)
+   sequence B; the seat and the knees keep their loops; a sequence the bundle cannot play leaves the drawing's loop, and the
+   line says why ("sequence … : N font(s) not loaded"). Both keep the light picture (sky gradient and ground line).
+   The line: `▶ sequence: walk, stop, stretch · full colour` / `▶ 序列：走-停-伸懒腰 · 全彩`.
+5. **The flicker.** Three causes considered: (a) WidgetKit animating a change from one entry to the next, or a timer's text by a
+   content transition, so a shutter's square fades instead of switching (two lanes, or none, for a moment): every timer now has
+   `.contentTransition(.identity)` and the lanes a transaction with no animation and an identity transition; (b) the lanes'
+   reference moving with every entry (it was the entry's minute less 60 s, so every entry and reload gave all the timers new
+   dates): it is now the start of the hour less 60 s, the same for every entry and reload in the hour (a whole minute either way,
+   so the phase is the same); (c) zero or two lanes open: none in the arithmetic (above), and the sequence's pictures no longer
+   change value at the window's edge. Not done: a still under the lanes (with transparent tiles it would show as a second
+   figure whenever a lane is open). Whether the flicker is gone needs the phone.
+6. **Bundle:** 48 more fonts (24 a sequence), 4.8 MB (3.0 MB A, 1.8 MB B), in the widget and the app, Internal and Beta only
+   (the release exclusions unchanged; the harness now also requires sequence A in the table).
+7. **The simulator check** (`tools/widget-sim-check.sh`) films 48 screenshots 0.25 s apart (12 s, a whole sequence A), and
+   `analyze.py` reports per widget the distinct pictures and the changes of action: the ink's box per screenshot, its envelope
+   (largest width and height within half a second, so a walk's legs are one action) and the steps held two screenshots
+   (walking to standing, arms up, and back); two or more is CHANGES ACTION. Contact sheets in time order as before.
+
+**Rebake:** `tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences
+--install` (229 fonts, a second bake byte-identical, the bake's 44 tests pass).
 
 ## The prototype's black box: a light picture while its loop plays, and a breadcrumb (18 November 2026)
 

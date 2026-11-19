@@ -4,7 +4,13 @@
 # checked, and described in a manifest. Linux or a Mac; nothing in App/, Widget/ or Sources/ is touched.
 #
 #   tools/widget-bake/bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE]
-#   tools/widget-bake/bake.sh --drawn FRAMES|standin [--install]
+#   tools/widget-bake/bake.sh --drawn FRAMES|standin [--sequences SEQ|assembled]... [--install]
+#
+# --sequences SEQ (19 November 2026, with --drawn): the multi-second sequences in the folder SEQ too (its sequences.json:
+# `walkStopStretch`, `tiredYawn`; drawn_bake.py's docstring), each from the first folder given that has it; `assembled` is the
+# sequences cut together from the drawn loops (drawn_bake.py assemble), labelled so. The prototype's bake since then:
+#   tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
+#     --sequences assembled --install
 #
 # --drawn FRAMES (18 November 2026, the drawn-figure widget prototype, D-UI-21): instead of the rig's catalog, the drawn frames
 # in the folder FRAMES (its loops.json: `walk`, and any of `stand`, `standYawn`, `seated`, `seatedYawn`, `knees`; drawn_bake.py's
@@ -42,6 +48,7 @@ INSTALL=0
 REPRO=1
 ONLY=()
 DRAWN=""
+SEQUENCES=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --install) INSTALL=1 ;;
@@ -49,7 +56,8 @@ while [ $# -gt 0 ]; do
         --only) ONLY=(--only "$2"); shift ;;
         --catalog) CATALOG=$(cd "$(dirname "$2")" && pwd)/$(basename "$2"); shift ;;
         --drawn) DRAWN=$2; shift ;;
-        *) echo "usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --drawn FRAMES|standin [--install]" >&2
+        --sequences) SEQUENCES+=("$2"); shift ;;
+        *) echo "usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --drawn FRAMES|standin [--sequences SEQ|assembled]... [--install]" >&2
            exit 2 ;;
     esac
     shift
@@ -84,8 +92,16 @@ if [ -n "$DRAWN" ]; then
         DRAWN=$OUT/drawn-standin
         "$PY" -I -B "$HERE/drawn_bake.py" standin "$DRAWN"
     fi
-    "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" --out "$OUT/drawn"
-    "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" --out "$OUT/drawn-repro" --fonts-only > /dev/null
+    SEQ_ARGS=()
+    for seq in ${SEQUENCES[@]+"${SEQUENCES[@]}"}; do
+        if [ "$seq" = assembled ]; then
+            seq=$OUT/sequences-assembled
+            "$PY" -I -B "$HERE/drawn_bake.py" assemble "$seq"
+        fi
+        SEQ_ARGS+=(--sequences "$seq")
+    done
+    "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" ${SEQ_ARGS[@]+"${SEQ_ARGS[@]}"} --out "$OUT/drawn"
+    "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" ${SEQ_ARGS[@]+"${SEQ_ARGS[@]}"} --out "$OUT/drawn-repro" --fonts-only > /dev/null
     "$PY" -I -B "$HERE/drawn_bake.py" compare "$OUT/drawn" "$OUT/drawn-repro" | tee "$OUT/drawn/compare.txt"
     if ! WIDGET_BAKE_DRAWN="$DRAWN" "$PY" -I -B "$HERE/tests/test_widget_bake.py" > "$OUT/drawn/tests.txt" 2>&1; then
         tail -20 "$OUT/drawn/tests.txt" >&2

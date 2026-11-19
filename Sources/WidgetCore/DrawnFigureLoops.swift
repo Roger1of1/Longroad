@@ -30,7 +30,31 @@ public enum DrawnFigureLoopName: String, Sendable, CaseIterable, Hashable {
     // tests check the bake's naming (DrawnFigureLoopsTests).
 }
 
+/// The drawn prototype's multi-second sequences (19 November 2026; Roger, after TestFlight 1970.2: the one-second walk loop
+/// moved, sharp, "但是没有动作变化", and "确保我醒来能看到一个至少有两个动作变化，不卡能动的widget"): L seconds at F frames a second
+/// (`DrawnFigureSequenceLanes`), so the figure changes what it does, not only how it steps. Baked by tools/widget-bake/drawn_bake.py
+/// (`bake --sequences`) into the loops' table (`DrawnFigureLoops.sequences`) from the drawn sequences
+/// (tools/widget-bake/drawn-sequences/); the bake can also cut one together from the drawn loops, and the table then says so
+/// (`Sequence.assembledFromLoops`).
+public enum DrawnFigureSequenceName: String, Sendable, CaseIterable, Hashable {
+    /// Sequence A, ten seconds: walk, stop, stretch. For the fine stand and walk, and the motion test.
+    case walkStopStretch
+    /// Sequence B, six seconds: the tired yawn, standing. For the tired drawings (the standing and the seated yawn: in this MVP the
+    /// seated one stands up to yawn).
+    case tiredYawn
+}
+
 extension DrawnFigureDrawing {
+    /// The sequence this drawing plays where one can (19 November 2026): the fine walk and stand sequence A, the tired yawns
+    /// sequence B; the seat and the knees none (they keep their loops).
+    public var sequence: DrawnFigureSequenceName? {
+        switch self {
+        case .walking, .standing: .walkStopStretch
+        case .standingYawn, .seatedYawn: .tiredYawn
+        case .seated, .knees: nil
+        }
+    }
+
     /// The loop this drawing plays where it may move: each drawing its own (walking the walk, standing the stand, the yawns,
     /// the seat and the knees theirs). Whether it can play is the table's (`DrawnFigureLoops.availability(_:isRegistered:)`).
     public var loop: DrawnFigureLoopName {
@@ -114,6 +138,80 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         }
     }
 
+    /// A multi-second sequence (19 November 2026; `DrawnFigureSequenceName`): `seconds` (L) at `fps` (F), played by `lanes` (2F)
+    /// lanes, one font each (lane i's holds the L/2 frames its window shows, `DrawnFigureSequenceLanes`), on a `widthPx` x
+    /// `heightPx` tile (not a square: the figure is tall) baked at `scale` pixels a point.
+    public struct Sequence: Sendable, Equatable, Decodable {
+        public let fps: Int
+        public let seconds: Int
+        public let lanes: Int
+        public let frames: Int
+        public let scale: Int
+        public let widthPx: Int
+        public let heightPx: Int
+        public let pxPerUnit: Double
+        /// `[x, y]`, from the tile's top-left corner.
+        public let originPx: [Double]
+        /// The PostScript names, lane 0 first.
+        public let fonts: [String]
+        public let files: [String]
+        /// Set when the frames are a synthetic stand-in (the release harness refuses it in Internal and Beta).
+        public let standIn: String?
+        /// Set when the sequence is cut together from the drawn loops (real drawn frames, hard cuts), until the drawn sequence
+        /// exists; the diagnostic line says so.
+        public let assembledFromLoops: String?
+
+        public init(
+            fps: Int, seconds: Int, lanes: Int, frames: Int, scale: Int = DrawnFigureTile.bakedScale, widthPx: Int, heightPx: Int,
+            pxPerUnit: Double, originPx: [Double], fonts: [String], files: [String], standIn: String? = nil,
+            assembledFromLoops: String? = nil
+        ) {
+            self.fps = fps
+            self.seconds = seconds
+            self.lanes = lanes
+            self.frames = frames
+            self.scale = scale
+            self.widthPx = widthPx
+            self.heightPx = heightPx
+            self.pxPerUnit = pxPerUnit
+            self.originPx = originPx
+            self.fonts = fonts
+            self.files = files
+            self.standIn = standIn
+            self.assembledFromLoops = assembledFromLoops
+        }
+
+        /// The origin pixel, when the table gives two finite numbers.
+        public var origin: (x: Double, y: Double)? {
+            guard originPx.count == 2, originPx[0].isFinite, originPx[1].isFinite else { return nil }
+            return (originPx[0], originPx[1])
+        }
+
+        /// Whether it can be played: a plan the lanes can play (`DrawnFigureSequenceLanes.isPlayable`), a frame for every
+        /// moment, a font for every lane, a tile and an origin.
+        public var isUsable: Bool {
+            let plan: Bool = DrawnFigureSequenceLanes.isPlayable(fps: fps, seconds: seconds)
+            let complete: Bool = lanes == 2 * fps && frames == fps * seconds && fonts.count == lanes && files.count == lanes
+            let tile: Bool = widthPx > 0 && heightPx > 0 && scale > 0
+            return plan && complete && !fonts.contains("") && pxPerUnit.isFinite && pxPerUnit > 0 && tile && origin != nil
+        }
+
+        /// The tile's natural size (points): one tile pixel on one device pixel of a `scale`x screen, the most it is drawn at.
+        public var naturalSize: (width: Double, height: Double) {
+            guard scale > 0 else { return (0, 0) }
+            return (Double(widthPx) / Double(scale), Double(heightPx) / Double(scale))
+        }
+
+        /// The size to draw the tile at within `width` x `height` points: the natural size, or less (the same factor both ways)
+        /// where less is free; never more, so the tile is never stretched. Zero when nothing is free.
+        public func size(fittingWidth width: Double, height: Double) -> (width: Double, height: Double) {
+            let natural = naturalSize
+            guard natural.width > 0, natural.height > 0, !width.isNaN, !height.isNaN, width > 0, height > 0 else { return (0, 0) }
+            let factor: Double = min(1, width / natural.width, height / natural.height)
+            return (natural.width * factor, natural.height * factor)
+        }
+    }
+
     public let format: String
     public let version: Int
     public let fps: Int
@@ -122,10 +220,13 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
     public let blinkFont: String
     public let blinkFile: String
     public let loops: [String: Loop]
+    /// The sequences (19 November 2026), keyed by `DrawnFigureSequenceName`; nil in a table baked before them.
+    public let sequences: [String: Sequence]?
 
     public init(
         format: String = DrawnFigureLoops.format, version: Int = DrawnFigureLoops.version, fps: Int = DrawnFigureLanes.framesPerSecond,
-        lanes: Int = DrawnFigureLanes.count, blinkFont: String, blinkFile: String, loops: [String: Loop]
+        lanes: Int = DrawnFigureLanes.count, blinkFont: String, blinkFile: String, loops: [String: Loop],
+        sequences: [String: Sequence]? = nil
     ) {
         self.format = format
         self.version = version
@@ -134,6 +235,27 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         self.blinkFont = blinkFont
         self.blinkFile = blinkFile
         self.loops = loops
+        self.sequences = sequences
+    }
+
+    /// The sequence named `name`, when the table is readable and the sequence usable; nil otherwise.
+    public func sequence(_ name: DrawnFigureSequenceName) -> Sequence? {
+        guard isReadable, let sequence = sequences?[name.rawValue], sequence.isUsable else { return nil }
+        return sequence
+    }
+
+    /// Every PostScript name the sequence `name` plays with, the shutter's last.
+    public func fontNames(_ name: DrawnFigureSequenceName) -> [String] {
+        guard let sequence = sequence(name) else { return [] }
+        return sequence.fonts + [blinkFont]
+    }
+
+    /// Whether the sequence `name` can play from this table (`availability(_:isRegistered:)` for a loop).
+    public func availability(_ name: DrawnFigureSequenceName, isRegistered: (String) -> Bool) -> DrawnFigureMotion.Availability {
+        guard isReadable else { return .noTable }
+        guard sequence(name) != nil else { return .notInTable }
+        let missing: Int = fontNames(name).filter { !isRegistered($0) }.count
+        return missing == 0 ? .ready : .fontsMissing(missing)
     }
 
     /// The table in `data` (the JSON file's bytes).
@@ -268,6 +390,8 @@ public enum DrawnFigureMotion {
 
     public enum Decision: Sendable, Equatable {
         case play(DrawnFigureLoopName)
+        /// A multi-second sequence plays (19 November 2026), where the drawing has one the bundle can play.
+        case playSequence(DrawnFigureSequenceName)
         case still(Still)
     }
 
@@ -305,10 +429,27 @@ public enum DrawnFigureMotion {
         }
     }
 
+    /// `decision` with what the bundle holds for `drawing` (19 November 2026): where a loop would play and the drawing has a
+    /// sequence the bundle can play (`sequence`), the sequence; otherwise as `resolve(_:availability:)` with the loop's
+    /// availability (`loop`), so a sequence that cannot play leaves the loop, not the still. A still stays as it is.
+    public static func resolve(
+        _ decision: Decision, drawing: DrawnFigureDrawing, sequence: Availability, loop: Availability
+    ) -> Decision {
+        guard case .play = decision else { return decision }
+        if let name = drawing.sequence, sequence == .ready { return .playSequence(name) }
+        return resolve(decision, availability: loop)
+    }
+
     /// The motion test widget's decision (`Widget/DrawnFigure/MotionTestWidget.swift`): the walk whatever the environment, unless
     /// the bundle cannot play it.
     public static func motionTest(availability: Availability) -> Decision {
         resolve(.play(.walk), availability: availability)
+    }
+
+    /// The motion test's decision since 19 November 2026: sequence A whatever the environment, else the walk loop (as
+    /// `motionTest(availability:)`), unless the bundle can play neither.
+    public static func motionTest(sequence: Availability, loop: Availability) -> Decision {
+        sequence == .ready ? .playSequence(.walkStopStretch) : motionTest(availability: loop)
     }
 }
 
@@ -320,11 +461,16 @@ public enum DrawnFigureLanes {
     public static let framesPerSecond = 30
     public static let count = 60
 
-    /// The reference every lane counts from: the minute of `date` less 60 s, so every timer's date is past (none counts down)
-    /// and every entry's lanes are in step.
+    /// The reference every lane counts from: the start of `date`'s hour less 60 s, so every timer's date is past (none counts
+    /// down), every entry's lanes are in step, and every entry and reload within the same hour draws the very same timers. Until
+    /// 19 November 2026 it was the entry's minute less 60 s: each new entry (the prototype's timeline, every reload) then gave all
+    /// its timers new dates, which WidgetKit's change from one entry to the next may animate (Roger, TestFlight 1970.2: "有时候打开
+    /// widget会闪烁"; the timers also refuse content transitions now, `DrawnFigureLoopView`). A whole minute either way, so a loop's
+    /// or a sequence's phase (L divides 60) is the same. A timer shows MM:SS in its first hour and H:MM:SS after; its last glyph
+    /// is its seconds pair either way (tools/widget-bake/lanes.py, `check_timer_tail`, to 50 hours).
     public static func reference(for date: Date) -> Date {
-        let minute: Double = (date.timeIntervalSince1970 / 60).rounded(.down) * 60
-        return Date(timeIntervalSince1970: minute - 60)
+        let hour: Double = (date.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600
+        return Date(timeIntervalSince1970: hour - 60)
     }
 
     /// Lane `lane`'s three dates: its picture's timer (R + 1 + i/30) and its two shutters, at R + i/30 and R + (i + 1)/30 - 1, so
@@ -348,5 +494,73 @@ public enum DrawnFigureLanes {
     public static func isOpen(lane: Int, at now: Date, reference: Date) -> Bool {
         let window = dates(lane: lane, reference: reference)
         return shutterOpen(at: now, countingFrom: window.opens) && shutterOpen(at: now, countingFrom: window.closes)
+    }
+}
+
+/// A sequence's lanes (19 November 2026; tools/widget-bake/lanes.py, "exclusive sequence", plays the same arithmetic on the baked
+/// fonts at 1 ms steps): L seconds at F frames a second (L even and dividing 60, at most 30 frames a second), 2F lanes over the
+/// two-second shutter cycle, lane `i` open exactly [i/F, (i + 1)/F) of every two seconds by the same two shutters as a loop's
+/// (`DrawnFigureLanes.shutterOpen`), its picture timer counting from R + 1/2 + i/F. Through its window in the n-th two seconds
+/// after R the picture timer shows the seconds value s = 2n - 1 (mod 60), and has shown it since half a second before the
+/// window opened and will until half a second after it closes (a loop's picture changes value as its window opens, harmless
+/// with one picture a font; a sequence's would show the frame of two seconds before for as long as its timer lagged). Lane
+/// i's font holds the L/2 frames 2F m + i, glyph m for s = (((s | 1) + 1) mod L) / 2, so the frame shown t seconds after R is
+/// F t mod F L: the seconds field's wrap at 60 is seamless because L divides 60.
+public enum DrawnFigureSequenceLanes {
+    /// The sequences' frame rate (drawn_bake.py's `SEQUENCE_FPS`).
+    public static let framesPerSecond = 12
+
+    /// Whether `seconds` at `fps` can be played: L positive, even and dividing 60; 2F lanes, at most a loop's 60.
+    public static func isPlayable(fps: Int, seconds: Int) -> Bool {
+        fps > 0 && 2 * fps <= DrawnFigureLanes.count && seconds > 0 && seconds % 2 == 0 && 60 % seconds == 0
+    }
+
+    /// Lane `lane`'s three dates at `fps`: its picture's timer (R + 1/2 + i/F) and its two shutters (R + i/F and
+    /// R + (i + 1)/F - 1).
+    public static func dates(lane: Int, fps: Int, reference: Date) -> (picture: Date, opens: Date, closes: Date) {
+        let step: Double = 1 / Double(fps)
+        let i = Double(lane)
+        return (
+            reference.addingTimeInterval(0.5 + i * step), reference.addingTimeInterval(i * step),
+            reference.addingTimeInterval((i + 1) * step - 1)
+        )
+    }
+
+    /// Whether lane `lane` of a sequence at `fps` shows at `now`: both its shutters open.
+    public static func isOpen(lane: Int, fps: Int, at now: Date, reference: Date) -> Bool {
+        let window = dates(lane: lane, fps: fps, reference: reference)
+        return DrawnFigureLanes.shutterOpen(at: now, countingFrom: window.opens)
+            && DrawnFigureLanes.shutterOpen(at: now, countingFrom: window.closes)
+    }
+
+    /// The seconds value (0...59) a timer counting from `date` shows at `now`.
+    public static func secondsShown(at now: Date, countingFrom date: Date) -> Int {
+        let whole = Int(now.timeIntervalSince(date).rounded(.down))
+        return ((whole % 60) + 60) % 60
+    }
+
+    /// The glyph a lane's font shows for the seconds value `value` of a sequence of `seconds` (lanes.py's
+    /// `sequence_glyph_for_seconds`).
+    public static func glyph(forSecondsValue value: Int, seconds: Int) -> Int {
+        guard seconds > 0 else { return 0 }
+        return (((value | 1) + 1) % seconds) / 2
+    }
+
+    /// The frame glyph `glyph` of lane `lane`'s font is: 2F glyph + lane.
+    public static func frame(lane: Int, glyph: Int, fps: Int) -> Int {
+        2 * fps * glyph + lane
+    }
+
+    /// The frame lane `lane` draws at `now` (its picture timer's seconds value through its font), whether or not it is open.
+    public static func frameDrawn(lane: Int, fps: Int, seconds: Int, at now: Date, reference: Date) -> Int {
+        let value: Int = secondsShown(at: now, countingFrom: dates(lane: lane, fps: fps, reference: reference).picture)
+        return frame(lane: lane, glyph: glyph(forSecondsValue: value, seconds: seconds), fps: fps)
+    }
+
+    /// The frame due `now`: F t mod F L, t the seconds since `reference`.
+    public static func frameDue(fps: Int, seconds: Int, at now: Date, reference: Date) -> Int {
+        let ticks = Int((now.timeIntervalSince(reference) * Double(fps)).rounded(.down))
+        let count: Int = fps * seconds
+        return ((ticks % count) + count) % count
     }
 }

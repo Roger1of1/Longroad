@@ -22,11 +22,45 @@ struct DrawnFigureLoopView: View {
     var body: some View {
         ZStack {
             ForEach(0..<DrawnFigureLanes.count, id: \.self) { lane in
-                DrawnFigureLane(font: loop.fontName(forLane: lane), blinkFont: blinkFont, lane: lane, reference: reference, edge: edge)
+                DrawnFigureLane(
+                    font: loop.fontName(forLane: lane), blinkFont: blinkFont,
+                    dates: DrawnFigureLanes.dates(lane: lane, reference: reference), width: edge, height: edge
+                )
             }
         }
         .frame(width: edge, height: edge)
         .clipped()
+        .drawnFigureTimersHeldStill()
+        .accessibilityHidden(true)
+    }
+}
+
+/// A drawn sequence playing on the Home Screen (19 November 2026; Roger, after TestFlight 1970.2: the walk loop moved but "没有动作
+/// 变化"): L seconds at F frames a second (`DrawnFigureSequenceLanes`; 10 s and 6 s at 12, from `drawn-loops.json`'s
+/// `sequences`). 2F lanes over the same two-second shutter cycle, lane i open for exactly 1/F s of every two seconds and drawing,
+/// through its own font, the frame its window is due as the timer's seconds field runs through the minute; so the figure walks,
+/// stops and does something else, and exactly one lane shows at any moment (tools/widget-bake/lanes.py plays the baked fonts
+/// at 1 ms steps). The tile is `size`, at most the sequence's natural size (one tile pixel on one device pixel of a 3x screen).
+struct DrawnFigureSequenceView: View {
+    let sequence: DrawnFigureLoops.Sequence
+    let blinkFont: String
+    /// Every lane counts from here (`DrawnFigureLanes.reference(for:)` of the entry's date).
+    let reference: Date
+    let size: CGSize
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<sequence.lanes, id: \.self) { lane in
+                DrawnFigureLane(
+                    font: sequence.fonts[lane], blinkFont: blinkFont,
+                    dates: DrawnFigureSequenceLanes.dates(lane: lane, fps: sequence.fps, reference: reference),
+                    width: size.width, height: size.height
+                )
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .drawnFigureTimersHeldStill()
         .accessibilityHidden(true)
     }
 }
@@ -40,50 +74,73 @@ struct DrawnFigureShutterProbe: View {
     let edge: CGFloat
 
     var body: some View {
-        DrawnFigureGlyph(date: reference, font: blinkFont, edge: edge)
+        DrawnFigureGlyph(date: reference, font: blinkFont, width: edge, height: edge)
             .frame(width: edge, height: edge)
+            .drawnFigureTimersHeldStill()
             .accessibilityHidden(true)
     }
 }
 
-/// One lane: its frame's picture timer, masked by its two shutters, the first counting from R + i/30 and the second from
-/// R + (i + 1)/30 - 1: both show their square only during [i/30, (i + 1)/30) of every two seconds (`DrawnFigureLanes.dates`).
+extension View {
+    /// No animation and no content transition for the lanes' timers (19 November 2026; Roger, TestFlight 1970.2: "有时候打开widget
+    /// 会闪烁"): WidgetKit may animate a widget's change from one entry to the next, and a timer's text by a content transition, so
+    /// a shutter's square could fade in or out instead of switching, showing two lanes at once, or none, for a moment. Each timer
+    /// switches its glyph at once (`.contentTransition(.identity)` on every timer, `DrawnFigureGlyph`), and nothing in the lanes
+    /// animates (a transaction with no animation, no insertion or removal transition).
+    func drawnFigureTimersHeldStill() -> some View {
+        self
+            .transaction { transaction in
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
+            .transition(.identity)
+    }
+}
+
+/// One lane: its frame's picture timer, masked by its two shutters: both show their square only during the lane's window of every
+/// two seconds (`DrawnFigureLanes.dates`, `DrawnFigureSequenceLanes.dates`).
 private struct DrawnFigureLane: View {
     let font: String
     let blinkFont: String
-    let lane: Int
-    let reference: Date
-    let edge: CGFloat
+    let dates: (picture: Date, opens: Date, closes: Date)
+    let width: CGFloat
+    let height: CGFloat
 
     var body: some View {
-        let dates = DrawnFigureLanes.dates(lane: lane, reference: reference)
-        DrawnFigureGlyph(date: dates.picture, font: font, edge: edge)
+        DrawnFigureGlyph(date: dates.picture, font: font, width: width, height: height)
             .mask {
-                DrawnFigureGlyph(date: dates.opens, font: blinkFont, edge: edge)
+                DrawnFigureGlyph(date: dates.opens, font: blinkFont, width: width, height: height)
                     .foregroundStyle(Color.white)
             }
             .mask {
-                DrawnFigureGlyph(date: dates.closes, font: blinkFont, edge: edge)
+                DrawnFigureGlyph(date: dates.closes, font: blinkFont, width: width, height: height)
                     .foregroundStyle(Color.white)
             }
     }
 }
 
-/// The timer's last glyph, its seconds pair (one picture glyph: the font's ligature for every pair), filling an edge-square slot:
-/// the MVP's `RunnerGlyph`. The text is laid out trailing in nine edges and moved so its last glyph lands on the slot; the bank's
-/// fonts have a line exactly one em high (drawn_bake.py), so the picture fills the slot from top to bottom.
+/// The timer's last glyph, its seconds pair (one picture glyph: the font's ligature for every pair), filling a `width` x `height`
+/// slot: the MVP's `RunnerGlyph`. The text is laid out trailing in nine ems (nine of the slot's larger side) and moved so its last
+/// glyph's trailing edge lands on the slot's; the bank's fonts have a line exactly one em high (drawn_bake.py), so the picture
+/// fills the slot from top to bottom, and every glyph of a loop's font is one em wide, of a sequence's the tile's width (its em is
+/// the tile's height). The shutter's square is one em: in a slot narrower than it is high it still covers the whole slot (the
+/// slot is clipped), and its line ("1:00:00", five ems) still fits the nine. For a square slot this is the layout the loops had
+/// on Roger's phone (nine slots, moved four to the left).
 private struct DrawnFigureGlyph: View {
     let date: Date
     let font: String
-    let edge: CGFloat
+    let width: CGFloat
+    let height: CGFloat
 
     var body: some View {
+        let span: CGFloat = max(width, height) * 9
         Text(date, style: .timer)
-            .font(.custom(font, fixedSize: edge))
+            .font(.custom(font, fixedSize: height))
+            .contentTransition(.identity)
             .multilineTextAlignment(.trailing)
-            .frame(width: edge * 9, height: edge, alignment: .trailing)
-            .offset(x: -edge * 4)
-            .frame(width: edge, height: edge)
+            .frame(width: span, height: height, alignment: .trailing)
+            .offset(x: (width - span) / 2)
+            .frame(width: width, height: height)
             .clipped()
             .environment(\.locale, Locale(identifier: "en_US_POSIX"))
             .environment(\.layoutDirection, .leftToRight)

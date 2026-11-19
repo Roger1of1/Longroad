@@ -7,8 +7,13 @@ reads (`drawn-loops.json`). Run by `bake.sh --drawn FRAMES` beside it; the subco
   standin OUT                          a STAND-IN frame folder made from Widget/DrawnFigure/drawn-walking.png (the still slid a
                                        few pixels per frame), labelled as one in its loops.json, so the widget's table and the
                                        release harness say so; never the drawn frames
+  assemble OUT                         a sequence folder ASSEMBLED FROM the drawn loops (tools/widget-bake/drawn-frames: walk 4 s,
+                                       stand 2 s, standing yawn 2 s, walk 2 s; and stand 2 s, standing yawn 2 s, seated yawn 2 s),
+                                       at 12 fps with hard cuts, labelled "assembledFromLoops" (real drawn frames, not a synthetic
+                                       stand-in), until the drawn sequences exist
   bake FRAMES --out RUN [--scale K]    the banks: tiles at K px per pt of the 170 pt reference (default 3, `SCALE`), fonts,
-       [--fonts-only]                  the checks, RUN/drawn-loops.json and RUN/report.json; exit 1 on a breach
+       [--sequences SEQ] [--as A=B]    the checks, RUN/drawn-loops.json and RUN/report.json; exit 1 on a breach; with
+       [--fonts-only]                  --sequences, the multi-second sequences in SEQ too (below); --as renames one of them
   compare RUN1 RUN2                    every font of RUN2 byte-identical to RUN1's; exit 1 otherwise
   install RUN [--widget DIR]           the fonts and the table into Widget/DrawnFigure/ (the old bank fonts removed first), and
                                        the Internal and Beta Info.plists (`plists`, below)
@@ -40,6 +45,22 @@ The scale: 3 tile pixels a point since 18 November 2026 (Roger, TestFlight 1962.
 a 3x screen, "但是清晰度感觉差（模糊）"). At 2x a tile drawn at the still's scale put 1.5 device pixels on each tile pixel, and the
 motion test stretched it to 2.7; at 3x the still's scale is one device pixel a tile pixel, and the widget never draws a tile
 larger than that (WidgetCore's `DrawnFigureTile`). The frames hold 0.48 px a figure unit, three times what 3x takes (0.157).
+
+Sequences (19 November 2026; Roger, after TestFlight 1970.2: the walk loop moved but "没有动作变化", and he wants "至少有两个动作
+变化，不卡能动的widget"): a sequence is L seconds at F frames a second (L even and dividing 60; F = 12), played by 2F lanes over
+the two-second shutter cycle, each open 1/F s, each lane's font holding the L/2 frames its window shows as the timer's seconds
+field runs through a minute (lanes.py, "exclusive sequence"). The folder SEQ: sequences.json with one entry per sequence (under
+"sequences" or at the top level), `walkStopStretch` (sequence A: the fine stand and walk, and the motion test) and `tiredYawn`
+(sequence B: the tired drawings), each with "fps", "seconds", "pxPerUnit", "originPx", optional "canvas", and its frames:
+"frames" (a list of file names, or a count) or else SEQ/<name>/*.png in name order; "standIn" marks a synthetic stand-in and
+"assembledFromLoops" a sequence cut together from the drawn loops (`assemble`). The tile is a W x H rectangle round the box the
+frames sweep (not a square: the figure is tall), at the same 3 px a point, in fonts whose em is the tile's height in units (one
+unit one tile pixel) and whose every glyph advances its width, so the widget lays the picture pixel for pixel; each glyph's
+picture is its frame's ink alone, placed in the tile (`crop_picture`: sequence A's raised arms make the tile 132 x 244 px, and
+its 120 whole tiles would decode to 15.5 MB, its cropped pictures to 8.4). Checks as a loop's, plus every timer value's last
+glyph (the minutes never in the slot, lanes.check_timer_tail), the lanes played at 1 ms over two sequences and a minute's wrap
+(lanes.simulate_sequence), and memory: every stored picture decoded plus the backdrop under spec 11.6's 15 MB. The seam (last
+frame to first) is reported but not required of a sequence assembled from loops (its cuts are hard by design).
 """
 from __future__ import annotations
 
@@ -60,7 +81,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import lanes  # noqa: E402
 import widget_bake as wb  # noqa: E402  (the rig bake: pack, the reference scale, the font checks, the catalog's thresholds)
-from font_builder import UNITS_PER_EM, build_font, ligature_feature, square_glyph  # noqa: E402
+from font_builder import BASE_GLYPHS, DIGIT_NAMES, UNITS_PER_EM, build_font, ligature_feature, square_glyph  # noqa: E402
 
 FORMAT = "longroad-drawn-loops"
 VERSION = 1
@@ -95,6 +116,21 @@ SCALE = 3
 # drawn loops' fonts are at most 37 KB each). It is about the bundle's size; memory, what a widget can run out of, is the
 # on-screen check's (decoded tiles and backdrop against spec 11.6's 15 MB target).
 FONT_BYTES_CAP = 1_500_000
+# The sequences a drawing plays (WidgetCore's `DrawnFigureSequenceName`, in its order): A for the fine stand and walk (and the
+# motion test), B for the tired drawings. Their fonts: LRDrawn<Sequence><lane>-Regular (`family`).
+SEQUENCES = ("walkStopStretch", "tiredYawn")
+SEQUENCE_FPS = 12
+SEQUENCE_INPUT = "sequences.json"
+# Other names the frames' maker may give them (lower case, letters and digits only).
+SEQUENCE_ALIASES = {"walkstopstretch": "walkStopStretch", "a": "walkStopStretch", "sequencea": "walkStopStretch",
+                    "seqa": "walkStopStretch", "fine": "walkStopStretch", "tiredyawn": "tiredYawn", "b": "tiredYawn",
+                    "sequenceb": "tiredYawn", "seqb": "tiredYawn", "tired": "tiredYawn"}
+# The sequences `assemble` cuts together from the drawn loops (seconds of each, in order).
+ASSEMBLED = {
+    "walkStopStretch": (("walk", 4), ("stand", 2), ("standYawn", 2), ("walk", 2)),
+    "tiredYawn": (("stand", 2), ("standYawn", 2), ("seatedYawn", 2)),
+}
+LOOP_FRAMES = HERE / "drawn-frames"
 
 
 def load(path: Path) -> dict:
@@ -218,12 +254,15 @@ def resample(frame: Image.Image, g: dict) -> Image.Image:
 
 
 def scale_plane(plane: np.ndarray, g: dict) -> np.ndarray:
-    """One float plane's source square at the tile's size (Pillow's BOX filter on a mode F image), zeros round it."""
-    room = math.ceil(g["side"]) + 2
+    """One float plane's source square (or a sequence's rectangle: `sideW` x `sideH` to `width` x `height`) at the tile's size
+    (Pillow's BOX filter on a mode F image), zeros round it."""
+    side_w, side_h = g.get("sideW", g["side"]), g.get("sideH", g["side"])
+    size = (g.get("width", g["edge"]), g.get("height", g["edge"]))
+    room = math.ceil(max(side_w, side_h)) + 2
     padded = np.zeros((plane.shape[0] + 2 * room, plane.shape[1] + 2 * room), np.float32)
     padded[room:room + plane.shape[0], room:room + plane.shape[1]] = plane
-    box = (g["left"] + room, g["top"] + room, g["left"] + room + g["side"], g["top"] + room + g["side"])
-    return np.asarray(Image.fromarray(padded, "F").resize((g["edge"], g["edge"]), RESAMPLE, box=box), np.float32)
+    box = (g["left"] + room, g["top"] + room, g["left"] + room + side_w, g["top"] + room + side_h)
+    return np.asarray(Image.fromarray(padded, "F").resize(size, RESAMPLE, box=box), np.float32)
 
 
 # MARK: - Fonts
@@ -261,13 +300,13 @@ def pack_blink(folder: Path) -> dict:
 
 # MARK: - Checks
 
-def check_frames(name: str, entry: dict, frames: list[Image.Image]) -> dict:
+def check_frames(name: str, entry: dict, frames: list[Image.Image], fps: int = FPS, seconds: int = 1) -> dict:
     sizes = sorted({f.size for f in frames})
     problems = []
-    if len(frames) != FRAMES:
-        problems.append(f"{len(frames)} frames, not {FRAMES} (one second at {FPS} fps)")
-    if entry.get("fps", FPS) != FPS:
-        problems.append(f"fps {entry.get('fps')}, not {FPS}")
+    if len(frames) != fps * seconds:
+        problems.append(f"{len(frames)} frames, not {fps * seconds} ({seconds} s at {fps} fps)")
+    if entry.get("fps", fps) != fps:
+        problems.append(f"fps {entry.get('fps')}, not {fps}")
     if len(sizes) != 1:
         problems.append(f"frames on {len(sizes)} canvases: {sizes[:4]}")
     if any(f.getchannel("A").getbbox() is None for f in frames):
@@ -365,13 +404,13 @@ def laid_then_scaled(frame: Image.Image, rgb, g: dict) -> np.ndarray:
     return np.clip(np.rint(scaled * 255), 0, 255).astype(np.int16)
 
 
-def check_em_line(folder: Path, fonts: list[dict]) -> list[str]:
+def check_em_line(folder: Path, fonts: list[dict], upem: int = UNITS_PER_EM) -> list[str]:
     from fontTools.ttLib import TTFont
     problems = []
     for font in fonts:
         f = TTFont(folder / font["file"])
         hhea, os2 = f["hhea"], f["OS/2"]
-        if (f["head"].unitsPerEm, hhea.ascent, hhea.descent, hhea.lineGap, os2.sTypoLineGap) != (UNITS_PER_EM, UNITS_PER_EM, 0, 0, 0):
+        if (f["head"].unitsPerEm, hhea.ascent, hhea.descent, hhea.lineGap, os2.sTypoLineGap) != (upem, upem, 0, 0, 0):
             problems.append(f"{font['file']}: the line is not one em high")
     return problems
 
@@ -476,22 +515,58 @@ def cmd_bake(args) -> int:
     for note in notes:
         print(f"drawn-bake: {note}")
     banks = [bake_loop(name, loops[name], args.scale, out, args.fonts_only) for name in LOOPS if name in loops]
+    sequences = []
+    if args.sequences:
+        # Several folders: a sequence comes from the first that has it (the drawn frames first, then an assembled stand-in).
+        renames = dict(pair.split("=", 1) for pair in args.rename)
+        found = {}
+        for seq_folder in args.sequences:
+            more, seq_notes = read_sequences(Path(seq_folder), renames)
+            for name in more:
+                if name in found:
+                    seq_notes.append(f"sequence {name} of {seq_folder} left out: {found[name]['folder']} has it")
+                else:
+                    found[name] = dict(more[name], folder=str(seq_folder))
+            notes += seq_notes
+            for note in seq_notes:
+                print(f"drawn-bake: {note}")
+        sequences = [bake_sequence(name, found[name], args.scale, out, args.fonts_only) for name in SEQUENCES if name in found]
     blink = pack_blink(out / "Fonts")
     table = {"format": FORMAT, "version": VERSION, "fps": FPS, "lanes": lanes.LANES,
              "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops "
                      "(Widget/DrawnFigure/DrawnFigureLoopView.swift): each loop's 30 fonts hold one transparent square tile each, "
-                     "originPx its pixel at figure space's origin, placed as the drawn stills are.",
+                     "originPx its pixel at figure space's origin, placed as the drawn stills are. Each sequence's 2F fonts "
+                     "(one per lane) hold its frames on a widthPx x heightPx tile, played over seconds at fps.",
              "blinkFont": blink["postScriptName"], "blinkFile": blink["file"],
              "loops": {b["loop"]: table_entry(b) for b in banks if "fonts" in b}}
+    if sequences:
+        table["sequences"] = {s["sequence"]: sequence_table_entry(s) for s in sequences if "fonts" in s}
     (out / TABLE).write_text(json.dumps(table, indent=1) + "\n")
     if args.fonts_only:
-        print(f"drawn-bake: {len(banks)} loop(s) (fonts only) -> {out}")
+        print(f"drawn-bake: {len(banks)} loop(s), {len(sequences)} sequence(s) (fonts only) -> {out}")
         return 0
     blink_check = check_blink(out / "Fonts", blink)
-    report = {"frames": str(folder), "notes": notes, "blink": blink_check,
-              "loops": {b["loop"]: {k: v for k, v in b.items() if k != "pictureDigests"} for b in banks}}
+    report = {"frames": str(folder), "sequencesFolder": args.sequences, "notes": notes, "blink": blink_check,
+              "loops": {b["loop"]: {k: v for k, v in b.items() if k != "pictureDigests"} for b in banks},
+              "sequences": {s["sequence"]: {k: v for k, v in s.items() if k != "pictureDigests"} for s in sequences}}
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n")
     failed = [b["loop"] for b in banks if not b["ok"]] + ([] if blink_check["ok"] else ["blink"])
+    failed += [s["sequence"] for s in sequences if not s["ok"]]
+    for s in sequences:
+        c = s["checks"]
+        if "widthPx" in s:
+            budget = c["budget"]
+            print(f"drawn-bake: {s['sequence']:15} {s['frames']} frames ({s['seconds']} s at {s['fps']} fps, {s['lanes']} lanes), "
+                  f"tile {s['widthPx']} x {s['heightPx']} px at {s['scale']}x, fonts {s['fontBytes'] / 1e3:.0f} KB, decoded "
+                  f"{budget['decodedBytes'] / 1e6:.2f} MB ({budget['picturesStored']} pictures cropped to their ink; whole "
+                  f"tiles {budget['wholeTilesWouldDecode'] / 1e6:.2f} MB; at once at most "
+                  f"{budget['decodedAtOnceBytesAtMost'] / 1e6:.2f} MB), on screen "
+                  f"{budget['onScreenBytes'] / 1e6:.2f} MB" + ("  [STAND-IN]" if s.get("standIn") else "")
+                  + ("  [ASSEMBLED FROM LOOPS]" if s.get("assembledFromLoops") else ""))
+        print(f"drawn-bake: {s['sequence']:15} " + " ".join(f"{n} {'ok' if v['ok'] else 'FAIL'}" for n, v in c.items()))
+        for n, v in c.items():
+            if not v["ok"]:
+                print(f"drawn-bake: BREACH {s['sequence']} {n}: {json.dumps({k: x for k, x in v.items() if k != 'ok'})[:400]}")
     for b in banks:
         c = b["checks"]
         marks = " ".join(f"{n} {'ok' if v['ok'] else 'FAIL'}" for n, v in c.items())
@@ -526,6 +601,277 @@ def cmd_compare(args) -> int:
     return 1 if differ else 0
 
 
+# MARK: - Sequences
+
+def sequence_name(name: str) -> str | None:
+    """The sequence a frame folder's entry is (WidgetCore's `DrawnFigureSequenceName`), by its name or a known alias."""
+    if name in SEQUENCES:
+        return name
+    return SEQUENCE_ALIASES.get("".join(c for c in name.lower() if c.isalnum()))
+
+
+def read_sequences(folder: Path, renames: dict | None = None) -> tuple[dict, list[str]]:
+    """sequences.json's entries for the sequences a drawing plays, each with its frame paths resolved; and notes (left out)."""
+    table = load(folder / SEQUENCE_INPUT)
+    entries = table.get("sequences", table)
+    renames = renames or {}
+    notes, found = [], {}
+    for given, entry in entries.items():
+        if not isinstance(entry, dict):
+            continue
+        name = renames.get(given) or sequence_name(given)
+        if name is None:
+            notes.append(f"sequence {given!r} left out: no drawing plays it (the widget plays {', '.join(SEQUENCES)})")
+            continue
+        if name in found:
+            notes.append(f"sequence {given!r} left out: {name} is given twice")
+            continue
+        if isinstance(entry.get("frames"), list):
+            paths = [folder / f for f in entry["frames"]]
+        else:
+            sub = folder / given
+            paths = sorted(sub.glob("frame-*.png")) or sorted(sub.glob("*.png"))
+        found[name] = dict(entry, paths=paths, given=given)
+    return found, notes
+
+
+def cmd_assemble(args) -> int:
+    made = make_assembled(Path(args.out), Path(args.loops))
+    for name, entry in made.items():
+        print(f"drawn-bake assemble: {name}: {len(entry['frames'])} frames at {entry['fps']} fps ({entry['seconds']} s), "
+              f"ASSEMBLED FROM LOOPS: {entry['assembledFromLoops']}")
+    return 0
+
+
+def make_assembled(out: Path, loops_folder: Path = LOOP_FRAMES) -> dict:
+    """The sequences of `ASSEMBLED` cut together from the drawn loops (loops_folder: loops.json and <loop>/frame-NN.png, one
+    second at 30 fps each): every loop laid on one canvas with its origin on the sequence's origin (offsets rounded to the
+    pixel: at most half a pixel, 0.05 pt), sampled at 12 fps by the sequence's own clock (frame k of a part shows the loop's
+    frame at k/12 s after the sequence's start, mod one second, so the walk's two parts join across the sequence's wrap), hard
+    cuts between the parts. Real drawn frames, so not a stand-in; labelled "assembledFromLoops" all the way to the widget's
+    table and diagnostic line."""
+    source = load(loops_folder / "loops.json")["loops"]
+    out.mkdir(parents=True, exist_ok=True)
+    entries = {}
+    for name, parts in ASSEMBLED.items():
+        used = sorted({loop for loop, _ in parts})
+        ppu = {source[loop]["pxPerUnit"] for loop in used}
+        if len(ppu) != 1:
+            raise SystemExit(f"drawn-bake assemble: the loops of {name} are drawn at {sorted(ppu)} px a unit")
+        frames = {loop: [Image.open(p).convert("RGBA") for p in frame_paths(loops_folder, loop, {})] for loop in used}
+        for loop in used:
+            if len(frames[loop]) != FRAMES:
+                raise SystemExit(f"drawn-bake assemble: {loop} has {len(frames[loop])} frames, not {FRAMES}")
+        ox = math.ceil(max(source[loop]["originPx"][0] for loop in used))
+        oy = math.ceil(max(source[loop]["originPx"][1] for loop in used))
+        offsets = {loop: (round(ox - source[loop]["originPx"][0]), round(oy - source[loop]["originPx"][1])) for loop in used}
+        width = max(offsets[loop][0] + frames[loop][0].width for loop in used)
+        height = max(offsets[loop][1] + frames[loop][0].height for loop in used)
+        (out / name).mkdir(exist_ok=True)
+        names, k = [], 0
+        for loop, seconds in parts:
+            for _ in range(seconds * SEQUENCE_FPS):
+                source_frame = ((5 * k + 1) // 2) % FRAMES        # 30 k / 12, to the nearer frame (ties alternate)
+                frame = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+                frame.alpha_composite(frames[loop][source_frame], offsets[loop])
+                file = f"{name}/frame-{k:03d}.png"
+                frame.save(out / file, optimize=True)
+                names.append(file)
+                k += 1
+        label = ", ".join(f"{loop} {seconds} s" for loop, seconds in parts)
+        entries[name] = {
+            "assembledFromLoops": f"{label}: the drawn 30 fps loops of tools/widget-bake/drawn-frames sampled at "
+                                  f"{SEQUENCE_FPS} fps on one canvas, hard cuts between them; not the drawn sequence",
+            "fps": SEQUENCE_FPS, "seconds": k // SEQUENCE_FPS, "canvas": [width, height], "pxPerUnit": ppu.pop(),
+            "originPx": [float(ox), float(oy)], "frames": names}
+    (out / SEQUENCE_INPUT).write_text(json.dumps({"sequences": entries}, indent=1) + "\n")
+    return entries
+
+
+def sequence_geometry(frames: list[Image.Image], source_ppu: float, k: float) -> dict:
+    """The sequence's tile: a W x H rectangle round the box the frames sweep, at the widget's scale (tile px), the source
+    rectangle it is resampled from (left, top, sideW, sideH; source px, the same factor both ways) and the factor."""
+    boxes = [f.getchannel("A").getbbox() for f in frames]
+    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    factor = reference_px_per_unit(k) / source_ppu
+    pad = CATALOG["checks"]["tileMarginPx"] + 1 + RESAMPLE_REACH
+    width = math.ceil((x1 - x0) * factor) + 2 * pad
+    height = math.ceil((y1 - y0) * factor) + 2 * pad
+    side_w, side_h = width / factor, height / factor
+    return {"width": width, "height": height, "edge": max(width, height), "side": max(side_w, side_h), "sideW": side_w,
+            "sideH": side_h, "left": (x0 + x1) / 2 - side_w / 2, "top": (y0 + y1) / 2 - side_h / 2, "factor": factor,
+            "swept": (x0, y0, x1, y1)}
+
+
+def crop_picture(tile: Image.Image) -> tuple[bytes, int, int, int, int]:
+    """The tile's ink (alpha above 0) as a PNG and where it lies in the tile (x, y, w, h; tile px): what a sequence's glyph
+    embeds, so a frame decodes to its own ink's box, not the whole tile (the raised arms make the tile 244 px high, the walk's
+    frames are about 200; 0.55 of the tile's area over sequence A's 120 frames, 19 November 2026)."""
+    x0, y0, x1, y1 = tile.getchannel("A").getbbox()
+    return wb.png(tile.crop((x0, y0, x1, y1))), x0, y0, x1 - x0, y1 - y0
+
+
+def picture_key(data: bytes, x: int, y: int) -> str:
+    """A placed picture's digest (lanes.read_font's): the PNG's alone at the corner, the PNG's with its place otherwise."""
+    return lanes.placed_picture_digest(data, x, y)
+
+
+def build_sequence_font(family: str, pictures: list[tuple], glyph_for_seconds, width: int, height: int, path: Path) -> int:
+    """One lane's font: its pictures as OT-SVG glyphs p0, p1, ... (each a PNG of its ink with its place in the `width` x
+    `height` tile, `crop_picture`), the em `height` units (one unit one tile pixel, so the line is exactly the tile's height),
+    every glyph `width` units wide with no outline, the `liga` rule mapping seconds value s to glyph p<glyph_for_seconds(s)>.
+    font_builder.build_font's tables otherwise, with no line gap (`em_line`)."""
+    import base64
+    from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.ttLib.tables.S_V_G_ import table_S_V_G_
+    names = [f"p{n}" for n in range(len(pictures))]
+    order = BASE_GLYPHS + names
+    builder = FontBuilder(height, isTTF=True)
+    builder.setupGlyphOrder(order)
+    builder.setupCharacterMap({0x20: "space", 0xA0: "space", 0x3A: "colon",
+                               **{0x30 + value: name for value, name in enumerate(DIGIT_NAMES)}})
+    builder.setupGlyf({name: TTGlyphPen(None).glyph() for name in order})
+    builder.setupHorizontalMetrics({name: (width, 0) for name in order})
+    builder.setupHorizontalHeader(ascent=height, descent=0, lineGap=0)
+    builder.setupNameTable({"familyName": family, "styleName": "Regular", "psName": f"{family}-Regular",
+                            "fullName": f"{family} Regular", "version": "1.0"})
+    builder.setupOS2(sTypoAscender=height, sTypoDescender=0, sTypoLineGap=0, usWinAscent=height, usWinDescent=0)
+    builder.setupPost(isFixedPitch=1)
+    addOpenTypeFeaturesFromString(builder.font, ligature_feature(lambda s: f"p{glyph_for_seconds(s)}"))
+    svg = table_S_V_G_()
+    svg.docList = []
+    for name, (data, x, y, w, h) in zip(names, pictures):
+        gid = builder.font.getGlyphID(name)
+        document = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%d" height="%d" '
+                    'id="glyph%d"><g transform="translate(0 -%d)"><image x="%d" y="%d" width="%d" height="%d" '
+                    'xlink:href="data:image/png;base64,%s"/></g></svg>') % (width, height, gid, height, x, y, w, h,
+                                                                             base64.b64encode(data).decode("ascii"))
+        svg.docList.append((document, gid, gid))
+    builder.font["SVG "] = svg
+    builder.save(path)
+    return path.stat().st_size
+
+
+def pack_sequence(tiles: list[Image.Image], fps: int, seconds: int, prefix: str, folder: Path) -> list[dict]:
+    """The sequence's 2F lane fonts, <prefix><lane>-Regular: lane i's holds the frames 2F m + i (lanes.py), a picture once
+    however many of its frames show it."""
+    folder.mkdir(parents=True, exist_ok=True)
+    width, height = tiles[0].size
+    crops = [crop_picture(t) for t in tiles]
+    fonts = []
+    for lane in range(2 * fps):
+        frames = lanes.sequence_frames_of_font(lane, fps, seconds)
+        unique = list(dict.fromkeys(crops[f] for f in frames))
+        glyph_of = [unique.index(crops[f]) for f in frames]
+        family = f"{prefix}{lane}"
+        path = folder / f"{family}-Regular.ttf"
+        size = build_sequence_font(family, unique, lambda s, g=glyph_of: g[lanes.sequence_glyph_for_seconds(s, seconds)],
+                                   width, height, path)
+        fonts.append({"file": path.name, "postScriptName": f"{family}-Regular", "bytes": size, "glyphs": len(unique),
+                      "pixels": sum(c[3] * c[4] for c in unique),
+                      "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+    return fonts
+
+
+def sequence_digests(tiles: list[Image.Image]) -> list[str]:
+    """Each frame's placed picture's digest, as lanes.read_font reads it from the fonts."""
+    return [picture_key(data, x, y) for data, x, y, _, _ in (crop_picture(t) for t in tiles)]
+
+
+def check_sequence_budget(entry: dict) -> dict:
+    """Font bytes against the loops' cap per frame (`FONT_BYTES_CAP` for 30 frames); on screen, every frame decoded at the
+    tile's size (W x H x 4 bytes: the worst case, every picture kept once drawn) plus the systemMedium backdrop at the bank's
+    scale, against spec 11.6's 15 MB target; and what is decoded at any one moment (the 2F lanes' pictures, one each)."""
+    limits = CATALOG["checks"]
+    w, h = CATALOG["widget"]["families"]["systemMedium"]
+    k = entry["scale"]
+    backdrop = round(w * k) * round(h * k) * 4
+    picture = entry["widthPx"] * entry["heightPx"] * 4
+    decoded = entry["picturePixels"] * 4
+    result = {"fontBytes": entry["fontBytes"], "fontBytesCap": FONT_BYTES_CAP * entry["frames"] // FRAMES,
+              "decodedBytes": decoded, "picturesStored": sum(entry.get("glyphsPerFont", [])),
+              "decodedAtOnceBytesAtMost": picture * entry["lanes"], "backdropBytes": backdrop,
+              "onScreenBytes": decoded + backdrop, "onScreenCap": limits["onScreenBytes"],
+              "wholeTilesWouldDecode": picture * sum(entry.get("glyphsPerFont", [])),
+              "squareTilesWouldDecode": max(entry["widthPx"], entry["heightPx"]) ** 2 * 4 * entry["frames"]}
+    result["ok"] = entry["fontBytes"] <= result["fontBytesCap"] and result["onScreenBytes"] <= limits["onScreenBytes"]
+    return result
+
+
+def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool) -> dict:
+    fps, seconds = entry.get("fps"), entry.get("seconds")
+    if isinstance(seconds, float) and seconds.is_integer():
+        seconds = int(seconds)                          # "seconds": 10.0
+    result = {"sequence": name, "given": entry.get("given", name), "folder": entry.get("folder")}
+    try:
+        lanes.check_sequence_plan(fps, seconds)
+    except (TypeError, ValueError) as error:
+        return dict(result, checks={"frames": {"problems": [f"fps {fps!r}, seconds {seconds!r}: {error}"], "ok": False}},
+                    ok=False)
+    originals = [Image.open(p) for p in entry["paths"]]
+    has_alpha = all("A" in im.getbands() or "transparency" in im.info for im in originals)
+    frames = [im.convert("RGBA") for im in originals]
+    checks = {"frames": check_frames(name, entry, frames, fps, seconds)}
+    if entry.get("canvas") and frames and list(frames[0].size) != list(entry["canvas"]):
+        checks["frames"]["problems"].append(f"frames {list(frames[0].size)}, the table says {entry['canvas']}")
+        checks["frames"]["ok"] = False
+    if not has_alpha:
+        checks["frames"]["problems"].append("a frame without alpha (the tile must be transparent)")
+        checks["frames"]["ok"] = False
+    if not checks["frames"]["ok"]:
+        return dict(result, checks=checks, ok=False)
+    g = sequence_geometry(frames, entry["pxPerUnit"], k)
+    tiles = [resample(f, g) for f in frames]
+    digests = sequence_digests(tiles)
+    fonts = pack_sequence(tiles, fps, seconds, family(name), out / "Fonts")
+    origin = [round((entry["originPx"][0] - g["left"]) * g["factor"], 4), round((entry["originPx"][1] - g["top"]) * g["factor"], 4)]
+    result.update({
+        "scale": k, "fps": fps, "seconds": seconds, "lanes": 2 * fps, "frames": len(frames), "widthPx": g["width"],
+        "heightPx": g["height"], "pxPerUnit": round(reference_px_per_unit(k), 6), "originPx": origin,
+        "fonts": [f["postScriptName"] for f in fonts], "files": [f["file"] for f in fonts],
+        "glyphsPerFont": [f["glyphs"] for f in fonts], "picturePixels": sum(f["pixels"] for f in fonts),
+        "fontBytes": sum(f["bytes"] for f in fonts), "pictureDigests": digests,
+        "framesDigest": hashlib.sha256("".join(digests).encode()).hexdigest()[:16],
+        "fontsDigest": hashlib.sha256("".join(f["sha256"] for f in fonts).encode()).hexdigest()[:16],
+        "source": {"canvas": list(frames[0].size), "pxPerUnit": entry["pxPerUnit"], "originPx": entry["originPx"],
+                   "sweptBox": list(g["swept"]), "folder": str(Path(entry["paths"][0]).parent.name)},
+    })
+    for key in ("standIn", "assembledFromLoops"):
+        if entry.get(key):
+            result[key] = entry[key]
+    if fonts_only:
+        return result
+    checks["ground"] = check_ground(entry, frames)
+    checks["seam"] = check_seam(tiles)
+    if result.get("assembledFromLoops") and not checks["seam"]["ok"]:
+        checks["seam"] = dict(checks["seam"], ok=True, waived="assembled from loops: its cuts, the seam among them, are hard")
+    checks["border"] = check_border(tiles)
+    checks["transparency"] = check_halo(frames, tiles, g)
+    font_check = wb.check_fonts({"fonts": fonts, "pictureDigests": digests}, out / "Fonts")
+    font_check["problems"] += check_em_line(out / "Fonts", fonts, g["height"])
+    tails = [lanes.check_timer_tail(out / "Fonts" / f["file"]) for f in fonts]
+    font_check["problems"] += [f"{f['file']}: {p}" for f, t in zip(fonts, tails) for p in t["problems"]]
+    font_check["timerTail"] = {"fonts": len(tails), "timerValuesEach": tails[0]["timerValuesChecked"],
+                               "advanceUnits": sorted({t["advanceUnits"] for t in tails}),
+                               "unitsPerEm": sorted({t["unitsPerEm"] for t in tails})}
+    font_check["ok"] = not font_check["problems"]
+    checks["fonts"] = font_check
+    checks["lanes"] = lanes.simulate_sequence([lanes.read_font(out / "Fonts" / f["file"]) for f in fonts], digests, fps, seconds)
+    checks["budget"] = check_sequence_budget(result)
+    result["checks"] = checks
+    result["ok"] = all(c["ok"] for c in checks.values())
+    return result
+
+
+def sequence_table_entry(bank: dict) -> dict:
+    keep = ("fps", "seconds", "lanes", "frames", "scale", "widthPx", "heightPx", "pxPerUnit", "originPx", "fonts", "files",
+            "fontBytes", "framesDigest", "fontsDigest", "standIn", "assembledFromLoops")
+    return {key: bank[key] for key in keep if key in bank}
+
+
 # MARK: - Install
 
 def prototype_plist(base: Path, files: list[str]) -> bytes:
@@ -538,6 +884,8 @@ def prototype_plist(base: Path, files: list[str]) -> bytes:
 
 def table_files(table: dict) -> list[str]:
     files = [f for loop in LOOPS if loop in table["loops"] for f in table["loops"][loop]["files"]]
+    sequences = table.get("sequences", {})
+    files += [f for name in SEQUENCES if name in sequences for f in sequences[name]["files"]]
     return files + [table["blinkFile"]]
 
 
@@ -546,7 +894,8 @@ def cmd_install(args) -> int:
     widget = Path(args.widget)
     table = load(run / TABLE)
     report = load(run / "report.json")
-    if not all(b.get("ok") for b in report["loops"].values()) or not report["blink"]["ok"]:
+    banks = list(report["loops"].values()) + list(report.get("sequences", {}).values())
+    if not all(b.get("ok") for b in banks) or not report["blink"]["ok"]:
         print(f"drawn-bake install: {run} has a breach; nothing installed")
         return 1
     for old in widget.glob(f"{PREFIX}*.ttf"):
@@ -556,9 +905,12 @@ def cmd_install(args) -> int:
         shutil.copyfile(run / "Fonts" / name, widget / name)
     shutil.copyfile(run / TABLE, widget / TABLE)
     write_plists(widget, Path(args.plist), Path(args.app_plist), Path(args.app_out))
-    stand_in = [name for name, loop in table["loops"].items() if loop.get("standIn")]
+    entries = dict(table["loops"], **table.get("sequences", {}))
+    stand_in = [name for name, loop in entries.items() if loop.get("standIn")]
+    assembled = [name for name, loop in entries.items() if loop.get("assembledFromLoops")]
     print(f"drawn-bake install: {len(files)} fonts, {TABLE} and the two {PLIST}s -> {widget}, {Path(args.app_out).parent}"
-          + (f" (STAND-IN: {', '.join(stand_in)}; the release harness refuses it in Internal and Beta)" if stand_in else ""))
+          + (f" (STAND-IN: {', '.join(stand_in)}; the release harness refuses it in Internal and Beta)" if stand_in else "")
+          + (f" (ASSEMBLED FROM LOOPS: {', '.join(assembled)})" if assembled else ""))
     return 0
 
 
@@ -581,11 +933,16 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("standin")
     p.add_argument("out")
+    p = sub.add_parser("assemble")
+    p.add_argument("out")
+    p.add_argument("--loops", default=str(LOOP_FRAMES))
     p = sub.add_parser("bake")
     p.add_argument("frames")
     p.add_argument("--out", required=True)
     p.add_argument("--scale", type=int, choices=(2, 3), default=SCALE)
     p.add_argument("--fonts-only", action="store_true")
+    p.add_argument("--sequences", action="append", default=[], metavar="SEQ")
+    p.add_argument("--as", dest="rename", action="append", default=[], metavar="GIVEN=SEQUENCE")
     p = sub.add_parser("compare")
     p.add_argument("first")
     p.add_argument("second")
@@ -598,7 +955,7 @@ def main() -> int:
         p.add_argument("--app-plist", default=str(APP / "Info.plist"))
         p.add_argument("--app-out", default=str(APP / PLIST))
     args = parser.parse_args()
-    commands = {"standin": cmd_standin, "bake": cmd_bake, "compare": cmd_compare, "install": cmd_install, "plists": cmd_plists}
+    commands = {"standin": cmd_standin, "assemble": cmd_assemble, "bake": cmd_bake, "compare": cmd_compare, "install": cmd_install, "plists": cmd_plists}
     return commands[args.command](args)
 
 

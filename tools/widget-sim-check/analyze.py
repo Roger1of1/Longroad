@@ -6,7 +6,10 @@ own, every region of the screen below the status bar that changed between screen
 test finding the widgets. Standard library only (BMP is uncompressed, so no image library is needed); runs on the Mac and on
 Linux (tests/test_analyze.py).
 
-    analyze.py SHOTS --screen-width-pt W [--rect TAG X Y W H ...] [--status-bar-pt 60] --out DIR
+    analyze.py SHOTS --screen-width-pt W [--rect TAG X Y W H ...] [--status-bar-pt 60] [--interval S] --out DIR
+
+For each widget it also says whether the figure changes what it does (19 November 2026): the ink's box per screenshot, and how
+often its width or height steps beyond the walk's own swing (`actions`); at least two changes in the run is CHANGES ACTION.
 
 Writes DIR/report.json, DIR/report.txt (also printed) and DIR/sheet-<tag>.png (each widget's pictures in order, at one pixel a
 point, ten to a row) and DIR/sheet-region-<n>.png for the regions found. Exit 0 when the screenshots could be read (whatever
@@ -24,6 +27,18 @@ from pathlib import Path
 
 GRID_PT = 8           # the change map's cell, in points
 MOVING = 3            # this many distinct pictures or more in the run: it moves
+# The figure's "action" (19 November 2026; Roger, TestFlight 1970.2: the walk loop moved "但是没有动作变化"): the ink's box in
+# each screenshot (pixels unlike their row's median, the widget's sky and ground being level bands), sampled every point, above
+# the diagnostic line (the bottom DIAGNOSTIC_SHARE of the widget). Its width and height, each the largest within ENVELOPE_S
+# either side (so a walk's legs opening and closing twice a second read as one action), make the envelope; a change of more
+# than ACTION_PT (or ACTION_SHARE of the figure's median height) held for two screenshots in a row is a change of action:
+# walking to standing (narrower), standing to arms overhead (taller), and back.
+INK_DELTA = 48
+DIAGNOSTIC_SHARE = 0.16
+ENVELOPE_S = 0.5
+ACTION_PT = 4.0
+ACTION_SHARE = 0.1
+CHANGES_ACTION = 2    # this many changes of action or more in the run: it changes what it does
 
 
 class Shot:
@@ -117,6 +132,71 @@ def measure(shots: list[Shot], box: tuple[int, int, int, int]) -> dict:
     return {"distinct": distinct, "changes": changes, "sequence": sequence, "verdict": verdict}
 
 
+def ink_box(shot: Shot, box: tuple[int, int, int, int], scale: float) -> tuple[float, float, float, float] | None:
+    """The box (points, from the widget's top left: x0, y0, x1, y1) of the pixels in `box` that differ by more than INK_DELTA in
+    a channel from their row's median, sampled one a point, above the diagnostic line; None when there are none."""
+    x, y, w, h = box
+    step = max(1, round(scale))
+    rows = range(y, y + round(h * (1 - DIAGNOSTIC_SHARE)), step)
+    columns = list(range(x, x + w, step))
+    found = None
+    for r in rows:
+        if not 0 <= r < shot.height:
+            continue
+        line = shot.rows[r]
+        pixels = [tuple(line[4 * c:4 * c + 3]) for c in columns if 0 <= c < shot.width]
+        if not pixels:
+            continue
+        median = tuple(sorted(p[k] for p in pixels)[len(pixels) // 2] for k in range(3))
+        for c, p in zip(columns, pixels):
+            if max(abs(p[k] - median[k]) for k in range(3)) > INK_DELTA:
+                px, py = (c - x) / scale, (r - y) / scale
+                if found is None:
+                    found = [px, py, px + 1, py + 1]
+                else:
+                    found = [min(found[0], px), min(found[1], py), max(found[2], px + 1), max(found[3], py + 1)]
+    return tuple(found) if found else None
+
+
+def actions(shots: list[Shot], box: tuple[int, int, int, int], scale: float, interval: float) -> dict:
+    """Whether the figure changes what it does over the run: each screenshot's ink box (`ink_box`), its envelope (the largest
+    width and height within ENVELOPE_S either side), and the changes of the envelope held for two screenshots in a row."""
+    boxes = [ink_box(s, box, scale) for s in shots]
+    sizes = [(b[2] - b[0], b[3] - b[1]) if b else None for b in boxes]
+    seen = [s for s in sizes if s]
+    if not seen:
+        return {"inkBoxesPt": [], "actionChanges": 0, "verdict": "no figure found", "sizesPt": sizes}
+    reach = max(0, round(ENVELOPE_S / interval)) if interval > 0 else 0
+    envelope = []
+    for i in range(len(sizes)):
+        near = [s for s in sizes[max(0, i - reach):i + reach + 1] if s]
+        envelope.append((max(s[0] for s in near), max(s[1] for s in near)) if near else None)
+    heights = sorted(s[1] for s in seen)
+    threshold = max(ACTION_PT, ACTION_SHARE * heights[len(heights) // 2])
+    level, pending, changes, at = None, 0, 0, []
+    for i, e in enumerate(envelope):
+        if e is None:
+            continue
+        if level is None:
+            level = e
+            continue
+        if abs(e[0] - level[0]) > threshold or abs(e[1] - level[1]) > threshold:
+            pending += 1
+            if pending >= 2:
+                changes += 1
+                at.append(round((i - 1) * interval, 2))
+                level, pending = e, 0
+        else:
+            pending = 0
+    widths = [s[0] for s in seen]
+    return {
+        "inkBoxesPt": [[round(v, 1) for v in b] if b else None for b in boxes], "thresholdPt": round(threshold, 1),
+        "widthPt": [round(min(widths), 1), round(max(widths), 1)], "heightPt": [round(heights[0], 1), round(heights[-1], 1)],
+        "actionChanges": changes, "changesAtS": at,
+        "verdict": "changes action" if changes >= CHANGES_ACTION else ("one change of action" if changes == 1 else "one action"),
+    }
+
+
 def changed_regions(shots: list[Shot], scale: float, status_bar_pt: float) -> list[tuple[int, int, int, int]]:
     """Every region below the status bar whose pixels changed between two screenshots in a row: cells of GRID_PT points that
     changed, joined where they touch, as boxes in pixels, largest first."""
@@ -186,7 +266,8 @@ def sheet(path: Path, shots: list[Shot], box: tuple[int, int, int, int], scale: 
     write_png(path, width, height, [bytes(line) for line in canvas])
 
 
-def analyze(shots_dir: Path, screen_width_pt: float, rects: list[tuple[str, list[float]]], status_bar_pt: float, out: Path) -> dict:
+def analyze(shots_dir: Path, screen_width_pt: float, rects: list[tuple[str, list[float]]], status_bar_pt: float, out: Path,
+            interval: float = 0.1) -> dict:
     files = sorted(Path(shots_dir).glob("*.bmp"))
     if len(files) < 2:
         raise ValueError(f"{shots_dir}: {len(files)} BMP screenshot(s); at least 2 are needed")
@@ -196,10 +277,12 @@ def analyze(shots_dir: Path, screen_width_pt: float, rects: list[tuple[str, list
         raise ValueError(f"screenshots of different sizes: {sorted(sizes)}")
     scale = shots[0].width / screen_width_pt
     out.mkdir(parents=True, exist_ok=True)
-    report = {"screenshots": len(shots), "pixels": list(sizes.pop()), "scale": round(scale, 4), "widgets": {}, "regions": []}
+    report = {"screenshots": len(shots), "pixels": list(sizes.pop()), "scale": round(scale, 4), "intervalS": interval,
+              "spanS": round(interval * (len(shots) - 1), 2), "widgets": {}, "regions": []}
     for tag, rect in rects:
         box = to_pixels(rect, scale)
         result = measure(shots, box)
+        result["actions"] = actions(shots, box, scale, interval)
         result["rectPt"] = rect
         result["sheet"] = f"sheet-{tag}.png"
         sheet(out / result["sheet"], shots, box, scale)
@@ -217,11 +300,19 @@ def analyze(shots_dir: Path, screen_width_pt: float, rects: list[tuple[str, list
 
 
 def summary(report: dict) -> str:
-    lines = [f"{report['screenshots']} screenshots of {report['pixels'][0]} x {report['pixels'][1]} px ({report['scale']} px a point)"]
+    lines = [f"{report['screenshots']} screenshots of {report['pixels'][0]} x {report['pixels'][1]} px ({report['scale']} px a point)"
+             + (f", {report['intervalS']:g} s apart over {report['spanS']:g} s" if "intervalS" in report else "")]
     for tag, result in report["widgets"].items():
         x, y, w, h = result["rectPt"]
-        lines.append(f"widget {tag} at ({x:g}, {y:g}) {w:g} x {h:g} pt: {result['distinct']} distinct picture(s), "
-                     f"{result['changes']} change(s): {result['verdict'].upper()}  [{result['sheet']}]")
+        line = (f"widget {tag} at ({x:g}, {y:g}) {w:g} x {h:g} pt: {result['distinct']} distinct picture(s), "
+                f"{result['changes']} change(s): {result['verdict'].upper()}")
+        act = result.get("actions")
+        if act:
+            line += f"; {act['actionChanges']} change(s) of action: {act['verdict'].upper()}"
+            if "widthPt" in act:
+                line += (f" (figure {act['widthPt'][0]:g}-{act['widthPt'][1]:g} pt wide, {act['heightPt'][0]:g}-"
+                         f"{act['heightPt'][1]:g} pt high; changes at {act['changesAtS']} s)")
+        lines.append(line + f"  [{result['sheet']}]")
     if not report["widgets"]:
         lines.append("no widget rectangle reported by the UI test: see the regions")
     if report["regions"]:
@@ -240,11 +331,12 @@ def main() -> int:
     parser.add_argument("--screen-width-pt", type=float, required=True)
     parser.add_argument("--rect", nargs=5, action="append", default=[], metavar=("TAG", "X", "Y", "W", "H"))
     parser.add_argument("--status-bar-pt", type=float, default=60)
+    parser.add_argument("--interval", type=float, default=0.1, help="seconds between screenshots (for the action envelope)")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     rects = [(r[0], [float(v) for v in r[1:]]) for r in args.rect]
     try:
-        report = analyze(Path(args.shots), args.screen_width_pt, rects, args.status_bar_pt, Path(args.out))
+        report = analyze(Path(args.shots), args.screen_width_pt, rects, args.status_bar_pt, Path(args.out), args.interval)
     except (OSError, ValueError, struct.error) as error:
         print(f"analyze: {error}", file=sys.stderr)
         return 1

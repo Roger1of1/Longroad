@@ -79,11 +79,36 @@ struct DrawnFigureDiagnosticTests {
         #expect(test.line(.en) == "TEST ▶ walk loop · full colour")
     }
 
-    @Test("every loop and every rendering mode has words in both languages, all different")
+    @Test("a sequence that plays names itself, and says when it is assembled from the loops; a drawing whose sequence cannot play says why")
+    func sequences() {
+        let drawn = DrawnFigureDiagnostic(subject: .prototype, decision: .playSequence(.walkStopStretch), environment: .homeScreen)
+        #expect(drawn.line(.en) == "▶ sequence: walk, stop, stretch · full colour")
+        #expect(drawn.line(.zhHans) == "▶ 序列：走-停-伸懒腰 · 全彩")
+        let assembled = DrawnFigureDiagnostic(
+            subject: .motionTest, decision: .playSequence(.tiredYawn), environment: .homeScreen, assembledFromLoops: true
+        )
+        #expect(assembled.line(.en) == "TEST ▶ sequence: tired yawn (from loops) · full colour")
+        #expect(assembled.line(.zhHans) == "测试 ▶ 序列：累了打哈欠（循环拼成） · 全彩")
+        let fallback = DrawnFigureDiagnostic(
+            subject: .prototype, decision: .play(.walk), environment: .homeScreen,
+            sequenceMissing: .init(name: .walkStopStretch, availability: .fontsMissing(3))
+        )
+        #expect(fallback.line(.en) == "▶ walk loop · full colour · sequence walk, stop, stretch: 3 font(s) not loaded")
+        #expect(fallback.line(.zhHans) == "▶ 走路循环在播 · 全彩 · 序列走-停-伸懒腰有 3 个字体没装上")
+        let none = DrawnFigureDiagnostic(
+            subject: .prototype, decision: .play(.stand), environment: .homeScreen,
+            sequenceMissing: .init(name: .walkStopStretch, availability: .notInTable)
+        )
+        #expect(none.line(.en) == "▶ stand loop · full colour · no sequence walk, stop, stretch in the table")
+    }
+
+    @Test("every loop, sequence and rendering mode has words in both languages, all different")
     func words() {
         for language in CopyLanguage.allCases {
             let loops: [String] = DrawnFigureLoopName.allCases.map { DrawnFigureDiagnostic.word($0, language) }
             #expect(Set(loops).count == loops.count && !loops.contains(""), "\(language): \(loops)")
+            let sequences: [String] = DrawnFigureSequenceName.allCases.map { DrawnFigureDiagnostic.word($0, language) }
+            #expect(Set(sequences).count == sequences.count && !sequences.contains(""), "\(language): \(sequences)")
             let modes: [DrawnFigureMotion.Environment.Rendering] = [.fullColor, .accented, .vibrant]
             let words: [String] = modes.map { DrawnFigureDiagnostic.rendering($0, language) }
             #expect(Set(words).count == words.count && !words.contains(""), "\(language): \(words)")

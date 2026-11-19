@@ -73,13 +73,18 @@ struct DrawnFigureEntryView: View {
         let environment: DrawnFigureMotion.Environment = motionEnvironment
         let drawing = DrawnFigureDrawing(parameters: parameters)
         let wanted: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(drawing: drawing, environment: environment)
+        let sequenceAvailability: DrawnFigureMotion.Availability? = drawing.sequence.map { DrawnFigureArt.availability($0) }
         let decision: DrawnFigureMotion.Decision = DrawnFigureMotion.resolve(
-            wanted, availability: DrawnFigureArt.availability(drawing.loop)
+            wanted, drawing: drawing, sequence: sequenceAvailability ?? .notInTable, loop: DrawnFigureArt.availability(drawing.loop)
         )
         let drawn: SceneDrawnFigure? = DrawnFigureArt.figure(for: parameters, decision: decision, date: entry.date)
+        let missing: DrawnFigureDiagnostic.SequenceMissing? = Self.sequenceMissing(
+            drawing: drawing, wanted: wanted, decision: decision, availability: sequenceAvailability
+        )
         let diagnostic = DrawnFigureDiagnostic(
             subject: .prototype, decision: decision, environment: environment, stillMissing: drawn == nil,
-            placeholder: entry.content.placeholder
+            placeholder: entry.content.placeholder, assembledFromLoops: DrawnFigureArt.isAssembled(decision),
+            sequenceMissing: missing
         )
         let line: String = diagnostic.line(WidgetLanguage.current)
         let motion: SceneDrawnFigure.Motion? = drawn?.motion
@@ -97,6 +102,16 @@ struct DrawnFigureEntryView: View {
         .overlay(alignment: .bottom) {
             DrawnFigureDiagnosticLine(text: line)
         }
+    }
+
+    /// The drawing's sequence, when it would have played (the environment let the figure move) but the bundle cannot play it.
+    private static func sequenceMissing(
+        drawing: DrawnFigureDrawing, wanted: DrawnFigureMotion.Decision, decision: DrawnFigureMotion.Decision,
+        availability: DrawnFigureMotion.Availability?
+    ) -> DrawnFigureDiagnostic.SequenceMissing? {
+        guard case .play = wanted, let name = drawing.sequence, let availability else { return nil }
+        if case .playSequence = decision { return nil }
+        return DrawnFigureDiagnostic.SequenceMissing(name: name, availability: availability)
     }
 
     /// What the widget's environment says, for `DrawnFigureMotion`.
@@ -283,19 +298,64 @@ enum DrawnFigureArt {
         return found
     }()
 
+    /// Whether each sequence can play (19 November 2026), checked once per process.
+    private static let sequenceAvailabilities: [DrawnFigureSequenceName: DrawnFigureMotion.Availability] = {
+        var found: [DrawnFigureSequenceName: DrawnFigureMotion.Availability] = [:]
+        for name in DrawnFigureSequenceName.allCases {
+            found[name] = check(name)
+        }
+        return found
+    }()
+
     /// Whether the loop `name` can play from this bundle.
     static func availability(_ name: DrawnFigureLoopName) -> DrawnFigureMotion.Availability {
         availabilities[name] ?? .noTable
     }
 
-    /// The drawn figure for `parameters`: its still (`figure(for:)`), carrying its loop when `decision` plays one
-    /// (`SceneDrawnFigure.Motion`, its lanes counting from the minute of `date`, the entry's); nil when the still cannot be read.
+    /// Whether the sequence `name` can play from this bundle.
+    static func availability(_ name: DrawnFigureSequenceName) -> DrawnFigureMotion.Availability {
+        sequenceAvailabilities[name] ?? .noTable
+    }
+
+    /// The sequence `name`, when it can play (the motion test's sequence A, `MotionTestWidget`).
+    static func playable(_ name: DrawnFigureSequenceName) -> DrawnFigureLoops.Sequence? {
+        guard availability(name) == .ready else { return nil }
+        return loops?.sequence(name)
+    }
+
+    /// Whether `decision` plays a sequence cut together from the drawn loops (the diagnostic line says so).
+    static func isAssembled(_ decision: DrawnFigureMotion.Decision) -> Bool {
+        guard case .playSequence(let name) = decision else { return false }
+        return playable(name)?.assembledFromLoops != nil
+    }
+
+    /// The drawn figure for `parameters`: its still (`figure(for:)`), carrying its loop or sequence when `decision` plays one
+    /// (`SceneDrawnFigure.Motion`, its lanes counting from the hour of `date`, the entry's); nil when the still cannot be read.
     static func figure(for parameters: SceneParameters, decision: DrawnFigureMotion.Decision, date: Date) -> SceneDrawnFigure? {
         guard var still = figure(for: parameters) else { return nil }
         if case .play(let name) = decision {
             still.motion = motion(name, date: date)
+        } else if case .playSequence(let name) = decision {
+            still.motion = motion(name, date: date)
         }
         return still
+    }
+
+    /// The sequence `name` as a moving picture, or nil when it cannot play: its W x H tile placed as the still is (its origin
+    /// pixel on the figure's origin, at its pixels per unit), at most its natural size (one tile pixel on one device pixel of a 3x
+    /// screen on the 170 pt reference), so the whole figure, raised arms included, is in the tile.
+    private static func motion(_ name: DrawnFigureSequenceName, date: Date) -> SceneDrawnFigure.Motion? {
+        guard let sequence = playable(name), let loops, let origin = sequence.origin else { return nil }
+        let blink: String = loops.blinkFont
+        let reference: Date = DrawnFigureLanes.reference(for: date)
+        return SceneDrawnFigure.Motion(
+            pixelSize: CGSize(width: sequence.widthPx, height: sequence.heightPx), pixelsPerUnit: sequence.pxPerUnit,
+            originPixel: CGPoint(x: origin.x, y: origin.y)
+        ) { size in
+            let fitted = sequence.size(fittingWidth: Double(size.width), height: Double(size.height))
+            let tile = CGSize(width: fitted.width, height: fitted.height)
+            return AnyView(DrawnFigureSequenceView(sequence: sequence, blinkFont: blink, reference: reference, size: tile))
+        }
     }
 
     /// The loop `name` as a moving picture, or nil when it cannot play.
@@ -347,6 +407,32 @@ enum DrawnFigureArt {
             let missing: [String] = loops.fontNames(name).filter { !isRegistered($0) }
             let names: String = missing.prefix(3).joined(separator: ", ")
             logger.fault("\(count) font(s) of the \(label, privacy: .public) loop are not registered (\(names, privacy: .public)): it does not move")
+        }
+        return availability
+    }
+
+    /// Whether the sequence `name` can play, with a fault logged when its fonts are not registered, and notices for a sequence
+    /// not baked yet, a stand-in or one assembled from the loops.
+    private static func check(_ name: DrawnFigureSequenceName) -> DrawnFigureMotion.Availability {
+        guard let loops else { return .noTable }
+        let label: String = name.rawValue
+        let availability: DrawnFigureMotion.Availability = loops.availability(name, isRegistered: isRegistered)
+        switch availability {
+        case .ready:
+            if let standIn = loops.sequence(name)?.standIn {
+                logger.notice("the \(label, privacy: .public) sequence is a stand-in: \(standIn, privacy: .public)")
+            }
+            if let assembled = loops.sequence(name)?.assembledFromLoops {
+                logger.notice("the \(label, privacy: .public) sequence is assembled from loops: \(assembled, privacy: .public)")
+            }
+        case .noTable:
+            break
+        case .notInTable:
+            logger.notice("drawn-loops.json has no \(label, privacy: .public) sequence: its drawings play their loops")
+        case .fontsMissing(let count):
+            let missing: [String] = loops.fontNames(name).filter { !isRegistered($0) }
+            let names: String = missing.prefix(3).joined(separator: ", ")
+            logger.fault("\(count) font(s) of the \(label, privacy: .public) sequence are not registered (\(names, privacy: .public))")
         }
         return availability
     }

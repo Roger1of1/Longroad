@@ -305,6 +305,20 @@ struct BuildVariantGuardTests {
             #expect(fonts.count == 30, "\(name): \(fonts.count) fonts")
             named += fonts
         }
+        // The sequences (19 November 2026; WidgetCore's `DrawnFigureSequenceName`): one font a lane (2F), sequence A required (the
+        // motion test plays it), none a stand-in.
+        let sequences = try #require(table["sequences"] as? [String: [String: Any]], "drawn-loops.json has no sequences")
+        let sequenceNames: [String] = ["walkStopStretch", "tiredYawn"]
+        #expect(sequences["walkStopStretch"] != nil, "drawn-loops.json has no walkStopStretch sequence: the motion test would play the walk loop")
+        #expect(Set(sequences.keys).isSubset(of: Set(sequenceNames)), "\(sequences.keys.sorted())")
+        for name in sequenceNames {
+            guard let sequence = sequences[name] else { continue }
+            let fonts = try #require(sequence["files"] as? [String], "\(name)")
+            let fps = try #require(sequence["fps"] as? Int, "\(name)")
+            #expect(fonts.count == 2 * fps, "\(name): \(fonts.count) fonts for \(fps) fps")
+            #expect(sequence["standIn"] == nil, "\(name) is a stand-in")
+            named += fonts
+        }
         named.append(try #require(table["blinkFile"] as? String, "drawn-loops.json names no shutter"))
         #expect(named.allSatisfy { $0.hasPrefix(Self.drawnLoopFontPrefix) && $0.hasSuffix("-Regular.ttf") }, "\(named)")
         #expect(Set(named).count == named.count, "a font named twice: \(named)")
@@ -413,6 +427,7 @@ struct BuildVariantGuardTests {
         #expect(scriptLines.contains("  check_app_loop_fonts \"${config}\" \"${app}\" \"${widget}\""), "the release harness does not check the app's fonts")
         #expect(script.contains("grep -o -E '\"\(Self.drawnLoopFontPrefix)[A-Za-z0-9]+-Regular\\.ttf\"'"), "the harness reads the table's fonts")
         #expect(script.contains("'\"standIn\"[[:space:]]*:'"), "the release harness does not refuse a stand-in loop")
+        #expect(script.contains("'\"walkStopStretch\"[[:space:]]*:'"), "the release harness does not require sequence A")
     }
 
     @Test("The release harness check looks for every DEBUG launch argument the app's sources read (`forKey: \"DV…\"`, `\"-DV…\"`)")

@@ -81,10 +81,12 @@
 #    drawn-figure). Release: no file of that name anywhere in the app (the table and the PNGs the repository's table names), on
 #    top of its needles in 1. above.
 #    Its loops (18 November 2026; tools/widget-bake/bake.sh --drawn): Internal and Beta: the widget carries the loops' table,
-#    drawn-loops.json, with a walk loop, and every font file it names (LRDrawn*.ttf), each registered in the widget's Info.plist
-#    (UIAppFonts); a font that is not registered would leave the prototype a still. A loop the table marks as a stand-in
-#    ("standIn": frames made from a still to try the pipeline, not drawn ones) fails, so a stand-in never reaches a TestFlight
-#    build. Release: no drawn-loops.json and no LRDrawn* file anywhere in the app.
+#    drawn-loops.json, with a walk loop and (since 19 November 2026) the walkStopStretch sequence, and every font file it names
+#    (LRDrawn*.ttf, the sequences' too), each registered in the widget's Info.plist (UIAppFonts); a font that is not registered
+#    would leave the prototype a still. A loop or sequence the table marks as a stand-in ("standIn": frames made from a still to
+#    try the pipeline, not drawn ones) fails, so a stand-in never reaches a TestFlight build; a sequence cut together from the
+#    drawn loops ("assembledFromLoops": drawn frames, hard cuts) passes, and the widget's line says so. Release: no
+#    drawn-loops.json and no LRDrawn* file anywhere in the app.
 #    Since the night of 18 November 2026 the Internal and Beta app carries the same fonts at its root, each registered in the
 #    app's Info.plist (UIAppFonts), as the October MVP did (examples/widget-animation-mvp), so the system finds them whichever
 #    process draws the widget's timers: the check requires every font the widget's table names there too.
@@ -294,6 +296,9 @@ check_drawn_loops() {
   fi
   if ! grep -q -E '"walk"[[:space:]]*:' "${table}"; then
     fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} has no walk loop"
+  fi
+  if ! grep -q -E '"walkStopStretch"[[:space:]]*:' "${table}"; then
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} has no walkStopStretch sequence (sequence A: the motion test and the fine walk and stand play it)"
   fi
   if grep -q -E '"standIn"[[:space:]]*:' "${table}"; then
     fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} holds a STAND-IN loop, not drawn frames: bake the drawn frames (tools/widget-bake/bake.sh --drawn <frames> --install) before a TestFlight build"

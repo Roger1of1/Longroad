@@ -1,0 +1,279 @@
+{
+ "note": "Frames W/<sequence>/frame-000.png .. frame-NNN.png, RGBA, one canvas per sequence, played in order at fps and looped (the last frame flows into frame 0). originPx is figure space origin (the ground point under the standing hip; one figure unit = one PSD pixel) in canvas pixels, as drawn-figure.json and loops.json. segments: inclusive frame ranges. checks: mean absolute difference of premultiplied RGBA (0-255 levels, over the canvas) between neighbouring frames; each join and the seam with the six steps round it. Sources: Veo 3.1 clips in W/clips (720p, 24 fps, sampled every 2nd frame for 12 fps) and walk-v2 (the clip the delivered walk loop came from).",
+ "sequences": {
+  "walkStopStretch": {
+   "frames": 120,
+   "fps": 12,
+   "seconds": 10.0,
+   "canvas": [
+    399,
+    741
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    162.0,
+    729.0
+   ],
+   "segments": [
+    {
+     "name": "walk",
+     "range": [
+      0,
+      19
+     ],
+     "source": "walk-v2 (the delivered walk loop's clip) source frames 15,17,19,21,23,25,27,29,31,33,8,10,12,14,16,18,20,22,24,26"
+    },
+    {
+     "name": "walk-slow-stop",
+     "range": [
+      20,
+      52
+     ],
+     "source": "stop-v2 frames 0..64 every 2nd (Veo 3.1, first = walk-v2 frame 28, last = standing still): walks on, last step, stands"
+    },
+    {
+     "name": "stretch",
+     "range": [
+      53,
+      89
+     ],
+     "source": "stretch-v1 frames 0..36 and 50..84 every 2nd (Veo 3.1, first = last = standing still): arms up, hold (shortened), arms down"
+    },
+    {
+     "name": "start-walk",
+     "range": [
+      90,
+      119
+     ],
+     "source": "start-v1 frames 0..44 and 75..87 every 2nd (Veo 3.1, first = standing still): starts walking; one gait cycle (45..74) skipped; frame 87 equals walk-v2 frame 13, so frame 0 (walk-v2 15) follows"
+    }
+   ],
+   "cutsInsideSegments": [
+    {
+     "step": [
+      71,
+      72
+     ],
+     "what": "stretch-v1 36 -> 50: overhead hold shortened"
+    },
+    {
+     "step": [
+      112,
+      113
+     ],
+     "what": "start-v1 44 -> 75: one gait cycle (29 frames) skipped"
+    }
+   ],
+   "checks": {
+    "medianStep": 10.15,
+    "maxStep": 16.273,
+    "seam": {
+     "step": "119->0",
+     "diff": 9.194,
+     "neighbours": [
+      7.77,
+      12.441,
+      12.963,
+      11.55,
+      12.067,
+      9.805
+     ],
+     "neighbourMedian": 11.808,
+     "neighbourMax": 12.963
+    },
+    "joins": [
+     {
+      "step": "19->20",
+      "diff": 9.611,
+      "neighbours": [
+       10.213,
+       14.186,
+       15.937,
+       14.307,
+       14.764,
+       11.07
+      ],
+      "neighbourMedian": 14.246,
+      "neighbourMax": 15.937
+     },
+     {
+      "step": "52->53",
+      "diff": 0.885,
+      "neighbours": [
+       3.989,
+       0.279,
+       0.262,
+       2.156,
+       5.469,
+       8.095
+      ],
+      "neighbourMedian": 3.072,
+      "neighbourMax": 8.095
+     },
+     {
+      "step": "89->90",
+      "diff": 0.946,
+      "neighbours": [
+       5.219,
+       2.201,
+       0.118,
+       1.333,
+       3.11,
+       4.488
+      ],
+      "neighbourMedian": 2.656,
+      "neighbourMax": 5.219
+     }
+    ],
+    "cuts": [
+     {
+      "step": "71->72",
+      "what": "stretch-v1 36 -> 50: overhead hold shortened",
+      "diff": 0.197,
+      "neighbours": [
+       0.199,
+       0.108,
+       0.052,
+       0.043,
+       0.057,
+       2.208
+      ],
+      "neighbourMedian": 0.082
+     },
+     {
+      "step": "112->113",
+      "what": "start-v1 44 -> 75: one gait cycle (29 frames) skipped",
+      "diff": 8.859,
+      "neighbours": [
+       9.226,
+       15.767,
+       16.092,
+       14.57,
+       15.486,
+       11.295
+      ],
+      "neighbourMedian": 15.028
+     }
+    ],
+    "edgeAlphaMax": 0.0
+   },
+   "clipOrigins": {
+    "start-v1": {
+     "mode": "first",
+     "first": [
+      318.51,
+      1125.451
+     ],
+     "last": [
+      323.753,
+      1118.116
+     ]
+    },
+    "stop-v2": {
+     "mode": "lerp",
+     "first": [
+      319.651,
+      1125.481
+     ],
+     "last": [
+      319.521,
+      1125.454
+     ]
+    },
+    "stretch-v1": {
+     "mode": "first",
+     "first": [
+      317.954,
+      1229.969
+     ],
+     "last": [
+      318.821,
+      1229.614
+     ]
+    }
+   }
+  },
+  "tiredYawn": {
+   "frames": 72,
+   "fps": 12,
+   "seconds": 6.0,
+   "canvas": [
+    341,
+    625
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    164.0,
+    615.0
+   ],
+   "segments": [
+    {
+     "name": "yawn",
+     "range": [
+      0,
+      50
+     ],
+     "source": "yawn-v2 frames 0..100 every 2nd (Veo 3.1, first = last = standing still): hand up to the mouth, head back, eyes shut, mouth wide; held; hand down; stands"
+    },
+    {
+     "name": "breath-sway",
+     "range": [
+      51,
+      71
+     ],
+     "source": "lane 1 stand-v2 (loops/clips/stand-v2.mp4, Veo 3.1) source frames 0..9 and back, one source frame per output frame (held twice at the turn): the scarf's hanging end drifts out and back; cross-fades (0.5) from yawn-v2 frame 102 in and into yawn-v2 frame 0 out (the loop seam)"
+    }
+   ],
+   "cutsInsideSegments": [],
+   "checks": {
+    "medianStep": 0.735,
+    "maxStep": 10.76,
+    "seam": {
+     "step": "71->0",
+     "diff": 0.644,
+     "neighbours": [
+      0.627,
+      0.581,
+      0.545,
+      0.555,
+      3.575,
+      6.481
+     ],
+     "neighbourMedian": 0.604,
+     "neighbourMax": 6.481
+    },
+    "joins": [
+     {
+      "step": "50->51",
+      "diff": 0.941,
+      "neighbours": [
+       0.457,
+       0.439,
+       0.443,
+       1.054,
+       0.627,
+       0.648
+      ],
+      "neighbourMedian": 0.542,
+      "neighbourMax": 1.054
+     }
+    ],
+    "cuts": [],
+    "edgeAlphaMax": 0.0
+   },
+   "clipOrigins": {
+    "yawn-v2": {
+     "mode": "first",
+     "first": [
+      318.097,
+      1125.481
+     ],
+     "last": [
+      317.588,
+      1124.987
+     ]
+    }
+   }
+  }
+ }
+}

@@ -17,6 +17,10 @@ import WidgetKit
 /// the tile is drawn at its natural side (`MotionTestPlacement`), pixel for pixel on a 3x screen: the child stands 61-64 pt tall,
 /// as in the prototype on the 170 pt reference.
 ///
+/// Since 19 November 2026 (Roger, TestFlight 1970.2: "一直在走 … 但是没有动作变化") it plays sequence A, walk-stop-stretch, ten
+/// seconds at 12 frames a second (`DrawnFigureSequenceView`, a 44 x 81 pt tile pixel for pixel, the raised arms inside it), and
+/// the walk loop only where the bundle cannot play the sequence; its line names which.
+///
 /// The medium size adds two probes beside the loop: the shutter font alone (a square on even seconds: the system finds the loop's
 /// fonts and redraws their timers once a second) and a plain timer in the system font (the system redraws timers at all). The loop
 /// needs more than both: 180 timers redrawn at sub-second phases, through masks.
@@ -91,20 +95,30 @@ struct MotionTestView: View {
             family: family, renderingMode: renderingMode, luminanceReduced: luminanceReduced, reduceMotion: reduceMotion,
             showsContainerBackground: showsContainerBackground
         )
-        let decision: DrawnFigureMotion.Decision = DrawnFigureMotion.motionTest(availability: DrawnFigureArt.availability(.walk))
-        let line: String = DrawnFigureDiagnostic(subject: .motionTest, decision: decision, environment: environment)
-            .line(WidgetLanguage.current)
+        let sequenceAvailability: DrawnFigureMotion.Availability = DrawnFigureArt.availability(.walkStopStretch)
+        let decision: DrawnFigureMotion.Decision = DrawnFigureMotion.motionTest(
+            sequence: sequenceAvailability, loop: DrawnFigureArt.availability(.walk)
+        )
+        let sequence: DrawnFigureLoops.Sequence? =
+            decision == .playSequence(.walkStopStretch) ? DrawnFigureArt.playable(.walkStopStretch) : nil
+        let missing: DrawnFigureDiagnostic.SequenceMissing? =
+            sequence == nil ? DrawnFigureDiagnostic.SequenceMissing(name: .walkStopStretch, availability: sequenceAvailability) : nil
+        let line: String = DrawnFigureDiagnostic(
+            subject: .motionTest, decision: decision, environment: environment,
+            assembledFromLoops: sequence?.assembledFromLoops != nil, sequenceMissing: missing
+        ).line(WidgetLanguage.current)
         let reference: Date = DrawnFigureLanes.reference(for: entry.date)
         let name: String = WidgetCopy.motionTestName.text(WidgetLanguage.current)
         let loop: DrawnFigureLoops.Loop? = decision == .play(.walk) ? DrawnFigureArt.playable(.walk) : nil
+        let clip: MotionTestClip? = sequence.map(MotionTestClip.sequence) ?? loop.map(MotionTestClip.loop)
         let blink: String? = DrawnFigureArt.blinkFont
         let probes: Bool = family == .systemMedium
         let _: Void = DrawnFigureBreadcrumb.record(.motionTest, line: line, picture: .test, family: family, entryDate: entry.date)
         GeometryReader { proxy in
             let size: CGSize = proxy.size
-            let placement = MotionTestPlacement(size: size, loop: loop, probes: probes, displayScale: displayScale)
+            let placement = MotionTestPlacement(size: size, clip: clip, probes: probes, displayScale: displayScale)
             ZStack(alignment: .topLeading) {
-                MotionTestLoop(loop: loop, blinkFont: blink, reference: reference, edge: placement.edge)
+                MotionTestLoop(clip: clip, blinkFont: blink, reference: reference, size: placement.tile)
                     .offset(x: placement.corner.x, y: placement.corner.y)
                 if probes {
                     MotionTestProbes(reference: reference, edge: MotionTestPlacement.probeEdge)
@@ -122,18 +136,41 @@ struct MotionTestView: View {
     }
 }
 
-/// Where the motion test draws its loop: the tile at its natural side (`DrawnFigureTile`: edgePx / scale points, one tile pixel on
-/// one device pixel of a 3x screen; 66 pt for the 3x walk), never stretched to the widget, smaller only where the room above the
-/// diagnostic line is smaller; centred, left of the probes in the medium size, its corner on the pixel grid so its pixels land on
-/// the screen's. An empty square (the loop cannot play) is the walk's size.
+/// What the motion test plays: sequence A (19 November 2026), or the walk loop where the bundle cannot play it.
+private enum MotionTestClip {
+    case sequence(DrawnFigureLoops.Sequence)
+    case loop(DrawnFigureLoops.Loop)
+
+    /// The tile's natural size (points): one tile pixel on one device pixel of a 3x screen.
+    var naturalSize: CGSize {
+        switch self {
+        case .sequence(let sequence): CGSize(width: sequence.naturalSize.width, height: sequence.naturalSize.height)
+        case .loop(let loop): CGSize(width: loop.naturalEdge, height: loop.naturalEdge)
+        }
+    }
+
+    /// The tile's height in pixels and the origin's row in it, for the ground line.
+    var groundFraction: Double {
+        switch self {
+        case .sequence(let sequence): (sequence.origin?.y ?? Double(sequence.heightPx)) / Double(max(sequence.heightPx, 1))
+        case .loop(let loop): (loop.origin?.y ?? Double(loop.edgePx)) / Double(max(loop.edgePx, 1))
+        }
+    }
+}
+
+/// Where the motion test draws its clip: the tile at its natural size (`DrawnFigureTile`: pixels / scale points, one tile pixel on
+/// one device pixel of a 3x screen; 66 pt square for the 3x walk, 38 x 68 pt for sequence A), never stretched to the widget,
+/// smaller only where the room above the diagnostic line is smaller (both sides by the same factor, so the whole figure, raised
+/// arms included, stays in view); centred, left of the probes in the medium size, its corner on the pixel grid so its pixels land
+/// on the screen's. An empty square (nothing can play) is the walk's size.
 private struct MotionTestPlacement {
     /// The empty square's side (points) when there is no loop: about the 3x walk's.
     static let emptyEdge: Double = 66
     /// The medium size's shutter probe (points).
     static let probeEdge: CGFloat = 24
 
-    /// The tile's side (points).
-    let edge: CGFloat
+    /// The tile's size (points).
+    let tile: CGSize
     /// The tile's top-left corner, from the widget's (points, whole device pixels).
     let corner: CGPoint
     /// The height above the diagnostic line (points).
@@ -141,51 +178,59 @@ private struct MotionTestPlacement {
     /// Where the medium size's probes start, from the widget's left edge (points).
     let probesX: CGFloat
 
-    init(size: CGSize, loop: DrawnFigureLoops.Loop?, probes: Bool, displayScale: CGFloat) {
+    init(size: CGSize, clip: MotionTestClip?, probes: Bool, displayScale: CGFloat) {
         let band: CGFloat = size.height * 0.8
-        let room: Double = Double(min(band * 0.9, size.width * 0.9))
-        let side: Double
-        if let loop {
-            side = loop.edge(fitting: room)
-        } else {
-            side = min(Self.emptyEdge, room)
+        let roomHeight: Double = Double(band * 0.9)
+        let roomWidth: Double = Double(size.width * 0.9)
+        let natural: CGSize = clip?.naturalSize ?? CGSize(width: Self.emptyEdge, height: Self.emptyEdge)
+        var factor: Double = 1
+        if natural.width > 0, natural.height > 0, roomWidth > 0, roomHeight > 0 {
+            factor = min(1, roomWidth / Double(natural.width), roomHeight / Double(natural.height))
         }
+        let width: Double = Double(natural.width) * factor
+        let height: Double = Double(natural.height) * factor
         let centre: Double = Double(probes ? size.width * 0.36 : size.width / 2)
         let scale = Double(displayScale)
-        let x: Double = DrawnFigureTile.snapped(centre - side / 2, displayScale: scale)
-        let y: Double = DrawnFigureTile.snapped((Double(band) - side) / 2, displayScale: scale)
-        self.edge = CGFloat(side)
+        let x: Double = DrawnFigureTile.snapped(centre - width / 2, displayScale: scale)
+        let y: Double = DrawnFigureTile.snapped((Double(band) - height) / 2, displayScale: scale)
+        self.tile = CGSize(width: width, height: height)
         self.corner = CGPoint(x: x, y: y)
         self.band = band
         self.probesX = size.width * 0.6
     }
 }
 
-/// The loop itself (the prototype's walk), or an empty outlined square when the bundle cannot play it (the line says why), over
-/// a short ground line through the loop's origin pixel.
+/// The clip itself (sequence A, or the prototype's walk loop), or an empty outlined square when the bundle can play neither (the
+/// line says why), over a short ground line through the tile's origin pixel.
 private struct MotionTestLoop: View {
-    let loop: DrawnFigureLoops.Loop?
+    let clip: MotionTestClip?
     let blinkFont: String?
     let reference: Date
-    let edge: CGFloat
+    let size: CGSize
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if let loop, let blink = blinkFont {
-                let ground: CGFloat = edge * CGFloat(loop.origin?.y ?? Double(loop.edgePx)) / CGFloat(loop.edgePx)
+            if let clip, let blink = blinkFont {
+                let ground: CGFloat = size.height * CGFloat(clip.groundFraction)
                 Rectangle()
                     .fill(Color(red: 0.45, green: 0.52, blue: 0.40))
-                    .frame(width: edge, height: 1.5)
-                    .offset(y: ground)
-                DrawnFigureLoopView(loop: loop, blinkFont: blink, reference: reference, edge: edge)
-                    .widgetAccentable()
+                    .frame(width: max(size.width, size.height), height: 1.5)
+                    .offset(x: (size.width - max(size.width, size.height)) / 2, y: ground)
+                switch clip {
+                case .sequence(let sequence):
+                    DrawnFigureSequenceView(sequence: sequence, blinkFont: blink, reference: reference, size: size)
+                        .widgetAccentable()
+                case .loop(let loop):
+                    DrawnFigureLoopView(loop: loop, blinkFont: blink, reference: reference, edge: size.width)
+                        .widgetAccentable()
+                }
             } else {
                 Rectangle()
                     .stroke(Color.gray, lineWidth: 1)
-                    .frame(width: edge, height: edge)
+                    .frame(width: size.width, height: size.height)
             }
         }
-        .frame(width: edge, height: edge, alignment: .topLeading)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
     }
 }
 

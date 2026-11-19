@@ -8,18 +8,21 @@
 #      UI test on it, `LongroadUITests/WidgetSimCheckTests` (the `Longroad Widget Check` scheme: Internal, with a test action):
 #      it drives SpringBoard to put "Longroad — motion test (MVP)" and "Longroad — drawn figure (prototype)", both small, on the
 #      Home Screen, logging every step with a screenshot, and reports where each widget landed;
-#   3. take 30 screenshots of the Home Screen about 0.1 s apart (`xcrun simctl io <device> screenshot --type=bmp`), and count,
-#      for each widget's rectangle, how many different pictures it showed (tools/widget-sim-check/analyze.py: a moving loop shows
-#      many, a still one), and every region of the screen that changed, found without the UI test's rectangles;
+#   3. take 48 screenshots of the Home Screen about 0.25 s apart, 12 s (`xcrun simctl io <device> screenshot --type=bmp`; since
+#      19 November 2026 long enough for a whole 10 s sequence), and count, for each widget's rectangle, how many different
+#      pictures it showed (tools/widget-sim-check/analyze.py: a moving loop shows many, a still one) and how often the figure
+#      changed what it does (its ink's width or height stepping beyond the walk's own swing: walking to standing, arms up; two
+#      or more is CHANGES ACTION), and every region of the screen that changed, found without the UI test's rectangles;
 #   4. save everything in the run's folder: the screenshots (PNG), a contact sheet per widget and per changed region, the UI
 #      test's step screenshots and log, xcodebuild's log, report.txt and report.json.
 # Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw.
 #
-# Usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N]
+# Usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S]
 #   --no-erase   keep the simulator's Home Screen as it is (by default it is erased first)
 #   --skip-test  do not build or run the UI test: only film the Home Screen as it is now (widgets already placed, e.g. by
 #                hand); without rectangles, analyze.py reports the regions that change
-#   --shots N    the number of screenshots (default 30)
+#   --shots N    the number of screenshots (default 48)
+#   --interval S the seconds between screenshots (default 0.25; 0.1 before 19 November 2026)
 # Environment: WIDGET_SIM_OUT (the run's folder; default ~/longroad-close-out-logs/widget-sim-<date>-<time>-<commit>),
 # LONGROAD_DERIVED_DATA (as tools/mac-close-out.sh: default ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut),
 # WIDGET_SIM_DEVICE (the simulator's name; default "Longroad Widget Check").
@@ -31,18 +34,20 @@ cd "$(dirname "$0")/.."
 
 ERASE=1
 RUN_TEST=1
-SHOTS=30
+SHOTS=48
+INTERVAL=0.25
+USAGE="usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S]"
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-erase) ERASE=0 ;;
     --skip-test) RUN_TEST=0 ;;
-    --shots)
-      [ $# -ge 2 ] || { echo "usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N]" >&2; exit 2; }
-      SHOTS=$2
+    --shots | --interval)
+      [ $# -ge 2 ] || { echo "${USAGE}" >&2; exit 2; }
+      if [ "$1" = --shots ]; then SHOTS=$2; else INTERVAL=$2; fi
       shift
       ;;
     *)
-      echo "usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N]" >&2
+      echo "${USAGE}" >&2
       exit 2
       ;;
   esac
@@ -50,6 +55,9 @@ while [ $# -gt 0 ]; do
 done
 case "${SHOTS}" in
   '' | *[!0-9]*) echo "widget-sim-check: --shots takes a whole number" >&2; exit 2 ;;
+esac
+case "${INTERVAL}" in
+  '' | *[!0-9.]* | *.*.* | .) echo "widget-sim-check: --interval takes seconds, like 0.25" >&2; exit 2 ;;
 esac
 
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -197,14 +205,14 @@ else
 fi
 
 # ---- 3. Film the Home Screen ----------------------------------------------------------------------------------------------
-step "3. ${SHOTS} screenshots about 0.1 s apart"
+step "3. ${SHOTS} screenshots about ${INTERVAL} s apart"
 sleep 3
 keep_screen before-filming
 started=$(python3 -I -c 'import time; print(time.time())')
 i=0
 while [ "${i}" -lt "${SHOTS}" ]; do
   xcrun simctl io "${UDID}" screenshot --type=bmp "${OUT}/shots/shot-$(printf '%03d' "${i}").bmp" >/dev/null 2>&1 &
-  sleep 0.1
+  sleep "${INTERVAL}"
   i=$((i + 1))
 done
 wait
@@ -227,7 +235,8 @@ while read -r tag x y w h; do
   [ -n "${tag:-}" ] || continue
   set -- "$@" --rect "${tag}" "${x}" "${y}" "${w}" "${h}"
 done <<<"${RECTS}"
-python3 -I tools/widget-sim-check/analyze.py "${OUT}/shots" --screen-width-pt "${SCREEN_WIDTH_PT}" ${1+"$@"} --out "${OUT}" \
+python3 -I tools/widget-sim-check/analyze.py "${OUT}/shots" --screen-width-pt "${SCREEN_WIDTH_PT}" ${1+"$@"} \
+  --interval "${INTERVAL}" --out "${OUT}" \
   | tee -a "${LOG}" || die "tools/widget-sim-check/analyze.py could not read the screenshots"
 
 # The screenshots as PNG (sips ships with macOS), the BMPs removed.

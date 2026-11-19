@@ -28,16 +28,33 @@ public struct DrawnFigureDiagnostic: Sendable, Equatable {
     public let stillMissing: Bool
     /// The prototype's entry is a placeholder (`SceneWidgetEntry.placeholder`), not the app's scene.
     public let placeholder: SceneWidgetPlaceholder?
+    /// The sequence that plays is cut together from the drawn loops (`DrawnFigureLoops.Sequence.assembledFromLoops`).
+    public let assembledFromLoops: Bool
+    /// The sequence the drawing would play and why it cannot (a loop or the still is drawn instead).
+    public let sequenceMissing: SequenceMissing?
+
+    /// A sequence the bundle cannot play (19 November 2026): which, and what the bundle holds for it.
+    public struct SequenceMissing: Sendable, Equatable {
+        public let name: DrawnFigureSequenceName
+        public let availability: DrawnFigureMotion.Availability
+
+        public init(name: DrawnFigureSequenceName, availability: DrawnFigureMotion.Availability) {
+            self.name = name
+            self.availability = availability
+        }
+    }
 
     public init(
         subject: Subject, decision: DrawnFigureMotion.Decision, environment: DrawnFigureMotion.Environment, stillMissing: Bool = false,
-        placeholder: SceneWidgetPlaceholder? = nil
+        placeholder: SceneWidgetPlaceholder? = nil, assembledFromLoops: Bool = false, sequenceMissing: SequenceMissing? = nil
     ) {
         self.subject = subject
         self.decision = decision
         self.environment = environment
         self.stillMissing = stillMissing
         self.placeholder = placeholder
+        self.assembledFromLoops = assembledFromLoops
+        self.sequenceMissing = sequenceMissing
     }
 
     /// The line in `language`: the state, the rendering mode, then the flags, joined by " · ".
@@ -57,6 +74,9 @@ public struct DrawnFigureDiagnostic: Sendable, Equatable {
         switch decision {
         case .play(let name):
             return Self.pick(language, en: "▶ \(Self.word(name, .en)) loop", zh: "▶ \(Self.word(name, .zhHans))循环在播")
+        case .playSequence(let name):
+            let from: String = assembledFromLoops ? Self.pick(language, en: " (from loops)", zh: "（循环拼成）") : ""
+            return Self.pick(language, en: "▶ sequence: \(Self.word(name, .en))", zh: "▶ 序列：\(Self.word(name, .zhHans))") + from
         case .still(let reason):
             return Self.pick(language, en: "■ still: ", zh: "■ 静止：") + Self.reason(reason, language)
         }
@@ -81,7 +101,23 @@ public struct DrawnFigureDiagnostic: Sendable, Equatable {
         if subject == .prototype, let placeholder {
             flags.append(Self.placeholder(placeholder, language))
         }
+        if let missing = sequenceMissing {
+            flags.append(Self.sequenceMissing(missing, language))
+        }
         return flags
+    }
+
+    /// Why a drawing's sequence does not play.
+    private static func sequenceMissing(_ missing: SequenceMissing, _ language: CopyLanguage) -> String {
+        let en: String = word(missing.name, .en)
+        let zh: String = word(missing.name, .zhHans)
+        switch missing.availability {
+        case .ready: return pick(language, en: "sequence \(en) ready", zh: "序列\(zh)可播")
+        case .noTable: return pick(language, en: "no sequence \(en): no table", zh: "没有序列\(zh)：缺循环表")
+        case .notInTable: return pick(language, en: "no sequence \(en) in the table", zh: "循环表里没有序列\(zh)")
+        case .fontsMissing(let count):
+            return pick(language, en: "sequence \(en): \(count) font(s) not loaded", zh: "序列\(zh)有 \(count) 个字体没装上")
+        }
     }
 
     /// Why the prototype's picture is not the app's scene.
@@ -121,6 +157,14 @@ public struct DrawnFigureDiagnostic: Sendable, Equatable {
         case .seated: pick(language, en: "seated", zh: "坐着")
         case .seatedYawn: pick(language, en: "seated yawn", zh: "坐着打哈欠")
         case .knees: pick(language, en: "hands on knees", zh: "扶膝喘气")
+        }
+    }
+
+    /// The sequence's name in plain words: what the figure does in it.
+    public static func word(_ name: DrawnFigureSequenceName, _ language: CopyLanguage) -> String {
+        switch name {
+        case .walkStopStretch: pick(language, en: "walk, stop, stretch", zh: "走-停-伸懒腰")
+        case .tiredYawn: pick(language, en: "tired yawn", zh: "累了打哈欠")
         }
     }
 

@@ -355,5 +355,140 @@ class DrawnLoops(unittest.TestCase):
             self.assertEqual(made.read_bytes(), db.prototype_plist(base, files), f"{made}: rerun drawn_bake.py plists")
 
 
+def sequence_fonts(fps: int, seconds: int, swap=None, picture_lead_wrong=False):
+    """A sequence's 2F fonts (as read_font returns them) built by the plan's own rule, and the frames' digests."""
+    digests = [f"frame{i:03d}" for i in range(fps * seconds)]
+    fonts = []
+    for lane in range(2 * fps):
+        frames = lanes.sequence_frames_of_font(lane, fps, seconds)
+        seconds_table = [digests[frames[lanes.sequence_glyph_for_seconds(s, seconds)]] for s in range(60)]
+        if picture_lead_wrong:      # the loops' rule (s + 1) without rounding up to odd, and one glyph later: a lagging plan
+            seconds_table = [digests[frames[((s + 3) % seconds) // 2]] for s in range(60)]
+        fonts.append({"seconds": seconds_table, "postScriptName": f"S{lane}-Regular"})
+    if swap:
+        a, b = swap
+        fonts[a], fonts[b] = fonts[b], fonts[a]
+    return fonts, digests
+
+
+class SequencePlans(unittest.TestCase):
+    """The sequences' lanes (19 November 2026): L seconds at F frames a second over 2F lanes."""
+
+    def test_ten_and_six_seconds_at_twelve_play_every_frame_in_order(self):
+        for seconds in (10, 6):
+            fonts, digests = sequence_fonts(12, seconds)
+            result = lanes.simulate_sequence(fonts, digests, 12, seconds)
+            self.assertTrue(result["ok"], result)
+            self.assertEqual(result["framesSeen"], 12 * seconds)
+            self.assertEqual(result["runMs"], [83, 84])          # 1/12 s, to the millisecond
+            self.assertGreater(result["atSixtySecondWrap"]["ms"], 0)
+            self.assertGreaterEqual(result["playedSeconds"], 2 * seconds)
+
+    def test_a_lane_in_the_wrong_place_or_a_wrong_glyph_rule_is_caught(self):
+        fonts, digests = sequence_fonts(12, 10, swap=(3, 4))
+        self.assertFalse(lanes.simulate_sequence(fonts, digests, 12, 10)["ok"])
+        fonts, digests = sequence_fonts(12, 10, picture_lead_wrong=True)
+        self.assertFalse(lanes.simulate_sequence(fonts, digests, 12, 10)["ok"])
+
+    def test_a_plan_the_seconds_field_cannot_play_is_refused(self):
+        for fps, seconds in ((12, 7), (12, 5), (12, 8), (31, 10), (0, 10)):
+            with self.assertRaises(ValueError, msg=f"{fps} fps, {seconds} s"):
+                lanes.check_sequence_plan(fps, seconds)
+        lanes.check_sequence_plan(12, 10)
+        lanes.check_sequence_plan(30, 2)
+
+    def test_each_font_holds_half_the_seconds_and_every_frame_once(self):
+        frames = [f for lane in range(24) for f in lanes.sequence_frames_of_font(lane, 12, 10)]
+        self.assertEqual(sorted(frames), list(range(120)))
+        self.assertEqual(lanes.sequence_frames_of_font(5, 12, 10), [5, 29, 53, 77, 101])
+        # The value a lane's picture shows through its window is odd; an even one (half a second off) maps to the next.
+        self.assertEqual([lanes.sequence_glyph_for_seconds(s, 10) for s in (59, 0, 1, 2, 3, 9)], [0, 1, 1, 2, 2, 0])
+
+    def test_the_timer_lines(self):
+        self.assertEqual([lanes.timer_text(e) for e in (57, 65, 3599, 3600, 90061)], ["0:57", "1:05", "59:59", "1:00:00", "25:01:01"])
+
+
+class DrawnSequences(unittest.TestCase):
+    """The sequences' bake (19 November 2026) on a two-second sequence cut from the stand-in walk: a W x H tile, 2F fonts of L/2
+    pictures cropped to their ink, every check passing; then faults caught."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.scratch = Path(tempfile.mkdtemp(prefix="drawn-seq-test-"))
+        db.make_standin(cls.scratch / "frames")
+        walk = cls.walk = db.read_loops(cls.scratch / "frames")[0]["walk"]
+        # Two seconds of the one-second stand-in walk at 12 fps (30 k / 12 to the nearer frame): it closes.
+        cls.entry = dict(walk, fps=12, seconds=2, paths=[walk["paths"][((5 * k + 1) // 2) % 30] for k in range(24)])
+        cls.bank = db.bake_sequence("walkStopStretch", cls.entry, db.SCALE, cls.scratch / "run", False)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.scratch, ignore_errors=True)
+
+    def test_a_sequence_bakes_with_every_check(self):
+        bank = self.bank
+        self.assertTrue(bank["ok"], {k: v for k, v in bank["checks"].items() if not v["ok"]})
+        self.assertEqual((bank["fps"], bank["seconds"], bank["lanes"], bank["frames"]), (12, 2, 24, 24))
+        self.assertEqual(bank["fonts"], [f"LRDrawnWalkStopStretch{i}-Regular" for i in range(24)])
+        self.assertLess(bank["widthPx"], bank["heightPx"], "a tall figure's tile is not a square")
+        entry = db.sequence_table_entry(bank)
+        self.assertEqual(entry["files"], [f"LRDrawnWalkStopStretch{i}-Regular.ttf" for i in range(24)])
+        self.assertTrue(entry["standIn"])
+        lanes_check = bank["checks"]["lanes"]
+        self.assertEqual((lanes_check["msWithWrongFrame"], lanes_check["msWithNoLane"], lanes_check["msWithTwoOrMore"]), (0, 0, 0))
+        # The fonts: em = the tile's height, every glyph the tile's width; the minutes never in the slot.
+        self.assertEqual(bank["checks"]["fonts"]["timerTail"]["unitsPerEm"], [bank["heightPx"]])
+        self.assertEqual(bank["checks"]["fonts"]["timerTail"]["advanceUnits"], [bank["widthPx"]])
+        # Pictures cropped to their ink decode to less than whole tiles.
+        budget = bank["checks"]["budget"]
+        self.assertLess(budget["decodedBytes"], budget["wholeTilesWouldDecode"])
+
+    def test_a_font_with_a_wide_glyph_or_a_picture_off_its_glyph_is_caught(self):
+        from fontTools.ttLib import TTFont
+        path = self.scratch / "run" / "Fonts" / "LRDrawnWalkStopStretch0-Regular.ttf"
+        self.assertTrue(lanes.check_timer_tail(path, hours=1, sampled_hours=2)["ok"])
+        font = TTFont(path)
+        font["hmtx"]["colon"] = (font["hmtx"]["colon"][0] * 2, 0)
+        broken = self.scratch / "wide.ttf"
+        font.save(broken)
+        self.assertFalse(lanes.check_timer_tail(broken, hours=1, sampled_hours=2)["ok"])
+
+    def test_a_seam_is_waived_only_for_a_sequence_assembled_from_loops(self):
+        # The stand-in's first 24 frames at 30 fps: smooth steps, and a seam (frame 23 to 0) of seven of them.
+        jumpy = dict(self.entry, paths=self.walk["paths"][:24])
+        bank = db.bake_sequence("tiredYawn", dict(jumpy, standIn=None), db.SCALE, self.scratch / "jumpy", False)
+        self.assertFalse(bank["checks"]["seam"]["ok"], bank["checks"]["seam"])
+        bank = db.bake_sequence("tiredYawn", dict(jumpy, assembledFromLoops="test"), db.SCALE, self.scratch / "assembled", False)
+        self.assertTrue(bank["checks"]["seam"]["ok"])
+        self.assertIn("waived", bank["checks"]["seam"])
+
+    def test_a_plan_or_a_frame_count_that_does_not_fit_is_refused(self):
+        self.assertFalse(db.bake_sequence("walkStopStretch", dict(self.entry, seconds=3), db.SCALE, self.scratch / "odd", True)["ok"])
+        self.assertFalse(db.bake_sequence("walkStopStretch", dict(self.entry, seconds=4), db.SCALE, self.scratch / "few", False)["ok"])
+
+    def test_sequence_names_and_aliases(self):
+        self.assertEqual(db.SEQUENCES, ("walkStopStretch", "tiredYawn"))   # WidgetCore's DrawnFigureSequenceName, in order
+        for given, name in (("walkStopStretch", "walkStopStretch"), ("walk-stop-stretch", "walkStopStretch"), ("A", "walkStopStretch"),
+                            ("tired_yawn", "tiredYawn"), ("B", "tiredYawn"), ("wave", None)):
+            self.assertEqual(db.sequence_name(given), name, given)
+
+    def test_the_installed_sequences(self):
+        table = db.load(db.WIDGET / db.TABLE)
+        sequences = table.get("sequences", {})
+        self.assertEqual(set(sequences), set(db.SEQUENCES))
+        a, b = sequences["walkStopStretch"], sequences["tiredYawn"]
+        self.assertEqual((a["fps"], a["seconds"], a["lanes"], a["frames"]), (12, 10, 24, 120))
+        self.assertEqual((b["fps"], b["seconds"], b["lanes"], b["frames"]), (12, 6, 24, 72))
+        for entry in (a, b):     # both drawn (tools/widget-bake/drawn-sequences), neither a stand-in nor cut from the loops
+            self.assertNotIn("standIn", entry)
+            self.assertNotIn("assembledFromLoops", entry)
+        for entry in (a, b):
+            self.assertEqual(entry["scale"], 3)
+            self.assertTrue(all((db.WIDGET / f).is_file() for f in entry["files"]))
+        files = db.table_files(table)
+        self.assertEqual(files[-1], table["blinkFile"])
+        self.assertTrue(set(a["files"]) | set(b["files"]) <= set(files))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
