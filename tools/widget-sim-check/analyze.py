@@ -39,6 +39,8 @@ ENVELOPE_S = 0.5
 ACTION_PT = 4.0
 ACTION_SHARE = 0.1
 CHANGES_ACTION = 2    # this many changes of action or more in the run: it changes what it does
+CORNER_PT = 24.0      # the widget's top corners (its corner radius and a margin), where the wallpaper shows: never ink
+EDGE_PT = 3.0         # the widget's edges (its border, and the point of wallpaper the rectangle takes in): never ink
 
 
 class Shot:
@@ -151,6 +153,13 @@ def ink_box(shot: Shot, box: tuple[int, int, int, int], scale: float) -> tuple[f
         for c, p in zip(columns, pixels):
             if max(abs(p[k] - median[k]) for k in range(3)) > INK_DELTA:
                 px, py = (c - x) / scale, (r - y) / scale
+                # The widget's rounded top corners show the wallpaper, unlike the row's sky: not the figure's ink (the
+                # bottom ones are below the diagnostic line already). Without this every box spanned the whole widget.
+                if py < CORNER_PT and (px < CORNER_PT or px > w / scale - CORNER_PT):
+                    continue
+                # Nor its edges: the rectangle SpringBoard reports starts about a point outside the picture, on the border.
+                if py < EDGE_PT or px < EDGE_PT or px > w / scale - EDGE_PT - 1:
+                    continue
                 if found is None:
                     found = [px, py, px + 1, py + 1]
                 else:
