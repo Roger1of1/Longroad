@@ -125,6 +125,12 @@ phone draws every timer within 100 ms of the others. A late timer shows, for tha
 (a soft blur at what moves) or slightly lighter outlines. The seat and the knees still play their one-second loops (their
 "sometimes" is not addressed: relay loops would be L = 2 at 10 fps, 20 lanes, 60 Texts, the next step if they flicker).
 
+**On Roger's Mac, at 7b4ff08d (simulator, 19 November 2026):** `widget-sim-check.sh`: both drawn widgets draw the figure in every
+screenshot (no black, no empty, none frozen), the motion test's line reads "TEST ▶ sequence: walk, stop, stretch · full colour";
+motion test 41 distinct pictures, 3 changes of action, CHANGES ACTION; prototype 41 and 3 (its placeholder, no app data).
+`timed_check.py`: 88 of 88 judged screenshots agree with the sequence's phase, IN ORDER. Evidence:
+`docs/ui-screenshots/widget-sim-7b4ff08d/`. The simulator redraws every timer in step, so this cannot show the phone's flicker.
+
 ## Sequences: the figure changes what it does; the flicker (19 November 2026)
 
 **Roger, on TestFlight 1970.2 (iPhone 17 Pro):** the motion test "一直在走清晰度也好得多但是没有动作变化"; the prototype "一直打哈欠也没
