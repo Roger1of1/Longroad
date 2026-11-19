@@ -305,20 +305,27 @@ struct BuildVariantGuardTests {
             #expect(fonts.count == 30, "\(name): \(fonts.count) fonts")
             named += fonts
         }
-        // The sequences (19 November 2026; WidgetCore's `DrawnFigureSequenceName`): one font a lane (2F), sequence A required (the
+        // The sequences (19 November 2026; WidgetCore's `DrawnFigureSequenceName`): one relay lane and font a frame (F L), a pulse
+        // shutter of the sequence's period (one font per period, however many sequences share it), sequence A required (the
         // motion test plays it), none a stand-in.
         let sequences = try #require(table["sequences"] as? [String: [String: Any]], "drawn-loops.json has no sequences")
         let sequenceNames: [String] = ["walkStopStretch", "tiredYawn"]
         #expect(sequences["walkStopStretch"] != nil, "drawn-loops.json has no walkStopStretch sequence: the motion test would play the walk loop")
         #expect(Set(sequences.keys).isSubset(of: Set(sequenceNames)), "\(sequences.keys.sorted())")
+        var pulses: [String] = []
         for name in sequenceNames {
             guard let sequence = sequences[name] else { continue }
             let fonts = try #require(sequence["files"] as? [String], "\(name)")
             let fps = try #require(sequence["fps"] as? Int, "\(name)")
-            #expect(fonts.count == 2 * fps, "\(name): \(fonts.count) fonts for \(fps) fps")
+            let seconds = try #require(sequence["seconds"] as? Int, "\(name)")
+            #expect(fonts.count == fps * seconds, "\(name): \(fonts.count) fonts for \(seconds) s at \(fps) fps")
+            let pulse = try #require(sequence["pulseFile"] as? String, "\(name) has no pulse shutter")
+            #expect(pulse == "\(Self.drawnLoopFontPrefix)Pulse\(seconds)-Regular.ttf", "\(name): \(pulse)")
             #expect(sequence["standIn"] == nil, "\(name) is a stand-in")
             named += fonts
+            if !pulses.contains(pulse) { pulses.append(pulse) }
         }
+        named += pulses
         named.append(try #require(table["blinkFile"] as? String, "drawn-loops.json names no shutter"))
         #expect(named.allSatisfy { $0.hasPrefix(Self.drawnLoopFontPrefix) && $0.hasSuffix("-Regular.ttf") }, "\(named)")
         #expect(Set(named).count == named.count, "a font named twice: \(named)")

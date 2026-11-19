@@ -138,9 +138,10 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         }
     }
 
-    /// A multi-second sequence (19 November 2026; `DrawnFigureSequenceName`): `seconds` (L) at `fps` (F), played by `lanes` (2F)
-    /// lanes, one font each (lane i's holds the L/2 frames its window shows, `DrawnFigureSequenceLanes`), on a `widthPx` x
-    /// `heightPx` tile (not a square: the figure is tall) baked at `scale` pixels a point.
+    /// A multi-second sequence (19 November 2026; `DrawnFigureSequenceName`): `seconds` (L) at `fps` (F), played by `lanes` (F L)
+    /// relay lanes, one font each (lane i's holds frames i - 1 and i, `DrawnFigureSequenceLanes`), shuttered by `pulseFont` (the
+    /// em square once every L seconds), on a `widthPx` x `heightPx` tile (not a square: the figure is tall) baked at `scale`
+    /// pixels a point, its pictures baked for two copies laid on each other (two lanes draw every moment).
     public struct Sequence: Sendable, Equatable, Decodable {
         public let fps: Int
         public let seconds: Int
@@ -155,6 +156,10 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         /// The PostScript names, lane 0 first.
         public let fonts: [String]
         public let files: [String]
+        /// The pulse shutter's PostScript name and file (the em square for seconds values 0 mod L, nothing otherwise); nil in a
+        /// table baked before the relay lanes (19 November 2026), whose sequences are then refused (`isUsable`).
+        public let pulseFont: String?
+        public let pulseFile: String?
         /// Set when the frames are a synthetic stand-in (the release harness refuses it in Internal and Beta).
         public let standIn: String?
         /// Set when the sequence is cut together from the drawn loops (real drawn frames, hard cuts), until the drawn sequence
@@ -163,8 +168,8 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
 
         public init(
             fps: Int, seconds: Int, lanes: Int, frames: Int, scale: Int = DrawnFigureTile.bakedScale, widthPx: Int, heightPx: Int,
-            pxPerUnit: Double, originPx: [Double], fonts: [String], files: [String], standIn: String? = nil,
-            assembledFromLoops: String? = nil
+            pxPerUnit: Double, originPx: [Double], fonts: [String], files: [String], pulseFont: String?, pulseFile: String?,
+            standIn: String? = nil, assembledFromLoops: String? = nil
         ) {
             self.fps = fps
             self.seconds = seconds
@@ -177,6 +182,8 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
             self.originPx = originPx
             self.fonts = fonts
             self.files = files
+            self.pulseFont = pulseFont
+            self.pulseFile = pulseFile
             self.standIn = standIn
             self.assembledFromLoops = assembledFromLoops
         }
@@ -187,14 +194,20 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
             return (originPx[0], originPx[1])
         }
 
-        /// Whether it can be played: a plan the lanes can play (`DrawnFigureSequenceLanes.isPlayable`), a frame for every
-        /// moment, a font for every lane, a tile and an origin.
+        /// Whether it can be played: a plan the relay lanes can play (`DrawnFigureSequenceLanes.isPlayable`), a lane and a font
+        /// for every frame, a pulse shutter, a tile and an origin. A table baked before the relay lanes (2F lanes, no pulse) is
+        /// refused, and its drawings play their loops.
         public var isUsable: Bool {
             let plan: Bool = DrawnFigureSequenceLanes.isPlayable(fps: fps, seconds: seconds)
-            let complete: Bool = lanes == 2 * fps && frames == fps * seconds && fonts.count == lanes && files.count == lanes
+            let complete: Bool = lanes == fps * seconds && frames == lanes && fonts.count == lanes && files.count == lanes
+            let shutter: Bool = !(pulseFont ?? "").isEmpty && !(pulseFile ?? "").isEmpty
             let tile: Bool = widthPx > 0 && heightPx > 0 && scale > 0
-            return plan && complete && !fonts.contains("") && pxPerUnit.isFinite && pxPerUnit > 0 && tile && origin != nil
+            let placed: Bool = pxPerUnit.isFinite && pxPerUnit > 0 && tile && origin != nil
+            return plan && complete && shutter && !fonts.contains("") && placed
         }
+
+        /// The font every lane's two shutters draw (`pulseFont`; empty only where the sequence is not usable).
+        public var shutterFont: String { pulseFont ?? "" }
 
         /// The tile's natural size (points): one tile pixel on one device pixel of a `scale`x screen, the most it is drawn at.
         public var naturalSize: (width: Double, height: Double) {
@@ -244,10 +257,10 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         return sequence
     }
 
-    /// Every PostScript name the sequence `name` plays with, the shutter's last.
+    /// Every PostScript name the sequence `name` plays with, its pulse shutter's last.
     public func fontNames(_ name: DrawnFigureSequenceName) -> [String] {
         guard let sequence = sequence(name) else { return [] }
-        return sequence.fonts + [blinkFont]
+        return sequence.fonts + [sequence.shutterFont]
     }
 
     /// Whether the sequence `name` can play from this table (`availability(_:isRegistered:)` for a loop).
@@ -497,40 +510,60 @@ public enum DrawnFigureLanes {
     }
 }
 
-/// A sequence's lanes (19 November 2026; tools/widget-bake/lanes.py, "exclusive sequence", plays the same arithmetic on the baked
-/// fonts at 1 ms steps): L seconds at F frames a second (L even and dividing 60, at most 30 frames a second), 2F lanes over the
-/// two-second shutter cycle, lane `i` open exactly [i/F, (i + 1)/F) of every two seconds by the same two shutters as a loop's
-/// (`DrawnFigureLanes.shutterOpen`), its picture timer counting from R + 1/2 + i/F. Through its window in the n-th two seconds
-/// after R the picture timer shows the seconds value s = 2n - 1 (mod 60), and has shown it since half a second before the
-/// window opened and will until half a second after it closes (a loop's picture changes value as its window opens, harmless
-/// with one picture a font; a sequence's would show the frame of two seconds before for as long as its timer lagged). Lane
-/// i's font holds the L/2 frames 2F m + i, glyph m for s = (((s | 1) + 1) mod L) / 2, so the frame shown t seconds after R is
-/// F t mod F L: the seconds field's wrap at 60 is seamless because L divides 60.
+/// A sequence's relay lanes (19 November 2026; tools/widget-bake/lanes.py, "relay sequence", plays the same arithmetic on the baked
+/// fonts at 1 ms steps, on time and with every timer late). L seconds at F frames a second, F L lanes, one per frame. Lane `i`
+/// is open [(i - 1)/F, (i + 1)/F) of every L seconds, two frames long, by two pulse shutters (the em square for seconds values
+/// 0 mod L) counting from R + (i - 1)/F and R + (i + 1)/F - 1; its picture timer counts from R + i/F, so its value turns from
+/// L - 1 to 0 (mod L) at i/F, inside the window, and its font draws frame i - 1 before that, frame i after it, and nothing for
+/// any other value. So at every moment exactly two lanes are open and both draw the frame due (lane i from i/F, lane i + 1 until
+/// (i + 1)/F), the pictures baked so two copies give the drawn frame; and each frame change is one timer's change of glyph.
+///
+/// Why (Roger, TestFlight 1975.2 on his iPhone 17 Pro: the motion test "闪的很严重", the prototype's yawn too): until then a lane
+/// was open exactly one frame of every two seconds and its font held the frames two seconds apart, chosen by its picture
+/// timer's seconds value. Every frame change was one lane's shutter closing as the next one's opened, two timers that had to
+/// change in the same instant (a blank or a double whenever one was late), and a picture timer that changed late showed a pose
+/// from two seconds away. Now any timer may be up to one frame late (`lagTolerance`, 100 ms at 10 fps), each on its own: no
+/// moment is without a lane and no frame shows but the one due or the one before it.
 public enum DrawnFigureSequenceLanes {
-    /// The sequences' frame rate (drawn_bake.py's `SEQUENCE_FPS`).
-    public static let framesPerSecond = 12
+    /// The sequences' frame rate (drawn_bake.py's `SEQUENCE_FPS`): one frame of lag tolerated is 100 ms.
+    public static let framesPerSecond = 10
+    /// The most lanes a sequence may have (lanes.py's `SEQUENCE_MAX_LANES`): three timers each.
+    public static let maxLanes = 120
 
-    /// Whether `seconds` at `fps` can be played: L positive, even and dividing 60; 2F lanes, at most a loop's 60.
+    /// Whether `seconds` at `fps` can be played: L at least 2 and dividing 60 (the seconds field wraps at 60), F at least 3 (a
+    /// window, two frames, inside a second), F L lanes, at most `maxLanes`.
     public static func isPlayable(fps: Int, seconds: Int) -> Bool {
-        fps > 0 && 2 * fps <= DrawnFigureLanes.count && seconds > 0 && seconds % 2 == 0 && 60 % seconds == 0
+        fps >= 3 && seconds >= 2 && 60 % seconds == 0 && fps * seconds <= maxLanes
     }
 
-    /// Lane `lane`'s three dates at `fps`: its picture's timer (R + 1/2 + i/F) and its two shutters (R + i/F and
+    /// How late (seconds) every timer may change, each on its own, before a moment can lack a lane or show a frame other than the
+    /// one due or the one before it: one frame.
+    public static func lagTolerance(fps: Int) -> Double {
+        fps > 0 ? 1 / Double(fps) : 0
+    }
+
+    /// Lane `lane`'s three dates at `fps`: its picture's timer (R + i/F) and its two shutters (R + (i - 1)/F and
     /// R + (i + 1)/F - 1).
     public static func dates(lane: Int, fps: Int, reference: Date) -> (picture: Date, opens: Date, closes: Date) {
         let step: Double = 1 / Double(fps)
         let i = Double(lane)
         return (
-            reference.addingTimeInterval(0.5 + i * step), reference.addingTimeInterval(i * step),
+            reference.addingTimeInterval(i * step), reference.addingTimeInterval((i - 1) * step),
             reference.addingTimeInterval((i + 1) * step - 1)
         )
     }
 
-    /// Whether lane `lane` of a sequence at `fps` shows at `now`: both its shutters open.
-    public static func isOpen(lane: Int, fps: Int, at now: Date, reference: Date) -> Bool {
+    /// Whether a pulse shutter of period `seconds` counting from `date` shows its square at `now`: the whole seconds since `date`
+    /// are 0 mod L.
+    public static func pulseOpen(at now: Date, countingFrom date: Date, seconds: Int) -> Bool {
+        seconds > 0 && secondsShown(at: now, countingFrom: date) % seconds == 0
+    }
+
+    /// Whether lane `lane` of a sequence of `seconds` at `fps` is open at `now`: both its shutters show their square.
+    public static func isOpen(lane: Int, fps: Int, seconds: Int, at now: Date, reference: Date) -> Bool {
         let window = dates(lane: lane, fps: fps, reference: reference)
-        return DrawnFigureLanes.shutterOpen(at: now, countingFrom: window.opens)
-            && DrawnFigureLanes.shutterOpen(at: now, countingFrom: window.closes)
+        return pulseOpen(at: now, countingFrom: window.opens, seconds: seconds)
+            && pulseOpen(at: now, countingFrom: window.closes, seconds: seconds)
     }
 
     /// The seconds value (0...59) a timer counting from `date` shows at `now`.
@@ -539,22 +572,28 @@ public enum DrawnFigureSequenceLanes {
         return ((whole % 60) + 60) % 60
     }
 
-    /// The glyph a lane's font shows for the seconds value `value` of a sequence of `seconds` (lanes.py's
-    /// `sequence_glyph_for_seconds`).
-    public static func glyph(forSecondsValue value: Int, seconds: Int) -> Int {
-        guard seconds > 0 else { return 0 }
-        return (((value | 1) + 1) % seconds) / 2
+    /// The picture a lane's font draws for its timer's seconds value `value` in a sequence of `seconds` (lanes.py's
+    /// `sequence_glyph_for_seconds`): 0, the frame before the lane's own, for L - 1 mod L; 1, its own, for 0 mod L; nil (nothing)
+    /// for any other value.
+    public static func picture(forSecondsValue value: Int, seconds: Int) -> Int? {
+        guard seconds > 0 else { return nil }
+        let rest: Int = ((value % seconds) + seconds) % seconds
+        if rest == 0 { return 1 }
+        return rest == seconds - 1 ? 0 : nil
     }
 
-    /// The frame glyph `glyph` of lane `lane`'s font is: 2F glyph + lane.
-    public static func frame(lane: Int, glyph: Int, fps: Int) -> Int {
-        2 * fps * glyph + lane
+    /// The two frames lane `lane`'s font holds: the one before its own, and its own.
+    public static func frames(lane: Int, fps: Int, seconds: Int) -> [Int] {
+        let count: Int = max(fps * seconds, 1)
+        return [((lane - 1) % count + count) % count, lane]
     }
 
-    /// The frame lane `lane` draws at `now` (its picture timer's seconds value through its font), whether or not it is open.
-    public static func frameDrawn(lane: Int, fps: Int, seconds: Int, at now: Date, reference: Date) -> Int {
+    /// The frame lane `lane` draws at `now` (its picture timer's seconds value through its font), whether or not it is open; nil
+    /// where its font draws nothing.
+    public static func frameDrawn(lane: Int, fps: Int, seconds: Int, at now: Date, reference: Date) -> Int? {
         let value: Int = secondsShown(at: now, countingFrom: dates(lane: lane, fps: fps, reference: reference).picture)
-        return frame(lane: lane, glyph: glyph(forSecondsValue: value, seconds: seconds), fps: fps)
+        guard let picture = picture(forSecondsValue: value, seconds: seconds) else { return nil }
+        return frames(lane: lane, fps: fps, seconds: seconds)[picture]
     }
 
     /// The frame due `now`: F t mod F L, t the seconds since `reference`.

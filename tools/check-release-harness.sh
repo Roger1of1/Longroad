@@ -82,7 +82,8 @@
 #    top of its needles in 1. above.
 #    Its loops (18 November 2026; tools/widget-bake/bake.sh --drawn): Internal and Beta: the widget carries the loops' table,
 #    drawn-loops.json, with a walk loop and (since 19 November 2026) the walkStopStretch sequence, and every font file it names
-#    (LRDrawn*.ttf, the sequences' too), each registered in the widget's Info.plist (UIAppFonts); a font that is not registered
+#    (LRDrawn*.ttf, the sequences' lane fonts and their pulse shutters too), each registered in the widget's Info.plist
+#    (UIAppFonts); a font that is not registered
 #    would leave the prototype a still. A loop or sequence the table marks as a stand-in ("standIn": frames made from a still to
 #    try the pipeline, not drawn ones) fails, so a stand-in never reaches a TestFlight build; a sequence cut together from the
 #    drawn loops ("assembledFromLoops": drawn frames, hard cuts) passes, and the widget's line says so. Release: no

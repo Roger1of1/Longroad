@@ -23,7 +23,7 @@ struct DrawnFigureLoopView: View {
         ZStack {
             ForEach(0..<DrawnFigureLanes.count, id: \.self) { lane in
                 DrawnFigureLane(
-                    font: loop.fontName(forLane: lane), blinkFont: blinkFont,
+                    font: loop.fontName(forLane: lane), shutterFont: blinkFont,
                     dates: DrawnFigureLanes.dates(lane: lane, reference: reference), width: edge, height: edge
                 )
             }
@@ -36,14 +36,15 @@ struct DrawnFigureLoopView: View {
 }
 
 /// A drawn sequence playing on the Home Screen (19 November 2026; Roger, after TestFlight 1970.2: the walk loop moved but "没有动作
-/// 变化"): L seconds at F frames a second (`DrawnFigureSequenceLanes`; 10 s and 6 s at 12, from `drawn-loops.json`'s
-/// `sequences`). 2F lanes over the same two-second shutter cycle, lane i open for exactly 1/F s of every two seconds and drawing,
-/// through its own font, the frame its window is due as the timer's seconds field runs through the minute; so the figure walks,
-/// stops and does something else, and exactly one lane shows at any moment (tools/widget-bake/lanes.py plays the baked fonts
-/// at 1 ms steps). The tile is `size`, at most the sequence's natural size (one tile pixel on one device pixel of a 3x screen).
+/// 变化"): L seconds at F frames a second (`DrawnFigureSequenceLanes`; 10 s and 6 s at 10, from `drawn-loops.json`'s
+/// `sequences`), so the figure walks, stops and does something else. Relay lanes since TestFlight 1975.2 flickered on Roger's
+/// phone ("闪的很严重"): one lane per frame, open two frames of every L seconds through two pulse shutters (`sequence.shutterFont`),
+/// its picture turning from the frame before to its own in the middle of its window, so two lanes draw the frame due at every
+/// moment and every frame change is one timer's change of glyph; any timer may be up to a frame late and no moment goes blank or
+/// shows a pose but the one due or the one before it (tools/widget-bake/lanes.py plays the baked fonts at 1 ms steps, on time and
+/// late). The tile is `size`, at most the sequence's natural size (one tile pixel on one device pixel of a 3x screen).
 struct DrawnFigureSequenceView: View {
     let sequence: DrawnFigureLoops.Sequence
-    let blinkFont: String
     /// Every lane counts from here (`DrawnFigureLanes.reference(for:)` of the entry's date).
     let reference: Date
     let size: CGSize
@@ -52,7 +53,7 @@ struct DrawnFigureSequenceView: View {
         ZStack {
             ForEach(0..<sequence.lanes, id: \.self) { lane in
                 DrawnFigureLane(
-                    font: sequence.fonts[lane], blinkFont: blinkFont,
+                    font: sequence.fonts[lane], shutterFont: sequence.shutterFont,
                     dates: DrawnFigureSequenceLanes.dates(lane: lane, fps: sequence.fps, reference: reference),
                     width: size.width, height: size.height
                 )
@@ -97,11 +98,12 @@ extension View {
     }
 }
 
-/// One lane: its frame's picture timer, masked by its two shutters: both show their square only during the lane's window of every
-/// two seconds (`DrawnFigureLanes.dates`, `DrawnFigureSequenceLanes.dates`).
+/// One lane: its frame's picture timer, masked by its two shutters: both show their square only during the lane's window (a loop's
+/// of every two seconds through the blink, `DrawnFigureLanes.dates`; a sequence's of every L seconds through its pulse,
+/// `DrawnFigureSequenceLanes.dates`).
 private struct DrawnFigureLane: View {
     let font: String
-    let blinkFont: String
+    let shutterFont: String
     let dates: (picture: Date, opens: Date, closes: Date)
     let width: CGFloat
     let height: CGFloat
@@ -109,11 +111,11 @@ private struct DrawnFigureLane: View {
     var body: some View {
         DrawnFigureGlyph(date: dates.picture, font: font, width: width, height: height)
             .mask {
-                DrawnFigureGlyph(date: dates.opens, font: blinkFont, width: width, height: height)
+                DrawnFigureGlyph(date: dates.opens, font: shutterFont, width: width, height: height)
                     .foregroundStyle(Color.white)
             }
             .mask {
-                DrawnFigureGlyph(date: dates.closes, font: blinkFont, width: width, height: height)
+                DrawnFigureGlyph(date: dates.closes, font: shutterFont, width: width, height: height)
                     .foregroundStyle(Color.white)
             }
     }

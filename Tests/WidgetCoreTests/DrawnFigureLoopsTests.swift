@@ -270,14 +270,16 @@ struct DrawnFigureLoopsTests {
         #expect(Motion.motionTest(sequence: .fontsMissing(3), loop: .noTable) == .still(.noTable))
     }
 
-    @Test("a sequence's lanes: 2F lanes, exactly one open at every moment, each drawing the frame due (F t mod F L) over two whole sequences and across the seconds field's wrap at 60; the picture's value holds half a second either side of its window; every date is past")
+    @Test("a sequence's relay lanes: one a frame, exactly two open at every moment, both drawing the frame due (F t mod F L), over two whole sequences and across the seconds field's wrap at 60; every date is past")
     func sequenceLanes() {
         typealias Lanes = DrawnFigureSequenceLanes
         let entry = Date(timeIntervalSince1970: 1_795_000_000.4)
         let reference = DrawnFigureLanes.reference(for: entry)
         let fps = Lanes.framesPerSecond
-        #expect(fps == 12)
-        for (seconds, lanes) in [(10, 24), (6, 24)] {
+        #expect(fps == 10)
+        #expect(abs(Lanes.lagTolerance(fps: fps) - 0.1) < 1e-12)
+        for seconds in [10, 6] {
+            let lanes: Int = fps * seconds
             #expect(Lanes.isPlayable(fps: fps, seconds: seconds))
             for lane in 0..<lanes {
                 let dates = Lanes.dates(lane: lane, fps: fps, reference: reference)
@@ -285,50 +287,120 @@ struct DrawnFigureLoopsTests {
                     #expect(date < entry, "lane \(lane): a timer counting down")
                 }
             }
-            // Mid-frame instants over two whole sequences from 55 s after a whole minute past R, so the 60 s wrap is crossed.
+            // A quarter and three quarters into every frame over two whole sequences from 55 s after a whole minute past R, so
+            // the 60 s wrap is crossed.
             let start: Double = 60 * 7 + 55
             var shown: [Int] = []
             for step in 0..<(2 * seconds * fps) {
-                let now = reference.addingTimeInterval(start + (Double(step) + 0.5) / Double(fps))
-                let open: [Int] = (0..<lanes).filter { Lanes.isOpen(lane: $0, fps: fps, at: now, reference: reference) }
-                #expect(open.count == 1, "\(seconds) s, step \(step): lanes \(open)")
-                guard let lane = open.first else { continue }
-                let drawn = Lanes.frameDrawn(lane: lane, fps: fps, seconds: seconds, at: now, reference: reference)
-                #expect(drawn == Lanes.frameDue(fps: fps, seconds: seconds, at: now, reference: reference), "\(seconds) s, step \(step)")
-                shown.append(drawn)
-                // Half a second before the window opens and just before it closes, the picture's timer shows the same value.
-                let picture = Lanes.dates(lane: lane, fps: fps, reference: reference).picture
-                let value = Lanes.secondsShown(at: now, countingFrom: picture)
-                let window = Lanes.dates(lane: lane, fps: fps, reference: reference).opens
-                let opened: Double = (now.timeIntervalSince(window)).truncatingRemainder(dividingBy: 2)
-                let opening: Date = now.addingTimeInterval(-opened)
-                #expect(Lanes.secondsShown(at: opening.addingTimeInterval(-0.49), countingFrom: picture) == value)
-                #expect(Lanes.secondsShown(at: opening.addingTimeInterval(1 / Double(fps) - 0.001), countingFrom: picture) == value)
-                #expect(value % 2 == 1, "the value through a window is odd")
+                for quarter in [0.25, 0.75] {
+                    let now = reference.addingTimeInterval(start + (Double(step) + quarter) / Double(fps))
+                    let due: Int = Lanes.frameDue(fps: fps, seconds: seconds, at: now, reference: reference)
+                    let open: [Int] = (0..<lanes).filter { Lanes.isOpen(lane: $0, fps: fps, seconds: seconds, at: now, reference: reference) }
+                    #expect(open.count == 2, "\(seconds) s, step \(step): lanes \(open)")
+                    let drawn: [Int] = open.compactMap {
+                        Lanes.frameDrawn(lane: $0, fps: fps, seconds: seconds, at: now, reference: reference)
+                    }
+                    #expect(drawn == [due, due], "\(seconds) s, step \(step): \(drawn) for \(due)")
+                    if quarter == 0.25, let first = drawn.first { shown.append(first) }
+                }
             }
             // Every frame, in order, each once a sequence.
             let first = shown[0]
-            #expect(shown == (0..<shown.count).map { (first + $0) % (seconds * fps) }, "\(seconds) s")
+            #expect(shown == (0..<shown.count).map { (first + $0) % lanes }, "\(seconds) s")
         }
-        for (fps, seconds) in [(12, 7), (12, 5), (12, 8), (31, 10), (0, 10), (12, 0)] {
+        for (fps, seconds) in [(10, 7), (10, 1), (2, 10), (12, 12), (0, 10), (10, 0)] {
             #expect(!Lanes.isPlayable(fps: fps, seconds: seconds), "\(fps) fps, \(seconds) s")
         }
-        #expect([59, 0, 1, 2, 3, 9].map { Lanes.glyph(forSecondsValue: $0, seconds: 10) } == [0, 1, 1, 2, 2, 0])
-        #expect(Lanes.frame(lane: 5, glyph: 3, fps: 12) == 77)
+        #expect(Lanes.isPlayable(fps: 12, seconds: 10) && Lanes.isPlayable(fps: 10, seconds: 2))
+        #expect([59, 0, 1, 9, 10, 29, 30, 5].map { Lanes.picture(forSecondsValue: $0, seconds: 10) } == [0, 1, nil, 0, 1, 0, 1, nil])
+        #expect(Lanes.frames(lane: 0, fps: 10, seconds: 10) == [99, 0])
+        #expect(Lanes.frames(lane: 5, fps: 10, seconds: 6) == [4, 5])
     }
 
-    @Test("the bundled sequences: A (walk, stop, stretch: 10 s) and B (tired yawn: 6 s), both drawn, 24 lanes at 12 fps, one font a lane named after the sequence, each file beside them, a tall tile at 3x placed pixel for pixel on the 170 pt reference")
+    @Test("a sequence's relay lanes with every timer late, each change on its own: up to a frame late there is always a lane and only the frame due or the one before it shows; at one and a half frames there is not")
+    func sequenceLanesLate() {
+        typealias Lanes = DrawnFigureSequenceLanes
+        let reference = DrawnFigureLanes.reference(for: Date(timeIntervalSince1970: 1_795_000_000.4))
+        let fps = Lanes.framesPerSecond
+        let tolerance: Double = Lanes.lagTolerance(fps: fps)
+        let cases: [(name: String, lateness: Lateness, holds: Bool)] = [
+            ("mixed, up to a frame", .mixed(tolerance), true),
+            ("opening shutters a frame late", .opensLate(0.99 * tolerance), true),
+            ("opening shutters one and a half frames late", .opensLate(1.5 * tolerance), false),
+        ]
+        for seconds in [10, 6] {
+            let lanes: Int = fps * seconds
+            for (name, lateness, holds) in cases {
+                var faults = 0
+                // From a second before a sequence's start to past a minute's wrap, every 7 ms (off the frames' edges).
+                let start: Double = 60 * 8 - Double(seconds) - 1 + 0.0003
+                for step in 0..<Int((Double(seconds) + 2) / 0.007) {
+                    let now: Date = reference.addingTimeInterval(start + Double(step) * 0.007)
+                    let due: Int = Lanes.frameDue(fps: fps, seconds: seconds, at: now, reference: reference)
+                    var drawn: [Int] = []
+                    for lane in 0..<lanes {
+                        let dates = Lanes.dates(lane: lane, fps: fps, reference: reference)
+                        let opens: Int = lateness.value(at: now, countingFrom: dates.opens, lane: lane, role: 1)
+                        let closes: Int = lateness.value(at: now, countingFrom: dates.closes, lane: lane, role: 2)
+                        guard opens % seconds == 0, closes % seconds == 0 else { continue }
+                        let value: Int = lateness.value(at: now, countingFrom: dates.picture, lane: lane, role: 0)
+                        if let picture = Lanes.picture(forSecondsValue: value, seconds: seconds) {
+                            drawn.append(Lanes.frames(lane: lane, fps: fps, seconds: seconds)[picture])
+                        }
+                    }
+                    let allowed: Set<Int> = [due, (due + lanes - 1) % lanes]
+                    if drawn.isEmpty || !Set(drawn).isSubset(of: allowed) { faults += 1 }
+                }
+                #expect((faults == 0) == holds, "\(seconds) s, \(name): \(faults) faults")
+            }
+        }
+    }
+
+    /// How late a timer's every change of value comes (the late lanes test): `mixed`, each change of each timer none, half the
+    /// bound or nearly all of it, mixed by a hash; `opensLate`, every shutter that opens a lane late by the amount and every other
+    /// timer on time (the most a moment can go without a lane).
+    private enum Lateness {
+        case mixed(Double)
+        case opensLate(Double)
+
+        /// The lateness (seconds) of the change to value `k` of timer `role` (0 the picture, 1 the opening shutter, 2 the
+        /// closing one) of lane `lane`.
+        func of(lane: Int, role: Int, k: Int) -> Double {
+            switch self {
+            case .mixed(let bound):
+                let key: Int = lane &* 7_919 &+ role &* 104_729 &+ k &* 1_299_709
+                var h: UInt64 = UInt64(truncatingIfNeeded: key) &* 0x9E37_79B9_7F4A_7C15
+                h ^= h >> 31
+                let shares: [Double] = [0, 0.5, 0.99]
+                return shares[Int(h % 3)] * bound
+            case .opensLate(let lateness):
+                return role == 1 ? lateness : 0
+            }
+        }
+
+        /// The seconds value a timer of lane `lane` counting from `date` shows at `now`, each change to a value k coming late.
+        func value(at now: Date, countingFrom date: Date, lane: Int, role: Int) -> Int {
+            let elapsed: Double = now.timeIntervalSince(date)
+            let k = Int(elapsed.rounded(.down))
+            let shown: Int = elapsed - Double(k) < of(lane: lane, role: role, k: k) ? k - 1 : k
+            return ((shown % 60) + 60) % 60
+        }
+    }
+
+    @Test("the bundled sequences: A (walk, stop, stretch: 10 s) and B (tired yawn: 6 s), both drawn, at 10 fps on one relay lane a frame, one font a lane named after the sequence and a pulse shutter of the sequence's period, each file beside them, a tall tile at 3x placed pixel for pixel on the 170 pt reference")
     func bundledSequences() throws {
         let folder: URL = Self.root.appendingPathComponent("Widget/DrawnFigure")
         let table = try DrawnFigureLoops.decode(Data(contentsOf: folder.appendingPathComponent("drawn-loops.json")))
         let shape: [DrawnFigureSequenceName: Int] = [.walkStopStretch: 10, .tiredYawn: 6]
         for name in DrawnFigureSequenceName.allCases {
             let sequence = try #require(table.sequence(name), "no usable \(name) sequence")
-            #expect(sequence.seconds == shape[name] && sequence.fps == 12 && sequence.lanes == 24, "\(name)")
-            #expect(sequence.frames == sequence.fps * sequence.seconds)
+            let seconds: Int = try #require(shape[name])
+            #expect(sequence.seconds == seconds && sequence.fps == DrawnFigureSequenceLanes.framesPerSecond, "\(name)")
+            #expect(sequence.lanes == sequence.fps * seconds && sequence.frames == sequence.lanes, "\(name)")
             let family: String = "LRDrawn" + name.rawValue.prefix(1).uppercased() + name.rawValue.dropFirst()
-            #expect(sequence.fonts == (0..<24).map { "\(family)\($0)-Regular" }, "\(name)")
+            #expect(sequence.fonts == (0..<sequence.lanes).map { "\(family)\($0)-Regular" }, "\(name)")
             #expect(sequence.files == sequence.fonts.map { $0 + ".ttf" }, "\(name)")
+            #expect(sequence.pulseFont == "LRDrawnPulse\(seconds)-Regular" && sequence.pulseFile == "LRDrawnPulse\(seconds)-Regular.ttf")
             #expect(sequence.standIn == nil, "\(name) is a stand-in")
             #expect(sequence.heightPx > sequence.widthPx, "\(name): a tall figure, a tall tile")
             #expect(sequence.scale == DrawnFigureTile.bakedScale)
@@ -338,19 +410,20 @@ struct DrawnFigureLoopsTests {
             // At the still's scale on the 170 pt reference the tile is its natural size: one tile pixel on one device pixel at 3x.
             let placedHeight: Double = Double(sequence.heightPx) / sequence.pxPerUnit * Self.referencePointsPerUnit
             #expect(abs(placedHeight - sequence.naturalSize.height) < 1e-3, "\(name)")
-            for file in sequence.files {
+            for file in sequence.files + [sequence.pulseFile ?? ""] {
                 #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(file).path), "\(file)")
             }
-            #expect(table.fontNames(name) == sequence.fonts + [table.blinkFont])
+            #expect(table.fontNames(name) == sequence.fonts + [sequence.shutterFont])
             #expect(table.availability(name) { _ in true } == .ready)
-            #expect(table.availability(name) { $0 != table.blinkFont } == .fontsMissing(1))
+            #expect(table.availability(name) { $0 != sequence.shutterFont } == .fontsMissing(1))
+            #expect(table.availability(name) { $0 != table.blinkFont } == .ready, "a sequence does not draw the loops' blink")
         }
         // Both drawn (tools/widget-bake/drawn-sequences), neither cut together from the loops.
         #expect(table.sequence(.walkStopStretch)?.assembledFromLoops == nil)
         #expect(table.sequence(.tiredYawn)?.assembledFromLoops == nil)
     }
 
-    @Test("a sequence is drawn at most at its natural size, smaller by one factor both ways where less is free; one that cannot be played is refused")
+    @Test("a sequence is drawn at most at its natural size, smaller by one factor both ways where less is free; one that cannot be played, or one baked before the relay lanes, is refused")
     func sequenceSizeAndUsable() {
         let good = Self.sequence()
         #expect(good.isUsable)
@@ -361,14 +434,20 @@ struct DrawnFigureLoopsTests {
         #expect(abs(tight.width - 22) < 1e-9 && abs(tight.height - good.naturalSize.height / 2) < 1e-9)
         let none = good.size(fittingWidth: 0, height: 100)
         #expect(none.width == 0 && none.height == 0)
-        let fonts23 = Array(good.fonts.prefix(23))
+        let fonts: [String] = good.fonts
+        let files: [String] = good.files
+        let twoSeconds: [String] = Array(fonts.prefix(24))
+        let pulse: String = "LRDrawnPulse10-Regular"
         let bad: [DrawnFigureLoops.Sequence] = [
-            .init(fps: 12, seconds: 7, lanes: 24, frames: 84, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: good.fonts, files: good.files),
-            .init(fps: 12, seconds: 10, lanes: 24, frames: 119, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: good.fonts, files: good.files),
-            .init(fps: 12, seconds: 10, lanes: 23, frames: 120, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: fonts23, files: Array(good.files.prefix(23))),
-            .init(fps: 12, seconds: 10, lanes: 24, frames: 120, widthPx: 0, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: good.fonts, files: good.files),
-            .init(fps: 12, seconds: 10, lanes: 24, frames: 120, widthPx: 132, heightPx: 244, pxPerUnit: .nan, originPx: [50, 230], fonts: good.fonts, files: good.files),
-            .init(fps: 12, seconds: 10, lanes: 24, frames: 120, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50], fonts: good.fonts, files: good.files),
+            .init(fps: 10, seconds: 7, lanes: 70, frames: 70, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: Array(fonts.prefix(70)), files: Array(files.prefix(70)), pulseFont: pulse, pulseFile: pulse + ".ttf"),
+            .init(fps: 10, seconds: 10, lanes: 100, frames: 99, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: fonts, files: files, pulseFont: pulse, pulseFile: pulse + ".ttf"),
+            // The plan before the relay lanes: 2F lanes for F L frames, the blink for a shutter.
+            .init(fps: 12, seconds: 10, lanes: 24, frames: 120, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: twoSeconds, files: twoSeconds.map { $0 + ".ttf" }, pulseFont: nil, pulseFile: nil),
+            .init(fps: 10, seconds: 10, lanes: 100, frames: 100, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: fonts, files: files, pulseFont: nil, pulseFile: nil),
+            .init(fps: 10, seconds: 10, lanes: 100, frames: 100, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: fonts, files: files, pulseFont: "", pulseFile: pulse + ".ttf"),
+            .init(fps: 10, seconds: 10, lanes: 100, frames: 100, widthPx: 0, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: fonts, files: files, pulseFont: pulse, pulseFile: pulse + ".ttf"),
+            .init(fps: 10, seconds: 10, lanes: 100, frames: 100, widthPx: 132, heightPx: 244, pxPerUnit: .nan, originPx: [50, 230], fonts: fonts, files: files, pulseFont: pulse, pulseFile: pulse + ".ttf"),
+            .init(fps: 10, seconds: 10, lanes: 100, frames: 100, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50], fonts: fonts, files: files, pulseFont: pulse, pulseFile: pulse + ".ttf"),
         ]
         for sequence in bad {
             #expect(!sequence.isUsable, "\(sequence)")
@@ -390,10 +469,10 @@ struct DrawnFigureLoopsTests {
     // MARK: - Helpers
 
     private static func sequence() -> DrawnFigureLoops.Sequence {
-        let fonts: [String] = (0..<24).map { "LRDrawnWalkStopStretch\($0)-Regular" }
+        let fonts: [String] = (0..<100).map { "LRDrawnWalkStopStretch\($0)-Regular" }
         return DrawnFigureLoops.Sequence(
-            fps: 12, seconds: 10, lanes: 24, frames: 120, widthPx: 132, heightPx: 244, pxPerUnit: 0.157192, originPx: [52.4, 232.6],
-            fonts: fonts, files: fonts.map { $0 + ".ttf" }
+            fps: 10, seconds: 10, lanes: 100, frames: 100, widthPx: 132, heightPx: 244, pxPerUnit: 0.157192, originPx: [52.4, 232.6],
+            fonts: fonts, files: fonts.map { $0 + ".ttf" }, pulseFont: "LRDrawnPulse10-Regular", pulseFile: "LRDrawnPulse10-Regular.ttf"
         )
     }
 

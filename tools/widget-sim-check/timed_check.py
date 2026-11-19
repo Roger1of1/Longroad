@@ -5,8 +5,9 @@ tools/widget-sim-check.sh films the Home Screen with screenshots launched 0.25 s
 picture was taken is only roughly known and a contact sheet in file order can look shuffled. This check takes the screenshots one
 after another, notes the clock around each, and compares what the motion-test widget shows with what it should show at that
 moment. The lanes count from the start of the hour minus 60 s (WidgetCore's `DrawnFigureLanes.reference(for:)`), a whole number
-of sequences before any moment, so sequence A's frame at Unix time t is floor((t mod 10) x 12): walking until 4.1 s, standing,
-the stretch from about 4.6 s to 7.4 s (hands above the head from about 4.95 s to 6.75 s), then walking again.
+of sequences before any moment, so sequence A's frame at Unix time t is floor((t mod 10) x 10), the drawn frame nearest
+12 (t mod 10) (it plays at 10 fps from frames drawn at 12): walking until 4.1 s, standing, the stretch from about 4.6 s to
+7.4 s (hands above the head from about 4.95 s to 6.75 s), then walking again.
 
 What it reports: for every screenshot, the time, the sequence phase, the figure's ink height (arms overhead make it tallest), and
 whether that agrees with the phase; the share that agree, leaving out a margin around each change; and a contact sheet of the
@@ -28,8 +29,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from analyze import ink_box, read_bmp, sheet, to_pixels  # noqa: E402
 
-PERIOD_S = 10.0         # sequence A (walkStopStretch): 120 frames at 12 fps
-STRETCH = (4.95, 6.75)  # phase seconds with the hands above the head (frames 59-81 of 120: the figure at its tallest)
+PERIOD_S = 10.0         # sequence A (walkStopStretch): 100 frames at 10 fps (from 120 drawn at 12)
+STRETCH = (4.95, 6.75)  # phase seconds with the hands above the head (drawn frames 59-81 of 120: the figure at its tallest)
 MARGIN_S = 0.3          # left out around each change: a screenshot's own duration and the hand's travel
 SCREEN_WIDTH_PT = 402.0  # iPhone 17 Pro, the check's device
 

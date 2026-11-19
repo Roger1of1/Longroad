@@ -143,11 +143,14 @@ that carries it. None is installed.
 ## The sequences (19 November 2026): `drawn-loops.json`'s `sequences` and their fonts
 
 The figure changes what it does, not only how it steps (Roger, after TestFlight 1970.2: "没有动作变化"): two multi-second
-sequences at 12 frames a second, each played by 24 lanes of one font each, `LRDrawnWalkStopStretch0-Regular.ttf` ...
-`LRDrawnWalkStopStretch23-Regular.ttf` and `LRDrawnTiredYawn0-Regular.ttf` ... `LRDrawnTiredYawn23-Regular.ttf` (lane i's font
-holds the frames 24 m + i, each picture its frame's ink on the sequence's W x H tile at 3x; `tools/widget-bake/drawn_bake.py`,
-`lanes.py`), baked by `tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences
-tools/widget-bake/drawn-sequences --install`.
+sequences, drawn at 12 frames a second and played at 10 (each played frame the drawn one nearest its time: five of every six
+drawn frames), each on one relay lane a frame, `LRDrawnWalkStopStretch0-Regular.ttf` ... `LRDrawnWalkStopStretch99-Regular.ttf`
+and `LRDrawnTiredYawn0-Regular.ttf` ... `LRDrawnTiredYawn59-Regular.ttf` (lane i's font holds frame i - 1 and frame i, each
+picture its frame's ink on the sequence's W x H tile at 3x, its alpha baked so that two copies laid on each other give the
+drawn frame), shuttered by `LRDrawnPulse10-Regular.ttf` and `LRDrawnPulse6-Regular.ttf` (the em square once every 10 or 6
+seconds); `tools/widget-bake/drawn_bake.py`, `lanes.py` ("relay sequence"), baked by `tools/widget-bake/bake.sh --drawn
+tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences --install`. Until TestFlight 1975.2 flickered on
+Roger's phone (19 November 2026) they played at 12 fps on 24 lanes, each font holding the frames two seconds apart.
 
 | Sequence | Frames | Made by |
 | --- | --- | --- |

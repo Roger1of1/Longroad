@@ -4,10 +4,13 @@
 > 历史不留在这里：按阶段的摘要在 [CHANGELOG.md](../CHANGELOG.md)，逐任务的结论在各阶段计划，逐轮记录在 git 历史
 > （2026-10-09 之前的完整版：`git show 14299a3:docs/progress.md`）。
 >
-> Last updated: 19 November 2026 (TestFlight 1970.2: the motion test walks, sharp, "但是没有动作变化", and the widget sometimes
+> Last updated: 19 November 2026, later (TestFlight 1975.2 on Roger's phone: the motion test's sequence flickers badly, the
+> prototype's yawn too; the sequences now play on relay lanes at 10 fps, whole while any timer is up to 100 ms late: "The
+> flicker on the phone: relay lanes" below; not yet built on the Mac). Before that, the same day (TestFlight 1970.2: the motion
+> test walks, sharp, "但是没有动作变化", and the widget sometimes
 > flickers as it appears; the drawn widgets now play multi-second sequences, walk-stop-stretch and a tired yawn, and their timers
-> refuse transitions and keep their dates for the hour: "Sequences: the figure changes what it does" below; not yet built on the
-> Mac). Before that, 18 November 2026 (TestFlight 1962.2 on Roger's phone: the motion test moves but is blurry, the prototype is
+> refuse transitions and keep their dates for the hour: "Sequences: the figure changes what it does" below; verified on the
+> simulator, 1975.2 archived). Before that, 18 November 2026 (TestFlight 1962.2 on Roger's phone: the motion test moves but is blurry, the prototype is
 > black; the loops are now baked at 3x and drawn pixel for pixel, and the prototype draws a light picture while its loop plays,
 > with a breadcrumb in the App Group: "The prototype's black box" and "The motion test moves but is blurry" below; not yet built
 > on the Mac. Before that, the same night: the drawn widget says why on its bottom edge, moves in every Home Screen style with a loop
@@ -28,6 +31,100 @@
 > 1780.2 (12 November) in beta testing. Each step's detail is in the sections below, newest first. Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## The flicker on the phone: relay lanes for the sequences (19 November 2026, later)
+
+**Roger, on TestFlight 1.0.0 (1975.2), iPhone 17 Pro:** "MVP闪的很严重，proto只有打哈欠的好一些", then "proto其实打哈欠也会闪，这个必须
+要修，只能动不行": the motion test (sequence A, walk-stop-stretch) flickers badly, the prototype's tired yawn (sequence B) less but
+also; the one-second walk loop had flickered only "sometimes". On the simulator everything was in order (81 of 81, above).
+
+**The cause, as the code shows it (lane `lane-widget-flicker`, not pushed; no screen recording seen yet):** two weaknesses that the
+simulator never shows, because it redraws every timer in step.
+1. Every frame change was two timers meeting: lane i's closing shutter (R + (i + 1)/F - 1) and lane i + 1's opening one
+   (R + (i + 1)/F) had to change in the same instant. The arithmetic is exact, but each `Text(.timer)` is redrawn on its own:
+   when the opening one lands later there is no lane at all for that moment (a blank flash), the other way round two (a
+   double). This is the loop's "sometimes" too.
+2. A sequence lane's font held the L/2 frames two seconds apart, chosen by its picture timer's seconds value, which changed
+   half a second after each window, while the lane was shut. A picture timer that is not redrawn while masked out, or late,
+   opens on the glyph it drew last: the frame from two seconds before. In A that is another action (walking against arms
+   overhead), the bad flicker; in B a similar standing pose, a milder one; a loop cannot show it (its fonts have one picture).
+
+**The change (the sequences only; the six loops, their 180 fonts and the blink byte-identical):**
+1. **Relay lanes** (`tools/widget-bake/lanes.py`, "relay sequence"; WidgetCore's `DrawnFigureSequenceLanes`). L seconds at F
+   fps on F L lanes, one per frame. Lane i is open [(i - 1)/F, (i + 1)/F) of every L seconds (two frames long) by two pulse
+   shutters (a font with the square for seconds values 0 mod L only, `LRDrawnPulse<L>-Regular`, at R + (i - 1)/F and
+   R + (i + 1)/F - 1); its picture timer counts from R + i/F, so it turns from L - 1 to 0 (mod L) at i/F, inside the window;
+   its font draws frame i - 1 for L - 1, frame i for 0, nothing for any other value. So at every moment exactly two lanes are
+   open and both draw the frame due (lane i from i/F, lane i + 1 until (i + 1)/F), and each frame change is one timer's change
+   of glyph while it is on screen. Any timer may change up to one frame late, each on its own, and no moment is without a lane
+   and nothing shows but the frame due or the one before it (two lanes cover every moment; a lane's font holds only two
+   neighbouring frames; the pulse keeps a lane shut but for its one window every L seconds, so a picture not redrawn while
+   hidden cannot show at another time). **Bound designed for: 100 ms**, at F = 10 (one frame). A uniform delay of all timers
+   changes nothing; the bound is on how far apart any two timers' changes land.
+2. **Two copies:** two lanes draw every moment, so the pictures are baked with alpha 1 - sqrt(1 - a) (colour unchanged;
+   `drawn_bake.py`, `resample(..., copies=2)`): the two laid on each other give the drawn frame (the transparency check now lays
+   two copies: 1 level off on light and dark skies). For a moment when a timer is late, one copy alone is lighter at the edges
+   and in the washes (up to 57 levels at a half-transparent edge pixel; the figure's body is opaque).
+3. **10 fps** (`SEQUENCE_FPS`, `DrawnFigureSequenceLanes.framesPerSecond`; was 12): the lag bound is one frame, and 12 fps would
+   give 83 ms and 360 timers for A. The frames are still those drawn at 12; each played frame is the drawn one nearest its
+   time (five of every six; drawn_bake.py `sequence_source_frames`), so the walk loses one drawn frame in six, evenly spread.
+   A stays 10 s (walk, slow stop, stretch, walk again); B 6 s.
+4. **The table:** each sequence's entry gains `pulseFont`, `pulseFile`, `sourceFps` and `copies`, its `lanes` and `frames` are
+   F L; a sequence without a pulse, or with the old 2F lanes, is refused (`Sequence.isUsable`) and its drawings play their
+   loops. `DrawnFigureSequenceView` draws the sequence's pulse, not the loops' blink. `BuildVariantGuardTests` counts F L fonts
+   a sequence and one pulse per period; the release harness reads every font the table names, the pulses among them.
+
+**Weight (measured from the bake; decoded = ink-cropped pictures at 4 bytes a pixel; on screen adds the systemMedium backdrop at
+3x, 2.23 MB, against spec 11.6's 15 MB):**
+
+| | Before (1975.2): A / B | Now: A / B |
+| --- | --- | --- |
+| Frames, rate | 120 / 72 at 12 fps | 100 / 60 at 10 fps |
+| Lanes, timer Texts | 24 / 24 lanes, 72 / 72 Texts | 100 / 60 lanes, 300 / 180 Texts (the walk loop: 180) |
+| Fonts | 24 + 24 (and the blink) | 100 + 60, and two pulses (1.2 KB each) |
+| Font bytes | 3.0 / 1.8 MB (4.78 MB) | 5.07 / 2.97 MB (8.05 MB; each frame stored in two fonts) |
+| Every frame decoded once | 8.2 / 4.1 MB (on screen 10.4 / 6.3) | 6.78 / 3.10 MB (on screen 9.01 / 5.33) |
+| Both stored copies decoded (a cache that keeps all) | the same | 13.56 / 6.78 MB |
+| Pictures shown at once | 24 whole tiles: 3.1 / 2.2 MB | 20 lanes' ink: 1.46 / 1.23 MB |
+
+All 343 fonts (was 229): 13.37 MB, in the widget and once more in the Internal and Beta app (was 10.1 MB each). At any moment 20
+of a sequence's lanes have a picture glyph (the others the empty one), so fewer pictures are drawn than in the loop (60), but A
+asks the system to redraw 300 timer texts a second, more than the 180 known to work on the phone. If A turns out too heavy (a
+black or frozen motion test), the fallback is a 6 s A (60 lanes, 180 Texts, the loop's count).
+
+**Simulations (lanes.py on the baked fonts and pulses, 1 ms steps):** on time, 64 s from a whole minute (two minute wraps): 0 ms
+off the frame due, 0 with no lane, exactly 2 lanes drawing at every millisecond, all 100 (60) frames in order, each 100 ms, 0
+faults in the first 2 ms after every frame change and every minute. Late, across a minute's wrap (22 s for A, 14 s for B),
+every change of every timer up to 100 ms late, each on its own: 3 seeds uniform in [0, 100] ms, 3 seeds each change either on
+time or 100 ms late, and five patterns (opening shutters late, closing shutters late, pictures late, shutters late, every other
+lane late): 0 ms with no lane, 0 ms with a frame other than the one due or the one before it, in all 11 runs for each sequence;
+two different pictures (the frame due and the one before) up to 100% of the time when every picture is 100 ms late, 30-52% in
+the random runs. At 150 ms the same model fails (A: 29,200 ms over three runs), so the bound is real. The first plan for this
+fix, one picture a lane with each window widened by δ either side, needs 2δ at least the lag for no blank: for 100 ms that is
+two different frames on screen all the time at 10 fps (a scratch simulation: 100% of the milliseconds on time), and with the
+lag three lanes open and frames two apart show (4,250 of 16,000 ms); so the relay lanes instead.
+
+**Rebake:** `tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences
+--install` (343 fonts). A first bake with the new plan must be installed before `bake.sh` runs the tests, which read the installed
+table (`drawn_bake.py install <run>`).
+
+**Checks (Linux, private check directories):** two full `bake.sh --drawn` runs byte-identical (343 fonts and the table; each
+run's own fonts-only second bake too), every check passing, the bake's 47 tests (41 run, 6 skipped: the rig's negative
+controls); the six loops' 180 fonts and the blink byte-identical to `2f2a4b64`. `linux-check/run.sh --filter
+"WidgetCoreTests|VitalsCoreTests"`: 277 tests passed (`BuildVariantGuardTests` among them), no slow type-check. WidgetCore does
+not build on Linux, so its drawn-figure tests ran in a scratch package (WidgetCore's drawn-figure files with SceneEngine and
+VitalsCore, `SceneParameters.figureEnergyBand` stubbed): 19 of 19 passed, the two lane tests and the bundled-sequences test among
+them. `app-typecheck/run-all.sh`: 41 of 42 units clean (App and Widget in Debug, Release, Internal and Beta, SIL included;
+WidgetCore and WidgetCoreTests; VitalsCoreTests), `LongroadUITests` the 6 known Linux gaps and nothing else, no slow
+type-check (58 logs). `strings.py check` clean; `bash -n` and shellcheck clean on the release harness. Mac only, not run: the
+widget's build and the release harness on the archive, the widget on the simulator (`tools/widget-sim-check.sh`,
+`timed_check.py`) and on the phone.
+
+**What Roger will see (the next Internal or Beta build):** the motion test and the prototype's sequences at 10 frames a second
+instead of 12, the same actions, with no blank or doubled moment and no pose from elsewhere in the sequence, as long as the
+phone draws every timer within 100 ms of the others. A late timer shows, for that moment, two neighbouring poses on each other
+(a soft blur at what moves) or slightly lighter outlines. The seat and the knees still play their one-second loops (their
+"sometimes" is not addressed: relay loops would be L = 2 at 10 fps, 20 lanes, 60 Texts, the next step if they flicker).
+
 ## Sequences: the figure changes what it does; the flicker (19 November 2026)
 
 **Roger, on TestFlight 1970.2 (iPhone 17 Pro):** the motion test "一直在走清晰度也好得多但是没有动作变化"; the prototype "一直打哈欠也没
@@ -41,7 +138,8 @@ test's figure compared with the phase sequence A must be at) agreed on 81 of 81 
 sorted by phase reading walk → stop → arms overhead → walk (`docs/ui-screenshots/widget-sim-b63d512e/`). The Beta build 1.0.0
 (1975.2) was archived and left open in the Organizer for Roger to upload. Not yet seen on his phone.
 
-**What changed (lane `lane-widget-seq`, not pushed):**
+**What changed (lane `lane-widget-seq`, not pushed):** (the lanes of item 1 and the 12 fps were replaced the same day by relay
+lanes at 10 fps, after 1975.2 flickered on Roger's phone: the section above.)
 
 1. **Multi-second sequences in the timer-font engine** (`tools/widget-bake/lanes.py`, "exclusive sequence"; WidgetCore's
    `DrawnFigureSequenceLanes`). L seconds at F frames a second (L even and dividing 60; F = 12): 2F = 24 lanes over the same

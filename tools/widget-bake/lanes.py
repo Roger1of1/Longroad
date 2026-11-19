@@ -12,13 +12,23 @@ timer draws. The plans:
   (a date in the past, so no timer counts down) and stops at the pause, start + (K + 1/2) / 30: frame K holds from then on.
 - stack loop (plan B, L = 1): the MVP's stack (`Shared/RunnerAnimation.swift`): fonts as the exclusive loop's, lane 0
   unmasked underneath, lanes 30..59 under the extra gate; the top-most open lane shows.
-- exclusive sequence (the drawn prototype's sequences, 19 November 2026: L seconds at F frames a second, L even and dividing
-  60, F dividing 6000 ticks): 2F lanes over two seconds, lane i open exactly [i/F, (i + 1)/F) of every two seconds (the same
-  two shutters, at R + i/F and R + (i + 1)/F - 1); its picture timer counts from R + 1/2 + i/F, so the seconds value it shows
-  stays the same for half a second either side of its window (s = 2n - 1 in the n-th two seconds after R), and its font holds
-  the L/2 frames 2F m + i (m = 0 .. L/2 - 1), glyph m for s = (((s | 1) + 1) mod L) / 2 (`sequence_glyph_for_seconds`). The
-  frame shown t seconds after R is F t mod F L. The timer's seconds field wraps at 60 and L divides 60, so the wrap is
-  seamless; the minutes field is never in the slot (`check_timer_tail`). `simulate_sequence` plays it.
+- relay sequence (the drawn prototype's sequences, since TestFlight 1975.2 flickered on Roger's iPhone 17 Pro, 19 November
+  2026: "MVP闪的很严重", "proto其实打哈欠也会闪"): L seconds at F frames a second (L dividing 60, at least 2; F at least 3 and
+  dividing 6000 ticks; F L lanes, at most 120). Lane i (one per frame) is open [(i - 1)/F, (i + 1)/F) of every L seconds, two
+  frames long, by two pulse shutters (a font with the em square for seconds values s = 0 mod L and nothing otherwise,
+  `pulse_seconds`) counting from R + (i - 1)/F and R + (i + 1)/F - 1. Its picture timer counts from R + i/F, so its value
+  turns from L - 1 to 0 (mod L) at i/F, inside the window: its font holds two pictures, frame i - 1 for s = L - 1 and frame i
+  for s = 0 (mod L), and nothing for any other value (`sequence_glyph_for_seconds`). So exactly two lanes are open at every
+  moment, both drawing the frame due (F t mod F L): lane i from i/F on and lane i + 1 until (i + 1)/F; and each frame change
+  is one timer's change of glyph (lane i's at i/F), never two shutters meeting. Every timer may change up to one frame (1/F
+  s) late, each change independently of all the others, and still no moment is without a lane and no frame shows but the one
+  due or the one before it (`simulate_sequence` checks it at 1 ms with per-change lags). The pictures are baked so that two
+  copies laid on each other give the drawn frame (drawn_bake.py, `resample(..., copies=2)`). The timer's seconds field wraps
+  at 60 and L divides 60, so the wrap is seamless; the minutes field is never in the slot (`check_timer_tail`).
+  Before that a sequence ran on 2F lanes over the two-second shutter cycle, each lane's font holding the L/2 frames
+  2 s apart, chosen by the picture timer's seconds value: a picture timer that changed late (on the phone, not on the
+  simulator) could show a pose from two seconds away, and every frame change was two shutters meeting, a blank or a double
+  whenever one of them was late.
 
 `simulate(bank)` reads the bank's own fonts (the GSUB ligatures and the pictures the SVG glyphs carry, matched to the frames
 by digest), plays the timers at 1 ms steps with simulate_lanes.py's arithmetic (examples/widget-animation-mvp/Tools/watercolor),
@@ -67,30 +77,45 @@ def burst_glyph_for_seconds(lane: int, last_frame: int, seconds: int) -> int:
     return min(n, len(burst_frames_of_font(lane, last_frame)) - 1)
 
 
+SEQUENCE_MAX_LANES = 120      # F L lanes, three timers each: sequence A at 10 fps is 100
+
+
 def check_sequence_plan(fps: int, seconds: int) -> None:
-    """A sequence's plan is playable: L even and dividing 60 (the seconds field wraps at 60), at most 60 lanes (2F) and a lane
-    a whole number of the simulation's ticks."""
-    if seconds <= 0 or seconds % 2 or 60 % seconds:
-        raise ValueError(f"a sequence of {seconds} s: L must be even and divide 60 (2, 4, 6, 10, 12, 20, 30, 60)")
-    if fps <= 0 or 2 * fps > LANES or TICK % fps:
-        raise ValueError(f"a sequence at {fps} fps: 2F lanes must be at most {LANES} and F divide {TICK}")
+    """A relay sequence's plan is playable: L at least 2 and dividing 60 (the seconds field wraps at 60; one second is no
+    pulse), F at least 3 (a window, 2/F s, inside one second) and a whole number of the simulation's ticks a frame, at most
+    `SEQUENCE_MAX_LANES` lanes (F L)."""
+    if not isinstance(seconds, int) or seconds < 2 or 60 % seconds:
+        raise ValueError(f"a sequence of {seconds} s: L must divide 60 and be at least 2 (2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60)")
+    if not isinstance(fps, int) or fps < 3 or TICK % fps:
+        raise ValueError(f"a sequence at {fps} fps: F must be at least 3 and divide {TICK}")
+    if fps * seconds > SEQUENCE_MAX_LANES:
+        raise ValueError(f"a sequence of {seconds} s at {fps} fps needs {fps * seconds} lanes; at most {SEQUENCE_MAX_LANES}")
 
 
 def sequence_frames_of_font(lane: int, fps: int, seconds: int) -> list[int]:
-    """The frames lane `lane`'s font holds, glyph by glyph: 2F m + lane for m = 0 .. L/2 - 1."""
+    """The two frames lane `lane`'s font holds: the one before its own (drawn until its picture timer turns, at lane / F) and
+    its own (drawn from then on)."""
     check_sequence_plan(fps, seconds)
-    return [2 * fps * m + lane for m in range(seconds // 2)]
+    return [(lane - 1) % (fps * seconds), lane]
 
 
-def sequence_glyph_for_seconds(seconds_value: int, seconds: int) -> int:
-    """The glyph (index into sequence_frames_of_font) a lane's font shows for the timer's seconds value: the value rounded up
-    to odd (a lane's picture timer shows an odd value through its window), plus one, mod L, halved."""
-    return (((seconds_value | 1) + 1) % seconds) // 2
+def sequence_glyph_for_seconds(seconds_value: int, seconds: int) -> int | None:
+    """The picture (index into sequence_frames_of_font) a lane's font shows for its timer's seconds value: 0 (the frame before
+    the lane's own) for L - 1 mod L, 1 (its own) for 0 mod L, None (nothing) for every other value."""
+    rest = seconds_value % seconds
+    return 1 if rest == 0 else 0 if rest == seconds - 1 else None
 
 
-def sequence_picture_ticks(lane: int, fps: int) -> int:
-    """Lane `lane`'s picture timer date after R, in ticks: 1/2 s + lane / F."""
-    return TICK // 2 + lane * (TICK // fps)
+def pulse_seconds(seconds_value: int, seconds: int) -> bool:
+    """The pulse shutter of period L: the em square for seconds values 0 mod L, nothing otherwise."""
+    return seconds_value % seconds == 0
+
+
+def sequence_dates(lane: int, fps: int) -> tuple[int, int, int]:
+    """Lane `lane`'s three timer dates after R, in ticks: its picture (lane / F), the shutter that opens it ((lane - 1) / F)
+    and the shutter that closes it ((lane + 1) / F - 1 s)."""
+    step = TICK // fps
+    return lane * step, (lane - 1) * step, (lane + 1) * step - TICK
 
 
 def picture_digest(data: bytes) -> str:
@@ -227,56 +252,143 @@ def simulate(scheme: str, fonts: list[dict], frame_digests: list[str], last_fram
     return result
 
 
-def simulate_sequence(fonts: list[dict], frame_digests: list[str], fps: int, seconds: int, play_seconds: int | None = None) -> dict:
-    """Plays a sequence's 2F fonts (read_font(), in lane order) at 1 ms steps: every lane's two shutters and its picture timer,
-    from a minute after R (a whole minute) for `play_seconds` (by default two whole sequences and at least 64 s, so the seconds
-    field's wrap at 60 is crossed). Returns the milliseconds with a wrong frame, with no lane or with two, how long each frame
-    shows each time (every whole run 1/F s, to the millisecond), whether the frames came in order, and what happened in the
-    first 2 ms of every two-second cycle and of every minute (the seconds field's wrap)."""
+# The lags a relay sequence is played with (`simulate_sequence`): every timer's every change of value (at its date plus a whole
+# number of seconds) comes late by up to the bound, each change on its own. Random ones (uniform in [0, bound], or each change
+# either on time or a whole bound late), and patterns aimed at each way the lanes could fail: the shutters that open a lane
+# late and those that close one on time (a moment with no lane), the closing ones late (a frame lingering), the pictures late
+# or on time against late shutters (a lane's frame change), and every timer of every other lane late.
+LAG_PATTERNS = ("opensLate", "closesLate", "picturesLate", "shuttersLate", "alternateLanes")
+LAG_RANDOM = ("uniform", "extreme")
+
+
+def lag_table(mode: str, role: str, lane: int, size: int, bound: int, rng) -> np.ndarray:
+    """The lateness (ticks) of `size` successive changes of one timer (`role`: picture, opens or closes) of lane `lane`."""
+    if mode == "uniform":
+        return rng.integers(0, bound + 1, size)
+    if mode == "extreme":
+        return rng.choice(np.array([0, bound]), size)
+    late = {"opensLate": role == "opens", "closesLate": role == "closes", "picturesLate": role == "picture",
+            "shuttersLate": role != "picture", "alternateLanes": lane % 2 == 0}[mode]
+    return np.full(size, bound if late else 0, dtype=np.int64)
+
+
+def simulate_sequence(fonts: list[dict], frame_digests: list[str], fps: int, seconds: int, pulse: list[bool],
+                      play_seconds: int | None = None, lag_ms: float | None = None, seeds: int = 3) -> dict:
+    """Plays a relay sequence's F L fonts (read_font(), lane order) and its pulse shutter (`pulse`: for each seconds value 0..59,
+    whether the font draws its square; `read_pulse`) at 1 ms steps: every lane's two shutters and its picture timer.
+
+    On time, from a minute after R (a whole minute) for `play_seconds` (by default two whole sequences and at least 64 s, so the
+    seconds field's wrap at 60 is crossed): the milliseconds with anything but the frame due, with no lane, how many lanes draw
+    at once (two at every moment), how long each frame shows (1/F s, to the millisecond), whether the frames come in order, and
+    what happens in the first 2 ms after every frame change and every minute.
+
+    Late, across a minute's wrap, two sequences and two seconds long: every change of every timer late by up to the bound
+    (`lag_ms`, by default one frame, 1000 / F ms), each on its own (`LAG_RANDOM` with `seeds` seeds each, and `LAG_PATTERNS`):
+    the milliseconds with no lane, with a frame other than the one due or the one before it, and with two different pictures
+    (the frame due and the one before it, both). Then once more at one and a half times the bound, to show it is the bound."""
     check_sequence_plan(fps, seconds)
-    lanes_count = 2 * fps
-    lane_ticks = TICK // fps
-    if len(fonts) != lanes_count:
-        raise ValueError(f"{len(fonts)} fonts for {lanes_count} lanes")
-    play = play_seconds or max(2 * seconds, 64)
+    count_frames = fps * seconds
+    if len(fonts) != count_frames:
+        raise ValueError(f"{len(fonts)} fonts for {count_frames} lanes")
+    if len(pulse) != 60:
+        raise ValueError(f"a pulse of {len(pulse)} seconds values")
     R = 1_800_000_000 * TICK
-    ms = R + 60 * TICK + np.arange(play * 1000) * (TICK // 1000)
     codes = {d: n for n, d in enumerate(dict.fromkeys(frame_digests))}
-    expected_code = np.array([codes[d] for d in frame_digests])
-    count = np.zeros(ms.shape, dtype=np.int64)
-    shown = np.full(ms.shape, -1, dtype=np.int64)
-    for i in range(lanes_count):
-        open_ = _visible(ms, R + i * lane_ticks) & _visible(ms, R + (i + 1) * lane_ticks - TICK)
-        count += open_
-        s = sim.shown(ms, R + sequence_picture_ticks(i, fps))
-        table = np.array([codes.get(d, -1) if d is not None else -2 for d in fonts[i]["seconds"]])
-        shown = np.where(open_, table[s], shown)
-    frame_index = ((ms - R) * fps // TICK) % (fps * seconds)
-    wrong = shown != expected_code[frame_index]
-    # The expected timeline's runs: each whole one must last 1000 / F ms (to the millisecond), the frames in order.
+    frame_code = np.array([codes[d] for d in frame_digests])
+    tables = [np.array([codes.get(d, -1) if d is not None else -2 for d in font["seconds"]]) for font in fonts]
+    square = np.array([bool(p) for p in pulse])
+    bound = TICK // fps if lag_ms is None else int(round(lag_ms * TICK / 1000))
+
+    def play(ms, mode=None, late_bound=0, rng=None):
+        due = ((ms - R) * fps // TICK) % count_frames
+        due_code, before_code = frame_code[due], frame_code[(due - 1) % count_frames]
+        drawing = np.zeros(ms.shape, dtype=np.int64)
+        any_due = np.zeros(ms.shape, dtype=bool)
+        any_other = np.zeros(ms.shape, dtype=bool)
+        wrong = np.zeros(ms.shape, dtype=bool)
+        for lane in range(count_frames):
+            def value(offset, role):
+                elapsed = ms - (R + offset)
+                k = elapsed // TICK
+                if mode is None:
+                    return k % 60
+                late = lag_table(mode, role, lane, int(k[-1] - k[0]) + 1, late_bound, rng)[k - k[0]]
+                return (k - ((elapsed - k * TICK) < late)) % 60
+            picture, opens, closes = sequence_dates(lane, fps)
+            code = tables[lane][value(picture, "picture")]
+            shows = square[value(opens, "opens")] & square[value(closes, "closes")] & (code != -2)
+            drawing += shows
+            any_due |= shows & (code == due_code)
+            any_other |= shows & (code != due_code)
+            wrong |= shows & (code != due_code) & (code != before_code)
+        return drawing, any_due, any_other, wrong, due
+
+    play_for = play_seconds or max(2 * seconds, 64)
+    ms = R + 60 * TICK + np.arange(play_for * 1000) * (TICK // 1000)
+    drawing, any_due, any_other, _, frame_index = play(ms)
+    off = any_other | ~any_due
     bounds = np.concatenate([[0], np.flatnonzero(np.diff(frame_index)) + 1, [len(ms)]])
     lengths = np.diff(bounds)[1:-1]
     order = frame_index[bounds[:-1]]
     whole = 1000 / fps
     edge = (TICK // 1000) * 2
-    cycle = ((ms - R) % (2 * TICK)) < edge
+    change = ((ms - R) % (TICK // fps)) < edge
     wrap = ((ms - R) % (60 * TICK)) < edge
     result = {
-        "scheme": "exclusive-sequence", "fps": fps, "seconds": seconds, "lanes": lanes_count, "playedSeconds": play,
-        "msWithWrongFrame": int(wrong.sum()), "msWithNoLane": int((count == 0).sum()), "msWithTwoOrMore": int((count > 1).sum()),
-        "framesSeen": len(set(int(x) for x in np.unique(frame_index[~wrong]))), "framesInSequence": fps * seconds,
+        "scheme": "relay-sequence", "fps": fps, "seconds": seconds, "lanes": count_frames, "playedSeconds": play_for,
+        "msWithWrongFrame": int(off.sum()), "msWithNoLane": int((drawing == 0).sum()),
+        "lanesDrawing": [int(drawing.min()), int(drawing.max())],
+        "framesSeen": len(set(int(x) for x in np.unique(frame_index[~off]))), "framesInSequence": count_frames,
         "runMs": [int(lengths.min()), int(lengths.max())] if len(lengths) else None, "runMsExpected": round(whole, 3),
-        "framesInOrder": bool((np.diff(order) % (fps * seconds) == 1).all()),
-        "atTwoSecondCycle": {"ms": int(cycle.sum()), "wrongOrNoLane": int((wrong[cycle] | (count[cycle] != 1)).sum())},
-        "atSixtySecondWrap": {"ms": int(wrap.sum()), "wrongOrNoLane": int((wrong[wrap] | (count[wrap] != 1)).sum())},
+        "framesInOrder": bool((np.diff(order) % count_frames == 1).all()),
+        "atFrameChanges": {"ms": int(change.sum()), "wrongOrNotTwoLanes": int((off[change] | (drawing[change] != 2)).sum())},
+        "atSixtySecondWrap": {"ms": int(wrap.sum()), "wrongOrNotTwoLanes": int((off[wrap] | (drawing[wrap] != 2)).sum())},
     }
     runs_ok = result["runMs"] is not None and math.floor(whole) <= result["runMs"][0] <= result["runMs"][1] <= math.ceil(whole)
-    result["ok"] = bool(
-        result["msWithWrongFrame"] == 0 and result["msWithNoLane"] == 0 and result["msWithTwoOrMore"] == 0
-        and result["framesSeen"] == fps * seconds and runs_ok and result["framesInOrder"]
-        and result["atSixtySecondWrap"]["ms"] > 0 and result["atSixtySecondWrap"]["wrongOrNoLane"] == 0
-        and result["atTwoSecondCycle"]["wrongOrNoLane"] == 0)
+    on_time_ok = (result["msWithWrongFrame"] == 0 and result["msWithNoLane"] == 0 and result["lanesDrawing"] == [2, 2]
+                  and result["framesSeen"] == count_frames and runs_ok and result["framesInOrder"]
+                  and result["atSixtySecondWrap"]["ms"] > 0 and result["atSixtySecondWrap"]["wrongOrNotTwoLanes"] == 0
+                  and result["atFrameChanges"]["wrongOrNotTwoLanes"] == 0)
+
+    start = R + 120 * TICK - (seconds + 1) * TICK
+    late_ms = start + np.arange((2 * seconds + 2) * 1000) * (TICK // 1000)
+
+    def late_run(mode, seed, late_bound):
+        drawing, any_due, any_other, wrong, _ = play(late_ms, mode, late_bound, np.random.default_rng(seed))
+        return {"mode": mode, "seed": seed, "msWithNoLane": int((drawing == 0).sum()), "msWithWrongFrame": int(wrong.sum()),
+                "msWithTwoPictures": int((any_due & any_other).sum()), "lanesDrawing": [int(drawing.min()), int(drawing.max())]}
+
+    runs = [late_run(mode, seed, bound) for mode in LAG_RANDOM for seed in range(seeds)]
+    runs += [late_run(mode, None, bound) for mode in LAG_PATTERNS]
+    beyond = [late_run(mode, 0, bound * 3 // 2) for mode in ("extreme", "opensLate", "closesLate")]
+    samples = len(late_ms)
+    result["late"] = {
+        "boundMs": round(bound * 1000 / TICK, 3), "msPerRun": samples, "runs": runs,
+        "msWithNoLane": sum(r["msWithNoLane"] for r in runs), "msWithWrongFrame": sum(r["msWithWrongFrame"] for r in runs),
+        "twoPicturesShareMax": round(max(r["msWithTwoPictures"] for r in runs) / samples, 4),
+        "beyondBound": {"boundMs": round((bound * 3 // 2) * 1000 / TICK, 3),
+                        "msWithNoLaneOrWrongFrame": sum(r["msWithNoLane"] + r["msWithWrongFrame"] for r in beyond),
+                        "runs": beyond},
+    }
+    result["ok"] = bool(on_time_ok and result["late"]["msWithNoLane"] == 0 and result["late"]["msWithWrongFrame"] == 0)
     return result
+
+
+def read_pulse(path: Path) -> list[bool]:
+    """A shutter font's table: for each seconds value 0..59, whether its ligature draws a picture or an outline (the square)."""
+    from fontTools.ttLib import TTFont
+    font = TTFont(path)
+    glyf = font["glyf"]
+    digits = list(DIGITS)
+    table = {}
+    for subtable in (s for lookup in font["GSUB"].table.LookupList.Lookup for s in lookup.SubTable):
+        for first, ligatures in subtable.ligatures.items():
+            for ligature in ligatures:
+                drawn = getattr(glyf[ligature.LigGlyph], "numberOfContours", 0) not in (0, None)
+                table[digits.index(first) * 10 + digits.index(ligature.Component[0])] = drawn
+    if sorted(table) != list(range(60)):
+        raise ValueError(f"{path.name}: the ligatures cover {len(table)} of the 60 seconds pairs")
+    return [table[s] for s in range(60)]
 
 
 DIGITS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")

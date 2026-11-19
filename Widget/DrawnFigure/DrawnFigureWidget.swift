@@ -343,10 +343,10 @@ enum DrawnFigureArt {
 
     /// The sequence `name` as a moving picture, or nil when it cannot play: its W x H tile placed as the still is (its origin
     /// pixel on the figure's origin, at its pixels per unit), at most its natural size (one tile pixel on one device pixel of a 3x
-    /// screen on the 170 pt reference), so the whole figure, raised arms included, is in the tile.
+    /// screen on the 170 pt reference), so the whole figure, raised arms included, is in the tile. Its lanes draw its own pulse
+    /// shutter (`DrawnFigureSequenceView`), not the loops' blink.
     private static func motion(_ name: DrawnFigureSequenceName, date: Date) -> SceneDrawnFigure.Motion? {
-        guard let sequence = playable(name), let loops, let origin = sequence.origin else { return nil }
-        let blink: String = loops.blinkFont
+        guard let sequence = playable(name), let origin = sequence.origin else { return nil }
         let reference: Date = DrawnFigureLanes.reference(for: date)
         return SceneDrawnFigure.Motion(
             pixelSize: CGSize(width: sequence.widthPx, height: sequence.heightPx), pixelsPerUnit: sequence.pxPerUnit,
@@ -354,7 +354,7 @@ enum DrawnFigureArt {
         ) { size in
             let fitted = sequence.size(fittingWidth: Double(size.width), height: Double(size.height))
             let tile = CGSize(width: fitted.width, height: fitted.height)
-            return AnyView(DrawnFigureSequenceView(sequence: sequence, blinkFont: blink, reference: reference, size: tile))
+            return AnyView(DrawnFigureSequenceView(sequence: sequence, reference: reference, size: tile))
         }
     }
 

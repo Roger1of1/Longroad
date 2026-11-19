@@ -18,12 +18,13 @@ import WidgetKit
 /// as in the prototype on the 170 pt reference.
 ///
 /// Since 19 November 2026 (Roger, TestFlight 1970.2: "一直在走 … 但是没有动作变化") it plays sequence A, walk-stop-stretch, ten
-/// seconds at 12 frames a second (`DrawnFigureSequenceView`, a 44 x 81 pt tile pixel for pixel, the raised arms inside it), and
-/// the walk loop only where the bundle cannot play the sequence; its line names which.
+/// seconds (`DrawnFigureSequenceView`, a 44 x 81 pt tile pixel for pixel, the raised arms inside it), and the walk loop only
+/// where the bundle cannot play the sequence; its line names which. After TestFlight 1975.2 flickered on Roger's phone ("MVP闪的很
+/// 严重") the sequence plays at 10 frames a second on 100 relay lanes (300 timers), which stand up to any timer being a frame late.
 ///
 /// The medium size adds two probes beside the loop: the shutter font alone (a square on even seconds: the system finds the loop's
-/// fonts and redraws their timers once a second) and a plain timer in the system font (the system redraws timers at all). The loop
-/// needs more than both: 180 timers redrawn at sub-second phases, through masks.
+/// fonts and redraws their timers once a second) and a plain timer in the system font (the system redraws timers at all). The
+/// clip needs more than both: 180 timers (the walk loop) or 300 (sequence A) redrawn at sub-second phases, through masks.
 ///
 /// Its timeline is one entry, renewed every six hours; the loop needs none (iOS redraws timer text itself).
 struct MotionTestWidget: Widget {
@@ -218,7 +219,7 @@ private struct MotionTestLoop: View {
                     .offset(x: (size.width - max(size.width, size.height)) / 2, y: ground)
                 switch clip {
                 case .sequence(let sequence):
-                    DrawnFigureSequenceView(sequence: sequence, blinkFont: blink, reference: reference, size: size)
+                    DrawnFigureSequenceView(sequence: sequence, reference: reference, size: size)
                         .widgetAccentable()
                 case .loop(let loop):
                     DrawnFigureLoopView(loop: loop, blinkFont: blink, reference: reference, edge: size.width)

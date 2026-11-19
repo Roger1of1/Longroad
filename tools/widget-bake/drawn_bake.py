@@ -9,7 +9,7 @@ reads (`drawn-loops.json`). Run by `bake.sh --drawn FRAMES` beside it; the subco
                                        release harness say so; never the drawn frames
   assemble OUT                         a sequence folder ASSEMBLED FROM the drawn loops (tools/widget-bake/drawn-frames: walk 4 s,
                                        stand 2 s, standing yawn 2 s, walk 2 s; and stand 2 s, standing yawn 2 s, seated yawn 2 s),
-                                       at 12 fps with hard cuts, labelled "assembledFromLoops" (real drawn frames, not a synthetic
+                                       at SEQUENCE_FPS with hard cuts, labelled "assembledFromLoops" (real drawn frames, not a synthetic
                                        stand-in), until the drawn sequences exist
   bake FRAMES --out RUN [--scale K]    the banks: tiles at K px per pt of the 170 pt reference (default 3, `SCALE`), fonts,
        [--sequences SEQ] [--as A=B]    the checks, RUN/drawn-loops.json and RUN/report.json; exit 1 on a breach; with
@@ -47,20 +47,26 @@ motion test stretched it to 2.7; at 3x the still's scale is one device pixel a t
 larger than that (WidgetCore's `DrawnFigureTile`). The frames hold 0.48 px a figure unit, three times what 3x takes (0.157).
 
 Sequences (19 November 2026; Roger, after TestFlight 1970.2: the walk loop moved but "没有动作变化", and he wants "至少有两个动作
-变化，不卡能动的widget"): a sequence is L seconds at F frames a second (L even and dividing 60; F = 12), played by 2F lanes over
-the two-second shutter cycle, each open 1/F s, each lane's font holding the L/2 frames its window shows as the timer's seconds
-field runs through a minute (lanes.py, "exclusive sequence"). The folder SEQ: sequences.json with one entry per sequence (under
-"sequences" or at the top level), `walkStopStretch` (sequence A: the fine stand and walk, and the motion test) and `tiredYawn`
-(sequence B: the tired drawings), each with "fps", "seconds", "pxPerUnit", "originPx", optional "canvas", and its frames:
+变化，不卡能动的widget"): a sequence is L seconds at F frames a second (L dividing 60), played by F L relay lanes (lanes.py,
+"relay sequence"; since TestFlight 1975.2 flickered on Roger's phone: "MVP闪的很严重", "proto其实打哈欠也会闪"): lane i open
+two frames of every L seconds through two pulse shutters of period L (`pulse_family`, LRDrawnPulse<L>-Regular), its font
+holding frame i - 1 and frame i and its picture timer turning from one to the other inside the window, so two lanes draw the
+frame due at every moment and any timer may be a frame late (F = 10, `SEQUENCE_FPS`: 100 ms). Frames drawn at another rate
+(12 fps) are sampled at F, each the drawn frame nearest its time (`sequence_source_frames`), and baked for two copies laid on
+each other (`resample(..., copies=2)`). The folder SEQ: sequences.json with one entry per sequence (under "sequences" or at the
+top level), `walkStopStretch` (sequence A: the fine stand and walk, and the motion test) and `tiredYawn` (sequence B: the
+tired drawings), each with "fps" (the rate drawn), "seconds", "pxPerUnit", "originPx", optional "canvas", and its frames:
 "frames" (a list of file names, or a count) or else SEQ/<name>/*.png in name order; "standIn" marks a synthetic stand-in and
 "assembledFromLoops" a sequence cut together from the drawn loops (`assemble`). The tile is a W x H rectangle round the box the
 frames sweep (not a square: the figure is tall), at the same 3 px a point, in fonts whose em is the tile's height in units (one
 unit one tile pixel) and whose every glyph advances its width, so the widget lays the picture pixel for pixel; each glyph's
 picture is its frame's ink alone, placed in the tile (`crop_picture`: sequence A's raised arms make the tile 132 x 244 px, and
-its 120 whole tiles would decode to 15.5 MB, its cropped pictures to 8.4). Checks as a loop's, plus every timer value's last
-glyph (the minutes never in the slot, lanes.check_timer_tail), the lanes played at 1 ms over two sequences and a minute's wrap
-(lanes.simulate_sequence), and memory: every stored picture decoded plus the backdrop under spec 11.6's 15 MB. The seam (last
-frame to first) is reported but not required of a sequence assembled from loops (its cuts are hard by design).
+its 100 whole tiles would decode to 12.9 MB, its cropped pictures to 6.8). Checks as a loop's (the transparency with two copies
+laid), plus every timer value's last glyph (the minutes never in the slot, lanes.check_timer_tail), every lane font's seconds
+values against the plan, the pulse, the lanes played at 1 ms over two sequences and a minute's wrap on time and with every
+timer up to a frame late (lanes.simulate_sequence), and memory: every frame decoded once plus the backdrop under spec 11.6's
+15 MB (both lanes' copies and what is shown at once reported). The seam (last frame to first) is reported but not required of
+a sequence assembled from loops (its cuts are hard by design).
 """
 from __future__ import annotations
 
@@ -117,9 +123,16 @@ SCALE = 3
 # on-screen check's (decoded tiles and backdrop against spec 11.6's 15 MB target).
 FONT_BYTES_CAP = 1_500_000
 # The sequences a drawing plays (WidgetCore's `DrawnFigureSequenceName`, in its order): A for the fine stand and walk (and the
-# motion test), B for the tired drawings. Their fonts: LRDrawn<Sequence><lane>-Regular (`family`).
+# motion test), B for the tired drawings. Their fonts: LRDrawn<Sequence><lane>-Regular (`family`), and the pulse shutter of
+# their period, LRDrawnPulse<L>-Regular (`pulse_family`).
 SEQUENCES = ("walkStopStretch", "tiredYawn")
-SEQUENCE_FPS = 12
+# The frame rate the sequences play at (WidgetCore's `DrawnFigureSequenceLanes.framesPerSecond`): a relay sequence stays whole
+# while every timer is up to one frame late (lanes.py), so 10 fps stands up to 100 ms, about what the phone needs (TestFlight
+# 1975.2, 19 November 2026). Frames drawn at another rate are sampled at it, each output frame the drawn one nearest its time.
+SEQUENCE_FPS = 10
+# A relay sequence draws every moment twice (two lanes open, both on the frame due), so its pictures are baked for two copies.
+SEQUENCE_COPIES = 2
+PULSE_PREFIX = PREFIX + "Pulse"
 SEQUENCE_INPUT = "sequences.json"
 # Other names the frames' maker may give them (lower case, letters and digits only).
 SEQUENCE_ALIASES = {"walkstopstretch": "walkStopStretch", "a": "walkStopStretch", "sequencea": "walkStopStretch",
@@ -240,17 +253,33 @@ def tile_geometry(frames: list[Image.Image], source_ppu: float, k: float) -> dic
     return {"edge": edge, "left": left, "top": top, "side": side, "factor": factor, "swept": (x0, y0, x1, y1)}
 
 
-def resample(frame: Image.Image, g: dict) -> Image.Image:
+def resample(frame: Image.Image, g: dict, copies: int = 1) -> Image.Image:
     """The frame's source square at the tile's size: area averaging on premultiplied alpha (no matte fringe, no ringing), in
-    32-bit float with one rounding at the end, the canvas padded with clear pixels first so the square may reach past it."""
+    32-bit float with one rounding at the end, the canvas padded with clear pixels first so the square may reach past it.
+
+    `copies` (a relay sequence's: 2, lanes.py): the widget lays that many copies of the picture on each other at every moment,
+    so the tile's alpha is a' = 1 - (1 - a) ^ (1 / copies), the colour unchanged: the copies laid on each other give alpha a and
+    the drawn colour, and a lone copy (a timer late, for a moment) is a little lighter at the edges and in the washes."""
     rgba = np.asarray(frame, np.float32) / 255
     alpha = rgba[..., 3]
     planes = [rgba[..., c] * alpha for c in range(3)] + [alpha]
     r, gg, b, a = (scale_plane(plane, g) for plane in planes)
     colour = np.stack([r, gg, b], axis=-1) / np.maximum(a, 1e-12)[..., None]
     colour = np.where(a[..., None] > 0, colour, 0)
+    if copies > 1:
+        a = 1 - (1 - np.clip(a, 0, 1)) ** (1 / copies)
     out = np.concatenate([colour, a[..., None]], axis=-1)
     return Image.fromarray(np.clip(np.rint(out * 255), 0, 255).astype(np.uint8), "RGBA")
+
+
+def laid_copies(tile: Image.Image, rgb, copies: int) -> np.ndarray:
+    """`copies` copies of the tile laid on a sky of colour `rgb`, composited in float with one rounding (as a GPU does)."""
+    rgba = np.asarray(tile, np.float32) / 255
+    colour, alpha = rgba[..., :3], rgba[..., 3:4]
+    out = np.broadcast_to(np.asarray(rgb, np.float32) / 255, colour.shape).copy()
+    for _ in range(copies):
+        out = colour * alpha + out * (1 - alpha)
+    return np.clip(np.rint(out * 255), 0, 255).astype(np.int16)
 
 
 def scale_plane(plane: np.ndarray, g: dict) -> np.ndarray:
@@ -289,13 +318,24 @@ def pack_loop(pictures: list[bytes], prefix: str, folder: Path) -> list[dict]:
 
 def pack_blink(folder: Path) -> dict:
     """The shutter: a full em square on even seconds, nothing on odd ones (the MVP's LongroadBlink, under this bank's name)."""
+    return pack_shutter(folder, BLINK_FAMILY, 2)
+
+
+def pulse_family(seconds: int) -> str:
+    """A relay sequence's shutter of period L (lanes.py): LRDrawnPulse10 for sequence A's ten seconds."""
+    return f"{PULSE_PREFIX}{seconds}"
+
+
+def pack_shutter(folder: Path, family_name: str, period: int) -> dict:
+    """A shutter font: the full em square for seconds values 0 mod `period`, nothing for the others (the loops' blink: 2; a
+    relay sequence's pulse: its L, `lanes.pulse_seconds`)."""
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{BLINK_FAMILY}-Regular.ttf"
-    feature = ligature_feature(lambda s: "ligaturefull" if s % 2 == 0 else "ligatureempty")
-    build_font(BLINK_FAMILY, ["ligatureempty", "ligaturefull"], {"ligaturefull": square_glyph()}, feature, [], path)
+    path = folder / f"{family_name}-Regular.ttf"
+    feature = ligature_feature(lambda s: "ligaturefull" if s % period == 0 else "ligatureempty")
+    build_font(family_name, ["ligatureempty", "ligaturefull"], {"ligaturefull": square_glyph()}, feature, [], path)
     em_line(path)
-    return {"file": path.name, "postScriptName": f"{BLINK_FAMILY}-Regular", "bytes": path.stat().st_size,
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    return {"file": path.name, "postScriptName": f"{family_name}-Regular", "bytes": path.stat().st_size,
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "period": period}
 
 
 # MARK: - Checks
@@ -376,20 +416,31 @@ def check_border(tiles: list[Image.Image]) -> dict:
     return {"tileBorderAlphaMax": worst, "ok": worst == 0}
 
 
-def check_halo(frames: list[Image.Image], tiles: list[Image.Image], g: dict) -> dict:
+def check_halo(frames: list[Image.Image], tiles: list[Image.Image], g: dict, copies: int = 1) -> dict:
     """The tile over a light and a dark sky (the widget's) against the frame laid on that sky at full size, then scaled the same
-    way: the largest channel difference over every frame (a matte halo or fringe shows as a large one)."""
+    way: the largest channel difference over every frame (a matte halo or fringe shows as a large one). A relay sequence's
+    tile is laid `copies` times (2: what the widget shows at every moment, `resample`), and a single copy is reported too."""
     skies = {"light": (0xDC, 0xE6, 0xEE), "dark": (0x1E, 0x2A, 0x3C)}
     result = {}
+    lone = {}
     for label, rgb in skies.items():
-        worst = 0
+        worst = lone_worst = 0
         for frame, tile in zip(frames, tiles):
-            laid = Image.new("RGBA", tile.size, rgb + (255,))
-            laid.alpha_composite(tile)
             direct = laid_then_scaled(frame, rgb, g)
-            worst = max(worst, int(np.abs(np.asarray(laid.convert("RGB"), np.int16) - direct).max()))
+            if copies == 1:
+                laid = Image.new("RGBA", tile.size, rgb + (255,))
+                laid.alpha_composite(tile)
+                worst = max(worst, int(np.abs(np.asarray(laid.convert("RGB"), np.int16) - direct).max()))
+            else:
+                worst = max(worst, int(np.abs(laid_copies(tile, rgb, copies) - direct).max()))
+                lone_worst = max(lone_worst, int(np.abs(laid_copies(tile, rgb, 1) - direct).max()))
         result[f"{label}SkyMaxDelta"] = worst
+        lone[f"{label}SkyMaxDelta"] = lone_worst
     result["ok"] = max(result.values()) <= CATALOG["checks"]["haloMaxDelta"]
+    if copies > 1:
+        result["copies"] = copies
+        result["oneCopyOnly"] = dict(lone, note="a lone copy, for a moment when a timer is late: lighter edges and washes, "
+                                                "reported, not a breach")
     return result
 
 
@@ -415,8 +466,9 @@ def check_em_line(folder: Path, fonts: list[dict], upem: int = UNITS_PER_EM) -> 
     return problems
 
 
-def check_blink(folder: Path, blink: dict) -> dict:
-    """The shutter: every even seconds pair the full square, every odd one nothing, the square one em."""
+def check_blink(folder: Path, blink: dict, period: int = 2) -> dict:
+    """The shutter: every seconds pair 0 mod `period` (the blink: every even one) the full square, every other one nothing, the
+    square one em."""
     from fontTools.ttLib import TTFont
     font = TTFont(folder / blink["file"])
     digits = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
@@ -428,7 +480,7 @@ def check_blink(folder: Path, blink: dict) -> dict:
     problems = check_em_line(folder, [blink])
     if font["name"].getDebugName(6) != blink["postScriptName"]:
         problems.append(f"PostScript name {font['name'].getDebugName(6)}")
-    wrong = [s for s in range(60) if table.get(s) != ("ligaturefull" if s % 2 == 0 else "ligatureempty")]
+    wrong = [s for s in range(60) if table.get(s) != ("ligaturefull" if s % period == 0 else "ligatureempty")]
     if wrong:
         problems.append(f"seconds pairs {wrong[:6]} map to the wrong shutter")
     glyph = font["glyf"]["ligaturefull"]
@@ -535,8 +587,10 @@ def cmd_bake(args) -> int:
     table = {"format": FORMAT, "version": VERSION, "fps": FPS, "lanes": lanes.LANES,
              "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops "
                      "(Widget/DrawnFigure/DrawnFigureLoopView.swift): each loop's 30 fonts hold one transparent square tile each, "
-                     "originPx its pixel at figure space's origin, placed as the drawn stills are. Each sequence's 2F fonts "
-                     "(one per lane) hold its frames on a widthPx x heightPx tile, played over seconds at fps.",
+                     "originPx its pixel at figure space's origin, placed as the drawn stills are. Each sequence plays over "
+                     "seconds at fps on fps x seconds lanes, one font each (the lane's frame and the one before it, on a "
+                     "widthPx x heightPx tile, baked for copies laid on each other), shuttered by pulseFont (lanes.py, relay "
+                     "sequence).",
              "blinkFont": blink["postScriptName"], "blinkFile": blink["file"],
              "loops": {b["loop"]: table_entry(b) for b in banks if "fonts" in b}}
     if sequences:
@@ -556,14 +610,24 @@ def cmd_bake(args) -> int:
         c = s["checks"]
         if "widthPx" in s:
             budget = c["budget"]
-            print(f"drawn-bake: {s['sequence']:15} {s['frames']} frames ({s['seconds']} s at {s['fps']} fps, {s['lanes']} lanes), "
-                  f"tile {s['widthPx']} x {s['heightPx']} px at {s['scale']}x, fonts {s['fontBytes'] / 1e3:.0f} KB, decoded "
-                  f"{budget['decodedBytes'] / 1e6:.2f} MB ({budget['picturesStored']} pictures cropped to their ink; whole "
-                  f"tiles {budget['wholeTilesWouldDecode'] / 1e6:.2f} MB; at once at most "
-                  f"{budget['decodedAtOnceBytesAtMost'] / 1e6:.2f} MB), on screen "
+            print(f"drawn-bake: {s['sequence']:15} {s['frames']} frames ({s['seconds']} s at {s['fps']} fps from {s['sourceFps']}, "
+                  f"{s['lanes']} lanes, {3 * s['lanes']} timers), tile {s['widthPx']} x {s['heightPx']} px at {s['scale']}x, "
+                  f"fonts {s['fontBytes'] / 1e3:.0f} KB ({budget['picturesStored']} pictures), decoded "
+                  f"{budget['decodedBytes'] / 1e6:.2f} MB (every frame once, cropped to its ink; both copies "
+                  f"{budget['storedPicturesDecodedBytes'] / 1e6:.2f} MB; whole tiles {budget['wholeTilesWouldDecode'] / 1e6:.2f} "
+                  f"MB; shown at once {budget['decodedAtOnceBytes'] / 1e6:.2f} MB), on screen "
                   f"{budget['onScreenBytes'] / 1e6:.2f} MB" + ("  [STAND-IN]" if s.get("standIn") else "")
                   + ("  [ASSEMBLED FROM LOOPS]" if s.get("assembledFromLoops") else ""))
         print(f"drawn-bake: {s['sequence']:15} " + " ".join(f"{n} {'ok' if v['ok'] else 'FAIL'}" for n, v in c.items()))
+        played = c.get("lanes", {})
+        if "late" in played:
+            late = played["late"]
+            print(f"drawn-bake: {s['sequence']:15} lanes on time: {played['msWithWrongFrame']} ms off the frame due, "
+                  f"{played['msWithNoLane']} with no lane, {played['lanesDrawing']} lanes drawing; every timer up to "
+                  f"{late['boundMs']} ms late ({len(late['runs'])} runs of {late['msPerRun']} ms): {late['msWithNoLane']} ms "
+                  f"with no lane, {late['msWithWrongFrame']} with a frame not due nor just before, two pictures at most "
+                  f"{100 * late['twoPicturesShareMax']:.1f}% of the time; at {late['beyondBound']['boundMs']} ms "
+                  f"{late['beyondBound']['msWithNoLaneOrWrongFrame']} ms fail (the bound is one frame)")
         for n, v in c.items():
             if not v["ok"]:
                 print(f"drawn-bake: BREACH {s['sequence']} {n}: {json.dumps({k: x for k, x in v.items() if k != 'ok'})[:400]}")
@@ -646,8 +710,8 @@ def cmd_assemble(args) -> int:
 def make_assembled(out: Path, loops_folder: Path = LOOP_FRAMES) -> dict:
     """The sequences of `ASSEMBLED` cut together from the drawn loops (loops_folder: loops.json and <loop>/frame-NN.png, one
     second at 30 fps each): every loop laid on one canvas with its origin on the sequence's origin (offsets rounded to the
-    pixel: at most half a pixel, 0.05 pt), sampled at 12 fps by the sequence's own clock (frame k of a part shows the loop's
-    frame at k/12 s after the sequence's start, mod one second, so the walk's two parts join across the sequence's wrap), hard
+    pixel: at most half a pixel, 0.05 pt), sampled at SEQUENCE_FPS by the sequence's own clock (frame k of a part shows the
+    loop's frame nearest k/F s after the sequence's start, mod one second, so the walk's two parts join across the sequence's wrap), hard
     cuts between the parts. Real drawn frames, so not a stand-in; labelled "assembledFromLoops" all the way to the widget's
     table and diagnostic line."""
     source = load(loops_folder / "loops.json")["loops"]
@@ -671,7 +735,7 @@ def make_assembled(out: Path, loops_folder: Path = LOOP_FRAMES) -> dict:
         names, k = [], 0
         for loop, seconds in parts:
             for _ in range(seconds * SEQUENCE_FPS):
-                source_frame = ((5 * k + 1) // 2) % FRAMES        # 30 k / 12, to the nearer frame (ties alternate)
+                source_frame = nearest_frame(k, FPS, SEQUENCE_FPS) % FRAMES    # 30 k / F, to the nearer frame
                 frame = Image.new("RGBA", (width, height), (0, 0, 0, 0))
                 frame.alpha_composite(frames[loop][source_frame], offsets[loop])
                 file = f"{name}/frame-{k:03d}.png"
@@ -719,16 +783,17 @@ def picture_key(data: bytes, x: int, y: int) -> str:
 
 def build_sequence_font(family: str, pictures: list[tuple], glyph_for_seconds, width: int, height: int, path: Path) -> int:
     """One lane's font: its pictures as OT-SVG glyphs p0, p1, ... (each a PNG of its ink with its place in the `width` x
-    `height` tile, `crop_picture`), the em `height` units (one unit one tile pixel, so the line is exactly the tile's height),
-    every glyph `width` units wide with no outline, the `liga` rule mapping seconds value s to glyph p<glyph_for_seconds(s)>.
-    font_builder.build_font's tables otherwise, with no line gap (`em_line`)."""
+    `height` tile, `crop_picture`) and an empty glyph, the em `height` units (one unit one tile pixel, so the line is exactly the
+    tile's height), every glyph `width` units wide with no outline, the `liga` rule mapping seconds value s to glyph
+    p<glyph_for_seconds(s)>, or to the empty glyph where that is None. font_builder.build_font's tables otherwise, with no line
+    gap (`em_line`)."""
     import base64
     from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
     from fontTools.fontBuilder import FontBuilder
     from fontTools.pens.ttGlyphPen import TTGlyphPen
     from fontTools.ttLib.tables.S_V_G_ import table_S_V_G_
     names = [f"p{n}" for n in range(len(pictures))]
-    order = BASE_GLYPHS + names
+    order = BASE_GLYPHS + names + ["empty"]
     builder = FontBuilder(height, isTTF=True)
     builder.setupGlyphOrder(order)
     builder.setupCharacterMap({0x20: "space", 0xA0: "space", 0x3A: "colon",
@@ -740,7 +805,11 @@ def build_sequence_font(family: str, pictures: list[tuple], glyph_for_seconds, w
                             "fullName": f"{family} Regular", "version": "1.0"})
     builder.setupOS2(sTypoAscender=height, sTypoDescender=0, sTypoLineGap=0, usWinAscent=height, usWinDescent=0)
     builder.setupPost(isFixedPitch=1)
-    addOpenTypeFeaturesFromString(builder.font, ligature_feature(lambda s: f"p{glyph_for_seconds(s)}"))
+
+    def target(s: int) -> str:
+        glyph = glyph_for_seconds(s)
+        return "empty" if glyph is None else f"p{glyph}"
+    addOpenTypeFeaturesFromString(builder.font, ligature_feature(target))
     svg = table_S_V_G_()
     svg.docList = []
     for name, (data, x, y, w, h) in zip(names, pictures):
@@ -756,22 +825,25 @@ def build_sequence_font(family: str, pictures: list[tuple], glyph_for_seconds, w
 
 
 def pack_sequence(tiles: list[Image.Image], fps: int, seconds: int, prefix: str, folder: Path) -> list[dict]:
-    """The sequence's 2F lane fonts, <prefix><lane>-Regular: lane i's holds the frames 2F m + i (lanes.py), a picture once
-    however many of its frames show it."""
+    """The relay sequence's F L lane fonts, <prefix><lane>-Regular: lane i's holds frames i - 1 and i (lanes.py), shown for the
+    seconds values L - 1 and 0 (mod L), and nothing for the others; a picture once when the two frames are the same."""
     folder.mkdir(parents=True, exist_ok=True)
     width, height = tiles[0].size
     crops = [crop_picture(t) for t in tiles]
     fonts = []
-    for lane in range(2 * fps):
+    for lane in range(fps * seconds):
         frames = lanes.sequence_frames_of_font(lane, fps, seconds)
         unique = list(dict.fromkeys(crops[f] for f in frames))
         glyph_of = [unique.index(crops[f]) for f in frames]
-        family = f"{prefix}{lane}"
-        path = folder / f"{family}-Regular.ttf"
-        size = build_sequence_font(family, unique, lambda s, g=glyph_of: g[lanes.sequence_glyph_for_seconds(s, seconds)],
-                                   width, height, path)
-        fonts.append({"file": path.name, "postScriptName": f"{family}-Regular", "bytes": size, "glyphs": len(unique),
-                      "pixels": sum(c[3] * c[4] for c in unique),
+
+        def glyph(s: int, g=glyph_of) -> int | None:
+            picture = lanes.sequence_glyph_for_seconds(s, seconds)
+            return None if picture is None else g[picture]
+        family_name = f"{prefix}{lane}"
+        path = folder / f"{family_name}-Regular.ttf"
+        size = build_sequence_font(family_name, unique, glyph, width, height, path)
+        fonts.append({"file": path.name, "postScriptName": f"{family_name}-Regular", "bytes": size, "glyphs": len(unique),
+                      "pixels": sum(c[3] * c[4] for c in unique), "frames": frames,
                       "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
     return fonts
 
@@ -781,62 +853,104 @@ def sequence_digests(tiles: list[Image.Image]) -> list[str]:
     return [picture_key(data, x, y) for data, x, y, _, _ in (crop_picture(t) for t in tiles)]
 
 
+def nearest_frame(k: int, drawn_fps: int, fps: int) -> int:
+    """The drawn frame (at `drawn_fps`) nearest the time of frame k at `fps`: k drawn_fps / fps, rounded half up."""
+    return (2 * k * drawn_fps + fps) // (2 * fps)
+
+
+def sequence_source_frames(drawn_fps: int, fps: int, seconds: int) -> list[int]:
+    """The drawn frames a sequence plays at `fps`: for each of its F L frames the drawn one nearest its time (every one when
+    the rates are the same; at 10 fps from 12, five frames from every six)."""
+    return [nearest_frame(k, drawn_fps, fps) for k in range(fps * seconds)]
+
+
+def sequence_at_once_pixels(fonts: list[dict], crops: list[tuple], fps: int, seconds: int) -> int:
+    """The most picture pixels the lanes' picture timers show at any one moment, open or not (lanes.py: 2F lanes have a
+    picture glyph at a time, the others the empty one), from each frame's ink box (`crop_picture`)."""
+    step = lanes.TICK // fps
+    most = 0
+    for j in range(fps * seconds):
+        now = j * step + step // 2
+        pixels = 0
+        for lane, font in enumerate(fonts):
+            value = ((now - lane * step) // lanes.TICK) % 60
+            picture = lanes.sequence_glyph_for_seconds(value, seconds)
+            if picture is not None:
+                frame = font["frames"][picture]
+                pixels += crops[frame][3] * crops[frame][4]
+        most = max(most, pixels)
+    return most
+
+
 def check_sequence_budget(entry: dict) -> dict:
-    """Font bytes against the loops' cap per frame (`FONT_BYTES_CAP` for 30 frames); on screen, every frame decoded at the
-    tile's size (W x H x 4 bytes: the worst case, every picture kept once drawn) plus the systemMedium backdrop at the bank's
-    scale, against spec 11.6's 15 MB target; and what is decoded at any one moment (the 2F lanes' pictures, one each)."""
+    """Font bytes against the loops' cap per picture stored (`FONT_BYTES_CAP` for 30; a relay sequence stores each frame in
+    two lanes' fonts); on screen, every frame of the sequence decoded once at its ink's size (as a loop's every frame is) plus
+    the systemMedium backdrop at the bank's scale, against spec 11.6's 15 MB target. Reported too: every stored picture
+    decoded (if the system kept both lanes' copies of every frame), what the picture timers show at any one moment, and what
+    whole tiles would decode to."""
     limits = CATALOG["checks"]
     w, h = CATALOG["widget"]["families"]["systemMedium"]
     k = entry["scale"]
     backdrop = round(w * k) * round(h * k) * 4
     picture = entry["widthPx"] * entry["heightPx"] * 4
-    decoded = entry["picturePixels"] * 4
-    result = {"fontBytes": entry["fontBytes"], "fontBytesCap": FONT_BYTES_CAP * entry["frames"] // FRAMES,
-              "decodedBytes": decoded, "picturesStored": sum(entry.get("glyphsPerFont", [])),
-              "decodedAtOnceBytesAtMost": picture * entry["lanes"], "backdropBytes": backdrop,
-              "onScreenBytes": decoded + backdrop, "onScreenCap": limits["onScreenBytes"],
-              "wholeTilesWouldDecode": picture * sum(entry.get("glyphsPerFont", [])),
-              "squareTilesWouldDecode": max(entry["widthPx"], entry["heightPx"]) ** 2 * 4 * entry["frames"]}
+    stored = sum(entry.get("glyphsPerFont", []))
+    result = {"fontBytes": entry["fontBytes"], "fontBytesCap": FONT_BYTES_CAP * stored // FRAMES,
+              "decodedBytes": entry["framePixels"] * 4, "framesDecoded": entry["frames"],
+              "picturesStored": stored, "storedPicturesDecodedBytes": entry["picturePixels"] * 4,
+              "decodedAtOnceBytes": entry["atOncePixels"] * 4, "backdropBytes": backdrop,
+              "onScreenBytes": entry["framePixels"] * 4 + backdrop, "onScreenCap": limits["onScreenBytes"],
+              "wholeTilesWouldDecode": picture * entry["frames"]}
     result["ok"] = entry["fontBytes"] <= result["fontBytesCap"] and result["onScreenBytes"] <= limits["onScreenBytes"]
     return result
 
 
-def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool) -> dict:
-    fps, seconds = entry.get("fps"), entry.get("seconds")
+def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, fps: int = SEQUENCE_FPS) -> dict:
+    """A relay sequence (lanes.py) at `fps` from its drawn frames (at the entry's "fps", sampled at `fps`), its lane fonts and
+    its pulse shutter into out/Fonts, and its checks."""
+    drawn_fps, seconds = entry.get("fps"), entry.get("seconds")
     if isinstance(seconds, float) and seconds.is_integer():
         seconds = int(seconds)                          # "seconds": 10.0
     result = {"sequence": name, "given": entry.get("given", name), "folder": entry.get("folder")}
     try:
         lanes.check_sequence_plan(fps, seconds)
+        if not isinstance(drawn_fps, int) or drawn_fps < fps:
+            raise ValueError(f"drawn at {drawn_fps!r} fps: at least the {fps} fps it plays at")
     except (TypeError, ValueError) as error:
-        return dict(result, checks={"frames": {"problems": [f"fps {fps!r}, seconds {seconds!r}: {error}"], "ok": False}},
+        return dict(result, checks={"frames": {"problems": [f"fps {drawn_fps!r}, seconds {seconds!r}: {error}"], "ok": False}},
                     ok=False)
     originals = [Image.open(p) for p in entry["paths"]]
     has_alpha = all("A" in im.getbands() or "transparency" in im.info for im in originals)
-    frames = [im.convert("RGBA") for im in originals]
-    checks = {"frames": check_frames(name, entry, frames, fps, seconds)}
-    if entry.get("canvas") and frames and list(frames[0].size) != list(entry["canvas"]):
-        checks["frames"]["problems"].append(f"frames {list(frames[0].size)}, the table says {entry['canvas']}")
+    drawn = [im.convert("RGBA") for im in originals]
+    checks = {"frames": check_frames(name, entry, drawn, drawn_fps, seconds)}
+    if entry.get("canvas") and drawn and list(drawn[0].size) != list(entry["canvas"]):
+        checks["frames"]["problems"].append(f"frames {list(drawn[0].size)}, the table says {entry['canvas']}")
         checks["frames"]["ok"] = False
     if not has_alpha:
         checks["frames"]["problems"].append("a frame without alpha (the tile must be transparent)")
         checks["frames"]["ok"] = False
     if not checks["frames"]["ok"]:
         return dict(result, checks=checks, ok=False)
+    source_frames = sequence_source_frames(drawn_fps, fps, seconds)
+    frames = [drawn[i] for i in source_frames]
     g = sequence_geometry(frames, entry["pxPerUnit"], k)
-    tiles = [resample(f, g) for f in frames]
+    tiles = [resample(f, g, SEQUENCE_COPIES) for f in frames]
     digests = sequence_digests(tiles)
     fonts = pack_sequence(tiles, fps, seconds, family(name), out / "Fonts")
+    pulse = pack_shutter(out / "Fonts", pulse_family(seconds), seconds)
+    crops = [crop_picture(t) for t in tiles]
     origin = [round((entry["originPx"][0] - g["left"]) * g["factor"], 4), round((entry["originPx"][1] - g["top"]) * g["factor"], 4)]
     result.update({
-        "scale": k, "fps": fps, "seconds": seconds, "lanes": 2 * fps, "frames": len(frames), "widthPx": g["width"],
-        "heightPx": g["height"], "pxPerUnit": round(reference_px_per_unit(k), 6), "originPx": origin,
+        "scale": k, "fps": fps, "seconds": seconds, "lanes": fps * seconds, "frames": len(frames), "sourceFps": drawn_fps,
+        "sourceFrames": source_frames, "copies": SEQUENCE_COPIES, "widthPx": g["width"], "heightPx": g["height"],
+        "pxPerUnit": round(reference_px_per_unit(k), 6), "originPx": origin,
         "fonts": [f["postScriptName"] for f in fonts], "files": [f["file"] for f in fonts],
+        "pulseFont": pulse["postScriptName"], "pulseFile": pulse["file"],
         "glyphsPerFont": [f["glyphs"] for f in fonts], "picturePixels": sum(f["pixels"] for f in fonts),
-        "fontBytes": sum(f["bytes"] for f in fonts), "pictureDigests": digests,
+        "framePixels": sum(c[3] * c[4] for c in dict.fromkeys(crops)), "atOncePixels": sequence_at_once_pixels(fonts, crops, fps, seconds),
+        "fontBytes": sum(f["bytes"] for f in fonts), "pulseBytes": pulse["bytes"], "pictureDigests": digests,
         "framesDigest": hashlib.sha256("".join(digests).encode()).hexdigest()[:16],
-        "fontsDigest": hashlib.sha256("".join(f["sha256"] for f in fonts).encode()).hexdigest()[:16],
-        "source": {"canvas": list(frames[0].size), "pxPerUnit": entry["pxPerUnit"], "originPx": entry["originPx"],
+        "fontsDigest": hashlib.sha256("".join(f["sha256"] for f in fonts + [pulse]).encode()).hexdigest()[:16],
+        "source": {"canvas": list(drawn[0].size), "pxPerUnit": entry["pxPerUnit"], "originPx": entry["originPx"],
                    "sweptBox": list(g["swept"]), "folder": str(Path(entry["paths"][0]).parent.name)},
     })
     for key in ("standIn", "assembledFromLoops"):
@@ -849,17 +963,25 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool) -
     if result.get("assembledFromLoops") and not checks["seam"]["ok"]:
         checks["seam"] = dict(checks["seam"], ok=True, waived="assembled from loops: its cuts, the seam among them, are hard")
     checks["border"] = check_border(tiles)
-    checks["transparency"] = check_halo(frames, tiles, g)
-    font_check = wb.check_fonts({"fonts": fonts, "pictureDigests": digests}, out / "Fonts")
+    checks["transparency"] = check_halo(frames, tiles, g, SEQUENCE_COPIES)
+    # None: the empty glyph, for the seconds values a lane shows nothing at (checked against the plan below).
+    font_check = wb.check_fonts({"fonts": fonts, "pictureDigests": digests + [None]}, out / "Fonts")
     font_check["problems"] += check_em_line(out / "Fonts", fonts, g["height"])
     tails = [lanes.check_timer_tail(out / "Fonts" / f["file"]) for f in fonts]
     font_check["problems"] += [f"{f['file']}: {p}" for f, t in zip(fonts, tails) for p in t["problems"]]
     font_check["timerTail"] = {"fonts": len(tails), "timerValuesEach": tails[0]["timerValuesChecked"],
                                "advanceUnits": sorted({t["advanceUnits"] for t in tails}),
                                "unitsPerEm": sorted({t["unitsPerEm"] for t in tails})}
+    tables = [lanes.read_font(out / "Fonts" / f["file"]) for f in fonts]
+    for font, table in zip(fonts, tables):
+        held = [digests[f] for f in font["frames"]]
+        wanted = [None if (m := lanes.sequence_glyph_for_seconds(s, seconds)) is None else held[m] for s in range(60)]
+        if table["seconds"] != wanted:
+            font_check["problems"].append(f"{font['file']}: its seconds values do not show frames {font['frames']} as planned")
     font_check["ok"] = not font_check["problems"]
     checks["fonts"] = font_check
-    checks["lanes"] = lanes.simulate_sequence([lanes.read_font(out / "Fonts" / f["file"]) for f in fonts], digests, fps, seconds)
+    checks["pulse"] = check_blink(out / "Fonts", pulse, seconds)
+    checks["lanes"] = lanes.simulate_sequence(tables, digests, fps, seconds, lanes.read_pulse(out / "Fonts" / pulse["file"]))
     checks["budget"] = check_sequence_budget(result)
     result["checks"] = checks
     result["ok"] = all(c["ok"] for c in checks.values())
@@ -867,8 +989,8 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool) -
 
 
 def sequence_table_entry(bank: dict) -> dict:
-    keep = ("fps", "seconds", "lanes", "frames", "scale", "widthPx", "heightPx", "pxPerUnit", "originPx", "fonts", "files",
-            "fontBytes", "framesDigest", "fontsDigest", "standIn", "assembledFromLoops")
+    keep = ("fps", "seconds", "lanes", "frames", "sourceFps", "copies", "scale", "widthPx", "heightPx", "pxPerUnit", "originPx",
+            "fonts", "files", "pulseFont", "pulseFile", "fontBytes", "framesDigest", "fontsDigest", "standIn", "assembledFromLoops")
     return {key: bank[key] for key in keep if key in bank}
 
 
@@ -886,6 +1008,8 @@ def table_files(table: dict) -> list[str]:
     files = [f for loop in LOOPS if loop in table["loops"] for f in table["loops"][loop]["files"]]
     sequences = table.get("sequences", {})
     files += [f for name in SEQUENCES if name in sequences for f in sequences[name]["files"]]
+    # The pulse shutters, one per period (two sequences of the same length share one), then the loops' blink, last.
+    files += list(dict.fromkeys(sequences[name]["pulseFile"] for name in SEQUENCES if "pulseFile" in sequences.get(name, {})))
     return files + [table["blinkFile"]]
 
 
