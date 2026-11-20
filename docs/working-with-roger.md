@@ -22,7 +22,7 @@ preference.
 - **Times in Seattle time, always.** Roger lives in Seattle: every time said to him (when a round started, when to check back,
   when a build will be ready) is Pacific time (PST, UTC−8; PDT, UTC−7, in summer), written like "上午 10:20（西雅图时间）",
   never UTC. "说了多少遍了用西雅图时间" (18 November 2026): he had asked before. Tools and logs speak UTC; convert before
-  writing to him.
+  writing to him. The same holds for dates and times in the repository's prose (CLAUDE.md, "Dates and times are Seattle time").
 - Batch questions. Number them, give a recommendation for each, and say that anything left unanswered follows the
   recommendation. Roger answers tersely ("b", "可以", "都按建议", "可以除了 3 不需要视频"). When Roger is about to
   leave ("我要出门了"), ask everything at once.
@@ -79,6 +79,10 @@ preference.
   then prefix the commands with `LONGROAD_DERIVED_DATA="/Volumes/Longroad Build/DerivedData-LongroadCloseOut"
   LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs"` (`tools/testflight-upload.sh` reads only the log root,
   `tools/widget-sim-check.sh` only the DerivedData). An APFS image would not mount on the exFAT drive; HFS+ signs code fine.
+  CLAUDE.md's close-out command carries the prefix (20 November 2026), and `tools/mac-close-out.sh` itself mounts the image when
+  the T7 is connected and uses the volume when the variables are not set. The Mac mini is still the only build machine, and the
+  cache shares the T7 with Roger's own files: the outside review of 19 November 2026 (D-13) suggested freeing space on the Mac
+  or giving the cache a drive of its own; that is Roger's call (progress, "Owner to-dos").
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since
@@ -106,7 +110,8 @@ preference.
   `caffeinate -i tools/mac-close-out.sh --compile-only` after the usual fetch, checkout and `pull --rebase`.
 - Roger's 全员检查 (9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去"): the 18 accessibility audits added on
   8 November run only when he asks for a full check; then add `--full-audit` to the close-out command (it implies `--ui-tests`).
-- A round's logs stay on the Mac in `~/longroad-close-out-logs/<date>-<time>-<commit>/` (the newest 5 rounds; the result commit
+- A round's logs are kept in `<log root>/<date>-<time>-<commit>/` (the log root is `/Volumes/Longroad Build/close-out-logs`
+  with the T7 cache, else `~/longroad-close-out-logs`; the newest 5 rounds; the result commit
   names the folder; `/tmp/longroad-close-out` links to the newest). When `swift test` crashes, the result commit names the test
   in flight, carries the crashed thread from the crash report (copied into that folder), and lists every test target's own
   result, re-run one by one.
@@ -180,7 +185,8 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   (D-UI-21). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
 - Privacy is a selling point: no third-party analytics, crash or other SDKs, and the privacy label stays "Data Not
-  Collected" (8 October 2026; CLAUDE.md).
+  Collected" (8 October 2026). Since 18 November 2026 an SDK may come in when Roger approves it by name (RevenueCat and
+  PostHog so far, not added; CLAUDE.md); the label changes only when one is added.
 - Minimum iOS 26 (Roger accepted the recommendation on 8 October 2026).
 - Release route: TestFlight internal for Roger's own use and, in parallel, an App Store submission with "Manually
   release this version", to learn the review findings early (23 October 2026; the answers to the release questions are

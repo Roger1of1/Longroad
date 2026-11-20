@@ -40,11 +40,13 @@
 #   LONGROAD_UI_ONLY: space-separated UI test classes or `Class/testMethod`s to run instead of the whole LongroadUITests suite (a
 #                  re-check of the tests a small fix can reach, after a full round); the screenshots it brings back are added to
 #                  docs/ui-screenshots/ instead of replacing the last full round's set, and the summary names the subset.
-#   LONGROAD_LOG_ROOT: where the rounds' log folders go (default ~/longroad-close-out-logs). Each round writes
+#   LONGROAD_LOG_ROOT: where the rounds' log folders go (default "/Volumes/Longroad Build/close-out-logs" when Roger's T7
+#                  build-cache volume is mounted or can be mounted, else ~/longroad-close-out-logs). Each round writes
 #                  <root>/<date>-<time>-<commit>/ and the newest 5 rounds are kept (older rounds' .xcresult bundles are removed
 #                  first); /tmp/longroad-close-out links to the newest when nothing else is there. The logs live outside /tmp
 #                  because /tmp was emptied before the crash of 7 November 2026 could be read.
 #   LONGROAD_DERIVED_DATA: the round's own DerivedData folder for every xcodebuild build and test (default
+#                  "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that volume is mounted or can be mounted, else
 #                  ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut; kept between rounds, so builds stay incremental, and
 #                  safe to delete at any time). Not Xcode's default folder: with Xcode.app open on the project, its own builds and
 #                  indexing share that folder's build database, and the rounds on adb2cab3 and aad3dcd8 (9 November 2026) stopped on
@@ -141,9 +143,31 @@ XCODE_VERSION=$(xcodebuild -version 2>/dev/null | head -1 || true)
 MAC_INFO="macOS $(sw_vers -productVersion) / ${XCODE_VERSION:-Xcode ?} / $(sysctl -n hw.ncpu) cores"
 echo "== ${HEAD_SHA}，${MAC_INFO}"
 
+# The build cache on Roger's T7 (docs/working-with-roger.md, 18 November 2026): the Mac's own disk is nearly full, so when
+# LONGROAD_DERIVED_DATA or LONGROAD_LOG_ROOT is not set and the volume "Longroad Build" is mounted, the round uses that volume.
+# When the T7 is connected and its image is not mounted yet, the script mounts it first, whether or not the variables are set
+# (they usually name that volume; hdiutil attach only mounts the image and changes nothing else on the drive). Variables set
+# by hand always win.
+BUILD_VOLUME="/Volumes/Longroad Build"
+BUILD_IMAGE="/Volumes/T7 Shield/Longroad 编译缓存 (Longroad build cache).sparsebundle"
+if [ ! -d "${BUILD_VOLUME}" ] && [ -d "${BUILD_IMAGE}" ]; then
+  echo "== 挂载 T7 上的编译缓存（mounting the build cache image）"
+  hdiutil attach "${BUILD_IMAGE}" >/dev/null || echo "（没挂上，用 Mac 自己的盘：could not mount it）" >&2
+fi
+if [ -d "${BUILD_VOLUME}" ] && [ -w "${BUILD_VOLUME}" ]; then
+  DEFAULT_LOG_ROOT="${BUILD_VOLUME}/close-out-logs"
+  DEFAULT_DERIVED_DATA="${BUILD_VOLUME}/DerivedData-LongroadCloseOut"
+else
+  DEFAULT_LOG_ROOT="${HOME}/longroad-close-out-logs"
+  DEFAULT_DERIVED_DATA="${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut"
+  if [ -z "${LONGROAD_DERIVED_DATA:-}" ]; then
+    echo "注意：没有找到 T7 的编译缓存（${BUILD_VOLUME}），这一轮的缓存会写在 Mac 自己的盘上。" >&2
+  fi
+fi
 # The round's logs: a folder of its own under LONGROAD_LOG_ROOT, the newest 5 rounds kept.
-LOG_ROOT=${LONGROAD_LOG_ROOT:-${HOME}/longroad-close-out-logs}
-DERIVED_DATA_DIR=${LONGROAD_DERIVED_DATA:-${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut}
+LOG_ROOT=${LONGROAD_LOG_ROOT:-${DEFAULT_LOG_ROOT}}
+DERIVED_DATA_DIR=${LONGROAD_DERIVED_DATA:-${DEFAULT_DERIVED_DATA}}
+echo "== 编译缓存（DerivedData）：${DERIVED_DATA_DIR}"
 LOG_DIR="${LOG_ROOT}/$(date +%Y%m%d-%H%M%S)-${HEAD_SHA}"
 mkdir -p "${LOG_DIR}"
 # Folder names start with the date and time, so a name sort is the rounds' order (bash 3.2: no mapfile).
