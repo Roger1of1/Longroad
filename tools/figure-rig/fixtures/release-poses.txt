@@ -70,7 +70,8 @@ home reading 45 s d77a12d83371d105
 # grown-up (`middle`) and the older man (`old`) on a day of their level, each posture's still and a second of it moving, and Home
 # opened standing, resting and reading; the child day on the reference (its gait and pack, `bounce_toes` among the picks); and a
 # minute of the drained walk with its stops on each age's body (`releasePosesByAge`; `check` also holds each of these to the stop
-# or pick it is there to pin).
+# or pick it is there to pin). Then (20 November 2026, SceneRendering 3.25.0, the review's F-3) `bounce_toes` keys its heels' rolls
+# on whole frames: `child home standing 20 s` moved; every other case as before.
 middle still standing 8ecec6bc6f14cc30
 middle moving standing cc903700b1a3d2cc
 middle still walking 9ce47a47748907e4
@@ -97,7 +98,7 @@ old moving resting e01797b0a1585da1
 old home standing 20 s d18bbf8a84889b6b
 old home resting 20 s 4a323906a828a28f
 old home reading 45 s 78ba9eab661f31eb
-child home standing 20 s caa254412e8e8198
+child home standing 20 s 20071cb926d65522
 child walk 3 s 397ee0599daae434
 walk stops young drained 60 s 69bfe2b77ea09a03
 walk stops middle drained 60 s 618253038ba7da31

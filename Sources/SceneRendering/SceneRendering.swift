@@ -419,6 +419,11 @@ import SwiftUI
 /// in the picture's sky colours, the ground line, the loop at the still's place with its corner on the pixel grid; no painted
 /// art, no blend or fade over the figure), which the prototype draws instead of the watercolour picture while its loop plays.
 /// Only the prototype draws it; every other picture is drawn as before, so the version is not bumped.
+///
+/// 3.25.0 (20 November 2026, the outside review's F-3): from FigureRig, `bounce_toes` (the child day's standing pick) keys its
+/// heels' rolls on whole frames: its ten roll keys, written in seconds by `bounce_toes.feet.js` and 0.1 to 0.3 of a frame off the
+/// 1/30 s grid, are each on their nearest frame, so the heels peel and land up to 0.01 s sooner or later; every other key and
+/// clip as before. `release-poses`: `child home standing 20 s` moved; every other case as before.
 public enum SceneRendering {
-    public static let version = "3.24.0"
+    public static let version = "3.25.0"
 }
