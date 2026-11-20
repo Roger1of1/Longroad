@@ -95,7 +95,8 @@ preference.
   watchers: a background wait in the cloud session for the round's result commit (`Mac validation results` or `Mac compile
   check`) and a `send_later` backup check in case the session restarts. **Correction, 13 November 2026:** the `send_later`
   checks never ran in this environment: every one ended `ACCESS_DENIED` (they were deleted or disabled, the daily Xcode Cloud
-  check too). The working watcher is the background wait, re-armed whenever the session reports a container restart (it
+  check too; confirmed again on 20 November 2026: an hourly check-in and a 07:40 morning summary created with `create_trigger`
+  both ended `ACCESS_DENIED`, so Roger got no morning summary). The working watcher is the background wait, re-armed whenever the session reports a container restart (it
   names the lost task); background tasks stop after at most 2 hours, so a longer wait is re-armed in 2-hour pieces. On any failure (a compile error, a red test, a full
   disk, a refused push) diagnose, fix, validate on Linux, push and start the next round at once, without waiting for Roger,
   and arm both watchers again; tell Roger what happened afterwards. The Mac session's own prompt frees regenerable caches
