@@ -37,8 +37,8 @@ Route A, inside the app (Apple only):
 
 | Step | File | Screen |
 |---|---|---|
-| A1 | `01-home-trial` | Home with a card "试用还剩 3 天": tap "看看方案" |
-| A2 | `02-paywall` | The paywall: three plans, yearly selected. Each plan's billed price is its biggest number (Apple guideline 3.1.2): "$39.99/年" with "14 天免费，之后每年 $39.99，自动续订；试用结束前至少 24 小时取消即不扣费" and, smaller, "约 $3.33/月"; "$7.99/月" with "年付只相当于 5 个月"; "$59.99 一次买断" with "早鸟价，上线后 3 个月内" and $99.99 struck through. One main button, "开始 14 天免费试用" |
+| A1 | `01-first-picture` | Right after onboarding, once the app has painted the first reading from the person's Apple Health history: Home with a card "你的第一幅画好了" and "看看方案，年付先免费 14 天". This is where the paywall appears |
+| A2 | `02-paywall` | The paywall, "每天早上，一幅新的画": three plans, yearly selected. Each plan's billed price is its biggest number (Apple guideline 3.1.2): "$39.99/年" with "14 天免费，之后每年 $39.99，自动续订；试用结束前至少 24 小时取消即不扣费" and, smaller, "约 $3.33/月"; "$7.99/月" with "年付只相当于 5 个月"; "$59.99 一次买断" with "早鸟价，上线后 3 个月内" and $99.99 struck through. One main button, "开始 14 天免费试用" |
 | A2 | `03-paywall-included` | Scrolled: the button, restore purchases, terms, privacy, and what's included (the catalog's six items, "每种方案都有") |
 | A2 | `04-paywall-monthly` | Monthly picked: the button reads "订阅 · $7.99/月" |
 | A2 | `05-paywall-lifetime` | Lifetime picked: the button reads "买断 · $59.99" |
@@ -69,9 +69,9 @@ Route B, from an ad (web first, for paid acquisition; deferred until ads start):
 - **Lifetime is not a subscription:** a non-consumable purchase in StoreKit 2. Settings shows "永久 · 已买断" with no "管理订阅"
   link; "恢复购买" brings it back on a new iPhone. The early-bird label and the struck-through $99.99 have to come off when the
   three months end.
-- **The trial.** As drawn, the yearly plan carries its own 14-day free trial from the day of subscribing (an Apple introductory
-  offer, a Stripe trial on the web), and A1 still shows the app's current no-payment trial, so someone in it would get 14 more
-  days. That is a product choice, open below.
+- **The trial.** The yearly plan's 14-day free trial (an Apple introductory offer; a Stripe trial on the web) is the only
+  trial: there is no separate no-payment trial any more. Monthly and lifetime have none. The paywall appears right after
+  onboarding, once the first picture is painted (A1); closing it returns to that Home.
 - **The web, later.** If the in-app web button comes back (US storefront only, under the court-ordered link-out rules), Apple
   may require parity: the two buttons the same size and style, saying the same price. Check the rules again before building.
 - **Wording to check with a lawyer:** the auto-renewal terms (the paywall, the checkout), the 24-hour cancellation line (Apple's
@@ -85,12 +85,10 @@ Route B, from an ad (web first, for paid acquisition; deferred until ads start):
 
 ## Open questions for Roger
 
-1. The trial: keep today's no-payment 14-day trial in the app and add the yearly plan's own 14 days (as drawn), or let the
-   yearly plan's trial be the only one (then onboarding's trial page leads to the paywall)?
-2. When to ask for analytics consent: here it is asked once after "欢迎加入" and lives in Settings › 隐私.
-3. For the web route, later: whether the checkout offers Apple Pay, and whether it needs an email at all (RevenueCat's
+1. When to ask for analytics consent: here it is asked once after "欢迎加入" and lives in Settings › 隐私.
+2. For the web route, later: whether the checkout offers Apple Pay, and whether it needs an email at all (RevenueCat's
    redemption link works without an account; the email carries the receipt and the manage link).
-4. The domain longroadhealth.com is assumed.
+3. The domain longroadhealth.com is assumed.
 
 ## How it is made
 

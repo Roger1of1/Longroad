@@ -43,8 +43,8 @@ app" and the one-tap link that unlocks it. Both languages, Chinese first; 15 scr
 code, no SDK, no payment; every price is a placeholder ($29.99 a year, "价格待定"). Open for Roger (the README's list): the
 subscription's 14 days on top of today's no-payment trial, the price and plan name, when to ask for consent, Apple Pay and the
 email on the web, the domain; the renewal, cancellation and consent wording need a legal review.
-**Updated the same day to the pricing baseline (below):** the paywall shows the three plans with yearly selected and one main
-button that follows the plan; Apple only at launch (the in-app web button and its three screens dropped, deferred with the web);
+**Updated the same day to the pricing baseline (below):** the paywall appears after onboarding's first picture (A1; the yearly
+plan's 14 days are the only trial) and shows the three plans with yearly selected and one main button that follows the plan; Apple only at launch (the in-app web button and its three screens dropped, deferred with the web);
 Settings per plan; route B sells the yearly plan at $39.99 with 14 days free; no "价格待定" tags; 16 screens per language.
 
 ## The flicker on the phone: relay lanes for the sequences (19 November 2026, later)

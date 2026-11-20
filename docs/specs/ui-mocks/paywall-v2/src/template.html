@@ -377,11 +377,12 @@ function scene(card = "", pose = "stand") {
       <span class="link">${PEN_ICON}${T("现在感觉怎么样？", "How do you feel?")}</span></div>
   </div>`;
 }
-const TRIAL_CARD = `<div class="home-card"><div class="piece" data-go="a2" style="cursor:pointer">
-  <div class="head" style="padding:0">${M("tag")}<span class="cap">${T("免费试用", "free trial")}</span><span class="stamp">${T("11月23日结束", "ends Nov 23")}</span></div>
-  <div class="say">${T("试用还剩 3 天", "3 days left in your trial")}</div>
-  <div class="sub">${T("想继续用，看看方案。", "To keep it going, see the plans.")}</div>
-  <div class="links"><span class="link">${T("看看方案", "See the plans")}<i class="chev"></i></span></div></div></div>`;
+// Right after onboarding: the first picture, painted from the person's Apple Health history, and the way to the plans.
+const FIRST_CARD = `<div class="home-card"><div class="piece" data-go="a2" style="cursor:pointer">
+  <div class="head" style="padding:0">${M("check", 'style="color:var(--pen)"')}<span class="cap">${T("第一幅画", "first picture")}</span><span class="stamp">${T("刚刚画好", "just now")}</span></div>
+  <div class="say">${T("你的第一幅画好了", "Your first picture is ready")}</div>
+  <div class="sub">${T("用 Apple&nbsp;健康里已有的数据画的。", "Painted from the history in Apple Health.")}</div>
+  <div class="links"><span class="link">${T("看看方案，年付先免费 14 天", "See the plans: yearly starts with 14 days free")}<i class="chev"></i></span></div></div></div>`;
 function welcomeCard(tier) {
   const stamp = { year: T("免费试用到 12月4日", "trial until Dec 4"), month: T("12月20日续订", "renews Dec 20"), life: T("已买断", "paid once") }[tier];
   const sub = tier === "life"
@@ -419,11 +420,11 @@ function paywall(tier = "year") {
   const each = f => TIERS.map(t => f(t.id)).join("");
   return `<div class="dim"></div><div class="sheet paywall" data-sel="${tier}">
     <div class="grabber"></div>
-    <div class="sheet-head">${M("tag")}<span class="lab"><span class="cap">Longroad${T(" 方案", " plans")}</span><span class="stamp">${T("试用还剩 3 天", "3 days left in trial")}</span></span>
-      <button class="x" data-go="home-trial" aria-label="Close">${M("close")}</button></div>
+    <div class="sheet-head">${M("tag")}<span class="lab"><span class="cap">Longroad${T(" 方案", " plans")}</span></span>
+      <button class="x" data-go="home-first" aria-label="Close">${M("close")}</button></div>
     <div class="sheet-body">
       <div class="piece">
-        <h2 class="title">${T("继续用 Longroad", "Keep Longroad going")}</h2>
+        <h2 class="title">${T("每天早上，一幅新的画", "A new picture every morning")}</h2>
         <p class="lead">${T("三种方案，功能都一样。", "Three plans, each with everything in it.")}</p>
         <div class="tiers" role="radiogroup">${tiers}</div>
         <div class="btns">${each(k => `<button class="btn v-${k}" data-go="a3">${PAY_BTN[k]}</button>`)}</div>
@@ -505,29 +506,29 @@ function settings(path, tier = "year") {
 
 /* ---------- the screens, in order ---------- */
 const SCREENS = [
-  { id: "a1", flow: "a", n: "1", file: "01-home-trial",
-    cap: ["首页的提醒：试用还剩 3 天，点「看看方案」。", "A reminder on Home: 3 days left in the trial. Tap See the plans."],
-    html: () => scene(TRIAL_CARD) },
+  { id: "a1", flow: "a", n: "1", file: "01-first-picture",
+    cap: ["引导刚结束：用 Apple&nbsp;健康的历史数据画好第一幅画，点「看看方案」。", "Right after setup: the first picture, painted from Apple Health's history. Tap See the plans."],
+    html: () => scene(FIRST_CARD) },
   { id: "a2", flow: "a", n: "2", sub: T("年付 · 默认", "yearly · default"), tier: "year", file: "02-paywall",
     cap: ["付费墙：三种方案，默认选年付，价格最醒目；按钮「开始 14 天免费试用」。", "The paywall: three plans, yearly selected, the price the biggest number; the button starts the 14-day free trial."],
-    html: () => scene(TRIAL_CARD) + paywall("year") },
+    html: () => scene(FIRST_CARD) + paywall("year") },
   { id: "a2b", flow: "a", n: "2", sub: T("下滑", "scrolled"), tier: "year", file: "03-paywall-included",
     cap: ["往下滑：包含哪些功能；恢复购买、条款、隐私在按钮下面。", "Scrolled down: what's included; restore, terms and privacy sit under the button."],
-    html: () => scene(TRIAL_CARD) + paywall("year"), after: el => { // as far down as it goes, but never cutting through the lifetime plan
+    html: () => scene(FIRST_CARD) + paywall("year"), after: el => { // as far down as it goes, but never cutting through the lifetime plan
       const b = el.querySelector(".sheet-body"), last = el.querySelector(".tier:last-child"); b.scrollTop = last.closest(".piece").offsetTop + last.offsetTop - 12; } },
   { id: "a2m", flow: "a", n: "2", sub: T("选月付", "monthly"), tier: "month", file: "04-paywall-monthly",
     cap: ["选月付：$7.99/月，「年付只相当于 5 个月」；按钮变成「订阅 · $7.99/月」。", "Monthly picked: $7.99/mo, and “Yearly costs about 5 months of this”; the button follows."],
-    html: () => scene(TRIAL_CARD) + paywall("month") },
+    html: () => scene(FIRST_CARD) + paywall("month") },
   { id: "a2l", flow: "a", n: "2", sub: T("选永久", "lifetime"), tier: "life", file: "05-paywall-lifetime",
     cap: ["选永久：早鸟价 $59.99 一次买断，划掉原价 $99.99；按钮「买断 · $59.99」。", "Lifetime picked: $59.99 once at the early-bird price, $99.99 struck through; the button follows."],
-    html: () => scene(TRIAL_CARD) + paywall("life") },
+    html: () => scene(FIRST_CARD) + paywall("life") },
   { id: "a3", flow: "a", n: "3", file: "06-apple-sheet",
     cap: ["这里出现 Apple 自己的购买单，用面容 ID 确认（演示里不画）。上线时只用 Apple 付款。", "Apple's own purchase sheet appears here, confirmed with Face ID (not drawn). At launch, Apple is the only way to pay."],
     html: () => {
       const t = S.tier, sub = t !== "life";
       const lists = { year: T("Apple 列出方案、$39.99/年和 14 天免费试用", "Apple lists the plan, $39.99 a year and the 14-day free trial"),
         month: T("Apple 列出方案和 $7.99/月", "Apple lists the plan and $7.99 a month"), life: T("Apple 列出方案和 $59.99，一次付清", "Apple lists the plan and $59.99, paid once") };
-      return scene(TRIAL_CARD) + paywall(t) + `<div class="dim deep" style="z-index:38"></div><div class="apple-ph">
+      return scene(FIRST_CARD) + paywall(t) + `<div class="dim deep" style="z-index:38"></div><div class="apple-ph">
       <span class="cap">${T("Apple 的购买单", "Apple's purchase sheet")}</span>
       <h3>${T("这里会出现 Apple 自己的购买单", "Apple's own purchase sheet appears here")}</h3>
       <ul><li>${M("tag")}<span>${lists[t]}</span></li>
@@ -620,7 +621,7 @@ const SCREENS = [
     html: () => settings("web", "year") },
   /* not in the step list: Home again, for the click-through */
   { id: "home", hidden: true, html: () => scene() },
-  { id: "home-trial", hidden: true, html: () => scene(TRIAL_CARD) },
+  { id: "home-first", hidden: true, html: () => scene(FIRST_CARD) },
 ];
 const TOASTS = {
   restore: ["（演示）恢复购买：向 Apple 查一遍买过的方案，找到就恢复。", "(Demo) Restore asks Apple for any plan you bought and restores it."],
@@ -633,8 +634,8 @@ const TOASTS = {
 };
 const FLOWS = [
   { id: "a", h: ["A · 在 app 里付款（只通过 Apple）", "A · Paying inside the app (Apple only)"],
-    p: ["试用快到期，首页提醒一句。付费墙上三种方案，默认选年付，唯一的主按钮跟着选的方案变。上线时只通过 Apple 付款（StoreKit&nbsp;2），app 里的网页按钮先不做。付完回到 app 里的「欢迎加入」，设置里按方案显示。",
-        "The trial is nearly over and Home says so. The paywall offers three plans with yearly selected, and its one main button follows the plan picked. At launch, paying is through Apple only (StoreKit&nbsp;2); the in-app web button is deferred. Then “You're in” in the app, and Settings shows the plan."] },
+    p: ["引导刚结束，用 Apple&nbsp;健康的历史数据画好第一幅画，首页就请人看看方案；年付的 14 天免费是唯一的试用。付费墙上三种方案，默认选年付，唯一的主按钮跟着选的方案变。上线时只通过 Apple 付款（StoreKit&nbsp;2），app 里的网页按钮先不做。付完回到 app 里的「欢迎加入」，设置里按方案显示。",
+        "Right after setup, once the first picture is painted from Apple Health's history, Home points to the plans; the yearly plan's 14 free days are the only trial. The paywall offers three plans with yearly selected, and its one main button follows the plan picked. At launch, paying is through Apple only (StoreKit&nbsp;2); the in-app web button is deferred. Then “You're in” in the app, and Settings shows the plan."] },
   { id: "b", h: ["B · 从广告来：先在网页上付款，再下载 App（等投广告时再做）", "B · From an ad: pay on the web, then get the app (once paid ads start)"],
     p: ["买广告引来的人先到 longroadhealth.com，开始年付的 14 天免费试用（网页目前只卖年付），然后下载 App，一点链接就关联上购买（RevenueCat 的兑换链接），不用注册账户。上线时不做，等开始投广告再做。",
         "People from paid ads land on longroadhealth.com and start the yearly plan's 14-day free trial (the web sells yearly only for now), get the app, and one tap links the purchase (a RevenueCat redemption link). No account needed. Not at launch: it waits until paid ads start."] },
