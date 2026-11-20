@@ -72,47 +72,9 @@ struct WatercolorFigureLayer: View {
                 canvasClock
             }
         } else if let drawn = sceneDrawnFigure {
-            drawnStill(drawn)
+            drawnPicture(drawn)
         } else {
             figure(at: parameters.position, time: nil)
-        }
-    }
-
-    /// A drawn figure (`SceneDrawnFigure`) where the rig's still would stand: its moving picture where it has one (`drawnMotion`:
-    /// in every rendering mode and in a sketch, since the night of 18 November 2026), its still otherwise (`drawnPicture`).
-    @ViewBuilder
-    private func drawnStill(_ drawn: SceneDrawnFigure) -> some View {
-        if let motion = drawn.motion {
-            drawnMotion(motion, still: drawn, style: WatercolorFigureStyle(parameters: parameters))
-        } else {
-            drawnPicture(drawn)
-        }
-    }
-
-    /// A drawn figure's moving picture (`SceneDrawnFigure.Motion`, the prototype widget's loop) placed as its still would be: its
-    /// origin pixel on the rig figure's origin, treated as the still is (`SceneDrawnMotionView`: one ink in monochrome, so the
-    /// tinted and clear Home Screens show a moving one-ink figure; colourless and faded in a sketch), lit as the rig's figure and
-    /// at its opacity; the figure's anchor is the still's picture, so the tap target does not change while it moves.
-    private func drawnMotion(_ motion: SceneDrawnFigure.Motion, still: SceneDrawnFigure, style: WatercolorFigureStyle) -> some View {
-        let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position)
-        let box: CGRect = placement.rect(motion.figureRect)
-        let anchor: CGRect = placement.rect(still.figureRect)
-        let moving = SceneDrawnMotionView(
-            motion: motion, style: style, placement: placement.relative(to: box.origin), size: box.size, silhouette: silhouette
-        )
-            .colorMultiply(life.light.color)
-            .position(x: box.midX, y: box.midY)
-        let target = Color.clear
-            .frame(width: anchor.width, height: anchor.height)
-            .sceneFigureAnchor()
-            .allowsHitTesting(false)
-            .position(x: anchor.midX, y: anchor.midY)
-        return ZStack(alignment: .topLeading) {
-            if life.ground != nil {
-                life.shadow(under: poseSource.pose(for: request(time: nil)), at: parameters.position, layout: layout, body: nil)
-            }
-            moving
-            target
         }
     }
 

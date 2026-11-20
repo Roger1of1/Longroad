@@ -19,10 +19,11 @@ import SwiftUI
 /// faded in a sketch, and at the figure's opacity, as the rig's figure is (`SceneDrawnFigureView`). The pool of ground shadow
 /// under it is the rig's still's. Not drawn: the reading book (a drawing holds what it holds), and the slope (a drawing stands on
 /// level ground, so on a hill one foot sinks a little and the other floats). The moving figure (Home's clock) ignores it: a still
-/// does not walk. Nil, the default, draws the rig's figure exactly as before. With a `motion` (18 November 2026: the prototype
-/// widget's timer-font loop), that moving picture is drawn at the same place instead of the still, treated as the still is: in
-/// one ink in monochrome, colourless and faded in a sketch (`SceneDrawnMotionView`; since the night of 18 November 2026: until
-/// then the still was drawn there).
+/// does not walk. Nil, the default, draws the rig's figure exactly as before. A `motion` (18 November 2026: the prototype
+/// widget's timer-font clip) is drawn by the light picture (`SceneDrawnLightView`), treated as the still is (`SceneDrawnMotionView`:
+/// colourless and faded in a sketch, at the figure's opacity); the painted scene draws the still whether or not the figure
+/// carries one (20 November 2026, the outside review's W-9: the painted scene's moving path was never reached, the prototype
+/// drawing the light picture wherever its figure moves).
 public struct SceneDrawnFigure: Sendable {
     /// The picture, as SwiftUI draws it.
     let image: Image
@@ -47,10 +48,9 @@ public struct SceneDrawnFigure: Sendable {
         self.motion = nil
     }
 
-    /// A moving drawn figure (the drawn-figure widget prototype's loop, 18 November 2026): a view the host draws (its timer-font
+    /// A moving drawn figure (the drawn-figure widget prototype's clip, 18 November 2026): a view the host draws (its timer-font
     /// lanes), filling a picture of `pixelSize` pixels placed as a still is, its `originPixel` on the rig figure's origin at
-    /// `pixelsPerUnit`. Inked, lit and faded as the still (`SceneDrawnMotionView`); the figure's anchor (the widget's tap target)
-    /// stays the still's picture.
+    /// `pixelsPerUnit`. Drawn by `SceneDrawnLightView`, colourless and faded in a sketch as the still (`SceneDrawnMotionView`).
     public struct Motion: Sendable {
         let pixelSize: CGSize
         public let pixelsPerUnit: Double
@@ -129,9 +129,9 @@ extension SceneParameters {
 }
 
 /// A drawn figure's moving picture (`SceneDrawnFigure.Motion`) filling a view of `size` points, treated as its still is
-/// (`SceneDrawnFigureView`): in one ink from its alpha (`silhouette`: the tinted and clear Home Screens and every other rendering
-/// mode but full colour), colourless with the sketch's fade (a sketch), at the figure's opacity. Since the night of 18 November
-/// 2026 (Roger: the prototype widget did not move on his phone): until then only full colour, unsketched, moved.
+/// (`SceneDrawnFigureView`): in one ink from its alpha where `silhouette` is given, colourless with the sketch's fade (a sketch),
+/// at the figure's opacity. The light picture draws it (`SceneDrawnLightView`, since 20 November 2026), with no silhouette: its
+/// figure layer is `.widgetAccentable()`, so the tinted and clear Home Screens ink it as they ink the scene's figure.
 struct SceneDrawnMotionView: View {
     let motion: SceneDrawnFigure.Motion
     let style: WatercolorFigureStyle

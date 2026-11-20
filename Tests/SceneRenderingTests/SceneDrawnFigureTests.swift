@@ -120,48 +120,49 @@ struct SceneDrawnFigureTests {
     }
 
     @Test(
-        "a moving picture is drawn instead of the still, its origin pixel where the rig figure's origin lands: in colour as it is, in one ink inked, in a sketch colourless (since the night of 18 November 2026: the tinted Home Screen moves too)",
+        "the painted scene draws the still whether or not the figure carries a moving picture (20 November 2026, the review's W-9: the light picture draws the moving one), in colour, in one ink and in a sketch",
         arguments: [SceneCanvas.systemSmall, .systemMedium]
     )
-    func motionDrawsAtTheStillsPlace(canvas: SceneCanvas) throws {
-        let figure: SceneDrawnFigure = try Self.moving()
+    func paintedSceneDrawsTheStill(canvas: SceneCanvas) throws {
         let size: CGSize = canvas.referenceSize
-        // (parameters, monochrome, drawn green): the moving picture in every case; green only in colour.
-        let cases: [(SceneParameters, Bool, Bool)] = [
-            (Self.parameters(), false, true),
-            (Self.parameters(), true, false),
-            (SceneSamples.parameters(slope: .uphill, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]), false, false),
+        let cases: [(SceneParameters, Bool)] = [
+            (Self.parameters(), false),
+            (Self.parameters(), true),
+            (SceneSamples.parameters(slope: .uphill, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]), false),
         ]
-        for (parameters, monochrome, inColour) in cases {
-            let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier)
-            let expected: CGPoint = FigurePlacement.scene(layout, at: parameters.position).origin
-            let view = SceneView(parameters: parameters, context: .widget(canvas, monochrome: monochrome, layers: .figure))
-                .frame(width: size.width, height: size.height)
-                .environment(\.sceneDrawnFigure, figure)
-            let renderer = ImageRenderer(content: view)
-            renderer.scale = Self.scale
-            let image: CGImage = try #require(renderer.cgImage)
-            let seen = "\(canvas) monochrome \(monochrome) sketch \(parameters.sketch.rawValue)"
-            let mark: CGPoint = try #require(Self.alphaCentroid(of: image), "\(seen): nothing drawn")
-            #expect(isApproximatelyEqual(mark, expected, tolerance: 0.5), "\(seen): \(mark) vs \(expected)")
-            let green: Bool = try #require(Self.mostlyGreen(image) as Bool?, "\(seen): nothing drawn")
-            #expect(green == inColour, "\(seen): drawn green \(green), expected \(inColour)")
-            // The moving picture's mark is twice as wide as high, the still's square: the moving one is drawn in every case.
-            let aspect: Double = try #require(Self.alphaAspect(of: image), "\(seen): nothing drawn")
-            #expect(aspect > 1.5 && aspect < 2.5, "\(seen): the mark drawn is \(aspect) times as wide as high: the still, not the loop")
+        for figure in [try Self.moving(), try Self.drawn()] {
+            for (parameters, monochrome) in cases {
+                let view = SceneView(parameters: parameters, context: .widget(canvas, monochrome: monochrome, layers: .figure))
+                    .frame(width: size.width, height: size.height)
+                    .environment(\.sceneDrawnFigure, figure)
+                let renderer = ImageRenderer(content: view)
+                renderer.scale = Self.scale
+                let image: CGImage = try #require(renderer.cgImage)
+                let seen = "\(canvas) monochrome \(monochrome) sketch \(parameters.sketch.rawValue) moving \(figure.motion != nil)"
+                let aspect: Double = try #require(Self.alphaAspect(of: image), "\(seen): nothing drawn")
+                #expect(aspect > 0.7 && aspect < 1.4, "\(seen): the still's mark is \(aspect) times as wide as high")
+            }
         }
-        // Without its moving picture the same figure draws its square still in every case.
-        let still: SceneDrawnFigure = try Self.drawn()
-        for (parameters, monochrome, _) in cases {
-            let view = SceneView(parameters: parameters, context: .widget(canvas, monochrome: monochrome, layers: .figure))
-                .frame(width: size.width, height: size.height)
-                .environment(\.sceneDrawnFigure, still)
-            let renderer = ImageRenderer(content: view)
-            renderer.scale = Self.scale
-            let image: CGImage = try #require(renderer.cgImage)
-            let aspect: Double = try #require(Self.alphaAspect(of: image), "\(canvas) monochrome \(monochrome): nothing drawn")
-            #expect(aspect > 0.7 && aspect < 1.4, "\(canvas) monochrome \(monochrome): the still's mark is \(aspect) times as wide as high")
-        }
+    }
+
+    @Test(
+        "the light picture treats a sketch as the still does: its moving figure colourless (20 November 2026, the review's W-8), still the loop's mark",
+        arguments: [SceneCanvas.systemSmall, .systemMedium]
+    )
+    func lightPictureSketchIsColourless(canvas: SceneCanvas) throws {
+        let motion: SceneDrawnFigure.Motion = try #require(try Self.moving().motion)
+        let size: CGSize = canvas.referenceSize
+        let sketched: SceneParameters = SceneSamples.parameters(
+            slope: .uphill, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]
+        )
+        let figure = SceneDrawnLightView(parameters: sketched, context: .widget(canvas, layers: .figure), motion: motion)
+            .frame(width: size.width, height: size.height)
+        let renderer = ImageRenderer(content: figure)
+        renderer.scale = Self.scale
+        let image: CGImage = try #require(renderer.cgImage)
+        #expect(Self.mostlyGreen(image) == false, "\(canvas): a sketch's moving figure is drawn in colour")
+        let aspect: Double = try #require(Self.alphaAspect(of: image), "\(canvas): nothing drawn")
+        #expect(aspect > 1.2, "\(canvas): the mark drawn is \(aspect) times as wide as high: not the loop's")
     }
 
     @Test(
