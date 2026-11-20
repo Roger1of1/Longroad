@@ -4,6 +4,39 @@
 > iOS 27 的「有限历史」与锻炼心率区间都写好了、套着编译器版本门，**换上 Xcode 27 之后自动编进来**；MetricKit 的耗电量已进运行报告。
 > 这份单子是 owner 在自己的 Mac 与手机上要做的事，按顺序来。
 
+## When to upgrade, and the widget on iOS 27 (19 November 2026, Seattle; the outside review's D-5)
+
+This section, in English, comes after the October steps below and wins where they differ.
+
+- **Why it cannot wait for spring.** Every upload since 1826.2 has ended "Upload completed with warnings": the Mac builds with
+  Xcode 26.3 (iOS 26.2 SDK), and from April 2027 App Store Connect takes only builds made with the iOS 27 SDK
+  ([builds.md](builds.md)). The drawn-figure widget (D-UI-21, Internal and Beta) is the part most likely to break on a new SDK
+  or system: its animation depends on how the system draws `Text(.timer)` with custom fonts and on WidgetKit's renderer
+  ([widget handoff](../handoffs/widget-animation.md)), both undocumented behaviour that a new iOS can change.
+- **Proposed date: December 2026, after the TestFlight check of the relay lanes on Roger's phone and before any App Store
+  submission.** Not in March: a broken widget animation found then leaves no time before April. Roger picks the date (progress,
+  "Owner to-dos").
+- **Disk first.** The Mac mini has about 11 GB free (working-with-roger.md, the T7 build cache). macOS Tahoe 26.6 or later,
+  Xcode 27 (about 10 GB unpacked, more while the `.xip` expands) and the iOS 27 simulator runtime (several GB) do not fit beside
+  that. Before the upgrade: free space on the Mac, or install Xcode 27 to an external APFS volume, and keep the build cache on
+  the T7 as now. Do not delete Roger's files on the T7.
+- **A preview before the Mac moves.** Xcode Cloud already builds and tests on Xcode 27.1 ([xcode-cloud.md](../xcode-cloud.md)).
+  Before the upgrade, add a one-off Xcode Cloud workflow on the work branch: scheme `Longroad Widget Check`, a Test action, the
+  environment variable `TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1` (without it `WidgetSimCheckTests` skips itself). It shows
+  whether the Internal app and both drawn widgets build and register on iOS 27 and whether the UI test can still place them on
+  SpringBoard. It cannot film or count the widget's pictures: that is `tools/widget-sim-check.sh` and `timed_check.py` on a
+  Mac (Xcode Cloud runs no host script after a UI test's screenshots), so the full check waits for the Mac upgrade.
+- **After the upgrade, in this order:**
+  1. the compile-only round, then the full round (section 2's command, with the T7 variables: CLAUDE.md, "Build and
+     validation");
+  2. `tools/widget-sim-check.sh` and `tools/widget-sim-check/timed_check.py` on the iOS 27 simulator, compared with the
+     evidence of 19 November (`docs/ui-screenshots/widget-sim-7b4ff08d/`);
+  3. a Beta build made with Xcode 27 on Roger's phone, still on iOS 26, and on an iOS 27 phone when one is available: the
+     motion test and the prototype for flicker, blank or doubled frames, and a black tile;
+  4. the release harness on the archive (it reads every font the table names).
+- **What the upgrade compiles for the first time:** the two iOS 27 code paths of section 2 below, and the Swift 6.4 warnings
+  (the four configurations must stay at 0).
+
 ## 0. 先后顺序（为什么不现在就升）
 
 1. ~~先在 Xcode 26.3 上验完、把阶段 6 合入 main~~：已完成（2026-10-09，第十轮全绿后合入 `14299a3`）。
@@ -34,7 +67,7 @@
 ## 2. 升完第一次全量跑
 
 ```bash
-cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && LONGROAD_DERIVED_DATA="/Volumes/Longroad Build/DerivedData-LongroadCloseOut" LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs" caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
 ```
 
 脚本会在推回的提交信息里写上 `macOS 26.x / Xcode 27.x`。预计会看到的：
