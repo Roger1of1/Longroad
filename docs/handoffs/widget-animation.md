@@ -1,222 +1,162 @@
-# Longroad animation implementation — handoff to Claude
+# The drawn-figure widget's animation: how it works now
 
-Updated 14 October 2026. **Scope: animation rendering and playback.** Roger has
-confirmed that the receiving agent already owns the scene meanings and health
-logic. This document teaches the animation implementation and the changes it
-must accept. It does not prescribe a new health model, thresholds, or meanings.
+Handoff for whoever works on the moving figure in the Home Screen widget. State of the work branch
+`claude/sleepy-meitner-fcf9up` at `b528e6a1` (19 November 2026, Seattle; TestFlight 1980.2). It replaces the handoff of
+14 October 2026, which taught the October sample in `examples/widget-animation-mvp/` (still there, and still the origin of the
+technique; its own README explains the sample). The October handoff, with the sample's acceptance list that
+[the feasibility research](../research/2026-10-22-widget-animation-feasibility.md) cites, is in git history: `git show
+b528e6a1:docs/handoffs/widget-animation.md`. The day-by-day story is in [progress](../progress.md), newest first: "The flicker
+on the phone: relay lanes", "Sequences", "The prototype's black box", "The motion test moves but is blurry", "The drawn widget
+did not move". The fixes made after the outside review of 19 November 2026 are in `docs/reviews/2026-11-20-fixes-*.md`; where
+they change what this page says (the seat and the knees, the lane cap, a master switch), update this page with them.
 
-## Start here
+## What it is
 
-The [companion example](../../examples/widget-animation-mvp/) is a standalone iPhone app plus WidgetKit extension, without
-health integration. It currently plays one layered 2D runner on level ground.
-Paths below are relative to the example root.
+- **Two widgets, Internal and Beta builds only** (compiled under `LONGROAD_FREE`, registered in `Widget/LongroadWidgetBundle.swift`):
+  - "Longroad — drawn figure (prototype)" (`Widget/DrawnFigure/DrawnFigureWidget.swift`, small and medium): the Hillside
+    Walker's widget with the figure drawn as one of six drawn stills of the child (D-UI-21), chosen by the entry's posture,
+    energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`). Where it may move, it shows a light picture (the sky as a
+    plain gradient, the ground line) with the moving figure at the still's place and scale, instead of the painted scene.
+  - "Longroad — motion test (MVP)" (`Widget/DrawnFigure/MotionTestWidget.swift`): sequence A on a plain sky, whatever the
+    environment and the app's data, to show that the technique works on a phone.
+- **Release carries none of it**: no drawing, table or `LRDrawn` font, and no widget kind (project.yml's
+  `EXCLUDED_SOURCE_FILE_NAMES`; `tools/check-release-harness.sh` looks for each in the Release archive; `BuildVariantGuardTests`
+  holds every use of the flag). WidgetCore, which every configuration builds, holds the pure arithmetic and the diagnostic text,
+  but no font name (the outside review's W-2 is about what of it still reaches Release).
+- **Who decided:** D-UI-21 (16 November 2026: AI-made frames allowed for the figure's animation, a prototype first), the widget
+  animation plan ([plans/2026-11-02-widget-animation-plan.md](../plans/2026-11-02-widget-animation-plan.md), approved 4 November;
+  its gate 0 skipped for the prototype at Roger's request), and Roger on 20 November 2026 (review W-3): the widget keeps
+  animating, with no fallback to the still in StandBy or Low Power Mode ("w3不要停，别管低电量").
 
-1. Read `Shared/RunnerAnimation.swift`, `RunnerLane.swift`, `RunnerGlyph.swift`,
-   `RunnerBlink.swift`, and `RunnerTiming.swift` to understand playback.
-2. Inspect `Tools/source-renderer.html` for the actual eight-part cartoon rig and
-   frame-generation source. Its current API is `window.renderFrame(index)` for
-   indices 0–29. It is a reproducible **fixed runner**, not a completed scene API.
-3. Inspect `Tools/bake_runner_fonts.py` and `Tools/font_builder.py` for image-font
-   generation. `Resources/Frames` and `Resources/Fonts` are the current output.
-4. Follow [example README](../../examples/widget-animation-mvp/README.md) for building, installing, and adding the widget.
-5. Use the extension plan below to add scene selection. The proposed inputs in
-   this document are not implemented fields in the current Swift example.
+## The technique in five lines
 
-## Responsibilities at the integration boundary
+A widget cannot run code or timers while it is on screen, but iOS redraws `Text(.timer)` by itself every second. The timer's
+text ("0:07") is set in a custom font whose `liga` rule maps the two-digit seconds value to one glyph, and the glyph is a
+picture (an OT-SVG PNG of the figure's ink on a transparent square tile) or nothing. A second timer set in a "shutter" font
+(a full square for some seconds values, nothing for the others) masks it. Timers started at dates a fraction of a second apart
+change their glyphs at different instants, so a stack of such lanes, each open only at its moments, plays a flip-book with no
+timeline reload. Everything else (which drawing, when the picture changes) is the ordinary widget timeline.
 
-| Animation work | Receiving Claude / existing app work | Work to decide together |
+## Two lane schemes
+
+| | Loops (`DrawnFigureLanes`) | Sequences (`DrawnFigureSequenceLanes`) |
 | --- | --- | --- |
-| Rig, gait, support feet, layering, frames, font/mask playback, posters, asset catalog and visual transitions | Existing health interpretation, model outputs, data availability, trigger pipeline and selected scene state | Translate existing scene outputs into supported visual parameters; agree on discrete variants versus continuous inputs; validate timing, fallbacks and combinations |
+| Plays | one second at 30 fps, repeated: `walk`, `stand`, `standYawn`, `seated`, `seatedYawn`, `knees` | L seconds at 10 fps: A `walkStopStretch` (10 s: walk, slow stop, stretch, walk) and B `tiredYawn` (6 s) |
+| Used for | the seat and the knees in the prototype; any drawing whose sequence cannot play | the walking and standing drawings (A), the two yawns (B), and the motion test (A) |
+| Lanes, timer Texts | 60 lanes (30 frames twice over two seconds), 180 Texts (picture and two shutters each) | F L lanes, one per frame: A 100 lanes, 300 Texts; B 60 lanes, 180 Texts |
+| Open | each lane exactly 1/30 s of every two seconds; exactly one lane open at any moment | each lane two frames of every L seconds; exactly two lanes open at any moment |
+| Shutter font | the blink, `LRDrawnBlink-Regular` (its square on even seconds) | a pulse, `LRDrawnPulse<L>-Regular` (its square for seconds values 0 mod L) |
+| Weakness | every frame change is one lane closing as the next opens: two timers that must change in the same instant. A late one gives a blank or a double (the loops' "sometimes" flicker) | any timer may be up to one frame (100 ms) late, each on its own, and no moment is blank or shows a pose but the one due or the one before it |
 
-Roger's list specifies the **degrees of visual variation the animation layer must
-support**. Preserve existing scene semantics while connecting them. Do not ask
-Roger to re-explain the meanings or choose algorithm thresholds because of this
-animation handoff. Clarify a genuine conflict between the renderer and the existing
-scene model with concrete code evidence and a proposed resolution.
+**Relay lanes, in a paragraph** (`7b4ff08d`, after Roger saw TestFlight 1975.2 flicker badly). Lane i is open [(i − 1)/F,
+(i + 1)/F) of every L seconds by two pulse shutters dated R + (i − 1)/F and R + (i + 1)/F − 1. Its picture timer is dated R +
+i/F, so its value turns from L − 1 to 0 (mod L) at i/F, in the middle of its window, and its font draws frame i − 1 for L − 1,
+frame i for 0, nothing for any other value. So lane i and lane i + 1 both draw the frame due at every moment, and each frame
+change is one timer changing glyph while on screen. Because two lanes draw every moment, the pictures are baked with alpha
+1 − sqrt(1 − a) (`resample(..., copies=2)`), so the two copies laid on each other give the drawn frame; a moment with one late
+timer shows one copy, slightly lighter at the edges, or two neighbouring poses on each other. A uniform delay of every timer
+changes nothing; the bound is on how far apart two timers' changes land. The sequences' frames are drawn at 12 fps and played at
+10: each played frame is the drawn one nearest its time (`sequence_source_frames`).
 
-## Required visual changes
+**Which plays** (`DrawnFigureMotion`): the environment is asked first. Reduce Motion, Always-On (`isLuminanceReduced`, where the
+system stops animating) and a family other than small or medium keep the still; every Home Screen style moves (full colour, and
+the tinted and clear ones as a one-ink figure), StandBy and Low Power Mode included (Low Power is only named on the diagnostic
+line, because the system may slow its timers). Then the bundle: the drawing's sequence if its table entry, lanes and fonts are
+all there (`Sequence.isUsable`: a sequence without a pulse, or with the old 2F lanes, is refused); else the drawing's loop; else
+the still, saying why. The line at the widget's bottom edge (`DrawnFigureDiagnostic`) says which ("▶ sequence: walk, stop, stretch
+· full colour", "■ still: Reduce Motion is on", fonts missing, no table, a placeholder instead of the app's scene), and every drawn
+entry leaves a breadcrumb in the App Group (`widget.drawnFigure.prototype` and `.motionTest`: the line, the picture, the family,
+the dates), which nothing reads yet.
 
-| Change | Animation-side implementation work |
+## Sharpness and size
+
+The bake lays 3 tile pixels on a point of the 170 pt reference figure (`SCALE` in `drawn_bake.py`; 2 before 18 November, which
+was blurry on Roger's 3x screen). A tile is drawn at most at its natural size, `edgePx / scale` points on a side, so one tile pixel
+is one device pixel on a 3x phone; only smaller where there is less room (`DrawnFigureTile.edge`), and the motion test puts its
+corner on the pixel grid (`snapped`).
+
+## Files
+
+| Where | What |
 | --- | --- |
-| Uphill, level, downhill | Accept signed slope. Place each supporting foot on the road, solve knee placement, adapt shoe pitch, body lean, stride and ground contact. Rotating the entire figure is insufficient. |
-| Background / sky | Select a background variant or composed backdrop independently of the figure. Keep it stable over each loop. Current opaque fonts contain the whole picture; changing the backdrop currently requires another prebuilt picture set. |
-| Body / age appearance | Select the appropriate approved art/rig variant or body-shape parameters. Keep common canvas, anchors and ground reference. Clothing, cane and silhouette can require additional parts and occlusion rules. The renderer receives this selection; it does not calculate an age from health data. |
-| Posture and movement | Support distinct walk, run, stand/rest and any additional postures required by the existing scene model. Each needs appropriate geometry, loop length or a still poster. Rest does not need an artificial running loop. |
-| Combined changes | A body variant must work with any supported slope, posture and background. Changing one input must not overwrite the others. Examples such as an older-looking figure walking downhill are visual contract tests. |
+| `Sources/WidgetCore/DrawnFigureLoops.swift` | The table's model (`DrawnFigureLoops`, `Sequence`), the drawings' loop and sequence names, `DrawnFigureMotion` (what plays), `DrawnFigureLanes` and `DrawnFigureSequenceLanes` (the lanes' dates), `DrawnFigureTile`. Pure, no SwiftUI |
+| `Sources/WidgetCore/DrawnFigurePrototype.swift`, `DrawnFigureDiagnostic.swift` | The six drawings and their choice from the scene; the diagnostic line's text |
+| `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes: the loop view and the sequence view, timer Texts masked by their shutters |
+| `Widget/DrawnFigure/DrawnFigureWidget.swift` | The prototype widget, its light picture (`DrawnFigureLightScene`), the breadcrumb, the drawings' loader, the font-registration check |
+| `Widget/DrawnFigure/MotionTestWidget.swift` | The motion test widget |
+| `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 343 fonts, 13.37 MB (six loops of 30, the blink, A's 100, B's 60, two pulses). Written by the bake, never by hand |
+| `Widget/DrawnFigure/Info-Prototype.plist`, `App/Info-Prototype.plist` | Widget and app Info.plists of Internal and Beta, with every font in `UIAppFonts` (the app bundles them too since 18 November, so whichever process draws the timer finds them). Written by the bake |
+| `Widget/DrawnFigure/drawn-figure.json`, `drawn-*.png`, `PROVENANCE.md` | The six stills and where each came from (four AI-made, the walking one the illustrator's own painting) |
+| `SceneRendering`'s `SceneDrawnFigure`, `SceneDrawnMotionView`, `SceneDrawnLightView` | Where the still or the moving tile sits in the picture; the one-ink figure; the light picture |
+| `tools/widget-bake/drawn_bake.py`, `lanes.py`, `bake.sh`, `tests/test_widget_bake.py` | The bake, its checks, the lane simulations, the tests |
+| `tools/widget-bake/drawn-frames/`, `drawn-sequences/` | The drawn frames the bake reads: `loops.json` and one folder per loop; `sequences.json`, `walkStopStretch/`, `tiredYawn/`. Their notes (`NOTES.md`, `NOTES-loops2.md`) say how each was made |
+| `tools/widget-bake/generation/` | The scripts that generated the frames on Replicate (Veo 3.1), committed for provenance; no token |
+| `tools/widget-sim-check.sh`, `tools/widget-sim-check/` | The simulator check (below) |
 
-The current native catalog contains **one body, one level-road background and one
-run loop**. The existing browser studies show other visual controls but do not
-prove those combinations work in WidgetKit. Additional art and motion work is
-required for the full catalog.
+## Bake
 
-### Proposed input contract, to align with the existing scene model
-
-```json
-{
-  "sceneRevision": "example-001",
-  "assetVersion": "rig-v1",
-  "bodyVariantId": "body-02",
-  "slopeDegrees": -8,
-  "backgroundVariantId": "sky-01",
-  "postureId": "walk",
-  "motionStyleId": "motion-02"
-}
-```
-
-These are illustrative rendering inputs, not health mappings, calibrated values,
-or a shipped JSON schema. Use the project's existing types where suitable. The
-animation adapter should resolve them to a supported scene key, font prefix,
-poster and timing configuration. Reject or fall back on unknown assets; do not
-silently turn missing inputs into a different body or posture. Confirm supported
-angle ranges and combinations against actual art and foot-contact tests.
-
-## How the current playback works
-
-```text
-Layered 2D rig → 30 opaque PNG frames → 30 picture fonts + one blink font
-    → 60 phase-shifted timer-text lanes → two gated groups → WidgetKit display
-```
-
-The system updates `Text(date, style: .timer)`. A custom OpenType SVG font turns
-its final seconds-pair ligature into a picture. Each of our 30 picture fonts
-contains one picture glyph, selected for every seconds pair. A second font draws
-a solid square on even seconds and an empty glyph on odd seconds: the shutter.
-
-Sixty image lanes span two seconds. Neighboring lanes and their shutters differ
-by 1/30 second. Lanes 0–29 and 30–59 form two groups; the second group's extra
-one-second gate clears its tail at the wrap. Font index `lane % 30` reuses the
-one-second picture loop. The first frame is always available underneath.
-
-The critical timer glyph layout in `RunnerGlyph` is:
-
-```swift
-Text(date, style: .timer)
-    .font(.custom(fontName, fixedSize: edge))
-    .multilineTextAlignment(.trailing)
-    .frame(width: edge * 9, height: edge, alignment: .trailing)
-    .offset(x: -edge * 4)
-    .frame(width: edge, height: edge)
-    .clipped()
-```
-
-Keep the explicit frame alignment; without it the picture was clipped outside
-the visible area in the simulator. Keep every image and mask on the same
-reference date. `RunnerTiming` aligns that date to a minute with a 60-second lead.
-Do not recreate separate current dates independently for each mask.
-
-The current two-second layout assumes **30 FPS and a one-second repeated loop**.
-Do not lengthen it by changing only a constant: longer arbitrary clips need a
-different glyph-selection/frame-bank plan. The source method supports such
-banks, but this optimized example intentionally stores only one picture per font.
-
-## Reproduce and modify the artwork
-
-`Tools/source-renderer.html` is self-contained, including the atlas used by the
-fixed runner. Open it in a browser to inspect the source pose. To export with
-Node.js, install Playwright in `Tools`, install its Chromium, then run:
+On Linux or a Mac, about 30 seconds for the loops (Python with the pinned build-time tools, in a scratch virtual environment; never
+an app dependency):
 
 ```sh
-cd Tools
-npm install --no-save playwright
-npx playwright install chromium
-node export_frames.mjs
-cd ..
-python3 -m pip install Pillow fonttools
-python3 Tools/bake_runner_fonts.py
-python3 Tools/configure_resources.py
-xcodegen generate
+tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences --install
 ```
 
-The exporter writes the existing `Resources/Frames/runner-00.png` through
-`runner-29.png`; back up edits before replacing them. The rig's `legPoints`,
-`rig`, `segment`, and `background` functions are the rendering modification
-points. Body variants need compatible art/anchors or a variant-specific rig.
-Preserve deterministic sampling and loop boundaries when adding motion.
+It bakes the frames into fonts and the table, runs the checks (loop seams, tile bounds in small and medium, transparency against
+light and dark skies with two copies laid, the fonts re-opened, the lanes simulated on the baked fonts at 1 ms steps, bytes and
+decoded memory against the budget), bakes everything a second time and compares every font byte for byte, runs the bake's tests,
+and with `--install` writes the fonts, the table and both Info-Prototype.plists. A first bake with a new plan must be installed
+before `bake.sh` runs the tests, which read the installed table (`drawn_bake.py install <run>`). `--drawn standin` bakes a
+stand-in from the walking still to try the pipeline; it is labelled as one, and the release harness refuses it in Internal and
+Beta.
 
-After font changes, rebuild and reinstall. Fonts must be present in the extension
-bundle and listed in its `UIAppFonts`; declaring names without copying resources
-produces missing pictures. Both targets currently include the fonts.
+**To change what the figure does:** new frames into `drawn-frames/` or `drawn-sequences/` (and their JSON), rebake, install,
+commit the fonts with the frames. A new sequence also needs its name in `DrawnFigureSequenceName`, the drawings that play it
+(`DrawnFigureDrawing.sequence`), and the release harness and `BuildVariantGuardTests` counts.
 
-## Add selectable animations: concrete changes required
+## Checks
 
-The example does **not** yet expose `setSlope`, `setBody`, `setPosture`, or
-`setBackground` on the native renderer. These are the implementation steps:
+- **Linux, every change:** the bake's own run above (47 tests: 41 run, 6 skipped); `tools/linux-check/run.sh --filter
+  "WidgetCoreTests|VitalsCoreTests"` (WidgetCore itself does not build on Linux; on 19 November its drawn-figure tests ran in a
+  scratch package with SceneEngine and VitalsCore); `tools/linux-check/app-typecheck/run-all.sh` for the widget and app code in
+  all four configurations; `python3 -I tools/strings.py check`.
+- **Mac round** (CLAUDE.md, "Build and validation"): the widget's build with 0 warnings and the release harness, which checks
+  Release carries nothing of the prototype and Internal and Beta carry every font the table names, registered.
+- **Simulator check, on the Mac, unattended:** `tools/widget-sim-check.sh` erases and boots its own simulator ("Longroad Widget
+  Check"), builds Internal, runs `WidgetSimCheckTests` (the `Longroad Widget Check` scheme) to put both widgets on SpringBoard,
+  takes 48 screenshots 0.25 s apart and counts, per widget, the distinct pictures and the changes of action
+  (`tools/widget-sim-check/analyze.py`: CHANGES ACTION at two or more). `tools/widget-sim-check/timed_check.py` then checks that
+  the screenshots follow the sequence's phase in order. Give the script the T7's `LONGROAD_DERIVED_DATA` (CLAUDE.md). Latest
+  evidence: `docs/ui-screenshots/widget-sim-7b4ff08d/` (both widgets drew the figure in every screenshot, 41 distinct pictures and
+  3 changes of action each; 88 of 88 timed screenshots in phase).
+- **What the simulator cannot show:** it redraws every timer in step, so it cannot show the phone's flicker, its memory limits or
+  its redraw load. The phone is the only proof: TestFlight on Roger's iPhone 17 Pro, looked at by eye, with the diagnostic line
+  read off the screen.
 
-1. Add a deterministic scene/asset catalog and an adapter from existing scene
-   outputs. Preserve all independent visual inputs in the key.
-2. Add the needed rig states, poses and art; generate and inspect each approved
-   loop. Use a poster for still states and unavailable resources.
-3. Generalize the font prefix and scene selection in `RunnerAnimation` and
-   `RunnerLane`; they currently hard-code `Longroad2DRun…`. Keep a shared shutter
-   when its timing remains compatible.
-4. Generalize `bake_runner_fonts.py`, `configure_resources.py`, and `project.yml`.
-   The current scripts assume one 30-frame bank and exactly 31 fonts. Register
-   each bank with unique family/PostScript names and include every resource.
-5. Have the existing app persist the selected scene in its shared snapshot and
-   request a widget timeline reload when the selection changes. The extension
-   reads that selection and builds the appropriate playback tree.
-6. Replace the demo provider's fixed `.never` assumption with the app's existing
-   state/expiry/timeline policy. Scene changes and frame playback have separate
-   timing: no per-frame health query or model execution is needed.
-7. Verify actual Home Screen playback after changing scene, not just the app
-   preview. Document asset fallback and transitions; do not claim seamless
-   cross-state blending until it has been tested.
+## Known limits and open items (19 November 2026)
 
-Reuse the receiving agent's existing state/trigger pipeline. Existing integration
-points observed at Longroad commit `6e8b368fa853a0823f0fea3c063c356f809edb60` include
-`TriggerHub`, `SceneService`, `SceneComposer`, and `SceneWidgetLoader`. Confirm the
-current branch before integrating. This document does not replace those systems.
-
-## Technical limits and extension choices
-
-- **Opacity:** current pictures are opaque. Overlapping shutters can expose lower
-  layers; transparent character frames can show ghost poses. A new compositing
-  strategy needs a render test, not simply an alpha export.
-- **Catalog size:** 3 bodies × 3 slopes × 3 postures × 3 backgrounds means 81 scene
-  loops. At 30 pictures each this is 2,430 pictures. Avoid claiming the current
-  one-font-per-picture optimization scales freely to continuous parameters.
-- **Runtime images are a candidate:** the host app could composite whole-scene
-  image frames into an App Group, and the widget could reveal `Image(uiImage:)`
-  frames using a fixed bundled shutter font. Motionary describes this in its
-  research. It is **not implemented or verified in this example**, and none of
-  its restricted source is included. Validate this path independently before
-  using it to avoid prebuilding every combination.
-- **Resource cost:** the current font files total 546,780 bytes. Thirty decoded
-  420×420 RGBA pictures alone are about 20.2 MiB, excluding framework and texture
-  overhead. Measure selected-scene memory, caching and power on device.
-- **System scheduling:** iOS controls timer rendering and widget reloads. The
-  widget can select a new available scene; exact delivery latency is a separate
-  integration test. Reduce Motion currently displays a poster.
-
-## Evidence and acceptance
-
-Implemented: app and extension built; signed iPhone install/launch succeeded;
-all 30 source poses shaped/rendered through CoreText. In an iOS 26.2 simulator
-**in-app** recording, a 5.475-second window contained 164 pose changes, approximately
-29.95/s, with a longest observed hold of 53.3 ms. This does not establish physical
-Home Screen FPS, complete combinations, long-duration reliability, or power.
-
-Review `Evidence/validation.json` and `Evidence/native-app-measurement.json`.
-The local full package retains the source preview and native recording. A small
-GitHub example may omit videos while retaining measurements and the screenshot.
-
-Acceptance for the receiving agent: independent input variation; level/up/down
-support-foot contact; body/age variant silhouette and occlusion; each required
-posture; stable backdrop; clear posters; safe unknown-asset handling; correct
-clock alignment and wrap; actual Home Screen scene switching; a 60-second run
-and longer observation; lock/unlock and app return; default/tinted appearance,
-Low Power Mode and Reduce Motion. Mark any untested case explicitly.
-
-## References and reuse
-
-- [WidgetAnimation](https://github.com/brycebostwick/WidgetAnimation): MIT source
-  of the timer/font and blink-mask technique.
-- [Custom-Widgets font generator](https://github.com/SachinSAgrawal/Custom-Widgets/blob/main/Tools/make_animation_fonts.py):
-  MIT helpers used in `Tools/font_builder.py`.
-- [Motionary](https://github.com/cifyr/motionary/blob/main/docs/HOW-IT-WORKS.md):
-  research reference; no source, assets or binary reused.
-- [ClockHandRotationKit](https://github.com/octree/ClockHandRotationKit): reviewed
-  alternative; not linked or included.
-
-Both MIT notices are retained in the example's `Licenses/` directory. The example
-is isolated from the production app and does not alter health or scene semantics.
+- **Relay lanes not yet seen on a phone.** TestFlight 1980.2 carries them; until Roger has looked, the 100 ms bound is proven
+  only by `lanes.simulate_sequence` (on time and with every timer up to 100 ms late, 11 runs a sequence; it fails at 150 ms) and
+  by the simulator.
+- **The seat and the knees still play the loop scheme** at 30 fps, whose two-timer frame changes are the loops' "sometimes"
+  flicker (review W-1: bake them as two-second relay sequences at 10 fps, 20 lanes and 60 Texts).
+- **Sequence A asks for 300 timer Texts a second**, more than the 180 seen working on a phone (review W-7). If A turns black or
+  freezes, the fallback is a 6 s A (60 lanes, 180 Texts).
+- **Memory not measured on a device.** The bake's estimate for A: 6.78 MB decoded once, 9.01 MB on screen with the backdrop;
+  13.56 MB if a cache keeps both stored copies. A widget extension's limit is about 30 MB; the prototype's footprint was 17-26 MB
+  on 18 November.
+- **The fonts are bundled twice** (13.37 MB in the widget, again in the Internal and Beta app) and registered by both processes
+  (review W-6), and the widget checks every font's registration at start (W-5).
+- **It plays all the time** the widget is on screen and allowed to move, StandBy and Low Power included (Roger's decision of 20
+  November 2026); battery not yet measured (Instruments' Power Profiler: [xcode27-upgrade-and-energy.md](../release/xcode27-upgrade-and-energy.md),
+  section 3). The plan's compile-time "switch, off by default" for Release does not exist yet, because nothing of it is in
+  Release (review W-4 asks for a switch the Internal and Beta builds can flip).
+- **Only the child is drawn.** The grown-up and the older man show the child's drawings.
+- **App Review.** The technique uses `Text(.timer)` off-label; the plan's risk section covers the precedent and the fallback.
+  Nothing of it is in the build submitted for review.
+- **iOS 27.** Timer-text drawing and WidgetKit's renderer are undocumented behaviour a new system can change: re-check after the
+  Xcode 27 upgrade (the order of checks: [xcode27-upgrade-and-energy.md](../release/xcode27-upgrade-and-energy.md), first
+  section).
+- **Licence.** The lane views come from the October sample, whose technique came from the MIT-licensed project
+  WidgetAnimation (`examples/widget-animation-mvp/README.md`). Whether code, not only the idea, was carried over, and so whether
+  the app must carry the MIT notice, is open (review W-29).
