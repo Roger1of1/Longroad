@@ -135,6 +135,14 @@ fonts in the Beta widget and app); the Beta build 1.0.0 (1980.2) was archived fr
 Organizer the same day (`docs/release/builds.md`, with the rows for 1970.2 and 1975.2), with the usual iOS 26.2 SDK warning. Not
 yet seen on his phone.
 
+**Subscription and analytics plan (20 November 2026, proposal):** Roger asked how to add PostHog and RevenueCat to pay Apple less,
+with a demo of a user paying. `docs/plans/2026-11-20-subscription-analytics-plan.md` covers:
+- the yearly subscription;
+- Apple in-app purchase, plus web checkout (RevenueCat Web Billing on Stripe) from a US-only button and from ads;
+- opt-in PostHog analytics with a fixed event list.
+
+Its six decisions are Roger's. No SDK added; the demo is `docs/specs/ui-mocks/paywall-v2/`.
+
 **For an outside review (20 November 2026, Roger: "所有进度全推git，我会派另一个团队去审查"):** everything is on this branch.
 The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - the scripts that generated the drawn widget frames on Replicate, for provenance (`tools/widget-bake/generation/`, no token);
