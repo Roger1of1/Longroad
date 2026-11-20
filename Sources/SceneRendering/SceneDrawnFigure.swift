@@ -128,10 +128,15 @@ extension SceneParameters {
     }
 }
 
-/// A drawn figure's moving picture (`SceneDrawnFigure.Motion`) filling a view of `size` points, treated as its still is
-/// (`SceneDrawnFigureView`): in one ink from its alpha where `silhouette` is given, colourless with the sketch's fade (a sketch),
-/// at the figure's opacity. The light picture draws it (`SceneDrawnLightView`, since 20 November 2026), with no silhouette: its
-/// figure layer is `.widgetAccentable()`, so the tinted and clear Home Screens ink it as they ink the scene's figure.
+/// A drawn figure's moving picture (`SceneDrawnFigure.Motion`) filling a view of `size` points: in one ink from its alpha where
+/// `silhouette` is given, else as drawn. The light picture draws it (`SceneDrawnLightView`), with no silhouette: its figure layer
+/// is `.widgetAccentable()`, so the tinted and clear Home Screens ink it as they ink the scene's figure.
+///
+/// Never inside a mask, an opacity, a saturation or any other group effect (20 November 2026; Roger, TestFlight 2056.2: the
+/// motion test did not flicker, the prototype's seated loop did, "proto只有坐在地上围巾飘动但是还会闪"). The motion test draws its
+/// lanes bare; the prototype wrapped them in `.mask { … }.opacity(α)` whenever the figure was faded (`figureOpacity` < 1, a wide
+/// body-age range) or sketched, so every timer's change re-composited the whole group. The figure's opacity, a sketch's fade
+/// included, is now a veil of the backdrop drawn over it (`SceneDrawnLightView`); a sketch's figure stays in colour.
 struct SceneDrawnMotionView: View {
     let motion: SceneDrawnFigure.Motion
     let style: WatercolorFigureStyle
@@ -142,27 +147,13 @@ struct SceneDrawnMotionView: View {
     var body: some View {
         let moving = motion.content(size)
             .frame(width: size.width, height: size.height)
-        let inked = Group {
-            if let silhouette {
-                Rectangle()
-                    .fill(silhouette.color)
-                    .mask { moving }
-            } else if style.isSketch {
-                moving
-                    .saturation(0)
-            } else {
-                moving
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        if style.isSketch || style.layerOpacity < 1 {
-            inked
-                .mask {
-                    WatercolorFigure.fadeMask(sketch: style.isSketch, top: 0, ground: placement.origin.y, height: size.height)
-                }
-                .opacity(style.layerOpacity)
+        if let silhouette {
+            Rectangle()
+                .fill(silhouette.color)
+                .mask { moving }
+                .frame(width: size.width, height: size.height)
         } else {
-            inked
+            moving
         }
     }
 }

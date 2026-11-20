@@ -146,23 +146,33 @@ struct SceneDrawnFigureTests {
     }
 
     @Test(
-        "the light picture treats a sketch as the still does: its moving figure colourless (20 November 2026, the review's W-8), still the loop's mark",
+        "the light picture draws its moving figure bare, with no group effect over its timers (20 November 2026: the prototype's flicker on TestFlight 2056.2): in one ink a sketch's figure keeps its colours and the loop's mark; in full colour its fade is a veil of the backdrop over the figure's box",
         arguments: [SceneCanvas.systemSmall, .systemMedium]
     )
-    func lightPictureSketchIsColourless(canvas: SceneCanvas) throws {
+    func lightPictureDrawsTheMovingFigureBare(canvas: SceneCanvas) throws {
         let motion: SceneDrawnFigure.Motion = try #require(try Self.moving().motion)
         let size: CGSize = canvas.referenceSize
         let sketched: SceneParameters = SceneSamples.parameters(
             slope: .uphill, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]
         )
-        let figure = SceneDrawnLightView(parameters: sketched, context: .widget(canvas, layers: .figure), motion: motion)
-            .frame(width: size.width, height: size.height)
-        let renderer = ImageRenderer(content: figure)
-        renderer.scale = Self.scale
-        let image: CGImage = try #require(renderer.cgImage)
-        #expect(Self.mostlyGreen(image) == false, "\(canvas): a sketch's moving figure is drawn in colour")
-        let aspect: Double = try #require(Self.alphaAspect(of: image), "\(canvas): nothing drawn")
+        // One ink: no veil (the figure layer is tinted), no saturation: the loop drawn as it comes.
+        let inked = SceneDrawnLightView(
+            parameters: sketched, context: .widget(canvas, monochrome: true, layers: .figure), motion: motion
+        )
+        .frame(width: size.width, height: size.height)
+        let inkedRenderer = ImageRenderer(content: inked)
+        inkedRenderer.scale = Self.scale
+        let inkedImage: CGImage = try #require(inkedRenderer.cgImage)
+        #expect(Self.mostlyGreen(inkedImage) == true, "\(canvas): the moving figure is not drawn as it comes (a group effect?)")
+        let aspect: Double = try #require(Self.alphaAspect(of: inkedImage), "\(canvas): nothing drawn")
         #expect(aspect > 1.2, "\(canvas): the mark drawn is \(aspect) times as wide as high: not the loop's")
+        // Full colour: the figure layer draws the loop and, over its box, the backdrop's veil.
+        let veiled = SceneDrawnLightView(parameters: sketched, context: .widget(canvas, layers: .figure), motion: motion)
+            .frame(width: size.width, height: size.height)
+        let veiledRenderer = ImageRenderer(content: veiled)
+        veiledRenderer.scale = Self.scale
+        let veiledImage: CGImage = try #require(veiledRenderer.cgImage)
+        #expect(Self.alphaAspect(of: veiledImage) != nil, "\(canvas): a sketch's figure layer drew nothing")
     }
 
     @Test(

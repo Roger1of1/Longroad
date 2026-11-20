@@ -25,7 +25,8 @@ import WidgetKit
 /// 严重") the sequence plays at 10 frames a second on 100 relay lanes (300 timers), which stand up to any timer being a frame late;
 /// the walk loop on 20 relay lanes (60 timers) since 20 November 2026.
 ///
-/// The medium size adds two probes beside the clip: a shutter font alone (the loops' pulse of period two, a square on even
+/// The medium size adds, since 20 November 2026, a flicker probe beside the clip: the seated loop plain and faded
+/// (`MotionTestProbes`). Before that it had two probes: a shutter font alone (the loops' pulse of period two, a square on even
 /// seconds: the system finds the clips' fonts and redraws their timers once a second) and a plain timer in the system font (the
 /// system redraws timers at all). The clip needs more than both: 60 timers (the walk loop) or 300 (sequence A) redrawn at
 /// sub-second phases, through masks.
@@ -218,36 +219,41 @@ private struct MotionTestLoop: View {
     }
 }
 
-/// The medium size's probes: a shutter font alone (the loops' pulse: a square on even seconds) and a plain system-font timer, each
-/// with a word.
+/// The medium size's flicker probe (20 November 2026; Roger, TestFlight 2056.2: "就mvp做的好，proto还是会闪", the prototype's seated
+/// loop flickering while the motion test was steady): the seated loop twice, side by side, bare ("plain") and wrapped as the
+/// prototype wrapped its moving figure until this build, in a mask and an opacity ("faded"). If only "faded" flickers on the
+/// phone, the group effect was the cause (the prototype no longer applies one: `SceneDrawnMotionView`); if both do, the seated
+/// loop itself is. Replaces the shutter and system-timer probes, whose question (does the system redraw these timers) is answered.
 private struct MotionTestProbes: View {
     let reference: Date
     let edge: CGFloat
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                if let shutter = DrawnFigureArt.probeShutterFont {
-                    DrawnFigureShutterProbe(shutterFont: shutter, reference: reference, edge: edge)
+        if let clip = DrawnFigureArt.playable(.seated) {
+            let fitted = clip.size(fittingWidth: Double(edge * 2), height: Double(edge * 2))
+            let tile = CGSize(width: fitted.width, height: fitted.height)
+            HStack(alignment: .top, spacing: 8) {
+                VStack(spacing: 2) {
+                    DrawnFigureClipView(clip: clip, reference: reference, size: tile)
+                        .frame(width: tile.width, height: tile.height)
+                    Text(verbatim: "plain")
+                        .font(.caption2)
                         .foregroundStyle(Color.black)
-                } else {
-                    Rectangle()
-                        .stroke(Color.gray, lineWidth: 1)
-                        .frame(width: edge, height: edge)
                 }
-                Text(verbatim: "1 s blink")
-                    .font(.caption2)
-                    .foregroundStyle(Color.black)
+                VStack(spacing: 2) {
+                    DrawnFigureClipView(clip: clip, reference: reference, size: tile)
+                        .frame(width: tile.width, height: tile.height)
+                        .mask { Rectangle() }
+                        .opacity(0.85)
+                    Text(verbatim: "faded")
+                        .font(.caption2)
+                        .foregroundStyle(Color.black)
+                }
             }
-            HStack(spacing: 6) {
-                Text(reference, style: .timer)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(Color.black)
-                    .frame(width: 56, alignment: .leading)
-                Text(verbatim: "timer")
-                    .font(.caption2)
-                    .foregroundStyle(Color.black)
-            }
+        } else {
+            Rectangle()
+                .stroke(Color.gray, lineWidth: 1)
+                .frame(width: edge, height: edge)
         }
     }
 }

@@ -205,6 +205,27 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
+
+**What Roger saw (TestFlight 2056.2):** "就mvp做的好，proto还是会闪"; the prototype showed only the seated loop ("坐在地上围巾飘动") and
+it still flickered.
+
+**Cause found in the code:** the motion test draws its relay lanes bare. The prototype's light picture wrapped them in
+`.mask { … }.opacity(α)` whenever the figure was faded (`figureOpacity` < 1, a wide body-age range) or sketched, and in a
+sketch also in `.saturation(0)` (review W-8). A group effect over dozens of masked timers makes every timer's change
+re-composite the whole group; that is the one structural difference between the two widgets.
+
+**Fix:**
+- `SceneDrawnMotionView` draws the moving figure bare, always.
+- `SceneDrawnLightView` draws the figure's opacity, a sketch's fade included, as a veil: the backdrop drawn again over the
+  figure's box at 1 − α. That is a still view over the moving one; over the backdrop it is invisible.
+- One ink: no veil, the figure drawn whole.
+- A sketch's moving figure stays in colour, because colourless needs a group effect. Roger: the widget keeps moving.
+- The medium motion test replaces its two old probes with a flicker probe: the seated loop "plain" beside the seated loop
+  "faded" (the old wrapping). If only "faded" flickers on the phone, the cause is confirmed.
+
+**Status:** Linux type-check running; then a Mac compile check and a Beta archive for Roger's phone.
+
 From 6 November 2026. Each entry is as it was written; a later state is in "Current state" above.
 
 ## The outside review's document items (19 November 2026, evening, Seattle)

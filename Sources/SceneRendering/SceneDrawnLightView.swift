@@ -15,10 +15,10 @@ import SwiftUI
 ///   reference's scale, so a tile baked at 3x is pixel for pixel on the 170 pt reference), its corner on whole device pixels.
 ///
 /// No painted art, no weather piece, no pool of shadow, no blend or light over the figure: the loop is drawn as the motion test
-/// draws it, but treated as the still is where the still would be (`SceneDrawnMotionView`, since 20 November 2026, the outside
-/// review's W-8: until then a sketch, the picture's "not sure" for stale or missing data, faded only the ground under a
-/// full-colour moving figure): colourless and faded in a sketch, at the figure's opacity; in full colour and unsketched exactly as
-/// before. `context.layers` says which part this view draws, the backdrop (sky and ground) or the figure (the loop), so a widget
+/// draws it, bare: no mask, opacity or saturation over its timers (20 November 2026, TestFlight 2056.2: the prototype's seated loop
+/// flickered under such a group while the bare motion test did not). The figure's opacity is a veil of the backdrop over the
+/// figure's box, a sketch's fade included (in colour now: making it colourless needs a group effect; Roger, the evening of 19
+/// November 2026: the widget keeps moving). `context.layers` says which part this view draws, the backdrop (sky and ground) or the figure (the loop), so a widget
 /// lays the figure over the backdrop as a second view, `.widgetAccentable()`, as it lays the scene (`LayeredSceneView`); `.all`
 /// draws both. Only the prototype draws it (nothing else holds a `SceneDrawnFigure.Motion`), so every other picture is drawn as
 /// before.
@@ -58,12 +58,26 @@ public struct SceneDrawnLightView: View {
                         motion: motion, layout: layout, position: parameters.position, displayScale: Double(displayScale)
                     )
                     let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position).relative(to: box.origin)
-                    SceneDrawnMotionView(
-                        motion: motion, style: WatercolorFigureStyle(parameters: parameters), placement: placement, size: box.size,
-                        silhouette: nil
-                    )
-                    .frame(width: box.width, height: box.height)
-                    .offset(x: box.minX, y: box.minY)
+                    let style = WatercolorFigureStyle(parameters: parameters)
+                    SceneDrawnMotionView(motion: motion, style: style, placement: placement, size: box.size, silhouette: nil)
+                        .frame(width: box.width, height: box.height)
+                        .offset(x: box.minX, y: box.minY)
+                    // The figure's opacity (a wide body-age range) as a veil: the backdrop drawn again over the figure's box at
+                    // 1 - α, a still view over the moving one, never an opacity over the timers (20 November 2026, the
+                    // prototype's flicker). Over the backdrop the veil is the backdrop again, so only the figure fades. Full colour
+                    // only: in one ink the figure layer is tinted, and the figure is drawn whole.
+                    if style.layerOpacity < 1, !context.drawsMonochrome {
+                        SceneDrawnLightBackdrop(
+                            layout: layout, palette: palette, paper: picture.paper, dashed: parameters.sketch.contains(.dashedGround)
+                        )
+                        .mask(alignment: .topLeading) {
+                            Rectangle()
+                                .frame(width: box.width, height: box.height)
+                                .offset(x: box.minX, y: box.minY)
+                        }
+                        .opacity(1 - style.layerOpacity)
+                        .allowsHitTesting(false)
+                    }
                 }
             }
             .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
