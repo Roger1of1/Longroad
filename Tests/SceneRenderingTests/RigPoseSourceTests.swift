@@ -27,8 +27,10 @@ struct RigPoseSourceTests {
                 let parameters = request.parameters
                 #expect(walk.spineCurvature == parameters.body.spineCurvature)
                 #expect(walk.strideScale == parameters.body.strideScale)
-                #expect(walk.headPitchDegrees == parameters.spirit.headPitchDegrees)
-                #expect(walk.footLift == parameters.spirit.footLift)
+                // (The drained walk's floor since 20 November 2026, `tiredFloor` below: the steep tier's Recover vector walks with
+                // its head at -4 degrees and its feet at 0.55; every other tier's vector is above it.)
+                #expect(walk.headPitchDegrees == max(parameters.spirit.headPitchDegrees, RigPoseSource.tiredFloor.headPitchDegrees))
+                #expect(walk.footLift == max(parameters.spirit.footLift, RigPoseSource.tiredFloor.footLift))
                 #expect(walk.cadenceScale == parameters.spirit.cadenceScale)
                 #expect(walk.slopeDegrees == slope.degrees)
                 #expect(walk.gait == .c && walk.loopSeconds == nil && walk.secondary)
@@ -36,6 +38,34 @@ struct RigPoseSourceTests {
         }
         // The lab's rows are the spec's tables: the young body on a gentle Steady day is the rig's own normal walk.
         #expect(RigPoseSource.walk(for: Self.request()) == WalkParameters())
+    }
+
+    /// Roger's decision 2 of the action pruning (approved 20 November 2026; `docs/research/2026-11-14-action-pruning.md`): the
+    /// drained walk reads tired, not sad. The head no lower than -4 degrees and the feet no lower than 0.55 of their lift, on the
+    /// walk and the stand (both read `parameters(for:)`); SceneEngine's vectors are unchanged, so Recover's -8 degrees and 0.4 are
+    /// drawn at the floor and Care's -3 degrees and 0.6 as they are.
+    @Test("The drained walk keeps the floor: the head no lower than -4 degrees, the foot lift no lower than 0.55")
+    func tiredFloor() throws {
+        #expect(RigPoseSource.tiredFloor.headPitchDegrees == -4 && RigPoseSource.tiredFloor.footLift == 0.55)
+        func walk(_ spirit: Spirit, posture: Posture = .walking) -> WalkParameters {
+            let parameters = SceneParameters(
+                slopeTier: .steep, position: 0.5, projectedPosition: nil, weather: nil, body: .level, spirit: spirit, posture: posture,
+                keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: ""
+            )
+            return RigPoseSource.parameters(for: FigurePoseRequest(parameters: parameters, slopeDegrees: 18, time: nil))
+        }
+        let tiers = SceneConstants.Scene.SpiritByTier.self
+        for posture in [Posture.walking, .standing] {
+            let recover = walk(tiers.recover, posture: posture)
+            #expect(recover.headPitchDegrees == -4 && recover.footLift == 0.55, "\(posture)")
+            #expect(recover.cadenceScale == tiers.recover.cadenceScale, "\(posture): only the head and the feet")
+        }
+        let care = walk(tiers.care), steady = walk(tiers.steady)
+        #expect(care.headPitchDegrees == tiers.care.headPitchDegrees && care.footLift == tiers.care.footLift)
+        #expect(steady.headPitchDegrees == tiers.steady.headPitchDegrees && steady.footLift == tiers.steady.footLift)
+        // Below the floor and not finite: the floor, and Steady's.
+        let low = walk(Spirit(eyeBrightness: 0.4, headPitchDegrees: -15, footLift: 0, cadenceScale: 0.8))
+        #expect(low.headPitchDegrees == -4 && low.footLift == 0.55)
     }
 
     @Test("Values out of range are clamped; values that are not finite take the level body's or Steady's")

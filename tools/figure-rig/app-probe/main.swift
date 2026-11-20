@@ -29,8 +29,8 @@
 //                             (the 4 November 2026 tables and manifest with --before; with --pick, every posture of clips
 //                             picking that one clip, to look at a candidate pick over a hold), for render_figure_home.py;
 //                             CELL: --band high|steady|low|drained, --level child|middle|old|none (the body follows it as
-//                             Release picks it), --recovering, --seed N (Home opened N s later), --floor (probe-only:
-//                             decision 2's floor on the drained walk's head and feet)
+//                             Release picks it), --recovering, --seed N (Home opened N s later), --floor (decision 2's
+//                             floor, Release's own since SceneRendering 3.26.0: no change; kept for older command lines)
 //   export-cell OUT.json --posture P [--seconds S] [the same options]
 //                             the same, Home opened on one posture for S seconds (default 30)
 //   export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run]
@@ -174,8 +174,78 @@ func releasePoses() -> [String] {
             for frame in 0..<(seconds * 30) { d.add(source.pose(for: request(sceneParameters(posture: posture), time: t0 + Double(frame) / 30))) }
         }
     }
+    lines += releasePosesByAge(t0: t0)
     return lines
 }
+
+/// The cases of `releasePoses()` on the other painted bodies and days (20 November 2026, the outside review's F-6: until then every
+/// case was the reference's on a day with no level, so the grown-up's coat, the older man's stick and face, the child day's pack
+/// and every walk's stops could change with no digest moving). On a day of each level, as Release draws it (`HomeCell`: the
+/// level's body, `HomeCell.body(level:)`, and its cell of the packs): the grown-up (`middle`) and the older man (`old`), each
+/// posture's still on three slopes and two body tiers and a second of it moving, and Home opened standing for 20 s, resting for
+/// 20 s and reading for 45 s; the child day on the reference (its gait and its pack: `bounce_toes` among the picks), standing for
+/// 20 s and walking for 3 s; and a minute of the drained walk with its stops on each age's body (the young figure's `deep_breath`
+/// stops, the grown-up's `hand_on_back`, the older man's `cane_rest` pauses and his sits on the ground).
+func releasePosesByAge(t0: Double) -> [String] {
+    var lines: [String] = []
+    func record(_ name: String, figure: FigureBody, _ body: (RigPoseSource, inout PoseDigest) -> Void) {
+        var digest = PoseDigest()
+        body(RigPoseSource(packs: FigurePoseSources.packs, body: figure), &digest)
+        lines.append("\(name) \(digest.hex)")
+    }
+    for level in [FigureAgeLevel.middle, .old] {
+        let figure: FigureBody = HomeCell.body(level: level)
+        let cell = HomeCell(level: level)
+        for posture in Posture.allCases {
+            record("\(level.rawValue) still \(posture.rawValue)", figure: figure) { source, d in
+                for slope in [SlopeTier.flat, .gentle, .uphill] {
+                    for tier in [0, 2] {
+                        d.add(source.pose(for: request(cell.parameters(sceneParameters(slope: slope, bodyTier: tier, posture: posture)), time: nil)))
+                    }
+                }
+            }
+            record("\(level.rawValue) moving \(posture.rawValue)", figure: figure) { source, d in
+                for frame in 0..<30 {
+                    d.add(source.pose(for: request(cell.parameters(sceneParameters(posture: posture)), time: t0 + Double(frame) / 30)))
+                }
+            }
+        }
+        for (posture, seconds) in [(Posture.standing, 20), (.resting, 20), (.reading, 45)] {
+            record("\(level.rawValue) home \(posture.rawValue) \(seconds) s", figure: figure) { source, d in
+                for frame in 0..<(seconds * 30) {
+                    d.add(source.pose(for: request(cell.parameters(sceneParameters(posture: posture)), time: t0 + Double(frame) / 30)))
+                }
+            }
+        }
+    }
+    let child = HomeCell(level: .child)
+    record("child home standing 20 s", figure: .reference) { source, d in
+        for frame in 0..<600 {
+            d.add(source.pose(for: request(child.parameters(sceneParameters(posture: .standing)), time: t0 + Double(frame) / 30)))
+            releasePosesSeen["child home standing 20 s", default: []].formUnion(stageTops(source))
+        }
+    }
+    record("child walk 3 s", figure: .reference) { source, d in
+        for frame in 0..<90 { d.add(source.pose(for: request(child.parameters(sceneParameters()), time: t0 + Double(frame) / 30))) }
+    }
+    for level in [FigureAgeLevel?.none, .middle, .old] {
+        let figure: FigureBody = level.map { HomeCell.body(level: $0) } ?? .reference
+        let cell = HomeCell(band: .drained, level: level)
+        let name = "walk stops \(level?.rawValue ?? "young") drained 60 s"
+        record(name, figure: figure) { source, d in
+            for frame in 0..<1_800 {
+                d.add(source.pose(for: request(cell.parameters(sceneParameters()), time: t0 + Double(frame) / 30)))
+                let drawn = drawnNow(source)
+                releasePosesSeen[name, default: []].formUnion([drawn.kind] + drawn.clips)
+            }
+        }
+    }
+    return lines
+}
+
+/// What the cases of `releasePosesByAge` drew, by case: a walk's stops' kinds (`stand`, `seat`) and clips (`drawnNow`), the child
+/// day's picks (`stageTops`); `checkReleasePoses` holds each case to the stop or pick it is there to pin.
+nonisolated(unsafe) var releasePosesSeen: [String: Set<String>] = [:]
 
 // MARK: - check
 
@@ -536,6 +606,18 @@ func checkReleasePoses() {
     let got = releasePoses()
     expect(want == got, "release poses differ from \(path): \(zip(want, got).filter { $0 != $1 }.map { "\($0.1) (was \($0.0))" })")
     print("release poses: \(got.count) cases \(want == got ? "as before" : "CHANGED")")
+    // The cases that pin a walk's stops and the child day's pack must hold them (20 November 2026): a change of seeds or tables
+    // that moved them out of the minute would leave those digests pinning a plain walk.
+    let wanted: [(String, [String])] = [
+        ("child home standing 20 s", ["bounce_toes"]), ("walk stops young drained 60 s", ["stand", "deep_breath"]),
+        ("walk stops middle drained 60 s", ["stand", "hand_on_back"]), ("walk stops old drained 60 s", ["stand", "cane_rest", "seat"]),
+    ]
+    for (name, things) in wanted {
+        let seen: Set<String> = releasePosesSeen[name] ?? []
+        expect(things.allSatisfy(seen.contains), "release poses: \(name) draws \(seen.sorted()), not all of \(things)")
+    }
+    let drawn: [String] = wanted.map { "\($0.0): \((releasePosesSeen[$0.0] ?? []).sorted().joined(separator: ", "))" }
+    print("release poses drew " + drawn.joined(separator: "; "))
 }
 
 /// The drawn hip's point of the torso in figure space (PSD px), through the strip that holds it.
@@ -734,11 +816,13 @@ func checkStanding() {
 
 // MARK: - Sitting on the ground (9 November 2026)
 
-/// The book SceneRendering draws in the far hand while the figure reads (`WatercolorArt.bookHand`, `bookSize`, `bookReach`,
+/// The book SceneRendering draws in the far hand while the figure reads (`WatercolorArt.bookGrip`, `bookSize`, `bookReach`,
 /// `bookTilt` and `FigureDrawing.bookCorners`, equal to these numbers): the cover's corners (lower left, lower right, upper right,
-/// upper left) in figure space through the far hand's strip that holds the grip.
-func bookCorners(_ pose: FigurePose) -> [(x: Double, y: Double)]? {
-    let size = (w: 150.0, h: 110.0), reach = (x: 0.55, y: 0.05), tilt = -30.0
+/// upper left) in figure space through the far hand's strip that holds the grip. `scale`: the book's size over the reference's,
+/// as `WatercolorFigure` draws it on a body, the body's height over the reference's (`bookScale`, `FigureBodyFit.fit(of:).height`;
+/// `bookScale(_:)`); until 20 November 2026 (the outside review's F-20) this copy drew every body's book at the reference's size.
+func bookCorners(_ pose: FigurePose, scale: Double = 1) -> [(x: Double, y: Double)]? {
+    let size = (w: 150.0 * scale, h: 110.0 * scale), reach = (x: 0.55, y: 0.05), tilt = -30.0
     guard let hand = pose.parts.first(where: { $0.part == .handFar }), !hand.strips.isEmpty else { return nil }
     // the grip in shares of the hand's drawn box (the reference's hand is 101 x 109, the grip at 50, 55)
     let box = (w: hand.strips.map { $0.source.x + $0.source.width }.max() ?? 0, h: hand.strips.map { $0.source.y + $0.source.height }.max() ?? 0)
@@ -754,6 +838,11 @@ func bookCorners(_ pose: FigurePose) -> [(x: Double, y: Double)]? {
         let dx = corner.0 - grip.x, dy = corner.1 - grip.y
         return strip.transform.apply(x: grip.x + dx * cos(turn) - dy * sin(turn), y: grip.y + dx * sin(turn) + dy * cos(turn))
     }
+}
+
+/// The book's size on `body` over the reference's, as `WatercolorFigure` draws it (`bookScale`): 1 for the reference.
+func bookScale(_ body: FigureBody) -> Double {
+    body.isReference ? 1 : FigureBodyFit.fit(of: body).height
 }
 
 /// Resting and reading on the ground as Release plays them (the bundled manifest, the trigger tables on), on every slope tier:
@@ -1064,9 +1153,10 @@ struct HomeCell {
     var level: FigureAgeLevel?
     /// `--recovering`: the body is recovering from a workout (`SceneParameters.recovering`).
     var recovering = false
-    /// `--floor`, probe-only: Roger's pending decision 2 ("the drained walk reads tired, not sad"), previewed by clamping the
-    /// spirit's head pitch to at least `floorHeadPitch` and its foot lift to at least `floorFootLift` before the pose source sees
-    /// it (on the walk and on the stand, both of which read the spirit). Release has no floor.
+    /// `--floor`: Roger's decision 2 ("the drained walk reads tired, not sad"), previewed by clamping the spirit's head pitch to at
+    /// least `floorHeadPitch` and its foot lift to at least `floorFootLift` before the pose source sees it (on the walk and on the
+    /// stand, both of which read the spirit). Roger approved it on 20 November 2026 and Release draws the same floor since
+    /// SceneRendering 3.26.0 (`RigPoseSource.tiredFloor`), so this changes nothing now; kept for older command lines.
     var floor = false
 
     static let floorHeadPitch: Double = -4
@@ -1095,7 +1185,7 @@ struct HomeCell {
     /// The body Release draws on a day of `level` in the default family: the catalog's painting at that age, its nearest painted
     /// age, or the reference (`SceneFigureBody.resolved(family:level:)`, which builds only on the Mac, resolves the same way).
     static func body(level: FigureAgeLevel) -> FigureBody {
-        guard let age = FigureAge(rawValue: level.rawValue) else { return .reference }
+        let age = FigureAge(level: level)
         let entry = FigureBodyCatalog.bundled.resolve(family: FigureBodyCatalog.referenceFamily, age: age)
         guard entry.id != FigureBodyCatalog.referenceEntry.id else { return .reference }
         return FigureBody.bundled(entry.id) ?? .reference
@@ -3318,7 +3408,7 @@ case "export-home" where arguments.count >= 3, "export-cell" where arguments.cou
     //     seconds (default 30), Home opened on it.
     // CELL (HomeCell): --band high|steady|low|drained, --level child|middle|old|none (the body follows the level as Release
     //     picks it, unless --body), --recovering, --seed N (Home opened N seconds later: another run of the seeded picks and
-    //     stops), --floor (probe-only: decision 2's floor on the head pitch and the foot lift).
+    //     stops), --floor (decision 2's floor, Release's own since SceneRendering 3.26.0: no change).
     let what: String = arguments[0]
     var script: [(Posture, Double)] = what == "export-cell" ? [] : arguments[2].split(separator: ",").compactMap { item in
         let parts = item.split(separator: ":")
@@ -3442,6 +3532,10 @@ case "export-layout" where arguments.count >= 2:
     exit(exportLayout(arguments[1]))
 case "release-poses":
     for line in releasePoses() { print(line) }
+    // What the by-age cases drew, on stderr (the digests on stdout are the fixture's lines).
+    for (name, seen) in releasePosesSeen.sorted(by: { $0.key < $1.key }) {
+        FileHandle.standardError.write(Data("# \(name) draws \(seen.sorted().joined(separator: ", "))\n".utf8))
+    }
     exit(0)
 default:
     print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour] | export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL] [FROM-TO ...] | export-cell OUT.json --posture P [--seconds S] [OPTIONS] | measure-alive | report-transitions | check-picture | export-layout OUT.json | release-poses")

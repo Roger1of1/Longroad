@@ -142,8 +142,9 @@ public final class FigureBody: Sendable {
             character.holds = (Vec2(x: holds.tip[0], y: holds.tip[1]), holds.pose.stand.angles, holds.pose.walk.angles)
             if let plant = holds.plant {
                 let numbers = [plant.stance, plant.ahead, plant.lift, plant.stand.ahead, plant.stand.tilt] + plant.tilt
+                // (The lift must be above 0: the seated stick's arc divides by it, `RigSkeleton.plantSeated`; 20 November 2026.)
                 guard plant.with == "far" || plant.with == "near", plant.tilt.count == 2, numbers.allSatisfy(\.isFinite),
-                      plant.stance > 0, plant.stance < 1
+                      plant.stance > 0, plant.stance < 1, plant.lift > 0
                 else { throw refuse("\(file.id): holds.plant is not a step of its prop") }
                 let unit = RigSkeleton.unit
                 character.plant = RigSkeleton.Plant(
@@ -169,6 +170,8 @@ public final class FigureBody: Sendable {
             character.skirtBox = skirt.box
         }
         let skeleton = RigSkeleton(landmarks: landmarks, character: character)
+        // A held prop has a length (its tip away from the hand): the seated stick divides by it (`RigSkeleton.plantSeated`).
+        if character.holds != nil, !(skeleton.propLength > 0) { throw refuse("\(file.id): holds.tip is where the hand holds the prop") }
         id = file.id
         title = file.title ?? file.id
         age = file.age

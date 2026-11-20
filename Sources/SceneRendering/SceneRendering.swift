@@ -419,6 +419,18 @@ import SwiftUI
 /// in the picture's sky colours, the ground line, the loop at the still's place with its corner on the pixel grid; no painted
 /// art, no blend or fade over the figure), which the prototype draws instead of the watercolour picture while its loop plays.
 /// Only the prototype draws it; every other picture is drawn as before, so the version is not bumped.
+///
+/// 3.25.0 (20 November 2026, the outside review's F-3): from FigureRig, `bounce_toes` (the child day's standing pick) keys its
+/// heels' rolls on whole frames: its ten roll keys, written in seconds by `bounce_toes.feet.js` and 0.1 to 0.3 of a frame off the
+/// 1/30 s grid, are each on their nearest frame, so the heels peel and land up to 0.01 s sooner or later; every other key and
+/// clip as before. `release-poses`: `child home standing 20 s` moved; every other case as before.
+///
+/// 3.26.0 (20 November 2026; Roger approved decision 2 of the action pruning that day, the outside review's F-7: the drained walk
+/// reads tired, not sad): the figure's head is drawn no lower than -4 degrees and its feet lift no less than 0.55 of the walk's
+/// lift (`RigPoseSource.tiredFloor`, in `parameters(for:)`: the walk and every stage, the stills too). Only the drained band's
+/// Recover vector (-8 degrees, 0.4) is under it, so a drained figure walks and stands with its head at -4 degrees and its feet at
+/// 0.55; Care (-3 degrees, 0.6) and above, and SceneEngine's vectors, are unchanged. `release-poses`: the three `walk stops ...
+/// drained 60 s` cases moved; every other case as before.
 public enum SceneRendering {
-    public static let version = "3.24.0"
+    public static let version = "3.26.0"
 }

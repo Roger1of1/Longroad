@@ -55,7 +55,7 @@
 #                                                               # spirit), --level child|middle|old|none (the day's age; the body
 #                                                               # follows it as Release picks it unless --body), --recovering,
 #                                                               # --seed N (Home opened N s later: another seeded run of picks
-#                                                               # and walking stops), --floor (probe-only, decision 2: the head
+#                                                               # and walking stops), --floor (decision 2, Release's own since 3.26.0: the head
 #                                                               # pitch at least -4 degrees, the foot lift at least 0.55)
 #   tools/figure-rig/app-probe/run.sh export-cell OUT.json --posture P [--seconds S] [the options above]
 #                                                               # the same, Home opened on one posture for S s (default 30)
@@ -82,7 +82,7 @@ mkdir -p "$WORK/Sources/Probe/Resources"
 for target in VitalsCore SceneEngine FigureRig; do
     ln -sfn "$ROOT/Sources/$target" "$WORK/Sources/$target"
 done
-for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource RigPoseSource RigPoseSource+Mesh FigureActionClips \
+for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource RigPoseSource RigPoseSource+Mesh FigureAge+Level FigureActionClips \
     SceneAnimationHold FigureHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
     FigureSignposts SceneCanvas SceneComposition SceneLayers SceneRenderContext SceneGeometry SceneLayoutInsets SceneLayoutMetrics PlaceholderLayout FigurePlacement+Scene FigureBodyFit FigureGroundShadow SceneDaylight \
     SceneRenderingConstants+Daylight WatercolorSky; do
@@ -189,10 +189,13 @@ if [ "${1:-}" = check ]; then
         #                   forearm's 2 hole px in 3 poses in the last frames of the crossfade into the seat on 18 degrees (8.0 s;
         #                   the old clip's fade left 1; 8x zoom: not visible; the cause is not found, and moving the clip's end, its
         #                   fade or its keys only moved the frames): held, not cured); the rise 3 and 25.
-        #   the grown-up:   a hole of up to 520 px in the near thigh (the coat's skirt, torn where the seat folds it; it also counts
-        #                   2300 speck px, the torn piece) in every pose of the seat, the hand-over and the rise, on every tier, and 27
-        #                   doubled outline px a pose (7111 in the 266 poses of flat, the most; the walk's 8); the rest of him as the
-        #                   child's. NOT cured: the skirt's seated shape is the next piece of work.
+        #   the grown-up:   (14 November 2026, before the coat's seated hang the same evening: a hole of up to 520 px in the near
+        #                   thigh, 2300 speck px and 27 doubled outline px a pose, allowed as measured then and never re-measured.)
+        #                   Re-measured on 20 November 2026 (the outside review's F-4), the worst of the four tiers: the seat and the
+        #                   hand-over 18 hole px (the near thigh under the coat on 11 degrees; 5 on the others), 8 speck px and 7.9
+        #                   doubled px a pose (flat); the rise 8 hole px, 13 speck px (the near thigh on 18 degrees) and 31.4 doubled
+        #                   px a pose (flat). Allowed: the measure and about a quarter more (docs/reviews/2026-11-20-fixes-figure.md,
+        #                   the debt table).
         #   the older man:  the far forearm and upper arm in the first 0.4 s of the rise (hole up to 410 px for about four frames: the
         #                   far hand is still held on the knee while the back leans, the elbow folds to 40 degrees), the near forearm in
         #                   the hand-over on 18 degrees (100 px), and the near shin (45 px, constant); 85 speck px (82 on 11 degrees), 10
@@ -211,10 +214,10 @@ if [ "${1:-}" = check ]; then
             sit_check reference $slope 240 6 40 8 53.5-55.2
             sit_check reference $slope 30 2 5 8 7.4-12.3
             sit_check reference $slope 30 3 25 8 52.9-56.5
-            sit_check middle $slope 30 520 2300 27 7.4-12.3
+            sit_check middle $slope 30 22 10 10 7.4-12.3
             # (the motion lane's rise: the grown-up's skirt doubles 32 outline px a pose in it, 3499 in the flat window of 109 poses; lane
-            # 1's measure was 27 over its windows. The same not-cured skirt; held to 33.)
-            sit_check middle $slope 30 520 2300 33 52.9-56.5
+            # 1's measure was 27 over its windows; 31.4 on 20 November 2026, 3425 in 109 poses. Held to 33.)
+            sit_check middle $slope 30 10 16 33 52.9-56.5
             sit_check old $slope 30 410 85 10 7.4-12.3 52.9-56.5
         done
         for slope in gentle steep; do

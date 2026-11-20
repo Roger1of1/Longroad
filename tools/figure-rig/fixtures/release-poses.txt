@@ -66,3 +66,42 @@ walk changing body e9f2cc6cf8bc4318
 home standing 20 s 6d0f46a50f047fe2
 home resting 20 s ffddc9c02a73005d
 home reading 45 s d77a12d83371d105
+# The other bodies and days (20 November 2026, the outside review's F-6; recorded on Linux from b528e6a1, no drawing changed): the
+# grown-up (`middle`) and the older man (`old`) on a day of their level, each posture's still and a second of it moving, and Home
+# opened standing, resting and reading; the child day on the reference (its gait and pack, `bounce_toes` among the picks); and a
+# minute of the drained walk with its stops on each age's body (`releasePosesByAge`; `check` also holds each of these to the stop
+# or pick it is there to pin). Then (20 November 2026, SceneRendering 3.25.0, the review's F-3) `bounce_toes` keys its heels' rolls
+# on whole frames: `child home standing 20 s` moved; every other case as before. Then (20 November 2026, SceneRendering 3.26.0,
+# the review's F-7, Roger's decision 2) the drained walk's floor (the head no lower than -4 degrees, the feet no lower than 0.55):
+# the three `walk stops ... drained 60 s` moved; every other case as before (none of the others draws the Recover spirit).
+middle still standing 8ecec6bc6f14cc30
+middle moving standing cc903700b1a3d2cc
+middle still walking 9ce47a47748907e4
+middle moving walking 51a81d7cabb07de2
+middle still reading 0a6159141ab52bb0
+middle moving reading dd94a59348221159
+middle still running 00316d741b512fdb
+middle moving running e50657107f30d2a1
+middle still resting 818c2b68b878af89
+middle moving resting 0bcf72028b376e16
+middle home standing 20 s 91efd960d21055d8
+middle home resting 20 s a8a233adbdfbed40
+middle home reading 45 s a8791ec8a7b48f74
+old still standing 5d9a43465ea46371
+old moving standing 3122a46d08810ebb
+old still walking 1d9603e524322bf5
+old moving walking 4fc3768d411f819f
+old still reading e2ab10575fdf9e1c
+old moving reading ff305d0bec5d688c
+old still running e33f3adadbb98b46
+old moving running 1a96c0b25fe1104b
+old still resting f57ecadc40f3cf42
+old moving resting e01797b0a1585da1
+old home standing 20 s d18bbf8a84889b6b
+old home resting 20 s 4a323906a828a28f
+old home reading 45 s 78ba9eab661f31eb
+child home standing 20 s 20071cb926d65522
+child walk 3 s 397ee0599daae434
+walk stops young drained 60 s 98a191c85b54a2fc
+walk stops middle drained 60 s 32d6767246cda6d0
+walk stops old drained 60 s a71d6ac9044f9f0e
