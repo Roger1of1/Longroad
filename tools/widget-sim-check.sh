@@ -8,26 +8,39 @@
 #      UI test on it, `LongroadUITests/WidgetSimCheckTests` (the `Longroad Widget Check` scheme: Internal, with a test action):
 #      it drives SpringBoard to put "Longroad — motion test (MVP)" and "Longroad — drawn figure (prototype)", both small, on the
 #      Home Screen, logging every step with a screenshot, and reports where each widget landed;
-#   3. take 48 screenshots of the Home Screen about 0.25 s apart, 12 s (`xcrun simctl io <device> screenshot --type=bmp`; since
-#      19 November 2026 long enough for a whole 10 s sequence), and count, for each widget's rectangle, how many different
-#      pictures it showed (tools/widget-sim-check/analyze.py: a moving loop shows many, a still one) and how often the figure
+#   3. take 48 screenshots of the Home Screen one after another, at most one every 0.25 s (tools/widget-sim-check/film.py:
+#      `xcrun simctl io <device> screenshot --type=bmp`, each stopped after 20 s, the clock read before and after each in
+#      shots/times.json; about 15 s, more than a whole 10 s sequence), and count, for each widget's rectangle, how many different
+#      pictures it showed (tools/widget-sim-check/analyze.py: a moving loop shows many, a still one), how often the figure
 #      changed what it does (its ink's width or height stepping beyond the walk's own swing: walking to standing, arms up; two
-#      or more is CHANGES ACTION), and every region of the screen that changed, found without the UI test's rectangles;
+#      or more is CHANGES ACTION) and the blank screenshots (no figure, or far less ink than usual: a dropped frame), and every
+#      region of the screen that changed, found without the UI test's rectangles;
 #   4. save everything in the run's folder: the screenshots (PNG), a contact sheet per widget and per changed region, the UI
 #      test's step screenshots and log, xcodebuild's log, report.txt and report.json.
-# Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw.
+# Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw. The long
+# commands are stopped after a time limit, and on every exit the status bar's override is cleared and the screenshots are made
+# PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
 #
-# Usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S]
-#   --no-erase   keep the simulator's Home Screen as it is (by default it is erased first)
-#   --skip-test  do not build or run the UI test: only film the Home Screen as it is now (widgets already placed, e.g. by
-#                hand); without rectangles, analyze.py reports the regions that change
-#   --shots N    the number of screenshots (default 48)
-#   --interval S the seconds between screenshots (default 0.25; 0.1 before 19 November 2026)
+# The verdict (review B-24, 20 November 2026; until then the script exited 0 whatever it found): the check passes when both
+# drawn widgets were found, each MOVES and CHANGES ACTION, and neither shows a blank screenshot (B-9). It is the last line.
+#
+# Usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S] [--report-only] [--keep-bmp]
+#   --no-erase    keep the simulator's Home Screen as it is (by default it is erased first)
+#   --skip-test   do not build or run the UI test: only film the Home Screen as it is now (widgets already placed, e.g. by
+#                 hand); without rectangles, analyze.py reports the regions that change, and the verdict fails (no widget
+#                 judged): use it with --report-only
+#   --shots N     the number of screenshots (default 48)
+#   --interval S  the least seconds from one screenshot's start to the next (default 0.25; a screenshot itself takes about 0.3)
+#   --report-only exit 0 whatever the verdict (a step that fails still exits 1)
+#   --keep-bmp    keep the screenshots as BMP too (to run analyze.py on them again by hand)
 # Environment: WIDGET_SIM_OUT (the run's folder; default ~/longroad-close-out-logs/widget-sim-<date>-<time>-<commit>),
 # LONGROAD_DERIVED_DATA (as tools/mac-close-out.sh: default ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut),
-# WIDGET_SIM_DEVICE (the simulator's name; default "Longroad Widget Check").
-# Exit status: 0 when the widgets were filmed and counted (the verdict is in the last lines, whatever it is); 1 when a step
-# failed; 2 on a usage error. Requires macOS, Xcode 26 and xcodegen. Written for the bash 3.2 that macOS ships.
+# WIDGET_SIM_DEVICE (the simulator's name; default "Longroad Widget Check"), WIDGET_SIM_TEST_TIMEOUT (seconds for the build
+# and the UI test; default 3600), WIDGET_SIM_SHOT_TIMEOUT (seconds for one screenshot; default 20). The script is tested on
+# Linux with stand-ins for the Mac's tools (tools/widget-sim-check/tests/test_script.py).
+# Exit status: 0 when the check passed (with --report-only: when the widgets were filmed and counted, whatever the verdict); 3
+# when the widgets were filmed and counted and the check failed; 1 when a step failed; 2 on a usage error. Requires macOS,
+# Xcode 26 and xcodegen. Written for the bash 3.2 that macOS ships.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -36,11 +49,18 @@ ERASE=1
 RUN_TEST=1
 SHOTS=48
 INTERVAL=0.25
-USAGE="usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S]"
+REPORT_ONLY=0
+KEEP_BMP=0
+# The drawn widgets the UI test places, by the tags it reports their rectangles under (UITests/WidgetSimCheckTests.swift's
+# `widgets`; tools/widget-sim-check/tests/test_names.py keeps the two lists, and the gallery names, in step).
+WIDGETS="motion-test prototype"
+USAGE="usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S] [--report-only] [--keep-bmp]"
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-erase) ERASE=0 ;;
     --skip-test) RUN_TEST=0 ;;
+    --report-only) REPORT_ONLY=1 ;;
+    --keep-bmp) KEEP_BMP=1 ;;
     --shots | --interval)
       [ $# -ge 2 ] || { echo "${USAGE}" >&2; exit 2; }
       if [ "$1" = --shots ]; then SHOTS=$2; else INTERVAL=$2; fi
@@ -64,6 +84,11 @@ COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 OUT=${WIDGET_SIM_OUT:-${HOME}/longroad-close-out-logs/widget-sim-$(date +%Y%m%d-%H%M%S)-${COMMIT}}
 DERIVED=${LONGROAD_DERIVED_DATA:-${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut}
 DEVICE_NAME=${WIDGET_SIM_DEVICE:-Longroad Widget Check}
+TEST_TIMEOUT=${WIDGET_SIM_TEST_TIMEOUT:-3600}
+SHOT_TIMEOUT=${WIDGET_SIM_SHOT_TIMEOUT:-20}
+case "${TEST_TIMEOUT}:${SHOT_TIMEOUT}" in
+  :* | *: | *[!0-9:]*) echo "widget-sim-check: WIDGET_SIM_TEST_TIMEOUT and WIDGET_SIM_SHOT_TIMEOUT take whole seconds" >&2; exit 2 ;;
+esac
 mkdir -p "${OUT}/screens" "${OUT}/shots"
 LOG="${OUT}/run.log"
 : >"${LOG}"
@@ -74,16 +99,66 @@ say() {
   echo "widget-sim-check: $*" | tee -a "${LOG}"
 }
 
+# Runs "$@" and stops it, with everything it started, after $1 seconds (macOS has no timeout(1)): exit status 124 then, 130
+# on ^C. Review B-25: one screenshot that hung kept the run waiting for ever.
+with_timeout() {
+  python3 -I -c '
+import os, signal, subprocess, sys
+seconds, command = float(sys.argv[1]), sys.argv[2:]
+child = subprocess.Popen(command, start_new_session=True)
+try:
+    sys.exit(child.wait(timeout=seconds))
+except subprocess.TimeoutExpired:
+    shown = " ".join(command)[:160]
+    print("widget-sim-check: stopped after %g s: %s" % (seconds, shown), file=sys.stderr)
+    status = 124
+except KeyboardInterrupt:
+    status = 130
+for sig in (signal.SIGTERM, signal.SIGKILL):
+    try:
+        os.killpg(child.pid, sig)
+        child.wait(timeout=10)
+        break
+    except subprocess.TimeoutExpired:
+        continue
+    except ProcessLookupError:
+        break
+sys.exit(status)
+' "$@"
+}
+
 # The simulator's screen after a step, as screens/<nn>-<name>.png (nothing before the simulator is booted).
 keep_screen() {
   [ -n "${UDID}" ] || return 0
   SCREEN_NUMBER=$((SCREEN_NUMBER + 1))
   local file
   file="${OUT}/screens/$(printf '%02d' "${SCREEN_NUMBER}")-$1.png"
-  if xcrun simctl io "${UDID}" screenshot --type=png "${file}" >/dev/null 2>&1; then
+  if with_timeout 30 xcrun simctl io "${UDID}" screenshot --type=png "${file}" >/dev/null 2>&1; then
     say "  screen kept: ${file#"${OUT}"/}"
   fi
 }
+
+# On every exit, a failed step's included (review B-25): the status bar's override cleared, and the screenshots made PNG (sips
+# ships with macOS) and their BMPs (about 13 MB each) removed unless --keep-bmp.
+# shellcheck disable=SC2317 # run by the EXIT trap
+cleanup() {
+  local status=$? bmp
+  trap - EXIT
+  if [ -n "${UDID}" ]; then
+    with_timeout 60 xcrun simctl status_bar "${UDID}" clear >/dev/null 2>&1 || true
+  fi
+  for bmp in "${OUT}"/shots/shot-*.bmp; do
+    [ -f "${bmp}" ] || continue
+    if [ ! -f "${bmp%.bmp}.png" ] && command -v sips >/dev/null 2>&1; then
+      with_timeout 60 sips -s format png "${bmp}" --out "${bmp%.bmp}.png" >/dev/null 2>&1 || true
+    fi
+    [ "${KEEP_BMP}" = 1 ] || rm -f "${bmp}"
+  done
+  exit "${status}"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 die() {
   echo "widget-sim-check: FAILED: $*" | tee -a "${LOG}" >&2
@@ -106,7 +181,7 @@ step "1. the simulator \"${DEVICE_NAME}\""
 # The device: an existing one of that name, else a new one of the iPhone 17 Pro type (or the first iPhone type) on the newest
 # iOS runtime. Prints "<udid> <state>", or "create <device type> <runtime>" when it must be made.
 pick_device() {
-  xcrun simctl list -j devices devicetypes runtimes | python3 -I -c '
+  with_timeout 120 xcrun simctl list -j devices devicetypes runtimes | python3 -I -c '
 import json, sys
 name = sys.argv[1]
 data = json.load(sys.stdin)
@@ -131,7 +206,7 @@ case "${picked}" in
   create\ *)
     read -r _ device_type runtime <<<"${picked}"
     say "creating \"${DEVICE_NAME}\" (${device_type}, ${runtime})"
-    UDID=$(xcrun simctl create "${DEVICE_NAME}" "${device_type}" "${runtime}") || die "xcrun simctl create failed"
+    UDID=$(with_timeout 300 xcrun simctl create "${DEVICE_NAME}" "${device_type}" "${runtime}") || die "xcrun simctl create failed"
     ;;
   *)
     UDID=${picked%% *}
@@ -139,24 +214,24 @@ case "${picked}" in
 esac
 say "device ${UDID}"
 if [ "${ERASE}" = 1 ]; then
-  xcrun simctl shutdown "${UDID}" >/dev/null 2>&1 || true
-  xcrun simctl erase "${UDID}" || die "xcrun simctl erase ${UDID} failed"
+  with_timeout 300 xcrun simctl shutdown "${UDID}" >/dev/null 2>&1 || true
+  with_timeout 300 xcrun simctl erase "${UDID}" || die "xcrun simctl erase ${UDID} failed"
   say "erased (the default Home Screen)"
 fi
-xcrun simctl boot "${UDID}" >/dev/null 2>&1 || true
-xcrun simctl bootstatus "${UDID}" -b >>"${LOG}" 2>&1 || die "the simulator did not boot"
+with_timeout 300 xcrun simctl boot "${UDID}" >/dev/null 2>&1 || true
+with_timeout 600 xcrun simctl bootstatus "${UDID}" -b >>"${LOG}" 2>&1 || die "the simulator did not boot (within 10 minutes)"
 # SpringBoard in English: an erased simulator takes the Mac's language (on Roger's Mac, Chinese: "编辑", "完成"), and the UI
 # test looks for SpringBoard's English labels. Set the device's language and reboot it once when it is not English yet.
-if [ "$(xcrun simctl spawn "${UDID}" defaults read -g AppleLanguages 2>/dev/null | tr -d ' \n()"' | cut -d, -f1)" != "en" ]; then
-  xcrun simctl spawn "${UDID}" defaults write -g AppleLanguages -array en
-  xcrun simctl spawn "${UDID}" defaults write -g AppleLocale -string en_US
-  xcrun simctl shutdown "${UDID}" >/dev/null 2>&1 || true
-  xcrun simctl boot "${UDID}" >/dev/null 2>&1 || true
-  xcrun simctl bootstatus "${UDID}" -b >>"${LOG}" 2>&1 || die "the simulator did not boot again in English"
+if [ "$(with_timeout 60 xcrun simctl spawn "${UDID}" defaults read -g AppleLanguages 2>/dev/null | tr -d ' \n()"' | cut -d, -f1)" != "en" ]; then
+  with_timeout 60 xcrun simctl spawn "${UDID}" defaults write -g AppleLanguages -array en || die "could not set the simulator's language"
+  with_timeout 60 xcrun simctl spawn "${UDID}" defaults write -g AppleLocale -string en_US || die "could not set the simulator's locale"
+  with_timeout 300 xcrun simctl shutdown "${UDID}" >/dev/null 2>&1 || true
+  with_timeout 300 xcrun simctl boot "${UDID}" >/dev/null 2>&1 || true
+  with_timeout 600 xcrun simctl bootstatus "${UDID}" -b >>"${LOG}" 2>&1 || die "the simulator did not boot again in English"
   say "set the simulator's language to English (SpringBoard's labels)"
 fi
-open -a Simulator --args -CurrentDeviceUDID "${UDID}" >/dev/null 2>&1 || true
-xcrun simctl status_bar "${UDID}" override --time "9:41" --batteryState charged --batteryLevel 100 \
+with_timeout 60 open -a Simulator --args -CurrentDeviceUDID "${UDID}" >/dev/null 2>&1 || true
+with_timeout 60 xcrun simctl status_bar "${UDID}" override --time "9:41" --batteryState charged --batteryLevel 100 \
   --cellularBars 4 --wifiBars 3 >/dev/null 2>&1 || say "  (the status bar could not be pinned: its clock may count as a change)"
 sleep 5
 keep_screen booted
@@ -166,11 +241,11 @@ RECTS=""
 SCREEN_WIDTH_PT=""
 if [ "${RUN_TEST}" = 1 ]; then
   step "2. generate the project, build Internal for the simulator, run WidgetSimCheckTests (about 10 minutes)"
-  tools/generate-project.sh >>"${LOG}" 2>&1 || die "tools/generate-project.sh failed (see ${LOG})"
+  with_timeout 900 tools/generate-project.sh >>"${LOG}" 2>&1 || die "tools/generate-project.sh failed (see ${LOG})"
   RESULT="${OUT}/widget-sim.xcresult"
   rm -rf "${RESULT}"
   status=0
-  TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1 xcodebuild test -project Longroad.xcodeproj -scheme "Longroad Widget Check" \
+  with_timeout "${TEST_TIMEOUT}" env TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1 xcodebuild test -project Longroad.xcodeproj -scheme "Longroad Widget Check" \
     -destination "platform=iOS Simulator,id=${UDID}" -derivedDataPath "${DERIVED}" \
     -only-testing:LongroadUITests/WidgetSimCheckTests/testPlaceTheDrawnFigureWidgets -resultBundlePath "${RESULT}" \
     >"${OUT}/xcodebuild.log" 2>&1 || status=$?
@@ -178,7 +253,7 @@ if [ "${RUN_TEST}" = 1 ]; then
     >"${OUT}/ui-test-steps.log" || true
   if [ -d "${RESULT}" ]; then
     mkdir -p "${OUT}/ui-test"
-    xcrun xcresulttool export attachments --path "${RESULT}" --output-path "${OUT}/ui-test" >/dev/null 2>&1 || true
+    with_timeout 600 xcrun xcresulttool export attachments --path "${RESULT}" --output-path "${OUT}/ui-test" >/dev/null 2>&1 || true
     python3 -I tools/name-screenshots.py "${OUT}/ui-test" >/dev/null 2>&1 || true
     if [ ! -s "${OUT}/ui-test-steps.log" ]; then
       # The log did not echo the test's stdout: the test's own transcript (attachment widget_sim_log).
@@ -191,11 +266,23 @@ if [ "${RUN_TEST}" = 1 ]; then
   if grep -q -E 'Test (Case|case).*skipped|Skipped' "${OUT}/xcodebuild.log" && ! grep -q 'RECT ' "${OUT}/ui-test-steps.log"; then
     die "the UI test was skipped: TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK did not reach it (see ${OUT}/xcodebuild.log)"
   fi
+  if [ "${status}" = 124 ]; then
+    die "the build and the UI test took more than ${TEST_TIMEOUT} s and were stopped (WIDGET_SIM_TEST_TIMEOUT; see ${OUT}/xcodebuild.log)"
+  fi
   if [ "${status}" != 0 ]; then
     failed=$(grep -E 'FAILED |error:' "${OUT}/ui-test-steps.log" "${OUT}/xcodebuild.log" 2>/dev/null | head -5 || true)
     die "the build or the UI test failed (xcodebuild exit ${status}). First lines: ${failed:-none; see ${OUT}/xcodebuild.log}. Step screenshots: ${OUT}/ui-test"
   fi
   SCREEN_WIDTH_PT=$(awk '$2 == "SCREEN" { print $3; exit }' "${OUT}/ui-test-steps.log")
+  # A screen of another scale than the drawn frames' (review B-26: Widget/DrawnFigure/drawn-loops.json, 3x) shows them resampled,
+  # which no phone the frames are baked for does: refused.
+  SCREEN_SCALE=$(awk '$2 == "SCREEN" { print $5; exit }' "${OUT}/ui-test-steps.log")
+  BAKED_SCALE=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["sequences"]["walkStopStretch"]["scale"])' \
+    Widget/DrawnFigure/drawn-loops.json) || die "could not read the drawn frames' scale from Widget/DrawnFigure/drawn-loops.json"
+  if [ -n "${SCREEN_SCALE}" ] && ! python3 -I -c 'import sys; sys.exit(abs(float(sys.argv[1]) - float(sys.argv[2])) > 0.02)' \
+    "${SCREEN_SCALE}" "${BAKED_SCALE}"; then
+    die "the simulator's screen is ${SCREEN_SCALE}x; the drawn frames are baked for ${BAKED_SCALE}x (drawn-loops.json): use a ${BAKED_SCALE}x iPhone (WIDGET_SIM_DEVICE)"
+  fi
   RECTS=$(awk '$2 == "RECT" && $4 != "unknown" { print $3, $4, $5, $6, $7 }' "${OUT}/ui-test-steps.log")
   if [ -z "${RECTS}" ]; then
     say "  the UI test placed the widgets but found neither one's rectangle: the regions that change are reported instead"
@@ -205,29 +292,23 @@ else
 fi
 
 # ---- 3. Film the Home Screen ----------------------------------------------------------------------------------------------
-step "3. ${SHOTS} screenshots about ${INTERVAL} s apart"
+step "3. ${SHOTS} screenshots one after another, at most one every ${INTERVAL} s"
 sleep 3
 keep_screen before-filming
-started=$(python3 -I -c 'import time; print(time.time())')
-i=0
-while [ "${i}" -lt "${SHOTS}" ]; do
-  xcrun simctl io "${UDID}" screenshot --type=bmp "${OUT}/shots/shot-$(printf '%03d' "${i}").bmp" >/dev/null 2>&1 &
-  sleep "${INTERVAL}"
-  i=$((i + 1))
-done
-wait
-finished=$(python3 -I -c 'import time; print(time.time())')
-taken=$(find "${OUT}/shots" -name 'shot-*.bmp' | wc -l | tr -d ' ')
-say "  ${taken} screenshot(s) in $(python3 -I -c "print(round(${finished} - ${started}, 2))") s"
-[ "${taken}" -ge 2 ] || die "xcrun simctl io screenshot --type=bmp wrote ${taken} screenshot(s)"
+# One after another, the clock read round each (shots/times.json), each stopped after SHOT_TIMEOUT s (review B-25: launched in
+# the background, their order and spacing were unknown, and one that hung kept the run waiting for ever).
+python3 -I tools/widget-sim-check/film.py "${UDID}" "${OUT}/shots" --shots "${SHOTS}" --interval "${INTERVAL}" \
+  --timeout "${SHOT_TIMEOUT}" 2>&1 | sed 's/^/  /' | tee -a "${LOG}" \
+  || die "fewer than two screenshots (xcrun simctl io screenshot --type=bmp; see ${OUT}/shots/times.json)"
 
 # ---- 4. Count the pictures ------------------------------------------------------------------------------------------------
-step "4. how many different pictures each widget showed"
+step "4. how many different pictures each widget showed, its changes of action, its blank screenshots"
 if [ -z "${SCREEN_WIDTH_PT}" ]; then
   # Without the UI test's SCREEN line: the device type's width in points, from one screenshot's pixels and the scale 3 of every
   # iPhone the check picks (iPhone 17 Pro: 1206 px, 402 pt).
+  first_shot=$(find "${OUT}/shots" -name 'shot-*.bmp' | sort | head -1)
   width_px=$(python3 -I -c 'import struct, sys; print(abs(struct.unpack_from("<i", open(sys.argv[1], "rb").read(26), 18)[0]))' \
-    "${OUT}/shots/shot-000.bmp")
+    "${first_shot}")
   SCREEN_WIDTH_PT=$((width_px / 3))
 fi
 set --
@@ -235,20 +316,32 @@ while read -r tag x y w h; do
   [ -n "${tag:-}" ] || continue
   set -- "$@" --rect "${tag}" "${x}" "${y}" "${w}" "${h}"
 done <<<"${RECTS}"
-python3 -I tools/widget-sim-check/analyze.py "${OUT}/shots" --screen-width-pt "${SCREEN_WIDTH_PT}" ${1+"$@"} \
-  --interval "${INTERVAL}" --out "${OUT}" \
-  | tee -a "${LOG}" || die "tools/widget-sim-check/analyze.py could not read the screenshots"
+for tag in ${WIDGETS}; do
+  set -- "$@" --expect "${tag}"
+done
+set +e
+python3 -I tools/widget-sim-check/analyze.py "${OUT}/shots" --screen-width-pt "${SCREEN_WIDTH_PT}" "$@" \
+  --interval "${INTERVAL}" --out "${OUT}" | tee -a "${LOG}"
+analyzed=${PIPESTATUS[0]}
+set -e
+case "${analyzed}" in
+  0 | 3) ;;
+  *) die "tools/widget-sim-check/analyze.py could not read the screenshots (exit ${analyzed})" ;;
+esac
 
-# The screenshots as PNG (sips ships with macOS), the BMPs removed.
-if command -v sips >/dev/null 2>&1; then
-  for bmp in "${OUT}"/shots/shot-*.bmp; do
-    sips -s format png "${bmp}" --out "${bmp%.bmp}.png" >/dev/null 2>&1 && rm -f "${bmp}"
-  done
-fi
-
+# The screenshots as PNG, the BMPs removed: `cleanup`, on the way out.
 say "== done: ${OUT}/report.txt, the contact sheets ${OUT}/sheet-*.png, the screenshots ${OUT}/shots/, the UI test's steps ${OUT}/ui-test/"
 motion=$(grep -E '^widget motion-test' "${OUT}/report.txt" || echo "widget motion-test: not found by the UI test (see the regions)")
 prototype=$(grep -E '^widget prototype' "${OUT}/report.txt" || echo "widget prototype: not found by the UI test (see the regions)")
+verdict=$(grep -E '^CHECK (PASSED|FAILED)' "${OUT}/report.txt" || echo "CHECK FAILED: report.txt has no verdict")
 say "VERDICT ${motion}"
 say "VERDICT ${prototype}"
+say "${verdict}"
+if [ "${analyzed}" = 3 ]; then
+  if [ "${REPORT_ONLY}" = 1 ]; then
+    say "(--report-only: exit 0 whatever the verdict)"
+    exit 0
+  fi
+  exit 3
+fi
 exit 0
