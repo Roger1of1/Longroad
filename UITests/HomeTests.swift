@@ -188,7 +188,10 @@ final class HomeTests: XCTestCase {
                 XCTAssertEqual(list.waitForExistence(timeout: 2), expectsList, "\(one.name): the notes as a list or on the picture")
             }
             let text: [XCUIElement] = [AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app), summary]
-            let blocks: [CGRect] = text.filter(\.exists).map { $0.frame.insetBy(dx: 0, dy: 1) }
+            var blocks: [CGRect] = []
+            for element in text where element.exists {
+                blocks.append(element.frame.insetBy(dx: 0, dy: 1))
+            }
             let strip = AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app)
             for entry in ["weather", "slope", "road"] {
                 let note = AppLaunch.element(AccessibilityID.Scene.annotation(entry), in: app)
