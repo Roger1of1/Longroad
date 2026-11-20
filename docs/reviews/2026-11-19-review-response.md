@@ -213,3 +213,7 @@ the new Release needles absent. Three suite failures were fixed in `4ba343cb` an
   Follow-up: give the tour's sample week some steps, so the row shows.
 - `home-scene-largestText` in English: the notes' list falls below the screen and the veil reads weaker over the sun and figure
   than in Chinese. This is an A-1 / A-5 follow-up: put the list in view, or strengthen the veil at accessibility sizes.
+
+The Beta build 1.0.0 (2056.2) was archived from `266dacd4` (the same app code as the validated `ff36aab3`) and left open in
+the Organizer for Roger to upload. The paid generation sources are on his T7 ("Longroad 生成素材 (generation sources)/2026-11",
+159 files, every SHA-256 OK); the transfer branch `claude/source-clips-transfer` can be deleted.

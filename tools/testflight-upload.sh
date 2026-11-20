@@ -27,7 +27,8 @@
 #                                                            optionally LONGROAD_TEAM_ID=<team ID> (one KEY=value per line)
 # ASC_KEY_ID, ASC_ISSUER_ID and DEVELOPMENT_TEAM in the environment win over the file. Without a team ID the team of the first
 # "Apple Development" (else "Apple Distribution") certificate in the keychain is used.
-# Logs: ~/longroad-close-out-logs/upload-<date>-<time>-<commit>/ (LONGROAD_LOG_ROOT). Written for the bash 3.2 macOS ships.
+# Logs: "/Volumes/Longroad Build/close-out-logs" when that volume is mounted, else ~/longroad-close-out-logs, as
+#   upload-<date>-<time>-<commit>/ (LONGROAD_LOG_ROOT wins). Written for the bash 3.2 macOS ships.
 set -euo pipefail
 
 SCHEME="Longroad Beta"
@@ -68,7 +69,14 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 SHA=$(git rev-parse --short HEAD)
 BRANCH=$(git symbolic-ref --quiet --short HEAD || echo "detached")
-LOG_DIR="${LONGROAD_LOG_ROOT:-${HOME}/longroad-close-out-logs}/upload-$(date +%Y%m%d-%H%M%S)-${SHA}"
+# The logs go to Roger's T7 build-cache volume when it is mounted, as tools/mac-close-out.sh and tools/widget-sim-check.sh do
+# (20 November 2026: the Mac's own disk is nearly full); LONGROAD_LOG_ROOT wins.
+if [ -d "/Volumes/Longroad Build" ] && [ -w "/Volumes/Longroad Build" ]; then
+  DEFAULT_LOG_ROOT="/Volumes/Longroad Build/close-out-logs"
+else
+  DEFAULT_LOG_ROOT="${HOME}/longroad-close-out-logs"
+fi
+LOG_DIR="${LONGROAD_LOG_ROOT:-${DEFAULT_LOG_ROOT}}/upload-$(date +%Y%m%d-%H%M%S)-${SHA}"
 mkdir -p "${LOG_DIR}"
 
 # The non-secret IDs: the environment first, then ~/.config/longroad/asc.env (read, not sourced).
