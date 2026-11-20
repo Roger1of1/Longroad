@@ -559,6 +559,13 @@
   only if it comes for free. It skips the plan's gate 0 (the phone test) at his request, for the prototype only: the frame
   delivery, memory and power measures are still owed before any of it reaches the Hillside Walker or Release, which carries
   none of it.
+  Amended since (the code is the record, WidgetCore's `DrawnFigureMotion`; the outside review's W-28, 20 November 2026): every
+  drawing moves (18 November), the fine walk and stand and the tired yawns as multi-second sequences (19 November), on relay
+  lanes (the loops too since 20 November), in every Home Screen style, StandBy, Low Power Mode, over a sketch and over a
+  placeholder (Roger, 20 November: "w3不要停，别管低电量"); the still stays for the beta Settings' switch ("Moving widget figure
+  (beta)"), Reduce Motion, Always-On and a clip the bundle cannot play. Release compiles none of the widgets' code or words and
+  bundles none of their drawings and fonts; its package code holds their arithmetic and decisions, unreachable, and its strings
+  catalog the beta Settings rows' words (`tools/check-release-harness.sh`, section 1).
 
 ## 附：美术路线调研（2026-10-07）
 

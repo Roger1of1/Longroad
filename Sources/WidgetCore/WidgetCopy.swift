@@ -13,22 +13,8 @@ public enum WidgetCopy {
         en: "Today's slope, how far you've come, and your energy ahead.", zhHans: "今天的坡、走到了哪、接下来的精神。"
     )
 
-    /// The drawn-figure prototype's name and description in the widget gallery (D-UI-21; registered only in the Internal and Beta
-    /// builds, `DrawnFigureDrawing`). The name is the one Roger is given, written as the prototype's label rather than in title case.
-    public static let drawnPrototypeName = LocalizedCopy(en: "Longroad — drawn figure (prototype)", zhHans: "Longroad 手绘小人（原型）")
-    public static let drawnPrototypeDescription = LocalizedCopy(
-        en: "The figure as a drawing: standing, sitting or catching its breath, as your day goes.",
-        zhHans: "画出来的小人：随你的状态站着、坐着或歇口气。"
-    )
-
-    /// The motion test's name and description in the widget gallery (the night of 18 November 2026; registered only in the
-    /// Internal and Beta builds beside the prototype, `MotionTestWidget`): the drawn walk always playing on a plain sky, so a look
-    /// tells whether the Home Screen plays the loop at all.
-    public static let motionTestName = LocalizedCopy(en: "Longroad — motion test (MVP)", zhHans: "Longroad 动画测试（MVP）")
-    public static let motionTestDescription = LocalizedCopy(
-        en: "A test: the drawn figure walks without stopping, to see whether the Home Screen plays it.",
-        zhHans: "测试：手绘小人一直走，看主屏幕能不能播。"
-    )
+    // The drawn-figure prototype's and its motion test's names and descriptions live with them, in the Internal and Beta builds
+    // only (`Widget/DrawnFigure/DrawnFigureDiagnostic.swift`, `DrawnFigureCopy`; the outside review's W-2, 20 November 2026).
 
     /// 专注按钮（规格 10.5、10.6：组件上唯一的按钮）。
     public static let startFocus = LocalizedCopy(en: "Start focus", zhHans: "开始专注")
@@ -80,10 +66,6 @@ public enum WidgetCopy {
     public static let catalog: [CopyEntry] = [
         CopyEntry("widget.displayName", displayName),
         CopyEntry("widget.description", description),
-        CopyEntry("widget.drawnPrototype.name", drawnPrototypeName),
-        CopyEntry("widget.drawnPrototype.description", drawnPrototypeDescription),
-        CopyEntry("widget.motionTest.name", motionTestName),
-        CopyEntry("widget.motionTest.description", motionTestDescription),
         CopyEntry("widget.startFocus", startFocus),
         CopyEntry("widget.endFocus", endFocus),
         CopyEntry("widget.figure", figure),

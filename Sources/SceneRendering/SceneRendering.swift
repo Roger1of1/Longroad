@@ -411,7 +411,9 @@ import SwiftUI
 /// pixel), drawn instead of the still at the same placement (its origin pixel on the rig figure's origin), lit and at the figure's
 /// opacity, in full colour and unsketched only (in one ink and in a sketch the still was drawn; since the night of 18 November 2026
 /// the moving picture is drawn there too, inked and faded as the still, `SceneDrawnMotionView`); the figure's anchor stays the
-/// still's picture. Only the Internal and Beta builds' prototype widget sets one (its timer-font loop); without it nothing is
+/// still's picture. Since 20 November 2026 (the outside review's W-8 and W-9) the painted scene draws the still again (its moving
+/// path was never reached: the prototype draws the light picture wherever its figure moves), and the light picture's figure is
+/// colourless and faded in a sketch, as the still; only the prototype draws either, so the version is not bumped. Only the Internal and Beta builds' prototype widget sets one (its timer-font loop); without it nothing is
 /// drawn differently (`release-poses`: all cases as before), so the version is not bumped, as for the drawn still.
 ///
 /// 3.24.0 also (18 November 2026; Roger, TestFlight 1962.2: the prototype was a black box on his phone while its motion test, a

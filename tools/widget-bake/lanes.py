@@ -13,8 +13,9 @@ timer draws. The plans:
 - stack loop (plan B, L = 1): the MVP's stack (`Shared/RunnerAnimation.swift`): fonts as the exclusive loop's, lane 0
   unmasked underneath, lanes 30..59 under the extra gate; the top-most open lane shows.
 - relay sequence (the drawn prototype's sequences, since TestFlight 1975.2 flickered on Roger's iPhone 17 Pro, 19 November
-  2026: "MVP闪的很严重", "proto其实打哈欠也会闪"): L seconds at F frames a second (L dividing 60, at least 2; F at least 3 and
-  dividing 6000 ticks; F L lanes, at most 120). Lane i (one per frame) is open [(i - 1)/F, (i + 1)/F) of every L seconds, two
+  2026: "MVP闪的很严重", "proto其实打哈欠也会闪"; and its loops since 20 November 2026, each its drawn second twice over two
+  seconds, drawn_bake.bake_loop): L seconds at F frames a second (L dividing 60, at least 2; F at least 3 and dividing 6000
+  ticks; F L lanes, at most 100). Lane i (one per frame) is open [(i - 1)/F, (i + 1)/F) of every L seconds, two
   frames long, by two pulse shutters (a font with the em square for seconds values s = 0 mod L and nothing otherwise,
   `pulse_seconds`) counting from R + (i - 1)/F and R + (i + 1)/F - 1. Its picture timer counts from R + i/F, so its value
   turns from L - 1 to 0 (mod L) at i/F, inside the window: its font holds two pictures, frame i - 1 for s = L - 1 and frame i
@@ -29,6 +30,9 @@ timer draws. The plans:
   2 s apart, chosen by the picture timer's seconds value: a picture timer that changed late (on the phone, not on the
   simulator) could show a pose from two seconds away, and every frame change was two shutters meeting, a blank or a double
   whenever one of them was late.
+
+The drawn prototype played its loops on the exclusive lanes until 20 November 2026; the rig's banks (widget_bake.py) still do,
+so `simulate` stays for them.
 
 `simulate(bank)` reads the bank's own fonts (the GSUB ligatures and the pictures the SVG glyphs carry, matched to the frames
 by digest), plays the timers at 1 ms steps with simulate_lanes.py's arithmetic (examples/widget-animation-mvp/Tools/watercolor),
@@ -77,7 +81,10 @@ def burst_glyph_for_seconds(lane: int, last_frame: int, seconds: int) -> int:
     return min(n, len(burst_frames_of_font(lane, last_frame)) - 1)
 
 
-SEQUENCE_MAX_LANES = 120      # F L lanes, three timers each: sequence A at 10 fps is 100
+# F L lanes at most, three timers each (the review's W-7, 20 November 2026: 120 until then): sequence A's 100 lanes and 300
+# timers, the most any build has drawn on a phone (TestFlight 1980.2), so nothing longer is baked before a phone has shown that
+# WidgetKit draws it (WidgetCore's `DrawnFigureSequenceLanes.maxLanes`).
+SEQUENCE_MAX_LANES = 100
 
 
 def check_sequence_plan(fps: int, seconds: int) -> None:
@@ -129,6 +136,24 @@ def placed_picture_digest(data: bytes, x: int, y: int) -> str:
 
 
 IMAGE = re.compile(r'<image x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)" height="([0-9.]+)"')
+# The digits' glyph names (font_builder's DIGIT_NAMES), 0 to 9.
+DIGITS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+
+
+def ligatures(font) -> dict[tuple[str, str], str]:
+    """A timer font's `liga` rules (fontTools TTFont): (first glyph, second glyph) -> the ligature's glyph."""
+    found = {}
+    for subtable in (s for lookup in font["GSUB"].table.LookupList.Lookup for s in lookup.SubTable):
+        for first, ligs in subtable.ligatures.items():
+            for lig in ligs:
+                found[(first, lig.Component[0])] = lig.LigGlyph
+    return found
+
+
+def seconds_ligatures(font) -> dict[int, str]:
+    """A timer font's ligatures for the seconds pairs: value (tens and ones digits, 00 to 99) -> the ligature's glyph."""
+    return {DIGITS.index(a) * 10 + DIGITS.index(b): glyph for (a, b), glyph in ligatures(font).items()
+            if a in DIGITS and b in DIGITS}
 
 
 def read_font(path: Path) -> dict:
@@ -146,13 +171,7 @@ def read_font(path: Path) -> dict:
             x, y = (int(float(place.group(1))), int(float(place.group(2)))) if place else (0, 0)
             for gid in range(start, end + 1):
                 pictures[order[gid]] = placed_picture_digest(data, x, y)
-    digits = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
-    table = {}
-    for subtable in (s for lookup in font["GSUB"].table.LookupList.Lookup for s in lookup.SubTable):
-        for first, ligatures in subtable.ligatures.items():
-            for ligature in ligatures:
-                tens, ones = digits.index(first), digits.index(ligature.Component[0])
-                table[tens * 10 + ones] = pictures.get(ligature.LigGlyph)
+    table = {value: pictures.get(glyph) for value, glyph in seconds_ligatures(font).items()}
     if sorted(table) != list(range(60)):
         raise ValueError(f"{path.name}: the ligatures cover {len(table)} of the 60 seconds pairs")
     return {"seconds": [table[s] for s in range(60)], "postScriptName": font["name"].getDebugName(6)}
@@ -259,6 +278,19 @@ def simulate(scheme: str, fonts: list[dict], frame_digests: list[str], last_fram
 # or on time against late shutters (a lane's frame change), and every timer of every other lane late.
 LAG_PATTERNS = ("opensLate", "closesLate", "picturesLate", "shuttersLate", "alternateLanes")
 LAG_RANDOM = ("uniform", "extreme")
+# Early changes (the review's B-11, 20 November 2026): every change of every timer up to EARLY_MS early (the system rounding a
+# date, floating-point error), alone and mixed with lateness up to the bound less those EARLY_MS (a lane closing early and the
+# next opening late share the one frame the windows overlap by). A frame shown that early is the next one, for at
+# most that long: counted (`msWithNextFrame`), not a failure; a moment with no lane, or any other frame, is one.
+EARLY_MS = 5
+LAG_EARLY = ("early", "earlyOrLate")
+# What the simulation does not model (said in its result): iOS's own rounding of a timer's date, the display's refresh and
+# render passes, a timer that stops for longer than a frame (the widget off screen, the system throttling it), and the change
+# from one timeline entry to the next (the lanes' dates do not change within a day, DrawnFigureSequenceLanes.reference, so
+# every timer goes on as it was; whether WidgetKit redraws them all at once is the phone's to show).
+NOT_MODELLED = ("iOS's rounding of a timer's date", "display refresh and render passes",
+                "a timer stopped for longer than a frame (off screen, throttled)",
+                "the change from one timeline entry to the next")
 
 
 def lag_table(mode: str, role: str, lane: int, size: int, bound: int, rng) -> np.ndarray:
@@ -267,6 +299,11 @@ def lag_table(mode: str, role: str, lane: int, size: int, bound: int, rng) -> np
         return rng.integers(0, bound + 1, size)
     if mode == "extreme":
         return rng.choice(np.array([0, bound]), size)
+    early = EARLY_MS * TICK // 1000
+    if mode == "early":
+        return -rng.integers(0, early + 1, size)
+    if mode == "earlyOrLate":
+        return rng.integers(-early, bound - early + 1, size)      # a frame in all: late at most the bound less that
     late = {"opensLate": role == "opens", "closesLate": role == "closes", "picturesLate": role == "picture",
             "shuttersLate": role != "picture", "alternateLanes": lane % 2 == 0}[mode]
     return np.full(size, bound if late else 0, dtype=np.int64)
@@ -302,30 +339,40 @@ def simulate_sequence(fonts: list[dict], frame_digests: list[str], fps: int, sec
     def play(ms, mode=None, late_bound=0, rng=None):
         due = ((ms - R) * fps // TICK) % count_frames
         due_code, before_code = frame_code[due], frame_code[(due - 1) % count_frames]
+        next_code = frame_code[(due + 1) % count_frames]
         drawing = np.zeros(ms.shape, dtype=np.int64)
         any_due = np.zeros(ms.shape, dtype=bool)
         any_other = np.zeros(ms.shape, dtype=bool)
         wrong = np.zeros(ms.shape, dtype=bool)
+        ahead = np.zeros(ms.shape, dtype=bool)
         for lane in range(count_frames):
             def value(offset, role):
                 elapsed = ms - (R + offset)
                 k = elapsed // TICK
                 if mode is None:
                     return k % 60
-                late = lag_table(mode, role, lane, int(k[-1] - k[0]) + 1, late_bound, rng)[k - k[0]]
-                return (k - ((elapsed - k * TICK) < late)) % 60
+                # A positive lag: the change at k seconds comes that late; a negative one, that early.
+                lag = lag_table(mode, role, lane, int(k[-1] - k[0]) + 2, late_bound, rng)
+                into = elapsed - k * TICK
+                late = lag[k - k[0]]
+                early = lag[k - k[0] + 1]
+                return (k - ((late > 0) & (into < late)) + ((early < 0) & (into >= TICK + early))) % 60
             picture, opens, closes = sequence_dates(lane, fps)
             code = tables[lane][value(picture, "picture")]
             shows = square[value(opens, "opens")] & square[value(closes, "closes")] & (code != -2)
             drawing += shows
             any_due |= shows & (code == due_code)
             any_other |= shows & (code != due_code)
-            wrong |= shows & (code != due_code) & (code != before_code)
-        return drawing, any_due, any_other, wrong, due
+            is_next = (code == next_code) & (code != due_code) & (code != before_code)
+            ahead |= shows & is_next
+            wrong |= shows & (code != due_code) & (code != before_code) & ~is_next
+        if mode not in LAG_EARLY:
+            wrong |= ahead                     # only an early change may show the next frame
+        return drawing, any_due, any_other, wrong, due, ahead
 
     play_for = play_seconds or max(2 * seconds, 64)
     ms = R + 60 * TICK + np.arange(play_for * 1000) * (TICK // 1000)
-    drawing, any_due, any_other, _, frame_index = play(ms)
+    drawing, any_due, any_other, _, frame_index, _ = play(ms)
     off = any_other | ~any_due
     bounds = np.concatenate([[0], np.flatnonzero(np.diff(frame_index)) + 1, [len(ms)]])
     lengths = np.diff(bounds)[1:-1]
@@ -354,23 +401,39 @@ def simulate_sequence(fonts: list[dict], frame_digests: list[str], fps: int, sec
     late_ms = start + np.arange((2 * seconds + 2) * 1000) * (TICK // 1000)
 
     def late_run(mode, seed, late_bound):
-        drawing, any_due, any_other, wrong, _ = play(late_ms, mode, late_bound, np.random.default_rng(seed))
+        drawing, any_due, any_other, wrong, _, ahead = play(late_ms, mode, late_bound, np.random.default_rng(seed))
         return {"mode": mode, "seed": seed, "msWithNoLane": int((drawing == 0).sum()), "msWithWrongFrame": int(wrong.sum()),
-                "msWithTwoPictures": int((any_due & any_other).sum()), "lanesDrawing": [int(drawing.min()), int(drawing.max())]}
+                "msWithTwoPictures": int((any_due & any_other).sum()), "lanesDrawing": [int(drawing.min()), int(drawing.max())],
+                "msWithOneLane": int((drawing == 1).sum()), "msWithThreeOrMore": int((drawing >= 3).sum()),
+                "msWithNextFrame": int(ahead.sum())}
 
     runs = [late_run(mode, seed, bound) for mode in LAG_RANDOM for seed in range(seeds)]
     runs += [late_run(mode, None, bound) for mode in LAG_PATTERNS]
+    early_runs = [late_run(mode, seed, bound) for mode in LAG_EARLY for seed in range(seeds)]
     beyond = [late_run(mode, 0, bound * 3 // 2) for mode in ("extreme", "opensLate", "closesLate")]
     samples = len(late_ms)
+    # One lane drawing (a picture alone, a little lighter at the edges and in the washes: drawn_bake.resample bakes for two
+    # copies) and three (a little darker) are reported, the brightness then not guaranteed (the review's B-10); more than three
+    # lanes, or none, fails.
     result["late"] = {
         "boundMs": round(bound * 1000 / TICK, 3), "msPerRun": samples, "runs": runs,
         "msWithNoLane": sum(r["msWithNoLane"] for r in runs), "msWithWrongFrame": sum(r["msWithWrongFrame"] for r in runs),
         "twoPicturesShareMax": round(max(r["msWithTwoPictures"] for r in runs) / samples, 4),
+        "oneLaneShareMax": round(max(r["msWithOneLane"] for r in runs) / samples, 4),
+        "threeLanesShareMax": round(max(r["msWithThreeOrMore"] for r in runs) / samples, 4),
+        "lanesDrawing": [min(r["lanesDrawing"][0] for r in runs), max(r["lanesDrawing"][1] for r in runs)],
+        "early": {"earlyMs": EARLY_MS, "runs": early_runs,
+                  "msWithNoLane": sum(r["msWithNoLane"] for r in early_runs),
+                  "msWithWrongFrame": sum(r["msWithWrongFrame"] for r in early_runs),
+                  "msWithNextFrameMax": max(r["msWithNextFrame"] for r in early_runs)},
+        "notModelled": list(NOT_MODELLED),
         "beyondBound": {"boundMs": round((bound * 3 // 2) * 1000 / TICK, 3),
                         "msWithNoLaneOrWrongFrame": sum(r["msWithNoLane"] + r["msWithWrongFrame"] for r in beyond),
                         "runs": beyond},
     }
-    result["ok"] = bool(on_time_ok and result["late"]["msWithNoLane"] == 0 and result["late"]["msWithWrongFrame"] == 0)
+    late = result["late"]
+    result["ok"] = bool(on_time_ok and late["msWithNoLane"] == 0 and late["msWithWrongFrame"] == 0 and late["lanesDrawing"][1] <= 3
+                        and late["early"]["msWithNoLane"] == 0 and late["early"]["msWithWrongFrame"] == 0)
     return result
 
 
@@ -379,19 +442,11 @@ def read_pulse(path: Path) -> list[bool]:
     from fontTools.ttLib import TTFont
     font = TTFont(path)
     glyf = font["glyf"]
-    digits = list(DIGITS)
-    table = {}
-    for subtable in (s for lookup in font["GSUB"].table.LookupList.Lookup for s in lookup.SubTable):
-        for first, ligatures in subtable.ligatures.items():
-            for ligature in ligatures:
-                drawn = getattr(glyf[ligature.LigGlyph], "numberOfContours", 0) not in (0, None)
-                table[digits.index(first) * 10 + digits.index(ligature.Component[0])] = drawn
+    table = {value: getattr(glyf[glyph], "numberOfContours", 0) not in (0, None)
+             for value, glyph in seconds_ligatures(font).items()}
     if sorted(table) != list(range(60)):
         raise ValueError(f"{path.name}: the ligatures cover {len(table)} of the 60 seconds pairs")
     return [table[s] for s in range(60)]
-
-
-DIGITS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 
 
 def timer_text(elapsed: int) -> str:
@@ -404,8 +459,9 @@ def timer_text(elapsed: int) -> str:
 def check_timer_tail(path: Path, hours: int = 3, sampled_hours: int = 50) -> dict:
     """The minutes field never reaches the widget's slot (the box of the line's last glyph): every glyph of the font advances
     the same width and has no outline, every picture lies inside its glyph's advance and is one em high, no digit, colon or
-    space draws a picture, and for every timer value from 0 to `hours` hours (then every 7 s to `sampled_hours`: the lanes
-    count from the start of the hour, and a widget may stay on screen for a day without a reload) the line's last glyph after the font's
+    space draws a picture, and for every timer value from 0 to `hours` hours (then every 7 s to `sampled_hours` and every 997 s
+    to 1,000 hours: the lanes count from the start of the day, and a widget may stay on screen for days without a reload) the
+    line's last glyph after the font's
     ligatures is its seconds pair's ligature, so whatever comes before it (a minutes or hours pair the ligatures turn into a
     picture too, the colon, a lone digit) lies wholly left of the slot, which the widget clips to; and the line stays within
     the nine slots the widget lays it out in."""
@@ -434,27 +490,26 @@ def check_timer_tail(path: Path, hours: int = 3, sampled_hours: int = 50) -> dic
     drawn = sorted(pictured & {"space", "colon", ".notdef", *DIGITS})
     if drawn:
         problems.append(f"{drawn} draw a picture")
-    ligatures = {}
-    for subtable in (s for lookup in font["GSUB"].table.LookupList.Lookup for s in lookup.SubTable):
-        for first, ligs in subtable.ligatures.items():
-            for lig in ligs:
-                ligatures[(first, lig.Component[0])] = lig.LigGlyph
+    rules = ligatures(font)
     cmap = font.getBestCmap()
     wrong = longest = 0
     values = list(range(hours * 3600 + 1)) + list(range(hours * 3600 + 7, sampled_hours * 3600 + 1, 7))
+    # Sparsely on to 1,000 hours (20 November 2026, the review's W-20): an entry the widget keeps on screen (a placeholder's
+    # timeline is never reloaded) counts on from its day's start; three-digit hours still end in the seconds pair.
+    values += list(range(sampled_hours * 3600 + 997, 1000 * 3600 + 1, 997))
     for elapsed in values:
         glyphs = [cmap[ord(c)] for c in timer_text(elapsed)]
         run, i = [], 0
         while i < len(glyphs):                   # the liga lookup: left to right, a digit pair at a time
             pair = tuple(glyphs[i:i + 2])
-            if pair in ligatures:
-                run.append(ligatures[pair])
+            if pair in rules:
+                run.append(rules[pair])
                 i += 2
             else:
                 run.append(glyphs[i])
                 i += 1
         secs = elapsed % 60
-        if run[-1] != ligatures.get((DIGITS[secs // 10], DIGITS[secs % 10])):
+        if run[-1] != rules.get((DIGITS[secs // 10], DIGITS[secs % 10])):
             wrong += 1
         longest = max(longest, len(run))
     if wrong:

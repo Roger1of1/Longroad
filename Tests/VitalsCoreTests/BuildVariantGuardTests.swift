@@ -83,7 +83,8 @@ struct BuildVariantGuardTests {
     /// `HomeStyle.swift`. Since 17 November 2026 the widget's drawn-figure prototype (D-UI-21) is compiled and registered only under
     /// it too: `Widget/DrawnFigure/DrawnFigureWidget.swift` holds the whole widget, `LongroadWidgetBundle` registers it; since 18
     /// November 2026 its moving loop is `Widget/DrawnFigure/DrawnFigureLoopView.swift`, compiled under the flag too, and since that
-    /// night its motion test, `Widget/DrawnFigure/MotionTestWidget.swift`.
+    /// night its motion test, `Widget/DrawnFigure/MotionTestWidget.swift`; since 20 November 2026 their words and diagnostic line,
+    /// `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (until then in WidgetCore).
     @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure and HomeStyle, the widget only in WidgetStoreAccess and the drawn-figure prototype")
     func freeFlagReadInOnePlacePerTarget() throws {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
@@ -93,7 +94,7 @@ struct BuildVariantGuardTests {
         let expected: Set<String> = [
             "App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "App/Home/Scene/HomeStyle.swift", "Widget/WidgetStoreAccess.swift",
             "Widget/LongroadWidgetBundle.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/DrawnFigure/DrawnFigureLoopView.swift",
-            "Widget/DrawnFigure/MotionTestWidget.swift",
+            "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift",
         ]
         #expect(Set(targets) == expected, "\(targets)")
     }
@@ -186,16 +187,21 @@ struct BuildVariantGuardTests {
     /// (project.yml, `EXCLUDED_SOURCE_FILE_NAMES` on the widget target), its PROVENANCE.md out of every configuration (the widget
     /// target's `excludes`), and the release harness looks for its kind and its table in Release only and requires the table and
     /// its drawings in Internal's and Beta's widget. Its motion test (the night of 18 November 2026, `MotionTestWidget`) the same:
-    /// compiled and registered only under the flag, its kind a Release-only needle of the harness.
-    @Test("The drawn-figure prototype widget and its motion test are compiled only under LONGROAD_FREE, its drawings ship only in Internal and Beta (and must be there), its provenance in none, and the release harness looks for both widgets in Release only")
+    /// compiled and registered only under the flag, its kind a Release-only needle of the harness. Since 20 November 2026 (the
+    /// outside review's W-2 and W-4) the package sources are scanned too (`Sources/`, which every build links: the widgets' words
+    /// and diagnostic moved out of WidgetCore into `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`), and so are the widgets' words
+    /// and the kill switch (`DrawnFigureMotionSwitch` in the widget, `DrawnFigureMotionSetting` and its row in the app's
+    /// `DrawnFigure.swift`), each a Release-only needle.
+    @Test("The drawn-figure prototype widget, its motion test, their words and their kill switch are compiled only under LONGROAD_FREE (none of it in the package), its drawings ship only in Internal and Beta (and must be there), its provenance in none, and the release harness looks for them in Release only")
     func drawnFigurePrototypeIsBetaOnly() throws {
         let tokens: [String] = [
-            "DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype", "DrawnFigureLoopView", "MotionTestWidget",
+            "DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype", "DrawnFigureClipView", "MotionTestWidget",
             "MotionTestView", "motion-test", "DrawnFigureDiagnosticLine", "DrawnFigureShutterProbe", "DrawnFigureLightScene",
-            "DrawnFigureBreadcrumb", "widget.drawnFigure.",
+            "DrawnFigureCopy", "DrawnFigureDiagnostic", "DrawnFigureMotionSwitch", "DrawnFigureMotionSetting", "DrawnFigureMotionRow",
+            "LongroadDrawnFigureStill", "(prototype)", "(MVP)",
         ]
         var readers: Set<String> = []
-        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"]) {
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
             let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
             for (index, line) in code.enumerated() where !line.hasPrefix("//") && tokens.contains(where: { line.contains($0) }) {
                 readers.insert(file.path)
@@ -206,7 +212,7 @@ struct BuildVariantGuardTests {
         }
         let expectedReaders: Set<String> = [
             "Widget/DrawnFigure/DrawnFigureLoopView.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/LongroadWidgetBundle.swift",
-            "Widget/DrawnFigure/MotionTestWidget.swift",
+            "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "App/Home/DrawnFigure.swift",
         ]
         #expect(readers == expectedReaders, "\(readers.sorted())")
         let widget = try String(
@@ -230,7 +236,10 @@ struct BuildVariantGuardTests {
         let drawings: [String] = files.filter {
             !$0.hasSuffix(".swift") && $0 != "PROVENANCE.md" && $0 != "Info-Prototype.plist" && !loopFiles.contains($0)
         }
-        #expect(files.filter { $0.hasSuffix(".swift") } == ["DrawnFigureLoopView.swift", "DrawnFigureWidget.swift", "MotionTestWidget.swift"])
+        #expect(
+            files.filter { $0.hasSuffix(".swift") }
+                == ["DrawnFigureDiagnostic.swift", "DrawnFigureLoopView.swift", "DrawnFigureWidget.swift", "MotionTestWidget.swift"]
+        )
         let expected: [String] = [
             "drawn-figure.json", "drawn-knees.png", "drawn-seated-yawn.png", "drawn-seated.png", "drawn-standing-yawn.png", "drawn-standing.png",
             "drawn-walking.png",
@@ -260,7 +269,7 @@ struct BuildVariantGuardTests {
         let scriptLines: [String] = script.split(separator: "\n").map(String.init)
         let releaseOnly = try #require(scriptLines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
         let needles = try #require(scriptLines.first { $0.hasPrefix("NEEDLES=(") })
-        for needle in ["drawn-prototype", "drawn-standing", "widget.motion-test"] {
+        for needle in ["drawn-prototype", "drawn-standing", "widget.motion-test", "DrawnFigureCopy", "DrawnFigureDiagnostic", "'(prototype)'", "'(MVP)'", "LongroadDrawnFigureStill"] {
             #expect(releaseOnly.contains(needle), "\(needle)")
             #expect(!needles.contains(needle), "Beta and Internal carry the prototype on purpose: \(needle) is not a needle for every build")
         }
@@ -271,7 +280,7 @@ struct BuildVariantGuardTests {
         #expect(scriptLines.contains("  check_drawn_figure \"${config}\" \"${app}\""), "the release harness does not run the drawn-figure check")
     }
 
-    /// The file names of the drawn loops' fonts start with this (`LRDrawnWalk0-Regular.ttf`, `LRDrawnBlink-Regular.ttf`: the
+    /// The file names of the drawn clips' fonts start with this (`LRDrawnWalk0-Regular.ttf`, `LRDrawnPulse2-Regular.ttf`: the
     /// PostScript names tools/widget-bake/drawn_bake.py gives them), and project.yml leaves them out by this pattern.
     static let drawnLoopFontPrefix = "LRDrawn"
     static let drawnLoopFontPattern = "LRDrawn*.ttf"
@@ -295,15 +304,23 @@ struct BuildVariantGuardTests {
         )
         let loops = try #require(table["loops"] as? [String: [String: Any]], "drawn-loops.json has no loops")
         #expect(loops["walk"] != nil, "drawn-loops.json has no walk loop: the walking drawing would not move")
-        // WidgetCore's `DrawnFigureLoopName`, in its order (one loop per drawing since the night of 18 November 2026).
+        // WidgetCore's `DrawnFigureLoopName`, in its order (one loop per drawing since the night of 18 November 2026). Since 20
+        // November 2026 each a relay clip (the review's W-1): its drawn second twice at 10 fps, 20 lane fonts and the pulse of
+        // period two, shared by every loop.
         let loopNames: [String] = ["walk", "stand", "standYawn", "seated", "seatedYawn", "knees"]
         #expect(Set(loops.keys).isSubset(of: Set(loopNames)), "\(loops.keys.sorted())")
+        #expect(table["blinkFile"] == nil, "the exclusive lanes' shutter is gone with them")
         var named: [String] = []
+        var pulses: [String] = []
         for name in loopNames {
             guard let loop = loops[name] else { continue }
             let fonts = try #require(loop["files"] as? [String], "\(name)")
-            #expect(fonts.count == 30, "\(name): \(fonts.count) fonts")
+            #expect(fonts.count == 20, "\(name): \(fonts.count) fonts")
+            let pulse = try #require(loop["pulseFile"] as? String, "\(name) has no pulse shutter")
+            #expect(pulse == "\(Self.drawnLoopFontPrefix)Pulse2-Regular.ttf", "\(name): \(pulse)")
+            #expect(loop["standIn"] == nil, "\(name) is a stand-in")
             named += fonts
+            if !pulses.contains(pulse) { pulses.append(pulse) }
         }
         // The sequences (19 November 2026; WidgetCore's `DrawnFigureSequenceName`): one relay lane and font a frame (F L), a pulse
         // shutter of the sequence's period (one font per period, however many sequences share it), sequence A required (the
@@ -312,7 +329,6 @@ struct BuildVariantGuardTests {
         let sequenceNames: [String] = ["walkStopStretch", "tiredYawn"]
         #expect(sequences["walkStopStretch"] != nil, "drawn-loops.json has no walkStopStretch sequence: the motion test would play the walk loop")
         #expect(Set(sequences.keys).isSubset(of: Set(sequenceNames)), "\(sequences.keys.sorted())")
-        var pulses: [String] = []
         for name in sequenceNames {
             guard let sequence = sequences[name] else { continue }
             let fonts = try #require(sequence["files"] as? [String], "\(name)")
@@ -326,7 +342,6 @@ struct BuildVariantGuardTests {
             if !pulses.contains(pulse) { pulses.append(pulse) }
         }
         named += pulses
-        named.append(try #require(table["blinkFile"] as? String, "drawn-loops.json names no shutter"))
         #expect(named.allSatisfy { $0.hasPrefix(Self.drawnLoopFontPrefix) && $0.hasSuffix("-Regular.ttf") }, "\(named)")
         #expect(Set(named).count == named.count, "a font named twice: \(named)")
         let inFolder: [String] = files.filter { $0.hasPrefix(Self.drawnLoopFontPrefix) }
@@ -426,7 +441,9 @@ struct BuildVariantGuardTests {
         let scriptLines: [String] = script.split(separator: "\n").map(String.init)
         let releaseOnly = try #require(scriptLines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
         let needles = try #require(scriptLines.first { $0.hasPrefix("NEEDLES=(") })
-        #expect(releaseOnly.contains(" \(Self.drawnLoopFontPrefix))"), "\(releaseOnly)")
+        // One of the needles (the line's words between "RELEASE_ONLY_NEEDLES=(" and its closing parenthesis).
+        let releaseNeedles: [Substring] = releaseOnly.dropFirst("RELEASE_ONLY_NEEDLES=(".count).dropLast().split(separator: " ")
+        #expect(releaseOnly.hasSuffix(")") && releaseNeedles.contains(Substring(Self.drawnLoopFontPrefix)), "\(releaseOnly)")
         #expect(!needles.contains(Self.drawnLoopFontPrefix), "Beta and Internal carry the loops on purpose")
         #expect(scriptLines.contains("DRAWN_LOOPS_TABLE=drawn-loops.json"))
         #expect(scriptLines.contains("DRAWN_LOOPS_FONTS='\(Self.drawnLoopFontPrefix)*'"))

@@ -1,21 +1,23 @@
 {
  "format": "longroad-drawn-loops",
- "version": 1,
- "fps": 30,
- "lanes": 60,
- "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops (Widget/DrawnFigure/DrawnFigureLoopView.swift): each loop's 30 fonts hold one transparent square tile each, originPx its pixel at figure space's origin, placed as the drawn stills are. Each sequence plays over seconds at fps on fps x seconds lanes, one font each (the lane's frame and the one before it, on a widthPx x heightPx tile, baked for copies laid on each other), shuttered by pulseFont (lanes.py, relay sequence).",
- "blinkFont": "LRDrawnBlink-Regular",
- "blinkFile": "LRDrawnBlink-Regular.ttf",
+ "version": 2,
+ "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops and sequences (Widget/DrawnFigure/DrawnFigureLoopView.swift). Each plays over seconds at fps on fps x seconds relay lanes, one font each (the lane's frame and the one before it, on a widthPx x heightPx tile, baked for copies laid on each other), shuttered by pulseFont (lanes.py, relay sequence); originPx is the tile's pixel at figure space's origin, placed as the drawn stills are. A loop is its drawn second twice.",
  "loops": {
   "walk": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "copies": 2,
    "scale": 3,
-   "edgePx": 198,
+   "widthPx": 116,
+   "heightPx": 198,
    "pxPerUnit": 0.157192,
    "originPx": [
-    93.5965,
+    52.5965,
     193.97
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnWalk0-Regular",
     "LRDrawnWalk1-Regular",
@@ -36,17 +38,7 @@
     "LRDrawnWalk16-Regular",
     "LRDrawnWalk17-Regular",
     "LRDrawnWalk18-Regular",
-    "LRDrawnWalk19-Regular",
-    "LRDrawnWalk20-Regular",
-    "LRDrawnWalk21-Regular",
-    "LRDrawnWalk22-Regular",
-    "LRDrawnWalk23-Regular",
-    "LRDrawnWalk24-Regular",
-    "LRDrawnWalk25-Regular",
-    "LRDrawnWalk26-Regular",
-    "LRDrawnWalk27-Regular",
-    "LRDrawnWalk28-Regular",
-    "LRDrawnWalk29-Regular"
+    "LRDrawnWalk19-Regular"
    ],
    "files": [
     "LRDrawnWalk0-Regular.ttf",
@@ -68,31 +60,30 @@
     "LRDrawnWalk16-Regular.ttf",
     "LRDrawnWalk17-Regular.ttf",
     "LRDrawnWalk18-Regular.ttf",
-    "LRDrawnWalk19-Regular.ttf",
-    "LRDrawnWalk20-Regular.ttf",
-    "LRDrawnWalk21-Regular.ttf",
-    "LRDrawnWalk22-Regular.ttf",
-    "LRDrawnWalk23-Regular.ttf",
-    "LRDrawnWalk24-Regular.ttf",
-    "LRDrawnWalk25-Regular.ttf",
-    "LRDrawnWalk26-Regular.ttf",
-    "LRDrawnWalk27-Regular.ttf",
-    "LRDrawnWalk28-Regular.ttf",
-    "LRDrawnWalk29-Regular.ttf"
+    "LRDrawnWalk19-Regular.ttf"
    ],
-   "fontBytes": 809568,
-   "framesDigest": "f04b784d644c480a",
-   "fontsDigest": "ae81bc0016f3c26d"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 1018848,
+   "framesDigest": "2206e5a7d88586de",
+   "fontsDigest": "3337084a7828e667",
+   "inputDigest": "4050b32e2bedeee1"
   },
   "stand": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "copies": 2,
    "scale": 3,
-   "edgePx": 204,
+   "widthPx": 74,
+   "heightPx": 204,
    "pxPerUnit": 0.157192,
    "originPx": [
-    114.7718,
+    49.7718,
     199.9174
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnStand0-Regular",
     "LRDrawnStand1-Regular",
@@ -113,17 +104,7 @@
     "LRDrawnStand16-Regular",
     "LRDrawnStand17-Regular",
     "LRDrawnStand18-Regular",
-    "LRDrawnStand19-Regular",
-    "LRDrawnStand20-Regular",
-    "LRDrawnStand21-Regular",
-    "LRDrawnStand22-Regular",
-    "LRDrawnStand23-Regular",
-    "LRDrawnStand24-Regular",
-    "LRDrawnStand25-Regular",
-    "LRDrawnStand26-Regular",
-    "LRDrawnStand27-Regular",
-    "LRDrawnStand28-Regular",
-    "LRDrawnStand29-Regular"
+    "LRDrawnStand19-Regular"
    ],
    "files": [
     "LRDrawnStand0-Regular.ttf",
@@ -145,31 +126,30 @@
     "LRDrawnStand16-Regular.ttf",
     "LRDrawnStand17-Regular.ttf",
     "LRDrawnStand18-Regular.ttf",
-    "LRDrawnStand19-Regular.ttf",
-    "LRDrawnStand20-Regular.ttf",
-    "LRDrawnStand21-Regular.ttf",
-    "LRDrawnStand22-Regular.ttf",
-    "LRDrawnStand23-Regular.ttf",
-    "LRDrawnStand24-Regular.ttf",
-    "LRDrawnStand25-Regular.ttf",
-    "LRDrawnStand26-Regular.ttf",
-    "LRDrawnStand27-Regular.ttf",
-    "LRDrawnStand28-Regular.ttf",
-    "LRDrawnStand29-Regular.ttf"
+    "LRDrawnStand19-Regular.ttf"
    ],
-   "fontBytes": 779472,
-   "framesDigest": "d01ba448ac181362",
-   "fontsDigest": "89a58ddd87a09626"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 970192,
+   "framesDigest": "a7eebb0b0bceea19",
+   "fontsDigest": "b953976aa10cd91c",
+   "inputDigest": "d2b89cc76d7d21d9"
   },
   "standYawn": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "copies": 2,
    "scale": 3,
-   "edgePx": 205,
+   "widthPx": 88,
+   "heightPx": 205,
    "pxPerUnit": 0.157192,
    "originPx": [
-    104.8644,
+    46.3644,
     200.9643
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnStandYawn0-Regular",
     "LRDrawnStandYawn1-Regular",
@@ -190,17 +170,7 @@
     "LRDrawnStandYawn16-Regular",
     "LRDrawnStandYawn17-Regular",
     "LRDrawnStandYawn18-Regular",
-    "LRDrawnStandYawn19-Regular",
-    "LRDrawnStandYawn20-Regular",
-    "LRDrawnStandYawn21-Regular",
-    "LRDrawnStandYawn22-Regular",
-    "LRDrawnStandYawn23-Regular",
-    "LRDrawnStandYawn24-Regular",
-    "LRDrawnStandYawn25-Regular",
-    "LRDrawnStandYawn26-Regular",
-    "LRDrawnStandYawn27-Regular",
-    "LRDrawnStandYawn28-Regular",
-    "LRDrawnStandYawn29-Regular"
+    "LRDrawnStandYawn19-Regular"
    ],
    "files": [
     "LRDrawnStandYawn0-Regular.ttf",
@@ -222,31 +192,30 @@
     "LRDrawnStandYawn16-Regular.ttf",
     "LRDrawnStandYawn17-Regular.ttf",
     "LRDrawnStandYawn18-Regular.ttf",
-    "LRDrawnStandYawn19-Regular.ttf",
-    "LRDrawnStandYawn20-Regular.ttf",
-    "LRDrawnStandYawn21-Regular.ttf",
-    "LRDrawnStandYawn22-Regular.ttf",
-    "LRDrawnStandYawn23-Regular.ttf",
-    "LRDrawnStandYawn24-Regular.ttf",
-    "LRDrawnStandYawn25-Regular.ttf",
-    "LRDrawnStandYawn26-Regular.ttf",
-    "LRDrawnStandYawn27-Regular.ttf",
-    "LRDrawnStandYawn28-Regular.ttf",
-    "LRDrawnStandYawn29-Regular.ttf"
+    "LRDrawnStandYawn19-Regular.ttf"
    ],
-   "fontBytes": 916668,
-   "framesDigest": "dec0af1d9c4e8f8d",
-   "fontsDigest": "8ea6f8358a470aad"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 1153776,
+   "framesDigest": "b62b33906d4b0523",
+   "fontsDigest": "d912fe0a04769e11",
+   "inputDigest": "339bde6d9c16f023"
   },
   "seated": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "copies": 2,
    "scale": 3,
-   "edgePx": 164,
+   "widthPx": 164,
+   "heightPx": 164,
    "pxPerUnit": 0.157192,
    "originPx": [
     100.2965,
     146.7925
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnSeated0-Regular",
     "LRDrawnSeated1-Regular",
@@ -267,17 +236,7 @@
     "LRDrawnSeated16-Regular",
     "LRDrawnSeated17-Regular",
     "LRDrawnSeated18-Regular",
-    "LRDrawnSeated19-Regular",
-    "LRDrawnSeated20-Regular",
-    "LRDrawnSeated21-Regular",
-    "LRDrawnSeated22-Regular",
-    "LRDrawnSeated23-Regular",
-    "LRDrawnSeated24-Regular",
-    "LRDrawnSeated25-Regular",
-    "LRDrawnSeated26-Regular",
-    "LRDrawnSeated27-Regular",
-    "LRDrawnSeated28-Regular",
-    "LRDrawnSeated29-Regular"
+    "LRDrawnSeated19-Regular"
    ],
    "files": [
     "LRDrawnSeated0-Regular.ttf",
@@ -299,31 +258,30 @@
     "LRDrawnSeated16-Regular.ttf",
     "LRDrawnSeated17-Regular.ttf",
     "LRDrawnSeated18-Regular.ttf",
-    "LRDrawnSeated19-Regular.ttf",
-    "LRDrawnSeated20-Regular.ttf",
-    "LRDrawnSeated21-Regular.ttf",
-    "LRDrawnSeated22-Regular.ttf",
-    "LRDrawnSeated23-Regular.ttf",
-    "LRDrawnSeated24-Regular.ttf",
-    "LRDrawnSeated25-Regular.ttf",
-    "LRDrawnSeated26-Regular.ttf",
-    "LRDrawnSeated27-Regular.ttf",
-    "LRDrawnSeated28-Regular.ttf",
-    "LRDrawnSeated29-Regular.ttf"
+    "LRDrawnSeated19-Regular.ttf"
    ],
-   "fontBytes": 984984,
-   "framesDigest": "23fe8dab306142d1",
-   "fontsDigest": "f316cba4777d2ad7"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 1285216,
+   "framesDigest": "9d16ab1941155fb9",
+   "fontsDigest": "130e79f26feeaabb",
+   "inputDigest": "d3b8a676891c8044"
   },
   "seatedYawn": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "copies": 2,
    "scale": 3,
-   "edgePx": 162,
+   "widthPx": 162,
+   "heightPx": 162,
    "pxPerUnit": 0.157192,
    "originPx": [
     96.4834,
     146.657
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnSeatedYawn0-Regular",
     "LRDrawnSeatedYawn1-Regular",
@@ -344,17 +302,7 @@
     "LRDrawnSeatedYawn16-Regular",
     "LRDrawnSeatedYawn17-Regular",
     "LRDrawnSeatedYawn18-Regular",
-    "LRDrawnSeatedYawn19-Regular",
-    "LRDrawnSeatedYawn20-Regular",
-    "LRDrawnSeatedYawn21-Regular",
-    "LRDrawnSeatedYawn22-Regular",
-    "LRDrawnSeatedYawn23-Regular",
-    "LRDrawnSeatedYawn24-Regular",
-    "LRDrawnSeatedYawn25-Regular",
-    "LRDrawnSeatedYawn26-Regular",
-    "LRDrawnSeatedYawn27-Regular",
-    "LRDrawnSeatedYawn28-Regular",
-    "LRDrawnSeatedYawn29-Regular"
+    "LRDrawnSeatedYawn19-Regular"
    ],
    "files": [
     "LRDrawnSeatedYawn0-Regular.ttf",
@@ -376,31 +324,30 @@
     "LRDrawnSeatedYawn16-Regular.ttf",
     "LRDrawnSeatedYawn17-Regular.ttf",
     "LRDrawnSeatedYawn18-Regular.ttf",
-    "LRDrawnSeatedYawn19-Regular.ttf",
-    "LRDrawnSeatedYawn20-Regular.ttf",
-    "LRDrawnSeatedYawn21-Regular.ttf",
-    "LRDrawnSeatedYawn22-Regular.ttf",
-    "LRDrawnSeatedYawn23-Regular.ttf",
-    "LRDrawnSeatedYawn24-Regular.ttf",
-    "LRDrawnSeatedYawn25-Regular.ttf",
-    "LRDrawnSeatedYawn26-Regular.ttf",
-    "LRDrawnSeatedYawn27-Regular.ttf",
-    "LRDrawnSeatedYawn28-Regular.ttf",
-    "LRDrawnSeatedYawn29-Regular.ttf"
+    "LRDrawnSeatedYawn19-Regular.ttf"
    ],
-   "fontBytes": 1090412,
-   "framesDigest": "21105f4c8a94a36d",
-   "fontsDigest": "6322ea7b1505f797"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 1423936,
+   "framesDigest": "b02cf951272ac337",
+   "fontsDigest": "e50815f9c9ce5a28",
+   "inputDigest": "009db15f9f8fe30e"
   },
   "knees": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "copies": 2,
    "scale": 3,
-   "edgePx": 120,
+   "widthPx": 116,
+   "heightPx": 120,
    "pxPerUnit": 0.157192,
    "originPx": [
-    49.2848,
+    47.2848,
     116.1961
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnKnees0-Regular",
     "LRDrawnKnees1-Regular",
@@ -421,17 +368,7 @@
     "LRDrawnKnees16-Regular",
     "LRDrawnKnees17-Regular",
     "LRDrawnKnees18-Regular",
-    "LRDrawnKnees19-Regular",
-    "LRDrawnKnees20-Regular",
-    "LRDrawnKnees21-Regular",
-    "LRDrawnKnees22-Regular",
-    "LRDrawnKnees23-Regular",
-    "LRDrawnKnees24-Regular",
-    "LRDrawnKnees25-Regular",
-    "LRDrawnKnees26-Regular",
-    "LRDrawnKnees27-Regular",
-    "LRDrawnKnees28-Regular",
-    "LRDrawnKnees29-Regular"
+    "LRDrawnKnees19-Regular"
    ],
    "files": [
     "LRDrawnKnees0-Regular.ttf",
@@ -453,21 +390,14 @@
     "LRDrawnKnees16-Regular.ttf",
     "LRDrawnKnees17-Regular.ttf",
     "LRDrawnKnees18-Regular.ttf",
-    "LRDrawnKnees19-Regular.ttf",
-    "LRDrawnKnees20-Regular.ttf",
-    "LRDrawnKnees21-Regular.ttf",
-    "LRDrawnKnees22-Regular.ttf",
-    "LRDrawnKnees23-Regular.ttf",
-    "LRDrawnKnees24-Regular.ttf",
-    "LRDrawnKnees25-Regular.ttf",
-    "LRDrawnKnees26-Regular.ttf",
-    "LRDrawnKnees27-Regular.ttf",
-    "LRDrawnKnees28-Regular.ttf",
-    "LRDrawnKnees29-Regular.ttf"
+    "LRDrawnKnees19-Regular.ttf"
    ],
-   "fontBytes": 743264,
-   "framesDigest": "7a398dac7c2c609b",
-   "fontsDigest": "615db2cc68f08c10"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 966048,
+   "framesDigest": "9e7bea2cb7f57ded",
+   "fontsDigest": "58b543411fd76691",
+   "inputDigest": "97c50fa826a53cb6"
   }
  },
  "sequences": {
@@ -694,7 +624,12 @@
    "pulseFile": "LRDrawnPulse10-Regular.ttf",
    "fontBytes": 5071280,
    "framesDigest": "aedd3f6a76b61873",
-   "fontsDigest": "9d83b0bb2ec30fd7"
+   "fontsDigest": "9d83b0bb2ec30fd7",
+   "inputDigest": "0f0454802b71eb76",
+   "overheadFrames": [
+    51,
+    66
+   ]
   },
   "tiredYawn": {
    "fps": 10,
@@ -839,7 +774,8 @@
    "pulseFile": "LRDrawnPulse6-Regular.ttf",
    "fontBytes": 2974032,
    "framesDigest": "1513b03081f7c68e",
-   "fontsDigest": "9661992e33ea31f1"
+   "fontsDigest": "9661992e33ea31f1",
+   "inputDigest": "5c937b7dd99f19be"
   }
  }
 }

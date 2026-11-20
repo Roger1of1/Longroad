@@ -3,8 +3,8 @@
 review B-9 and B-26).
 
 film.py takes screenshots one after another with the clock read round each, and this check compares what the motion-test widget
-shows in each with what it should show at that moment. The lanes count from the start of the hour minus 60 s (WidgetCore's
-`DrawnFigureLanes.reference(for:)`), a whole number of sequences before any moment (a sequence's L seconds divide 60), so at Unix
+shows in each with what it should show at that moment. The lanes count from the start of the day (UTC) minus 60 s (WidgetCore's
+`DrawnFigureSequenceLanes.reference(for:)`, the hour's until 20 November 2026), a whole number of sequences before any moment (a sequence's L seconds divide 60), so at Unix
 time t a sequence of L seconds at F frames a second shows its frame floor((t mod L) F), the drawn frame nearest that time.
 
 The plan comes from the bake's table, Widget/DrawnFigure/drawn-loops.json (review B-26: it used to be copied by hand from the

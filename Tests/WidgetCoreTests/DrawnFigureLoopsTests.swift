@@ -3,10 +3,10 @@ import SceneEngine
 import Testing
 @testable import WidgetCore
 
-/// The drawn-figure widget prototype's moving loops (18 November 2026, D-UI-21; the Internal and Beta builds only): which drawing
-/// plays which loop, when the still is drawn instead, the exclusive lanes' timing (one lane open at every moment, frame by frame
-/// at 30 a second), and the loops' table in `Widget/DrawnFigure/` (read from the repository, as `DrawnFigurePrototypeTests` reads
-/// the drawings' table).
+/// The drawn-figure widget prototype's moving loops and sequences (18 November 2026, D-UI-21; the Internal and Beta builds only):
+/// which drawing plays which clip, when the still is drawn instead, the relay lanes' timing (two lanes open at every moment, on
+/// time and late; the loops on them too since 20 November 2026, the outside review's W-1), the lanes' reference, and the clips'
+/// table in `Widget/DrawnFigure/` (read from the repository, as `DrawnFigurePrototypeTests` reads the drawings' table).
 @Suite("Drawn figure prototype: the loops, when they play, their lanes and their table")
 struct DrawnFigureLoopsTests {
 
@@ -35,13 +35,13 @@ struct DrawnFigureLoopsTests {
         "LRDrawn" + name.rawValue.prefix(1).uppercased() + name.rawValue.dropFirst()
     }
 
-    @Test("the loop plays in every Home Screen style (full colour, tinted and clear), small or medium, in StandBy, under Low Power and over a sketch; only Reduce Motion, Always-On and another family keep the still, asked before the drawing")
+    @Test("the clip plays in every Home Screen style (full colour, tinted and clear), small or medium, in StandBy, under Low Power and over a sketch (Roger, 20 November 2026: keep it moving); only the kill switch, Reduce Motion, Always-On and another family keep the still, asked before the drawing, the kill switch first")
     func stillOnlyWhereItMustBe() {
         typealias Environment = DrawnFigureMotion.Environment
         let playing: [Environment] = [
             .homeScreen, Environment(family: .systemMedium), Environment(rendering: .accented), Environment(rendering: .vibrant),
             Environment(family: .systemMedium, rendering: .accented), Environment(showsContainerBackground: false),
-            Environment(lowPower: true),
+            Environment(lowPower: true), Environment(showsContainerBackground: false, lowPower: true),
         ]
         for environment in playing {
             for drawing in DrawnFigureDrawing.allCases {
@@ -49,6 +49,9 @@ struct DrawnFigureLoopsTests {
             }
         }
         let cases: [(Environment, DrawnFigureMotion.Still)] = [
+            (Environment(switchedOff: true), .switchedOff),
+            (Environment(reduceMotion: true, switchedOff: true), .switchedOff),
+            (Environment(family: .other, luminanceReduced: true, switchedOff: true), .switchedOff),
             (Environment(reduceMotion: true), .reduceMotion),
             (Environment(luminanceReduced: true), .luminanceReduced),
             (Environment(family: .other), .family),
@@ -62,7 +65,7 @@ struct DrawnFigureLoopsTests {
         }
     }
 
-    @Test("what the bundle holds decides last: a missing table, a loop not in it or fonts not registered keep the still and say why; a still stays a still")
+    @Test("what the bundle holds decides last: a missing table, a clip not in it or fonts not registered keep the still and say why; a still stays a still; the widget asks about a sample of the fonts")
     func resolvedByTheBundle() {
         typealias Motion = DrawnFigureMotion
         for name in DrawnFigureLoopName.allCases {
@@ -73,15 +76,18 @@ struct DrawnFigureLoopsTests {
         }
         for availability in [Motion.Availability.ready, .noTable, .notInTable, .fontsMissing(1)] {
             #expect(Motion.resolve(.still(.reduceMotion), availability: availability) == .still(.reduceMotion))
-            // The motion test plays the walk whatever the environment, unless the bundle cannot.
-            #expect(Motion.motionTest(availability: availability) == Motion.resolve(.play(.walk), availability: availability))
         }
         let walk = Self.loop()
-        let table = DrawnFigureLoops(blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: ["walk": walk])
+        let table = DrawnFigureLoops(loops: ["walk": walk])
         #expect(table.availability(.walk) { _ in true } == .ready)
-        #expect(table.availability(.walk) { $0 != "B-Regular" && $0 != "LRDrawnWalk7-Regular" } == .fontsMissing(2))
+        #expect(table.availability(.walk) { $0 != "LRDrawnPulse2-Regular" && $0 != "LRDrawnWalk7-Regular" } == .fontsMissing(2))
         #expect(table.availability(.seated) { _ in true } == .notInTable)
-        let unreadable = DrawnFigureLoops(fps: 15, blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: ["walk": walk])
+        // The widget's sample (the review's W-5): the first, middle and last lane's font and the shutter, not all 21 names.
+        #expect(walk.sampledFontNames == ["LRDrawnWalk0-Regular", "LRDrawnWalk10-Regular", "LRDrawnWalk19-Regular", "LRDrawnPulse2-Regular"])
+        #expect(table.availability(.walk, sampled: true) { $0 != "LRDrawnWalk7-Regular" } == .ready)
+        #expect(table.availability(.walk, sampled: true) { $0 != "LRDrawnWalk19-Regular" } == .fontsMissing(1))
+        #expect(table.availability(.walk, sampled: true) { _ in false } == .fontsMissing(4))
+        let unreadable = DrawnFigureLoops(version: 1, loops: ["walk": walk])
         #expect(unreadable.availability(.walk) { _ in true } == .noTable)
     }
 
@@ -97,99 +103,88 @@ struct DrawnFigureLoopsTests {
         }
     }
 
-    @Test("exactly one lane is open at every moment, lane n of 60 in the n-th thirtieth of two seconds, showing frame n mod 30; every date is past")
-    func lanes() {
+    @Test("every lane counts from the start of the entry's day (UTC) less a minute: every date past, every entry of the day the same timers, across the hour (the review's W-20 and W-22)")
+    func reference() {
+        typealias Lanes = DrawnFigureSequenceLanes
         let entry = Date(timeIntervalSince1970: 1_795_000_000.4)
-        let reference = DrawnFigureLanes.reference(for: entry)
+        let reference = Lanes.reference(for: entry)
         #expect(reference.timeIntervalSince1970.truncatingRemainder(dividingBy: 60) == 0)
-        // The hour's start less a minute (19 November 2026: every entry and reload of the hour draws the same timers).
-        #expect((reference.timeIntervalSince1970 + 60).truncatingRemainder(dividingBy: 3_600) == 0)
-        #expect(entry.timeIntervalSince(reference) >= 60 && entry.timeIntervalSince(reference) < 3_660)
-        let later = entry.addingTimeInterval(1_500)
-        if (later.timeIntervalSince1970 / 3_600).rounded(.down) == (entry.timeIntervalSince1970 / 3_600).rounded(.down) {
-            #expect(DrawnFigureLanes.reference(for: later) == reference, "an entry later in the hour moved the timers")
-        }
-        for lane in 0..<DrawnFigureLanes.count {
-            let dates = DrawnFigureLanes.dates(lane: lane, reference: reference)
-            for date in [dates.picture, dates.opens, dates.closes] {
-                #expect(date < entry, "lane \(lane): a timer counting down")
+        #expect((reference.timeIntervalSince1970 + 60).truncatingRemainder(dividingBy: 86_400) == 0)
+        #expect(entry.timeIntervalSince(reference) >= 60 && entry.timeIntervalSince(reference) < 86_460)
+        // Two minutes either side of an hour's start in the same day: the same reference, so the frame due runs on unbroken.
+        let hour: Double = (entry.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600 + 3_600
+        let before = Date(timeIntervalSince1970: hour - 120)
+        let after = Date(timeIntervalSince1970: hour + 120)
+        if (before.timeIntervalSince1970 / 86_400).rounded(.down) == (after.timeIntervalSince1970 / 86_400).rounded(.down) {
+            #expect(Lanes.reference(for: before) == Lanes.reference(for: after), "an hour's start moved the timers")
+            let fps: Int = Lanes.framesPerSecond
+            let seconds: Int = 10
+            var last: Int?
+            for step in 0..<(5 * fps) {
+                let now = Date(timeIntervalSince1970: hour - 2.5 + (Double(step) + 0.5) / Double(fps))
+                let due: Int = Lanes.frameDue(fps: fps, seconds: seconds, at: now, reference: Lanes.reference(for: before))
+                if let last { #expect(due == (last + 1) % (fps * seconds), "step \(step): \(last) then \(due)") }
+                last = due
             }
         }
-        let frames = DrawnFigureLanes.framesPerSecond
-        // Mid-frame instants over four seconds from a minute after the reference (the entry's display time onward).
-        for step in 0..<(4 * frames) {
-            let now = reference.addingTimeInterval(60 + (Double(step) + 0.5) / Double(frames))
-            let open: [Int] = (0..<DrawnFigureLanes.count).filter { DrawnFigureLanes.isOpen(lane: $0, at: now, reference: reference) }
-            #expect(open == [step % DrawnFigureLanes.count], "at step \(step): lanes \(open)")
-            #expect(open.map { $0 % frames } == [step % frames])
-        }
-        let loop = Self.loop()
-        #expect(loop.fontName(forLane: 0) == "LRDrawnWalk0-Regular")
-        #expect(loop.fontName(forLane: 31) == "LRDrawnWalk1-Regular")
-        #expect(loop.fontName(forLane: 59) == "LRDrawnWalk29-Regular")
+        // The next day's first entry has the next day's reference: a whole number of days later, the same phase.
+        let tomorrow = Lanes.reference(for: entry.addingTimeInterval(86_400))
+        #expect(tomorrow.timeIntervalSince(reference) == 86_400)
     }
 
-    @Test("the bundled table: a usable loop of 30 fonts for every drawing (the walk first of all), each file beside it, named after its loop, the origin inside the square tile; every font name the loop plays with, the shutter last")
+    @Test("the bundled table: version 2, a usable relay loop for every drawing (the walk first of all): its drawn second twice at 10 fps on 20 lanes of fonts named after it and the pulse of period two, each file beside it, the origin inside a tile no wider than high; no entry left unread")
     func bundledTable() throws {
         let folder: URL = Self.root.appendingPathComponent("Widget/DrawnFigure")
-        let table = try DrawnFigureLoops.decode(Data(contentsOf: folder.appendingPathComponent("drawn-loops.json")))
-        #expect(table.isReadable)
+        let data = try Data(contentsOf: folder.appendingPathComponent("drawn-loops.json"))
+        let table = try DrawnFigureLoops.decode(data)
+        #expect(table.isReadable && table.version == 2)
+        #expect(table.unreadable.isEmpty, "\(table.unreadable)")
+        // The exclusive lanes' fields are gone with them (20 November 2026).
+        let raw = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(raw["blinkFont"] == nil && raw["blinkFile"] == nil && raw["fps"] == nil && raw["lanes"] == nil)
         _ = try #require(table.loop(.walk), "no usable walk loop")
-        #expect(Set(table.loops.keys).isSubset(of: Set(DrawnFigureLoopName.allCases.map(\.rawValue))), "\(table.loops.keys.sorted())")
-        // Since the night of 18 November 2026 every drawing has its frames (tools/widget-bake/drawn-frames/).
+        #expect(Set(table.loops.keys) == Set(DrawnFigureLoopName.allCases.map(\.rawValue)), "\(table.loops.keys.sorted())")
         for name in DrawnFigureLoopName.allCases {
             let loop = try #require(table.loop(name), "no usable \(name) loop")
-            #expect(loop.fonts == (0..<30).map { "\(Self.fontFamily(name))\($0)-Regular" }, "\(name)")
+            let lanes: Int = DrawnFigureSequenceLanes.framesPerSecond * DrawnFigureSequenceLanes.loopSeconds
+            #expect(loop.fps == DrawnFigureSequenceLanes.framesPerSecond && loop.seconds == DrawnFigureSequenceLanes.loopSeconds, "\(name)")
+            #expect(loop.lanes == lanes && loop.frames == lanes, "\(name)")
+            #expect(loop.fonts == (0..<lanes).map { "\(Self.fontFamily(name))\($0)-Regular" }, "\(name)")
             #expect(loop.files == loop.fonts.map { $0 + ".ttf" }, "\(name)")
+            #expect(loop.pulseFont == "LRDrawnPulse2-Regular" && loop.pulseFile == "LRDrawnPulse2-Regular.ttf", "\(name)")
             #expect(loop.standIn == nil, "\(name) is a stand-in")
+            #expect(loop.widthPx <= loop.heightPx, "\(name): \(loop.widthPx) x \(loop.heightPx): the pulse's square would not cover it")
             let origin = try #require(loop.origin)
-            #expect(origin.x > 0 && origin.x < Double(loop.edgePx) && origin.y > 0 && origin.y < Double(loop.edgePx), "\(name): \(origin)")
+            #expect(origin.x > 0 && origin.x < Double(loop.widthPx) && origin.y > 0 && origin.y < Double(loop.heightPx), "\(name): \(origin)")
             // Baked at 3x (Roger, 18 November 2026: the 2x loops were blurry on his 3x phone): the still's scale in the widget, 170 x
             // 0.30 x 1.2 pt over 1168 figure units, three times.
             #expect(loop.scale == DrawnFigureTile.bakedScale, "\(name): \(loop.scale)x")
             #expect(abs(loop.pxPerUnit - 3 * 170 * 0.30 * 1.2 / 1168) < 1e-5, "\(name): \(loop.pxPerUnit)")
-            // The prototype draws the tile at the still's scale (`SceneDrawnFigure.Motion`: edgePx / pxPerUnit figure units at the
-            // layout's points per unit): on the 170 pt reference its natural side, pixel for pixel on a 3x screen; on a smaller
-            // widget (every other iPhone's) less, scaled down, never stretched.
-            let placed: Double = Double(loop.edgePx) / loop.pxPerUnit * Self.referencePointsPerUnit
-            #expect(abs(placed - loop.naturalEdge) < 1e-3, "\(name): \(placed) pt against \(loop.naturalEdge)")
-            #expect(abs(DrawnFigureTile.devicePixelsPerTilePixel(edge: placed, edgePx: loop.edgePx, displayScale: 3) - 1) < 1e-4, "\(name)")
-            #expect(loop.edge(fitting: placed) == min(placed, loop.naturalEdge), "\(name)")
-            // One loop plays at a time (one drawing is shown): each one's decoded tiles stay well inside the widget's memory.
-            #expect(loop.edgePx * loop.edgePx * 4 * loop.frames < 6_000_000, "\(name): decoded \(loop.edgePx) px tiles")
-            for file in loop.files {
+            // At the still's scale on the 170 pt reference the tile is its natural size: one tile pixel on one device pixel at 3x.
+            let placedHeight: Double = Double(loop.heightPx) / loop.pxPerUnit * Self.referencePointsPerUnit
+            #expect(abs(placedHeight - loop.naturalSize.height) < 1e-3, "\(name)")
+            let placedWidth: Double = Double(loop.widthPx) / loop.pxPerUnit * Self.referencePointsPerUnit
+            #expect(abs(DrawnFigureTile.devicePixelsPerTilePixel(points: placedWidth, pixels: loop.widthPx, displayScale: 3) - 1) < 1e-4, "\(name)")
+            for file in loop.files + [loop.pulseFile ?? ""] {
                 #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(file).path), "\(file)")
             }
-            #expect(table.fontNames(name) == loop.fonts + [table.blinkFont])
+            #expect(table.fontNames(name) == loop.fonts + [loop.shutterFont])
             #expect(table.availability(name) { _ in true } == .ready)
         }
-        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(table.blinkFile).path), "\(table.blinkFile)")
     }
 
-    @Test("a tile is drawn at most at its natural side, edgePx / scale points (one tile pixel on one device pixel of a 3x screen), never stretched, its corner on the pixel grid")
+    @Test("a tile's device pixels per tile pixel (one is pixel for pixel), and its corner on the pixel grid")
     func tileOnScreen() {
         typealias Tile = DrawnFigureTile
         #expect(Tile.bakedScale == 3)
-        // The 3x walk (198 px): 66 pt, pixel for pixel on a 3x screen, scaled down on a 2x one.
-        #expect(Tile.naturalEdge(edgePx: 198, scale: 3) == 66)
-        #expect(Tile.devicePixelsPerTilePixel(edge: 66, edgePx: 198, displayScale: 3) == 1)
-        #expect(Tile.devicePixelsPerTilePixel(edge: 66, edgePx: 198, displayScale: 2) < 1)
+        // The 3x walk loop (116 px wide): 38.7 pt, pixel for pixel on a 3x screen, scaled down on a 2x one.
+        #expect(abs(Tile.devicePixelsPerTilePixel(points: 116.0 / 3, pixels: 116, displayScale: 3) - 1) < 1e-12)
+        #expect(Tile.devicePixelsPerTilePixel(points: 116.0 / 3, pixels: 116, displayScale: 2) < 1)
         // What Roger saw (TestFlight 1962.2): the motion test stretched the 2x walk (134 px) to 0.7 of a 170 pt widget, 2.7 device
-        // pixels a tile pixel; the prototype drew it at the still's scale (67 pt), 1.5.
-        let stretched: Double = Tile.devicePixelsPerTilePixel(edge: 0.7 * 170, edgePx: 134, displayScale: 3)
+        // pixels a tile pixel.
+        let stretched: Double = Tile.devicePixelsPerTilePixel(points: 0.7 * 170, pixels: 134, displayScale: 3)
         #expect(stretched > 2.6 && stretched < 2.7, "\(stretched)")
-        #expect(abs(Tile.devicePixelsPerTilePixel(edge: Tile.naturalEdge(edgePx: 134, scale: 2), edgePx: 134, displayScale: 3) - 1.5) < 1e-9)
-        // Never stretched: more room keeps the natural side, less room takes less, none takes nothing.
-        for room in [66.0, 119, 170, 1000, .infinity] {
-            #expect(Tile.edge(edgePx: 198, scale: 3, fitting: room) == 66, "\(room)")
-        }
-        #expect(Tile.edge(edgePx: 198, scale: 3, fitting: 50) == 50)
-        for room in [0.0, -5, .nan] {
-            #expect(Tile.edge(edgePx: 198, scale: 3, fitting: room) == 0, "\(room)")
-        }
-        #expect(Tile.naturalEdge(edgePx: 0, scale: 3) == 0)
-        #expect(Tile.naturalEdge(edgePx: 198, scale: 0) == 0)
-        #expect(Tile.devicePixelsPerTilePixel(edge: 66, edgePx: 0, displayScale: 3) == 0)
+        #expect(Tile.devicePixelsPerTilePixel(points: 66, pixels: 0, displayScale: 3) == 0)
         // On the pixel grid: the nearest whole device pixel.
         #expect(abs(Tile.snapped(51.5, displayScale: 3) * 3 - 155) < 1e-9)
         #expect(Tile.snapped(52, displayScale: 3) == 52)
@@ -198,43 +193,46 @@ struct DrawnFigureLoopsTests {
         #expect(Tile.snapped(10.3, displayScale: 0) == 10.3)
         let loop = Self.loop()
         #expect(loop.scale == 3)
-        #expect(loop.naturalEdge == Double(loop.edgePx) / 3)
-        #expect(loop.edge(fitting: 500) == loop.naturalEdge)
-        #expect(loop.edge(fitting: 40) == 40)
+        #expect(loop.naturalSize.width == Double(loop.widthPx) / 3 && loop.naturalSize.height == Double(loop.heightPx) / 3)
+        let roomy = loop.size(fittingWidth: 500, height: 500)
+        #expect(roomy.width == loop.naturalSize.width && roomy.height == loop.naturalSize.height)
     }
 
-    @Test("a loop or a table that cannot be played is refused: too few fonts, no scale, no origin, no tile, no bake scale; another format, a later version, another frame rate")
-    func unusable() {
+    @Test("a table that cannot be played is refused (another format, a later version, version 1's exclusive lanes); an entry that cannot be read is left out and named, and the others play (the review's W-18)")
+    func unusable() throws {
         let good = Self.loop()
         #expect(good.isUsable)
-        let fonts29 = Array(good.fonts.prefix(29))
-        let bad: [DrawnFigureLoops.Loop] = [
-            .init(pxPerUnit: good.pxPerUnit, originPx: good.originPx, edgePx: 131, frames: 29, fonts: fonts29, files: Array(good.files.dropLast())),
-            .init(pxPerUnit: good.pxPerUnit, originPx: good.originPx, edgePx: 131, frames: 30, fonts: fonts29, files: good.files),
-            .init(pxPerUnit: 0, originPx: good.originPx, edgePx: 131, frames: 30, fonts: good.fonts, files: good.files),
-            .init(pxPerUnit: .nan, originPx: good.originPx, edgePx: 131, frames: 30, fonts: good.fonts, files: good.files),
-            .init(pxPerUnit: good.pxPerUnit, originPx: [59], edgePx: 131, frames: 30, fonts: good.fonts, files: good.files),
-            .init(pxPerUnit: good.pxPerUnit, originPx: [59, .infinity], edgePx: 131, frames: 30, fonts: good.fonts, files: good.files),
-            .init(pxPerUnit: good.pxPerUnit, originPx: good.originPx, edgePx: 0, frames: 30, fonts: good.fonts, files: good.files),
-            .init(pxPerUnit: good.pxPerUnit, originPx: good.originPx, edgePx: 131, scale: 0, frames: 30, fonts: good.fonts, files: good.files),
-        ]
-        for loop in bad {
-            #expect(!loop.isUsable, "\(loop)")
-            let table = DrawnFigureLoops(blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: ["walk": loop, "stand": good])
-            #expect(table.loop(.walk) == nil)
-            #expect(table.loop(.stand) == good)
-            #expect(table.fontNames(.walk).isEmpty)
-        }
         let tables: [DrawnFigureLoops] = [
-            DrawnFigureLoops(format: "other", blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: ["walk": good]),
-            DrawnFigureLoops(version: DrawnFigureLoops.version + 1, blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: ["walk": good]),
-            DrawnFigureLoops(fps: 15, blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: ["walk": good]),
-            DrawnFigureLoops(blinkFont: "", blinkFile: "B-Regular.ttf", loops: ["walk": good]),
+            DrawnFigureLoops(format: "other", loops: ["walk": good]),
+            DrawnFigureLoops(version: DrawnFigureLoops.version + 1, loops: ["walk": good]),
+            DrawnFigureLoops(version: 1, loops: ["walk": good]),
         ]
         for table in tables {
             #expect(!table.isReadable)
             #expect(table.loop(.walk) == nil)
+            #expect(table.fontNames(.walk).isEmpty)
         }
+        // A file with a good walk, a stand that is not a clip and a seat missing its fonts, and a sequence that is a number.
+        let walk: String = try Self.json(good)
+        let json: String = """
+            {"format": "longroad-drawn-loops", "version": 2, "loops": {"walk": \(walk), "stand": {"edgePx": 198},
+            "seated": {"fps": 10, "seconds": 2}}, "sequences": {"tiredYawn": 3}}
+            """
+        let table = try DrawnFigureLoops.decode(Data(json.utf8))
+        #expect(table.isReadable)
+        #expect(table.loop(.walk) == good)
+        #expect(table.loop(.stand) == nil && table.loop(.seated) == nil)
+        #expect(table.unreadable == ["loops.seated", "loops.stand", "sequences.tiredYawn"])
+        #expect(table.sequences?.isEmpty == true)
+        // A file that is not a table at all still fails.
+        #expect(throws: (any Error).self) { try DrawnFigureLoops.decode(Data("{\"loops\": {}}".utf8)) }
+        // Version 1's table (the exclusive lanes' loops): every loop unreadable, and the table refused.
+        let old: String = """
+            {"format": "longroad-drawn-loops", "version": 1, "fps": 30, "lanes": 60, "blinkFont": "LRDrawnBlink-Regular",
+            "blinkFile": "LRDrawnBlink-Regular.ttf", "loops": {"walk": {"edgePx": 198, "frames": 30, "fonts": [], "files": []}}}
+            """
+        let oldTable = try DrawnFigureLoops.decode(Data(old.utf8))
+        #expect(!oldTable.isReadable && oldTable.unreadable == ["loops.walk"])
     }
 
     // MARK: - Sequences (19 November 2026)
@@ -265,20 +263,28 @@ struct DrawnFigureLoopsTests {
             let still = Motion.decide(drawing: drawing, environment: Motion.Environment(reduceMotion: true))
             #expect(Motion.resolve(still, drawing: drawing, sequence: .ready, loop: .ready) == .still(.reduceMotion))
         }
-        #expect(Motion.motionTest(sequence: .ready, loop: .ready) == .playSequence(.walkStopStretch))
-        #expect(Motion.motionTest(sequence: .notInTable, loop: .ready) == .play(.walk))
-        #expect(Motion.motionTest(sequence: .fontsMissing(3), loop: .noTable) == .still(.noTable))
+        // The motion test: A, else the walk, through StandBy, Always-On and every rendering mode; Reduce Motion and the kill switch
+        // stop it (the review's W-12).
+        let home = Motion.Environment.homeScreen
+        #expect(Motion.motionTest(environment: home, sequence: .ready, loop: .ready) == .playSequence(.walkStopStretch))
+        #expect(Motion.motionTest(environment: home, sequence: .notInTable, loop: .ready) == .play(.walk))
+        #expect(Motion.motionTest(environment: home, sequence: .fontsMissing(3), loop: .noTable) == .still(.noTable))
+        let through = Motion.Environment(rendering: .vibrant, luminanceReduced: true, showsContainerBackground: false, lowPower: true)
+        #expect(Motion.motionTest(environment: through, sequence: .ready, loop: .ready) == .playSequence(.walkStopStretch))
+        #expect(Motion.motionTest(environment: Motion.Environment(reduceMotion: true), sequence: .ready, loop: .ready) == .still(.reduceMotion))
+        #expect(Motion.motionTest(environment: Motion.Environment(switchedOff: true), sequence: .ready, loop: .ready) == .still(.switchedOff))
     }
 
-    @Test("a sequence's relay lanes: one a frame, exactly two open at every moment, both drawing the frame due (F t mod F L), over two whole sequences and across the seconds field's wrap at 60; every date is past")
+    @Test("a clip's relay lanes (the sequences' 10 and 6 s, a loop's 2): one a frame, exactly two open at every moment, both drawing the frame due (F t mod F L), over two whole clips and across the seconds field's wrap at 60; every date is past")
     func sequenceLanes() {
         typealias Lanes = DrawnFigureSequenceLanes
         let entry = Date(timeIntervalSince1970: 1_795_000_000.4)
-        let reference = DrawnFigureLanes.reference(for: entry)
+        let reference = Lanes.reference(for: entry)
         let fps = Lanes.framesPerSecond
         #expect(fps == 10)
         #expect(abs(Lanes.lagTolerance(fps: fps) - 0.1) < 1e-12)
-        for seconds in [10, 6] {
+        #expect(Lanes.loopSeconds == 2)
+        for seconds in [10, 6, Lanes.loopSeconds] {
             let lanes: Int = fps * seconds
             #expect(Lanes.isPlayable(fps: fps, seconds: seconds))
             for lane in 0..<lanes {
@@ -308,19 +314,21 @@ struct DrawnFigureLoopsTests {
             let first = shown[0]
             #expect(shown == (0..<shown.count).map { (first + $0) % lanes }, "\(seconds) s")
         }
-        for (fps, seconds) in [(10, 7), (10, 1), (2, 10), (12, 12), (0, 10), (10, 0)] {
+        // At most 100 lanes since 20 November 2026 (sequence A's, the most a phone has drawn; the review's W-7).
+        #expect(Lanes.maxLanes == 100)
+        for (fps, seconds) in [(10, 7), (10, 1), (2, 10), (12, 12), (0, 10), (10, 0), (12, 10), (10, 12)] {
             #expect(!Lanes.isPlayable(fps: fps, seconds: seconds), "\(fps) fps, \(seconds) s")
         }
-        #expect(Lanes.isPlayable(fps: 12, seconds: 10) && Lanes.isPlayable(fps: 10, seconds: 2))
+        #expect(Lanes.isPlayable(fps: 12, seconds: 6) && Lanes.isPlayable(fps: 10, seconds: 2) && Lanes.isPlayable(fps: 10, seconds: 10))
         #expect([59, 0, 1, 9, 10, 29, 30, 5].map { Lanes.picture(forSecondsValue: $0, seconds: 10) } == [0, 1, nil, 0, 1, 0, 1, nil])
         #expect(Lanes.frames(lane: 0, fps: 10, seconds: 10) == [99, 0])
         #expect(Lanes.frames(lane: 5, fps: 10, seconds: 6) == [4, 5])
     }
 
-    @Test("a sequence's relay lanes with every timer late, each change on its own: up to a frame late there is always a lane and only the frame due or the one before it shows; at one and a half frames there is not")
+    @Test("a clip's relay lanes with every timer late, each change on its own: up to a frame late there is always a lane, at most three, and only the frame due or the one before it shows; at one and a half frames there is not")
     func sequenceLanesLate() {
         typealias Lanes = DrawnFigureSequenceLanes
-        let reference = DrawnFigureLanes.reference(for: Date(timeIntervalSince1970: 1_795_000_000.4))
+        let reference = Lanes.reference(for: Date(timeIntervalSince1970: 1_795_000_000.4))
         let fps = Lanes.framesPerSecond
         let tolerance: Double = Lanes.lagTolerance(fps: fps)
         let cases: [(name: String, lateness: Lateness, holds: Bool)] = [
@@ -328,10 +336,11 @@ struct DrawnFigureLoopsTests {
             ("opening shutters a frame late", .opensLate(0.99 * tolerance), true),
             ("opening shutters one and a half frames late", .opensLate(1.5 * tolerance), false),
         ]
-        for seconds in [10, 6] {
+        for seconds in [10, 6, Lanes.loopSeconds] {
             let lanes: Int = fps * seconds
             for (name, lateness, holds) in cases {
                 var faults = 0
+                var most = 0
                 // From a second before a sequence's start to past a minute's wrap, every 7 ms (off the frames' edges).
                 let start: Double = 60 * 8 - Double(seconds) - 1 + 0.0003
                 for step in 0..<Int((Double(seconds) + 2) / 0.007) {
@@ -350,8 +359,10 @@ struct DrawnFigureLoopsTests {
                     }
                     let allowed: Set<Int> = [due, (due + lanes - 1) % lanes]
                     if drawn.isEmpty || !Set(drawn).isSubset(of: allowed) { faults += 1 }
+                    most = max(most, drawn.count)
                 }
                 #expect((faults == 0) == holds, "\(seconds) s, \(name): \(faults) faults")
+                if holds { #expect(most <= 3, "\(seconds) s, \(name): \(most) lanes drawing at once") }
             }
         }
     }
@@ -416,7 +427,7 @@ struct DrawnFigureLoopsTests {
             #expect(table.fontNames(name) == sequence.fonts + [sequence.shutterFont])
             #expect(table.availability(name) { _ in true } == .ready)
             #expect(table.availability(name) { $0 != sequence.shutterFont } == .fontsMissing(1))
-            #expect(table.availability(name) { $0 != table.blinkFont } == .ready, "a sequence does not draw the loops' blink")
+            #expect(table.availability(name) { $0 != "LRDrawnPulse2-Regular" } == .ready, "a sequence does not draw the loops' pulse")
         }
         // Both drawn (tools/widget-bake/drawn-sequences), neither cut together from the loops.
         #expect(table.sequence(.walkStopStretch)?.assembledFromLoops == nil)
@@ -438,7 +449,7 @@ struct DrawnFigureLoopsTests {
         let files: [String] = good.files
         let twoSeconds: [String] = Array(fonts.prefix(24))
         let pulse: String = "LRDrawnPulse10-Regular"
-        let bad: [DrawnFigureLoops.Sequence] = [
+        let bad: [DrawnFigureLoops.Clip] = [
             .init(fps: 10, seconds: 7, lanes: 70, frames: 70, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: Array(fonts.prefix(70)), files: Array(files.prefix(70)), pulseFont: pulse, pulseFile: pulse + ".ttf"),
             .init(fps: 10, seconds: 10, lanes: 100, frames: 99, widthPx: 132, heightPx: 244, pxPerUnit: 0.157, originPx: [50, 230], fonts: fonts, files: files, pulseFont: pulse, pulseFile: pulse + ".ttf"),
             // The plan before the relay lanes: 2F lanes for F L frames, the blink for a shutter.
@@ -451,26 +462,24 @@ struct DrawnFigureLoopsTests {
         ]
         for sequence in bad {
             #expect(!sequence.isUsable, "\(sequence)")
-            let table = DrawnFigureLoops(
-                blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: [:], sequences: ["walkStopStretch": sequence, "tiredYawn": good]
-            )
+            let table = DrawnFigureLoops(loops: [:], sequences: ["walkStopStretch": sequence, "tiredYawn": good])
             #expect(table.sequence(.walkStopStretch) == nil)
             #expect(table.sequence(.tiredYawn) == good)
             #expect(table.availability(.walkStopStretch) { _ in true } == .notInTable)
         }
         // A table baked before the sequences has none: every drawing plays its loop.
-        let old = DrawnFigureLoops(blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: ["walk": Self.loop()])
+        let old = DrawnFigureLoops(loops: ["walk": Self.loop()])
         #expect(old.sequence(.walkStopStretch) == nil)
         #expect(old.availability(.walkStopStretch) { _ in true } == .notInTable)
-        let unreadable = DrawnFigureLoops(fps: 15, blinkFont: "B-Regular", blinkFile: "B-Regular.ttf", loops: [:], sequences: ["walkStopStretch": good])
+        let unreadable = DrawnFigureLoops(version: 1, loops: [:], sequences: ["walkStopStretch": good])
         #expect(unreadable.availability(.walkStopStretch) { _ in true } == .noTable)
     }
 
     // MARK: - Helpers
 
-    private static func sequence() -> DrawnFigureLoops.Sequence {
+    private static func sequence() -> DrawnFigureLoops.Clip {
         let fonts: [String] = (0..<100).map { "LRDrawnWalkStopStretch\($0)-Regular" }
-        return DrawnFigureLoops.Sequence(
+        return DrawnFigureLoops.Clip(
             fps: 10, seconds: 10, lanes: 100, frames: 100, widthPx: 132, heightPx: 244, pxPerUnit: 0.157192, originPx: [52.4, 232.6],
             fonts: fonts, files: fonts.map { $0 + ".ttf" }, pulseFont: "LRDrawnPulse10-Regular", pulseFile: "LRDrawnPulse10-Regular.ttf"
         )
@@ -483,11 +492,24 @@ struct DrawnFigureLoopsTests {
     /// over FigurePartArt's 1168 units (SceneRendering's `FigurePlacement.scene`).
     private static let referencePointsPerUnit: Double = 170 * 0.30 * 1.2 / 1168
 
-    private static func loop() -> DrawnFigureLoops.Loop {
-        let fonts: [String] = (0..<30).map { "LRDrawnWalk\($0)-Regular" }
-        return DrawnFigureLoops.Loop(
-            pxPerUnit: 0.157192, originPx: [94.1, 191.6], edgePx: 198, frames: 30, fonts: fonts, files: fonts.map { $0 + ".ttf" }
+    /// A relay loop as the bake writes one (20 November 2026): the walk's second twice at 10 fps, 20 lanes, the pulse of period 2.
+    private static func loop() -> DrawnFigureLoops.Clip {
+        let fonts: [String] = (0..<20).map { "LRDrawnWalk\($0)-Regular" }
+        return DrawnFigureLoops.Clip(
+            fps: 10, seconds: 2, lanes: 20, frames: 20, widthPx: 116, heightPx: 198, pxPerUnit: 0.157192, originPx: [57.6, 193.9],
+            fonts: fonts, files: fonts.map { $0 + ".ttf" }, pulseFont: "LRDrawnPulse2-Regular", pulseFile: "LRDrawnPulse2-Regular.ttf"
         )
+    }
+
+    /// `clip` as the table's JSON writes it.
+    private static func json(_ clip: DrawnFigureLoops.Clip) throws -> String {
+        let object: [String: Any] = [
+            "fps": clip.fps, "seconds": clip.seconds, "lanes": clip.lanes, "frames": clip.frames, "scale": clip.scale,
+            "widthPx": clip.widthPx, "heightPx": clip.heightPx, "pxPerUnit": clip.pxPerUnit, "originPx": clip.originPx,
+            "fonts": clip.fonts, "files": clip.files, "pulseFont": clip.shutterFont, "pulseFile": clip.pulseFile ?? "",
+        ]
+        let data: Data = try JSONSerialization.data(withJSONObject: object)
+        return String(decoding: data, as: UTF8.self)
     }
 
     private static func parameters(posture: Posture, sketch: SketchFlags) -> SceneParameters {

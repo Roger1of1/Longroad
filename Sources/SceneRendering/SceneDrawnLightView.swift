@@ -14,11 +14,14 @@ import SwiftUI
 /// - the loop where the still would stand (`FigurePlacement.scene`: its origin pixel on the rig figure's ground point at u, the
 ///   reference's scale, so a tile baked at 3x is pixel for pixel on the 170 pt reference), its corner on whole device pixels.
 ///
-/// No painted art, no weather piece, no pool of shadow, no blend, mask, light or fade over the figure: the loop is drawn as the
-/// motion test draws it. `context.layers` says which part this view draws, the backdrop (sky and ground) or the figure (the
-/// loop), so a widget lays the figure over the backdrop as a second view, `.widgetAccentable()`, as it lays the scene
-/// (`LayeredSceneView`); `.all` draws both. Only the prototype draws it (nothing else holds a `SceneDrawnFigure.Motion`), so every
-/// other picture is drawn as before.
+/// No painted art, no weather piece, no pool of shadow, no blend or light over the figure: the loop is drawn as the motion test
+/// draws it, but treated as the still is where the still would be (`SceneDrawnMotionView`, since 20 November 2026, the outside
+/// review's W-8: until then a sketch, the picture's "not sure" for stale or missing data, faded only the ground under a
+/// full-colour moving figure): colourless and faded in a sketch, at the figure's opacity; in full colour and unsketched exactly as
+/// before. `context.layers` says which part this view draws, the backdrop (sky and ground) or the figure (the loop), so a widget
+/// lays the figure over the backdrop as a second view, `.widgetAccentable()`, as it lays the scene (`LayeredSceneView`); `.all`
+/// draws both. Only the prototype draws it (nothing else holds a `SceneDrawnFigure.Motion`), so every other picture is drawn as
+/// before.
 public struct SceneDrawnLightView: View {
     private let parameters: SceneParameters
     private let context: SceneRenderContext
@@ -54,9 +57,13 @@ public struct SceneDrawnLightView: View {
                     let box: CGRect = Self.box(
                         motion: motion, layout: layout, position: parameters.position, displayScale: Double(displayScale)
                     )
-                    motion.content(box.size)
-                        .frame(width: box.width, height: box.height)
-                        .offset(x: box.minX, y: box.minY)
+                    let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position).relative(to: box.origin)
+                    SceneDrawnMotionView(
+                        motion: motion, style: WatercolorFigureStyle(parameters: parameters), placement: placement, size: box.size,
+                        silhouette: nil
+                    )
+                    .frame(width: box.width, height: box.height)
+                    .offset(x: box.minX, y: box.minY)
                 }
             }
             .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)

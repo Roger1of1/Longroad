@@ -3,11 +3,16 @@
 banks and probe jobs, and negative controls that show each check catches the fault it is for (a broken seam, a sliding or
 sunken foot, a halo, a figure leaving its tile, a bank over budget, a font in the wrong lane). The negative controls draw one
 real walk from the probe's poses (WIDGET_BAKE_POSES, which bake.sh sets); without it they are skipped. The drawn loops'
-bake (drawn_bake.py, 18 November 2026) is tested on its STAND-IN walk, made from the repository's walking still each run: the
-bank passes, and each check fails on an injected fault (a frame missing, paint cut off at the canvas edge, a loop that does not
-close, feet off the ground, a matte halo, a line with a gap, a bank over budget).
+bake (drawn_bake.py, 18 November 2026; relay banks since 20 November) is tested on its STAND-IN walk, made from the
+repository's walking still each run: the bank passes, and each check fails on an injected fault (a frame missing or without
+alpha, frames on two canvases, paint cut off at the canvas edge or on the tile's border, a loop that does not close, feet off
+the ground, a matte halo, a line with a gap, a bank or all the fonts over budget, an install with a breach, a run folder in
+the repository). The values the bake shares with WidgetCore are read from the Swift sources (`SwiftAgrees`).
 
     python -I tools/widget-bake/tests/test_widget_bake.py        # with Pillow, numpy and fontTools (bake.sh's environment)
+
+tools/linux-check/run.sh runs them too, with whatever versions its python3 has: the installed fonts' bytes are compared with a
+fresh bake only by bake.sh, under the pinned versions (drawn_bake.py installed).
 """
 from __future__ import annotations
 
@@ -198,8 +203,9 @@ class ChecksCatchFaults(unittest.TestCase):
 
 
 class DrawnLoops(unittest.TestCase):
-    """The drawn loops' bake on its stand-in walk (made fresh from Widget/DrawnFigure/drawn-walking.png): the bank passes every
-    check and is labelled a stand-in; each check then fails on an injected fault."""
+    """The drawn loops' bake on its stand-in walk (made fresh from Widget/DrawnFigure/drawn-walking.png): since 20 November 2026
+    a relay bank (its second twice at 10 fps, 20 lanes, the pulse of period 2) that passes every check and is labelled a
+    stand-in; each check then fails on an injected fault."""
 
     @classmethod
     def setUpClass(cls):
@@ -209,48 +215,93 @@ class DrawnLoops(unittest.TestCase):
         cls.entry = cls.loops["walk"]
         from PIL import Image
         cls.frames = [Image.open(p).convert("RGBA") for p in cls.entry["paths"]]
-        cls.geometry = db.tile_geometry(cls.frames, cls.entry["pxPerUnit"], db.SCALE)
-        cls.tiles = [db.resample(f, cls.geometry) for f in cls.frames]
+        cls.geometry = db.sequence_geometry(cls.frames, cls.entry["pxPerUnit"], db.SCALE)
+        cls.tiles = [db.resample(f, cls.geometry, db.SEQUENCE_COPIES) for f in cls.frames]
+        cls.bank = db.bake_loop("walk", cls.entry, db.SCALE, cls.scratch / "run", False)
 
     @classmethod
     def tearDownClass(cls):
         shutil.rmtree(cls.scratch, ignore_errors=True)
 
-    def test_the_stand_in_bakes_and_says_it_is_one(self):
-        bank = db.bake_loop("walk", self.entry, db.SCALE, self.scratch / "run", False)
+    def test_the_stand_in_bakes_as_a_relay_loop_and_says_it_is_one(self):
+        bank = self.bank
         self.assertTrue(bank["ok"], {k: v for k, v in bank["checks"].items() if not v["ok"]})
         self.assertIn("STAND-IN", bank["standIn"])
-        self.assertEqual(bank["fonts"], [f"LRDrawnWalk{i}-Regular" for i in range(30)])
-        self.assertEqual(bank["files"], [f"LRDrawnWalk{i}-Regular.ttf" for i in range(30)])
+        self.assertEqual(bank["loop"], "walk")
+        # The drawn second twice at 10 fps: frames 0, 3, ..., 27, twice; 20 lanes, 60 timers (the exclusive lanes had 180).
+        self.assertEqual((bank["fps"], bank["seconds"], bank["lanes"], bank["frames"], bank["sourceFps"]), (10, 2, 20, 20, 30))
+        self.assertEqual(bank["sourceFrames"], [3 * k for k in range(20)])
+        self.assertEqual(bank["fonts"], [f"LRDrawnWalk{i}-Regular" for i in range(20)])
+        self.assertEqual(bank["files"], [f"LRDrawnWalk{i}-Regular.ttf" for i in range(20)])
+        self.assertEqual((bank["pulseFont"], bank["pulseFile"]), ("LRDrawnPulse2-Regular", "LRDrawnPulse2-Regular.ttf"))
         # The still's scale in the widget at 3x of the 170 pt reference (a 3x screen's: one tile pixel a device pixel; Roger,
         # 18 November 2026, the 2x loops were blurry on his phone): 170 x 0.30 x 1.2 pt over 1168 units, three times.
         self.assertEqual(db.SCALE, 3)
         self.assertEqual(bank["scale"], 3)
         self.assertAlmostEqual(bank["pxPerUnit"], 3 * 170 * 0.30 * 1.2 / 1168, places=6)
-        # The tile's side is whole tile pixels at 3 a point: drawn edgePx / 3 points, it is one tile pixel a device pixel.
-        self.assertEqual(bank["edgePx"], self.geometry["edge"])
-        self.assertTrue(db.table_entry(bank)["standIn"])
-        blink = db.pack_blink(self.scratch / "run" / "Fonts")
-        self.assertTrue(db.check_blink(self.scratch / "run" / "Fonts", blink)["ok"])
+        self.assertEqual((bank["widthPx"], bank["heightPx"]), (self.geometry["width"], self.geometry["height"]))
+        entry = db.sequence_table_entry(bank)
+        self.assertTrue(entry["standIn"])
+        # The second played twice is the same pictures: the second half repeats the first, so at most ten are decoded.
+        self.assertEqual(bank["pictureDigests"][:10], bank["pictureDigests"][10:])
+        played = bank["checks"]["lanes"]
+        self.assertEqual((played["late"]["msWithNoLane"], played["late"]["msWithWrongFrame"]), (0, 0))
+        self.assertEqual((played["late"]["early"]["msWithNoLane"], played["late"]["early"]["msWithWrongFrame"]), (0, 0))
+
+    def test_a_loop_of_the_wrong_length_is_refused(self):
+        bank = db.bake_loop("walk", dict(self.entry, paths=self.entry["paths"][:29]), db.SCALE, self.scratch / "short", True)
+        self.assertFalse(bank["ok"])
+        self.assertIn("29 frames", bank["checks"]["frames"]["problems"][0])
 
     def test_the_tile_puts_the_origin_where_the_frame_has_it(self):
         g = self.geometry
         ox, oy = self.entry["originPx"]
-        tile_origin = ((ox - g["left"]) * g["factor"], (oy - g["top"]) * g["factor"])     # as bake_loop writes it
+        tile_origin = ((ox - g["left"]) * g["factor"], (oy - g["top"]) * g["factor"])     # as bake_sequence writes it
         # The painted box's left and bottom edges keep their distance from the origin, scaled (within the filter's reach).
         box = self.frames[0].getchannel("A").getbbox()
         tile_box = self.tiles[0].getchannel("A").getbbox()
         self.assertLess(abs((box[0] - ox) * g["factor"] - (tile_box[0] - tile_origin[0])), 1.5)
         self.assertLess(abs((box[3] - oy) * g["factor"] - (tile_box[3] - tile_origin[1])), 1.5)
 
+    def test_a_wide_tile_is_made_as_high_as_it_is_wide(self):
+        # The pulse shutter's square is one em, the tile's height: a wider tile would leave its sides unmasked (review B-12).
+        from PIL import Image
+        wide = [f.rotate(90, expand=True) for f in self.frames[:3]]
+        g = db.sequence_geometry(wide, self.entry["pxPerUnit"], db.SCALE)
+        self.assertEqual(g["height"], g["width"])
+        self.assertLess(self.geometry["width"], self.geometry["height"], "the walk's own tile is tall, and stays as it was")
+        self.assertIsInstance(wide[0], Image.Image)
+
     def test_a_frame_missing(self):
         self.assertTrue(db.check_frames("walk", self.entry, self.frames)["ok"])
         self.assertFalse(db.check_frames("walk", self.entry, self.frames[:29])["ok"])
+
+    def test_a_frame_without_alpha_or_on_another_canvas(self):
+        problems = db.check_frames("walk", self.entry, self.frames[:29] + [self.frames[0].crop((0, 0, 50, 50))])["problems"]
+        self.assertTrue(any("canvases" in p for p in problems), problems)
+        flat = self.scratch / "flat"
+        flat.mkdir(exist_ok=True)
+        paths = []
+        for i, f in enumerate(self.frames):
+            path = flat / f"frame-{i:02d}.png"
+            f.convert("RGB").save(path)
+            paths.append(path)
+        bank = db.bake_loop("walk", dict(self.entry, paths=paths), db.SCALE, self.scratch / "flat-run", True)
+        self.assertFalse(bank["ok"])
+        self.assertTrue(any("alpha" in p for p in bank["checks"]["frames"]["problems"]), bank["checks"]["frames"])
 
     def test_paint_cut_off_at_the_canvas_edge(self):
         box = self.frames[0].getchannel("A").getbbox()
         cut = [f.crop((box[0] + 4, 0, f.width, f.height)) for f in self.frames]
         self.assertFalse(db.check_frames("walk", dict(self.entry, originPx=[1, self.entry["originPx"][1]]), cut)["ok"])
+
+    def test_paint_on_the_tiles_border(self):
+        import numpy as np
+        from PIL import Image
+        self.assertTrue(db.check_border(self.tiles)["ok"])
+        a = np.asarray(self.tiles[0]).copy()
+        a[0, a.shape[1] // 2] = (10, 10, 10, 200)
+        self.assertFalse(db.check_border([Image.fromarray(a, "RGBA")] + self.tiles[1:])["ok"])
 
     def test_a_loop_that_does_not_close(self):
         self.assertTrue(db.check_seam(self.tiles)["ok"])
@@ -275,13 +326,14 @@ class DrawnLoops(unittest.TestCase):
     def test_a_matte_halo(self):
         import numpy as np
         from PIL import Image
-        self.assertTrue(db.check_halo(self.frames, self.tiles, self.geometry)["ok"])
+        copies = db.SEQUENCE_COPIES
+        self.assertTrue(db.check_halo(self.frames, self.tiles, self.geometry, copies)["ok"])
         haloed = []
         for t in self.tiles:
             a = np.asarray(t).astype(np.float32)
             a[..., :3] = a[..., :3] * (a[..., 3:] / 255) + 255 * (1 - a[..., 3:] / 255)   # matted on white, alpha kept
             haloed.append(Image.fromarray(a.round().astype(np.uint8), "RGBA"))
-        self.assertFalse(db.check_halo(self.frames, haloed, self.geometry)["ok"])
+        self.assertFalse(db.check_halo(self.frames, haloed, self.geometry, copies)["ok"])
 
     def test_a_line_with_a_gap(self):
         folder = self.scratch / "gap"
@@ -291,17 +343,30 @@ class DrawnLoops(unittest.TestCase):
         self.assertEqual(db.check_em_line(folder, fonts), [])
 
     def test_a_bank_over_budget(self):
-        entry = {"scale": 3, "edgePx": 205, "frames": 30, "fontBytes": 1_090_000}     # the largest 3x loop (18 November 2026)
-        result = db.check_budget(entry)
+        entry = dict(self.bank)
+        result = db.check_sequence_budget(entry)
         self.assertTrue(result["ok"], result)
         self.assertEqual(result["backdropBytes"], 1092 * 510 * 4)                    # systemMedium at 3x
-        self.assertFalse(db.check_budget(dict(entry, fontBytes=1_600_000))["ok"])
-        self.assertFalse(db.check_budget(dict(entry, edgePx=340))["ok"])     # 30 x 340 px squares: 13.9 MB, 16.1 MB with the backdrop
+        self.assertEqual(result["fontBytesCap"], db.FONT_BYTES_CAP * result["picturesStored"] // db.FRAMES)
+        self.assertFalse(db.check_sequence_budget(dict(entry, fontBytes=result["fontBytesCap"] + 1))["ok"])
+        self.assertFalse(db.check_sequence_budget(dict(entry, framePixels=4_000_000))["ok"])   # 16 MB of frames decoded
+
+    def test_all_the_fonts_together_over_their_cap(self):
+        table = {"loops": {"walk": db.sequence_table_entry(self.bank)}}
+        total = db.check_total(self.scratch / "run", table)
+        self.assertTrue(total["ok"], total)
+        self.assertEqual(total["fonts"], 21)                                          # 20 lanes and the pulse
+        cap = db.TOTAL_FONT_BYTES_CAP
+        try:
+            db.TOTAL_FONT_BYTES_CAP = total["fontBytes"] - 1
+            self.assertFalse(db.check_total(self.scratch / "run", table)["ok"])
+        finally:
+            db.TOTAL_FONT_BYTES_CAP = cap
 
     def test_the_prototype_info_plist_is_the_widgets_plus_the_fonts(self):
         import plistlib
         for base in (db.ROOT / "Widget" / "Info.plist", db.ROOT / "App" / "Info.plist"):
-            files = ["LRDrawnWalk0-Regular.ttf", "LRDrawnBlink-Regular.ttf"]
+            files = ["LRDrawnWalk0-Regular.ttf", "LRDrawnPulse2-Regular.ttf"]
             made = plistlib.loads(db.prototype_plist(base, files))
             info = plistlib.loads(base.read_bytes())
             self.assertEqual(made["UIAppFonts"], info["UIAppFonts"] + files, base)
@@ -314,8 +379,8 @@ class DrawnLoops(unittest.TestCase):
         self.assertEqual([db.family(n) for n in db.LOOPS], ["LRDrawnWalk", "LRDrawnStand", "LRDrawnStandYawn", "LRDrawnSeated",
                                                              "LRDrawnSeatedYawn", "LRDrawnKnees"])
         bank = db.bake_loop("seatedYawn", self.entry, db.SCALE, self.scratch / "names-run", True)
-        self.assertEqual(bank["fonts"], [f"LRDrawnSeatedYawn{i}-Regular" for i in range(30)])
-        self.assertEqual(bank["files"], [f"LRDrawnSeatedYawn{i}-Regular.ttf" for i in range(30)])
+        self.assertEqual(bank["fonts"], [f"LRDrawnSeatedYawn{i}-Regular" for i in range(20)])
+        self.assertEqual(bank["files"], [f"LRDrawnSeatedYawn{i}-Regular.ttf" for i in range(20)])
 
     def test_the_six_loops_are_read_and_any_other_is_left_out(self):
         folder = self.scratch / "frames"
@@ -338,12 +403,16 @@ class DrawnLoops(unittest.TestCase):
         import plistlib
         widget = self.scratch / "widget"
         widget.mkdir(exist_ok=True)
-        files = [f"LRDrawnKnees{i}-Regular.ttf" for i in range(30)]
-        table = {"blinkFile": "LRDrawnBlink-Regular.ttf", "loops": {"walk": {"files": files[:2]}, "knees": {"files": files}}}
+        files = [f"LRDrawnKnees{i}-Regular.ttf" for i in range(20)]
+        table = {"loops": {"walk": {"files": files[:2], "pulseFile": "LRDrawnPulse2-Regular.ttf"},
+                           "knees": {"files": files, "pulseFile": "LRDrawnPulse2-Regular.ttf"}},
+                 "sequences": {"tiredYawn": {"files": ["LRDrawnTiredYawn0-Regular.ttf"], "pulseFile": "LRDrawnPulse6-Regular.ttf"}}}
         (widget / db.TABLE).write_text(json.dumps(table))
         app_out = self.scratch / "App-Info-Prototype.plist"
         written = db.write_plists(widget, db.ROOT / "Widget" / "Info.plist", db.ROOT / "App" / "Info.plist", app_out)
-        self.assertEqual(written, files[:2] + files + ["LRDrawnBlink-Regular.ttf"])
+        # The loops' lanes, the sequences', then each pulse once, the loops' first.
+        self.assertEqual(written, files[:2] + files + ["LRDrawnTiredYawn0-Regular.ttf", "LRDrawnPulse2-Regular.ttf",
+                                                        "LRDrawnPulse6-Regular.ttf"])
         for made, base in ((widget / db.PLIST, db.ROOT / "Widget" / "Info.plist"), (app_out, db.ROOT / "App" / "Info.plist")):
             info = plistlib.loads(made.read_bytes())
             self.assertEqual(info["UIAppFonts"], plistlib.loads(base.read_bytes())["UIAppFonts"] + written)
@@ -353,6 +422,83 @@ class DrawnLoops(unittest.TestCase):
         files = db.table_files(db.load(db.WIDGET / db.TABLE))
         for made, base in ((db.WIDGET / db.PLIST, db.ROOT / "Widget" / "Info.plist"), (db.APP / db.PLIST, db.ROOT / "App" / "Info.plist")):
             self.assertEqual(made.read_bytes(), db.prototype_plist(base, files), f"{made}: rerun drawn_bake.py plists")
+
+    def test_the_installed_loops_are_relay_loops(self):
+        table = db.load(db.WIDGET / db.TABLE)
+        self.assertEqual((table["format"], table["version"]), (db.FORMAT, db.VERSION))
+        self.assertFalse({"blinkFont", "blinkFile", "fps", "lanes"} & set(table), "the exclusive lanes' fields are gone")
+        self.assertEqual(set(table["loops"]), set(db.LOOPS))
+        for name, loop in table["loops"].items():
+            self.assertEqual((loop["fps"], loop["seconds"], loop["lanes"], loop["frames"], loop["sourceFps"]), (10, 2, 20, 20, 30), name)
+            self.assertEqual(loop["pulseFile"], "LRDrawnPulse2-Regular.ttf", name)
+            self.assertLessEqual(loop["widthPx"], loop["heightPx"], name)
+            self.assertNotIn("standIn", loop, name)
+            self.assertTrue(all((db.WIDGET / f).is_file() for f in loop["files"]), name)
+
+    def test_install_stages_and_refuses_a_breach(self):
+        widget = self.scratch / "install-widget"
+        widget.mkdir(exist_ok=True)
+        (widget / "LRDrawnOld0-Regular.ttf").write_bytes(b"old")
+        run = self.scratch / "install-run"
+        shutil.copytree(self.scratch / "run" / "Fonts", run / "Fonts", dirs_exist_ok=True)
+        (run / db.TABLE).write_text(json.dumps({"loops": {"walk": db.sequence_table_entry(self.bank)}}))
+        args = type("Args", (), {"run": str(run), "widget": str(widget), "plist": str(db.ROOT / "Widget" / "Info.plist"),
+                                 "app_plist": str(db.ROOT / "App" / "Info.plist"),
+                                 "app_out": str(self.scratch / "install-app.plist")})
+        (run / "report.json").write_text(json.dumps({"loops": {"walk": {"ok": False}}, "total": {"ok": True}}))
+        self.assertEqual(db.cmd_install(args), 1)
+        self.assertTrue((widget / "LRDrawnOld0-Regular.ttf").exists(), "a breach installs nothing")
+        (run / "report.json").write_text(json.dumps({"loops": {"walk": {"ok": True}}, "total": {"ok": True}}))
+        self.assertEqual(db.cmd_install(args), 0)
+        self.assertFalse((widget / "LRDrawnOld0-Regular.ttf").exists())
+        self.assertFalse((widget / ".drawn-bake-install").exists())
+        self.assertEqual(db.cmd_installed(args), 0)
+        (widget / "LRDrawnWalk3-Regular.ttf").write_bytes(b"changed")
+        self.assertEqual(db.cmd_installed(args), 1)
+
+    def test_the_run_folder_is_never_inside_the_repository_nor_a_stranger(self):
+        with self.assertRaises(SystemExit) as raised:
+            db.prepare_out(db.ROOT / "Widget")
+        self.assertEqual(raised.exception.code, 2)
+        stranger = self.scratch / "stranger"
+        stranger.mkdir(exist_ok=True)
+        (stranger / "notes.txt").write_text("mine")
+        with self.assertRaises(SystemExit):
+            db.prepare_out(stranger)
+        self.assertTrue((stranger / "notes.txt").exists(), "nothing removed")
+
+
+class SwiftAgrees(unittest.TestCase):
+    """The values the bake and WidgetCore must agree on, read from the Swift sources rather than copied (the review's B-21)."""
+
+    @staticmethod
+    def swift(name: str) -> str:
+        return (db.ROOT / "Sources" / "WidgetCore" / name).read_text()
+
+    def constant(self, source: str, name: str) -> str:
+        import re
+        match = re.search(r"static let " + name + r"(?:: \w+)? = (\S+)", source)
+        self.assertIsNotNone(match, name)
+        return match.group(1).strip('"')
+
+    def test_the_rate_the_scale_the_lanes_and_the_format(self):
+        loops = self.swift("DrawnFigureLoops.swift")
+        self.assertEqual(int(self.constant(loops, "framesPerSecond")), db.SEQUENCE_FPS)
+        self.assertEqual(int(self.constant(loops, "maxLanes")), lanes.SEQUENCE_MAX_LANES)
+        self.assertEqual(int(self.constant(loops, "bakedScale")), db.SCALE)
+        self.assertEqual(int(self.constant(loops, "loopSeconds")), db.LOOP_SECONDS)
+        self.assertEqual(self.constant(loops, "format"), db.FORMAT)
+        self.assertEqual(int(self.constant(loops, "version")), db.VERSION)
+
+    def test_the_names(self):
+        import re
+        loops = self.swift("DrawnFigureLoops.swift")
+
+        def cases(enum: str) -> tuple:
+            body = loops.split(f"public enum {enum}")[1].split("\n}")[0]
+            return tuple(re.findall(r"^    case (\w+)$", body, re.M))
+        self.assertEqual(cases("DrawnFigureLoopName"), db.LOOPS)
+        self.assertEqual(cases("DrawnFigureSequenceName"), db.SEQUENCES)
 
 
 def sequence_fonts(fps: int, seconds: int, swap=None, one_picture=False):
@@ -409,17 +555,35 @@ class SequencePlans(unittest.TestCase):
         fonts, digests, _ = sequence_fonts(10, 6)
         shifted = [s % 6 == 1 for s in range(60)]                   # a pulse one second off: each lane a second late
         self.assertFalse(lanes.simulate_sequence(fonts, digests, 10, 6, shifted)["ok"])
-        # The loops' blink (open every two seconds) would play, since a lane's picture is empty but for the two seconds round
-        # its window; the pulse keeps the lane shut at the other times too, in case a picture is not redrawn while hidden.
+        # A shutter of period two would play, since a lane's picture is empty but for the two seconds round its window; the
+        # pulse keeps the lane shut at the other times too, in case a picture is not redrawn while hidden.
         blink = [s % 2 == 0 for s in range(60)]
         self.assertTrue(lanes.simulate_sequence(fonts, digests, 10, 6, blink)["ok"])
 
     def test_a_plan_the_seconds_field_cannot_play_is_refused(self):
-        for fps, seconds in ((10, 7), (10, 1), (2, 10), (7, 10), (12, 12), (0, 10), (10, 0)):
+        # At most 100 lanes since 20 November 2026 (sequence A's, the most a phone has drawn; the review's W-7): 12 s at 10 fps
+        # or 10 s at 12 is refused.
+        for fps, seconds in ((10, 7), (10, 1), (2, 10), (7, 10), (12, 12), (0, 10), (10, 0), (12, 10), (10, 12)):
             with self.assertRaises(ValueError, msg=f"{fps} fps, {seconds} s"):
                 lanes.check_sequence_plan(fps, seconds)
-        for fps, seconds in ((10, 10), (10, 6), (10, 2), (12, 10), (3, 4)):
+        for fps, seconds in ((10, 10), (10, 6), (10, 2), (12, 6), (3, 4), (20, 5)):
             lanes.check_sequence_plan(fps, seconds)
+
+    def test_timers_a_little_early_show_the_next_frame_a_moment_soon_and_never_a_blank(self):
+        fonts, digests, pulse = sequence_fonts(10, 2)
+        early = lanes.simulate_sequence(fonts, digests, 10, 2, pulse)["late"]["early"]
+        self.assertEqual(early["earlyMs"], 5)
+        self.assertEqual((early["msWithNoLane"], early["msWithWrongFrame"]), (0, 0))
+        self.assertGreater(early["msWithNextFrameMax"], 0)
+        self.assertEqual(len(early["runs"]), 2 * 3)
+
+    def test_one_and_three_lanes_are_reported_and_what_is_not_modelled_is_said(self):
+        fonts, digests, pulse = sequence_fonts(10, 2)
+        late = lanes.simulate_sequence(fonts, digests, 10, 2, pulse)["late"]
+        self.assertEqual(late["lanesDrawing"][0], 1)            # a lane opening a frame late: one lane for that frame
+        self.assertLessEqual(late["lanesDrawing"][1], 3)
+        self.assertGreater(late["oneLaneShareMax"], 0)
+        self.assertIn("the change from one timeline entry to the next", late["notModelled"])
 
     def test_each_font_holds_its_frame_and_the_one_before(self):
         self.assertEqual(lanes.sequence_frames_of_font(0, 10, 10), [99, 0])
@@ -499,8 +663,8 @@ class DrawnSequences(unittest.TestCase):
         fonts = self.scratch / "run" / "Fonts"
         self.assertEqual(lanes.read_pulse(fonts / "LRDrawnPulse2-Regular.ttf"), [s % 2 == 0 for s in range(60)])
         pulse = {"file": "LRDrawnPulse2-Regular.ttf", "postScriptName": "LRDrawnPulse2-Regular"}
-        self.assertTrue(db.check_blink(fonts, pulse, 2)["ok"])
-        self.assertFalse(db.check_blink(fonts, pulse, 4)["ok"])
+        self.assertTrue(db.check_shutter(fonts, pulse, 2)["ok"])
+        self.assertFalse(db.check_shutter(fonts, pulse, 4)["ok"])
         # Lane 0 of two seconds at 10 fps: frame 19 for odd seconds values, frame 0 for even ones.
         table = lanes.read_font(fonts / "LRDrawnWalkStopStretch0-Regular.ttf")["seconds"]
         digests = self.bank["pictureDigests"]
@@ -530,6 +694,17 @@ class DrawnSequences(unittest.TestCase):
         self.assertFalse(db.bake_sequence("walkStopStretch", dict(self.entry, seconds=4), db.SCALE, self.scratch / "few", False)["ok"])
         self.assertFalse(db.bake_sequence("walkStopStretch", dict(self.entry, fps=8), db.SCALE, self.scratch / "slow", True)["ok"])
 
+    def test_the_arms_overhead_are_the_frames_whose_ink_top_is_above_the_middle(self):
+        from PIL import Image
+
+        def frame(top: int) -> Image.Image:
+            im = Image.new("RGBA", (20, 100), (0, 0, 0, 0))
+            im.paste((200, 100, 50, 255), (5, top, 15, 95))
+            return im
+        tops = [40, 40, 38, 10, 8, 9, 39, 40]
+        self.assertEqual(db.overhead_frames([frame(t) for t in tops]), [3, 5])
+        self.assertIsNone(db.overhead_frames([frame(t) for t in (40, 10, 40, 10, 40)]), "two runs: no window")
+
     def test_sequence_names_and_aliases(self):
         self.assertEqual(db.SEQUENCES, ("walkStopStretch", "tiredYawn"))   # WidgetCore's DrawnFigureSequenceName, in order
         for given, name in (("walkStopStretch", "walkStopStretch"), ("walk-stop-stretch", "walkStopStretch"), ("A", "walkStopStretch"),
@@ -544,6 +719,9 @@ class DrawnSequences(unittest.TestCase):
         self.assertEqual((a["fps"], a["seconds"], a["lanes"], a["frames"], a["sourceFps"]), (10, 10, 100, 100, 12))
         self.assertEqual((b["fps"], b["seconds"], b["lanes"], b["frames"], b["sourceFps"]), (10, 6, 60, 60, 12))
         self.assertEqual((a["pulseFile"], b["pulseFile"]), ("LRDrawnPulse10-Regular.ttf", "LRDrawnPulse6-Regular.ttf"))
+        # Sequence A's arms overhead, frames 51 to 66 at 10 fps (5.1 s to 6.7 s; tools/widget-sim-check/timed_check.py reads it).
+        self.assertEqual(a["overheadFrames"], [51, 66])
+        self.assertNotIn("overheadFrames", b)
         for entry in (a, b):     # both drawn (tools/widget-bake/drawn-sequences), neither a stand-in nor cut from the loops
             self.assertNotIn("standIn", entry)
             self.assertNotIn("assembledFromLoops", entry)
@@ -551,7 +729,7 @@ class DrawnSequences(unittest.TestCase):
             self.assertEqual((entry["scale"], entry["copies"]), (3, 2))
             self.assertTrue(all((db.WIDGET / f).is_file() for f in entry["files"] + [entry["pulseFile"]]))
         files = db.table_files(table)
-        self.assertEqual(files[-3:], [a["pulseFile"], b["pulseFile"], table["blinkFile"]])
+        self.assertEqual(files[-3:], ["LRDrawnPulse2-Regular.ttf", a["pulseFile"], b["pulseFile"]])
         self.assertTrue(set(a["files"]) | set(b["files"]) <= set(files))
         self.assertEqual(len(files), len(set(files)))
 

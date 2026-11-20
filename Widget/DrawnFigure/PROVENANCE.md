@@ -52,6 +52,33 @@ silhouette at about 60 pt) and Roger's notes:
   25–60 degrees) turned 4 degrees towards yellow with saturation x1.12; every other hue saturation x1.25. Measured on the coat:
   hue 39.3 -> 43.3 degrees, saturation 0.53 -> 0.60, value 0.92 -> 0.96 (the standing drawing's: 42.9, 0.60, 0.97).
 
+## What is installed now (20 November 2026)
+
+The table `drawn-loops.json` (version 2) and its 283 fonts (14.87 MB; Internal and Beta carry them twice, in the widget and the
+app), baked from the committed frames (`tools/widget-bake/drawn-frames/`, `tools/widget-bake/drawn-sequences/`) by
+`tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences --install`
+under the pinned tools (pillow 13.0.0, numpy 2.4.6, fontTools 4.67.0; Python 3.13), twice byte-identical, and checked to be the
+installed fonts byte for byte (`drawn_bake.py installed`). Every clip plays on relay lanes (the outside review's W-1: the six
+loops left the October MVP's exclusive lanes, 30 fonts and 180 timers each, and the blink shutter `LRDrawnBlink-Regular`; a loop
+is now its drawn second twice at 10 fps, frames 0, 3, ..., 27). Sequences A and B are unchanged, font for font (the same 162
+files, byte-identical to the ones TestFlight 1980.2 carries). Decoded: every distinct frame once at its ink's box; on screen:
+that plus the systemMedium backdrop at 3x (2.23 MB), against spec 11.6's 15 MB.
+
+| Clip | Plays | Tile | Fonts | Decoded | On screen |
+| --- | --- | --- | --- | --- | --- |
+| walk | 2 s at 10 fps (20 lanes, 60 timers) | 116 x 198 px | 1,019 KB | 0.71 MB | 2.93 MB |
+| stand | 2 s at 10 fps (20 lanes, 60 timers) | 74 x 204 px | 970 KB | 0.30 MB | 2.53 MB |
+| standYawn | 2 s at 10 fps (20 lanes, 60 timers) | 88 x 205 px | 1,154 KB | 0.38 MB | 2.61 MB |
+| seated | 2 s at 10 fps (20 lanes, 60 timers) | 164 x 164 px (made as high as wide: the pulse's square is one em, the tile's height) | 1,285 KB | 0.48 MB | 2.71 MB |
+| seatedYawn | 2 s at 10 fps (20 lanes, 60 timers) | 162 x 162 px (likewise) | 1,424 KB | 0.48 MB | 2.71 MB |
+| knees | 2 s at 10 fps (20 lanes, 60 timers) | 116 x 120 px | 966 KB | 0.29 MB | 2.52 MB |
+| walkStopStretch (A) | 10 s at 10 fps (100 lanes, 300 timers) | 132 x 244 px | 5,071 KB | 6.78 MB | 9.01 MB |
+| tiredYawn (B) | 6 s at 10 fps (60 lanes, 180 timers) | 113 x 206 px | 2,974 KB | 3.10 MB | 5.33 MB |
+
+The pulse shutters: `LRDrawnPulse2-Regular` (every loop's), `LRDrawnPulse10-Regular` (A), `LRDrawnPulse6-Regular` (B). All the
+fonts together are capped at 16 MB (`drawn_bake.py`, `TOTAL_FONT_BYTES_CAP`). What follows is the history: the numbers in it are
+the ones of their day.
+
 ## The loops (18 November 2026): `drawn-loops.json` and its fonts (`LRDrawn*.ttf`)
 
 The prototype moves (Roger, 18 November 2026, after TestFlight 1826.2: "手机桌面上的widget完全不在动"): the walking drawing plays a
@@ -266,3 +293,40 @@ To decide:
    files, after the legal review.
 4. Where the paid source files are kept for good (`tools/widget-bake/generation/sources.sha256`: 156 files, 93 MB; the
    scratch folder they are in is not durable).
+
+## Third-party notice: WidgetAnimation (MIT)
+
+The timer-font technique the drawn widgets play their clips with (a `Text(date, style: .timer)` in a custom font whose
+seconds-pair ligatures are pictures, laid out trailing in nine slots and clipped to the last one, masked by shutter fonts) came
+to this repository through the October MVP (`examples/widget-animation-mvp/`, whose README credits it to Bryce Bostwick's
+WidgetAnimation, https://github.com/brycebostwick/WidgetAnimation, revision a3b1a424d22387bfcbe54f7ff3acb7335d4e418c, and
+carries its licence in `examples/widget-animation-mvp/Licenses/WidgetAnimation-MIT.txt`). `Widget/DrawnFigure/DrawnFigureLoopView.swift`
+ports the MVP's `RunnerGlyph` and `RunnerLane` (`examples/widget-animation-mvp/Shared/`): `DrawnFigureGlyph` is `RunnerGlyph`
+with a slot of any width, `DrawnFigureLane` its lane with two masks. Whether the MVP's lines are WidgetAnimation's own cannot
+be told from this repository (its source is not here); the MVP treated them as derived and kept the notice, so this does too
+(the outside review's W-29, 20 November 2026). The app has no acknowledgements page, so the notice is recorded here (this file
+is in no bundle); a build that ships these views beyond TestFlight should show it in the app:
+
+```text
+MIT License
+
+Copyright (c) 2025 Bryce Bostwick
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
