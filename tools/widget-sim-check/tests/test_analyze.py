@@ -2,7 +2,8 @@
 """Tests for tools/widget-sim-check/analyze.py on synthetic screenshots: a "widget" that cycles through pictures counts as
 moving, one that never changes as a still, a status bar that ticks is ignored, the regions that change are found without being
 told, bottom-up and 24-bit BMPs read as the simulator's top-down 32-bit ones do, and the contact sheets are PNGs of the right
-size.
+size; the figure's changes of action; and (20 November 2026, review B-9 and B-24) the blank screenshots, a frame without the
+figure or with a scrap of it among a walk, stop, stretch and walk, the verdict and its exit status, and times.json.
 
     python3 -I tools/widget-sim-check/tests/test_analyze.py
 """
@@ -11,6 +12,7 @@ from __future__ import annotations
 import json
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -204,6 +206,118 @@ class Actions(unittest.TestCase):
     def test_no_figure_is_said(self):
         result = self.film([(0, 0, 0)] * 4, "empty")
         self.assertEqual(result["verdict"], "no figure found")
+        self.assertEqual(result["blank"]["count"], 4)
+
+
+# Walk, stop, arms up, walk again (as test_walk_stop_arms_up_and_walk_again_changes_action): every screenshot draws the figure.
+SEQUENCE = ([(12 if i % 2 else 7, 20, 0) for i in range(12)] + [(6, 20, 0)] * 8 + [(6, 28, 0)] * 8
+            + [(12 if i % 2 else 7, 20, 0) for i in range(12)])
+WIDGET_PT = (10, 20, 40, 60)
+
+
+class Blanks(unittest.TestCase):
+    """Review B-9 (20 November 2026): a dropped frame shows more distinct pictures, so the count alone called a flickering widget
+    moving. A screenshot without the figure, or with far less ink than the others, is blank and fails the check."""
+
+    drawn: dict = {}
+
+    def write(self, sizes, name, times=None):
+        folder = Path(tempfile.mkdtemp(prefix=f"widget-sim-{name}-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        shots = folder / "shots"
+        shots.mkdir()
+        for i, size in enumerate(sizes):
+            path = shots / f"shot-{i:03d}.bmp"
+            if size not in self.drawn:                       # each picture drawn once, pixel by pixel; then copied
+                analyze.write_bmp(path, WIDTH_PT * SCALE, HEIGHT_PT * SCALE, figure_shot(*size)[0])
+                self.drawn[size] = path.read_bytes()
+            path.write_bytes(self.drawn[size])
+        if times is not None:
+            entries = [{"file": f"shot-{i:03d}.bmp", "before": 1000 + t, "after": 1000 + t + 0.1, "ok": True}
+                       for i, t in enumerate(times)]
+            (shots / "times.json").write_text(json.dumps({"shots": entries}))
+        return folder
+
+    def analyse(self, folder, expected=("motion-test",)):
+        return analyze.analyze(folder / "shots", WIDTH_PT, [("motion-test", list(WIDGET_PT))], 12, folder / "out", 0.25,
+                               list(expected))
+
+    def test_the_sequence_without_a_gap_passes(self):
+        report = self.analyse(self.write(SEQUENCE, "whole"))
+        widget = report["widgets"]["motion-test"]
+        self.assertEqual(widget["verdict"], "moves")
+        self.assertEqual(widget["actions"]["verdict"], "changes action")
+        self.assertEqual(widget["actions"]["blank"]["count"], 0, widget["actions"]["blank"])
+        self.assertTrue(report["check"]["passed"], report["check"])
+        text = analyze.summary(report)
+        self.assertIn("CHECK PASSED", text)
+        self.assertIn("0 blank screenshot(s)", text)
+
+    def test_a_frame_without_the_figure_is_blank_and_fails(self):
+        film = list(SEQUENCE)
+        film[15] = (0, 0, 0)                                  # standing, then nothing for one screenshot, then standing
+        report = self.analyse(self.write(film, "gap"))
+        widget = report["widgets"]["motion-test"]
+        self.assertEqual(widget["verdict"], "moves", "the count of pictures alone still says it moves")
+        self.assertEqual(widget["actions"]["blank"]["shots"], [15])
+        self.assertFalse(report["check"]["passed"])
+        self.assertIn("motion-test: 1 blank screenshot(s), at [15]", report["check"]["problems"])
+        self.assertIn("CHECK FAILED", analyze.summary(report).splitlines()[-1])
+
+    def test_a_frame_with_far_less_ink_than_the_median_is_blank(self):
+        film = list(SEQUENCE)
+        film[30] = (2, 3, 0)                                  # a scrap of the figure: a frame half drawn
+        report = self.analyse(self.write(film, "scrap"))
+        blank = report["widgets"]["motion-test"]["actions"]["blank"]
+        self.assertEqual(blank["shots"], [30], blank)
+        self.assertLess(blank["inkAreaPt2"][30], blank["thresholdPt2"])
+        self.assertFalse(report["check"]["passed"])
+
+    def test_a_widget_the_ui_test_did_not_find_fails(self):
+        report = self.analyse(self.write(SEQUENCE, "missing"), expected=("motion-test", "prototype"))
+        self.assertEqual(report["check"]["problems"], ["prototype: not found by the UI test"])
+
+    def test_no_rectangle_at_all_fails(self):
+        folder = self.write(SEQUENCE[:4], "none")
+        report = analyze.analyze(folder / "shots", WIDTH_PT, [], 12, folder / "out", 0.25)
+        self.assertFalse(report["check"]["passed"])
+
+    def test_a_widget_that_never_changes_action_fails(self):
+        walk = [(12 if i % 2 else 7, 20, 0) for i in range(24)]
+        report = self.analyse(self.write(walk, "walk"))
+        self.assertIn("one action", " ".join(report["check"]["problems"]))
+
+    def test_times_json_gives_the_screenshots_own_times(self):
+        times = [round(0.3 * i + (0.05 if i % 3 == 0 else 0), 3) for i in range(len(SEQUENCE))]
+        report = self.analyse(self.write(SEQUENCE, "times", times))
+        self.assertEqual(report["timesS"][1], round(times[1] - times[0], 4))
+        self.assertEqual(report["intervalS"], 0.3)
+        self.assertEqual(report["spanS"], round(times[-1] - times[0], 2))
+        for at in report["widgets"]["motion-test"]["actions"]["changesAtS"]:
+            self.assertIn(round(at, 2), [round(t - times[0], 2) for t in times])
+
+    def test_a_screenshot_without_a_time_is_an_error(self):
+        folder = self.write(SEQUENCE[:6], "untimed", [0.3 * i for i in range(5)])
+        with self.assertRaises(ValueError):
+            self.analyse(folder)
+
+    def test_the_command_fails_with_3_unless_report_only(self):
+        film = list(SEQUENCE)
+        film[15] = (0, 0, 0)
+        folder = self.write(film, "exit")
+        command = [sys.executable, "-I", "-B", str(HERE.parent / "analyze.py"), str(folder / "shots"),
+                   "--screen-width-pt", str(WIDTH_PT), "--rect", "motion-test", *map(str, WIDGET_PT),
+                   "--expect", "motion-test", "--interval", "0.25", "--status-bar-pt", "12", "--out", str(folder / "out")]
+        failed = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(failed.returncode, 3, failed.stderr)
+        self.assertTrue(failed.stdout.strip().splitlines()[-1].startswith("CHECK FAILED"), failed.stdout)
+        reported = subprocess.run(command + ["--report-only"], capture_output=True, text=True)
+        self.assertEqual(reported.returncode, 0, reported.stderr)
+        whole = self.write(SEQUENCE, "exit-pass")
+        command[4] = str(whole / "shots")
+        command[-1] = str(whole / "out")
+        passed = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
 
 
 if __name__ == "__main__":
