@@ -356,8 +356,9 @@
   to pages without a visual focus, some people dislike notebook-style apps, and his own idea was to let the background show
   the state.
 - **Status:** the lead's decisions under that mandate, each Roger's to overrule; Roger approved the direction on 13 November
-  2026 after using the prototype, with three points (D-UI-20). Built on `claude/product-v3`, green on Linux,
-  not yet run on a Mac or seen on a phone; nothing is in `main` or in a TestFlight build. The plan, with the diagnosis and
+  2026 after using the prototype, with three points (D-UI-20). Built on `claude/product-v3`, merged into the work line
+  `claude/sleepy-meitner-fcf9up` on 17 November 2026 (`8ee8de5d`), so the Beta TestFlight builds made from that line since then
+  carry it (the scene Home as their default); not in `main` (status corrected 20 November 2026, outside review A-31). The plan, with the diagnosis and
   what was built or left out, is [docs/plans/2026-11-13-product-v3.md](../plans/2026-11-13-product-v3.md); the design source
   is the interactive prototype in [ui-mocks/product-v3/](ui-mocks/product-v3/) (both languages).
 - **Decisions:**
@@ -432,7 +433,10 @@
      notes gather round the figure, which gives the screen its centre. Placement is a rule with tests (the sky's note rises
      beside its piece when a tall figure stands near and never crowds the verdict; the two notes on the ground stand on
      different halves of the road); every state on five screen sizes has a clear place for every note. VoiceOver keeps full
-     sentences.
+     sentences. Since 20 November 2026 (outside review A-1) "never crowds the verdict" is measured, not assumed: the text block
+     over the picture and the strip at the foot are measured, and when a note has no clear place between them (a small screen,
+     a three-line verdict, a notification's card, a large text size) or the text size is an accessibility size, the notes leave
+     the picture and stand as a list under the why line that scrolls (`SceneAnnotationLayout.arrange`).
   3. **The figure does nothing without a reason** (SceneRendering 3.22.0). What Roger saw: after ten minutes of sitting still
      the scene's posture becomes reading or resting, both seated on the ground since 10 November, and the figure went from a
      stride to the lowering clip in 0.03 s; and Home acted the sitting out again on every launch. Now:
