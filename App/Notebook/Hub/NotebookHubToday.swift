@@ -251,7 +251,8 @@ struct NotebookHubToday: View {
         if let milliseconds = reading.milliseconds {
             let rounded: Int = Int(milliseconds.rounded())
             value = ReadoutValue(Text(rounded, format: .number), unit: Text("home.unit.ms"))
-            number = Text("home.notebook.valueUnit \(Text(rounded, format: .number)) \(Text("home.unit.ms"))")
+            // Spoken with the unit spelled out ("46 milliseconds", "46 毫秒"), not "m s" (outside review A-21).
+            number = Text("detail.scrub.ms.a11y \(rounded)")
         }
         let face = NotebookHubCardFace(
             mark: .slope, name: Text(HomeLayout.Entry.slope.notebookName), word: HomeLayout.Entry.slope.notebookWord,
