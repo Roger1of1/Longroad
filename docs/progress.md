@@ -224,7 +224,12 @@ re-composite the whole group; that is the one structural difference between the 
 - The medium motion test replaces its two old probes with a flicker probe: the seated loop "plain" beside the seated loop
   "faded" (the old wrapping). If only "faded" flickers on the phone, the cause is confirmed.
 
-**Status:** Linux type-check running; then a Mac compile check and a Beta archive for Roger's phone.
+**Status:** the Linux app type-check is clean. On the Mac at `63f4ba13`:
+- the four builds, 0 warnings, harness clean;
+- the touched tests, 119 of 119;
+- the widget check CHECK PASSED and the timed check IN ORDER, 82 of 82 (`2037833e`).
+
+Beta 1.0.0 (2062.2) is archived from `2037833e` and open in the Organizer for Roger. 2056.2 is uploaded (`docs/release/builds.md`).
 
 From 6 November 2026. Each entry is as it was written; a later state is in "Current state" above.
 
