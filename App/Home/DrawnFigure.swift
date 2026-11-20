@@ -20,6 +20,8 @@ import WidgetKit
 ///   (`FigureAgePreviewSetting`, below). It changes the drawing only: no snapshot, record or report, and Home's words keep the
 ///   recorded age. The public Release build compiles none of it (`tools/check-release-harness.sh` looks for its name there).
 ///   This file and `BuildVariant` are the app's only readers of `LONGROAD_FREE` (`BuildVariantGuardTests`).
+/// - **The drawn widget's kill switch (beta)** (20 November 2026, the outside review's W-4): "Moving widget figure (beta)" turns
+///   the drawn-figure widgets' moving figure off and on (`DrawnFigureMotionSetting`, below); compiled only with `LONGROAD_FREE`.
 enum DrawnFigure {
 
     /// The body for `parameters` at `date`; nil draws the reference figure. `previews`: a beta build's preview may apply (Home's
@@ -63,6 +65,31 @@ enum DrawnFigure {
         #else
         EmptyView()
         #endif
+    }
+
+    /// Settings' "Moving widget figure (beta)" row in a beta build (the drawn-figure widgets' kill switch); nothing in any other
+    /// build.
+    @MainActor @ViewBuilder
+    static var widgetMotionRow: some View {
+        #if LONGROAD_FREE
+        DrawnFigureMotionRow()
+        #else
+        EmptyView()
+        #endif
+    }
+
+    /// The App Group keys the beta builds' drawn-figure widgets wrote until 20 November 2026, one breadcrumb per widget of what
+    /// it last drew (its diagnostic line, which names the day's state: "tired yawn", "hands on knees"); nothing read them. Every
+    /// build removes them at launch (the review's W-13), so a phone that moves from a TestFlight build to the public one keeps
+    /// none; the widgets no longer write them.
+    static let widgetBreadcrumbPrefix = "widget.drawnFigure."
+
+    /// Removes the drawn-figure widgets' breadcrumbs (`widgetBreadcrumbPrefix`) from `defaults` (the App Group's).
+    static func clearWidgetBreadcrumbs(in defaults: UserDefaults? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)) {
+        guard let defaults else { return }
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(widgetBreadcrumbPrefix) {
+            defaults.removeObject(forKey: key)
+        }
     }
 
     /// Draws Home's picture again when the preview changes (a beta build); nothing in any other build.
@@ -153,6 +180,48 @@ struct FigureAgePreviewRow: View {
 private struct FigureAgePreviewRefresh: ViewModifier {
     func body(content: Content) -> some View {
         content.id(FigureAgePreviewSetting.shared.stored)
+    }
+}
+
+/// The drawn-figure widgets' kill switch (20 November 2026, the outside review's W-4; the widget animation plan's "if review or
+/// iOS breaks it, turn the switch off"): on, the beta builds' "drawn figure (prototype)" and motion test widgets draw their
+/// stills instead of the moving figure, and say so on their line. Stored in the App Group, where the widget reads it first
+/// (`DrawnFigureMotionSwitch` in Widget/DrawnFigure/DrawnFigureWidget.swift, the same key); absent, the figure moves. Never in a
+/// backup (it is not an `AppPreferences` field); Delete All Data clears it with the App Group's other defaults.
+@Observable @MainActor
+final class DrawnFigureMotionSetting {
+    /// The App Group key (the widget reads the same one). `tools/check-release-harness.sh` fails a Release build that contains it.
+    static let key = "LongroadDrawnFigureStill"
+
+    static let shared = DrawnFigureMotionSetting()
+
+    /// Whether the moving figure is turned off.
+    private(set) var isStill: Bool
+
+    private init() {
+        isStill = Self.defaults?.bool(forKey: Self.key) ?? false
+    }
+
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) }
+
+    /// Turns the moving figure on or off and asks the widgets to draw again (a person's tap in a beta build).
+    func setMoving(_ moving: Bool) {
+        if moving {
+            Self.defaults?.removeObject(forKey: Self.key)
+        } else {
+            Self.defaults?.set(true, forKey: Self.key)
+        }
+        isStill = !moving
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+
+/// "Moving widget figure (beta)": ticked, the drawn widgets' figure moves (the default); unticked, they draw their stills.
+struct DrawnFigureMotionRow: View {
+    var body: some View {
+        let setting: DrawnFigureMotionSetting = DrawnFigureMotionSetting.shared
+        let moving: Binding<Bool> = Binding(get: { !setting.isStill }, set: { setting.setMoving($0) })
+        TickBoxRow(title: Text("settings.widgetMotion.title"), subtitle: Text("settings.widgetMotion.footer"), isOn: moving)
     }
 }
 #endif

@@ -17380,6 +17380,42 @@
         }
       }
     },
+    "settings.widgetMotion.footer" : {
+      "comment" : "Beta builds only: the footnote of the drawn-figure widgets' kill switch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off: the drawn widgets show their still picture. For when the moving figure misbehaves."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关掉：手绘组件只画静止的画。小人动得不对时用。"
+          }
+        }
+      }
+    },
+    "settings.widgetMotion.title" : {
+      "comment" : "Beta builds only: the drawn-figure widgets' kill switch (Settings, Scene and focus).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moving widget figure (beta)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组件小人会动（测试版）"
+          }
+        }
+      }
+    },
     "settings.you.references" : {
       "extractionState" : "manual",
       "localizations" : {
