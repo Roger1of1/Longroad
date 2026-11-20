@@ -1,13 +1,16 @@
 """Measure a matted clip: per-frame box, ground (lowest opaque row), coat centroid; the pairwise difference matrix; the
 best cycle per length N. Writes W/work/CLIP/measure.json and a contact sheet W/work/CLIP/sheet.jpg (every frame, numbered).
 
-    measure.py CLIP [--nmin 16 --nmax 40] [--sheet-step 1]
+    measure.py --work DIR CLIP [--nmin 16 --nmax 40] [--sheet-step 1]
 """
-import argparse, json, os
+import argparse, json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
+import outfit  # noqa: E402
+W = workdir.init('loops')
 
 
 def load(base):
@@ -16,13 +19,8 @@ def load(base):
 
 
 def coat_mask(a):
-    rgb = a[..., :3].astype(np.float32) / 255
-    mx, mn = rgb.max(-1), rgb.min(-1)
-    d = mx - mn
-    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    h = np.where(mx == r, ((g - b) / np.maximum(d, 1e-6)) % 6, 7) * 60
-    s = d / np.maximum(mx, 1e-6)
-    return (a[..., 3] > 200) & (h > 30) & (h < 65) & (s > 0.3) & (mx > 0.6)
+    """The outfit's anchor garment (the coat), from outfits/*.json `anchor`."""
+    return outfit.anchor_mask(a[..., :3].astype(np.float32) / 255, a[..., 3] > 200)
 
 
 def small(a, k=4):
@@ -33,10 +31,10 @@ def small(a, k=4):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('clip'); ap.add_argument('--nmin', type=int, default=16)
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], epilog=workdir.EPILOG); ap.add_argument('clip'); ap.add_argument('--nmin', type=int, default=16)
     ap.add_argument('--nmax', type=int, default=40); ap.add_argument('--sheet-step', type=int, default=1)
     a = ap.parse_args()
-    base = os.path.join(W, 'work', a.clip)
+    base = workdir.need(os.path.join(W, 'work', a.clip), f'{a.clip} matte (run lib/extract.py first)')
     fs, frames = load(base)
     per = []
     for f, im in zip(fs, frames):

@@ -1,15 +1,17 @@
-"""Look at a clip: look.py CLIP [--every 4] [--first 12]
+"""Look at a clip: look.py --work DIR --lane LANE CLIP [--every 4] [--first 12]
 work/CLIP/sheet.jpg: every EVERY-th raw frame (whole clip), small; work/CLIP/first.jpg: the first FIRST frames, cropped to the
 figure, larger; prints per frame the mean absolute difference from frame 0 and from the previous frame (matted, premultiplied,
 levels over the figure's box) and how much of it is in the scarf (red pixels) vs the rest."""
-import argparse, json, os
+import argparse, json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ap = argparse.ArgumentParser(); ap.add_argument('clip'); ap.add_argument('--every', type=int, default=4)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import workdir  # noqa: E402
+W = workdir.init(None)
+ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], epilog=workdir.EPILOG); ap.add_argument('clip'); ap.add_argument('--every', type=int, default=4)
 ap.add_argument('--first', type=int, default=12)
 a = ap.parse_args()
-base = os.path.join(W, 'work', a.clip)
+base = workdir.need(os.path.join(W, 'work', a.clip), f'{a.clip} matte (run lib/extract.py first)')
 raw = sorted(os.listdir(os.path.join(base, 'raw')))
 mat = sorted(os.listdir(os.path.join(base, 'matte')))
 def pm(f):
@@ -22,7 +24,9 @@ y0, y1, x0, x1 = max(0, ys.min() - 10), ys.max() + 10, max(0, xs.min() - 10), xs
 P = [p[y0:y1, x0:x1] for p in P]
 p0 = P[0]
 rgb0 = np.where(p0[..., 3:] > 0.3, p0[..., :3] / np.maximum(p0[..., 3:], 1e-3), 0)
-red = (rgb0[..., 0] > 0.55) & (rgb0[..., 1] < 0.45) & (p0[..., 3] > 0.3)
+import outfit  # noqa: E402
+SM = outfit.load().get('scarfMotion', {'minRed': 0.55, 'maxGreen': 0.45})   # the scarf, roughly: red, not orange
+red = (rgb0[..., 0] > SM['minRed']) & (rgb0[..., 1] < SM['maxGreen']) & (p0[..., 3] > 0.3)
 from scipy import ndimage
 red = ndimage.binary_dilation(red, iterations=12)
 rows = []

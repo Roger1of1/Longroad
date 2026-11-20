@@ -1,15 +1,21 @@
-import json, os, sys, time, urllib.request
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import run
-name, pid = sys.argv[1], sys.argv[2]
-while True:
-    p = run.call('GET', f'{run.API}/predictions/{pid}')
-    if p['status'] in ('succeeded', 'failed', 'canceled'):
-        break
-    time.sleep(15)
-json.dump({'status': p['status'], 'error': p.get('error'), 'metrics': p.get('metrics'), 'output': p.get('output')},
-          open(os.path.join(run.S, 'out', f'{name}.json'), 'w'), indent=1)
-out = p.get('output'); url = out[0] if isinstance(out, list) else out
-if p['status'] == 'succeeded' and url:
-    open(os.path.join(run.S, 'out', f'{name}.mp4'), 'wb').write(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'longroad-frames/1.0'}), timeout=300).read())
-print(name, p['status'], (p.get('error') or '')[:300], p.get('metrics'), flush=True)
+"""Pick up a prediction that a gen script stopped waiting for (its deadline passed): wait for it, then save its result,
+outputs, ledger line and generations.jsonl line as the gen script would have.
+
+    poll.py --work DIR --lane LANE NAME PREDICTION_ID     (LANE: bake, loops, loops2 or seq; W/clips/NAME.request.json must exist)
+
+Free: only GET calls. Needs REPLICATE_API_TOKEN in the environment. Exit codes: 0 done, 1 the prediction failed or an input
+is missing, 2 usage.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
+import workdir  # noqa: E402
+import replicate  # noqa: E402
+
+W = workdir.init(None)
+
+if __name__ == '__main__':
+    name, pid = workdir.positional(__doc__, 2, 2)
+    workdir.need(os.path.join(W, 'clips', f'{name}.request.json'), f'the request record of {name}')
+    replicate.finish(W, name, replicate.wait(pid, deadline=3 * 3600))

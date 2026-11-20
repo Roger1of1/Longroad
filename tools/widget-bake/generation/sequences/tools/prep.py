@@ -1,8 +1,9 @@
-"""Veo inputs for the sequences: 720 x 1280 on the flat blue key, 0.72 px a figure unit (walk-v2's frame and scale).
+"""Veo inputs for the sequences: 720 x 1280 on the outfit's flat key (blue), 0.72 px a figure unit (walk-v2's frame and scale).
 
-    prep.py P1 P2
+    prep.py --work DIR P1 P2
 P1: the walk-v2 source frame the walk -> stand clip starts from; P2: the one the stand -> walk clip ends on.
 Writes W/prep/<name>-key.jpg (+ .png) and W/prep/prep.json: per input, where figure space's origin lies in the frame.
+Exit codes: 0 done, 1 an input is missing or a check failed, 2 usage.
 """
 import json, os, sys
 import numpy as np
@@ -40,4 +41,5 @@ def main(p1, p2):
 
 
 if __name__ == '__main__':
-    main(int(sys.argv[1]), int(sys.argv[2]))
+    args = L.workdir.positional(__doc__, 2, 2)
+    main(int(args[0]), int(args[1]))

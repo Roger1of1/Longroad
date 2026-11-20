@@ -1,0 +1,8 @@
+{
+ "name": "KH-fixed",
+ "images": [
+  "prep/KH-veo-1024.jpg",
+  "prep/K03-hips-back-sq.jpg"
+ ],
+ "prompt": "Edit the first image only. Keep everything in the first image exactly as it is: the child's crouching pose with both hands resting on the knees, the red scarf, the yellow coat, the brown trousers, the shoes, the hand-painted watercolour picture-book style, the thin brown outline, the size and position, and the plain flat blue background. Change only the face: the eye is open, a large black oval eye exactly like the child's eye in the second image, with a calm, neutral expression (not smiling, eye not closed). Do not change anything else. No text, no border."
+}

@@ -1,7 +1,11 @@
-"""Turn a chosen cycle of a matted clip into the loop's frames on one common canvas.
+"""Turn a chosen cycle of a matted clip into the loop's frames on one common canvas; and the frame helpers the other steps
+import (premultiplied RGBA, optical flow, warps, the clean-up).
 
-    build_loop.py LOOP CLIP START LENGTH [--frames 30] [--still walk] [--canvas W H] [--origin X Y]
-                  [--colour gain.json] [--no-drift]
+    build_loop.py --work DIR --lane LANE LOOP CLIP START LENGTH [--frames 30] [--still walk] [--canvas W H]
+                  [--origin X Y] [--gain gain.json] [--no-drift]
+
+(The first loops lane's first method; the delivered loops were built with loops/tools/build_walk.py and
+loops2/tools/build2.py, which import this file's helpers.)
 
 LOOP     output name (W/LOOP/frame-NN.png)
 CLIP     the clip's work folder (W/work/CLIP/matte/NNNN.png, 0-based frame index = file number - 1)
@@ -14,12 +18,15 @@ scaled to 0.48 px a figure unit; the horizontal drift over the cycle (coat centr
 removed as a linear ramp; then the cycle's mean coat centroid is put where the still's is relative to its origin, and the
 ground (the clip's ground row at frame 0, which is the still's ground line) on the canvas's originPx y.
 """
-import argparse, json, os
+import argparse, json, os, sys
 import numpy as np
 import cv2
 from PIL import Image
 
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import workdir  # noqa: E402
+import outfit  # noqa: E402
+
 TARGET = 0.48
 
 
@@ -74,16 +81,38 @@ def inbetween(A, B, t, ga=None, gb=None):
     return np.clip((1 - t) * wa + t * wb, 0, 1)
 
 
-def coat_centroid(pm):
-    al = pm[..., 3]
-    rgb = np.where(al[..., None] > 1e-3, pm[..., :3] / np.maximum(al[..., None], 1e-3), 0)
-    mx, mn = rgb.max(-1), rgb.min(-1); d = mx - mn
-    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    h = np.where(mx == r, ((g - b) / np.maximum(d, 1e-6)) % 6, 7) * 60
-    s = d / np.maximum(mx, 1e-6)
-    m = (al > 0.8) & (h > 30) & (h < 65) & (s > 0.3) & (mx > 0.6)
-    ys, xs = np.where(m)
-    return np.array([xs.mean(), ys.mean()])
+def coat_centroid(pm, what='frame'):
+    """The anchor garment's centroid (the outfit's `anchor`: the yellow coat for the November child); exits 1 when the
+    outfit's hue range finds too few pixels."""
+    return outfit.anchor_centroid(pm, what=what)
+
+
+def shift(pm, dx, dy):
+    M = np.array([[1, 0, dx], [0, 1, dy]], np.float32)
+    return np.clip(cv2.warpAffine(pm, M, (pm.shape[1], pm.shape[0]), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT,
+                                  borderValue=0), 0, 1)
+
+
+def cleanup(o, min_piece):
+    """Premultiplied RGBA at the output scale: the key's cast taken out (outfit.despill: no colour carries more of the key's
+    channel than the larger of the other two; the figure has no key-coloured paint, which outfit.check_palette() made sure
+    of before generation), and pieces of alpha not joined to the figure and smaller than min_piece px (a speck a warp tore
+    off) removed."""
+    from scipy import ndimage
+    o = outfit.despill(o)
+    lab, n = ndimage.label(o[..., 3] > 0.03)
+    if n > 1:
+        sizes = ndimage.sum(np.ones_like(lab), lab, index=np.arange(1, n + 1))
+        main_id = int(np.argmax(sizes)) + 1
+        for i, sz in enumerate(sizes, start=1):
+            if i != main_id and sz < min_piece:
+                o[lab == i] = 0
+    return o
+
+
+def pm_of(im):
+    a = np.asarray(im.convert('RGBA')).astype(np.float32) / 255
+    return np.concatenate([a[..., :3] * a[..., 3:], a[..., 3:]], -1)
 
 
 def ground_row(pm):
@@ -92,7 +121,8 @@ def ground_row(pm):
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    W = workdir.init(None)
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0], epilog=workdir.EPILOG)
     ap.add_argument('loop'); ap.add_argument('clip'); ap.add_argument('start', type=int); ap.add_argument('length', type=float)
     ap.add_argument('--frames', type=int, default=30); ap.add_argument('--still', default=None)
     ap.add_argument('--canvas', type=int, nargs=2); ap.add_argument('--origin', type=float, nargs=2)
@@ -101,8 +131,8 @@ def main():
     a = ap.parse_args()
     still = a.still or a.loop
     base = os.path.join(W, 'work', a.clip)
-    info = json.load(open(os.path.join(base, 'info.json')))
-    prep = json.load(open(os.path.join(W, 'prep', 'prep.json')))[still]
+    info = json.load(open(workdir.need(os.path.join(base, 'info.json'), f'{a.clip} matte (run lib/extract.py first)')))
+    prep = json.load(open(workdir.need(os.path.join(W, 'prep', 'prep.json'), 'prep/prep.json (run the prep step)')))[still]
     vw, vh = info['size']
     kx = vw / prep['canvas'][0]
     ppu_v = prep['pxPerUnit'] * kx

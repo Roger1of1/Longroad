@@ -1,11 +1,14 @@
-"""A strip of selected matted frames of a clip, larger, for judging the gait: strip.py CLIP OUT.jpg i0 i1 [--unique] [--scale .5]
+"""A strip of selected matted frames of a clip, larger, for judging the gait:
+    strip.py --work DIR CLIP OUT.jpg i0 i1 [--unique] [--scale .5]
 --unique keeps only frames that differ from the previous kept one (drops held duplicates)."""
-import argparse, os
+import argparse, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ap = argparse.ArgumentParser(); ap.add_argument('clip'); ap.add_argument('out'); ap.add_argument('i0', type=int); ap.add_argument('i1', type=int)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
+W = workdir.init('loops')
+ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], epilog=workdir.EPILOG); ap.add_argument('clip'); ap.add_argument('out'); ap.add_argument('i0', type=int); ap.add_argument('i1', type=int)
 ap.add_argument('--unique', action='store_true'); ap.add_argument('--scale', type=float, default=0.5); ap.add_argument('--cols', type=int, default=10)
 ap.add_argument('--dir', default='matte')
 a = ap.parse_args()

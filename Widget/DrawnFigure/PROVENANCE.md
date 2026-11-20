@@ -160,3 +160,109 @@ Roger's phone (19 November 2026) they played at 12 fps on 24 lanes, each font ho
 Before the drawn frames, the bake could cut a sequence together from the loops (`drawn_bake.py assemble`, `bake.sh --sequences
 assembled`: real drawn frames, hard cuts), marked `assembledFromLoops` in the table and "(from loops)" on the widget's line; the
 release harness lets it pass (drawn frames), unlike a `standIn`. None is installed.
+
+## Rights (recorded 20 November 2026)
+
+What the repository and the generation records show about the rights in these drawings, and what is still owed. Written for
+Roger, who decides; nothing here is legal advice, and a legal review should read it before anything AI-made ships in a
+Release build. Every generation is one line of `tools/widget-bake/generation/generations.jsonl` (model, time, inputs by
+SHA-256, kept or discarded); the paid source files are listed with their checksums in `tools/widget-bake/generation/sources.sha256`.
+
+**Where these drawings have gone so far.** Only into Internal and Beta builds: TestFlight 1826.2, 1953.2, 1962.2, 1970.2,
+1975.2 and 1980.2 (17-19 November 2026), each uploaded as "TestFlight Internal Only" (`docs/release/builds.md`). The Release
+configuration carries none of them (the release harness and `BuildVariantGuardTests`, above). Nothing has been on the App Store.
+
+### What of hers was uploaded, where and when
+
+| When | Where | What of hers | Also uploaded | Record |
+| --- | --- | --- | --- | --- |
+| 14 November 2026 | Dreamina (web), by Roger in his own browser | the boy composed from her 20 original parts, on white | prompts | `docs/research/2026-11-14-option-d-prototype.md` |
+| 16 November 2026, 07:43-08:41 UTC | Dreamina (`dreamina.capcut.com`, US; TikTok USDS Joint Venture LLC), driven by an operator session on Roger's account | `ops/kit/character-sheet.png` (her 20 parts composed, 2048 x 2048) in 13 presses | the rig's key poses (ours); for the refused video, a Dreamina output | `ops/out/log.md` on `claude/v3-frames-ops` |
+| 17 November 2026 | Replicate (`api.replicate.com`), passed on to BytePlus ModelArk for Seedream 5 Pro and Seedance (the outputs' C2PA manifests name it) and to Google for Veo 3.1 | her character sheet (`sheet-sq.jpg`) as the style reference in 6 of the 7 Seedream calls | Dreamina's key poses K01, K03, K05; frames of the clips | `generations.jsonl`, lane `stills` |
+| 18 November 2026 | Replicate, to Google (Veo 3.1), and to BytePlus (Seedance 2.0) and Kuaishou (Kling 2.5) for three rejected walks | her walking painting (her 20 parts composed, its colour changed) on the blue key, as the first frame of every walk | the AI-made stills | lane `loops` |
+| 18-19 November 2026 | Replicate, to Google (Veo 3.1) | the walk clip's frames (Veo's, from her painting) as first or last frames | the AI-made stills | lanes `loops2`, `sequences` |
+
+On 16 November the operator accepted, in Roger's name, Dreamina's one-time "Acknowledgment" dialog before the video upload:
+"You confirm that you have all necessary rights and permissions to use your uploaded content" (quoted in `ops/out/log.md`).
+
+### The services' terms
+
+| Service or model | Used for | Terms | Read? |
+| --- | --- | --- | --- |
+| Dreamina web, Seedream 5.0 Pro | the ten key poses (16 November); three of them are in the shipped chain, below | Terms of Service "Last updated: January 22, 2026" and the US Privacy Policy of 30 April 2026, quoted on 16 November 2026 in `ops/out/dreamina-live.md` (`claude/v3-frames-ops`): the user owns inputs and outputs "if you comply with these Terms", but may not use the Services or their content "for any commercial or unauthorized purposes" or incorporate content into another product "except as expressly permitted"; no automated scripts; uploads licensed to the company, its affiliates and other users, perpetual and irrevocable; the privacy policy allows training on content with no stated opt-out | yes, 16 November 2026 ([terms](https://dreamina.capcut.com/clause/dreamina-terms-of-service)); not re-read since |
+| Replicate | every 17-19 November call | [replicate.com/terms](https://replicate.com/terms), and each model page's own licence or terms link | **not checked**: replicate.com does not resolve from the session that wrote this |
+| Google Veo 3.1 (`google/veo-3.1`) | 19 clips; every loop and sequence, the knees still | Google's terms for Veo as passed through by Replicate (the model page's terms link) and Google's Generative AI Prohibited Use Policy ([policies.google.com](https://policies.google.com/terms/generative-ai/use-policy)) | **not checked** (host blocked) |
+| ByteDance Seedream 5 Pro and Seedance 2.0 / 2.5 (`bytedance/...`), run by BytePlus ModelArk | the five AI-made stills; the seated frame | BytePlus ModelArk's terms as passed through by Replicate | **not checked** (docs.byteplus.com blocked) |
+| Kuaishou Kling 2.5 Turbo Pro (`kwaivgi/kling-v2.5-turbo-pro`) | two rejected walks (no shipped frame) | Kling's terms on Replicate | **not checked** |
+
+### Which shipped drawings come through which service
+
+Checked by checksum on 20 November 2026: the key poses sent to Replicate on 17 November (`bake/in/K01-stand.jpeg`,
+`K03-hips-back.jpeg`, `K05-land.jpeg`) are byte for byte the Dreamina downloads of 16 November (`ops/out/keys/` on
+`claude/v3-frames-ops`).
+
+| Shipped | Her own painting in it | Generators in its chain |
+| --- | --- | --- |
+| `drawn-walking.png` | it is her painting (colour changed by us) | none |
+| the walk loop | her painting, Veo's first frame | Veo 3.1 |
+| `drawn-standing.png`, `drawn-standing-yawn.png` | her character sheet as the style reference | **Dreamina** (the K01 pose), Seedream 5 Pro |
+| `drawn-knees.png` | (her open eye, by Seedream from the K03 key) | **Dreamina** (K03, K05), Veo 3.1, Seedream 5 Pro |
+| `drawn-seated.png`, `drawn-seated-yawn.png` | her character sheet as the style reference | **Dreamina** (K05), Seedance 2.0, Seedream 5 Pro |
+| the stand, standYawn, seated, seatedYawn and knees loops; sequence B | through the stills above | the stills' chain, then Veo 3.1 |
+| sequence A | her painting (the walk) and the standing still | Veo 3.1; the standing still's chain |
+
+So every shipped drawing except her walking still and the walk loop has a Dreamina web output among its sources. On 16
+November the project recorded that what the web product makes "is for looking at" and that frames that ship need a route
+whose terms allow it, still undecided (`docs/progress.md`, "The figure as drawn frames"). That is the first thing for Roger
+to settle, below.
+
+### The illustrator's agreement, as recorded
+
+- Roger, 16 November 2026 (D-UI-21 in `docs/specs/ui-design-decisions.md`): "她已经同意", she agreed to her originals being
+  used as the reference. That one sentence is the whole record: no date of her agreement, no scope, no written note. The
+  research of that day recommended a short written note; whether to write one was left to Roger.
+- 14 November 2026: "The illustrator should be told before her art is uploaded to a third-party service"
+  (`docs/research/2026-11-14-option-d-prototype.md`). Whether she was told of each service above (Dreamina, Replicate, Google,
+  BytePlus, Kuaishou) is not recorded.
+- D-UI-21's open point stands: do generated frames ship as they come, or after she has corrected and approved them.
+
+### AI marks on each output
+
+Read from the files on 20 November 2026 (`tools/widget-bake/generation/README.md`, "Checked"):
+
+| Output | Visible mark | Embedded record | Invisible watermark |
+| --- | --- | --- | --- |
+| Veo 3.1 clips (19) | none in the corners of the first, middle and last frames of every kept clip | a C2PA manifest signed by Google (`Google C2PA Core Generator Library`), source type `trainedAlgorithmicMedia`, with the action "Applied imperceptible SynthID watermark." | SynthID is in Veo's pixels (the manifest says so). Whether it survives the matte, the scaling to 0.48 px a unit and the 3x bake: **not known**, not checked (no detector was available) |
+| Seedance 2.0 and 2.5 clips, Seedream 5 Pro images (Replicate) | none in the corners (Seedance 2.0 on Replicate has no watermark input; 2.5's defaults to off) | a C2PA manifest (`c2pa-rs`), software agent `BytePlus_ModelArk`, models `dreamina-seedance-2-0`, `dola-seedream-5-0-pro`, source type `trainedAlgorithmicMedia` | not known |
+| Kling 2.5 clips (2, rejected) | none seen | a C2PA manifest signed by Kling AI, and an `AIGC` metadata tag (`"Label":"1","ContentProducer":"kling"`: China's implicit label) | not known |
+| Dreamina downloads (JPEG) | none at full size (the operator) | none: JFIF only, no C2PA, XMP or EXIF | not known |
+| The shipped PNGs, frames and fonts | none | none: the tools write plain PNGs, so the manifests were not carried over (a side effect of matting and rescaling, not a removal step) | as above |
+
+`tools/figure-frames/ingest/matte.py` drops small pieces away from the figure ("a watermark in a corner, specks and stray
+marks go"); with no visible mark in any kept clip's corners, it removed none here. China's labelling measures forbid
+removing or concealing a generator's labels (Art. 10, as the research of 16 November read it); whether the app's files
+should keep a provenance record is a question for the legal review.
+
+### What Roger has to obtain and decide
+
+To obtain, in writing, before any of this reaches a Release build (kept outside the repository; record here only its date
+and where it is kept):
+1. The illustrator's consent, naming the works (her 20 original parts, the PSD, the character sheet composed from them).
+2. Its scope: uploading them to the named services, knowing each takes a licence over uploads; new AI-made drawings of her
+   character in her style (derivatives); commercial use in the app, its widgets, App Store screenshots and previews and
+   marketing, worldwide, mainland China included; whether it is exclusive, how long it lasts, whether it passes to a buyer.
+3. Credit: whether and how she is named.
+4. Review: whether she approves frames before they ship (D-UI-21's open point).
+5. Training: whether the services may train on her uploads (Dreamina's privacy policy allows it, with no opt-out stated),
+   and no LoRA or fine-tune on her work without a separate agreement.
+6. Payment, even nominal, and whether she may show the work in her portfolio.
+
+To decide:
+1. The Dreamina-made key poses in the standing, knees and seated chains: obtain Dreamina's commercial permission, or
+   regenerate those keys through a route whose terms allow commercial use, then the drawings after them.
+2. The terms of Replicate, Google (Veo) and BytePlus (Seedream, Seedance): read each and record the date and the commercial
+   clause here (not done: those hosts are blocked from this session).
+3. AI labelling: whether to keep the manifests with the source files only, or carry a provenance note into the app's
+   files, after the legal review.
+4. Where the paid source files are kept for good (`tools/widget-bake/generation/sources.sha256`: 156 files, 93 MB; the
+   scratch folder they are in is not durable).
