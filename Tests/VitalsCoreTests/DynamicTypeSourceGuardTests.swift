@@ -44,6 +44,7 @@ struct DynamicTypeSourceGuardTests {
         "dynamicTypeSize(...": [
             "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏那一条的高度由系统封顶 160 pt、超出从底下截掉，底下是固定高的评分小人行：字号封顶 xLarge",
             "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开态的高度由系统封顶 160 pt、底区是固定高的评分小人行：各区字号封顶 xLarge，与锁屏同一档",
+            "Widget/DrawnFigure/DrawnFigureWidget.swift": "The drawn-figure prototype's diagnostic line (Internal and Beta only, 20 November 2026, outside review W-15): capped at Large so two lines never cover most of a small widget",
         ],
     ]
 

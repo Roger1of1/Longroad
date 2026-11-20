@@ -72,7 +72,7 @@ class Plan(unittest.TestCase):
         try:
             sys.path.insert(0, str(ROOT / "tools" / "widget-bake"))
             import drawn_bake
-        except ImportError as error:                          # numpy, Pillow or fontTools missing
+        except (ImportError, SystemExit) as error:            # numpy, Pillow or fontTools missing (font_builder.py exits)
             self.skipTest(f"drawn_bake.py does not import here: {error}")
         finally:
             sys.path.remove(str(ROOT / "tools" / "widget-bake"))
