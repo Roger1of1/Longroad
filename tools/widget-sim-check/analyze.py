@@ -52,6 +52,7 @@ ACTION_SHARE = 0.1
 CHANGES_ACTION = 2    # this many changes of action or more in the run: it changes what it does
 CORNER_PT = 24.0      # the widget's top corners (its corner radius and a margin), where the wallpaper shows: never ink
 EDGE_PT = 3.0         # the widget's edges (its border, and the point of wallpaper the rectangle takes in): never ink
+BLOCK_GAP_PT = 6.0    # more empty rows than this between two bands of ink: separate things (a caption, the figure)
 # A blank screenshot (review B-9): no ink, or ink over less than this share of the run's median ink area (points sampled). The
 # figure is most of a widget's ink: a frame no lane draws leaves only the ground line (the motion test) or the ground and the
 # dashed path (the prototype); a lighter frame (one lane of two drawing, review B-10) keeps its outline and is not blank.
@@ -163,6 +164,7 @@ def ink(shot: Shot, box: tuple[int, int, int, int], scale: float) -> tuple[tuple
     columns = list(range(x, x + w, step))
     found = None
     area = 0
+    rows_ink: dict[float, list] = {}
     for r in rows:
         if not 0 <= r < shot.height:
             continue
@@ -182,10 +184,20 @@ def ink(shot: Shot, box: tuple[int, int, int, int], scale: float) -> tuple[tuple
                 if py < EDGE_PT or px < EDGE_PT or px > w / scale - EDGE_PT - 1:
                     continue
                 area += 1
-                if found is None:
-                    found = [px, py, px + 1, py + 1]
-                else:
-                    found = [min(found[0], px), min(found[1], py), max(found[2], px + 1), max(found[3], py + 1)]
+                row = rows_ink.setdefault(py, [px, px + 1, 0])
+                row[0], row[1], row[2] = min(row[0], px), max(row[1], px + 1), row[2] + 1
+    # The figure is the largest block of ink rows: a band of ink parted from it by more than BLOCK_GAP_PT of empty rows (a
+    # placeholder's caption, "Open Longroad", at the top; 20 November 2026) is not the figure. Before this the caption held
+    # every box 124 pt tall, so the prototype read ONE ACTION while it walked, stopped and stretched.
+    blocks: list[list[float]] = []
+    for py in sorted(rows_ink):
+        if blocks and py - blocks[-1][-1] <= BLOCK_GAP_PT:
+            blocks[-1].append(py)
+        else:
+            blocks.append([py])
+    if blocks:
+        figure = max(blocks, key=lambda b: sum(rows_ink[r][2] for r in b))
+        found = [min(rows_ink[r][0] for r in figure), figure[0], max(rows_ink[r][1] for r in figure), figure[-1] + 1]
     return (tuple(found) if found else None), area
 
 
