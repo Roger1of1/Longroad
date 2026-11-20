@@ -17,7 +17,11 @@ struct EntitlementServiceTests {
 
     private let t0 = EntitlementPolicyTests.t0
     private let day = EntitlementPolicyTests.day
-    private var trialEnd: Date { t0.addingTimeInterval(AppCoreConstants.Entitlement.trialLength) }
+    private var trialEnd: Date { t0.addingTimeInterval(EntitlementPolicyTests.trialLength) }
+    private var trial: EntitlementSubscription {
+        EntitlementSubscription(product: .yearly, periodStart: t0, expiresAt: trialEnd, isTrial: true)
+    }
+    private var trialEnded: EntitlementState { .expired(endedAt: trialEnd, wasTrial: true) }
 
     private func make(
         _ transactions: [EntitlementTransaction] = [], defaults: SharedDefaults = makeDefaults(),
@@ -35,42 +39,74 @@ struct EntitlementServiceTests {
 
     @Test("首次判定：读一次 App Store，写访问缓存与最晚时刻，报告一次 nil → 状态的转换")
     func firstEvaluation() async throws {
-        let (service, store, _, log, defaults) = await make([EntitlementPolicyTests.tx(.trial)])
-        #expect(await service.state() == .trialActive(until: trialEnd))
+        let (service, store, _, log, defaults) = await make([EntitlementPolicyTests.trialTx()])
+        #expect(await service.state() == .subscribed(trial))
         #expect(await service.admitsPipelines())
         #expect(await store.transactionReads == 1, "之后的判定不再读 App Store")
         await service.waitForTransitions()
-        #expect(log.all == [EntitlementTransition(from: nil, to: .trialActive(until: trialEnd), lockedSince: nil, at: t0)])
+        #expect(log.all == [EntitlementTransition(from: nil, to: .subscribed(trial), lockedSince: nil, at: t0)])
         let cache = try #require(EntitlementAccessCache.load(from: defaults))
-        #expect(cache.access == .trial)
-        #expect(cache.trialEndsAt == trialEnd.timeIntervalSince1970)
+        #expect(cache.access == .subscribed)
+        #expect(cache.expiresAt == trialEnd.timeIntervalSince1970)
+        #expect(cache.renews == false, "no renewal info: not known to renew")
         #expect(defaults.defaults.double(forKey: AppCoreConstants.Entitlement.highWaterMarkDefaultsKey) == t0.timeIntervalSince1970)
     }
 
-    @Test("试用到点：不经任何 StoreKit 事件，下一次进闸就是锁定，报告一次转换，记下锁定起点 = 试用结束")
+    @Test("The trial ends with nothing renewed: the first ask after its end re-reads the store once, then locks; lock start = the end")
     func trialExpiresWithoutStoreKitEvent() async throws {
-        let (service, store, clock, log, defaults) = await make([EntitlementPolicyTests.tx(.trial)])
+        let (service, store, clock, log, defaults) = await make([EntitlementPolicyTests.trialTx()])
         #expect(await service.admitsPipelines())
         clock.set(trialEnd.addingTimeInterval(3_600))
         #expect(await service.admitsPipelines() == false)
-        #expect(await store.transactionReads == 1)
+        #expect(await store.transactionReads == 2, "one re-read on crossing the end of the period")
+        #expect(await service.admitsPipelines() == false)
+        #expect(await store.transactionReads == 2, "only once per period end")
         await service.waitForTransitions()
         #expect(log.all.last == EntitlementTransition(
-            from: .trialActive(until: trialEnd), to: .trialExpired(endedAt: trialEnd), lockedSince: nil,
-            at: trialEnd.addingTimeInterval(3_600)
+            from: .subscribed(trial), to: trialEnded, lockedSince: nil, at: trialEnd.addingTimeInterval(3_600)
         ))
         #expect(log.all.last?.becameLocked == true)
         #expect(defaults.defaults.double(forKey: AppCoreConstants.Entitlement.lockedSinceDefaultsKey) == trialEnd.timeIntervalSince1970)
         #expect(EntitlementAccessCache.load(from: defaults)?.access == .locked)
     }
 
+    @Test("The trial renews while the process runs: crossing its end re-reads the store, finds the paid year, never locks")
+    func renewalFoundOnCrossing() async throws {
+        let (service, store, clock, log, _) = await make([EntitlementPolicyTests.trialTx()])
+        #expect(await service.admitsPipelines())
+        await store.setTransactions([EntitlementPolicyTests.trialTx(), EntitlementPolicyTests.yearlyTx(at: trialEnd)])
+        clock.set(trialEnd.addingTimeInterval(60))
+        #expect(await service.admitsPipelines())
+        #expect(await service.state().subscription?.isTrial == false)
+        #expect(await store.transactionReads == 2)
+        await service.waitForTransitions()
+        #expect(!log.all.contains { $0.becameLocked }, "a renewal is not a lock")
+    }
+
+    @Test("Statuses are read with the transactions: a billing grace period keeps access; a failed status read keeps the last ones")
+    func statusesKeepGraceAccess() async throws {
+        let lapse = t0.addingTimeInterval(EntitlementPolicyTests.year)
+        let graceEnd = lapse.addingTimeInterval(16 * day)
+        let (service, store, clock, _, defaults) = await make([EntitlementPolicyTests.yearlyTx(at: t0)])
+        await store.setRenewals([EntitlementPolicyTests.renewal(state: .inGracePeriod, grace: graceEnd)])
+        clock.set(lapse.addingTimeInterval(day))
+        #expect(await service.state().subscription?.gracePeriodEndsAt == graceEnd)
+        let cache = try #require(EntitlementAccessCache.load(from: defaults))
+        #expect(cache.expiresAt == graceEnd.timeIntervalSince1970)
+        #expect(cache.renews == false, "a billing problem is not a renewal the widget can count on")
+        await store.setStatusFailure(FakeFailure(message: "status down"))
+        #expect(await service.refresh().admitsPipelines, "the grace status read before is kept")
+        clock.set(graceEnd)
+        #expect(await service.state() == .expired(endedAt: lapse, wasTrial: false))
+    }
+
     @Test("锁定 3 天后买了解锁：转换带锁定起点、要求重开回填；回调执行完才清锁定起点")
     func purchaseAfterLockCarriesLockedSince() async throws {
-        let (service, _, clock, log, defaults) = await make([EntitlementPolicyTests.tx(.trial)])
+        let (service, _, clock, log, defaults) = await make([EntitlementPolicyTests.trialTx()])
         clock.set(trialEnd.addingTimeInterval(60))
         #expect(await service.state().isLocked)
         clock.set(trialEnd.addingTimeInterval(3 * day))
-        #expect(try await service.purchase(.unlock) == .purchased)
+        #expect(try await service.purchase(.lifetime) == .purchased)
         await service.waitForTransitions()
         let last = try #require(log.all.last)
         #expect(last.to == .unlocked)
@@ -82,11 +118,11 @@ struct EntitlementServiceTests {
 
     @Test("锁定不到一天就放行：不重开回填（日常路径与追赶补得齐）")
     func shortLockDoesNotRearm() async throws {
-        let (service, _, clock, log, _) = await make([EntitlementPolicyTests.tx(.trial)])
+        let (service, _, clock, log, _) = await make([EntitlementPolicyTests.trialTx()])
         clock.set(trialEnd.addingTimeInterval(60))
         _ = await service.state()
         clock.set(trialEnd.addingTimeInterval(3_600))
-        _ = try await service.purchase(.unlock)
+        _ = try await service.purchase(.lifetime)
         await service.waitForTransitions()
         let last = try #require(log.all.last)
         #expect(last.becameAdmitted)
@@ -97,11 +133,11 @@ struct EntitlementServiceTests {
     @Test("锁定起点跨进程：上一个进程锁着退出，新进程第一次判定放行时带上它")
     func lockedSinceSurvivesProcesses() async throws {
         let defaults = makeDefaults()
-        let (first, store, clock, _, _) = await make([EntitlementPolicyTests.tx(.trial)], defaults: defaults)
+        let (first, store, clock, _, _) = await make([EntitlementPolicyTests.trialTx()], defaults: defaults)
         clock.set(trialEnd.addingTimeInterval(60))
         #expect(await first.state().isLocked)
         await first.waitForTransitions()
-        _ = try await store.purchase(.unlock)
+        _ = try await store.purchase(.lifetime)
         let unlocked = await store.stored
 
         let (second, _, clock2, log2, _) = await make(unlocked, defaults: defaults)
@@ -115,10 +151,10 @@ struct EntitlementServiceTests {
     @Test("装回调之前流水线先进了闸：判定照常，锁定起点不清；装回调时补报一次（带锁定起点）")
     func handlerInstalledLateGetsReplay() async throws {
         let defaults = makeDefaults()
-        let (first, store, clock, _, _) = await make([EntitlementPolicyTests.tx(.trial)], defaults: defaults)
+        let (first, store, clock, _, _) = await make([EntitlementPolicyTests.trialTx()], defaults: defaults)
         clock.set(trialEnd.addingTimeInterval(60))
         #expect(await first.state().isLocked)
-        _ = try await store.purchase(.unlock)
+        _ = try await store.purchase(.lifetime)
         let unlocked = await store.stored
 
         let clock2 = TestClock(trialEnd.addingTimeInterval(4 * day))
@@ -136,13 +172,13 @@ struct EntitlementServiceTests {
     @Test("回拨时钟：最晚时刻跨进程挡住（R-P5-B2）")
     func highWaterMarkBlocksRollback() async throws {
         let defaults = makeDefaults()
-        let (first, _, clock, _, _) = await make([EntitlementPolicyTests.tx(.trial)], defaults: defaults)
+        let (first, _, clock, _, _) = await make([EntitlementPolicyTests.trialTx()], defaults: defaults)
         clock.set(t0.addingTimeInterval(20 * day))
         #expect(await first.state().isLocked)
 
-        let (second, _, clock2, _, _) = await make([EntitlementPolicyTests.tx(.trial)], defaults: defaults)
+        let (second, _, clock2, _, _) = await make([EntitlementPolicyTests.trialTx()], defaults: defaults)
         clock2.set(t0.addingTimeInterval(day))
-        #expect(await second.state() == .trialExpired(endedAt: trialEnd))
+        #expect(await second.state() == trialEnded)
         #expect(
             defaults.defaults.double(forKey: AppCoreConstants.Entitlement.highWaterMarkDefaultsKey)
                 == t0.addingTimeInterval(20 * day).timeIntervalSince1970,
@@ -152,18 +188,18 @@ struct EntitlementServiceTests {
 
     @Test("AppTransaction 的签名时刻同样是下限")
     func appTransactionSignedDateIsFloor() async throws {
-        let (service, store, clock, _, _) = await make([EntitlementPolicyTests.tx(.trial)])
+        let (service, store, clock, _, _) = await make([EntitlementPolicyTests.trialTx()])
         await store.setAppSignedDateForTest(t0.addingTimeInterval(30 * day))
         clock.set(t0.addingTimeInterval(day))
-        #expect(await service.state() == .trialExpired(endedAt: trialEnd))
+        #expect(await service.state() == trialEnded)
     }
 
     @Test("App Store 读失败：按缓存判；没有缓存按锁定（fail-closed）；之后刷新成功即更正")
     func loadFailureFallsBackToCache() async throws {
         let defaults = makeDefaults()
-        let (fresh, store, _, _, _) = await make([EntitlementPolicyTests.tx(.unlock)], defaults: defaults)
+        let (fresh, store, _, _, _) = await make([EntitlementPolicyTests.tx(.lifetime)], defaults: defaults)
         await store.setFailure(FakeFailure(message: "storekit down"))
-        #expect(await fresh.state() == .trialAvailable, "没有缓存：锁定")
+        #expect(await fresh.state() == .neverSubscribed, "没有缓存：锁定")
         await store.setFailure(nil)
         #expect(await fresh.refresh() == .unlocked)
 
@@ -175,28 +211,30 @@ struct EntitlementServiceTests {
     @Test("缓存里的试用过了结束时刻按已结束读")
     func cachedTrialExpires() async throws {
         let defaults = makeDefaults()
-        try EntitlementAccessCache(state: .trialActive(until: trialEnd), recordedAt: t0).save(to: defaults)
+        try EntitlementAccessCache(state: .subscribed(trial), recordedAt: t0).save(to: defaults)
         let (service, store, clock, _, _) = await make([], defaults: defaults)
         await store.setFailure(FakeFailure(message: "down"))
+        clock.set(trialEnd.addingTimeInterval(-1))
+        #expect(await service.state() == .subscribed(trial))
         clock.set(trialEnd)
-        #expect(await service.state() == .trialExpired(endedAt: trialEnd))
+        #expect(await service.state() == trialEnded)
     }
 
     @Test("首次载入挂住：到上限按缓存判，不挂住准入")
     func firstLoadTimeout() async throws {
-        let (service, store, _, _, _) = await make([EntitlementPolicyTests.tx(.unlock)], firstLoadTimeout: 0.05)
+        let (service, store, _, _, _) = await make([EntitlementPolicyTests.tx(.lifetime)], firstLoadTimeout: 0.05)
         await store.setLoadDelay(.seconds(5))
         #expect(await service.admitsPipelines() == false)
     }
 
     @Test("更新流：来一笔就重读（退款在别处发生）")
     func updatesTriggerRefresh() async throws {
-        let (service, store, clock, log, _) = await make([EntitlementPolicyTests.tx(.unlock)])
+        let (service, store, clock, log, _) = await make([EntitlementPolicyTests.tx(.lifetime)])
         #expect(await service.state() == .unlocked)
         let listener = Task { await service.listenForUpdates() }
         let refundAt = clock.now.addingTimeInterval(60)
         clock.set(refundAt.addingTimeInterval(60))
-        await store.setTransactions([EntitlementPolicyTests.tx(.unlock, revoked: refundAt)])
+        await store.setTransactions([EntitlementPolicyTests.tx(.lifetime, revoked: refundAt)])
         store.pushUpdate()
         store.finishUpdates()
         await listener.value
@@ -208,8 +246,8 @@ struct EntitlementServiceTests {
     @Test("恢复购买：调 App Store 的 sync 再重读")
     func restore() async throws {
         let (service, store, _, _, _) = await make([])
-        #expect(await service.state() == .trialAvailable)
-        await store.setTransactions([EntitlementPolicyTests.tx(.unlock)])
+        #expect(await service.state() == .neverSubscribed)
+        await store.setTransactions([EntitlementPolicyTests.tx(.lifetime)])
         try await service.restore()
         #expect(await store.restores == 1)
         #expect(await service.state() == .unlocked)
@@ -255,7 +293,7 @@ struct EntitlementServiceTests {
     @Test("Purchase-free build: a locked cache left by an earlier install is neither read nor rewritten")
     func purchaseFreeIgnoresAStaleCache() async throws {
         let defaults = makeDefaults()
-        let stale = EntitlementAccessCache(state: .trialExpired(endedAt: t0.addingTimeInterval(-day)), recordedAt: t0)
+        let stale = EntitlementAccessCache(state: .expired(endedAt: t0.addingTimeInterval(-day), wasTrial: true), recordedAt: t0)
         try stale.save(to: defaults)
         let (service, _, _) = await makePurchaseFree(defaults: defaults)
         #expect(await service.state() == .unlocked)
@@ -265,8 +303,9 @@ struct EntitlementServiceTests {
     @Test("Purchase-free build: purchase, restore and products throw; the update stream returns at once")
     func purchaseFreeHasNoStore() async throws {
         let (service, _, _) = await makePurchaseFree()
-        await #expect(throws: EntitlementService.PurchasesUnavailable()) { try await service.purchase(.unlock) }
-        await #expect(throws: EntitlementService.PurchasesUnavailable()) { try await service.purchase(.trial) }
+        for product in EntitlementProduct.allCases {
+            await #expect(throws: EntitlementService.PurchasesUnavailable()) { try await service.purchase(product) }
+        }
         await #expect(throws: EntitlementService.PurchasesUnavailable()) { try await service.restore() }
         await #expect(throws: EntitlementService.PurchasesUnavailable()) { _ = try await service.products() }
         await service.listenForUpdates()
@@ -277,9 +316,9 @@ struct EntitlementServiceTests {
     func purchasesAvailableFollowsTheStore() async throws {
         let (withStore, _, _, _, _) = await make([])
         #expect(withStore.purchasesAvailable)
-        let (overridden, _, _, _, _) = await make([], override: .trialExpired(endedAt: t0))
+        let (overridden, _, _, _, _) = await make([], override: .expired(endedAt: t0, wasTrial: true))
         #expect(overridden.purchasesAvailable)
-        #expect(await overridden.state() == .trialExpired(endedAt: t0), "the override still applies where there is a store")
+        #expect(await overridden.state() == .expired(endedAt: t0, wasTrial: true), "the override still applies where there is a store")
         let (service, _, _) = await makePurchaseFree()
         #expect(!service.purchasesAvailable)
     }
@@ -298,16 +337,25 @@ struct EntitlementServiceTests {
         #expect(defaults.defaults.object(forKey: AppCoreConstants.Entitlement.lockedSinceDefaultsKey) == nil)
     }
 
-    @Test("访问缓存的 JSON：试用给结束时刻（秒），锁定与解锁没有")
+    @Test("Access cache JSON: a subscription carries its access end (seconds) and whether it renews; locked and lifetime carry neither")
     func cacheShape() throws {
-        let trial = EntitlementAccessCache(state: .trialActive(until: trialEnd), recordedAt: t0)
-        let object = try #require(try JSONSerialization.jsonObject(with: try CanonicalJSON.encode(trial)) as? [String: Any])
-        #expect(object["access"] as? String == "trial")
-        #expect(object["trialEndsAt"] as? Double == trialEnd.timeIntervalSince1970)
-        #expect(EntitlementAccessCache(state: .revoked(at: t0), recordedAt: t0).access == .locked)
-        #expect(EntitlementAccessCache(state: .trialAvailable, recordedAt: t0).access == .locked)
-        #expect(EntitlementAccessCache(state: .unlocked, recordedAt: t0).trialEndsAt == nil)
+        let renewing = EntitlementSubscription(product: .yearly, periodStart: t0, expiresAt: trialEnd, isTrial: true, willRenew: true)
+        let cache = EntitlementAccessCache(state: .subscribed(renewing), recordedAt: t0)
+        let object = try #require(try JSONSerialization.jsonObject(with: try CanonicalJSON.encode(cache)) as? [String: Any])
+        #expect(object["access"] as? String == "subscribed")
+        #expect(object["expiresAt"] as? Double == trialEnd.timeIntervalSince1970)
+        #expect(object["renews"] as? Bool == true)
+        let cancelled = EntitlementSubscription(product: .monthly, periodStart: t0, expiresAt: trialEnd, isTrial: false, willRenew: false)
+        #expect(EntitlementAccessCache(state: .subscribed(cancelled), recordedAt: t0).renews == false)
+        for locked: EntitlementState in [.revoked(at: t0), .neverSubscribed, trialEnded] {
+            let entry = EntitlementAccessCache(state: locked, recordedAt: t0)
+            #expect(entry.access == .locked && entry.expiresAt == nil && entry.renews == nil)
+        }
+        let lifetime = EntitlementAccessCache(state: .unlocked, recordedAt: t0)
+        #expect(lifetime.access == .unlocked && lifetime.expiresAt == nil && lifetime.renews == nil)
+        #expect(try CanonicalJSON.decode(EntitlementAccessCache.self, from: try CanonicalJSON.encode(cache)) == cache)
     }
+
 }
 
 extension FakePurchaseStore {

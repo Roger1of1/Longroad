@@ -17,7 +17,9 @@ import VitalsCore
 ///   让连上的 WHOOP 生效（没选过 = 按是否连接推断，R-P7-I10）。初始的路：设置里存的是 Apple Watch 就从 Apple Watch 路开始，否则 WHOOP 路。
 /// - **健康**：没请求过时主动作是申请（页脚的「Allow access」），请求过（或设备不支持）是 Continue。
 /// - **试用**：只在权益没放行时出现（`showsTrial`；未判定按未放行——宁可多一步，不跳过试用）。用付费墙同一个模型（`PaywallModel`，
-///   入口 `.onboarding`）：有试用项是「开始免费试用」，试用用过是「解锁」；权益放行（`phase == .done`）即进收尾。
+///   入口 `.onboarding`）：the yearly plan, 「开始免费试用」 through Apple's sheet when this Apple Account is eligible for the trial,
+///   otherwise 「Subscribe」 to the yearly plan (three tiers, 20 November 2026; the other plans are on the paywall)；权益放行
+///   （`phase == .done`）即进收尾。
 /// - **以后再说**只在主动作是申请权限或购买时有（健康没请求过、通知、试用）；价值说明、夜间数据、档案、步数写入提示、收尾没有。
 /// - **收尾**：`finish()` 只调一次 `completeOnboarding()`（进行中与之后再点都忽略）。
 /// - 中途被杀：下次从 `tour` 起（`start` 为 nil），各步按端口此刻的事实显示已完成的状态（已连接、已请求），主按钮变 Continue。
@@ -49,10 +51,10 @@ public final class OnboardingModel {
         case allowHealth
         /// 申请通知权限（Allow notifications）。
         case allowNotifications
-        /// 开始免费试用（报价里有试用项）。
+        /// 开始免费试用（the yearly plan offers its trial to this Apple Account）。
         case startTrial
-        /// 解锁（试用用过）。
-        case unlock
+        /// Subscribe to the yearly plan (no trial: this Apple Account had one, or subscribed before).
+        case subscribe
         /// 走完引导（Get started）。
         case finish
     }
@@ -161,15 +163,15 @@ public final class OnboardingModel {
         case .notifications:
             return .allowNotifications
         case .trial:
-            return offersTrial ? .startTrial : .unlock
+            return offersTrial ? .startTrial : .subscribe
         case .finale:
             return .finish
         }
     }
 
-    /// 试用一页给的是免费试用（true）还是解锁（false）：读到报价以报价为准，没读到按权益猜（试用用过才是解锁）。不看当前一步——
-    /// 「以后再说」或返回翻走试用一页时，离开的那一页的页名、标题与导语不跟着换。购买或恢复开始之后按开始那一刻的（`heldOffersTrial`）：
-    /// 试用成交、权益一变，翻到收尾之前的那一下不画成「Unlock Longroad」。
+    /// 试用一页给的是免费试用（true）还是 the yearly plan without one（false）：读到报价以报价为准，没读到按权益猜（a trial or a
+    /// subscription that ended, or a refund, means no trial）。不看当前一步——「以后再说」或返回翻走试用一页时，离开的那一页的页名、标题与
+    /// 导语不跟着换。购买或恢复开始之后按开始那一刻的（`heldOffersTrial`）：试用成交、权益一变，翻到收尾之前的那一下不换样子。
     public var offersTrial: Bool {
         if let heldOffersTrial {
             return heldOffersTrial
@@ -183,7 +185,7 @@ public final class OnboardingModel {
     /// 有没有「以后再说」：主动作是申请权限或购买时才有（之后都能在设置里补做）。
     public var offersNotNow: Bool {
         switch primaryAction {
-        case .allowHealth, .allowNotifications, .startTrial, .unlock:
+        case .allowHealth, .allowNotifications, .startTrial, .subscribe:
             true
         case .next, .connect, .continueWithWhoop, .continueWithAppleWatch, .finish:
             false
@@ -230,8 +232,8 @@ public final class OnboardingModel {
             await allowNotifications()
         case .startTrial:
             await startTrial()
-        case .unlock:
-            await unlock()
+        case .subscribe:
+            await subscribe()
         case .finish:
             await finish()
         }
@@ -304,12 +306,14 @@ public final class OnboardingModel {
         trialPhaseChanged()
     }
 
-    public func unlock() async {
+    /// The yearly plan without a trial (Apple's sheet shows its price).
+    public func subscribe() async {
         guard purchasesAvailable, step == .trial else { return }
         heldOffersTrial = offersTrial
-        await paywall.unlock()
+        await paywall.purchase(.yearly)
         trialPhaseChanged()
     }
+
 
     /// 试用一步的「恢复购买」（恢复到了即放行，同样进收尾）。
     public func restore() async {

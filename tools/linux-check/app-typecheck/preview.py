@@ -13,7 +13,9 @@ import zlib
 
 path, dst = sys.argv[1], sys.argv[2]
 src = open(path, encoding="utf-8").read()
-tag = zlib.crc32(path.encode()) % 100000
+# The whole CRC (20 November 2026): `% 100000` let two files' tags collide for one checkout path (IndexPage.swift and
+# StampPress.swift under a worktree in .claude/worktrees/), and their previews then redeclared each other.
+tag = zlib.crc32(path.encode())
 n = [0]
 pattern = re.compile(r"#Preview(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?\s*\{")
 

@@ -3,6 +3,15 @@ import AppPresentation
 import Foundation
 import Observation
 
+extension EntitlementState {
+    /// The yearly plan's two-week free trial ending at `end` (a test shorthand; three tiers, 20 November 2026).
+    static func trialUntil(_ end: Date, willRenew: Bool? = nil) -> EntitlementState {
+        .subscribed(EntitlementSubscription(
+            product: .yearly, periodStart: end.addingTimeInterval(-14 * 86_400), expiresAt: end, isTrial: true, willRenew: willRenew
+        ))
+    }
+}
+
 /// 假权益端口：状态可改，商品、购买、恢复的结果可编排；购买 / 恢复之后可由 `onPurchase` / `onRestore` 改权益（模拟转换回调）。
 @Observable @MainActor
 final class FakeEntitlementPort: EntitlementPort {

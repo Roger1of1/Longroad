@@ -30,6 +30,15 @@ struct TrialDatesTests {
         #expect(TrialDates(end: end, length: 0).lengthDays == 1, "长度为零也至少一天，不出除零与第 0 天")
     }
 
+    @Test("From the trial transaction's start and end (the yearly plan's introductory offer): the same as the end and the length")
+    func fromStartAndEnd() throws {
+        let calendar = try Self.calendar("UTC")
+        let end = try Self.date(calendar, 2026, 10, 18)
+        let start = end.addingTimeInterval(-Self.fourteenDays)
+        #expect(TrialDates(start: start, end: end) == TrialDates(end: end, length: Self.fourteenDays))
+        #expect(TrialDates(start: start, end: end).lengthDays == 14)
+    }
+
     @Test("第几天：开始那天是第 1 天，样稿的 10 月 4 日开始、10 月 9 日是第 6 天，最后一天是第 14 天")
     func dayCountsCalendarDays() throws {
         let calendar = try Self.calendar("America/Los_Angeles")

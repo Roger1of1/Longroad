@@ -6,8 +6,9 @@ import SwiftUI
 ///
 /// - One of Home's cards (D-UI-15 v3 carried to the lock card, 28 October 2026; `IndexCard`, seed `cardSeed`), between Home's
 ///   edges like the verdict card it stands in for; its primary button is the pen-outlined one, as Start focus.
-/// - 卡头：锁的图标、小型大写「Free trial」（产品退款时「Longroad Unlock」）+ 时刻（「Not started」「Ended Thu, Oct 9」「Refunded …」）。
-/// - 正文：原因相关的标题与说明（`LockReason+Copy`，来源中立，R-P6-36），主按钮（从没试用过「Start free trial」，否则「Unlock」——
+/// - 卡头：锁的图标、小型大写「Free trial」（a subscription that ended:「Subscription」; a refund:「Purchase」）+ 时刻（「Not started」
+///   「Ended Thu, Oct 9」「Refunded …」）。
+/// - 正文：原因相关的标题与说明（`LockReason+Copy`，来源中立，R-P6-36），主按钮（从没买过「Start free trial」，否则「See plans」——
 ///   都先开付费墙，试用要先在付费墙上看条款，R-P6-8）与「Restore purchases」，下面一道横线隔开两个钢笔链接：「What's included」（付费墙）
 ///   与「Settings」（锁定时设置照常可用，导出与删除随时可做，R-P6-9）。
 /// - 恢复购买的结果写在按钮下面一句（进行中「Checking purchase status」，没恢复到写原因；样稿「No toasts」，与设置购买节同一做法），不弹提示框。
@@ -15,7 +16,7 @@ import SwiftUI
 /// - 不显示任何上次的数据（R-P5-B6）；按钮与链接由调用方接（付费墙、设置在场景屏上弹，恢复购买由场景屏模型做）。一律可折行、不缩字。
 struct LockCard: View {
     let reason: LockReason
-    /// 试用结束 / 购买撤销的时刻（`SceneScreenModel.lockedSince`）；从没试用过为 nil。
+    /// The end of the trial or subscription, the refund (`SceneScreenModel.lockedSince`)；从没买过为 nil。
     let since: Date?
     /// 恢复购买进行中（`SceneScreenModel.isRestoring`）。
     let isRestoring: Bool
@@ -54,20 +55,21 @@ struct LockCard: View {
         }
     }
 
-    /// 卡头的标签：试用（没开始过、已结束）说「Free trial」，购买被撤销说产品名。
+    /// 卡头的标签：试用（没开始过、已结束）说「Free trial」，a subscription that ended「Subscription」，a refund「Purchase」。
     private var labelKey: LocalizedStringKey {
         switch reason {
-        case .trialAvailable, .trialEnded: "locked.card.trial"
-        case .refunded: "locked.card.unlock"
+        case .neverSubscribed, .trialEnded: "locked.card.trial"
+        case .subscriptionEnded: "locked.card.subscription"
+        case .refunded: "locked.card.purchase"
         }
     }
 
     /// 卡头的时刻：还没开始；结束于某天；退款于某天（时刻不知道时不写）。
     private var stamp: Text? {
         switch reason {
-        case .trialAvailable:
+        case .neverSubscribed:
             return Text("locked.card.notStarted")
-        case .trialEnded:
+        case .trialEnded, .subscriptionEnded:
             return since.map { date in Text("locked.card.ended \(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())") }
         case .refunded:
             return since.map { date in Text("locked.card.refunded \(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())") }
@@ -176,7 +178,8 @@ private struct LockCardPreview: View {
                     onPrimary: {}, onRestore: {}, onIncluded: {}, onSettings: {}
                 )
                 LockCard(
-                    reason: .trialAvailable, since: nil, isRestoring: false, restoreFailure: nil,
+                    reason: .neverSubscribed, since: nil, isRestoring: false, restoreFailure: nil,
+
                     onPrimary: {}, onRestore: {}, onIncluded: {}, onSettings: {}
                 )
             }

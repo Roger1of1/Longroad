@@ -8,10 +8,10 @@ public enum LockPresentation {
     /// nil = 不锁；state 为 nil（未判定）也返回 nil（R-P6-23 由场景叠层另判 pending）。
     public static func reason(for state: EntitlementState?) -> LockReason? {
         switch state {
-        case .trialAvailable?: .trialAvailable
-        case .trialExpired?: .trialEnded
+        case .neverSubscribed?: .neverSubscribed
+        case .expired(_, let wasTrial)?: wasTrial ? .trialEnded : .subscriptionEnded
         case .revoked?: .refunded
-        case .trialActive?, .unlocked?, nil: nil
+        case .subscribed?, .unlocked?, nil: nil
         }
     }
 }

@@ -27,7 +27,8 @@ struct UIStringCatalogTests {
     /// 与以小写字母开头的专有名词。以占位符开头的值（句首是数或日期）另判。
     static let lowercaseStartKeys = [
         "detail.unit.bpm", "focus.endSheet.unit.bpm", "focus.endSheet.unit.minutes", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
-        "home.unit.steps", "home.unit.years", "paywall.price.once", "paywall.terms.daysUnit", "settings.rhythm.minUnit",
+        "home.unit.steps", "home.unit.years", "paywall.price.once", "paywall.price.perMonth", "paywall.price.perYear", "paywall.terms.daysUnit",
+        "settings.rhythm.minUnit",
         "scene.why.clause.clearUntil %@", "scene.why.clause.clear", "scene.why.clause.fadingAfternoon", "scene.why.clause.fading", "scene.why.clause.low",
     ]
     static let lowercaseStartWords = ["iPhone"]

@@ -74,8 +74,8 @@ final class FreeBuildTests: XCTestCase {
         }
     }
 
-    /// Settings (Beta, English and Chinese): no "Longroad Unlock" section (status, paywall link, Restore purchases); the data page
-    /// has no note about unlocking and the delete-all sheet no App Store purchase line.
+    /// Settings (Beta, English and Chinese): no "Longroad plans" section (status, paywall link, Manage subscription, Restore
+    /// purchases); the data page has no note about unlocking and the delete-all sheet no App Store purchase line.
     @MainActor
     func testSettingsHaveNoPurchaseSection() {
         continueAfterFailure = false
@@ -84,7 +84,8 @@ final class FreeBuildTests: XCTestCase {
             XCTAssertTrue(AppLaunch.element(AccessibilityID.Settings.screen, in: app).waitForExistence(timeout: AppLaunch.timeout))
             XCTAssertTrue(AppLaunch.element(AccessibilityID.Settings.healthPage, in: app).exists, "the other sections stay")
             let purchaseControls: [String] = [
-                AccessibilityID.Paywall.purchaseSection, AccessibilityID.Paywall.unlockButton, AccessibilityID.Paywall.restoreButton,
+                AccessibilityID.Paywall.purchaseSection, AccessibilityID.Paywall.plansButton, AccessibilityID.Paywall.manageButton,
+                AccessibilityID.Paywall.restoreButton,
             ]
             for identifier in purchaseControls {
                 XCTAssertFalse(AppLaunch.element(identifier, in: app).exists, "no \(identifier) in the purchase-free build")

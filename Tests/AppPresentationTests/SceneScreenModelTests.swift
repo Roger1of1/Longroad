@@ -81,7 +81,7 @@ struct SceneScreenModelTests {
     @Test("锁定时 Start focus → paywallRequested、不调 startFocus、不问放行；画面是线稿；锁定卡的时刻是试用结束的那一刻")
     func lockedStartOpensPaywall() async throws {
         let endedAt = Self.start.addingTimeInterval(-3_600)
-        let h = try Harness(entitlement: .trialExpired(endedAt: endedAt))
+        let h = try Harness(entitlement: .expired(endedAt: endedAt, wasTrial: true))
         h.scene.snapshotResult = .success(Self.snapshot())
         h.focus.startResult = .success(Self.session(.reading))
         await h.model.load()
@@ -104,9 +104,9 @@ struct SceneScreenModelTests {
         let at = Self.start.addingTimeInterval(-86_400)
         let h = try Harness(entitlement: .revoked(at: at))
         #expect(h.model.lockedSince == at)
-        h.entitlement.entitlement = .trialExpired(endedAt: at)
+        h.entitlement.entitlement = .expired(endedAt: at, wasTrial: true)
         #expect(h.model.lockedSince == at)
-        for state in [EntitlementState.trialAvailable, .trialActive(until: Self.start.addingTimeInterval(3_600)), .unlocked] {
+        for state in [EntitlementState.neverSubscribed, .trialUntil(Self.start.addingTimeInterval(3_600)), .unlocked] {
             h.entitlement.entitlement = state
             #expect(h.model.lockedSince == nil, "\(state)")
         }
@@ -116,13 +116,13 @@ struct SceneScreenModelTests {
 
     @Test("锁定卡的恢复购买：进行中 isRestoring；连不上 → storeUnavailable；恢复完仍锁定 → restoreFoundNothing；恢复到了 → 没有失败；再恢复先清掉上次的")
     func lockedRestoreOutcomes() async throws {
-        let failing = try Harness(entitlement: .trialExpired(endedAt: Self.start))
+        let failing = try Harness(entitlement: .expired(endedAt: Self.start, wasTrial: true))
         failing.entitlement.restoreResult = .failure(FakePortError.unscripted)
         await failing.model.restorePurchases()
         #expect(failing.model.restoreFailure == .storeUnavailable)
         #expect(!failing.model.isRestoring)
 
-        let nothing = try Harness(entitlement: .trialExpired(endedAt: Self.start))
+        let nothing = try Harness(entitlement: .expired(endedAt: Self.start, wasTrial: true))
         var restoringDuringCall = false
         nothing.entitlement.onRestore = { restoringDuringCall = nothing.model.isRestoring }
         await nothing.model.restorePurchases()
@@ -139,7 +139,7 @@ struct SceneScreenModelTests {
         #expect(clearedBeforeCall)
         #expect(nothing.model.restoreFailure == nil)
 
-        let restored = try Harness(entitlement: .trialExpired(endedAt: Self.start))
+        let restored = try Harness(entitlement: .expired(endedAt: Self.start, wasTrial: true))
         restored.entitlement.onRestore = { restored.entitlement.entitlement = .unlocked }
         await restored.model.restorePurchases()
         #expect(restored.model.restoreFailure == nil)
@@ -147,7 +147,7 @@ struct SceneScreenModelTests {
 
     @Test("锁定卡恢复没恢复到的那一句只属于这一次锁定：仍锁定时重读照留；解锁后重读清掉，日后再锁上（退款）的锁定卡不挂旧结果")
     func lockedRestoreFailureClearsOnceUnlocked() async throws {
-        let h = try Harness(entitlement: .trialExpired(endedAt: Self.start))
+        let h = try Harness(entitlement: .expired(endedAt: Self.start, wasTrial: true))
         h.scene.snapshotResult = .success(Self.snapshot())
         await h.model.restorePurchases()
         #expect(h.model.restoreFailure == .restoreFoundNothing)
@@ -177,7 +177,7 @@ struct SceneScreenModelTests {
         #expect(h.startCalls.isEmpty && !h.model.paywallRequested)
         #expect(h.model.chrome == .pendingEntitlement(drawsLastScene: true), "不提示")
 
-        h.entitlement.cached = .trialExpired(endedAt: Self.start)
+        h.entitlement.cached = .expired(endedAt: Self.start, wasTrial: true)
         #expect(h.model.chrome == .pendingEntitlement(drawsLastScene: false))
         #expect(h.model.drawnSnapshot == nil && h.model.parameters(at: Self.start, under: h.model.chrome) == SceneScreenFrame.noData)
         h.entitlement.cached = nil
@@ -271,7 +271,7 @@ struct SceneScreenModelTests {
         #expect(h.scene.feedback.count == 2, "关闭不记")
 
         // 锁定：取走即丢弃，解锁后也不回来。
-        h.entitlement.entitlement = .trialExpired(endedAt: Self.start)
+        h.entitlement.entitlement = .expired(endedAt: Self.start, wasTrial: true)
         h.scene.pendingLanding = Self.landing("weekly.2802")
         await h.model.load()
         #expect(h.scene.pendingLanding == nil && h.model.landing == nil)
@@ -454,7 +454,7 @@ struct SceneScreenModelTests {
             shownAt: Self.start, sky: nil, spirit: .steady, snapshotGeneratedAt: nil, sceneVersion: SceneEngine.version
         ))
 
-        let locked = try Harness(entitlement: .trialExpired(endedAt: Self.start.addingTimeInterval(-60)))
+        let locked = try Harness(entitlement: .expired(endedAt: Self.start.addingTimeInterval(-60), wasTrial: true))
         locked.scene.snapshotResult = .success(Self.snapshot())
         await locked.model.load()
         let exposure = locked.model.checkInExposure(at: Self.start)
@@ -535,7 +535,7 @@ struct SceneScreenModelTests {
         #expect(opened.shadowSpirit?.source == .predicted && opened.shadowSpirit?.noReport == .notReported)
 
         // Locked: never the last scene, so no shadow either.
-        let locked = try Harness(entitlement: .trialExpired(endedAt: Self.start.addingTimeInterval(-60)))
+        let locked = try Harness(entitlement: .expired(endedAt: Self.start.addingTimeInterval(-60), wasTrial: true))
         locked.scene.snapshotResult = .success(snapshot)
         await locked.model.load()
         #expect(locked.model.checkInExposure(at: Self.start).shadowSpirit == nil)

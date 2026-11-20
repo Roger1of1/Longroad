@@ -420,3 +420,78 @@ public enum AppStore {
     public static func sync() async throws {}
     public enum Environment: Hashable, Sendable { case production, sandbox, xcode }
 }
+// Auto-renewable subscriptions (the three tiers, 20 November 2026): the iOS 26 SDK's names and shapes for what
+// `StoreKitPurchaseStore` reads. `Transaction.offer` is iOS 17.2+ (`offerType` is deprecated there, so the app never names it).
+extension Transaction {
+    public var subscriptionGroupID: String? { nil }
+    public var isUpgraded: Bool { false }
+    public var offer: Offer? { nil }
+    public struct OfferType: Hashable, Sendable, RawRepresentable {
+        public var rawValue: Int
+        public init(rawValue: Int) { self.rawValue = rawValue }
+        public static let introductory = OfferType(rawValue: 1)
+        public static let promotional = OfferType(rawValue: 2)
+        public static let code = OfferType(rawValue: 3)
+        public static let winBack = OfferType(rawValue: 4)
+    }
+    public struct Offer: Hashable, Sendable {
+        public var id: String? { nil }
+        public var type: Transaction.OfferType { .introductory }
+    }
+}
+extension Product {
+    public var subscription: Product.SubscriptionInfo? { nil }
+    public struct SubscriptionPeriod: Hashable, Sendable {
+        public enum Unit: Hashable, Sendable { case day, week, month, year }
+        public var unit: Product.SubscriptionPeriod.Unit { .day }
+        public var value: Int { 0 }
+    }
+    public struct SubscriptionOffer: Hashable, Sendable {
+        public struct PaymentMode: Hashable, Sendable, RawRepresentable {
+            public var rawValue: String
+            public init(rawValue: String) { self.rawValue = rawValue }
+            public static let freeTrial = PaymentMode(rawValue: "FREE_TRIAL")
+            public static let payAsYouGo = PaymentMode(rawValue: "PAY_AS_YOU_GO")
+            public static let payUpFront = PaymentMode(rawValue: "PAY_UP_FRONT")
+        }
+        public var id: String? { nil }
+        public var price: Decimal { 0 }
+        public var displayPrice: String { "" }
+        public var period: Product.SubscriptionPeriod { fatalError() }
+        public var periodCount: Int { 1 }
+        public var paymentMode: Product.SubscriptionOffer.PaymentMode { .freeTrial }
+    }
+    public struct SubscriptionInfo: Hashable, Sendable {
+        public var introductoryOffer: Product.SubscriptionOffer? { nil }
+        public var promotionalOffers: [Product.SubscriptionOffer] { [] }
+        public var subscriptionGroupID: String { "" }
+        public var subscriptionPeriod: Product.SubscriptionPeriod { fatalError() }
+        public var isEligibleForIntroOffer: Bool { get async { false } }
+        public static func isEligibleForIntroOffer(for groupID: String) async -> Bool { false }
+        public var status: [Product.SubscriptionInfo.Status] { get async throws { [] } }
+        public static func status(for groupID: String) async throws -> [Product.SubscriptionInfo.Status] { [] }
+        public struct RenewalState: Hashable, Sendable, RawRepresentable {
+            public var rawValue: Int
+            public init(rawValue: Int) { self.rawValue = rawValue }
+            public static let subscribed = RenewalState(rawValue: 1)
+            public static let expired = RenewalState(rawValue: 2)
+            public static let inBillingRetryPeriod = RenewalState(rawValue: 3)
+            public static let inGracePeriod = RenewalState(rawValue: 4)
+            public static let revoked = RenewalState(rawValue: 5)
+        }
+        public struct RenewalInfo: Hashable, Sendable {
+            public var originalTransactionID: UInt64 { 0 }
+            public var currentProductID: String { "" }
+            public var willAutoRenew: Bool { false }
+            public var autoRenewPreference: String? { nil }
+            public var isInBillingRetry: Bool { false }
+            public var gracePeriodExpirationDate: Date? { nil }
+            public var signedDate: Date { Date() }
+        }
+        public struct Status: Sendable {
+            public var state: Product.SubscriptionInfo.RenewalState { .subscribed }
+            public var transaction: VerificationResult<Transaction> { fatalError() }
+            public var renewalInfo: VerificationResult<Product.SubscriptionInfo.RenewalInfo> { fatalError() }
+        }
+    }
+}

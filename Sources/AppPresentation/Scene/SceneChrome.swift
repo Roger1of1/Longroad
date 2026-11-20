@@ -12,7 +12,7 @@ import VitalsCore
 /// | 1 | 锁定 | 线稿 + 锁定卡，**独占** |
 /// | 3 | 临时提示 | 一句（3 秒） |
 /// | 4 | 需要本人处理 | 需要重连 WHOOP > 连接 WHOOP > 去健康 app 填生日性别（WHOOP 两项只在夜间来源是 WHOOP 时） |
-/// | 4½ | 试用最后 24 小时 | 一句，点按开付费墙 |
+/// | 4½ | 试用最后 24 小时（a trial that will not renew） | 一句，点按开付费墙 |
 /// | 5 | 首跑 | 回填中 / 等明早第一张 |
 /// | 6 | 字幕行 | 一句 |
 /// | 7 | 空 | — |
@@ -22,8 +22,9 @@ import VitalsCore
 public enum SceneChrome {
 
     /// 试用将尽的窗口：试用结束前不到这么久（秒）出「试用将尽」一句。
-    // 裁定值（第 13 节 Q5 推荐缺省 (b)：最后一天在叠层行一句、不推送）：24 小时 = 86 400 秒，按绝对时长（与试用长度同一口径，
-    // `AppCoreConstants.Entitlement.trialLength`）。Q5 若取 (a)，删这一档与它的测试。（2026-09-24）
+    // 裁定值（第 13 节 Q5 推荐缺省 (b)：最后一天在叠层行一句、不推送）：24 小时 = 86 400 秒，按绝对时长。Q5 若取 (a)，删这一档与它的测试。
+    // （2026-09-24）Since the three tiers (20 November 2026) only for a trial that will not renew: a renewing trial does not end, it
+    // turns into the paid yearly plan.
     public static let trialEndingSoonWindow: TimeInterval = 86_400
 
     public static func resolve(_ inputs: SceneChromeInputs) -> SceneChromeState {
@@ -72,11 +73,15 @@ public enum SceneChrome {
         return inputs.needsProfile ? .completeProfileInHealth : nil
     }
 
-    /// 第 4½ 档：试用中且离结束不到 24 小时（已过结束时刻、权益还没转换的那一瞬也算）。
+    /// 第 4½ 档：the yearly plan's free trial, set not to renew (auto-renew turned off), 离结束不到 24 小时（已过结束时刻、权益还没
+    /// 转换的那一瞬也算）。A renewing trial, or one whose renewal is not known, has no such line.
     static func trialEndsSoon(_ entitlement: EntitlementState, now: Date) -> Bool {
-        guard case .trialActive(let until) = entitlement else { return false }
-        return until.timeIntervalSince(now) < trialEndingSoonWindow
+        guard case .subscribed(let subscription) = entitlement, subscription.isTrial, subscription.willRenew == false else {
+            return false
+        }
+        return subscription.accessEndsAt.timeIntervalSince(now) < trialEndingSoonWindow
     }
+
 
     /// 第 5 档（R-P6-24）：有**已结算**的快照不出首跑（例外 E3：T36 起没有结算也写快照，只看「有没有快照」首跑就到不了了）。
     /// 回填三个进行中阶段 → 回填中（下面那条细线随回填填满，A11）；回填完成、不需要或还没判定，且夜间来源就绪（Apple Watch，或 WHOOP 已连）

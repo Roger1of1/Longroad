@@ -138,7 +138,7 @@ struct SceneScreenFocusTests {
         let h = try Harness()
         var session = Self.readingSession()
         h.focus.session = session
-        h.entitlement.entitlement = .trialExpired(endedAt: Self.start)
+        h.entitlement.entitlement = .expired(endedAt: Self.start, wasTrial: true)
         await h.model.load()
         #expect(h.model.chrome.isLocked)
 

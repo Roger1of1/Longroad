@@ -148,7 +148,7 @@ struct HomeReadoutsModelTests {
 
     @Test("锁定（与未判定且预判锁定）：不调端口、读数一律为 nil；解锁之后读得到，再锁上读数立刻消失、load 清空")
     func lockedHidesReadouts() async throws {
-        let h = try Harness(entitlement: .trialExpired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60)))
+        let h = try Harness(entitlement: .expired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60), wasTrial: true))
         h.insights.reports = [ReadoutFixtures.report()]
         h.scene.detail = SceneTodayDetail(
             at: ReadoutFixtures.now, since: ReadoutFixtures.now, buckets: [], stepsNow: 520, stepRatePerMinute120: nil, projectedSteps: nil,
@@ -171,7 +171,7 @@ struct HomeReadoutsModelTests {
         #expect(!h.model.isLoaded)
 
         let pending = try Harness(entitlement: nil)
-        pending.entitlement.cached = .trialAvailable
+        pending.entitlement.cached = .neverSubscribed
         await pending.model.load()
         #expect(pending.insights.calls.isEmpty, "未判定且缓存锁定：同画面一样不出")
         pending.entitlement.cached = .unlocked

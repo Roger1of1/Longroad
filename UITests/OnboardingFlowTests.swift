@@ -52,7 +52,8 @@ final class OnboardingFlowTests: XCTestCase {
         finishWithTrial(in: app)
     }
 
-    /// 引导的试用一步（`fresh`、`-DVStep trial`）：试用条款在试用按钮之上，价格在条款里。
+    /// 引导的试用一步（`fresh`、`-DVStep trial`）：the yearly plan's trial terms 在试用按钮之上，the billed price 在条款里，restore, Terms of Use
+    /// and Privacy Policy links under the buttons.
     @MainActor
     func testOnboardingTrialTermsAboveTrialButton() {
         continueAfterFailure = false
@@ -62,9 +63,12 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertTrue(trialButton.waitForExistence(timeout: AppLaunch.timeout))
         let terms = AppLaunch.element(AccessibilityID.Paywall.terms, in: app)
         XCTAssertTrue(terms.exists)
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.price, in: app).exists, "条款里有之后的一次性价格")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.price, in: app).exists, "the yearly price the trial renews into, in the terms")
         XCTAssertLessThanOrEqual(terms.frame.maxY, trialButton.frame.minY, "条款在试用按钮之上")
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.notNowButton, in: app).exists, "试用一步有 Not Now")
+        for link in [AccessibilityID.Paywall.restoreButton, AccessibilityID.Paywall.termsLink, AccessibilityID.Paywall.privacyLink] {
+            XCTAssertTrue(AppLaunch.element(link, in: app).exists, "\(link) on the trial page (guideline 3.1.2)")
+        }
     }
 
     // MARK: - 共用的几步

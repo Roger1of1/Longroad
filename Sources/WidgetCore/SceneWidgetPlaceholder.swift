@@ -15,7 +15,7 @@ public enum SceneWidgetPlaceholder: String, Sendable, Equatable, CaseIterable {
     case stale
     /// 容器打不开（不是版本原因），稍后自己重试一次（`WidgetCoreConstants.unavailableRetryInterval`）。
     case unavailable
-    /// 权益锁定（阶段 5 B 线 R-P5-B6；阶段 6 Task 11）：试用没开始、已到期或被撤销。线稿 + 锁定句（「Unlock in Longroad」），
+    /// 权益锁定（阶段 5 B 线 R-P5-B6；阶段 6 Task 11）：nothing bought, the trial or subscription ended, or refunded. 线稿 + 锁定句（「Unlock in Longroad」），
     /// 没有专注按钮、不能点小人，点哪里都经 `widgetURL` 进 app（落锁定叠层）。不打开库（`SceneWidgetLoader`），也就读不到会话状态。
     case locked
 

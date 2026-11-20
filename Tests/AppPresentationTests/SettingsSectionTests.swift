@@ -9,7 +9,7 @@ struct SettingsSectionTests {
 
     static let at = Date(timeIntervalSince1970: 1_790_000_000)
     static let states: [EntitlementState?] = [
-        nil, .trialAvailable, .trialActive(until: at), .trialExpired(endedAt: at), .unlocked, .revoked(at: at),
+        nil, .neverSubscribed, .trialUntil(at), .expired(endedAt: at, wasTrial: true), .unlocked, .revoked(at: at),
     ]
 
     @Test("设置根：锁定时仍能构造全部节（不依赖权益），顺序同第 3.4 节")

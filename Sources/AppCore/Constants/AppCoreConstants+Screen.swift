@@ -18,6 +18,11 @@ extension AppCoreConstants {
         /// `docs/privacy-site/index.html`, generated from `docs/privacy-policy.md`, the same text as `PrivacyPolicyContent`). The app's
         /// Privacy Policy page links to it at the bottom; App Store Connect uses the same URL.
         public static let privacyPolicy: String? = "https://roger1of1.github.io/longroad-privacy/"
+        /// Terms of Use for the purchase screens (guideline 3.1.2: an auto-renewable subscription's purchase flow links to the terms
+        /// and the privacy policy): Apple's standard licensed application end user license agreement, which applies when App Store
+        /// Connect has no custom EULA (pricing baseline, 20 November 2026). App Store Connect's description or EULA field names the
+        /// same link (`docs/release/app-store-submission.md`).
+        public static let termsOfUse = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
     }
 
     // MARK: - 规格 10.6「设置页」

@@ -22,12 +22,13 @@ extension AppEnvironment {
         }
     }
 
-    /// 付费墙上的两件商品（显示名与本地化价格来自 App Store）。
+    /// 付费墙上的三件商品（显示名与本地化价格来自 App Store; the yearly plan's free trial when this Apple Account is eligible）。
     func entitlementProducts() async throws -> [EntitlementProductInfo] {
         try await entitlements.products()
     }
 
-    /// 开始 14 天试用或买解锁；之后的状态经转换回调到 `entitlement`。购买之后的重算已经排了转换回调：等它写好 `entitlement` 再返回
+    /// Starts the yearly plan (with its free trial for an eligible Apple Account), the monthly plan or the lifetime purchase;
+    /// 之后的状态经转换回调到 `entitlement`。购买之后的重算已经排了转换回调：等它写好 `entitlement` 再返回
     ///（阶段 6 Task 4：付费墙据返回之后的权益判断成没成）。家长待批与稍后才到的交易照样经更新流与转换回调到达。
     func purchase(_ product: EntitlementProduct) async throws -> EntitlementPurchaseOutcome {
         let outcome = try await entitlements.purchase(product)

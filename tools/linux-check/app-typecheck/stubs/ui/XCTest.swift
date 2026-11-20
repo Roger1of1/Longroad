@@ -70,6 +70,8 @@ public protocol XCUIElementSnapshot: XCUIElementAttributes {
     public var exists: Bool { false }
     public var isHittable: Bool { false }
     public var isEnabled: Bool { false }
+    /// `XCUIElementAttributes.isSelected` (the paywall's plan rows, 20 November 2026).
+    public var isSelected: Bool { false }
     public var frame: CGRect { .zero }
     public var identifier: String { "" }
     public var label: String { "" }

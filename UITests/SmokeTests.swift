@@ -43,6 +43,16 @@ final class SmokeTests: XCTestCase {
         }
     }
 
+    /// In the yearly plan's free trial (`subscribedTrial`, three tiers, 20 November 2026): Home is not locked.
+    @MainActor
+    func testSubscribedTrialIsNotLocked() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.subscribedTrial))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Locked.overlay, in: app).exists, "a subscriber in the trial is admitted")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.screen, in: app).exists)
+    }
+
     /// 试用已结束：锁定首页（线稿 + 锁定卡），设置按钮照常可达（R-P6-9）。
     @MainActor
     func testLockedLaunchShowsLockedOverlay() {

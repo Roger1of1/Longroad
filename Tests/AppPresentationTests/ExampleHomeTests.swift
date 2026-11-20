@@ -177,7 +177,7 @@ struct ExampleHomeTests {
         await home.rateSegment(sessionID: sessionID, readingIndex: 0, rating: rating)
         await home.recordNotificationFeedback(notificationID: "weekly.1", useful: true)
         await #expect(throws: ExampleRefusal(write: .readProducts)) { try await home.entitlementProducts() }
-        await #expect(throws: ExampleRefusal(write: .purchase)) { try await home.purchase(.unlock) }
+        await #expect(throws: ExampleRefusal(write: .purchase)) { try await home.purchase(.lifetime) }
         await #expect(throws: ExampleRefusal(write: .restorePurchases)) { try await home.restorePurchases() }
         home.updatePreferences { $0.bodyAgeOptOut = true }
         home.updateProfileSettings(ProfileSettings(nightSource: .whoop))

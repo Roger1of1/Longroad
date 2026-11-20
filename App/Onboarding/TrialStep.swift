@@ -2,18 +2,24 @@ import AppCore
 import AppPresentation
 import SwiftUI
 
-/// 引导的试用一页（Field Notebook 样稿 first-launch 第 9 页；阶段 6 第 3.2 节第七步、裁定 R-P6-8、R-P6-20；指南 3.1.1）：付费墙的引导版，
-/// 用付费墙同一个模型（`PaywallModel`，入口 `.onboarding`，由 `OnboardingModel` 持有）与同一份条款（`TrialTerms`）。已放行
-///（试用中 / 已解锁）时整页跳过（`OnboardingModel.showsTrial`）。
+/// 引导的试用一页（Field Notebook 样稿 first-launch 第 9 页；阶段 6 第 3.2 节第七步、裁定 R-P6-8、R-P6-20；指南 3.1.1、3.1.2）：付费墙的引导版，
+/// 用付费墙同一个模型（`PaywallModel`，入口 `.onboarding`，由 `OnboardingModel` 持有）。已放行（订阅中 / 终身）时整页跳过
+/// （`OnboardingModel.showsTrial`）。Since the three tiers (20 November 2026) it sells the yearly plan only; the monthly and lifetime
+/// plans are on the paywall (the lock card and Settings open it).
 ///
 /// 没有页脚：「Start free trial」与「Not now」在**条款下面的正文里**（D-UI-10 第 12 条：大字号下页脚会盖住条款而按钮仍可点；UI 测试钉住
 /// 条款在按钮之上）。按阶段——
 ///
-/// - 有试用项：标题「Try Longroad free」，四行条款（试用多久、到期停什么、之后的一次性价格、不用付款信息），然后两个按钮。
-/// - 试用用过：标题「Unlock Longroad」，大号的价格与「一次性购买，不是订阅」，「Unlock for $12.99」与「Not now」。
+/// - The yearly plan offers its trial to this Apple Account：标题「Try Longroad free」，the trial's terms (`TrialTerms`: the billed price
+///   "$39.99 a year" as the hero figure, "14 days free, then $39.99 a year. Renews automatically; cancel at least 24 hours before
+///   the trial ends.", then the trial's length, the yearly renewal and when the Apple Account is charged), then「Start free trial」
+///   (Apple's sheet) and「Not now」.
+/// - No trial (this Apple Account had one, or subscribed before)：the yearly plan's price as the hero figure with its renewal terms,
+///   「Subscribe」and「Not now」.
 /// - 读价格中、读不到价格（Try again）、等家长批准、购买中：各一句状态行（样稿「No toasts」：结果写在纸上，不弹提示框）。拿不到价格就没有
 ///   购买按钮，「Not now」照样在。
-/// - 按钮下面是「Restore purchases」钢笔链接，结果（没找到、连不上……）也是状态行。
+/// - 按钮下面是「Restore purchases」, 「Terms of Use」 and 「Privacy Policy」 as pen links (guideline 3.1.2)，结果（没找到、连不上……）
+///   也是状态行。
 ///
 /// 价格只来自 App Store。权益放行（`phase == .done`）即翻到收尾一页（`OnboardingModel.trialPhaseChanged`，`OnboardingContent` 在阶段变化时调）；
 /// 「试用已开始」那一页不做（第 12 条）。
@@ -36,16 +42,20 @@ struct TrialStep: View {
             TrialOfferSection(model: model)
                 .padding(.top, NotebookMetrics.onboardingCardLead)
             if paywall.phase != .done {
-                Button {
-                    Task { await model.restore() }
-                } label: {
-                    Text("paywall.action.restore")
+                RowOrColumnLayout(rowSpacing: 4, columnSpacing: 0) {
+                    Button {
+                        Task { await model.restore() }
+                    } label: {
+                        Text("paywall.action.restore")
+                    }
+                    .buttonStyle(.notebookLink(.regular))
+                    .disabled(model.isBusy)
+                    .accessibilityIdentifier(AccessibilityID.Paywall.restoreButton)
+                    PurchaseLegalLinks()
                 }
-                .buttonStyle(.notebookLink(.regular))
-                .disabled(model.isBusy)
                 .padding(.top, 6)
                 .padding(.leading, NotebookMetrics.textLeading - 6)
-                .accessibilityIdentifier(AccessibilityID.Paywall.restoreButton)
+                .padding(.trailing, NotebookMetrics.trailingGutter)
             }
             // 结果写在恢复链接下面（样稿 `.msg`：「No purchases found」）；购买的失败也写在这里。
             if let failure = paywall.failure {
@@ -61,7 +71,7 @@ struct TrialStep: View {
     }
 
     /// 不看当前一步、购买或恢复开始之后按开始那一刻的（`OnboardingModel.offersTrial`）：「Not now」、页眉的返回或试用成交翻走这一页时，
-    /// 离开的一页不换成「Unlock Longroad」。
+    /// 离开的一页不换样子。
     private var offersTrial: Bool {
         model.offersTrial
     }
@@ -71,11 +81,11 @@ struct TrialStep: View {
     }
 
     private var titleKey: LocalizedStringKey {
-        offersTrial ? "onboarding.trial.title" : "paywall.title"
+        offersTrial ? "onboarding.trial.title" : "onboarding.trial.titleYearly"
     }
 
     private var leadKey: LocalizedStringKey {
-        offersTrial ? "paywall.subtitle.trial" : "paywall.subtitle.unlock"
+        offersTrial ? "onboarding.trial.lead" : "onboarding.trial.leadYearly"
     }
 }
 
@@ -93,9 +103,14 @@ private struct TrialOfferSection: View {
                 statusCard(Text("paywall.loading"))
                 actions(purchase: nil)
             case .ready(let offer):
-                TrialOfferView(model: model, offer: offer)
+                if offer.yearly != nil {
+                    TrialOfferView(model: model, offer: offer)
+                } else {
+                    statusCard(Text("paywall.unavailable"))
+                    actions(purchase: nil)
+                }
             case .working:
-                if let offer = paywall.offer {
+                if let offer = paywall.offer, offer.yearly != nil {
                     TrialOfferView(model: model, offer: offer)
                 }
                 status(Text("paywall.purchase.checking"))
@@ -134,45 +149,47 @@ private struct TrialOfferSection: View {
     }
 }
 
-/// 有报价时：有试用项是四行条款，试用用过是大号的价格，on the offer's card; 下面是购买按钮与「Not now」。购买进行中按钮不可点。
-/// The terms' printed rules stay between their rows: the rule above the first and the one under the last are hidden, the card's
-/// edge being there.
+/// 有报价时：the yearly plan's trial terms (`TrialTerms`), or without a trial its price as the hero figure with its renewal terms,
+/// on the offer's card; 下面是购买按钮与「Not now」。购买进行中按钮不可点。The terms' printed rules stay between their rows: the rule
+/// under the last is hidden, the card's edge being there.
 private struct TrialOfferView: View {
     let model: OnboardingModel
     let offer: PaywallOffer
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if offer.trial != nil {
+            if let trial = offer.trial {
                 NotebookCard(seed: TrialStep.offerSeed, top: 4, bottom: 4, endsWithRuledRow: true) {
-                    TrialTerms(offer: offer)
-                        .modifier(OpeningRuleMask())
+                    TrialTerms(plan: trial)
                 }
-            } else {
+            } else if let yearly = offer.yearly {
                 NotebookCard(seed: TrialStep.offerSeed, top: 16, bottom: 16) {
-                    PriceFigure(price: offer.unlock.displayPrice)
+                    YearlyFigure(plan: yearly)
                         .padding(.leading, NotebookMetrics.textLeading)
                         .padding(.trailing, 24)
                 }
             }
-            TrialActions(model: model, purchase: offer.trial != nil ? .startTrial : .unlock(offer.unlock.displayPrice))
+            TrialActions(model: model, purchase: offer.trial != nil ? .startTrial : .subscribe)
                 .padding(.top, 14)
         }
     }
 }
 
-/// Hides the printed rule the terms open with (`TrialTerms` starts with one; on the paywall the lead above it is on the same
-/// card): here the terms open the card, and a line just under its top edge would double the card's outline. Masks off the
-/// content's first point only, generous elsewhere, as `NotebookCard` hides a last row's rule (`endsWithRuledRow`).
-private struct OpeningRuleMask: ViewModifier {
-    private static let bleed: CGFloat = 120
+/// The yearly plan without a trial: its billed price as the hero figure, its renewal and cancellation terms under it.
+private struct YearlyFigure: View {
+    let plan: PaywallPlan
 
-    func body(content: Content) -> some View {
-        content
-            .mask(alignment: .bottom) {
-                Rectangle()
-                    .padding(EdgeInsets(top: NotebookMetrics.hairline, leading: -Self.bleed, bottom: -Self.bleed, trailing: -Self.bleed))
-            }
+    var body: some View {
+        let hours: Int = AppCoreConstants.Entitlement.cancelNoticeHours
+        let terms = Text("paywall.terms.yearly \(plan.displayPrice) \(hours)")
+        VStack(alignment: .leading, spacing: 8) {
+            PriceFigure(price: plan.displayPrice, unit: Text("paywall.price.perYear"), caption: terms, accessibility: terms)
+            Text("paywall.terms.charged")
+                .notebookText(.fine)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.Paywall.terms)
     }
 }
 
@@ -194,11 +211,12 @@ private struct TrialActions: View {
     }
 }
 
-/// 试用一页的主按钮：开始免费试用（`paywall.trialButton`）、以价格解锁（`paywall.unlockButton`）、读不到价格时重试（`paywall.retryButton`）。
+/// 试用一页的主按钮：开始免费试用（`paywall.trialButton`）、subscribe to the yearly plan（`paywall.purchaseButton`）、读不到价格时重试
+///（`paywall.retryButton`）。
 private struct TrialPurchaseButton: View {
     enum Kind: Equatable {
         case startTrial
-        case unlock(String)
+        case subscribe
         case retry
     }
 
@@ -215,14 +233,15 @@ private struct TrialPurchaseButton: View {
             }
             .buttonStyle(.notebookPrimary)
             .accessibilityIdentifier(AccessibilityID.Paywall.trialButton)
-        case .unlock(let price):
+        case .subscribe:
             Button {
-                Task { await model.unlock() }
+                Task { await model.subscribe() }
             } label: {
-                Text("paywall.action.unlockFor \(price)")
+                Text("paywall.action.subscribe")
             }
             .buttonStyle(.notebookPrimary)
-            .accessibilityIdentifier(AccessibilityID.Paywall.unlockButton)
+            .accessibilityIdentifier(AccessibilityID.Paywall.purchaseButton)
+
         case .retry:
             Button {
                 Task { await model.paywall.load() }

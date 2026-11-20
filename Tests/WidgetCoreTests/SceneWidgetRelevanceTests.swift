@@ -97,13 +97,13 @@ struct SceneWidgetRelevanceTests {
         #expect(relevances.dropFirst().allSatisfy { $0.score == Self.low })
     }
 
-    @Test("A trial that ends inside the timeline keeps the window; its lock entry scores low")
-    func trialCapKeepsTheWindow() {
+    @Test("A plan that ends inside the timeline keeps the window; its lock entry scores low")
+    func planEndCapKeepsTheWindow() {
         let window = FreshPictureMark.window(since: Fixture.at(hour: 7))
         let timeline = SceneWidgetTimeline(
             entries: [Self.scene(at: Fixture.at(hour: 7)), Self.scene(at: Fixture.at(hour: 12))], policy: .atEnd, freshPicture: window
         )
-        let capped = timeline.capped(by: .trial(endsAt: Fixture.at(hour: 8)))
+        let capped = timeline.capped(by: .until(endsAt: Fixture.at(hour: 8)))
         #expect(capped.freshPicture == window)
         #expect(capped.entries.map(\.isLocked) == [false, true])
         #expect(capped.relevances.map(\.score) == [Self.high, Self.low])

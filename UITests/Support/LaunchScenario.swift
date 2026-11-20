@@ -10,6 +10,8 @@ struct LaunchScenario {
         case lockedExpired
         case unlocked
         case unlockedWithHistory
+        /// In the yearly plan's free trial, renewing (three tiers, 20 November 2026).
+        case subscribedTrial
         /// Field Notebook 的首页场景（D-UI-10 第 22 条；app 里 DEBUG 的样例来源答读数）。
         case homeCalibrated
         case homeBodyAgeCalibrating

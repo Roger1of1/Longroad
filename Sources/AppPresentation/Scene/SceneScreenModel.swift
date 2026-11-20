@@ -218,13 +218,13 @@ public final class SceneScreenModel {
         session.map(FocusPanelState.boundaries(of:)) ?? []
     }
 
-    /// 锁定卡上的时刻（「ended Thu, Oct 9」「refunded …」）：试用结束的时刻、购买撤销的时刻；从没试用过、放行或未判定为 nil。
+    /// 锁定卡上的时刻（「ended Thu, Oct 9」「refunded …」）：the end of the trial or subscription, the refund；从没买过、放行或未判定为 nil。
     public var lockedSince: Date? {
         guard let state = entitlementPort.entitlement else { return nil }
         switch state {
-        case .trialExpired(let endedAt): return endedAt
+        case .expired(let endedAt, _): return endedAt
         case .revoked(let at): return at
-        case .trialAvailable, .trialActive, .unlocked: return nil
+        case .neverSubscribed, .subscribed, .unlocked: return nil
         }
     }
 

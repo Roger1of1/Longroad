@@ -144,6 +144,10 @@ enum ScreenshotTour {
     /// 方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场在 UI 测试里没有心率桶，只有一格）。
     static let stops: [Stop] = sceneStops + homeStops + sceneHomeStops + skyStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
+        // Three tiers (20 November 2026): after a used trial (no trial; See plans from the lock card), and a subscriber's paywall
+        // (the yearly plan current, another selected).
+        Stop(name: "paywall-expired", scenario: .lockedExpired, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
+        Stop(name: "paywall-subscriber", scenario: .subscribedTrial, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
         Stop(name: "methods", scenario: .unlockedWithHistory, screen: "methods", anchor: AccessibilityID.Methods.screen),
         // § 10 记分卡（首页样例场景有一份记分卡：三条横条与结论）与紧跟的 § 11「身体年龄怎么算」（样稿 `p-meth2` 的 § 9、§ 10）。
@@ -423,6 +427,9 @@ enum ScreenshotTour {
     private static let settingsStops: [Stop] = [
         Stop(name: "settings", scenario: .unlockedWithHistory, screen: "settings", anchor: AccessibilityID.Settings.screen),
         Stop(name: "settings-purchase", scenario: .fresh, screen: "purchase", anchor: AccessibilityID.Paywall.purchaseSection),
+        Stop(
+            name: "settings-purchase-trial", scenario: .subscribedTrial, screen: "purchase", anchor: AccessibilityID.Paywall.purchaseSection
+        ),
         Stop(
             name: "settings-whoop", scenario: .unlockedWithHistory, screen: "settings",
             taps: [AccessibilityID.Settings.whoopPage], anchor: AccessibilityID.Settings.whoopScreen

@@ -1,21 +1,31 @@
 import AppCore
 import AppPresentation
+// `manageSubscriptionsSheet(isPresented:)` (Apple's manage-subscriptions sheet) is StoreKit's SwiftUI modifier. Nothing else here
+// touches StoreKit: the purchase goes through `EntitlementPort`.
+import StoreKit
 import SwiftUI
 
-/// 设置的「Longroad Unlock」一节（阶段 6 第 3.4 节；样稿 `p-set` 的 `unlockSection`）：此刻的权益一行（`PurchaseStatus`）——
+/// 设置的购买一节「Longroad plans」（阶段 6 第 3.4 节；样稿 `p-set` 的 `unlockSection`; three tiers since 20 November 2026）：此刻的权益一行
+///（`PurchaseStatus`）——
 ///
-/// - 试用中：Free trial ··· ends Oct 18，下面一排成组的刻痕（14 道里数到今天）与「Day 6 of 14」（`TrialDates`）。
-/// - 试用结束：Free trial ··· ended Oct 9 ——「Nightly sync and hillside updates are paused.」
-/// - 从没试用过：Free trial ··· 14 days ——「Not started. No payment info needed.」
-/// - 退款：标题与说明同锁定卡（`LockReason+Copy`）。已解锁：Unlocked ··· ✓ one-time purchase。还没判定：Checking purchase status。
+/// - The yearly plan's free trial：Free trial ··· ends Dec 4，下面一排成组的刻痕（14 道里数到今天）与「Day 6 of 14」（`TrialDates`），
+///   and whether it turns into the yearly plan or ends (auto-renew).
+/// - A paid plan：Yearly plan / Monthly plan ··· renews Nov 30, 2027 (or ends …, auto-renew off; or "until …" when StoreKit gave no
+///   renewal info); in Apple's billing grace period a line asking to update the payment details.
+/// - Lifetime ··· ✓ yours for good.
+/// - 试用结束 / subscription ended：Free trial / Subscription ··· ended Oct 9 ——「Nightly sync and hillside updates are paused.」
+/// - 从没买过：Free trial ··· not started ——「The yearly plan starts with a free trial.」
+/// - 退款：标题与说明同锁定卡（`LockReason+Copy`）。还没判定：Checking purchase status。
 ///
-/// 下面一行钢笔链接：开付费墙（从没试用过「Start free trial」，否则「Unlock」——设置不读商品，不写价格）与「Restore purchases」
-///（指南 3.1.1 的第三处入口；除已解锁外都有，`PurchaseStatus.offersRestore`）。恢复的结果写成状态行（没找到、连不上），不弹提示框。
-/// 脚注：导出、导入、删除不看解锁（R-P6-9）。
+/// 下面一行钢笔链接：the paywall (locked:「Start free trial」 or「See plans」; a subscriber:「See other plans」, to move to another plan or
+/// buy the lifetime)，「Manage subscription」 (Apple's sheet: cancel, change plan, billing; `PurchaseStatus.offersManageSubscription`)
+/// and「Restore purchases」（指南 3.1.1 的第三处入口；除终身外都有）。设置不读商品，不写价格。恢复的结果写成状态行（没找到、连不上），
+/// 不弹提示框。脚注：导出、导入、删除不看方案（R-P6-9）。
 struct UnlockSection: View {
     private let port: any EntitlementPort
     @State private var model: PaywallModel
     @State private var showsPaywall = false
+    @State private var showsManageSubscriptions = false
     /// 上一次恢复结束时的权益状态：恢复的结果只在状态还是它时显示（之后在付费墙里买了、开了试用，结果就不再适用）。
     @State private var restoreSettledStatus: PurchaseStatus?
 
@@ -31,7 +41,7 @@ struct UnlockSection: View {
         ) {
             UnlockStatusRow(status: status, entitlement: port.entitlement)
                 .accessibilityIdentifier(AccessibilityID.Paywall.purchaseSection)
-            if status.offersPurchase || status.offersRestore {
+            if status.offersPurchase || status.offersRestore || status.offersManageSubscription {
                 RuledActions {
                     actions
                 }
@@ -41,6 +51,7 @@ struct UnlockSection: View {
         .sheet(isPresented: $showsPaywall) {
             PaywallSheet(entryPoint: .settings)
         }
+        .manageSubscriptionsSheet(isPresented: $showsManageSubscriptions)
     }
 
     private var status: PurchaseStatus {
@@ -56,7 +67,16 @@ struct UnlockSection: View {
                 Text(purchaseKey)
             }
             .buttonStyle(.notebookLink(.regular))
-            .accessibilityIdentifier(AccessibilityID.Paywall.unlockButton)
+            .accessibilityIdentifier(AccessibilityID.Paywall.plansButton)
+        }
+        if status.offersManageSubscription {
+            Button {
+                showsManageSubscriptions = true
+            } label: {
+                Text("paywall.action.manage")
+            }
+            .buttonStyle(.notebookLink(.regular))
+            .accessibilityIdentifier(AccessibilityID.Paywall.manageButton)
         }
         if status.offersRestore {
             Button {
@@ -74,7 +94,8 @@ struct UnlockSection: View {
     }
 
     /// 恢复进行中「Checking purchase status」；没恢复到（没有可恢复的 / 连不上 App Store）写原因——只在权益状态还是恢复结束时那样时写：
-    /// 本节的模型不买（买在付费墙自己的模型里），它的 `failure` 不会因为后来解锁、开了试用而清掉。
+    /// 本节的模型不买（买在付费墙自己的模型里），它的 `failure` 不会因为后来买了、开了试用而清掉。A subscriber's restore finds the plan
+    /// it already has: no failure.
     @ViewBuilder
     private var restoreOutcome: some View {
         if model.isWorking {
@@ -90,10 +111,12 @@ struct UnlockSection: View {
         }
     }
 
-    /// 开付费墙的链接：锁定且从没试用过是「Start free trial」，其余（试用中、试用结束、退款）是「Unlock」。
+    /// 开付费墙的链接：锁定且从没买过是「Start free trial」，其余锁定「See plans」，a subscriber「See other plans」。
     private var purchaseKey: LocalizedStringKey {
-        guard case .locked(let reason) = status else { return "paywall.action.unlock" }
-        return reason.primaryActionKey
+        switch status {
+        case .locked(let reason): reason.primaryActionKey
+        case .subscribed, .pending, .lifetime: "paywall.action.otherPlans"
+        }
     }
 }
 
@@ -110,16 +133,31 @@ private struct UnlockStatusRow: View {
             } detail: {
                 EmptyView()
             }
-        case .trial(let endsAt):
+        case .subscribed(let subscription) where subscription.isTrial:
             UnlockRowLayout(title: Text("paywall.terms.trial")) {
-                Text("settings.unlock.ends \(endsAt, format: .dateTime.month(.abbreviated).day())")
+                Text("settings.unlock.ends \(subscription.accessEndsAt, format: .dateTime.month(.abbreviated).day())")
                     .notebookText(.secondary)
             } detail: {
-                TrialProgress(dates: TrialDates(end: endsAt, length: AppCoreConstants.Entitlement.trialLength))
+                VStack(alignment: .leading, spacing: 4) {
+                    TrialProgress(dates: TrialDates(start: subscription.periodStart, end: subscription.expiresAt))
+                    Text(Self.trialRenewalKey(subscription))
+                        .notebookText(.fine)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-        case .unlocked:
-            UnlockRowLayout(title: Text("paywall.purchase.unlocked")) {
-                UnlockedValue()
+        case .subscribed(let subscription):
+            UnlockRowLayout(title: Text(Self.planKey(subscription.product))) {
+                PlanDateValue(subscription: subscription)
+            } detail: {
+                if subscription.inGracePeriod {
+                    Text("settings.unlock.billingIssue")
+                        .notebookText(.fine)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        case .lifetime:
+            UnlockRowLayout(title: Text("paywall.plan.lifetime")) {
+                LifetimeValue()
             } detail: {
                 EmptyView()
             }
@@ -131,20 +169,17 @@ private struct UnlockStatusRow: View {
     @ViewBuilder
     private func lockedRow(_ reason: LockReason) -> some View {
         switch reason {
-        case .trialAvailable:
+        case .neverSubscribed:
             UnlockRowLayout(title: Text("paywall.terms.trial")) {
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(PaywallOffer.trialDays, format: .number)
-                        .notebookText(.settingValue)
-                    Text("paywall.terms.daysUnit")
-                        .notebookText(.unit)
-                }
-            } detail: {
                 Text("settings.unlock.notStarted")
+                    .notebookText(.secondary)
+            } detail: {
+                Text("settings.unlock.trialNote")
                     .notebookText(.fine)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-        case .trialEnded:
-            UnlockRowLayout(title: Text("paywall.terms.trial")) {
+        case .trialEnded, .subscriptionEnded:
+            UnlockRowLayout(title: Text(Self.endedTitleKey(reason))) {
                 endedValue
             } detail: {
                 Text("settings.unlock.paused")
@@ -167,6 +202,48 @@ private struct UnlockStatusRow: View {
                 .notebookText(.secondary)
         }
     }
+
+    /// The ended row's name: the free trial, or the subscription.
+    static func endedTitleKey(_ reason: LockReason) -> LocalizedStringKey {
+        reason == .trialEnded ? "paywall.terms.trial" : "settings.unlock.subscription"
+    }
+
+    static func planKey(_ product: EntitlementProduct) -> LocalizedStringKey {
+        switch product {
+        case .yearly: "settings.unlock.plan.yearly"
+        case .monthly: "settings.unlock.plan.monthly"
+        case .lifetime: "paywall.plan.lifetime"
+        }
+    }
+
+    /// Under the trial's tally: it turns into the yearly plan, it ends (auto-renew off), or nothing known.
+    static func trialRenewalKey(_ subscription: EntitlementSubscription) -> LocalizedStringKey {
+        switch subscription.willRenew {
+        case true?: "settings.unlock.trialRenews"
+        case false?: "settings.unlock.trialEnds"
+        case nil: "settings.unlock.trialManage"
+        }
+    }
+}
+
+/// A paid plan's date: renews on, ends on (auto-renew off), or until (no renewal info); in a billing grace period, until its end.
+private struct PlanDateValue: View {
+    let subscription: EntitlementSubscription
+
+    var body: some View {
+        let format: Date.FormatStyle = .dateTime.year().month(.abbreviated).day()
+        let date: Date = subscription.inGracePeriod ? subscription.accessEndsAt : subscription.expiresAt
+        Group {
+            if subscription.inGracePeriod || subscription.willRenew == nil {
+                Text("settings.unlock.until \(date, format: format)")
+            } else if subscription.willRenew == true {
+                Text("settings.unlock.renews \(date, format: format)")
+            } else {
+                Text("settings.unlock.ends \(date, format: format)")
+            }
+        }
+        .notebookText(.secondary)
+    }
 }
 
 /// 试用中的刻痕：14 道里数到今天（成组的刻痕）+「Day 6 of 14」。
@@ -184,8 +261,8 @@ private struct TrialProgress: View {
     }
 }
 
-/// 已解锁的值：钢笔蓝的勾 +「one-time purchase」（墨色）。
-private struct UnlockedValue: View {
+/// 终身的值：钢笔蓝的勾 +「Yours for good」（墨色）。
+private struct LifetimeValue: View {
     @ScaledMetric(relativeTo: .body) private var checkSize: CGFloat = 18
 
     var body: some View {
@@ -193,7 +270,7 @@ private struct UnlockedValue: View {
             MarkImage(.check)
                 .frame(width: checkSize, height: checkSize)
                 .foregroundStyle(NotebookColor.pen.color)
-            Text("settings.unlock.oneTime")
+            Text("settings.unlock.forGood")
                 .notebookText(.secondary, color: .ink)
         }
     }

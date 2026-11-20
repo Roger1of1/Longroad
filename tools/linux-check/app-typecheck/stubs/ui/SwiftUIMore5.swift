@@ -244,3 +244,10 @@ extension EnvironmentValues {
     public var isLuminanceReduced: Bool { get { false } set {} }
     public var layoutDirection: LayoutDirection { get { .leftToRight } set {} }
 }
+
+/// StoreKit's SwiftUI modifier (iOS 15+; the three tiers, 20 November 2026: Settings' "Manage subscription"). In the SDK it is
+/// declared in StoreKit's SwiftUI overlay, so the file that calls it imports StoreKit; the stub StoreKit module is emitted before
+/// SwiftUI, so the stub lives here.
+extension View {
+    public func manageSubscriptionsSheet(isPresented: Binding<Bool>) -> some View { _Modified<Self>() }
+}

@@ -15,8 +15,20 @@ import VitalsCore
 struct OnboardingModelTests {
 
     static let at = Date(timeIntervalSince1970: 1_800_000_000)
-    static let unlock = EntitlementProductInfo(product: .unlock, displayName: "Unlock Longroad", displayPrice: "$12.99")
-    static let trial = EntitlementProductInfo(product: .trial, displayName: "14-day Trial", displayPrice: "$0.00")
+    /// The yearly plan for an Apple Account eligible for its trial, and for one that is not (three tiers, 20 November 2026).
+    static let yearlyWithTrial = EntitlementProductInfo(product: .yearly, displayName: "Yearly", displayPrice: "$39.99", freeTrialDays: 14)
+    static let yearly = EntitlementProductInfo(product: .yearly, displayName: "Yearly", displayPrice: "$39.99")
+    static let monthly = EntitlementProductInfo(product: .monthly, displayName: "Monthly", displayPrice: "$7.99")
+    static let lifetime = EntitlementProductInfo(product: .lifetime, displayName: "Lifetime", displayPrice: "$99.99")
+    static let trialSubscription = EntitlementState.subscribed(EntitlementSubscription(
+        product: .yearly, periodStart: at, expiresAt: at.addingTimeInterval(14 * 86_400), isTrial: true, willRenew: true
+    ))
+    static let ended = EntitlementState.expired(endedAt: at, wasTrial: true)
+
+    /// StoreKit offers the trial to an Apple Account that never subscribed (the harness's default follows the entitlement).
+    static func products(eligible: Bool) -> [EntitlementProductInfo] {
+        [eligible ? yearlyWithTrial : yearly, monthly, lifetime]
+    }
 
     /// 一组假端口与用它们建的模型。
     struct Harness {
@@ -31,7 +43,7 @@ struct OnboardingModelTests {
 
     static func harness(
         start: OnboardingStep? = nil,
-        entitlement: EntitlementState? = .trialAvailable,
+        entitlement: EntitlementState? = .neverSubscribed,
         whoopState: WhoopConnectionState = .notConfigured,
         storedNightSource: NightSource? = nil,
         whoopAvailable: Bool = true,
@@ -42,7 +54,8 @@ struct OnboardingModelTests {
         let health = FakeHealthAccessPort()
         let notifications = FakeNotificationPermissionPort()
         let entitlements = FakeEntitlementPort(entitlement: entitlement)
-        entitlements.productsResult = .success([unlock, trial])
+        let eligible: Bool = entitlement == nil || entitlement == .neverSubscribed
+        entitlements.productsResult = .success(products(eligible: eligible))
         let settings = FakeSettingsPort()
         settings.profileSettings = ProfileSettings(lifeTableRegion: "US", nightSource: storedNightSource)
         let model = OnboardingModel(
@@ -59,7 +72,7 @@ struct OnboardingModelTests {
 
     @Test("流程：已放行（试用中 / 已解锁）时没有 trial 步；权益未判定时有；试用用过（锁定）时也有")
     func trialStepFollowsEntitlement() {
-        for admitted in [EntitlementState.trialActive(until: Self.at), .unlocked] {
+        for admitted in [Self.trialSubscription, .unlocked] {
             let model = Self.harness(entitlement: admitted).model
             #expect(!model.showsTrial, "\(admitted)")
             #expect(!model.steps.contains(.trial), "\(admitted)")
@@ -67,7 +80,7 @@ struct OnboardingModelTests {
         let pending = Self.harness(entitlement: nil).model
         #expect(pending.showsTrial, "未判定按未放行：宁可多一步，不跳过试用")
         #expect(pending.steps == [.tour, .whoop, .health, .notifications, .trial, .finale])
-        for locked in [EntitlementState.trialAvailable, .trialExpired(endedAt: Self.at), .revoked(at: Self.at)] {
+        for locked in [EntitlementState.neverSubscribed, Self.ended, .expired(endedAt: Self.at, wasTrial: false), .revoked(at: Self.at)] {
             #expect(Self.harness(entitlement: locked).model.steps.contains(.trial), "\(locked)")
         }
     }
@@ -148,7 +161,7 @@ struct OnboardingModelTests {
         #expect(writes.model.pageNumber == 5, "步数写入一步在前面占了第 4 页")
 
         #expect(Self.harness(start: .finale, entitlement: .unlocked).model.pageNumber == 5, "已放行：没有试用一页")
-        #expect(Self.harness(start: .finale, entitlement: .trialAvailable).model.pageNumber == 6)
+        #expect(Self.harness(start: .finale, entitlement: .neverSubscribed).model.pageNumber == 6)
     }
 
     @Test("模型：从中间一步启动（DEBUG -DVStep）按给定步开始；profile 开在健康那一页")
@@ -182,31 +195,46 @@ struct OnboardingModelTests {
         #expect(Self.harness(start: .finale).model.primaryAction == .finish)
     }
 
-    @Test("主按钮：trial 步 trialAvailable → startTrial、试用用过 → unlock（读到商品前后一致）")
+    @Test("主按钮：trial 步 never subscribed → startTrial、a trial or subscription that ended, or a refund → subscribe（读到商品前后一致）")
     func primaryActionsForTrial() async {
-        let available = Self.harness(start: .trial, entitlement: .trialAvailable)
+        let available = Self.harness(start: .trial, entitlement: .neverSubscribed)
         #expect(available.model.primaryAction == .startTrial)
         await available.model.paywall.load()
         #expect(available.model.primaryAction == .startTrial)
 
-        for used in [EntitlementState.trialExpired(endedAt: Self.at), .revoked(at: Self.at)] {
+        for used in [Self.ended, .expired(endedAt: Self.at, wasTrial: false), .revoked(at: Self.at)] {
             let harness = Self.harness(start: .trial, entitlement: used)
-            #expect(harness.model.primaryAction == .unlock, "\(used)")
+            #expect(harness.model.primaryAction == .subscribe, "\(used)")
             await harness.model.paywall.load()
-            #expect(harness.model.primaryAction == .unlock, "\(used)")
+            #expect(harness.model.primaryAction == .subscribe, "\(used)")
         }
+    }
+
+    @Test("Subscribe (no trial): buys the yearly plan through Apple's sheet; access → finale")
+    func subscribeBuysTheYearlyPlan() async {
+        let harness = Self.harness(start: .trial, entitlement: Self.ended)
+        await harness.model.paywall.load()
+        harness.entitlements.purchaseResult = .success(.purchased)
+        harness.entitlements.onPurchase = { _ in
+            harness.entitlements.entitlement = .subscribed(EntitlementSubscription(
+                product: .yearly, periodStart: Self.at, expiresAt: Self.at.addingTimeInterval(365 * 86_400), isTrial: false
+            ))
+        }
+        await harness.model.performPrimary()
+        #expect(harness.entitlements.calls.contains("purchase(\(EntitlementProduct.yearly.rawValue))"))
+        #expect(harness.model.step == .finale)
     }
 
     @Test("试用一页给试用还是解锁不看当前一步：Not Now 翻走之后照旧（离开的一页不跟着换标题）")
     func offersTrialIgnoresStep() async {
-        let available = Self.harness(start: .trial, entitlement: .trialAvailable)
+        let available = Self.harness(start: .trial, entitlement: .neverSubscribed)
         await available.model.paywall.load()
         #expect(available.model.offersTrial)
         available.model.notNow()
         #expect(available.model.step == .finale)
         #expect(available.model.offersTrial)
 
-        let used = Self.harness(start: .trial, entitlement: .trialExpired(endedAt: Self.at))
+        let used = Self.harness(start: .trial, entitlement: Self.ended)
         #expect(!used.model.offersTrial, "商品还没读到：按权益猜")
         used.model.notNow()
         #expect(used.model.step == .finale)
@@ -331,7 +359,7 @@ struct OnboardingModelTests {
     func purchaseFreeBuildHasNoTrialStep() {
         let at = Self.at
         let states: [EntitlementState?] = [
-            nil, .trialAvailable, .trialActive(until: at), .trialExpired(endedAt: at), .unlocked, .revoked(at: at),
+            nil, .neverSubscribed, Self.trialSubscription, .expired(endedAt: at, wasTrial: true), .unlocked, .revoked(at: at),
         ]
         for state in states {
             let model = Self.harness(entitlement: state, whoopAvailable: false, purchasesAvailable: false).model
@@ -348,19 +376,19 @@ struct OnboardingModelTests {
         #expect(allow.model.step == .finale)
         #expect(allow.model.pageNumber == 5)
 
-        let later = Self.harness(start: .notifications, entitlement: .trialExpired(endedAt: Self.at), purchasesAvailable: false)
+        let later = Self.harness(start: .notifications, entitlement: Self.ended, purchasesAvailable: false)
         later.model.notNow()
         #expect(later.model.step == .finale)
         #expect(later.entitlements.calls.isEmpty, "the purchase-free build never asks the entitlement port to buy, restore or list products")
     }
 
-    @Test("Purchase-free build: a DEBUG start on the trial step opens the finale; trial, unlock and restore are no-ops")
+    @Test("Purchase-free build: a DEBUG start on the trial step opens the finale; trial, subscribe and restore are no-ops")
     func purchaseFreeBuildCannotReachTheTrialStep() async {
-        let harness = Self.harness(start: .trial, entitlement: .trialAvailable, purchasesAvailable: false)
+        let harness = Self.harness(start: .trial, entitlement: .neverSubscribed, purchasesAvailable: false)
         #expect(harness.model.step == .finale)
         #expect(harness.model.primaryAction == .finish)
         await harness.model.startTrial()
-        await harness.model.unlock()
+        await harness.model.subscribe()
         await harness.model.restore()
         #expect(harness.model.step == .finale)
         #expect(harness.entitlements.calls.isEmpty)
@@ -398,9 +426,9 @@ struct OnboardingModelTests {
         let harness = Self.harness(start: .trial)
         await harness.model.paywall.load()
         harness.entitlements.purchaseResult = .success(.purchased)
-        harness.entitlements.onPurchase = { _ in harness.entitlements.entitlement = .trialActive(until: Self.at) }
+        harness.entitlements.onPurchase = { _ in harness.entitlements.entitlement = Self.trialSubscription }
         await harness.model.performPrimary()
-        #expect(harness.entitlements.calls.contains("purchase(\(EntitlementProduct.trial.rawValue))"))
+        #expect(harness.entitlements.calls.contains("purchase(\(EntitlementProduct.yearly.rawValue))"), "the trial is the yearly plan's")
         #expect(harness.model.paywall.phase == .done)
         #expect(harness.model.step == .finale, "没有「试用已开始」那一页：权益放行即翻到收尾（D-UI-10 第 12 条）")
         #expect(!harness.model.steps.contains(.trial), "放行之后序列里没有试用一步")
@@ -421,12 +449,12 @@ struct OnboardingModelTests {
         await harness.model.startTrial()
         #expect(harness.model.step == .trial, "成交但权益还没到：停在试用一步")
         #expect(harness.model.isBusy)
-        harness.entitlements.entitlement = .trialActive(until: Self.at)
+        harness.entitlements.entitlement = Self.trialSubscription
         harness.model.trialPhaseChanged()
         #expect(harness.model.step == .finale)
     }
 
-    @Test("试用：交易先到、权益转为试用中，试用一页进行中与翻到收尾之后照旧是试用（页名、标题、条款不换成解锁）")
+    @Test("试用：交易先到、权益转为订阅中，试用一页进行中与翻到收尾之后照旧是试用（页名、标题、条款不换样子）")
     func trialPageKeepsTrialWordingThroughPurchase() async {
         let harness = Self.harness(start: .trial)
         let model = harness.model
@@ -435,22 +463,22 @@ struct OnboardingModelTests {
         port.purchaseResult = .success(.purchased)
         port.holdsCalls = true
         let purchase = Task { await model.startTrial() }
-        while !port.calls.contains("purchase(\(EntitlementProduct.trial.rawValue))") {
+        while !port.calls.contains("purchase(\(EntitlementProduct.yearly.rawValue))") {
             await Task.yield()
         }
-        port.entitlement = .trialActive(until: Self.at)
+        port.entitlement = Self.trialSubscription
         #expect(model.offersTrial, "购买还没返回、权益已转：进行中照旧是试用")
-        #expect(model.paywall.offer?.trial == Self.trial)
+        #expect(model.paywall.offer?.trial?.freeTrialDays == 14)
         port.resumeHeldCalls()
         await purchase.value
         #expect(model.step == .finale)
         #expect(model.offersTrial, "翻走的那一页照旧是试用")
-        #expect(model.paywall.offer?.trial == Self.trial)
+        #expect(model.paywall.offer?.trial?.freeTrialDays == 14)
     }
 
-    @Test("试用：没读到报价时恢复成已解锁，翻走的一页照旧是解锁（不按新权益猜成试用）；取消购买之后照旧随报价现算")
+    @Test("试用：没读到报价时恢复成终身，翻走的一页照旧是 the yearly plan without a trial（不按新权益猜）；取消购买之后照旧随报价现算")
     func trialPageHoldsOnlyUntilThePaywallIsBackToBuyable() async {
-        let restored = Self.harness(start: .trial, entitlement: .trialExpired(endedAt: Self.at))
+        let restored = Self.harness(start: .trial, entitlement: Self.ended)
         let restoredPort = restored.entitlements
         restoredPort.productsResult = .failure(FakePortError.scripted)
         await restored.model.paywall.load()
@@ -463,12 +491,13 @@ struct OnboardingModelTests {
 
         let cancelled = Self.harness(start: .trial, entitlement: nil)
         await cancelled.model.paywall.load()
-        #expect(!cancelled.model.offersTrial, "未判定的报价没有试用项")
+        #expect(cancelled.model.offersTrial, "StoreKit says the Apple Account is eligible, decided or not")
         cancelled.entitlements.purchaseResult = .success(.cancelled)
-        await cancelled.model.unlock()
+        await cancelled.model.startTrial()
         #expect(cancelled.model.step == .trial)
-        cancelled.entitlements.entitlement = .trialAvailable
-        #expect(cancelled.model.offersTrial, "取消之后不再留着开始时的那一种")
+        cancelled.entitlements.entitlement = Self.trialSubscription
+        #expect(!cancelled.model.offersTrial, "取消之后不再留着开始时的那一种：the yearly plan is now the current plan")
+
     }
 
     // MARK: - 收尾

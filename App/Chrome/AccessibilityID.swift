@@ -43,14 +43,27 @@ enum AccessibilityID {
         /// 付费墙弹层的关闭键（Field Notebook：页眉右上的 X）。
         static let closeButton = "paywall.closeButton"
         static let includedList = "paywall.includedList"
+        /// "Manage subscription" in Settings' purchase section (Apple's sheet).
+        static let manageButton = "paywall.manageButton"
+        /// Settings' link to the paywall: "Start free trial", "See plans" or, for a subscriber, "See other plans".
+        static let plansButton = "paywall.plansButton"
+        /// The onboarding trial page's billed price (the yearly plan's figure).
         static let price = "paywall.price"
+        static let privacyLink = "paywall.privacyLink"
+        /// The purchase button for a plan without a trial: "Subscribe" or "Buy Lifetime".
+        static let purchaseButton = "paywall.purchaseButton"
         static let purchaseSection = "paywall.purchaseSection"
         static let restoreButton = "paywall.restoreButton"
         static let retryButton = "paywall.retryButton"
         static let sheet = "paywall.sheet"
+        /// The selected plan's terms on the paywall, the trial's on the onboarding page.
         static let terms = "paywall.terms"
+        static let termsLink = "paywall.termsLink"
+        /// "Start free trial" (the yearly plan, for an eligible Apple Account).
         static let trialButton = "paywall.trialButton"
-        static let unlockButton = "paywall.unlockButton"
+
+        /// One plan's row on the paywall (`yearly`, `monthly`, `lifetime`).
+        static func plan(_ name: String) -> String { "paywall.plan." + name }
     }
 
     enum Locked {

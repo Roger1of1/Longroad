@@ -4,20 +4,29 @@ import VitalsCore
 /// App Group 里最近一次判定的权益（`AppCoreConstants.Entitlement.accessDefaultsKey`，`CanonicalJSON`）：组件据它画锁定（R-P5-B6），
 /// 主 app 冷启动时 StoreKit 还没答复就先按它判（R-P5-B8）。**不是真相**：每次判定都覆盖；不进加密备份（重算得出来）。
 ///
-/// 组件不链接 AppCore，只解其中两个键（`access`、`trialEndsAt`，见 `WidgetCore.EntitlementAccess`）；两边是同一份 JSON，
+/// 组件不链接 AppCore，只解其中三个键（`access`、`expiresAt`、`renews`，见 `WidgetCore.EntitlementAccess`）；两边是同一份 JSON，
 /// 由 WidgetCoreTests 用真的 `EntitlementAccessCache` 核对。
+///
+/// Subscriptions (20 November 2026): a subscription carries the end of its access (`expiresAt`, the period's end or the billing
+/// grace period's) and whether it renews (`renews`: auto-renew on and no billing problem). The widget locks itself at `expiresAt`
+/// only when the plan does not renew; a renewing plan stays drawn until the app, the next time it runs (foreground or background),
+/// reads the renewal or the lapse from StoreKit and rewrites this cache.
 public struct EntitlementAccessCache: Sendable, Equatable, Codable {
     /// 组件只看这三种。
     public enum Access: String, Sendable, Equatable, Codable {
+        /// For good (the lifetime purchase).
         case unlocked
-        /// 试用中：组件在 `trialEndsAt` 那一刻自己换成锁定（不等主 app 运行）。
-        case trial
+        /// A subscription, to `expiresAt`.
+        case subscribed
         case locked
     }
 
     public let access: Access
-    /// 试用结束时刻（`timeIntervalSince1970`，秒）；只有 `access == .trial` 时有。存成数字，组件不用关心日期解码策略。
-    public let trialEndsAt: Double?
+    /// When access ends unless something renews it (`timeIntervalSince1970`, seconds); only with `access == .subscribed`. A number,
+    /// so the widget needs no date decoding strategy.
+    public let expiresAt: Double?
+    /// The subscription renews at `expiresAt` (auto-renew on, not in a billing grace period); only with `access == .subscribed`.
+    public let renews: Bool?
     /// 完整状态（主 app 冷启动的提示用）。
     public let state: EntitlementState
     public let recordedAt: Date
@@ -28,17 +37,20 @@ public struct EntitlementAccessCache: Sendable, Equatable, Codable {
         switch state {
         case .unlocked:
             access = .unlocked
-            trialEndsAt = nil
-        case .trialActive(let until):
-            access = .trial
-            trialEndsAt = until.timeIntervalSince1970
-        case .trialAvailable, .trialExpired, .revoked:
+            expiresAt = nil
+            renews = nil
+        case .subscribed(let subscription):
+            access = .subscribed
+            expiresAt = subscription.accessEndsAt.timeIntervalSince1970
+            renews = subscription.willRenew == true && !subscription.inGracePeriod
+        case .neverSubscribed, .expired, .revoked:
             access = .locked
-            trialEndsAt = nil
+            expiresAt = nil
+            renews = nil
         }
     }
 
-    /// 读回；没存过或解不开为 nil。
+    /// 读回；没存过或解不开为 nil（a cache written before the three tiers no longer decodes, and counts as none).
     public static func load(from defaults: SharedDefaults) -> EntitlementAccessCache? {
         guard let data = defaults.data(forKey: AppCoreConstants.Entitlement.accessDefaultsKey) else { return nil }
         return try? CanonicalJSON.decode(EntitlementAccessCache.self, from: data)
@@ -48,10 +60,11 @@ public struct EntitlementAccessCache: Sendable, Equatable, Codable {
         defaults.set(try CanonicalJSON.encode(self), forKey: AppCoreConstants.Entitlement.accessDefaultsKey)
     }
 
-    /// 缓存按此刻读出的状态：试用中而已过结束时刻的，读作试用已结束。
+    /// 缓存按此刻读出的状态：a subscription whose access has ended reads as expired, renewing or not. The app reads the cache only
+    /// while StoreKit has not answered (fail-closed, as with no cache at all); the first answer corrects it.
     public func state(at now: Date) -> EntitlementState {
-        if case .trialActive(let until) = state, now >= until {
-            return .trialExpired(endedAt: until)
+        if case .subscribed(let subscription) = state, now >= subscription.accessEndsAt {
+            return .expired(endedAt: subscription.accessEndsAt, wasTrial: subscription.isTrial)
         }
         return state
     }

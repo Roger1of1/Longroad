@@ -6,7 +6,7 @@ import Storage
 /// `getTimeline` 的读库编排（阶段 3 计划 Task 14 核心规则「标记比对 → 只读 → entries → policy」）。依赖全部注入，测试不碰 App Group。
 ///
 /// 顺序与分支：
-/// 0. 权益（阶段 5 B 线 R-P5-B6，`EntitlementAccess`）：锁定 → 一条锁定条目（`isLocked`），不打开库；试用中 → 下面算出的时间线截到试用结束。
+/// 0. 权益（阶段 5 B 线 R-P5-B6，`EntitlementAccess`）：锁定 → 一条锁定条目（`isLocked`），不打开库；a plan that does not renew → 下面算出的时间线截到它结束（`EntitlementAccess.until`）。
 /// 1. 标记比对（`SceneWidgetStoreGate`）。不是 `.ready` 就**不打开容器**——SwiftData 打开旧库会自行推断迁移（承接清单第 10 条），
 ///    标记缺失给「打开 Longroad」，版本不符给「打开 Longroad 完成更新」。
 /// 2. 只读打开；打开时仍抛 `needsMigrationByApp`（标记在比对后被改）同样按版本不符，其它错误按暂时打不开、30 分钟后再要。
@@ -52,7 +52,7 @@ public struct SceneWidgetLoader: Sendable {
         self.calendar = calendar
     }
 
-    /// 权益锁定时不打开库，只给锁定条目；试用中的时间线截到试用结束（阶段 5 B 线 R-P5-B6）。
+    /// 权益锁定时不打开库，只给锁定条目；a plan that does not renew cuts the timeline at its end（阶段 5 B 线 R-P5-B6）。
     /// Within a `widgetTimeline` signpost interval (research BG-1, `WidgetSignposts`).
     public func timeline() async -> SceneWidgetTimeline {
         let signposter = WidgetSignposts.widget

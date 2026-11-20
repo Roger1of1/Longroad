@@ -10,12 +10,16 @@ import VitalsCore
 /// Field Notebook 起（D-UI-10 第 22 条）另有五个首页场景：已解锁、引导走完；画面那张快照、数据产品、记分卡、回填进度与今天的步数由 DEBUG
 /// 专用的样例来源答（`UITestReadouts`，只在这五个场景下装上），截图与无障碍审计看得到读数而不是「not yet」。
 enum UITestScenario: String {
-    /// 引导未完成、`trialAvailable`、WHOOP 未连（桩授权成功即存假令牌）、健康档案桩（男、1990）。
+    /// 引导未完成、`neverSubscribed`、WHOOP 未连（桩授权成功即存假令牌）、健康档案桩（男、1990）。
     case fresh
-    /// 引导已完成、已连、有夹具快照、试用已结束；恢复购买脚本返回一笔已验证的解锁交易。
+    /// 引导已完成、已连、有夹具快照、the yearly plan's free trial ended；恢复购买脚本返回一笔已验证的终身交易。
     case lockedExpired
     /// 引导已完成、已连、已解锁。
     case unlocked
+    /// Onboarding done, connected, in the yearly plan's free trial (started three days ago, set to renew): Settings shows the
+    /// plan, its end date, Manage subscription and See other plans (three tiers, 20 November 2026).
+    case subscribedTrial
+
     /// 同 `unlocked`，另有一张夹具快照与一条已送出的周报（`notificationSent`）。
     case unlockedWithHistory
     /// 首页：校准完的一天——缓坡、晴转多云、四条读数齐（身体年龄正式值）、记分卡。

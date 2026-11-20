@@ -45,7 +45,7 @@ struct EntitlementGateTests {
             let backfill = BackfillCounter()
             self.backfill = backfill
             entitlementClock = TestClock(trialStart)
-            purchases = FakePurchaseStore([EntitlementPolicyTests.tx(.trial, at: trialStart)], clock: entitlementClock)
+            purchases = FakePurchaseStore([EntitlementPolicyTests.trialTx(at: trialStart)], clock: entitlementClock)
             let entitlements = EntitlementService(store: purchases, defaults: makeDefaults(), now: entitlementClock.closure)
             self.entitlements = entitlements
             gate = PipelineGate(handoverTimeout: 1)
@@ -70,7 +70,7 @@ struct EntitlementGateTests {
     }
 
     private static let trialStart = EntitlementPolicyTests.t0
-    private static var trialEnd: Date { trialStart.addingTimeInterval(AppCoreConstants.Entitlement.trialLength) }
+    private static var trialEnd: Date { trialStart.addingTimeInterval(EntitlementPolicyTests.trialLength) }
 
     @Test("试用过期：每个入口都不结算（不拉 WHOOP）、不回填、不刷场景、不 reload（变异 b 靶子）")
     func lockedEntriesDoNothing() async throws {
@@ -86,8 +86,8 @@ struct EntitlementGateTests {
         #expect(await rig.gate.perform { 1 } == nil, "没有中枢时的回填路径同样被挡")
     }
 
-    @Test("从没开始试用（可开始试用）同样锁定")
-    func trialAvailableIsLocked() async throws {
+    @Test("Never subscribed is locked too")
+    func neverSubscribedIsLocked() async throws {
         let rig = try await Rig(trialStart: Self.trialStart)
         await rig.purchases.setTransactions([])
         _ = await rig.entitlements.refresh()
@@ -96,7 +96,7 @@ struct EntitlementGateTests {
         #expect(rig.backfill.runs == 0)
     }
 
-    @Test("试用中照常；到点之后的第一次进闸起停下；买了解锁之后同一个中枢照常")
+    @Test("In the trial as usual; from the first entry after its end, stopped; after buying Lifetime the same hub runs again")
     func lockFollowsEntitlement() async throws {
         let rig = try await Rig(trialStart: Self.trialStart)
         rig.entitlementClock.set(Self.trialEnd.addingTimeInterval(-60))
@@ -108,7 +108,7 @@ struct EntitlementGateTests {
         _ = await rig.hub.backgroundRefresh(timeout: 2, backfillTimeout: 2)
         #expect(await rig.coordinator.triggers == [.foreground], "到点即锁，不等 StoreKit 事件")
 
-        _ = try await rig.entitlements.purchase(.unlock)
+        _ = try await rig.entitlements.purchase(.lifetime)
         await rig.hub.appBecameActive()
         #expect(await rig.coordinator.triggers == [.foreground, .foreground])
         #expect(await rig.gate.perform { 1 } == 1)
@@ -119,8 +119,8 @@ struct EntitlementGateTests {
         let rig = try await Rig(trialStart: Self.trialStart)
         let refundAt = Self.trialEnd.addingTimeInterval(2 * 86_400)
         await rig.purchases.setTransactions([
-            EntitlementPolicyTests.tx(.trial, at: Self.trialStart, id: 1),
-            EntitlementPolicyTests.tx(.unlock, at: Self.trialStart.addingTimeInterval(86_400), id: 2),
+            EntitlementPolicyTests.trialTx(at: Self.trialStart, id: 1),
+            EntitlementPolicyTests.tx(.lifetime, at: Self.trialStart.addingTimeInterval(86_400), id: 2),
         ])
         rig.entitlementClock.set(Self.trialEnd.addingTimeInterval(86_400))
         _ = await rig.entitlements.refresh()
@@ -129,9 +129,10 @@ struct EntitlementGateTests {
 
         rig.entitlementClock.set(refundAt.addingTimeInterval(60))
         await rig.purchases.setTransactions([
-            EntitlementPolicyTests.tx(.trial, at: Self.trialStart, id: 1),
-            EntitlementPolicyTests.tx(.unlock, at: Self.trialStart.addingTimeInterval(86_400), revoked: refundAt, id: 2),
+            EntitlementPolicyTests.trialTx(at: Self.trialStart, id: 1),
+            EntitlementPolicyTests.tx(.lifetime, at: Self.trialStart.addingTimeInterval(86_400), revoked: refundAt, id: 2),
         ])
+
         _ = await rig.entitlements.refresh()
         await rig.fireEveryEntry()
         #expect(await rig.coordinator.triggers == [.protectedDataAvailable])

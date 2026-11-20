@@ -19,7 +19,7 @@ enum UITestReadouts {
     static func make(_ scenario: UITestScenario, at now: Date, calendar: Calendar, language: CopyLanguage) -> ExampleDay? {
         let script: ExampleDay.Script
         switch scenario {
-        case .fresh, .lockedExpired, .unlocked, .unlockedWithHistory:
+        case .fresh, .lockedExpired, .unlocked, .unlockedWithHistory, .subscribedTrial:
             return nil
         case .homeCalibrated:
             script = .calibrated

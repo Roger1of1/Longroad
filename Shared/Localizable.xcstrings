@@ -7914,6 +7914,23 @@
         }
       }
     },
+    "locked.card.purchase" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买"
+          }
+        }
+      }
+    },
     "locked.card.refunded %@" : {
       "comment" : "Lock card stamp: the day the purchase was refunded.",
       "extractionState" : "manual",
@@ -7932,6 +7949,23 @@
         }
       }
     },
+    "locked.card.subscription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscription"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅"
+          }
+        }
+      }
+    },
     "locked.card.trial" : {
       "comment" : "Lock card label.",
       "extractionState" : "manual",
@@ -7946,24 +7980,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "免费试用"
-          }
-        }
-      }
-    },
-    "locked.card.unlock" : {
-      "comment" : "Lock card label after a refund (product name).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Longroad Unlock"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Longroad Unlock"
           }
         }
       }
@@ -8004,6 +8020,40 @@
         }
       }
     },
+    "locked.message.ended" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly data sync and hillside updates are paused. Choose a plan to pick up where you left off."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每晚的数据同步和画面更新已暂停。选一个方案即可接着用。"
+          }
+        }
+      }
+    },
+    "locked.message.neverSubscribed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your hillside, alerts, and focus sessions begin once you start the free trial or choose a plan."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始免费试用或选一个方案后，画面、提醒和专注会话才会开始运行。"
+          }
+        }
+      }
+    },
     "locked.message.refunded" : {
       "comment" : "Locked overlay message after a refund. Keep it source-neutral (WHOOP or Apple Watch).",
       "extractionState" : "manual",
@@ -8018,42 +8068,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App Store 显示这笔购买已退款，所以每晚的数据同步和画面更新已暂停。"
-          }
-        }
-      }
-    },
-    "locked.message.trialAvailable" : {
-      "comment" : "Locked overlay message before the first trial.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your hillside, alerts, and focus sessions begin once you start the free trial."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始免费试用后，画面、提醒和专注会话才会开始运行。"
-          }
-        }
-      }
-    },
-    "locked.message.trialEnded" : {
-      "comment" : "Locked overlay message after the trial ended. Keep it source-neutral (WHOOP or Apple Watch).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nightly data sync and hillside updates are paused. Unlock once to pick up where you left off."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每晚的数据同步和画面更新已暂停。一次性解锁即可接着用。"
           }
         }
       }
@@ -8076,6 +8090,23 @@
         }
       }
     },
+    "locked.title.neverSubscribed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start your free trial"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始你的免费试用"
+          }
+        }
+      }
+    },
     "locked.title.refunded" : {
       "comment" : "Locked overlay title after a refund.",
       "extractionState" : "manual",
@@ -8094,20 +8125,19 @@
         }
       }
     },
-    "locked.title.trialAvailable" : {
-      "comment" : "Locked overlay title before the first trial.",
+    "locked.title.subscriptionEnded" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start your free trial"
+            "value" : "Your subscription has ended"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开始你的免费试用"
+            "value" : "你的订阅已结束"
           }
         }
       }
@@ -10054,6 +10084,40 @@
         }
       }
     },
+    "onboarding.trial.lead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start the yearly plan with a free trial. Every feature is in it, and you can cancel before the trial ends."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先免费试用年度方案，全部功能都在里面；试用结束前可以随时取消。"
+          }
+        }
+      }
+    },
+    "onboarding.trial.leadYearly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every feature, billed once a year. The monthly and lifetime plans are in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部功能，每年付一次。按月和终身方案在设置里。"
+          }
+        }
+      }
+    },
     "onboarding.trial.title" : {
       "comment" : "引导试用一步标题（有试用项时）",
       "extractionState" : "manual",
@@ -10068,6 +10132,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "免费试用 Longroad"
+          }
+        }
+      }
+    },
+    "onboarding.trial.titleYearly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The yearly plan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年度方案"
           }
         }
       }
@@ -10579,6 +10660,57 @@
         }
       }
     },
+    "paywall.action.buyLifetime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buy Lifetime"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买终身方案"
+          }
+        }
+      }
+    },
+    "paywall.action.manage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage subscription"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理订阅"
+          }
+        }
+      }
+    },
+    "paywall.action.otherPlans" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See other plans"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看其他方案"
+          }
+        }
+      }
+    },
     "paywall.action.restore" : {
       "comment" : "Restore Purchases button (paywall, locked overlay, Settings).",
       "extractionState" : "manual",
@@ -10593,6 +10725,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复购买"
+          }
+        }
+      }
+    },
+    "paywall.action.seePlans" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See plans"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看方案"
           }
         }
       }
@@ -10615,38 +10764,19 @@
         }
       }
     },
-    "paywall.action.unlock" : {
-      "comment" : "Button that opens the paywall to unlock (locked overlay, Settings).",
+    "paywall.action.subscribe" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlock"
+            "value" : "Subscribe"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解锁"
-          }
-        }
-      }
-    },
-    "paywall.action.unlockFor %@" : {
-      "comment" : "Paywall unlock button. %@ is the localized price from the App Store.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unlock for %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以 %@ 解锁"
+            "value" : "订阅"
           }
         }
       }
@@ -10760,19 +10890,18 @@
       }
     },
     "paywall.failure.restoreFoundNothing.message" : {
-      "comment" : "Alert message when a restore finds nothing.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This Apple Account has no Longroad trial or unlock to restore."
+            "value" : "This Apple Account has no Longroad subscription or purchase to restore."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个 Apple 账户下没有可恢复的 Longroad 试用或解锁。"
+            "value" : "这个 Apple 账户下没有可恢复的 Longroad 订阅或购买。"
           }
         }
       }
@@ -10827,23 +10956,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连不上 App Store"
-          }
-        }
-      }
-    },
-    "paywall.included.afterTrial" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "After the trial"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "试用之后"
           }
         }
       }
@@ -10989,23 +11101,6 @@
         }
       }
     },
-    "paywall.included.stops" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stops"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停下"
-          }
-        }
-      }
-    },
     "paywall.included.sync" : {
       "comment" : "Feature list item. Keep it source-neutral (WHOOP or Apple Watch).",
       "extractionState" : "manual",
@@ -11042,6 +11137,40 @@
         }
       }
     },
+    "paywall.link.privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私政策"
+          }
+        }
+      }
+    },
+    "paywall.link.terms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Use"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用条款"
+          }
+        }
+      }
+    },
     "paywall.loading" : {
       "comment" : "Progress label while prices load.",
       "extractionState" : "manual",
@@ -11060,19 +11189,155 @@
         }
       }
     },
-    "paywall.price.caption" : {
+    "paywall.plan.anchor %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One-time purchase. Not a subscription."
+            "value" : "The yearly plan costs about %lld months of this."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一次性购买，不是订阅。"
+            "value" : "年度方案的价钱约等于这个方案 %lld 个月。"
+          }
+        }
+      }
+    },
+    "paywall.plan.current" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current plan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前方案"
+          }
+        }
+      }
+    },
+    "paywall.plan.earlyBird" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Early-bird price"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早鸟价"
+          }
+        }
+      }
+    },
+    "paywall.plan.lifetime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lifetime"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终身"
+          }
+        }
+      }
+    },
+    "paywall.plan.lifetimeCaption" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One payment, not a subscription."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次付清，不是订阅。"
+          }
+        }
+      }
+    },
+    "paywall.plan.monthly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月度"
+          }
+        }
+      }
+    },
+    "paywall.plan.perMonth %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's %@ a month."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相当于每月 %@。"
+          }
+        }
+      }
+    },
+    "paywall.plan.trialBadge %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days free"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费 %lld 天"
+          }
+        }
+      }
+    },
+    "paywall.plan.yearly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年度"
           }
         }
       }
@@ -11090,6 +11355,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一次性"
+          }
+        }
+      }
+    },
+    "paywall.price.perMonth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月"
+          }
+        }
+      }
+    },
+    "paywall.price.perYear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每年"
           }
         }
       }
@@ -11113,55 +11412,35 @@
       }
     },
     "paywall.purchase.footer" : {
-      "comment" : "Settings section footer: data rights work while locked.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Export, import, and delete keep working whether or not Longroad is unlocked."
+            "value" : "Export, import, and delete keep working with or without a plan."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无论是否解锁，导出、导入和删除都照常可用。"
+            "value" : "无论有没有方案，导出、导入和删除都照常可用。"
           }
         }
       }
     },
     "paywall.purchase.header" : {
-      "comment" : "Settings section header for the purchase.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad Unlock"
+            "value" : "Longroad plans"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad 解锁"
-          }
-        }
-      }
-    },
-    "paywall.purchase.unlocked" : {
-      "comment" : "Settings row after unlocking.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unlocked"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已解锁"
+            "value" : "Longroad 方案"
           }
         }
       }
@@ -11200,6 +11479,23 @@
         }
       }
     },
+    "paywall.stamp.subscriptionEnded %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscription ended %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅已于 %@ 结束"
+          }
+        }
+      }
+    },
     "paywall.stamp.trialEnded %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11234,73 +11530,70 @@
         }
       }
     },
+    "paywall.subtitle.plans" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every plan includes every feature. Pick the one that suits you."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个方案都包含全部功能，选适合你的那一个。"
+          }
+        }
+      }
+    },
     "paywall.subtitle.trial" : {
-      "comment" : "Paywall subtitle while the free trial is still available.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Try every feature free first, then unlock once to keep it going."
+            "value" : "Every plan includes every feature. The yearly plan starts with a free trial."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先免费试用全部功能，之后一次性解锁即可继续使用。"
+            "value" : "每个方案都包含全部功能。年度方案先免费试用。"
           }
         }
       }
     },
-    "paywall.subtitle.unlock" : {
-      "comment" : "Paywall subtitle after the free trial was used.",
+    "paywall.terms.charged" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlock once to keep every feature going."
+            "value" : "Payment is charged to your Apple Account. Manage or cancel anytime in your Apple Account settings."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一次性解锁，全部功能继续运行。"
+            "value" : "费用从你的 Apple 账户扣除。可以随时在 Apple 账户设置里管理或取消。"
           }
         }
       }
     },
-    "paywall.terms.after %lld" : {
+    "paywall.terms.chargedAfterTrial" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After %lld days"
+            "value" : "Charged to your Apple Account when the trial ends, unless you cancel. Manage or cancel anytime in your Apple Account settings."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 天之后"
-          }
-        }
-      }
-    },
-    "paywall.terms.afterTrial" : {
-      "comment" : "What stops when the trial ends. Keep it source-neutral (WHOOP or Apple Watch).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When the trial ends, nightly data sync, daily analysis, hillside and widget updates, alerts, and new focus sessions stop. Your data stays on this iPhone, and you can still export or delete it."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "试用结束后，每晚的数据同步、每日分析、画面与组件更新、提醒和新的专注会话都会停下。数据仍留在这台 iPhone 上，照样可以导出或删除。"
+            "value" : "除非你取消，试用结束时从你的 Apple 账户扣费。可以随时在 Apple 账户设置里管理或取消。"
           }
         }
       }
@@ -11341,54 +11634,53 @@
         }
       }
     },
-    "paywall.terms.noCharge" : {
-      "comment" : "No payment information is needed and nothing is charged automatically.",
+    "paywall.terms.lifetime %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Starting the trial needs no payment information, and you won't be charged automatically when it ends."
+            "value" : "%@ once. Not a subscription, so nothing renews."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开始试用不需要付款信息，到期也不会自动扣费。"
+            "value" : "一次性 %@。不是订阅，不会续费。"
           }
         }
       }
     },
-    "paywall.terms.nothingToEnter" : {
+    "paywall.terms.lifetimeWhileSubscribed" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing to enter now, and no automatic charge."
+            "value" : "Buying Lifetime doesn't cancel your subscription. Cancel it in Manage subscription so it doesn't renew."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在什么都不用填，到期也不会自动扣费。"
+            "value" : "买终身方案不会自动取消你的订阅。请在「管理订阅」里取消，免得它续费。"
           }
         }
       }
     },
-    "paywall.terms.oneTime" : {
+    "paywall.terms.monthly %@ %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A one-time purchase, not a subscription."
+            "value" : "%1$@ a month. It renews automatically every month until you cancel; cancel at least %2$lld hours before it renews."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一次性购买，不是订阅。"
+            "value" : "每月 %1$@，每月自动续订，直到你取消；请在续订前至少 %2$lld 小时取消。"
           }
         }
       }
@@ -11399,48 +11691,64 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Payment info"
+            "value" : "Payment"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "付款信息"
+            "value" : "付款"
           }
         }
       }
     },
-    "paywall.terms.paymentNone" : {
+    "paywall.terms.renews %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "None"
+            "value" : "After the trial, the yearly plan renews automatically at %@ a year until you cancel."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无"
+            "value" : "试用结束后，年度方案按每年 %@ 自动续订，直到你取消。"
           }
         }
       }
     },
-    "paywall.terms.price %@" : {
-      "comment" : "One-time price after the trial. %@ is the localized price from the App Store.",
+    "paywall.terms.renewsYearly" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To keep them going, unlock once for %@. It's a one-time purchase, not a subscription."
+            "value" : "Renews yearly"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "想继续使用，一次性解锁，价格 %@。这是一次性购买，不是订阅。"
+            "value" : "每年续订"
+          }
+        }
+      }
+    },
+    "paywall.terms.renewsYearly.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the trial, the yearly plan renews every year until you cancel."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试用结束后，年度方案每年自动续订，直到你取消。"
           }
         }
       }
@@ -11458,23 +11766,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从你点「开始免费试用」时算起。"
-          }
-        }
-      }
-    },
-    "paywall.terms.stops" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nightly sync, daily analysis, hillside and widget updates, alerts, and new focus sessions stop. Your data stays on this iPhone to export or delete."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每晚的同步、每日分析、画面与组件更新、提醒和新的专注会话都会停下。数据留在这台 iPhone 上，照样可以导出或删除。"
           }
         }
       }
@@ -11514,37 +11805,53 @@
         }
       }
     },
-    "paywall.terms.unlockOnce" : {
+    "paywall.terms.yearly %@ %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlock once"
+            "value" : "%1$@ a year. It renews automatically every year until you cancel; cancel at least %2$lld hours before it renews."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一次性解锁"
+            "value" : "每年 %1$@，每年自动续订，直到你取消；请在续订前至少 %2$lld 小时取消。"
+          }
+        }
+      }
+    },
+    "paywall.terms.yearlyTrial %lld %@ %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld days free, then %2$@ a year. It renews automatically; cancel at least %3$lld hours before the trial ends so you aren't charged."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费 %1$lld 天，之后每年 %2$@，自动续订；不想被扣费，请在试用结束前至少 %3$lld 小时取消。"
           }
         }
       }
     },
     "paywall.title" : {
-      "comment" : "Paywall title.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlock Longroad"
+            "value" : "Choose your plan"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解锁 Longroad"
+            "value" : "选择你的方案"
           }
         }
       }
@@ -11563,24 +11870,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂时读不到 App Store 的价格，所以先不能购买。检查网络后再试。"
-          }
-        }
-      }
-    },
-    "paywall.unlockOnce %@" : {
-      "comment" : "Price note above the unlock button after the trial was used. %@ is the localized price.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One-time purchase of %@. Not a subscription."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一次性购买，价格 %@，不是订阅。"
           }
         }
       }
@@ -12907,19 +13196,18 @@
       }
     },
     "scene.trialEndingSoon.hint" : {
-      "comment" : "VoiceOver hint of the trial reminder line on the scene.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shows the unlock options"
+            "value" : "Shows the plans"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查看解锁方式"
+            "value" : "查看方案"
           }
         }
       }
@@ -14001,19 +14289,18 @@
       }
     },
     "settings.data.deleteAll.keeps.purchase" : {
-      "comment" : "删除确认页：不删——购买",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your App Store purchase, which you can restore"
+            "value" : "Your App Store subscription or purchase, which you can restore. Deleting data doesn't cancel a subscription."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你在 App Store 的购买，可以恢复"
+            "value" : "你在 App Store 的订阅或购买，可以恢复。删除数据不会取消订阅。"
           }
         }
       }
@@ -16811,6 +17098,23 @@
         }
       }
     },
+    "settings.unlock.billingIssue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple couldn't renew it. Update your payment details in Manage subscription to keep it going."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 没能续订。在「管理订阅」里更新付款信息即可继续使用。"
+          }
+        }
+      }
+    },
     "settings.unlock.day %lld %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16862,36 +17166,36 @@
         }
       }
     },
+    "settings.unlock.forGood" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yours for good"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永久可用"
+          }
+        }
+      }
+    },
     "settings.unlock.notStarted" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not started. No payment info needed."
+            "value" : "Not started"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还没开始。不需要付款信息。"
-          }
-        }
-      }
-    },
-    "settings.unlock.oneTime" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One-time purchase"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一次性购买"
+            "value" : "还没开始"
           }
         }
       }
@@ -16909,6 +17213,159 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每晚的同步与画面更新已暂停。"
+          }
+        }
+      }
+    },
+    "settings.unlock.plan.monthly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly plan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月度方案"
+          }
+        }
+      }
+    },
+    "settings.unlock.plan.yearly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly plan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年度方案"
+          }
+        }
+      }
+    },
+    "settings.unlock.renews %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renews %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 续订"
+          }
+        }
+      }
+    },
+    "settings.unlock.subscription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscription"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅"
+          }
+        }
+      }
+    },
+    "settings.unlock.trialEnds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Won't renew. Access ends with the trial."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会续订，试用结束时访问也随之结束。"
+          }
+        }
+      }
+    },
+    "settings.unlock.trialManage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage or cancel it in Manage subscription."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以在「管理订阅」里管理或取消。"
+          }
+        }
+      }
+    },
+    "settings.unlock.trialNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The yearly plan starts with a free trial."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年度方案先免费试用。"
+          }
+        }
+      }
+    },
+    "settings.unlock.trialRenews" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then the yearly plan starts, unless you cancel."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后自动转为年度方案，除非你取消。"
+          }
+        }
+      }
+    },
+    "settings.unlock.until %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到 %@ 为止"
           }
         }
       }

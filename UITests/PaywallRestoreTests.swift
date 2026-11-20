@@ -33,7 +33,7 @@ final class PaywallRestoreTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.restoreButton, in: app).waitForExistence(timeout: AppLaunch.timeout))
     }
 
-    /// 锁定卡的主按钮（试用已结束：「Unlock」）先开付费墙（A6，R-P6-8），不直接买。
+    /// 锁定卡的主按钮（试用已结束：「See plans」）先开付费墙（A6，R-P6-8），不直接买。
     @MainActor
     func testLockedUnlockOpensPaywall() {
         continueAfterFailure = false
@@ -44,8 +44,9 @@ final class PaywallRestoreTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.sheet, in: app).waitForExistence(timeout: AppLaunch.timeout))
     }
 
-    /// 从没试用过（`fresh`，经 `-DVScreen paywall` 直达）：付费墙上试用条款（`TrialTerms`，四项披露）在试用按钮之上、同屏可见，价格在条款里；
-    /// 试用按钮在条款下面的正文里，不在固定底栏（D-UI-10 第 12 条）。引导的试用步由 `OnboardingFlowTests` 核对。
+    /// 从没买过（`fresh`，经 `-DVScreen paywall` 直达; three tiers, 20 November 2026）：the three plans, yearly selected with its trial;
+    /// the selected plan's terms 在试用按钮之上、同屏可见；试用按钮在条款下面的正文里，不在固定底栏（D-UI-10 第 12 条）。引导的试用步由
+    /// `OnboardingFlowTests` 核对。
     @MainActor
     func testPaywallShowsTermsAboveTrialButton() {
         continueAfterFailure = false
@@ -54,11 +55,67 @@ final class PaywallRestoreTests: XCTestCase {
         XCTAssertTrue(trialButton.waitForExistence(timeout: AppLaunch.timeout))
         let terms = AppLaunch.element(AccessibilityID.Paywall.terms, in: app)
         XCTAssertTrue(terms.exists)
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.price, in: app).exists, "条款里有之后的一次性价格")
+        let yearly = AppLaunch.element(AccessibilityID.Paywall.plan("yearly"), in: app)
+        XCTAssertTrue(yearly.exists)
+        XCTAssertTrue(yearly.isSelected, "the yearly plan is selected by default")
+        for plan in ["monthly", "lifetime"] {
+            let row = AppLaunch.element(AccessibilityID.Paywall.plan(plan), in: app)
+            XCTAssertTrue(row.exists, plan)
+            XCTAssertFalse(row.isSelected, plan)
+        }
         let screen = app.windows.firstMatch.frame
         XCTAssertGreaterThanOrEqual(terms.frame.minY, screen.minY)
+        XCTAssertLessThanOrEqual(yearly.frame.maxY, terms.frame.minY, "the plans above the terms")
         XCTAssertLessThanOrEqual(terms.frame.maxY, trialButton.frame.minY, "条款在试用按钮之上")
         XCTAssertLessThanOrEqual(trialButton.frame.maxY, screen.maxY, "试用按钮与条款同屏可见（不用滚动）")
         XCTAssertTrue(trialButton.isHittable)
+        for link in [AccessibilityID.Paywall.restoreButton, AccessibilityID.Paywall.termsLink, AccessibilityID.Paywall.privacyLink] {
+            XCTAssertTrue(AppLaunch.element(link, in: app).exists, "\(link) on the paywall (guideline 3.1.2)")
+        }
+    }
+
+    /// Choosing another plan (`lockedExpired`, the lock card's See plans): no trial (it was used); Monthly and Lifetime select their
+    /// rows; Lifetime's purchase button (scripted) closes the sheet and Home unlocks.
+    @MainActor
+    func testChoosingLifetimeBuysIt() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.lockedExpired))
+        let primary = AppLaunch.element(AccessibilityID.Locked.primaryButton, in: app)
+        XCTAssertTrue(primary.waitForExistence(timeout: AppLaunch.timeout))
+        primary.tap()
+        let monthly = AppLaunch.element(AccessibilityID.Paywall.plan("monthly"), in: app)
+        XCTAssertTrue(monthly.waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Paywall.trialButton, in: app).exists, "the trial was used: no trial button")
+        monthly.tap()
+        XCTAssertTrue(monthly.isSelected)
+        let lifetime = AppLaunch.element(AccessibilityID.Paywall.plan("lifetime"), in: app)
+        lifetime.tap()
+        XCTAssertTrue(lifetime.isSelected)
+        let buy = AppLaunch.element(AccessibilityID.Paywall.purchaseButton, in: app)
+        XCTAssertTrue(buy.waitForExistence(timeout: AppLaunch.timeout))
+        buy.tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: AppLaunch.element(AccessibilityID.Paywall.sheet, in: app)), "bought: the sheet closes")
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: AppLaunch.element(AccessibilityID.Locked.overlay, in: app)), "and Home unlocks")
+    }
+
+    /// A subscriber in the yearly plan's trial (`subscribedTrial`, Settings): the plan row, Manage subscription, Restore purchases
+    /// and See other plans; the paywall from there marks the yearly plan as current and selects another one.
+    @MainActor
+    func testSubscriberSeesPlanAndOtherPlans() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.subscribedTrial, screen: "settings"))
+        let section = AppLaunch.reveal(AccessibilityID.Paywall.purchaseSection, in: app)
+        XCTAssertTrue(section.waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.manageButton, in: app).exists, "Manage subscription for a subscriber")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.restoreButton, in: app).exists)
+        let plans = AppLaunch.element(AccessibilityID.Paywall.plansButton, in: app)
+        XCTAssertTrue(plans.exists, "See other plans")
+        plans.tap()
+        let yearly = AppLaunch.element(AccessibilityID.Paywall.plan("yearly"), in: app)
+        XCTAssertTrue(yearly.waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertFalse(yearly.isSelected, "the current plan is not selected")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Paywall.plan("monthly"), in: app).isSelected, "the next plan is")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Paywall.trialButton, in: app).exists, "no second trial")
     }
 }
+

@@ -2,29 +2,39 @@ import AppCore
 import AppPresentation
 import SwiftUI
 
-/// 免费试用条款（计划第 4 节的 `TrialTerms`：付费墙与引导的试用一步共用一个；裁定 R-P6-8，指南 3.1.1 对 0 元非消耗型试用的披露）。
-/// 样稿 first-launch 的条款账本（`.ledger`）：四行，每行页边栏一个记号、名字、点线引导、Reddit Mono 的值、一句说明——
+/// 免费试用条款 on the onboarding trial page (计划第 4 节的 `TrialTerms`；裁定 R-P6-8，指南 3.1.1、3.1.2; since the three tiers, 20 November
+/// 2026, the yearly plan's free trial, which renews automatically into the yearly price). 样稿 first-launch 的条款账本（`.ledger`）——
 ///
-/// 1. 日历：Free trial ··· 14 days ——「Starts when you tap Start free trial.」（天数取 `PaywallOffer.trialDays`）
-/// 2. 暂停：After 14 days ——到期后停什么（来源中立：每晚的数据同步……，R-P6-36）、数据留在本机、可导出可删除
-/// 3. 价签：Unlock once ··· $12.99 ——一次性购买，不是订阅（价格只来自 App Store 的 `displayPrice`，不写死）
-/// 4. 卡：Payment info ··· None ——现在不用填付款信息，到期不会自动扣费
+/// - On top the billed price as the hero figure (`PriceFigure`: "$39.99 a year", the most prominent number on the page, guideline
+///   3.1.2), and under it the whole disclosure in one sentence: "14 days free, then $39.99 a year. Renews automatically; cancel at
+///   least 24 hours before the trial ends."
+/// - Then three ruled rows, each with a margin mark, a name and a line:
+///   1. 日历：Free trial ··· 14 days ——「Starts when you tap Start free trial.」（the days are StoreKit's offer, `PaywallPlan.freeTrialDays`）
+///   2. 价签：Renews yearly ——「Then the yearly price, every year until you cancel.」
+///   3. 卡：Payment ——「Charged to your Apple Account when the trial ends, unless you cancel. Manage or cancel anytime in your Apple
+///      Account settings.」
 ///
-/// - 四项一项不能少，放在试用按钮**之上**、同一条滚动流里（D-UI-10 第 12 条：试用按钮在条款下面的正文里，不放固定底栏——大字号下底栏会盖住条款）。
-///   UI 测试钉住「条款在按钮之上、同屏可见」（`PaywallRestoreTests`、`OnboardingFlowTests`）。
-/// - 整块是一个容器元素 `paywall.terms`；价格那一行带 `paywall.price`。读屏每行读一整句披露（`paywall.terms.length %lld` 等四句），
-///   不读点线与零散的值。
-/// - 铺满整页宽（页边栏在组件里）：放进正文从 72 起的弹层里时，调用方给 `.padding(.leading, -NotebookMetrics.textLeading)`。On a card
-///   (the paywall's offer card, `NotebookCard` `.sheetSpan`) the rows put their marks in the card's left column by themselves.
+/// - 放在试用按钮**之上**、同一条滚动流里（D-UI-10 第 12 条：不放固定底栏）。UI 测试钉住「条款在按钮之上、同屏可见」（`OnboardingFlowTests`）。
+/// - 整块是一个容器元素 `paywall.terms`；价格那一块带 `paywall.price`。读屏每行读一整句披露，不读点线与零散的值。
+/// - 铺满整页宽（页边栏在组件里）。On a card the rows put their marks in the card's left column by themselves.
 struct TrialTerms: View {
-    let offer: PaywallOffer
+    /// The yearly plan, with its free trial (`freeTrialDays`).
+    let plan: PaywallPlan
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            PriceFigure(
+                price: plan.displayPrice, unit: Text("paywall.price.perYear"),
+                caption: Text("paywall.terms.yearlyTrial \(days) \(plan.displayPrice) \(hours)"),
+                accessibility: Text("paywall.terms.yearlyTrial \(days) \(plan.displayPrice) \(hours)")
+            )
+            .padding(.leading, NotebookMetrics.textLeading)
+            .padding(.trailing, 24)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
             NotebookRule()
             lengthRow
-            afterTrialRow
-            priceRow
+            renewalRow
             paymentRow
         }
         .accessibilityElement(children: .contain)
@@ -33,7 +43,11 @@ struct TrialTerms: View {
     }
 
     private var days: Int {
-        PaywallOffer.trialDays
+        plan.freeTrialDays ?? 0
+    }
+
+    private var hours: Int {
+        AppCoreConstants.Entitlement.cancelNoticeHours
     }
 
     private var lengthRow: some View {
@@ -44,27 +58,17 @@ struct TrialTerms: View {
         .accessibilityLabel(Text("paywall.terms.length \(days)"))
     }
 
-    private var afterTrialRow: some View {
-        RuledRow(mark: .pause, title: Text("paywall.terms.after \(days)"), subtitle: Text("paywall.terms.stops"), showsChevron: false)
+    private var renewalRow: some View {
+        RuledRow(mark: .tag, title: Text("paywall.terms.renewsYearly"), subtitle: Text("paywall.terms.renewsYearly.detail"),
+                 showsChevron: false)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("paywall.terms.afterTrial"))
-    }
-
-    private var priceRow: some View {
-        RuledRow(mark: .tag, title: Text("paywall.terms.unlockOnce"), subtitle: Text("paywall.terms.oneTime")) {
-            TermsValue(number: Text(verbatim: offer.unlock.displayPrice), unit: nil)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("paywall.terms.price \(offer.unlock.displayPrice)"))
-        .accessibilityIdentifier(AccessibilityID.Paywall.price)
+            .accessibilityLabel(Text("paywall.terms.renews \(plan.displayPrice)"))
     }
 
     private var paymentRow: some View {
-        RuledRow(mark: .card, title: Text("paywall.terms.payment"), subtitle: Text("paywall.terms.nothingToEnter")) {
-            TermsValue(number: Text("paywall.terms.paymentNone"), unit: nil)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("paywall.terms.noCharge"))
+        RuledRow(mark: .card, title: Text("paywall.terms.payment"), subtitle: Text("paywall.terms.chargedAfterTrial"), showsChevron: false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("paywall.terms.chargedAfterTrial"))
     }
 }
 
@@ -85,18 +89,46 @@ private struct TermsValue: View {
     }
 }
 
+/// 大号的价格（样稿 `.fig`：Reddit Mono 细 54、后面小号的单位（"a year"），下面一句说明）。价格原样整串印出（App Store 给的本地化字串，
+/// 不拆数字）：the billed price, the most prominent number on the page (guideline 3.1.2). 读屏读一整句（`accessibility`），标识
+/// `paywall.price`。The onboarding trial page's (with the trial and without it).
+struct PriceFigure: View {
+    let price: String
+    let unit: Text
+    let caption: Text
+    let accessibility: Text
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: price)
+                    .notebookText(.heroValue)
+                    .fixedSize(horizontal: false, vertical: true)
+                unit
+                    .notebookText(.heroUnit)
+            }
+            caption
+                .notebookText(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.bottom, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibility)
+        .accessibilityIdentifier(AccessibilityID.Paywall.price)
+    }
+}
+
 #if DEBUG
-/// 预览：四行条款（样例价格是占位，不是文案）；浅色与深色各一份。
+/// 预览：the yearly plan's trial terms as the scripted store gives them (sample prices, not copy)；浅色与深色各一份。
 private struct TrialTermsPreview: View {
-    private let offer = PaywallOffer(
-        trial: EntitlementProductInfo(product: .trial, displayName: "Free trial", displayPrice: "$0.00"),
-        unlock: EntitlementProductInfo(product: .unlock, displayName: "Longroad Unlock", displayPrice: "$12.99")
-    )
+    private let plan: PaywallPlan? = PaywallOffer(products: ScriptedPurchaseStore.sampleProducts, entitlement: .neverSubscribed)?.trial
 
     var body: some View {
         ScrollView {
-            TrialTerms(offer: offer)
-                .padding(.top, 24)
+            if let plan {
+                TrialTerms(plan: plan)
+                    .padding(.top, 24)
+            }
         }
         .notebookPage()
     }

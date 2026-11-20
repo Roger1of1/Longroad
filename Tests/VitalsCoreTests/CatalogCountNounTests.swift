@@ -34,8 +34,11 @@ struct CatalogCountNounTests {
         "methods.experiment.rule %lld %lld": "ExperimentConstants.Analysis.minimumClaimDays (56)",
         "methods.forecastScorecard.note %lld %@": "SceneConstants.Forecast.Calibration.intervalWeeks (4)",
         "onboarding.finale.month.stamp %lld": "EngineParameters.SWC.establishmentWindowCycles (28)",
-        "paywall.terms.after %lld": "the trial's length in days (14)",
+        "paywall.plan.trialBadge %lld": "the yearly plan's free trial in days (14, StoreKit's introductory offer)",
         "paywall.terms.length %lld": "the trial's length in days (14)",
+        "paywall.terms.monthly %@ %lld": "AppCoreConstants.Entitlement.cancelNoticeHours (24)",
+        "paywall.terms.yearly %@ %lld": "AppCoreConstants.Entitlement.cancelNoticeHours (24)",
+        "paywall.terms.yearlyTrial %lld %@ %lld": "the free trial in days (14) and AppCoreConstants.Entitlement.cancelNoticeHours (24)",
     ]
 
     /// Key → English value, for values without plural forms (those with plural forms pass as they are).

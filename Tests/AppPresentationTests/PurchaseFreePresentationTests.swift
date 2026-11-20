@@ -17,7 +17,7 @@ struct PurchaseFreePresentationTests {
 
     /// Caches an earlier install with purchases may have left behind (nil = none).
     static let staleCaches: [EntitlementState?] = [
-        nil, .trialAvailable, .trialActive(until: now.addingTimeInterval(3_600)), .trialExpired(endedAt: now), .revoked(at: now),
+        nil, .neverSubscribed, .trialUntil(now.addingTimeInterval(3_600)), .expired(endedAt: now, wasTrial: true), .revoked(at: now),
     ]
 
     @Test("Lock presentation: unlocked has no lock reason; the chrome is neither locked, pending nor 'trial ends soon', whatever the stale cache says")
@@ -39,7 +39,7 @@ struct PurchaseFreePresentationTests {
     @Test("Home: Start focus asks for a session, never the paywall, and the stale cache is never read")
     func startFocusNeverOpensThePaywall() async throws {
         let harness = try SceneScreenModelTests.Harness(entitlement: .unlocked)
-        harness.entitlement.cached = .trialExpired(endedAt: Self.now)
+        harness.entitlement.cached = .expired(endedAt: Self.now, wasTrial: true)
         await harness.model.load()
         #expect(!harness.model.chrome.isLocked)
         await harness.model.startFocus()

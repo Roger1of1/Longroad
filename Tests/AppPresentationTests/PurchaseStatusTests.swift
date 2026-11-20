@@ -3,18 +3,25 @@ import AppPresentation
 import Foundation
 import Testing
 
-/// 设置购买节的状态（阶段 6 第 3.4 节）：试用中到期日 / 已解锁 / 锁定原因 / 未判定，以及每种状态给哪些按钮。
+/// 设置购买节的状态（阶段 6 第 3.4 节; three tiers since 20 November 2026）：the active plan / the lifetime purchase / 锁定原因 / 未判定，
+/// 以及每种状态给哪些按钮。
 @Suite("购买状态")
 struct PurchaseStatusTests {
 
     static let at = Date(timeIntervalSince1970: 1_800_000_000)
+    static let paid = EntitlementSubscription(
+        product: .monthly, periodStart: at, expiresAt: at.addingTimeInterval(30 * 86_400), isTrial: false, willRenew: true
+    )
 
-    @Test("购买状态：trialActive(until:) → trial(endsAt:)；unlocked → unlocked；锁定三种 → locked(原因)；nil → pending")
+    @Test("购买状态：subscribed → subscribed (trial or paid)；unlocked → lifetime；锁定四种 → locked(原因)；nil → pending")
     func statuses() {
-        #expect(PurchaseStatus(entitlement: .trialActive(until: Self.at)) == .trial(endsAt: Self.at))
-        #expect(PurchaseStatus(entitlement: .unlocked) == .unlocked)
-        #expect(PurchaseStatus(entitlement: .trialAvailable) == .locked(.trialAvailable))
-        #expect(PurchaseStatus(entitlement: .trialExpired(endedAt: Self.at)) == .locked(.trialEnded))
+        let trial = EntitlementState.trialUntil(Self.at)
+        #expect(PurchaseStatus(entitlement: trial) == .subscribed(trial.subscription!))
+        #expect(PurchaseStatus(entitlement: .subscribed(Self.paid)) == .subscribed(Self.paid))
+        #expect(PurchaseStatus(entitlement: .unlocked) == .lifetime)
+        #expect(PurchaseStatus(entitlement: .neverSubscribed) == .locked(.neverSubscribed))
+        #expect(PurchaseStatus(entitlement: .expired(endedAt: Self.at, wasTrial: true)) == .locked(.trialEnded))
+        #expect(PurchaseStatus(entitlement: .expired(endedAt: Self.at, wasTrial: false)) == .locked(.subscriptionEnded))
         #expect(PurchaseStatus(entitlement: .revoked(at: Self.at)) == .locked(.refunded))
         #expect(PurchaseStatus(entitlement: nil) == .pending)
     }
@@ -31,17 +38,25 @@ struct PurchaseStatusTests {
         }
     }
 
-    @Test("按钮：试用中与锁定时可开付费墙；除已解锁外都给恢复购买（未判定也给）")
+    @Test("按钮：a subscriber and every lock open the paywall; restore everywhere but the lifetime purchase (pending too); Manage subscription for a plan that is active or ended")
     func buttons() {
-        #expect(PurchaseStatus.trial(endsAt: Self.at).offersPurchase)
-        #expect(PurchaseStatus.locked(.trialAvailable).offersPurchase)
+        let subscribed = PurchaseStatus.subscribed(Self.paid)
+        #expect(subscribed.offersPurchase, "a subscriber sees the other plans")
+        #expect(PurchaseStatus.locked(.neverSubscribed).offersPurchase)
         #expect(PurchaseStatus.locked(.refunded).offersPurchase)
-        #expect(!PurchaseStatus.unlocked.offersPurchase)
+        #expect(!PurchaseStatus.lifetime.offersPurchase)
         #expect(!PurchaseStatus.pending.offersPurchase)
 
-        #expect(PurchaseStatus.trial(endsAt: Self.at).offersRestore)
+        #expect(subscribed.offersRestore)
         #expect(PurchaseStatus.locked(.trialEnded).offersRestore)
         #expect(PurchaseStatus.pending.offersRestore)
-        #expect(!PurchaseStatus.unlocked.offersRestore)
+        #expect(!PurchaseStatus.lifetime.offersRestore)
+
+        #expect(subscribed.offersManageSubscription)
+        #expect(PurchaseStatus.locked(.trialEnded).offersManageSubscription)
+        #expect(PurchaseStatus.locked(.subscriptionEnded).offersManageSubscription)
+        for none in [PurchaseStatus.pending, .lifetime, .locked(.neverSubscribed), .locked(.refunded)] {
+            #expect(!none.offersManageSubscription, "\(none)")
+        }
     }
 }

@@ -101,6 +101,11 @@ struct PrivacyPolicyContentTests {
         #expect(try body(.purchases, .en).contains("14-day free trial"))
         #expect(try body(.purchases, .zhHans).contains("14 天免费试用"))
         #expect(try body(.purchases, .en).contains("payment details or Apple ID"))
+        // Three tiers (20 November 2026): the subscriptions renew until cancelled, and deleting the data does not cancel them.
+        #expect(try body(.purchases, .en).contains("renews automatically until you cancel it"))
+        #expect(try body(.purchases, .zhHans).contains("自动续订"))
+        #expect(try body(.deletingData, .en).contains("doesn't cancel or undo your App Store subscription or purchase"))
+        #expect(!(try body(.purchases, .en)).contains("one-time purchase. The"), "no longer a one-time-purchase app")
         #expect(try body(.accessEnds, .en).contains("stays there until you delete it"))
         // 访问结束写成来源中立（附录 C 裁定 R-P6-36）：不说「停止拉 WHOOP 数据」。
         #expect(!(try body(.accessEnds, .en)).contains("WHOOP"))

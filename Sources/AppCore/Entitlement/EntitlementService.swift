@@ -1,11 +1,16 @@
 import Foundation
 import os
 
-/// 一次性购买的权益（阶段 5 B 线计划第 1 节）：从 App Store 读交易、按 `EntitlementPolicy` 判定、把结果交给代际闸的准入
-///（`PipelineGate.installAdmission`）与组合根的转换回调。进程里只建一个（组合根），StoreKit 的更新流只开一次。
+/// 购买的权益（阶段 5 B 线计划第 1 节；three tiers since 20 November 2026）：从 App Store 读交易与订阅状态、按 `EntitlementPolicy` 判定、
+/// 把结果交给代际闸的准入（`PipelineGate.installAdmission`）与组合根的转换回调。进程里只建一个（组合根），StoreKit 的更新流只开一次。
 ///
-/// **判定时刻每次现算**：试用到点不会有任何 StoreKit 事件，所以每次问（`state()` / `admitsPipelines()`）都用此刻与已载入的交易重算，
-/// 不缓存布尔值——流水线在试用结束的那一刻之后第一次进闸就被挡住，并在那一次报告「变为锁定」的转换。
+/// **判定时刻每次现算**：一个订阅期（试用或付费）到点不一定有 StoreKit 事件，所以每次问（`state()` / `admitsPipelines()`）都用此刻与已载入的
+/// 交易重算，不缓存布尔值——流水线在访问结束的那一刻之后第一次进闸就被挡住，并在那一次报告「变为锁定」的转换。
+///
+/// **Crossing the end of a period** (20 November 2026): a subscription usually renews at the end of its period, and the renewal
+/// may not have reached this process yet (`Transaction.updates` delivers it when it does). So the first ask after the end of the
+/// access last reported re-reads the store once (bounded like every read) before judging, and only locks when the renewal is not
+/// there. Once per period end: a store that does not answer does not make every ask wait.
 ///
 /// **首次载入**：第一次问时从 App Store 读一次交易（本机缓存），最多等 `firstLoadTimeout`；读失败或超时时按 App Group 的缓存判
 ///（`EntitlementAccessCache`；没有缓存 = 锁定，fail-closed）。本进程只等这一次，之后只在 `refresh()`（购买、恢复、更新流、组合根回前台，
@@ -40,6 +45,10 @@ public actor EntitlementService {
 
     /// 已载入的交易；nil = 还没成功读过。
     private var transactions: [EntitlementTransaction]?
+    /// The subscription statuses read with them (kept when a later read of them fails).
+    private var renewals: [EntitlementRenewal] = []
+    /// The access end for which the store was re-read on crossing it (see the type comment), so it is re-read once.
+    private var reloadedForLapse: Date?
     /// `AppTransaction` 的签名时刻（载入时读一次）。
     private var appTransactionSigned: Date?
     /// 在飞的载入：并发的问等同一次。
@@ -101,10 +110,16 @@ public actor EntitlementService {
 
     // MARK: - 判定
 
-    /// 此刻的状态（没载入过先载入，见类型注释「首次载入」）。
+    /// 此刻的状态（没载入过先载入，见类型注释「首次载入」；re-read once on crossing the end of the access last reported, see
+    /// "Crossing the end of a period").
     public func state() async -> EntitlementState {
-        if purchasesAvailable, override == nil, transactions == nil {
-            await loadOnce()
+        if purchasesAvailable, override == nil {
+            if transactions == nil {
+                await loadOnce()
+            } else if let lapse = lapsedAccessEnd(), lapse != reloadedForLapse {
+                reloadedForLapse = lapse
+                await loadBounded(sharingInFlight: true)
+            }
         }
         return evaluate()
     }
@@ -137,7 +152,7 @@ public actor EntitlementService {
         await refresh()
     }
 
-    /// 付费墙上的两件商品。
+    /// The paywall's three products (with the yearly plan's free trial when this Apple Account is eligible).
     public func products() async throws -> [EntitlementProductInfo] {
         try await requireStore().products()
     }
@@ -191,7 +206,26 @@ public actor EntitlementService {
             logger.info("已载入 \(loaded.count, privacy: .public) 笔 App Store 交易")
         } catch {
             logger.error("读取 App Store 交易失败，保留之前的判定：\(String(describing: error), privacy: .public)")
+            return
         }
+        do {
+            renewals = try await store.subscriptionStatuses()
+        } catch {
+            logger.error(
+                "Reading the subscription statuses failed; keeping the ones read before: \(String(describing: error), privacy: .public)"
+            )
+        }
+    }
+
+    /// The end of the access last reported as subscribed, once the effective time has reached it (the plan may have renewed since
+    /// the transactions were read); nil otherwise.
+    private func lapsedAccessEnd() -> Date? {
+        guard case .subscribed(let subscription)? = reported else { return nil }
+        let end: Date = subscription.accessEndsAt
+        let at: Date = EntitlementPolicy.effectiveNow(
+            now: now(), trustedFloor: trustedFloor(), transactions: transactions ?? [], renewals: renewals
+        )
+        return at >= end ? end : nil
     }
 
     /// 用此刻与已载入的交易判定（没载入成功过就按缓存，没有缓存按锁定），记账，必要时排一次转换回调。
@@ -206,13 +240,13 @@ public actor EntitlementService {
             // DEBUG 覆盖也写缓存：组件按同一个锁定状态画（UI 阶段核对锁定画面）。
             saveCache(state, at: at)
         } else if let transactions {
-            state = EntitlementPolicy.evaluate(transactions: transactions, now: at, trustedFloor: trustedFloor())
+            state = EntitlementPolicy.evaluate(transactions: transactions, renewals: renewals, now: at, trustedFloor: trustedFloor())
             advanceHighWaterMark(to: at)
             saveCache(state, at: at)
         } else if let cached = EntitlementAccessCache.load(from: defaults) {
             state = cached.state(at: EntitlementPolicy.effectiveNow(now: at, trustedFloor: trustedFloor(), transactions: []))
         } else {
-            state = .trialAvailable
+            state = .neverSubscribed
         }
         report(state, at: at)
         return state
@@ -255,7 +289,7 @@ public actor EntitlementService {
             from: reported, to: state, lockedSince: state.admitsPipelines ? lockedSince : nil, at: at
         )
         reported = state
-        // 种类公开；带的时刻（试用到期 = 购买时刻 + 14 天、撤销时刻）是购买记录的精确时刻，不公开（裁定 R-P5-B17）。
+        // 种类公开；带的时刻（订阅期的结束、撤销时刻）是购买记录的精确时刻，不公开（裁定 R-P5-B17）。
         logger.notice(
             "权益：\(Self.kind(of: transition.from), privacy: .public) → \(Self.kind(of: state), privacy: .public)（\(String(describing: state), privacy: .private)）"
         )
@@ -288,8 +322,8 @@ public actor EntitlementService {
     private func evaluateQuietly() -> EntitlementState {
         if !purchasesAvailable { return .unlocked }
         if let override { return override }
-        guard let transactions else { return reported ?? .trialAvailable }
-        return EntitlementPolicy.evaluate(transactions: transactions, now: now(), trustedFloor: trustedFloor())
+        guard let transactions else { return reported ?? .neverSubscribed }
+        return EntitlementPolicy.evaluate(transactions: transactions, renewals: renewals, now: now(), trustedFloor: trustedFloor())
     }
 
     /// The App Store, or `PurchasesUnavailable` in the purchase-free build.
@@ -307,9 +341,9 @@ public actor EntitlementService {
     private static func kind(of state: EntitlementState?) -> String {
         switch state {
         case nil: "none"
-        case .trialAvailable: "trialAvailable"
-        case .trialActive: "trialActive"
-        case .trialExpired: "trialExpired"
+        case .neverSubscribed: "neverSubscribed"
+        case .subscribed(let subscription): subscription.isTrial ? "subscribedTrial" : "subscribed"
+        case .expired: "expired"
         case .unlocked: "unlocked"
         case .revoked: "revoked"
         }

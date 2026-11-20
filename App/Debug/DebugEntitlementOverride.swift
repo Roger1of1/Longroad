@@ -16,7 +16,7 @@ enum DebugEntitlementOverride {
         #if DEBUG
         switch UserDefaults.standard.string(forKey: "DVEntitlement") {
         case "storekit": nil
-        case "locked": .trialExpired(endedAt: Date(timeIntervalSince1970: 0))
+        case "locked": .expired(endedAt: Date(timeIntervalSince1970: 0), wasTrial: true)
         default: .unlocked
         }
         #else

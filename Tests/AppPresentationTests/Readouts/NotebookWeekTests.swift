@@ -133,7 +133,7 @@ struct NotebookWeekTests {
         #expect(h.insights.seriesRequests.first?.days == NotebookWeek.sleepRange(today: ReadoutFixtures.today))
         #expect(h.insights.seriesRequests.last?.days == NotebookWeek.stepsRange(today: ReadoutFixtures.today))
 
-        let locked = try HomeReadoutsModelTests.Harness(entitlement: .trialExpired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60)))
+        let locked = try HomeReadoutsModelTests.Harness(entitlement: .expired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60), wasTrial: true))
         await locked.model.loadWeek()
         #expect(locked.model.notebookWeek == nil)
         #expect(locked.insights.calls.isEmpty)

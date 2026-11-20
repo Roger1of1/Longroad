@@ -1,23 +1,23 @@
 import SwiftUI
 
-/// 付费墙上的「What's included」（样稿 `.mlist`：包含哪些功能与试用之后它们怎样是一张表）：每一项页边栏一个记号、一句平常话，右边一个小型大写的结论——
-/// 试用结束后会停的五项写「Stops」（已经停了写「Paused」），最后一项「数据留在这台 iPhone 上、随时可导出或删除」写「Kept」（钢笔蓝，R-P6-9）。
-/// 表头右边一个小注：「After the trial」或「Paused since Oct 9」。来源中立（每晚的数据同步，不点名 WHOOP，R-P6-36）。
+/// 付费墙上的「What's included」（样稿 `.mlist`）：每一项页边栏一个记号、一句平常话 (what every plan includes). While locked after a trial,
+/// a subscription or a refund each row carries a small-caps verdict: the five that stopped say「Paused」, the last「数据留在这台 iPhone 上、
+/// 随时可导出或删除」says「Kept」（钢笔蓝，R-P6-9），and the head carries「Paused since Oct 9」。来源中立（每晚的数据同步，不点名 WHOOP，R-P6-36）。
 ///
-/// 已解锁时没有结论（`verdict == nil`）。整块是一个容器元素 `paywall.includedList`；每一行读屏当一句读（「Nightly data sync, stops」）。
+/// Otherwise no verdict (`verdict == nil`; since the three tiers, 20 November 2026, the yearly plan's trial renews instead of
+/// stopping, so the earlier「Stops」 after the trial is gone). 整块是一个容器元素 `paywall.includedList`；每一行读屏当一句读（「Nightly data
+/// sync, paused」）。
 /// 铺满整页宽（页边栏在组件里）：the paywall lays it on a card that spans the sheet (`NotebookCard` `.sheetSpan`), its marks in the
 /// card's left column and the rule under its last row hidden by the card.
 struct IncludedVerdictList: View {
-    /// 试用之后的结论。
+    /// The verdict while locked.
     enum Verdict: Sendable {
-        /// 试用中或还没开始：到期会停。
-        case stops
-        /// 试用已结束或退款：已经停了。
+        /// The trial or the subscription ended, or a refund: stopped.
         case paused
     }
 
     let verdict: Verdict?
-    /// 表头右边的小注（`after the trial` / `paused since …`）；nil 不写。
+    /// 表头右边的小注（`paused since …`）；nil 不写。
     let stamp: Text?
 
     var body: some View {
@@ -64,10 +64,10 @@ struct IncludedVerdictList: View {
 
     private var verdictText: Text? {
         switch verdict {
-        case .stops?: Text("paywall.included.stops")
         case .paused?: Text("paywall.included.paused")
         case nil: nil
         }
+
     }
 }
 

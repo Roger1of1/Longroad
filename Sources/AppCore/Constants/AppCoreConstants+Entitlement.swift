@@ -4,12 +4,21 @@ import VitalsCore
 
 extension AppCoreConstants {
 
-    // MARK: - 阶段 5：一次性购买的权益（`EntitlementPolicy`、`EntitlementService`）
+    // MARK: - 阶段 5：购买的权益（`EntitlementPolicy`、`EntitlementService`）
 
-    /// 美区 App Store 的两件非消耗型商品与试用窗口（阶段 5 B 线计划第 1 节、裁定 R-P5-B1…B8）。
+    /// The App Store purchase (阶段 5 B 线计划第 1 节、裁定 R-P5-B1…B8; three tiers since 20 November 2026: the yearly and monthly
+    /// subscriptions and the lifetime purchase, `EntitlementProduct`). No price and no trial length is written here: both come from
+    /// the App Store.
     public enum Entitlement {
-        /// 试用长度：第一次已验证的试用购买之后 14 × 86 400 秒（按绝对时长，不按日历日——夏令时切换不改长度）。
-        public static let trialLength: TimeInterval = 14 * 86_400
+        /// How long before the end of a period an auto-renewable subscription must be cancelled so it does not renew: Apple's rule
+        /// ("automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period"), stated
+        /// in the paywall's terms (`paywall.terms.*`, through a placeholder).
+        public static let cancelNoticeHours: Int = 24
+        /// The lifetime purchase shows its early-bird label while its price is below this many yearly prices. The regular lifetime
+        /// price is 2.5 yearly prices ($99.99 against $39.99) and the early-bird one 1.5 ($59.99), and Apple keeps those ratios on
+        /// every storefront when it converts prices, so the midpoint tells the two apart in any currency without a price in the
+        /// code (pricing baseline, 20 November 2026).
+        public static let earlyBirdBelowYearlyMultiple: Decimal = 2
         /// App Group 里给组件与冷启动用的访问缓存（`EntitlementAccessCache`；R-P5-B6、B8）。组件侧在 WidgetCore 里按同一个键读
         ///（`EntitlementAccess.defaultsKey`，WidgetCoreTests 核对两边相等）。不进加密备份。
         public static let accessDefaultsKey = "entitlement.access"

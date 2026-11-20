@@ -4,8 +4,8 @@ import Foundation
 ///
 /// A compile-time variant, never a runtime or remote switch (guideline 2.5.19: no hidden or dormant features):
 /// - **Public** (the Release configuration, the App Store build): Apple Watch is the only night-data source. No WHOOP page, form,
-///   wording or network call; the WHOOP reader, authorizer and credential store are not constructed. The 14-day trial and the
-///   one-time unlock are in, as App Review tests them.
+///   wording or network call; the WHOOP reader, authorizer and credential store are not constructed. The three plans (yearly with
+///   its 14-day free trial, monthly, lifetime; 20 November 2026) are in, as App Review tests them.
 /// - **Beta** (the Beta configuration = Release + `LONGROAD_FREE`; decision of 27 October 2026): the public build without any purchase,
 ///   for TestFlight. Unlocked for good: no trial clock, lock, paywall, price or restore; the StoreKit purchase store is not constructed.
 /// - **Internal** (the Internal configuration = Release + `LONGROAD_WHOOP` + `LONGROAD_FREE`): Roger's build, WHOOP as before and no
@@ -31,7 +31,7 @@ enum BuildVariant {
         #endif
     }()
 
-    /// The App Store purchase (the free trial and the one-time unlock) is part of this build. Read once per process.
+    /// The App Store purchase (the three plans and the free trial) is part of this build. Read once per process.
     static let purchasesAvailable: Bool = {
         #if LONGROAD_FREE
         return false

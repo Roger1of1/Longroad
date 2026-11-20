@@ -166,3 +166,53 @@ Storage `VitalsStore.purgeWhoopData` / `deleteAllRows`；WhoopClient `WhoopAcces
 余量：调试页（DEBUG）的「手动结算」直接调编排器与场景服务、不经闸（只在调试构建；场景写入已受栅栏约束）。栅栏之外，不经闸的会话写入
 在删除之后仍可能落一条 `focusSession` / `sceneReload` 事件（挂着删除之前的周期号字符串）：它们记的是此刻发生的事（会话结束、组件
 reload），不是删掉的内容的写回；删除全部数据时由 `forgetFocusSession` 兜住。
+
+## 9. Three tiers on StoreKit 2 (20 November 2026)
+
+Roger's pricing baseline (CLAUDE.md, "Pricing baseline") replaces the two non-consumables of sections 1 and 5: a **yearly**
+subscription (`com.longroad.app.yearly`, $39.99, Apple's introductory offer of two weeks free, renewing automatically), a
+**monthly** subscription (`com.longroad.app.monthly`, $7.99) in the same group, and a **lifetime** non-consumable that keeps the
+unlock's ID (`com.longroad.app.unlock`, $99.99, $59.99 early-bird for three months). `com.longroad.app.trial14` is retired; nobody
+had bought either product, so nothing is migrated. What was built and checked:
+[2026-11-20-pricing-storekit-implementation.md](2026-11-20-pricing-storekit-implementation.md); what to create in App Store
+Connect: `docs/release/app-store-submission.md`, section 2. Section 1's table, section 5 and the product names in section 4 are
+history from here on.
+
+**The states now** (`EntitlementPolicy`, still a pure function with every time injected):
+
+| State | Holds when (top down) | Pipelines |
+|---|---|---|
+| `.unlocked` | a verified, unrevoked lifetime purchase (and the purchase-free build) | admitted |
+| `.subscribed(_)` | a verified, unrevoked yearly or monthly period whose end is after the effective time (its free trial or paid), or Apple's billing grace period from a verified status | admitted |
+| `.revoked(at:)` | no access, and the latest refund is later than the end of the latest period | locked |
+| `.expired(endedAt:wasTrial:)` | no access, and a period ended (the trial, or a paid period; billing retry after the grace period too) | locked |
+| `.neverSubscribed` | nothing bought | locked |
+
+**The rulings, as they stand now:**
+
+- **R-P5-B1 (Family Sharing), revised:** off for all three products in App Store Connect, and **not honoured in code for any of
+  them** (the lifetime no longer accepts `.familyShared`; before, the unlock did, the trial did not). Honouring it later is a
+  policy line plus the App Store Connect switch, which cannot be turned off again.
+- **R-P5-B2 (clock rollback):** unchanged, and now also guards subscription periods. The floor adds the verified renewal info's
+  signed date.
+- **R-P5-B3 (what admits):** `.unlocked` and `.subscribed`; `.neverSubscribed` locks as `.trialAvailable` did. The way in is the
+  yearly plan's free trial (Apple's sheet) or any plan.
+- **R-P5-B4 (refunds):** a refunded period or lifetime gives nothing; the reason shown is whichever came last, the refund or the
+  end of a period. A transaction replaced by an upgrade (`isUpgraded`) is neither access nor a refund. The trial is Apple's
+  introductory offer, so "refunds cannot extend the trial" is Apple's eligibility rule now (once per group per Apple Account).
+- **New: billing grace period.** Turned on in App Store Connect; the app keeps access to the grace end that a verified
+  `Product.SubscriptionInfo.Status` reports, then locks as expired.
+- **New: crossing the end of a period.** Every judgement is still made afresh at the effective time, so a period that ends locks
+  at the next ask without a StoreKit event. Because a subscription usually renews at that moment, the first ask after the end of
+  the access last reported re-reads the store once (bounded) before judging, and locks only if no renewal is there.
+- **R-P5-B6 (the widget), extended:** the access cache carries `access` (`unlocked` / `subscribed` / `locked`), `expiresAt` (the
+  access end) and `renews`. The widget locks itself at `expiresAt` only for a plan that does not renew (auto-renew off, or in a
+  billing grace period); a renewing plan stays drawn until the app, the next time it runs, rereads StoreKit and rewrites the cache.
+  A cache written before the three tiers no longer decodes and counts as none.
+- **R-P5-B7, B8 (catch-up, persistence):** unchanged; the lock start is the end of the period or the refund.
+- **R-P5-B14 (DEBUG):** `-DVEntitlement locked` reports a trial that ended; `storekit` runs the local configuration, which now has
+  the subscription group, the 2-week free introductory offer and the billing grace period on.
+
+What the app can no longer promise and the copy no longer says: "no payment information is needed" and "nothing is charged
+automatically". The trial renews into the yearly price, which onboarding, the paywall, the privacy policy and the support page say
+before anyone starts it.

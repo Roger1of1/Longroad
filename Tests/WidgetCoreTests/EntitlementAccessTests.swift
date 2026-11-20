@@ -16,12 +16,28 @@ struct EntitlementAccessTests {
         #expect(EntitlementAccess.defaultsKey == AppCoreConstants.Entitlement.accessDefaultsKey)
 
         let shared = SharedDefaults(defaults)
+        let start = Fixture.at(hour: 8)
         let endsAt = Fixture.at(day: 10, hour: 9)
-        try EntitlementAccessCache(state: .trialActive(until: endsAt), recordedAt: Fixture.at(hour: 8)).save(to: shared)
-        #expect(EntitlementAccess.load(from: defaults) == .trial(endsAt: endsAt))
+        func subscription(willRenew: Bool?, grace: Date? = nil) -> EntitlementState {
+            .subscribed(EntitlementSubscription(
+                product: .yearly, periodStart: start, expiresAt: endsAt, isTrial: true, gracePeriodEndsAt: grace, willRenew: willRenew
+            ))
+        }
+        // A plan that does not renew (auto-renew off, or not known): the widget locks itself at its end.
+        for state in [subscription(willRenew: false), subscription(willRenew: nil)] {
+            try EntitlementAccessCache(state: state, recordedAt: start).save(to: shared)
+            #expect(EntitlementAccess.load(from: defaults) == .until(endsAt: endsAt))
+        }
+        // A plan that renews: drawn unlocked; the app rewrites the cache when it next runs.
+        try EntitlementAccessCache(state: subscription(willRenew: true), recordedAt: start).save(to: shared)
+        #expect(EntitlementAccess.load(from: defaults) == .unlocked)
+        // In a billing grace period: until the grace period's end, renewing or not.
+        let graceEnd = endsAt.addingTimeInterval(16 * 86_400)
+        try EntitlementAccessCache(state: subscription(willRenew: true, grace: graceEnd), recordedAt: start).save(to: shared)
+        #expect(EntitlementAccess.load(from: defaults) == .until(endsAt: graceEnd))
         try EntitlementAccessCache(state: .unlocked, recordedAt: Fixture.at(hour: 8)).save(to: shared)
         #expect(EntitlementAccess.load(from: defaults) == .unlocked)
-        for locked: EntitlementState in [.trialAvailable, .trialExpired(endedAt: endsAt), .revoked(at: endsAt)] {
+        for locked: EntitlementState in [.neverSubscribed, .expired(endedAt: endsAt, wasTrial: true), .revoked(at: endsAt)] {
             try EntitlementAccessCache(state: locked, recordedAt: Fixture.at(hour: 8)).save(to: shared)
             #expect(EntitlementAccess.load(from: defaults) == .locked)
         }
@@ -32,7 +48,7 @@ struct EntitlementAccessTests {
     @Test("Purchase-free build: unlocked without reading the cache, even when an earlier install left it locked; otherwise the cache")
     func purchaseFreeBuildIgnoresTheCache() throws {
         let defaults = Fixture.makeDefaults()
-        try EntitlementAccessCache(state: .trialExpired(endedAt: Fixture.at(hour: 8)), recordedAt: Fixture.at(hour: 8))
+        try EntitlementAccessCache(state: .expired(endedAt: Fixture.at(hour: 8), wasTrial: true), recordedAt: Fixture.at(hour: 8))
             .save(to: SharedDefaults(defaults))
         let reads = Counter()
         let cached: () -> EntitlementAccess? = {
@@ -74,7 +90,7 @@ struct EntitlementAccessTests {
         #expect(!entry.allowsAgeLineTap)
     }
 
-    @Test("试用中的时间线在 trialEndsAt 换成 locked 条目：结束前的条目照旧；结束在跨度外 → 原样")
+    @Test("A plan that does not renew: the timeline turns into a locked entry at its end; entries before stay; an end past the span → unchanged")
     func trialCapsTimeline() async throws {
         let now = Fixture.at(hour: 10)
         let row = try Fixture.row(Fixture.snapshot())
@@ -91,7 +107,7 @@ struct EntitlementAccessTests {
         #expect(lastDate > now)
 
         let endsAt = now.addingTimeInterval(lastDate.timeIntervalSince(now) / 2)
-        let capped = await loader(.trial(endsAt: endsAt)).timeline()
+        let capped = await loader(.until(endsAt: endsAt)).timeline()
         #expect(capped.policy == .never)
         #expect(capped.entries.last == SceneWidgetEntry.locked(at: endsAt))
         #expect(capped.entries.last?.placeholder == .locked)
@@ -99,10 +115,11 @@ struct EntitlementAccessTests {
         #expect(Array(capped.entries.dropLast()) == full.entries.filter { $0.date < endsAt })
         #expect(capped.entries.dropLast().allSatisfy { !$0.isLocked })
 
-        let far = await loader(.trial(endsAt: lastDate.addingTimeInterval(86_400 * 5))).timeline()
+        let far = await loader(.until(endsAt: lastDate.addingTimeInterval(86_400 * 5))).timeline()
         #expect(far == full)
 
-        let expired = await loader(.trial(endsAt: now)).timeline()
+        let expired = await loader(.until(endsAt: now)).timeline()
+
         #expect(expired == .locked(at: now))
     }
 }

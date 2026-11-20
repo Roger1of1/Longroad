@@ -5,25 +5,26 @@ import SwiftUI
 /// 数据同步」，不点名 WHOOP（R-P6-36）。
 extension LockReason {
 
-    /// 标题：开始你的免费试用 / 你的免费试用已结束 / 购买已退款，访问暂停。
+    /// 标题：开始你的免费试用 / 你的免费试用已结束 / 你的订阅已结束 / 购买已退款，访问暂停。
     var titleKey: LocalizedStringKey {
         switch self {
-        case .trialAvailable: "locked.title.trialAvailable"
+        case .neverSubscribed: "locked.title.neverSubscribed"
         case .trialEnded: "locked.title.trialEnded"
+        case .subscriptionEnded: "locked.title.subscriptionEnded"
         case .refunded: "locked.title.refunded"
         }
     }
 
     var messageKey: LocalizedStringKey {
         switch self {
-        case .trialAvailable: "locked.message.trialAvailable"
-        case .trialEnded: "locked.message.trialEnded"
+        case .neverSubscribed: "locked.message.neverSubscribed"
+        case .trialEnded, .subscriptionEnded: "locked.message.ended"
         case .refunded: "locked.message.refunded"
         }
     }
 
-    /// 主按钮（开付费墙）：从没试用过是「Start Free Trial」，否则「Unlock」（`offersTrial`）。
+    /// 主按钮（开付费墙）：从没买过是「Start free trial」，否则「See plans」（`offersTrial`）。
     var primaryActionKey: LocalizedStringKey {
-        offersTrial ? "paywall.action.startTrial" : "paywall.action.unlock"
+        offersTrial ? "paywall.action.startTrial" : "paywall.action.seePlans"
     }
 }

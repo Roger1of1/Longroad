@@ -12,9 +12,9 @@ import VitalsCore
 /// 不跑，夹具留着）；要画面与读数稳定的首页场景不经库，由样例来源答（`UITestReadouts`，D-UI-10 第 22 条），这里只给它们解锁交易。
 enum UITestFixtures {
 
-    /// 试用在 20 天前开始（14 天试用已结束）。
+    /// The yearly plan's free trial started 20 days ago (its two weeks ended six days ago; cancelled, so nothing renewed).
     static let expiredTrialAge: TimeInterval = 20 * 86_400
-    /// 解锁在 30 天前买的。
+    /// The lifetime purchase was bought 30 days ago.
     static let unlockAge: TimeInterval = 30 * 86_400
     /// 夹具周报的通知 id（`weekly.<周序号>` 的形状）。
     static let weeklyNotificationID = AppCoreConstants.Notification.weeklyIDPrefix + "1"
@@ -24,17 +24,28 @@ enum UITestFixtures {
         case .fresh:
             []
         case .lockedExpired:
-            [ScriptedPurchaseStore.transaction(.trial, id: 1, purchasedAt: now.addingTimeInterval(-expiredTrialAge))]
+            [ScriptedPurchaseStore.transaction(
+                .yearly, id: 1, purchasedAt: now.addingTimeInterval(-expiredTrialAge),
+                expiresAt: now.addingTimeInterval(-expiredTrialAge + ScriptedPurchaseStore.trialLength), trial: true
+            )]
         case .unlocked, .unlockedWithHistory, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain,
              .homeLongValues, .homeOldTimer:
-            [ScriptedPurchaseStore.transaction(.unlock, id: 2, purchasedAt: now.addingTimeInterval(-unlockAge))]
+            [ScriptedPurchaseStore.transaction(.lifetime, id: 2, purchasedAt: now.addingTimeInterval(-unlockAge))]
+        case .subscribedTrial:
+            [ScriptedPurchaseStore.transaction(
+                .yearly, id: 3, purchasedAt: now.addingTimeInterval(-runningTrialAge),
+                expiresAt: now.addingTimeInterval(-runningTrialAge + ScriptedPurchaseStore.trialLength), trial: true
+            )]
         }
     }
+
+    /// The running free trial of `subscribedTrial` started three days ago.
+    static let runningTrialAge: TimeInterval = 3 * 86_400
 
     /// 按场景写库：`lockedExpired` 与 `unlockedWithHistory` 有快照，后者另有周报；首页场景不写（样例来源答）。
     static func seed(_ scenario: UITestScenario, store: VitalsStore, at now: Date) async throws {
         switch scenario {
-        case .fresh, .unlocked, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain,
+        case .fresh, .unlocked, .subscribedTrial, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain,
              .homeLongValues, .homeOldTimer:
             return
         case .lockedExpired:

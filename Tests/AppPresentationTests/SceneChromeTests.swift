@@ -39,7 +39,7 @@ struct SceneChromeTests {
             switch self {
             case .notice: inputs.notice = .endFailed
             case .setup: inputs.whoopState = .needsReauthorization
-            case .trialEndingSoon: inputs.entitlement = .trialActive(until: SceneChromeTests.now.addingTimeInterval(3_600))
+            case .trialEndingSoon: inputs.entitlement = .trialUntil(SceneChromeTests.now.addingTimeInterval(3_600), willRenew: false)
             case .firstRun:
                 inputs.hasSettledSnapshot = false
                 inputs.backfillPhase = .replay
@@ -59,8 +59,9 @@ struct SceneChromeTests {
     }
 
     private static let lockedStates: [(EntitlementState, LockReason)] = [
-        (.trialAvailable, .trialAvailable),
-        (.trialExpired(endedAt: now.addingTimeInterval(-60)), .trialEnded),
+        (.neverSubscribed, .neverSubscribed),
+        (.expired(endedAt: now.addingTimeInterval(-60), wasTrial: true), .trialEnded),
+        (.expired(endedAt: now.addingTimeInterval(-60), wasTrial: false), .subscriptionEnded),
         (.revoked(at: now.addingTimeInterval(-60)), .refunded),
     ]
 
@@ -86,7 +87,7 @@ struct SceneChromeTests {
             everything.cachedEntitlement = state
             #expect(SceneChrome.resolve(everything) == .pendingEntitlement(drawsLastScene: false), "\(state)")
         }
-        for state in [EntitlementState.unlocked, .trialActive(until: Self.now.addingTimeInterval(86_400 * 3))] {
+        for state in [EntitlementState.unlocked, .trialUntil(Self.now.addingTimeInterval(86_400 * 3))] {
             everything.cachedEntitlement = state
             #expect(SceneChrome.resolve(everything) == .pendingEntitlement(drawsLastScene: true), "\(state)")
         }
@@ -112,7 +113,7 @@ struct SceneChromeTests {
         #expect(!SceneChromeState.locked(.refunded).admitsInteraction)
         // 放行的两种不锁。
         #expect(!SceneChrome.resolve(Self.inputs(entitlement: .unlocked)).isLocked)
-        #expect(!SceneChrome.resolve(Self.inputs(entitlement: .trialActive(until: Self.now.addingTimeInterval(86_400.0 * 5)))).isLocked)
+        #expect(!SceneChrome.resolve(Self.inputs(entitlement: .trialUntil(Self.now.addingTimeInterval(86_400.0 * 5)))).isLocked)
     }
 
     @Test("提示 > 设置 > 试用将尽 > 首跑 > 字幕 > 空，逐对表驱动")
@@ -137,17 +138,30 @@ struct SceneChromeTests {
         #expect(SceneChrome.resolve(everything) == .notice(.endFailed))
     }
 
-    @Test("试用将尽：剩 23 h 59 min → trialEndingSoon；剩 24 h → 不出；unlocked → 不出；已过结束时刻还没转换 → 仍算将尽")
+    @Test("试用将尽 (a trial set not to renew)：剩 23 h 59 min → trialEndingSoon；剩 24 h → 不出；unlocked → 不出；已过结束时刻还没转换 → 仍算将尽")
     func trialEndingSoonBoundary() {
-        let almost = Self.inputs(entitlement: .trialActive(until: Self.now.addingTimeInterval(23.0 * 3_600 + 59.0 * 60)))
+        let almost = Self.inputs(entitlement: .trialUntil(Self.now.addingTimeInterval(23.0 * 3_600 + 59.0 * 60), willRenew: false))
         #expect(SceneChrome.resolve(almost) == .trialEndingSoon)
-        let full = Self.inputs(entitlement: .trialActive(until: Self.now.addingTimeInterval(24.0 * 3_600)))
+        let full = Self.inputs(entitlement: .trialUntil(Self.now.addingTimeInterval(24.0 * 3_600), willRenew: false))
         #expect(SceneChrome.resolve(full) == .empty)
         #expect(SceneChrome.resolve(Self.inputs(entitlement: .unlocked)) == .empty)
-        let overdue = Self.inputs(entitlement: .trialActive(until: Self.now.addingTimeInterval(-1)))
+        let overdue = Self.inputs(entitlement: .trialUntil(Self.now.addingTimeInterval(-1), willRenew: false))
         #expect(SceneChrome.resolve(overdue) == .trialEndingSoon)
         #expect(SceneChrome.trialEndingSoonWindow == 24.0 * 3_600)
     }
+
+    @Test("A trial that renews into the yearly plan (or whose renewal is unknown), and a paid plan near its end: no trial-ending line")
+    func renewingTrialHasNoEndingLine() {
+        let soon: Date = Self.now.addingTimeInterval(3_600)
+        for renews in [true, nil] as [Bool?] {
+            #expect(SceneChrome.resolve(Self.inputs(entitlement: .trialUntil(soon, willRenew: renews))) == .empty, "\(String(describing: renews))")
+        }
+        let paid = EntitlementSubscription(
+            product: .monthly, periodStart: Self.now.addingTimeInterval(-30 * 86_400), expiresAt: soon, isTrial: false, willRenew: false
+        )
+        #expect(SceneChrome.resolve(Self.inputs(entitlement: .subscribed(paid))) == .empty)
+    }
+
 
     @Test("需要重连 > 连接 > 去健康 app 填档案（夜间来源 WHOOP）")
     func setupOrderForWhoop() {
@@ -202,8 +216,8 @@ struct SceneChromeTests {
     @Test("admitsLastData 与 resolve(_:).drawsLastScene 同一判据：每种已判定的权益、每种缓存（含没有）都对得上")
     func admitsLastDataMatchesDrawsLastScene() {
         let states: [EntitlementState?] = [
-            nil, .unlocked, .trialActive(until: Self.now.addingTimeInterval(3 * 86_400)), .trialAvailable,
-            .trialExpired(endedAt: Self.now.addingTimeInterval(-60)), .revoked(at: Self.now.addingTimeInterval(-60)),
+            nil, .unlocked, .trialUntil(Self.now.addingTimeInterval(3 * 86_400)), .neverSubscribed,
+            .expired(endedAt: Self.now.addingTimeInterval(-60), wasTrial: true), .revoked(at: Self.now.addingTimeInterval(-60)),
         ]
         for entitlement in states {
             for cached in states {
@@ -256,7 +270,7 @@ struct SceneChromeTests {
             #expect(LockPresentation.reason(for: state) == reason)
         }
         #expect(LockPresentation.reason(for: .unlocked) == nil)
-        #expect(LockPresentation.reason(for: .trialActive(until: Self.now)) == nil)
+        #expect(LockPresentation.reason(for: .trialUntil(Self.now)) == nil)
         #expect(LockPresentation.reason(for: nil) == nil)
     }
 }

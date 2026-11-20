@@ -11,7 +11,7 @@
 
 **Longroad Privacy Policy**
 
-Last updated November 2, 2026
+Last updated November 20, 2026
 
 ### The Short Version
 
@@ -49,17 +49,19 @@ If you choose to share diagnostics from Settings, Longroad first shows you the f
 
 If you've turned on sharing with app developers in your iPhone's Analytics & Improvements settings, Apple may share crash reports with us under Apple's terms.
 
-### Purchases and Free Trial
+### Subscriptions and Purchases
 
-Longroad is a one-time purchase. The 14-day free trial and the unlock are handled entirely by Apple through the App Store. We never see your payment details or Apple ID; the app only receives Apple's signed record of which of the two products you obtained and when, and it checks that record on your iPhone.
+Longroad offers a yearly subscription that starts with a 14-day free trial, a monthly subscription, and a one-time Lifetime purchase. Apple handles all of them through the App Store, including payment, renewals and cancellations. We never see your payment details or Apple ID; the app only receives Apple's signed records of which plan you have and until when, and it checks them on your iPhone.
+
+A subscription renews automatically until you cancel it. You can manage or cancel it at any time in your Apple Account settings; deleting the app or its data doesn't cancel it.
 
 ### When Access Ends
 
-If the trial ends or a purchase is refunded, Longroad stops syncing new data and stops its daily analysis until you unlock it. The data already on your iPhone stays there until you delete it, and you can still export or delete it at any time.
+If the trial or a subscription ends, or a purchase is refunded, Longroad stops syncing new data and stops its daily analysis until you choose a plan. The data already on your iPhone stays there until you delete it, and you can still export or delete it at any time.
 
 ### Deleting Your Data
 
-Delete All Data in Settings removes everything Longroad stored on your iPhone. It doesn't change data in Apple Health, and it doesn't undo your App Store purchase (you can restore it).
+Delete All Data in Settings removes everything Longroad stored on your iPhone. It doesn't change data in Apple Health, and it doesn't cancel or undo your App Store subscription or purchase (you can restore it).
 
 Deleting the app also deletes its data. If anything it kept in the iOS keychain remains after the app is deleted, the app removes it the next time it's installed.
 
@@ -79,7 +81,7 @@ For general wellness only. Not a medical device. Talk with your doctor about med
 
 **Longroad 隐私政策**
 
-最后更新：2026 年 11 月 2 日
+最后更新：2026 年 11 月 20 日
 
 ### 简要说明
 
@@ -117,17 +119,19 @@ Longroad 的数据存在这台 iPhone 上它自己的存储里，只有 app 和�
 
 如果你在 iPhone 的「分析与改进」设置里打开了与 App 开发者共享，Apple 可能按它的条款把崩溃报告提供给我们。
 
-### 购买与免费试用
+### 订阅与购买
 
-Longroad 是一次性购买。14 天免费试用与解锁完全由 Apple 经 App Store 处理。我们看不到你的付款信息或 Apple ID；app 只收到 Apple 签名的记录，写着你得到了两件商品中的哪一件、在什么时候，并在你的 iPhone 上核对这份记录。
+Longroad 提供先有 14 天免费试用的年度订阅、月度订阅和一次性的终身购买，全部由 Apple 经 App Store 处理，包括付款、续订与取消。我们看不到你的付款信息或 Apple ID；app 只收到 Apple 签名的记录，写着你有哪个方案、到什么时候，并在你的 iPhone 上核对这些记录。
+
+订阅会自动续订，直到你取消。随时可以在 Apple 账户设置里管理或取消；删除 app 或它的数据不会取消订阅。
 
 ### 访问结束时
 
-试用到期或购买被退款后，Longroad 停止同步新数据、停止每天的分析，直到你解锁。已经在 iPhone 上的数据留在那里，直到你删除；导出与删除随时都可以做。
+试用或订阅结束、或购买被退款后，Longroad 停止同步新数据、停止每天的分析，直到你选一个方案。已经在 iPhone 上的数据留在那里，直到你删除；导出与删除随时都可以做。
 
 ### 删除你的数据
 
-设置里的「删除全部数据」会删除 Longroad 存在你 iPhone 上的一切。它不改动 Apple 健康里的数据，也不撤销你在 App Store 的购买（可以恢复购买）。
+设置里的「删除全部数据」会删除 Longroad 存在你 iPhone 上的一切。它不改动 Apple 健康里的数据，也不取消或撤销你在 App Store 的订阅或购买（可以恢复购买）。
 
 删除 app 也会删除它的数据。如果删除 app 之后 iOS 钥匙串里还留着它存的东西，下次安装时 app 会把它们删掉。
 

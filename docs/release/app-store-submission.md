@@ -17,6 +17,13 @@
 > systolic blood pressure and hypertension notification types; the HealthKit purpose string (section 9.2) and the privacy policy
 > (dated November 2, 2026) drop them, so Roger copies the updated `docs/privacy-site/index.html` into `Roger1of1/longroad-privacy`
 > again; device check 52 is no longer a must-pass item (section 8, item 8; section 9.5).
+>
+> **Update, 20 November 2026: three tiers on StoreKit 2** (Roger's pricing baseline, CLAUDE.md; the implementation:
+> [docs/plans/2026-11-20-pricing-storekit-implementation.md](../plans/2026-11-20-pricing-storekit-implementation.md)). The $0
+> "14-day Trial" and the $12.99 one-time unlock are replaced by a yearly subscription ($39.99, with a 14-day free trial that renews
+> automatically), a monthly subscription ($7.99) and a lifetime purchase ($99.99; $59.99 early-bird for the first three months).
+> Section 2 is rewritten (what to create in App Store Connect), and so are the description's PRICING bullets (section 3) and the
+> review notes' purchase paragraph (section 5). Earlier sections and checks that name the trial product or $12.99 are history.
 
 ## 1. 基本信息
 
@@ -37,18 +44,56 @@
 | 语言 | English（主）、简体中文 | 与 app 内一致 |
 | 价格 | 免费下载 + App 内购买 | 见第 2 节 |
 
-## 2. App 内购买（阶段 5 计划第 5 节，商品号不能改）
+## 2. App 内购买（three tiers since 20 November 2026; the product IDs must match the code letter for letter）
 
-| Product ID | Type | Price | Display name (en-US) | Description (en-US, shown to customers) | Review notes (for App Review only) |
-|---|---|---|---|---|---|
-| `com.longroad.app.unlock` | Non-Consumable | $12.99 | Unlock Longroad | One-time purchase. Every feature, for good. | One-time purchase that keeps every feature running after the free trial: nightly data sync, the daily analysis, hillside and widget updates, alerts and focus sessions. Not a subscription. Bought on the paywall ("Unlock for <price>"), reached from onboarding's trial page, Settings > Longroad Unlock or the locked Home. |
-| `com.longroad.app.trial14` | Non-Consumable | Free ($0) | 14-day Trial | Every feature free for 14 days. No charge. | The free trial of guideline 3.1.1 ("XX-day Trial"). Started from onboarding's "Try Longroad free" page or the paywall ("Start free trial"); no payment information is needed and nothing is charged automatically. When it ends, nightly data sync and hillside updates pause until the one-time unlock; the data stays and can be exported or deleted. |
+Roger's pricing baseline (20 November 2026, CLAUDE.md). The app never writes a price: every price on screen is StoreKit's
+`displayPrice`, and the per-month equivalent, the monthly anchor and the early-bird label are worked out from App Store prices
+(`docs/plans/2026-11-20-pricing-storekit-implementation.md`). Nobody bought the earlier two products (the app was not on the App
+Store), so they are replaced, not migrated.
 
-**Field limits (Apple, "In-App Purchase information", checked 31 October 2026):** display name "at least two characters and no more than 30"; description "no more than 45 characters" ("A description of the In-App Purchase that potentially displays to users"; on the App Store under the purchase's name when it is promoted); review notes "should not exceed 4000 characters". The descriptions drafted before 31 October were about 150 characters each, which App Store Connect would not accept; their text moved to the review notes column (43 and 42 characters now). `App/StoreKit/Longroad.storekit` carries the same display names and descriptions. The paywall takes only the price from the App Store (`displayPrice`), never the description.
+| Product ID | Type | Price (US) | Reference name | Display name (en-US) | Description (en-US, ≤ 45 characters) | Review notes (for App Review only) |
+|---|---|---|---|---|---|---|
+| `com.longroad.app.yearly` | Auto-Renewable Subscription, group "Longroad", **level 1**, duration 1 year | $39.99 | Yearly | Longroad Yearly | Every feature. 14 days free, then yearly. (41) | The main plan, selected by default on the paywall. Introductory offer: Free, 2 weeks, for new subscribers. Apple's sheet shows the trial and what it renews into; the paywall and onboarding's "Try Longroad free" page say "14 days free, then $39.99 a year. It renews automatically; cancel at least 24 hours before the trial ends" before the button. |
+| `com.longroad.app.monthly` | Auto-Renewable Subscription, group "Longroad", **level 2**, duration 1 month | $7.99 | Monthly | Longroad Monthly | Every feature, billed monthly. (30) | No introductory offer. On the paywall under the yearly plan, with "The yearly plan costs about 5 months of this." |
+| `com.longroad.app.unlock` | Non-Consumable | $99.99 regular; **$59.99** for the first three months after launch | Lifetime | Longroad Lifetime | One payment. Every feature, for good. (37) | Lifetime access, not a subscription. The paywall labels it "Early-bird price" while its price is below twice the yearly price (so $59.99, not $99.99). It keeps the product ID of the earlier one-time unlock, which never sold. |
 
-The trial's display name follows guideline 3.1.1's naming convention, "XX-day Trial." (proposed instead of "14-Day Free Trial" on 22 October 2026; how strictly reviewers apply it is not public, and the rename costs nothing). Roger confirmed it on 23 October 2026 (plan §7, item 9). The product ID does not change. `App/StoreKit/Longroad.storekit`, `App/Debug/UITest/ScriptedPurchaseStore.swift`, the test fixtures in `Tests/AppCoreTests` and `Tests/AppPresentationTests`, and the comment in `Sources/AppCore/Entitlement/EntitlementProduct.swift` now say "14-day Trial". **owner**: use the same display name in App Store Connect.
+**What Roger creates in App Store Connect:**
 
-**owner**：付费开发者账号、付费 app 协议与税务银行、两件商品的审核截图（付费墙那一屏即可）、家庭共享关。
+1. **Agreements, tax and banking:** the Paid Apps agreement signed, with tax and bank details (already needed for the earlier unlock).
+2. **Delete the old $0 trial.** `com.longroad.app.trial14` is retired: if it was created in App Store Connect, remove it from sale
+   (or delete it while it was never submitted). Its product ID cannot be reused for anything else.
+3. **Lifetime** (`com.longroad.app.unlock`, Non-Consumable): if it already exists as "Unlock Longroad" ($12.99), edit it (reference
+   name Lifetime, display name "Longroad Lifetime", description "One payment. Every feature, for good."); otherwise create it.
+   Family Sharing **off** (R-P5-B1 as revised: not honoured for now; once on it cannot be turned off).
+   - **Price schedule:** base price $59.99 (United States) starting at launch, and a **scheduled price change** to $99.99 three
+     months later (In-App Purchases → the product → Price Schedule → add a future price with its start date). Apple converts
+     both for the other storefronts; the app's early-bird label follows whatever price StoreKit reports, so it disappears on its
+     own when the $99.99 price starts.
+4. **Subscription group "Longroad"** (Subscriptions → create the group; display name "Longroad" in en-US and zh-Hans), then in it:
+   - `com.longroad.app.yearly`, duration 1 year, price $39.99 (United States; let Apple equalize the others), **level 1**.
+   - `com.longroad.app.monthly`, duration 1 month, price $7.99, **level 2**. Yearly above monthly means moving from monthly to
+     yearly is an upgrade (immediate, Apple prorates) and yearly to monthly a downgrade (from the next renewal).
+   - **Introductory offer on the yearly plan:** type Free, duration **2 weeks**, all territories, start date = launch, no end date.
+     No offer on the monthly plan.
+   - Family Sharing **off** on both.
+   - **Billing grace period: on** (App Store Connect → the app → Subscriptions → Billing Grace Period; 16 days is Apple's choice
+     for yearly plans, any length works: the app reads the grace end from StoreKit and keeps access until then).
+   - Each subscription needs a localization (display name, description) and a **review screenshot** (the paywall with the plans:
+     the screenshot tour's `paywall` stop), and the group's first subscriptions go to review **with the app version** (attach them
+     on the version page under "In-App Purchases and Subscriptions").
+5. **Terms of Use (EULA):** the app links to Apple's standard EULA
+   (`https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`) on the paywall and the trial page. Guideline 3.1.2 also
+   wants the link in the App Store metadata: add "Terms of Use: <that URL>" as the last line of the description (section 3), or
+   leave App Store Connect's License Agreement on Apple's standard one (the default) and keep the line in the description.
+6. **Privacy Policy URL** stays `https://roger1of1.github.io/longroad-privacy/`; copy the updated `docs/privacy-site/` pages
+   (purchases section) into `Roger1of1/longroad-privacy` again.
+7. **Local testing before App Store Connect:** the Longroad scheme's run action uses `App/StoreKit/Longroad.storekit` (the same
+   three products, the yearly plan's 2-week free intro offer, billing grace period on). In Xcode, Debug → StoreKit → Manage
+   Transactions shows the trial, lets you expire it, refund it or turn off auto-renew; Editor → Time Rate speeds renewals up.
+
+**Field limits (Apple, "In-App Purchase information", checked 31 October 2026):** display name "at least two characters and no more than 30"; description "no more than 45 characters"; review notes "should not exceed 4000 characters". `App/StoreKit/Longroad.storekit` carries the same display names and descriptions. The paywall takes only the price (`displayPrice`) and, for the yearly plan, the introductory offer's length from the App Store; its plan names come from the app's string catalog.
+
+**owner**：付费开发者账号、付费 app 协议与税务银行、三件商品的审核截图（付费墙那一屏即可）、家庭共享关、订阅的账单宽限期开、the lifetime's price schedule ($59.99 → $99.99 after three months).
 
 ## 3. 商店页文案（en-US）
 
@@ -95,8 +140,10 @@ Limits from Apple's "App information" and "Platform version information" pages (
 > • Export an encrypted backup, move it to a new iPhone, or delete all data from Settings at any time.
 >
 > PRICING
-> • Free to download, with a 14-day free trial. No payment information needed to start, and no automatic charge.
-> • After the trial, a one-time purchase unlocks Longroad for good. Not a subscription.
+> • Free to download. Every feature is in each plan: a yearly subscription that starts with a 14-day free trial, a monthly subscription, or a one-time Lifetime purchase.
+> • The free trial renews automatically into the yearly plan unless you cancel at least 24 hours before it ends. Manage or cancel anytime in your Apple Account settings.
+>
+> Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 >
 > Longroad is a general wellness app. It is not a medical device and does not diagnose, treat or prevent any condition. Talk to a doctor about any health concern.
 
@@ -136,7 +183,7 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 
 ## 5. 审核备注（App Review Information → Notes，英文）
 
-Rewritten on 31 October 2026 against today's app (section 9.6). Roger decided on 23 October 2026: review notes only, **no demo video** (plan §7, item 3). Guideline 2.3.1(a): "All new features, functionality, and product changes must be described with specificity in the Notes for Review section of App Store Connect (generic descriptions will be rejected)"; Apple's review-information page warns that "Incomplete submissions will be rejected", so the notes cover how to review without Apple Watch sleep history, both purchases, every feature, the devices tested, external services and regional differences. "Sign-in required": off. The Notes field "can contain up to 4000 bytes": the text below is 3,751 bytes with the device line still a placeholder (recounted on 1 November 2026 after BG-2's sentence on background export and import, guideline 2.5.4: the quoted lines with a blank line between paragraphs, as pasted; the earlier figure was 3,617), 3,955 with the optional paragraph below; keep it under 4,000 with the device line filled in and any optional paragraph added. Plain ASCII quotes and hyphens keep the byte count equal to the character count.
+Rewritten on 31 October 2026 against today's app (section 9.6). Roger decided on 23 October 2026: review notes only, **no demo video** (plan §7, item 3). Guideline 2.3.1(a): "All new features, functionality, and product changes must be described with specificity in the Notes for Review section of App Store Connect (generic descriptions will be rejected)"; Apple's review-information page warns that "Incomplete submissions will be rejected", so the notes cover how to review without Apple Watch sleep history, both purchases, every feature, the devices tested, external services and regional differences. "Sign-in required": off. The Notes field "can contain up to 4000 bytes": the text below is 3,869 bytes with the device line still a placeholder (recounted on 20 November 2026 after the three tiers' purchase paragraph; on 1 November 2026, after BG-2's sentence on background export and import, guideline 2.5.4, it was 3,751: the quoted lines with a blank line between paragraphs, as pasted). The optional paragraph below (about 200 bytes) no longer fits once the device line is filled in, unless another paragraph is shortened; keep the whole under 4,000. Plain ASCII quotes and hyphens keep the byte count equal to the character count.
 
 **Public notes** (paste as they are, after filling the device line):
 
@@ -147,8 +194,8 @@ Rewritten on 31 October 2026 against today's app (section 9.6). Roger decided on
 > WITHOUT APPLE WATCH SLEEP HISTORY
 > The hillside needs one night recorded by an Apple Watch worn to sleep, so a device without an Apple Watch and sleep history shows only the first-run sketch. To see the full app without one, tap "See an example" on the second onboarding page ("Night data") or on Home: it opens Home with sample data, including Notes and the four detail pages with their charts, marked "Example", and the button at the bottom switches between a calm day and a steep, rainy one. The example is read-only (it reads no Health data and saves nothing), and "Back to my data" (or "Close example" during onboarding) returns to the app. The first onboarding page, "Your day in one picture", also shows a painted example.
 >
-> IN-APP PURCHASES (both in this submission)
-> "14-day Trial" (com.longroad.app.trial14, non-consumable, $0) and "Unlock Longroad" (com.longroad.app.unlock, non-consumable, $12.99 in the US, one-time, not a subscription). Before the trial starts, onboarding's "Try Longroad free" page and the paywall state the 14 days, what stops when it ends (nightly data sync, the daily analysis, hillside and widget updates, alerts, focus sessions), the one-time price from the App Store, and that no payment information is needed and nothing is charged automatically. Start the trial there or in Settings > Longroad Unlock; Unlock is on the same paywall. Restore purchases is on the paywall, the locked Home and Settings. After the trial the data stays, and export and delete keep working.
+> IN-APP PURCHASES (all three in this submission)
+> Group "Longroad": "Longroad Yearly" (com.longroad.app.yearly, $39.99 a year, introductory offer 2 weeks free) and "Longroad Monthly" (com.longroad.app.monthly, $7.99 a month); "Longroad Lifetime" (com.longroad.app.unlock, non-consumable). Onboarding's "Try Longroad free" page starts the yearly trial through Apple's sheet; above the button: the billed price, "14 days free, then $39.99 a year. It renews automatically; cancel at least 24 hours before the trial ends", and below it Restore purchases, Terms of Use, Privacy Policy. The paywall (locked Home, Settings > Longroad plans) lists the three plans, yearly selected, the billed price largest, the selected plan's terms above the button. Settings shows the plan, its renewal date, Manage subscription and Restore purchases. When a plan ends the data stays; export and delete keep working.
 >
 > OTHER FEATURES
 > - Start focus (Home): a reading or work session with walk breaks, in a Live Activity on the Lock Screen and in the Dynamic Island; end and rate it there or in the app. If Longroad sees the user is already exercising, it starts an exercise session instead. A built-in personal experiment varies walk-break lengths slightly (Settings > Personal experiment turns it off); Methods reports the results.

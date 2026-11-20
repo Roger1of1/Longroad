@@ -45,7 +45,7 @@ Everything is computed on the phone. There is no server, no account and no third
 |---|---|
 | App Store name | Longroad: Daily Readiness |
 | Bundle ID prefix | `com.longroad.app` (App Group `group.com.longroad.app`, URL scheme `longroad://`) |
-| In-app purchase | One-time unlock (`com.longroad.app.unlock`, $12.99) with a 14-day free trial |
+| In-app purchase | Three tiers on StoreKit 2 (20 November 2026): yearly subscription (`com.longroad.app.yearly`, $39.99, 14-day free trial), monthly (`com.longroad.app.monthly`, $7.99), lifetime (`com.longroad.app.unlock`, $99.99; $59.99 early-bird) |
 | Platform | iPhone, iOS 26 or later; features that need iOS 27 switch on automatically |
 
 ## Design principles

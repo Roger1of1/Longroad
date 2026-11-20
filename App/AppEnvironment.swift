@@ -144,9 +144,10 @@ final class AppEnvironment {
     /// public build (Release), true in the Internal and Debug builds (`BuildVariant`). When false the WHOOP slots below hold
     /// placeholders (`WhoopUnavailable`), the night source is always Apple Watch (`NightSourceResolution`), and no screen offers WHOOP.
     @ObservationIgnored let whoopAvailable: Bool
-    /// The App Store purchase (the free trial and the one-time unlock) is part of this build: false in the Beta and Internal builds
-    /// (`BuildVariant`; decision of 27 October 2026). When false there is no purchase store (`EntitlementService.purchaseFree`), the
-    /// entitlement is `.unlocked` from the start and for good, and no screen offers a trial, a price, an unlock or a restore.
+    /// The App Store purchase (the yearly and monthly plans, the free trial, the lifetime purchase) is part of this build: false in
+    /// the Beta and Internal builds (`BuildVariant`; decision of 27 October 2026). When false there is no purchase store
+    /// (`EntitlementService.purchaseFree`), the entitlement is `.unlocked` from the start and for good, and no screen offers a trial,
+    /// a price, a plan or a restore.
     @ObservationIgnored let purchasesAvailable: Bool
     let store: VitalsStore
     let health: HealthKitSource
@@ -585,7 +586,8 @@ final class AppEnvironment {
     /// 然后结算与刷新；通知授权与后台刷新提交放到独立任务里，不挡首屏与首次结算。
     func appBecameActive() async {
         foreground.set(true)
-        // 阶段 5：回前台重读一次交易（在别处退款、别的设备上买了、家长批准），闸的准入与付费墙随之更新。本机缓存，很快。
+        // 阶段 5：回前台重读一次交易（在别处退款、别的设备上买了、家长批准）与订阅状态（auto-renew turned off or on in the system's
+        // settings, a billing problem），闸的准入与付费墙随之更新。本机缓存，很快。
         await entitlements.refresh()
         // A time zone changed while suspended: swap the calendar before this trigger's pipeline (`AppEnvironment+TimeZone.swift`).
         await adoptTimeZoneIfChanged()

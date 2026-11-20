@@ -1,13 +1,30 @@
 import Foundation
 
-/// 美区 App Store 的两件非消耗型商品（阶段 5 B 线计划第 1、5 节）。
+/// The three things Longroad sells on the App Store (pricing baseline, Roger, 20 November 2026; CLAUDE.md, "Pricing baseline";
+/// `docs/plans/2026-11-20-pricing-storekit-implementation.md`).
 ///
-/// - `unlock`：$12.99 一次性全功能解锁。
-/// - `trial`：$0 的「14-day Trial」（display name per guideline 3.1.1, "XX-day Trial."; Roger, 23 October 2026）——App Store 审核指南 3.1.1 允许非订阅 app 用一件 0 元的非消耗型商品提供限时免费试用；
-///   试用窗口从第一次已验证的购买起 14 天（`AppCoreConstants.Entitlement.trialLength`），到期不自动扣费。
+/// - `yearly`: an auto-renewable subscription, $39.99 a year, with Apple's introductory offer of two weeks free (the 14-day free
+///   trial; StoreKit says who is eligible). The main plan, selected by default on the paywall.
+/// - `monthly`: an auto-renewable subscription in the same group, $7.99 a month, no trial. The anchor: the yearly costs about five
+///   months of it.
+/// - `lifetime`: a non-consumable, $99.99, with $59.99 as an early-bird price for the first three months (a scheduled price change
+///   in App Store Connect). It keeps the product ID of the earlier one-time unlock (`com.longroad.app.unlock`, the same type),
+///   with a new name and price: nobody bought it before the change, and a non-consumable's ID cannot be reused for another type.
 ///
-/// 商品号与 App Store Connect、`App/StoreKit/Longroad.storekit` 三处必须逐字相同（`EntitlementPolicyTests` 钉住字面量）。
+/// Prices are never written in code: the app shows StoreKit's `displayPrice` (`EntitlementProductInfo`). The IDs must match App
+/// Store Connect and `App/StoreKit/Longroad.storekit` letter for letter (`EntitlementPolicyTests` pins the literals). The
+/// earlier $0 non-consumable "14-day Trial" (`com.longroad.app.trial14`) is retired: the trial is now the yearly plan's
+/// introductory offer.
 public enum EntitlementProduct: String, Sendable, CaseIterable, Codable {
-    case unlock = "com.longroad.app.unlock"
-    case trial = "com.longroad.app.trial14"
+    case yearly = "com.longroad.app.yearly"
+    case monthly = "com.longroad.app.monthly"
+    case lifetime = "com.longroad.app.unlock"
+
+    /// The two auto-renewable subscriptions (one subscription group, "Longroad").
+    public static let subscriptions: [EntitlementProduct] = [.yearly, .monthly]
+
+    /// An auto-renewable subscription (yearly or monthly); false for the lifetime purchase.
+    public var isSubscription: Bool {
+        self != .lifetime
+    }
 }

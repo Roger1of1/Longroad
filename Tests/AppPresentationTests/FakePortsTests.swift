@@ -14,7 +14,7 @@ struct FakePortsTests {
 
     @Test("每个端口协议有假对象，记录调用")
     func everyPortHasARecordingFake() async throws {
-        let entitlement = FakeEntitlementPort(entitlement: .trialAvailable)
+        let entitlement = FakeEntitlementPort(entitlement: .neverSubscribed)
         let entitlementPort: any EntitlementPort = entitlement
         try await entitlementPort.restorePurchases()
         #expect(entitlement.calls == ["restorePurchases"])
@@ -112,7 +112,7 @@ struct FakePortsTests {
     func unscriptedCallsThrow() async {
         let entitlement = FakeEntitlementPort()
         await #expect(throws: FakePortError.unscripted) { _ = try await entitlement.entitlementProducts() }
-        await #expect(throws: FakePortError.unscripted) { _ = try await entitlement.purchase(.unlock) }
-        #expect(entitlement.calls == ["entitlementProducts", "purchase(\(EntitlementProduct.unlock.rawValue))"])
+        await #expect(throws: FakePortError.unscripted) { _ = try await entitlement.purchase(.lifetime) }
+        #expect(entitlement.calls == ["entitlementProducts", "purchase(\(EntitlementProduct.lifetime.rawValue))"])
     }
 }
