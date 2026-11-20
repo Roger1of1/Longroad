@@ -3,14 +3,16 @@ import SceneEngine
 
 /// The drawn-figure widget prototype's moving loops (18 November 2026, D-UI-21; Roger, after TestFlight 1826.2: "手机桌面上的
 /// widget完全不在动"): where a drawing has a baked loop, the Internal and Beta builds' "drawn figure (prototype)" widget plays it on
-/// the Home Screen with the timer-font technique (`examples/widget-animation-mvp/`, the exclusive lane scheme of its
-/// `FigureOverlayAnimation`: 60 timer glyphs, each a transparent picture of the figure, each open for exactly 1/30 s of every two
-/// seconds), at the still's place, and the still everywhere else. The loops are baked from drawn frames by
-/// `tools/widget-bake/bake.sh --drawn` into `Widget/DrawnFigure/` (`drawn-loops.json` and its fonts).
+/// the Home Screen with the timer-font technique (`examples/widget-animation-mvp/`) at the still's place, and the still
+/// everywhere else. Since 20 November 2026 (the outside review's W-1) a loop plays on relay lanes as the sequences do
+/// (`DrawnFigureSequenceLanes`): its drawn second twice over two seconds at 10 frames a second, 20 lanes and 60 timers, where the
+/// exclusive lanes of the October MVP (60 lanes each open exactly 1/30 s, every frame change two shutters meeting in one instant)
+/// had 180 and flickered on Roger's phone. The loops are baked from drawn frames by `tools/widget-bake/bake.sh --drawn` into
+/// `Widget/DrawnFigure/` (`drawn-loops.json` and its fonts).
 ///
 /// Since the night of 18 November 2026 (Roger, after TestFlight 1953.2: "widget还是没动 … 只要让widget动起来我看到效果") every one of
 /// the six drawings has a loop name, so each moves as soon as the table carries its loop; until then that drawing keeps its
-/// still and the widget's diagnostic line says so (`DrawnFigureDiagnostic`).
+/// still and the widget's diagnostic line says so.
 public enum DrawnFigureLoopName: String, Sendable, CaseIterable, Hashable {
     /// One second of the walk, for the walking drawing.
     case walk
@@ -25,7 +27,7 @@ public enum DrawnFigureLoopName: String, Sendable, CaseIterable, Hashable {
     /// Hands on the knees, catching breath, for the kneeling-over drawing (recovering).
     case knees
 
-    // The fonts' names come only from the table (`Loop.fonts`): WidgetCore is built into every configuration, and the loop
+    // The fonts' names come only from the table (`Clip.fonts`): WidgetCore is built into every configuration, and the loop
     // fonts' prefix is a Release harness needle (tools/check-release-harness.sh), so no font name is spelled out here. The
     // tests check the bake's naming (DrawnFigureLoopsTests).
 }
@@ -35,7 +37,7 @@ public enum DrawnFigureLoopName: String, Sendable, CaseIterable, Hashable {
 /// (`DrawnFigureSequenceLanes`), so the figure changes what it does, not only how it steps. Baked by tools/widget-bake/drawn_bake.py
 /// (`bake --sequences`) into the loops' table (`DrawnFigureLoops.sequences`) from the drawn sequences
 /// (tools/widget-bake/drawn-sequences/); the bake can also cut one together from the drawn loops, and the table then says so
-/// (`Sequence.assembledFromLoops`).
+/// (`Clip.assembledFromLoops`).
 public enum DrawnFigureSequenceName: String, Sendable, CaseIterable, Hashable {
     /// Sequence A, ten seconds: walk, stop, stretch. For the fine stand and walk, and the motion test.
     case walkStopStretch
@@ -56,7 +58,7 @@ extension DrawnFigureDrawing {
     }
 
     /// The loop this drawing plays where it may move: each drawing its own (walking the walk, standing the stand, the yawns,
-    /// the seat and the knees theirs). Whether it can play is the table's (`DrawnFigureLoops.availability(_:isRegistered:)`).
+    /// the seat and the knees theirs). Whether it can play is the table's (`DrawnFigureLoops.availability(_:sampled:isRegistered:)`).
     public var loop: DrawnFigureLoopName {
         switch self {
         case .walking: .walk
@@ -69,80 +71,23 @@ extension DrawnFigureDrawing {
     }
 }
 
-/// The loops' table, `drawn-loops.json` in the widget's bundle (written by tools/widget-bake/drawn_bake.py): for each loop its 30
-/// fonts (one transparent square tile each, `edgePx` on a side, baked at `scale` pixels a point), its pixels per figure unit and
-/// the tile's pixel at figure space's origin (placed as the drawn stills are: `SceneDrawnFigure`), and the shutter font every lane
-/// masks with. Unknown fields are ignored, so the bake can add to it.
+/// The loops' table, `drawn-loops.json` in the widget's bundle (written by tools/widget-bake/drawn_bake.py): its loops and its
+/// sequences, each a relay clip (`Clip`). Unknown fields are ignored, so the bake can add to it; an entry that cannot be read is
+/// left out and named (`unreadable`), so one bad entry does not stop the others (the review's W-18).
 public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
     public static let format = "longroad-drawn-loops"
-    public static let version = 1
+    /// 2 since 20 November 2026: the loops are relay clips like the sequences, and the table has no `fps`, `lanes` or blink
+    /// shutter of its own (drawn_bake.py's VERSION). A table of version 1 (the exclusive lanes) is refused (`isReadable`).
+    public static let version = 2
+    /// The oldest version this reader plays.
+    public static let oldestReadable = 2
 
-    public struct Loop: Sendable, Equatable, Decodable {
-        public let pxPerUnit: Double
-        /// `[x, y]`, from the tile's top-left corner.
-        public let originPx: [Double]
-        public let edgePx: Int
-        /// Tile pixels per point of the 170 pt reference (3 since 18 November 2026; the bake has always written it): the tile is
-        /// sharpest drawn `edgePx / scale` points on a side (`naturalEdge`, `DrawnFigureTile`).
-        public let scale: Int
-        public let frames: Int
-        /// The PostScript names, frame 0 first.
-        public let fonts: [String]
-        /// The font files in the bundle (the Internal and Beta widget's `UIAppFonts`).
-        public let files: [String]
-        /// Set when the frames are a stand-in, not drawn ones (the release harness refuses such a loop in Internal and Beta).
-        public let standIn: String?
-
-        public init(
-            pxPerUnit: Double, originPx: [Double], edgePx: Int, scale: Int = DrawnFigureTile.bakedScale, frames: Int, fonts: [String],
-            files: [String], standIn: String? = nil
-        ) {
-            self.pxPerUnit = pxPerUnit
-            self.originPx = originPx
-            self.edgePx = edgePx
-            self.scale = scale
-            self.frames = frames
-            self.fonts = fonts
-            self.files = files
-            self.standIn = standIn
-        }
-
-        /// The origin pixel, when the table gives two finite numbers.
-        public var origin: (x: Double, y: Double)? {
-            guard originPx.count == 2, originPx[0].isFinite, originPx[1].isFinite else { return nil }
-            return (originPx[0], originPx[1])
-        }
-
-        /// Whether the loop can be played: one second of 30 frames, a font for each, a positive finite scale, a tile baked at a
-        /// positive scale and an origin.
-        public var isUsable: Bool {
-            let complete: Bool = frames == DrawnFigureLanes.framesPerSecond && fonts.count == frames && files.count == frames
-            let tile: Bool = edgePx > 0 && scale > 0
-            return complete && !fonts.contains("") && pxPerUnit.isFinite && pxPerUnit > 0 && tile && origin != nil
-        }
-
-        /// The tile's side (points) at which one tile pixel lies on one device pixel of a `scale`x screen: the most it is ever
-        /// drawn at (`DrawnFigureTile`).
-        public var naturalEdge: Double {
-            DrawnFigureTile.naturalEdge(edgePx: edgePx, scale: scale)
-        }
-
-        /// The side to draw the tile at where `available` points are free: never more than `naturalEdge`.
-        public func edge(fitting available: Double) -> Double {
-            DrawnFigureTile.edge(edgePx: edgePx, scale: scale, fitting: available)
-        }
-
-        /// The font lane `lane` of the 60 draws: frame `lane` mod 30.
-        public func fontName(forLane lane: Int) -> String {
-            fonts[((lane % fonts.count) + fonts.count) % fonts.count]
-        }
-    }
-
-    /// A multi-second sequence (19 November 2026; `DrawnFigureSequenceName`): `seconds` (L) at `fps` (F), played by `lanes` (F L)
+    /// A loop or a sequence (19 November 2026; the loops since 20 November): `seconds` (L) at `fps` (F), played by `lanes` (F L)
     /// relay lanes, one font each (lane i's holds frames i - 1 and i, `DrawnFigureSequenceLanes`), shuttered by `pulseFont` (the
-    /// em square once every L seconds), on a `widthPx` x `heightPx` tile (not a square: the figure is tall) baked at `scale`
-    /// pixels a point, its pictures baked for two copies laid on each other (two lanes draw every moment).
-    public struct Sequence: Sendable, Equatable, Decodable {
+    /// em square once every L seconds), on a `widthPx` x `heightPx` tile (not a square: the figure is tall; never wider than high,
+    /// so the em square covers it) baked at `scale` pixels a point, its pictures baked for two copies laid on each other (two
+    /// lanes draw every moment). A loop is its drawn second twice: L = 2 (`DrawnFigureSequenceLanes.loopSeconds`).
+    public struct Clip: Sendable, Equatable, Decodable {
         public let fps: Int
         public let seconds: Int
         public let lanes: Int
@@ -157,7 +102,7 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         public let fonts: [String]
         public let files: [String]
         /// The pulse shutter's PostScript name and file (the em square for seconds values 0 mod L, nothing otherwise); nil in a
-        /// table baked before the relay lanes (19 November 2026), whose sequences are then refused (`isUsable`).
+        /// table baked before the relay lanes (19 November 2026), whose clips are then refused (`isUsable`).
         public let pulseFont: String?
         public let pulseFile: String?
         /// Set when the frames are a synthetic stand-in (the release harness refuses it in Internal and Beta).
@@ -206,8 +151,24 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
             return plan && complete && shutter && !fonts.contains("") && placed
         }
 
-        /// The font every lane's two shutters draw (`pulseFont`; empty only where the sequence is not usable).
+        /// The font every lane's two shutters draw (`pulseFont`; empty only where the clip is not usable).
         public var shutterFont: String { pulseFont ?? "" }
+
+        /// Every PostScript name the clip plays with, its pulse shutter's last.
+        public var fontNames: [String] { fonts + [shutterFont] }
+
+        /// The names the widget asks CoreText about before it plays the clip (the review's W-5: every name of every clip, 343
+        /// fonts, was created once per widget process to see whether it is registered): the first, the middle and the last lane's
+        /// font and the shutter. The release harness checks that every font the table names is bundled and registered
+        /// (tools/check-release-harness.sh), so a sample tells a bundle that registers the fonts from one that does not.
+        public var sampledFontNames: [String] {
+            guard !fonts.isEmpty else { return [shutterFont] }
+            var names: [String] = []
+            for name in [fonts[0], fonts[fonts.count / 2], fonts[fonts.count - 1], shutterFont] where !names.contains(name) {
+                names.append(name)
+            }
+            return names
+        }
 
         /// The tile's natural size (points): one tile pixel on one device pixel of a `scale`x screen, the most it is drawn at.
         public var naturalSize: (width: Double, height: Double) {
@@ -227,48 +188,49 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
 
     public let format: String
     public let version: Int
-    public let fps: Int
-    public let lanes: Int
-    /// The shutter's PostScript name (an em square on even seconds, nothing on odd ones).
-    public let blinkFont: String
-    public let blinkFile: String
-    public let loops: [String: Loop]
+    /// The loops, keyed by `DrawnFigureLoopName`.
+    public let loops: [String: Clip]
     /// The sequences (19 November 2026), keyed by `DrawnFigureSequenceName`; nil in a table baked before them.
-    public let sequences: [String: Sequence]?
+    public let sequences: [String: Clip]?
+    /// The entries the file has that could not be read as a clip (`loops.<name>`, `sequences.<name>`), sorted: left out, the
+    /// others play (the widget logs them).
+    public let unreadable: [String]
 
     public init(
-        format: String = DrawnFigureLoops.format, version: Int = DrawnFigureLoops.version, fps: Int = DrawnFigureLanes.framesPerSecond,
-        lanes: Int = DrawnFigureLanes.count, blinkFont: String, blinkFile: String, loops: [String: Loop],
-        sequences: [String: Sequence]? = nil
+        format: String = DrawnFigureLoops.format, version: Int = DrawnFigureLoops.version, loops: [String: Clip],
+        sequences: [String: Clip]? = nil, unreadable: [String] = []
     ) {
         self.format = format
         self.version = version
-        self.fps = fps
-        self.lanes = lanes
-        self.blinkFont = blinkFont
-        self.blinkFile = blinkFile
         self.loops = loops
         self.sequences = sequences
+        self.unreadable = unreadable
     }
 
-    /// The sequence named `name`, when the table is readable and the sequence usable; nil otherwise.
-    public func sequence(_ name: DrawnFigureSequenceName) -> Sequence? {
-        guard isReadable, let sequence = sequences?[name.rawValue], sequence.isUsable else { return nil }
-        return sequence
+    private enum CodingKeys: String, CodingKey {
+        case format, version, loops, sequences
     }
 
-    /// Every PostScript name the sequence `name` plays with, its pulse shutter's last.
-    public func fontNames(_ name: DrawnFigureSequenceName) -> [String] {
-        guard let sequence = sequence(name) else { return [] }
-        return sequence.fonts + [sequence.shutterFont]
+    /// One entry of `loops` or `sequences`, nil where it cannot be read as a clip.
+    private struct Entry: Decodable {
+        let clip: Clip?
+
+        init(from decoder: any Decoder) throws {
+            clip = try? Clip(from: decoder)
+        }
     }
 
-    /// Whether the sequence `name` can play from this table (`availability(_:isRegistered:)` for a loop).
-    public func availability(_ name: DrawnFigureSequenceName, isRegistered: (String) -> Bool) -> DrawnFigureMotion.Availability {
-        guard isReadable else { return .noTable }
-        guard sequence(name) != nil else { return .notInTable }
-        let missing: Int = fontNames(name).filter { !isRegistered($0) }.count
-        return missing == 0 ? .ready : .fontsMissing(missing)
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let loopEntries: [String: Entry] = try container.decodeIfPresent([String: Entry].self, forKey: .loops) ?? [:]
+        let sequenceEntries: [String: Entry]? = try container.decodeIfPresent([String: Entry].self, forKey: .sequences)
+        let badLoops: [String] = loopEntries.filter { $0.value.clip == nil }.map { "loops." + $0.key }
+        let badSequences: [String] = (sequenceEntries ?? [:]).filter { $0.value.clip == nil }.map { "sequences." + $0.key }
+        self.format = try container.decode(String.self, forKey: .format)
+        self.version = try container.decode(Int.self, forKey: .version)
+        self.loops = loopEntries.compactMapValues(\.clip)
+        self.sequences = sequenceEntries?.compactMapValues(\.clip)
+        self.unreadable = (badLoops + badSequences).sorted()
     }
 
     /// The table in `data` (the JSON file's bytes).
@@ -276,67 +238,81 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         try JSONDecoder().decode(DrawnFigureLoops.self, from: data)
     }
 
-    /// A table this reader plays: the format, a version it knows, 30 fps over 60 lanes, a shutter.
+    /// A table this reader plays: the format and a version it knows (relay clips, `oldestReadable` on).
     public var isReadable: Bool {
-        format == Self.format && version <= Self.version && fps == DrawnFigureLanes.framesPerSecond && lanes == DrawnFigureLanes.count
-            && !blinkFont.isEmpty
+        format == Self.format && version >= Self.oldestReadable && version <= Self.version
     }
 
     /// The loop named `name`, when the table is readable and the loop usable; nil otherwise (the still is drawn).
-    public func loop(_ name: DrawnFigureLoopName) -> Loop? {
+    public func loop(_ name: DrawnFigureLoopName) -> Clip? {
         guard isReadable, let loop = loops[name.rawValue], loop.isUsable else { return nil }
         return loop
     }
 
+    /// The sequence named `name`, when the table is readable and the sequence usable; nil otherwise.
+    public func sequence(_ name: DrawnFigureSequenceName) -> Clip? {
+        guard isReadable, let sequence = sequences?[name.rawValue], sequence.isUsable else { return nil }
+        return sequence
+    }
+
     /// Every PostScript name the loop `name` plays with, the shutter's last: what must be registered before it can play.
     public func fontNames(_ name: DrawnFigureLoopName) -> [String] {
-        guard let loop = loop(name) else { return [] }
-        return loop.fonts + [blinkFont]
+        loop(name)?.fontNames ?? []
+    }
+
+    /// Every PostScript name the sequence `name` plays with, its pulse shutter's last.
+    public func fontNames(_ name: DrawnFigureSequenceName) -> [String] {
+        sequence(name)?.fontNames ?? []
     }
 
     /// Whether the loop `name` can play from this table, `isRegistered` saying whether a PostScript name is a registered font
-    /// (the widget asks CoreText): `.ready`, or why not.
-    public func availability(_ name: DrawnFigureLoopName, isRegistered: (String) -> Bool) -> DrawnFigureMotion.Availability {
+    /// (the widget asks CoreText): `.ready`, or why not. `sampled`: only `Clip.sampledFontNames` are asked about (the widget's
+    /// way), else every one.
+    public func availability(
+        _ name: DrawnFigureLoopName, sampled: Bool = false, isRegistered: (String) -> Bool
+    ) -> DrawnFigureMotion.Availability {
         guard isReadable else { return .noTable }
-        guard loop(name) != nil else { return .notInTable }
-        let missing: Int = fontNames(name).filter { !isRegistered($0) }.count
+        return Self.availability(of: loop(name), sampled: sampled, isRegistered: isRegistered)
+    }
+
+    /// Whether the sequence `name` can play from this table (as `availability(_:sampled:isRegistered:)` for a loop).
+    public func availability(
+        _ name: DrawnFigureSequenceName, sampled: Bool = false, isRegistered: (String) -> Bool
+    ) -> DrawnFigureMotion.Availability {
+        guard isReadable else { return .noTable }
+        return Self.availability(of: sequence(name), sampled: sampled, isRegistered: isRegistered)
+    }
+
+    private static func availability(
+        of clip: Clip?, sampled: Bool, isRegistered: (String) -> Bool
+    ) -> DrawnFigureMotion.Availability {
+        guard let clip else { return .notInTable }
+        let names: [String] = sampled ? clip.sampledFontNames : clip.fontNames
+        let missing: Int = names.filter { !isRegistered($0) }.count
         return missing == 0 ? .ready : .fontsMissing(missing)
     }
 }
 
-/// A loop's square tile on screen (18 November 2026; Roger, after TestFlight 1962.2: the motion test moved on his iPhone 17 Pro, a
-/// 3x screen, "但是清晰度感觉差（模糊）"). The bake lays `scale` tile pixels on a point of the 170 pt reference (3 since that night;
-/// tools/widget-bake/drawn_bake.py), so a tile drawn `edgePx / scale` points on a side puts one tile pixel on one device pixel of a
+/// A clip's tile on screen (18 November 2026; Roger, after TestFlight 1962.2: the motion test moved on his iPhone 17 Pro, a 3x
+/// screen, "但是清晰度感觉差（模糊）"). The bake lays `scale` tile pixels on a point of the 170 pt reference (3 since that night;
+/// tools/widget-bake/drawn_bake.py), so a tile drawn `widthPx / scale` points wide puts one tile pixel on one device pixel of a
 /// 3x screen. Drawn larger, the renderer stretches its pixels and the figure goes soft: the motion test drew the 2x walk tile (134
 /// px) about 119 pt on a side, 2.7 device pixels a tile pixel, and the prototype at the still's scale 1.5. So a tile is never drawn
-/// larger than its natural side, only smaller where there is less room (`edge(edgePx:scale:fitting:)`), and the motion test puts
-/// its corner on the pixel grid (`snapped(_:displayScale:)`). Pure arithmetic, tested anywhere.
+/// larger than its natural size, only smaller where there is less room (`Clip.size(fittingWidth:height:)`), and the motion test
+/// puts its corner on the pixel grid (`snapped(_:displayScale:)`). Pure arithmetic, tested anywhere.
 public enum DrawnFigureTile {
-    /// The scale the loops are baked at: tile pixels per point, a 3x screen's (drawn_bake.py's `SCALE`).
+    /// The scale the clips are baked at: tile pixels per point, a 3x screen's (drawn_bake.py's `SCALE`).
     public static let bakedScale = 3
 
-    /// The natural side (points): `edgePx` tile pixels at `scale` a point. Zero for an empty tile or a scale that is not positive.
-    public static func naturalEdge(edgePx: Int, scale: Int) -> Double {
-        guard edgePx > 0, scale > 0 else { return 0 }
-        return Double(edgePx) / Double(scale)
-    }
-
-    /// The side to draw the tile at where `available` points are free: the natural side, or less where less is free; never more,
-    /// so the tile is never stretched. Zero when nothing is free.
-    public static func edge(edgePx: Int, scale: Int, fitting available: Double) -> Double {
-        guard !available.isNaN, available > 0 else { return 0 }
-        return min(naturalEdge(edgePx: edgePx, scale: scale), available)
-    }
-
-    /// Device pixels each tile pixel covers when the tile is drawn `edge` points on a side on a screen of `displayScale` pixels a
-    /// point: 1 is pixel for pixel, less is scaled down (still sharp), more is stretched (soft). Zero for an empty tile.
-    public static func devicePixelsPerTilePixel(edge: Double, edgePx: Int, displayScale: Double) -> Double {
-        guard edgePx > 0 else { return 0 }
-        return edge * displayScale / Double(edgePx)
+    /// Device pixels each tile pixel covers when a tile `pixels` wide is drawn `points` wide on a screen of `displayScale`
+    /// pixels a point: 1 is pixel for pixel, less is scaled down (still sharp), more is stretched (soft). Zero for an empty tile.
+    public static func devicePixelsPerTilePixel(points: Double, pixels: Int, displayScale: Double) -> Double {
+        guard pixels > 0 else { return 0 }
+        return points * displayScale / Double(pixels)
     }
 
     /// `points` on the screen's pixel grid: the nearest whole device pixel at `displayScale` pixels a point (unchanged for a scale
-    /// that is not positive), so a tile drawn at its natural side lays its pixels on the screen's rather than between them.
+    /// that is not positive), so a tile drawn at its natural size lays its pixels on the screen's rather than between them.
     public static func snapped(_ points: Double, displayScale: Double) -> Double {
         guard displayScale.isFinite, displayScale > 0, points.isFinite else { return points }
         return (points * displayScale).rounded() / displayScale
@@ -344,16 +320,17 @@ public enum DrawnFigureTile {
 }
 
 /// Whether the drawn figure moves or stays a still. Since the night of 18 November 2026 (Roger, after TestFlight 1953.2: the widget
-/// still did not move on his phone) the loop plays in every Home Screen style, full colour and the accented tinted and clear
-/// styles alike (there SceneRendering inks it in one colour, as it inks the still), in StandBy, and over a sketched figure
-/// (desaturated and faded, as the still is). The still stays only for Reduce Motion, for Always-On (the system dims the screen
-/// and stops animating: a frozen lane could show no figure at all), for a family the prototype does not offer, and for a loop
-/// the bundle cannot play (`Availability`).
+/// still did not move on his phone) the clip plays in every Home Screen style, full colour and the accented tinted and clear
+/// styles alike (there the widget inks it in one colour, as SceneRendering inks the still), in StandBy, under Low Power Mode,
+/// over a sketched figure and over a placeholder (Roger, 20 November 2026, on the outside review's W-3: "w3不要停，别管低电量":
+/// keep it moving). The still stays only for the kill switch (`switchedOff`, the review's W-4), Reduce Motion, Always-On (the
+/// system dims the screen and stops animating: a frozen lane could show no figure at all), a family the prototype does not
+/// offer, and a clip the bundle cannot play (`Availability`).
 public enum DrawnFigureMotion {
 
     /// What the widget's environment says, read by its view (`widgetFamily`, `widgetRenderingMode`, `isLuminanceReduced`,
-    /// `accessibilityReduceMotion`, `showsWidgetContainerBackground`, and Low Power Mode from `ProcessInfo`). Free of SwiftUI so
-    /// it can be tested anywhere.
+    /// `accessibilityReduceMotion`, `showsWidgetContainerBackground`, Low Power Mode from `ProcessInfo`, and the kill switch from
+    /// the App Group). Free of SwiftUI so it can be tested anywhere.
     public struct Environment: Sendable, Equatable {
         public enum Family: Sendable, Equatable { case systemSmall, systemMedium, other }
 
@@ -366,15 +343,19 @@ public enum DrawnFigureMotion {
         /// `isLuminanceReduced`: Always-On, where the system performs no animation.
         public var luminanceReduced: Bool
         public var reduceMotion: Bool
-        /// `showsWidgetContainerBackground`: false in StandBy, which removes the background and scales the widget up.
+        /// `showsWidgetContainerBackground`: false in StandBy, which removes the background and scales the widget up. Not a reason
+        /// for the still (Roger, 20 November 2026), said on the diagnostic line.
         public var showsContainerBackground: Bool
-        /// Low Power Mode (`ProcessInfo.isLowPowerModeEnabled` when the entry was drawn): not a reason for the still, said on the
-        /// diagnostic line because the system may slow its timers.
+        /// Low Power Mode (`ProcessInfo.isLowPowerModeEnabled` when the entry was drawn): not a reason for the still (Roger, 20
+        /// November 2026), said on the diagnostic line because the system may slow its timers.
         public var lowPower: Bool
+        /// The kill switch (the review's W-4): the beta builds' Settings row that turns the moving figure off, read from the App
+        /// Group before anything else, so a figure that misbehaves on a tester's phone can be stopped without a new build.
+        public var switchedOff: Bool
 
         public init(
             family: Family = .systemSmall, rendering: Rendering = .fullColor, luminanceReduced: Bool = false,
-            reduceMotion: Bool = false, showsContainerBackground: Bool = true, lowPower: Bool = false
+            reduceMotion: Bool = false, showsContainerBackground: Bool = true, lowPower: Bool = false, switchedOff: Bool = false
         ) {
             self.family = family
             self.rendering = rendering
@@ -382,14 +363,17 @@ public enum DrawnFigureMotion {
             self.reduceMotion = reduceMotion
             self.showsContainerBackground = showsContainerBackground
             self.lowPower = lowPower
+            self.switchedOff = switchedOff
         }
 
-        /// A small full-colour Home Screen widget, nothing reduced: where a loop plays.
+        /// A small full-colour Home Screen widget, nothing reduced: where a clip plays.
         public static let homeScreen = Environment()
     }
 
     /// Why the still is drawn.
     public enum Still: Sendable, Equatable {
+        /// The kill switch is on (the beta builds' Settings).
+        case switchedOff
         case reduceMotion
         case luminanceReduced
         case family
@@ -397,7 +381,8 @@ public enum DrawnFigureMotion {
         case noLoop(DrawnFigureLoopName)
         /// The loops' table is missing or cannot be read.
         case noTable
-        /// This many of the loop's fonts (its frames and the shutter) are not registered (the widget's `UIAppFonts`).
+        /// This many of the loop's fonts (of those asked about: `Clip.sampledFontNames`) are not registered (the widget's
+        /// `UIAppFonts`).
         case fontsMissing(DrawnFigureLoopName, count: Int)
     }
 
@@ -408,7 +393,7 @@ public enum DrawnFigureMotion {
         case still(Still)
     }
 
-    /// Whether the bundle can play a loop: its table, the loop in it and every font registered.
+    /// Whether the bundle can play a clip: its table, the clip in it and its fonts registered.
     public enum Availability: Sendable, Equatable {
         case ready
         case noTable
@@ -419,6 +404,7 @@ public enum DrawnFigureMotion {
     /// The loop `drawing` plays in `environment`, or why the environment keeps the still. The environment is asked first, so a
     /// widget that may not move says why whatever its drawing; then `resolve(_:availability:)` asks the bundle.
     public static func decide(drawing: DrawnFigureDrawing, environment: Environment) -> Decision {
+        if environment.switchedOff { return .still(.switchedOff) }
         if environment.reduceMotion { return .still(.reduceMotion) }
         if environment.luminanceReduced { return .still(.luminanceReduced) }
         if environment.family == .other { return .still(.family) }
@@ -453,87 +439,59 @@ public enum DrawnFigureMotion {
         return resolve(decision, availability: loop)
     }
 
-    /// The motion test widget's decision (`Widget/DrawnFigure/MotionTestWidget.swift`): the walk whatever the environment, unless
-    /// the bundle cannot play it.
-    public static func motionTest(availability: Availability) -> Decision {
-        resolve(.play(.walk), availability: availability)
-    }
-
-    /// The motion test's decision since 19 November 2026: sequence A whatever the environment, else the walk loop (as
-    /// `motionTest(availability:)`), unless the bundle can play neither.
-    public static func motionTest(sequence: Availability, loop: Availability) -> Decision {
-        sequence == .ready ? .playSequence(.walkStopStretch) : motionTest(availability: loop)
+    /// The motion test widget's decision (`Widget/DrawnFigure/MotionTestWidget.swift`): sequence A, else the walk loop, unless
+    /// the bundle can play neither, in every rendering mode, StandBy and Always-On on purpose (it is a test, and its line says
+    /// so); but the kill switch and Reduce Motion keep it still (the review's W-12: the Beta build carries it too, and a tester
+    /// who asked for less motion gets less).
+    public static func motionTest(environment: Environment, sequence: Availability, loop: Availability) -> Decision {
+        if environment.switchedOff { return .still(.switchedOff) }
+        if environment.reduceMotion { return .still(.reduceMotion) }
+        return sequence == .ready ? .playSequence(.walkStopStretch) : resolve(.play(.walk), availability: loop)
     }
 }
 
-/// The exclusive lane scheme's dates (the MVP's `FigureOverlayAnimation`, `RunnerTiming`; tools/widget-bake/lanes.py simulates
-/// the same arithmetic on the baked fonts): 60 lanes over two seconds, lane `i` showing frame `i` mod 30 through two shutters, so
-/// exactly one lane is open at any moment and the loop plays at 30 frames a second with no timer of the widget's own. A timer
-/// glyph shows the seconds counted up from its date; the shutter font draws its square on even seconds.
-public enum DrawnFigureLanes {
-    public static let framesPerSecond = 30
-    public static let count = 60
-
-    /// The reference every lane counts from: the start of `date`'s hour less 60 s, so every timer's date is past (none counts
-    /// down), every entry's lanes are in step, and every entry and reload within the same hour draws the very same timers. Until
-    /// 19 November 2026 it was the entry's minute less 60 s: each new entry (the prototype's timeline, every reload) then gave all
-    /// its timers new dates, which WidgetKit's change from one entry to the next may animate (Roger, TestFlight 1970.2: "有时候打开
-    /// widget会闪烁"; the timers also refuse content transitions now, `DrawnFigureLoopView`). A whole minute either way, so a loop's
-    /// or a sequence's phase (L divides 60) is the same. A timer shows MM:SS in its first hour and H:MM:SS after; its last glyph
-    /// is its seconds pair either way (tools/widget-bake/lanes.py, `check_timer_tail`, to 50 hours).
-    public static func reference(for date: Date) -> Date {
-        let hour: Double = (date.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600
-        return Date(timeIntervalSince1970: hour - 60)
-    }
-
-    /// Lane `lane`'s three dates: its picture's timer (R + 1 + i/30) and its two shutters, at R + i/30 and R + (i + 1)/30 - 1, so
-    /// it is open exactly [i/30, (i + 1)/30) of every two seconds after R.
-    public static func dates(lane: Int, reference: Date) -> (picture: Date, opens: Date, closes: Date) {
-        let step: Double = 1 / Double(framesPerSecond)
-        let i = Double(lane)
-        return (
-            reference.addingTimeInterval(1 + i * step), reference.addingTimeInterval(i * step),
-            reference.addingTimeInterval((i + 1) * step - 1)
-        )
-    }
-
-    /// Whether a shutter counting from `date` shows its square at `now`: the whole seconds since `date` are even.
-    public static func shutterOpen(at now: Date, countingFrom date: Date) -> Bool {
-        let seconds: Double = now.timeIntervalSince(date).rounded(.down)
-        return seconds.truncatingRemainder(dividingBy: 2) == 0
-    }
-
-    /// Whether lane `lane` shows at `now`: both its shutters open.
-    public static func isOpen(lane: Int, at now: Date, reference: Date) -> Bool {
-        let window = dates(lane: lane, reference: reference)
-        return shutterOpen(at: now, countingFrom: window.opens) && shutterOpen(at: now, countingFrom: window.closes)
-    }
-}
-
-/// A sequence's relay lanes (19 November 2026; tools/widget-bake/lanes.py, "relay sequence", plays the same arithmetic on the baked
-/// fonts at 1 ms steps, on time and with every timer late). L seconds at F frames a second, F L lanes, one per frame. Lane `i`
-/// is open [(i - 1)/F, (i + 1)/F) of every L seconds, two frames long, by two pulse shutters (the em square for seconds values
-/// 0 mod L) counting from R + (i - 1)/F and R + (i + 1)/F - 1; its picture timer counts from R + i/F, so its value turns from
-/// L - 1 to 0 (mod L) at i/F, inside the window, and its font draws frame i - 1 before that, frame i after it, and nothing for
-/// any other value. So at every moment exactly two lanes are open and both draw the frame due (lane i from i/F, lane i + 1 until
-/// (i + 1)/F), the pictures baked so two copies give the drawn frame; and each frame change is one timer's change of glyph.
+/// The relay lanes every clip plays on (19 November 2026 for the sequences, 20 November for the loops; tools/widget-bake/lanes.py,
+/// "relay sequence", plays the same arithmetic on the baked fonts at 1 ms steps, on time, with every timer late, and a little
+/// early). L seconds at F frames a second, F L lanes, one per frame. Lane `i` is open [(i - 1)/F, (i + 1)/F) of every L seconds,
+/// two frames long, by two pulse shutters (the em square for seconds values 0 mod L) counting from R + (i - 1)/F and
+/// R + (i + 1)/F - 1; its picture timer counts from R + i/F, so its value turns from L - 1 to 0 (mod L) at i/F, inside the window,
+/// and its font draws frame i - 1 before that, frame i after it, and nothing for any other value. So at every moment exactly two
+/// lanes are open and both draw the frame due (lane i from i/F, lane i + 1 until (i + 1)/F), the pictures baked so two copies give
+/// the drawn frame; and each frame change is one timer's change of glyph.
 ///
 /// Why (Roger, TestFlight 1975.2 on his iPhone 17 Pro: the motion test "闪的很严重", the prototype's yawn too): until then a lane
-/// was open exactly one frame of every two seconds and its font held the frames two seconds apart, chosen by its picture
-/// timer's seconds value. Every frame change was one lane's shutter closing as the next one's opened, two timers that had to
-/// change in the same instant (a blank or a double whenever one was late), and a picture timer that changed late showed a pose
-/// from two seconds away. Now any timer may be up to one frame late (`lagTolerance`, 100 ms at 10 fps), each on its own: no
-/// moment is without a lane and no frame shows but the one due or the one before it.
+/// was open exactly one frame of every two seconds (the October MVP's exclusive lanes, which the loops kept until 20 November
+/// 2026). Every frame change was one lane's shutter closing as the next one's opened, two timers that had to change in the same
+/// instant (a blank or a double whenever one was late), and a picture timer that changed late showed a pose from two seconds
+/// away. Now any timer may be up to one frame late (`lagTolerance`, 100 ms at 10 fps), each on its own: no moment is without a
+/// lane and no frame shows but the one due or the one before it.
 public enum DrawnFigureSequenceLanes {
-    /// The sequences' frame rate (drawn_bake.py's `SEQUENCE_FPS`): one frame of lag tolerated is 100 ms.
+    /// The clips' frame rate (drawn_bake.py's `SEQUENCE_FPS`): one frame of lag tolerated is 100 ms.
     public static let framesPerSecond = 10
-    /// The most lanes a sequence may have (lanes.py's `SEQUENCE_MAX_LANES`): three timers each.
-    public static let maxLanes = 120
+    /// A loop's period (drawn_bake.py's `LOOP_SECONDS`): its drawn second twice, the shortest a pulse shutter can mask.
+    public static let loopSeconds = 2
+    /// The most lanes a clip may have (lanes.py's `SEQUENCE_MAX_LANES`): sequence A's 100, three timers each, the most a phone
+    /// has drawn (TestFlight 1980.2). 120 until 20 November 2026 (the review's W-7): nothing longer is baked or played before a
+    /// phone has shown that WidgetKit draws it.
+    public static let maxLanes = 100
 
     /// Whether `seconds` at `fps` can be played: L at least 2 and dividing 60 (the seconds field wraps at 60), F at least 3 (a
     /// window, two frames, inside a second), F L lanes, at most `maxLanes`.
     public static func isPlayable(fps: Int, seconds: Int) -> Bool {
         fps >= 3 && seconds >= 2 && 60 % seconds == 0 && fps * seconds <= maxLanes
+    }
+
+    /// The reference every lane counts from: the start of `date`'s day (UTC) less 60 s, so every timer's date is past (none
+    /// counts down), every entry's lanes are in step, and every entry and reload within the same day draws the very same timers.
+    /// Until 19 November 2026 it was the entry's minute less 60 s, then the hour's: each entry whose reference moved gave all its
+    /// timers new dates, which WidgetKit's change from one entry to the next may animate (Roger, TestFlight 1970.2: "有时候打开
+    /// widget会闪烁"; the timers also refuse content transitions, `DrawnFigureLoopView.swift`), once an hour (the review's W-20);
+    /// now once a day. A whole minute either way, so a clip's phase (L divides 60) is the same. A timer shows MM:SS in its first
+    /// hour and H:MM:SS after; its last glyph is its seconds pair either way (tools/widget-bake/lanes.py, `check_timer_tail`, every
+    /// value to 3 hours, sampled to 50 and sparsely to 1,000, for an entry the widget keeps on screen for weeks).
+    public static func reference(for date: Date) -> Date {
+        let day: Double = (date.timeIntervalSince1970 / 86_400).rounded(.down) * 86_400
+        return Date(timeIntervalSince1970: day - 60)
     }
 
     /// How late (seconds) every timer may change, each on its own, before a moment can lack a lane or show a frame other than the

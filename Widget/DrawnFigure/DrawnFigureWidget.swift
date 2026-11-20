@@ -11,9 +11,9 @@ import WidgetKit
 
 /// The drawn-figure widget, a prototype (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; WidgetCore's
 /// `DrawnFigureDrawing`). Compiled and registered only in the Internal and Beta builds (`LONGROAD_FREE`, `LongroadWidgetBundle`):
-/// project.yml leaves its drawings, its loops' fonts and their table out of the Release and Debug bundles and gives Internal and
+/// project.yml leaves its drawings, its clips' fonts and their table out of the Release and Debug bundles and gives Internal and
 /// Beta the widget Info.plist that registers the fonts (`Info-Prototype.plist`), and tools/check-release-harness.sh looks for its
-/// kind and fonts in Release and for its tables, drawings and registered fonts in Internal's and Beta's widget.
+/// kind, its words and its fonts in Release and for its tables, drawings and registered fonts in Internal's and Beta's widget.
 ///
 /// The Hillside Walker's picture (`SceneWidget`: the same provider, entries and views), on the Home Screen only, with the figure
 /// drawn as one of six stills instead of the rig's figure (SceneRendering's `sceneDrawnFigure`), chosen by the entry's posture,
@@ -22,21 +22,23 @@ import WidgetKit
 /// man): only the child is drawn so far. A drawing that cannot be read leaves the rig's figure, with a fault in the log
 /// (`DrawnFigureArt`).
 ///
-/// It moves (18 November 2026; Roger, after TestFlight 1826.2: "手机桌面上的widget完全不在动"): each drawing plays its own baked loop
-/// (`DrawnFigureDrawing.loop`; all six since the night of 18 November) continuously at the still's place, small or medium, with
-/// the timer-font technique of `examples/widget-animation-mvp/` (`DrawnFigureLoopView`). Since that night (Roger, after TestFlight
-/// 1953.2: "widget还是没动") it plays in every Home Screen style, the tinted and clear ones as a one-ink figure, in StandBy and
-/// over a sketch; the still stays only for Reduce Motion, Always-On, and a loop the bundle cannot play (its table, its loop or
-/// one of its fonts missing) (`DrawnFigureMotion`). A line at the bottom edge says which, and why (`DrawnFigureDiagnostic`), so
-/// a look at the phone tells the cause. The timeline is the scene widget's: the loop needs no reload, and the drawing follows
-/// the app's snapshot exactly as the Hillside Walker's figure does (same provider, same entries, same reloads).
+/// It moves (18 November 2026; Roger, after TestFlight 1826.2: "手机桌面上的widget完全不在动"): each drawing plays its sequence or
+/// its own baked loop (`DrawnFigureDrawing.sequence`, `.loop`) continuously at the still's place, small or medium, on relay lanes
+/// (`DrawnFigureClipView`; the loops since 20 November 2026, the outside review's W-1). It plays in every Home Screen style, the
+/// tinted and clear ones as a one-ink figure, in StandBy, under Low Power Mode, over a sketch and over a placeholder (Roger, 20
+/// November 2026: "w3不要停，别管低电量"); the still stays only for the kill switch (the beta Settings' row, `DrawnFigureMotionSwitch`,
+/// the review's W-4), Reduce Motion, Always-On, and a clip the bundle cannot play (its table, its clip or one of its fonts missing)
+/// (`DrawnFigureMotion`). A line at the top edge says which, and why (`DrawnFigureDiagnostic`), so a look at the phone tells the
+/// cause. The timeline is the scene widget's: the clip needs no reload, and the drawing follows the app's snapshot exactly as the
+/// Hillside Walker's figure does (same provider, same entries, same reloads).
 ///
-/// While a loop plays, the picture is light (18 November 2026; Roger, TestFlight 1962.2: the prototype was a black box on his
+/// While a clip plays, the picture is light (18 November 2026; Roger, TestFlight 1962.2: the prototype was a black box on his
 /// phone, with no crash and no memory kill of the widget, while the motion test, a plain sky and the loop alone, moved): the
-/// sky as a plain gradient in the picture's colours, the ground line, the loop at the still's place and scale and the line
-/// (`DrawnFigureLightScene`, SceneRendering's `SceneDrawnLightView`), instead of the painted scene with its caption and buttons.
-/// The painted scene stays wherever the still is drawn. Each drawn entry leaves a breadcrumb in the App Group
-/// (`DrawnFigureBreadcrumb`).
+/// sky as a plain gradient in the picture's colours, the ground line, the clip at the still's place and scale and the line
+/// (`DrawnFigureLightScene`, SceneRendering's `SceneDrawnLightView`), instead of the painted scene with its caption and buttons;
+/// a placeholder's caption ("Open Longroad", the review's W-10) is laid on it. The painted scene stays wherever the still is
+/// drawn. Until 20 November 2026 each drawn entry left a breadcrumb in the App Group, which nothing read (the review's W-13: the
+/// app removes them, `DrawnFigure.clearWidgetBreadcrumbs`).
 struct DrawnFigureWidget: Widget {
     static let kind = "com.longroad.app.widget.drawn-prototype"
 
@@ -50,15 +52,15 @@ struct DrawnFigureWidget: Widget {
                     SceneContainerBackground()
                 }
         }
-        .configurationDisplayName(WidgetCopy.drawnPrototypeName.text(WidgetLanguage.current))
-        .description(WidgetCopy.drawnPrototypeDescription.text(WidgetLanguage.current))
+        .configurationDisplayName(DrawnFigureCopy.prototypeName.text(WidgetLanguage.current))
+        .description(DrawnFigureCopy.prototypeDescription.text(WidgetLanguage.current))
         .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
     }
 }
 
-/// The scene widget's view for the entry with the entry's drawn still in the environment; where its loop plays, the light picture
-/// with the loop instead (`DrawnFigureLightScene`); the diagnostic line at the bottom edge either way.
+/// The scene widget's view for the entry with the entry's drawn still in the environment; where its clip plays, the light picture
+/// with the clip instead (`DrawnFigureLightScene`); the diagnostic line at the top edge either way.
 struct DrawnFigureEntryView: View {
     let entry: SceneEntry
 
@@ -77,20 +79,18 @@ struct DrawnFigureEntryView: View {
         let decision: DrawnFigureMotion.Decision = DrawnFigureMotion.resolve(
             wanted, drawing: drawing, sequence: sequenceAvailability ?? .notInTable, loop: DrawnFigureArt.availability(drawing.loop)
         )
-        let drawn: SceneDrawnFigure? = DrawnFigureArt.figure(for: parameters, decision: decision, date: entry.date)
+        // The still is read only where it is drawn (the review's W-27: a moving figure no longer decodes it, nor needs it).
+        let motion: SceneDrawnFigure.Motion? = DrawnFigureArt.motion(for: decision, date: entry.date)
+        let drawn: SceneDrawnFigure? = motion == nil ? DrawnFigureArt.figure(for: parameters) : nil
         let missing: DrawnFigureDiagnostic.SequenceMissing? = Self.sequenceMissing(
             drawing: drawing, wanted: wanted, decision: decision, availability: sequenceAvailability
         )
         let diagnostic = DrawnFigureDiagnostic(
-            subject: .prototype, decision: decision, environment: environment, stillMissing: drawn == nil,
+            subject: .prototype, decision: decision, environment: environment, stillMissing: motion == nil && drawn == nil,
             placeholder: entry.content.placeholder, assembledFromLoops: DrawnFigureArt.isAssembled(decision),
-            sequenceMissing: missing
+            sequenceMissing: missing, lanes: DrawnFigureArt.lanes(decision)
         )
         let line: String = diagnostic.line(WidgetLanguage.current)
-        let motion: SceneDrawnFigure.Motion? = drawn?.motion
-        let _: Void = DrawnFigureBreadcrumb.record(
-            .prototype, line: line, picture: motion == nil ? .painted : .light, family: family, entryDate: entry.date
-        )
         Group {
             if let motion {
                 DrawnFigureLightScene(entry: entry, motion: motion)
@@ -99,7 +99,7 @@ struct DrawnFigureEntryView: View {
                     .environment(\.sceneDrawnFigure, drawn)
             }
         }
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .top) {
             DrawnFigureDiagnosticLine(text: line)
         }
     }
@@ -123,12 +123,15 @@ struct DrawnFigureEntryView: View {
     }
 }
 
-/// The prototype's picture while its loop plays (18 November 2026; the painted scene and the 60-lane loop together drew a black
+/// The prototype's picture while its clip plays (18 November 2026; the painted scene and the 60-lane loop together drew a black
 /// box on Roger's phone): SceneRendering's `SceneDrawnLightView`, its backdrop (the sky as a plain gradient in the entry's light,
-/// the ground line) and its figure (the loop at the still's place and scale, pixel for pixel at 3x on the 170 pt reference) laid
-/// as two views, the figure `.widgetAccentable()`, as `LayeredSceneView` lays the scene; one ink outside full colour. No
-/// caption, focus button or age-line button: the whole widget opens the app (`widgetURL`). The entry and its parameters are the
-/// scene widget's, so the drawing and its loop follow the app's snapshot as before.
+/// the ground line) and its figure (the clip at the still's place and scale, pixel for pixel at 3x on the 170 pt reference,
+/// colourless and faded in a sketch as the still is) laid as two views, the figure `.widgetAccentable()`, as `LayeredSceneView`
+/// lays the scene; one ink outside full colour. No focus button or age-line button: the whole widget opens the app
+/// (`widgetURL`). A placeholder's caption, the scene widget's ("Open Longroad to update" and the like, `SceneWidgetEntry.caption`),
+/// is laid at the bottom as the painted scene lays it (the review's W-10: until 20 November 2026 the moving prototype dropped
+/// it); no other caption. The entry and its parameters are the scene widget's, so the drawing and its clip follow the app's
+/// snapshot as before.
 struct DrawnFigureLightScene: View {
     let entry: SceneEntry
     let motion: SceneDrawnFigure.Motion
@@ -138,63 +141,46 @@ struct DrawnFigureLightScene: View {
 
     var body: some View {
         let parameters: SceneParameters = entry.content.parameters
-        let canvas: SceneCanvas = family == .systemMedium ? .systemMedium : .systemSmall
+        let medium: Bool = family == .systemMedium
+        let canvas: SceneCanvas = medium ? .systemMedium : .systemSmall
         let monochrome: Bool = renderingMode != .fullColor
         let daylight = SceneDaylight(at: entry.date, calendar: .autoupdatingCurrent)
         let backdrop: SceneRenderContext = .widget(canvas, monochrome: monochrome, layers: .backdrop, daylight: daylight)
         let figure: SceneRenderContext = .widget(canvas, monochrome: monochrome, layers: .figure, daylight: daylight)
-        ZStack {
+        let language = WidgetLanguage.current
+        let characters: Int = medium ? SceneConstants.Scene.Subtitle.maxMedium(language) : SceneConstants.Scene.Subtitle.maxSmall(language)
+        let caption: SceneWidgetCaption? = entry.content.placeholder == nil
+            ? nil : entry.content.caption(maxSubtitleCharacters: characters, language: language)
+        ZStack(alignment: .bottomLeading) {
             SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion)
             SceneDrawnLightView(parameters: parameters, context: figure, motion: motion)
                 .widgetAccentable()
+            if let caption {
+                SceneCaptionView(caption: caption, symbol: entry.content.placeholder?.symbol)
+                    .padding(8)
+            }
         }
     }
 }
 
-/// A breadcrumb the app can read later (18 November 2026: the prototype was a black box on Roger's phone, and the phone's live
-/// log could not be read from the Mac): whenever a drawn-figure widget draws an entry it writes what it showed to the App Group's
-/// defaults (`VitalsSchema.appGroupIdentifier`, the suite the widget already reads), one dictionary per widget, replaced each
-/// time: `widget.drawnFigure.prototype` and `widget.drawnFigure.motionTest`, each with `line` (the diagnostic line as shown),
-/// `picture` (`light`: the loop on the light picture; `painted`: the painted scene with the still or the rig's figure; `test`:
-/// the motion test), `family`, `entryDate` and `drawnAt` (seconds since 1970). Internal and Beta only (this file is compiled
-/// under `LONGROAD_FREE`). Nothing reads it yet; Delete All Data clears it with the rest of the App Group's defaults, and the
-/// backup leaves it out (`AppStateBackup` keeps a list of what it takes).
-enum DrawnFigureBreadcrumb {
-    enum Picture: String {
-        case light, painted, test
-    }
+/// The beta builds' kill switch for the moving figure (the outside review's W-4, 20 November 2026; the widget animation plan's
+/// "if review or iOS breaks it, turn the switch off"): an App Group boolean the app's Settings row writes ("Moving widget figure
+/// (beta)", `DrawnFigureMotionSetting` in App/Home/DrawnFigure.swift, which reloads the widgets), read here before anything else,
+/// so a moving figure that misbehaves on a tester's phone (energy, a new iOS) can be stopped without a new build. Both
+/// drawn-figure widgets then draw their stills and say why. Absent, the figure moves.
+enum DrawnFigureMotionSwitch {
+    /// The App Group key (the app writes the same one). tools/check-release-harness.sh fails a Release build that contains it.
+    static let key = "LongroadDrawnFigureStill"
 
-    /// The defaults key for `subject`'s breadcrumb.
-    static func key(_ subject: DrawnFigureDiagnostic.Subject) -> String {
-        switch subject {
-        case .prototype: "widget.drawnFigure.prototype"
-        case .motionTest: "widget.drawnFigure.motionTest"
-        }
-    }
-
-    /// Writes `subject`'s breadcrumb; nothing when the App Group cannot be opened.
-    static func record(
-        _ subject: DrawnFigureDiagnostic.Subject, line: String, picture: Picture, family: WidgetFamily, entryDate: Date,
-        now: Date = Date()
-    ) {
-        guard let defaults = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) else { return }
-        let familyName: String
-        switch family {
-        case .systemSmall: familyName = "systemSmall"
-        case .systemMedium: familyName = "systemMedium"
-        default: familyName = "other"
-        }
-        let crumb: [String: Any] = [
-            "line": line, "picture": picture.rawValue, "family": familyName,
-            "entryDate": entryDate.timeIntervalSince1970, "drawnAt": now.timeIntervalSince1970,
-        ]
-        defaults.set(crumb, forKey: key(subject))
+    /// Whether the moving figure is turned off.
+    static var isOff: Bool {
+        UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)?.bool(forKey: key) ?? false
     }
 }
 
 extension DrawnFigureMotion.Environment {
     /// The environment from what a widget's view reads (both drawn-figure widgets), with Low Power Mode as the process sees it
-    /// when the entry is drawn.
+    /// when the entry is drawn and the kill switch (`DrawnFigureMotionSwitch`).
     static func reading(
         family: WidgetFamily, renderingMode: WidgetRenderingMode, luminanceReduced: Bool, reduceMotion: Bool,
         showsContainerBackground: Bool
@@ -215,13 +201,19 @@ extension DrawnFigureMotion.Environment {
         }
         return DrawnFigureMotion.Environment(
             family: kind, rendering: rendering, luminanceReduced: luminanceReduced, reduceMotion: reduceMotion,
-            showsContainerBackground: showsContainerBackground, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled
+            showsContainerBackground: showsContainerBackground, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            switchedOff: DrawnFigureMotionSwitch.isOff
         )
     }
 }
 
-/// The diagnostic line (`DrawnFigureDiagnostic`) at a drawn-figure widget's bottom edge: small, on a band of paper so it reads
-/// over any sky, at most two lines. Internal and Beta builds only, like both widgets.
+/// The diagnostic line (`DrawnFigureDiagnostic`) at a drawn-figure widget's top edge: small, on a band of paper so it reads over
+/// any sky, at most two lines. At the top since 20 November 2026 (the review's W-11: at the bottom it lay over the caption and
+/// the focus button), and it takes no touches, so the button and the figure under it keep theirs. Redacted where the system
+/// hides private content (the review's W-14: it names the day's state, "tired yawn"; StandBy on a locked phone shows widgets),
+/// as the scene's caption is; its type size stops at Large (the review's W-15: at the largest sizes two lines covered much of a
+/// small widget). VoiceOver still reads it: the simulator check finds the prototype by it (UITests/WidgetSimCheckTests.swift,
+/// its ▶ or ■), and it is a tester's build. Internal and Beta builds only, like both widgets.
 struct DrawnFigureDiagnosticLine: View {
     let text: String
 
@@ -231,19 +223,22 @@ struct DrawnFigureDiagnosticLine: View {
             .foregroundStyle(Color.black)
             .lineLimit(2)
             .multilineTextAlignment(.center)
+            .dynamicTypeSize(...DynamicTypeSize.large)
             .padding(.horizontal, 4)
             .padding(.vertical, 1)
             .frame(maxWidth: .infinity)
             .background(Color.white.opacity(0.78))
+            .privacySensitive()
+            .allowsHitTesting(false)
     }
 }
 
 /// The drawings in the widget's bundle (`drawn-figure.json` and its PNGs, from `Widget/DrawnFigure/`): the table read once, each
 /// drawing read the first time it is asked for and kept for the process's life (five pictures of 0.45–0.75 MB each once
-/// decoded, well inside a widget's memory budget). One immutable `static let` per drawing, as `WatercolorFigure.partImages`:
-/// Swift initialises each lazily and exactly once, so there is no cache to mutate. A table or drawing that cannot be read logs a
-/// fault (subsystem com.longroad.app.widget, category drawn-figure; visible in Console) once per process, and the rig's figure is
-/// drawn instead.
+/// decoded, well inside a widget's memory budget), and only where a still is drawn. One immutable `static let` per drawing, as
+/// `WatercolorFigure.partImages`: Swift initialises each lazily and exactly once, so there is no cache to mutate. A table or
+/// drawing that cannot be read logs a fault (subsystem com.longroad.app.widget, category drawn-figure; visible in Console) once
+/// per process, and the rig's figure is drawn instead.
 @MainActor
 enum DrawnFigureArt {
     private static let logger = Logger(subsystem: "com.longroad.app.widget", category: "drawn-figure")
@@ -268,8 +263,9 @@ enum DrawnFigureArt {
     private static let seated: SceneDrawnFigure? = load(.seated)
     private static let seatedYawn: SceneDrawnFigure? = load(.seatedYawn)
 
-    /// The loops' table (`drawn-loops.json`, tools/widget-bake/bake.sh --drawn), read once; nil, with a fault logged, when it is
-    /// missing or cannot be read (every drawing then stays a still).
+    /// The clips' table (`drawn-loops.json`, tools/widget-bake/bake.sh --drawn), read once; nil, with a fault logged, when it is
+    /// missing or cannot be read (every drawing then stays a still). An entry of it that cannot be read is left out, with a fault
+    /// naming it, and the others play (the review's W-18).
     private static let loops: DrawnFigureLoops? = {
         guard let url = Bundle.main.url(forResource: "drawn-loops", withExtension: "json") else {
             logger.fault("drawn-loops.json is not in the widget's bundle: the drawn figure does not move")
@@ -281,6 +277,10 @@ enum DrawnFigureArt {
                 logger.fault("drawn-loops.json is format \(table.format, privacy: .public) \(table.version): the drawn figure does not move")
                 return nil
             }
+            if !table.unreadable.isEmpty {
+                let names: String = table.unreadable.joined(separator: ", ")
+                logger.fault("drawn-loops.json entries that cannot be read, left out: \(names, privacy: .public)")
+            }
             return table
         } catch {
             logger.fault("drawn-loops.json cannot be read: \(String(describing: error), privacy: .public)")
@@ -288,8 +288,10 @@ enum DrawnFigureArt {
         }
     }()
 
-    /// Whether each loop can play (`DrawnFigureMotion.Availability`): in the table, usable, and every font it draws with registered
-    /// (the Internal and Beta widget's `UIAppFonts`; a font that is not would draw the timer's digits). Checked once per process.
+    /// Whether each loop can play (`DrawnFigureMotion.Availability`): in the table, usable, and its sampled fonts registered (the
+    /// Internal and Beta widget's `UIAppFonts`; a font that is not would draw the timer's digits). Checked once per process, on a
+    /// sample of each clip's fonts (`DrawnFigureLoops.Clip.sampledFontNames`; the review's W-5: every one of 343 fonts was created
+    /// once to check it, in a process of about 30 MB).
     private static let availabilities: [DrawnFigureLoopName: DrawnFigureMotion.Availability] = {
         var found: [DrawnFigureLoopName: DrawnFigureMotion.Availability] = [:]
         for name in DrawnFigureLoopName.allCases {
@@ -298,7 +300,7 @@ enum DrawnFigureArt {
         return found
     }()
 
-    /// Whether each sequence can play (19 November 2026), checked once per process.
+    /// Whether each sequence can play (19 November 2026), checked once per process, as the loops are.
     private static let sequenceAvailabilities: [DrawnFigureSequenceName: DrawnFigureMotion.Availability] = {
         var found: [DrawnFigureSequenceName: DrawnFigureMotion.Availability] = [:]
         for name in DrawnFigureSequenceName.allCases {
@@ -318,78 +320,67 @@ enum DrawnFigureArt {
     }
 
     /// The sequence `name`, when it can play (the motion test's sequence A, `MotionTestWidget`).
-    static func playable(_ name: DrawnFigureSequenceName) -> DrawnFigureLoops.Sequence? {
+    static func playable(_ name: DrawnFigureSequenceName) -> DrawnFigureLoops.Clip? {
         guard availability(name) == .ready else { return nil }
         return loops?.sequence(name)
     }
 
-    /// Whether `decision` plays a sequence cut together from the drawn loops (the diagnostic line says so).
-    static func isAssembled(_ decision: DrawnFigureMotion.Decision) -> Bool {
-        guard case .playSequence(let name) = decision else { return false }
-        return playable(name)?.assembledFromLoops != nil
-    }
-
-    /// The drawn figure for `parameters`: its still (`figure(for:)`), carrying its loop or sequence when `decision` plays one
-    /// (`SceneDrawnFigure.Motion`, its lanes counting from the hour of `date`, the entry's); nil when the still cannot be read.
-    static func figure(for parameters: SceneParameters, decision: DrawnFigureMotion.Decision, date: Date) -> SceneDrawnFigure? {
-        guard var still = figure(for: parameters) else { return nil }
-        if case .play(let name) = decision {
-            still.motion = motion(name, date: date)
-        } else if case .playSequence(let name) = decision {
-            still.motion = motion(name, date: date)
-        }
-        return still
-    }
-
-    /// The sequence `name` as a moving picture, or nil when it cannot play: its W x H tile placed as the still is (its origin
-    /// pixel on the figure's origin, at its pixels per unit), at most its natural size (one tile pixel on one device pixel of a 3x
-    /// screen on the 170 pt reference), so the whole figure, raised arms included, is in the tile. Its lanes draw its own pulse
-    /// shutter (`DrawnFigureSequenceView`), not the loops' blink.
-    private static func motion(_ name: DrawnFigureSequenceName, date: Date) -> SceneDrawnFigure.Motion? {
-        guard let sequence = playable(name), let origin = sequence.origin else { return nil }
-        let reference: Date = DrawnFigureLanes.reference(for: date)
-        return SceneDrawnFigure.Motion(
-            pixelSize: CGSize(width: sequence.widthPx, height: sequence.heightPx), pixelsPerUnit: sequence.pxPerUnit,
-            originPixel: CGPoint(x: origin.x, y: origin.y)
-        ) { size in
-            let fitted = sequence.size(fittingWidth: Double(size.width), height: Double(size.height))
-            let tile = CGSize(width: fitted.width, height: fitted.height)
-            return AnyView(DrawnFigureSequenceView(sequence: sequence, reference: reference, size: tile))
-        }
-    }
-
-    /// The loop `name` as a moving picture, or nil when it cannot play.
-    private static func motion(_ name: DrawnFigureLoopName, date: Date) -> SceneDrawnFigure.Motion? {
-        guard let loop = playable(name), let loops, let origin = loop.origin else { return nil }
-        let side = CGFloat(loop.edgePx)
-        let blink: String = loops.blinkFont
-        let reference: Date = DrawnFigureLanes.reference(for: date)
-        return SceneDrawnFigure.Motion(
-            pixelSize: CGSize(width: side, height: side), pixelsPerUnit: loop.pxPerUnit, originPixel: CGPoint(x: origin.x, y: origin.y)
-        ) { size in
-            // Never stretched (`DrawnFigureTile`): the box is the tile at the still's scale, its natural side on the 170 pt
-            // reference (one tile pixel on one device pixel of a 3x screen) and less on every smaller widget, so this only guards a
-            // box larger than any iPhone widget gives (the tile would then sit at its natural side in the box's middle).
-            let edge: Double = loop.edge(fitting: Double(min(size.width, size.height)))
-            return AnyView(DrawnFigureLoopView(loop: loop, blinkFont: blink, reference: reference, edge: CGFloat(edge)))
-        }
-    }
-
-    /// The loop `name` and the shutter's font, when it can play (the motion test's walk, `MotionTestWidget`).
-    static func playable(_ name: DrawnFigureLoopName) -> DrawnFigureLoops.Loop? {
+    /// The loop `name`, when it can play (the motion test's walk, `MotionTestWidget`).
+    static func playable(_ name: DrawnFigureLoopName) -> DrawnFigureLoops.Clip? {
         guard availability(name) == .ready else { return nil }
         return loops?.loop(name)
     }
 
-    /// The shutter's PostScript name, when the table can be read.
-    static var blinkFont: String? { loops?.blinkFont }
+    /// The clip `decision` plays, when it plays one the bundle can play.
+    static func clip(_ decision: DrawnFigureMotion.Decision) -> DrawnFigureLoops.Clip? {
+        switch decision {
+        case .play(let name): playable(name)
+        case .playSequence(let name): playable(name)
+        case .still: nil
+        }
+    }
+
+    /// Whether `decision` plays a sequence cut together from the drawn loops (the diagnostic line says so).
+    static func isAssembled(_ decision: DrawnFigureMotion.Decision) -> Bool {
+        clip(decision)?.assembledFromLoops != nil
+    }
+
+    /// The relay lanes of the clip `decision` plays (the diagnostic line says how many), nil for a still.
+    static func lanes(_ decision: DrawnFigureMotion.Decision) -> Int? {
+        clip(decision)?.lanes
+    }
+
+    /// The shutter the motion test's medium size shows alone (`DrawnFigureShutterProbe`): the walk loop's pulse of period two (a
+    /// square on even seconds), when the table can be read and has it.
+    static var probeShutterFont: String? {
+        loops?.loop(.walk)?.shutterFont
+    }
+
+    /// The clip `decision` plays as a moving picture (`SceneDrawnFigure.Motion`, its lanes counting from the day of `date`, the
+    /// entry's), or nil for a still or a clip the bundle cannot play: its W x H tile placed as the still is (its origin pixel on
+    /// the figure's origin, at its pixels per unit), at most its natural size (one tile pixel on one device pixel of a 3x screen on
+    /// the 170 pt reference), so the whole figure, raised arms included, is in the tile.
+    static func motion(for decision: DrawnFigureMotion.Decision, date: Date) -> SceneDrawnFigure.Motion? {
+        guard let clip = clip(decision), let origin = clip.origin else { return nil }
+        let reference: Date = DrawnFigureSequenceLanes.reference(for: date)
+        return SceneDrawnFigure.Motion(
+            pixelSize: CGSize(width: clip.widthPx, height: clip.heightPx), pixelsPerUnit: clip.pxPerUnit,
+            originPixel: CGPoint(x: origin.x, y: origin.y)
+        ) { size in
+            // Never stretched (`DrawnFigureTile`): the box is the tile at the still's scale, its natural size on the 170 pt
+            // reference and less on every smaller widget, so this only guards a box larger than any iPhone widget gives.
+            let fitted = clip.size(fittingWidth: Double(size.width), height: Double(size.height))
+            let tile = CGSize(width: fitted.width, height: fitted.height)
+            return AnyView(DrawnFigureClipView(clip: clip, reference: reference, size: tile))
+        }
+    }
 
     /// Whether the loop `name` can play, with a fault logged when the walk cannot (it must: the Internal and Beta widget carries
     /// it) or a loop's fonts are not registered, and a notice when the frames are a stand-in.
     private static func check(_ name: DrawnFigureLoopName) -> DrawnFigureMotion.Availability {
         guard let loops else { return .noTable }
         let label: String = name.rawValue
-        let availability: DrawnFigureMotion.Availability = loops.availability(name, isRegistered: isRegistered)
+        let availability: DrawnFigureMotion.Availability = loops.availability(name, sampled: true, isRegistered: isRegistered)
         switch availability {
         case .ready:
             if let standIn = loops.loop(name)?.standIn {
@@ -404,7 +395,7 @@ enum DrawnFigureArt {
                 logger.notice("drawn-loops.json has no \(label, privacy: .public) loop yet: that drawing stays a still")
             }
         case .fontsMissing(let count):
-            let missing: [String] = loops.fontNames(name).filter { !isRegistered($0) }
+            let missing: [String] = (loops.loop(name)?.sampledFontNames ?? []).filter { !isRegistered($0) }
             let names: String = missing.prefix(3).joined(separator: ", ")
             logger.fault("\(count) font(s) of the \(label, privacy: .public) loop are not registered (\(names, privacy: .public)): it does not move")
         }
@@ -416,7 +407,7 @@ enum DrawnFigureArt {
     private static func check(_ name: DrawnFigureSequenceName) -> DrawnFigureMotion.Availability {
         guard let loops else { return .noTable }
         let label: String = name.rawValue
-        let availability: DrawnFigureMotion.Availability = loops.availability(name, isRegistered: isRegistered)
+        let availability: DrawnFigureMotion.Availability = loops.availability(name, sampled: true, isRegistered: isRegistered)
         switch availability {
         case .ready:
             if let standIn = loops.sequence(name)?.standIn {
@@ -430,7 +421,7 @@ enum DrawnFigureArt {
         case .notInTable:
             logger.notice("drawn-loops.json has no \(label, privacy: .public) sequence: its drawings play their loops")
         case .fontsMissing(let count):
-            let missing: [String] = loops.fontNames(name).filter { !isRegistered($0) }
+            let missing: [String] = (loops.sequence(name)?.sampledFontNames ?? []).filter { !isRegistered($0) }
             let names: String = missing.prefix(3).joined(separator: ", ")
             logger.fault("\(count) font(s) of the \(label, privacy: .public) sequence are not registered (\(names, privacy: .public))")
         }
@@ -438,7 +429,7 @@ enum DrawnFigureArt {
     }
 
     /// Whether a font of this PostScript name is registered: CoreText answers a missing name with a fallback font. Nonisolated:
-    /// the table's `availability(_:isRegistered:)` calls it.
+    /// the table's `availability(_:sampled:isRegistered:)` calls it.
     nonisolated private static func isRegistered(_ postScriptName: String) -> Bool {
         let font: CTFont = CTFontCreateWithName(postScriptName as CFString, 12, nil)
         let found: String = CTFontCopyPostScriptName(font) as String

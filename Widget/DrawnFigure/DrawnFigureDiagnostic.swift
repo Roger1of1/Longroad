@@ -1,72 +1,86 @@
+#if LONGROAD_FREE
 import Foundation
 import VitalsCore
+import WidgetCore
 
-/// The line the Internal and Beta builds' drawn-figure widgets write at their bottom edge (the night of 18 November 2026; Roger,
+/// The drawn-figure widgets' own words, compiled only into the Internal and Beta builds (`LONGROAD_FREE`): their names and
+/// descriptions in the widget gallery and their diagnostic line. In WidgetCore, which every build links, until 20 November 2026
+/// (the outside review's W-2: the public build carried the prototype's names and sentences, though nothing showed them); here
+/// they are not in the Release build at all, and tools/check-release-harness.sh fails a Release build that holds them.
+enum DrawnFigureCopy {
+    /// The drawn-figure prototype's name and description in the widget gallery (D-UI-21). The name is the one Roger is given,
+    /// written as the prototype's label rather than in title case.
+    static let prototypeName = LocalizedCopy(en: "Longroad — drawn figure (prototype)", zhHans: "Longroad 手绘小人（原型）")
+    static let prototypeDescription = LocalizedCopy(
+        en: "The figure as a drawing: standing, sitting or catching its breath, as your day goes.",
+        zhHans: "画出来的小人：随你的状态站着、坐着或歇口气。"
+    )
+
+    /// The motion test's name and description in the widget gallery (the night of 18 November 2026, `MotionTestWidget`): the
+    /// drawn figure always playing on a plain sky, so a look tells whether the Home Screen plays it at all.
+    static let motionTestName = LocalizedCopy(en: "Longroad — motion test (MVP)", zhHans: "Longroad 动画测试（MVP）")
+    static let motionTestDescription = LocalizedCopy(
+        en: "A test: the drawn figure walks without stopping, to see whether the Home Screen plays it.",
+        zhHans: "测试：手绘小人一直走，看主屏幕能不能播。"
+    )
+}
+
+/// The line the Internal and Beta builds' drawn-figure widgets write at their top edge (the night of 18 November 2026; Roger,
 /// after TestFlight 1953.2: "widget还是没动，这个问题注意"): what the widget is doing and why, in plain words in the widget's
-/// language, so a look at the phone tells the cause when the figure does not move. Written by the drawn prototype
-/// ("Longroad — drawn figure (prototype)") and by the motion test ("Longroad — motion test (MVP)", which starts with "TEST").
+/// language, so a look at the phone tells the cause when the figure does not move. Written by the drawn prototype and by the
+/// motion test (which starts with "TEST").
 ///
-/// `▶ walk loop · full colour` (a loop plays), `■ still: seated has no loop yet · full colour` (the still, and why), then the
-/// rendering mode and what else might slow or stop the system's timers (Low Power Mode, StandBy, Reduce Motion where the motion
-/// test plays through it), and, for the prototype, when the picture is not the app's scene but a placeholder (no snapshot yet,
-/// an old one, the store unreadable: then the widget is not in step with the app, and says why). Not copy: never in a public build, so it lives outside `WidgetCopy` and its rules (it may name a
-/// count and a setting).
-public struct DrawnFigureDiagnostic: Sendable, Equatable {
+/// `▶ walk loop · 20 lanes · full colour` (a clip plays, on so many relay lanes), `■ still: seated has no loop yet · full colour`
+/// (the still, and why), then the rendering mode and what else might slow or stop the system's timers (Low Power Mode, StandBy,
+/// Reduce Motion where the motion test plays through it), and, for the prototype, when the picture is not the app's scene but a
+/// placeholder (no snapshot yet, an old one, the store unreadable: then the widget is not in step with the app, and says why).
+/// Not copy in the catalog's sense: never in a public build, so it lives outside `WidgetCopy` and its rules (it may name a
+/// count and a setting). In WidgetCore until 20 November 2026 (the review's W-2), with its tests; the decisions it words stay
+/// there and are tested (`DrawnFigureMotion`).
+struct DrawnFigureDiagnostic: Equatable {
 
-    public enum Subject: Sendable, Equatable {
+    enum Subject: Equatable {
         /// The drawn-figure prototype: the scene with the drawn figure.
         case prototype
-        /// The motion test: the walk loop alone on a plain sky.
+        /// The motion test: sequence A (or the walk loop) alone on a plain sky.
         case motionTest
     }
 
-    public let subject: Subject
+    let subject: Subject
     /// What the widget draws (`DrawnFigureMotion.resolve`).
-    public let decision: DrawnFigureMotion.Decision
-    public let environment: DrawnFigureMotion.Environment
+    let decision: DrawnFigureMotion.Decision
+    let environment: DrawnFigureMotion.Environment
     /// The prototype draws the rig's figure: its drawing (the still) could not be read from the bundle.
-    public let stillMissing: Bool
+    var stillMissing: Bool = false
     /// The prototype's entry is a placeholder (`SceneWidgetEntry.placeholder`), not the app's scene.
-    public let placeholder: SceneWidgetPlaceholder?
-    /// The sequence that plays is cut together from the drawn loops (`DrawnFigureLoops.Sequence.assembledFromLoops`).
-    public let assembledFromLoops: Bool
+    var placeholder: SceneWidgetPlaceholder?
+    /// The sequence that plays is cut together from the drawn loops (`DrawnFigureLoops.Clip.assembledFromLoops`).
+    var assembledFromLoops: Bool = false
     /// The sequence the drawing would play and why it cannot (a loop or the still is drawn instead).
-    public let sequenceMissing: SequenceMissing?
+    var sequenceMissing: SequenceMissing?
+    /// The relay lanes the clip that plays has (three timers each; the review's W-7: the line says how many the phone draws).
+    var lanes: Int?
 
     /// A sequence the bundle cannot play (19 November 2026): which, and what the bundle holds for it.
-    public struct SequenceMissing: Sendable, Equatable {
-        public let name: DrawnFigureSequenceName
-        public let availability: DrawnFigureMotion.Availability
+    struct SequenceMissing: Equatable {
+        let name: DrawnFigureSequenceName
+        let availability: DrawnFigureMotion.Availability
+    }
 
-        public init(name: DrawnFigureSequenceName, availability: DrawnFigureMotion.Availability) {
-            self.name = name
-            self.availability = availability
+    /// The line in `language`: the state, the lanes, the rendering mode, then the flags, joined by " · ".
+    func line(_ language: CopyLanguage) -> String {
+        var parts: [String] = [state(language)]
+        if let lanes {
+            parts.append(Self.pick(language, en: "\(lanes) lanes", zh: "\(lanes) 条车道"))
         }
-    }
-
-    public init(
-        subject: Subject, decision: DrawnFigureMotion.Decision, environment: DrawnFigureMotion.Environment, stillMissing: Bool = false,
-        placeholder: SceneWidgetPlaceholder? = nil, assembledFromLoops: Bool = false, sequenceMissing: SequenceMissing? = nil
-    ) {
-        self.subject = subject
-        self.decision = decision
-        self.environment = environment
-        self.stillMissing = stillMissing
-        self.placeholder = placeholder
-        self.assembledFromLoops = assembledFromLoops
-        self.sequenceMissing = sequenceMissing
-    }
-
-    /// The line in `language`: the state, the rendering mode, then the flags, joined by " · ".
-    public func line(_ language: CopyLanguage) -> String {
-        var parts: [String] = [state(language), Self.rendering(environment.rendering, language)]
+        parts.append(Self.rendering(environment.rendering, language))
         parts += flags(language)
         let line: String = parts.joined(separator: " · ")
         guard subject == .motionTest else { return line }
         return Self.pick(language, en: "TEST ", zh: "测试 ") + line
     }
 
-    /// What is drawn: the loop playing, the still and why, or the rig's figure.
+    /// What is drawn: the clip playing, the still and why, or the rig's figure.
     private func state(_ language: CopyLanguage) -> String {
         if stillMissing, subject == .prototype {
             return Self.pick(language, en: "■ rig figure: the drawing is missing", zh: "■ 骨架小人：画读不出来")
@@ -82,8 +96,8 @@ public struct DrawnFigureDiagnostic: Sendable, Equatable {
         }
     }
 
-    /// Whatever else in the environment the system's timers may care about. Reduce Motion only where it did not stop the loop
-    /// (the motion test plays through it); Always-On only where it is not the reason already.
+    /// Whatever else in the environment the system's timers may care about. Reduce Motion only where it did not stop the clip;
+    /// Always-On only where it is not the reason already.
     private func flags(_ language: CopyLanguage) -> [String] {
         var flags: [String] = []
         if environment.lowPower {
@@ -133,6 +147,8 @@ public struct DrawnFigureDiagnostic: Sendable, Equatable {
 
     private static func reason(_ reason: DrawnFigureMotion.Still, _ language: CopyLanguage) -> String {
         switch reason {
+        case .switchedOff:
+            pick(language, en: "turned off in Settings", zh: "设置里关掉了")
         case .reduceMotion:
             pick(language, en: "Reduce Motion is on", zh: "开了减弱动态效果")
         case .luminanceReduced:
@@ -149,7 +165,7 @@ public struct DrawnFigureDiagnostic: Sendable, Equatable {
     }
 
     /// The loop's name in plain words: the drawing it is for.
-    public static func word(_ name: DrawnFigureLoopName, _ language: CopyLanguage) -> String {
+    static func word(_ name: DrawnFigureLoopName, _ language: CopyLanguage) -> String {
         switch name {
         case .walk: pick(language, en: "walk", zh: "走路")
         case .stand: pick(language, en: "stand", zh: "站立")
@@ -161,7 +177,7 @@ public struct DrawnFigureDiagnostic: Sendable, Equatable {
     }
 
     /// The sequence's name in plain words: what the figure does in it.
-    public static func word(_ name: DrawnFigureSequenceName, _ language: CopyLanguage) -> String {
+    static func word(_ name: DrawnFigureSequenceName, _ language: CopyLanguage) -> String {
         switch name {
         case .walkStopStretch: pick(language, en: "walk, stop, stretch", zh: "走-停-伸懒腰")
         case .tiredYawn: pick(language, en: "tired yawn", zh: "累了打哈欠")
@@ -169,7 +185,7 @@ public struct DrawnFigureDiagnostic: Sendable, Equatable {
     }
 
     /// The rendering mode in plain words.
-    public static func rendering(_ rendering: DrawnFigureMotion.Environment.Rendering, _ language: CopyLanguage) -> String {
+    static func rendering(_ rendering: DrawnFigureMotion.Environment.Rendering, _ language: CopyLanguage) -> String {
         switch rendering {
         case .fullColor: pick(language, en: "full colour", zh: "全彩")
         case .accented: pick(language, en: "tinted or clear", zh: "着色或透明")
@@ -181,3 +197,4 @@ public struct DrawnFigureDiagnostic: Sendable, Equatable {
         LocalizedCopy(en: en, zhHans: zh).text(language)
     }
 }
+#endif

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The drawn-figure loops as timer-font banks (18 November 2026; D-UI-21, the Internal and Beta builds' drawn-figure widget
-prototype): a folder of drawn frames and its loops.json become plan A banks (transparent square tiles for the exclusive lane
-scheme of examples/widget-animation-mvp/Shared/FigureOverlayAnimation.swift), checked, and described in the table the widget
-reads (`drawn-loops.json`). Run by `bake.sh --drawn FRAMES` beside it; the subcommands:
+"""The drawn-figure loops and sequences as timer-font banks (18 November 2026; D-UI-21, the Internal and Beta builds'
+drawn-figure widget prototype): a folder of drawn frames and its loops.json, and the drawn sequences, become relay banks (lanes.py,
+"relay sequence"), checked, and described in the table the widget reads (`drawn-loops.json`). Run by `bake.sh --drawn FRAMES`
+beside it; the subcommands:
 
   standin OUT                          a STAND-IN frame folder made from Widget/DrawnFigure/drawn-walking.png (the still slid a
                                        few pixels per frame), labelled as one in its loops.json, so the widget's table and the
@@ -13,15 +13,21 @@ reads (`drawn-loops.json`). Run by `bake.sh --drawn FRAMES` beside it; the subco
                                        stand-in), until the drawn sequences exist
   bake FRAMES --out RUN [--scale K]    the banks: tiles at K px per pt of the 170 pt reference (default 3, `SCALE`), fonts,
        [--sequences SEQ] [--as A=B]    the checks, RUN/drawn-loops.json and RUN/report.json; exit 1 on a breach; with
-       [--fonts-only]                  --sequences, the multi-second sequences in SEQ too (below); --as renames one of them
-  compare RUN1 RUN2                    every font of RUN2 byte-identical to RUN1's; exit 1 otherwise
-  install RUN [--widget DIR]           the fonts and the table into Widget/DrawnFigure/ (the old bank fonts removed first), and
-                                       the Internal and Beta Info.plists (`plists`, below)
+       [--fonts-only]                  --sequences, the multi-second sequences in SEQ too (below); --as renames one of them.
+                                       RUN must be outside the repository and new or an earlier run's (it is replaced)
+  compare RUN1 RUN2                    every font of RUN2 and the table byte-identical to RUN1's; exit 1 otherwise
+  installed RUN [--widget DIR]         every font RUN's table names, and the table, byte-identical to the ones installed in
+                                       Widget/DrawnFigure/ (the committed fonts are the committed frames' bake); exit 1 otherwise
+  install RUN [--widget DIR]           the fonts and the table into Widget/DrawnFigure/ (staged first, then the old bank fonts
+                                       replaced), and the Internal and Beta Info.plists (`plists`, below)
   plists [--widget DIR]                from the installed table: Widget/DrawnFigure/Info-Prototype.plist (Widget/Info.plist with the
                                        fonts in UIAppFonts, the Internal and Beta widget's) and App/Info-Prototype.plist
                                        (App/Info.plist with the same fonts, the Internal and Beta app's: since 18 November 2026 the
                                        app bundles the fonts too, as the October MVP did, so the system finds them whichever
                                        process draws the timer)
+
+Exit status: 0 done (every check passed); 1 a breach, or runs that differ; 2 a usage or input error (a missing or unreadable
+file, a malformed table), with one line saying which.
 
 The frame folder (the frame lanes' output): loops.json with one entry per loop, `walk` (played for the walking drawing, required)
 and any of `stand`, `standYawn`, `seated`, `seatedYawn` and `knees` (the other five drawings, WidgetCore's `DrawnFigureLoopName`);
@@ -32,14 +38,22 @@ folder), or "dir" (a folder of PNGs, in name order), or else a folder named afte
 Every frame is a transparent PNG on the loop's one canvas. "standIn" (optional, a sentence) marks frames that are not the drawn
 ones. The entries may also sit at the top level instead of under "loops".
 
-Checks (each bank; thresholds from catalog.json's "checks" where the rig's banks have the same one): 30 frames on one canvas
-with alpha, no paint on the canvas's edge (cut off); the origin inside the canvas, the loop standing on the ground line through
+A loop plays as a relay sequence (20 November 2026, the outside review's W-1: until then the loops played the October MVP's
+exclusive lanes, 60 lanes over two seconds each open exactly 1/30 s, every frame change two shutters meeting in the same
+instant, which is what flickered on Roger's phone, TestFlight 1975.2): its one drawn second twice over L = 2 seconds (the
+shortest period a pulse shutter has) at SEQUENCE_FPS, so 20 lanes and 60 timers where the exclusive lanes had 180, each output
+frame the drawn frame nearest its time (frames 0, 3, ..., 27 of the 30, twice), with the shutter of period 2
+(LRDrawnPulse2-Regular) every loop shares. Everything below about sequences holds for the loops too.
+
+Checks (each bank; thresholds from catalog.json's "checks" where the rig's banks have the same one): the frames on one canvas
+with alpha, no paint on the canvas's edge (cut off); the origin inside the canvas, the clip standing on the ground line through
 it and no frame sinking below it (level ground: the drawn figure ignores the slope; frames standing higher are reported); the
-loop's seam (the step from frame 29 to frame 0 against
-the loop's median step); no paint on the tile's border; the tile over a light and a dark sky against the frame laid on the same
-sky at full size and scaled (a matte halo shows as a large difference); the fonts re-opened (names, all 60 seconds pairs, every
-picture one of the bank's, an em-high line so the picture fills its frame exactly); the lane timers played at 1 ms steps for
-two minutes on the bank's own fonts (lanes.py); bytes and decoded memory against the budget (`check_budget`).
+seam (the step from the last frame to the first against the median step; waived for a sequence assembled from loops); no paint
+on the tile's border; the tile over a light and a dark sky, two copies laid, against the frame laid on the same sky at full size
+and scaled (a matte halo shows as a large difference); the fonts re-opened (names, all 60 seconds pairs, every picture one of
+the bank's, an em-high line so the picture fills its frame exactly, the minutes never in the slot); the lanes played at 1 ms
+steps on the bank's own fonts, on time and late (lanes.simulate_sequence); bytes and decoded memory against the budget
+(`check_sequence_budget`); and all the fonts together against `TOTAL_FONT_BYTES_CAP`.
 
 The scale: 3 tile pixels a point since 18 November 2026 (Roger, TestFlight 1962.2: the motion test moved on his iPhone 17 Pro,
 a 3x screen, "但是清晰度感觉差（模糊）"). At 2x a tile drawn at the still's scale put 1.5 device pixels on each tile pixel, and the
@@ -61,12 +75,11 @@ tired drawings), each with "fps" (the rate drawn), "seconds", "pxPerUnit", "orig
 frames sweep (not a square: the figure is tall), at the same 3 px a point, in fonts whose em is the tile's height in units (one
 unit one tile pixel) and whose every glyph advances its width, so the widget lays the picture pixel for pixel; each glyph's
 picture is its frame's ink alone, placed in the tile (`crop_picture`: sequence A's raised arms make the tile 132 x 244 px, and
-its 100 whole tiles would decode to 12.9 MB, its cropped pictures to 6.8). Checks as a loop's (the transparency with two copies
-laid), plus every timer value's last glyph (the minutes never in the slot, lanes.check_timer_tail), every lane font's seconds
-values against the plan, the pulse, the lanes played at 1 ms over two sequences and a minute's wrap on time and with every
-timer up to a frame late (lanes.simulate_sequence), and memory: every frame decoded once plus the backdrop under spec 11.6's
-15 MB (both lanes' copies and what is shown at once reported). The seam (last frame to first) is reported but not required of
-a sequence assembled from loops (its cuts are hard by design).
+its 100 whole tiles would decode to 12.9 MB, its cropped pictures to 6.8). A tile wider than it is high is made as high as it
+is wide (the pulse shutter's square is one em, the tile's height: narrower, it would leave the tile's sides unmasked). Checks
+above, plus every lane font's seconds values against the plan, the pulse, the lanes played at 1 ms over two sequences and a
+minute's wrap on time and with every timer up to a frame late, and memory: every frame decoded once plus the backdrop under
+spec 11.6's 15 MB (both lanes' copies and what is shown at once reported).
 """
 from __future__ import annotations
 
@@ -74,10 +87,15 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import plistlib
 import shutil
 import sys
 from pathlib import Path
+
+# Fonts carry a creation time; a fixed one makes two runs byte-identical (fontTools honours SOURCE_DATE_EPOCH). bake.sh sets the
+# same value; set here too, so running this script directly does not rewrite every font with today's time (the review's B-19).
+os.environ.setdefault("SOURCE_DATE_EPOCH", "1793750400")   # 4 November 2026, 00:00 UTC
 
 import numpy as np
 from PIL import Image
@@ -90,14 +108,18 @@ import widget_bake as wb  # noqa: E402  (the rig bake: pack, the reference scale
 from font_builder import BASE_GLYPHS, DIGIT_NAMES, UNITS_PER_EM, build_font, ligature_feature, square_glyph  # noqa: E402
 
 FORMAT = "longroad-drawn-loops"
-VERSION = 1
+# 2 since 20 November 2026: the loops are relay banks like the sequences (no `fps`, `lanes`, `blinkFont` or `blinkFile` at the
+# top; WidgetCore's `DrawnFigureLoops.version`).
+VERSION = 2
+# The drawn loops' rate and length: one second at 30 fps.
 FPS = 30
 FRAMES = 30
 # The loops a drawing plays (WidgetCore's `DrawnFigureLoopName`, in its order), and their font families:
-# LRDrawn<Loop><frame>-Regular, the loop's name with its first letter in capitals (`family`).
+# LRDrawn<Loop><lane>-Regular, the loop's name with its first letter in capitals (`family`).
 LOOPS = ("walk", "stand", "standYawn", "seated", "seatedYawn", "knees")
+# A loop's relay period: its drawn second twice (a pulse shutter's period is at least 2 s, lanes.check_sequence_plan).
+LOOP_SECONDS = 2
 PREFIX = "LRDrawn"
-BLINK_FAMILY = PREFIX + "Blink"
 TABLE = "drawn-loops.json"
 PLIST = "Info-Prototype.plist"
 WIDGET = ROOT / "Widget" / "DrawnFigure"
@@ -122,6 +144,11 @@ SCALE = 3
 # drawn loops' fonts are at most 37 KB each). It is about the bundle's size; memory, what a widget can run out of, is the
 # on-screen check's (decoded tiles and backdrop against spec 11.6's 15 MB target).
 FONT_BYTES_CAP = 1_500_000
+# Every font the table names together, at most (bytes on disk; the review's B-16: each clip's own cap grows with its frames, so
+# a third sequence or a longer one would add megabytes unseen). Internal and Beta carry each font twice (the widget and the
+# app). Set on 20 November 2026 a little over the bake then (the six relay loops, sequences A and B, three pulse shutters):
+# raise it on purpose, never quietly.
+TOTAL_FONT_BYTES_CAP = 16_000_000      # 14.87 MB baked on 20 November 2026
 # The sequences a drawing plays (WidgetCore's `DrawnFigureSequenceName`, in its order): A for the fine stand and walk (and the
 # motion test), B for the tired drawings. Their fonts: LRDrawn<Sequence><lane>-Regular (`family`), and the pulse shutter of
 # their period, LRDrawnPulse<L>-Regular (`pulse_family`).
@@ -144,6 +171,9 @@ ASSEMBLED = {
     "tiredYawn": (("stand", 2), ("standYawn", 2), ("seatedYawn", 2)),
 }
 LOOP_FRAMES = HERE / "drawn-frames"
+# The sequences whose arms-overhead frames the table records ("overheadFrames": [first, last], frames at F, inclusive; the
+# simulator's timed check, tools/widget-sim-check/timed_check.py, judges screenshots against them): sequence A's stretch.
+OVERHEAD_SEQUENCES = ("walkStopStretch",)
 
 
 def load(path: Path) -> dict:
@@ -236,22 +266,7 @@ def make_standin(out: Path) -> None:
     (out / "loops.json").write_text(json.dumps(table, indent=1) + "\n")
 
 
-# MARK: - The tile
-
-def tile_geometry(frames: list[Image.Image], source_ppu: float, k: float) -> dict:
-    """The square tile round the box the frames sweep, at the widget's scale: its edge (tile px), the source square it is
-    resampled from (left, top, side; source px) and the scale factor."""
-    boxes = [f.getchannel("A").getbbox() for f in frames]
-    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
-    x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
-    factor = reference_px_per_unit(k) / source_ppu
-    pad = CATALOG["checks"]["tileMarginPx"] + 1 + RESAMPLE_REACH
-    edge = math.ceil(max(x1 - x0, y1 - y0) * factor) + 2 * pad
-    side = edge / factor
-    left = (x0 + x1) / 2 - side / 2
-    top = (y0 + y1) / 2 - side / 2
-    return {"edge": edge, "left": left, "top": top, "side": side, "factor": factor, "swept": (x0, y0, x1, y1)}
-
+# MARK: - The tile (`sequence_geometry` lays it out)
 
 def resample(frame: Image.Image, g: dict, copies: int = 1) -> Image.Image:
     """The frame's source square at the tile's size: area averaging on premultiplied alpha (no matte fringe, no ringing), in
@@ -306,29 +321,14 @@ def em_line(path: Path) -> None:
     font.save(path)
 
 
-def pack_loop(pictures: list[bytes], prefix: str, folder: Path) -> list[dict]:
-    fonts = wb.pack([[p] for p in pictures], lambda f, s: 0, prefix, "image/png", folder)
-    for font in fonts:
-        path = folder / font["file"]
-        em_line(path)
-        font["bytes"] = path.stat().st_size
-        font["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
-    return fonts
-
-
-def pack_blink(folder: Path) -> dict:
-    """The shutter: a full em square on even seconds, nothing on odd ones (the MVP's LongroadBlink, under this bank's name)."""
-    return pack_shutter(folder, BLINK_FAMILY, 2)
-
-
 def pulse_family(seconds: int) -> str:
     """A relay sequence's shutter of period L (lanes.py): LRDrawnPulse10 for sequence A's ten seconds."""
     return f"{PULSE_PREFIX}{seconds}"
 
 
 def pack_shutter(folder: Path, family_name: str, period: int) -> dict:
-    """A shutter font: the full em square for seconds values 0 mod `period`, nothing for the others (the loops' blink: 2; a
-    relay sequence's pulse: its L, `lanes.pulse_seconds`)."""
+    """A shutter font: the full em square for seconds values 0 mod `period`, nothing for the others (a relay clip's pulse: its
+    L, `lanes.pulse_seconds`; the loops' period is 2)."""
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{family_name}-Regular.ttf"
     feature = ligature_feature(lambda s: "ligaturefull" if s % period == 0 else "ligatureempty")
@@ -466,19 +466,13 @@ def check_em_line(folder: Path, fonts: list[dict], upem: int = UNITS_PER_EM) -> 
     return problems
 
 
-def check_blink(folder: Path, blink: dict, period: int = 2) -> dict:
-    """The shutter: every seconds pair 0 mod `period` (the blink: every even one) the full square, every other one nothing, the
-    square one em."""
+def check_shutter(folder: Path, shutter: dict, period: int) -> dict:
+    """A pulse shutter: every seconds pair 0 mod `period` the full square, every other one nothing, the square one em."""
     from fontTools.ttLib import TTFont
-    font = TTFont(folder / blink["file"])
-    digits = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
-    table = {}
-    for subtable in (s for lookup in font["GSUB"].table.LookupList.Lookup for s in lookup.SubTable):
-        for first, ligatures in subtable.ligatures.items():
-            for ligature in ligatures:
-                table[digits.index(first) * 10 + digits.index(ligature.Component[0])] = ligature.LigGlyph
-    problems = check_em_line(folder, [blink])
-    if font["name"].getDebugName(6) != blink["postScriptName"]:
+    font = TTFont(folder / shutter["file"])
+    table = lanes.seconds_ligatures(font)
+    problems = check_em_line(folder, [shutter])
+    if font["name"].getDebugName(6) != shutter["postScriptName"]:
         problems.append(f"PostScript name {font['name'].getDebugName(6)}")
     wrong = [s for s in range(60) if table.get(s) != ("ligaturefull" if s % period == 0 else "ligatureempty")]
     if wrong:
@@ -489,81 +483,28 @@ def check_blink(folder: Path, blink: dict, period: int = 2) -> dict:
     return {"problems": problems, "ok": not problems}
 
 
-def check_budget(entry: dict) -> dict:
-    """Font bytes against the drawn loops' cap (`FONT_BYTES_CAP`); on screen, every frame decoded at the tile's size plus the
-    systemMedium backdrop at the bank's scale, against spec 11.6's 15 MB target (the widget extension's limit is about 30 MB)."""
-    limits = CATALOG["checks"]
-    w, h = CATALOG["widget"]["families"]["systemMedium"]
-    k = entry["scale"]
-    backdrop = round(w * k) * round(h * k) * 4
-    decoded = entry["edgePx"] ** 2 * 4 * entry["frames"]
-    on_screen = decoded + backdrop
-    result = {"fontBytes": entry["fontBytes"], "fontBytesCap": FONT_BYTES_CAP, "decodedBytes": decoded,
-              "backdropBytes": backdrop, "onScreenBytes": on_screen, "onScreenCap": limits["onScreenBytes"]}
-    result["ok"] = entry["fontBytes"] <= result["fontBytesCap"] and on_screen <= limits["onScreenBytes"]
-    return result
-
-
 # MARK: - A bank
 
 def bake_loop(name: str, entry: dict, k: int, out: Path, fonts_only: bool) -> dict:
-    originals = [Image.open(p) for p in entry["paths"]]
-    has_alpha = all("A" in im.getbands() or "transparency" in im.info for im in originals)
-    frames = [im.convert("RGBA") for im in originals]
-    checks = {"frames": check_frames(name, entry, frames)}
-    if not has_alpha:
-        checks["frames"]["problems"].append("a frame without alpha (the tile must be transparent)")
-        checks["frames"]["ok"] = False
-    if not checks["frames"]["ok"]:
-        return {"loop": name, "checks": checks, "ok": False}
-    g = tile_geometry(frames, entry["pxPerUnit"], k)
-    tiles = [resample(f, g) for f in frames]
-    pictures = [wb.png(t) for t in tiles]
-    digests = [lanes.picture_digest(p) for p in pictures]
-    fonts = pack_loop(pictures, family(name), out / "Fonts")
-    origin = [round((entry["originPx"][0] - g["left"]) * g["factor"], 4), round((entry["originPx"][1] - g["top"]) * g["factor"], 4)]
-    result = {
-        "loop": name, "scale": k, "edgePx": g["edge"], "pxPerUnit": round(reference_px_per_unit(k), 6), "originPx": origin,
-        "frames": len(frames), "fonts": [f["postScriptName"] for f in fonts], "files": [f["file"] for f in fonts],
-        "fontBytes": sum(f["bytes"] for f in fonts), "pictureDigests": digests,
-        "framesDigest": hashlib.sha256("".join(digests).encode()).hexdigest()[:16],
-        "fontsDigest": hashlib.sha256("".join(f["sha256"] for f in fonts).encode()).hexdigest()[:16],
-        "source": {"canvas": list(frames[0].size), "pxPerUnit": entry["pxPerUnit"], "originPx": entry["originPx"],
-                   "sweptBox": list(g["swept"]), "files": [p.name for p in entry["paths"]]},
-    }
-    if entry.get("standIn"):
-        result["standIn"] = entry["standIn"]
-    if fonts_only:
-        return result
-    checks["ground"] = check_ground(entry, frames)
-    checks["seam"] = check_seam(tiles)
-    checks["border"] = check_border(tiles)
-    checks["transparency"] = check_halo(frames, tiles, g)
-    font_check = wb.check_fonts({"fonts": fonts, "pictureDigests": digests}, out / "Fonts")
-    font_check["problems"] += check_em_line(out / "Fonts", fonts)
-    font_check["ok"] = not font_check["problems"]
-    checks["fonts"] = font_check
-    checks["lanes"] = lanes.simulate("exclusive-loop", [lanes.read_font(out / "Fonts" / f["file"]) for f in fonts], digests,
-                                     seconds=120)
-    checks["budget"] = check_budget(result)
-    result["checks"] = checks
-    result["ok"] = all(c["ok"] for c in checks.values())
+    """A drawn loop (one second at 30 fps) as a relay bank (20 November 2026, the review's W-1): its second twice over
+    LOOP_SECONDS at SEQUENCE_FPS (`bake_sequence`: frames 0, 3, ..., 27 of the 30, twice), 20 lanes, the pulse shutter of period
+    2, every sequence check. Its result is a sequence's, with "loop" naming it."""
+    paths = list(entry["paths"])
+    if len(paths) != FRAMES:
+        problem = f"{len(paths)} frames, not {FRAMES} (one second at {FPS} fps)"
+        return {"loop": name, "sequence": name, "checks": {"frames": {"problems": [problem], "ok": False}}, "ok": False}
+    relay = dict(entry, fps=entry.get("fps", FPS), seconds=LOOP_SECONDS, paths=paths * LOOP_SECONDS, given=name)
+    result = bake_sequence(name, relay, k, out, fonts_only)
+    result["loop"] = name
     return result
-
-
-def table_entry(bank: dict) -> dict:
-    keep = ("scale", "edgePx", "pxPerUnit", "originPx", "frames", "fonts", "files", "fontBytes", "framesDigest", "fontsDigest",
-            "standIn")
-    return {key: bank[key] for key in keep if key in bank}
 
 
 def cmd_bake(args) -> int:
     folder = Path(args.frames)
     loops, notes = read_loops(folder)
-    out = Path(args.out)
-    if out.exists():
-        shutil.rmtree(out)
-    (out / "Fonts").mkdir(parents=True)
+    if any("=" not in pair for pair in args.rename):
+        refuse(f"--as takes GIVEN=SEQUENCE, not {[p for p in args.rename if '=' not in p][0]!r}")
+    out = prepare_out(Path(args.out))
     for note in notes:
         print(f"drawn-bake: {note}")
     banks = [bake_loop(name, loops[name], args.scale, out, args.fonts_only) for name in LOOPS if name in loops]
@@ -583,72 +524,115 @@ def cmd_bake(args) -> int:
             for note in seq_notes:
                 print(f"drawn-bake: {note}")
         sequences = [bake_sequence(name, found[name], args.scale, out, args.fonts_only) for name in SEQUENCES if name in found]
-    blink = pack_blink(out / "Fonts")
-    table = {"format": FORMAT, "version": VERSION, "fps": FPS, "lanes": lanes.LANES,
+    table = {"format": FORMAT, "version": VERSION,
              "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops "
-                     "(Widget/DrawnFigure/DrawnFigureLoopView.swift): each loop's 30 fonts hold one transparent square tile each, "
-                     "originPx its pixel at figure space's origin, placed as the drawn stills are. Each sequence plays over "
-                     "seconds at fps on fps x seconds lanes, one font each (the lane's frame and the one before it, on a "
-                     "widthPx x heightPx tile, baked for copies laid on each other), shuttered by pulseFont (lanes.py, relay "
-                     "sequence).",
-             "blinkFont": blink["postScriptName"], "blinkFile": blink["file"],
-             "loops": {b["loop"]: table_entry(b) for b in banks if "fonts" in b}}
+                     "and sequences (Widget/DrawnFigure/DrawnFigureLoopView.swift). Each plays over seconds at fps on fps x "
+                     "seconds relay lanes, one font each (the lane's frame and the one before it, on a widthPx x heightPx tile, "
+                     "baked for copies laid on each other), shuttered by pulseFont (lanes.py, relay sequence); originPx is the "
+                     "tile's pixel at figure space's origin, placed as the drawn stills are. A loop is its drawn second twice.",
+             "loops": {b["loop"]: sequence_table_entry(b) for b in banks if "fonts" in b}}
     if sequences:
         table["sequences"] = {s["sequence"]: sequence_table_entry(s) for s in sequences if "fonts" in s}
     (out / TABLE).write_text(json.dumps(table, indent=1) + "\n")
     if args.fonts_only:
         print(f"drawn-bake: {len(banks)} loop(s), {len(sequences)} sequence(s) (fonts only) -> {out}")
         return 0
-    blink_check = check_blink(out / "Fonts", blink)
-    report = {"frames": str(folder), "sequencesFolder": args.sequences, "notes": notes, "blink": blink_check,
+    total = check_total(out, table)
+    report = {"frames": str(folder), "sequencesFolder": args.sequences, "notes": notes, "environment": environment(),
+              "total": total,
               "loops": {b["loop"]: {k: v for k, v in b.items() if k != "pictureDigests"} for b in banks},
               "sequences": {s["sequence"]: {k: v for k, v in s.items() if k != "pictureDigests"} for s in sequences}}
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n")
-    failed = [b["loop"] for b in banks if not b["ok"]] + ([] if blink_check["ok"] else ["blink"])
-    failed += [s["sequence"] for s in sequences if not s["ok"]]
+    failed = [b["loop"] for b in banks if not b["ok"]] + [s["sequence"] for s in sequences if not s["ok"]]
+    for bank in banks:
+        print_clip("loop", bank["loop"], bank)
     for s in sequences:
-        c = s["checks"]
-        if "widthPx" in s:
-            budget = c["budget"]
-            print(f"drawn-bake: {s['sequence']:15} {s['frames']} frames ({s['seconds']} s at {s['fps']} fps from {s['sourceFps']}, "
-                  f"{s['lanes']} lanes, {3 * s['lanes']} timers), tile {s['widthPx']} x {s['heightPx']} px at {s['scale']}x, "
-                  f"fonts {s['fontBytes'] / 1e3:.0f} KB ({budget['picturesStored']} pictures), decoded "
-                  f"{budget['decodedBytes'] / 1e6:.2f} MB (every frame once, cropped to its ink; both copies "
-                  f"{budget['storedPicturesDecodedBytes'] / 1e6:.2f} MB; whole tiles {budget['wholeTilesWouldDecode'] / 1e6:.2f} "
-                  f"MB; shown at once {budget['decodedAtOnceBytes'] / 1e6:.2f} MB), on screen "
-                  f"{budget['onScreenBytes'] / 1e6:.2f} MB" + ("  [STAND-IN]" if s.get("standIn") else "")
-                  + ("  [ASSEMBLED FROM LOOPS]" if s.get("assembledFromLoops") else ""))
-        print(f"drawn-bake: {s['sequence']:15} " + " ".join(f"{n} {'ok' if v['ok'] else 'FAIL'}" for n, v in c.items()))
-        played = c.get("lanes", {})
-        if "late" in played:
-            late = played["late"]
-            print(f"drawn-bake: {s['sequence']:15} lanes on time: {played['msWithWrongFrame']} ms off the frame due, "
-                  f"{played['msWithNoLane']} with no lane, {played['lanesDrawing']} lanes drawing; every timer up to "
-                  f"{late['boundMs']} ms late ({len(late['runs'])} runs of {late['msPerRun']} ms): {late['msWithNoLane']} ms "
-                  f"with no lane, {late['msWithWrongFrame']} with a frame not due nor just before, two pictures at most "
-                  f"{100 * late['twoPicturesShareMax']:.1f}% of the time; at {late['beyondBound']['boundMs']} ms "
-                  f"{late['beyondBound']['msWithNoLaneOrWrongFrame']} ms fail (the bound is one frame)")
-        for n, v in c.items():
-            if not v["ok"]:
-                print(f"drawn-bake: BREACH {s['sequence']} {n}: {json.dumps({k: x for k, x in v.items() if k != 'ok'})[:400]}")
-    for b in banks:
-        c = b["checks"]
-        marks = " ".join(f"{n} {'ok' if v['ok'] else 'FAIL'}" for n, v in c.items())
-        if "edgePx" in b:
-            budget = c["budget"]
-            print(f"drawn-bake: {b['loop']:10} {b['frames']} frames, tile {b['edgePx']} px at {b['scale']}x, fonts "
-                  f"{b['fontBytes'] / 1e3:.0f} KB, decoded {budget['decodedBytes'] / 2**20:.2f} MiB, on screen "
-                  f"{budget['onScreenBytes'] / 1e6:.2f} MB" + ("  [STAND-IN]" if b.get("standIn") else ""))
-        print(f"drawn-bake: {b['loop']:10} {marks}")
-        lifted = c.get("ground", {}).get("liftedFrames")
-        if lifted:
-            print(f"drawn-bake: {b['loop']:10} NOTE {len(lifted)} frame(s) stand above the ground line (pt; a far foot drawn "
-                  f"higher for depth, or a float; look at them): {lifted}")
-        for n, v in c.items():
-            if not v["ok"]:
-                print(f"drawn-bake: BREACH {b['loop']} {n}: {json.dumps({k: x for k, x in v.items() if k != 'ok'})[:400]}")
-    print(f"drawn-bake: blink {'ok' if blink_check['ok'] else 'FAIL ' + '; '.join(blink_check['problems'])}")
+        print_clip("sequence", s["sequence"], s)
+    print(f"drawn-bake: {total['fonts']} fonts, {total['fontBytes'] / 1e6:.2f} MB together (at most "
+          f"{total['cap'] / 1e6:.2f} MB): {'ok' if total['ok'] else 'BREACH'}")
+    if not total["ok"]:
+        failed.append("total")
     return 1 if failed else 0
+
+
+def print_clip(kind: str, name: str, bank: dict) -> None:
+    """One clip's lines of the bake's output: its size and memory, its checks, how its lanes played, and every breach."""
+    c = bank["checks"]
+    if "widthPx" in bank:
+        budget = c["budget"]
+        print(f"drawn-bake: {kind} {name:15} {bank['frames']} frames ({bank['seconds']} s at {bank['fps']} fps from "
+              f"{bank['sourceFps']}, {bank['lanes']} lanes, {3 * bank['lanes']} timers), tile {bank['widthPx']} x "
+              f"{bank['heightPx']} px at {bank['scale']}x, fonts {bank['fontBytes'] / 1e3:.0f} KB ({budget['picturesStored']} "
+              f"pictures), decoded {budget['decodedBytes'] / 1e6:.2f} MB (every frame once, cropped to its ink; both copies "
+              f"{budget['storedPicturesDecodedBytes'] / 1e6:.2f} MB; whole tiles {budget['wholeTilesWouldDecode'] / 1e6:.2f} "
+              f"MB; shown at once {budget['decodedAtOnceBytes'] / 1e6:.2f} MB), on screen "
+              f"{budget['onScreenBytes'] / 1e6:.2f} MB" + ("  [STAND-IN]" if bank.get("standIn") else "")
+              + ("  [ASSEMBLED FROM LOOPS]" if bank.get("assembledFromLoops") else ""))
+    print(f"drawn-bake: {kind} {name:15} " + " ".join(f"{n} {'ok' if v['ok'] else 'FAIL'}" for n, v in c.items()))
+    played = c.get("lanes", {})
+    if "late" in played:
+        late = played["late"]
+        print(f"drawn-bake: {kind} {name:15} lanes on time: {played['msWithWrongFrame']} ms off the frame due, "
+              f"{played['msWithNoLane']} with no lane, {played['lanesDrawing']} lanes drawing; every timer up to "
+              f"{late['boundMs']} ms late ({len(late['runs'])} runs of {late['msPerRun']} ms): {late['msWithNoLane']} ms "
+              f"with no lane, {late['msWithWrongFrame']} with a frame not due nor just before, two pictures at most "
+              f"{100 * late['twoPicturesShareMax']:.1f}% of the time, one lane at most {100 * late['oneLaneShareMax']:.1f}%, "
+              f"three at most {100 * late['threeLanesShareMax']:.1f}%; at {late['beyondBound']['boundMs']} ms "
+              f"{late['beyondBound']['msWithNoLaneOrWrongFrame']} ms fail (the bound is one frame)")
+    lifted = c.get("ground", {}).get("liftedFrames")
+    if lifted:
+        print(f"drawn-bake: {kind} {name:15} NOTE {len(lifted)} frame(s) stand above the ground line (pt; a far foot drawn "
+              f"higher for depth, or a float; look at them): {lifted}")
+    for n, v in c.items():
+        if not v["ok"]:
+            print(f"drawn-bake: BREACH {name} {n}: {json.dumps({k: x for k, x in v.items() if k != 'ok'})[:400]}")
+
+
+def check_total(out: Path, table: dict) -> dict:
+    """Every font the table names, together, against `TOTAL_FONT_BYTES_CAP`."""
+    files = table_files(table)
+    total = sum((out / "Fonts" / f).stat().st_size for f in files)
+    return {"fonts": len(files), "fontBytes": total, "cap": TOTAL_FONT_BYTES_CAP, "ok": total <= TOTAL_FONT_BYTES_CAP}
+
+
+# The build-time tools bake.sh pins (its PINS); the fonts are byte-identical across machines only with these.
+PINNED = {"pillow": "13.0.0", "numpy": "2.4.6", "fonttools": "4.67.0"}
+
+
+def environment() -> dict:
+    """What baked: Python's and each pinned tool's version, and whether they are the pinned ones (the review's B-18)."""
+    import fontTools
+    import PIL
+    found = {"pillow": PIL.__version__, "numpy": np.__version__, "fonttools": fontTools.version}
+    return {"python": sys.version.split()[0], "tools": found, "pinned": found == PINNED,
+            "sourceDateEpoch": os.environ.get("SOURCE_DATE_EPOCH")}
+
+
+def refuse(message: str) -> None:
+    """A usage or input error: one line, exit status 2."""
+    print(f"drawn-bake: {message}", file=sys.stderr)
+    raise SystemExit(2)
+
+
+# What an earlier run leaves in its folder (cmd_bake, bake.sh's compare.txt, tests.txt and installed.txt).
+RUN_FILES = {TABLE, "report.json", "Fonts", "compare.txt", "tests.txt", "installed.txt"}
+
+
+def prepare_out(out: Path) -> Path:
+    """The run folder, emptied (the review's B-23): refused inside the repository (a mistyped --out would delete part of it) and
+    where it holds anything an earlier run does not leave there; nothing is removed then."""
+    out = out.resolve()
+    if out == ROOT or ROOT in out.parents:
+        refuse(f"--out {out} is inside the repository: give a folder outside it (bake.sh uses WIDGET_BAKE_OUT)")
+    if out.exists():
+        if not out.is_dir():
+            refuse(f"--out {out} is a file")
+        stray = sorted(p.name for p in out.iterdir() if p.name not in RUN_FILES)
+        if stray:
+            refuse(f"--out {out} holds {stray[:3]}: not an earlier bake's folder, so nothing is removed")
+        shutil.rmtree(out)
+    (out / "Fonts").mkdir(parents=True)
+    return out
 
 
 def cmd_compare(args) -> int:
@@ -762,6 +746,10 @@ def sequence_geometry(frames: list[Image.Image], source_ppu: float, k: float) ->
     pad = CATALOG["checks"]["tileMarginPx"] + 1 + RESAMPLE_REACH
     width = math.ceil((x1 - x0) * factor) + 2 * pad
     height = math.ceil((y1 - y0) * factor) + 2 * pad
+    # The pulse shutter's square is one em, the tile's height: in a tile wider than that it would leave the sides unmasked (the
+    # review's B-12), so a wide tile is made as high as it is wide, the room shared above and below. Sequences A and B and the
+    # loops are taller than wide; nothing of theirs changes.
+    height = max(height, width)
     side_w, side_h = width / factor, height / factor
     return {"width": width, "height": height, "edge": max(width, height), "side": max(side_w, side_h), "sideW": side_w,
             "sideH": side_h, "left": (x0 + x1) / 2 - side_w / 2, "top": (y0 + y1) / 2 - side_h / 2, "factor": factor,
@@ -934,6 +922,10 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, f
     frames = [drawn[i] for i in source_frames]
     g = sequence_geometry(frames, entry["pxPerUnit"], k)
     tiles = [resample(f, g, SEQUENCE_COPIES) for f in frames]
+    faint = [i for i, t in enumerate(tiles) if t.getchannel("A").getbbox() is None]
+    if faint:
+        checks["frames"]["problems"].append(f"frames {faint[:8]} have no paint left at the tile's size (too faint)")
+        return dict(result, checks=dict(checks, frames=dict(checks["frames"], ok=False)), ok=False)
     digests = sequence_digests(tiles)
     fonts = pack_sequence(tiles, fps, seconds, family(name), out / "Fonts")
     pulse = pack_shutter(out / "Fonts", pulse_family(seconds), seconds)
@@ -950,12 +942,17 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, f
         "fontBytes": sum(f["bytes"] for f in fonts), "pulseBytes": pulse["bytes"], "pictureDigests": digests,
         "framesDigest": hashlib.sha256("".join(digests).encode()).hexdigest()[:16],
         "fontsDigest": hashlib.sha256("".join(f["sha256"] for f in fonts + [pulse]).encode()).hexdigest()[:16],
+        "inputDigest": input_digest(entry["paths"]),
         "source": {"canvas": list(drawn[0].size), "pxPerUnit": entry["pxPerUnit"], "originPx": entry["originPx"],
                    "sweptBox": list(g["swept"]), "folder": str(Path(entry["paths"][0]).parent.name)},
     })
     for key in ("standIn", "assembledFromLoops"):
         if entry.get(key):
             result[key] = entry[key]
+    if name in OVERHEAD_SEQUENCES:
+        overhead = overhead_frames(frames)
+        if overhead is not None:
+            result["overheadFrames"] = overhead
     if fonts_only:
         return result
     checks["ground"] = check_ground(entry, frames)
@@ -980,7 +977,7 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, f
             font_check["problems"].append(f"{font['file']}: its seconds values do not show frames {font['frames']} as planned")
     font_check["ok"] = not font_check["problems"]
     checks["fonts"] = font_check
-    checks["pulse"] = check_blink(out / "Fonts", pulse, seconds)
+    checks["pulse"] = check_shutter(out / "Fonts", pulse, seconds)
     checks["lanes"] = lanes.simulate_sequence(tables, digests, fps, seconds, lanes.read_pulse(out / "Fonts" / pulse["file"]))
     checks["budget"] = check_sequence_budget(result)
     result["checks"] = checks
@@ -988,10 +985,32 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, f
     return result
 
 
+def overhead_frames(frames: list[Image.Image]) -> list[int] | None:
+    """The played frames with the arms overhead, [first, last] (inclusive), as tools/widget-sim-check/timed_check.py finds them:
+    each frame's ink top (its first row with alpha above 0), and the frames whose top is above the middle between the highest
+    and the lowest; None when those are not one run of frames (the timed check's two states would not fit)."""
+    tops = [f.getchannel("A").getbbox()[1] for f in frames]
+    middle = (min(tops) + max(tops)) / 2
+    overhead = [k for k, top in enumerate(tops) if top < middle]
+    if not overhead or overhead != list(range(overhead[0], overhead[-1] + 1)):
+        return None
+    return [overhead[0], overhead[-1]]
+
+
 def sequence_table_entry(bank: dict) -> dict:
     keep = ("fps", "seconds", "lanes", "frames", "sourceFps", "copies", "scale", "widthPx", "heightPx", "pxPerUnit", "originPx",
-            "fonts", "files", "pulseFont", "pulseFile", "fontBytes", "framesDigest", "fontsDigest", "standIn", "assembledFromLoops")
+            "fonts", "files", "pulseFont", "pulseFile", "fontBytes", "framesDigest", "fontsDigest", "inputDigest", "overheadFrames",
+            "standIn", "assembledFromLoops")
     return {key: bank[key] for key in keep if key in bank}
+
+
+def input_digest(paths: list[Path]) -> str:
+    """The drawn frames' bytes, in the order played (a loop's second twice): the frames a clip was baked from, so the table
+    says which committed frames made the committed fonts."""
+    digest = hashlib.sha256()
+    for path in paths:
+        digest.update(hashlib.sha256(Path(path).read_bytes()).digest())
+    return digest.hexdigest()[:16]
 
 
 # MARK: - Install
@@ -1005,12 +1024,12 @@ def prototype_plist(base: Path, files: list[str]) -> bytes:
 
 
 def table_files(table: dict) -> list[str]:
-    files = [f for loop in LOOPS if loop in table["loops"] for f in table["loops"][loop]["files"]]
-    sequences = table.get("sequences", {})
-    files += [f for name in SEQUENCES if name in sequences for f in sequences[name]["files"]]
-    # The pulse shutters, one per period (two sequences of the same length share one), then the loops' blink, last.
-    files += list(dict.fromkeys(sequences[name]["pulseFile"] for name in SEQUENCES if "pulseFile" in sequences.get(name, {})))
-    return files + [table["blinkFile"]]
+    """Every font file the table names: the loops' lanes (in LOOPS order), the sequences' (in SEQUENCES order), then each pulse
+    shutter once (clips of the same period share one; the loops' first)."""
+    loops, sequences = table.get("loops", {}), table.get("sequences", {})
+    clips = [loops[n] for n in LOOPS if n in loops] + [sequences[n] for n in SEQUENCES if n in sequences]
+    files = [f for clip in clips for f in clip["files"]]
+    return files + list(dict.fromkeys(clip["pulseFile"] for clip in clips if "pulseFile" in clip))
 
 
 def cmd_install(args) -> int:
@@ -1019,15 +1038,31 @@ def cmd_install(args) -> int:
     table = load(run / TABLE)
     report = load(run / "report.json")
     banks = list(report["loops"].values()) + list(report.get("sequences", {}).values())
-    if not all(b.get("ok") for b in banks) or not report["blink"]["ok"]:
+    if not all(b.get("ok") for b in banks) or not report.get("total", {}).get("ok"):
         print(f"drawn-bake install: {run} has a breach; nothing installed")
         return 1
-    for old in widget.glob(f"{PREFIX}*.ttf"):
-        old.unlink()
     files = table_files(table)
-    for name in files:
-        shutil.copyfile(run / "Fonts" / name, widget / name)
-    shutil.copyfile(run / TABLE, widget / TABLE)
+    # Staged first (the review's B-23): every new file copied into the widget's folder under a hidden name before any old one
+    # goes, so a copy that fails leaves the installed fonts as they were; then the old bank fonts go and the new ones are
+    # renamed into place.
+    staging = widget / ".drawn-bake-install"
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir()
+    sources = [(run / "Fonts" / name, name) for name in files] + [(run / TABLE, TABLE)]
+    try:
+        for source, name in sources:
+            shutil.copyfile(source, staging / name)
+    except OSError as error:
+        shutil.rmtree(staging, ignore_errors=True)
+        print(f"drawn-bake install: {error}; nothing installed")
+        return 1
+    for old in widget.glob(f"{PREFIX}*.ttf"):
+        if old.name not in files:
+            old.unlink()
+    for _, name in sources:
+        os.replace(staging / name, widget / name)
+    staging.rmdir()
     write_plists(widget, Path(args.plist), Path(args.app_plist), Path(args.app_out))
     entries = dict(table["loops"], **table.get("sequences", {}))
     stand_in = [name for name, loop in entries.items() if loop.get("standIn")]
@@ -1036,6 +1071,21 @@ def cmd_install(args) -> int:
           + (f" (STAND-IN: {', '.join(stand_in)}; the release harness refuses it in Internal and Beta)" if stand_in else "")
           + (f" (ASSEMBLED FROM LOOPS: {', '.join(assembled)})" if assembled else ""))
     return 0
+
+
+def cmd_installed(args) -> int:
+    """Whether the widget's installed fonts and table are this run's, byte for byte (the review's B-20: the committed fonts are
+    the bake of the committed frames): exit 0 when they are, 1 when any differs, is missing, or is not this run's."""
+    run, widget = Path(args.run), Path(args.widget)
+    files = table_files(load(run / TABLE))
+    differ = [n for n in files if not (widget / n).is_file() or (widget / n).read_bytes() != (run / "Fonts" / n).read_bytes()]
+    if not (widget / TABLE).is_file() or (widget / TABLE).read_bytes() != (run / TABLE).read_bytes():
+        differ.append(TABLE)
+    extra = sorted(p.name for p in widget.glob(f"{PREFIX}*.ttf") if p.name not in files)
+    print(f"drawn-bake installed: {len(files)} fonts and {TABLE} against {widget}: {len(differ)} differ"
+          + (f" ({differ[:3]})" if differ else "") + f", {len(extra)} installed font(s) not this run's"
+          + (f" ({extra[:3]})" if extra else ""))
+    return 1 if differ or extra else 0
 
 
 def write_plists(widget: Path, widget_base: Path, app_base: Path, app_out: Path) -> list[str]:
@@ -1053,34 +1103,45 @@ def cmd_plists(args) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1], epilog="exit status: 0 done, 1 a breach or a "
+                                     "difference, 2 a usage or input error")
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("standin")
+    p = sub.add_parser("standin", help="a STAND-IN frame folder made from the walking still")
     p.add_argument("out")
-    p = sub.add_parser("assemble")
+    p = sub.add_parser("assemble", help="a sequence folder cut together from the drawn loops")
     p.add_argument("out")
     p.add_argument("--loops", default=str(LOOP_FRAMES))
-    p = sub.add_parser("bake")
+    p = sub.add_parser("bake", help="the banks, their checks, the table and the report (exit 1 on a breach)")
     p.add_argument("frames")
     p.add_argument("--out", required=True)
     p.add_argument("--scale", type=int, choices=(2, 3), default=SCALE)
     p.add_argument("--fonts-only", action="store_true")
     p.add_argument("--sequences", action="append", default=[], metavar="SEQ")
     p.add_argument("--as", dest="rename", action="append", default=[], metavar="GIVEN=SEQUENCE")
-    p = sub.add_parser("compare")
+    p = sub.add_parser("compare", help="two runs' fonts and tables byte-identical (exit 1 otherwise)")
     p.add_argument("first")
     p.add_argument("second")
-    for command in ("install", "plists"):
-        p = sub.add_parser(command)
-        if command == "install":
+    helps = {"install": "a run's fonts and table into the widget, and the two Info-Prototype.plists",
+             "installed": "the widget's installed fonts and table byte-identical to a run's (exit 1 otherwise)",
+             "plists": "the two Info-Prototype.plists from the installed table"}
+    for command in ("install", "installed", "plists"):
+        p = sub.add_parser(command, help=helps[command])
+        if command != "plists":
             p.add_argument("run")
         p.add_argument("--widget", default=str(WIDGET))
-        p.add_argument("--plist", default=str(ROOT / "Widget" / "Info.plist"))
-        p.add_argument("--app-plist", default=str(APP / "Info.plist"))
-        p.add_argument("--app-out", default=str(APP / PLIST))
+        if command != "installed":
+            p.add_argument("--plist", default=str(ROOT / "Widget" / "Info.plist"))
+            p.add_argument("--app-plist", default=str(APP / "Info.plist"))
+            p.add_argument("--app-out", default=str(APP / PLIST))
     args = parser.parse_args()
-    commands = {"standin": cmd_standin, "assemble": cmd_assemble, "bake": cmd_bake, "compare": cmd_compare, "install": cmd_install, "plists": cmd_plists}
-    return commands[args.command](args)
+    commands = {"standin": cmd_standin, "assemble": cmd_assemble, "bake": cmd_bake, "compare": cmd_compare,
+                "install": cmd_install, "installed": cmd_installed, "plists": cmd_plists}
+    try:
+        return commands[args.command](args)
+    except (FileNotFoundError, NotADirectoryError, json.JSONDecodeError, KeyError) as error:
+        # The review's B-33: an input that is missing or not what it should be, in one line rather than a traceback.
+        print(f"drawn-bake {args.command}: cannot read the input: {type(error).__name__}: {error}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

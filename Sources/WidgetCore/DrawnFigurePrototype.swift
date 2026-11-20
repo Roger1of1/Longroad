@@ -4,8 +4,8 @@ import SceneRendering
 
 /// The drawn-figure widget prototype (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; the Internal and Beta
 /// builds' "drawn figure (prototype)" widget, `Widget/DrawnFigure/`): the Hillside Walker's picture with the figure as one of
-/// six drawn stills in the illustrator's watercolour manner instead of the rig's figure. A widget cannot animate, so the still is
-/// chosen by the figure's state. Only the child is drawn so far: the widget shows the child whatever the day's body is. Five of
+/// six drawn stills in the illustrator's watercolour manner instead of the rig's figure, the still chosen by the figure's state;
+/// since 18 November 2026 each drawing also plays a baked clip on the Home Screen (`DrawnFigureLoops`, `DrawnFigureMotion`). Only the child is drawn so far: the widget shows the child whatever the day's body is. Five of
 /// the stills are AI-made; `walking` is her own hand-painted original, its colour brought to the others' (Roger, 17 November
 /// 2026; `Widget/DrawnFigure/PROVENANCE.md`).
 public enum DrawnFigureDrawing: String, Sendable, CaseIterable, Hashable {
