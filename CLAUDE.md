@@ -15,6 +15,10 @@
   - **Lifetime:** $99.99, no trial, $59.99 as the early-bird price for the first three months after launch. It is for people who
     do not want a subscription.
   - It replaces the one-time unlock ($12.99 after a 14-day trial).
+  - **Kept off the test builds** (Roger, 20 November 2026: "因为现在是测试服所以付费的姿势写在计划（code写了但是不并）等所有优化好能上线了再并"):
+    - the plan is written down;
+    - the code lives on branch `claude/pricing-storekit`;
+    - it is not merged into the work branch until Roger says the app is ready to launch.
   - Details and what is still open: `docs/progress.md`, "Pricing baseline".
 
 ## Read first when resuming

@@ -9,6 +9,9 @@
 
 Launch is StoreKit 2 only. RevenueCat and the web checkout below wait until the paid ads start.
 
+The pricing code is built on branch `claude/pricing-storekit` and is merged into the work branch only when the app is ready
+to launch (Roger, 20 November 2026: the current builds are test builds).
+
 Roger asked how to add PostHog and RevenueCat to the app, so that we pay Apple less, and wanted an MVP that shows a user paying,
 with screenshots ("给个思路怎么把posthog和revenue cat插入app来避免苹果税并做出一个mvp演示截图用户支付的操作").
 

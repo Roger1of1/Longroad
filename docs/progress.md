@@ -163,6 +163,14 @@ How it differs from what came before:
 
 He also asked for StoreKit 2 and an attribution SDK. The SDK is not chosen yet and needs his approval by name.
 
+**Where the code goes:** the builds are still test builds, so Roger wants the pricing written into the plan and coded, but not
+merged ("code写了但是不并"):
+- the code is built on its own branch, `claude/pricing-storekit`, from this one;
+- it is merged only when everything else is ready to launch;
+- until then, TestFlight builds keep the current purchase-free Beta;
+- the plan is `docs/plans/2026-11-20-subscription-analytics-plan.md`, and the branch's own notes are
+  `docs/plans/2026-11-20-pricing-storekit-implementation.md`.
+
 Still open:
 - the attribution SDK (Apple Ads' own attribution first, then possibly one by name in a no-IDFA mode);
 - the web checkout and RevenueCat, deferred until the ads;
