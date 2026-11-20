@@ -133,11 +133,14 @@ of 14 px) are in `GroundSitTests` and `checkGroundSit` with their dates and reas
   next have failed on `bounce_toes`'s layout (feet.js wrote JSON.stringify's, not the editor's); `intake.py --check` would have
   failed on the six lab fixtures' stale hash of lab/rig.js (`cf0b0bc8`); the FigureRig and SceneEngine tests (`ci-tests.sh`):
   565 tests in 98 suites passed, none failed (none of the "about 16 known Linux failures" either: the glibc values cover them).
-- After each commit: `release-poses` (48 cases) as recorded, changed only where each output commit says; the probe builds with
-  no warning in the probed sources; the filtered FigureRig tests (`CharacterGoldenTests`, `FigureBodyCatalogTests`,
-  `FigureClipTests`, `GroundSitTests`, `PacksTests`, `ClipGoldenTests`, `StateClipsTests`, `LimbFoldTests`) passed;
-  `clip_check.js` (every clip, with the grid lint) and `test_motion_tune.js` (22 tests) pass; `sync_clips.py --check` matches.
-- Not run here: the full `app-probe/run.sh check` seam suite after the change (about 40 minutes on this machine; the grown-up's
-  windows were measured one by one, above), `tools/linux-check/run.sh` and `app-typecheck/run-all.sh` (the SceneRendering tests
-  edited here, `RigPoseSourceTests` and `SceneRenderingPackageTests`, compile only on the Mac or in the type-check): run them
-  before the Mac round.
+- After: the FigureRig and SceneEngine tests (`ci-tests.sh`, at `4d42e2f7`'s sources): 567 tests in 98 suites passed (the two
+  new are `seatPlacesAreTheClips` and `noLoopedPicks`), none failed; `intake.py --check`: everything regenerates as committed
+  (the clip checker with the grid lint, the art checks with Pillow, the goldens, `test_player.js` 48, `test_characters.js` 9,
+  `test_motion_tune.js` 22); `release-poses` (48 cases) as recorded at each commit, changed only where each output commit says;
+  the probe builds with no warning in the probed sources; after the floor (F-7), the 16 seam checks of `run.sh check` that draw
+  the Recover spirit (every steep-tier seat, rise, pick, page turn, 240 Hz window and run, and the drained yawns) pass with
+  `run.sh`'s allowances, the grown-up's tightened ones included.
+- Not run here: the whole `app-probe/run.sh check` after the changes (about 40 minutes on this machine; its seam checks on the
+  other tiers draw nothing F-7 moved, and the grown-up's windows were measured one by one, above), `tools/linux-check/run.sh`
+  and `app-typecheck/run-all.sh` (the SceneRendering tests edited here, `RigPoseSourceTests` and `SceneRenderingPackageTests`,
+  compile only on the Mac or in the type-check): run them before the Mac round.
