@@ -1,5 +1,10 @@
 # Animation loops lane 2: notes (18 November 2026)
 
+> Since 20 November 2026 the scripts run from the repository: W is `--work DIR`'s `loops2/` folder, every command below takes
+> `--work DIR`, and the steps several lanes shared (`extract.py`, `preview.py`, `colours.py`, `look.py`, `build_loop.py`) are in
+> `../lib/` and take `--lane loops2` too. The commands are kept as they ran; today's are in `../RERUN.md`.
+> `../generations.jsonl` has every request below with its inputs' checksums.
+
 Work folder: this folder (W). Nothing here is in the repository. Four more one-second loops (30 frames, 30 fps, transparent
 PNG) for the drawn-figure prototype widget, one per remaining still in `Widget/DrawnFigure/`: `standYawn`, `seated`,
 `seatedYawn`, `knees`. Same method as the first lane's `stand` (`../loops/NOTES.md`, committed as

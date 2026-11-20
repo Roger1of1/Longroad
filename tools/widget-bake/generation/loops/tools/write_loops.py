@@ -1,12 +1,15 @@
-"""Write W/loops.json from each delivered loop's build.json and checks: write_loops.py LOOP [LOOP ...]"""
+"""Write W/loops.json from each delivered loop's build.json and checks: write_loops.py --work DIR LOOP [LOOP ...]
+Exit codes: 0 done, 1 an input is missing, 2 usage."""
 import json, os, sys
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
+W = workdir.init('loops')
 STILLS = {'walk': 'Widget/DrawnFigure/drawn-walking.png', 'stand': 'Widget/DrawnFigure/drawn-standing.png',
           'seated': 'Widget/DrawnFigure/drawn-seated.png'}
 out = {'note': 'Frames W/<loop>/frame-00.png .. frame-NN.png, RGBA, one canvas per loop; originPx is figure space origin '
                '(the ground point under the standing hip; one figure unit = one PSD pixel) in canvas pixels, as drawn-figure.json.',
        'loops': {}}
-for loop in sys.argv[1:]:
+for loop in workdir.positional(__doc__, 1):
     b = json.load(open(os.path.join(W, loop, 'build.json')))
     c = json.load(open(os.path.join(W, 'preview', f'{loop}-checks.json')))
     n = len([f for f in os.listdir(os.path.join(W, loop)) if f.startswith('frame-')])

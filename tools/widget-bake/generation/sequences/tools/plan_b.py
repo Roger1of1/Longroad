@@ -1,20 +1,23 @@
 """Write W/plans/tiredYawn.json (sequence B): yawn-v2 frames 0..102 every 2nd, then a slow scarf sway from lane 1's stand-v2
-clip (its source frames 0..9 and back, the gentle part the delivered stand loop was made from), joined by cross-fades."""
+clip (its source frames 0..9 and back, the gentle part the delivered stand loop was made from), joined by cross-fades.
+    plan_b.py --work DIR      (after reg.py yawn-v2 stand stand). The stand-v2 frames are recorded relative to the work folder.
+Exit codes: 0 done, 1 an input is missing or a check failed, 2 usage."""
 import json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import seqlib as L  # noqa: E402
 import reg as R  # noqa: E402
 W = L.W
-SV = os.path.join(L.SCR, 'loops', 'work', 'stand-v2', 'matte')
+L.workdir.positional(__doc__, 0, 0)
+SV = L.workdir.need(os.path.join(L.LOOPS, 'work', 'stand-v2', 'matte'), 'the stand-v2 matte (loops lane)')
 sv = sorted(os.listdir(SV))
 # stand-v2's origin: register its frame 0 on yawn-v2 frame 0 (both Veo's rendering of the standing still)
-yreg = json.load(open(os.path.join(W, 'work', 'yawn-v2', 'reg.json')))
+yreg = json.load(open(L.workdir.need(os.path.join(W, 'work', 'yawn-v2', 'reg.json'), 'the yawn-v2 registration (run reg.py)')))
 prep = json.load(open(os.path.join(W, 'prep', 'prep.json')))
 o_y = np.array(prep['stand']['originPx']) - np.array(yreg['first']['shift'])
 dx, dy = R.ecc(L.load_pm(os.path.join(SV, sv[0])), L.load_pm(os.path.join(W, 'work', 'yawn-v2', 'matte', '0001.png')))
 o_s = [round(float(o_y[0] - dx), 3), round(float(o_y[1] - dy), 3)]
-st = lambda k: {'ext': os.path.join(SV, sv[k]), 'o': o_s}
+st = lambda k: {'ext': os.path.relpath(os.path.join(SV, sv[k]), L.workdir.root()), 'o': o_s}
 F, segs = [], []
 
 

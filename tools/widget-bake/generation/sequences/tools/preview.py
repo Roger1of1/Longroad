@@ -1,4 +1,4 @@
-"""Previews and checks for an assembled sequence: preview.py SEQ [--repeat 3]
+"""Previews and checks for an assembled sequence: preview.py --work DIR SEQ [--repeat 3]
 
 W/preview/SEQ.mp4: the sequence repeated, 12 fps, four panels side by side: at phone size (the widget's 3x scale, 0.157 px a
 figure unit, in a 170 pt = 510 px tile) on the widget's sky and on white, then enlarged (the frames' own 0.48 px a unit) on the
@@ -7,11 +7,13 @@ segment boundaries marked. W/preview/SEQ-checks.json: per step (k -> k+1, the la
 difference of premultiplied RGBA over the canvas (0-255 levels), the joins against their neighbours, paint on the canvas edge,
 the ground row per frame.
 """
-import argparse, json, os, subprocess, shutil
+import argparse, json, os, subprocess, shutil, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
+W = workdir.init('sequences')
 SKY_TOP, SKY_BOT = (202, 207, 227), (243, 216, 193)
 PHONE_PPU = 0.157
 TILE = 510
@@ -46,9 +48,9 @@ def over(bg, p, x, y):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('seq'); ap.add_argument('--repeat', type=int, default=3)
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], epilog=workdir.EPILOG); ap.add_argument('seq'); ap.add_argument('--repeat', type=int, default=3)
     a = ap.parse_args()
-    d = os.path.join(W, a.seq)
+    d = workdir.need(os.path.join(W, a.seq), f'sequence {a.seq} (run assemble.py)')
     meta = json.load(open(os.path.join(d, 'build.json')))
     fs = sorted(f for f in os.listdir(d) if f.startswith('frame-'))
     ims = [Image.open(os.path.join(d, f)).convert('RGBA') for f in fs]

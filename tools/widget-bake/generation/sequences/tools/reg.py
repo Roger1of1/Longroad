@@ -1,8 +1,9 @@
-"""Register a clip's first and last frames on its two inputs: reg.py CLIP FIRST_INPUT LAST_INPUT
+"""Register a clip's first and last frames on its two inputs: reg.py --work DIR CLIP FIRST_INPUT LAST_INPUT
 
 Inputs are prep names (W/prep/<name>-in.png). ECC (translation) on alpha, then the height of the figure's box compared (a scale
 check). Writes W/work/CLIP/reg.json: per end, shift (dx, dy) in video px that moves the clip frame onto the input, the box
 heights, and the mean absolute difference (premultiplied RGBA, levels over the figure's box) before and after the shift.
+Exit codes: 0 done, 1 an input is missing or a check failed, 2 usage.
 """
 import json, os, sys
 import numpy as np
@@ -46,4 +47,4 @@ def main(clip, first, last):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(*L.workdir.positional(__doc__, 3, 3))

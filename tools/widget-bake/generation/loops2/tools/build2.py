@@ -1,6 +1,6 @@
 """Build a gentle out-and-back loop from the first moments of a matted Veo clip whose first frame is the still.
 
-    build2.py LOOP CLIP --length L [--frames 30] [--flow-sigma 6] [--start 0]
+    build2.py --work DIR LOOP CLIP --length L [--frames 30] [--flow-sigma 6] [--start 0]
 
 Time: output frame k shows source time START + L * (1 - cos(2 pi k / FRAMES)) / 2: frame 0 is the clip's first frame (the
 still), the motion peaks at the middle frame and slows to rest at both turns, so the loop closes on the drawing.
@@ -9,40 +9,24 @@ alpha-weighted Gaussian (FLOW_SIGMA video px); no blending of two pictures.
 Space: the video canvas is the key canvas (prep/prep.json, 0.72 px a unit); the clip's frame 0 is registered to the key
 still's alpha (ECC, translation) and that one shift applied to every frame; then each frame is scaled to 0.48 px a unit onto one
 canvas (the union of every frame's paint plus 6 px) whose origin pixel has the same fractional part as the shipped still's, so
-the still lies on the canvas at a whole-pixel offset. Key spill (blue above max(red, green)) and detached specks under 40 px
-are removed. Writes W/LOOP/frame-NN.png and W/LOOP/build.json (sampling, shift, frame 0 against the shipped still).
+the still lies on the canvas at a whole-pixel offset. Key spill (the outfit's key channel above the larger of the other two:
+blue above max(red, green) for the November child) and detached specks under 40 px are removed (lib/build_loop.py cleanup). Writes W/LOOP/frame-NN.png and W/LOOP/build.json (sampling, shift, frame 0 against the shipped still).
 """
 import argparse, json, math, os, sys
 import numpy as np
 import cv2
 from PIL import Image
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
 import build_loop as B  # noqa: E402
 
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = '/home/user/Longroad/Widget/DrawnFigure'
+W = workdir.init('loops2')
+REPO = workdir.DRAWN
 TARGET = 0.48
 STILL_KEY = {'standYawn': 'standingYawn', 'seated': 'seated', 'seatedYawn': 'seatedYawn', 'knees': 'knees'}
 
 
-def shift(pm, dx, dy):
-    M = np.array([[1, 0, dx], [0, 1, dy]], np.float32)
-    return np.clip(cv2.warpAffine(pm, M, (pm.shape[1], pm.shape[0]), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT,
-                                  borderValue=0), 0, 1)
-
-
-def cleanup(o, min_piece):
-    from scipy import ndimage
-    o = o.copy()
-    o[..., 2] = np.minimum(o[..., 2], np.maximum(o[..., 0], o[..., 1]))
-    lab, n = ndimage.label(o[..., 3] > 0.03)
-    if n > 1:
-        sizes = ndimage.sum(np.ones_like(lab), lab, index=np.arange(1, n + 1))
-        main_id = int(np.argmax(sizes)) + 1
-        for i, sz in enumerate(sizes, start=1):
-            if i != main_id and sz < min_piece:
-                o[lab == i] = 0
-    return o
+shift, cleanup, pm_of = B.shift, B.cleanup, B.pm_of
 
 
 def register(still_a, frame_a):
@@ -65,13 +49,8 @@ def smooth_flow(fl, alpha, sigma):
     return (num / den[..., None]).astype(np.float32)
 
 
-def pm_of(im):
-    a = np.asarray(im.convert('RGBA')).astype(np.float32) / 255
-    return np.concatenate([a[..., :3] * a[..., 3:], a[..., 3:]], -1)
-
-
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0], epilog=workdir.EPILOG)
     ap.add_argument('loop'); ap.add_argument('clip')
     ap.add_argument('--length', type=float, required=True); ap.add_argument('--start', type=int, default=0)
     ap.add_argument('--frames', type=int, default=30); ap.add_argument('--flow-sigma', type=float, default=6.0)
@@ -87,10 +66,10 @@ def main():
     ap.add_argument('--step', type=int, default=1, help='key every STEP source frames (2 for a clip drawn on twos)')
     a = ap.parse_args()
     base = os.path.join(W, 'work', a.clip)
-    info = json.load(open(os.path.join(base, 'info.json')))
-    prep = json.load(open(os.path.join(W, 'prep', 'prep.json')))[a.loop]
+    info = json.load(open(workdir.need(os.path.join(base, 'info.json'), f'{a.clip} matte (run lib/extract.py first)')))
+    prep = json.load(open(workdir.need(os.path.join(W, 'prep', 'prep.json'), 'prep/prep.json (run prep2.py)')))[a.loop]
     if list(info['size']) != list(prep['canvas']):
-        raise SystemExit(f"video {info['size']} is not the key canvas {prep['canvas']}")
+        workdir.fail(f"video {info['size']} is not the key canvas {prep['canvas']}")
     files = sorted(os.listdir(os.path.join(base, 'matte')))
     n = int(math.ceil(a.start + a.length))
     keys = list(range(a.start, n + 1, a.step))

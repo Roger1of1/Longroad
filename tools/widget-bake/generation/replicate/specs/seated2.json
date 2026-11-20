@@ -1,0 +1,8 @@
+{
+ "name": "seated2",
+ "images": [
+  "prep/seated-sq.jpg",
+  "prep/sheet-sq.jpg"
+ ],
+ "prompt": "Edit the first image. Keep the child, the size, the position on the ground, the framing, the red scarf trailing behind, the yellow coat, the brown trousers, the shoes, the hand-painted watercolour picture-book style, the thin brown outline and the plain flat blue background. Change only the pose a little: the child sits on the ground relaxed, knees up but loose, with a clear open gap of blue background between the shins and the chest; the near hand rests lightly on the knee and the far hand is on the ground behind, leaning back a little; the head is up, calm, the eye open. The face and hands drawn in the illustrator's style of the second image. No text, no border, no shadow."
+}

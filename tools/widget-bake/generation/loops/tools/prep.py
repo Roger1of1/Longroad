@@ -1,48 +1,35 @@
 """Build the video models' input stills: each drawing at high resolution on the flat blue key, on a 3:4 canvas.
 
+    prep.py --work DIR
+
 walk: the illustrator's 20 original parts composed at 1 px a figure unit (PSD pixels), in her layer order, colour brought
-      to the shipped drawn-walking.png with bake/tools/brighten_walk.py's transform (same maths, imported).
+      to the shipped drawn-walking.png with the outfit's walkColourMatch (17 November: bake/tools/brighten_walk.py's maths).
 stand: bake/matte/standing.png (the Seedream 2K matte, 0.9375 px a unit) which drawn-standing.png was scaled from.
 seated: bake/matte/seated-v2.png (same framing).
 Writes W/prep/<name>-in.png (RGBA, the figure at S px/unit on its own) and W/prep/<name>-key.jpg (on blue, 960x1280) and
-W/prep/prep.json (scale and where figure space's origin lands on the key canvas).
+W/prep/prep.json (scale and where figure space's origin lands on the key canvas), and for walk and stand the Veo inputs
+W/prep/<name>-key916.jpg (the key's centre 720 x 1280). The key colour is the outfit's; each still
+is checked for key-coloured paint first (outfit.check_palette). Exit codes: 0 done, 1 an input is missing or a still has
+key-coloured paint, 2 usage.
 """
 import json, os, sys
 import numpy as np
 from PIL import Image
 
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCR = os.path.dirname(W)
-REPO = '/home/user/Longroad'
-ART = os.path.join(REPO, 'examples/character-parts-lab/art')
-KEY = (8, 60, 250)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
+import outfit  # noqa: E402
+
+W = workdir.init('loops')
+STILLS = workdir.lane_dir('stills')     # the stills lane's 2K mattes: bake/matte/
+ART = workdir.ART
+KEY = outfit.key_rgb()
 CW, CH = 960, 1280
 S = 0.72  # px a figure unit on the key canvas
+VEO_916 = ('walk', 'stand')   # the inputs Veo 3.1 was given (walk-v2, stand-v2)
 
 
-def brighten(im):
-    a = np.asarray(im.convert('RGBA')).astype(np.float64) / 255
-    rgb = a[..., :3]
-    mx, mn = rgb.max(-1), rgb.min(-1)
-    d = mx - mn
-    v = mx
-    s = np.where(mx > 0, d / np.maximum(mx, 1e-9), 0)
-    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    m = d > 1e-9
-    dd = np.where(m, d, 1)
-    h = np.where(mx == r, ((g - b) / dd) % 6, np.where(mx == g, (b - r) / dd + 2, (r - g) / dd + 4))
-    h = np.where(m, h * 60.0, 0.0)
-    yellow = (h >= 25) & (h <= 60)
-    h2 = np.where(yellow, np.minimum(h + 4, 60), h)
-    s2 = np.clip(s * np.where(yellow, 1.12, 1.25), 0, 1)
-    v2 = np.clip(v * 1.05, 0, 1)
-    hh = (h2 / 60.0) % 6
-    i = np.floor(hh).astype(int) % 6
-    f = hh - np.floor(hh)
-    p, q, t = v2 * (1 - s2), v2 * (1 - f * s2), v2 * (1 - (1 - f) * s2)
-    R = np.choose(i, [v2, q, p, p, t, v2]); G = np.choose(i, [t, v2, v2, q, p, p]); B = np.choose(i, [p, p, t, v2, v2, q])
-    out = np.dstack([R, G, B, a[..., 3]])
-    return Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA')
+brighten = outfit.colour_match   # the outfit's walkColourMatch (17 November: bake/tools/brighten_walk.py)
 
 
 def walk_hi():
@@ -65,6 +52,7 @@ def from_matte(path, origin_x):
 
 
 def place(name, im, ppu, origin, cx_frac=0.5, ground_frac=0.86):
+    outfit.check_palette(np.asarray(im.convert('RGBA')), f'the {name} still')
     s = S / ppu
     bb = im.getbbox()
     crop = im.crop(bb)
@@ -78,6 +66,11 @@ def place(name, im, ppu, origin, cx_frac=0.5, ground_frac=0.86):
     os.makedirs(os.path.join(W, 'prep'), exist_ok=True)
     canvas.convert('RGB').save(os.path.join(W, 'prep', f'{name}-key.jpg'), quality=95)
     canvas.convert('RGB').save(os.path.join(W, 'prep', f'{name}-key.png'))
+    if name in VEO_916:
+        # Veo takes 9:16 only: the 3:4 key's centre 720 x 1280 (done by hand on 18 November; these lines give the same bytes)
+        k916 = canvas.convert('RGB').crop(((CW - 720) // 2, 0, (CW + 720) // 2, CH))
+        k916.save(os.path.join(W, 'prep', f'{name}-key916.jpg'), quality=95)
+        k916.save(os.path.join(W, 'prep', f'{name}-key916.png'))
     full = Image.new('RGBA', (CW, CH), (0, 0, 0, 0)); full.alpha_composite(sm, (left, top))
     full.save(os.path.join(W, 'prep', f'{name}-in.png'))
     return {'pxPerUnit': S, 'originPx': [round(left + ox, 2), round(top + oy, 2)], 'box': [left, top, left + sm.width, top + sm.height],
@@ -85,12 +78,16 @@ def place(name, im, ppu, origin, cx_frac=0.5, ground_frac=0.86):
 
 
 if __name__ == '__main__':
+    workdir.positional(__doc__, 0, 0)
+    for p in (os.path.join(STILLS, 'matte', 'standing.png'), os.path.join(STILLS, 'matte', 'seated-v2.png'),
+              os.path.join(ART, 'parts.json')):
+        workdir.need(p, 'a prep input')
     info = {}
     im, ppu, org = walk_hi()
     info['walk'] = place('walk', im, ppu, org)
-    im, ppu, org = from_matte(os.path.join(SCR, 'bake/matte/standing.png'), 1020.8)
+    im, ppu, org = from_matte(os.path.join(STILLS, 'matte', 'standing.png'), 1020.8)
     info['stand'] = place('stand', im, ppu, org)
-    im, ppu, org = from_matte(os.path.join(SCR, 'bake/matte/seated-v2.png'), 1020.8)
+    im, ppu, org = from_matte(os.path.join(STILLS, 'matte', 'seated-v2.png'), 1020.8)
     info['seated'] = place('seated', im, ppu, org)
     json.dump(info, open(os.path.join(W, 'prep', 'prep.json'), 'w'), indent=1)
     print(json.dumps(info, indent=1))

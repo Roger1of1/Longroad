@@ -1,4 +1,4 @@
-"""Shared constants and helpers for the sequences lane (W = the folder above tools/).
+"""Shared constants and helpers for the sequences lane (W = DIR/seq; every script here takes --work DIR).
 
 Coordinates: every Veo input and output here is 720 x 1280 (9:16) at 0.72 px a figure unit, like walk-v2 (the clip the
 delivered walk loop came from). The walk loop maps a raw walk-v2 frame at source time t to its canvas by
@@ -8,18 +8,23 @@ NOTES.md). So figure space's origin (the ground point under the hip) lies in raw
     (318.089 + 0.0741 (t - 8), 1125.5).
 Each clip made here records, for its first and last input, where the origin is in its own 720 x 1280 frame (prep.json).
 """
-import json, os
+import json, os, sys
 import numpy as np
 import cv2
 from PIL import Image
 
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCR = os.path.dirname(W)
-KEY = (8, 60, 250)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
+import outfit  # noqa: E402
+
+W = workdir.init('sequences')
+STILLS = workdir.lane_dir('stills')        # the stills lane: its 2K mattes in bake/matte/
+LOOPS = workdir.lane_dir('loops')          # the first loops lane: walk-v2 and stand-v2 in loops/work/
+KEY = outfit.key_rgb()
 VW, VH = 720, 1280
 PPU_V = 0.72
 TARGET = 0.48
-WALK_CLIP = os.path.join(SCR, 'loops', 'work', 'walk-v2')
+WALK_CLIP = os.path.join(LOOPS, 'work', 'walk-v2')
 DRIFT = 1.0 / 13.5  # 2 px over 27 frames = 0.0741 px a frame
 GROUND_V = 1125.5
 
@@ -47,7 +52,7 @@ def save_pm(pm, path):
 
 def walk_matte(t):
     """Premultiplied matte of walk-v2 source frame t (0-based)."""
-    return load_pm(os.path.join(WALK_CLIP, 'matte', f'{int(t) + 1:04d}.png'))
+    return load_pm(workdir.need(os.path.join(WALK_CLIP, 'matte', f'{int(t) + 1:04d}.png'), f'walk-v2 matte frame {t}'))
 
 
 def affine(pm, M, size):
@@ -57,7 +62,8 @@ def affine(pm, M, size):
 
 def stand_hi():
     """The standing still's 2K matte (0.9375 px a unit) and its origin (x 1020.8, ground = below the lowest row)."""
-    pm = load_pm(os.path.join(SCR, 'bake', 'matte', 'standing.png'))
+    pm = load_pm(workdir.need(os.path.join(STILLS, 'matte', 'standing.png'), "the standing still's 2K matte"))
+    outfit.check_palette(to_rgba8(pm), 'the standing still')
     rows = np.where((pm[..., 3] > 8 / 255).any(1))[0]
     return pm, 0.9375, np.array([1020.8, rows[-1] + 1.0])
 
@@ -79,3 +85,8 @@ def on_key(pm):
 def mad(a, b):
     """Mean absolute difference of premultiplied RGBA, 0-255 levels (the earlier lanes' step measure)."""
     return float(np.abs(a - b).mean() * 255)
+
+
+def resolve(path):
+    """A path recorded in a plan: relative to the work folder (absolute paths of the November scratch layout still work)."""
+    return path if os.path.isabs(path) else os.path.join(workdir.root(), path)

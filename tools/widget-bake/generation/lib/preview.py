@@ -1,15 +1,17 @@
-"""Previews and checks for a built loop: preview.py LOOP [--repeat 6] [--name NAME]
+"""Previews and checks for a built loop: preview.py --work DIR --lane LANE LOOP [--repeat 6] [--name NAME]
 
 Writes W/preview/NAME.mp4 (the loop repeated, the widget's sky gradient on the left and white on the right, the figure at
 2x of the frames' pixels, 30 fps, H.264), W/preview/NAME-sheet.png (all frames in a grid with the ground line and the origin's
 vertical), and prints the loop's checks: the step between neighbouring frames (mean absolute difference of premultiplied RGBA,
 0..255 levels, over the canvas), the seam step (frame 29 -> 0) against their median and maximum, the ground row per frame.
 """
-import argparse, json, os, subprocess
+import argparse, json, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import workdir  # noqa: E402
+W = workdir.init(None)
 SKY_TOP, SKY_BOT = (202, 207, 227), (243, 216, 193)
 
 

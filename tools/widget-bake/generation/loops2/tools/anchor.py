@@ -1,4 +1,4 @@
-"""Anchor a built loop on the shipped still: anchor.py LOOP [--sigma 3] [--tol 0.12]
+"""Anchor a built loop on the shipped still: anchor.py --work DIR LOOP [--sigma 3] [--tol 0.12]
 
 Frame 0 of a Veo loop is Veo's re-encoding of the still (a little softer, its outline a little heavier, matted from the key).
 The correction C = still - frame 0 (premultiplied RGBA, on the loop canvas with the still at stillOffsetPx) is carried into
@@ -12,10 +12,11 @@ import argparse, json, os, shutil, sys
 import numpy as np
 import cv2
 from PIL import Image
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
 import build_loop as B  # noqa: E402
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = '/home/user/Longroad'
+W = workdir.init('loops2')
+REPO = workdir.REPO
 
 
 def pm_of(im):
@@ -24,10 +25,10 @@ def pm_of(im):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('loop')
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], epilog=workdir.EPILOG); ap.add_argument('loop')
     ap.add_argument('--sigma', type=float, default=3.0); ap.add_argument('--tol', type=float, default=0.12)
     a = ap.parse_args()
-    d = os.path.join(W, a.loop)
+    d = workdir.need(os.path.join(W, a.loop), f'loop {a.loop} (run build2.py first)')
     keep = os.path.join(W, 'work', 'built', a.loop)
     if not os.path.isdir(keep):
         shutil.copytree(d, keep)

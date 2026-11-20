@@ -1,5 +1,10 @@
 # Sequences lane: notes (19 November 2026)
 
+> Since 20 November 2026 the scripts run from the repository: W is `--work DIR`'s `seq/` folder, every command below takes
+> `--work DIR`, and the steps several lanes shared (`extract.py`, `preview.py`, `colours.py`, `look.py`, `build_loop.py`) are in
+> `../lib/` and take `--lane seq` too. The commands are kept as they ran; today's are in `../RERUN.md`. `../generations.jsonl`
+> has every request below with its inputs' checksums.
+
 Work folder: this folder (W). Nothing here is in the repository. Goal (Roger: "至少有两个动作变化，不卡能动"): short drawn
 sequences of the child at 12 frames a second, each a seamless loop, in which the figure visibly changes action within a glance
 on the Home Screen widget. Same method as the two animation-loops lanes (`../loops/NOTES.md`, `../loops2/NOTES.md`, committed as

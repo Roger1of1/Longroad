@@ -1,6 +1,9 @@
-"""Write W/plans/walkStopStretch.json (sequence A): see NOTES.md for the cuts."""
-import json, os
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+"""Write W/plans/walkStopStretch.json (sequence A): plan_a.py --work DIR. See NOTES.md for the cuts. Exit codes: 0 done, 2 usage."""
+import json, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
+W = workdir.init('sequences')
+workdir.positional(__doc__, 0, 0)
 F, segs = [], []
 
 
