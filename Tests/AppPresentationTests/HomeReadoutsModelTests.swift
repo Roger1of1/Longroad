@@ -534,8 +534,9 @@ struct ReadoutsIngestionParityTests {
     }
 
     @Test("The 90 nights' stamp state: not needed within 28, reading until a read comes back, then read or unavailable (A-4)")
+    @MainActor
     func longSeriesState() async throws {
-        let h = try Harness()
+        let h = try HomeReadoutsModelTests.Harness()
         h.insights.reports = [ReadoutFixtures.report()]
         await h.model.load()
         #expect(h.model.longHRVSeriesState(for: .month) == .notNeeded)
