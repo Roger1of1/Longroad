@@ -16,17 +16,23 @@ import XCTest
 /// which the script reads from xcodebuild's log, and the attachment `widget_sim_log`) with a screenshot after it (attachments
 /// `widget_sim_<nn>_<step>`, kept), every lookup tries the labels known for iOS 17 to 26, and a step that cannot be done fails
 /// with the labels SpringBoard showed. Elements are found in one snapshot of SpringBoard's tree (`XCUIElement.snapshot()`) and
-/// tapped at their centre, so a lookup is one query, not one per element.
+/// tapped at their centre, so a lookup is one query, not one per element. Each step waits for what the next one needs (an icon,
+/// edit mode, a menu item, the widget's page, its words on the Home Screen), polling up to a limit, instead of sleeping a fixed
+/// time (review B-40, 20 November 2026): a slow simulator gets the time it needs and a fast one does not wait.
 final class WidgetSimCheckTests: XCTestCase {
 
-    /// The widgets to place, in order: the gallery name (`WidgetCopy`, English: the simulator's language) and the tag the script
-    /// reports the rectangle under.
+    /// The widgets to place, in order: the gallery name (`WidgetCopy.motionTestName` and `WidgetCopy.drawnPrototypeName` in
+    /// English, the simulator's language; this target cannot import WidgetCore) and the tag the script reports the rectangle
+    /// under (tools/widget-sim-check.sh's `WIDGETS`). tools/widget-sim-check/tests/test_names.py fails on Linux when either
+    /// list moves without this one.
     static let widgets: [(name: String, tag: String)] = [
         ("Longroad — motion test (MVP)", "motion-test"),
         ("Longroad — drawn figure (prototype)", "prototype"),
     ]
     static let springboardIdentifier = "com.apple.springboard"
     static let timeout: TimeInterval = 10
+    /// How often a wait looks again.
+    static let poll: TimeInterval = 0.25
 
     /// One element of a SpringBoard snapshot.
     struct Seen {
@@ -48,16 +54,17 @@ final class WidgetSimCheckTests: XCTestCase {
         continueAfterFailure = false
         defer { attachTranscript() }
 
-        // The app once, so the system knows its widgets, then the Home Screen.
+        // The app once, so the system knows its widgets (until its first window shows), then the Home Screen (until an icon shows).
         let app = XCUIApplication()
         app.launch()
-        Thread.sleep(forTimeInterval: 4)
-        log("launched the app")
+        let launched: Bool = app.windows.firstMatch.waitForExistence(timeout: Self.timeout * 3)
+        log(launched ? "launched the app" : "launched the app (no window seen within \(Int(Self.timeout * 3)) s)")
         XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 2)
         let springboard = XCUIApplication(bundleIdentifier: Self.springboardIdentifier)
         springboard.activate()
-        Thread.sleep(forTimeInterval: 1)
+        guard waitUntil(Self.timeout, { self.find(springboard, labels: nil, types: [.icon]) != nil }) else {
+            throw stop("no Home Screen icon after pressing home", springboard)
+        }
         snap("home")
         let screen: CGRect = springboard.frame
         let image: UIImage = XCUIScreen.main.screenshot().image
@@ -71,7 +78,11 @@ final class WidgetSimCheckTests: XCTestCase {
             try addWidget(named: widget.name, tag: widget.tag, in: springboard)
         }
         leaveEditMode(springboard)
-        Thread.sleep(forTimeInterval: 3)
+        // Placed when both widgets' words (their diagnostic lines' ▶ or ■) are in SpringBoard's tree.
+        let drawn: Bool = waitUntil(Self.timeout * 2) { self.widgetWords(springboard) >= Self.widgets.count }
+        if !drawn {
+            log("fewer than \(Self.widgets.count) widgets' words on the Home Screen after \(Int(Self.timeout * 2)) s")
+        }
         snap("placed")
         reportRectangles(springboard)
     }
@@ -87,18 +98,24 @@ final class WidgetSimCheckTests: XCTestCase {
         }
         let spots: [CGVector] = [CGVector(dx: 0.5, dy: 0.78), CGVector(dx: 0.5, dy: 0.6), CGVector(dx: 0.15, dy: 0.86)]
         let menuLabels: [String] = ["Edit Home Screen", "Edit home screen"]
+        let menuTypes: [XCUIElement.ElementType] = [.button, .menuItem, .any]
         for spot in spots {
             springboard.coordinate(withNormalizedOffset: spot).press(forDuration: 2.0)
-            Thread.sleep(forTimeInterval: 1.5)
+            // Edit mode, or the menu with "Edit Home Screen", whichever comes.
+            var menu: Seen?
+            waitUntil(3) {
+                if self.isEditing(springboard) { return true }
+                menu = self.find(springboard, labels: menuLabels, types: menuTypes)
+                return menu != nil
+            }
             if isEditing(springboard) {
                 snap("edit-mode")
                 log("edit mode after a long press at \(spot.dx), \(spot.dy)")
                 return
             }
-            if let menu = find(springboard, labels: menuLabels, types: [.button, .menuItem, .any]) {
+            if let menu {
                 tap(menu, in: springboard)
-                Thread.sleep(forTimeInterval: 1.5)
-                if isEditing(springboard) {
+                if waitUntil(3, { self.isEditing(springboard) }) {
                     snap("edit-mode")
                     log("edit mode through \"\(menu.label)\" after a long press at \(spot.dx), \(spot.dy)")
                     return
@@ -106,14 +123,18 @@ final class WidgetSimCheckTests: XCTestCase {
             }
             // A context menu left open by the press: a tap at the top closes it.
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
-            Thread.sleep(forTimeInterval: 0.8)
+            waitUntil(1.5) { self.find(springboard, labels: menuLabels, types: menuTypes) == nil }
         }
         if let icon = find(springboard, labels: nil, types: [.icon]) {
             press(icon, in: springboard, for: 1.5)
-            Thread.sleep(forTimeInterval: 1)
-            if let menu = find(springboard, labels: menuLabels, types: [.button, .menuItem, .any]) {
+            var menu: Seen?
+            waitUntil(3) {
+                menu = self.find(springboard, labels: menuLabels, types: menuTypes)
+                return menu != nil
+            }
+            if let menu {
                 tap(menu, in: springboard)
-                Thread.sleep(forTimeInterval: 1.5)
+                waitUntil(3) { self.isEditing(springboard) }
             }
         }
         guard isEditing(springboard) else {
@@ -132,9 +153,13 @@ final class WidgetSimCheckTests: XCTestCase {
             log("tapped \"\(add.label)\"")
         } else if let edit = find(springboard, labels: ["Edit"], types: [.button]) {
             tap(edit, in: springboard)
-            Thread.sleep(forTimeInterval: 1)
+            var item: Seen?
+            waitUntil {
+                item = self.find(springboard, labels: ["Add Widget", "Add widget"], types: [.button, .menuItem, .any])
+                return item != nil
+            }
             snap("edit-menu")
-            guard let add = find(springboard, labels: ["Add Widget", "Add widget"], types: [.button, .menuItem, .any]) else {
+            guard let add = item else {
                 throw stop("the Edit menu has no Add Widget item", springboard)
             }
             tap(add, in: springboard)
@@ -154,12 +179,18 @@ final class WidgetSimCheckTests: XCTestCase {
         } else {
             search.tap()
             search.typeText("Longroad")
-            Thread.sleep(forTimeInterval: 1.5)
             log("searched the gallery for Longroad")
         }
-        snap("gallery-search")
+        // The result row, when SpringBoard's tree has it (3 s: iOS 26.2's never does, below).
         let resultTypes: [XCUIElement.ElementType] = [.cell, .button, .staticText, .other, .any]
-        if let result = find(springboard, labels: ["Longroad"], types: resultTypes, excluding: .searchField, below: search.frame.maxY) {
+        let searchBottom: CGFloat = search.frame.maxY
+        var found: Seen?
+        waitUntil(3) {
+            found = self.find(springboard, labels: ["Longroad"], types: resultTypes, excluding: .searchField, below: searchBottom)
+            return found != nil
+        }
+        snap("gallery-search")
+        if let result = found {
             tap(result, in: springboard)
         } else {
             // iOS 26.2's gallery draws its search results outside SpringBoard's accessibility tree (only the search field and the
@@ -173,19 +204,25 @@ final class WidgetSimCheckTests: XCTestCase {
             log("no Longroad in SpringBoard's tree: tapping the first result row at \(describe(row.frame))")
             tap(row, in: springboard)
         }
-        Thread.sleep(forTimeInterval: 1.5)
+        // Longroad's widgets are open when one of their names shows (addWidget says so when none does).
+        let names: [String] = Self.widgets.map(\.name)
+        let opened: Bool = waitUntil { self.find(springboard, labels: names, types: [.staticText, .any]) != nil }
         snap("gallery-longroad")
-        log("opened Longroad's widgets")
+        log(opened ? "opened Longroad's widgets" : "tapped Longroad's row; none of its widgets' names shows yet")
     }
 
     /// Swipes through Longroad's widgets until `name` is the page on screen (its first page is its small size), then Add Widget.
     @MainActor
     private func addWidget(named name: String, tag: String, in springboard: XCUIApplication) throws {
         let screen: CGRect = springboard.frame
+        // The page of `name` is on screen when its title sits in the middle third (a swipe's page settles within the wait).
+        let centred: @MainActor () -> Bool = {
+            guard let title = self.find(springboard, labels: [name], types: [.staticText, .any]) else { return false }
+            return title.frame.midX > screen.width / 3 && title.frame.midX < screen.width * 2 / 3
+        }
         var found: Bool = false
         for swipe in 0..<14 {
-            let title: Seen? = find(springboard, labels: [name], types: [.staticText, .any])
-            if let title, title.frame.midX > screen.width / 3, title.frame.midX < screen.width * 2 / 3 {
+            if waitUntil(1.5, centred) {
                 found = true
                 log("\"\(name)\" on screen after \(swipe) swipe(s)")
                 break
@@ -193,7 +230,6 @@ final class WidgetSimCheckTests: XCTestCase {
             let from: XCUICoordinate = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.42))
             let to: XCUICoordinate = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.42))
             from.press(forDuration: 0.05, thenDragTo: to)
-            Thread.sleep(forTimeInterval: 0.8)
         }
         guard found else {
             throw stop("Longroad's widgets have no page named \"\(name)\" (is this the Internal build?)", springboard)
@@ -203,7 +239,10 @@ final class WidgetSimCheckTests: XCTestCase {
             throw stop("the page of \"\(name)\" has no Add Widget button", springboard)
         }
         tap(add, in: springboard)
-        Thread.sleep(forTimeInterval: 2.5)
+        // Added when the gallery has closed: the page's title is gone.
+        if !waitUntil(Self.timeout, { self.find(springboard, labels: [name], types: [.staticText]) == nil }) {
+            log("the page of \"\(name)\" still shows \(Int(Self.timeout)) s after Add Widget")
+        }
         snap("added-\(tag)")
         log("added \"\(name)\"")
     }
@@ -217,6 +256,30 @@ final class WidgetSimCheckTests: XCTestCase {
             XCUIDevice.shared.press(.home)
             log("no Done button: pressed home to leave edit mode")
         }
+        if !waitUntil(Self.timeout, { !self.isEditing(springboard) }) {
+            log("the Home Screen still shows its edit buttons \(Int(Self.timeout)) s later")
+        }
+    }
+
+    // MARK: - Waiting
+
+    /// Looks at `condition` every `poll` seconds until it holds or `timeout` seconds have passed; whether it held (review
+    /// B-40: the steps wait for what they need instead of sleeping a fixed time).
+    @MainActor
+    @discardableResult
+    private func waitUntil(_ timeout: TimeInterval = WidgetSimCheckTests.timeout, _ condition: @MainActor () -> Bool) -> Bool {
+        let deadline: Date = Date().addingTimeInterval(timeout)
+        while true {
+            if condition() { return true }
+            if Date() >= deadline { return false }
+            Thread.sleep(forTimeInterval: Self.poll)
+        }
+    }
+
+    /// How many elements of SpringBoard's tree carry a drawn widget's words (its diagnostic line's ▶ or ■).
+    @MainActor
+    private func widgetWords(_ springboard: XCUIApplication) -> Int {
+        seen(springboard).filter { $0.label.contains("▶") || $0.label.contains("■") }.count
     }
 
     /// Where each widget landed, as `[widget-sim] RECT <tag> x y w h` (points), found by the widgets' own words: the motion

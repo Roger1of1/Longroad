@@ -1,0 +1,119 @@
+# Everything else Linux can check (20 November 2026, review D-2: "Figure (Linux)" covers only the figure, so the pure-logic tests,
+# the string catalog, the simulator check's analysis and the widget bake's tests ran only when an agent remembered them).
+#
+# Two jobs, kept cheap (GitHub Actions minutes are the likely reason no job has had a runner since 14 November 2026, review D-1;
+# only the account owner can see the billing page):
+#   - tools, on every push and pull request that touches them (a few minutes, Python only): `tools/strings.py check`, and
+#     tools/linux-check/python-tests.sh with numpy, Pillow and fontTools at the versions tools/widget-bake/bake.sh pins
+#     (LONGROAD_REQUIRE_IMAGING=1: a missing module fails instead of skipping), plus the simulator check's suite on Python 3.9,
+#     the python3 of the Mac's Command Line Tools, which runs it there.
+#   - logic, the pure-logic Swift package (tools/linux-check/run.sh: the package's tests and the slow type-check guard, about 25
+#     minutes), only on a pull request that is not a draft (or marked ready for review) and on a manual run, not on every push
+#     to a draft's branch. The Python tests are left to the first job (LINUX_CHECK_PYTHON_TESTS=0).
+# The Swift toolchain is not cached: tools/linux-check/setup-swift.sh keeps its "ready" mark inside /opt/swift-root, so a restored
+# toolchain would skip the packages it installs with apt, and its download is about as quick as a cache restore. Only GitHub's
+# own actions (actions/*).
+name: Tools and logic (Linux)
+
+on:
+  push:
+    paths:
+      - "tools/widget-sim-check.sh"
+      - "tools/widget-sim-check/**"
+      - "tools/widget-bake/**"
+      - "tools/linux-check/python-tests.sh"
+      - "tools/strings.py"
+      - "Shared/*.xcstrings"
+      - "App/*.xcstrings"
+      - "Widget/DrawnFigure/**"
+      - "UITests/WidgetSimCheckTests.swift"
+      - "Sources/WidgetCore/WidgetCopy.swift"
+      - "Sources/WidgetCore/DrawnFigureDiagnostic.swift"
+      - ".github/workflows/tools-linux.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "Package.swift"
+      - "project.yml"
+      - "Sources/**"
+      - "Tests/**"
+      - "App/**"
+      - "Widget/**"
+      - "Shared/**"
+      - "UITests/**"
+      - "examples/**"
+      - "ci_scripts/**"
+      - "tools/**"
+      - ".github/workflows/tools-linux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tools-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LONGROAD_REQUIRE_IMAGING: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python 3.9 (the Mac's python3, which runs the simulator check)
+        id: py39
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+
+      - name: Python 3.13 with the bake's pinned numpy, Pillow and fontTools
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/widget-bake/bake.sh
+      - run: |
+          pins=$(sed -n 's/^PINS="\(.*\)"$/\1/p' tools/widget-bake/bake.sh)
+          test -n "$pins" || { echo "no PINS line in tools/widget-bake/bake.sh" >&2; exit 1; }
+          python -m pip install --quiet $pins
+
+      - name: String catalog (tools/strings.py check)
+        run: python3 -I tools/strings.py check
+
+      - name: The simulator check's and the widget bake's tests (tools/linux-check/python-tests.sh)
+        run: tools/linux-check/python-tests.sh
+
+      - name: The simulator check's tests on Python 3.9
+        run: ${{ steps.py39.outputs.python-path }} -I -B -m unittest discover -s tools/widget-sim-check/tests -p 'test_*.py'
+
+  logic:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LINUX_CHECK_PYTHON_TESTS: "0"
+      LINUX_CHECK_DIR: ${{ runner.temp }}/longroad-linux-check
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python 3.13 with numpy and Pillow (the figure's generated-file checks, as "Figure (Linux)")
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --quiet numpy==2.5.3 pillow==12.3.0
+
+      - name: Swift 6.2 (tools/linux-check/setup-swift.sh)
+        run: sudo tools/linux-check/setup-swift.sh
+
+      - name: The pure-logic package's tests (tools/linux-check/run.sh)
+        run: tools/linux-check/run.sh
+
+      - name: Logs of a failed run
+        if: failure()
+        run: |
+          for log in "$LINUX_CHECK_DIR"/build.log "$LINUX_CHECK_DIR"/test.log; do
+            if [ -f "$log" ]; then echo "::group::$log"; tail -200 "$log"; echo "::endgroup::"; fi
+          done
