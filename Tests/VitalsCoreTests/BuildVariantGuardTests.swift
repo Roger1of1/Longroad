@@ -441,7 +441,9 @@ struct BuildVariantGuardTests {
         let scriptLines: [String] = script.split(separator: "\n").map(String.init)
         let releaseOnly = try #require(scriptLines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
         let needles = try #require(scriptLines.first { $0.hasPrefix("NEEDLES=(") })
-        #expect(releaseOnly.contains(" \(Self.drawnLoopFontPrefix))"), "\(releaseOnly)")
+        // One of the needles (the line's words between "RELEASE_ONLY_NEEDLES=(" and its closing parenthesis).
+        let releaseNeedles: [Substring] = releaseOnly.dropFirst("RELEASE_ONLY_NEEDLES=(".count).dropLast().split(separator: " ")
+        #expect(releaseOnly.hasSuffix(")") && releaseNeedles.contains(Substring(Self.drawnLoopFontPrefix)), "\(releaseOnly)")
         #expect(!needles.contains(Self.drawnLoopFontPrefix), "Beta and Internal carry the loops on purpose")
         #expect(scriptLines.contains("DRAWN_LOOPS_TABLE=drawn-loops.json"))
         #expect(scriptLines.contains("DRAWN_LOOPS_FONTS='\(Self.drawnLoopFontPrefix)*'"))
