@@ -28,15 +28,17 @@ import WidgetKit
 /// tinted and clear ones as a one-ink figure, in StandBy, under Low Power Mode, over a sketch and over a placeholder (Roger, 20
 /// November 2026: "w3不要停，别管低电量"); the still stays only for the kill switch (the beta Settings' row, `DrawnFigureMotionSwitch`,
 /// the review's W-4), Reduce Motion, Always-On, and a clip the bundle cannot play (its table, its clip or one of its fonts missing)
-/// (`DrawnFigureMotion`). A line at the top edge says which, and why (`DrawnFigureDiagnostic`), so a look at the phone tells the
-/// cause. The timeline is the scene widget's: the clip needs no reload, and the drawing follows the app's snapshot exactly as the
-/// Hillside Walker's figure does (same provider, same entries, same reloads).
+/// (`DrawnFigureMotion`). A line says which, and why (`DrawnFigureDiagnostic`), so a look at the phone tells the cause: at the
+/// bottom edge over the light picture (where tools/widget-sim-check/analyze.py expects it and leaves it out of the figure's
+/// ink), at the top over the painted scene, whose caption and focus button are at the bottom (the review's W-11). The timeline
+/// is the scene widget's: the clip needs no reload, and the drawing follows the app's snapshot exactly as the Hillside Walker's
+/// figure does (same provider, same entries, same reloads).
 ///
 /// While a clip plays, the picture is light (18 November 2026; Roger, TestFlight 1962.2: the prototype was a black box on his
 /// phone, with no crash and no memory kill of the widget, while the motion test, a plain sky and the loop alone, moved): the
 /// sky as a plain gradient in the picture's colours, the ground line, the clip at the still's place and scale and the line
 /// (`DrawnFigureLightScene`, SceneRendering's `SceneDrawnLightView`), instead of the painted scene with its caption and buttons;
-/// a placeholder's caption ("Open Longroad", the review's W-10) is laid on it. The painted scene stays wherever the still is
+/// a placeholder's caption ("Open Longroad", the review's W-10) is laid at its top. The painted scene stays wherever the still is
 /// drawn. Until 20 November 2026 each drawn entry left a breadcrumb in the App Group, which nothing read (the review's W-13: the
 /// app removes them, `DrawnFigure.clearWidgetBreadcrumbs`).
 struct DrawnFigureWidget: Widget {
@@ -60,7 +62,8 @@ struct DrawnFigureWidget: Widget {
 }
 
 /// The scene widget's view for the entry with the entry's drawn still in the environment; where its clip plays, the light picture
-/// with the clip instead (`DrawnFigureLightScene`); the diagnostic line at the top edge either way.
+/// with the clip instead (`DrawnFigureLightScene`); the diagnostic line at the bottom edge of the light picture, at the top of the
+/// painted scene (its caption and focus button are at the bottom).
 struct DrawnFigureEntryView: View {
     let entry: SceneEntry
 
@@ -99,7 +102,7 @@ struct DrawnFigureEntryView: View {
                     .environment(\.sceneDrawnFigure, drawn)
             }
         }
-        .overlay(alignment: .top) {
+        .overlay(alignment: motion == nil ? .top : .bottom) {
             DrawnFigureDiagnosticLine(text: line)
         }
     }
@@ -129,8 +132,8 @@ struct DrawnFigureEntryView: View {
 /// colourless and faded in a sketch as the still is) laid as two views, the figure `.widgetAccentable()`, as `LayeredSceneView`
 /// lays the scene; one ink outside full colour. No focus button or age-line button: the whole widget opens the app
 /// (`widgetURL`). A placeholder's caption, the scene widget's ("Open Longroad to update" and the like, `SceneWidgetEntry.caption`),
-/// is laid at the bottom as the painted scene lays it (the review's W-10: until 20 November 2026 the moving prototype dropped
-/// it); no other caption. The entry and its parameters are the scene widget's, so the drawing and its clip follow the app's
+/// is laid at the top, the diagnostic line being at the bottom (the review's W-10: until 20 November 2026 the moving prototype
+/// dropped it); no other caption. The entry and its parameters are the scene widget's, so the drawing and its clip follow the app's
 /// snapshot as before.
 struct DrawnFigureLightScene: View {
     let entry: SceneEntry
@@ -151,7 +154,7 @@ struct DrawnFigureLightScene: View {
         let characters: Int = medium ? SceneConstants.Scene.Subtitle.maxMedium(language) : SceneConstants.Scene.Subtitle.maxSmall(language)
         let caption: SceneWidgetCaption? = entry.content.placeholder == nil
             ? nil : entry.content.caption(maxSubtitleCharacters: characters, language: language)
-        ZStack(alignment: .bottomLeading) {
+        ZStack(alignment: .topLeading) {
             SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion)
             SceneDrawnLightView(parameters: parameters, context: figure, motion: motion)
                 .widgetAccentable()
@@ -207,9 +210,11 @@ extension DrawnFigureMotion.Environment {
     }
 }
 
-/// The diagnostic line (`DrawnFigureDiagnostic`) at a drawn-figure widget's top edge: small, on a band of paper so it reads over
-/// any sky, at most two lines. At the top since 20 November 2026 (the review's W-11: at the bottom it lay over the caption and
-/// the focus button), and it takes no touches, so the button and the figure under it keep theirs. Redacted where the system
+/// The diagnostic line (`DrawnFigureDiagnostic`) at a drawn-figure widget's edge: small, on a band of paper so it reads over any
+/// sky, at most two lines. Over the painted scene at the top since 20 November 2026 (the review's W-11: at the bottom it lay over
+/// the caption and the focus button); over the light picture and the motion test at the bottom, where the simulator check leaves
+/// it out of the figure's ink (tools/widget-sim-check/analyze.py, `DIAGNOSTIC_SHARE`). It takes no touches, so a button or the
+/// figure under it keeps its own. Redacted where the system
 /// hides private content (the review's W-14: it names the day's state, "tired yawn"; StandBy on a locked phone shows widgets),
 /// as the scene's caption is; its type size stops at Large (the review's W-15: at the largest sizes two lines covered much of a
 /// small widget). VoiceOver still reads it: the simulator check finds the prototype by it (UITests/WidgetSimCheckTests.swift,

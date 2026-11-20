@@ -24,8 +24,8 @@ committed ones before the install), and their table entries differ only by a new
 | W-7 | Reported; A unchanged as asked. Safe fallbacks added that do not touch A: the most lanes a clip may have is now 100 (A's, the most a phone has drawn) instead of 120, in the bake and in WidgetCore (`maxLanes`), so nothing larger is baked or played; every widget line now says its lane count ("100 lanes"); the kill switch (W-4) stops it on a tester's phone. There is still no way for the widget to know that WidgetKit failed to draw 300 timers. |
 | W-8 | Fixed. The light picture's moving figure is colourless and faded in a sketch, at the figure's opacity, as the still is (`SceneDrawnLightView` draws it through `SceneDrawnMotionView`); in full colour and unsketched exactly as before. |
 | W-9 | Fixed. The painted scene's moving path (`WatercolorFigureLayer.drawnMotion`), never reached, is gone: the painted scene draws the still; `SceneDrawnMotionView` is now the light picture's. Render tests rewritten accordingly (`SceneDrawnFigureTests`). SceneRendering's version not bumped: only the prototype draws either picture (the precedent of 3.24.0). |
-| W-10 | Fixed without a still (W-3's ruling): over a placeholder the moving figure keeps playing and the scene widget's caption ("Open Longroad to update" and the others) is laid on the light picture as the painted scene lays it. |
-| W-11 | Fixed. The diagnostic line is at the top and takes no touches. |
+| W-10 | Fixed without a still (W-3's ruling): over a placeholder the moving figure keeps playing and the scene widget's caption ("Open Longroad to update" and the others) is laid at the top of the light picture. |
+| W-11 | Fixed where the overlap was. Over the painted scene (caption and focus button at the bottom) the line is at the top; over the light picture and the motion test it stays at the bottom, because the simulator check (`tools/widget-sim-check/analyze.py`, `DIAGNOSTIC_SHARE`, the checks lane's) leaves the bottom band out of the figure's ink and the motion test lays its clip above it. It takes no touches everywhere. |
 | W-12 | Fixed. The motion test (still in Beta) respects Reduce Motion and the kill switch, in both Internal and Beta (`DrawnFigureMotion.motionTest(environment:sequence:loop:)`); its probes are hidden then too. It still plays through StandBy, Always-On and every rendering mode, saying so on its line. |
 | W-13 | Fixed. No breadcrumbs are written; every build (Release included) removes the `widget.drawnFigure.*` keys from the App Group at launch (`DrawnFigure.clearWidgetBreadcrumbs`, in `LongroadApp.init`, skipped under UI tests as MetricKit is). |
 | W-14 | Fixed: the line is `.privacySensitive()`. |
@@ -87,8 +87,8 @@ committed ones before the install), and their table entries differ only by a new
 - The app and widget zero-warning builds in Debug, Release, Internal and Beta; the release harness on all three shipping
   builds: the new Release-only needles (`DrawnFigureCopy`, `DrawnFigureDiagnostic`, `(prototype)`, `(MVP)`,
   `LongroadDrawnFigureStill`) must be absent from Release, and Internal and Beta must pass the new font-name and table checks.
-- The simulator check (`tools/widget-sim-check.sh`): the prototype and the motion test move; the line is at the top now; the
-  medium motion test's probe blinks with the 2 s pulse.
+- The simulator check (`tools/widget-sim-check.sh`): the prototype and the motion test move; the medium motion test's probe
+  blinks with the 2 s pulse; the timed check reads sequence A's `overheadFrames` from the table.
 - On the phone (next TestFlight): the six loops at 10 fps (was 30) look right and do not flicker (seated and knees are the
   states shown longest); Settings → "Moving widget figure (beta)" off makes both drawn widgets still within a reload, on again
   moves them; Reduce Motion stops the motion test; Bold Text changes nothing; a placeholder shows its caption over the moving

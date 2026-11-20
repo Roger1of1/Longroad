@@ -82,9 +82,9 @@ struct MotionTestSky: View {
     }
 }
 
-/// The clip on the sky over a short ground line, the medium size's two probes beside it, and the diagnostic line at the top
-/// edge. The whole widget is one accessibility element named after the test, with the line (the simulator check,
-/// tools/widget-sim-check.sh, finds the widget by it).
+/// The clip on the sky over a short ground line, the medium size's two probes beside it, and the diagnostic line at the bottom
+/// edge (where tools/widget-sim-check/analyze.py leaves it out of the figure's ink). The whole widget is one accessibility element
+/// named after the test, with the line (the simulator check, tools/widget-sim-check.sh, finds the widget by it).
 struct MotionTestView: View {
     let entry: MotionTestEntry
 
@@ -129,7 +129,7 @@ struct MotionTestView: View {
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
         }
-        .overlay(alignment: .top) {
+        .overlay(alignment: .bottom) {
             DrawnFigureDiagnosticLine(text: line)
         }
         .accessibilityElement(children: .ignore)

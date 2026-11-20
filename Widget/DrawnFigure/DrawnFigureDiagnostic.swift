@@ -25,7 +25,7 @@ enum DrawnFigureCopy {
     )
 }
 
-/// The line the Internal and Beta builds' drawn-figure widgets write at their top edge (the night of 18 November 2026; Roger,
+/// The line the Internal and Beta builds' drawn-figure widgets write at an edge (the night of 18 November 2026; Roger,
 /// after TestFlight 1953.2: "widget还是没动，这个问题注意"): what the widget is doing and why, in plain words in the widget's
 /// language, so a look at the phone tells the cause when the figure does not move. Written by the drawn prototype and by the
 /// motion test (which starts with "TEST").
