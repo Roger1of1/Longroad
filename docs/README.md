@@ -5,7 +5,10 @@
 | [specs/2026-09-12-dual-wearable-health-app-design.md](specs/2026-09-12-dual-wearable-health-app-design.md) | 设计规格：目标与非目标、数据源、状态模型、年龄、变化检测与通知、动作、实验、画面、架构、降级、测试、参数总表（第 15 节）、证据薄弱处的诚实清单（第 16 节）、路线图 | 现行，唯一的真相来源 |
 | [architecture.md](architecture.md) | 代码分层、数据流、存储、版本与确定性、平台边界、扩展指南 | 现行 |
 | [schemas/](schemas/README.md) | The formats a person's data leaves the phone in (TS-5, 2 November 2026): JSON Schemas (draft 2020-12) for the backup envelope and the wellness export, column contracts for the wellness CSV and WHOOP's journal CSV, the encrypted container's layout, one committed sample per format version; tests validate the production encoders against them | Current; a format change updates it in the same commit |
-| [progress.md](progress.md) | 现状、任务结果、仍有效的 owner 裁定、阻断、下一步、Mac 验证 | 现行，每一步都更新 |
+| [progress.md](progress.md) | The current state on one page (the work branch and `main`, builds and checks, owner to-dos and decisions, the pricing baseline, blockers, next steps), then the last two weeks' entries | Current; updated with every step |
+| [history/progress-before-2026-11-06.md](history/progress-before-2026-11-06.md) | progress.md's entries before 6 November 2026 and its old sections 1, 2, 5 and 6, moved verbatim on 19 November 2026 | Record |
+| [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md) | The way in to the work branch for an outside review: the areas, the latest validation, the branches not merged | Current |
+| [reviews/](reviews/) | The outside review of 19 November 2026 and what was done about each item, one note per lane (`2026-11-20-fixes-*.md`) | Record |
 | [field-validation.md](field-validation.md) | 实机验证清单（第 0–83 项）与记录表 | 现行 |
 | [replay-results.md](replay-results.md) | 误报率与检出回放的正式数字（macOS；各节节首写着生成命令） | 生成物，按节标记替换 |
 | [replay-previews-linux.md](replay-previews-linux.md) | 回放的 Linux 预览（非正式，已与正式回放逐数核对） | 记录 |
@@ -13,16 +16,19 @@
 | [privacy-policy.md](privacy-policy.md) | 隐私政策（与 app 内 `PrivacyPolicyContent` 逐字一致，测试比对） | 现行 |
 | [ui-screenshots/](ui-screenshots/) | Mac 收口脚本带回的最新截图（UI 测试的合成数据） | 每轮替换 |
 
-## UI design (the Field Notebook is in `main` since 26 October 2026; the art continues on its own track)
+## UI design (the Field Notebook is in `main` since 26 October 2026; product v3 on the work branch since 17 November)
 
 | 文档 | 内容 |
 |---|---|
-| [specs/ui-design-decisions.md](specs/ui-design-decisions.md) | UI decisions D-UI-1 to D-UI-18: the art's references and route, the figure's animation, the readouts, the Field Notebook style, the implementation answers, the app icon, the UI refresh, the watercolor picture, Home clarity, the yellow pad, cards everywhere, the animation's triggers, the light through the day, art direction v2 |
+| [specs/ui-design-decisions.md](specs/ui-design-decisions.md) | UI decisions D-UI-1 to D-UI-21: the art's references and route, the figure's animation, the readouts, the Field Notebook style, the implementation answers, the app icon, the UI refresh, the watercolor picture, Home clarity, the yellow pad, cards everywhere, the animation's triggers, the light through the day, art direction v2, product v3 (D-UI-19), Roger's look at it (D-UI-20), the figure as drawn frames (D-UI-21) |
 | [specs/notebook-motion.md](specs/notebook-motion.md) | The Field Notebook's motion (11 November 2026, D-UI-18): paint breathes, ink writes once, paper settles, stamps press, hero numbers settle, one opening; Reduce Motion and the UI tests' still mode; what the Mac round must check |
 | [specs/ui-scene-elements.md](specs/ui-scene-elements.md) | 画面元素总表：每个元素的含义、背后算法、更新节奏、缺数据画法（按代码核对） |
 | [specs/ui-mocks/index.html](specs/ui-mocks/index.html) | Field Notebook 全屏英文样稿（浏览器打开）与图标生成脚本（`ui-mocks/src/`） |
 | [plans/2026-10-08-ui-animation-plan.md](plans/2026-10-08-ui-animation-plan.md) | 人物动画实施说明书（手绘零件 + 代码骨骼与网格变形） |
 | [plans/2026-10-09-ui-notebook-handoff.md](plans/2026-10-09-ui-notebook-handoff.md) | 把灰盒 UI 替换为 Field Notebook 的实施交接（未决问题 2026-10-09 已答，见 D-UI-10） |
+| [plans/2026-11-13-product-v3.md](plans/2026-11-13-product-v3.md) | Product v3 (D-UI-19, D-UI-20): the scene as Home, the Notebook hub underneath, the metric pages, the calm figure; built on `claude/product-v3`, merged into the work branch on 17 November 2026. The Notebook is in every build (Roger, 19 November 2026); the scene Home only in Internal and Beta. Prototype: [specs/ui-mocks/product-v3/](specs/ui-mocks/product-v3/) |
+| [plans/2026-11-16-figure-drawn-frames-plan.md](plans/2026-11-16-figure-drawn-frames-plan.md) | The figure as drawn frames (D-UI-21): the illustrator's painting for the look, the rig for the motion, a model repainting whole frames; the prototype's plan and what a new outfit may cost |
+| [specs/ui-mocks/paywall-v2/](specs/ui-mocks/paywall-v2/README.md) | A clickable demo of paying for Longroad on the pricing baseline (three plans, Apple only at launch; the web route from an ad for later), both languages, with screenshots; a mock, nothing adopted |
 | [plans/2026-10-26-home-clarity-plan.md](plans/2026-10-26-home-clarity-plan.md) | Home clarity (D-UI-14): the implementation plan for a clear public Home and a hand-made notebook layer one tap deeper (done, 26 October 2026) |
 | [research/2026-10-07-ui-art-pipeline.md](research/2026-10-07-ui-art-pipeline.md) | 手绘画风怎么做：同类作品、技术栈、试稿评分表、版权 |
 | [ui-artist/](ui-artist/) | 给画师的说明页 |
@@ -35,8 +41,8 @@
 | [handoffs/figure-animation.md](handoffs/figure-animation.md) | English handoff for the figure's motion: the clip player (the app's only one), the walk, the run, the ground seat, Home's lively figure and its trigger tables, dropping in new animation, efficiency and CI, open questions and the backlog |
 | [handoffs/characters.md](handoffs/characters.md) | Other ages and builds on the same rig: from the illustrator's drawing (named layers or an unnamed Procreate export) to a body that ships; the grown-up and his coat, the older man's cane, the TEST-ONLY bodies, which body the day's age draws, known limits |
 | [handoffs/prompt-to-motion.md](handoffs/prompt-to-motion.md) | Making and changing the figure's actions from Roger's words: tune, make, compare and audit with the lab's tools and the repo skill `figure-motion` |
-| [handoffs/widget-animation.md](handoffs/widget-animation.md) | English handoff for Claude: timer/font animation, source modification points, required visual variations, integration boundary and measured limitations |
-| [../examples/widget-animation-mvp/](../examples/widget-animation-mvp/) | Standalone iPhone app and widget with reproducible layered 2D frame generation, bundled fonts, attribution and playback measurements |
+| [handoffs/widget-animation.md](handoffs/widget-animation.md) | How the drawn-figure Home Screen widget moves now (Internal and Beta only, rewritten 19 November 2026): the timer-font technique, the loop and relay lane schemes, which plays when, the files, the bake, the checks (Linux, Mac, simulator) and the known limits |
+| [../examples/widget-animation-mvp/](../examples/widget-animation-mvp/) | The October 2026 sample the technique came from: a standalone iPhone app and widget with reproducible layered 2D frame generation, bundled fonts, attribution and playback measurements |
 
 ## plans/: the phase plans (all done), then designs, preregistrations and checklists
 
@@ -76,7 +82,8 @@
 | [2026-11-10-picture-combinations-preregistration.md](plans/2026-11-10-picture-combinations-preregistration.md) | Approved by Roger on 11 November 2026 and previewed on Linux (replay section 44: no downhill, today's reference window and the strain override stay, nothing adopted; the Mac run next): the picture's combinations. A, a downhill (Go held 3 / 5 / 7 mornings, or the 7-day ln rMSSD 1 / 1.5 / 2 half-widths above the band, each with and without a behaviour gate; 5–10% of mornings, never on strain); B, the daily age's heart reference (today's t−21…t−7, the last 7 nights, half-way; lower mutual information with the slope, face validity kept); C, the strain day (forced old, or scored never a child); the common yardstick (coverage, independence, the sense table); the lab's instruments, `--picture-combinations`, section 44 |
 | [2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md) | Validation targets for RD-1's slope-tier probabilities, endpoint E3 (approved by Roger on 2 November 2026): the target, the references and the minimums `lr-inspect` section 12 applies |
 | [2026-11-02-replay-realism-generator-preregistration.md](plans/2026-11-02-replay-realism-generator-preregistration.md) | TS-6 preregistration (approved by Roger on 2 November 2026): realism variants G1–G6 for the replay lab's synthetic users and the realism gate that decides them |
-| [2026-11-02-widget-animation-plan.md](plans/2026-11-02-widget-animation-plan.md) | A moving figure in the Home Screen widget, in gates (approved with the rest on 4 November 2026; step 2, the bake, built as research: [widget bake](research/2026-11-04-widget-bake.md); nothing in the app yet) |
+| [2026-11-02-widget-animation-plan.md](plans/2026-11-02-widget-animation-plan.md) | A moving figure in the Home Screen widget, in gates (approved with the rest on 4 November 2026; step 2, the bake, built as research: [widget bake](research/2026-11-04-widget-bake.md)). Since 17-19 November 2026 the drawn-figure prototype plays in the Internal and Beta builds, gate 0 skipped at Roger's request: [handoffs/widget-animation.md](handoffs/widget-animation.md) |
+| [2026-11-20-subscription-analytics-plan.md](plans/2026-11-20-subscription-analytics-plan.md) | Proposal: a yearly subscription (the pricing baseline: CLAUDE.md), StoreKit 2 at launch, RevenueCat and web checkout with the ads, opt-in PostHog; the costs, privacy and legal, and nine decisions for Roger (revised after the outside review of 19 November 2026) |
 | [2026-11-03-gpu-mesh-p3-checklist.md](plans/2026-11-03-gpu-mesh-p3-checklist.md) | GPU mesh phase P3: the checklist that compares the Metal path (`-DVFigureRenderer metal`) with the `Canvas` path on Roger's Mac and then his phone (a checklist; it changes no code) |
 
 ## release/：上架
@@ -136,6 +143,12 @@
 | [2026-11-09-joint-lines.md](research/2026-11-09-joint-lines.md) | The joint lines: where the figure's parts join, softened in the part images |
 | [2026-11-10-design-qa.md](research/2026-11-10-design-qa.md) | Design QA over every screen (10 November 2026): 23 findings, 18 fixed, the lead's nine decisions |
 | [2026-11-10-picture-v2.md](research/2026-11-10-picture-v2.md) | Picture 2: the figure is the subject of Home's picture, its ground shadow, the sky's dissolve and the living sky (SceneRendering 3.20.0) |
+| [2026-11-01-backend-prediction-improvements.md](research/2026-11-01-backend-prediction-improvements.md) | "Secure the store, then score every forecast": the report behind the 1 November synthesis (the SwiftData array columns first); committed on 19 November 2026 for the outside review; many items done since (progress says which) |
+| [2026-11-14-option-d-prototype.md](research/2026-11-14-option-d-prototype.md) | Option D: generated parts for the reference boy (lab only), and the nine clips Roger then pruned |
+| [2026-11-14-action-pruning.md](research/2026-11-14-action-pruning.md) | The action pruning: the library by body state and per-age packs (tired, never sad; nothing out of nowhere), its decisions and the lanes that built it |
+| [2026-11-16-figure-drawn-frames.md](research/2026-11-16-figure-drawn-frames.md) | How comparable projects make AI frame-by-frame character animation: the research behind D-UI-21 |
+| [2026-11-17-idle-animation-glanceable-pet.md](research/2026-11-17-idle-animation-glanceable-pet.md) | Idle animation for a glanceable companion: one caused gesture per five-second glance; committed on 19 November 2026 for the outside review |
+| [2026-11-20-subscription-pricing-decisions.md](research/2026-11-20-subscription-pricing-decisions.md) | Market research for the subscription: price, trial, paywall, the web channel's real saving, the link-out rules by region, the merchant's duties and an LLC, the source of truth; eight decisions (Roger's pricing baseline differs on the trial) |
 | [2026-11-14-sketch-to-animation.md](research/2026-11-14-sketch-to-animation.md) | From the illustrator's drawing to animation (research only): what the industry's rigs ask of the artist, the deformation and cartoon research and its fit under D-UI-2, the craft and how an AI reviews motion; Longroad's gaps (paint, derived, code), a prioritised delivery spec for the illustrator, a plan and a review protocol |
 
 ## history/：已结束的记录
