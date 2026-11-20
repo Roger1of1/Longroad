@@ -24,8 +24,9 @@ This section, in English, comes after the October steps below and wins where the
   Before the upgrade, add a one-off Xcode Cloud workflow on the work branch: scheme `Longroad Widget Check`, a Test action, the
   environment variable `TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1` (without it `WidgetSimCheckTests` skips itself). It shows
   whether the Internal app and both drawn widgets build and register on iOS 27 and whether the UI test can still place them on
-  SpringBoard. It cannot film or count the widget's pictures: that is `tools/widget-sim-check.sh` and `timed_check.py` on a
-  Mac (Xcode Cloud runs no host script after a UI test's screenshots), so the full check waits for the Mac upgrade.
+  SpringBoard. It does not film or count the widget's pictures: `tools/widget-sim-check.sh` and `timed_check.py` do that on a Mac,
+  taking `simctl` screenshots while the widgets play after the UI test has placed them, and the repository has no Xcode Cloud
+  script for it. So the full check waits for the Mac upgrade.
 - **After the upgrade, in this order:**
   1. the compile-only round, then the full round (section 2's command, with the T7 variables: CLAUDE.md, "Build and
      validation");
