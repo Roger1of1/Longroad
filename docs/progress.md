@@ -183,6 +183,12 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    notes list (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), the lr-inspect
    6f check of LP4 Step C on Roger's store.
 
+7. **Repository weight (review D-14, not done yet):** the packed repository is 1.81 GiB; `docs/specs` holds 279 MB (120 MB of
+   GIFs), `docs/ui-screenshots` 86 MB, and the five lab fixtures (`tools/figure-rig/fixtures/lab-*.json`, 1.3-2.6 MB each) have
+   been regenerated about 39 times. Proposed, without rewriting history: the fixtures as digests or compressed files (the figure
+   lane), only the latest round's screenshots in the tree (`tools/mac-close-out.sh`), MP4 instead of GIF for new mocks. Each
+   changes a tool or a test, so it waits for a lane and Roger's yes.
+
 ## For an outside review (20 November 2026)
 
 **For an outside review (20 November 2026, Roger: "所有进度全推git，我会派另一个团队去审查"):** everything is on this branch.
@@ -194,6 +200,34 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 ## The last two weeks: entries, newest first
 
 From 6 November 2026. Each entry is as it was written; a later state is in "Current state" above.
+
+## The outside review's document items (19 November 2026, evening, Seattle)
+
+The documents-and-rules lane of the night's review fixes: items D-4 to D-18 and S-1 to S-6 of the outside review (the code lanes'
+notes are in `docs/reviews/2026-11-20-fixes-*.md`). Each claim was checked against the repository first.
+- **D-4** (`64d97024`): CLAUDE.md's close-out command carries the T7 build-cache variables; `tools/mac-close-out.sh` mounts the
+  T7's image when the drive is connected and defaults to the "Longroad Build" volume when the variables are unset (variables set
+  by hand win).
+- **D-6, D-17** (`64d97024`, `14b38482`): CLAUDE.md's "Read first when resuming" rewritten for the current state, no rule or
+  decision changed; dates and times are Seattle time in prose, UTC named where used.
+- **D-11** (`9b10a21d`): builds.md in short cells with notes below; `testflight/<build>` tags proposed, none made.
+- **D-5** (`c89f1925`, `fd9a595c`): the Xcode 27 upgrade proposed for December 2026, the disk it needs, an Xcode Cloud preview
+  of the widget check, the order of checks after the upgrade.
+- **S-1 to S-6** (`6ab2916f`): the subscription plan on the pricing baseline, its link-out switch, build variants and the two
+  retired promises as decisions 7-9, the Supreme Court's grant (No. 25-1311), the web's tax, dispute and professional costs,
+  the buyer's email and recovery. The pricing is unchanged.
+- **D-10** (`de5ff4b5`): `docs/handoffs/widget-animation.md` rewritten as one page on the widget's animation as it works now.
+- **D-18** (`9c3ce2e8`): the review guide lists the seven branches not merged into the work branch and what each is.
+- **D-16** (`4f4510d6`): the tester guide's section on this build and the widgets, in both languages.
+- **D-9** (`3d1b9ea3`): CHANGELOG entries for the 3x tiles, the light picture, the sequences and the relay lanes.
+- **D-7** (`43c623e4`): this page; **D-8** (`45479cf4`): the indexes.
+- **For Roger, not done here:** D-1, D-12, D-13 and D-5's date ("Owner to-dos"); D-14 (Next steps, item 7). D-2 is the checks
+  lane's, D-3 the coordinator's Mac round, D-15 and D-18's deletions the coordinator's, with Roger's approval.
+
+Checks (Linux): the relative links of every changed document resolve (but `docs/reviews/`, which the code lanes add); `bash -n`
+and shellcheck clean on `tools/mac-close-out.sh`, and its new default tried with stand-in paths (the volume there, missing, and
+the variables set by hand); the builds table's floor still reads 1980; a line-by-line count finds every line of the old
+progress.md in this page or the history file. Mac only, not run: the script's mount on Roger's Mac.
 
 ## Paying for a yearly Longroad: a clickable demo (20 November 2026; a mock, nothing adopted)
 
