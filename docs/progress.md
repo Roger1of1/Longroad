@@ -135,6 +135,12 @@ fonts in the Beta widget and app); the Beta build 1.0.0 (1980.2) was archived fr
 Organizer the same day (`docs/release/builds.md`, with the rows for 1970.2 and 1975.2), with the usual iOS 26.2 SDK warning. Not
 yet seen on his phone.
 
+**For an outside review (20 November 2026, Roger: "所有进度全推git，我会派另一个团队去审查"):** everything is on this branch.
+The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
+- the scripts that generated the drawn widget frames on Replicate, for provenance (`tools/widget-bake/generation/`, no token);
+- the two research reports that had stayed outside the repository (`docs/research/2026-11-01-backend-prediction-improvements.md`,
+  `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
+
 ## Sequences: the figure changes what it does; the flicker (19 November 2026)
 
 **Roger, on TestFlight 1970.2 (iPhone 17 Pro):** the motion test "一直在走清晰度也好得多但是没有动作变化"; the prototype "一直打哈欠也没
