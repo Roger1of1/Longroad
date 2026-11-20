@@ -145,6 +145,17 @@ enum ReadoutText {
         }
     }
 
+    /// The sky's strip in words, stretch by stretch: "Clear until 2:40 PM, Cloudy until 5:00 PM, Rain for the rest of today"
+    /// (VoiceOver's words for the Notebook's sky bar, which is hidden from it; outside review A-9). Nil without a stretch.
+    static func skySpoken(_ strip: [WeatherReadout.Span]) -> Text? {
+        var spoken: Text?
+        for span in strip {
+            let words: Text = span.end.map { end in weatherUntil(span.weather, date: end) } ?? Text(weatherRestOfDay(span.weather))
+            spoken = spoken.map { earlier in Text("home.notebook.join \(earlier) \(words)") } ?? words
+        }
+        return spoken
+    }
+
     private static func weatherRestOfDay(_ weather: Weather) -> LocalizedStringKey {
         switch weather {
         case .clear: "home.weather.rest.clear"

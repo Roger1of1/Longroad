@@ -129,7 +129,8 @@ struct NotebookHubToday: View {
         if case .forecast(let forecast) = sky {
             mark = ReadoutText.weatherMark(forecast.current)
             value = Self.focusLeft(forecast.remaining)
-            title = ReadoutText.weatherTitle(forecast.title)
+            // VoiceOver hears the whole strip, stretch by stretch (the bar itself is hidden from it; outside review A-9).
+            title = ReadoutText.skySpoken(forecast.strip) ?? ReadoutText.weatherTitle(forecast.title)
             strip = StripSegment.make(forecast, now: readouts.now)
             stripEnd = forecast.stripEnd
         }
@@ -256,7 +257,9 @@ struct NotebookHubToday: View {
             mark: .slope, name: Text(HomeLayout.Entry.slope.notebookName), word: HomeLayout.Entry.slope.notebookWord,
             headline: headline, sub: sub, value: value
         )
-        let tail: Text = number.map { count in Text("home.notebook.join \(sub) \(count)") } ?? sub
+        let measured: Text = number.map { count in Text("home.notebook.join \(sub) \(count)") } ?? sub
+        // Where it stands against the person's usual, which the drawing shows and VoiceOver did not hear (outside review A-9).
+        let tail: Text = reading.bandWord.map { word in Text("home.notebook.join \(measured) \(Text(ReadoutText.bandWord(word)))") } ?? measured
         let spoken: Text = Text("home.notebook.card.a11y \(face.name) \(headline) \(tail)")
         let domain: ClosedRange<Double>? = MicroMarkDomain.range(band: reading.usualRange, value: reading.milliseconds)
         let band: ClosedRange<Double>? = reading.usualRange

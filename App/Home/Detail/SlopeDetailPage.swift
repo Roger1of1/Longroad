@@ -116,7 +116,7 @@ private struct SlopeReadingBody: View {
         }
     }
 
-    /// What to do today when the scene has no verdict line to say it.
+    /// What to do today, by the tier (the page's "What it means today" action).
     private static func actionKey(_ tier: StatusTier) -> LocalizedStringKey {
         switch tier {
         case .go: "detail.slope.action.go"
@@ -137,10 +137,11 @@ private struct SlopeReadingBody: View {
         }
     }
 
-    /// Home's verdict line as the action; its fallback is one line for the tier.
+    /// The tier's own line for today (outside review A-11, 20 November 2026): Home's verdict line, which this page showed before,
+    /// is the day's whole answer and Day so far's page shows it too, so the two pages said the same thing under "What it means
+    /// today". Recovery's page says what recovery means for the day.
     private var action: Text {
-        guard let verdict, !verdict.isEmpty else { return Text(Self.actionKey(readout.tier)) }
-        return Text(verbatim: verdict)
+        Text(Self.actionKey(readout.tier))
     }
 
     private var hero: HeroValue? {

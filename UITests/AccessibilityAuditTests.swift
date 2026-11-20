@@ -393,6 +393,8 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// 对比度豁免的两个元素（占位美术）。
     private static let placeholderArt: Set<String> = [AccessibilityID.Scene.canvas, AccessibilityID.Onboarding.tourExample]
+    /// The Notebook's cards (`AccessibilityID.Notebook.card(_:)`): disabled while "Not yet", read all the same.
+    private static let readWhileDisabledPrefix: String = AccessibilityID.Notebook.card("")
     /// 屏幕底部审计量不准对比度的高度（pt）：iOS 26 滚动边缘渐隐 + Home 指示条。伸进这一条的元素按截图实测像素复核（类型注释）。
     private static let bottomUnmeasurable: CGFloat = 120
 
@@ -402,7 +404,10 @@ final class AccessibilityAuditTests: XCTestCase {
         switch issue.auditType {
         case .contrast:
             guard let element = issue.element else { return true }
-            return placeholderArt.contains(element.identifier) || !element.isEnabled
+            // A disabled control is exempt, but not a card people read while it waits ("Not yet" on a Notebook card, which does not
+            // open until there is a reading): its words are measured as any text is (outside review A-35, 20 November 2026).
+            let readWhileDisabled: Bool = element.identifier.hasPrefix(Self.readWhileDisabledPrefix)
+            return placeholderArt.contains(element.identifier) || (!element.isEnabled && !readWhileDisabled)
         case .textClipped:
             return issue.detailedDescription.contains("UILabel")
         default:
