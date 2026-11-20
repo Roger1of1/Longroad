@@ -31,6 +31,19 @@
 > 1780.2 (12 November) in beta testing. Each step's detail is in the sections below, newest first. Sections 1–7 below are still
 > largely in Chinese (written before the 14 October English rule); new entries are in English.
 
+## Paying for a yearly Longroad: a clickable demo (20 November 2026; a mock, nothing adopted)
+
+For Roger, ahead of the move to a yearly subscription (RevenueCat and PostHog approved by name on 18 November, not added): how
+a person pays, as a clickable page and screenshots, in [ui-mocks/paywall-v2/](specs/ui-mocks/paywall-v2/README.md). Route A,
+inside the app (US App Store): a Home card "试用还剩 3 天", the paywall with one yearly plan, 14 days free and two buttons of
+equal size ("通过 Apple 订阅" and "在网页上订阅", for Apple's parity rule; the web one US-only), Apple's own sheet as a neutral
+stand-in, the web checkout on longroadhealth.com, "欢迎加入" back in the app, Settings › subscription (bought on the web or
+through Apple) and the analytics consent, off by default. Route B, from an ad: the landing page, the same checkout, "get the
+app" and the one-tap link that unlocks it. Both languages, Chinese first; 15 screens each, two contact sheets each. No app
+code, no SDK, no payment; every price is a placeholder ($29.99 a year, "价格待定"). Open for Roger (the README's list): the
+subscription's 14 days on top of today's no-payment trial, the price and plan name, when to ask for consent, Apple Pay and the
+email on the web, the domain; the renewal, cancellation and consent wording need a legal review.
+
 ## The flicker on the phone: relay lanes for the sequences (19 November 2026, later)
 
 **Roger, on TestFlight 1.0.0 (1975.2), iPhone 17 Pro:** "MVP闪的很严重，proto只有打哈欠的好一些", then "proto其实打哈欠也会闪，这个必须
