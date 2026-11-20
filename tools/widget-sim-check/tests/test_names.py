@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """The names the simulator check relies on stay in step (20 November 2026, review B-40: the UI test copied the widgets' gallery
 names from the source, and nothing failed when one changed): the UI test's widgets (UITests/WidgetSimCheckTests.swift) are
-WidgetCore's English gallery names (`WidgetCopy.motionTestName`, `WidgetCopy.drawnPrototypeName`; the UI test target cannot
-import WidgetCore), under the tags tools/widget-sim-check.sh expects; and the words the UI test finds the widgets by (the
-diagnostic line's ▶ and ■, the motion test's "TEST") are the ones DrawnFigureDiagnostic writes. On Linux, before a Mac round.
+widgets' English gallery names (`DrawnFigureCopy.motionTestName`, `DrawnFigureCopy.prototypeName`, in
+Widget/DrawnFigure/DrawnFigureDiagnostic.swift since 20 November 2026, review W-2: until then WidgetCore's `WidgetCopy`; the UI
+test target cannot import the widget), under the tags tools/widget-sim-check.sh expects; and the words the UI test finds the
+widgets by (the diagnostic line's ▶ and ■, the motion test's "TEST") are the ones DrawnFigureDiagnostic writes. On Linux,
+before a Mac round.
 
     python3 -I tools/widget-sim-check/tests/test_names.py
 """
@@ -15,8 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 UI_TEST = ROOT / "UITests" / "WidgetSimCheckTests.swift"
-COPY = ROOT / "Sources" / "WidgetCore" / "WidgetCopy.swift"
-DIAGNOSTIC = ROOT / "Sources" / "WidgetCore" / "DrawnFigureDiagnostic.swift"
+COPY = ROOT / "Widget" / "DrawnFigure" / "DrawnFigureDiagnostic.swift"
+DIAGNOSTIC = COPY
 SCRIPT = ROOT / "tools" / "widget-sim-check.sh"
 
 
@@ -39,7 +41,7 @@ class Names(unittest.TestCase):
 
     def test_the_ui_tests_widgets_are_widgetcopys_names(self):
         self.assertEqual(ui_test_widgets(), [(english_name("motionTestName"), "motion-test"),
-                                             (english_name("drawnPrototypeName"), "prototype")])
+                                             (english_name("prototypeName"), "prototype")])
 
     def test_the_script_expects_the_ui_tests_tags(self):
         found = re.search(r'^WIDGETS="([^"]+)"$', SCRIPT.read_text(), re.M)

@@ -113,8 +113,16 @@ class Plan(unittest.TestCase):
             self.assertEqual(tc.png_top(path), box[1] if box else None, path.name)
 
     def test_the_plan_of_sequence_a_comes_from_the_table_and_its_frames(self):
-        plan = tc.sequence_plan(TABLE, tc.SEQUENCE, FRAMES / tc.SEQUENCE)
-        entry = json.loads(TABLE.read_text())["sequences"][tc.SEQUENCE]
+        # The frames' way (a table without the bake's overheadFrames), which must agree with what the bake recorded (20 November
+        # 2026: drawn_bake.py writes them, found the same way).
+        loops = json.loads(TABLE.read_text())
+        recorded = loops["sequences"][tc.SEQUENCE].pop("overheadFrames", None)
+        table = self.scratch() / "drawn-loops.json"
+        table.write_text(json.dumps(loops))
+        plan = tc.sequence_plan(table, tc.SEQUENCE, FRAMES / tc.SEQUENCE)
+        entry = loops["sequences"][tc.SEQUENCE]
+        if recorded is not None:
+            self.assertEqual(plan["overheadFrames"], recorded, "the bake's overheadFrames and the frames' tops disagree")
         self.assertEqual((plan["periodS"], plan["fps"], plan["scale"]), (entry["seconds"], entry["fps"], entry["scale"]))
         # The arms are overhead inside the drawn sequence's "stretch" segment (sequences.json), for a second or more.
         segments = json.loads((FRAMES / "sequences.json").read_text())["sequences"][tc.SEQUENCE]["segments"]
@@ -138,6 +146,7 @@ class Plan(unittest.TestCase):
     def test_a_plan_that_does_not_fit_is_refused(self):
         loops = json.loads(TABLE.read_text())
         entry = loops["sequences"][tc.SEQUENCE]
+        entry.pop("overheadFrames", None)          # the frames' way, where the frames are checked
         table = self.scratch() / "drawn-loops.json"
         table.write_text(json.dumps(loops))
         with self.assertRaises(ValueError):

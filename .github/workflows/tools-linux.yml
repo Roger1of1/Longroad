@@ -28,7 +28,7 @@ on:
       - "Widget/DrawnFigure/**"
       - "UITests/WidgetSimCheckTests.swift"
       - "Sources/WidgetCore/WidgetCopy.swift"
-      - "Sources/WidgetCore/DrawnFigureDiagnostic.swift"
+      - "Sources/WidgetCore/DrawnFigureLoops.swift"
       - ".github/workflows/tools-linux.yml"
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]

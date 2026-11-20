@@ -39,6 +39,14 @@ timeline reload. Everything else (which drawing, when the picture changes) is th
 
 ## Two lane schemes
 
+**Since 20 November 2026 there is one** (the outside review's W-1, `docs/reviews/2026-11-20-fixes-widget.md`): the loops play on
+the relay lanes too, each its drawn second twice over 2 s at 10 fps (20 lanes, 60 Texts, the pulse `LRDrawnPulse2-Regular`
+every loop shares); `DrawnFigureLanes`, the exclusive lanes and the blink are gone, and the table is version 2 (loops and
+sequences one `DrawnFigureLoops.Clip`). Lanes count from the start of the entry's UTC day less 60 s (the hour's before). The
+moving figure has a kill switch in the beta Settings ("Moving widget figure (beta)", App Group key `LongroadDrawnFigureStill`),
+read first; the motion test respects Reduce Motion and the switch; no breadcrumbs are written; the widgets' words live in
+`Widget/DrawnFigure/DrawnFigureDiagnostic.swift`. The table below is how it was until then.
+
 | | Loops (`DrawnFigureLanes`) | Sequences (`DrawnFigureSequenceLanes`) |
 | --- | --- | --- |
 | Plays | one second at 30 fps, repeated: `walk`, `stand`, `standYawn`, `seated`, `seatedYawn`, `knees` | L seconds at 10 fps: A `walkStopStretch` (10 s: walk, slow stop, stretch, walk) and B `tiredYawn` (6 s) |
@@ -79,12 +87,13 @@ corner on the pixel grid (`snapped`).
 
 | Where | What |
 | --- | --- |
-| `Sources/WidgetCore/DrawnFigureLoops.swift` | The table's model (`DrawnFigureLoops`, `Sequence`), the drawings' loop and sequence names, `DrawnFigureMotion` (what plays), `DrawnFigureLanes` and `DrawnFigureSequenceLanes` (the lanes' dates), `DrawnFigureTile`. Pure, no SwiftUI |
-| `Sources/WidgetCore/DrawnFigurePrototype.swift`, `DrawnFigureDiagnostic.swift` | The six drawings and their choice from the scene; the diagnostic line's text |
-| `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes: the loop view and the sequence view, timer Texts masked by their shutters |
-| `Widget/DrawnFigure/DrawnFigureWidget.swift` | The prototype widget, its light picture (`DrawnFigureLightScene`), the breadcrumb, the drawings' loader, the font-registration check |
+| `Sources/WidgetCore/DrawnFigureLoops.swift` | The table's model (`DrawnFigureLoops`, `Clip`), the drawings' loop and sequence names, `DrawnFigureMotion` (what plays), `DrawnFigureSequenceLanes` (the relay lanes' dates and reference), `DrawnFigureTile`. Pure, no SwiftUI |
+| `Sources/WidgetCore/DrawnFigurePrototype.swift` | The six drawings and their choice from the scene |
+| `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` | The widgets' names and descriptions (`DrawnFigureCopy`) and the diagnostic line's text (in WidgetCore until 20 November 2026) |
+| `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes (`DrawnFigureClipView`), timer Texts masked by their shutters |
+| `Widget/DrawnFigure/DrawnFigureWidget.swift` | The prototype widget, its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check |
 | `Widget/DrawnFigure/MotionTestWidget.swift` | The motion test widget |
-| `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 343 fonts, 13.37 MB (six loops of 30, the blink, A's 100, B's 60, two pulses). Written by the bake, never by hand |
+| `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 283 fonts, 14.87 MB since 20 November 2026 (six loops of 20, A's 100, B's 60, three pulses; A's `overheadFrames` for the timed check). Written by the bake, never by hand |
 | `Widget/DrawnFigure/Info-Prototype.plist`, `App/Info-Prototype.plist` | Widget and app Info.plists of Internal and Beta, with every font in `UIAppFonts` (the app bundles them too since 18 November, so whichever process draws the timer finds them). Written by the bake |
 | `Widget/DrawnFigure/drawn-figure.json`, `drawn-*.png`, `PROVENANCE.md` | The six stills and where each came from (four AI-made, the walking one the illustrator's own painting) |
 | `SceneRendering`'s `SceneDrawnFigure`, `SceneDrawnMotionView`, `SceneDrawnLightView` | Where the still or the moving tile sits in the picture; the one-ink figure; the light picture |

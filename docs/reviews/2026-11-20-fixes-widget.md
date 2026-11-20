@@ -75,8 +75,18 @@ committed ones before the install), and their table entries differ only by a new
   runs, each baking twice): every font byte-identical every time; the last run added only `overheadFrames` to the table.
 - `tools/widget-bake/tests/test_widget_bake.py`: 60 tests, OK (6 skipped: the rig's negative controls need the probe's poses),
   under the pinned tools and under this image's python3 (numpy 2.5.3, Pillow 12.3.0, fontTools 4.68.0).
-- `tools/linux-check/run.sh --filter BuildVariantGuardTests` and `tools/linux-check/app-typecheck/run-all.sh`: results in the
-  commit that closes this lane (below).
+- After merging the checks lane forward (`0deb1ebc`): `tools/widget-sim-check/tests` (49 tests) OK. Three of the checks lane's
+  tests read what this lane moved or added, and were brought along: `test_names.py` reads the widgets' names from
+  `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (`DrawnFigureCopy`); `test_timed_check.py` takes the frames' way on a table
+  copy without `overheadFrames` and checks that the bake's `overheadFrames` agree with it. The CI workflow's paths follow.
+- `tools/linux-check/run.sh --filter "BuildVariantGuardTests|ReleaseHarness|ProjectScheme"`: 13 tests, one failed and was fixed
+  (the loop fonts' prefix had to be the needle list's last word; now any word of it); re-run after the fix: see the report.
+- `tools/linux-check/app-typecheck/run-all.sh`: SceneRendering (full bodies, both configurations) and SceneRenderingTests,
+  WidgetCore and WidgetCoreTests, every other package and test target, the App and the Widget in Debug, Release, Internal and
+  Beta: 0 errors, 0 warnings (the App and Widget checked on the final sources). `silcheck.sh widget both`: 0 errors, 0
+  warnings. The UITests step reports 6 errors, all in files this lane did not touch (`NSPredicate(format:)`,
+  `executionTimeAllowance`, `NSNumber` as `CVarArg`: what swift-corelibs-foundation lacks), not from these changes. The run
+  hit the session's background time limit after that step, before its slow-type-check report.
 - `python3 tools/strings.py check`: the catalog matches the sources.
 
 ## What the Mac round must look at
