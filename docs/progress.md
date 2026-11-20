@@ -155,6 +155,15 @@ with a demo of a user paying. `docs/plans/2026-11-20-subscription-analytics-plan
 - opt-in PostHog analytics with a fixed event list.
 
 Its six decisions are Roger's. No SDK added; the demo is `docs/specs/ui-mocks/paywall-v2/`.
+The research behind those decisions, the same day, Roger: "6个问题你做一下市场调研与专业分析给我一个方案，讨论":
+`docs/research/2026-11-20-subscription-pricing-decisions.md`. It recommends:
+- $39.99 a year with a 7-day trial, plus $7.99 a month behind "View all plans";
+- the whole app paid after the trial, the paywall after the first painted reading;
+- the web at the same price, US only, with the in-app button built but off until ads start;
+- a Washington LLC before the first web sale;
+- a hybrid source of truth (StoreKit for Apple purchases, RevenueCat for web ones).
+
+It sets out eight decisions for Roger, still open. Its sources are mostly vendor benchmarks read from search excerpts.
 
 **For an outside review (20 November 2026, Roger: "所有进度全推git，我会派另一个团队去审查"):** everything is on this branch.
 The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
