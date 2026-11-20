@@ -130,6 +130,10 @@ screenshot (no black, no empty, none frozen), the motion test's line reads "TEST
 motion test 41 distinct pictures, 3 changes of action, CHANGES ACTION; prototype 41 and 3 (its placeholder, no app data).
 `timed_check.py`: 88 of 88 judged screenshots agree with the sequence's phase, IN ORDER. Evidence:
 `docs/ui-screenshots/widget-sim-7b4ff08d/`. The simulator redraws every timer in step, so this cannot show the phone's flicker.
+The close-out at `6bb6a21b` is green (`1e05265c`: 5,339 tests, 0 warnings in all four configurations, the harness clean, 343
+fonts in the Beta widget and app); the Beta build 1.0.0 (1980.2) was archived from `1e05265c` and Roger uploaded it from the
+Organizer the same day (`docs/release/builds.md`, with the rows for 1970.2 and 1975.2), with the usual iOS 26.2 SDK warning. Not
+yet seen on his phone.
 
 ## Sequences: the figure changes what it does; the flicker (19 November 2026)
 
