@@ -55,7 +55,7 @@
 #                                                               # spirit), --level child|middle|old|none (the day's age; the body
 #                                                               # follows it as Release picks it unless --body), --recovering,
 #                                                               # --seed N (Home opened N s later: another seeded run of picks
-#                                                               # and walking stops), --floor (probe-only, decision 2: the head
+#                                                               # and walking stops), --floor (decision 2, Release's own since 3.26.0: the head
 #                                                               # pitch at least -4 degrees, the foot lift at least 0.55)
 #   tools/figure-rig/app-probe/run.sh export-cell OUT.json --posture P [--seconds S] [the options above]
 #                                                               # the same, Home opened on one posture for S s (default 30)

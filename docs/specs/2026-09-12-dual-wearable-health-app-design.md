@@ -846,6 +846,9 @@ section 4 and its 30 October addendum; `CurrentEnergyPolicy`, `SceneConstants.Sc
 | Recover (band drained) | 0.4 | −8° | 0.4（拖着腿） | 0.80 |
 
 - ε 是眼睛高光的不透明度；仰角作用在颈关节。数值为初值（产品判断，置信低）。
+- The rig draws the drained vector softened (Roger, 20 November 2026, decision 2 of `docs/research/2026-11-14-action-pruning.md`:
+  tired, not sad): the head no lower than −4° and the foot lift no lower than 0.55 (`RigPoseSource.tiredFloor`, SceneRendering
+  3.26.0), on the walk and every pose. The table's values stay SceneEngine's; only Recover is under the floor.
 
 **轴三：姿态（随时）= 你此刻在做什么**
 

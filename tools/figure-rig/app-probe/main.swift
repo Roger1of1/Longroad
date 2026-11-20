@@ -29,8 +29,8 @@
 //                             (the 4 November 2026 tables and manifest with --before; with --pick, every posture of clips
 //                             picking that one clip, to look at a candidate pick over a hold), for render_figure_home.py;
 //                             CELL: --band high|steady|low|drained, --level child|middle|old|none (the body follows it as
-//                             Release picks it), --recovering, --seed N (Home opened N s later), --floor (probe-only:
-//                             decision 2's floor on the drained walk's head and feet)
+//                             Release picks it), --recovering, --seed N (Home opened N s later), --floor (decision 2's
+//                             floor, Release's own since SceneRendering 3.26.0: no change; kept for older command lines)
 //   export-cell OUT.json --posture P [--seconds S] [the same options]
 //                             the same, Home opened on one posture for S seconds (default 30)
 //   export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run]
@@ -1153,9 +1153,10 @@ struct HomeCell {
     var level: FigureAgeLevel?
     /// `--recovering`: the body is recovering from a workout (`SceneParameters.recovering`).
     var recovering = false
-    /// `--floor`, probe-only: Roger's pending decision 2 ("the drained walk reads tired, not sad"), previewed by clamping the
-    /// spirit's head pitch to at least `floorHeadPitch` and its foot lift to at least `floorFootLift` before the pose source sees
-    /// it (on the walk and on the stand, both of which read the spirit). Release has no floor.
+    /// `--floor`: Roger's decision 2 ("the drained walk reads tired, not sad"), previewed by clamping the spirit's head pitch to at
+    /// least `floorHeadPitch` and its foot lift to at least `floorFootLift` before the pose source sees it (on the walk and on the
+    /// stand, both of which read the spirit). Roger approved it on 20 November 2026 and Release draws the same floor since
+    /// SceneRendering 3.26.0 (`RigPoseSource.tiredFloor`), so this changes nothing now; kept for older command lines.
     var floor = false
 
     static let floorHeadPitch: Double = -4
@@ -3407,7 +3408,7 @@ case "export-home" where arguments.count >= 3, "export-cell" where arguments.cou
     //     seconds (default 30), Home opened on it.
     // CELL (HomeCell): --band high|steady|low|drained, --level child|middle|old|none (the body follows the level as Release
     //     picks it, unless --body), --recovering, --seed N (Home opened N seconds later: another run of the seeded picks and
-    //     stops), --floor (probe-only: decision 2's floor on the head pitch and the foot lift).
+    //     stops), --floor (decision 2's floor, Release's own since SceneRendering 3.26.0: no change).
     let what: String = arguments[0]
     var script: [(Posture, Double)] = what == "export-cell" ? [] : arguments[2].split(separator: ",").compactMap { item in
         let parts = item.split(separator: ":")

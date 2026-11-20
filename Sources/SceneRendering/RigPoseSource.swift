@@ -499,7 +499,15 @@ final class RigPoseSource: FigurePoseSource {
         return parameters
     }
 
-    /// The body, spirit and slope a request gives the skeleton, whatever its posture (the walk's, and the actions').
+    /// The drained walk's floor (Roger's decision 2 of the action pruning, approved on 20 November 2026; the outside review's F-7;
+    /// `docs/research/2026-11-14-action-pruning.md`): the figure reads tired, not sad, so its head is drawn no lower than -4
+    /// degrees and its feet lift no less than 0.55 of the walk's lift, on the walk and on every stage (both read
+    /// `parameters(for:)`). SceneEngine's vectors are unchanged: the Recover vector (-8 degrees, 0.4) is drawn at the floor, Care
+    /// (-3 degrees, 0.6) and above as they are.
+    static let tiredFloor: (headPitchDegrees: Double, footLift: Double) = (-4, 0.55)
+
+    /// The body, spirit and slope a request gives the skeleton, whatever its posture (the walk's, and the actions'): each clamped to
+    /// the range the rig is made for, the head and the feet no lower than `tiredFloor`.
     static func parameters(for request: FigurePoseRequest) -> WalkParameters {
         let parameters: SceneParameters = request.parameters
         let level: BodyShape = .level
@@ -507,8 +515,8 @@ final class RigPoseSource: FigurePoseSource {
         return WalkParameters(
             spineCurvature: clamp(parameters.body.spineCurvature, to: 0...1, otherwise: level.spineCurvature),
             strideScale: clamp(parameters.body.strideScale, to: 0.5...1.5, otherwise: level.strideScale),
-            headPitchDegrees: clamp(parameters.spirit.headPitchDegrees, to: -15...15, otherwise: steady.headPitchDegrees),
-            footLift: clamp(parameters.spirit.footLift, to: 0...1, otherwise: steady.footLift),
+            headPitchDegrees: clamp(parameters.spirit.headPitchDegrees, to: Self.tiredFloor.headPitchDegrees...15, otherwise: steady.headPitchDegrees),
+            footLift: clamp(parameters.spirit.footLift, to: Self.tiredFloor.footLift...1, otherwise: steady.footLift),
             cadenceScale: clamp(parameters.spirit.cadenceScale, to: 0.5...1.5, otherwise: steady.cadenceScale),
             slopeDegrees: slopeDegrees(for: request)
         )
