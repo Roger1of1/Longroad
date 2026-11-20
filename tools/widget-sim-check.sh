@@ -33,7 +33,8 @@
 #   --interval S  the least seconds from one screenshot's start to the next (default 0.25; a screenshot itself takes about 0.3)
 #   --report-only exit 0 whatever the verdict (a step that fails still exits 1)
 #   --keep-bmp    keep the screenshots as BMP too (to run analyze.py on them again by hand)
-# Environment: WIDGET_SIM_OUT (the run's folder; default ~/longroad-close-out-logs/widget-sim-<date>-<time>-<commit>),
+# Environment: WIDGET_SIM_OUT (the run's folder; default "/Volumes/Longroad Build/close-out-logs/widget-sim-<date>-<time>-<commit>"
+#   when that volume is mounted, else ~/longroad-close-out-logs/...),
 # LONGROAD_DERIVED_DATA (as tools/mac-close-out.sh: default ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut),
 # WIDGET_SIM_DEVICE (the simulator's name; default "Longroad Widget Check"), WIDGET_SIM_TEST_TIMEOUT (seconds for the build
 # and the UI test; default 3600), WIDGET_SIM_SHOT_TIMEOUT (seconds for one screenshot; default 20). The script is tested on
@@ -81,7 +82,14 @@ case "${INTERVAL}" in
 esac
 
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
-OUT=${WIDGET_SIM_OUT:-${HOME}/longroad-close-out-logs/widget-sim-$(date +%Y%m%d-%H%M%S)-${COMMIT}}
+# The run folder: on Roger's T7 build-cache volume when it is mounted (as tools/mac-close-out.sh does; 20 November 2026: 48
+# full-size screenshots in the default folder took the Mac to 299 MB free), else in the home folder. WIDGET_SIM_OUT wins.
+if [ -d "/Volumes/Longroad Build" ] && [ -w "/Volumes/Longroad Build" ]; then
+  OUT_ROOT="/Volumes/Longroad Build/close-out-logs"
+else
+  OUT_ROOT="${HOME}/longroad-close-out-logs"
+fi
+OUT=${WIDGET_SIM_OUT:-${OUT_ROOT}/widget-sim-$(date +%Y%m%d-%H%M%S)-${COMMIT}}
 DERIVED=${LONGROAD_DERIVED_DATA:-${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut}
 DEVICE_NAME=${WIDGET_SIM_DEVICE:-Longroad Widget Check}
 TEST_TIMEOUT=${WIDGET_SIM_TEST_TIMEOUT:-3600}
