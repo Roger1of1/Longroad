@@ -174,8 +174,78 @@ func releasePoses() -> [String] {
             for frame in 0..<(seconds * 30) { d.add(source.pose(for: request(sceneParameters(posture: posture), time: t0 + Double(frame) / 30))) }
         }
     }
+    lines += releasePosesByAge(t0: t0)
     return lines
 }
+
+/// The cases of `releasePoses()` on the other painted bodies and days (20 November 2026, the outside review's F-6: until then every
+/// case was the reference's on a day with no level, so the grown-up's coat, the older man's stick and face, the child day's pack
+/// and every walk's stops could change with no digest moving). On a day of each level, as Release draws it (`HomeCell`: the
+/// level's body, `HomeCell.body(level:)`, and its cell of the packs): the grown-up (`middle`) and the older man (`old`), each
+/// posture's still on three slopes and two body tiers and a second of it moving, and Home opened standing for 20 s, resting for
+/// 20 s and reading for 45 s; the child day on the reference (its gait and its pack: `bounce_toes` among the picks), standing for
+/// 20 s and walking for 3 s; and a minute of the drained walk with its stops on each age's body (the young figure's `deep_breath`
+/// stops, the grown-up's `hand_on_back`, the older man's `cane_rest` pauses and his sits on the ground).
+func releasePosesByAge(t0: Double) -> [String] {
+    var lines: [String] = []
+    func record(_ name: String, figure: FigureBody, _ body: (RigPoseSource, inout PoseDigest) -> Void) {
+        var digest = PoseDigest()
+        body(RigPoseSource(packs: FigurePoseSources.packs, body: figure), &digest)
+        lines.append("\(name) \(digest.hex)")
+    }
+    for level in [FigureAgeLevel.middle, .old] {
+        let figure: FigureBody = HomeCell.body(level: level)
+        let cell = HomeCell(level: level)
+        for posture in Posture.allCases {
+            record("\(level.rawValue) still \(posture.rawValue)", figure: figure) { source, d in
+                for slope in [SlopeTier.flat, .gentle, .uphill] {
+                    for tier in [0, 2] {
+                        d.add(source.pose(for: request(cell.parameters(sceneParameters(slope: slope, bodyTier: tier, posture: posture)), time: nil)))
+                    }
+                }
+            }
+            record("\(level.rawValue) moving \(posture.rawValue)", figure: figure) { source, d in
+                for frame in 0..<30 {
+                    d.add(source.pose(for: request(cell.parameters(sceneParameters(posture: posture)), time: t0 + Double(frame) / 30)))
+                }
+            }
+        }
+        for (posture, seconds) in [(Posture.standing, 20), (.resting, 20), (.reading, 45)] {
+            record("\(level.rawValue) home \(posture.rawValue) \(seconds) s", figure: figure) { source, d in
+                for frame in 0..<(seconds * 30) {
+                    d.add(source.pose(for: request(cell.parameters(sceneParameters(posture: posture)), time: t0 + Double(frame) / 30)))
+                }
+            }
+        }
+    }
+    let child = HomeCell(level: .child)
+    record("child home standing 20 s", figure: .reference) { source, d in
+        for frame in 0..<600 {
+            d.add(source.pose(for: request(child.parameters(sceneParameters(posture: .standing)), time: t0 + Double(frame) / 30)))
+            releasePosesSeen["child home standing 20 s", default: []].formUnion(stageTops(source))
+        }
+    }
+    record("child walk 3 s", figure: .reference) { source, d in
+        for frame in 0..<90 { d.add(source.pose(for: request(child.parameters(sceneParameters()), time: t0 + Double(frame) / 30))) }
+    }
+    for level in [FigureAgeLevel?.none, .middle, .old] {
+        let figure: FigureBody = level.map { HomeCell.body(level: $0) } ?? .reference
+        let cell = HomeCell(band: .drained, level: level)
+        let name = "walk stops \(level?.rawValue ?? "young") drained 60 s"
+        record(name, figure: figure) { source, d in
+            for frame in 0..<1_800 {
+                d.add(source.pose(for: request(cell.parameters(sceneParameters()), time: t0 + Double(frame) / 30)))
+                let drawn = drawnNow(source)
+                releasePosesSeen[name, default: []].formUnion([drawn.kind] + drawn.clips)
+            }
+        }
+    }
+    return lines
+}
+
+/// What the cases of `releasePosesByAge` drew, by case: a walk's stops' kinds (`stand`, `seat`) and clips (`drawnNow`), the child
+/// day's picks (`stageTops`); `checkReleasePoses` holds each case to the stop or pick it is there to pin.
+nonisolated(unsafe) var releasePosesSeen: [String: Set<String>] = [:]
 
 // MARK: - check
 
@@ -536,6 +606,18 @@ func checkReleasePoses() {
     let got = releasePoses()
     expect(want == got, "release poses differ from \(path): \(zip(want, got).filter { $0 != $1 }.map { "\($0.1) (was \($0.0))" })")
     print("release poses: \(got.count) cases \(want == got ? "as before" : "CHANGED")")
+    // The cases that pin a walk's stops and the child day's pack must hold them (20 November 2026): a change of seeds or tables
+    // that moved them out of the minute would leave those digests pinning a plain walk.
+    let wanted: [(String, [String])] = [
+        ("child home standing 20 s", ["bounce_toes"]), ("walk stops young drained 60 s", ["stand", "deep_breath"]),
+        ("walk stops middle drained 60 s", ["stand", "hand_on_back"]), ("walk stops old drained 60 s", ["stand", "cane_rest", "seat"]),
+    ]
+    for (name, things) in wanted {
+        let seen: Set<String> = releasePosesSeen[name] ?? []
+        expect(things.allSatisfy(seen.contains), "release poses: \(name) draws \(seen.sorted()), not all of \(things)")
+    }
+    let drawn: [String] = wanted.map { "\($0.0): \((releasePosesSeen[$0.0] ?? []).sorted().joined(separator: ", "))" }
+    print("release poses drew " + drawn.joined(separator: "; "))
 }
 
 /// The drawn hip's point of the torso in figure space (PSD px), through the strip that holds it.
@@ -3442,6 +3524,10 @@ case "export-layout" where arguments.count >= 2:
     exit(exportLayout(arguments[1]))
 case "release-poses":
     for line in releasePoses() { print(line) }
+    // What the by-age cases drew, on stderr (the digests on stdout are the fixture's lines).
+    for (name, seen) in releasePosesSeen.sorted(by: { $0.key < $1.key }) {
+        FileHandle.standardError.write(Data("# \(name) draws \(seen.sorted().joined(separator: ", "))\n".utf8))
+    }
     exit(0)
 default:
     print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour] | export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL] [FROM-TO ...] | export-cell OUT.json --posture P [--seconds S] [OPTIONS] | measure-alive | report-transitions | check-picture | export-layout OUT.json | release-poses")
