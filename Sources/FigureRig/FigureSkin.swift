@@ -455,7 +455,9 @@ struct FigureSkin {
         // walk and a run never go there) the front and the hem stop following the thigh and the shin and hang from the hip too, the
         // same hung map as the back, so the whole skirt is one piece, never torn between a front and a back that hang differently:
         // seated, a short band of coat from the hips to the ground over the thigh's top, the legs coming out of its front.
-        let seated = 1 - RigMath.ramp(hipHeight, 0.5, 1.7)
+        // (On the height as it is, not scaled by the body's leg as `ClipKinematics.seatedShare` scales it: scaling it would move the
+        // grown-up's coat, an output change left for a lane of its own; the outside review's F-16, 20 November 2026.)
+        let seated = 1 - RigMath.ramp(hipHeight, ClipKinematics.seatedHips.seated, ClipKinematics.seatedHips.standing)
         // In the descent and the rise (`lowered`: the hips under `skirtClamp` of the coat's length) the back, with its hem, hangs from the
         // hip as soon as its thigh comes up (`skirtDrop`), or the knees' band between the back and the hem tears (the hem would go to the
         // shin, the back stay on the thigh); in a walk and a run (`lowered` 0) it is as it was.

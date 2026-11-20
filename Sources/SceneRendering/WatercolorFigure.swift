@@ -301,7 +301,7 @@ struct FigureDrawing {
     }
 
     /// The book in the far hand: the back of the near cover as a quadrilateral, the page block a light sliver along its upper and
-    /// far edges, ochre boards and a pencil outline, at `WatercolorArt.bookHand`, following the hand's strip that holds that
+    /// far edges, ochre boards and a pencil outline, at `WatercolorArt.bookGrip`, following the hand's strip that holds that
     /// point (`bookCorners`).
     private func drawBook(_ book: Book, context: GraphicsContext) {
         guard let hand = pose.parts.first(where: { $0.part == .handFar }), !hand.strips.isEmpty else { return }

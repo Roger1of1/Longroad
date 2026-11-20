@@ -146,17 +146,17 @@ public struct FigurePacks: Sendable, Hashable {
     }()
 
     /// The clips section 10 counts as showing the body's state: every clip a product table or stop names is one of them (the
-    /// stands' and the seats' own loops besides).
+    /// stands' and the seats' own loops besides). Not the library's looped `hands_on_knees` (20 November 2026, the outside review's
+    /// F-30): as a pick it would keep the figure bent over for good; section 10's hands on the knees is `hands_on_knees_once`.
     public static let bodyStateClips: Set<String> = [
         "shift_weight", "deep_breath", "stretch", "bounce_toes", "yawn", "shoulder_roll", "hand_on_back", "cane_rest", "wipe_sweat",
-        "hands_on_knees", "hands_on_knees_once", "seat_deep_breath", "seat_yawn", "seat_doze", "read_glance_up", "sit_ground_down",
+        "hands_on_knees_once", "seat_deep_breath", "seat_yawn", "seat_doze", "read_glance_up", "sit_ground_down",
         "sit_ground_idle", "sit_ground_up",
     ]
 
-    /// Clips section 10 names that no table plays yet, each with the reason (see the type doc): back in their cells once fixed.
-    /// Empty since 15 November 2026: `hands_on_knees` plays as `hands_on_knees_once` (lane E3) and `seat_yawn` is back over the
-    /// resting seat (lane E2, `ClipKinematics.bowRoom`).
-    public static let waiting: [String: String] = [:]
+    // (`waiting`, the clips section 10 named that no table played yet, was empty from 15 November 2026, when `hands_on_knees` came
+    // in as `hands_on_knees_once` and `seat_yawn` went back over the resting seat, and nothing read it: removed on 20 November 2026,
+    // the outside review's F-13. A clip held back again goes out of its cells with its reason in the type doc.)
 
     /// The clips the audit retired from every table (section 2: a pose for its own sake, a mood, a social gesture or the view),
     /// with the two it reworked out of the tables (`kick_stone`, whose stone is never drawn, became `bounce_toes`; `scratch_head`

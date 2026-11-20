@@ -54,6 +54,28 @@ struct GroundSitTests {
         zip(a, b).map { hypot($0.x - $1.x, $0.y - $1.y) }.max() ?? 0
     }
 
+    /// The ground seat's authored places that the retargeting reads as numbers (`ClipRetarget.seatedFeet`, `stanceFeet`,
+    /// `seatedHip`; the lab's `retargetClip` the same) are the clips' (20 November 2026, the outside review's F-19: nothing bound
+    /// them, and the clips were reworked twice). The seat's feet and hip are the seated loops'; the stance's front foot is where the
+    /// lowering starts and the rise ends, the back foot's where the lowering's first step brings it. The rise's back foot steps
+    /// to 0.05, not 0.03, on its way up (0.07 of the way from the stance to the seat for the ramp): an in-between key, not a stance.
+    @Test("the ground seat's feet and hip as the retargeting reads them are the bundled clips' keys")
+    func seatPlacesAreTheClips() throws {
+        let lib = FigureClipLibrary.bundled
+        let down = try #require(lib["sit_ground_down"]), up = try #require(lib["sit_ground_up"])
+        func xs(_ clip: FigureClip, _ effector: FigureClip.Effector) -> [Double] { (clip.ik[effector]?.x ?? []).map(\.v) }
+        for name in ["sit_ground_idle", "read_ground_idle"] {
+            let seat = try #require(lib[name])
+            #expect(xs(seat, .footFront).allSatisfy { $0 == ClipRetarget.seatedFeet.front }, "\(name): the front foot seated")
+            #expect(xs(seat, .footBack).allSatisfy { $0 == ClipRetarget.seatedFeet.back }, "\(name): the back foot seated")
+            #expect(xs(seat, .hip).allSatisfy { $0 == ClipRetarget.seatedHip }, "\(name): the hips seated")
+        }
+        #expect(xs(down, .footFront).first == ClipRetarget.stanceFeet.front && xs(up, .footFront).last == ClipRetarget.stanceFeet.front)
+        #expect(xs(down, .footFront).last == ClipRetarget.seatedFeet.front && xs(down, .footBack).last == ClipRetarget.seatedFeet.back)
+        #expect(xs(down, .footBack).contains(ClipRetarget.stanceFeet.back), "the lowering's back foot steps up to the stance's")
+        #expect(xs(down, .hip).last == ClipRetarget.seatedHip && xs(up, .hip).first == ClipRetarget.seatedHip)
+    }
+
     @Test("the ground seat's clips: bundled, no stage seat, seated holds that loop without a seam, the chain from the stand to the stand")
     func clips() throws {
         let lib = FigureClipLibrary.bundled

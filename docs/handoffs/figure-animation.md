@@ -264,6 +264,13 @@ onto it and draws it in its own slots, and a DEBUG build draws it on Home (`-DVF
 
 ## The figure visibly alive (9 November 2026)
 
+> **History (marked 20 November 2026, the outside review's F-22).** This section and the next two record what Home played on
+> 9–11 November 2026. Their tables (`FigureActionTriggers.recommended`, `resting`, `FigurePostureTriggers.older`), picks
+> (`look_around`, `look_up_sky`, `nod`, `shrug`, `kick_stone`, ...) and the cane put down behind the seat were replaced by the
+> action pruning (14 November 2026: `FigurePacks`, the cells by age, energy and recovery; `docs/research/2026-11-14-action-pruning.md`
+> section 10) and product v3's seated stick on the shoulder (`SeatedCane.swift`). What plays now is `FigurePacks`' type doc and
+> "Where things stand" above.
+
 Roger, on TestFlight 1.0.0 (1567.2, a Release `Longroad Beta` build of `main` at `7f087506`, iPhone 17 Pro, Reduce Motion off):
 "现在首页还是没在动，你尝试让它动起来我看看", the figure "灰色完全不动", and "笔记展开的时候，它也可以继续动". His Home at 8:58 that
 morning: the figure gray (the sketch style), at u = 0, in the PSD's still stride with a small book in the far hand, which is the

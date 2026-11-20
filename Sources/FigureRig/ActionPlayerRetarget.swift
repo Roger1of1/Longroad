@@ -133,7 +133,8 @@ struct ClipRetarget: Sendable {
                     // Only for a leg long against the pelvis (over a quarter: the grown-up's 1.8): the older man's (1.15) seat
                     // already rests, his coat's hem pooled on the ground, and sinking him cost his far arm a fold in the hand-over.
                     let pelvis = space[.pelvis] ?? hipY, seated = hipY > Self.longLeg * pelvis ? pelvis : hipY
-                    map(&y, { $0 * (seated + (hipY - seated) * RigMath.ramp($0, 0.5, 1.7)) }, slope: g)
+                    let hips = ClipKinematics.seatedHips
+                    map(&y, { $0 * (seated + (hipY - seated) * RigMath.ramp($0, hips.seated, hips.standing)) }, slope: g)
                 } else {
                     map(&y, { $0 * g }, slope: g)
                 }

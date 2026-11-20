@@ -816,11 +816,13 @@ func checkStanding() {
 
 // MARK: - Sitting on the ground (9 November 2026)
 
-/// The book SceneRendering draws in the far hand while the figure reads (`WatercolorArt.bookHand`, `bookSize`, `bookReach`,
+/// The book SceneRendering draws in the far hand while the figure reads (`WatercolorArt.bookGrip`, `bookSize`, `bookReach`,
 /// `bookTilt` and `FigureDrawing.bookCorners`, equal to these numbers): the cover's corners (lower left, lower right, upper right,
-/// upper left) in figure space through the far hand's strip that holds the grip.
-func bookCorners(_ pose: FigurePose) -> [(x: Double, y: Double)]? {
-    let size = (w: 150.0, h: 110.0), reach = (x: 0.55, y: 0.05), tilt = -30.0
+/// upper left) in figure space through the far hand's strip that holds the grip. `scale`: the book's size over the reference's,
+/// as `WatercolorFigure` draws it on a body, the body's height over the reference's (`bookScale`, `FigureBodyFit.fit(of:).height`;
+/// `bookScale(_:)`); until 20 November 2026 (the outside review's F-20) this copy drew every body's book at the reference's size.
+func bookCorners(_ pose: FigurePose, scale: Double = 1) -> [(x: Double, y: Double)]? {
+    let size = (w: 150.0 * scale, h: 110.0 * scale), reach = (x: 0.55, y: 0.05), tilt = -30.0
     guard let hand = pose.parts.first(where: { $0.part == .handFar }), !hand.strips.isEmpty else { return nil }
     // the grip in shares of the hand's drawn box (the reference's hand is 101 x 109, the grip at 50, 55)
     let box = (w: hand.strips.map { $0.source.x + $0.source.width }.max() ?? 0, h: hand.strips.map { $0.source.y + $0.source.height }.max() ?? 0)
@@ -836,6 +838,11 @@ func bookCorners(_ pose: FigurePose) -> [(x: Double, y: Double)]? {
         let dx = corner.0 - grip.x, dy = corner.1 - grip.y
         return strip.transform.apply(x: grip.x + dx * cos(turn) - dy * sin(turn), y: grip.y + dx * sin(turn) + dy * cos(turn))
     }
+}
+
+/// The book's size on `body` over the reference's, as `WatercolorFigure` draws it (`bookScale`): 1 for the reference.
+func bookScale(_ body: FigureBody) -> Double {
+    body.isReference ? 1 : FigureBodyFit.fit(of: body).height
 }
 
 /// Resting and reading on the ground as Release plays them (the bundled manifest, the trigger tables on), on every slope tier:
@@ -1177,7 +1184,7 @@ struct HomeCell {
     /// The body Release draws on a day of `level` in the default family: the catalog's painting at that age, its nearest painted
     /// age, or the reference (`SceneFigureBody.resolved(family:level:)`, which builds only on the Mac, resolves the same way).
     static func body(level: FigureAgeLevel) -> FigureBody {
-        guard let age = FigureAge(rawValue: level.rawValue) else { return .reference }
+        let age = FigureAge(level: level)
         let entry = FigureBodyCatalog.bundled.resolve(family: FigureBodyCatalog.referenceFamily, age: age)
         guard entry.id != FigureBodyCatalog.referenceEntry.id else { return .reference }
         return FigureBody.bundled(entry.id) ?? .reference
