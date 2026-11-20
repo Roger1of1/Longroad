@@ -1,0 +1,15 @@
+{
+ "model": "google/veo-3.1",
+ "id": "6326n8mbv5rmw0d1yd0rkh57hw",
+ "input": {
+  "image": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/seq/prep/seated-low-key.jpg",
+  "last_frame": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/seq/prep/seated-low-key.jpg",
+  "duration": 6,
+  "resolution": "720p",
+  "aspect_ratio": "16:9",
+  "generate_audio": false,
+  "seed": 23,
+  "prompt": "A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. She sits on the ground with her knees up, leaning back on her far hand, her near hand resting on her knee. She lifts both arms up high above her head in one big, slow, happy stretch, her elbows straightening as her hands go up, her back straightening and her chin lifting a little, her eyes closing with pleasure; she holds the stretch for a moment, then lowers her arms slowly: her near hand comes back to rest on her knee and her far hand goes back down onto the ground behind her, and she sits still and relaxed again, looking ahead, breathing calmly, while the long tail of the red scarf ripples softly in a light breeze. Her hips, legs and feet stay where they are on the ground the whole time. Natural, relaxed, smooth continuous motion like a real child, with soft bending knees and elbows; nothing stiff or robotic. Keep exactly the same character as the first frame in every frame: the same face in profile, the short brown hair, the red scarf, the yellow coat, the brown trousers, the grey shoes, the thin brown outline and the soft watercolour washes, in the same colours and the same size. She stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking forward across the frame, leaving the frame, moving out of the centre, camera movement, zoom, pan, cut, turning towards the camera, turning around, facing left, running, jumping, dancing, stiff robotic motion, extra limbs, extra arms, extra hands, extra fingers, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate, standing up, getting up, lying down, moving the legs, sliding, one arm only, arms leaving the frame"
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "status": "succeeded",
+ "error": null,
+ "metrics": {
+  "model_variant": "non_video_in",
+  "predict_time": 117.119138329,
+  "resolution_target": "720p",
+  "token_output_count": 87300,
+  "total_time": 117.144397807,
+  "video_output_duration_seconds": 4
+ },
+ "output": [
+  "https://replicate.delivery/xezq/hFbo1SIsKtZeTyUxRptlGQT3GvVnZOameXGwTXaLsFgijYiXA/tmpgknnabek.mp4"
+ ]
+}

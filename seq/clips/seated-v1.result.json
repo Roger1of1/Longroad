@@ -1,0 +1,6 @@
+{
+ "status": "failed",
+ "error": "Director: unexpected error handling prediction (E6802)",
+ "metrics": null,
+ "logs": ""
+}

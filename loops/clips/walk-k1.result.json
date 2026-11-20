@@ -1,0 +1,11 @@
+{
+ "status": "succeeded",
+ "error": null,
+ "metrics": {
+  "model_variant": "pro",
+  "predict_time": 371.888041051,
+  "total_time": 371.906400905,
+  "video_output_duration_seconds": 5
+ },
+ "logs": "Using model: kling-v2-5-turbo in pro mode\nGenerating video...\nGenerated video in 368.2sec\nGenerated video ID: 951863069418863548\nDownloading 6187354 bytes\nDownloaded 5.90MB in 3.40sec\n"
+}

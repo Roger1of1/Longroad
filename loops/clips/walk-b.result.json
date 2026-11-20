@@ -1,0 +1,13 @@
+{
+ "status": "succeeded",
+ "error": null,
+ "metrics": {
+  "model_variant": "non_video_in",
+  "predict_time": 207.859697413,
+  "resolution_target": "720p",
+  "token_output_count": 109586,
+  "total_time": 207.888842606,
+  "video_output_duration_seconds": 5
+ },
+ "logs": "Using seed: 23\nGenerating video... (request ID: cgt-20261118112703-ampqi)\nGenerated video in 205.0sec\nDownloading 2370743 bytes\nDownloaded 2.26MB in 2.59sec\n"
+}

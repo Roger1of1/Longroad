@@ -1,0 +1,15 @@
+{
+ "model": "google/veo-3.1",
+ "id": "fb3dp0yjcxrmw0d1xnnr8ed660",
+ "input": {
+  "image": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/loops2/prep/knees-key.jpg",
+  "last_frame": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/loops2/prep/knees-key.jpg",
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "16:9",
+  "generate_audio": false,
+  "seed": 23,
+  "prompt": "A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. She stays crouched with both hands resting on her knees, quietly getting her breath back: her head stays bowed and still, her mouth stays closed, and her back rises and falls only very slightly with one slow, calm breath. A light, steady breeze: the long tail of the red scarf streaming out behind her neck ripples and flutters softly and evenly; that is the only clear movement. Her feet stay planted, her hands stay on her knees, the eye stays open; she does not blink, does not look up, does not talk, does not stand up. Gentle, quiet, continuous motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the calm expression, the short brown hair, the red scarf, the yellow coat, the brown trousers, the grey shoes, the thin brown outline and the soft watercolour washes, in the same colours. She stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking, stepping, standing up, getting up, turning, turning towards the camera, waving, new gesture, talking, camera movement, zoom, pan, extra limbs, deformed hands, ground, floor, shadow, background objects, text, strong wind, scarf blowing up, scarf whipping, blinking, closing eyes, raising the head, looking up, opening the mouth, panting, heavy breathing"
+ }
+}

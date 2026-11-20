@@ -1,0 +1,15 @@
+{
+ "model": "google/veo-3.1",
+ "id": "cnbzj3aqrnrmt0d1ycr84vwv7r",
+ "input": {
+  "image": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/seq/prep/stand-key.jpg",
+  "last_frame": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/seq/prep/stand-key.jpg",
+  "duration": 6,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 7,
+  "prompt": "A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. She stands in place and gives one big, slow, sleepy yawn. Her near arm bends at the elbow and her hand rises close in front of her chest up to her mouth, the elbow staying low and bent, the way a real child covers a yawn; at the same time her head tips back, her eyes close and her mouth opens wide, her shoulders lift with the long breath in. She holds the yawn for a moment, then her hand drops back down close to her body, the elbow bending and straightening softly, until her arm hangs loosely at her side again; her head comes back level and she opens her eyes. Then she stands quietly, breathing slowly: her chest and shoulders rise and fall gently, and the long tail of the red scarf hanging behind her back sways softly. Her feet stay planted on the same spot. Natural, relaxed, smooth continuous motion like a real child, with soft bending knees and elbows; nothing stiff or robotic. Keep exactly the same character as the first frame in every frame: the same face in profile, the short brown hair, the red scarf, the yellow coat, the brown trousers, the grey shoes, the thin brown outline and the soft watercolour washes, in the same colours and the same size. She stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking forward across the frame, leaving the frame, moving out of the centre, camera movement, zoom, pan, cut, turning towards the camera, turning around, facing left, running, jumping, dancing, stiff robotic motion, extra limbs, extra arms, extra hands, extra fingers, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate, walking, stepping, talking, waving, both hands at the face, bending over, sitting, arm stretched out straight, reaching forward, offering, palm up, scarf blowing up, scarf streaming sideways, strong wind"
+ }
+}

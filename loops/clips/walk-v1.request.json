@@ -1,0 +1,14 @@
+{
+ "model": "google/veo-3.1",
+ "id": "741rxkeardrmr0d1xk18e6zw74",
+ "input": {
+  "image": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/loops/prep/walk-key916.jpg",
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 11,
+  "prompt": "A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, walking in place on a plain flat blue background, as if on a treadmill: she keeps walking steadily but stays in the same spot in the centre of the frame and never moves forward. A natural, relaxed everyday walk at an easy, unhurried pace with an even rhythm, like a real child strolling: the heel touches down first and the foot rolls to the toe; the legs pass each other under the body with the knees softly bent; the body rises a little over the standing leg and dips a little at each heel strike. The arms hang loose and swing gently from the shoulders, each arm forward with the opposite leg; the hands stay relaxed and open. The arms swing clearly forward and back from the shoulders: when the near leg steps forward the near arm swings back and the far arm forward, and the other way round on the next step. Not marching, not stiff, not running. Smooth, fluid, continuous motion. The long tail of the red scarf trails behind her and ripples and flutters with every step. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the calm expression, the short brown hair, the red scarf, the yellow coat, the brown trousers, the grey shoes, the thin brown outline and the soft watercolour washes, in the same colours. She stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking forward across the frame, leaving the frame, camera movement, zoom, pan, turning towards the camera, running, jogging, marching, stiff legs, same arm and leg forward, extra limbs, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate"
+ }
+}

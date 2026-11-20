@@ -1,0 +1,15 @@
+{
+ "model": "google/veo-3.1",
+ "id": "jtfdp1983hrmt0d1ycnrcy0vtr",
+ "input": {
+  "image": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/seq/prep/walk28-key.jpg",
+  "last_frame": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/seq/prep/stand-at28-key.jpg",
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 7,
+  "prompt": "A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. She is walking in place, as if on a treadmill, staying in the same spot in the centre of the frame. She walks more and more slowly: each step is slower and shorter than the one before and her arm swing gets smaller. After two slow steps she stops: on the last small step her back foot lifts, swings forward under her body and sets down softly beside her front foot, her weight settles over both feet, her arms come to rest hanging loosely at her sides, and the long tail of the red scarf swings down slowly and settles behind her back. Then she stands still, upright and calm, until the end. Natural, relaxed, smooth continuous motion like a real child, with soft bending knees and elbows; nothing stiff or robotic. Keep exactly the same character as the first frame in every frame: the same face in profile, the short brown hair, the red scarf, the yellow coat, the brown trousers, the grey shoes, the thin brown outline and the soft watercolour washes, in the same colours and the same size. She stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking forward across the frame, leaving the frame, moving out of the centre, camera movement, zoom, pan, cut, turning towards the camera, turning around, facing left, running, jumping, dancing, stiff robotic motion, extra limbs, extra arms, extra hands, extra fingers, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate, walking backwards, sudden stop, sliding feet, feet gliding, morphing"
+ }
+}

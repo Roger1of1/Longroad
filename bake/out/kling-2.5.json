@@ -1,0 +1,13 @@
+{
+ "status": "succeeded",
+ "error": null,
+ "metrics": {
+  "model_variant": "pro",
+  "predict_time": 177.563362939,
+  "total_time": 177.589260864,
+  "video_output_duration_seconds": 5
+ },
+ "output": [
+  "https://replicate.delivery/xezq/1AmgeBQjuYwAHysKwlLUSB5sEwRB2cPWxHLbgHBHKAhoBMxLA/tmpj3dmjyjj.mp4"
+ ]
+}

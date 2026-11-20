@@ -1,0 +1,14 @@
+{
+ "model": "bytedance/seedance-2.0",
+ "id": "cq35h6kkx5rmr0d1xkdv7g6dcc",
+ "input": {
+  "resolution": "720p",
+  "aspect_ratio": "3:4",
+  "generate_audio": false,
+  "image": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/loops/prep/stand-key.jpg",
+  "last_frame_image": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/loops/prep/stand-key.jpg",
+  "duration": 4,
+  "seed": 11,
+  "prompt": "A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, standing still, calm and relaxed on a plain flat blue background. A very light breeze: the long tail of the red scarf keeps hanging down behind her back, and only its loose lower end sways gently back and forth a little, slowly and evenly, with a soft ripple; it never lifts up or blows out sideways. She breathes slowly and calmly: her shoulders and chest rise and fall very slightly, once every two seconds. Everything else stays still: no gesture, no step, the feet planted, the arms hanging relaxed at her sides, the head still and level, the eye open; she does not blink, does not talk. Gentle, quiet, continuous motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the calm expression, the short brown hair, the red scarf, the yellow coat, the brown trousers, the grey shoes, the thin brown outline and the soft watercolour washes, in the same colours. She stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text."
+ }
+}

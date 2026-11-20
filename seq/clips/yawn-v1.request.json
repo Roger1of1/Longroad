@@ -1,0 +1,15 @@
+{
+ "model": "google/veo-3.1",
+ "id": "08nm2cn7esrmw0d1ycma7bq32r",
+ "input": {
+  "image": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/seq/prep/stand-key.jpg",
+  "last_frame": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/seq/prep/stand-key.jpg",
+  "duration": 6,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 23,
+  "prompt": "A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. She stands in place and gives one big, slow, sleepy yawn: she lifts her near hand up to her mouth, her head tips back, her eyes close and her mouth opens wide, her shoulders rise with the long breath in; then she lowers her hand back down to her side, her head comes back level, she opens her eyes, and she stands quietly for the rest of the clip, breathing slowly and calmly: her shoulders rise and fall gently and the long tail of the red scarf sways softly in a light breeze. Her feet stay planted on the same spot. Natural, relaxed, smooth continuous motion like a real child, with soft bending knees and elbows; nothing stiff or robotic. Keep exactly the same character as the first frame in every frame: the same face in profile, the short brown hair, the red scarf, the yellow coat, the brown trousers, the grey shoes, the thin brown outline and the soft watercolour washes, in the same colours and the same size. She stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking forward across the frame, leaving the frame, moving out of the centre, camera movement, zoom, pan, cut, turning towards the camera, turning around, facing left, running, jumping, dancing, stiff robotic motion, extra limbs, extra arms, extra hands, extra fingers, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate, walking, stepping, talking, waving, both hands at the face, bending over, sitting"
+ }
+}

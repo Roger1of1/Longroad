@@ -1,0 +1,15 @@
+{
+ "model": "google/veo-3.1",
+ "id": "rb4rs86bznrmw0d1xnjbp27kw0",
+ "input": {
+  "image": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/loops2/prep/seated-key.jpg",
+  "last_frame": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/loops2/prep/seated-key.jpg",
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "16:9",
+  "generate_audio": false,
+  "seed": 23,
+  "prompt": "A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. She sits relaxed on the ground, leaning back on her far hand, her knees up, her near hand resting on her knee. A light, steady breeze: the long tail of the red scarf streaming out behind her ripples and flutters softly and evenly. She breathes slowly and calmly: her shoulders and chest rise and fall very slightly. Everything else stays still: she does not move her hands, legs, feet or hips, her head stays still, the eye stays open, she does not blink or talk. Gentle, quiet, continuous motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the calm expression, the short brown hair, the red scarf, the yellow coat, the brown trousers, the grey shoes, the thin brown outline and the soft watercolour washes, in the same colours. She stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking, stepping, standing up, getting up, turning, turning towards the camera, waving, new gesture, talking, camera movement, zoom, pan, extra limbs, deformed hands, ground, floor, shadow, background objects, text, strong wind, scarf blowing up, scarf whipping, blinking, closing eyes"
+ }
+}

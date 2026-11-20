@@ -1,0 +1,9 @@
+{
+ "status": "succeeded",
+ "error": null,
+ "metrics": {
+  "predict_time": 43.083689,
+  "total_time": 43.132557
+ },
+ "output": "https://ai-gateway-outputs.0d37909e38d3e99c29fa2cd343ac421a.r2.cloudflarestorage.com/provider-outputs/01a1e7a7-3bd0-732d-abcc-6ad44812aa48/65de102f-cf94-420c-ac21-1af01dabccfe?X-Amz-Expires=86400&X-Amz-Date=20261117T035821Z&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=766732b82d28513d70fca8df61685d41%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-SignedHeaders=host&X-Amz-Signature=1ad2c0a7f662741d50059a33965429a210da403ebd8e5764553cfa39d74df0aa"
+}

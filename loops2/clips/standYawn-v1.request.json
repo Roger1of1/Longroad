@@ -1,0 +1,15 @@
+{
+ "model": "google/veo-3.1",
+ "id": "czpt24f2bsrmw0d1xnk87bb8rw",
+ "input": {
+  "image": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/loops2/prep/standYawn-key.jpg",
+  "last_frame": "/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad/loops2/prep/standYawn-key.jpg",
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 23,
+  "prompt": "A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. She stands still in the middle of a long, slow yawn: her head tipped back, her eyes closed, her mouth open, her near hand loosely at her mouth with the elbow forward. She holds the yawn: her chest rises slowly with the long breath in and her shoulders lift very slightly. A very light breeze: the long tail of the red scarf hanging behind her back sways gently a little at its loose lower end, with a soft ripple; it never lifts up. The feet stay planted, the far arm hangs relaxed, the hand stays at the mouth. Gentle, quiet, continuous motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the eyes closed, the mouth open in the yawn, the short brown hair, the red scarf, the yellow coat, the brown trousers, the grey shoes, the thin brown outline and the soft watercolour washes, in the same colours. She stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking, stepping, standing up, getting up, turning, turning towards the camera, waving, new gesture, talking, camera movement, zoom, pan, extra limbs, deformed hands, ground, floor, shadow, background objects, text, strong wind, scarf blowing up, scarf whipping, opening the eyes, lowering the hand, ending the yawn"
+ }
+}
