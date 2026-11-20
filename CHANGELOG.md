@@ -17,6 +17,51 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Relay lanes for the drawn sequences (`7b4ff08d`, 19 November 2026; Internal and Beta builds only; Roger, on TestFlight 1975.2:
+  the motion test "闪的很严重", the prototype's yawn too; in TestFlight 1980.2). Each sequence frame has its own lane, open two
+  frames of every L seconds through two pulse shutters (`LRDrawnPulse<L>-Regular`, the square for seconds values 0 mod L), its
+  font holding that frame and the one before, its picture timer turning from one to the other inside the window: two lanes draw
+  the frame due at every moment, every frame change is one timer's change of glyph, and any timer may be up to one frame
+  (100 ms) late, each on its own, without a blank moment or a pose but the one due or the one before it (WidgetCore's
+  `DrawnFigureSequenceLanes`, `tools/widget-bake/lanes.py`'s relay simulation on the baked fonts). The pictures are baked with
+  alpha 1 - sqrt(1 - a), so two copies give the drawn frame. The sequences play at 10 fps (drawn at 12): A 10 s on 100 lanes
+  (300 timer texts), B 6 s on 60 (180). Fonts 229 → 343 (13.37 MB in the widget and again in the Internal and Beta app);
+  sequence fonts 4.78 → 8.05 MB. Changed outputs: None (no engine or SceneRendering version moved; SceneRendering stays 3.24.0).
+  Changed bundle data, Internal and Beta only: `drawn-loops.json`'s sequence entries gain `pulseFont`, `pulseFile`, `sourceFps`
+  and `copies`, their `lanes` and `frames` become F L; a sequence without a pulse or with the old 2F lanes is refused
+  (`Sequence.isUsable`) and its drawings play their loops. The six loops, their 180 fonts and the blink are byte-identical.
+  Tests moved: `DrawnFigureLoopsTests` (the lane dates, the bundled sequences), `BuildVariantGuardTests` (F L fonts a sequence and
+  one pulse per period), the bake's tests (47); the release harness reads every font the table names.
+- The drawn widgets play multi-second sequences, and their timers hold still (`a2e2ec9f`, 19 November 2026; Internal and Beta
+  builds only; Roger, on TestFlight 1970.2: the motion test walks, sharp, "但是没有动作变化"; in TestFlight 1975.2). Sequence A
+  (`walkStopStretch`, 10 s: walk, slow stop, arms overhead, walk) for the fine walk and stand and the motion test; sequence B
+  (`tiredYawn`, 6 s, a standing yawn) for the two tired yawns; the seat and the knees keep their loops; a sequence the bundle
+  cannot play leaves the loop, and the diagnostic line names what plays. Baked by `drawn_bake.py bake --sequences` from
+  `tools/widget-bake/drawn-sequences/` (or `assemble`, cut from the drawn loops and flagged `assembledFromLoops`), at 12 fps on
+  2F lanes (replaced by the relay lanes above the same day). Every timer refuses content transitions, the lanes animate nothing,
+  and the lanes' reference date is the hour's start less a minute, so entries and reloads within the hour draw the same timers.
+  The simulator check takes 48 screenshots 0.25 s apart and counts changes of action. Changed outputs: None (SceneRendering stays
+  3.24.0). Changed bundle data, Internal and Beta only: `drawn-loops.json` gains `sequences` (additive; unknown fields are
+  ignored); 181 → 229 fonts. Tests moved: `DrawnFigureLoopsTests`, `DrawnFigureDiagnosticTests`, `BuildVariantGuardTests` (the
+  sequences' fonts exactly the table's), the bake's tests (44), the simulator check's `test_analyze.py`; the release harness requires sequence A in Internal and Beta.
+- A light picture while the prototype's loop plays, and a breadcrumb (`d0d79ebb`, 18 November 2026; Internal and Beta builds
+  only; Roger, on TestFlight 1962.2: the prototype was a black box while the motion test moved; in TestFlight 1970.2). While a
+  loop plays, the drawn prototype draws SceneRendering's new `SceneDrawnLightView` (the sky as a plain gradient in the picture's
+  colours, the ground line, the loop at the still's place and scale) instead of the painted scene with its caption and buttons;
+  the painted scene stays wherever the still is drawn. Each drawn-figure widget writes what it last drew (the line, the picture,
+  the family, the dates) to the App Group's defaults, `widget.drawnFigure.prototype` and `.motionTest`; nothing reads it yet,
+  Delete All Data clears it, the backup leaves it out. Changed outputs: None (SceneRendering stays 3.24.0: the view is new and only
+  the prototype draws it, so every other picture draws as before). Tests moved: `SceneDrawnFigureTests` (the light picture, Mac
+  only), `BuildVariantGuardTests` (the breadcrumb's names inside `LONGROAD_FREE`).
+- The loops at 3x, drawn pixel for pixel (`29e8a487`, 18 November 2026; Internal and Beta builds only; Roger, on TestFlight
+  1962.2: the motion test "能动但是清晰度感觉差（模糊）"; in TestFlight 1970.2). The six loops are baked at 3 pixels a point of the
+  170 pt reference (`drawn_bake.py`'s `SCALE`; 2 before), and a tile is never drawn larger than its natural side (`edgePx /
+  scale` points), so one tile pixel lands on one device pixel of a 3x screen; the motion test draws the walk at that size with its
+  corner on the pixel grid (WidgetCore's `DrawnFigureTile`, `Loop.scale`). The drawn loops get their own font cap, 1.5 MB a loop.
+  Changed outputs: None (no engine or SceneRendering version moved). Changed bundle data, Internal and Beta only: the 181 loop
+  fonts rebaked under the same names, 2.81 → 5.33 MB (decoded 1.65-4.81 MiB a loop); `drawn-loops.json` keeps format version 1,
+  its `scale` now 3 and read by WidgetCore; both Info-Prototype.plists unchanged. Tests moved: `DrawnFigureLoopsTests` (the tile
+  arithmetic), the bake's tests.
 - The drawn-figure widget prototype says why it is still, moves in every Home Screen style, has a loop for every drawing, and has
   an ungated motion test (the night of 18 November 2026; Internal and Beta builds only; Roger, after TestFlight 1953.2: "widget还是
   没动"): a diagnostic line at the widget's bottom edge (WidgetCore's `DrawnFigureDiagnostic`: "▶ walk loop · full colour",
