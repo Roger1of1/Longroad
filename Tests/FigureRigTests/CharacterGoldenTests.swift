@@ -191,13 +191,17 @@ struct CharacterGoldenTests {
         #expect(hanging > 0)
     }
 
+    /// How many sequences each body's fixture holds: ten of the reference's, and since 20 November 2026 (the outside review's F-5)
+    /// the bodies' own four on 11° and 18° (`export_clip_poses.js`, `CHARACTER_EXTRA_SEQUENCES`): down onto the ground seat off the
+    /// walk, the seated yawn, the book, and up; standing, the yawn, the brow wipe and the pause on the stick.
+    static let sequenceCount = 14
     /// The cases: each body's sequences (the indices into its fixture's).
-    static let sequenceCases: [(String, Int)] = CharacterFixture.bodies.flatMap { id in (0..<10).map { (id, $0) } }
+    static let sequenceCases: [(String, Int)] = CharacterFixture.bodies.flatMap { id in (0..<sequenceCount).map { (id, $0) } }
 
     @Test("the player plays the clips retargeted onto a body as the lab does, step for step", arguments: sequenceCases)
     func sequence(_ id: String, _ index: Int) throws {
         let fixture = try CharacterFixture.load(id), body = try CharacterFixture.body(id)
-        #expect(fixture.sequences.count == 10)
+        #expect(fixture.sequences.count == Self.sequenceCount)
         let sequence = fixture.sequences[index]
         let gait = try #require(WalkGait.preset(named: fixture.player.walk))
         var player = FigureActionPlayer(
@@ -249,6 +253,11 @@ struct CharacterGoldenTests {
                 angles += [abs(leg.pitch - labLeg.pitchDeg), abs(leg.toe - labLeg.toeDeg)]
             }
             points += zip(j.tail, sample.tail).map { ClipGoldenTests.distance($0, $1) }
+            // The stick set apart from the near hand (the older man on the ground seat): where both players put it.
+            #expect((j.cane == nil) == (sample.cane == nil), "\(id) \(sequence.name): the stick's line at step \(step)")
+            if let cane = j.cane, let lab = sample.cane {
+                points += [ClipGoldenTests.distance(cane.tip, lab.tip), ClipGoldenTests.distance(cane.grip, lab.grip)]
+            }
             #expect((frame.look == nil) == (sample.look == nil), "\(id) \(sequence.name): look-at at step \(step)")
             if let look = frame.look, let lab = sample.look {
                 points.append(ClipGoldenTests.distance(look.target, lab.target))
@@ -368,6 +377,13 @@ struct CharacterGoldenTests {
         #expect(stepRefused { $0["with"] = "left" })
         #expect(stepRefused { $0["stance"] = 1.2 })
         #expect(stepRefused { $0["tilt"] = [10] })
+        // (20 November 2026, the outside review's F-14) no lift, which the seated stick's arc divides by.
+        #expect(stepRefused { $0["lift"] = 0 })
+        // ... and a prop with no length (its tip at the near wrist), which the seated stick divides by too.
+        var stub = old, holds = old["holds"] as! [String: Any]
+        holds["tip"] = (old["landmarks"] as! [String: Any])["wristN"]
+        stub["holds"] = holds
+        #expect((try? FigureBody(json: try JSONSerialization.data(withJSONObject: stub))) == nil)
         // A TEST-ONLY body carries the marker the release check refuses in a shipping build.
         #expect(good["marker"] as? String == "LONGROAD-TEST-ONLY-FIGURE-BODY" && good["testOnly"] as? Bool == true)
     }

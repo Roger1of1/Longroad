@@ -62,6 +62,14 @@ struct ClipFixture: Decodable {
         let arms: [Arm]
         let tail: [[Double]]
         let look: Look?
+        /// The stick's line where the player sets it apart from the near hand (the older man on the ground seat), in the bodies'
+        /// sequences since 20 November 2026; nil otherwise, and in the reference's fixture.
+        let cane: Cane?
+    }
+
+    struct Cane: Decodable {
+        let tip: [Double]
+        let grip: [Double]
     }
 
     struct EventRecord: Decodable, Equatable, CustomStringConvertible {
