@@ -80,7 +80,8 @@ committed ones before the install), and their table entries differ only by a new
   `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (`DrawnFigureCopy`); `test_timed_check.py` takes the frames' way on a table
   copy without `overheadFrames` and checks that the bake's `overheadFrames` agree with it. The CI workflow's paths follow.
 - `tools/linux-check/run.sh --filter "BuildVariantGuardTests|ReleaseHarness|ProjectScheme"`: 13 tests, one failed and was fixed
-  (the loop fonts' prefix had to be the needle list's last word; now any word of it); re-run after the fix: see the report.
+  (the loop fonts' prefix had to be the needle list's last word; now any word of it); re-run after the merge and the fix:
+  15 tests in 2 suites passed, with the Python suites (49 and 60 tests) OK.
 - `tools/linux-check/app-typecheck/run-all.sh`: SceneRendering (full bodies, both configurations) and SceneRenderingTests,
   WidgetCore and WidgetCoreTests, every other package and test target, the App and the Widget in Debug, Release, Internal and
   Beta: 0 errors, 0 warnings (the App and Widget checked on the final sources). `silcheck.sh widget both`: 0 errors, 0
