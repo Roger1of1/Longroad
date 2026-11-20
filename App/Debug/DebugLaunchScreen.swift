@@ -236,8 +236,23 @@ enum DebugLaunchScreen: String {
     ///
     ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVScreen homeMore -DVLayoutWidth 320
     static var layoutWidth: CGFloat? {
-        let width: Double = UserDefaults.standard.double(forKey: "DVLayoutWidth")
-        return width > 0 ? CGFloat(width) : nil
+        layoutBox.width
+    }
+
+    /// `-DVLayoutWidth <width>x<height>` (DEBUG only, 20 November 2026): the app laid out in a box of that size, centred, so that a
+    /// larger simulator shows the smallest phone's layout (`-DVLayoutWidth 375x667`, the iPhone SE; outside review A-1 and A-6). The
+    /// box touches neither the status bar nor the home indicator, so its safe-area insets are none. Nil with a width alone.
+    static var layoutHeight: CGFloat? {
+        layoutBox.height
+    }
+
+    /// `-DVLayoutWidth`'s value: "320" (a width) or "375x667" (a width and a height).
+    private static var layoutBox: (width: CGFloat?, height: CGFloat?) {
+        guard let value = UserDefaults.standard.string(forKey: "DVLayoutWidth") else { return (nil, nil) }
+        let parts: [Double] = value.split(separator: "x").compactMap { Double($0) }
+        let width: CGFloat? = parts.first.flatMap { $0 > 0 ? CGFloat($0) : nil }
+        let height: CGFloat? = parts.count > 1 && parts[1] > 0 ? CGFloat(parts[1]) : nil
+        return (width, width == nil ? nil : height)
     }
     #endif
 
@@ -399,13 +414,20 @@ enum DebugLaunchScreen: String {
 
 #if DEBUG
 /// The app laid out `width` points wide, centred, with grey bands either side (`DebugLaunchScreen.layoutWidth`, DEBUG only); the
-/// screen's own width when `width` is nil.
+/// screen's own width when `width` is nil. With `height` (`DebugLaunchScreen.layoutHeight`) also that tall, in a clipped box.
 struct DebugLayoutWidth: ViewModifier {
     let width: CGFloat?
+    var height: CGFloat? = nil
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if let width {
+        if let width, let height {
+            content
+                .frame(width: width, height: height)
+                .clipped()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.gray.opacity(0.35))
+        } else if let width {
             content
                 .frame(width: width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

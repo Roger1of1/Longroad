@@ -129,7 +129,8 @@ struct NotebookHubToday: View {
         if case .forecast(let forecast) = sky {
             mark = ReadoutText.weatherMark(forecast.current)
             value = Self.focusLeft(forecast.remaining)
-            title = ReadoutText.weatherTitle(forecast.title)
+            // VoiceOver hears the whole strip, stretch by stretch (the bar itself is hidden from it; outside review A-9).
+            title = ReadoutText.skySpoken(forecast.strip) ?? ReadoutText.weatherTitle(forecast.title)
             strip = StripSegment.make(forecast, now: readouts.now)
             stripEnd = forecast.stripEnd
         }
@@ -250,13 +251,16 @@ struct NotebookHubToday: View {
         if let milliseconds = reading.milliseconds {
             let rounded: Int = Int(milliseconds.rounded())
             value = ReadoutValue(Text(rounded, format: .number), unit: Text("home.unit.ms"))
-            number = Text("home.notebook.valueUnit \(Text(rounded, format: .number)) \(Text("home.unit.ms"))")
+            // Spoken with the unit spelled out ("46 milliseconds", "46 毫秒"), not "m s" (outside review A-21).
+            number = Text("detail.scrub.ms.a11y \(rounded)")
         }
         let face = NotebookHubCardFace(
             mark: .slope, name: Text(HomeLayout.Entry.slope.notebookName), word: HomeLayout.Entry.slope.notebookWord,
             headline: headline, sub: sub, value: value
         )
-        let tail: Text = number.map { count in Text("home.notebook.join \(sub) \(count)") } ?? sub
+        let measured: Text = number.map { count in Text("home.notebook.join \(sub) \(count)") } ?? sub
+        // Where it stands against the person's usual, which the drawing shows and VoiceOver did not hear (outside review A-9).
+        let tail: Text = reading.bandWord.map { word in Text("home.notebook.join \(measured) \(Text(ReadoutText.bandWord(word)))") } ?? measured
         let spoken: Text = Text("home.notebook.card.a11y \(face.name) \(headline) \(tail)")
         let domain: ClosedRange<Double>? = MicroMarkDomain.range(band: reading.usualRange, value: reading.milliseconds)
         let band: ClosedRange<Double>? = reading.usualRange
@@ -268,14 +272,9 @@ struct NotebookHubToday: View {
         }
     }
 
-    /// The slope's state in plain words, by tier.
+    /// The slope's state in plain words, by tier (`ReadoutText.recoveryWord`, the one set).
     private static func recoveryWord(_ tier: StatusTier) -> LocalizedStringKey {
-        switch tier {
-        case .go: "home.notebook.recovery.go"
-        case .steady: "home.notebook.recovery.steady"
-        case .care: "home.notebook.recovery.care"
-        case .recover: "home.notebook.recovery.recover"
-        }
+        ReadoutText.recoveryWord(tier)
     }
 
     // MARK: You, today
@@ -388,15 +387,9 @@ struct NotebookHubToday: View {
 }
 
 extension HomeLayout.Entry {
-    /// The reading's plain name on the hub's cards.
+    /// The reading's plain name on the hub's cards (`ReadoutText.plainName`, the one set).
     var notebookName: LocalizedStringKey {
-        switch self {
-        case .energy, .weather: "home.notebook.name.energy"
-        case .road: "home.notebook.name.road"
-        case .slope: "home.notebook.name.slope"
-        case .figureAge: "home.notebook.name.figureAge"
-        case .bodyAge: "home.notebook.name.bodyAge"
-        }
+        ReadoutText.plainName(self)
     }
 
     /// The picture's word for the reading ("the sky"); nil for a reading with none.

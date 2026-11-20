@@ -133,9 +133,49 @@ struct NotebookWeekTests {
         #expect(h.insights.seriesRequests.first?.days == NotebookWeek.sleepRange(today: ReadoutFixtures.today))
         #expect(h.insights.seriesRequests.last?.days == NotebookWeek.stepsRange(today: ReadoutFixtures.today))
 
+        #expect(!h.insights.calls.contains("figureAgeRecords(backfilling)"), "the figure's week is the hub's Today, read apart")
+
         let locked = try HomeReadoutsModelTests.Harness(entitlement: .trialExpired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60)))
         await locked.model.loadWeek()
         #expect(locked.model.notebookWeek == nil)
+        #expect(locked.insights.calls.isEmpty)
+    }
+
+    @Test("The ledger is gated as every readout is: a lock after it was read hides it at once (outside review A-12)")
+    @MainActor
+    func ledgerGated() async throws {
+        let h = try HomeReadoutsModelTests.Harness()
+        h.insights.reports = [ReadoutFixtures.report(tier: .steady)]
+        await h.model.loadWeek()
+        #expect(h.model.notebookWeek != nil)
+        h.entitlement.entitlement = .trialExpired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60))
+        #expect(h.model.notebookWeek == nil, "locked: no ledger, though nothing has cleared it yet")
+    }
+
+    @Test("A lock that comes while the week is being read: nothing is written back (outside review A-12)")
+    @MainActor
+    func lockDuringLoad() async throws {
+        let h = try HomeReadoutsModelTests.Harness()
+        h.insights.reports = [ReadoutFixtures.report(tier: .steady)]
+        h.insights.onSeries = { metric in
+            if metric == .sleepDuration { h.entitlement.entitlement = .trialExpired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60)) }
+        }
+        await h.model.loadWeek()
+        #expect(h.insights.seriesRequests.map(\.metric) == [MetricID.sleepDuration], "the load stops after the read the lock came in")
+        h.insights.onSeries = nil
+        h.entitlement.entitlement = .unlocked
+        #expect(h.model.notebookWeek == nil, "unlocked again, there is still no ledger from the locked read")
+    }
+
+    @Test("The hub's figure week records the missing days first; locked or with body age off, nothing is asked")
+    @MainActor
+    func figureWeek() async throws {
+        let h = try HomeReadoutsModelTests.Harness()
+        await h.model.loadFigureWeek()
+        #expect(h.insights.calls == ["figureAgeRecords(backfilling)"])
+
+        let locked = try HomeReadoutsModelTests.Harness(entitlement: .trialExpired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60)))
+        await locked.model.loadFigureWeek()
         #expect(locked.insights.calls.isEmpty)
     }
 

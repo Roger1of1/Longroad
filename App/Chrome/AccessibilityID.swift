@@ -98,6 +98,9 @@ enum AccessibilityID {
         /// The picture's own taps on the scene Home: the sky's piece and the figure open the pages their annotations do.
         static let skyPiece = "scene.skyPiece"
         static let figure = "scene.figure"
+        /// The scene Home's notes as a list under the why line, in a scroll view with the verdict (no clear place on the picture, or
+        /// an accessibility text size; outside review A-1). The rows keep `annotation(_:)`'s identifiers.
+        static let notesList = "scene.notesList"
     }
 
     /// "See an example" (31 October 2026): Home on sample data, over the onboarding page or the Home it was opened from. Inside
@@ -179,6 +182,8 @@ enum AccessibilityID {
 
     /// 指向子页的行叫 `…Page`（或子页名本身，如 `alertLayers`、`hardwareChanges`），子页自己的容器叫 `…Screen`（截图巡览与审计的锚点）。
     enum Settings {
+        /// The Beta builds' "Home" row in Settings (the picture or the classic page; outside review A-34).
+        static let homeStyleRow = "settings.homeStyleRow"
         static let alertLayers = "settings.alertLayers"
         static let alertLayersScreen = "settings.alertLayersScreen"
         static let bodyAgeToggle = "settings.bodyAgeToggle"

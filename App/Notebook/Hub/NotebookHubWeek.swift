@@ -211,12 +211,7 @@ struct NotebookHubWeekView: View {
     }
 
     private static func recoveryWord(_ slope: SlopeTier) -> LocalizedStringKey {
-        switch slope {
-        case .flat: "home.notebook.recovery.go"
-        case .gentle: "home.notebook.recovery.steady"
-        case .uphill: "home.notebook.recovery.care"
-        case .steep: "home.notebook.recovery.recover"
-        }
+        ReadoutText.recoveryWord(slope)
     }
 
     // MARK: Cells

@@ -1,4 +1,5 @@
 import AppPresentation
+import SceneEngine
 import SceneRendering
 import SwiftUI
 import VitalsCore
@@ -60,13 +61,9 @@ enum SceneHomeText {
 
     // MARK: - The annotations
 
+    /// The note's plain name, the Notebook's own (`ReadoutText.plainName`, one set; outside review A-15).
     static func name(_ kind: SceneHomeWords.Annotation.Kind) -> LocalizedStringKey {
-        switch kind {
-        case .energy: "scene.annotation.energy"
-        case .you: "scene.annotation.you"
-        case .recovery: "scene.annotation.recovery"
-        case .road: "scene.annotation.road"
-        }
+        ReadoutText.plainName(kind.entry)
     }
 
     static func value(_ value: SceneHomeWords.Annotation.Value) -> Text {
@@ -80,16 +77,18 @@ enum SceneHomeText {
         case .recovery(let recovery):
             return Text(recoveryKey(recovery))
         case .road(let percent):
-            return Text("scene.annotation.road.value \(percent)")
+            // The locale's own percent (a later language may write "62 %" or "٪62").
+            return Text(Double(percent) / 100, format: .percent.precision(.fractionLength(0)))
         }
     }
 
+    /// Recovery in words, the one set (`ReadoutText.recoveryWord`).
     static func recoveryKey(_ recovery: SceneHomeWords.Recovery) -> LocalizedStringKey {
         switch recovery {
-        case .fullyRecovered: "scene.annotation.recovery.flat"
-        case .steady: "scene.annotation.recovery.gentle"
-        case .strained: "scene.annotation.recovery.uphill"
-        case .underStrain: "scene.annotation.recovery.steep"
+        case .fullyRecovered: ReadoutText.recoveryWord(SlopeTier.flat)
+        case .steady: ReadoutText.recoveryWord(SlopeTier.gentle)
+        case .strained: ReadoutText.recoveryWord(SlopeTier.uphill)
+        case .underStrain: ReadoutText.recoveryWord(SlopeTier.steep)
         }
     }
 
@@ -110,9 +109,18 @@ enum SceneHomeText {
 /// secondary scene ink, the value in the main one, 15 pt; the figure's note is its sentence alone. No chevron, no second line. A button
 /// that opens its entry's page (`AccessibilityID.Scene.annotation`), 44 pt at the least in height; where it stands, and the leader that
 /// ties it to what it names, are the placement's (`SceneAnnotationLayout`).
+///
+/// As a row of the list (`listRow`, when the notes do not fit the picture, outside review A-1): the same line while it fits the width,
+/// else the name over the value, each wrapping; the figure's note keeps its name, since the list stands away from the figure.
 struct SceneAnnotationView: View {
+    enum Style {
+        case onPicture
+        case listRow
+    }
+
     let annotation: SceneHomeWords.Annotation
     let words: SceneInk.Words
+    var style: Style = .onPicture
     /// The button's action; nil: the view is only measured (no button).
     var action: (() -> Void)? = nil
 
@@ -131,12 +139,39 @@ struct SceneAnnotationView: View {
         }
     }
 
+    /// The name is shown on every note but the figure's on the picture, and on every row of the list.
+    private var showsName: Bool {
+        style == .listRow || annotation.kind != .you
+    }
+
+    @ViewBuilder
     private var content: some View {
+        switch style {
+        case .onPicture:
+            oneLine
+                .padding(.horizontal, SceneAnnotationLayout.paddingX)
+                .padding(.vertical, SceneAnnotationLayout.paddingY)
+                .frame(minHeight: NotebookMetrics.minimumHitTarget)
+                .contentShape(.rect)
+        case .listRow:
+            ViewThatFits(in: .horizontal) {
+                oneLine
+                stacked
+            }
+            .padding(.horizontal, SceneAnnotationLayout.paddingX)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: NotebookMetrics.minimumHitTarget, alignment: .leading)
+            .contentShape(.rect)
+        }
+    }
+
+    /// "Energy · Clear until 2:39 PM" on one line; the separator is the catalog's (`scene.annotation.separator`).
+    private var oneLine: some View {
         HStack(spacing: 0) {
-            if annotation.kind != .you {
+            if showsName {
                 Text(SceneHomeText.name(annotation.kind))
                     .notebookText(.sceneNoteName, ink: words.secondary)
-                Text(verbatim: "\u{2009}\u{B7}\u{2009}")
+                Text("scene.annotation.separator")
                     .notebookText(.sceneNoteName, ink: words.secondary)
             }
             SceneHomeText.value(annotation.value)
@@ -144,10 +179,18 @@ struct SceneAnnotationView: View {
         }
         .lineLimit(1)
         .fixedSize()
-        .padding(.horizontal, SceneAnnotationLayout.paddingX)
-        .padding(.vertical, SceneAnnotationLayout.paddingY)
-        .frame(minHeight: NotebookMetrics.minimumHitTarget)
-        .contentShape(.rect)
+    }
+
+    /// The name over the value, each wrapping (the list at a large text size).
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(SceneHomeText.name(annotation.kind))
+                .notebookText(.sceneNoteName, ink: words.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            SceneHomeText.value(annotation.value)
+                .notebookText(.sceneNoteValue, ink: words.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

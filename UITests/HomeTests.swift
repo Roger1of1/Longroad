@@ -167,6 +167,47 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).exists, "the actions strip is at the foot")
     }
 
+    /// No note is ever laid over the verdict, the why line or the strip (outside review A-1, 20 November 2026): on the standard
+    /// phone, in the smallest phone's layout (375 x 667) on a steep rainy day, and at the largest text size, where the notes are a
+    /// list under the why line. Each note that is there is a hittable button whose frame meets none of the text block's.
+    @MainActor
+    func testSceneNotesNeverOverlapTheText() {
+        var small: LaunchScenario = LaunchScenario(.homeSteepRain).sceneHome()
+        small.extraArguments += LaunchScenario.smallestPhoneLayout
+        let largest: LaunchScenario = LaunchScenario(.homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility3).sceneHome()
+        var cases: [(name: String, scenario: LaunchScenario, list: Bool?)] = []
+        cases.append((name: "standard", scenario: LaunchScenario(.homeCalibrated).sceneHome(), list: false))
+        cases.append((name: "375x667", scenario: small, list: nil))
+        cases.append((name: "largest text", scenario: largest, list: true))
+        for one in cases {
+            let app = AppLaunch.launch(one.scenario)
+            let summary = AppLaunch.element(AccessibilityID.Scene.summary, in: app)
+            XCTAssertTrue(summary.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the why line")
+            let list = AppLaunch.element(AccessibilityID.Scene.notesList, in: app)
+            if let expectsList = one.list {
+                XCTAssertEqual(list.waitForExistence(timeout: 2), expectsList, "\(one.name): the notes as a list or on the picture")
+            }
+            let text: [XCUIElement] = [AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app), summary]
+            var blocks: [CGRect] = []
+            for element in text where element.exists {
+                blocks.append(element.frame.insetBy(dx: 0, dy: 1))
+            }
+            let strip = AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app)
+            for entry in ["weather", "slope", "road"] {
+                let note = AppLaunch.element(AccessibilityID.Scene.annotation(entry), in: app)
+                XCTAssertTrue(note.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the note \(entry)")
+                let frame: CGRect = note.frame.insetBy(dx: 0, dy: 1)
+                for block in blocks {
+                    XCTAssertFalse(frame.intersects(block), "\(one.name): \(entry) at \(note.frame) meets the text at \(block)")
+                }
+                if !list.exists, strip.exists {
+                    XCTAssertFalse(frame.intersects(strip.frame), "\(one.name): \(entry) meets the strip")
+                }
+            }
+            app.terminate()
+        }
+    }
+
     /// On an old-timer's day the picture also names the figure: "You, today" opens today's age page.
     @MainActor
     func testSceneNamesTheFigure() {

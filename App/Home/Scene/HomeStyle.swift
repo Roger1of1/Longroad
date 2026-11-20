@@ -84,6 +84,7 @@ struct HomeStyleRow: View {
         }
         .accessibilityValue(Text(Self.valueKey(style)))
         .accessibilityHint(Text("settings.homeStyle.hint"))
+        .accessibilityIdentifier(AccessibilityID.Settings.homeStyleRow)
     }
 
     static func valueKey(_ style: HomeStyleSetting.Style) -> LocalizedStringKey {

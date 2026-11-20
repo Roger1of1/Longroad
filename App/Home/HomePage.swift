@@ -270,24 +270,9 @@ struct HomePicture: View {
     /// The space either side of the picture's frame (the frame is the page's width less twice this).
     static let horizontalInset: CGFloat = 8
 
-    #if DEBUG
-    /// The launch arguments' figure preview, read once.
-    private static let figurePreview: SceneFigurePreview? = DebugLaunchScreen.figurePreview
-    /// The launch arguments' frame-pacing log (`-DVFrameLog`), made once.
-    private static let frameLog: SceneFrameLog? = DebugLaunchScreen.frameLog
-    /// The launch arguments' figure renderer (`-DVFigureRenderer metal`), read once.
-    private static let figureRenderer: SceneFigureRenderer = DebugLaunchScreen.figureRenderer
-    /// The launch arguments' figure body (`-DVFigureBody <id>`), read once.
-    private static let figureBody: SceneFigureBody? = DebugLaunchScreen.figureBody
-    #endif
-
-    /// The body drawn at `date`: DEBUG's `-DVFigureBody <id>` when given, else the day's age in the person's family
-    /// (`DrawnFigure.body`; the example keeps the reference, its snapshot has no age, and takes no preview).
+    /// The body drawn at `date` (`HomeFigure.body`; the example keeps the reference, its snapshot has no age, and takes no preview).
     private func figureBody(for parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
-        #if DEBUG
-        if let chosen = Self.figureBody { return chosen }
-        #endif
-        return DrawnFigure.body(for: parameters, family: model.figureFamily, at: date, previews: fixedTime == nil)
+        HomeFigure.body(model: model, parameters: parameters, at: date, previews: fixedTime == nil)
     }
 
     /// The chrome is resolved once per scheduled moment, for both the drawn snapshot and the parameters.
@@ -312,15 +297,8 @@ struct HomePicture: View {
             // The day's body (the daily age's phase 2): the drawn age in the person's figure family (`DrawnFigure`).
             .environment(\.sceneFigureBody, figureBody(for: parameters, at: date))
         }
-        .modifier(DrawnFigure.Refresh())
-        #if DEBUG
-        // `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`: the figure's actions on this picture (DEBUG only).
-        .environment(\.sceneFigurePreview, Self.figurePreview)
-        // `-DVFrameLog`: the moving figure's frame pacing, printed to the console (DEBUG only).
-        .environment(\.sceneFrameLog, Self.frameLog)
-        // `-DVFigureRenderer metal`: the moving figure drawn by Metal on a display link (DEBUG only).
-        .environment(\.sceneFigureRenderer, Self.figureRenderer)
-        #endif
+        // The figure's refresh and DEBUG's launch arguments for it, as the scene Home's picture has them (`HomeFigure.Wiring`).
+        .modifier(HomeFigure.Wiring())
         .id(model.sceneScheduleIdentity(drawn: drawn))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)

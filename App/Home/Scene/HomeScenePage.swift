@@ -5,10 +5,11 @@ import SceneRendering
 import SwiftUI
 
 /// The scene Home (product v3, 13 November 2026; docs/plans/2026-11-13-product-v3.md): the picture is the page. It fills the screen
-/// (`SceneHomePicture`), the verdict is set on its sky with the why line under it in plain words, and four small annotations on the
-/// picture name what each of its parts means and open its page (`SceneHomeOverlay`): Energy beside the sky's piece, You, today
-/// beside the figure's head, Recovery under the low end of the slope, Day so far under its high end. The actions strip stays at
-/// the foot. A swipe up, or the notebook button in the header, opens the notebook.
+/// (`SceneHomePicture`), the verdict is set on its sky with the why line under it in plain words, and four small notes on the picture
+/// name what each of its parts means and open its page (`SceneHomeOverlay`): Energy beside the sky's piece, You, today beside the
+/// figure's head, Recovery on the slope's line, Day so far under the figure's feet. Where they have no clear place between the measured
+/// text block and the measured strip, or at an accessibility text size, the notes are a list under the why line that scrolls. The
+/// actions strip stays at the foot. A swipe up, or the notebook button in the header, opens the notebook.
 ///
 /// Used in place of `HomePage` only where Home is in its normal state: unlocked, the picture painted, the readouts shown
 /// (`SceneScreenContent.showsSceneHome`), and only where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the
@@ -30,7 +31,12 @@ struct HomeScenePage: View {
     /// The cold-launch opening: begun when Home's first data is read or after `Opening.longestWait`, played once per run of the app.
     @State private var opening = HomeOpening()
     /// The annotations' measured sizes (`SceneHomeOverlay`), kept across the schedule's restarts.
-    @State private var measured: [String: CGSize] = [:]
+    @State private var measured: [SceneAnnotationLayout.Kind: CGSize] = [:]
+    /// The text block's measured height (`SceneHomeOverlay`) and the foot's (the strip, a session's card over it).
+    @State private var textBlockHeight: CGFloat?
+    @State private var footHeight: CGFloat?
+    /// The notes are a list (`SceneHomeOverlay`): a swipe in it scrolls, and the notebook opens from its button.
+    @State private var notesAsList = false
 
     var body: some View {
         // Two readers. The outer keeps to the safe area, only to learn its insets: a reader that ignores the safe area is told
@@ -46,15 +52,20 @@ struct HomeScenePage: View {
         // The container's insets only (the status bar, the home indicator), never a keyboard's.
         .ignoresSafeArea(.keyboard)
         .task {
-            // Never held up by a slow store: the opening starts at the latest after `Opening.longestWait`.
-            try? await Task.sleep(for: .seconds(NotebookMotion.Opening.longestWait))
+            // Never held up by a slow store: the opening starts at the latest after `Opening.longestWait`. A page that leaves
+            // before then (the task is cancelled) begins nothing.
+            do {
+                try await Task.sleep(for: .seconds(NotebookMotion.Opening.longestWait))
+            } catch {
+                return
+            }
             opening.begin()
         }
     }
 
     /// The page over the whole screen (`size`, safe areas included): the picture to every edge; the header and the verdict below
     /// the status bar (`insets.top`, in `SceneHomeOverlay`), the strip above the home indicator (`insets.bottom`); the notes where
-    /// the picture's own geometry puts them, which knows nothing of the insets.
+    /// the picture's own geometry puts them, between the measured text block and the measured foot.
     private func page(size: CGSize, insets: EdgeInsets) -> some View {
         ZStack(alignment: .topLeading) {
             SceneHomePicture(model: model, size: size)
@@ -62,29 +73,45 @@ struct HomeScenePage: View {
             HomeTextTimeline(model: model) { date in
                 SceneHomeOverlay(
                     model: model, frame: homeFrame(date), date: date, size: size, insets: insets, mentionsWhoop: mentionsWhoop,
-                    noted: noted, actions: actions, opening: opening, onDataRead: { opening.begin() }, measured: $measured
+                    noted: noted, actions: actions, opening: opening, onDataRead: { opening.begin() }, measured: $measured,
+                    textBlockHeight: $textBlockHeight, footHeight: footHeight, notesAsList: $notesAsList
                 )
             }
             // The footer keeps its own schedule and its place across the session starting (Start focus becomes End focus).
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                // While a focus session runs, its entry in a card of its own above the strip.
-                HomeTextTimeline(model: model) { date in
-                    sessionCard(homeFrame(date))
-                }
-                HomeTextTimeline(model: model, restarts: false) { date in
-                    HomeFooter(layout: homeLayout(date), actions: actions)
-                }
-                .padding(.bottom, max(insets.bottom - 6, 0))
-                .openingPart(.sceneStrip, of: opening)
-                .accessibilitySortPriority(10)
+                foot(insets: insets)
             }
             .frame(width: size.width, height: size.height)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .contentShape(.rect)
-        // A swipe up on the picture opens the notebook, as its button does; the annotations and the strip keep their taps.
-        .simultaneousGesture(swipeUp)
+        // A swipe up on the picture opens the notebook, as its button does; the annotations and the strip keep their taps. With the
+        // notes as a list, a swipe up scrolls the list instead.
+        .simultaneousGesture(swipeUp, including: notesAsList ? .subviews : .all)
+    }
+
+    /// A session's card over the strip, and the strip; their height together is measured (the notes keep above it).
+    private func foot(insets: EdgeInsets) -> some View {
+        VStack(spacing: 0) {
+            // While a focus session runs, its entry in a card of its own above the strip.
+            HomeTextTimeline(model: model) { date in
+                sessionCard(homeFrame(date))
+            }
+            HomeTextTimeline(model: model, restarts: false) { date in
+                HomeFooter(layout: homeLayout(date), actions: actions)
+            }
+            .padding(.bottom, max(insets.bottom - 6, 0))
+            .openingPart(.sceneStrip, of: opening)
+            // A container of its own, so that its place in VoiceOver's order is the strip's as a whole (outside review A-16).
+            .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(10)
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            if footHeight != height { footHeight = height }
+        }
     }
 
     @ViewBuilder

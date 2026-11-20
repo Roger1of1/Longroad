@@ -18,6 +18,11 @@ import Foundation
 /// - Every note stays 6 pt inside the screen. `isClear` says every rule holds (inside the margins, between the verdict's block and
 ///   `bottomLimit`, its words clear of the figure's box, the sky's piece and every other note's words); a note with no clear place
 ///   keeps its preferred one.
+/// - **On the picture or as a list** (`arrange`, 20 November 2026, outside review A-1): the host measures the text block over the
+///   picture (the date, a notification's card, the verdict, the why line) and the strip at the foot, and passes their real edges
+///   as `topLimit` and `bottomLimit`. When any note has no clear place between them (a small screen, a three-line verdict, a
+///   notification's card, a large text size), or the text size is one of the accessibility sizes, no note stands on the picture:
+///   they are a list under the verdict that scrolls, which cannot overlap anything.
 public enum SceneAnnotationLayout {
 
     /// The four notes, in the order they are placed (and arrive on Home's opening).
@@ -26,6 +31,32 @@ public enum SceneAnnotationLayout {
         case you
         case recovery
         case road
+
+        /// Recovery and Day so far stand on the ground, where a focus session's card goes.
+        public var isOnGround: Bool { self == .recovery || self == .road }
+    }
+
+    /// How Home shows its notes (`arrange`).
+    public enum Arrangement: Sendable, Equatable {
+        /// On the picture, each where `place` puts it. A note on the ground that gives way to a focus session's card is left out.
+        case onPicture([Placed])
+        /// Under the verdict, as a list that scrolls: some note has no clear place on the picture, or the text is too large for it.
+        case list
+    }
+
+    /// The air between the measured text block and the highest a note's words may stand.
+    public static let gapUnderText: CGFloat = 12
+    /// The air between a note's words and the measured top of the strip (or a focus session's card) at the foot.
+    public static let gapOverStrip: CGFloat = 8
+
+    /// Whether `items` stand on the picture of `scene` or go into a list. `textFitsPicture`: false at the accessibility text sizes
+    /// (the notes then always make a list, at the full text size). `groundGivesWay`: a focus session's card stands above the strip;
+    /// a note on the ground with no clear place then leaves (the card replaces the pair) instead of sending all of them to the list.
+    public static func arrange(_ items: [Item], on scene: Scene, textFitsPicture: Bool, groundGivesWay: Bool) -> Arrangement {
+        guard textFitsPicture else { return .list }
+        let placed: [Placed] = place(items, on: scene)
+        let shown: [Placed] = placed.filter { one in !(groundGivesWay && one.kind.isOnGround && !one.isClear) }
+        return shown.allSatisfy(\.isClear) ? .onPicture(shown) : .list
     }
 
     /// One note to place: the size of its button, its padding included (`paddingX`, `paddingY` are not ink).
@@ -54,7 +85,8 @@ public enum SceneAnnotationLayout {
         public let skyRect: CGRect
         public let skyCenter: CGPoint
         public let skyIsTrailing: Bool
-        /// Notes stay under `topLimit` (the verdict's block) and above `bottomLimit` (the actions strip, a session's card).
+        /// Notes' words stay under `topLimit` (the verdict's block, measured, with `gapUnderText`) and above `bottomLimit` (the
+        /// actions strip or a session's card, measured, with `gapOverStrip`).
         public let topLimit: CGFloat
         public let bottomLimit: CGFloat
 
@@ -83,6 +115,15 @@ public enum SceneAnnotationLayout {
                 figureGround: geometry.figureGround, figureHeight: geometry.figureHeight, figureU: figureU, seated: seated,
                 skyRect: geometry.skyRect, skyCenter: geometry.skyCenter, skyIsTrailing: geometry.skyIsTrailing,
                 topLimit: topLimit, bottomLimit: bottomLimit
+            )
+        }
+
+        /// The scene of `geometry` between the measured bottom of the text block (`textBlockBottom`, in the screen's points) and the
+        /// measured top of the strip at the foot, or of a focus session's card over it (`stripTop`).
+        public init(geometry: SceneGeometry, figureU: Double, seated: Bool, textBlockBottom: CGFloat, stripTop: CGFloat) {
+            self.init(
+                geometry: geometry, figureU: figureU, seated: seated, topLimit: textBlockBottom + SceneAnnotationLayout.gapUnderText,
+                bottomLimit: stripTop - SceneAnnotationLayout.gapOverStrip
             )
         }
     }

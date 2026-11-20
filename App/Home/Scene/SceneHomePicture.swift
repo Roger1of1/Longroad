@@ -16,20 +16,10 @@ struct SceneHomePicture: View {
     /// The screen, with its safe areas: the picture fills it.
     let size: CGSize
 
-    #if DEBUG
-    /// The launch arguments' figure preview, frame-pacing log and renderer, read once (as `HomePicture` reads them).
-    private static let figurePreview: SceneFigurePreview? = DebugLaunchScreen.figurePreview
-    private static let frameLog: SceneFrameLog? = DebugLaunchScreen.frameLog
-    private static let figureRenderer: SceneFigureRenderer = DebugLaunchScreen.figureRenderer
-    #endif
-
-    /// The body drawn at `date`: DEBUG's `-DVFigureBody <id>` when given, else the day's age in the person's family (`DrawnFigure`).
+    /// The body drawn at `date` (`HomeFigure.body`, as the framed picture draws it).
     @MainActor
     static func figureBody(model: SceneScreenModel, parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
-        #if DEBUG
-        if let chosen = DebugLaunchScreen.figureBody { return chosen }
-        #endif
-        return DrawnFigure.body(for: parameters, family: model.figureFamily, at: date, previews: true)
+        HomeFigure.body(model: model, parameters: parameters, at: date, previews: true)
     }
 
     var body: some View {
@@ -50,16 +40,48 @@ struct SceneHomePicture: View {
             // The day's body (the daily age's phase 2): the drawn age in the person's figure family (`DrawnFigure`).
             .environment(\.sceneFigureBody, Self.figureBody(model: model, parameters: parameters, at: date))
         }
-        .modifier(DrawnFigure.Refresh())
-        #if DEBUG
-        .environment(\.sceneFigurePreview, Self.figurePreview)
-        .environment(\.sceneFrameLog, Self.frameLog)
-        .environment(\.sceneFigureRenderer, Self.figureRenderer)
-        #endif
+        .modifier(HomeFigure.Wiring())
         .id(model.sceneScheduleIdentity(drawn: drawn))
         .frame(width: size.width, height: size.height)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Scene.canvas)
         .accessibilitySortPriority(50)
+    }
+}
+
+/// How both Home pictures, the framed one (`HomePicture`) and the full-screen one (`SceneHomePicture`), wire their figure: one
+/// copy, where there were two that had begun to differ (outside review A-14, 20 November 2026: one read `-DVFigureBody` once, the
+/// other at every frame). On the main actor, as the pictures' own statics were.
+@MainActor
+enum HomeFigure {
+    #if DEBUG
+    /// The launch arguments' figure preview, frame-pacing log, renderer and body, read once.
+    static let figurePreview: SceneFigurePreview? = DebugLaunchScreen.figurePreview
+    static let frameLog: SceneFrameLog? = DebugLaunchScreen.frameLog
+    static let figureRenderer: SceneFigureRenderer = DebugLaunchScreen.figureRenderer
+    static let chosenBody: SceneFigureBody? = DebugLaunchScreen.figureBody
+    #endif
+
+    /// The body drawn at `date`: DEBUG's `-DVFigureBody <id>` when given, else the day's age in the person's family
+    /// (`DrawnFigure.body`; `previews`: false for the example, whose snapshot has no age).
+    static func body(model: SceneScreenModel, parameters: SceneParameters, at date: Date, previews: Bool) -> SceneFigureBody? {
+        #if DEBUG
+        if let chosenBody { return chosenBody }
+        #endif
+        return DrawnFigure.body(for: parameters, family: model.figureFamily, at: date, previews: previews)
+    }
+
+    /// The figure's refresh and, in DEBUG, the launch arguments' preview (`-DVFigureClip`, `-DVFigureDirector`,
+    /// `-DVFigureTriggers`), frame log (`-DVFrameLog`) and renderer (`-DVFigureRenderer metal`).
+    struct Wiring: ViewModifier {
+        func body(content: Content) -> some View {
+            content
+                .modifier(DrawnFigure.Refresh())
+                #if DEBUG
+                .environment(\.sceneFigurePreview, HomeFigure.figurePreview)
+                .environment(\.sceneFrameLog, HomeFigure.frameLog)
+                .environment(\.sceneFigureRenderer, HomeFigure.figureRenderer)
+                #endif
+        }
     }
 }

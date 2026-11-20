@@ -64,8 +64,10 @@ struct NightsChart: View {
         return Text("detail.slope.chart.a11yValue \(ReadoutConstants.rollingNights) \(from) \(fromDay) \(to) \(toDay)")
     }
 
-    /// The points a finger can read: each night with a value, on the 7-night line where it has one, else on its own dot; the readout
-    /// is that value in milliseconds and the night's day.
+    /// The points a finger can read: each night with a value, on the 7-night line where it has one, else on its own dot. The readout
+    /// says which it is (outside review A-10: the line's value was printed as if it were the night's): "52 ms, 7-night avg 46 · Oct 5"
+    /// on the line, "52 ms · Oct 5" on a dot alone, "7-night avg 46 ms · Oct 5" on the line where the night has no value of its own.
+    /// VoiceOver hears the same with the unit spelled out.
     private func scrubPoints(domain: ClosedRange<Double>) -> [ChartScrubPoint] {
         let scale = ChartScale.Linear(domain: domain, range: 0...1, flipped: true)
         var points: [ChartScrubPoint] = []
@@ -73,10 +75,31 @@ struct NightsChart: View {
             guard let value = nights[index].rolling7 ?? nights[index].milliseconds,
                   let date = nights[index].day.startDate(in: calendar) else { continue }
             let marker = ChartPoint(x: x(index), y: scale.position(of: value))
-            let amount: Text = Text("detail.scrub.ms \(Int(value.rounded()))")
-            points.append(ChartScrubPoint(marker: marker, readout: Text("detail.scrub.line \(amount) \(ReadoutText.shortDay(date))")))
+            let words: (shown: Text, spoken: Text) = Self.scrubWords(night: nights[index].milliseconds, average: nights[index].rolling7)
+            let day: Text = ReadoutText.shortDay(date)
+            points.append(ChartScrubPoint(
+                marker: marker, readout: Text("detail.scrub.line \(words.shown) \(day)"),
+                spoken: Text("detail.scrub.line \(words.spoken) \(day)")
+            ))
         }
         return points
+    }
+
+    /// A night's readout: its own value, the 7-night average, or both, as shown and as spoken.
+    private static func scrubWords(night: Double?, average: Double?) -> (shown: Text, spoken: Text) {
+        let rolling: Int = ReadoutConstants.rollingNights
+        let own: Int? = night.map { (milliseconds: Double) -> Int in Int(milliseconds.rounded()) }
+        let line: Int? = average.map { (milliseconds: Double) -> Int in Int(milliseconds.rounded()) }
+        switch (own, line) {
+        case (let value?, let mean?):
+            return (Text("detail.scrub.nightAndAverage \(value) \(rolling) \(mean)"), Text("detail.scrub.nightAndAverage.a11y \(value) \(rolling) \(mean)"))
+        case (nil, let mean?):
+            return (Text("detail.scrub.average \(rolling) \(mean)"), Text("detail.scrub.average.a11y \(rolling) \(mean)"))
+        case (let value?, nil):
+            return (Text("detail.scrub.ms \(value)"), Text("detail.scrub.ms.a11y \(value)"))
+        case (nil, nil):
+            return (Text(verbatim: ""), Text(verbatim: ""))
+        }
     }
 
     /// The 7-night line reaches the last night (where the arrow points).
@@ -529,14 +552,14 @@ struct StepsChart: View {
     /// The steps the line reaches now and, with a projection, where the dashed line ends ("5,935 steps by 12:24 PM; about 9,100
     /// by 4:54 AM at today's pace"): the chart's two pen values with their times.
     private func spokenValue(now: StepsCurve.Point) -> Text {
-        let steps: Text = Text(Int(now.steps.rounded()), format: .number)
         let time: Text = ReadoutText.time(now.at)
+        let stepsSoFar: Text = ReadoutText.steps(Int(now.steps.rounded()))
         guard let end = projection?.last else {
-            return Text("detail.road.chart.a11yValue \(steps) \(time)")
+            return Text("detail.road.chart.a11yValue \(stepsSoFar) \(time)")
         }
         let projected: Text = Text(Int(end.steps.rounded()), format: .number)
         let endTime: Text = ReadoutText.time(end.at)
-        return Text("detail.road.chart.a11yValue.pace \(steps) \(time) \(projected) \(endTime)")
+        return Text("detail.road.chart.a11yValue.pace \(stepsSoFar) \(time) \(projected) \(endTime)")
     }
 
     /// The chart's two scales (time across, steps up), and where its time axis ends.
@@ -553,7 +576,7 @@ struct StepsChart: View {
         let scale = scales(start: start, now: now)
         return actual.map { point in
             let marker = ChartPoint(x: scale.x.position(of: point.at.timeIntervalSinceReferenceDate), y: scale.y.position(of: point.steps))
-            let amount: Text = Text("detail.scrub.steps \(Text(Int(point.steps.rounded()), format: .number))")
+            let amount: Text = ReadoutText.steps(Int(point.steps.rounded()))
             return ChartScrubPoint(marker: marker, readout: Text("detail.scrub.line \(amount) \(ReadoutText.time(point.at))"))
         }
     }
