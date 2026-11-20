@@ -6,6 +6,7 @@
 #      e9de0a20 lost 40 minutes to one such line); a failure stops the round here, with the errors in the result commit;
 #   3. swift test --no-parallel (--slow: the full suite); a run that crashes or never prints its summary is triaged
 #      (tools/swift-test-triage.sh): the test in flight, the crash report, and every test target re-run in its own process;
+#      then the Python tools' own tests (tools/linux-check/python-tests.sh, since 20 November 2026);
 #   4. optional: the shipping builds and the release harness check, the UI tests and the screenshot tour on a simulator;
 #   5. optional: the final replay --final in four parts (sections 37 / 37h / 37a / 37ah);
 #   6. commit the results (docs/replay-results.md, docs/ui-screenshots/) and push them to the work branch, with the summary,
@@ -315,6 +316,22 @@ if [ "${RUN_TESTS}" = 1 ]; then
       | (grep -vE "${NOISE_PATTERN}" || true) | awk 'kept++ < 60')
   fi
 fi
+# The Python tools' own tests (20 November 2026, review B-8; tools/linux-check/python-tests.sh), with the swift tests: the
+# simulator check's run on the Mac's own python3 (standard library only); the widget bake's need numpy, Pillow and fontTools and
+# are skipped without them. Their lines go into the commit message; like every test result, they do not change the exit status.
+PYTHON_SUMMARY=""
+PYTHON_FAILURES=""
+if [ "${RUN_TESTS}" = 1 ]; then
+  echo "== Python tools' tests (log ${LOG_DIR}/python-tests.log)"
+  set +e
+  bash tools/linux-check/python-tests.sh >"${LOG_DIR}/python-tests.log" 2>&1
+  PYTHON_STATUS=$?
+  set -e
+  PYTHON_SUMMARY=$( (grep -E '^python-tests: ' "${LOG_DIR}/python-tests.log" || true) | sed 's/^python-tests: //' | awk 'NR > 1 { printf "; " } { printf "%s", $0 }')
+  PYTHON_SUMMARY="${PYTHON_SUMMARY:-no summary line} (exit status ${PYTHON_STATUS})"
+  echo "${PYTHON_SUMMARY}"
+  [ "${PYTHON_STATUS}" = 0 ] || PYTHON_FAILURES=$(tail -40 "${LOG_DIR}/python-tests.log")
+fi
 
 # ---- 3. Shipping builds and the release harness check -------------------------------------------------------------------
 # The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 5 and 9): Release is the public
@@ -499,6 +516,7 @@ echo "== Summary"
 [ -z "${STOPPED}" ] || echo "${STOPPED}"
 [ -z "${COMPILE_SUMMARY}" ] || echo "Compile step: ${COMPILE_SUMMARY}"
 [ -z "${TEST_SUMMARY}" ] || echo "swift test: ${TEST_SUMMARY}"
+[ -z "${PYTHON_SUMMARY}" ] || echo "Python tools' tests: ${PYTHON_SUMMARY}"
 [ -z "${APP_SUMMARY}" ] || echo "App and widget: ${APP_SUMMARY}"
 [ -z "${HARNESS_SUMMARY}" ] || echo "${HARNESS_SUMMARY}"
 [ -z "${UI_SUMMARY}" ] || echo "UI tests: ${UI_SUMMARY}"
@@ -520,6 +538,7 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
   echo "Mac: ${MAC_INFO}"
   [ -z "${COMPILE_SUMMARY}" ] || echo "Compile step: ${COMPILE_SUMMARY}"
   [ -z "${TEST_SUMMARY}" ] || echo "swift test: ${TEST_SUMMARY}"
+  [ -z "${PYTHON_SUMMARY}" ] || echo "Python tools' tests: ${PYTHON_SUMMARY}"
   [ -z "${APP_SUMMARY}" ] || echo "App and widget: ${APP_SUMMARY}"
   [ -z "${HARNESS_SUMMARY}" ] || echo "${HARNESS_SUMMARY}"
   [ -z "${UI_SUMMARY}" ] || echo "UI tests: ${UI_SUMMARY}"
@@ -544,6 +563,11 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo
     echo "Failing lines (first 60; the known CoreData checksum noise left out):"
     echo "${TEST_FAILURES}"
+  fi
+  if [ -n "${PYTHON_FAILURES}" ]; then
+    echo
+    echo "Python tools' tests (tools/linux-check/python-tests.sh; the last 40 lines of its log):"
+    echo "${PYTHON_FAILURES}"
   fi
   if [ -n "${LINK_RETRY}" ]; then
     echo
