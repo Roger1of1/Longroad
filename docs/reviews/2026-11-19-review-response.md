@@ -201,3 +201,15 @@ Power still), D-15 a draft PR (Roger1of1/Longroad#7), D-18 delete the merged bra
 | W-27 | P3 | Fixed | `docs/reviews/2026-11-20-fixes-widget.md` |
 | W-28 | P3 | Fixed | `docs/reviews/2026-11-20-fixes-widget.md` |
 | W-29 | P1 | Fixed; needs Roger (show the MIT notice in the app before shipping beyond TestFlight?) | `docs/reviews/2026-11-20-fixes-widget.md` |
+
+## The full Mac round on the merged fixes (night of 19 to 20 November 2026, Seattle)
+
+At `ff36aab3`: 110 UI tests with 0 failures; Debug, Release, Internal and Beta built with 0 warnings; the release harness clean,
+the new Release needles absent. Three suite failures were fixed in `4ba343cb` and pass on the Mac. The widget checks pass after
+`2f0197ff` (CHECK PASSED; timed check 83 of 83, IN ORDER). Point by point:
+`docs/ui-screenshots/review-checks-ff36aab3/review-checks.md`. Two follow-ups:
+- `notebookWeek` shows only the Recovery row. That is not a regression: the screenshot is identical at `89973be8^`, before
+  tonight's fixes. The tour's sample data has no steps rows for the week, so the Steps row (A-20's rename) is not drawn there.
+  Follow-up: give the tour's sample week some steps, so the row shows.
+- `home-scene-largestText` in English: the notes' list falls below the screen and the veil reads weaker over the sun and figure
+  than in Chinese. This is an A-1 / A-5 follow-up: put the list in view, or strengthen the veil at accessibility sizes.
