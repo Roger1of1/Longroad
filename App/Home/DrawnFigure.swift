@@ -204,8 +204,10 @@ final class DrawnFigureMotionSetting {
 
     private static var defaults: UserDefaults? { UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) }
 
-    /// Turns the moving figure on or off and asks the widgets to draw again (a person's tap in a beta build).
+    /// Turns the moving figure on or off and asks the widgets to draw again (a person's tap in a beta build); nothing when it is
+    /// so already.
     func setMoving(_ moving: Bool) {
+        guard moving == isStill else { return }
         if moving {
             Self.defaults?.removeObject(forKey: Self.key)
         } else {
@@ -216,12 +218,19 @@ final class DrawnFigureMotionSetting {
     }
 }
 
-/// "Moving widget figure (beta)": ticked, the drawn widgets' figure moves (the default); unticked, they draw their stills.
+/// "Moving widget figure (beta)": ticked, the drawn widgets' figure moves (the default); unticked, they draw their stills. The
+/// tick box shows the stored value when the row appears and stores each change.
 struct DrawnFigureMotionRow: View {
+    @State private var moving: Bool = true
+
     var body: some View {
-        let setting: DrawnFigureMotionSetting = DrawnFigureMotionSetting.shared
-        let moving: Binding<Bool> = Binding(get: { !setting.isStill }, set: { setting.setMoving($0) })
-        TickBoxRow(title: Text("settings.widgetMotion.title"), subtitle: Text("settings.widgetMotion.footer"), isOn: moving)
+        TickBoxRow(title: Text("settings.widgetMotion.title"), subtitle: Text("settings.widgetMotion.footer"), isOn: $moving)
+            .onAppear {
+                moving = !DrawnFigureMotionSetting.shared.isStill
+            }
+            .onChange(of: moving) { _, now in
+                DrawnFigureMotionSetting.shared.setMoving(now)
+            }
     }
 }
 #endif
