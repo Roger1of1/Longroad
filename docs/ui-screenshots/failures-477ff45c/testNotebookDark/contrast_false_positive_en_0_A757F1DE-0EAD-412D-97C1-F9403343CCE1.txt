@@ -1,1 +1,0 @@
-[en] 审计报对比度不够，实测像素 6.8:1，按误报算｜Contrast failed｜type=48 id= label="10:30 AM" frame=(112.33,197.67 49.67×14.33)｜Contrast failed for SwiftUI.AccessibilityNode
