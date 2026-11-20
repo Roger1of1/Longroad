@@ -79,7 +79,7 @@ preference.
   then prefix the commands with `LONGROAD_DERIVED_DATA="/Volumes/Longroad Build/DerivedData-LongroadCloseOut"
   LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs"` (`tools/testflight-upload.sh` reads only the log root,
   `tools/widget-sim-check.sh` only the DerivedData). An APFS image would not mount on the exFAT drive; HFS+ signs code fine.
-  CLAUDE.md's close-out command carries the prefix (20 November 2026), and `tools/mac-close-out.sh` itself mounts the image when
+  CLAUDE.md's close-out command carries the prefix (19 November 2026), and `tools/mac-close-out.sh` itself mounts the image when
   the T7 is connected and uses the volume when the variables are not set. The Mac mini is still the only build machine, and the
   cache shares the T7 with Roger's own files: the outside review of 19 November 2026 (D-13) suggested freeing space on the Mac
   or giving the cache a drive of its own; that is Roger's call (progress, "Owner to-dos").

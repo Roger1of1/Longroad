@@ -9,7 +9,7 @@ Roger asked for everything to be on GitHub so another team can review it. This p
   merged into the work branch" below: no local branch, worktree or stash has other commits that are not on it.
 - **Base:** `main` at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026, Seattle time; 07:10 UTC on 14
   November). The branch is about 200 commits ahead. None of it is in `main`. Merging needs Roger's explicit approval and a full
-  Mac round first (CLAUDE.md, "Build and validation"). Roger approved on 20 November 2026 a draft pull request `main` ←
+  Mac round first (CLAUDE.md, "Build and validation"). Roger approved on 19 November 2026 a draft pull request `main` ←
   `claude/sleepy-meitner-fcf9up` for the outside team's line-by-line comments (review D-15); a draft is not a merge.
 - **Dates** in this page are Seattle dates (CLAUDE.md, "Dates and times"); its file name carries the UTC date it was written
   (the evening of 19 November in Seattle).
@@ -52,7 +52,7 @@ Checked on 19 November 2026 (Seattle) against `origin`: 62 branches, of which th
 
 The four drawn-frames branches form one line (each contains the one before); `claude/v3-figure-frames-app` is its head, so
 keeping that one keeps the line. The 53 branches already fully merged into the work branch (everything else but `main`):
-Roger approved deleting them on 20 November 2026 (review D-18). Deleting one of the seven above needs his say for that branch.
+Roger approved deleting them on 19 November 2026 (review D-18). Deleting one of the seven above needs his say for that branch.
 
 ## Known limits and open items
 

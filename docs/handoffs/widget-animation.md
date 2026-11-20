@@ -25,7 +25,7 @@ they change what this page says (the seat and the knees, the lane cap, a master 
   but no font name (the outside review's W-2 is about what of it still reaches Release).
 - **Who decided:** D-UI-21 (16 November 2026: AI-made frames allowed for the figure's animation, a prototype first), the widget
   animation plan ([plans/2026-11-02-widget-animation-plan.md](../plans/2026-11-02-widget-animation-plan.md), approved 4 November;
-  its gate 0 skipped for the prototype at Roger's request), and Roger on 20 November 2026 (review W-3): the widget keeps
+  its gate 0 skipped for the prototype at Roger's request), and Roger on 19 November 2026 (review W-3): the widget keeps
   animating, with no fallback to the still in StandBy or Low Power Mode ("w3不要停，别管低电量").
 
 ## The technique in five lines
@@ -147,7 +147,7 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
   on 18 November.
 - **The fonts are bundled twice** (13.37 MB in the widget, again in the Internal and Beta app) and registered by both processes
   (review W-6), and the widget checks every font's registration at start (W-5).
-- **It plays all the time** the widget is on screen and allowed to move, StandBy and Low Power included (Roger's decision of 20
+- **It plays all the time** the widget is on screen and allowed to move, StandBy and Low Power included (Roger's decision of 19
   November 2026); battery not yet measured (Instruments' Power Profiler: [xcode27-upgrade-and-energy.md](../release/xcode27-upgrade-and-energy.md),
   section 3). The plan's compile-time "switch, off by default" for Release does not exist yet, because nothing of it is in
   Release (review W-4 asks for a switch the Internal and Beta builds can flip).
