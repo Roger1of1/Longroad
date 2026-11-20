@@ -36,6 +36,10 @@ struct LaunchScenario {
     /// 1567.2 measure a 320-pt layout scaled up to the 402-pt screen.
     static let zoomedLayout: [String] = ["-DVLayoutWidth", "320"]
 
+    /// The smallest phone's layout, 375 x 667 pt (the iPhone SE), in a box centred on the simulator's screen (`-DVLayoutWidth`
+    /// with a height, DEBUG; outside review A-1 and A-6). The box has no safe-area insets.
+    static let smallestPhoneLayout: [String] = ["-DVLayoutWidth", "375x667"]
+
     enum Appearance: String {
         case light
         case dark

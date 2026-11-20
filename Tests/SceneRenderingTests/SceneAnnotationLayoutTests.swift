@@ -207,4 +207,107 @@ struct SceneAnnotationLayoutTests {
         #expect(some.map(\.kind) == [.road, .energy])
         #expect(Layout.place([], on: scene).isEmpty)
     }
+
+    // MARK: - On the picture, or as a list (outside review A-1, 20 November 2026)
+
+    /// The scene between a measured text block and a measured strip (`Scene(geometry:…textBlockBottom:stripTop:)`).
+    private static func measured(
+        _ size: CGSize, _ slope: SlopeTier, _ weather: Weather, u: Double, body: Double, seated: Bool = false, textBlockBottom: CGFloat,
+        stripTop: CGFloat
+    ) -> Layout.Scene {
+        let geometry = SceneGeometry(
+            size: size, parameters: parameters(slope: slope, position: u, weather: weather), context: .appFullScreen(),
+            figureHeightRatio: body
+        )
+        return Layout.Scene(geometry: geometry, figureU: u, seated: seated, textBlockBottom: textBlockBottom, stripTop: stripTop)
+    }
+
+    @Test("The measured edges become the limits, with 12 pt of air under the text and 8 pt over the strip")
+    func measuredLimits() {
+        let scene = Self.measured(Self.screens[0], .gentle, .clear, u: 0.3, body: 1, textBlockBottom: 240, stripTop: 770)
+        #expect(scene.topLimit == 240 + Layout.gapUnderText && scene.bottomLimit == 770 - Layout.gapOverStrip)
+    }
+
+    @Test("Where the text block ends where the old guess put it, every state of the sweep keeps its notes on the picture")
+    func onPictureWhereTheyFit() {
+        var lists: [String] = []
+        for size in Self.screens {
+            for slope in SlopeTier.allCases {
+                for weather in [Weather.clear, .cloudy, .rain] {
+                    for step in 0...20 {
+                        let u = Double(step) / 20
+                        let scene = Self.measured(
+                            size, slope, weather, u: u, body: 1.189, textBlockBottom: 0.29 * size.height - Layout.gapUnderText,
+                            stripTop: size.height - 104 + Layout.gapOverStrip
+                        )
+                        for widths in Self.widths {
+                            let arrangement = Layout.arrange(Self.items(widths), on: scene, textFitsPicture: true, groundGivesWay: false)
+                            if arrangement == .list { lists.append("\(Int(size.width))x\(Int(size.height)) \(slope) \(weather) u \(u)") }
+                        }
+                    }
+                }
+            }
+        }
+        #expect(lists.isEmpty, "\(lists.count) states went to the list: \(lists.prefix(4))")
+    }
+
+    @Test("A three-line verdict and why line on 375 x 667 (the review's 256 pt) sends the notes to the list where they would meet it")
+    func tallTextOnSmallScreen() {
+        let size = CGSize(width: 375, height: 667)
+        var lists = 0
+        var onPicture = 0
+        for slope in SlopeTier.allCases {
+            for weather in [Weather.clear, .cloudy, .rain] {
+                for step in 0...20 {
+                    let scene = Self.measured(size, slope, weather, u: Double(step) / 20, body: 1, textBlockBottom: 256, stripTop: 667 - 96)
+                    switch Layout.arrange(Self.items(Self.widths[0]), on: scene, textFitsPicture: true, groundGivesWay: false) {
+                    case .list:
+                        lists += 1
+                    case .onPicture(let placed):
+                        onPicture += 1
+                        // Whatever stays on the picture is clear of the text block: no note's words above its measured bottom.
+                        for one in placed {
+                            #expect(one.isClear && Layout.words(of: one.frame).minY >= 256 + Layout.gapUnderText - 0.01)
+                        }
+                    }
+                }
+            }
+        }
+        #expect(lists > 0, "some state has no room for its notes under a 256-pt text block")
+        #expect(lists + onPicture == 4 * 3 * 21)
+    }
+
+    @Test("At an accessibility text size the notes are always a list")
+    func accessibilitySizes() {
+        let scene = Self.measured(Self.screens[0], .gentle, .clear, u: 0.3, body: 1, textBlockBottom: 200, stripTop: 780)
+        #expect(Layout.arrange(Self.items(Self.widths[1]), on: scene, textFitsPicture: false, groundGivesWay: false) == .list)
+        if case .onPicture(let placed) = Layout.arrange(Self.items(Self.widths[1]), on: scene, textFitsPicture: true, groundGivesWay: false) {
+            #expect(placed.count == 4)
+        } else {
+            Issue.record("the same notes fit the picture at a standard size")
+        }
+    }
+
+    @Test("With a session's card up, a ground note that does not clear it leaves; the sky's notes stay on the picture")
+    func sessionCardGivesWay() {
+        let size = Self.screens[0]
+        let scene = Self.measured(size, .gentle, .clear, u: 0.5, body: 1, textBlockBottom: 240, stripTop: size.height - 104 - 130)
+        let arrangement = Layout.arrange(Self.items(Self.widths[0]), on: scene, textFitsPicture: true, groundGivesWay: true)
+        guard case .onPicture(let placed) = arrangement else {
+            Issue.record("the sky's notes fit: \(arrangement)")
+            return
+        }
+        #expect(placed.contains { $0.kind == .energy } && placed.allSatisfy(\.isClear))
+        #expect(placed.count < 4, "a ground note gave way to the card")
+        // Without the card's rule, the same unclear ground note sends every note to the list.
+        #expect(Layout.arrange(Self.items(Self.widths[0]), on: scene, textFitsPicture: true, groundGivesWay: false) == .list)
+    }
+
+    @Test("A note wider than the screen (a long sky title, a later language) has no clear place: the list")
+    func tooWide() {
+        let size = CGSize(width: 375, height: 667)
+        let scene = Self.measured(size, .gentle, .clear, u: 0.3, body: 1, textBlockBottom: 180, stripTop: 580)
+        let wide = [Layout.Item(kind: .energy, size: CGSize(width: 380, height: 44))]
+        #expect(Layout.arrange(wide, on: scene, textFitsPicture: true, groundGivesWay: false) == .list)
+    }
 }

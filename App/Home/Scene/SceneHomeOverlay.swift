@@ -9,8 +9,13 @@ import SwiftUI
 /// own geometry (`SceneGeometry`, `SceneAnnotationLayout`), and the taps on the sky's piece and the figure. All of it in the ink of the
 /// time of day (`SceneInk`).
 ///
-/// The notes' sizes are measured, not guessed: each is drawn once, invisible, and the placement (`SceneAnnotationLayout`) stands it
-/// beside what it names with a leader to it. They scale with the text size up to `.xxxLarge` and no further; the verdict scales with all of it.
+/// Nothing is guessed (20 November 2026, outside review A-1): the text block at the top (the date, a landing card, the verdict, the
+/// why line) is measured here, the strip at the foot by the page (`footHeight`), and each note is drawn once, invisible, for its size.
+/// The placement (`SceneAnnotationLayout.arrange`) stands each note beside what it names, between those two measured edges, when
+/// every note has a clear place there; when one has none (a small screen, a three-line verdict, a landing card, a large text size)
+/// or the text size is an accessibility size, the notes are a list under the why line in a scroll view that ends at the strip, and
+/// nothing can overlap. Until the measures are in, no note is drawn (the opening brings them in anyway). The notes scale with every
+/// text size, as the verdict does: on the picture up to the sizes it holds, in the list beyond.
 struct SceneHomeOverlay: View {
     let model: SceneScreenModel
     let frame: HomeFrame
@@ -23,27 +28,57 @@ struct SceneHomeOverlay: View {
     let opening: HomeOpening
     let onDataRead: () -> Void
     /// The notes' measured sizes, by kind.
-    @Binding var measured: [String: CGSize]
+    @Binding var measured: [SceneAnnotationLayout.Kind: CGSize]
+    /// The text block's measured height (the date to the why line, without the status bar's inset).
+    @Binding var textBlockHeight: CGFloat?
+    /// The measured height of what stands at the foot: the strip, and a focus session's card over it (`HomeScenePage`).
+    let footHeight: CGFloat?
+    /// Whether the notes are a list (the page then leaves a swipe in the list to the list's scrolling).
+    @Binding var notesAsList: Bool
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    private static let largestText: ClosedRange<DynamicTypeSize> = DynamicTypeSize.xSmall...DynamicTypeSize.xxxLarge
+    /// The text column's inner margins, as drawn (the date and the verdict start 22 pt in; the verdict keeps 28 pt on the right).
+    private static let columnLeading: CGFloat = 22
+    private static let columnTrailing: CGFloat = 28
+    /// The why line's widest measure, so that it breaks as a sentence and not across the sky's piece on a wide screen.
+    private static let whyLineMaxWidth: CGFloat = 330
+    /// The column's air under the status bar.
+    private static let columnTop: CGFloat = 2
 
     var body: some View {
         let parameters: SceneParameters = model.parameters(at: date, under: model.chrome)
         let figureBody: SceneFigureBody? = SceneHomePicture.figureBody(model: model, parameters: parameters, at: date)
         let geometry = SceneGeometry(size: size, parameters: parameters, context: .appFullScreen(), figureBody: figureBody)
-        let ink = SceneInk(daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent))
+        let ink = SceneInk(
+            daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent), contrast: contrast, reduceTransparency: reduceTransparency
+        )
         let words: SceneHomeWords = homeWords()
+        let arrangement: SceneAnnotationLayout.Arrangement? = arrange(words, geometry, parameters)
+        let asList: Bool = arrangement == .list
         ZStack(alignment: .topLeading) {
             taps(geometry)
-            column(words, ink)
-            annotations(words, geometry, ink, parameters)
+            if asList {
+                listColumn(words, ink)
+            } else {
+                column(words, ink)
+                    .padding(.top, insets.top + Self.columnTop)
+                    .frame(width: size.width, alignment: .topLeading)
+                if case .onPicture(let placed)? = arrangement {
+                    annotations(placed, words, ink)
+                }
+            }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background(alignment: .topLeading) { measurers(words, ink) }
         .onChange(of: frame.readouts.isLoaded, initial: true) { _, isLoaded in
             if isLoaded { onDataRead() }
+        }
+        .onChange(of: asList, initial: true) { _, isList in
+            if notesAsList != isList { notesAsList = isList }
         }
     }
 
@@ -78,6 +113,7 @@ struct SceneHomeOverlay: View {
 
     // MARK: - The column under the status bar
 
+    /// The date, a landing card, the verdict and the why line; its height is measured (`textBlockHeight`) wherever it stands.
     private func column(_ words: SceneHomeWords, _ ink: SceneInk) -> some View {
         let top: SceneInk.Words = ink.words(in: .skyTop)
         return VStack(alignment: .leading, spacing: 8) {
@@ -87,8 +123,45 @@ struct SceneHomeOverlay: View {
             }
             verdictBlock(words, top)
         }
-        .padding(.top, insets.top + 2)
-        .frame(width: size.width, alignment: .topLeading)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            if textBlockHeight != height { textBlockHeight = height }
+        }
+    }
+
+    /// The notes as a list under the why line (no clear place on the picture, or an accessibility text size): the column and the
+    /// list scroll together between the status bar and the strip.
+    private func listColumn(_ words: SceneHomeWords, _ ink: SceneInk) -> some View {
+        let stripTop: CGFloat = size.height - (footHeight ?? 0)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                column(words, ink)
+                notesList(words, ink)
+            }
+            .padding(.top, Self.columnTop)
+            .padding(.bottom, SceneAnnotationLayout.gapOverStrip)
+            .frame(width: size.width, alignment: .topLeading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(width: size.width, height: max(stripTop - insets.top, 0))
+        .padding(.top, insets.top)
+        .accessibilityIdentifier(AccessibilityID.Scene.notesList)
+    }
+
+    private func notesList(_ words: SceneHomeWords, _ ink: SceneInk) -> some View {
+        let listWords: SceneInk.Words = ink.words(in: .skyMiddle).veiled(atLeast: SceneVeil.listStrength)
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(words.annotations, id: \.kind) { annotation in
+                SceneAnnotationView(annotation: annotation, words: listWords, style: .listRow) {
+                    actions.openDetail(annotation.kind.entry)
+                }
+                .openingPart(openingPart(of: annotation.kind), of: opening)
+            }
+        }
+        .padding(.leading, Self.columnLeading - SceneAnnotationLayout.paddingX)
+        .padding(.trailing, Self.columnTrailing)
+        .sceneVeil(listWords)
     }
 
     private func header(_ ink: SceneInk.Words) -> some View {
@@ -99,7 +172,7 @@ struct SceneHomeOverlay: View {
                     .textCase(.lowercase)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.leading, 22)
+            .padding(.leading, Self.columnLeading)
             Spacer(minLength: 8)
             Button(action: actions.openNotebook) {
                 MarkImage(.page)
@@ -119,6 +192,8 @@ struct SceneHomeOverlay: View {
         }
         .frame(minHeight: NotebookMetrics.minimumHitTarget)
         .sceneVeil(ink)
+        // A container of its own, so that its place in VoiceOver's order is the header's as a whole (outside review A-16).
+        .accessibilityElement(children: .contain)
         .accessibilitySortPriority(40)
     }
 
@@ -150,14 +225,14 @@ struct SceneHomeOverlay: View {
                 why
                     .notebookText(.homeSummary, ink: ink.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 330, alignment: .leading)
+                    .frame(maxWidth: Self.whyLineMaxWidth, alignment: .leading)
                     .accessibilityIdentifier(AccessibilityID.Scene.summary)
                     .accessibilitySortPriority(99)
                     .openingPart(.summary, of: opening)
             }
         }
-        .padding(.leading, 22)
-        .padding(.trailing, 28)
+        .padding(.leading, Self.columnLeading)
+        .padding(.trailing, Self.columnTrailing)
         .frame(maxWidth: .infinity, alignment: .leading)
         .sceneVeil(ink)
     }
@@ -232,25 +307,42 @@ struct SceneHomeOverlay: View {
 
     // MARK: - The notes
 
-    private func annotations(_ words: SceneHomeWords, _ geometry: SceneGeometry, _ ink: SceneInk, _ parameters: SceneParameters) -> some View {
-        let placed: [SceneAnnotationLayout.Placed] = placements(words, geometry, parameters)
-        return ForEach(placed, id: \.kind) { one in
-            if let annotation = words.annotations.first(where: { $0.kind.rawValue == one.kind.rawValue }) {
+    /// Where the notes go: on the picture, as a list, or (nil) nowhere yet, while a measure is missing.
+    private func arrange(
+        _ words: SceneHomeWords, _ geometry: SceneGeometry, _ parameters: SceneParameters
+    ) -> SceneAnnotationLayout.Arrangement? {
+        guard !words.annotations.isEmpty else { return .onPicture([]) }
+        guard let textBlockHeight, let footHeight else { return nil }
+        var items: [SceneAnnotationLayout.Item] = []
+        for annotation in words.annotations {
+            let kind: SceneAnnotationLayout.Kind = annotation.kind.layoutKind
+            guard let measuredSize = measured[kind] else { return nil }
+            items.append(SceneAnnotationLayout.Item(kind: kind, size: measuredSize))
+        }
+        let seated: Bool = parameters.posture == .resting || parameters.posture == .reading
+        let scene = SceneAnnotationLayout.Scene(
+            geometry: geometry, figureU: parameters.position, seated: seated,
+            textBlockBottom: insets.top + Self.columnTop + textBlockHeight, stripTop: size.height - footHeight
+        )
+        return SceneAnnotationLayout.arrange(
+            items, on: scene, textFitsPicture: !dynamicTypeSize.isAccessibilitySize, groundGivesWay: frame.layout.showsSessionEntry
+        )
+    }
+
+    private func annotations(_ placed: [SceneAnnotationLayout.Placed], _ words: SceneHomeWords, _ ink: SceneInk) -> some View {
+        ForEach(placed, id: \.kind) { one in
+            if let annotation = words.annotations.first(where: { $0.kind.layoutKind == one.kind }) {
                 let zoneWords: SceneInk.Words = ink.words(in: zone(of: annotation.kind))
-                // With a session's card up, a ground note that does not clear it leaves (the card sits where the pair would).
-                if !(frame.layout.showsSessionEntry && !one.isClear && one.kind != .energy && one.kind != .you) {
-                    ZStack(alignment: .topLeading) {
-                        SceneLeaderView(leader: one.leader, ink: zoneWords.primary)
-                        SceneAnnotationView(annotation: annotation, words: zoneWords, action: { actions.openDetail(annotation.kind.entry) })
-                            .dynamicTypeSize(Self.largestText)
-                            .frame(width: one.frame.width, height: one.frame.height)
-                            .sceneVeil(zoneWords)
-                            .position(x: one.frame.midX, y: one.frame.midY)
-                            .accessibilitySortPriority(Double(90 - order(of: annotation.kind)))
-                    }
-                    .frame(width: size.width, height: size.height, alignment: .topLeading)
-                    .openingPart(openingPart(of: annotation.kind), of: opening)
+                ZStack(alignment: .topLeading) {
+                    SceneLeaderView(leader: one.leader, ink: zoneWords.primary)
+                    SceneAnnotationView(annotation: annotation, words: zoneWords, action: { actions.openDetail(annotation.kind.entry) })
+                        .frame(width: one.frame.width, height: one.frame.height)
+                        .sceneVeil(zoneWords)
+                        .position(x: one.frame.midX, y: one.frame.midY)
+                        .accessibilitySortPriority(Double(90 - order(of: annotation.kind)))
                 }
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
+                .openingPart(openingPart(of: annotation.kind), of: opening)
             }
         }
     }
@@ -259,27 +351,12 @@ struct SceneHomeOverlay: View {
         SceneHomeWords.Annotation.Kind.allCases.firstIndex(of: kind) ?? 0
     }
 
-    private func placements(_ words: SceneHomeWords, _ geometry: SceneGeometry, _ parameters: SceneParameters) -> [SceneAnnotationLayout.Placed] {
-        let items: [SceneAnnotationLayout.Item] = words.annotations.compactMap { annotation in
-            guard let kind = SceneAnnotationLayout.Kind(rawValue: annotation.kind.rawValue) else { return nil }
-            let measuredSize: CGSize = measured[annotation.kind.rawValue] ?? CGSize(width: 150, height: NotebookMetrics.minimumHitTarget)
-            return SceneAnnotationLayout.Item(kind: kind, size: measuredSize)
-        }
-        let seated: Bool = parameters.posture == .resting || parameters.posture == .reading
-        // A session's card (about 130 pt with its air) sits above the strip: the ground notes keep to what it leaves.
-        let bottom: CGFloat = size.height - 104 - (frame.layout.showsSessionEntry ? 130 : 0)
-        let scene = SceneAnnotationLayout.Scene(
-            geometry: geometry, figureU: parameters.position, seated: seated, topLimit: 0.29 * size.height, bottomLimit: bottom
-        )
-        return SceneAnnotationLayout.place(items, on: scene)
-    }
-
-    /// Each note drawn invisibly, for its size (its words at the current text size, up to `.xxxLarge`, in the language shown).
+    /// Each note drawn invisibly, for its size (its words at the current text size, in the language shown).
     private func measurers(_ words: SceneHomeWords, _ ink: SceneInk) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(words.annotations, id: \.kind) { annotation in
                 let zoneWords: SceneInk.Words = ink.words(in: zone(of: annotation.kind))
-                let key: String = annotation.kind.rawValue
+                let key: SceneAnnotationLayout.Kind = annotation.kind.layoutKind
                 SceneAnnotationView(annotation: annotation, words: zoneWords)
                     .onGeometryChange(for: CGSize.self) { proxy in
                         proxy.size
@@ -288,9 +365,21 @@ struct SceneHomeOverlay: View {
                     }
             }
         }
-        .dynamicTypeSize(Self.largestText)
         .hidden()
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+}
+
+extension SceneHomeWords.Annotation.Kind {
+    /// The placement's kind for the same note. The two enums live in modules that do not see each other (AppPresentation and
+    /// SceneRendering); the switch, unlike a match by name, stops the build when either changes (outside review A-32).
+    var layoutKind: SceneAnnotationLayout.Kind {
+        switch self {
+        case .energy: .energy
+        case .you: .you
+        case .recovery: .recovery
+        case .road: .road
+        }
     }
 }

@@ -284,6 +284,24 @@ enum ScreenshotTour {
             name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], alsoDark: true, englishOnly: true
         ),
+        // Outside review A-1 and A-6 (20 November 2026): dusk, when the ink turns zone by zone; the smallest phone's layout
+        // (375 x 667), where a long verdict sends the notes to the list; and the largest text size, where they are always a list.
+        Stop(
+            name: "home-scene-sky1800", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary,
+            arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T18:00:00"], alsoDark: true, englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-small", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
+        ),
+        Stop(
+            name: "home-scene-largestText", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary, size: .ax3,
+            arguments: LaunchScenario.sceneHomeArguments
+        ),
+        Stop(
+            name: "home-scene-largestTextNight", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary, size: .ax3,
+            arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], englishOnly: true
+        ),
     ]
 
     /// The picture's light through the day (D-UI-17, Roger, 9 November 2026: "按真实时间"): Home on the calm sample day (clear

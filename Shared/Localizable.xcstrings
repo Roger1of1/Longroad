@@ -11819,20 +11819,20 @@
         }
       }
     },
-    "scene.annotation.road.value %lld" : {
-      "comment" : "Scene Home note: Day so far, the share of the road.",
+    "scene.annotation.separator" : {
+      "comment" : "Between a scene note's name and its value: a thin space, a middle dot, a thin space (Energy · Clear until 2:39 PM). Another language may use its own separator.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld%%"
+            "value" : " · "
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld%%"
+            "value" : " · "
           }
         }
       }

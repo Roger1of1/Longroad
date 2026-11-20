@@ -201,6 +201,12 @@ public struct ScrollIndicatorVisibility: Sendable {
     public static let never = ScrollIndicatorVisibility()
 }
 
+public struct ScrollBounceBehavior: Sendable {
+    public static let automatic = ScrollBounceBehavior()
+    public static let always = ScrollBounceBehavior()
+    public static let basedOnSize = ScrollBounceBehavior()
+}
+
 public struct PresentationDetent: Hashable, Sendable {
     public static let medium = PresentationDetent()
     public static let large = PresentationDetent()
@@ -639,6 +645,9 @@ extension View {
     public func buttonStyle<S: PrimitiveButtonStyle>(_ style: S) -> some View { _Modified<Self>() }
     public func labelStyle<S: LabelStyle>(_ style: S) -> some View { _Modified<Self>() }
     public func scrollIndicators(_ visibility: ScrollIndicatorVisibility, axes: Axis.Set = [.vertical, .horizontal]) -> some View {
+        _Modified<Self>()
+    }
+    public func scrollBounceBehavior(_ behavior: ScrollBounceBehavior, axes: Axis.Set = [.vertical]) -> some View {
         _Modified<Self>()
     }
     public func preferredColorScheme(_ colorScheme: ColorScheme?) -> some View { _Modified<Self>() }
