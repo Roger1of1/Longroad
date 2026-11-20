@@ -148,6 +148,26 @@ fonts in the Beta widget and app); the Beta build 1.0.0 (1980.2) was archived fr
 Organizer the same day (`docs/release/builds.md`, with the rows for 1970.2 and 1975.2), with the usual iOS 26.2 SDK warning. Not
 yet seen on his phone.
 
+**Pricing baseline (Roger, 20 November 2026, owner decision: "以后就拿这个作为基准不改了"):** a three-tier paywall, StoreKit 2 at launch.
+
+| Tier | Price | Trial | Role |
+|---|---|---|---|
+| Yearly (selected by default) | $39.99 a year | 14 days free, then renews automatically | The main plan: the easiest sale, a year paid up front |
+| Monthly | $7.99 a month | none | The anchor: the yearly costs about five months |
+| Lifetime | $99.99; $59.99 early-bird for the first three months after launch | none | For people who do not want a subscription |
+
+How it differs from what came before:
+- It replaces the one-time unlock ($12.99 after a 14-day trial, 26 October).
+- Roger kept 14 days where the research recommended 7.
+- It is recorded in CLAUDE.md.
+
+He also asked for StoreKit 2 and an attribution SDK. The SDK is not chosen yet and needs his approval by name.
+
+Still open:
+- the attribution SDK (Apple Ads' own attribution first, then possibly one by name in a no-IDFA mode);
+- the web checkout and RevenueCat, deferred until the ads;
+- the LLC and when to move the Apple account.
+
 **Subscription and analytics plan (20 November 2026, proposal):** Roger asked how to add PostHog and RevenueCat to pay Apple less,
 with a demo of a user paying. `docs/plans/2026-11-20-subscription-analytics-plan.md` covers:
 - the yearly subscription;

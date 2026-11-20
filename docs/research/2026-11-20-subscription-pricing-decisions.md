@@ -1,5 +1,11 @@
 # Sell Longroad at $39.99, Apple first
 
+> **Roger's decision, 20 November 2026** (CLAUDE.md, "Pricing baseline"), which differs from this report's recommendations:
+> - yearly $39.99 with a **14-day** trial;
+> - monthly $7.99;
+> - lifetime $99.99, with a $59.99 early-bird price for the first three months;
+> - StoreKit 2 only at launch.
+
 Longroad should launch as a yearly subscription at **$39.99 a year**, with a **$7.99 monthly** plan one tap away, a free trial **cut from 14 days to 7** and offered on the yearly plan only, and a paywall that appears right after the app paints the person's first reading from their own Apple Health history. It should sell **through Apple first** and open the RevenueCat and Stripe checkout on longroadhealth.com **at the same price** when paid ads start, taking US buyers only at first. The in-app "pay on the web" button should be built, limited to the US, and **left off until a test proves it earns more** than Apple's sheet alone: at Longroad's 15% Small Business commission a $39.99 web sale keeps only about $4.34 more, every published test shows the web costing 12–33% of conversions, and any loss above 11% makes the button lose money even if every buyer chose the web. Before the first web sale, a Washington single-member LLC (about $200 to form) should own Stripe, the bank account and the policies, because the web makes Roger the merchant of record, collecting Seattle's roughly 10.55% sales tax from the first Washington buyer and answering to state auto-renewal laws, duties Apple carries for in-app purchases. In code, StoreKit should stay the source of truth for Apple purchases and RevenueCat should be the truth only for web purchases, which narrows recorded decision R-P5-B8 instead of replacing it and keeps Apple subscribers working if RevenueCat fails or is removed. The evidence is strong on direction (category medians, fee arithmetic, legal status) and weak on size, because most benchmarks come from companies that sell subscription tooling, compare different apps rather than run experiments, and were read from search excerpts; every launch setting is therefore a starting point that the first preregistered tests can overturn.
 
 ## $39.99 a year with a 7-day trial matches the market and the backfill

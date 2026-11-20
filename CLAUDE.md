@@ -8,6 +8,14 @@
 - Publish to GitHub only with Roger's explicit authorization for the action. Research, preparation, and local edits do not authorize pushes, PRs, issues, comments, or merges. Keep drafts local until publication is authorized. Do not infer standing merge permission from historical rulings.
 - The 14 October request authorized publishing the state/energy research on `codex/state-energy-research-2026-10-14` (since merged and deleted). It did not authorize adopting its algorithms: Roger adopted LP1 and LP2 on 23 October 2026, and the rest stay proposals until he decides.
 - 22 October 2026: Roger asked Claude to pursue the recommended next steps in parallel and accepted the proposal that Claude may push work branches (`claude/...`) without asking each time. Merging into `main` still requires his explicit approval for that action, after the Mac validation below.
+- **Pricing baseline (Roger, 20 November 2026: "以后就拿这个作为基准不改了"; change it only with his say):** a three-tier paywall
+  sold through StoreKit 2.
+  - **Yearly:** $39.99 a year, selected by default, with a 14-day free trial that renews automatically. It is the main plan.
+  - **Monthly:** $7.99 a month, no trial. It is there to make the yearly read as about five months.
+  - **Lifetime:** $99.99, no trial, $59.99 as the early-bird price for the first three months after launch. It is for people who
+    do not want a subscription.
+  - It replaces the one-time unlock ($12.99 after a 14-day trial).
+  - Details and what is still open: `docs/progress.md`, "Pricing baseline".
 
 ## Read first when resuming
 

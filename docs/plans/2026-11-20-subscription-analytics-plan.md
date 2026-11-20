@@ -2,6 +2,13 @@
 
 20 November 2026. Status: **proposal, not adopted.** No SDK has been added and no app code has changed.
 
+**Pricing decided the same day.** Roger fixed the pricing (CLAUDE.md, "Pricing baseline"):
+- yearly $39.99 with a 14-day trial;
+- monthly $7.99;
+- lifetime $99.99, with a $59.99 early-bird price for three months.
+
+Launch is StoreKit 2 only. RevenueCat and the web checkout below wait until the paid ads start.
+
 Roger asked how to add PostHog and RevenueCat to the app, so that we pay Apple less, and wanted an MVP that shows a user paying,
 with screenshots ("给个思路怎么把posthog和revenue cat插入app来避免苹果税并做出一个mvp演示截图用户支付的操作").
 
