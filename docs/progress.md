@@ -57,6 +57,12 @@
 
 ## Owner decisions: the outside review (the evening of 19 November 2026, Seattle; 20 November UTC)
 
+- **Evening of 19 November 2026, Seattle (Roger):** the paid generation sources (156 files, 90 MB,
+  `tools/widget-bake/generation/sources.sha256`) are kept on his T7, in "Longroad 生成素材 (generation sources)/2026-11"; the Mac
+  copies them from the transfer branch `claude/source-clips-transfer` and checks every SHA-256 ("视频放t7"). The Dreamina outputs
+  may be used directly: Roger says he has permission ("dreamina直接用有许可"); keep the written permission with the other
+  rights records outside the repository and note its date in `Widget/DrawnFigure/PROVENANCE.md`.
+
 Roger's answers to the review's questions, given to the coordinating session:
 - **F-7, approved:** the exhausted walk gets the floor the action-pruning research proposed (decision 2 there: the head no lower
   than −4°, the foot's lift at least 0.55; "tired, not sad"), which Release did not yet apply. Built by the figure lane, with

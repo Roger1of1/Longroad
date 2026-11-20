@@ -88,7 +88,7 @@ Power still), D-15 a draft PR (Roger1of1/Longroad#7), D-18 delete the merged bra
 | B-27 | P2 | Fixed | `docs/reviews/2026-11-20-fixes-generation.md` |
 | B-28 | P2 | Fixed | `docs/reviews/2026-11-20-fixes-generation.md` |
 | B-29 | P2 | Fixed | `docs/reviews/2026-11-20-fixes-generation.md` |
-| B-30 | P2 | Needs Roger | `docs/reviews/2026-11-20-fixes-generation.md` |
+| B-30 | P2 | Fixed: checksums recorded; Roger chose his T7, the Mac copies them from claude/source-clips-transfer | `docs/reviews/2026-11-20-fixes-generation.md` |
 | B-31 | P3 | Fixed | `docs/reviews/2026-11-20-fixes-widget.md` |
 | B-32 | P3 | Partly fixed | `docs/reviews/2026-11-20-fixes-widget.md` |
 | B-33 | P3 | Partly fixed | `docs/reviews/2026-11-20-fixes-widget.md` |

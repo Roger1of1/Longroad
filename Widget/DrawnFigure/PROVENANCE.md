@@ -285,14 +285,16 @@ and where it is kept):
 6. Payment, even nominal, and whether she may show the work in her portfolio.
 
 To decide:
-1. The Dreamina-made key poses in the standing, knees and seated chains: obtain Dreamina's commercial permission, or
-   regenerate those keys through a route whose terms allow commercial use, then the drawings after them.
+1. The Dreamina-made key poses in the standing, knees and seated chains: **decided the evening of 19 November 2026
+   (Seattle): Roger says he has permission to use the Dreamina outputs directly ("dreamina直接用有许可").** Record the written
+   permission's date and where it is kept here, with the illustrator's consent.
 2. The terms of Replicate, Google (Veo) and BytePlus (Seedream, Seedance): read each and record the date and the commercial
    clause here (not done: those hosts are blocked from this session).
 3. AI labelling: whether to keep the manifests with the source files only, or carry a provenance note into the app's
    files, after the legal review.
-4. Where the paid source files are kept for good (`tools/widget-bake/generation/sources.sha256`: 156 files, 93 MB; the
-   scratch folder they are in is not durable).
+4. Where the paid source files are kept for good: **decided: on Roger's T7**, "Longroad 生成素材 (generation sources)/2026-11"
+   (156 files, 90 MB, every SHA-256 in `tools/widget-bake/generation/sources.sha256`), carried there by the transfer branch
+   `claude/source-clips-transfer`.
 
 ## Third-party notice: WidgetAnimation (MIT)
 
