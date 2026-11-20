@@ -24,8 +24,11 @@ enum NotebookHubTab: String, CaseIterable, Identifiable {
 /// - The paper is the detail sheets' (`NotebookPaper(.sheet)`, laid once as the sheet's background), the title and the date in
 ///   small caps sit right of the margin rule, and the two tabs are text buttons with a pen-blue underline under the chosen one.
 /// - The readouts are Home's own (`homeFrame`, each minute), so a card never disagrees with Home's Notes; the rest of the day's
-///   weather is read for the sky's bar (Home's strip is eight hours). The week is read when the hub opens
-///   (`HomeReadoutsModel.loadWeek()`), and again when it is open past midnight (the load key).
+///   weather is read for the sky's bar (Home's strip is eight hours). The figure's last seven days are read when the hub opens
+///   (`HomeReadoutsModel.loadFigureWeek()`, for Today's card), the week's ledger when its tab is first shown
+///   (`HomeReadoutsModel.loadWeek()`, outside review A-33); both again once the hub is open past midnight, on a clock that ticks
+///   each minute (A-18: the day was read only when the sheet's body was, so a hub open over midnight kept yesterday).
+/// - Each tab has its own scroll position: switching starts the other at its top (A-37).
 /// - The body age is veiled here exactly as on Home (`bodyAgeRevealed`, the same state), and revealing it here shows it there.
 struct NotebookHubSheet: View {
     let scene: SceneScreenModel
@@ -38,7 +41,6 @@ struct NotebookHubSheet: View {
 
     @State private var tab: NotebookHubTab = NotebookHubSheet.startingTab
     @State private var detail: HomeDetailRoute?
-    @Environment(\.calendar) private var calendar
 
     /// The tab the hub opens on: Today; DEBUG's `-DVScreen notebookWeek` opens the week.
     private static var startingTab: NotebookHubTab {
@@ -70,14 +72,27 @@ struct NotebookHubSheet: View {
                 detail = nil
             }
         }
-        .task(id: weekLoadKey) {
-            await readouts.loadWeek()
+        // The loads' keys are read on a clock that ticks each minute, so that a new day reads again while the hub stays open.
+        .background {
+            TimelineView(.everyMinute) { _ in
+                let day: Int = readouts.today.dayNumber
+                Color.clear
+                    .task(id: day) {
+                        await readouts.loadFigureWeek()
+                    }
+                    .task(id: WeekLoadKey(day: day, shown: tab == .week)) {
+                        if tab == .week { await readouts.loadWeek() }
+                    }
+                    .accessibilityHidden(true)
+            }
         }
     }
 
-    /// The day the week was read for: the ledger is read again once the hub is open past midnight.
-    private var weekLoadKey: Int {
-        readouts.today.dayNumber
+    /// What the ledger was read for: the day, while the week's tab is shown (switching back to it on the same day reads it again,
+    /// cheaply, so that today's steps are current).
+    private struct WeekLoadKey: Equatable {
+        let day: Int
+        let shown: Bool
     }
 
     // MARK: Header and tabs
@@ -86,7 +101,7 @@ struct NotebookHubSheet: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 0) {
             LabelStampLayout(alignment: .firstTextBaseline, gap: 12) {
-                Text("scene.notebook.button")
+                Text("home.notebook.title")
                     .notebookText(.pageTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -156,15 +171,25 @@ struct NotebookHubSheet: View {
 
     // MARK: Content
 
+    /// The scroll view's top, where a tab starts.
+    private static let scrollTop: String = "notebook.hub.top"
+
     private func scrolling(at date: Date) -> some View {
-        ScrollView {
-            content(at: date)
-                .padding(.horizontal, NotebookMetrics.pieceInset)
-                .padding(.bottom, 72)
-                // The paper rises as the sheet arrives, and what is written on it waits for it (`Paper.sheetRise`, `Paper.sheetLead`).
-                .sheetPaper()
+        ScrollViewReader { proxy in
+            ScrollView {
+                content(at: date)
+                    .padding(.horizontal, NotebookMetrics.pieceInset)
+                    .padding(.bottom, 72)
+                    // The paper rises as the sheet arrives, and what is written on it waits for it (`Paper.sheetRise`, `Paper.sheetLead`).
+                    .sheetPaper()
+                    .id(Self.scrollTop)
+            }
+            .scrollIndicators(.hidden)
+            // A tab starts at its top: "This week" never opens half-way down because "Today" was (the paper does not rise again).
+            .onChange(of: tab) {
+                proxy.scrollTo(Self.scrollTop, anchor: .top)
+            }
         }
-        .scrollIndicators(.hidden)
     }
 
     @ViewBuilder

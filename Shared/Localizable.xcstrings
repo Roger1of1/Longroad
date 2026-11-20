@@ -1362,7 +1362,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此刻"
+            "value" : "现在"
           }
         }
       }
@@ -1658,7 +1658,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "好好用。"
+            "value" : "趁状态好，用起来。"
           }
         }
       }
@@ -2264,7 +2264,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此刻和今天接下来，你还有多少劲。在画里：天空。"
+            "value" : "现在和今天接下来，你还有多少劲。在画里：天空。"
           }
         }
       }
@@ -2717,37 +2717,37 @@
       }
     },
     "detail.road.chart.a11yValue %@ %@" : {
-      "comment" : "VoiceOver value of today's steps chart: steps so far (a formatted number) and the time of the latest point.",
+      "comment" : "VoiceOver value of the steps chart: the steps so far with their noun (ReadoutText.steps: 5,935 steps, One step) and the time.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ steps by %2$@"
+            "value" : "%1$@ by %2$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "到 %2$@ 走了 %1$@ 步"
+            "value" : "到 %2$@ 走了 %1$@"
           }
         }
       }
     },
     "detail.road.chart.a11yValue.pace %@ %@ %@ %@" : {
-      "comment" : "VoiceOver value of today's steps chart with the dashed projection: steps so far and their time, then where today's pace leads and when (bedtime).",
+      "comment" : "VoiceOver value of the steps chart with the projection: the steps so far with their noun (ReadoutText.steps), the time, the projected count and its time.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ steps by %2$@; about %3$@ by %4$@ at today's pace"
+            "value" : "%1$@ by %2$@; about %3$@ by %4$@ at today's pace"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "到 %2$@ 走了 %1$@ 步；按今天的步速，到 %4$@ 约 %3$@ 步"
+            "value" : "到 %2$@ 走了 %1$@；按今天的步速，到 %4$@ 约 %3$@ 步"
           }
         }
       }
@@ -2878,18 +2878,19 @@
       }
     },
     "detail.road.sub.pace %@" : {
+      "comment" : "Day so far page: the projected steps by bedtime, with their noun (ReadoutText.steps).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On pace for about %@ steps by bedtime."
+            "value" : "On pace for about %@ by bedtime."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "照这个节奏，睡前大约 %@ 步。"
+            "value" : "照这个节奏，睡前大约 %@。"
           }
         }
       }
@@ -2908,6 +2909,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天的第一份数据进来，今天的路就开始了。"
+          }
+        }
+      }
+    },
+    "detail.scrub.average %lld %lld" : {
+      "comment" : "Chart readout under a finger on a night with no value of its own: the 7-night average there.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld-night avg %2$lld ms"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 晚均值 %2$lld ms"
+          }
+        }
+      }
+    },
+    "detail.scrub.average.a11y %lld %lld" : {
+      "comment" : "VoiceOver's words for detail.scrub.average, the unit spelled out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld-night average %2$lld milliseconds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 晚均值 %2$lld 毫秒"
           }
         }
       }
@@ -2959,6 +2996,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld ms"
+          }
+        }
+      }
+    },
+    "detail.scrub.ms.a11y %lld" : {
+      "comment" : "VoiceOver's words for detail.scrub.ms, the unit spelled out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld milliseconds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 毫秒"
+          }
+        }
+      }
+    },
+    "detail.scrub.nightAndAverage %lld %lld %lld" : {
+      "comment" : "Chart readout under a finger: the night's own HRV, then the 7-night average there (outside review A-10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld ms, %2$lld-night avg %3$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld ms，%2$lld 晚均值 %3$lld"
+          }
+        }
+      }
+    },
+    "detail.scrub.nightAndAverage.a11y %lld %lld %lld" : {
+      "comment" : "VoiceOver's words for detail.scrub.nightAndAverage, the unit spelled out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld milliseconds, %2$lld-night average %3$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 毫秒，%2$lld 晚均值 %3$lld 毫秒"
+          }
+        }
+      }
+    },
+    "detail.scrub.oneStep" : {
+      "comment" : "A count of one step (ReadoutText.steps), so that the readouts never say 1 steps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One step"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一步"
           }
         }
       }
@@ -3027,7 +3136,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天怎么安排"
+            "value" : "对今天意味着什么"
           }
         }
       }
@@ -3261,6 +3370,24 @@
         }
       }
     },
+    "detail.slope.chart.reading %lld" : {
+      "comment" : "Recovery chart stamp while the longer series (90 nights) is read; the 28 nights stay on the chart meanwhile.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the last %lld nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取最近 %lld 晚"
+          }
+        }
+      }
+    },
     "detail.slope.chart.title %lld" : {
       "comment" : "Section heading over the HRV chart.",
       "extractionState" : "manual",
@@ -3275,6 +3402,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近 %lld 晚"
+          }
+        }
+      }
+    },
+    "detail.slope.chart.unavailable %lld %lld" : {
+      "comment" : "Recovery chart stamp when the longer series could not be read: the range asked for (90) and the nights with a value still shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last %1$lld nights aren't available right now; showing %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时读不到最近 %1$lld 晚，先显示 %2$lld 晚"
           }
         }
       }
@@ -3896,74 +4041,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的平常范围"
-          }
-        }
-      }
-    },
-    "detail.slope.state.care" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A bit strained"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有点吃力"
-          }
-        }
-      }
-    },
-    "detail.slope.state.go" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fully recovered"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完全恢复"
-          }
-        }
-      }
-    },
-    "detail.slope.state.recover" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strained"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "很吃力"
-          }
-        }
-      }
-    },
-    "detail.slope.state.steady" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steady"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平稳"
           }
         }
       }
@@ -6080,7 +6157,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此刻精力"
+            "value" : "现在的精力"
           }
         }
       }
@@ -6751,6 +6828,24 @@
         }
       }
     },
+    "home.notebook.title" : {
+      "comment" : "The Notebook hub's title (its own key since 20 November 2026, outside review A-28; the header button keeps scene.notebook.button).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notebook"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔记本"
+          }
+        }
+      }
+    },
     "home.notebook.valueUnit %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6911,13 +7006,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Road"
+            "value" : "Steps"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "路"
+            "value" : "步数"
           }
         }
       }
@@ -7013,13 +7108,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today"
+            "value" : "So far today"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天"
+            "value" : "到现在"
           }
         }
       }
@@ -7483,7 +7578,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此刻"
+            "value" : "现在"
           }
         }
       }
@@ -11657,24 +11752,6 @@
         }
       }
     },
-    "scene.annotation.energy" : {
-      "comment" : "Scene Home annotation name beside the sky's piece; opens the energy page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Energy"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "精力"
-          }
-        }
-      }
-    },
     "scene.annotation.pending" : {
       "comment" : "Scene Home annotation with no reading yet.",
       "extractionState" : "manual",
@@ -11689,114 +11766,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还没有"
-          }
-        }
-      }
-    },
-    "scene.annotation.recovery" : {
-      "comment" : "Scene Home annotation name under the low end of the slope; opens the slope page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recovery"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复"
-          }
-        }
-      }
-    },
-    "scene.annotation.recovery.flat" : {
-      "comment" : "Scene Home recovery annotation, flat slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fully recovered"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完全恢复"
-          }
-        }
-      }
-    },
-    "scene.annotation.recovery.gentle" : {
-      "comment" : "Scene Home recovery annotation, gentle slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steady"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平稳"
-          }
-        }
-      }
-    },
-    "scene.annotation.recovery.steep" : {
-      "comment" : "Scene Home recovery annotation, steep slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strained"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "很吃力"
-          }
-        }
-      }
-    },
-    "scene.annotation.recovery.uphill" : {
-      "comment" : "Scene Home recovery annotation, uphill slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A bit strained"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有点吃力"
-          }
-        }
-      }
-    },
-    "scene.annotation.road" : {
-      "comment" : "Scene Home annotation name under the high end of the slope; opens today's road page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Day so far"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天走到哪"
           }
         }
       }
@@ -11833,24 +11802,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : " · "
-          }
-        }
-      }
-    },
-    "scene.annotation.you" : {
-      "comment" : "Scene Home annotation name beside the figure; opens today's age page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You, today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天的你"
           }
         }
       }

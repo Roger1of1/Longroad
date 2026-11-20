@@ -1,4 +1,5 @@
 import AppPresentation
+import SceneEngine
 import SceneRendering
 import SwiftUI
 import VitalsCore
@@ -60,13 +61,9 @@ enum SceneHomeText {
 
     // MARK: - The annotations
 
+    /// The note's plain name, the Notebook's own (`ReadoutText.plainName`, one set; outside review A-15).
     static func name(_ kind: SceneHomeWords.Annotation.Kind) -> LocalizedStringKey {
-        switch kind {
-        case .energy: "scene.annotation.energy"
-        case .you: "scene.annotation.you"
-        case .recovery: "scene.annotation.recovery"
-        case .road: "scene.annotation.road"
-        }
+        ReadoutText.plainName(kind.entry)
     }
 
     static func value(_ value: SceneHomeWords.Annotation.Value) -> Text {
@@ -85,12 +82,13 @@ enum SceneHomeText {
         }
     }
 
+    /// Recovery in words, the one set (`ReadoutText.recoveryWord`).
     static func recoveryKey(_ recovery: SceneHomeWords.Recovery) -> LocalizedStringKey {
         switch recovery {
-        case .fullyRecovered: "scene.annotation.recovery.flat"
-        case .steady: "scene.annotation.recovery.gentle"
-        case .strained: "scene.annotation.recovery.uphill"
-        case .underStrain: "scene.annotation.recovery.steep"
+        case .fullyRecovered: ReadoutText.recoveryWord(SlopeTier.flat)
+        case .steady: ReadoutText.recoveryWord(SlopeTier.gentle)
+        case .strained: ReadoutText.recoveryWord(SlopeTier.uphill)
+        case .underStrain: ReadoutText.recoveryWord(SlopeTier.steep)
         }
     }
 

@@ -51,10 +51,15 @@ public final class HomeReadoutsModel {
     private var loadedSeries: [MetricID: MetricSeries] = [:]
     /// The Recovery chart's longer HRV series (`hrvLongChartNights`), nil until a range over 28 nights is first chosen.
     private var longHRVSeries: MetricSeries?
+    /// The longer series is being read; it was asked for and the read has come back (`longHRVSeriesState(for:)`).
+    private var isReadingLongHRVSeries = false
+    private var longHRVSeriesTried = false
     /// The figure's daily-age records (phase 2): Home's "Today's age" line and its page's week strip.
     private var figureAgeRecords: [FigureAgeShadow] = []
-    /// The Notebook hub's "This week" ledger, read when the hub opens (`loadWeek()`); nil until read, or when not admitted.
-    public private(set) var notebookWeek: NotebookWeek?
+    /// The Notebook hub's "This week" ledger as last read (`loadWeek()`); shown only while readouts are admitted (`notebookWeek`).
+    private var week: NotebookWeek?
+    /// Each week load's number: a load that finds a later one started, or its task cancelled, after an await writes nothing.
+    @ObservationIgnored private var weekLoads = 0
 
     @ObservationIgnored private let insightsPort: any InsightsPort
     @ObservationIgnored private let scenePort: any ScenePort
@@ -318,10 +323,24 @@ public final class HomeReadoutsModel {
     }
 
     /// Reads the long HRV series, ending at the same night as the 28-night one. Called when a longer range is first chosen; the
-    /// page's later reads refresh it (`loadDetail(.slope)`).
+    /// page's later reads refresh it (`loadDetail(.slope)`). A read whose task is cancelled, or that comes back locked, writes nothing.
     public func loadLongHRVSeries() async {
         guard admitsReadouts else { return }
-        longHRVSeries = await readLongHRVSeries()
+        isReadingLongHRVSeries = true
+        let series: MetricSeries? = await readLongHRVSeries()
+        isReadingLongHRVSeries = false
+        guard !Task.isCancelled, admitsReadouts else { return }
+        longHRVSeries = series
+        longHRVSeriesTried = true
+    }
+
+    /// Where the longer series stands for `range` (the Recovery chart's stamp, outside review A-4): not needed within 28 nights,
+    /// reading until a read has come back, then read or unavailable.
+    public func longHRVSeriesState(for range: ChartRange) -> ChartRange.LongSeries {
+        guard range.needsLongerSeries(loaded: Self.hrvChartNights) else { return .notNeeded }
+        guard admitsReadouts else { return .unavailable }
+        if longHRVSeries != nil { return .read }
+        return isReadingLongHRVSeries || !longHRVSeriesTried ? .reading : .unavailable
     }
 
     private func readLongHRVSeries() async -> MetricSeries? {
@@ -415,33 +434,61 @@ public final class HomeReadoutsModel {
         }
     }
 
+    /// The Notebook hub's "This week" ledger (`loadWeek()`): nil until read, and whenever readouts are not admitted, as every other
+    /// readout is (outside review A-12, 20 November 2026: it was a stored value, still there after a lock until the next load).
+    public var notebookWeek: NotebookWeek? {
+        admitsReadouts ? week : nil
+    }
+
+    /// The figure's last seven days for the Notebook hub's "You, today" card: the missing records of the last seven settled cycles
+    /// are recorded first, as the "Today's age" page does (`loadDetail(.figureAge)`). Read when the hub opens; nothing while readouts
+    /// are not admitted or body age is off, and nothing is written back from a read whose task was cancelled or that came back locked.
+    public func loadFigureWeek() async {
+        guard admitsReadouts else {
+            clear()
+            return
+        }
+        guard !bodyAgeOptOut else { return }
+        let records: [FigureAgeShadow] = await insightsPort.figureAgeRecords(backfilling: true)
+        guard !Task.isCancelled, admitsReadouts, !bodyAgeOptOut else { return }
+        figureAgeRecords = records
+    }
+
     /// The Notebook hub's ledger: each of the last seven days' displayed slope (the reports of those days, keyed by the day the
-    /// person woke), the sleep and steps series (the engine's own values; the usual is the series' summary), and the figure's
-    /// records (the missing ones of the last seven settled cycles are recorded first, as the "Today's age" page does). Nothing is
-    /// read, and the ledger is nil, while readouts are not admitted.
+    /// person woke) and the sleep and steps series (the engine's own values; the usual is the series' summary). Read when the
+    /// week's tab is first shown, and again on a new day (outside review A-33: Today does not read it). Nothing is read while
+    /// readouts are not admitted; after each read the load stops, writing nothing, if its task was cancelled, a later load began,
+    /// or readouts stopped being admitted meanwhile (outside review A-12).
     public func loadWeek() async {
         guard admitsReadouts else {
             clear()
             return
         }
+        weekLoads += 1
+        let load: Int = weekLoads
         let today = self.today
         let first: LocalDay = today.adding(days: -(NotebookWeek.dayCount + 1))
         let weekReports: [DailyReport] = await insightsPort.reports(days: first...today)
+        guard isCurrentWeekLoad(load) else { return }
         var tiers: [LocalDay: SlopeTier] = [:]
         for report in weekReports where !report.haze.isFull {
             guard let readiness = report.readiness else { continue }
             tiers[TodayReport.wakeDay(of: report)] = SlopeTier(tier: readiness.displayTier)
         }
         let sleep: MetricSeries? = await insightsPort.series(.sleepDuration, days: NotebookWeek.sleepRange(today: today))
+        guard isCurrentWeekLoad(load) else { return }
         let steps: MetricSeries? = await insightsPort.series(.steps, days: NotebookWeek.stepsRange(today: today))
-        if !bodyAgeOptOut {
-            figureAgeRecords = await insightsPort.figureAgeRecords(backfilling: true)
-        }
-        notebookWeek = NotebookWeek.make(today: today, tiers: tiers, sleep: sleep, steps: steps)
+        guard isCurrentWeekLoad(load) else { return }
+        week = NotebookWeek.make(today: today, tiers: tiers, sleep: sleep, steps: steps)
+    }
+
+    /// The week load numbered `load` may still write: its task is not cancelled, no later load began, readouts are admitted.
+    private func isCurrentWeekLoad(_ load: Int) -> Bool {
+        !Task.isCancelled && load == weekLoads && admitsReadouts
     }
 
     private func clear() {
-        notebookWeek = nil
+        week = nil
         if isLoaded { logger.notice("锁定或预判锁定：读数清空") }
         reports = []
         ageWeekly = nil
@@ -449,6 +496,8 @@ public final class HomeReadoutsModel {
         detail = nil
         loadedSeries = [:]
         longHRVSeries = nil
+        isReadingLongHRVSeries = false
+        longHRVSeriesTried = false
         figureAgeRecords = []
         isLoaded = false
         loadKey = nil

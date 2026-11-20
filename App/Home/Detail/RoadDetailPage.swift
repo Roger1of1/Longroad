@@ -81,7 +81,7 @@ private struct RoadReadingBody: View {
     /// "On pace for about 9,100 steps by bedtime." (nothing when the pace or the habitual bedtime is missing).
     private var paceSub: Text? {
         guard let projected = model.todayDetail?.projectedSteps else { return nil }
-        return Text("detail.road.sub.pace \(Text(Int(projected.rounded()), format: .number))")
+        return Text("detail.road.sub.pace \(ReadoutText.steps(Int(projected.rounded())))")
     }
 
     /// Home's verdict line as the action, where the scene has one.

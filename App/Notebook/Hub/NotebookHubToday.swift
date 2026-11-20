@@ -268,14 +268,9 @@ struct NotebookHubToday: View {
         }
     }
 
-    /// The slope's state in plain words, by tier.
+    /// The slope's state in plain words, by tier (`ReadoutText.recoveryWord`, the one set).
     private static func recoveryWord(_ tier: StatusTier) -> LocalizedStringKey {
-        switch tier {
-        case .go: "home.notebook.recovery.go"
-        case .steady: "home.notebook.recovery.steady"
-        case .care: "home.notebook.recovery.care"
-        case .recover: "home.notebook.recovery.recover"
-        }
+        ReadoutText.recoveryWord(tier)
     }
 
     // MARK: You, today
@@ -388,15 +383,9 @@ struct NotebookHubToday: View {
 }
 
 extension HomeLayout.Entry {
-    /// The reading's plain name on the hub's cards.
+    /// The reading's plain name on the hub's cards (`ReadoutText.plainName`, the one set).
     var notebookName: LocalizedStringKey {
-        switch self {
-        case .energy, .weather: "home.notebook.name.energy"
-        case .road: "home.notebook.name.road"
-        case .slope: "home.notebook.name.slope"
-        case .figureAge: "home.notebook.name.figureAge"
-        case .bodyAge: "home.notebook.name.bodyAge"
-        }
+        ReadoutText.plainName(self)
     }
 
     /// The picture's word for the reading ("the sky"); nil for a reading with none.

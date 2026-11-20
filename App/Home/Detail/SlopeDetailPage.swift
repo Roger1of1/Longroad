@@ -93,12 +93,7 @@ private struct SlopeReadingBody: View {
 
     /// The state in words (the hero's first line), by the status tier.
     private static func stateKey(_ tier: StatusTier) -> LocalizedStringKey {
-        switch tier {
-        case .go: "detail.slope.state.go"
-        case .steady: "detail.slope.state.steady"
-        case .care: "detail.slope.state.care"
-        case .recover: "detail.slope.state.recover"
-        }
+        ReadoutText.recoveryWord(tier)
     }
 
     /// The picture's word for the slope ("Gentle slope").
@@ -250,7 +245,8 @@ private enum SlopePieces {
 /// 「Last 28 nights」一节：图与图例；序列还没读到时不画这一节。Since product v3 the caption has a range choice at its end (7, 28 or
 /// 90 nights; 28 opens, as before). The nights come from the 28-night series the page read when it opened, or, for 90, from the
 /// longer series read the first time 90 is chosen (`HomeReadoutsModel.loadLongHRVSeries`); until it arrives the 28 nights stay on
-/// the chart and the stamp says "28 of 90 nights". Fewer nights than a range asks for are drawn as they are, and the stamp says so.
+/// the chart and the stamp says "Reading 90 nights…". The series has a point for every day, empty ones included; the stamp counts
+/// only nights with a value ("12 of 90 nights"), and the chart starts at the first night with data (outside review A-4).
 private struct SlopeChartSection: View {
     let model: HomeReadoutsModel
     let note: LocalizedStringKey?
@@ -258,20 +254,22 @@ private struct SlopeChartSection: View {
     @State private var range: ChartRange = ChartRange.standard
     @Environment(\.calendar) private var calendar
 
-    /// The nights the chart draws for a range: the last of those the model has for it (`ChartRange.window`).
+    /// The nights the chart draws for a range: the last of those the model has for it, from the first with data
+    /// (`ChartRange.drawn(hasData:)`).
     static func nights(_ model: HomeReadoutsModel, range: ChartRange = ChartRange.standard) -> [SlopeReadout.ChartNight] {
         let all: [SlopeReadout.ChartNight] = model.hrvSeries(nights: range.nights).map(SlopeReadout.chart) ?? []
-        return Array(all[range.window(count: all.count)])
+        let hasData: [Bool] = all.map { night in night.milliseconds != nil || night.rolling7 != nil }
+        return Array(all[range.drawn(hasData: hasData)])
     }
 
-    /// Whether the section is drawn.
+    /// Whether the section is drawn: the page's own 28 nights hold data. A range with none keeps the section and its choice.
     static func hasNights(_ model: HomeReadoutsModel) -> Bool {
         !nights(model).isEmpty
     }
 
     var body: some View {
-        let nights: [SlopeReadout.ChartNight] = Self.nights(model, range: range)
-        if !nights.isEmpty {
+        if Self.hasNights(model) {
+            let nights: [SlopeReadout.ChartNight] = Self.nights(model, range: range)
             VStack(alignment: .leading, spacing: 10) {
                 // The caption, and at its end the range choice; under a large text size the choice goes under the caption.
                 LabelStampLayout(alignment: .center, gap: 16, placement: .lineEnd) {
@@ -284,12 +282,14 @@ private struct SlopeChartSection: View {
                 stamp(nights)
                     .notebookText(.stamp)
                     .fixedSize(horizontal: false, vertical: true)
-                NightsChart(nights: nights, note: note)
-                ChartLegend(items: [
-                    ChartLegend.Item(swatch: .wash, label: Text("detail.legend.usualRange")),
-                    ChartLegend.Item(swatch: .line, label: Text("detail.legend.average \(ReadoutConstants.rollingNights)")),
-                    ChartLegend.Item(swatch: .dot, label: Text("detail.legend.eachNight")),
-                ])
+                if !nights.isEmpty {
+                    NightsChart(nights: nights, note: note)
+                    ChartLegend(items: [
+                        ChartLegend.Item(swatch: .wash, label: Text("detail.legend.usualRange")),
+                        ChartLegend.Item(swatch: .line, label: Text("detail.legend.average \(ReadoutConstants.rollingNights)")),
+                        ChartLegend.Item(swatch: .dot, label: Text("detail.legend.eachNight")),
+                    ])
+                }
             }
             .choiceFeedback(range)
             .task(id: range) {
@@ -300,15 +300,23 @@ private struct SlopeChartSection: View {
         }
     }
 
-    /// 「Sep 12 – Oct 9」, or "12 of 90 nights" when fewer nights exist than the range asks for.
+    /// 「Sep 12 – Oct 9」; "12 of 90 nights" when fewer nights have a value than the range asks for; "Reading 90 nights…" while
+    /// the longer series is on its way; and when it could not be read, how many nights the chart shows instead.
     private func stamp(_ nights: [SlopeReadout.ChartNight]) -> Text {
-        if range.isShort(count: nights.count) {
-            return Text("detail.slope.chart.partial \(nights.count) \(range.nights)")
+        let valued: Int = nights.filter { night in night.milliseconds != nil }.count
+        switch range.stamp(valued: valued, longSeries: model.longHRVSeriesState(for: range)) {
+        case .reading:
+            return Text("detail.slope.chart.reading \(range.nights)")
+        case .unavailable(let shown):
+            return Text("detail.slope.chart.unavailable \(range.nights) \(shown)")
+        case .partial(let valued):
+            return Text("detail.slope.chart.partial \(valued) \(range.nights)")
+        case .span:
+            guard let first = nights.first?.day.startDate(in: calendar), let last = nights.last?.day.startDate(in: calendar) else {
+                return Text(verbatim: "")
+            }
+            return Text("detail.span \(ReadoutText.shortDay(first)) \(ReadoutText.shortDay(last))")
         }
-        guard let first = nights.first?.day.startDate(in: calendar), let last = nights.last?.day.startDate(in: calendar) else {
-            return Text(verbatim: "")
-        }
-        return Text("detail.span \(ReadoutText.shortDay(first)) \(ReadoutText.shortDay(last))")
     }
 }
 

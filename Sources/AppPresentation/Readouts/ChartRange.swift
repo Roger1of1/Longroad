@@ -33,6 +33,50 @@ public enum ChartRange: Int, CaseIterable, Sendable, Equatable {
     /// How many nights the range draws out of `count`.
     public func shown(count: Int) -> Int { window(count: count).count }
 
+    // MARK: - Nights with values (outside review A-4, 20 November 2026)
+
+    /// The nights a range draws out of a series with one point a day, empty ones included (`hasData`, oldest first: whether the
+    /// night has a value or a 7-night value): its window, less the empty nights before the first with data. A person with 12
+    /// nights in the last 90 sees those 12, not a chart 87 % blank. Empty nights after the first with data stay: they are gaps.
+    public func drawn(hasData: [Bool]) -> Range<Int> {
+        let window: Range<Int> = window(count: hasData.count)
+        guard let first = window.first(where: { hasData[$0] }) else { return window.upperBound..<window.upperBound }
+        return first..<window.upperBound
+    }
+
+    /// Where the longer series stands for a range (`HomeReadoutsModel.longHRVSeriesState(for:)`).
+    public enum LongSeries: Sendable, Equatable {
+        /// The range is within the nights the page reads when it opens.
+        case notNeeded
+        /// On its way (the shorter nights stay on the chart meanwhile).
+        case reading
+        case read
+        /// Asked for and not there: the store has none, or the read failed.
+        case unavailable
+    }
+
+    /// What the stamp under the caption says.
+    public enum Stamp: Sendable, Equatable {
+        /// The first and the last drawn night's days ("Sep 12 – Oct 9"): every night of the range has a value.
+        case span
+        /// "12 of 90 nights": fewer nights with a value than the range asks for.
+        case partial(valued: Int)
+        /// "Reading 90 nights…": the longer series is on its way.
+        case reading
+        /// The longer series could not be read; the chart still shows the `shown` nights it had.
+        case unavailable(shown: Int)
+    }
+
+    /// The stamp for a range drawing nights of which `valued` have a value of their own (a night without one is no night of data,
+    /// though the series has a point for it), with the longer series in `longSeries`.
+    public func stamp(valued: Int, longSeries: LongSeries) -> Stamp {
+        switch longSeries {
+        case .reading: .reading
+        case .unavailable: .unavailable(shown: valued)
+        case .notNeeded, .read: valued < nights ? .partial(valued: valued) : .span
+        }
+    }
+
     /// The most dots the chart draws before it thins them (28 nights draw every one).
     public static let maxDots: Int = 45
 

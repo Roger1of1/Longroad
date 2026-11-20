@@ -532,4 +532,27 @@ struct ReadoutsIngestionParityTests {
         progress.phase = .notNeeded
         #expect(BackfillFill.fraction(progress) == nil)
     }
+
+    @Test("The 90 nights' stamp state: not needed within 28, reading until a read comes back, then read or unavailable (A-4)")
+    func longSeriesState() async throws {
+        let h = try Harness()
+        h.insights.reports = [ReadoutFixtures.report()]
+        await h.model.load()
+        #expect(h.model.longHRVSeriesState(for: .month) == .notNeeded)
+        #expect(h.model.longHRVSeriesState(for: .quarter) == .reading, "asked for, not yet read: the stamp says reading")
+        await h.model.loadLongHRVSeries()
+        #expect(h.model.longHRVSeriesState(for: .quarter) == .unavailable, "the store had none")
+        let anchor = ReadoutFixtures.today.adding(days: -1)
+        h.insights.seriesByMetric[.hrv] = MetricSeries(
+            metric: .hrv, style: MetricStyleCatalog.style(for: .hrv), days: anchor...anchor,
+            points: [SeriesPoint.logarithmic(
+                day: anchor, value: 44, rolling7: log(46.0), band: log(41.0)...log(55.0), uncertainty: nil, outlier: nil,
+                excludedFromBaseline: false, source: .appleWatch, deviceEpoch: 0, annotationIDs: [], hrvMeasure: .sdnn
+            )],
+            annotations: [],
+            summary: SeriesSummary(latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: 1, coverage: 1)
+        )
+        await h.model.loadLongHRVSeries()
+        #expect(h.model.longHRVSeriesState(for: .quarter) == .read)
+    }
 }
