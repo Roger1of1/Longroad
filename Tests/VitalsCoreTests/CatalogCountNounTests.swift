@@ -34,6 +34,8 @@ struct CatalogCountNounTests {
         "detail.slope.drawing.weeks %lld": "ReadoutConstants.usualWeeks (4)",
         "detail.slope.how %lld %lld": "ReadoutConstants.rollingNights (7) and usualWeeks (4)",
         "focus.endSheet.stretches %lld": "SessionFactsRow says focus.endSheet.oneStretch (\"One stretch\", \"一段\") for one",
+        "home.notebook.tab.week %lld": "NotebookWeek.dayCount (7)",
+        "home.notebook.week.empty %lld": "NotebookWeek.dayCount (7)",
         "methods.experiment.options %lld %lld": "the experiment's two option lengths, in minutes, both above 1",
         "methods.experiment.rule %lld %lld": "ExperimentConstants.Analysis.minimumClaimDays (56)",
         "methods.forecastScorecard.note %lld %@": "SceneConstants.Forecast.Calibration.intervalWeeks (4)",

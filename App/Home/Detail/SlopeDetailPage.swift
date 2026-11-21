@@ -756,7 +756,7 @@ private struct SlopeConclusionLine: View {
 /// `Grid` copy of the cells: the slope page's "Hit area is too small" finding without an element (Mac close-outs of 22 and 23
 /// October 2026, light and dark) is the only one on a page whose `ViewThatFits` holds hidden copies of elements that carry a
 /// value ("Today"). The weather page, which shares the sheet frame, hero figure, facts, sections and data sources but has no
-/// tier scale, confidence marks or nights chart and legend, passes (`testHomeDetailWeather`). A candidate, not a verified fix.
+/// tier scale, confidence marks (removed from the slope page on 20 November 2026) or nights chart and legend, passed (`testHomeDetailWeather`). A candidate, not a verified fix.
 struct TierScale: View {
     let current: SlopeTier
 

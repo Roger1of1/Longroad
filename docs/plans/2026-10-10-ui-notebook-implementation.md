@@ -95,7 +95,7 @@
 | 引导页码 | 键 `onboarding.page %lld`「page %lld」（第 6 步起值是「Page %lld」：英文句首大写定成守门，见 D-UI-10），标识仍 `onboarding.progressDots` |
 | 试用条款 | 一个 `TrialTerms` 组件，带 `paywall.terms` 与 `paywall.price` 标识，付费墙与引导共用 |
 | 端口 | `InsightsPort.latestAgeWeekly()`、`ScenePort.backfillProgress()`、`ScenePort.todayDetail()`、`FocusPort.startFocus()` |
-| 纯函数 | `Sources/AppPresentation/Readouts/`：`TodayReport`、`SlopeReadout`、`WeatherReadout`、`BodyAgeFigures`、`EarlyBodyAgeEstimate`、`CalibrationChecklist`、`BackfillFill`、`ConfidenceTally`、`DataSourceRows`、`MicroMarkDomain`、`SleepWindow`、`WeekIndexDate`、`TodayLineLabel`、`HomeLayout`；`Focus/`：`SessionEndFacts`、`FocusPanelState.nextWalkMinutes`；`Paywall/`：`TrialDates` |
+| 纯函数 | `Sources/AppPresentation/Readouts/`：`TodayReport`、`SlopeReadout`、`WeatherReadout`、`BodyAgeFigures`、`EarlyBodyAgeEstimate`、`CalibrationChecklist`、`BackfillFill`、`ConfidenceTally`（removed 20 November 2026）、`DataSourceRows`、`MicroMarkDomain`、`SleepWindow`、`WeekIndexDate`、`TodayLineLabel`、`HomeLayout`；`Focus/`：`SessionEndFacts`、`FocusPanelState.nextWalkMinutes`；`Paywall/`：`TrialDates` |
 
 ## 5. 步骤
 
