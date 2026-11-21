@@ -40,11 +40,7 @@ public enum NotebookMotion {
         public static let ring = MotionCurve.easeOut(0.45)
         /// Hatching and washes are laid, not drawn: they fade in.
         public static let wash = MotionCurve.easeOut(0.3)
-        /// One tally mark; marks follow one another at this pace.
-        public static let tallyMark: TimeInterval = 0.09
-        /// A long tally (60 marks) still takes no longer than this in all: its marks quicken instead.
-        public static let tallyLongest: TimeInterval = 0.6
-        /// The pen marks on a headline (ring, underline, tally) wait for the number they mark to have settled.
+        /// The pen marks on a headline (ring, underline) wait for the number they mark to have settled.
         public static let headlineGap: TimeInterval = Number.settle.duration
         /// The soft edge of handwriting as it is revealed, in points: wet ink, not a mask's cut.
         public static let revealEdge: Double = 10
@@ -55,14 +51,9 @@ public enum NotebookMotion {
         /// …or this many points of it, for a card taller than the screen shows (points).
         public static let inViewPoints: Double = 64
 
-        /// How long a tally of `marks` takes to draw, one mark after another.
-        public static func tally(marks: Int) -> MotionCurve {
-            MotionCurve.linear(min(tallyLongest, tallyMark * Double(max(marks, 1))))
-        }
-
         /// The beats of ink on one card, in the order a hand makes them. A chart uses the first seven, a note on its own the
-        /// next two; a headline's pen marks (the ring on today's tier, the underline under the number, the confidence tally)
-        /// start when the number has settled.
+        /// next two; a headline's pen marks (the ring on today's tier, the underline under the number) start when the number
+        /// has settled. (The confidence tally's beat went with the tally, 20 November 2026.)
         public enum Beat: Sendable, Equatable, CaseIterable {
             case wash
             case stroke
@@ -78,11 +69,10 @@ public enum NotebookMotion {
             case ring
             case underline
             case secondUnderline
-            case tally
         }
 
-        /// When `beat` starts after its card's ink begins, and how it runs. `tallyMarks`: how many marks a tally draws.
-        public static func beat(_ beat: Beat, tallyMarks: Int = 3) -> MotionBeat {
+        /// When `beat` starts after its card's ink begins, and how it runs.
+        public static func beat(_ beat: Beat) -> MotionBeat {
             switch beat {
             case .wash: MotionBeat(delay: 0, curve: wash)
             case .stroke: MotionBeat(delay: 0, curve: stroke)
@@ -96,7 +86,6 @@ public enum NotebookMotion {
             case .ring: MotionBeat(delay: headlineGap, curve: ring)
             case .underline: MotionBeat(delay: headlineGap, curve: mark)
             case .secondUnderline: MotionBeat(delay: headlineGap + secondStrokeGap, curve: mark)
-            case .tally: MotionBeat(delay: headlineGap, curve: tally(marks: tallyMarks))
             }
         }
     }

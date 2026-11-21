@@ -131,7 +131,7 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeFirstRun, screen: "example").publicBuild(), anchor: AccessibilityID.Example.marker)
     }
 
-    /// 一个详情页（坡度：四档的铅笔圈、大读数与置信刻痕、事实行、28 夜的图、数据来源与「Data by WHOOP」），浅色与深色。
+    /// 一个详情页（坡度：四档的铅笔圈、大读数、事实行、28 夜的图、数据来源与「Data by WHOOP」），浅色与深色。
     @MainActor
     func testHomeDetail() throws {
         try audit(LaunchScenario(.homeCalibrated, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))

@@ -12,7 +12,8 @@ import VitalsCore
 ///   报告还没补齐带（`InsightsService.afterSettlement` 之前）时退回序列里最近一夜的带（同一个 swc28）。只有 SDNN 的夜标成 SDNN（T38）。
 /// - **在不在平常范围**：按带位置（(均值 − 带中心) / 半宽）：< −1 低于、> +1 高于、其余在内（带是闭区间，端点算在内）。这句说的是 HRV，
 ///   不是档位——档位有滞回与显示调整，「在范围内」可以与陡坡并存，照实写。
-/// - **置信刻痕**：报告的置信三档（`ConfidenceTally`，D-UI-10 第 5 条）。
+/// - **No confidence shown** (Roger, 20 November 2026: "用户要确定性"): the report's confidence is not carried here; the engine's
+///   low confidence still holds the slope at gentle (`displayAdjustment`, `Conclusion.lowConfidence`).
 public struct SlopeReadout: Sendable, Equatable {
 
     /// HRV 相对平常范围。
@@ -48,8 +49,6 @@ public struct SlopeReadout: Sendable, Equatable {
     public let bandWord: BandWord?
     /// 这几夜读的是 SDNN（只有 SDNN 的 Apple Watch 的夜，T38）：标题与说明写 SDNN。
     public let isSDNN: Bool
-    /// 置信刻痕（1–3）；nil 不画。
-    public let confidenceMarks: Int?
     /// The engine's tier before the display rules (`ReadinessSummary.sustainedTier`, R-P7-6): the same as `tier` unless
     /// `displayAdjustment` is set.
     public let sustainedTier: StatusTier
@@ -60,7 +59,7 @@ public struct SlopeReadout: Sendable, Equatable {
     public let changedToday: Bool
 
     public init(
-        tier: StatusTier, milliseconds: Double?, usualRange: ClosedRange<Double>?, bandWord: BandWord?, isSDNN: Bool, confidenceMarks: Int?,
+        tier: StatusTier, milliseconds: Double?, usualRange: ClosedRange<Double>?, bandWord: BandWord?, isSDNN: Bool,
         sustainedTier: StatusTier? = nil, displayAdjustment: DisplayAdjustment? = nil, changedToday: Bool = false
     ) {
         self.tier = tier
@@ -69,7 +68,6 @@ public struct SlopeReadout: Sendable, Equatable {
         self.usualRange = usualRange
         self.bandWord = bandWord
         self.isSDNN = isSDNN
-        self.confidenceMarks = confidenceMarks
         self.sustainedTier = sustainedTier ?? tier
         self.displayAdjustment = displayAdjustment
         self.changedToday = changedToday
@@ -93,7 +91,6 @@ public struct SlopeReadout: Sendable, Equatable {
             usualRange: range,
             bandWord: bandWord(position: readiness.bandPosition, value: value, range: range),
             isSDNN: hrvMeasure == .sdnn,
-            confidenceMarks: ConfidenceTally.marks(report.confidence),
             sustainedTier: readiness.sustainedTier,
             displayAdjustment: readiness.displayAdjustment,
             changedToday: readiness.tierChange?.evaluableDaysHeld == 1

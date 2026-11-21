@@ -7,7 +7,7 @@ import Foundation
 /// - 只在**校准中**给（已解除的走 `BodyAgeFigures` 的正式值）；全部灰项（五项都没数据：Δ 0、区间 0…0，不是估计）→ nil。
 /// - 中心 Δ 四舍五入（half away from zero）成整数；点与区间同 `BodyAgeFigures`（实际年龄 + 区间两端取整、框住点），不加当日状态项
 ///  （A10 说的是「每周的中心值与区间」）；类别按 `BodyAgePresentation.classify`（|Δ| ≤ 4 持平，R-P7-33）。
-/// - 标「Early estimate」、置信刻痕一道（`ConfidenceTally.earlyEstimate`）；首页与正式值一样默认遮住（C10：有数就遮）。
+/// - 标「Early estimate」（words only since 20 November 2026; the tally mark is gone）；首页与正式值一样默认遮住（C10：有数就遮）。
 /// - 关闭身体年龄时端口不给周更（`InsightsPort.latestAgeWeekly()` 为 nil），调用方另挡一次。
 public struct EarlyBodyAgeEstimate: Sendable, Equatable {
 
@@ -20,9 +20,6 @@ public struct EarlyBodyAgeEstimate: Sendable, Equatable {
         self.figures = figures
         self.centreDelta = centreDelta
     }
-
-    /// 置信刻痕（一道）。
-    public var confidenceMarks: Int { ConfidenceTally.earlyEstimate }
 
     public static func make(estimate: BaselineAgeEstimate, actualAge: Int?) -> EarlyBodyAgeEstimate? {
         guard estimate.isCalibrating, estimate.contributions.contains(where: { !$0.isGreyed }) else { return nil }

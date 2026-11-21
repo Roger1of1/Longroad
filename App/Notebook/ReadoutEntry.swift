@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 读数条目（D-UI-8、D-UI-9「每个读数是一条带日期的记录，四部分固定」；样稿 `entryHTML`、`.entry`）：页边栏里的图标，
-/// 小型大写的标签 + 记录时刻（+ 可选的置信刻痕），一句白话，量值行（数值、微缩图、上下文），右边一个箭头。整行是一个按钮，点开详情页。
+/// 小型大写的标签 + 记录时刻（+ an optional qualifier, the body age's "Early estimate"），一句白话，量值行（数值、微缩图、上下文），右边一个箭头。整行是一个按钮，点开详情页。
 ///
 /// - **一律可折行，不单行截断**（D-UI-10 第 21 条）：句子与上下文按需折行；无障碍字号下量值行改竖排（`ReadoutMeasure`）。
 ///   样稿 83 pt 的固定行高只是缺省字号下的样子，这里按内容长高。
@@ -22,7 +22,8 @@ struct ReadoutEntry<Measure: View>: View {
     let label: Text
     let stamp: Text?
     let title: Text
-    let confidence: ConfidenceMarks?
+    /// A word on the record after the stamp: "Early estimate" on the body age's early estimate (A10), set as a quiet label.
+    let qualifier: Text?
     let isPending: Bool
     let spokenLabel: Text?
     let identifier: String?
@@ -37,7 +38,7 @@ struct ReadoutEntry<Measure: View>: View {
         label: Text,
         stamp: Text? = nil,
         title: Text,
-        confidence: ConfidenceMarks? = nil,
+        qualifier: Text? = nil,
         isPending: Bool = false,
         spokenLabel: Text? = nil,
         identifier: String? = nil,
@@ -50,7 +51,7 @@ struct ReadoutEntry<Measure: View>: View {
         self.label = label
         self.stamp = stamp
         self.title = title
-        self.confidence = confidence
+        self.qualifier = qualifier
         self.isPending = isPending
         self.spokenLabel = spokenLabel
         self.identifier = identifier
@@ -63,7 +64,7 @@ struct ReadoutEntry<Measure: View>: View {
     var body: some View {
         Button(action: action) {
             ReadoutEntryLayout(
-                mark: mark, label: label, stamp: stamp, title: title, confidence: confidence, isPending: isPending,
+                mark: mark, label: label, stamp: stamp, title: title, qualifier: qualifier, isPending: isPending,
                 layer: measureIsInteractive ? .allButMeasure : .everything, measure: measure()
             )
         }
@@ -72,7 +73,7 @@ struct ReadoutEntry<Measure: View>: View {
         .overlay {
             if measureIsInteractive {
                 ReadoutEntryLayout(
-                    mark: mark, label: label, stamp: stamp, title: title, confidence: confidence, isPending: isPending,
+                    mark: mark, label: label, stamp: stamp, title: title, qualifier: qualifier, isPending: isPending,
                     layer: .measureOnly, measure: measure()
                 )
             }
@@ -103,7 +104,7 @@ private struct ReadoutEntryLayout<Measure: View>: View {
     let label: Text
     let stamp: Text?
     let title: Text
-    let confidence: ConfidenceMarks?
+    let qualifier: Text?
     let isPending: Bool
     let layer: Layer
     let measure: Measure
@@ -138,18 +139,18 @@ private struct ReadoutEntryLayout<Measure: View>: View {
     /// that frame by its trailing bearing (`chevron`), so its ink ends there, not about 6 pt short of it.
     private static var trailingInset: CGFloat { NotebookMetrics.pieceTextTrailing - 14 }
 
-    /// 标签、时刻、置信刻痕（样稿 `.eb`：小型大写 12.5 + Reddit Mono 11，隔 9）。
+    /// 标签、时刻 and the qualifier（样稿 `.eb`：小型大写 12.5 + Reddit Mono 11，隔 9）。
     ///
-    /// `LabelStampLayout` instead of an `HStack` (same look whenever the line fits): when it is too narrow, the stamp and marks
-    /// go under the label instead of squeezing it. In the `HStack` the audit's pseudo-language pass flagged "Weather" on Home
+    /// `LabelStampLayout` instead of an `HStack` (same look whenever the line fits): when it is too narrow, the stamp and the
+    /// qualifier go under the label instead of squeezing it. In the `HStack` the audit's pseudo-language pass flagged "Weather" on Home
     /// (Mac close-out of 22 October 2026); with the layout it passed (23 October; see the layout for the audit lab's result).
     private var eyebrow: some View {
         LabelStampLayout(alignment: .firstTextBaseline, gap: 9) {
             label
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
-            if stamp != nil || confidence != nil {
-                EyebrowStamp(stamp: stamp, confidence: confidence)
+            if stamp != nil || qualifier != nil {
+                EyebrowStamp(stamp: stamp, qualifier: qualifier)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -192,11 +193,13 @@ private struct ReadoutEntryLayout<Measure: View>: View {
     private var chevronColumn: CGFloat { chevronSize + NotebookMetrics.chevronColumn - NotebookMetrics.chevron }
 }
 
-/// What follows an entry's label on its eyebrow line: the time stamp and the confidence marks, 9 pt apart on the label's
-/// baseline (one piece, so `LabelStampLayout` keeps them together after the label or under it).
+/// What follows an entry's label on its eyebrow line: the time stamp and the qualifier ("Early estimate"), 9 pt apart on the
+/// label's baseline (one piece, so `LabelStampLayout` keeps them together after the label or under it). The qualifier is a
+/// quiet label in the second ink, a size under the reading's name (`marginLabel`), as the stamp beside it is: a note on the
+/// record, not a control. Until 20 November 2026 it was pen blue after one of three tally marks (D-UI-10 item 5, amended).
 private struct EyebrowStamp: View {
     let stamp: Text?
-    let confidence: ConfidenceMarks?
+    let qualifier: Text?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 9) {
@@ -204,13 +207,10 @@ private struct EyebrowStamp: View {
                 stamp
                     .notebookText(.stamp)
             }
-            if let confidence {
-                // 只画刻痕：刻痕底边落在标签的基线上；写出词（早期估计）：词的基线对齐标签的基线。
-                let showsWords: Bool = confidence.showsWords
-                confidence
-                    .alignmentGuide(.firstTextBaseline) { dimensions in
-                        showsWords ? dimensions[.firstTextBaseline] : dimensions[.bottom]
-                    }
+            if let qualifier {
+                qualifier
+                    .notebookText(.marginLabel)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -562,16 +562,14 @@ private extension View {
 }
 
 #if DEBUG
-/// 预览：四条读数（坡度带置信刻痕、天气、隐藏着的身体年龄带「Tap to show」、还没有的今天的路）；浅色与深色各一份。
+/// 预览：四条读数（坡度、天气、隐藏着的身体年龄带「Tap to show」、还没有的今天的路）；浅色与深色各一份。
 private struct ReadoutEntryPreview: View {
     var body: some View {
         ScrollView {
             VStack(spacing: NotebookMetrics.pieceSpacing) {
                 ReadoutEntry(
                     mark: .slope, label: Text(verbatim: "Slope"), stamp: Text(verbatim: "since Oct 3"),
-                    title: Text(verbatim: "Gentle slope · Steady"),
-                    confidence: ConfidenceMarks(marks: 3, words: Text(verbatim: "High confidence"), showsWords: false),
-                    pieceSeed: 0, action: {}
+                    title: Text(verbatim: "Gentle slope · Steady"), pieceSeed: 0, action: {}
                 ) {
                     ReadoutMeasure(value: ReadoutValue(Text(verbatim: "46"), unit: Text(verbatim: "ms")),
                                    context: Text(verbatim: "usual 41–55")) {

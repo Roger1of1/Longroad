@@ -168,7 +168,8 @@ private struct BodyAgeHeadBlock: View {
         if revealed {
             // 年龄数字 `privacySensitive`（规格 10.2，与首页的身体年龄量值行同一口径）。
             DetailFigure(
-                value: hero(figures), caption: Text(isEarly ? earlyCaption : caption), confidence: earlyMarks(isEarly), emphasis: .underline
+                value: hero(figures), caption: Text(isEarly ? earlyCaption : caption), qualifier: earlyQualifier(isEarly),
+                emphasis: .underline
             )
                 // An age is not a measurement coming to rest: its figure stays still; only the pen marks under it are written.
                 .inkWritesOnce(at: "detail.bodyAge.headline", data: MotionFingerprint.of(isEarly))
@@ -188,8 +189,9 @@ private struct BodyAgeHeadBlock: View {
         return HeroValue(Text(figures.delta, format: .number.sign(strategy: .always())), unit: Text("home.unit.years"))
     }
 
-    private func earlyMarks(_ isEarly: Bool) -> ConfidenceMarks? {
-        isEarly ? ConfidenceMarks(marks: ConfidenceTally.earlyEstimate, words: Text("home.confidence.early")) : nil
+    /// "Early estimate" beside the figure, in words only (D-UI-10 item 5, amended 20 November 2026).
+    private func earlyQualifier(_ isEarly: Bool) -> Text? {
+        isEarly ? Text("home.bodyAge.earlyEstimate") : nil
     }
 
     /// 可能的区间（只写数值，A4）与实际年龄（不知道生日时不写这一条）。

@@ -3605,19 +3605,19 @@
       }
     },
     "detail.slope.conclusion.lowConfidence" : {
-      "comment" : "Slope detail page, the conclusion when low confidence pulled flat or uphill to gentle (SlopeReadout.Conclusion.lowConfidence).",
+      "comment" : "Slope detail page, the conclusion when the engine's low confidence held flat or uphill at gentle (SlopeReadout.Conclusion.lowConfidence). The UI does not say confidence (Roger, 20 November 2026).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confidence is low today, so the slope holds at gentle."
+            "value" : "There isn't enough data yet, so the slope holds at gentle."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天把握小，所以坡度先停在缓坡。"
+            "value" : "数据还不够，所以坡度先停在缓坡。"
           }
         }
       }
@@ -5623,6 +5623,24 @@
         }
       }
     },
+    "home.bodyAge.earlyEstimate" : {
+      "comment" : "Body age while it calibrates (A10): the quiet label after the entry's stamp and beside the detail page's figure. No tally mark since 20 November 2026 (D-UI-10 item 5, amended).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Early estimate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早期估计"
+          }
+        }
+      }
+    },
     "home.bodyAge.earlyRange %lld %lld" : {
       "comment" : "Body age context for the early estimate: its range.",
       "extractionState" : "manual",
@@ -5781,78 +5799,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "比同龄人年轻 %lld 岁"
-          }
-        }
-      }
-    },
-    "home.confidence.early" : {
-      "comment" : "Confidence word for the body-age early estimate (one tally mark).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Early estimate"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "早期估计"
-          }
-        }
-      }
-    },
-    "home.confidence.high" : {
-      "comment" : "Confidence word next to three tally marks.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "High confidence"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把握大"
-          }
-        }
-      }
-    },
-    "home.confidence.low" : {
-      "comment" : "Confidence word next to one tally mark.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Low confidence"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把握小"
-          }
-        }
-      }
-    },
-    "home.confidence.medium" : {
-      "comment" : "Confidence word next to two tally marks.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Medium confidence"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把握中等"
           }
         }
       }

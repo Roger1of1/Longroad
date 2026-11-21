@@ -115,15 +115,6 @@ enum ReadoutText {
         }
     }
 
-    /// 置信的那个词（D-UI-10 第 5 条：坡度三档、早期估计一道）；刻痕数 → 词。
-    static func confidenceWords(marks: Int) -> LocalizedStringKey {
-        switch marks {
-        case 3...: "home.confidence.high"
-        case 2: "home.confidence.medium"
-        default: "home.confidence.low"
-        }
-    }
-
     // MARK: - 天气
 
     /// 「Clear / Cloudy / Rain until 2:10 PM」或「… for the rest of the day」（D-UI-10 第 6 条）。

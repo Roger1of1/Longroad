@@ -14,7 +14,7 @@ struct SlopeReadoutTests {
         return nil
     }
 
-    @Test("ln → ms：7 夜均值与平常范围按 exp 换回毫秒（几何均值），档与坡同画面的映射，置信三档 → 刻痕")
+    @Test("ln → ms：7 夜均值与平常范围按 exp 换回毫秒（几何均值），档与坡同画面的映射")
     func convertsLnBandToMilliseconds() throws {
         let report = ReadoutFixtures.report(tier: .recover, confidence: .medium, milliseconds: 34, band: 41...55, bandPosition: -1.6)
         let readout = try #require(Self.reading(SlopeReadout.make(report: report, sceneIsDashed: false, firstRun: false)))
@@ -23,7 +23,6 @@ struct SlopeReadoutTests {
         let range = try #require(readout.usualRange)
         #expect(abs(range.lowerBound - 41) < 1e-9 && abs(range.upperBound - 55) < 1e-9)
         #expect(readout.bandWord == .below)
-        #expect(readout.confidenceMarks == 2)
         #expect(!readout.isSDNN)
     }
 
