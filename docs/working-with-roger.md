@@ -52,6 +52,9 @@ preference.
 - The code and the repository should read as if a professional team wrote them; the README and the GitHub description
   are professional English written for people.
 - After a usage limit, continue on your own where the session allows it (Roger asked for this on 9 October 2026).
+  21 November 2026: "做到上限了记得定时回来检查" (when a limit stops the work, come back on a schedule and check). Arm a
+  check-in before a long run of lanes and again at every wake, so that a lane a limit stopped is picked up without Roger
+  asking.
 - The goal from 29 October 2026: finish the backend so that adapting it to the animation is the only work left ("我的目标是后端代码
   优化到只剩适配动画，其他都没事了"), and clear out whatever is outdated: docs, dead code, branches ("过时的可以都清理掉").
 - 30 October 2026: put the backend first ("注重后端代码"); predictions, even estimated ones, must fit the person's own body so the
@@ -224,6 +227,17 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   a marked clothing region and accessories pinned to the rig's per-frame head and body positions, neither regenerated; every
   generation's inputs, prompts and settings recorded so that a new outfit is a rerun, not a project. The prototype measures a
   second outfit's real cost.
+- 20 November 2026, on the scene Home's empty bands: the figure is not made larger to fill a screen, "人太大了不精致" (a big
+  figure is not refined). Emptiness is answered by composition (what stands where; one deliberate band of quiet sky instead
+  of three gaps) and by the illustrator's scenery, not by scale. In the small widget he agreed to a larger figure, about
+  half the widget's height.
+- 20 November 2026, on the three-stroke confidence tally: "直接删掉把握大小这个说法，用户要确定性" (delete the notion of how sure
+  the app is; users want certainty). The UI shows no confidence level and does not hedge a reading: it says the thing, or
+  says plainly that there is not enough data yet. A number that will change later still says so in plain words (the body
+  age's "Early estimate", which he kept).
+- 21 November 2026, on building the UI plan ([plans/2026-11-21-ui-plan.md](plans/2026-11-21-ui-plan.md)): "做出来要符合审美和
+  顶级app页面设计交互" (what is built has to meet good taste and the page design and interaction of the best apps). A change
+  to a screen is judged on a rendered picture before it is called done, not on its tests alone.
 
 ## People
 

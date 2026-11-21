@@ -205,6 +205,29 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The UI plan: Roger's twelve decisions, the lanes started (21 November 2026, branch `claude/ui-plan`)
+
+**What:** the outside session looked at the screens after its code review (the simulator screenshots, checked against the
+code), gave Roger twelve places to change (U-1 to U-12) and, on his answers of 20 November 2026, a plan; that night he
+approved it whole and asked for it to be built ("都可以，上手去改…做出来要符合审美和顶级app页面设计交互"). The plan, his words for
+each item and the five follow-up answers: [plans/2026-11-21-ui-plan.md](plans/2026-11-21-ui-plan.md).
+
+**Decided (the short form; the plan has the detail):**
+- the scene Home becomes the only Home ("测试板"); the classic Home and the switch go in three steps, and Release changes
+  only with the last one, after asking him again;
+- the onboarding's last page says the truth for a person with Apple Watch history (a picture the same day), and reading
+  starts when Health access is granted;
+- the moving widget's figure at about half the widget's height, with the sky's piece as plain shapes;
+- the scene Home's figure keeps its size ("人太大了不精致"): the sky's piece follows the text, the ground moves down, and a
+  visible handle opens the Notebook;
+- no confidence tally and no High, Medium or Low confidence in the UI ("用户要确定性"); "Early estimate" keeps its words;
+- the tour's picture page stays one page with two rows; the hub's "This week" is "Last 7 days"; the paywall and "An
+  old-timer's day" are left alone.
+
+**Where:** `claude/ui-plan`, cut from the work branch at `cbf649ee`, with the lanes `claude/ui-plan-small-fixes`,
+`claude/ui-plan-scene-home` and `claude/ui-plan-first-day`. Nothing is merged into the work branch and nothing has run on
+the Mac. The lanes' notes: `docs/reviews/2026-11-21-ui-plan-*.md`.
+
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 
 **What Roger saw (TestFlight 2056.2):** "就mvp做的好，proto还是会闪"; the prototype showed only the seated loop ("坐在地上围巾飘动") and
