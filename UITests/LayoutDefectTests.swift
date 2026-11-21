@@ -126,8 +126,67 @@ final class LayoutDefectTests: XCTestCase {
         }
     }
 
+    /// The Notebook hub's road card (`notebook` shots; U-8, Roger on 20 November 2026): the value at the dashed line's end
+    /// ("~9,100", "约 9,100") stays on its card. Before the fix, in Chinese, it ran past the card's trailing edge to the screen's
+    /// (`notebook_zh-Hans_light_default.png`). The calm day's four-digit projection and the long day's five-digit one (18,645:
+    /// `homeLongValues`), at the default size and at AX3, where Chinese puts the value over the line's end: no ink in the strip of
+    /// pad between the card's trailing edge and the sheet's (`ScreenPixels.inkWidth`), as `testHomeNotesStayOnTheirCards` checks
+    /// Home's Notes.
+    @MainActor
+    func testNotebookRoadValueStaysOnItsCard() {
+        continueAfterFailure = true
+        let sizes: [String] = [Self.defaultContentSize, LaunchScenario.ContentSize.accessibility3]
+        for scenario in [LaunchScenario.Scenario.homeCalibrated, .homeLongValues] {
+            for language in Self.languages {
+                for size in sizes {
+                    let name = "\(scenario.rawValue), \(language), \(size)"
+                    let app = AppLaunch.launch(
+                        LaunchScenario(scenario, language: language, contentSize: size, appearance: .light, screen: "notebook")
+                    )
+                    checkRoadCard(in: app, name: name)
+                    app.terminate()
+                }
+            }
+        }
+    }
+
+    /// The hub's road card on screen, then its trailing pad free of ink.
+    @MainActor
+    private func checkRoadCard(in app: XCUIApplication, name: String) {
+        let card = AppLaunch.element(AccessibilityID.Notebook.card("road"), in: app)
+        guard card.waitForExistence(timeout: AppLaunch.timeout) else {
+            XCTFail("\(name): no road card")
+            return
+        }
+        // At AX3 the card is under the energy card: drag the hub up a quarter of the screen at a time (a swipe would fling the
+        // card past the top) until its drawing, the card's foot, is on screen.
+        let sheet = AppLaunch.element(AccessibilityID.Notebook.sheet, in: app)
+        var drags = 0
+        while card.frame.maxY > app.frame.maxY - 8, drags < 8 {
+            let from: XCUICoordinate = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            let to: XCUICoordinate = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.05, thenDragTo: to)
+            drags += 1
+        }
+        AppLaunch.settle(1)
+        let frame: CGRect = card.frame
+        let top: CGFloat = max(frame.minY, app.frame.minY)
+        let bottom: CGFloat = min(frame.maxY, app.frame.maxY)
+        XCTAssertGreaterThan(bottom - top, frame.height / 2, "\(name): the road card is not on screen")
+        guard let pixels = ScreenPixels(screenOf: app) else {
+            XCTFail("\(name): no screen shot to measure")
+            return
+        }
+        // The pad right of the card: from just past its edge to the sheet's (the hub's cards are `cardInset` inside it).
+        let pad = CGRect(
+            x: frame.maxX + Self.edgeAllowance, y: top, width: Self.cardInset - Self.edgeAllowance - 1, height: bottom - top
+        )
+        let ink: CGFloat = pixels.inkWidth(in: pad)
+        XCTAssertEqual(ink, 0, "\(name): ink across \(ink) pt of the pad right of the road card")
+    }
+
     /// A Notes card's trailing edge is this far inside its entry (`NotebookMetrics.pieceInset`), and its drawn edge may wander
-    /// this far past that line.
+    /// this far past that line. The hub's cards lie the same distance inside the sheet.
     private static let cardInset: CGFloat = 16
     private static let edgeAllowance: CGFloat = 3
     /// How much taller than the slope's card today's road may be at the pinned size: about one line of its context and the
