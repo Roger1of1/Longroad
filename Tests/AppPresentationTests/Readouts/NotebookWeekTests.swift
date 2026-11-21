@@ -3,6 +3,7 @@ import Foundation
 import Insights
 import SceneEngine
 import Testing
+import VitalsCore
 @testable import AppPresentation
 
 /// The Notebook hub's ledger (`NotebookWeek`): seven days with today last, the columns' day alignment of each row, values
@@ -177,6 +178,22 @@ struct NotebookWeekTests {
         let locked = try HomeReadoutsModelTests.Harness(entitlement: .trialExpired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60)))
         await locked.model.loadFigureWeek()
         #expect(locked.insights.calls.isEmpty)
+    }
+
+    @Test("A column's head is the one recorded for the night before it: today's column shows last night's, none is a column early")
+    func headsByTheirMorning() {
+        let week = NotebookWeek.make(today: today, tiers: [:], sleep: nil, steps: nil)
+        // The figure-age page's week: keyed by the night's anchor day, the last one last night.
+        let levels: [FigureAgeLevel?] = [.child, .middle, nil, .old, .child, .middle, .old]
+        let heads: [FigureAgePage.Day] = levels.indices.map { index in
+            FigureAgePage.Day(day: today.adding(days: index - 7), level: levels[index], isToday: index == 6)
+        }
+        #expect(week.headLevels(heads) == levels)
+        #expect(week.headLevels(heads).last == .old, "today's column: last night's head")
+        #expect(week.headLevels([]) == [FigureAgeLevel?](repeating: nil, count: 7))
+        // A head recorded tonight (anchored today) belongs to tomorrow's column, which the ledger does not have yet.
+        let tonight = [FigureAgePage.Day(day: today, level: .child, isToday: true)]
+        #expect(week.headLevels(tonight).allSatisfy { $0 == nil })
     }
 
     @Test("The series ranges: sleep ends yesterday, steps end today, both reach back five weeks")

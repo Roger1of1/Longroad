@@ -107,7 +107,7 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark).sceneHome(), anchor: AccessibilityID.Scene.summary)
     }
 
-    /// The Notebook hub (product v3): Today's cards and This week's ledger, light and dark; the anchors wait until the readouts
+    /// The Notebook hub (product v3): Today's cards and the Last 7 days ledger, light and dark; the anchors wait until the readouts
     /// and the week are read (a card's identifier is there from the first frame, the ledger's only once it is loaded).
     @MainActor
     func testNotebook() throws {
@@ -121,7 +121,8 @@ final class AccessibilityAuditTests: XCTestCase {
 
     @MainActor
     func testNotebookWeek() throws {
-        try audit(LaunchScenario(.homeCalibrated, screen: "notebookWeek"), anchor: AccessibilityID.Notebook.week)
+        // The old-timer's day: the ledger with all four rows (the calm day has no figure heads).
+        try audit(LaunchScenario(.homeOldTimer, screen: "notebookWeek"), anchor: AccessibilityID.Notebook.week)
     }
 
     /// "See an example" (31 October 2026) in the public build: the example's Home over Home's first-run state, with its marker

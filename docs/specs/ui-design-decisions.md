@@ -381,7 +381,8 @@
   4. **The notebook is where the data lives.** One tap (or a swipe up) opens the Notebook over the picture, on the notebook's
      paper with its cards and hand notes (D-UI-9, 14, 15 unchanged). **Today** holds every reading in one anatomy, by time
      scale: now (Energy), today (Day so far), last night (Recovery; You, today), longer (Body age, veiled until shown).
-     **This week** is a ledger: seven columns, one row a reading, today's column washed in pen blue, a dashed line for the
+     **Last 7 days** (named "This week" until 21 November 2026, when Roger renamed it: it is a rolling seven days, review
+     A-19) is a ledger: seven columns, one row a reading, today's column washed in pen blue, a dashed line for the
      person's own usual.
   5. **Every metric in one anatomy.** The plain name and where it is in the picture; the state in words, against the person's
      own usual; the number; one drawing of the number against "your usual"; "What it means today" in one or two sentences; the

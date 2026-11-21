@@ -77,7 +77,7 @@ enum DebugLaunchScreen: String {
     /// (`exampleRain`, `ExampleHomeScreen` starts on it). For the screenshot tour; the example itself is in every build.
     case example
     case exampleRain
-    /// The Notebook hub opened over Home, on its Today tab (`notebook`) or its This week tab (`notebookWeek`): the screenshot tour,
+    /// The Notebook hub opened over Home, on its Today tab (`notebook`) or its Last 7 days tab (`notebookWeek`): the screenshot tour,
     /// the accessibility audit and the UI tests.
     case notebook
     case notebookWeek

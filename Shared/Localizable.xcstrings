@@ -6757,19 +6757,20 @@
         }
       }
     },
-    "home.notebook.tab.week" : {
+    "home.notebook.tab.week %lld" : {
+      "comment" : "The Notebook hub's second tab: the ledger of a rolling seven days (NotebookWeek.dayCount), today last. Was \"This week\" until 21 November 2026 (Roger; outside review A-19).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This week"
+            "value" : "Last %lld days"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这一周"
+            "value" : "最近 %lld 天"
           }
         }
       }
@@ -6844,19 +6845,20 @@
         }
       }
     },
-    "home.notebook.week.empty" : {
+    "home.notebook.week.empty %lld" : {
+      "comment" : "The Notebook hub's Last 7 days tab when no reading has data in those days (NotebookWeek.dayCount).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing to show for this week yet."
+            "value" : "Nothing to show for the last %lld days yet."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这一周还没有数据。"
+            "value" : "最近 %lld 天还没有数据。"
           }
         }
       }
