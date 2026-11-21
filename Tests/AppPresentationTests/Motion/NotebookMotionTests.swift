@@ -14,7 +14,6 @@ struct NotebookMotionTests {
         ("Ink.marks", NotebookMotion.Ink.marks), ("Ink.noteWords", NotebookMotion.Ink.noteWords),
         ("Ink.noteArrow", NotebookMotion.Ink.noteArrow), ("Ink.mark", NotebookMotion.Ink.mark),
         ("Ink.ring", NotebookMotion.Ink.ring), ("Ink.wash", NotebookMotion.Ink.wash),
-        ("Ink.tally(3)", NotebookMotion.Ink.tally(marks: 3)), ("Ink.tally(60)", NotebookMotion.Ink.tally(marks: 60)),
         ("Number.settle", NotebookMotion.Number.settle), ("Number.change", NotebookMotion.Number.change),
         ("Paper.fold", NotebookMotion.Paper.fold), ("Stamp.press", NotebookMotion.Stamp.press),
         ("Opening.bloom", NotebookMotion.Opening.bloom), ("Reduced.fade", NotebookMotion.Reduced.fade),
@@ -131,22 +130,12 @@ struct NotebookMotionTests {
         #expect(Ink.beat(.loneWords).delay == 0, "a note that follows no line starts at once")
         #expect(abs(Ink.beat(.loneArrow).end - (arrow.end - words.delay)) < 1e-9, "and takes as long as any note")
         // A headline's pen marks wait for its number.
-        for beat in [Ink.Beat.ring, .underline, .tally] {
+        for beat in [Ink.Beat.ring, .underline] {
             #expect(Ink.beat(beat).delay == NotebookMotion.Number.settle.duration)
         }
         #expect(Ink.beat(.secondUnderline).delay > Ink.beat(.underline).delay)
         #expect(Ink.beat(.secondUnderline).delay < Ink.beat(.underline).end, "the second stroke starts before the first is done")
         #expect(Ink.Beat.allCases.allSatisfy { Ink.beat($0).end <= 1.6 })
-    }
-
-    @Test("Tally marks follow one another at an even pace; a long tally shares 0.6 s")
-    func tally() {
-        typealias Ink = NotebookMotion.Ink
-        #expect(abs(Ink.tally(marks: 3).duration - 0.27) < 1e-9)
-        #expect(Ink.tally(marks: 1).duration == Ink.tallyMark && Ink.tally(marks: 0).duration == Ink.tallyMark)
-        #expect(Ink.tally(marks: 60).duration == Ink.tallyLongest && Ink.tally(marks: 7).duration == Ink.tallyLongest)
-        #expect(abs(Ink.tally(marks: 6).value(at: 0.5) - 0.5) < 1e-9, "linear: half the marks at half the time")
-        #expect(abs(Ink.beat(.tally, tallyMarks: 2).curve.duration - 0.18) < 1e-9)
     }
 
     @Test("Numbers: from 92 % over 0.45 s with a strong ease-out; a refresh is a 0.2 s cross-fade with a 4 pt slide")

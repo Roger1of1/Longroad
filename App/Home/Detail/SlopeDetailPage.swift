@@ -6,7 +6,7 @@ import VitalsCore
 
 /// The Recovery page (the slope; D-UI-8, A9; product v3, "A metric's page"). Top to bottom: the plain name with its gloss; the
 /// hero card (the state in words, the picture's word and where the number stands against the person's own usual, the 7-night
-/// average with its confidence, the usual range drawn as a band with the bracket, "your usual" and today's dot, then the four
+/// average, the usual range drawn as a band with the bracket, "your usual" and today's dot, then the four
 /// tiers with the ring on today's); "What it means today"; the last 28 nights (a chart a finger can read); the usual range and the
 /// sleeping heart rate as rows; and "How it's figured" and the data source, folded. While there is no reading it says what it
 /// waits for (never yesterday's number as today's), and the chart still draws the latest nights.
@@ -63,7 +63,7 @@ private struct SlopeReadingBody: View {
         VStack(alignment: .leading, spacing: 0) {
             DetailPageHeader(title: Text(HomeLayout.Entry.slope.labelKey), gloss: Text("detail.gloss.slope"))
             DetailHeroCard(state: Text(Self.stateKey(readout.tier)), sub: sub) {
-                DetailFigure(value: hero, caption: caption, confidence: confidence, emphasis: .doubleUnderline)
+                DetailFigure(value: hero, caption: caption, emphasis: .doubleUnderline)
                     .settles(at: "detail.slope.hero", value: readout.milliseconds.map { value in Int(value.rounded()) } ?? 0)
                 if let figures = SlopeFigures(readout) {
                     HeroDrawing {
@@ -73,7 +73,7 @@ private struct SlopeReadingBody: View {
                 TierScale(current: readout.slope)
                     .padding(.top, 18)
             }
-            .inkWritesOnce(at: "detail.slope.headline", data: MotionFingerprint.of(readout.slope, readout.confidenceMarks ?? 0))
+            .inkWritesOnce(at: "detail.slope.headline", data: MotionFingerprint.of(readout.slope))
             DetailMeansCard(sentence: Text(Self.meansKey(readout.tier)), action: action)
             if SlopeChartSection.hasNights(model) {
                 DetailPiece(seed: SlopePieces.chart) {
@@ -155,12 +155,6 @@ private struct SlopeReadingBody: View {
         readout.isSDNN
             ? Text("detail.slope.caption.sdnn \(ReadoutConstants.rollingNights)")
             : Text("detail.slope.caption \(ReadoutConstants.rollingNights)")
-    }
-
-    private var confidence: ConfidenceMarks? {
-        readout.confidenceMarks.map { marks in
-            ConfidenceMarks(marks: marks, words: Text(ReadoutText.confidenceWords(marks: marks)))
-        }
     }
 
     private var usualRangeFact: DetailFact {
@@ -762,7 +756,7 @@ private struct SlopeConclusionLine: View {
 /// `Grid` copy of the cells: the slope page's "Hit area is too small" finding without an element (Mac close-outs of 22 and 23
 /// October 2026, light and dark) is the only one on a page whose `ViewThatFits` holds hidden copies of elements that carry a
 /// value ("Today"). The weather page, which shares the sheet frame, hero figure, facts, sections and data sources but has no
-/// tier scale, confidence marks or nights chart and legend, passes (`testHomeDetailWeather`). A candidate, not a verified fix.
+/// tier scale, confidence marks (removed from the slope page on 20 November 2026) or nights chart and legend, passed (`testHomeDetailWeather`). A candidate, not a verified fix.
 struct TierScale: View {
     let current: SlopeTier
 

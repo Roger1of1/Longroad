@@ -147,11 +147,11 @@ app target 自己只放组合根与系统框架的适配器：`App/AppEnvironmen
 |---|---|---|
 | `Shared/Notebook/` | 颜色令牌 `NotebookColor`、字体 `NotebookFont`（唯一一处 `Font.custom(_:size:relativeTo:)`）与字样 `NotebookTextStyle`（`.notebookText(_:)`）、版面度量 `NotebookMetrics`、记号 `NotebookMark` / `MarkImage`、五个评分小人 `RatingFigureStrip`、纸上的方格与双页边线（`NotebookPaperShapes`） | app 与 widget（Live Activity 用同一套），只 import SwiftUI |
 | `Shared/Notebook.xcassets`、`Shared/Fonts/` | 记号与颜色的生成物（浅深两版 colorset、`AccentColor` = 钢笔蓝）；四个字族的 TTF 与各自的 OFL 许可，两个 target 的 Info.plist 都注册 | 同上 |
-| `App/Notebook/` | 只有 app 用的组件：纸与页边栏、读数条目、详情页框、置信刻痕、斜线遮罩、铅笔圈、按钮（实心、描边、钢笔链接、锈红）、横线行、索引卡、页脚、胶带、索引页与几个跨屏共用件（试用条款、WHOOP 连接、健康授权、档案事实、选地区…），各带浅深 `#Preview` | app |
+| `App/Notebook/` | 只有 app 用的组件：纸与页边栏、读数条目、详情页框、斜线遮罩、铅笔圈、按钮（实心、描边、钢笔链接、锈红）、横线行、索引卡、页脚、胶带、索引页与几个跨屏共用件（试用条款、WHOOP 连接、健康授权、档案事实、选地区…），各带浅深 `#Preview` | app |
 | `tools/notebook-icons/` | 一个笔压模型生成全部记号；`tokens.json` 是颜色的唯一来源；`build.py --check` 逐字节核对生成物（`linux-check` 先跑它） | — |
 
 读数与详情页的数据由 `HomeReadoutsModel`（AppPresentation，`@Observable @MainActor`，读 Insights / Scene / Experiment / HealthAccess / Settings 端口）给，
-判定都在 `Sources/AppPresentation/Readouts/` 的纯函数里（今天的报告、坡度与天气的读数、身体年龄的数与早期估计、校准门清单、回填细线、置信刻痕、
+判定都在 `Sources/AppPresentation/Readouts/` 的纯函数里（今天的报告、坡度与天气的读数、身体年龄的数与早期估计、校准门清单、回填细线、projected values' fit (`ProjectionLabelFit`)、
 数据来源行、首页版面……）。这些文件只 import 纯包（例外 E10：Foundation、VitalsCore、Insights、AgeEngine、SceneEngine、FocusSession），
 所以虽然 AppPresentation 整体只在 Mac 上编，它们可以在云端另搭的探测包里编译、跑测试。视图只排版：数字的格式化、字的选择、遮罩与否都来自模型与纯函数。
 

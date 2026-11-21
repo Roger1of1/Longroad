@@ -272,7 +272,7 @@ struct DetailSheetFooter<Content: View>: View {
 }
 
 #if DEBUG
-/// 预览：一个详情页（关闭键、标题、大读数与置信、一段说明、来源行）与一个带页脚的弹层；浅色与深色各一份。
+/// 预览：一个详情页（关闭键、标题、一段说明、来源行）与一个带页脚的弹层；浅色与深色各一份。
 private struct DetailSheetFramePreview: View {
     let showsFooter: Bool
 
@@ -303,8 +303,6 @@ private struct DetailSheetFramePreview: View {
                 title: Text(verbatim: "Gentle slope · Steady"),
                 close: NotebookCloseAction(identifier: "preview.close", action: {}), identifier: "preview.sheet"
             ) {
-                ConfidenceMarks(marks: 3, words: Text(verbatim: "High confidence"))
-                    .padding(.bottom, 16)
                 Text(verbatim: "We compare your last 7 nights of HRV with your own past 4 weeks.")
                     .notebookText(.body)
                     .fixedSize(horizontal: false, vertical: true)

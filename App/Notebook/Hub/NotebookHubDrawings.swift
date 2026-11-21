@@ -145,23 +145,45 @@ private struct HubDot: Shape {
 /// Today's steps as a small line: the steps so far in ink, a pen dot where the day stands ("now"), and, when the day's pace
 /// gives one, the dashed line to where it leads by bedtime, ending in a hollow dot and "~9,100". Without the day's detail the
 /// readout's own position is drawn as the road's micro mark.
+///
+/// The value at the dashed line's end always lies inside the card (U-8, 20 November 2026: in Chinese "约 9,100" ran past the
+/// card's edge, because the room beside the line was a guess). `ProjectedValueLayout` measures it and gives the plot what the
+/// value and a 10-pt gap leave, the value centred on the end's height; when that would leave the line less than half the card
+/// (the accessibility sizes in Chinese), the value goes on a line of its own over the end instead (`ProjectionLabelFit`).
 struct NotebookHubRoadLine: View {
     let actual: [StepsCurve.Point]
     let projection: [StepsCurve.Point]?
     let stepCap: Double
 
     @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 64
-    @ScaledMetric(relativeTo: .title3) private var endRoom: CGFloat = 70
+
+    /// The paper between the dashed line's end and its value.
+    private static let valueGap: CGFloat = 10
+    /// The room the end's ring takes past the plot when the value is over it (the ring's radius and half its stroke).
+    private static let endAllowance: CGFloat = 6
+    /// The room right of a line with no projection (the "now" dot's ring).
+    private static let plainRoom: CGFloat = 12
+    /// The plot's lines sit this far inside its frame at the top and bottom, and the "now" stamp takes the rest of
+    /// `stampRoom` under it.
+    private static let plotPadding: CGFloat = 5
+    private static let stampRoom: CGFloat = 22
 
     var body: some View {
         if let first = actual.first, let last = actual.last {
-            plot(start: first.at, now: last)
-                .frame(height: height)
+            drawing(geometry(start: first.at, now: last))
                 .accessibilityHidden(true)
         }
     }
 
-    private func plot(start: Date, now: StepsCurve.Point) -> some View {
+    /// The points of the drawing as proportions of the plot (x from the left, y from the top).
+    private struct RoadPoints {
+        let actual: [CGPoint]
+        let projected: [CGPoint]
+        let now: CGPoint
+        let end: CGPoint?
+    }
+
+    private func geometry(start: Date, now: StepsCurve.Point) -> RoadPoints {
         let end: Date = max(projection?.last?.at ?? now.at, start.addingTimeInterval(3_600))
         let xScale = ChartScale.Linear(domain: start.timeIntervalSinceReferenceDate...end.timeIntervalSinceReferenceDate, range: 0...1)
         let top: Double = max(stepCap, projection?.last?.steps ?? 0, now.steps) * 1.05
@@ -171,46 +193,153 @@ struct NotebookHubRoadLine: View {
         }
         let actualPoints: [CGPoint] = actual.map(map)
         let projected: [CGPoint] = (projection ?? []).map(map)
-        let nowPoint: CGPoint = actualPoints.last ?? .zero
-        let endPoint: CGPoint? = projected.last
-        return GeometryReader { proxy in
-            let plotWidth: CGFloat = max(0, proxy.size.width - (endPoint == nil ? 12 : endRoom))
-            let plotHeight: CGFloat = max(0, proxy.size.height - 22)
+        return RoadPoints(actual: actualPoints, projected: projected, now: actualPoints.last ?? .zero, end: projected.last)
+    }
+
+    @ViewBuilder
+    private func drawing(_ points: RoadPoints) -> some View {
+        if let end = points.end, let steps = projection?.last?.steps {
+            ProjectedValueLayout(
+                gap: Self.valueGap, endAllowance: Self.endAllowance, plotHeight: height,
+                valueCentreY: Self.plotPadding + end.y * max(0, height - Self.stampRoom)
+            ) {
+                plot(points)
+                value(Int(steps.rounded()))
+                value(ProjectionLabelFit.referenceSteps)
+                    .hidden()
+            }
+        } else {
+            plot(points)
+                .padding(.trailing, Self.plainRoom)
+                .frame(height: height)
+        }
+    }
+
+    /// "~9,100" in the value face, pen blue, at its own width.
+    private func value(_ steps: Int) -> some View {
+        Text("detail.road.about \(Text(steps, format: .number))")
+            .notebookText(.factValue, color: NotebookColor.pen)
+            .fixedSize()
+    }
+
+    /// The lines and dots in the width it is given: the dashed line's end at its trailing edge.
+    private func plot(_ points: RoadPoints) -> some View {
+        GeometryReader { proxy in
+            let plotWidth: CGFloat = proxy.size.width
+            let plotHeight: CGFloat = max(0, proxy.size.height - Self.stampRoom)
             ZStack(alignment: .topLeading) {
                 ZStack {
-                    HubPolyline(points: projected)
+                    HubPolyline(points: points.projected)
                         .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                    HubPolyline(points: actualPoints)
+                    HubPolyline(points: points.actual)
                         .stroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-                    HubDot(point: nowPoint, radius: 4.5)
+                    HubDot(point: points.now, radius: 4.5)
                         .fill(NotebookColor.pen.color)
-                    HubDot(point: nowPoint, radius: 4.5)
+                    HubDot(point: points.now, radius: 4.5)
                         .stroke(NotebookColor.piece.color, lineWidth: 1.5)
-                    if let endPoint {
-                        HubDot(point: endPoint, radius: 3.5)
+                    if let end = points.end {
+                        HubDot(point: end, radius: 3.5)
                             .fill(NotebookColor.piece.color)
-                        HubDot(point: endPoint, radius: 3.5)
+                        HubDot(point: end, radius: 3.5)
                             .stroke(NotebookColor.pen.color, lineWidth: 1.5)
                     }
                 }
                 .frame(width: plotWidth, height: plotHeight)
-                .padding(.vertical, 5)
+                .padding(.vertical, Self.plotPadding)
                 Text("home.notebook.when.now")
                     .notebookText(.stamp)
                     .textCase(.lowercase)
                     .fixedSize()
                     .alignmentGuide(.leading) { dimensions in dimensions.width / 2 }
-                    .offset(x: min(max(nowPoint.x * plotWidth, 14), plotWidth), y: plotHeight + 8)
-                if let endPoint, let steps = projection?.last?.steps {
-                    Text("detail.road.about \(Text(Int(steps.rounded()), format: .number))")
-                        .notebookText(.factValue, color: NotebookColor.pen)
-                        .fixedSize()
-                        .alignmentGuide(.top) { dimensions in dimensions[VerticalAlignment.center] }
-                        .offset(x: plotWidth + 10, y: endPoint.y * plotHeight + 5)
-                }
+                    .offset(x: min(max(points.now.x * plotWidth, 14), plotWidth), y: plotHeight + 8)
             }
         }
     }
+}
+
+/// The road line and the value at its dashed end (`NotebookHubRoadLine`): three subviews, the plot, the value, and a five-digit
+/// reference value drawn hidden (so the plot keeps its width when the projection gains a digit). Each value is measured at its
+/// ideal size; `ProjectionLabelFit` says whether it goes beside the end (the plot `plotHeight` tall, the value `gap` after it,
+/// its centre at `valueCentreY` from the plot's top, the frame grown by whatever the value reaches past the plot's top or bottom)
+/// or on a line of its own over the end (its trailing edge at the frame's, `endAllowance` past the plot's end). Nothing here is
+/// clipped: the value is never offered less than its ideal width.
+private struct ProjectedValueLayout: Layout {
+    let gap: CGFloat
+    let endAllowance: CGFloat
+    let plotHeight: CGFloat
+    let valueCentreY: CGFloat
+
+    /// The space between the value's own line and the plot under it.
+    private static let lineGap: CGFloat = 2
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let pieces: ProjectedValuePieces = measure(subviews)
+        let width: CGFloat = proposal.width.flatMap { value in value.isFinite ? value : nil }
+            ?? (pieces.room + gap + pieces.room)
+        let fit: ProjectionLabelFit.Fit = fit(width: width, pieces: pieces)
+        switch fit.placement {
+        case .beside:
+            let overhang: (top: CGFloat, bottom: CGFloat) = besideOverhang(pieces)
+            return CGSize(width: width, height: overhang.top + plotHeight + overhang.bottom)
+        case .above:
+            return CGSize(width: width, height: pieces.value.height + Self.lineGap + plotHeight)
+        }
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count >= 2 else { return }
+        let pieces: ProjectedValuePieces = measure(subviews)
+        let fit: ProjectionLabelFit.Fit = fit(width: bounds.width, pieces: pieces)
+        let plotWidth = CGFloat(fit.plotWidth)
+        let leading = CGFloat(fit.labelLeading(width: Double(pieces.value.width), frameWidth: Double(bounds.width), gap: Double(gap)))
+        let plotTop: CGFloat
+        let valueTop: CGFloat
+        switch fit.placement {
+        case .beside:
+            plotTop = bounds.minY + besideOverhang(pieces).top
+            valueTop = plotTop + valueCentreY - pieces.value.height / 2
+        case .above:
+            plotTop = bounds.minY + pieces.value.height + Self.lineGap
+            valueTop = bounds.minY
+        }
+        subviews[0].place(
+            at: CGPoint(x: bounds.minX, y: plotTop), anchor: .topLeading, proposal: ProposedViewSize(width: plotWidth, height: plotHeight)
+        )
+        subviews[1].place(at: CGPoint(x: bounds.minX + leading, y: valueTop), anchor: .topLeading, proposal: ProposedViewSize(pieces.value))
+        if subviews.count > 2 {
+            subviews[2].place(at: CGPoint(x: bounds.minX, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(pieces.reference))
+        }
+    }
+
+    /// How far the value beside the end reaches over the plot's top and under its bottom (`ProjectionLabelFit.overhang`): the
+    /// frame grows by as much, so the value never rises into the card's sub line.
+    private func besideOverhang(_ pieces: ProjectedValuePieces) -> (top: CGFloat, bottom: CGFloat) {
+        let overhang: (top: Double, bottom: Double) = ProjectionLabelFit.overhang(
+            valueHeight: Double(pieces.value.height), centreY: Double(valueCentreY), plotHeight: Double(plotHeight)
+        )
+        return (CGFloat(overhang.top), CGFloat(overhang.bottom))
+    }
+
+    private func measure(_ subviews: Subviews) -> ProjectedValuePieces {
+        let value: CGSize = subviews.count > 1 ? subviews[1].sizeThatFits(.unspecified) : .zero
+        let reference: CGSize = subviews.count > 2 ? subviews[2].sizeThatFits(.unspecified) : .zero
+        return ProjectedValuePieces(value: value, reference: reference)
+    }
+
+    private func fit(width: CGFloat, pieces: ProjectedValuePieces) -> ProjectionLabelFit.Fit {
+        ProjectionLabelFit.fit(
+            width: Double(width), labelWidth: Double(pieces.value.width), referenceWidth: Double(pieces.reference.width),
+            gap: Double(gap), endAllowance: Double(endAllowance)
+        )
+    }
+}
+
+/// `ProjectedValueLayout`'s values measured at their ideal sizes.
+private struct ProjectedValuePieces {
+    let value: CGSize
+    let reference: CGSize
+
+    var room: CGFloat { max(value.width, reference.width) }
 }
 
 // MARK: - The usual

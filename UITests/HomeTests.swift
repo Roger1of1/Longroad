@@ -105,7 +105,7 @@ final class HomeTests: XCTestCase {
     }
 
     /// The Notebook hub (product v3): the header's button opens it over Home; a card opens its reading's detail page over the hub
-    /// (the detail's close key folds that page only); the "This week" tab shows the ledger; the hub's close key folds it.
+    /// (the detail's close key folds that page only); the "Last 7 days" tab shows the ledger; the hub's close key folds it.
     @MainActor
     func testNotebookOpensFromHome() {
         continueAfterFailure = false
@@ -128,7 +128,7 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Notebook.sheet, in: app).exists, "the hub is still open under it")
 
         let week = AppLaunch.element(AccessibilityID.Notebook.tab("week"), in: app)
-        XCTAssertTrue(week.waitForExistence(timeout: AppLaunch.timeout) && week.isHittable, "the hub has the This week tab")
+        XCTAssertTrue(week.waitForExistence(timeout: AppLaunch.timeout) && week.isHittable, "the hub has the Last 7 days tab")
         week.tap()
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Notebook.week, in: app).waitForExistence(timeout: AppLaunch.timeout), "the ledger")
 

@@ -100,9 +100,10 @@ let package = Package(
         // tests run. The rest of AppPresentation needs AppCore and stays Mac-only.
         .target(name: "AppPresentation", sources: [
             "Motion", "Readouts/DurationParts.swift", "Readouts/ChartScrub.swift", "Readouts/ChartRange.swift",
+            "Readouts/ProjectionLabelFit.swift",
         ]),
         .testTarget(name: "AppPresentationTests", dependencies: ["AppPresentation"], sources: [
-            "Motion", "Readouts/ChartScrubTests.swift", "Readouts/ChartRangeTests.swift",
+            "Motion", "Readouts/ChartScrubTests.swift", "Readouts/ChartRangeTests.swift", "Readouts/ProjectionLabelFitTests.swift",
         ]),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),

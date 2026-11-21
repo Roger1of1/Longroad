@@ -238,9 +238,11 @@ enum ScreenshotTour {
             name: "home-moreLong", scenario: .homeLongValues, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal,
             size: .xxxLarge
         ),
-        // The Notebook hub (product v3): every reading in one anatomy (Today), and the week's ledger (This week), light and dark.
+        // The Notebook hub (product v3): every reading in one anatomy (Today), and the ledger of the last seven days (Last 7 days),
+        // light and dark. The ledger on the old-timer's day (the calm day with seven recorded mornings, 21 November 2026): all four
+        // rows, the figure's heads, recovery, sleep and steps, as a person sees them (the calm day has no heads to show).
         Stop(name: "notebook", scenario: .homeCalibrated, screen: "notebook", anchor: AccessibilityID.Notebook.card("slope"), alsoDark: true),
-        Stop(name: "notebook-week", scenario: .homeCalibrated, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week, alsoDark: true),
+        Stop(name: "notebook-week", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week, alsoDark: true),
         Stop(name: "detail-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"), alsoDark: true),
         Stop(name: "detail-weather", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather")),
         Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.page("bodyAge")),

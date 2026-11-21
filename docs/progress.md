@@ -218,8 +218,8 @@ each item and the five follow-up answers: [plans/2026-11-21-ui-plan.md](plans/20
 - the onboarding's last page says the truth for a person with Apple Watch history (a picture the same day), and reading
   starts when Health access is granted;
 - the moving widget's figure at about half the widget's height, with the sky's piece as plain shapes;
-- the scene Home's figure keeps its size ("人太大了不精致"): the sky's piece follows the text, the ground moves down, and a
-  visible handle opens the Notebook;
+- the scene Home's figure keeps its size ("人太大了不精致"): the ground moves down, the sky's piece stays where it is (decided
+  on rendered pictures, the plan's change 4), and a visible handle opens the Notebook;
 - no confidence tally and no High, Medium or Low confidence in the UI ("用户要确定性"); "Early estimate" keeps its words;
 - the tour's picture page stays one page with two rows; the hub's "This week" is "Last 7 days"; the paywall and "An
   old-timer's day" are left alone.
@@ -227,6 +227,20 @@ each item and the five follow-up answers: [plans/2026-11-21-ui-plan.md](plans/20
 **Where:** `claude/ui-plan`, cut from the work branch at `cbf649ee`, with the lanes `claude/ui-plan-small-fixes`,
 `claude/ui-plan-scene-home` and `claude/ui-plan-first-day`. Nothing is merged into the work branch and nothing has run on
 the Mac. The lanes' notes: `docs/reviews/2026-11-21-ui-plan-*.md`.
+
+**Landed on `claude/ui-plan` (each lane reviewed line by line by the lead before its merge):**
+- **The small ones** (`claude/ui-plan-small-fixes`, merged 21 November 2026; note
+  [reviews/2026-11-21-ui-plan-small-fixes.md](reviews/2026-11-21-ui-plan-small-fixes.md)):
+  - U-8: the projected steps ("~9,100", "约 9,100") are measured and stay inside the hub's road card and the Day so far
+    chart (`ProjectionLabelFit`, pure and tested; beside the dashed line's end, or over it at the largest text sizes).
+  - U-9: the confidence tally and High, Medium and Low confidence are gone from the UI; "Early estimate" stays as two quiet
+    words; the Recovery page says "There isn't enough data yet, so the slope holds at gentle." The engine is untouched.
+  - U-11: the hub's tab is "Last 7 days" / "最近 7 天"; the UI tests' week has all four rows. Filling it showed the figure's
+    heads one column early (a record is keyed by its night's anchor day, a column by the morning): fixed in
+    `NotebookWeek.headLevels`, tested.
+  - Linux: 3212 tests in 467 suites pass with the catalogue fix (`2787077d`); the app type-check on stub SDKs has 0 errors
+    and 0 warnings outside the UI tests' known Linux-only ones. The Mac-only tests, the new `LayoutDefectTests` case and
+    every screenshot wait for the Mac round; the note lists what it must look at.
 
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 

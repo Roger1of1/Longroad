@@ -6,7 +6,7 @@ import SceneRendering
 import SwiftUI
 import VitalsCore
 
-/// The hub's "This week" tab: a ledger card of the last seven days, today last and washed in pen, one row for each reading that
+/// The hub's "Last 7 days" tab: a ledger card of the last seven days, today last and washed in pen, one row for each reading that
 /// has data. The figure's row is each day's head (the figure-age records the "You, today" page already loads), recovery a small
 /// slope glyph by the day's tier, sleep and road a bar a day with a dashed line at the person's usual. Which rows there are and
 /// what they read is `NotebookWeek`'s; a day without a value shows the notebook's dash. At the accessibility sizes the seven
@@ -40,7 +40,7 @@ struct NotebookHubWeekView: View {
 
     private var rows: [Row] {
         var shown: [Row] = []
-        if heads.contains(where: { $0.level != nil }) { shown.append(.figure) }
+        if week.headLevels(heads).contains(where: { $0 != nil }) { shown.append(.figure) }
         if !week.recovery.isEmpty { shown.append(.recovery) }
         if week.sleep != nil { shown.append(.sleep) }
         if week.steps != nil { shown.append(.road) }
@@ -55,7 +55,7 @@ struct NotebookHubWeekView: View {
         let shown: [Row] = rows
         VStack(alignment: .leading, spacing: 12) {
             if shown.isEmpty {
-                Text("home.notebook.week.empty")
+                Text("home.notebook.week.empty \(NotebookWeek.dayCount)")
                     .notebookText(.body)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, NotebookMetrics.textLeading - NotebookMetrics.pieceInset)
@@ -313,9 +313,10 @@ struct NotebookHubWeekView: View {
 
     // MARK: Data
 
+    /// The head of column `index`: the night before that day's (`NotebookWeek.headLevels`).
     private func level(_ index: Int) -> FigureAgeLevel? {
-        let day: LocalDay = week.days[index].day
-        return heads.first { $0.day == day }?.level
+        let levels: [FigureAgeLevel?] = week.headLevels(heads)
+        return levels.indices.contains(index) ? levels[index] : nil
     }
 
     private func slope(_ index: Int) -> SlopeTier? {

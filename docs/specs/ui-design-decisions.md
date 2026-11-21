@@ -106,7 +106,7 @@
   - 颜色：石墨墨色字，冷调笔记纸（不是奶油色），杏色双页边线；钢笔蓝只标「能点的」或「app 替你标的」；数据色块取自画面：晴 = 杏、多云 = 淡紫、雨 = 灰蓝；珊瑚只在画里的人身上，外框不用。令牌见样稿 `:root`。（2026-10-09 补，D-UI-10：锈红 #9A3A2A 只用于「删除全部数据」，深色另配同色相、对比够的值；深色「Start focus」用描边。实施后令牌的唯一来源是 `tools/notebook-icons/tokens.json`。）
   - 图标：32 格网格上画成填色形状（不是描边），落笔约 1.8、收笔约 0.5 的笔压；圆形收笔略过头；每个图标至多一个实心点，不填色、不打阴影；24 pt 与 72 pt 同一粗细。由脚本生成（`field-notebook-src/strokes.py`、`build.py`），脚本是设计系统的一部分。
   - 读数条目：每个读数是一条带日期的记录，四部分固定——小型大写标签加记录时刻、一句白话、量值行（数值、微缩图、上下文）、箭头；三列对齐。微缩图就是详情页图表的缩影。
-  - 细节：淡印方格；图标挂在页边栏；一条胶带固定画；今天的档位用铅笔圈；斜线阴影表示「你平常的范围」或「已隐藏」；置信用三道计数刻痕加一个词，不用彩色徽章；数据是印刷体，只有「人做的记号」是墨水手绘。
+  - 细节：淡印方格；图标挂在页边栏；一条胶带固定画；今天的档位用铅笔圈；斜线阴影表示「你平常的范围」或「已隐藏」；置信用三道计数刻痕加一个词，不用彩色徽章；数据是印刷体，只有「人做的记号」是墨水手绘。（Amended 20 November 2026, Roger, on the confidence tally and its words: "直接删掉把握大小这个说法，用户要确定性" (delete the notion of how sure the app is; users want certainty). The three marks and the words High / Medium / Low confidence are gone from the UI, with D-UI-10 item 5 (implementation plan, section 2). The engine's confidence still decides the slope's display rule: low confidence holds flat or uphill at gentle, and the Recovery page says so without the word ("There isn't enough data yet, so the slope holds at gentle."). The body age's early estimate keeps its two words, "Early estimate" / "早期估计", without the mark, as a quiet label: Roger agreed that a number that will change later must say so.）
   - 其他屏：专注 = 一张干净的方格纸，页边放打开的书；**计时是形状、不出数字**（读书 = 一页横线随时间填满；走动段 = 「今天的路」上的标记挪向书；运动 = 一条没有终点记号的小径），进度只用词（Just started / Halfway through / Almost done，旁白同词）；打卡 = 五个评分小人（感觉）+ 五个小方框（精力）+「身体不适」一行；设置 = 页边图标加横线行，不用系统灰色分组列表；组件仍只放画。（2026-10-09 Roger 答实施交接第 2、3 问修订，D-UI-10：原「计时用 Reddit Mono Light」「一条横线加三个答案」作废；规格 10.5 / 10.6 本来就不出计时数字。）
 - **影响**：阶段 6 的场景屏（T9）、专注（T10）、打卡、设置（T6–T8）、方法页（T12）的外观按 A 重做；样稿与图标脚本存于 `ui-mocks/field-notebook.html`、`ui-mocks/src/home/`。规格 10.6「app 屏」节与阶段 6 计划 R-P6-5（Liquid Glass 用量）待实施时同步。（2026-10-15 实施第 6 步已同步：规格第 1、3、6.4、10.2、10.5、10.6、10.7、14 节，阶段 6 计划 R-P6-4、R-P6-5、R-P6-9、R-P6-22、R-P6-24 等标了作废 / 修订。）
 - **待定**（2026-10-09 已结）：深色版见 `ui-mocks/night-and-home-states.html`，样稿没有的深色值按 D-UI-10 第 20 条推出；身体年龄首页默认隐藏已定（D-UI-10，A4）；其余各屏样稿已出（`ui-mocks/`）。
@@ -381,7 +381,8 @@
   4. **The notebook is where the data lives.** One tap (or a swipe up) opens the Notebook over the picture, on the notebook's
      paper with its cards and hand notes (D-UI-9, 14, 15 unchanged). **Today** holds every reading in one anatomy, by time
      scale: now (Energy), today (Day so far), last night (Recovery; You, today), longer (Body age, veiled until shown).
-     **This week** is a ledger: seven columns, one row a reading, today's column washed in pen blue, a dashed line for the
+     **Last 7 days** (named "This week" until 21 November 2026, when Roger renamed it: it is a rolling seven days, review
+     A-19) is a ledger: seven columns, one row a reading, today's column washed in pen blue, a dashed line for the
      person's own usual.
   5. **Every metric in one anatomy.** The plain name and where it is in the picture; the state in words, against the person's
      own usual; the number; one drawing of the number against "your usual"; "What it means today" in one or two sentences; the

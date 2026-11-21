@@ -59,7 +59,7 @@ private struct RoadReadingBody: View {
         VStack(alignment: .leading, spacing: 0) {
             DetailPageHeader(title: Text(HomeLayout.Entry.road.labelKey), gloss: Text("detail.gloss.road"))
             DetailHeroCard(state: Text("home.road.title \(readout.percent)"), sub: paceSub) {
-                DetailFigure(value: hero, caption: Text("detail.road.caption"), confidence: nil, emphasis: .underline)
+                DetailFigure(value: hero, caption: Text("detail.road.caption"), emphasis: .underline)
                     .settles(at: "detail.road.hero", value: readout.steps ?? 0)
                 if let detail = model.todayDetail {
                     HeroDrawing {
