@@ -172,7 +172,7 @@ final class LayoutDefectTests: XCTestCase {
         let frame: CGRect = card.frame
         let top: CGFloat = max(frame.minY, app.frame.minY)
         let bottom: CGFloat = min(frame.maxY, app.frame.maxY)
-        XCTAssertGreaterThan(bottom - top, frame.height / 2, "\(name): the road card is not on screen")
+        XCTAssertTrue(bottom - top > frame.height / 2, "\(name): the road card is not on screen")
         guard let pixels = ScreenPixels(screenOf: app) else {
             XCTFail("\(name): no screen shot to measure")
             return
