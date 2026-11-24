@@ -44,6 +44,17 @@ extension AppEnvironment: ScenePort {
         return await backfill.progress()
     }
 
+    /// The first-run page's probe (UI plan lane 3; AppEnvironment+FirstDay.swift): the same answer the onboarding's last page had,
+    /// so the two never contradict each other. Not in the UI tests' Home scenarios (their canned day has no history to probe).
+    func nightHistory() async -> NightHistorySummary? {
+        #if DEBUG
+        if Self.uiTestReadouts != nil, DebugFirstPicture.current == nil {
+            return nil
+        }
+        #endif
+        return await probeNightHistory()
+    }
+
     /// 今天的步数细节（例外 E5）：场景服务只读地重算，按组合根的时钟。
     func todayDetail() async -> SceneTodayDetail? {
         #if DEBUG

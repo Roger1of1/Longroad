@@ -511,4 +511,84 @@ struct OnboardingModelTests {
         #expect(TourPage.examplePosture == .walking)
         #expect((0.0...1.0).contains(TourPage.examplePosition))
     }
+
+    // MARK: - The first day (UI plan lane 3)
+
+    /// A model on the last page whose waits advance the fake's reading by one step each (reading, then read).
+    static func firstDay(
+        history: NightHistorySummary?, reading: [BackfillProgress?]
+    ) -> (model: OnboardingModel, port: FakeOnboardingPort, waits: Counter) {
+        let port = FakeOnboardingPort()
+        port.history = history
+        port.readingProgress = reading.first ?? nil
+        let waits = Counter()
+        let steps = Array(reading.dropFirst())
+        let settings = FakeSettingsPort()
+        settings.profileSettings = ProfileSettings(lifeTableRegion: "US", nightSource: .appleWatch)
+        let model = OnboardingModel(
+            onboarding: port, whoop: FakeWhoopConnectionPort(state: .notConfigured), health: FakeHealthAccessPort(),
+            notifications: FakeNotificationPermissionPort(), entitlements: FakeEntitlementPort(entitlement: .unlocked),
+            settings: settings, whoopAvailable: false, purchasesAvailable: false, start: .finale,
+            now: { at },
+            sleep: { _ in
+                await MainActor.run {
+                    let index = waits.value
+                    waits.value += 1
+                    if index < steps.count { port.readingProgress = steps[index] }
+                }
+            }
+        )
+        return (model, port, waits)
+    }
+
+    @MainActor final class Counter {
+        var value = 0
+    }
+
+    static func progress(_ phase: BackfillProgress.Phase) -> BackfillProgress {
+        var progress = BackfillProgress(window: at.addingTimeInterval(-90 * 86_400)..<at, startedAt: at)
+        progress.phase = phase
+        return progress
+    }
+
+    static let nineteen = NightHistorySummary(
+        nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: true,
+        latestNightEnd: at.addingTimeInterval(-3 * 3600), bandExpectedOnLatestDay: false
+    )
+
+    @Test("The last page starts the early reading and follows it until it is read, then stops")
+    func followsTheReading() async {
+        let day = Self.firstDay(history: Self.nineteen, reading: [Self.progress(.whoop), Self.progress(.health), Self.progress(.replay)])
+        #expect(day.model.firstPicture == .checking)
+        await day.model.followFirstPicture()
+        #expect(day.port.earlyReads == 1)
+        #expect(day.waits.value == 2, "two waits: night history, daytime history; read on the third look")
+        #expect(day.model.firstPicture == .history(.init(scoredNights: 19, reading: .done, second: .nightsToGo(10), hasLastNight: true)))
+    }
+
+    @Test("No history: the page is today's, and nothing is followed")
+    func noHistory() async {
+        let day = Self.firstDay(history: .empty, reading: [nil])
+        await day.model.followFirstPicture()
+        #expect(day.model.firstPicture == .noHistory)
+        #expect(day.waits.value == 0)
+    }
+
+    @Test("A form once shown is not taken back for checking")
+    func keepsItsForm() async {
+        let day = Self.firstDay(history: Self.nineteen, reading: [Self.progress(.replay)])
+        await day.model.refreshFirstPicture()
+        #expect(day.model.firstPicture.history != nil)
+        day.port.history = nil
+        await day.model.refreshFirstPicture()
+        #expect(day.model.firstPicture.history != nil)
+    }
+
+    @Test("Away from the last page, following does nothing")
+    func onlyOnTheLastPage() async {
+        let h = Self.harness(start: .tour)
+        await h.model.followFirstPicture()
+        #expect(h.onboarding.earlyReads == 0)
+        #expect(h.model.firstPicture == .checking)
+    }
 }

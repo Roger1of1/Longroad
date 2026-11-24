@@ -165,6 +165,35 @@ on the renders:
 5. The UI tests and the screenshot tour (Mac-only).
 6. Docs (`docs/architecture.md`, the specification where a sentence is now wrong) and this note's final form.
 
+## The pipeline, thought through
+
+- **What runs before Get started.** Health access requested → the probe and the early read start (`requestHealthAccess()`); the
+  last page starts the early read again on arriving (`followFirstPicture()` → `readHistoryEarly()`). The early read is
+  `pipelineGate.perform { backfill.run(engine: nil) }`: the night history and the daytime aggregates are stored, and the run stops
+  at the replay with `.engineUnavailable`; nothing settles, replays, refreshes the scene, reloads widgets or notifies. A history
+  without any change (no nights) completes without the engine, as it always could. Observer deliveries are counted and answered
+  only. `connectWhoop()` and `entitlementChanged` are as before.
+- **Get started, with the history read** (hub present, progress at `.replay`): `firstDayReplay` runs `continueBackfill()` through
+  the hub: the source lists are refreshed, the backfill replays the whole history with the engine, completes, and the hub settles
+  once as `.backfill` and refreshes the scene (one first picture, against the whole history); then `appBecameActive()` settles as
+  `.foreground` (normally `alreadySettled`, or the day's first settlement when the backfill's one did not happen), schedules the
+  deferred startup work and starts `startBackfill()`, which finds the backfill completed.
+- **Home while the replay runs.** The root route follows `onboardingCompleted`, set before the replay, so Home is on screen at once:
+  no settled snapshot, the progress at `.replay`, so the first-run line says "Getting your history" with the rule at 0.95
+  (`BackfillFill`), and the first-run page the same; when the settlement's scene revision arrives (`continueBackfill()` bumps
+  `sceneRevision` when the run required a resettlement), Home reloads and draws the first picture.
+- **A scene-phase foreground trigger during the replay** (the person leaves and comes back): `appBecameActive()` runs its
+  entitlement refresh and time-zone check, then waits for `firstDayReplay` before any Health or pipeline step, so the foreground
+  settlement never runs before or beside the replay. `firstDayReplay` is set in the same main-actor turn as the flag (no suspension
+  between them), so no trigger can slip between. The replay's own pipeline passes and the later foreground pass are of one hub's
+  generation, as before.
+- **A hub run that joins the early read.** `BackfillService.run` merges a concurrent call into the run in flight, which runs with
+  the first caller's engine (nil): the hub's caller gets `.inProgress` at `.replay` with `.engineUnavailable` and runs once more
+  (`runsAgainAfterJoining`), now with the engine. The early read that joins a hub run gets that run's result.
+- **Without a hub** (no sex or date of birth in Health) or without the history read: today's order, unchanged.
+- **Not tested on Linux**: `AppEnvironment` is App code. The decisions it asks are the pure `OnboardingPipelineHold`'s (tested);
+  the ordering above is written down here and in the code's comments, and the next Mac round must show it (below).
+
 ## Checks
 
 Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
@@ -183,6 +212,10 @@ Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
   after n more worn, scored nights; it cannot know whether those nights will carry HRV or whether the last week will have enough
   of them. The probe never promises a band the nights in hand do not show (the parity test holds it to the engine), but the count
   is a forecast of the gate only.
+- **The public build before its trial.** Where the gate does not admit pipelines (a build with purchases, the trial not started),
+  nothing is read early, the reading shows at 0 ("Reading your last 90 days"), and a person who leaves the trial page without
+  starting it reaches the last page with the history form though their app will be locked. For the pricing lane, with the trial
+  admission below.
 - **The trial admission** (`entitlementChanged`): in a build with purchases, a trial started on the trial page settles, starts
   the backfill through the hub (with the engine) and refreshes the scene before "Get started". For the pricing lane; this lane
   does not touch purchases or the trial.
@@ -195,4 +228,13 @@ Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
   `NightHistorySummary` (Ingestion), `FirstPictureOutlook` and its map from the summary and the backfill's progress
   (`FirstPictureOutlook+Ingestion.swift`); tests `AppleNightHistoryTests` (10), `AppleNightHistoryParityTests` (5, against the
   real engine), `FirstPictureOutlookTests` (7), `OnboardingPipelineHoldTests` (4), all run on Linux (see "Checks").
-- Next: step 3, the pipeline (the hold, the early read, the probe, the reorder; the ports and the models).
+- Step 3 (the pipeline): written, not yet type-checked (the app type-check on stub SDKs runs after step 4, before the screens'
+  commit is called done). `AppEnvironment.observerDelivered` holds deliveries before Get started; `completeOnboarding()` decides
+  and runs the replay first as one task (`firstDayReplay`) that a scene-phase `appBecameActive()` waits for; `continueBackfill()`
+  runs once more after joining the early read; `AppEnvironment+FirstDay.swift` has the early read and the probe (ten minutes'
+  cache); `OnboardingPort` gains `nightHistory()`, `historyReadingProgress()` and `readHistoryEarly()`, `ScenePort` gains
+  `nightHistory()`; `OnboardingModel.firstPicture` / `followFirstPicture()` and `SceneScreenModel.firstPicture` read the outlook;
+  `HomeVerdictLine.picturesToday`; DEBUG `-DVFirstPicture none|checking|reading|done|stale|own` (`App/Debug/DebugFirstPicture.swift`,
+  whole file in `#if DEBUG`, needle in `tools/check-release-harness.sh`). Model tests added (Mac-only): `OnboardingModelTests`
+  (four first-day tests), `SceneScreenModelTests.firstPictureToday`.
+- Next: step 4, the screens.
