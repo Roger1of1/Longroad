@@ -271,7 +271,8 @@ details.card p { margin: 10px 0 0; font: 400 16px/1.42 var(--words); color: var(
 @media (prefers-reduced-motion: reduce) { .boot *, .phone.open .view.on > *, .page.on .page-body > *, .page.on .chart path.ink { animation: none !important; } }
 
 /* ---------- the page before the paint (UI plan lane 3, part 2; 23 November 2026) ----------
-   ?state=fetching|waiting|nosleep|pending|bloom: the scene Home's own first-run and no-data states. The notebook's paper over the
+   ?state=fetching|waiting|nosleep|pending|bloom|painted: the scene Home's own first-run and no-data states (painted: the first
+   run over a painted, unsettled picture, documented at its rules below). The notebook's paper over the
    whole screen (no margin rule: the scene Home's words start at 22 pt), the road as the pencil's dashed line at the scene Home's
    ground (0.75), the figure where it stands (in colour once the day has data, spec 10.6; ?fig=pencil without), the words where the
    verdict stands in the notebook's ink, the backfill's rule under them, "See an example" under that, the foot strip. No sky's
@@ -303,6 +304,27 @@ details.card p { margin: 10px 0 0; font: 400 16px/1.42 var(--words); color: var(
 .scene.paper .verdict .fd-links.stack .fd-link + .fd-link { margin-left: 0; }
 .scene.fd .verdict .fd-link.on { display: flex; }
 .scene.fd .verdict .fd-rule.on { display: block; }
+/* ?state=painted: the first run over a painted, unsettled picture (UI plan lane 3, a follow-up to part 2; 24 November 2026). No
+   settled picture yet, but an unsettled snapshot (any position refresh, T36) whose sky is painted because this morning's main
+   sleep is in the store; the road stays dashed, so the hill paints no wash and the sky's wash runs to the foot. The picture is lit
+   by the time of day (?time=day|dusk|night, D-UI-17) whatever the appearance; the first run's words in the picture's ink with the
+   veil (SceneInk, zone skyTop: a faint day veil, none at full night), and the two links in the words' ink too: pen blue belongs to
+   paper. No notes, no leaders, no handle; the strip stays, in the appearance's colours (?appearance=dark). The words are the
+   waiting ones (?day=none|today|tomorrow). ?links=pen draws the links pen blue by the appearance, as before this change, for
+   comparison. */
+.scene.painted .sky { height: var(--H, 874px); }
+.scene.painted .hill, .scene.painted .tag, .scene.painted .handle, .scene.painted .hit { display: none; }
+.scene.painted { --veil: rgba(242,235,218,.05); }
+.scene.painted[data-time="dusk"] { --veil: rgba(242,235,218,.5); }
+.scene.painted[data-time="night"] { --veil: rgba(27,31,48,0); }
+.scene.painted .verdict::before { content: ""; position: absolute; inset: -10px; border-radius: 20px; background: var(--veil); filter: blur(12px); z-index: -1; pointer-events: none; }
+.scene.painted .verdict .fd-link { color: var(--scene-ink); }
+.scene.painted.pen .verdict .fd-link { color: #34498A; }
+.scene.painted.pen.dark .verdict .fd-link { color: #9FB0E2; }
+.scene.painted.dark .strip { --piece: #322D25; --pen: #9FB0E2; --contact-1: rgba(0,0,0,.34); --ambient: rgba(0,0,0,.5); color: #E7E6DF; }
+.scene.painted:not(.dark) .strip { --piece: #FBF8EF; }
+.scene.painted .verdict .fd-link + .fd-link { margin-left: 8px; }
+.scene.painted .verdict .fd-links.stack .fd-link + .fd-link { margin-left: 0; }
 .scene.quiet .verdict, .scene.quiet .tag, .scene.quiet .handle, .scene.quiet .hit { visibility: hidden; }
 .scene.nostrip .strip { visibility: hidden; }
 .bloom-wash { position: absolute; inset: 0; pointer-events: none; }
@@ -548,7 +570,7 @@ const FD_DARK = Q.get("appearance") === "dark";
 const FD_WORDS = { none: "Your first hillside arrives after tomorrow morning's data", today: "Your first picture arrives today", tomorrow: "Your first picture arrives tomorrow" };
 function firstDayState() {
   const sc = $("#scene");
-  sc.classList.remove("paper", "fd", "quiet", "nostrip", "dark"); $("#fdRule").classList.remove("on"); $("#fdLink").classList.remove("on");
+  sc.classList.remove("paper", "fd", "quiet", "nostrip", "dark", "painted", "pen"); $("#fdRule").classList.remove("on"); $("#fdLink").classList.remove("on");
   $("#figure").classList.remove("pencil"); $$(".keep").forEach(e => e.classList.remove("keep")); $("#vWhy").style.display = "";
   const old = $(".bloom-wash"); if (old) old.parentNode.removeChild(old);
   if (!STATE) return;
@@ -568,6 +590,13 @@ function firstDayState() {
     const wash = document.createElement("div"); wash.className = "bloom-wash";
     wash.style.cssText = `background:#F4F1E6;opacity:${1 - FD_T};z-index:4`;
     sc.insertBefore(wash, $("#figure"));
+    return;
+  }
+  if (STATE === "painted") {   // the first run over a painted, unsettled picture: the sky by the hour, the road dashed, no notes
+    sc.classList.add("fd", "painted"); if (FD_DARK) sc.classList.add("dark"); if (Q.get("links") === "pen") sc.classList.add("pen");
+    $("#lines").innerHTML = dashed;
+    say(FD_WORDS[FD_DAY] || FD_WORDS.none); showLinks(true);
+    localize($(".verdict"));
     return;
   }
   sc.classList.add("paper", "fd"); if (FD_DARK) sc.classList.add("dark");
