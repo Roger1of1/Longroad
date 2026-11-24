@@ -418,7 +418,9 @@ one at night.
 - **The picture.** `SceneHomePicture.context` sets `sketchesOnPage` when the picture does not paint: SceneRendering already
   leaves a full sketch's blank sky clear and keeps the appearance's paper and pencil (`WatercolorBackdrop`), so the dashed road
   and the figure are drawn as the framed sketch draws them, at the full-screen composition's ground and size. Under the picture
-  is `NotebookPaper(.page, grid at Home's offset, no margin rule)`, always there (a painted picture covers it to every edge).
+  is `NotebookPaper(.page, grid at Home's offset, no margin rule)`, always there (a painted picture covers it to every edge);
+  since the first paint's bloom it is laid by `HomeScenePage.paintedPicture`, under the picture, so it stays while the picture
+  changes.
   **No SceneRendering change, so no version bump**; the painted full-screen picture, the framed picture and the widgets take
   exactly the context they took before (only the scene Home's sketch passes `sketchesOnPage`).
 - **The words on paper** take the notebook's inks in the appearance's colours (`NotebookColor.ink` / `ink2`, no veil), never
@@ -435,9 +437,18 @@ one at night.
   `actions.openDetail(.slope)`: during the first run the detail sheet opens `FirstRunDetailPage`, as an entry does. On one line
   24 pt apart (the links' own 6 pt insets and 12) where both fit, else one under the other (`RowOrColumnLayout`). Identifier
   `scene.firstRunWhenLink`.
-- **Sketch to paint.** Nothing new, as the lead asked: the opening's parts (`openingPart`) at a cold launch, and the verdict's
-  `changesAsPaper` when its words change. Phase A's proposal (the first painted picture blooming over the paper while the app is
-  open) is therefore not built: while the app is open the picture changes at once, and the notes and handle appear with it.
+- **Sketch to paint: the first paint blooms in session** (the lead, after `63de62c7`: the bloom is the opening's existing
+  primitive and is wanted). When the picture goes from not painting to painting while the page is on screen (the first day's
+  settlement), the painting blooms in over the paper with the opening's picture bloom (`Opening.bloom`, from
+  `Opening.bloomScale`; no literal durations in the view) and the sketch fades out under it: the picture is identified by whether
+  it paints (`.id`), the painting's insertion is opacity with the slight growth and the sketch's removal is opacity, on the paper
+  that stays under both. The words change as paper (`changesAsPaper`); the why line, notes and handle simply come, no new stagger.
+  When it plays is pure and tested (`NotebookMotion.Opening.paintBlooms`, `FirstPaintBloomTests`): only sketch to paint; not a
+  page's first picture; not before the cold launch's opening has begun or while it plays (`Opening.sceneLength` from its start);
+  not while the app is inactive, nor within `Opening.longestWait` of its becoming active, so what a return from the background
+  read is simply there. With Reduce Motion a plain fade (`Reduced.fade`, through `NotebookMotionMode.movement`); in the still
+  mode nothing. Painted to sketch: at once. The classic Home is not touched. docs/specs/notebook-motion.md, "The opening",
+  says so. For the 0.7 s of the bloom two pictures are drawn (the sketch going, the painting coming).
 - **UI tests**: `HomeTests.testSceneFirstRunHasItsWordsAndLinks` (words, both links, no notes, the strip; "What comes when"
   opens the first-run page as a sheet). The handle is hidden from accessibility on every page, so no UI query can see it; its
   absence on the first run is held by `SceneHomeSketchTests` and is to be seen in the `home-scene-firstRun` screenshots. Tour stops `home-scene-firstRun` (light and dark) and `home-scene-firstRun-small`
@@ -479,6 +490,13 @@ Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
   within its limits; the Python tools' tests that this python3 can run passed (the widget bake's and `build_figure_parts`
   skipped for want of numpy, Pillow and fontTools).
 
+- The first paint's bloom (`f1d722c0`): `run.sh --filter "FirstPaint|NotebookMotion|SceneHomeSketch|MotionMemory"` (quick
+  run): 35 tests in 4 suites passed. The first app type-check of it failed in all four configurations on
+  `AnyTransition.scale(scale:)`, which the Linux stub SDK lacks; the growth is now `AnyTransition.modifier` with a `scaleEffect`
+  (the same look, no stub change). Then on `f1d722c0`'s tree: `app-typecheck/run-all.sh` status 0 with only the six known
+  Linux-only UI-test errors, no expression over 2000 ms, no function body over 6000 ms; one full `run.sh` (package code changed):
+  exit 0, "Test run with 3275 tests in 476 suites passed".
+
 ## What the Mac round and a phone must show (part 2)
 
 Nothing here has run on a Mac or a phone; nothing above says how a screen looks.
@@ -491,8 +509,13 @@ Nothing here has run on a Mac or a phone; nothing above says how a screen looks.
   is the only one ever drawn on a device.
 - "What comes when" opens the first-run page as a sheet; "See an example" opens the example.
 - **Settings in a `-DVFreeBuild` run has no "Home" row** (Scene and focus section).
-- A cold launch onto the first run plays the opening; the first painted picture arriving while the app is open replaces the
-  sketch at once (no bloom, by design here).
+- A cold launch onto the first run plays the opening, once, as before.
+- **The first paint's bloom.** No scenario produces it: every UI-test and `-DVFirstPicture` state is canned and static, and none
+  settles a picture while Home is on screen. Nothing shows it but a real first day: a fresh install of the Beta on a phone whose
+  watch holds nights, Get started, and watch Home when "Getting your history" gives way to the first picture (the painting should
+  soak in over the paper in about 0.7 s, the sketch fading under it, no flash of an empty page, no second bloom if it lands
+  during the opening; and with Reduce Motion a short fade). Also look at the figure's frame log (`-DVFrameLog`) across the bloom:
+  two pictures are drawn for those 0.7 s, and the 30 fps cap must hold.
 
 ## Left open (part 2)
 
@@ -503,13 +526,14 @@ Nothing here has run on a Mac or a phone; nothing above says how a screen looks.
   the links need the veil there, is for the lead and the Mac round.
 - A morning without a sleep record and the pending seconds on the scene Home have no UI-test scenario and so no screenshot;
   they are reasoned from the code only.
-- Phase A's bloom of the first painted picture over the paper is not built (the lead: nothing new). If wanted, it is one
-  `arrivesOnce(..., rule: .changeOnly, style: .bloom)` on the picture.
+- The return-from-background rule is a window: a paint read later than `Opening.longestWait` after the app becomes active
+  blooms (the person is then looking at it). Whether reloads on return land inside that window on a phone is unmeasured.
 - U-1 step 3 (DEBUG's default and the UI suite), as listed under Phase C.
 
 ## State (part 2)
 
 - Phase A: done; the lead's three changes made and rendered again.
-- Phase B: done (`e1450e82`, `72ad099b`, `186709b4`; the lead's first-run fix `1bce27cf`). Phase C: done (`a6e25b77`,
-  `eb281ab2`). The lead's review of `eb281ab2`: accepted with that fix and the UI test's nit, both made.
-- Checks: as above. Not merged; nothing has run on a Mac. Next: the lead's review, then a Mac round.
+- Phase B: done (`e1450e82`, `72ad099b`, `186709b4`; the lead's first-run fix `1bce27cf`; the first paint's bloom
+  `f1d722c0`). Phase C: done (`a6e25b77`, `eb281ab2`). The lead's reviews of `eb281ab2` and `63de62c7`: accepted, with the
+  first-run fix, the UI test's nit and the bloom, all made.
+- Checks: as above. Not merged; nothing has run on a Mac. Next: the lead merges, then a Mac round.
