@@ -301,6 +301,16 @@ enum ScreenshotTour {
             arguments: LaunchScenario.sceneHomeArguments
         ),
         Stop(
+            // The page before the paint (UI plan lane 3 part 2): the first run on the notebook's paper, light and dark, and on
+            // the smallest phone, where the two links may go one under the other.
+            name: "home-scene-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.firstRunWhenLink,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-firstRun-small", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.firstRunWhenLink,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
+        ),
+        Stop(
             name: "home-scene-largestTextNight", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary, size: .ax3,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], englishOnly: true
         ),
