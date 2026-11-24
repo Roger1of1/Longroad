@@ -351,3 +351,52 @@ Screenshots to look at, beside the mock's sheets (`docs/specs/ui-mocks/first-day
   `NotebookOpensCount`, `LongroadNotebookOpens`) and comment blocks are in the harness, `firstUse:` and `firstPictureDay:` sit
   beside lane 2's handle and inset, `tools/strings.py check` is clean.
 - All steps done on the merged tree; the checks below are its. Part 2 is not started.
+
+# Part 2: the scene Home draws its own first-run and no-data states (U-1, steps 1 and 2)
+
+Brief: the lead's part 2 brief of 24 November 2026. Branch merged with `claude/ui-plan` at `c9fa4162` (lanes 1, 2 and part 1)
+as `0bcd3fa1`. Phase A is design only, in the prototype; Phases B (Swift) and C (the Beta's switch goes) wait for the lead's go.
+
+## Phase A: the page before the paint (prototype)
+
+`docs/specs/ui-mocks/product-v3/index.html` gains `?state=fetching|waiting|nosleep|pending|bloom` (with `day=none|today|tomorrow`
+for `waiting`, `fill` for `fetching`, `last=1` for `pending`, `t` for `bloom`, `fig=pencil`); `comp=now` and the default are
+unchanged. Renders (Chromium, not the app) are outside the repository, in the session's `uiplan/lane3-shots/part2/`: single PNGs
+and per language a sheet at 402 x 874 (the classic first run, then the states, then the painted scene Home), one at 375 x 667 and
+one at night.
+
+- **The page.** The notebook's paper (its grid, no margin rule: the scene Home's words start at 22 pt and a rule would run
+  through them) over the whole screen; the road as the pencil's dashed line at the scene Home's ground (0.75, lane 2's rule); the
+  figure where it stands, at the scene Home's size, in colour once the day has data (spec 10.6, as the classic Home does) and in
+  pencil without; the words where the verdict stands, the scene Home's verdict type, in the notebook's ink; the foot strip. No
+  sky's piece, no notes, no handle while there is nothing to say. On the renders it reads as the painted scene Home's page before
+  its paint: the same header, words, ground, figure and strip in the same places. The middle of the page is empty paper where the
+  painted page has its sky's piece; it reads as calm, not unfinished. The classic first run's card under a framed sketch is gone.
+- **The paper follows the time of day**, as the scene's inks do (D-UI-17), not the appearance: at night the dark paper, so the
+  first painted picture at night does not bloom out of white paper.
+- **The words.** Part 1's: "Getting your history" with the backfill's rule under it, the words column's width, the pen over a
+  quiet rule; "Your first hillside arrives after tomorrow morning's data" (no history), "Your first picture arrives today" / "...
+  tomorrow" (a history; `FirstRunStatus.key(firstPictureDay:)`). Both languages.
+- **"See an example ›"** under the words (and under the rule), in the pen, as the classic Home has it under its line. The first-run
+  page ("What comes when") is reached as it is from the classic Home's hub: the header's Notebook button opens the Notebook, whose
+  entries open the first-run page while there is no settled picture (`HomeLayout.opensFirstRunPage`). No second link.
+- **The handle** is not on the first run (the Notebook has nothing to show yet; the header's button stays). On a morning without
+  a sleep record it shows as usual.
+- **A morning without a sleep record** (a settled snapshot whose picture is a full sketch): the same paper page with its subtitle
+  as the verdict ("Waiting on sleep data"), the one note that has something to say ("Day so far · 34%") and the handle.
+- **Entitlement pending.** In the Internal and Beta builds (purchase-free) the entitlement starts unlocked and is never pending,
+  so the scene Home never meets this state there; it can only occur in a DEBUG run with purchases. Drawn anyway: with
+  `drawsLastScene` the last painted scene without its words, notes and handle (they arrive when the entitlement is known, as the
+  opening's verdict card already does); without it (predicted locked) the paper, the road and the figure in pencil, no words and no
+  strip, so nothing appears that the lock would take away.
+- **From sketch to the first painted picture** (proposal, within `docs/specs/notebook-motion.md`, nothing new): the picture blooms
+  over the paper with the opening's bloom (opacity 0 to 1 over 0.7 s from scale 0.985); the words change as paper
+  (`changesAsPaper`: "Getting your history" folds, the day's verdict settles 4 pt); the why line, the notes and the handle arrive
+  with the opening's verdict-card timing (0.25 s after the bloom starts, 35 ms apart). Once, when the first settled snapshot
+  arrives on screen; a cold launch onto the painted page plays the opening as now. `state=bloom&t=0.5` is a still of it.
+
+## State (part 2)
+
+- Phase A: the prototype's states drawn and rendered (402 x 874, 375 x 667, night; English and Chinese). Waiting for the lead's
+  review of the renders. No Swift written for part 2.
+- Next, after the lead's go: Phase B, then Phase C.
