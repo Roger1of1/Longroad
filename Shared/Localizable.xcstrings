@@ -8780,6 +8780,24 @@
         }
       }
     },
+    "onboarding.finale.history.lead.incomplete" : {
+      "comment" : "The last page's lead when last night is on the watch but not scored yet (no sleep heart rate, or not synced): the first picture is not promised today (UI plan lane 3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your watch has a record of your nights, but last night's isn't complete. Wear it tonight."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的手表里有夜里的记录，只是昨晚的还不完整。今晚戴着睡吧。"
+          }
+        }
+      }
+    },
     "onboarding.finale.history.lead.today" : {
       "extractionState" : "manual",
       "localizations" : {

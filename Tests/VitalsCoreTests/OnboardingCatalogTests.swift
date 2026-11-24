@@ -103,7 +103,8 @@ struct OnboardingCatalogTests {
         let catalog = try UIStringCatalogTests.catalog()
         let keys = [
             "onboarding.finale.checking", "onboarding.finale.history.title.today", "onboarding.finale.history.lead.today",
-            "onboarding.finale.history.title.tomorrow", "onboarding.finale.history.lead.tomorrow", "onboarding.finale.history.today",
+            "onboarding.finale.history.title.tomorrow", "onboarding.finale.history.lead.tomorrow",
+            "onboarding.finale.history.lead.incomplete", "onboarding.finale.history.today",
             "onboarding.finale.history.reading %lld", "onboarding.finale.history.read %lld", "onboarding.finale.history.inAMoment",
             "onboarding.finale.history.allSet", "onboarding.finale.history.fromToday", "onboarding.finale.history.fromFirstPicture",
             "onboarding.finale.history.onRecord %lld", "onboarding.finale.history.soFar %lld", "onboarding.finale.history.ownNormal",

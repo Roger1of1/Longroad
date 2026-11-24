@@ -564,7 +564,7 @@ struct OnboardingModelTests {
         await day.model.followFirstPicture()
         #expect(day.port.earlyReads == 1)
         #expect(day.waits.value == 2, "two waits: night history, daytime history; read on the third look")
-        #expect(day.model.firstPicture == .history(.init(scoredNights: 19, reading: .done, second: .nightsToGo(10), hasLastNight: true)))
+        #expect(day.model.firstPicture == .history(.init(scoredNights: 19, reading: .done, second: .nightsToGo(10), lastNight: .scored)))
     }
 
     @Test("No history: the page is today's, and nothing is followed")

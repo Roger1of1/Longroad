@@ -38,7 +38,8 @@ enum AccessibilityID {
         /// two since U-10 (21 November 2026; `focus` is gone), inside `step("tour")`.
         static func tourPage(_ name: String) -> String { "onboarding.tourPage." + name }
         /// The last page's road card by the first day's outlook (UI plan lane 3, `FirstPictureOutlook`): `checking`, `noHistory`,
-        /// `today` (a history with last night on record) or `tomorrow` (a history without it).
+        /// `today` (a history with last night on record and scored), `incomplete` (last night there but not scored) or `tomorrow`
+        /// (a history without last night).
         static func finaleForm(_ name: String) -> String { "onboarding.finaleForm." + name }
     }
 

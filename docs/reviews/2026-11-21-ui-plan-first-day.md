@@ -194,6 +194,43 @@ on the renders:
 - **Not tested on Linux**: `AppEnvironment` is App code. The decisions it asks are the pure `OnboardingPipelineHold`'s (tested);
   the ordering above is written down here and in the code's comments, and the next Mac round must show it (below).
 
+## After the lead's review (24 November 2026)
+
+- **A, the stale form over-promised** (and the brief with it): without last night every second stop read "From the first picture",
+  so 19 nights said "From the first picture · 19 nights so far · The slope starts to follow…", a band the engine would not draw.
+  Now the probe has a second answer, for tonight's day (`NightHistorySummary.scoredNightsBeforeTonight`,
+  `bandExpectedAfterTonight`, `AppleNightHistory.summary(of:now:)`): the nights in hand with tonight's night appended, assumed
+  worn, scored and carrying the slope's HRV (the assumption the count of nights already makes), on the later of the two days it
+  could fall on (a night starting now; today's date), the band only when expected on both. `FirstPictureOutlook.make` judges the
+  second stop for the latest night's day when last night is on record and scored, and for tonight's day otherwise; the count
+  then is `max(1, 28 − scoredNightsBeforeTonight + 1)`, counting tonight. "From the first picture" is said only for `ownNormal`
+  without a scored last night; a count keeps "After n more nights", `whenEnough` its own words. Tests: `AppleNightHistoryTests.
+  tonight` and `tonightCandidates`, `FirstPictureOutlookTests.judgedForTonight`, and parity against the engine with tonight's
+  night appended (right after; one missed night; three missed before day 56; a gap over 60 days; 27 and 28 nights then tonight's).
+- **B, "today" needs a scored last night**: `FirstPictureOutlook.LastNight` is `scored` (today), `incomplete` (inside the window,
+  not scored: the tomorrow form with its own lead, "Your watch has a record of your nights, but last night's isn't complete. Wear
+  it tonight." / "你的手表里有夜里的记录，只是昨晚的还不完整。今晚戴着睡吧。", key `onboarding.finale.history.lead.incomplete`) or
+  `none`. DEBUG `-DVFirstPicture incomplete`; form identifier `onboarding.finaleForm.incomplete`; tests in
+  `FirstPictureOutlookTests.lastNightStates`, the UI test and the tour.
+- **C, Home's line followed the old words without last night**: `HomeVerdictLine.firstPictureDay` (today or tomorrow, from
+  `FirstPictureOutlook.firstPictureDay`) replaces the Bool; with a history the line says the last page's title, "…today" or
+  "…tomorrow"; without one, as before.
+- **D, Get started while the early read still reads.** What the person saw before this change: `completeOnboarding()` kept today's
+  order when the backfill was at `.whoop` or `.health`, so the foreground trigger settled first, on the part of the history read so
+  far, and drew a first picture (the gate's count, and so the band, from those nights only); then `startBackfill()` joined the
+  read, ran again with the engine, replayed the whole history and settled again as `.backfill`, which rewrites the day: the picture
+  could change under the person's eyes minutes after it appeared (a dashed slope turning solid, a tier moving). Now
+  `OnboardingPipelineHold.completion(hasHub:backfillUnfinished:)` replays first for `.whoop`, `.health` and `.replay`:
+  `continueBackfill()` joins the read, runs once more with the engine (or continues with it), replays and settles once; Home says
+  "Getting your history" with the rule meanwhile; then the foreground trigger. A run that stops short (a locked phone) returns and
+  the foreground trigger follows as before. Tests in `OnboardingPipelineHoldTests`.
+- **E, the mock's proportions**: see "The mock".
+- **F, the motion**: `NotebookMotion` has no curve for a whole page changing, but the motion language has the primitive for words
+  that give way to others, Home's verdict's `changesAsPaper` (old words fold in `Paper.fold`, the new settle `Paper.changeTravel`;
+  a fade with Reduce Motion; nothing in the still mode). The last page's title block and road now use it, keyed by the form; the
+  `.easeInOut(0.25)` literal is gone; `docs/specs/notebook-motion.md` has the page's row.
+- **G**: an open copy question, in "Left open".
+
 ## Checks
 
 Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
@@ -206,6 +243,33 @@ Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
   valid nights in the last week; a watch change, 10 and 25 nights after it): the probe and the engine agree on the gate's count
   and on the band.
 
+## What the next Mac round and a real phone must show
+
+**The one check nobody has run** (the plan's "Done when" for change 2): a fresh install of the Beta on a phone whose Apple Watch
+holds months of nights. Time it: Health access → the last page (does it show "Your first picture arrives today" and "Reading your
+last 90 days" with a moving rule, then "All set"?) → Get started → how long until Home draws the first picture (the line says
+"Getting your history" meanwhile). The word "today" stands or falls with this: if the replay takes minutes, or the settlement
+does not draw that morning's picture, the wording must change before the Beta goes to Roger's professors. Also on a phone
+without Apple Watch history: the page as before ("The first weeks are a sketch").
+
+UI tests (new or changed): `OnboardingFlowTests.testTourFitsOneScreen` (standard and `-DVLayoutWidth 375x667`),
+`testFinaleFollowsTheFirstPicture`, `testFreshInstallReachesSceneWithTrial` (two rows), `FocusSessionTests` (first-use lines;
+`testFirstUseLinesAreNotOnAWalk`). Mac-only unit tests touched: `OnboardingModelTests` (four first-day tests, the tour's two rows),
+`SceneScreenModelTests.firstPictureToday`, `SceneScreenFocusTests.firstUseUntilTheFirstWalk`, `AppStateBackupSchemaTests`
+(`focusIntroduced` in the full sample), `OnboardingCatalogTests`, `CatalogCountNounTests`.
+
+Screenshots to look at, beside the mock's sheets (`docs/specs/ui-mocks/first-day/*.jpg`):
+
+1. `onboarding-finale` (unchanged words) and `onboarding-finale-checking|reading|done|own|stale`: the same page in every form;
+   three stops with a history; the reading rule the stop's width under "Reading your last 90 days."; the pencil notes beside the
+   first sentence; nothing clipped in Chinese.
+2. `onboarding-tour`, `onboarding-tour-rows`, `onboarding-tour-small`: two rows, the example a rounded piece, "Sky · Next few hours"
+   beside the sun and "Slope · Steep today" under the slope, each with its leader and dot touching the thing; on 375 x 667 both
+   rows and Continue on screen (the picture smaller, the lead perhaps gone; `TourExampleSize`). The notes' places come from
+   `SceneGeometry` and were never seen drawn: check they do not cover the figure or leave the piece.
+3. `detail-firstRun-history`: the first-run page with "Your first picture arrives today", Today and "After 10 more nights".
+4. `focus` (both Homes): the first-use sentence under "Read till the page is full" and the fine line closing the entry.
+
 ## Left open
 
 - **The count of nights to go assumes the coming nights carry what the band needs.** `nightsToGo(n)` (decided) promises the band
@@ -216,6 +280,16 @@ Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
   nothing is read early, the reading shows at 0 ("Reading your last 90 days"), and a person who leaves the trial page without
   starting it reaches the last page with the history form though their app will be locked. For the pricing lane, with the trial
   admission below.
+- **Unused tour wash assets.** The tour no longer uses `WashFrame`; `WashMasks.tourExample` and the `tour-wash-*` images stay
+  (removing them touches the watercolor asset tools). A cleanup once the new example is approved.
+- **Focus's first use is noted from the session Home reads.** A walk begun in a session that ended before Home read it again
+  (a widget or Shortcut session, Home not opened within its hold window) is not noted, and the lines show once more.
+- **Stale-night wording.** "Last night" is a night that ended within 20 hours (`FirstPictureOutlook.lastNightWindow`, decided
+  here); an unscored one is "incomplete" since the review (B). Tonight's day is judged on two candidates (A); a person who sleeps
+  after midnight and before noon gets the earlier day's anchor, which the probe also checks.
+- **"Hillside" or "picture" (copy question for Roger).** English says "hillside" in the strings that existed ("Your first
+  hillside arrives after tomorrow morning's data", Home's first-run line and page) and "picture" in the new ones ("Your first
+  picture arrives today"), while Chinese already says 画 on the last page. No existing string was changed here.
 - **The trial admission** (`entitlementChanged`): in a build with purchases, a trial started on the trial page settles, starts
   the backfill through the hub (with the engine) and refreshes the scene before "Get started". For the pricing lane; this lane
   does not touch purchases or the trial.
@@ -252,4 +326,5 @@ Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
   `testFirstUseLinesAreNotOnAWalk`; screenshot tour: `onboarding-tour-rows` anchors on the weather row,
   `onboarding-tour-small`, `onboarding-finale-<checking|reading|done|own|stale>`, `detail-firstRun-history`.
 - Step 6 (docs): `docs/architecture.md` section 4 ("The first day"), a dated line in the specification's 10.7.
-- Next: the app type-check of steps 3 to 6, then the full Linux run, then this note's final form.
+- The lead's review of `96c9c078` (24 November 2026), seven items A to G, worked in "After the lead's review" below.
+- Next: the app type-check, the full Linux run, this note's final form.

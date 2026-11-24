@@ -138,6 +138,40 @@ struct AppleNightHistoryTests {
         #expect(AppleNightHistory.summary(of: late).bandExpectedOnLatestDay)
     }
 
+    /// 18:00 UTC on day `day`: a night starting now and tonight's both have `day` as their anchor day.
+    static func evening(_ day: Int) -> Date { h(24 * Double(day) + 18) }
+
+    @Test("Tonight (lead's review A): judged for the day of tonight's night, assuming it is worn, scored and carries HRV")
+    func tonight() {
+        let nights = Self.nights(0..<40)
+        // Right after the latest night: the gate counts all 40, the band holds.
+        let next = AppleNightHistory.summary(of: nights, now: Self.evening(40))
+        #expect(next.scoredNightsBeforeTonight == 40)
+        #expect(next.bandExpectedAfterTonight)
+        // One missed night: still 40 before tonight's day, and enough nights in its week.
+        let oneMissed = AppleNightHistory.summary(of: nights, now: Self.evening(41))
+        #expect(oneMissed.scoredNightsBeforeTonight == 40)
+        #expect(oneMissed.bandExpectedAfterTonight)
+        // Three missed nights before day 56: four valid nights in tonight's week (5 needed): no band.
+        let threeMissed = AppleNightHistory.summary(of: Self.nights(0..<45), now: Self.evening(48))
+        #expect(threeMissed.scoredNightsBeforeTonight == 45)
+        #expect(!threeMissed.bandExpectedAfterTonight)
+        // More than 60 days without a night: the gate starts again.
+        let gap = AppleNightHistory.summary(of: nights, now: Self.evening(102))
+        #expect(gap.scoredNightsBeforeTonight == 0)
+        #expect(!gap.bandExpectedAfterTonight)
+        // The latest day's answers are unchanged by `now`.
+        #expect(gap.bandExpectedOnLatestDay == AppleNightHistory.summary(of: nights).bandExpectedOnLatestDay)
+    }
+
+    @Test("Tonight's day is the later of a night starting now and today's date; the band needs both")
+    func tonightCandidates() {
+        // 09:00 on day 48 (three nights missed): a night starting now would anchor on day 47, tonight's on day 48.
+        let morning = AppleNightHistory.summary(of: Self.nights(0..<45), now: Self.h(24 * 48 + 9))
+        #expect(!morning.bandExpectedAfterTonight)
+        #expect(morning.scoredNightsBeforeTonight == 45)
+    }
+
     @Test("Day numbers: days since 1970-01-01, across a leap day")
     func dayNumbers() {
         #expect(AppleNightHistory.dayNumber("1970-01-01") == 0)
@@ -219,6 +253,28 @@ struct AppleNightHistoryParityTests {
         Self.check(nights, "the latest without a sleep RHR")
         nights[39] = AppleNightHistoryTests.night(39, synced: false)
         Self.check(nights, "the latest not yet synced")
+    }
+
+    /// Tonight's answers against the engine with tonight's assumed night appended.
+    static func checkTonight(_ nights: [AppleNightRecord], day: Int, _ comment: Comment) {
+        let summary = AppleNightHistory.summary(of: nights, now: AppleNightHistoryTests.evening(day))
+        guard let latest = nights.last else {
+            Issue.record("no nights")
+            return
+        }
+        let engine = engine(nights + [AppleNightHistory.tonight(day: day, like: latest, offset: 0)])
+        #expect(summary.scoredNightsBeforeTonight == engine.gate, comment)
+        #expect(summary.bandExpectedAfterTonight == engine.band, comment)
+    }
+
+    @Test("Tonight: right after, one missed night, three missed before day 56, a gap over 60 days")
+    func tonight() {
+        Self.checkTonight(AppleNightHistoryTests.nights(0..<40), day: 40, "right after")
+        Self.checkTonight(AppleNightHistoryTests.nights(0..<40), day: 41, "one missed night")
+        Self.checkTonight(AppleNightHistoryTests.nights(0..<45), day: 48, "three missed nights before day 56")
+        Self.checkTonight(AppleNightHistoryTests.nights(0..<40), day: 102, "a gap over 60 days")
+        Self.checkTonight(AppleNightHistoryTests.nights(0..<27), day: 28, "27 nights, then tonight's")
+        Self.checkTonight(AppleNightHistoryTests.nights(0..<28), day: 29, "28 nights, one missed, then tonight's")
     }
 
     @Test("The last week and a watch change")

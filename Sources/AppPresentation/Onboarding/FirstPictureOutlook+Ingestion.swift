@@ -20,7 +20,8 @@ extension FirstPictureOutlook.Inputs {
         self.init(
             nightsFound: summary.nightsFound, scoredNightsBeforeLatest: summary.scoredNightsBeforeLatest,
             latestNightScored: summary.latestNightScored, latestNightEnd: summary.latestNightEnd,
-            bandExpected: summary.bandExpectedOnLatestDay
+            bandExpected: summary.bandExpectedOnLatestDay, scoredNightsBeforeTonight: summary.scoredNightsBeforeTonight,
+            bandExpectedAfterTonight: summary.bandExpectedAfterTonight
         )
     }
 }

@@ -327,6 +327,7 @@ enum ScreenshotTour {
     /// first-run page with the read history. `onboarding-finale` above is the page without a history.
     private static let firstDayStops: [Stop] = [
         ("checking", "checking"), ("reading", "today"), ("done", "today"), ("own", "today"), ("stale", "tomorrow"),
+        ("incomplete", "incomplete"),
     ].map { canned, form in
         Stop(
             name: "onboarding-finale-" + canned, scenario: .fresh, screen: "onboarding", step: "finale",

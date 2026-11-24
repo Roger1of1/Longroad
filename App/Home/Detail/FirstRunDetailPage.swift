@@ -85,7 +85,7 @@ struct FirstRunDetailPage: View {
 
     private var lead: Text {
         guard let history else { return Text("detail.firstRun.lead") }
-        return Text(history.hasLastNight ? "onboarding.finale.history.lead.today" : "onboarding.finale.history.lead.tomorrow")
+        return Text(FinaleHistoryStops.leadKey(history))
     }
 
     /// Today (or tomorrow morning without last night), then the second stop the last page had.

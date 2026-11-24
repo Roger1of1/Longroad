@@ -13,6 +13,7 @@ import Ingestion
 /// - `reading`: 19 scored nights, the latest this morning; reading the daytime history (the rule at about 0.83).
 /// - `done`: the same nights, read (the backfill waits for its replay at Get started).
 /// - `stale`: the same nights, the latest three days ago; read.
+/// - `incomplete`: the same nights, the latest this morning but not scored (not yet synced); read.
 /// - `own`: 64 scored nights, the band expected; read.
 enum DebugFirstPicture: String, CaseIterable {
     case empty = "none"
@@ -20,6 +21,7 @@ enum DebugFirstPicture: String, CaseIterable {
     case reading
     case done
     case stale
+    case incomplete
     case own
 
     /// The case `-DVFirstPicture` names; nil without it.
@@ -42,7 +44,14 @@ enum DebugFirstPicture: String, CaseIterable {
         case .stale:
             return NightHistorySummary(
                 nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: true,
-                latestNightEnd: now.addingTimeInterval(-3 * 86_400), bandExpectedOnLatestDay: false
+                latestNightEnd: now.addingTimeInterval(-3 * 86_400), bandExpectedOnLatestDay: false,
+                scoredNightsBeforeTonight: 19, bandExpectedAfterTonight: false
+            )
+        case .incomplete:
+            return NightHistorySummary(
+                nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: false,
+                latestNightEnd: now.addingTimeInterval(-3 * 3600), bandExpectedOnLatestDay: false,
+                scoredNightsBeforeTonight: 18, bandExpectedAfterTonight: false
             )
         case .own:
             return NightHistorySummary(
@@ -62,7 +71,7 @@ enum DebugFirstPicture: String, CaseIterable {
             progress.phase = .health
             progress.dailiesIngested = 45
             return progress
-        case .done, .stale, .own:
+        case .done, .stale, .incomplete, .own:
             var progress = BackfillProgress(window: BackfillPlanner.window(endingAt: now), startedAt: now)
             progress.phase = .replay
             progress.issue = .engineUnavailable

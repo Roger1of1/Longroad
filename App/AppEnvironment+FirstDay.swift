@@ -67,7 +67,7 @@ extension AppEnvironment {
         do {
             let window: Range<Date> = BackfillPlanner.window(endingAt: at)
             let nights: [AppleNightRecord] = try await health.appleNights(from: window.lowerBound, to: at, now: at)
-            let summary: NightHistorySummary = AppleNightHistory.summary(of: nights)
+            let summary: NightHistorySummary = AppleNightHistory.summary(of: nights, now: at)
             nightHistoryProbe = (summary: summary, at: at)
             return summary
         } catch {

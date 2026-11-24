@@ -161,7 +161,7 @@ final class OnboardingFlowTests: XCTestCase {
     func testFinaleFollowsTheFirstPicture() {
         let cases: [(canned: String, form: String)] = [
             ("none", "noHistory"), ("checking", "checking"), ("reading", "today"), ("done", "today"), ("own", "today"),
-            ("stale", "tomorrow"),
+            ("stale", "tomorrow"), ("incomplete", "incomplete"),
         ]
         for one in cases {
             var scenario: LaunchScenario = LaunchScenario(.fresh, step: "finale")

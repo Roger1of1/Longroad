@@ -65,6 +65,44 @@ struct FirstPictureOutlookTests {
         #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 3)).picturesToday)
     }
 
+    @Test("Last night: scored is today; inside the window but unscored is incomplete (not today); outside it, none")
+    func lastNightStates() {
+        #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 3)).history?.lastNight == .scored)
+        #expect(Self.make(Self.inputs(before: 30, latestScored: false, endedHoursAgo: 3)).history?.lastNight == .incomplete)
+        #expect(Self.make(Self.inputs(before: 30, latestScored: false, endedHoursAgo: 3)).picturesToday == false)
+        #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 30)).history?.lastNight == FirstPictureOutlook.LastNight.none)
+        #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 3)).firstPictureDay == .today)
+        #expect(Self.make(Self.inputs(before: 30, latestScored: false, endedHoursAgo: 3)).firstPictureDay == .tomorrow)
+        #expect(Self.make(nil).firstPictureDay == nil)
+    }
+
+    @Test("Without last night the second stop is judged for tonight's day: the band only when expected after tonight; the count from tonight")
+    func judgedForTonight() {
+        // The latest day's band does not carry over to a first picture days later (lead's review A).
+        let staleBand = FirstPictureOutlook.Inputs(
+            nightsFound: 40, scoredNightsBeforeLatest: 39, latestNightScored: true, latestNightEnd: Self.now.addingTimeInterval(-72 * 3600),
+            bandExpected: true, scoredNightsBeforeTonight: 40, bandExpectedAfterTonight: false
+        )
+        #expect(Self.make(staleBand).history?.second == .whenEnough)
+        let staleStillBand = FirstPictureOutlook.Inputs(
+            nightsFound: 40, scoredNightsBeforeLatest: 39, latestNightScored: true, latestNightEnd: Self.now.addingTimeInterval(-72 * 3600),
+            bandExpected: true, scoredNightsBeforeTonight: 40, bandExpectedAfterTonight: true
+        )
+        #expect(Self.make(staleStillBand).history?.second == .ownNormal)
+        // 19 scored nights, no reset: tonight's gate counts 19; 10 more nights counting tonight.
+        let nineteen = FirstPictureOutlook.Inputs(
+            nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: true, latestNightEnd: Self.now.addingTimeInterval(-72 * 3600),
+            bandExpected: false, scoredNightsBeforeTonight: 19, bandExpectedAfterTonight: false
+        )
+        #expect(Self.make(nineteen).history?.second == .nightsToGo(10))
+        // A gap over 60 days set the gate back: the count starts again from tonight.
+        let reset = FirstPictureOutlook.Inputs(
+            nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: true, latestNightEnd: Self.now.addingTimeInterval(-62 * 86_400),
+            bandExpected: false, scoredNightsBeforeTonight: 0, bandExpectedAfterTonight: false
+        )
+        #expect(Self.make(reset).history?.second == .nightsToGo(29))
+    }
+
     @Test("The reading: not started is at 0, the fill is clamped, read is done")
     func reading() {
         #expect(Self.make(Self.inputs(before: 30), reading: .notStarted).history?.reading == .inProgress(fill: 0))
@@ -90,7 +128,7 @@ struct FirstPictureOutlookTests {
             latestNightEnd: Self.now.addingTimeInterval(-3600), bandExpectedOnLatestDay: false
         )
         let outlook = FirstPictureOutlook.make(summary: summary, progress: progress, now: Self.now)
-        #expect(outlook == .history(.init(scoredNights: 19, reading: .done, second: .nightsToGo(10), hasLastNight: true)))
+        #expect(outlook == .history(.init(scoredNights: 19, reading: .done, second: .nightsToGo(10), lastNight: .scored)))
         #expect(FirstPictureOutlook.make(summary: nil, progress: progress, now: Self.now) == .checking)
         #expect(FirstPictureOutlook.make(summary: .empty, progress: nil, now: Self.now) == .noHistory)
     }

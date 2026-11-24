@@ -21,20 +21,22 @@ import SwiftUI
 /// `docs/specs/ui-mocks/first-day/`): the page follows the first day's outlook (`OnboardingModel.firstPicture`, read while the page
 /// is on screen by `followFirstPicture()`). No history: the page above, unchanged. Checking: the same page, its first stop saying
 /// that earlier nights are being looked for. A history: the same label, cards and button, its own title and lead, and three stops:
-/// today (reading the last 90 days with the backfill's rule, then read) or, without last night, tomorrow morning; when the slope
-/// follows the person's own normal (`FirstPictureOutlook.SecondStop`); and the months after. From one form to another the
-/// words cross-fade and the card's height follows in the same animation (none with Reduce Motion); the first stop keeps its place.
+/// today (reading the last 90 days with the backfill's rule, then read) or, without a scored last night, tomorrow morning; when
+/// the slope follows the person's own normal (`FirstPictureOutlook.SecondStop`); and the months after. From one form to another
+/// the title block and the road change as paper (`changesAsPaper`, as Home's verdict does: the old words fold, the new ones
+/// settle 4 pt; a fade with Reduce Motion, nothing in the still mode); the first stop keeps its place.
 struct FinaleStep: View {
     let model: OnboardingModel
     let context: OnboardingPageContext
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         OnboardingPage(context: context, label: Text("onboarding.finale.label"), identifier: AccessibilityID.Onboarding.step("finale")) {
             OnboardingTitle(title: title, lead: lead, focus: context.titleFocus)
+                .changesAsPaper(at: "onboarding.finale.title", content: formFingerprint)
             NotebookCard(seed: 2, top: 6, bottom: 4) {
                 OnboardingRoadTimeline(stops: stops)
+                    .changesAsPaper(at: "onboarding.finale.road", content: formFingerprint)
                     .accessibilityIdentifier(AccessibilityID.Onboarding.finaleForm(formName))
             }
             .padding(.top, NotebookMetrics.onboardingCardLead)
@@ -47,10 +49,17 @@ struct FinaleStep: View {
                 OnboardingPrimaryButton(model: model, title: "onboarding.finale.getStarted")
             }
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: model.firstPicture)
         .task {
             await model.followFirstPicture()
         }
+    }
+
+    /// What changes the page's words in place (`changesAsPaper`, the motion language's "words change as paper"): the form, the
+    /// second stop and whether the reading is done; not the reading rule's fill, which moves on its own.
+    private var formFingerprint: Int {
+        let history: FirstPictureOutlook.History? = model.firstPicture.history
+        let read: Bool = history?.reading == .done
+        return MotionFingerprint.of("\(formName)|\(String(describing: history?.second))|\(read)")
     }
 
     /// The form's name for the UI tests (`AccessibilityID.Onboarding.finaleForm`).
@@ -58,7 +67,12 @@ struct FinaleStep: View {
         switch model.firstPicture {
         case .checking: "checking"
         case .noHistory: "noHistory"
-        case .history(let history): history.hasLastNight ? "today" : "tomorrow"
+        case .history(let history):
+            switch history.lastNight {
+            case .scored: "today"
+            case .incomplete: "incomplete"
+            case .none: "tomorrow"
+            }
         }
     }
 
@@ -69,7 +83,7 @@ struct FinaleStep: View {
 
     private var lead: Text {
         guard let history = model.firstPicture.history else { return Text("onboarding.finale.lead") }
-        return Text(history.hasLastNight ? "onboarding.finale.history.lead.today" : "onboarding.finale.history.lead.tomorrow")
+        return Text(FinaleHistoryStops.leadKey(history))
     }
 
     private var stops: [OnboardingRoadStop] {
@@ -127,6 +141,16 @@ struct FinaleStep: View {
 /// (`FirstRunDetailPage`), from the same keys.
 enum FinaleHistoryStops {
 
+    /// The lead by last night: on record ("Your watch already has a record…"), incomplete ("…but last night's isn't complete…")
+    /// or none ("…but none from last night…").
+    static func leadKey(_ history: FirstPictureOutlook.History) -> LocalizedStringKey {
+        switch history.lastNight {
+        case .scored: "onboarding.finale.history.lead.today"
+        case .incomplete: "onboarding.finale.history.lead.incomplete"
+        case .none: "onboarding.finale.history.lead.tomorrow"
+        }
+    }
+
     static func stops(_ history: FirstPictureOutlook.History, today: Text, tomorrow: Text?) -> [OnboardingRoadStop] {
         [first(history, today: today, tomorrow: tomorrow), second(history), later]
     }
@@ -154,26 +178,26 @@ enum FinaleHistoryStops {
         }
     }
 
+    /// The second stop. "From the first picture" only when the band is expected on the first picture's day without last night
+    /// (`FirstPictureOutlook` judges it for tonight's day then; lead's review A); a count keeps its count, "When enough" its words.
     static func second(_ history: FirstPictureOutlook.History) -> OnboardingRoadStop {
         let nights: Int = history.scoredNights
-        let stale: Bool = !history.hasLastNight
         switch history.second {
         case .ownNormal:
+            let label: LocalizedStringKey = history.hasLastNight
+                ? "onboarding.finale.history.fromToday" : "onboarding.finale.history.fromFirstPicture"
             return OnboardingRoadStop(
-                label: Text(stale ? "onboarding.finale.history.fromFirstPicture" : "onboarding.finale.history.fromToday"),
-                stamp: Text("onboarding.finale.history.onRecord \(nights)"),
+                label: Text(label), stamp: Text("onboarding.finale.history.onRecord \(nights)"),
                 sentence: Text("onboarding.finale.history.ownNormal"), note: nil
             )
         case .nightsToGo(let count):
-            let label: Text = stale ? Text("onboarding.finale.history.fromFirstPicture") : Text("onboarding.finale.history.togo \(count)")
             return OnboardingRoadStop(
-                label: label, stamp: Text("onboarding.finale.history.soFar \(nights)"),
+                label: Text("onboarding.finale.history.togo \(count)"), stamp: Text("onboarding.finale.history.soFar \(nights)"),
                 sentence: Text("onboarding.finale.history.togo.body"), note: nil
             )
         case .whenEnough:
-            let label: Text = stale ? Text("onboarding.finale.history.fromFirstPicture") : Text("onboarding.finale.history.enough")
             return OnboardingRoadStop(
-                label: label, stamp: Text("onboarding.finale.history.soFar \(nights)"),
+                label: Text("onboarding.finale.history.enough"), stamp: Text("onboarding.finale.history.soFar \(nights)"),
                 sentence: Text("onboarding.finale.history.enough.body"), note: nil
             )
         }

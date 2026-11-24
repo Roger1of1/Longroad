@@ -18,15 +18,24 @@ public struct NightHistorySummary: Sendable, Equatable {
     /// Every condition of a drawn band on the latest night's day that the nights alone can show holds (`AppleNightHistory`, "The
     /// band"). False is certain to under-promise; true is an upper bound (labels the nights do not hold can still take it away).
     public let bandExpectedOnLatestDay: Bool
+    /// The same two answers for the day of the next night, tonight's (`AppleNightHistory.summary(of:now:)`, "Tonight"): the gate's
+    /// scored nights before that day, and whether a band is expected on it, **assuming tonight's night is worn, scored and carries
+    /// the slope's HRV** (the assumption the count of nights to go already makes). For the first picture when last night is not on
+    /// record: it is drawn on that day. Without `now` they say the latest night's day was followed by tonight's at once.
+    public let scoredNightsBeforeTonight: Int
+    public let bandExpectedAfterTonight: Bool
 
     public init(
-        nightsFound: Int, scoredNightsBeforeLatest: Int, latestNightScored: Bool, latestNightEnd: Date?, bandExpectedOnLatestDay: Bool
+        nightsFound: Int, scoredNightsBeforeLatest: Int, latestNightScored: Bool, latestNightEnd: Date?, bandExpectedOnLatestDay: Bool,
+        scoredNightsBeforeTonight: Int? = nil, bandExpectedAfterTonight: Bool = false
     ) {
         self.nightsFound = nightsFound
         self.scoredNightsBeforeLatest = scoredNightsBeforeLatest
         self.latestNightScored = latestNightScored
         self.latestNightEnd = latestNightEnd
         self.bandExpectedOnLatestDay = bandExpectedOnLatestDay
+        self.scoredNightsBeforeTonight = scoredNightsBeforeTonight ?? (scoredNightsBeforeLatest + (latestNightScored ? 1 : 0))
+        self.bandExpectedAfterTonight = bandExpectedAfterTonight
     }
 
     /// No night found (no Apple Watch, access refused, or a WHOOP night source, whose history this does not read).
@@ -59,6 +68,64 @@ public enum AppleNightHistory {
     /// The scored nights the gate needs before a day for the band (`EngineParameters.SWC.establishmentWindowCycles`, 28).
     public static let gateThreshold = EngineParameters.SWC.establishmentWindowCycles
 
+    /// The summary with tonight's answers (type doc, "Tonight"): `now` is when the probe reads.
+    ///
+    /// # Tonight
+    ///
+    /// The nights in hand are summarised again with one more night appended, tonight's: worn, scored, carrying the slope's HRV (the
+    /// latest night's that had any, rMSSD or, on a watch that writes only SDNN, SDNN), on the latest night's watch and time zone,
+    /// starting at 23:00 local on its anchor day. Which day that is depends on when the person goes to bed, so both candidates are
+    /// summarised: the anchor day of a night starting now (`now − 12 h`, `SleepSessionBuilder.anchorDay`) and today's date, each at
+    /// least the day after the latest night's. The band is expected only when it is on both, and the gate counts the fewer: never
+    /// more than the engine will draw.
+    public static func summary(of nights: [AppleNightRecord], now: Date) -> NightHistorySummary {
+        let base: NightHistorySummary = summary(of: nights)
+        guard let latest = nights.max(by: { $0.main.start < $1.main.start }),
+              let latestDay = dayNumber(latest.main.anchorDay) else { return base }
+        let offset: TimeInterval = latest.main.timezoneOffset
+        let candidates: [Int] = [
+            SleepSessionBuilder.anchorDay(start: now, offset: offset),
+            SleepSessionBuilder.anchorDay(start: now.addingTimeInterval(SleepSessionBuilder.anchorShift), offset: offset),
+        ].compactMap(dayNumber).map { max($0, latestDay + 1) }
+        let template: AppleNightRecord? = nights
+            .filter { $0.sleepRHR != nil && ($0.rmssdSampleCount > 0 || $0.sdnnSampleCount > 0) }
+            .max(by: { $0.main.start < $1.main.start })
+        var gate: Int = .max
+        var band: Bool = true
+        for day in Set(candidates) {
+            let tonight = Self.tonight(day: day, like: template ?? latest, offset: offset)
+            let after = summary(of: nights + [tonight])
+            gate = min(gate, after.scoredNightsBeforeLatest)
+            band = band && after.bandExpectedOnLatestDay
+        }
+        return NightHistorySummary(
+            nightsFound: base.nightsFound, scoredNightsBeforeLatest: base.scoredNightsBeforeLatest,
+            latestNightScored: base.latestNightScored, latestNightEnd: base.latestNightEnd,
+            bandExpectedOnLatestDay: base.bandExpectedOnLatestDay,
+            scoredNightsBeforeTonight: gate == .max ? nil : gate, bandExpectedAfterTonight: !candidates.isEmpty && band
+        )
+    }
+
+    /// Tonight's assumed night on `day` (a day number): `like`'s readings, scored and synced, from 23:00 to 07:00 local.
+    static func tonight(day: Int, like night: AppleNightRecord, offset: TimeInterval) -> AppleNightRecord {
+        let start = Date(timeIntervalSince1970: TimeInterval(day) * 86_400 + 23 * 3_600 - offset)
+        let anchor = SleepSessionBuilder.anchorDay(start: start, offset: offset)
+        let main = SleepSession(
+            start: start, end: start.addingTimeInterval(8 * 3_600), timezoneOffset: offset, asleepTime: night.main.asleepTime,
+            remTime: night.main.remTime, deepTime: night.main.deepTime, awakeTime: night.main.awakeTime, anchorDay: anchor
+        )
+        return AppleNightRecord(
+            cycleID: AppleNightRecord.cycleID(anchorDay: anchor), main: main, naps: [],
+            sleepRHR: night.sleepRHR ?? 55, heartBucketCount: night.heartBucketCount,
+            hrvRMSSD: night.hrvRMSSD, rmssdSampleCount: night.rmssdSampleCount,
+            hrvSDNN: night.hrvSDNN, sdnnSampleCount: night.sdnnSampleCount,
+            respiratoryRate: night.respiratoryRate, wristTemperatureCelsius: night.wristTemperatureCelsius,
+            spo2Percentage: night.spo2Percentage, watchProductType: night.watchProductType,
+            isSyncedAfterWake: true, fetchedAt: start.addingTimeInterval(9 * 3_600)
+        )
+    }
+
+    /// The summary for the nights in hand, the latest night's day (tonight's answers as if it followed the latest night at once).
     public static func summary(of nights: [AppleNightRecord]) -> NightHistorySummary {
         let assembled = AppleNightAssembler.assemble(nights)
         let anchorDays = Dictionary(nights.map { ($0.cycleID, $0.main.anchorDay) }, uniquingKeysWith: { first, _ in first })
