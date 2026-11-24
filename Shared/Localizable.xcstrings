@@ -12640,6 +12640,24 @@
         }
       }
     },
+    "scene.firstRun.whenLink" : {
+      "comment" : "Pen link on the scene Home's first run, beside See an example: opens the first-run page as a sheet. Same words as detail.firstRun.when.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What comes when"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什么时候有什么"
+          }
+        }
+      }
+    },
     "scene.link.checkIn" : {
       "comment" : "Secondary button on Home that opens the check-in.",
       "extractionState" : "manual",

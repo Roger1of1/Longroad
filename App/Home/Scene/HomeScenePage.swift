@@ -12,9 +12,11 @@ import SwiftUI
 /// actions strip stays at the foot. A swipe up, or the notebook button in the header, opens the notebook; since 21 November 2026 a
 /// handle on the sand between the ground notes and the strip shows the swipe (`SceneNotebookHandleView`) and opens it by a tap.
 ///
-/// Used in place of `HomePage` only where Home is in its normal state: unlocked, the picture painted, the readouts shown
-/// (`SceneScreenContent.showsSceneHome`), and only where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the
-/// public build never). The first run, the locked Home, a picture not yet painted and the example keep the classic Home.
+/// Used in place of `HomePage` where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the public build never)
+/// and Home is not locked (`SceneScreenContent.showsSceneHome`). Since UI plan lane 3 part 2 (U-1 step 1, 24 November 2026) it
+/// draws its own first run, its morning without a sleep record and the entitlement's pending seconds as the page before the paint:
+/// the notebook's paper, the pencil's road and figure, the words in the notebook's inks (`SceneHomeSketch`); the locked Home and the
+/// example keep their own pages.
 ///
 /// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then the verdict, the why line, the four
 ///   annotations 35 ms apart and the strip; the still mode and Reduce Motion show everything at rest (`openingPart`).
@@ -114,7 +116,13 @@ struct HomeScenePage: View {
                 sessionCard(homeFrame(date))
             }
             HomeTextTimeline(model: model, restarts: false) { date in
+                // While the entitlement is pending (a few seconds, never in the purchase-free builds) nothing to act on
+                // (`SceneHomeSketch`); the strip keeps its place, so nothing moves when it comes.
+                let shows: Bool = SceneHomePicture.plan(model: model, at: date).showsStrip
                 HomeFooter(layout: homeLayout(date), actions: actions)
+                    .opacity(shows ? 1 : 0)
+                    .allowsHitTesting(shows)
+                    .accessibilityHidden(!shows)
             }
             .padding(.bottom, max(insets.bottom - 6, 0))
             .openingPart(.sceneStrip, of: opening)

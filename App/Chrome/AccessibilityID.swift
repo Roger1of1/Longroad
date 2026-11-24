@@ -95,6 +95,8 @@ enum AccessibilityID {
         /// "See an example" on Home until the first settled picture: on the verdict card, or under the lock card
         /// (`ExampleEntry.offersOnHome`).
         static let exampleLink = "scene.exampleLink"
+        /// "What comes when" beside "See an example" on the scene Home's first run (UI plan lane 3 part 2): opens the first-run page.
+        static let firstRunWhenLink = "scene.firstRunWhenLink"
 
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
