@@ -345,9 +345,9 @@ each item and the five follow-up answers: [plans/2026-11-21-ui-plan.md](plans/20
 **Where:** `claude/ui-plan`, cut from the work branch at `cbf649ee`, with the lanes `claude/ui-plan-small-fixes`,
 `claude/ui-plan-scene-home` and `claude/ui-plan-first-day`. The work branch merged the first-day lane, which carried the
 others, at `63de62c7` on 23 November 2026 (`70cd0f98`); `claude/ui-plan` then merged the work branch at `63921028`
-(`c1aa8ffb`, no conflicts) and holds what the work branch still lacks: the first paint's bloom (`f1d722c0`), the lane's
-dates in Seattle time (`15dab2e7`), CHANGELOG's entries for the first day and the small fixes, and the hand-over. Nothing
-has run on the Mac. The lanes' notes: `docs/reviews/2026-11-21-ui-plan-*.md`. **The hand-over for the work branch's session
+(`c1aa8ffb`, no conflicts) and holds what the work branch still lacks: the first paint's bloom (`f1d722c0`), the pen's
+marks on a painted first run (`9ec56c25`), the lane's dates in Seattle time (`15dab2e7`), CHANGELOG's entries for the first
+day and the small fixes, and the hand-over. Nothing has run on the Mac. The lanes' notes: `docs/reviews/2026-11-21-ui-plan-*.md`. **The hand-over for the work branch's session
 and the Mac round:** [handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md) (what the branch holds, what the round
 and a phone must show, what is open for Roger).
 

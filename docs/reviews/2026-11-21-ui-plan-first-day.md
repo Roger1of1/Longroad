@@ -537,7 +537,8 @@ Nothing here has run on a Mac or a phone; nothing above says how a screen looks.
   first-run fix, the UI test's nit and the bloom, all made.
 - Checks: as above. Not merged; nothing has run on a Mac. Next: the lead merges, then a Mac round.
 - Follow-up (24 November 2026): the pen's marks on a painted first run (the links, then the backfill's rule after the lead's
-  review), done (`e63b6735`, `f32e31ed`, `83749dad`, `cda49e63`, `0833e78e`; see below). Not merged; nothing has run on a Mac.
+  review), done (`e63b6735`, `f32e31ed`, `83749dad`, `cda49e63`, `0833e78e`; see below). Merged into `claude/ui-plan` at
+  `9ec56c25` after the lead's look at the renders and the diff; nothing has run on a Mac.
 
 ## Follow-up: the first run's links and the backfill's rule on a painted picture (24 November 2026)
 
@@ -580,10 +581,12 @@ The rule: words on the painting take the painting's ink; pen blue and the printe
   grows stronger there).
 - The prototype: `?state=painted` (the sky by `?time=`, the road dashed, no hill wash, notes or handle, the strip in the
   appearance's colours; the waiting words, or with `&words=fetching` "Getting your history" and the rule; `?links=pen` for the
-  old pen-blue links and the old rule). Renders in the lane's scratch folder `lane3-shots/links/`: the waiting words by day and
-  night in each appearance in Chinese, night in the light appearance in English and at 375 x 667, `before-zh-night-light.png`;
-  the rule (`rule-*`) at night in the light appearance in Chinese and English, by day in the dark appearance in Chinese, and
-  `before-rule-zh-night-light.png`.
+  old pen-blue links and the old rule). Rendered and looked at: the waiting words by day and night in each appearance in
+  Chinese, night in the light appearance in English and at 375 x 667; the rule at night in the light appearance in Chinese and
+  English and by day in the dark appearance in Chinese; and both as they were before. Kept in the repository: the top of the
+  night render in the light appearance, before (left) and after (right),
+  [shots/first-run-painted-night-before-after.jpg](../specs/ui-mocks/product-v3/shots/first-run-painted-night-before-after.jpg)
+  (`?state=painted&words=fetching&time=night`, with `&links=pen` for the left half).
 - A screenshot: a home scenario `homeFirstRunPainted` (the first run's sample with a clear sky painted and the road dashed,
   `UITestReadouts.firstRunPainted`; its backfill is the first run's, half way, so its line is "Getting your history" with the
   rule) and the tour stop `home-scene-firstRunPainted` at 22:00 in the light appearance. It has not run: it needs the Mac

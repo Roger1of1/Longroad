@@ -49,6 +49,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       notebook's paper with the pencil's road and figure, the first-run words, and two links, "See an example" and "What
       comes when" (`SceneHomeSketch`);
     - the first painted picture, arriving while Home is on screen, blooms in over the paper (`Opening.paintBlooms`);
+    - over a painted, unsettled picture the first run's links and the backfill's rule take the picture's ink, as its words do
+      (`SceneHomeSketch.Plan.penTakesWordsInk`); on paper they keep the pen's colours;
     - the "Home: Picture / Classic" row in Settings is gone. Release still draws only the classic Home.
   - Changed outputs: None (no engine or SceneRendering version moved).
   - Changed stored data: `AppPreferences` gains `focusIntroduced` (additive: written only when true, absent reads false; kept
