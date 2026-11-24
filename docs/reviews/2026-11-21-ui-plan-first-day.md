@@ -165,8 +165,24 @@ on the renders:
 5. The UI tests and the screenshot tour (Mac-only).
 6. Docs (`docs/architecture.md`, the specification where a sentence is now wrong) and this note's final form.
 
+## Checks
+
+Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
+
+- Step 2: `tools/linux-check/run.sh --filter "Onboarding|FirstPicture|AppleNightHistory"` (the slow type-check guard and the
+  Python tools' tests skipped for this quick run): "Test run with 33 tests in 5 suites passed". Re-run in the same tree with
+  per-test output, `swift test --skip-build --filter "AppleNightHistory|FirstPictureOutlook|OnboardingPipelineHold"`: 27 tests in
+  4 suites passed, among them every parity case (27 to 30 nights; gaps of 61 and 60 days, and 33 nights after a 61-day gap; 20 of
+  29 and 20 of 40 nights without HRV; a watch writing only SDNN; the latest night without a sleep RHR or not yet synced; 3 and 5
+  valid nights in the last week; a watch change, 10 and 25 nights after it): the probe and the engine agree on the gate's count
+  and on the band.
+
 ## Left open
 
+- **The count of nights to go assumes the coming nights carry what the band needs.** `nightsToGo(n)` (decided) promises the band
+  after n more worn, scored nights; it cannot know whether those nights will carry HRV or whether the last week will have enough
+  of them. The probe never promises a band the nights in hand do not show (the parity test holds it to the engine), but the count
+  is a forecast of the gate only.
 - **The trial admission** (`entitlementChanged`): in a build with purchases, a trial started on the trial page settles, starts
   the backfill through the hub (with the engine) and refreshes the scene before "Get started". For the pricing lane; this lane
   does not touch purchases or the trial.
@@ -175,4 +191,8 @@ on the renders:
 
 - Step 0 (this note): done.
 - Step 1 (the mock and its overview sheets): done.
-- Next: step 2, the pure rules and their tests.
+- Step 2 (the pure rules and their tests): done. `OnboardingPipelineHold` (AppPresentation), `AppleNightHistory` and
+  `NightHistorySummary` (Ingestion), `FirstPictureOutlook` and its map from the summary and the backfill's progress
+  (`FirstPictureOutlook+Ingestion.swift`); tests `AppleNightHistoryTests` (10), `AppleNightHistoryParityTests` (5, against the
+  real engine), `FirstPictureOutlookTests` (7), `OnboardingPipelineHoldTests` (4), all run on Linux (see "Checks").
+- Next: step 3, the pipeline (the hold, the early read, the probe, the reorder; the ports and the models).
