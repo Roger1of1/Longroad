@@ -256,6 +256,7 @@ public final class SceneScreenModel {
             if outlook != firstPicture { firstPicture = outlook }
         }
         await refreshSession()
+        noteFocusIntroducedIfNeeded()
         // 恢复的结果只属于当时那次锁定：不再锁定（买下、开了试用、别处恢复到了）就清掉，日后再锁上时锁定卡不挂着上一次的「没找到 / 连不上」。
         // 权益每变一次视图都调 `load()`（`onChange(of: environment.entitlement)`），另有每分钟一次。
         if LockPresentation.reason(for: entitlementPort.entitlement) == nil { restoreFailure = nil }
@@ -276,6 +277,22 @@ public final class SceneScreenModel {
             guard !Task.isCancelled else { return }
             await load()
         }
+    }
+
+    /// Focus taught at its first use (U-10): once a session's first walk segment has begun, the session entry's first-use lines
+    /// go for good (`AppPreferences.focusIntroduced`, written once).
+    private func noteFocusIntroducedIfNeeded() {
+        guard !settingsPort.homePreferences.focusIntroduced, let session,
+              FocusFirstUse.walkHasBegun(session, at: clock()) else { return }
+        settingsPort.updatePreferences { $0.focusIntroduced = true }
+    }
+
+    /// The session entry shows focus's first-use lines (U-10): on a reading stretch, until a walk has begun once.
+    public func showsFocusFirstUse(_ panel: FocusPanelState?) -> Bool {
+        guard let panel else { return false }
+        return FocusFirstUse.showsLines(
+            introduced: settingsPort.homePreferences.focusIntroduced, onReadingStretch: panel.progress.stage == .reading
+        )
     }
 
     private func refreshSession() async {

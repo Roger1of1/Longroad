@@ -5389,6 +5389,41 @@
         }
       }
     },
+    "focus.firstUse.body" : {
+      "comment" : "Focus taught at its first use, on the session entry until a walk has begun once (U-10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the page fills, stand up and walk, then come back to the book."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一页写满了，就起身走走，再回来接着读。"
+          }
+        }
+      }
+    },
+    "focus.firstUse.fine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The lengths change a little each time, so Longroad learns which rhythm suits you. You can turn this off in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次读与走的时长会略有变化，Longroad 借此学出哪种节奏适合你。可以在设置里关掉。"
+          }
+        }
+      }
+    },
     "focus.progress.almostDone" : {
       "comment" : "Progress word under the session timer shape in its last third (printed and read by VoiceOver; A2: no numbers).",
       "extractionState" : "manual",
@@ -8587,6 +8622,24 @@
         }
       }
     },
+    "onboarding.finale.checking" : {
+      "comment" : "The last page's first stop while the first day's probe has not answered (UI plan lane 3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for earlier nights."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在找之前的记录。"
+          }
+        }
+      }
+    },
     "onboarding.finale.disclaimer.label" : {
       "comment" : "收尾一页免责页边注的标签；句子是 MethodsContent.disclaimer",
       "extractionState" : "manual",
@@ -8619,6 +8672,375 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开始使用"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.allSet" : {
+      "comment" : "The pencil note beside the first stop once the history is read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All set"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好了"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.enough" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once there is enough on record"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等记录够了"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.enough.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the nights on record are enough, the slope follows your own normal. Until then it's drawn dashed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜里的记录够了，坡度就按你自己的常态画。在那之前，坡画成虚线。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.fromFirstPicture" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the first picture"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从第一张画起"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.fromToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从今天起"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.inAMoment" : {
+      "comment" : "The pencil note beside the first stop while the history is read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a moment"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一会儿见"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.lead.today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your watch already has a record of your nights. Longroad starts from there."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的手表里已经有夜里的记录，Longroad 就从这些记录画起。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.lead.tomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your watch has a record of your nights, but none from last night. Wear it tonight."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的手表里有夜里的记录，只是昨晚没有。今晚戴着睡吧。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.onRecord %lld" : {
+      "comment" : "The scored nights on record, the latest included (FirstPictureOutlook.History.scoredNights).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld night on record"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nights on record"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有 %lld 晚记录"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.ownNormal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The slope follows your own normal."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坡度按你自己的常态画。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.read %lld" : {
+      "comment" : "N = the backfill's window, BackfillPlanner.windowDays (90).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your last %lld days are read."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 天读完了。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.reading %lld" : {
+      "comment" : "N = the backfill's window, BackfillPlanner.windowDays (90).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading your last %lld days."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读最近 %lld 天的记录。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.soFar %lld" : {
+      "comment" : "The scored nights on record, the latest included (FirstPictureOutlook.History.scoredNights).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld night so far"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nights so far"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有 %lld 晚"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.stale.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first picture, drawn from tonight and the nights before it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一张画，从今晚和之前的夜画起。"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.title.today" : {
+      "comment" : "The last page's title, and Home's first-run line and page, when the watch holds last night (UI plan lane 3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first picture arrives today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一张画，今天就到"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.title.tomorrow" : {
+      "comment" : "The last page's title when the watch holds nights but none from last night (UI plan lane 3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first picture arrives tomorrow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一张画，明早就到"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.today" : {
+      "comment" : "The first stop's label when the first picture arrives today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.togo %lld" : {
+      "comment" : "The worn, scored nights still needed before the slope follows the person's own normal (FirstPictureOutlook.SecondStop.nightsToGo, at least 1).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "After %lld more night"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "After %lld more nights"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再戴 %lld 晚"
+          }
+        }
+      }
+    },
+    "onboarding.finale.history.togo.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The slope starts to follow your own normal. Until then it's drawn dashed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坡度开始按你自己的常态画。在那之前，坡画成虚线。"
           }
         }
       }
@@ -9732,108 +10154,6 @@
         }
       }
     },
-    "onboarding.tour.focus.experiment" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stretch lengths vary a little between sessions, so Longroad can learn which rhythm suits you. You can turn this off in Settings."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次读与走的时长会略有变化，Longroad 借此学出哪种节奏适合你。可以在设置里关掉。"
-          }
-        }
-      }
-    },
-    "onboarding.tour.focus.read" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Read"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "读书"
-          }
-        }
-      }
-    },
-    "onboarding.tour.focus.readHint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seated"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "坐着"
-          }
-        }
-      }
-    },
-    "onboarding.tour.focus.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start focus, then take a walk"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始专注，到点起身走走"
-          }
-        }
-      }
-    },
-    "onboarding.tour.focus.walk" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Walk"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "走动"
-          }
-        }
-      }
-    },
-    "onboarding.tour.focus.walkHint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A few minutes"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "几分钟"
-          }
-        }
-      }
-    },
     "onboarding.tour.label" : {
       "comment" : "Page name of the onboarding tour page (header, small caps)",
       "extractionState" : "manual",
@@ -9866,6 +10186,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每天早上，Longroad 读昨晚的数据，画出你的这一天。"
+          }
+        }
+      }
+    },
+    "onboarding.tour.note.sky" : {
+      "comment" : "The tour example's note at the sun: the name before its value (U-10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sky"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天空"
+          }
+        }
+      }
+    },
+    "onboarding.tour.note.slope" : {
+      "comment" : "The tour example's note at the slope: the name before its value (U-10).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slope"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坡度"
           }
         }
       }

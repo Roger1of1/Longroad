@@ -118,7 +118,8 @@ struct HomeScenePage: View {
     private func sessionCard(_ frame: HomeFrame) -> some View {
         if frame.layout.showsSessionEntry, let panel = frame.panel {
             SessionEntry(
-                panel: panel, now: frame.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, placement: .ownCard,
+                panel: panel, now: frame.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, firstUse: frame.focusFirstUse,
+                placement: .ownCard,
                 onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
             )
             .padding(.horizontal, NotebookMetrics.trailingGutter)

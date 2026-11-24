@@ -20,19 +20,23 @@ struct OnboardingCatalogTests {
         ["onboarding.whoop.", "onboarding.night.", "onboarding.whoopWrites."].contains { key.hasPrefix($0) }
     }
 
-    @Test("目录：价值说明一页的标题与导语、三排（slope、weather、focus）的句子都在，有个人实验的一句（R-P6-21）；三页时代的正文已删")
+    @Test("目录：价值说明一页的标题与导语、两排（slope、weather）的句子与示例的两处旁注都在；专注那一排与小字已离开（U-10），改在专注第一次用时讲")
     func tourPagesExist() throws {
         let catalog = try UIStringCatalogTests.catalog()
-        for key in ["onboarding.tour.title", "onboarding.tour.lead"] {
+        for key in ["onboarding.tour.title", "onboarding.tour.lead", "onboarding.tour.note.sky", "onboarding.tour.note.slope"] {
             #expect(catalog.entries[key]?.en?.value.isEmpty == false, "缺 \(key)")
         }
-        for page in ["slope", "weather", "focus"] {
+        for page in ["slope", "weather"] {
             let key = "onboarding.tour.\(page).title"
             #expect(catalog.entries[key]?.en?.value.isEmpty == false, "缺 \(key)")
             // One page since 23 October 2026 (Roger: too much text): the cells under each row replace the pages' bodies.
             #expect(catalog.entries["onboarding.tour.\(page).body"] == nil, "三页时代的正文还在：\(page)")
         }
-        #expect(catalog.entries["onboarding.tour.focus.experiment"]?.en?.value.isEmpty == false)
+        // U-10 (21 November 2026): the focus row and its fine print left the tour; focus is taught at its first use.
+        #expect(!catalog.entries.keys.contains { $0.hasPrefix("onboarding.tour.focus.") }, "专注那一排的字还在")
+        for key in ["focus.firstUse.body", "focus.firstUse.fine"] {
+            #expect(catalog.entries[key]?.en?.value.isEmpty == false, "缺 \(key)")
+        }
         #expect(catalog.entries["onboarding.tour.example"]?.en?.value.isEmpty == false, "示例场景的角标")
     }
 
@@ -65,7 +69,7 @@ struct OnboardingCatalogTests {
         #expect(catalog.entries["onboarding.progress %lld %lld"] == nil, "旧的进度点读法（Step X of Y）已删")
     }
 
-    @Test("目录：坡度一页说「resistance / 阻力」，不说「effort」（A9）；专注一页按「Start focus」说，不再点画面开始（A1）")
+    @Test("目录：坡度一页说「resistance / 阻力」，不说「effort」（A9）；专注第一次用时的那句不再说点画面开始（A1）")
     func tourCopyFollowsOwnerAnswers() throws {
         let catalog = try UIStringCatalogTests.catalog()
         let slope = try #require(catalog.entries["onboarding.tour.slope.title"])
@@ -74,11 +78,9 @@ struct OnboardingCatalogTests {
         for entry in try Self.entries() where entry.key.hasPrefix("onboarding.tour.slope.") {
             #expect(entry.en?.value.range(of: "effort", options: .caseInsensitive) == nil, "\(entry.key) 说了 effort")
         }
-        for key in ["onboarding.tour.focus.title"] {
+        for key in ["focus.firstUse.body", "focus.firstUse.fine"] {
             let entry = try #require(catalog.entries[key])
-            #expect(entry.en?.value.contains("Start focus") == true, "\(key) 按「Start focus」说")
             #expect(entry.en?.value.range(of: "hillside", options: .caseInsensitive) == nil, "\(key) 还在说点画面")
-            #expect(entry.zhHans?.value.contains("开始专注") == true, "\(key) 中文按「开始专注」说")
             #expect(entry.zhHans?.value.contains("点一下画面") == false, "\(key) 中文还在说点画面")
         }
     }
@@ -94,6 +96,26 @@ struct OnboardingCatalogTests {
             #expect(entry.en?.value.range(of: "tap the figure", options: .caseInsensitive) == nil, "\(entry.key) 还在说点小人")
             #expect(entry.zhHans?.value.contains("年龄行") == false, "\(entry.key) 中文还在说年龄行")
         }
+    }
+
+    @Test("目录：收尾的两种形式（UI plan lane 3）：有记录时的标题、导语与各站都在，两种语言；数夜的三处有单复数")
+    func finaleHistoryForms() throws {
+        let catalog = try UIStringCatalogTests.catalog()
+        let keys = [
+            "onboarding.finale.checking", "onboarding.finale.history.title.today", "onboarding.finale.history.lead.today",
+            "onboarding.finale.history.title.tomorrow", "onboarding.finale.history.lead.tomorrow", "onboarding.finale.history.today",
+            "onboarding.finale.history.reading %lld", "onboarding.finale.history.read %lld", "onboarding.finale.history.inAMoment",
+            "onboarding.finale.history.allSet", "onboarding.finale.history.fromToday", "onboarding.finale.history.fromFirstPicture",
+            "onboarding.finale.history.onRecord %lld", "onboarding.finale.history.soFar %lld", "onboarding.finale.history.ownNormal",
+            "onboarding.finale.history.togo %lld", "onboarding.finale.history.togo.body", "onboarding.finale.history.enough",
+            "onboarding.finale.history.enough.body", "onboarding.finale.history.stale.body",
+        ]
+        for key in keys {
+            let entry = try #require(catalog.entries[key], "缺 \(key)")
+            #expect(entry.en?.value.isEmpty == false && entry.zhHans?.value.isEmpty == false, "\(key) 两种语言都要有")
+        }
+        #expect(catalog.entries["onboarding.finale.history.title.today"]?.en?.value == "Your first picture arrives today")
+        #expect(catalog.entries["onboarding.finale.history.title.today"]?.zhHans?.value == "第一张画，今天就到")
     }
 
     @Test("目录：冷启动时间线等的是「明早的数据」，不是打分（R-P6-36）")

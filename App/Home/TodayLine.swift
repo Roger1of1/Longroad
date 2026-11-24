@@ -18,6 +18,8 @@ struct TodayLine: View {
     let backfillFill: Double?
     let onSetup: () -> Void
     let onTrialEndingSoon: () -> Void
+    /// The first day says the first picture comes today (`HomeVerdictLine.picturesToday`; UI plan lane 3).
+    var picturesToday: Bool = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -97,7 +99,7 @@ struct TodayLine: View {
             .accessibilityHint(Text("scene.trialEndingSoon.hint"))
             .accessibilityIdentifier(AccessibilityID.Scene.trialEndingSoon)
         case .firstRun(let status):
-            line(Text(status.key))
+            line(Text(status.key(picturesToday: picturesToday)))
                 .modifier(BackfillSpokenValue(fraction: backfillFill))
         case .subtitle(let text):
             line(Text(verbatim: text))
@@ -178,6 +180,15 @@ extension FirstRunStatus {
         case .fetchingHistory: "scene.firstRun.fetchingHistory"
         case .waitingForFirstScore: "scene.firstRun.waitingForFirstScore"
         }
+    }
+
+    /// The sentence when the first day's outlook is known (UI plan lane 3): waiting for the first picture with last night on record,
+    /// the picture comes today, in the last page's words ("Your first picture arrives today"); otherwise `key`.
+    func key(picturesToday: Bool) -> LocalizedStringKey {
+        if self == .waitingForFirstScore, picturesToday {
+            return "onboarding.finale.history.title.today"
+        }
+        return key
     }
 }
 
