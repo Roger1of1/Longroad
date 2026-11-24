@@ -127,6 +127,29 @@ additive.
 - The existing last stop is "The months after" / "之后的几个月" (`onboarding.finale.later.*`), not "In the months after". Kept.
 - The recovered `part2-brief.md` is a fragment of the recovery script, not the part 2 brief. Part 2 is not this lane's work.
 
+## The mock
+
+`docs/specs/ui-mocks/first-day/index.html` is the design source for the three screens (query: `screen=finale|tour|focus`,
+`case=none|checking|reading|done|stale` for the last page or `first|after` for focus, `n` the scored nights so far, `second` to
+force the second stop, `fill`, `lang=en|zh`). The overview sheets beside it (`finale-*.jpg`, `tour-*.jpg`, `focus-*.jpg`) are its
+renders at 402 x 874 (and 375 x 667 for the tour and focus), made with Chromium; they are a mock's, not the app's. Decisions made
+on the renders:
+
+- **The last page.** The history forms are the same page: the same label, cards, rules and dots; only the words and the number
+  of stops change (three instead of four). The reading rule is the stop's width under its sentence, in the pen on the rule
+  colour, as Home's backfill rule.
+- **From checking to a form.** The probe starts when Health access is requested, pages before the last one, and its answer is
+  kept ten minutes, so the page usually knows its form before it appears; "checking" is what it shows when it does not. When
+  the answer arrives on screen, the card's content cross-fades and the card's height follows in the same animation (none
+  with Reduce Motion); the first stop keeps its place, its pen dot and its date, so the eye is not moved. A form, once shown,
+  is not taken back for "checking" on a later read.
+- **The tour.** The example is a soft rounded piece the width of the page less 8 pt either side, its height 204/386 of its
+  width but at most a quarter of the screen's height (so the 375 x 667 phone keeps both rows and Continue on screen); the
+  notes are the scene Home's (a quiet name, the separator, the value in the main ink, 15 pt; a 16 pt leader at half the ink
+  with a 2.2 pt dot): the sky's note left of the sun, the slope's under the slope's middle. "Example" stays top left.
+- **Focus's first use.** The sentence sits under the entry's title, in body text; the fine line closes the entry, under the
+  progress line. Both go once a walk has begun.
+
 ## Steps
 
 0. This note.
@@ -151,4 +174,5 @@ additive.
 ## State
 
 - Step 0 (this note): done.
-- Next: step 1, the mock.
+- Step 1 (the mock and its overview sheets): done.
+- Next: step 2, the pure rules and their tests.
