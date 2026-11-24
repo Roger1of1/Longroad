@@ -103,5 +103,8 @@ probe, are in step 2.
   opens counter (`SceneHome.notebookOpens`, `LongroadNotebookOpens` under `LONGROAD_FREE`, a Release-only needle and a guard
   test), the identifier, the string, the font. App type-check on stub SDKs: clean apart from the UI tests' six known Linux-only
   errors; no slow type-check.
-- Next: step 4 (the UI test, in the working tree), step 5 (docs, in the working tree), the full Linux run, this note's final form.
+  Step 4: `HomeTests.testNotebookHandleOpensTheNotebook` (a tap on the handle, then a swipe up that starts on it), type-checked
+  on stub SDKs only; it runs on the Mac. The screenshot tour's scene Home stops show the handle already (each is a fresh launch,
+  so DEBUG's count is 0 and the caption shows); no stop was added.
+- Next: step 5 (docs, in the working tree), the full Linux run, this note's final form.
 - Open: nothing new.
