@@ -205,6 +205,24 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Action packs by age, slope and weather: a discussion with Roger (23 November 2026, evening, Seattle; branch `claude/action-packs-matrix`)
+
+Roger asked for a session to discuss with him how the figure's action packs should follow age, slope and weather ("怎么设置
+不同年龄坡度天气对应的动作包"). The record is [plans/2026-11-24-action-packs-matrix.md](plans/2026-11-24-action-packs-matrix.md),
+on its own branch cut from the work branch at `cbf649ee`. Documentation and review media only: no code, clip, art or engine
+output changes, and nothing is adopted until Roger answers.
+
+- **Found while reading:** the weather is the energy forecast and already moves the figure (with no check-in in force, rain
+  means the tired column); the slope reaches the figure only as the ground and a lean of the walk; the rain is a piece in the
+  sky beside the figure; the widget's drawn child is shown on every day's age, and its set of clips already fills the font cap.
+- **Proposed** (the lead's, each Roger's to overrule): one channel per variable instead of a table of 720 cells. Age: the body
+  and its own gestures (built). Energy: tempo, yawns and how often the figure stops (built). Slope: the manner of the walk on
+  the hill and whether a fine figure stops. Weather: one glance when the sky has changed, no props. The widget's figure
+  ignores slope and weather, and the grown-up's and the older man's walk, stand and seat are drawn before anything else.
+- **Asked, round 1:** the frame, how much the slope changes, how the older man rests on the steep slope. Answers pending.
+- **Media:** [specs/ui-mocks/action-packs/](specs/ui-mocks/action-packs/README.md), the options on the lab's rig (the three
+  bodies on the steep slope).
+
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 
 **What Roger saw (TestFlight 2056.2):** "就mvp做的好，proto还是会闪"; the prototype showed only the seated loop ("坐在地上围巾飘动") and
