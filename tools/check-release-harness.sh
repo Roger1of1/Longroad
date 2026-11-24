@@ -47,10 +47,6 @@
 #                             the TEST-ONLY bodies (made from the first PSD's pixels, never art) would ship
 #    Release only (RELEASE_ONLY_NEEDLES): what the Beta and Internal builds compile in on purpose and the public App Store build
 #    must not contain:
-#      HomeStyleSetting       the beta builds' choice of Home, the picture or the classic page (product v3, 13 November 2026): the app's
-#                             `HomeStyleSetting` / `HomeStyleRow` and the user-defaults key `LongroadHomeStyle` (its other needle), all
-#                             under the purchase-free builds' flag (`App/Home/Scene/HomeStyle.swift`); found in Release, the public build
-#                             would carry a switch the public experience does not have (it always draws the classic Home)
 #      NotebookOpensCount     the beta builds' count of the Notebook's openings (21 November 2026), which ends the scene Home's
 #                             Notebook handle's line after three: the app's `NotebookOpensCount` and the user-defaults key
 #                             `LongroadNotebookOpens` (its other needle), under the flag (`App/Home/Scene/HomeStyle.swift`); found in
@@ -134,7 +130,7 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview HomeStyleSetting LongroadHomeStyle NotebookOpensCount LongroadNotebookOpens drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureCopy DrawnFigureDiagnostic '(prototype)' '(MVP)' LongroadDrawnFigureStill)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview NotebookOpensCount LongroadNotebookOpens drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureCopy DrawnFigureDiagnostic '(prototype)' '(MVP)' LongroadDrawnFigureStill)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn-figure prototype (see 3. above): its table, where the Internal and Beta builds carry it, and the repository's copy.
 DRAWN_FIGURE_TABLE=drawn-figure.json

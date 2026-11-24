@@ -79,10 +79,11 @@ struct BuildVariantGuardTests {
 
     /// Since the daily age's phase 2 (11 November 2026) the beta builds' figure preview is compiled only under the flag, so the
     /// public Release build has none of it: the app's `DrawnFigure.swift` holds the whole preview, the widget reads its key in
-    /// `WidgetStoreAccess`. Since 13 November 2026 (product v3) the beta builds' choice of Home is compiled only under it, in
-    /// `HomeStyle.swift`. Since 17 November 2026 the widget's drawn-figure prototype (D-UI-21) is compiled and registered only under
-    /// it too: `Widget/DrawnFigure/DrawnFigureWidget.swift` holds the whole widget, `LongroadWidgetBundle` registers it; since 18
-    /// November 2026 its moving loop is `Widget/DrawnFigure/DrawnFigureLoopView.swift`, compiled under the flag too, and since that
+    /// `WidgetStoreAccess`. Since 13 November 2026 (product v3) `HomeStyle.swift` reads it for which Home is drawn (since 24
+    /// November 2026 the purchase-free builds always draw the scene Home) and the Notebook's count. Since 17 November 2026 the
+    /// widget's drawn-figure prototype (D-UI-21) is compiled and registered only under it too:
+    /// `Widget/DrawnFigure/DrawnFigureWidget.swift` holds the whole widget, `LongroadWidgetBundle` registers it; since 18 November
+    /// 2026 its moving loop is `Widget/DrawnFigure/DrawnFigureLoopView.swift`, compiled under the flag too, and since that
     /// night its motion test, `Widget/DrawnFigure/MotionTestWidget.swift`; since 20 November 2026 their words and diagnostic line,
     /// `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (until then in WidgetCore).
     @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure and HomeStyle, the widget only in WidgetStoreAccess and the drawn-figure prototype")
@@ -99,34 +100,10 @@ struct BuildVariantGuardTests {
         #expect(Set(targets) == expected, "\(targets)")
     }
 
-    /// The beta builds' choice of Home (product v3, 13 November 2026): the public Release build always draws the classic Home, so the
-    /// setting, its row and its user-defaults key are compiled only under the flag, in one file, and the release harness looks for
-    /// both names in Release only.
-    @Test("The home style setting is compiled only under LONGROAD_FREE, in HomeStyle.swift, and the release harness looks for it in Release only")
-    func homeStyleIsBetaOnly() throws {
-        let script = try String(
-            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
-        )
-        let lines = script.split(separator: "\n").map(String.init)
-        let releaseOnly = try #require(lines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
-        let needles = try #require(lines.first { $0.hasPrefix("NEEDLES=(") })
-        for token in ["HomeStyleSetting", "LongroadHomeStyle"] {
-            #expect(releaseOnly.contains(token), "\(token)")
-            #expect(!needles.contains(token), "Beta and Internal carry the setting on purpose: \(token) is not a needle for every build")
-        }
-        let tokens: [String] = ["HomeStyleSetting", "HomeStyleRow", "LongroadHomeStyle"]
-        var readers: Set<String> = []
-        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
-            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
-            for (index, line) in code.enumerated() where !line.hasPrefix("//") && tokens.contains(where: { line.contains($0) }) {
-                readers.insert(file.path)
-                let opening = try #require(code[..<index].lastIndex { $0.hasPrefix("#if") }, "\(file.path):\(index + 1)")
-                #expect(code[opening] == "#if LONGROAD_FREE", "\(file.path):\(index + 1)")
-                #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(file.path):\(index + 1)")
-            }
-        }
-        #expect(readers == ["App/Home/Scene/HomeStyle.swift"], "\(readers.sorted())")
-        // Home reads the choice only through `SceneHome`, which is false in the public build.
+    /// Only `SceneScreenContent` chooses which Home is drawn, through `SceneHome.isChosen` (false in the public build). The beta
+    /// builds' "Home" switch and its stored choice were removed on 24 November 2026 (UI plan lane 3 part 2, U-1 step 2).
+    @Test("Only SceneScreenContent chooses the Home, through SceneHome.isChosen")
+    func onlySceneScreenContentChoosesTheHome() throws {
         let choosers = try RepositorySources.swiftFiles(in: ["App"]).filter { $0.source.contains("SceneHome.isChosen") }.map(\.path)
         #expect(choosers == ["App/Screens/SceneScreenContent.swift"], "\(choosers)")
     }

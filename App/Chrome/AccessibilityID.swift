@@ -193,8 +193,6 @@ enum AccessibilityID {
 
     /// 指向子页的行叫 `…Page`（或子页名本身，如 `alertLayers`、`hardwareChanges`），子页自己的容器叫 `…Screen`（截图巡览与审计的锚点）。
     enum Settings {
-        /// The Beta builds' "Home" row in Settings (the picture or the classic page; outside review A-34).
-        static let homeStyleRow = "settings.homeStyleRow"
         static let alertLayers = "settings.alertLayers"
         static let alertLayersScreen = "settings.alertLayersScreen"
         static let bodyAgeToggle = "settings.bodyAgeToggle"
