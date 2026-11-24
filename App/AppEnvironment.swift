@@ -853,12 +853,14 @@ final class AppEnvironment {
 
     /// 首启引导走完（规格 10.7）：记下，然后走一次触发 2（申请授权已在引导里做过，这里系统直接返回）。
     ///
-    /// The first day (UI plan lane 3, 21 November 2026): when the history was read during onboarding and waits only for its replay
-    /// (`readHistoryDuringOnboarding()`), and the hub exists, the backfill runs first: the full replay and its one `.backfill`
-    /// settlement, so the first picture is drawn once, against the whole history. Home is already on screen (the root route follows
-    /// the flag), showing the first-run line with the backfill's rule at the replay's place until the settlement's scene revision.
-    /// Otherwise (no hub, the reading still running or never started) today's order; a failed replay leaves the progress at the
-    /// replay and the foreground trigger's `startBackfill()` tries again, so nothing is lost.
+    /// The first day (UI plan lane 3, 21 November 2026): when the backfill is unfinished (the early read still reading, at
+    /// `.whoop` or `.health`, or waiting for its replay; `readHistoryDuringOnboarding()`) and the hub exists, the backfill runs
+    /// first: it joins the read in flight and runs once more with the engine (`continueBackfill()`), then the full replay and its one
+    /// `.backfill` settlement, so the first picture is drawn once, against the whole history. Home is already on screen (the root
+    /// route follows the flag), showing "Getting your history" with the backfill's rule until the settlement's scene revision.
+    /// A run that stops short (a locked phone, the source lists not ready) returns, and the foreground trigger follows as before.
+    /// Otherwise (no hub, the backfill completed, not needed or not yet decided) today's order; a failed replay leaves the progress
+    /// at the replay and the foreground trigger's `startBackfill()` tries again, so nothing is lost.
     ///
     /// The decision and the replay run as one task, `firstDayReplay`, registered in the same main-actor turn as the flag is set (no
     /// suspension between them): a foreground trigger from the scene phase that arrives meanwhile (the person leaves the app and
@@ -868,8 +870,9 @@ final class AppEnvironment {
     func completeOnboarding() async {
         updatePreferences { $0.onboardingCompleted = true }
         let replay = Task { @MainActor in
-            let awaitsReplay: Bool = await self.backfill.progress()?.phase == .replay
-            let order = OnboardingPipelineHold.completion(hasHub: self.hub != nil, awaitsReplay: awaitsReplay)
+            let phase: BackfillProgress.Phase? = await self.backfill.progress()?.phase
+            let unfinished: Bool = phase == .whoop || phase == .health || phase == .replay
+            let order = OnboardingPipelineHold.completion(hasHub: self.hub != nil, backfillUnfinished: unfinished)
             if order == .replayFirst {
                 await self.continueBackfill()
             }

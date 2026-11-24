@@ -30,10 +30,12 @@ public enum OnboardingPipelineHold {
         case foregroundFirst
     }
 
-    /// `hasHub`: the engine and the trigger hub exist (the profile is complete). `awaitsReplay`: the backfill's progress is at its
-    /// replay. Anything else keeps today's order.
-    public static func completion(hasHub: Bool, awaitsReplay: Bool) -> Completion {
-        hasHub && awaitsReplay ? .replayFirst : .foregroundFirst
+    /// `hasHub`: the engine and the trigger hub exist (the profile is complete). `backfillUnfinished`: the backfill's progress is
+    /// at the night history, the daytime history or the replay (lead's review D, 24 November 2026: a quick tapper reaches Get
+    /// started while the early read is still reading; settling first would draw a picture from part of the history and redraw it
+    /// after the backfill's settlement). Completed, not needed or not yet decided keeps today's order.
+    public static func completion(hasHub: Bool, backfillUnfinished: Bool) -> Completion {
+        hasHub && backfillUnfinished ? .replayFirst : .foregroundFirst
     }
 
     /// A backfill run through the hub can join an early read already in flight (`BackfillService.run` merges concurrent calls

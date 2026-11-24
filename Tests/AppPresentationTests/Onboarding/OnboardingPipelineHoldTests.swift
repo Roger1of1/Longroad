@@ -19,12 +19,12 @@ struct OnboardingPipelineHoldTests {
         #expect(!OnboardingPipelineHold.readsHistoryEarly(onboardingCompleted: false, appleWatchNights: true, erasurePending: true))
     }
 
-    @Test("Get started replays first only with a hub and a history waiting for its replay")
+    @Test("Get started reads and replays first with a hub and an unfinished backfill (reading or waiting for its replay)")
     func completion() {
-        #expect(OnboardingPipelineHold.completion(hasHub: true, awaitsReplay: true) == .replayFirst)
-        #expect(OnboardingPipelineHold.completion(hasHub: false, awaitsReplay: true) == .foregroundFirst)
-        #expect(OnboardingPipelineHold.completion(hasHub: true, awaitsReplay: false) == .foregroundFirst)
-        #expect(OnboardingPipelineHold.completion(hasHub: false, awaitsReplay: false) == .foregroundFirst)
+        #expect(OnboardingPipelineHold.completion(hasHub: true, backfillUnfinished: true) == .replayFirst)
+        #expect(OnboardingPipelineHold.completion(hasHub: false, backfillUnfinished: true) == .foregroundFirst)
+        #expect(OnboardingPipelineHold.completion(hasHub: true, backfillUnfinished: false) == .foregroundFirst)
+        #expect(OnboardingPipelineHold.completion(hasHub: false, backfillUnfinished: false) == .foregroundFirst)
     }
 
     @Test("A hub run that joined the early read and stopped for want of the engine runs once more")
