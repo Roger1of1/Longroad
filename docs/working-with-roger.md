@@ -55,6 +55,15 @@ preference.
   21 November 2026: "做到上限了记得定时回来检查" (when a limit stops the work, come back on a schedule and check). Arm a
   check-in before a long run of lanes and again at every wake, so that a lane a limit stopped is picked up without Roger
   asking.
+  **What went wrong on 21 November 2026, and the rules since.** A 5-hour limit stopped two lanes at about 01:50 (Seattle).
+  Both one-shot check-ins fired while the limit still held (it lifted at 05:00) and nothing was scheduled after it, so
+  the session sat idle until Roger asked on 23 November ("什么情况现在"); by then the cloud machine had been reclaimed with
+  the two lanes' unpushed work on it, about a night of work, which had to be built again. Since then:
+  - a lane commits small and pushes its own `claude/...` branch **after every commit**; its first commit is its note
+    (`docs/reviews/...`) with a "State" section that says what is done and what is next, kept true in every commit;
+  - the check-in is one **recurring hourly** scheduled task for the whole run, deleted when the work is handed over,
+    never a chain of one-shots (a one-shot that fires inside a limit is spent);
+  - nothing that matters lives only in the session's scratch directory: a reclaimed machine takes it.
 - The goal from 29 October 2026: finish the backend so that adapting it to the animation is the only work left ("我的目标是后端代码
   优化到只剩适配动画，其他都没事了"), and clear out whatever is outdated: docs, dead code, branches ("过时的可以都清理掉").
 - 30 October 2026: put the backend first ("注重后端代码"); predictions, even estimated ones, must fit the person's own body so the

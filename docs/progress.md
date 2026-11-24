@@ -228,6 +228,15 @@ each item and the five follow-up answers: [plans/2026-11-21-ui-plan.md](plans/20
 `claude/ui-plan-scene-home` and `claude/ui-plan-first-day`. Nothing is merged into the work branch and nothing has run on
 the Mac. The lanes' notes: `docs/reviews/2026-11-21-ui-plan-*.md`.
 
+**Lost and started again (21 to 23 November 2026).** The lanes `claude/ui-plan-scene-home` and
+`claude/ui-plan-first-day` were close to done on 21 November (the designs drawn and reviewed, the Swift written, the Linux
+checks running) when a usage limit stopped them; the cloud machine was reclaimed before the session ran again, and neither
+lane had been pushed. Nothing on GitHub was lost: `claude/ui-plan` held the plan and the first lane. On 23 November both
+lanes were started again from `claude/ui-plan` at `521e1e52`, from the decisions already taken (the plan's change 4; the
+first day's analysis, forms and words) and the code recovered from the lead's review; each lane now pushes its own branch
+after every commit, and its note's "State" section says where it stands (`docs/working-with-roger.md`, "After a usage
+limit").
+
 **Landed on `claude/ui-plan` (each lane reviewed line by line by the lead before its merge):**
 - **The small ones** (`claude/ui-plan-small-fixes`, merged 21 November 2026; note
   [reviews/2026-11-21-ui-plan-small-fixes.md](reviews/2026-11-21-ui-plan-small-fixes.md)):
