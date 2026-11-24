@@ -11,10 +11,7 @@ extension AppEnvironment: OnboardingPort {
         preferences.onboardingCompleted
     }
 
-    /// The last page's probe (AppEnvironment+FirstDay.swift).
-    func nightHistory() async -> NightHistorySummary? {
-        await probeNightHistory()
-    }
+    // `nightHistory()` (the last page's probe) is in AppEnvironment+FirstDay.swift: one witness for this port and `ScenePort`.
 
     func historyReadingProgress() async -> BackfillProgress? {
         await onboardingReadingProgress()

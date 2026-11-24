@@ -503,9 +503,9 @@ struct OnboardingModelTests {
 
     // MARK: - 价值说明
 
-    @Test("价值说明：一张示例画（陡坡、晴、走路，坡度那一排圈陡坡），下面三排依次是坡度、天空、专注")
+    @Test("价值说明：一张示例画（陡坡、晴、走路，坡度那一排圈陡坡），下面两排依次是坡度、天空（U-10: focus is taught at its first use）")
     func tourExample() {
-        #expect(TourPage.allCases == [.slope, .weather, .focus])
+        #expect(TourPage.allCases == [.slope, .weather])
         #expect(TourPage.exampleSlope == .steep)
         #expect(TourPage.exampleWeather == .clear)
         #expect(TourPage.examplePosture == .walking)
@@ -525,11 +525,12 @@ struct OnboardingModelTests {
         let steps = Array(reading.dropFirst())
         let settings = FakeSettingsPort()
         settings.profileSettings = ProfileSettings(lifeTableRegion: "US", nightSource: .appleWatch)
+        let moment: Date = at
         let model = OnboardingModel(
             onboarding: port, whoop: FakeWhoopConnectionPort(state: .notConfigured), health: FakeHealthAccessPort(),
             notifications: FakeNotificationPermissionPort(), entitlements: FakeEntitlementPort(entitlement: .unlocked),
             settings: settings, whoopAvailable: false, purchasesAvailable: false, start: .finale,
-            now: { at },
+            now: { moment },
             sleep: { _ in
                 await MainActor.run {
                     let index = waits.value

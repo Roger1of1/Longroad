@@ -3,6 +3,7 @@ import Foundation
 import HealthKitSource
 import Ingestion
 import os
+import VitalsCore
 
 /// The first day (UI plan lane 3, 21 November 2026; `docs/reviews/2026-11-21-ui-plan-first-day.md`): the history is read while
 /// onboarding is on screen, without the engine, and replayed once at Get started (`completeOnboarding()`); a read-only probe tells
@@ -74,6 +75,18 @@ extension AppEnvironment {
                 .notice("The night-history probe could not read (locked or not ready): \(String(describing: error), privacy: .public)")
             return nil
         }
+    }
+
+    /// The probe, for the onboarding's last page (`OnboardingPort`) and Home's first-run page and line (`ScenePort`): one answer, so
+    /// the two never contradict each other. DEBUG: not in the UI tests' Home scenarios (their canned day has no history to probe)
+    /// unless `-DVFirstPicture` cans one.
+    func nightHistory() async -> NightHistorySummary? {
+        #if DEBUG
+        if Self.uiTestReadouts != nil, DebugFirstPicture.current == nil {
+            return nil
+        }
+        #endif
+        return await probeNightHistory()
     }
 
     /// The backfill's progress for the last page (DEBUG: the canned one with `-DVFirstPicture`).
