@@ -190,7 +190,7 @@ whether the handle's button also fires a tap at the press) is for the Mac round 
 - `run.sh --filter "SceneRenderingTests|Guard|Catalog"` (with the SceneRendering change): 178 tests in 37 suites passed; the
   slow type-check guard: "38 modules ... no expression over 2000 ms and no function body over 6000 ms". By name after the app
   edits: `SceneNotebookHandleTests` 10 passed, `FullScreenLayoutTests` 12 passed, `notebookOpensAreBetaOnly` 1 passed.
-- The full `run.sh`: running when this was written; its result goes here.
+- The full `run.sh` on `ff75391c` (the code as pushed; only documents followed): the Python tools' tests (the simulator check, 49 tests, 2 skipped; the widget bake's skipped: no numpy or fontTools here), the slow type-check guard ("38 modules ... no expression over 2000 ms and no function body over 6000 ms"), then "3226 tests in 468 suites passed". No bitwise fingerprint test failed.
 - `tools/linux-check/app-typecheck/run-all.sh` (on the app edits): every package, body and Mac-only test target, App and Widget
   in Debug, Release, Internal and Beta, and the SIL checks with 0 errors and 0 warnings; LongroadUITests with its six known
   Linux-only errors only (four `NSPredicate(format:)`, `NSNumber` as `CVarArg`, `executionTimeAllowance`); "58 logs, no
@@ -235,5 +235,6 @@ whether the handle's button also fires a tap at the press) is for the Mac round 
   Step 5: `docs/architecture.md` (the context's new field, the handle's rule, SceneRendering 3.27.0, the Linux list),
   `CHANGELOG.md` (an entry with its changed outputs), D-UI product v3 items 1 and 4 (a dated line each, no new number), and this
   note's final sections.
-- Next: the full Linux run's result into "Checks".
+- Done: every step of the brief. The full Linux run is in "Checks".
+- Next: the lead's review, then the Mac round (see "What the next Mac round must look at").
 - Open: see "Still open".
