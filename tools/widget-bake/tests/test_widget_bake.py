@@ -499,6 +499,28 @@ class SwiftAgrees(unittest.TestCase):
             return tuple(re.findall(r"^    case (\w+)$", body, re.M))
         self.assertEqual(cases("DrawnFigureLoopName"), db.LOOPS)
         self.assertEqual(cases("DrawnFigureSequenceName"), db.SEQUENCES)
+        self.assertEqual(cases("DrawnFigureProbeName"), tuple(db.PROBES))
+
+
+class BlueNoise(unittest.TestCase):
+    """The dither's thresholds (23 November 2026): the committed matrix is what blue_noise.py's integer void-and-cluster makes
+    (so the fonts' bytes do not hang on a machine's floating point), and it is blue: little energy at low frequencies, so a
+    flat alpha dithers to an even grain with no clumps."""
+
+    def test_the_committed_matrix_is_what_the_generator_makes_and_it_is_blue(self):
+        import numpy as np
+        import blue_noise
+        ranks = blue_noise.read()
+        self.assertTrue(np.array_equal(ranks, blue_noise.make()), "run tools/widget-bake/blue_noise.py")
+        thresholds = blue_noise.thresholds()
+        f = np.fft.fftfreq(blue_noise.SIZE)
+        radius = np.sqrt(f[:, None] ** 2 + f[None, :] ** 2)
+        for level in (0.1, 0.5):
+            pattern = (thresholds < level).astype(float)
+            power = np.abs(np.fft.fft2(pattern - pattern.mean())) ** 2
+            self.assertLess(power[(radius > 0) & (radius < 0.15)].mean(), 0.1 * power[radius > 0.3].mean(), level)
+            blocks = (thresholds < level).reshape(8, 8, 8, 8).mean(axis=(1, 3))
+            self.assertLessEqual(np.abs(blocks - level).max(), 3 / 64 + 1e-9, level)
 
 
 def sequence_fonts(fps: int, seconds: int, swap=None, one_picture=False):
@@ -621,13 +643,17 @@ class DrawnSequences(unittest.TestCase):
         bank = self.bank
         self.assertTrue(bank["ok"], {k: v for k, v in bank["checks"].items() if not v["ok"]})
         self.assertEqual((bank["fps"], bank["seconds"], bank["lanes"], bank["frames"], bank["sourceFps"]), (10, 2, 20, 20, 12))
+        # Without retimed frames, the nearest drawn frame (one skipped in six: retime.py's frames are what the drawn sequences
+        # play, `test_retimed_frames_are_played_as_they_are`).
         self.assertEqual(bank["sourceFrames"], [0, 1, 2, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 22, 23])
+        self.assertTrue(bank["resampling"].startswith("nearest drawn frame"), bank["resampling"])
         self.assertEqual(bank["fonts"], [f"LRDrawnWalkStopStretch{i}-Regular" for i in range(20)])
         self.assertEqual((bank["pulseFont"], bank["pulseFile"]), ("LRDrawnPulse2-Regular", "LRDrawnPulse2-Regular.ttf"))
         self.assertLess(bank["widthPx"], bank["heightPx"], "a tall figure's tile is not a square")
         entry = db.sequence_table_entry(bank)
         self.assertEqual(entry["files"], [f"LRDrawnWalkStopStretch{i}-Regular.ttf" for i in range(20)])
-        self.assertEqual((entry["pulseFile"], entry["copies"]), ("LRDrawnPulse2-Regular.ttf", 2))
+        self.assertEqual((entry["pulseFile"], entry["alpha"]), ("LRDrawnPulse2-Regular.ttf", "dithered"))
+        self.assertNotIn("copies", entry)
         self.assertTrue(entry["standIn"])
         played = bank["checks"]["lanes"]
         self.assertEqual((played["msWithWrongFrame"], played["msWithNoLane"], played["lanesDrawing"]), (0, 0, [2, 2]))
@@ -642,22 +668,100 @@ class DrawnSequences(unittest.TestCase):
         self.assertLess(budget["decodedBytes"], budget["wholeTilesWouldDecode"])
         self.assertLess(budget["decodedAtOnceBytes"], budget["storedPicturesDecodedBytes"])
 
-    def test_the_pictures_are_baked_for_two_copies(self):
+    def test_the_pictures_are_dithered_so_any_number_of_copies_look_the_same(self):
+        # 23 November 2026 (Roger, TestFlight 2062.2: "会有轻微闪烁"): the alpha binary, the colour the drawn one, so the one or
+        # three lanes a late timer leaves for an instant draw what two do. The old bake (alpha for two copies) did not.
         import numpy as np
         from PIL import Image
         frame = Image.open(self.entry["paths"][0]).convert("RGBA")
         g = db.sequence_geometry([frame], self.entry["pxPerUnit"], db.SCALE)
-        one = np.asarray(db.resample(frame, g, 1), np.float64)
-        two = np.asarray(db.resample(frame, g, 2), np.float64)
-        laid = 1 - (1 - two[..., 3] / 255) ** 2
-        self.assertLessEqual(np.abs(laid - one[..., 3] / 255).max(), 1.5 / 255)
-        inked = one[..., 3] > 0
-        self.assertTrue((one[inked][:, :3] == two[inked][:, :3]).all(), "the colour is the drawn one")
-        self.assertTrue(((two[..., 3] > 0) <= inked).all())
-        self.assertLessEqual(one[..., 3][inked & (two[..., 3] == 0)].max(initial=0), 1, "only the faintest pixels round to none")
-        # A tile baked for one copy and laid twice is too dark at its edges: the transparency check sees it.
-        self.assertTrue(db.check_halo([frame], [db.resample(frame, g, 2)], g, 2)["ok"])
-        self.assertFalse(db.check_halo([frame], [db.resample(frame, g, 1)], g, 2)["ok"])
+        smooth = db.resample(frame, g)
+        tile = db.resample(frame, g, dither=True)
+        s, t = np.asarray(smooth, np.int16), np.asarray(tile, np.int16)
+        self.assertTrue(set(np.unique(t[..., 3])) <= {0, 255})
+        kept = t[..., 3] == 255
+        self.assertTrue((t[kept][:, :3] == s[kept][:, :3]).all(), "every pixel kept is the drawn colour")
+        self.assertTrue((t[~kept][:, :3] == 0).all())
+        self.assertTrue(((t[..., 3] > 0) <= (s[..., 3] > 0)).all(), "nothing where the frame has nothing")
+        self.assertTrue((t[..., 3][s[..., 3] == 255] == 255).all(), "every opaque pixel stays")
+        self.assertGreater(int(((s[..., 3] > 0) & (s[..., 3] < 255)).sum()), 0, "the stand-in has soft edges to dither")
+        result = db.check_dither([smooth], [tile])
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["oneOrThreeCopiesVsTwoMaxDelta"], 0)
+        self.assertGreater(result["partialInkShareBefore"], 0)
+        # Two copies of the old bake gave the drawn frame and one lighter at every soft pixel: caught.
+        old = db.resample(frame, g, 2)
+        self.assertTrue(db.check_halo([frame], [old], g, 2)["ok"])
+        caught = db.check_dither([smooth], [old])
+        self.assertFalse(caught["ok"])
+        self.assertGreater(caught["pixelsNotBinary"], 0)
+        self.assertGreater(caught["oneOrThreeCopiesVsTwoMaxDelta"], 20)
+        # A dither turned inside out (kept where the alpha is below the threshold) misses the drawn coverage: caught.
+        inside_out = t.copy()
+        inside_out[..., 3] = np.where((s[..., 3] > 0) & ~kept, 255, 0)
+        inside_out[..., :3] = np.where(inside_out[..., 3:] > 0, s[..., :3], 0)
+        caught = db.check_dither([smooth], [Image.fromarray(inside_out.astype(np.uint8), "RGBA")])
+        self.assertFalse(caught["ok"])
+        self.assertGreater(caught["blockCoverageErrorMax"], db.DITHER_BLOCK_ERROR)
+        # A kept pixel in another colour: caught.
+        recoloured = t.copy()
+        recoloured[kept, 0] = np.clip(recoloured[kept, 0] + 9, 0, 255)
+        self.assertFalse(db.check_dither([smooth], [Image.fromarray(recoloured.astype(np.uint8), "RGBA")])["ok"])
+        # The thresholds sit on the tile's own pixels: the same at the same pixel in every frame, 64 px apart the same again.
+        thresholds = db.dither_thresholds(130, 70)
+        self.assertEqual(thresholds.shape, (130, 70))
+        self.assertTrue((thresholds[64:128, :] == thresholds[:64, :]).all())
+        self.assertTrue(((thresholds > 0) & (thresholds < 1)).all())
+
+    def test_the_lanes_lay_one_two_or_three_copies_alike_only_when_dithered(self):
+        import numpy as np
+        pictures = lanes.read_pictures(self.scratch / "run" / "Fonts" / "LRDrawnWalkStopStretch3-Regular.ttf")
+        self.assertEqual(len(pictures), 2)                           # the lane's frame and the one before it
+        self.assertTrue(lanes.copies_alike(pictures)["identical"])
+        self.assertTrue(self.bank["checks"]["lanes"]["copies"]["identical"])
+        soft = {key: np.where(p[..., 3:] == 255, np.concatenate([p[..., :3], np.full(p.shape[:2] + (1,), 128, np.uint8)], -1), p)
+                for key, p in pictures.items()}
+        self.assertGreater(lanes.copies_alike(soft)["oneOrThreeVsTwoMaxDelta"], 0)
+        fonts, digests, pulse = sequence_fonts(10, 2)
+        self.assertTrue(lanes.simulate_sequence(fonts, digests, 10, 2, pulse)["ok"])
+        self.assertFalse(lanes.simulate_sequence(fonts, digests, 10, 2, pulse, pictures=soft)["ok"])
+        self.assertTrue(lanes.simulate_sequence(fonts, digests, 10, 2, pulse, pictures=pictures)["ok"])
+
+    def test_retimed_frames_are_played_as_they_are(self):
+        # A sequence's "played" frames (generation/sequences/tools/retime.py: each the nearer drawn frame moved by optical flow to
+        # its time) are baked as they are, one a played frame; a set of the wrong length or canvas is refused.
+        played = [self.walk["paths"][k * 3 % 30] for k in range(20)]
+        entry = dict(self.entry, playedPaths=played, playedFps=10)
+        bank = db.bake_sequence("walkStopStretch", entry, db.SCALE, self.scratch / "retimed", True)
+        self.assertEqual(bank["resampling"], db.RETIMED)
+        self.assertEqual(bank["sourceFrames"][:3], [0.0, 1.2, 2.4])
+        self.assertEqual(bank["frames"], 20)
+        self.assertFalse(db.bake_sequence("walkStopStretch", dict(entry, playedPaths=played[:19]), db.SCALE,
+                                          self.scratch / "retimed-short", True)["ok"])
+        self.assertFalse(db.bake_sequence("walkStopStretch", dict(entry, playedFps=12), db.SCALE,
+                                          self.scratch / "retimed-rate", True)["ok"])
+
+    def test_the_blend_plan_kept_for_the_notes(self):
+        # Tried against the hitch and not used (ghost legs): kept for the notes' sheet. 12 fps drawn at 10: each played frame
+        # at 1.2 k drawn frames; 30 fps at 10 or 15: the drawn frames themselves.
+        plan = db.sequence_blend_plan(12, 10, 10)
+        self.assertEqual(len(plan), 100)
+        self.assertEqual(plan[:6], [(0, 1, 0.0), (1, 2, 0.2), (2, 3, 0.4), (3, 4, 0.6), (4, 5, 0.8), (6, 7, 0.0)])
+        self.assertEqual(plan[-1], (118, 119, 0.8))
+        times = [i + w for i, _, w in plan]
+        steps = {round(b - a, 6) for a, b in zip(times, times[1:])}
+        self.assertEqual(steps, {1.2}, "every played frame 1.2 drawn frames after the one before: no hitch")
+        nearest = db.sequence_source_frames(12, 10, 10)
+        self.assertEqual(sorted({b - a for a, b in zip(nearest, nearest[1:])}), [1, 2], "the nearest frame skipped one in six")
+        self.assertTrue(all(w == 0 for _, _, w in db.sequence_blend_plan(30, 10, 2)))
+        self.assertEqual([i for i, _, _ in db.sequence_blend_plan(30, 15, 2)], [2 * k for k in range(30)])
+        self.assertEqual(db.sequence_blend_plan(12, 10, 6)[-1], (70, 71, 0.8))
+        # The blend: premultiplied, so a half-way pixel of an opaque and a clear frame is the opaque one's colour at half alpha.
+        from PIL import Image
+        a = Image.new("RGBA", (2, 1), (200, 100, 50, 255))
+        b = Image.new("RGBA", (2, 1), (0, 0, 0, 0))
+        self.assertEqual(db.blend(a, b, 0.5).getpixel((0, 0)), (200, 100, 50, 128))
+        self.assertIs(db.blend(a, b, 0), a)
 
     def test_the_pulse_and_a_lane_font_are_what_the_plan_says(self):
         fonts = self.scratch / "run" / "Fonts"
@@ -726,12 +830,30 @@ class DrawnSequences(unittest.TestCase):
             self.assertNotIn("standIn", entry)
             self.assertNotIn("assembledFromLoops", entry)
         for entry in (a, b):
-            self.assertEqual((entry["scale"], entry["copies"]), (3, 2))
+            self.assertEqual((entry["scale"], entry["alpha"]), (3, "dithered"))
+            self.assertEqual(entry["resampling"], db.RETIMED)
             self.assertTrue(all((db.WIDGET / f).is_file() for f in entry["files"] + [entry["pulseFile"]]))
         files = db.table_files(table)
         self.assertEqual(files[-3:], ["LRDrawnPulse2-Regular.ttf", a["pulseFile"], b["pulseFile"]])
         self.assertTrue(set(a["files"]) | set(b["files"]) <= set(files))
         self.assertEqual(len(files), len(set(files)))
+
+    def test_the_installed_probe(self):
+        # The motion test's 15 fps seated loop (23 November 2026), beside the 10 fps one: the same drawn second, twice, at 15
+        # fps on 30 lanes, its own fonts, the loops' pulse of period two.
+        table = db.load(db.WIDGET / db.TABLE)
+        self.assertEqual(set(table.get("probes", {})), set(db.PROBES))
+        probe, seated = table["probes"]["seated15"], table["loops"]["seated"]
+        self.assertEqual((probe["fps"], probe["seconds"], probe["lanes"], probe["frames"], probe["sourceFps"]), (15, 2, 30, 30, 30))
+        self.assertEqual((probe["probeOf"], probe["pulseFile"], probe["alpha"]), ("seated", seated["pulseFile"], "dithered"))
+        self.assertEqual(probe["files"], [f"LRDrawnProbeSeated{i}-Regular.ttf" for i in range(30)])
+        self.assertEqual((probe["widthPx"], probe["heightPx"], probe["originPx"]), (seated["widthPx"], seated["heightPx"], seated["originPx"]))
+        self.assertEqual(probe["inputDigest"], seated["inputDigest"], "the same drawn frames")
+        files = db.table_files(table)
+        self.assertTrue(set(probe["files"]) <= set(files))
+        for loop in table["loops"].values():
+            self.assertEqual(loop["alpha"], "dithered")
+            self.assertEqual(loop["resampling"], "drawn frames")
 
 
 if __name__ == "__main__":

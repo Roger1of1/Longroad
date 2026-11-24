@@ -161,6 +161,8 @@ struct DrawnFigureDiagnostic: Equatable {
             pick(language, en: "the loop table is missing", zh: "缺循环表")
         case .fontsMissing(let name, let count):
             pick(language, en: "\(count) \(word(name, .en)) loop font(s) not loaded", zh: "\(word(name, .zhHans))循环有 \(count) 个字体没装上")
+        case .startingUp:
+            pick(language, en: "starting, moves in a moment", zh: "刚启动，马上就动")
         }
     }
 

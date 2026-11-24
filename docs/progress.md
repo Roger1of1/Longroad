@@ -44,9 +44,14 @@
 - **TestFlight:** the latest upload is Beta 1.0.0 (1980.2), from `1e05265c` on 19 November, with the relay lanes against the
   flicker that Roger saw on 1975.2. Not yet seen on his phone. Every upload: [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
-  stretch, 10 s) and B (a tired yawn, 6 s) on relay lanes at 10 fps, meant to stay whole while any timer is up to 100 ms late;
-  the seat and the knees still on one-second loops at 30 fps. Open: the phone's verdict, sequence A's 300 timer texts against
-  the 180 proven on a phone, memory and battery on a device.
+  stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps. Since the lane of 23 November 2026
+  ([notes](reviews/2026-11-24-widget-black-and-flutter.md), not yet on the work branch):
+  - dithered pictures (no flutter when a timer is late);
+  - A and B retimed by optical flow (no hitch);
+  - timelines that never wait for the app, and a still for a cold start's first seconds;
+  - a 15 fps probe in the motion test;
+  - a memory reading in the simulator check.
+  Open: the phone's verdict on all of it, memory and battery on a device.
 - **Toolchain:** the Mac builds with Xcode 26.3 (iOS 26.2 SDK), so every upload warns; from April 2027 App Store Connect takes
   only iOS 27 SDK builds. The upgrade is proposed for December 2026
   ([release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md), first section). The Mac mini has about 11 GB
@@ -205,6 +210,104 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The drawn widgets: black after days, black at the start, the flicker, the stutter (23 November 2026, evening, Seattle)
+
+**What Roger saw (TestFlight 2062.2, iPhone 17 Pro):**
+- "会有轻微闪烁和卡顿感": a slight flicker and stutter remain.
+- "过几天widget会变黑要点进去再出来才能继续": after a few days the widget turns black until he opens the app.
+- "一开始下载进去会黑屏，卡住好几秒才正常": after an install or update, each drawn widget is black for several seconds.
+- "faded肉眼可见闪，plain看起来挺稳定": the motion test's probe confirms the group effect as the prototype's flicker, fixed since
+  `63f4ba13`.
+- "小号组件好很多": the small widgets are much better.
+
+Notes, each cause confirmed or ruled out with evidence, and the sheets:
+[reviews/2026-11-24-widget-black-and-flutter.md](reviews/2026-11-24-widget-black-and-flutter.md).
+
+**Changes (a lane off `cbf649ee`, commits `3447e7fa` and `70c30a96`; not pushed):**
+- **Timelines.**
+  - The drawn widgets never wait for the app: the next timeline within 3 h, a placeholder within 1 h, never `.never`.
+  - A copy of the entry shown at each UTC day's start, so no entry's timers count past a day (WidgetCore's
+    `DrawnFigureTimeline`, `SceneWidgetTimeline.renewedForDrawnFigure`). The prototype has its own
+    `DrawnFigureTimelineProvider`; the motion test was renewed every 6 h, now within 3 h.
+  - A cold timeline starts with the still for 8 s (one picture, no timers), then moves. The gallery and the placeholder draw the
+    still. Renewals go straight to the moving entries.
+  - Fonts are checked only for the clip about to play.
+- **Before the first unlock after a restart** the store's marker could not be read and was taken for a version mismatch
+  ("Open Longroad to finish updating", `.never`). It is now `SceneWidgetStoreGate.unreadable`: retry in 30 min. **This changes
+  the Release Hillside Walker too.**
+- **Flicker.** Every picture's alpha is binary, blue-noise dithered (`tools/widget-bake/blue_noise.py`), so the one, two or three
+  lanes drawing a frame give identical pixels. Before, a lone copy was up to 57 levels lighter on the 14-18 % of the ink that is
+  partly transparent. New bake checks: `check_dither`, and `lanes.simulate_sequence` reading every picture back from the fonts.
+- **Stutter.** Sequences A and B play frames retimed from 12 to 10 fps by optical flow: the nearer drawn frame moved to its time
+  (`tools/widget-bake/generation/sequences/tools/retime.py`, committed in `drawn-sequences/*-played/`, +16 MB of PNG).
+  - Before, the nearest drawn frame skipped one in six: the step there was 1.52x the others. Now 1.12x.
+  - Blending two frames was tried and dropped: ghost legs, sharp every fifth frame.
+- **The 15 fps probe.** A 15 fps seated loop (30 lanes, the table's `probes.seated15`) beside the 10 fps one in the medium motion
+  test, "10 fps" / "15 fps", replacing the plain/faded probe.
+- **Memory.** `tools/widget-sim-check.sh` step 5 (`memory.py`) reads the widget extension's footprint and peak on the Mac, after
+  4 forced renders, and fails above 24 MB.
+- **Fonts:** 313, 14.45 MB (were 283 and 14.87 MB).
+
+**Checks (Linux):**
+- `bake.sh --drawn ... --install`, three runs. Each bakes twice: 313 fonts and the table, 0 differ. Installed byte for byte, every
+  check of every clip passing. Bake tests: 65 (59 run, 6 skipped). `blue_noise.py --check` passes.
+- The widget-sim-check suites: 58 tests (analyze 19, names 3, timed check 13, memory 7, script 16).
+- `linux-check/run.sh --filter "BuildVariantGuardTests|ReleaseHarness"`: 13 tests passed, both Python suites passed, no slow
+  type-check.
+- WidgetCore's drawn-figure tests in a scratch package: 17 of 17.
+- `app-typecheck/run-all.sh`: every unit clean except `LongroadUITests`' 6 known stub errors. Two findings were fixed and their
+  units rerun clean (the widget in four configurations and its SIL, and `WidgetCoreTests`):
+  - a Double literal in the new test;
+  - the motion test's `kind` made `nonisolated`, for its provider.
+- `strings.py check` clean; `bash -n` and shellcheck clean on `tools/widget-sim-check.sh`.
+
+**Merged into the work branch** (fast-forward to `b3acc20c`, then the action-packs record at `16b51006`). The full Linux check
+on the merged head found one failure the lane's filtered run had not: `PrivacyManifestGuardTests` ("the widget reads its own
+standard defaults (CA92.1)"). The cold start's record (`DrawnFigureWarmUp`) used `UserDefaults.standard`, a required-reason API
+the widget's privacy manifest does not declare (it declares the App Group's 1C8F.1 only, for every build). Fixed by keeping the
+record in a small property list in the extension's own Caches instead: plain file reads and writes need no reason, Release is
+unchanged (the prototype folder is excluded from it), and a purged or unreadable file still reads as "never", so the widget
+starts with the still. The guards (38 tests in 5 suites) pass; the rest of the run: 3271 tests in 475 suites, that one issue.
+
+**Mac round and phone:** the notes' last two sections.
+
+## Action packs by age, slope and weather: decided with Roger (23 November 2026, evening, Seattle; branch `claude/action-packs-matrix`)
+
+Roger asked for a session to discuss with him how the figure's action packs should follow age, slope and weather ("怎么设置
+不同年龄坡度天气对应的动作包"). The record and the decided matrix are
+[plans/2026-11-24-action-packs-matrix.md](plans/2026-11-24-action-packs-matrix.md), on its own branch cut from the work branch
+at `cbf649ee`. Documentation and review media only: no code, clip, art or engine output changes. **Decided, not built;**
+implementation is planned separately (the plan's section 10 is the outline).
+
+- **Found while reading:** the weather is the energy forecast and already moves the figure (with no check-in in force, rain
+  means the tired column); the slope reaches the figure only as the ground and a lean of the walk; the rain is a piece in the
+  sky beside the figure; the widget's drawn child is shown on every day's age, and its set of clips already fills the font cap.
+- **Owner decision (Roger, the evening of 23 November 2026):** "先全部按推荐吧，每个年龄/坡度/天气有各自的合理的动作就行": every
+  recommendation, for now, judged on review media; the bar is that each age, slope and weather has its own sensible action.
+  So:
+  - one channel per variable instead of a table of 720 cells: age the body and its own gestures (built), energy the tempo,
+    the yawns and how often the figure stops (built), the slope the manner of the walk and whether a fine figure stops, the
+    weather one glance when the sky has changed;
+  - the slope: the stride opens on the flat and shortens on the steeper tiers at the same beat, a fine figure walks on on
+    the flat and takes a breather on the steep slope at every age, the tired column unchanged; the gentle tier stays today's
+    walk; no signature gait for a tier;
+  - the older man on the steep slope pauses with both hands on his cane first and sits when tired;
+  - the weather: the glance once per change of the sky (then the yawns under new rain, a stretch under a cleared sky); no
+    umbrella, no prop;
+  - the widget's figure ignores slope and weather; its drawn clips come in this order: his look at the flicker on 2062.2,
+    the grown-up's walk, stand and seat, the older man's, then each age's tell (six sets about $90–150, eight about
+    $120–200; each generation run still takes his go);
+  - the illustrator: the grown-up's and the older man's half-closed and closed eyes first; nothing new for the slope or the
+    weather.
+- **Not covered by his answer** (shown as optional, not recommended): shading the eyes under a clear sky. It stays out.
+- **Media:** [specs/ui-mocks/action-packs/](specs/ui-mocks/action-packs/README.md), the page shown to him and the options on
+  the lab's rig.
+- **Next:** the implementation plan (the walk by slope, the stops by slope, the sky's cue, review media of the three ages on
+  the four slopes before anything is adopted); the widget lane after his look at 2062.2; the eyes to the illustrator through
+  him. Entering the decision in the UI decisions waits for this branch's integration (other branches add decisions in
+  parallel). **Integrated** into the work branch on the night of 23 November 2026 (Seattle), after the drawn-widget fixes;
+  the UI decisions entry is still to be written.
+
 ## The UI plan: Roger's twelve decisions, the lanes started (21 November 2026, branch `claude/ui-plan`)
 
 **What:** the outside session looked at the screens after its code review (the simulator screenshots, checked against the
@@ -271,6 +374,11 @@ limit").
     Python mirror and the ink check pass (the handle's caption at 4.80:1 at the least).
   - **Not this lane's, found by it:** `tools/figure-rig/app-probe/run.sh check` ends "10 failed" ("head pitch on steep" and
     "foot lift on steep", five each) on the base commit `521e1e52` too. It needs an owner on the work branch.
+    **Fixed on the work branch (23 November 2026, evening, Seattle):** the probe still expected the walk's spirit to pass
+    through unchanged, but F-7 (approved 20 November) floors the drained walk at `RigPoseSource.tiredFloor` (-4°, 0.55); the
+    probe now expects `max(spirit, tiredFloor)`: `app-probe/run.sh check` prints "app-probe check: all passed", and every seam
+    window it reached in 50 minutes was within its allowance (the run was then stopped by the time limit, not by a failure). No
+    engine output changes.
   - The Mac round must look at every scene Home stop, the smallest phone and the largest text, and the new UI test (a swipe
     up that starts on the handle).
 - **The first day, part 1** (`claude/ui-plan-first-day`, rebuilt and merged 23 November 2026, Seattle; note
@@ -338,6 +446,14 @@ re-composite the whole group; that is the one structural difference between the 
 - the widget check CHECK PASSED and the timed check IN ORDER, 82 of 82 (`2037833e`).
 
 Beta 1.0.0 (2062.2) is archived from `2037833e` and open in the Organizer for Roger. 2056.2 is uploaded (`docs/release/builds.md`).
+
+**On Roger's phone (2062.2, 24 November 2026):**
+- The probe confirms the cause: "faded肉眼可见闪，plain看起来挺稳定". The lanes inside a mask and an opacity flicker visibly; bare lanes are steady.
+- The small widgets are "much better" ("小号组件好很多").
+- Still to fix: "会有轻微闪烁和卡顿感", a slight flicker and a stutter.
+- Still to fix: a drawn widget is black for several seconds right after an install or when it is added ("一开始下载进去会黑屏，卡住好几秒才正常").
+- Still to fix: after a few days a drawn widget turns black until the app is opened ("过几天widget会变黑要点进去再出来才能继续").
+- A fix lane is working on these three: timelines that never wait for the app, a still entry first, dithered binary alpha, even resampling of the 12 fps sequences, and a 10 fps / 15 fps seated probe.
 
 From 6 November 2026. Each entry is as it was written; a later state is in "Current state" above.
 

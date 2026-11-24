@@ -248,6 +248,12 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   顶级app页面设计交互" (what is built has to meet good taste and the page design and interaction of the best apps). A change
   to a screen is judged on a rendered picture before it is called done, not on its tests alone.
 
+- 23 November 2026, the action packs by age, slope and weather: shown a page of options in four rounds, he answered them all
+  in one line, "先全部按推荐吧，每个年龄/坡度/天气有各自的合理的动作就行". The bar: each age, each slope and each weather has its
+  own sensible action, and no more than that (no table of every cell, no props, no gait made for a rare day). When the
+  recommendations are on one page with pictures, expect one answer for all of them, and treat "先" as "for now": he judges
+  on what is then shown ([plans/2026-11-24-action-packs-matrix.md](plans/2026-11-24-action-packs-matrix.md)).
+
 ## People
 
 - Roger: owner and art director; makes every product call.

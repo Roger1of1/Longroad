@@ -16,13 +16,21 @@
 #      or more is CHANGES ACTION) and the blank screenshots (no figure, or far less ink than usual: a dropped frame), and every
 #      region of the screen that changed, found without the UI test's rectangles;
 #   4. save everything in the run's folder: the screenshots (PNG), a contact sheet per widget and per changed region, the UI
-#      test's step screenshots and log, xcodebuild's log, report.txt and report.json.
+#      test's step screenshots and log, xcodebuild's log, report.txt and report.json;
+#   5. (23 November 2026; Roger, TestFlight 2062.2: the widget black after a few days) the widget extension's memory, read on the
+#      Mac host (tools/widget-sim-check/memory.py: `vmmap --summary` of the simulator's LongroadWidget process, its footprint and
+#      its peak since launch): sampled after the widgets are placed, before and after filming, and after each of
+#      WIDGET_SIM_MEMORY_ROUNDS renders the script forces (the simulator's appearance turned dark, then light: every widget drawn
+#      again); the peak, the steady footprint and the growth across the renders go into report.txt and memory.json, and a peak
+#      above the budget (24 MB, memory.py; WIDGET_SIM_MEMORY_BUDGET_MB) fails the check.
 # Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw. The long
 # commands are stopped after a time limit, and on every exit the status bar's override is cleared and the screenshots are made
 # PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
 #
 # The verdict (review B-24, 20 November 2026; until then the script exited 0 whatever it found): the check passes when both
-# drawn widgets were found, each MOVES and CHANGES ACTION, and neither shows a blank screenshot (B-9). It is the last line.
+# drawn widgets were found, each MOVES and CHANGES ACTION, neither shows a blank screenshot (B-9), and the extension's memory
+# peak is within its budget (23 November 2026; not measured, when no process was found, is said and does not fail). It is the
+# last line.
 #
 # Usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S] [--report-only] [--keep-bmp]
 #   --no-erase    keep the simulator's Home Screen as it is (by default it is erased first)
@@ -37,7 +45,8 @@
 #   when that volume is mounted, else ~/longroad-close-out-logs/...),
 # LONGROAD_DERIVED_DATA (as tools/mac-close-out.sh: default ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut),
 # WIDGET_SIM_DEVICE (the simulator's name; default "Longroad Widget Check"), WIDGET_SIM_TEST_TIMEOUT (seconds for the build
-# and the UI test; default 3600), WIDGET_SIM_SHOT_TIMEOUT (seconds for one screenshot; default 20). The script is tested on
+# and the UI test; default 3600), WIDGET_SIM_SHOT_TIMEOUT (seconds for one screenshot; default 20), WIDGET_SIM_MEMORY_ROUNDS
+# (renders forced for the memory reading; default 4, 0 for none), WIDGET_SIM_MEMORY_BUDGET_MB (default 24). The script is tested on
 # Linux with stand-ins for the Mac's tools (tools/widget-sim-check/tests/test_script.py).
 # Exit status: 0 when the check passed (with --report-only: when the widgets were filmed and counted, whatever the verdict); 3
 # when the widgets were filmed and counted and the check failed; 1 when a step failed; 2 on a usage error. Requires macOS,
@@ -96,6 +105,10 @@ TEST_TIMEOUT=${WIDGET_SIM_TEST_TIMEOUT:-3600}
 SHOT_TIMEOUT=${WIDGET_SIM_SHOT_TIMEOUT:-20}
 case "${TEST_TIMEOUT}:${SHOT_TIMEOUT}" in
   :* | *: | *[!0-9:]*) echo "widget-sim-check: WIDGET_SIM_TEST_TIMEOUT and WIDGET_SIM_SHOT_TIMEOUT take whole seconds" >&2; exit 2 ;;
+esac
+MEMORY_ROUNDS=${WIDGET_SIM_MEMORY_ROUNDS:-4}
+case "${MEMORY_ROUNDS}" in
+  '' | *[!0-9]*) echo "widget-sim-check: WIDGET_SIM_MEMORY_ROUNDS takes a whole number" >&2; exit 2 ;;
 esac
 mkdir -p "${OUT}/screens" "${OUT}/shots"
 LOG="${OUT}/run.log"
@@ -177,6 +190,14 @@ die() {
 
 step() {
   say "== $*"
+}
+
+# One reading of the widget extension's memory (tools/widget-sim-check/memory.py) into memory-samples.jsonl, labelled $1; a
+# reading that fails is said and the run goes on.
+memory_sample() {
+  [ -n "${UDID}" ] || return 0
+  with_timeout 120 python3 -I tools/widget-sim-check/memory.py sample "${UDID}" "${OUT}/memory-samples.jsonl" "$1" 2>&1 \
+    | sed 's/^/  /' | tee -a "${LOG}" || say "  (memory sample $1 failed)"
 }
 
 [ "$(uname -s)" = Darwin ] || die "this check runs on a Mac (xcrun simctl, xcodebuild)"
@@ -298,6 +319,7 @@ if [ "${RUN_TEST}" = 1 ]; then
 else
   step "2. skipped (--skip-test): the Home Screen as it is"
 fi
+memory_sample placed
 
 # ---- 3. Film the Home Screen ----------------------------------------------------------------------------------------------
 step "3. ${SHOTS} screenshots one after another, at most one every ${INTERVAL} s"
@@ -305,9 +327,28 @@ sleep 3
 keep_screen before-filming
 # One after another, the clock read round each (shots/times.json), each stopped after SHOT_TIMEOUT s (review B-25: launched in
 # the background, their order and spacing were unknown, and one that hung kept the run waiting for ever).
+memory_sample before-filming
 python3 -I tools/widget-sim-check/film.py "${UDID}" "${OUT}/shots" --shots "${SHOTS}" --interval "${INTERVAL}" \
   --timeout "${SHOT_TIMEOUT}" 2>&1 | sed 's/^/  /' | tee -a "${LOG}" \
   || die "fewer than two screenshots (xcrun simctl io screenshot --type=bmp; see ${OUT}/shots/times.json)"
+memory_sample after-filming
+
+# ---- 3b. Renders forced for the memory reading ----------------------------------------------------------------------------
+if [ "${MEMORY_ROUNDS}" -gt 0 ]; then
+  step "3b. ${MEMORY_ROUNDS} renders forced (the appearance dark, then light), the widget extension's memory after each"
+  round=0
+  while [ "${round}" -lt "${MEMORY_ROUNDS}" ]; do
+    round=$((round + 1))
+    if [ $((round % 2)) = 1 ]; then appearance=dark; else appearance=light; fi
+    with_timeout 60 xcrun simctl ui "${UDID}" appearance "${appearance}" >/dev/null 2>&1 \
+      || say "  (the appearance could not be set to ${appearance})"
+    sleep 2
+    memory_sample "render-${round}-${appearance}"
+    sleep 4
+    memory_sample "render-${round}-${appearance}-later"
+  done
+  with_timeout 60 xcrun simctl ui "${UDID}" appearance light >/dev/null 2>&1 || true
+fi
 
 # ---- 4. Count the pictures ------------------------------------------------------------------------------------------------
 step "4. how many different pictures each widget showed, its changes of action, its blank screenshots"
@@ -337,13 +378,31 @@ case "${analyzed}" in
   *) die "tools/widget-sim-check/analyze.py could not read the screenshots (exit ${analyzed})" ;;
 esac
 
+# ---- 5. The widget extension's memory -------------------------------------------------------------------------------------
+step "5. the widget extension's memory (peak, steady, growth across the renders) against its budget"
+memory_status=0
+memory_line=$(python3 -I tools/widget-sim-check/memory.py report "${OUT}/memory-samples.jsonl" --json "${OUT}/memory.json") \
+  || memory_status=$?
+[ -n "${memory_line}" ] || memory_line="MEMORY NOT MEASURED: memory.py gave no summary (exit ${memory_status})"
+say "  ${memory_line}"
+echo "${memory_line}" >>"${OUT}/report.txt"
+if [ "${memory_status}" = 3 ]; then
+  analyzed=3
+  echo "CHECK FAILED: the widget extension's memory is over its budget (${OUT}/memory.json)" >>"${OUT}/report.txt"
+fi
+
 # The screenshots as PNG, the BMPs removed: `cleanup`, on the way out.
 say "== done: ${OUT}/report.txt, the contact sheets ${OUT}/sheet-*.png, the screenshots ${OUT}/shots/, the UI test's steps ${OUT}/ui-test/"
 motion=$(grep -E '^widget motion-test' "${OUT}/report.txt" || echo "widget motion-test: not found by the UI test (see the regions)")
 prototype=$(grep -E '^widget prototype' "${OUT}/report.txt" || echo "widget prototype: not found by the UI test (see the regions)")
-verdict=$(grep -E '^CHECK (PASSED|FAILED)' "${OUT}/report.txt" || echo "CHECK FAILED: report.txt has no verdict")
+if grep -q -E '^CHECK FAILED' "${OUT}/report.txt"; then
+  verdict=$(grep -E '^CHECK FAILED' "${OUT}/report.txt" | tail -1)
+else
+  verdict=$(grep -E '^CHECK (PASSED|FAILED)' "${OUT}/report.txt" || echo "CHECK FAILED: report.txt has no verdict")
+fi
 say "VERDICT ${motion}"
 say "VERDICT ${prototype}"
+say "VERDICT ${memory_line}"
 say "${verdict}"
 if [ "${analyzed}" = 3 ]; then
   if [ "${REPORT_ONLY}" = 1 ]; then

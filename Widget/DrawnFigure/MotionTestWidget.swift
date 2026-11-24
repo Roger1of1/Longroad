@@ -25,15 +25,19 @@ import WidgetKit
 /// 严重") the sequence plays at 10 frames a second on 100 relay lanes (300 timers), which stand up to any timer being a frame late;
 /// the walk loop on 20 relay lanes (60 timers) since 20 November 2026.
 ///
-/// The medium size adds, since 20 November 2026, a flicker probe beside the clip: the seated loop plain and faded
-/// (`MotionTestProbes`). Before that it had two probes: a shutter font alone (the loops' pulse of period two, a square on even
-/// seconds: the system finds the clips' fonts and redraws their timers once a second) and a plain timer in the system font (the
-/// system redraws timers at all). The clip needs more than both: 60 timers (the walk loop) or 300 (sequence A) redrawn at
-/// sub-second phases, through masks.
+/// The medium size adds a probe beside the clip (`MotionTestProbes`): since 23 November 2026 the seated loop at 10 fps and at 15
+/// fps, labelled so, for Roger to compare on his phone (the 15 fps one a probe of the table, `DrawnFigureProbeName.seated15`).
+/// From 20 November 2026 it was the seated loop plain and faded (wrapped in a mask and an opacity, as the prototype wrapped its
+/// lanes until then); on TestFlight 2062.2 Roger saw the faded one flicker and the plain one steady ("faded肉眼可见闪，plain看起来
+/// 挺稳定"), which confirmed the group effect as the prototype's flicker (it draws its lanes bare since). Before that, a shutter
+/// font alone and a plain timer in the system font.
 ///
-/// Its timeline is one entry, renewed every six hours; the loop needs none (iOS redraws timer text itself).
+/// Its timeline (23 November 2026, `DrawnFigureTimeline`): one entry now and one at each UTC day's start for two days, renewed
+/// within three hours; the loop needs no more (iOS redraws timer text itself). A timeline this size has not had moving lately
+/// starts with the walking still for a few seconds (`DrawnFigureWarmUp`), so a cold start does not show black.
 struct MotionTestWidget: Widget {
-    static let kind = "com.longroad.app.widget.motion-test"
+    /// Nonisolated: the provider, which is not on the main actor, keys its warm-up mark by it.
+    nonisolated static let kind = "com.longroad.app.widget.motion-test"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: MotionTestProvider()) { entry in
@@ -50,26 +54,39 @@ struct MotionTestWidget: Widget {
     }
 }
 
-/// The motion test's one entry: when it was made (the lanes count from its day, `DrawnFigureSequenceLanes.reference`).
+/// The motion test's entry: when it was made (the lanes count from its day, `DrawnFigureSequenceLanes.reference`), and whether it
+/// is a cold timeline's first seconds, drawn as the walking still (`DrawnFigureTimeline.warmUp`).
 struct MotionTestEntry: TimelineEntry {
     let date: Date
+    var startsStill: Bool = false
 }
 
-/// One entry now, the next timeline in six hours: nothing in the test changes with time but the timers, which the system redraws.
+/// One entry now and one at each UTC day's start for `DrawnFigureTimeline.anchorDays` (so no entry's timers count past a day),
+/// the next timeline within `DrawnFigureTimeline.renewal` (six hours until 23 November 2026); nothing in the test changes with
+/// time but the timers, which the system redraws. A timeline this size has not had moving from this build within a day starts
+/// with the still for `DrawnFigureTimeline.warmUp` seconds; the gallery and the placeholder draw the still.
 struct MotionTestProvider: TimelineProvider {
-    static let renewal: TimeInterval = 6 * 3600
-
     func placeholder(in context: Context) -> MotionTestEntry {
-        MotionTestEntry(date: Date())
+        MotionTestEntry(date: Date(), startsStill: true)
     }
 
     func getSnapshot(in context: Context, completion: @escaping @Sendable (MotionTestEntry) -> Void) {
-        completion(MotionTestEntry(date: Date()))
+        completion(MotionTestEntry(date: Date(), startsStill: true))
     }
 
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<MotionTestEntry>) -> Void) {
         let now = Date()
-        completion(Timeline(entries: [MotionTestEntry(date: now)], policy: .after(now.addingTimeInterval(Self.renewal))))
+        let anchors: [Date] = DrawnFigureTimeline.anchorDates(for: [now])
+        var entries: [MotionTestEntry] = ([now] + anchors).map { MotionTestEntry(date: $0) }
+        if DrawnFigureWarmUp.startsStill(kind: MotionTestWidget.kind, family: context.family, now: now) {
+            entries[0].startsStill = true
+            if let moving = DrawnFigureTimeline.movingFrom(first: now, next: anchors.first, now: now) {
+                entries.insert(MotionTestEntry(date: moving), at: 1)
+            }
+        }
+        DrawnFigureWarmUp.record(kind: MotionTestWidget.kind, family: context.family, now: now)
+        let reload: Date = DrawnFigureTimeline.reloadDate(.never, lastEntry: entries.last?.date, placeholder: false, now: now)
+        completion(Timeline(entries: entries, policy: .after(reload)))
     }
 }
 
@@ -101,26 +118,35 @@ struct MotionTestView: View {
             family: family, renderingMode: renderingMode, luminanceReduced: luminanceReduced, reduceMotion: reduceMotion,
             showsContainerBackground: showsContainerBackground
         )
+        // Only sequence A's fonts are asked about (four of them, `Clip.sampledFontNames`), and the walk loop's only where A cannot
+        // play (23 November 2026); a cold timeline's first seconds draw the walking still at A's place.
+        let warming: Bool = entry.startsStill && !environment.switchedOff && !environment.reduceMotion
         let sequenceAvailability: DrawnFigureMotion.Availability = DrawnFigureArt.availability(.walkStopStretch)
-        let decision: DrawnFigureMotion.Decision = DrawnFigureMotion.motionTest(
-            environment: environment, sequence: sequenceAvailability, loop: DrawnFigureArt.availability(.walk)
+        let loopAvailability: DrawnFigureMotion.Availability = sequenceAvailability == .ready
+            ? .ready : DrawnFigureArt.availability(.walk)
+        let playing: DrawnFigureMotion.Decision = DrawnFigureMotion.motionTest(
+            environment: environment, sequence: sequenceAvailability, loop: loopAvailability
         )
-        let clip: DrawnFigureLoops.Clip? = DrawnFigureArt.clip(decision)
-        let missing: DrawnFigureDiagnostic.SequenceMissing? = sequenceAvailability == .ready
+        let clip: DrawnFigureLoops.Clip? = DrawnFigureArt.clip(playing)
+        let still: DrawnFigureArt.StillPicture? = warming && clip != nil ? DrawnFigureArt.stillPicture(.walking) : nil
+        let decision: DrawnFigureMotion.Decision = still != nil ? .still(.startingUp) : playing
+        let missing: DrawnFigureDiagnostic.SequenceMissing? = sequenceAvailability == .ready || still != nil
             ? nil : DrawnFigureDiagnostic.SequenceMissing(name: .walkStopStretch, availability: sequenceAvailability)
         let line: String = DrawnFigureDiagnostic(
             subject: .motionTest, decision: decision, environment: environment,
-            assembledFromLoops: clip?.assembledFromLoops != nil, sequenceMissing: missing, lanes: clip?.lanes
+            assembledFromLoops: still == nil && clip?.assembledFromLoops != nil, sequenceMissing: missing,
+            lanes: still == nil ? clip?.lanes : nil
         ).line(WidgetLanguage.current)
         let reference: Date = DrawnFigureSequenceLanes.reference(for: entry.date)
         let name: String = DrawnFigureCopy.motionTestName.text(WidgetLanguage.current)
-        // The probes blink too: where the test is still (Reduce Motion, the kill switch), so are they.
-        let probes: Bool = family == .systemMedium && clip != nil
+        // The probes move too: where the test is still (Reduce Motion, the kill switch, its first seconds), they are not drawn.
+        let probes: Bool = family == .systemMedium && clip != nil && still == nil
         GeometryReader { proxy in
             let size: CGSize = proxy.size
-            let placement = MotionTestPlacement(size: size, clip: clip, probes: probes, displayScale: displayScale)
+            let placement = MotionTestPlacement(size: size, clip: clip, probes: family == .systemMedium && clip != nil,
+                                                displayScale: displayScale)
             ZStack(alignment: .topLeading) {
-                MotionTestLoop(clip: clip, reference: reference, size: placement.tile)
+                MotionTestLoop(clip: clip, still: still, reference: reference, size: placement.tile)
                     .offset(x: placement.corner.x, y: placement.corner.y)
                 if probes {
                     MotionTestProbes(reference: reference, edge: MotionTestPlacement.probeEdge)
@@ -192,10 +218,12 @@ private struct MotionTestPlacement {
     }
 }
 
-/// The clip itself (sequence A, or the prototype's walk loop), or an empty outlined square when the test is still (the line says
+/// The clip itself (sequence A, or the prototype's walk loop), or in a cold timeline's first seconds the walking still at the
+/// clip's place and scale (its origin pixel on the tile's), or an empty outlined square when the test is still (the line says
 /// why: the bundle can play neither, Reduce Motion, the kill switch), over a short ground line through the tile's origin pixel.
 private struct MotionTestLoop: View {
     let clip: DrawnFigureLoops.Clip?
+    let still: DrawnFigureArt.StillPicture?
     let reference: Date
     let size: CGSize
 
@@ -207,8 +235,23 @@ private struct MotionTestLoop: View {
                     .fill(Color(red: 0.45, green: 0.52, blue: 0.40))
                     .frame(width: max(size.width, size.height), height: 1.5)
                     .offset(x: (size.width - max(size.width, size.height)) / 2, y: ground)
-                DrawnFigureClipView(clip: clip, reference: reference, size: size)
-                    .widgetAccentable()
+                if let still {
+                    // Points per tile pixel, and tile pixels per still pixel (both drawn at the figure's scale).
+                    let pointsPerPixel: CGFloat = size.width / CGFloat(max(clip.widthPx, 1))
+                    let factor: CGFloat = pointsPerPixel * CGFloat(clip.pxPerUnit / max(still.pixelsPerUnit, 1e-9))
+                    let origin = CGPoint(
+                        x: CGFloat(clip.origin?.x ?? 0) * pointsPerPixel, y: CGFloat(clip.origin?.y ?? 0) * pointsPerPixel
+                    )
+                    still.picture
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: still.pixelSize.width * factor, height: still.pixelSize.height * factor)
+                        .offset(x: origin.x - still.originPixel.x * factor, y: origin.y - still.originPixel.y * factor)
+                        .widgetAccentable()
+                } else {
+                    DrawnFigureClipView(clip: clip, reference: reference, size: size)
+                        .widgetAccentable()
+                }
             } else {
                 Rectangle()
                     .stroke(Color.gray, lineWidth: 1)
@@ -219,11 +262,11 @@ private struct MotionTestLoop: View {
     }
 }
 
-/// The medium size's flicker probe (20 November 2026; Roger, TestFlight 2056.2: "就mvp做的好，proto还是会闪", the prototype's seated
-/// loop flickering while the motion test was steady): the seated loop twice, side by side, bare ("plain") and wrapped as the
-/// prototype wrapped its moving figure until this build, in a mask and an opacity ("faded"). If only "faded" flickers on the
-/// phone, the group effect was the cause (the prototype no longer applies one: `SceneDrawnMotionView`); if both do, the seated
-/// loop itself is. Replaces the shutter and system-timer probes, whose question (does the system redraw these timers) is answered.
+/// The medium size's frame-rate probe (23 November 2026; Roger, TestFlight 2062.2: "会有轻微闪烁和卡顿感"): the seated loop at 10
+/// fps (20 lanes, what every loop plays) beside the same drawn second at 15 fps (30 lanes, a frame of lag tolerated 67 ms;
+/// `DrawnFigureProbeName.seated15`), both bare, labelled "10 fps" and "15 fps", so Roger can see on his phone whether 15 fps
+/// reads smoother and stays steady. The 15 fps one is left out where the table has no probe (an older bake). It replaces the
+/// plain-and-faded probe of 20 November 2026, whose answer is in: the faded one flickered, the plain one did not.
 private struct MotionTestProbes: View {
     let reference: Date
     let edge: CGFloat
@@ -236,18 +279,20 @@ private struct MotionTestProbes: View {
                 VStack(spacing: 2) {
                     DrawnFigureClipView(clip: clip, reference: reference, size: tile)
                         .frame(width: tile.width, height: tile.height)
-                    Text(verbatim: "plain")
+                    Text(verbatim: "\(clip.fps) fps")
                         .font(.caption2)
                         .foregroundStyle(Color.black)
                 }
-                VStack(spacing: 2) {
-                    DrawnFigureClipView(clip: clip, reference: reference, size: tile)
-                        .frame(width: tile.width, height: tile.height)
-                        .mask { Rectangle() }
-                        .opacity(0.85)
-                    Text(verbatim: "faded")
-                        .font(.caption2)
-                        .foregroundStyle(Color.black)
+                if let faster = DrawnFigureArt.playable(.seated15) {
+                    let fast = faster.size(fittingWidth: Double(edge * 2), height: Double(edge * 2))
+                    let fastTile = CGSize(width: fast.width, height: fast.height)
+                    VStack(spacing: 2) {
+                        DrawnFigureClipView(clip: faster, reference: reference, size: fastTile)
+                            .frame(width: fastTile.width, height: fastTile.height)
+                        Text(verbatim: "\(faster.fps) fps")
+                            .font(.caption2)
+                            .foregroundStyle(Color.black)
+                    }
                 }
             }
         } else {
