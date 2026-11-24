@@ -320,19 +320,41 @@ enum ScreenshotTour {
     /// 引导的七页（`OnboardingStep` without `profile`, which is a section of the Health page since 23 October 2026; `whoopWrites`
     /// 经 `-DVStep` 直达时照样显示；`onboarding-whoop` 是新装时开发者凭据的字段——正式版本来的连接方式）与 Field Notebook 引导的几种状态
     ///（D-UI-10 第 17 条）。
-    private static let onboardingStops: [Stop] = onboardingSteps + onboardingStates
+    private static let onboardingStops: [Stop] = onboardingSteps + onboardingStates + firstDayStops
+
+    /// The first day (UI plan lane 3, 21 November 2026): the last page by the canned outlook (`-DVFirstPicture`, DEBUG): checking,
+    /// reading the history today, read, read with the band already established, and a history without last night; then Home's
+    /// first-run page with the read history. `onboarding-finale` above is the page without a history.
+    private static let firstDayStops: [Stop] = [
+        ("checking", "checking"), ("reading", "today"), ("done", "today"), ("own", "today"), ("stale", "tomorrow"),
+    ].map { canned, form in
+        Stop(
+            name: "onboarding-finale-" + canned, scenario: .fresh, screen: "onboarding", step: "finale",
+            anchor: AccessibilityID.Onboarding.finaleForm(form), arguments: ["-DVFirstPicture", canned]
+        )
+    } + [
+        Stop(
+            name: "detail-firstRun-history", scenario: .homeFirstRun, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"),
+            arguments: ["-DVFirstPicture", "done"]
+        ),
+    ]
 
     private static let onboardingSteps: [Stop] = ["tour", "whoop", "health", "whoopWrites", "notifications", "trial", "finale"].map {
         Stop(name: "onboarding-" + $0, scenario: .fresh, screen: "onboarding", step: $0, anchor: AccessibilityID.Onboarding.step($0))
     }
 
     private static let onboardingStates: [Stop] = [
-        // 价值说明一页的下半：三排（坡度、天空、读 → 走）与个人实验的一句（the three tour pages became one on 23 October 2026;
-        // these were `onboarding-tour-sky` and `onboarding-tour-focus`).
+        // 价值说明一页：两排（坡度、天空）since U-10 (21 November 2026; the three tour pages became one on 23 October 2026, these
+        // were `onboarding-tour-sky` and `onboarding-tour-focus`). The page is one screen now; this stop is the same page, and the
+        // smallest phone's layout (375 x 667) follows, where the picture gives way.
         Stop(
             name: "onboarding-tour-rows", scenario: .fresh, screen: "onboarding", step: "tour",
-            tapRoot: AccessibilityID.Onboarding.step("tour"), anchor: AccessibilityID.Onboarding.tourPage("focus"),
-            reveal: AccessibilityID.Onboarding.tourPage("focus")
+            tapRoot: AccessibilityID.Onboarding.step("tour"), anchor: AccessibilityID.Onboarding.tourPage("weather"),
+            reveal: AccessibilityID.Onboarding.tourPage("weather")
+        ),
+        Stop(
+            name: "onboarding-tour-small", scenario: .fresh, screen: "onboarding", step: "tour",
+            anchor: AccessibilityID.Onboarding.tourPage("weather"), arguments: LaunchScenario.smallestPhoneLayout
         ),
         // 健康页的「About you」（the former profile page, now under the Health request）：Allow access（桩）之后，性别与出生年份读到了，
         // 滑到地区那一行。
