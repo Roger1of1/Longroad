@@ -1,11 +1,15 @@
 # Action packs by age, slope and weather: the page for Roger (23 November 2026)
 
 The pictures behind the discussion recorded in [the matrix plan](../../../plans/2026-11-24-action-packs-matrix.md): what plays
-today, the proposal (one channel per variable) and the options of each round, in Chinese for Roger. Published for him as a
+today, the design (one channel per variable) and the options of each question, in Chinese for Roger. Published for him as a
 private claude.ai artifact from `index.html` (https://claude.ai/artifact/2zidWWxuhYB7DjhFiPfCFR, first published on the
 evening of 23 November 2026, Seattle; only Roger's account opens it, and a later session updates it by that address); this
-folder is its source, so the page survives a change of account. Nothing here is adopted: the page shows options, and the
-plan records his answers.
+folder is its source, so the page survives a change of account.
+
+The page's first version asked: round 1's three questions with their options, and the later rounds as previews with their
+recommendations. Roger answered them all that evening ("先全部按推荐吧，每个年龄/坡度/天气有各自的合理的动作就行"), and the
+page's second version, the one here, shows what was decided: the options he took are marked, the others stay beside them as
+the record of what was offered. Nothing of it is built.
 
 ## Files
 
@@ -33,11 +37,10 @@ ffmpeg -nostdin -i <name>.gif -movflags +faststart -pix_fmt yuv420p -vf "scale=t
 | `old-steep-cane-rest.mp4` | the older man | steep, 18° | `cane_rest` | question 3, option A: both hands on the cane |
 | `old-steep-sit.mp4` | the older man | steep | `sit_ground_down` and its chain | question 3, option B: he sits down |
 | `old-steep-deep-breath.mp4` | the older man | steep | `deep_breath` | question 3, option C: a deep breath on his feet |
-| `middle-steep-hand-on-back.mp4` | the grown-up | steep | `hand_on_back` | shown for reference; a gesture clip, so the lab plays it over the walk, where the app stops him first |
-| `middle-steep-deep-breath.mp4` | the grown-up | steep | `deep_breath` | not on the page; kept for round 2 |
-| `child-steep-deep-breath.mp4` | the child | steep | `deep_breath` | shown for reference |
-| `child-look-up-sky.mp4`, `middle-look-up-sky.mp4`, `old-look-up-sky.mp4` | each body | gentle, 5° | `look_up_sky` (retired from the app's tables on 14 November 2026) | round 2: the glance when the sky has changed |
-| `child-shade-eyes.mp4` | the child | gentle | `shade_eyes` (retired likewise) | round 2, optional: shading the eyes under a clear sky |
+| `middle-steep-hand-on-back.mp4` | the grown-up | steep | `hand_on_back` | the grown-up's rest on the steep slope; a gesture clip, so the lab plays it over the walk, where the app stops him first |
+| `child-steep-deep-breath.mp4` | the child | steep | `deep_breath` | the child's rest on the steep slope |
+| `child-look-up-sky.mp4`, `middle-look-up-sky.mp4`, `old-look-up-sky.mp4` | each body | gentle, 5° | `look_up_sky` (retired from the app's tables on 14 November 2026) | the weather: the glance when the sky has changed (decided) |
+| `child-shade-eyes.mp4` | the child | gentle | `shade_eyes` (retired likewise) | the weather: shading the eyes under a clear sky, shown as optional and not taken |
 
 What the clips do not show: the app's own stops (the stride ending on a planted foot, the beat before a gesture), the
-proposed shorter stride on the steeper tiers (not built), and the sky of each weather (the lab's picture always has the sun).
+decided shorter stride on the steeper tiers (not built), and the sky of each weather (the lab's picture always has the sun).

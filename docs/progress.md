@@ -205,23 +205,41 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Action packs by age, slope and weather: a discussion with Roger (23 November 2026, evening, Seattle; branch `claude/action-packs-matrix`)
+## Action packs by age, slope and weather: decided with Roger (23 November 2026, evening, Seattle; branch `claude/action-packs-matrix`)
 
 Roger asked for a session to discuss with him how the figure's action packs should follow age, slope and weather ("怎么设置
-不同年龄坡度天气对应的动作包"). The record is [plans/2026-11-24-action-packs-matrix.md](plans/2026-11-24-action-packs-matrix.md),
-on its own branch cut from the work branch at `cbf649ee`. Documentation and review media only: no code, clip, art or engine
-output changes, and nothing is adopted until Roger answers.
+不同年龄坡度天气对应的动作包"). The record and the decided matrix are
+[plans/2026-11-24-action-packs-matrix.md](plans/2026-11-24-action-packs-matrix.md), on its own branch cut from the work branch
+at `cbf649ee`. Documentation and review media only: no code, clip, art or engine output changes. **Decided, not built;**
+implementation is planned separately (the plan's section 10 is the outline).
 
 - **Found while reading:** the weather is the energy forecast and already moves the figure (with no check-in in force, rain
   means the tired column); the slope reaches the figure only as the ground and a lean of the walk; the rain is a piece in the
   sky beside the figure; the widget's drawn child is shown on every day's age, and its set of clips already fills the font cap.
-- **Proposed** (the lead's, each Roger's to overrule): one channel per variable instead of a table of 720 cells. Age: the body
-  and its own gestures (built). Energy: tempo, yawns and how often the figure stops (built). Slope: the manner of the walk on
-  the hill and whether a fine figure stops. Weather: one glance when the sky has changed, no props. The widget's figure
-  ignores slope and weather, and the grown-up's and the older man's walk, stand and seat are drawn before anything else.
-- **Asked, round 1:** the frame, how much the slope changes, how the older man rests on the steep slope. Answers pending.
-- **Media:** [specs/ui-mocks/action-packs/](specs/ui-mocks/action-packs/README.md), the options on the lab's rig (the three
-  bodies on the steep slope).
+- **Owner decision (Roger, the evening of 23 November 2026):** "先全部按推荐吧，每个年龄/坡度/天气有各自的合理的动作就行": every
+  recommendation, for now, judged on review media; the bar is that each age, slope and weather has its own sensible action.
+  So:
+  - one channel per variable instead of a table of 720 cells: age the body and its own gestures (built), energy the tempo,
+    the yawns and how often the figure stops (built), the slope the manner of the walk and whether a fine figure stops, the
+    weather one glance when the sky has changed;
+  - the slope: the stride opens on the flat and shortens on the steeper tiers at the same beat, a fine figure walks on on
+    the flat and takes a breather on the steep slope at every age, the tired column unchanged; the gentle tier stays today's
+    walk; no signature gait for a tier;
+  - the older man on the steep slope pauses with both hands on his cane first and sits when tired;
+  - the weather: the glance once per change of the sky (then the yawns under new rain, a stretch under a cleared sky); no
+    umbrella, no prop;
+  - the widget's figure ignores slope and weather; its drawn clips come in this order: his look at the flicker on 2062.2,
+    the grown-up's walk, stand and seat, the older man's, then each age's tell (six sets about $90–150, eight about
+    $120–200; each generation run still takes his go);
+  - the illustrator: the grown-up's and the older man's half-closed and closed eyes first; nothing new for the slope or the
+    weather.
+- **Not covered by his answer** (shown as optional, not recommended): shading the eyes under a clear sky. It stays out.
+- **Media:** [specs/ui-mocks/action-packs/](specs/ui-mocks/action-packs/README.md), the page shown to him and the options on
+  the lab's rig.
+- **Next:** the implementation plan (the walk by slope, the stops by slope, the sky's cue, review media of the three ages on
+  the four slopes before anything is adopted); the widget lane after his look at 2062.2; the eyes to the illustrator through
+  him. Entering the decision in the UI decisions waits for this branch's integration (other branches add decisions in
+  parallel).
 
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 

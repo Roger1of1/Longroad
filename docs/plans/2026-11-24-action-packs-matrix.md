@@ -1,36 +1,41 @@
 # Action packs by age, slope and weather: the matrix
 
-Written on the evening of 23 November 2026 in Seattle; the file name carries the UTC date (24 November). Dates below are
-Seattle dates.
+Written and decided on the evening of 23 November 2026 in Seattle; the file name carries the UTC date (24 November). Dates
+below are Seattle dates.
 
-Status: **a discussion with Roger, in progress.** This page is its record. Sections 3 to 9 are the lead's proposal until
-Roger answers; section 10 holds the questions put to him and his answers, section 11 his decisions in his own words. Nothing
-here is built: no code, clip, art or engine output changes with this page, and implementation is planned separately once the
-matrix is decided. Branch: `claude/action-packs-matrix`, cut from the work branch `claude/sleepy-meitner-fcf9up` at
-`cbf649ee`.
+Status: **decided by Roger, not built.** He was shown what plays today, the proposal and the options
+([the page](../specs/ui-mocks/action-packs/README.md), with the options played by the lab's rig), and answered every
+question at once: "先全部按推荐吧，每个年龄/坡度/天气有各自的合理的动作就行" (take every recommendation for now; it is enough that
+each age, slope and weather has its own sensible actions). "先" is "for now": he judges the result on review media, and every
+number below stays a starting value. No code, clip, art or engine output changes with this page; implementation is planned
+separately (section 10 is the lead's outline for that plan). Branch: `claude/action-packs-matrix`, cut from the work branch
+`claude/sleepy-meitner-fcf9up` at `cbf649ee`. The decision has no number in the UI decisions yet: other branches are adding
+decisions in parallel, so it is entered there when this branch is integrated.
 
 Roger's request, as the coordinating session relayed it: a session of its own "跟我讨论怎么设置不同年龄坡度天气对应的动作包"
 (to discuss with me how to set up the action packs for the different ages, slopes and weather).
 
 It builds on the action pruning of 14 November 2026 ([research/2026-11-14-action-pruning.md](../research/2026-11-14-action-pruning.md),
 section 10, built as `FigurePacks`), whose criterion stands: an action stays only if it shows the body's state and a signal
-the app really has can start it. The pictures for Roger (the option comparisons, rendered on the rig in the lab) are in
-[specs/ui-mocks/action-packs/](../specs/ui-mocks/action-packs/README.md).
+the app really has can start it.
 
-## 1. Where the discussion stands
+## 1. What was decided
 
-| # | Question | Recommendation | Roger |
-|---|---|---|---|
-| 1 | One channel per variable (section 3), not a hand-made table of every cell | Yes | asked 23 November |
-| 2 | How much the slope changes (section 4) | A: the manner of the walk and the fine figure's stops | asked 23 November |
-| 3 | How the older man rests on the steep slope | A: a pause on the cane first; sitting when tired | asked 23 November |
-| 4 | Whether the figure answers the weather (section 5) | B: one glance when the sky has changed, no props | not asked yet |
-| 5 | Shading the eyes under a clear sky (the app icon's pose) | Optional; only with the sun ahead | not asked yet |
-| 6 | An umbrella in the rain | No, not in the first version | not asked yet |
-| 7 | The widget's drawn clips: which first (section 8) | The grown-up's walk, stand and seat, then the older man's | not asked yet |
-| 8 | The widget ignores slope and weather for the figure's action | Yes | not asked yet |
-| 9 | What the illustrator paints (section 9) | The two older bodies' half-closed and closed eyes first | not asked yet |
-| 10 | The app's Home figure stays on the rig while this matrix is built (section 12) | Assumed; to confirm | not asked yet |
+| # | Question | Decided (Roger, 23 November 2026) |
+|---|---|---|
+| 1 | A hand-made table of every cell, or one channel per variable (section 3) | **One channel per variable** |
+| 2 | How much the slope changes (section 4) | **A: the manner of the walk, and whether a fine figure stops.** No signature walk for each tier |
+| 3 | How the older man rests on the steep slope | **A: a pause with both hands on his cane first; he sits when tired** |
+| 4 | Whether the figure answers the weather (section 5) | **B: one glance when the sky has changed, no props** |
+| 5 | Shading the eyes under a clear sky | Not taken. It was offered as optional, outside the recommendations, so his answer does not cover it; it stays out unless he asks for it |
+| 6 | An umbrella in the rain | **No** |
+| 7 | The widget's drawn clips: which first (section 8) | **The grown-up's walk, stand and seat, then the older man's, then each age's tell**, after his look at the flicker on his phone |
+| 8 | The widget's figure and the slope and weather | **It ignores both**; the picture around it shows them |
+| 9 | What the illustrator paints (section 9) | **The grown-up's and the older man's half-closed and closed eyes first**; nothing new for the slope and the weather |
+| 10 | The app's Home figure stays on the rig while this is built (section 11) | The premise, said to him in the same message and not contradicted; not a ruling of its own |
+
+**The test he set**, in his words: "每个年龄/坡度/天气有各自的合理的动作". Each age, each slope and each weather must show its
+own sensible action. Section 6 answers it row by row; section 10 makes it the acceptance check.
 
 ## 2. What plays today
 
@@ -58,9 +63,9 @@ is the age drawn, the energy column and whether the body is recovering from a wo
   yawn, 6 s), chosen by posture, energy column and recovering (`DrawnFigureDrawing`). A drawing stands on level ground on
   every slope.
 
-## 3. What each variable is, and the proposal: one channel each
+## 3. One channel per variable
 
-Three facts shape everything below.
+Three facts shaped the design.
 
 1. **The weather is the energy forecast, and it already moves the figure.** The sky is the two-process forecast for the next
    one to three hours (spec 10.3), not the real weather; on the scene Home its piece carries the note "Energy · rain until
@@ -75,7 +80,7 @@ Three facts shape everything below.
 
 The full cross of age, slope, weather, energy, posture and recovering is 3 × 4 × 3 × 2 × 5 × 2 = 720 cells. Nobody can
 judge 720 packs, and most would be alike. Roger's foundation of 10 November 2026 gives the way through: each variable is
-"灵活，有代表性而且在组合里合理" (flexible, representative, sensible in combination). So:
+"灵活，有代表性而且在组合里合理" (flexible, representative, sensible in combination). So, decided:
 
 **Each variable owns one channel of the figure, and a cell is the channels laid over each other.**
 
@@ -83,8 +88,8 @@ judge 720 packs, and most would be alike. Roger's foundation of 10 November 2026
 |---|---|---|---|
 | Age (the day) | who walks today | the body, the gait's character, the age's own gestures and its way of resting | built |
 | Energy (now) | how tired | tempo (cadence, foot lift), blinks, yawns, **how often and how long it stops** | built |
-| Slope (the day) | how hard today's road is | **the manner of the walk on the hill** (stride, lean, arms) and whether a fine figure stops at all | only the lean |
-| Weather (the next hours) | what is coming | **one glance when the sky has changed**; nothing held, nothing worn | nothing |
+| Slope (the day) | how hard today's road is | **the manner of the walk on the hill** (stride, lean, arms) and whether a fine figure stops at all | to build; today only the lean |
+| Weather (the next hours) | what is coming | **one glance when the sky has changed**; nothing held, nothing worn | to build; today nothing |
 | Posture (now) | what the person is doing | which base plays: the walk, the stand, the seat, the book, the run | built |
 | Recovering (after a workout) | just exercised | the after-exercise picks, ahead of everything else | built |
 
@@ -92,17 +97,17 @@ Two rules keep the channels apart, both from the idle-animation research: **temp
 slowed the beat, a fine figure on the steep slope would look like a tired one on the gentle slope), and **age is carried by
 stride, spine and how the body gets down and up**, never by tempo.
 
-When several causes hold at once, one plays: recovering first, then a cue (the check-in's tell, the sky's change, a focus
-session's end), then the cell's weighted picks.
+When several causes hold at once, one plays: recovering first, then a cue (the check-in's tell, a focus session's end, the
+sky's change), then the cell's weighted picks.
 
-## 4. The slope layer (proposal)
+## 4. The slope layer
 
 **The walk's manner, every age** (a tuning of parameters the rig already has; starting values for the lane to tune and show):
 
 | Tier | The walk | A fine figure's stops |
 |---|---|---|
 | Flat (Go) | the stride opens (about +8 %), the arms swing freer, upright | none: the child and the grown-up walk on; the older man only pauses on his cane, rarely, and does not sit |
-| Gentle (Steady) | as today | as today |
+| Gentle (Steady) | as today, unchanged to the bit | as today |
 | Uphill (Care) | the stride shortens (about −8 %), more lean | as today |
 | Steep (Recover) | the stride shortens (about −18 %), the most lean, the same beat | every age takes a breather now and then, the child too (a deep breath every 40–60 s); the older man sits as often as he pauses |
 
@@ -111,39 +116,64 @@ session's end), then the cell's weighted picks.
   to, say, 0.7 of today's, that share would pass 60 %, which no longer reads as walking, and the posture says the person is
   walking now. No cell keeps a walking figure stopped for more than about 55 % of the time.
 - **A stop on a hill is catching breath, in the age's own way:** the child stands and breathes deep; the grown-up puts a
-  hand on his lower back; the older man folds both hands on his cane, and sits when tired. These are today's stop gestures:
-  the slope adds no new clip.
+  hand on his lower back; the older man folds both hands on his cane, and sits when tired (question 3). These are today's
+  stop gestures: the slope adds no new clip.
 - **Standing, the seats and the run** are unchanged (they already stand, sit and run on the slope).
 - A steep slope must read as taking the hill slowly, never as struggling: the head stays up (the tired floor of 20 November
   2026 holds on every tier), nobody bends over with hands on knees unless recovering, the older man never folds over his cane.
 - The downhill approved for planning on 10 November 2026 (not built) would take the flat's manner with a backward lean; it
   is not designed here.
 
-**Option B, not recommended for the first version:** each tier its own signature walk (on the steep slope the grown-up
-pushes a hand on his thigh as he climbs and the older man plants the cane ahead and draws himself up; on the flat the child
-skips a step now and then). Three or four new gaits to make, judge on three bodies and keep through every later change, for
-days that are one in four.
+**Not taken (option B):** a signature walk for each tier (on the steep slope the grown-up pushing a hand on his thigh as he
+climbs, the older man planting the cane ahead and drawing himself up; on the flat the child skipping a step). Three or four
+new gaits to make and keep, for days that are one in four. The older man's hand on his lower back was also shown as not
+possible today: his near hand holds the cane, so it would be a new far-hand clip; it was not asked for.
 
-## 5. The weather layer (proposal)
+## 5. The weather layer
 
-- **A: nothing.** The weather stays scenery; it reaches the figure through energy, as today.
-- **B, recommended: one glance when the sky has changed, and nothing else.** The first time the picture is seen after the
-  sky turned (to cloudy, to rain, to clear), the figure looks up at the sky's piece once, then goes on with its cell's picks:
-  under new rain the tired picks follow (the glance ties the cloud to the yawn); under a sky that cleared, a stretch follows
-  (the older man: a deep breath). Once per change, never repeated while the sky holds, seated figures included (a look up from
-  the seat). No prop, no new art; two retired clips come back with a cause (`look_up_sky`, `seat_look_up`), which reverses a
-  part of the cut of 14 November 2026: then they played at random, now they would answer the sky.
-  - *Optional, a separate yes:* under a clear sky, with the sun's piece ahead of the figure, the standing figure may shade
-    its eyes and look along the road, rarely (`shade_eyes`, the app icon's pose, also cut on 14 November).
-- **C, not recommended for the first version: props.** An umbrella in the rain, a hand held out to the drops. It needs the
-  rain painted over the whole picture and an umbrella painted for three bodies (the older man's near hand holds his cane),
-  and in the widget three or four more sets of frames for each age. It would say "it is raining", which the cloud says
-  already, and nothing about the body. The hat is out by D-UI-13 (no hat, no backpack).
+**Decided (option B): one glance when the sky has changed, and nothing else.** The first time the picture is seen after the
+sky turned, the figure looks up at the sky's piece once, then goes on with its cell's picks. Once per change, never repeated
+while the sky holds, never during recovery. No prop, no new art; two clips the cut of 14 November 2026 retired come back as
+cue-only clips with a cause (`look_up_sky`, `seat_look_up`): then they played at random, now they answer the sky.
 
-## 6. The matrix (as proposed)
+| The sky turns | The figure's answer | What follows |
+|---|---|---|
+| to cloudy (a dip is coming) | the glance up at the cloud | its picks go on as before |
+| to rain (in the dip now) | the glance up at the cloud | the tired column's picks, a yawn first; unless a check-in holds the band, then only the glance |
+| to clear (a good window) | the glance up, then a stretch (the older man a deep breath) | the fine column's picks |
 
-Walking, the richest posture. "As built" is section 2's row for the age. The energy column sets the rate; the slope the
-manner and the fine column's stops.
+- Standing, the glance plays over the stand. Walking, the figure stops for it as for a walking stop and walks on (never
+  during a focus session's walk). Seated, it is the look up from the seat, and no stretch follows.
+- **Not taken:** nothing at all (option A); props (option C: an umbrella needs the rain painted over the whole picture, an
+  umbrella for three bodies of whom one holds a cane, and three or four more sets of widget frames for each age, to say "it
+  is raining", which the cloud says already). The hat is out by D-UI-13.
+- **Not taken, and open to a later yes:** shading the eyes under a clear sky with the sun's piece ahead of the figure
+  (`shade_eyes`, the app icon's pose, cut on 14 November). It was shown as optional, not as a recommendation.
+
+## 6. The matrix, and his test
+
+**Each age its own** (built; unchanged):
+
+| Age | Its walk | Its own gestures | Its way of resting |
+|---|---|---|---|
+| Child | light and quick (`childDay`) | a bounce on the toes, a stretch | stands and breathes deep; walks on most of the time |
+| Grown-up | steady (`middle`) | a shoulder roll, a hand on his lower back | stops with a hand on his back |
+| Older man | short steps on the cane (`older`) | a pause with both hands on the cane | the pause on the cane, and a seat on the ground |
+
+**Each slope its own** (to build):
+
+| Slope | Its walk | What a fine figure does |
+|---|---|---|
+| Flat | open stride, free arms | walks on without a stop |
+| Gentle | today's | the age's rare stop |
+| Uphill | shorter stride, more lean | the age's rare stop |
+| Steep | shortest stride, most lean | a breather now and then, at every age |
+
+**Each weather its own** (to build): section 5's table. The glance alone for the cloud; the glance and then the yawns for
+the rain; the glance and then a stretch for the clearing sky.
+
+**The cells, walking** (the richest posture). "As built" is section 2's row for the age. The energy column sets the rate;
+the slope the manner and the fine column's stops.
 
 | Age | Slope | The walk | Fine (high, steady) | Tired (low, drained) |
 |---|---|---|---|---|
@@ -164,7 +194,7 @@ manner and the fine column's stops.
 - **Seated (resting, reading):** as built, every age and slope.
 - **Running:** the run, no picks.
 - **Recovering:** as built, ahead of the slope's and the weather's layers.
-- **The weather, over every row:** the glance once after a change (section 5, B). Clear, cloudy and rain otherwise change
+- **The weather, over every row:** the answer once after a change (section 5). Clear, cloudy and rain otherwise change
   nothing by themselves: rain already brings the tired column unless a check-in says otherwise.
 
 ## 7. What never plays
@@ -196,7 +226,7 @@ Facts:
   slope and, with U-3, the sky's piece.
 - The phone's verdict on the flicker (TestFlight 2062.2) is still owed.
 
-Proposal:
+Decided:
 
 1. **The widget's figure ignores slope and weather.** No slope or weather variant is drawn; the picture around the figure
    carries both.
@@ -206,7 +236,8 @@ Proposal:
 3. **Order:** (0) Roger's look at 2062.2, so nothing is paid for before the technique holds on his phone; (1) the grown-up's
    walk, stand and seat; (2) the older man's walk with the cane, stand on the cane, and seat; (3) the two tells; (4) the tired
    seat for each; (5) recovering last (the older man never bends to his knees: his stand on the cane serves).
-4. **Cost:** steps 1 and 2 are six sets, about $90–150; with step 3, eight sets, about $120–200.
+4. **Cost:** steps 1 and 2 are six sets, about $90–150; with step 3, eight sets, about $120–200. The order and the estimate
+   are decided; each generation run is still started with Roger's go at that time, as paid work on his accounts has been.
 
 | Role (when it shows) | Child | Grown-up | Older man |
 |---|---|---|---|
@@ -220,7 +251,8 @@ Proposal:
 
 ## 9. What the illustrator paints for each age
 
-Nothing in sections 4 to 6 needs new paint: the rig moves the parts she has painted. What is owed or optional:
+Nothing in sections 4 to 6 needs new paint: the rig moves the parts she has painted. What is owed or optional (the first
+two rows are already what `docs/handoffs/characters.md` says to ask her for, and the P3 batch of her parts brief):
 
 | For | What | Why | Needed for |
 |---|---|---|---|
@@ -228,45 +260,74 @@ Nothing in sections 4 to 6 needs new paint: the rig moves the parts she has pain
 | Grown-up, older man | the yawn mouth; the far hand open | the yawn and the brow wipe reach with the far hand | the tired and recovering cells |
 | Each age | her look at the generated frames before they ship, and the written consent | D-UI-21 left it open; owner to-do 3 in progress | the widget's steps 1 to 5 |
 | Each age, optional | one key drawing for each widget role (walk, stand, seat, tell) in her own hand | generated frames follow her drawing more closely than a composed sheet of parts | the widget, if the generated frames read as generated |
-| Optional, only if chosen | a rock to sit on | the older man would sit on a stone instead of the ground (the stone chain is retired, not deleted) | section 4 |
-| Optional, only if chosen | an umbrella; rain over the whole picture | section 5, C | not recommended |
+| Optional, not asked for | a rock to sit on | the older man would sit on a stone instead of the ground (the stone chain is retired, not deleted) | section 4 |
 
-The scenery (six skies, two grounds, the sky's pieces) is already on her list (the art brief of 13 November 2026).
+The scenery (six skies, two grounds, the sky's pieces) is already on her list (the art brief of 13 November 2026). No
+umbrella and no rain over the whole picture: option C was not taken.
 
-## 10. Questions put to Roger, and his answers
+## 10. For the implementation plan (the lead's outline; nothing here is built)
 
-Three at a time, each with a recommendation; anything left unanswered follows the recommendation
-(`docs/working-with-roger.md`).
+The plan is written separately. What it has to cover, as read from the code on 23 November 2026:
 
-**Round 1 (the evening of 23 November 2026): the frame and the slope.**
+- **The walk by slope** (the lab's `walk-variants.json` and `lab/rig.js`, FigureRig's `WalkGait` and `WalkSolver`): the
+  stride and the arm swing by tier for the four walks (`childDay`, C, `middle`, `older`). The walks' `strideSlope` is 0
+  today and only shortens; an open stride on the flat needs the gentle tier as the zero point. **At the gentle tier every
+  walk stays identical to today's to the bit** (Roger's walk C of 28 October 2026 is untouched there), which the walk's
+  fingerprints in `tools/test_player.js` and the Swift goldens can hold. The lab and the Swift port stay equal within 0.01 px.
+- **The stops by slope** (`FigurePacks.swift`): the fine column's `FigureWalkBreaks` by tier (flat: none, and for the older
+  man a rare cane pause without the seat; steep: a breather for every age, the older man's pause and seat one to one), the
+  tired column untouched, and a test that no cell's stopped share passes the cap. The pack's cell, or `walkBreaks(for:)`,
+  gains the slope tier.
+- **The sky's change** (`FigureActionTriggers.Cue`, `RigPoseSource`): a cue beside `focusEnded` and `energyReported`, played
+  once for a change of `SceneParameters.weather` when the picture is next seen; it needs the time of the last transition
+  (the snapshot's weather timeline has it) and a memory of the change last answered. `look_up_sky` and `seat_look_up` leave
+  `FigurePacks.retired` as cue-only clips. One cue a glance: the check-in's tell first, then a focus session's end, then
+  the sky.
+- **Versions:** SceneRendering's version and the fingerprints its walk and poses move; no SceneEngine change is expected
+  (to verify: the weather's transitions already travel in the snapshot).
+- **Evidence for Roger before anything is adopted**, at Home's size, light and dark, as video in the side panel: the three
+  ages on the four slopes, 30 s of walking each, fine and tired; the three changes of the sky on each age, standing, walking
+  and seated; the gentle tier before and after (identical).
+- **The acceptance check is his sentence:** on those sheets each age is told apart by its gait and its rest on every slope;
+  flat, gentle, uphill and steep are told apart by the walk and the stops at the same age and energy; each change of the sky
+  has its own answer; nothing of section 7 appears.
+- **Validation:** the Linux list of the pruning's section 8, then one Mac round on the integrated branch (CLAUDE.md).
+- **The widget** is a lane of its own, gated by section 8's step 0 and Roger's go for each generation run; it also needs the
+  space savings the UI plan lists (U-3) before three ages fit.
+- **The illustrator's two rows** of section 9 go to her through Roger; the rig shows the heavy blinks on the two older
+  bodies the day her eyes arrive, with no change of code.
 
-1. One channel per variable, laid over each other (section 3), or a hand-made table of every cell? Recommended: the
-   channels. *Answer: pending.*
-2. How much the slope changes: A, the walk's manner and the fine figure's stops (section 4); B, signature walks for each
-   tier; C, nothing (today). Recommended: A. *Answer: pending.*
-3. The older man on the steep slope: A, a pause with both hands on his cane first, sitting when tired; B, he always sits
-   down; C, only a deep breath on his feet. Recommended: A. *Answer: pending.*
-
-**Round 2: the weather** (questions 4 to 6 of section 1). Not asked yet.
-
-**Round 3: the widget and the illustrator** (questions 7 to 9). Not asked yet.
-
-**Round 4: what never plays, the premise of section 12, and the matrix as a whole.** Not asked yet.
-
-## 11. Decisions (Roger's words)
-
-None yet. Each answer is recorded here with its date and his words in Chinese, and section 1's table follows.
-
-## 12. Assumptions and what is not verified
+## 11. Assumptions and what is not verified
 
 - **The app's Home figure stays on the rig while this matrix is built**, and drawn frames stay the widget's (and the
   unmerged Home prototype's on `claude/v3-figure-frames-app`). The matrix above is affordable only because a rig action is
-  a clip, not a paid set of frames. If Roger means to move Home's figure to drawn frames soon, the matrix must shrink to what
-  section 8 can carry. To confirm with him.
+  a clip, not a paid set of frames. Roger was told this premise with the questions and did not contradict it; if Home's
+  figure moves to drawn frames, the matrix must shrink to what section 8 can carry.
 - The share of mornings on each slope tier and at each age comes from the replay lab's synthetic people, not from real use.
 - Every number in section 4 (the stride's change, the intervals, the 55 % cap) is a starting value for the implementation
   lane to tune on review media and show Roger; none is measured.
 - The option pictures are the lab's rig on the three bodies; nothing was built into the app or run on a Mac or a phone.
 - The widget's space numbers at half height are the UI plan's measurement of 21 November 2026 on another branch.
-- Not in this discussion: the day rhythm the idle-animation research proposes (a stretch after waking, more sitting and
+- Not in this decision: the day rhythm the idle-animation research proposes (a stretch after waking, more sitting and
   yawns before bed), a tap on the figure, the run's packs.
+
+## 12. The discussion's record
+
+**Asked** on the evening of 23 November 2026 (Seattle), in Chinese, with the page: what plays today, the three findings, the
+proposal, and round 1's three questions (the frame; how much the slope changes; how the older man rests on the steep
+slope), each with a recommendation; the page's lower half previewed rounds 2 to 4 (the weather, the widget, the illustrator
+and what never plays) with their recommendations. The message also said that the stride's change on the steeper tiers is
+not built and so not in the clips, and that the older man cannot put a hand on his back today.
+
+**Roger's answer**, the same evening, in full: "先全部按推荐吧，每个年龄/坡度/天气有各自的合理的动作就行".
+
+**The lead's reading of it** (interpretation, his to correct):
+
+- "全部按推荐" covers the recommendations of all four rounds, since all were on the page he answered: section 1's rows 1 to
+  4 and 6 to 9.
+- An option shown as optional and not recommended is not covered: shading the eyes (row 5) stays out.
+- "先" makes the decisions provisional on what he sees: review media come before anything is adopted in the app.
+- "每个年龄/坡度/天气有各自的合理的动作就行" is the bar and the limit: every age, slope and weather has its own sensible
+  action (section 6), and nothing more elaborate is wanted (no table of 720 cells, no signature gaits, no props).
+- Paying for the widget's frames is not started by this answer: the order and the estimate are decided, each run still
+  takes his go (section 8).
