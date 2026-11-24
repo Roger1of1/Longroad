@@ -5,16 +5,18 @@ import SwiftUI
 // 详情页共用的几块（样稿 field-notebook 的 `.fig`、`.facts`、`.sec`、`.src`、`.legend`；D-UI-8 详情页）：大读数与说明、一条事实（`DetailFact`，给 `DetailRows` 的行）、
 // 带小标题的一节、数据来源行、图例。只排版：字、数、标识都由各页给；一律可折行、不缩字（D-UI-10 第 21 条）。
 
-/// 大读数（样稿 `.fig`）：Reddit Mono 细 54 的数 + 单位（可以几段连写「4 h 10 m」），下面一行说明；右边可选置信刻痕（带词）。
-/// 放不下时刻痕另起一行。没有数时只有说明（校准中、还没有）。
+/// 大读数（样稿 `.fig`）：Reddit Mono 细 54 的数 + 单位（可以几段连写「4 h 10 m」），下面一行说明；右边可选一个限定词
+///（body age's "Early estimate", a quiet small-caps label in the second ink, as the entry's eyebrow sets it）。
+/// 放不下时限定词另起一行。没有数时只有说明（校准中、还没有）。
 ///
-/// One `LabelStampLayout` (the marks at the line's end, at least 24 pt after the figure, as the `HStack` with a `Spacer` had)
+/// One `LabelStampLayout` (the qualifier at the line's end, at least 24 pt after the figure, as the `HStack` with a `Spacer` had)
 /// instead of a `ViewThatFits` with two copies of the figure: one set of views through the audit's text-size steps (see
-/// `RowOrColumnLayout`).
+/// `RowOrColumnLayout`). Until 20 November 2026 the slot held the confidence tally and its words (D-UI-10 item 5, amended).
 struct DetailFigure: View {
     let value: HeroValue?
     let caption: Text
-    let confidence: ConfidenceMarks?
+    /// "Early estimate"; nil for none.
+    var qualifier: Text? = nil
     /// A pencil mark under the value (D-UI-14 item 3); nil draws none.
     var emphasis: HeroEmphasis? = nil
 
@@ -23,7 +25,11 @@ struct DetailFigure: View {
     var body: some View {
         LabelStampLayout(alignment: .lastTextBaseline, gap: 24, lineGap: 8, placement: .lineEnd) {
             figure
-            confidence
+            if let qualifier {
+                qualifier
+                    .notebookText(.marginLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.bottom, 14)
     }

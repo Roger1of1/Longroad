@@ -100,7 +100,7 @@ struct HomeReadoutsModelTests {
             Issue.record("今天的报告有准备度应出读数")
             return
         }
-        #expect(readout.tier == .steady && readout.confidenceMarks == 3)
+        #expect(readout.tier == .steady)
     }
 
     @Test("A time-zone change with the process alive moves today at the next read: after flying east the report waking on the new day is read and picked, not yesterday's (8 November 2026)")
@@ -228,7 +228,7 @@ struct HomeReadoutsModelTests {
             Issue.record("校准中应给早期估计")
             return
         }
-        #expect(early.figures.point == 37 && early.figures.likelyRange == 34...40 && early.confidenceMarks == 1)
+        #expect(early.figures.point == 37 && early.figures.likelyRange == 34...40)
         let checklist = try #require(h.model.calibration)
         #expect(checklist.passedCount == 2)
         #expect(h.model.bodyAgeFactors.map(\.metric) == [.vo2Max, .sleepRHR, .sleepRegularity, .walkingSpeed])

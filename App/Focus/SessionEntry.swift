@@ -29,6 +29,9 @@ struct SessionEntry: View {
     let mentionsWhoop: Bool
     /// 这一段走动里已经点过的分段自评（点过之后只留一行「Noted …」）。
     let noted: NotedSegment?
+    /// Focus's first-use lines (U-10, `SceneScreenModel.showsFocusFirstUse`): under the title the sentence, closing the entry the
+    /// fine line, until a walk has begun once.
+    var firstUse: Bool = false
     var placement: Placement = .inVerdictCard
     /// The timer shape and the progress word move on with the clock, every second (false: they stand at `now`, as in previews).
     var ticks: Bool = true
@@ -50,6 +53,14 @@ struct SessionEntry: View {
             eyebrow
                 .padding(.leading, NotebookMetrics.textLeading)
             titleRow
+            if firstUse {
+                Text("focus.firstUse.body")
+                    .notebookText(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, NotebookMetrics.textLeading)
+                    .padding(.top, 2)
+                    .accessibilityIdentifier(AccessibilityID.Focus.firstUse)
+            }
             VStack(alignment: .leading, spacing: 8) {
                 // Only the timer shape and the progress word ride the second (UI review U5, 8 November 2026): the rest of the
                 // entry and of Home's text changes with the stretch, on Home's text schedule (`HomeTextSchedule`).
@@ -61,6 +72,11 @@ struct SessionEntry: View {
                     ticking(at: now)
                 }
                 extra
+                if firstUse {
+                    Text("focus.firstUse.fine")
+                        .notebookText(.fine)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(.leading, NotebookMetrics.textLeading)
         }

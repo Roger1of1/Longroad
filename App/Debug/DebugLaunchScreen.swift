@@ -77,7 +77,7 @@ enum DebugLaunchScreen: String {
     /// (`exampleRain`, `ExampleHomeScreen` starts on it). For the screenshot tour; the example itself is in every build.
     case example
     case exampleRain
-    /// The Notebook hub opened over Home, on its Today tab (`notebook`) or its This week tab (`notebookWeek`): the screenshot tour,
+    /// The Notebook hub opened over Home, on its Today tab (`notebook`) or its Last 7 days tab (`notebookWeek`): the screenshot tour,
     /// the accessibility audit and the UI tests.
     case notebook
     case notebookWeek
@@ -274,7 +274,9 @@ enum DebugLaunchScreen: String {
 
     /// `-DVHome scene|classic` (DEBUG only, 13 November 2026): which Home is drawn (`SceneHome`). Classic by default, so every existing
     /// UI test and screenshot draws the Home it always did; `scene` draws the picture over the whole screen with its notes on it
-    /// (`HomeScenePage`, product v3) wherever Home is in its normal state:
+    /// (`HomeScenePage`, product v3) wherever Home is not locked (its first run too, since 24 November 2026). The purchase-free
+    /// builds always draw the scene Home; DEBUG keeps classic as its default because the UI suite's classic tests stand for
+    /// Release (turning it belongs to U-1 step 3, with a Mac round):
     ///
     ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene
     static var homeStyleIsScene: Bool {

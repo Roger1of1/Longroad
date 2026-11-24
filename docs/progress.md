@@ -205,6 +205,90 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The UI plan: Roger's twelve decisions, the lanes started (21 November 2026, branch `claude/ui-plan`)
+
+**What:** the outside session looked at the screens after its code review (the simulator screenshots, checked against the
+code), gave Roger twelve places to change (U-1 to U-12) and, on his answers of 20 November 2026, a plan; that night he
+approved it whole and asked for it to be built ("都可以，上手去改…做出来要符合审美和顶级app页面设计交互"). The plan, his words for
+each item and the five follow-up answers: [plans/2026-11-21-ui-plan.md](plans/2026-11-21-ui-plan.md).
+
+**Decided (the short form; the plan has the detail):**
+- the scene Home becomes the only Home ("测试板"); the classic Home and the switch go in three steps, and Release changes
+  only with the last one, after asking him again;
+- the onboarding's last page says the truth for a person with Apple Watch history (a picture the same day), and reading
+  starts when Health access is granted;
+- the moving widget's figure at about half the widget's height, with the sky's piece as plain shapes;
+- the scene Home's figure keeps its size ("人太大了不精致"): the ground moves down, the sky's piece stays where it is (decided
+  on rendered pictures, the plan's change 4), and a visible handle opens the Notebook;
+- no confidence tally and no High, Medium or Low confidence in the UI ("用户要确定性"); "Early estimate" keeps its words;
+- the tour's picture page stays one page with two rows; the hub's "This week" is "Last 7 days"; the paywall and "An
+  old-timer's day" are left alone.
+
+**Where:** `claude/ui-plan`, cut from the work branch at `cbf649ee`, with the lanes `claude/ui-plan-small-fixes`,
+`claude/ui-plan-scene-home` and `claude/ui-plan-first-day`. Nothing is merged into the work branch and nothing has run on
+the Mac. The lanes' notes: `docs/reviews/2026-11-21-ui-plan-*.md`.
+
+**Lost and started again (21 to 23 November 2026).** The lanes `claude/ui-plan-scene-home` and
+`claude/ui-plan-first-day` were close to done on 21 November (the designs drawn and reviewed, the Swift written, the Linux
+checks running) when a usage limit stopped them; the cloud machine was reclaimed before the session ran again, and neither
+lane had been pushed. Nothing on GitHub was lost: `claude/ui-plan` held the plan and the first lane. On 23 November both
+lanes were started again from `claude/ui-plan` at `521e1e52`, from the decisions already taken (the plan's change 4; the
+first day's analysis, forms and words) and the code recovered from the lead's review; each lane now pushes its own branch
+after every commit, and its note's "State" section says where it stands (`docs/working-with-roger.md`, "After a usage
+limit").
+
+**Landed on `claude/ui-plan` (each lane reviewed line by line by the lead before its merge):**
+- **The small ones** (`claude/ui-plan-small-fixes`, merged 21 November 2026; note
+  [reviews/2026-11-21-ui-plan-small-fixes.md](reviews/2026-11-21-ui-plan-small-fixes.md)):
+  - U-8: the projected steps ("~9,100", "约 9,100") are measured and stay inside the hub's road card and the Day so far
+    chart (`ProjectionLabelFit`, pure and tested; beside the dashed line's end, or over it at the largest text sizes).
+  - U-9: the confidence tally and High, Medium and Low confidence are gone from the UI; "Early estimate" stays as two quiet
+    words; the Recovery page says "There isn't enough data yet, so the slope holds at gentle." The engine is untouched.
+  - U-11: the hub's tab is "Last 7 days" / "最近 7 天"; the UI tests' week has all four rows. Filling it showed the figure's
+    heads one column early (a record is keyed by its night's anchor day, a column by the morning): fixed in
+    `NotebookWeek.headLevels`, tested.
+  - Linux: 3212 tests in 467 suites pass with the catalogue fix (`2787077d`); the app type-check on stub SDKs has 0 errors
+    and 0 warnings outside the UI tests' known Linux-only ones. The Mac-only tests, the new `LayoutDefectTests` case and
+    every screenshot wait for the Mac round; the note lists what it must look at.
+- **The scene Home's composition and the Notebook's handle** (`claude/ui-plan-scene-home`, rebuilt and merged 23 November
+  2026, Seattle; note [reviews/2026-11-21-ui-plan-scene-home.md](reviews/2026-11-21-ui-plan-scene-home.md)):
+  - U-4: SceneRendering 3.27.0. In the full-screen composition the ground's low end is at 0.75 of the height (0.707
+    before), the figure with it, and never nearer the foot strip's top than 112 pt (it binds on 375 x 667 and 390 x 844 pt);
+    the foot's top comes from the screen's bottom inset and fixed metrics, never from measured text. The figure's size, the
+    sky's piece, the framed picture and every widget family are unchanged; no stored fingerprint moves.
+  - U-5: the handle between the ground notes and the strip: a 36 x 5 pt grabber and, until the Notebook has been opened
+    three times, "Swipe up for the Notebook" / "上滑打开笔记本"; a tap opens the Notebook; hidden from VoiceOver. The count
+    of openings is kept in the Internal and Beta builds only (`LongroadNotebookOpens`, a Release-only harness needle).
+  - The prototype (`docs/specs/ui-mocks/product-v3/`, `?comp=b` the default, `?comp=now` kept) is the design source; on the
+    reference phone the gap from the sky's piece to the head goes from 47 to 85 pt.
+  - Linux: 3226 tests in 468 suites pass; the app type-check is clean outside the UI tests' known Linux-only errors; the
+    Python mirror and the ink check pass (the handle's caption at 4.80:1 at the least).
+  - **Not this lane's, found by it:** `tools/figure-rig/app-probe/run.sh check` ends "10 failed" ("head pitch on steep" and
+    "foot lift on steep", five each) on the base commit `521e1e52` too. It needs an owner on the work branch.
+  - The Mac round must look at every scene Home stop, the smallest phone and the largest text, and the new UI test (a swipe
+    up that starts on the handle).
+- **The first day, part 1** (`claude/ui-plan-first-day`, rebuilt and merged 23 November 2026, Seattle; note
+  [reviews/2026-11-21-ui-plan-first-day.md](reviews/2026-11-21-ui-plan-first-day.md)):
+  - U-2, the pipeline: before "Get started" a HealthKit observer's delivery is counted and drives nothing; the Apple Watch
+    history is read early without the engine (after the Health request and on the last page); "Get started" replays the
+    whole history first and settles once, then the foreground trigger, so the first picture is drawn once. The trial's
+    admission (`entitlementChanged`) is not touched: an open item for the pricing lane.
+  - U-2, the words: a read-only probe (`AppleNightHistory`, held to the real engine by parity tests) and one pure model
+    (`FirstPictureOutlook`) drive the onboarding's last page, Home's first-run page and Home's first-run line. With a
+    scored last night: "Your first picture arrives today" / "第一张画，今天就到", the reading's rule, and when the slope will
+    follow the person's own normal (from today, after n more nights, or once there is enough on record). Without one:
+    "...arrives tomorrow". Without a history: the page as it was. Never a promise the engine may not keep (Roger: "用户要
+    确定性").
+  - U-10: the tour's picture page is one page with two rows that fits 402 x 874 and 375 x 667 without scrolling, its example
+    a soft rounded piece with two notes in the scene Home's style; focus is taught in the session entry until the first walk
+    has begun once (`AppPreferences.focusIntroduced`, additive, written only when true).
+  - Linux, on the tree merged with the two lanes above: 3265 tests in 474 suites pass; the app type-check is clean outside the
+    UI tests' known Linux-only errors.
+  - **Nobody has run the check that decides the word "today":** a fresh install on a phone whose Apple Watch holds months of
+    nights, timing Health access, the last page, "Get started" and the first picture. It must be done before the Beta goes
+    to anyone.
+  - Open, for Roger: English says "hillside" in the older strings and "picture" in the new ones (Chinese already says 画).
+
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 
 **What Roger saw (TestFlight 2056.2):** "就mvp做的好，proto还是会闪"; the prototype showed only the seated loop ("坐在地上围巾飘动") and

@@ -1,4 +1,5 @@
 import AppPresentation
+import Ingestion
 import ModelEngine
 import SwiftUI
 
@@ -15,15 +16,28 @@ import SwiftUI
 ///
 /// On the aged pad (D-UI-15 v3; 28 October 2026): the road on one card (its stops ruled between them, the road in the card's left
 /// column), the wellness reference on a second, 12 pt under it.
+///
+/// The first day (UI plan lane 3, 21 November 2026; `docs/reviews/2026-11-21-ui-plan-first-day.md`, mock
+/// `docs/specs/ui-mocks/first-day/`): the page follows the first day's outlook (`OnboardingModel.firstPicture`, read while the page
+/// is on screen by `followFirstPicture()`). No history: the page above, unchanged. Checking: the same page, its first stop saying
+/// that earlier nights are being looked for. A history: the same label, cards and button, its own title and lead, and three stops:
+/// today (reading the last 90 days with the backfill's rule, then read) or, without a scored last night, tomorrow morning; when
+/// the slope follows the person's own normal (`FirstPictureOutlook.SecondStop`); and the months after. From one form to another
+/// the title block and the road change as paper (`changesAsPaper`, as Home's verdict does: the old words fold, the new ones
+/// settle 4 pt; a fade with Reduce Motion, nothing in the still mode); the first stop keeps its place.
 struct FinaleStep: View {
     let model: OnboardingModel
     let context: OnboardingPageContext
 
+
     var body: some View {
         OnboardingPage(context: context, label: Text("onboarding.finale.label"), identifier: AccessibilityID.Onboarding.step("finale")) {
-            OnboardingTitle(title: Text("onboarding.finale.title"), lead: Text("onboarding.finale.lead"), focus: context.titleFocus)
+            OnboardingTitle(title: title, lead: lead, focus: context.titleFocus)
+                .changesAsPaper(at: "onboarding.finale.title", content: formFingerprint)
             NotebookCard(seed: 2, top: 6, bottom: 4) {
                 OnboardingRoadTimeline(stops: stops)
+                    .changesAsPaper(at: "onboarding.finale.road", content: formFingerprint)
+                    .accessibilityIdentifier(AccessibilityID.Onboarding.finaleForm(formName))
             }
             .padding(.top, NotebookMetrics.onboardingCardLead)
             NotebookCard(seed: 5, top: 14, bottom: 16) {
@@ -35,14 +49,58 @@ struct FinaleStep: View {
                 OnboardingPrimaryButton(model: model, title: "onboarding.finale.getStarted")
             }
         }
+        .task {
+            await model.followFirstPicture()
+        }
+    }
+
+    /// What changes the page's words in place (`changesAsPaper`, the motion language's "words change as paper"): the form, the
+    /// second stop and whether the reading is done; not the reading rule's fill, which moves on its own.
+    private var formFingerprint: Int {
+        let history: FirstPictureOutlook.History? = model.firstPicture.history
+        let read: Bool = history?.reading == .done
+        return MotionFingerprint.of("\(formName)|\(String(describing: history?.second))|\(read)")
+    }
+
+    /// The form's name for the UI tests (`AccessibilityID.Onboarding.finaleForm`).
+    private var formName: String {
+        switch model.firstPicture {
+        case .checking: "checking"
+        case .noHistory: "noHistory"
+        case .history(let history):
+            switch history.lastNight {
+            case .scored: "today"
+            case .incomplete: "incomplete"
+            case .none: "tomorrow"
+            }
+        }
+    }
+
+    private var title: Text {
+        guard let history = model.firstPicture.history else { return Text("onboarding.finale.title") }
+        return Text(history.hasLastNight ? "onboarding.finale.history.title.today" : "onboarding.finale.history.title.tomorrow")
+    }
+
+    private var lead: Text {
+        guard let history = model.firstPicture.history else { return Text("onboarding.finale.lead") }
+        return Text(FinaleHistoryStops.leadKey(history))
     }
 
     private var stops: [OnboardingRoadStop] {
-        [
+        if let history = model.firstPicture.history {
+            return FinaleHistoryStops.stops(history, today: todayStamp, tomorrow: tomorrowStamp)
+        }
+        return firstWeeksStops(checking: model.firstPicture == .checking)
+    }
+
+    /// The page without a history (today's), its first stop saying "Looking for earlier nights." while checking.
+    private func firstWeeksStops(checking: Bool) -> [OnboardingRoadStop] {
+        let firstSentence: Text = checking ? Text("onboarding.finale.checking") : Text("onboarding.finale.tomorrow.body")
+        return [
             OnboardingRoadStop(
                 label: Text("onboarding.finale.tomorrow.title"),
                 stamp: tomorrowStamp,
-                sentence: Text("onboarding.finale.tomorrow.body"),
+                sentence: firstSentence,
                 note: Text("onboarding.finale.note")
             ),
             OnboardingRoadStop(
@@ -71,14 +129,97 @@ struct FinaleStep: View {
         guard let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: AppClock.now()) else { return nil }
         return Text(tomorrow, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
     }
+
+    /// Today's date, as the tomorrow stamp prints it.
+    private var todayStamp: Text {
+        Text(AppClock.now(), format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+    }
+}
+
+/// The last page's stops with a history (UI plan lane 3): the first stop (today, reading or read; or tomorrow morning without last
+/// night), the second by `FirstPictureOutlook.SecondStop`, and the months after. Home's first-run page says the same second stop
+/// (`FirstRunDetailPage`), from the same keys.
+enum FinaleHistoryStops {
+
+    /// The lead by last night: on record ("Your watch already has a record…"), incomplete ("…but last night's isn't complete…")
+    /// or none ("…but none from last night…").
+    static func leadKey(_ history: FirstPictureOutlook.History) -> LocalizedStringKey {
+        switch history.lastNight {
+        case .scored: "onboarding.finale.history.lead.today"
+        case .incomplete: "onboarding.finale.history.lead.incomplete"
+        case .none: "onboarding.finale.history.lead.tomorrow"
+        }
+    }
+
+    static func stops(_ history: FirstPictureOutlook.History, today: Text, tomorrow: Text?) -> [OnboardingRoadStop] {
+        [first(history, today: today, tomorrow: tomorrow), second(history), later]
+    }
+
+    static func first(_ history: FirstPictureOutlook.History, today: Text, tomorrow: Text?) -> OnboardingRoadStop {
+        guard history.hasLastNight else {
+            return OnboardingRoadStop(
+                label: Text("onboarding.finale.tomorrow.title"), stamp: tomorrow,
+                sentence: Text("onboarding.finale.history.stale.body"), note: Text("onboarding.finale.note")
+            )
+        }
+        let days: Int = BackfillPlanner.windowDays
+        switch history.reading {
+        case .inProgress(let fill):
+            return OnboardingRoadStop(
+                label: Text("onboarding.finale.history.today"), stamp: today,
+                sentence: Text("onboarding.finale.history.reading \(days)"), note: Text("onboarding.finale.history.inAMoment"),
+                fill: fill
+            )
+        case .done:
+            return OnboardingRoadStop(
+                label: Text("onboarding.finale.history.today"), stamp: today,
+                sentence: Text("onboarding.finale.history.read \(days)"), note: Text("onboarding.finale.history.allSet")
+            )
+        }
+    }
+
+    /// The second stop. "From the first picture" only when the band is expected on the first picture's day without last night
+    /// (`FirstPictureOutlook` judges it for tonight's day then; lead's review A); a count keeps its count, "When enough" its words.
+    static func second(_ history: FirstPictureOutlook.History) -> OnboardingRoadStop {
+        let nights: Int = history.scoredNights
+        switch history.second {
+        case .ownNormal:
+            let label: LocalizedStringKey = history.hasLastNight
+                ? "onboarding.finale.history.fromToday" : "onboarding.finale.history.fromFirstPicture"
+            return OnboardingRoadStop(
+                label: Text(label), stamp: Text("onboarding.finale.history.onRecord \(nights)"),
+                sentence: Text("onboarding.finale.history.ownNormal"), note: nil
+            )
+        case .nightsToGo(let count):
+            return OnboardingRoadStop(
+                label: Text("onboarding.finale.history.togo \(count)"), stamp: Text("onboarding.finale.history.soFar \(nights)"),
+                sentence: Text("onboarding.finale.history.togo.body"), note: nil
+            )
+        case .whenEnough:
+            return OnboardingRoadStop(
+                label: Text("onboarding.finale.history.enough"), stamp: Text("onboarding.finale.history.soFar \(nights)"),
+                sentence: Text("onboarding.finale.history.enough.body"), note: nil
+            )
+        }
+    }
+
+    /// The page's last stop, as it is without a history.
+    static let later = OnboardingRoadStop(
+        label: Text("onboarding.finale.later.title"),
+        stamp: Text("onboarding.finale.later.stamp"),
+        sentence: Text("onboarding.finale.later.body"),
+        note: nil
+    )
 }
 
 /// 时间线上的一站：小型大写的「什么时候」+ 一个小注，下面一句「那时会看到什么」，可带一处铅笔旁注（挂在句子右边，见 `RoadStopSentence`）。
+/// `fill`: the reading's rule under the sentence (the first day's first stop while the history is read; UI plan lane 3), 0…1.
 struct OnboardingRoadStop {
     let label: Text
     let stamp: Text?
     let sentence: Text
     let note: Text?
+    var fill: Double? = nil
 }
 
 /// 路的时间线（样稿 `.road`）：页边栏正中一条 1.5 pt 的虚线（最淡的墨，2.5 实 3.5 空）从第一站的点连到最后一站的点；每站一个 11 pt 的圆点
@@ -139,6 +280,10 @@ private struct RoadStopRow: View {
                     }
                 }
                 RoadStopSentence(sentence: stop.sentence, note: stop.note)
+                if let fill = stop.fill {
+                    ReadingRule(fraction: fill)
+                        .padding(.top, 4)
+                }
             }
             .padding(.top, 10)
             .padding(.bottom, 12)
@@ -157,6 +302,20 @@ private struct RoadStopRow: View {
                 NotebookRule()
             }
         }
+    }
+}
+
+/// The reading's rule under the first stop (UI plan lane 3): the backfill's rule as Home draws it (`BackfillRule`, 2 pt, the pen
+/// over the printed rule), the stop's width. In the stop's one VoiceOver element its three words follow the sentence
+/// (`QualitativeProgressValue`), never a number.
+private struct ReadingRule: View {
+    let fraction: Double
+
+    var body: some View {
+        BackfillRule(fraction: fraction)
+            .frame(height: 2)
+            .accessibilityElement()
+            .accessibilityValue(Text(QualitativeProgressValue.key(for: ProgressBucket.bucket(fraction: fraction))))
     }
 }
 

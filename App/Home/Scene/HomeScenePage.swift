@@ -9,11 +9,14 @@ import SwiftUI
 /// name what each of its parts means and open its page (`SceneHomeOverlay`): Energy beside the sky's piece, You, today beside the
 /// figure's head, Recovery on the slope's line, Day so far under the figure's feet. Where they have no clear place between the measured
 /// text block and the measured strip, or at an accessibility text size, the notes are a list under the why line that scrolls. The
-/// actions strip stays at the foot. A swipe up, or the notebook button in the header, opens the notebook.
+/// actions strip stays at the foot. A swipe up, or the notebook button in the header, opens the notebook; since 21 November 2026 a
+/// handle on the sand between the ground notes and the strip shows the swipe (`SceneNotebookHandleView`) and opens it by a tap.
 ///
-/// Used in place of `HomePage` only where Home is in its normal state: unlocked, the picture painted, the readouts shown
-/// (`SceneScreenContent.showsSceneHome`), and only where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the
-/// public build never). The first run, the locked Home, a picture not yet painted and the example keep the classic Home.
+/// Used in place of `HomePage` where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the public build never)
+/// and Home is not locked (`SceneScreenContent.showsSceneHome`). Since UI plan lane 3 part 2 (U-1 step 1, 24 November 2026) it
+/// draws its own first run, its morning without a sleep record and the entitlement's pending seconds as the page before the paint:
+/// the notebook's paper, the pencil's road and figure, the words in the notebook's inks (`SceneHomeSketch`); the locked Home and the
+/// example keep their own pages.
 ///
 /// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then the verdict, the why line, the four
 ///   annotations 35 ms apart and the strip; the still mode and Reduce Motion show everything at rest (`openingPart`).
@@ -37,6 +40,12 @@ struct HomeScenePage: View {
     @State private var footHeight: CGFloat?
     /// The notes are a list (`SceneHomeOverlay`): a swipe in it scrolls, and the notebook opens from its button.
     @State private var notesAsList = false
+    /// The Notebook handle's caption, measured (`SceneHomeOverlay`).
+    @State private var handleCaptionSize: CGSize?
+    /// The handle's caption still shows: decided as Home comes into sight (it appears, or the app comes back to the foreground),
+    /// never while the person looks at it, from how often the Notebook has been opened (`SceneHome.notebookOpens`).
+    @State private var showsHandleCaption: Bool = SceneNotebookHandle.showsCaption(afterOpens: SceneHome.notebookOpens)
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         // Two readers. The outer keeps to the safe area, only to learn its insets: a reader that ignores the safe area is told
@@ -51,6 +60,13 @@ struct HomeScenePage: View {
         }
         // The container's insets only (the status bar, the home indicator), never a keyboard's.
         .ignoresSafeArea(.keyboard)
+        .onAppear { showsHandleCaption = SceneNotebookHandle.showsCaption(afterOpens: SceneHome.notebookOpens) }
+        .onChange(of: scenePhase) { _, phase in
+            // Decided while the app is out of sight, so it holds when the app comes back.
+            if phase == .background {
+                showsHandleCaption = SceneNotebookHandle.showsCaption(afterOpens: SceneHome.notebookOpens)
+            }
+        }
         .task {
             // Never held up by a slow store: the opening starts at the latest after `Opening.longestWait`. A page that leaves
             // before then (the task is cancelled) begins nothing.
@@ -68,13 +84,14 @@ struct HomeScenePage: View {
     /// the picture's own geometry puts them, between the measured text block and the measured foot.
     private func page(size: CGSize, insets: EdgeInsets) -> some View {
         ZStack(alignment: .topLeading) {
-            SceneHomePicture(model: model, size: size)
+            SceneHomePicture(model: model, size: size, bottomInset: insets.bottom)
                 .openingPart(.picture, of: opening)
             HomeTextTimeline(model: model) { date in
                 SceneHomeOverlay(
                     model: model, frame: homeFrame(date), date: date, size: size, insets: insets, mentionsWhoop: mentionsWhoop,
                     noted: noted, actions: actions, opening: opening, onDataRead: { opening.begin() }, measured: $measured,
-                    textBlockHeight: $textBlockHeight, footHeight: footHeight, notesAsList: $notesAsList
+                    textBlockHeight: $textBlockHeight, footHeight: footHeight, notesAsList: $notesAsList,
+                    handleCaptionSize: $handleCaptionSize, showsHandleCaption: showsHandleCaption
                 )
             }
             // The footer keeps its own schedule and its place across the session starting (Start focus becomes End focus).
@@ -99,7 +116,13 @@ struct HomeScenePage: View {
                 sessionCard(homeFrame(date))
             }
             HomeTextTimeline(model: model, restarts: false) { date in
+                // While the entitlement is pending (a few seconds, never in the purchase-free builds) nothing to act on
+                // (`SceneHomeSketch`); the strip keeps its place, so nothing moves when it comes.
+                let shows: Bool = SceneHomePicture.plan(model: model, at: date).showsStrip
                 HomeFooter(layout: homeLayout(date), actions: actions)
+                    .opacity(shows ? 1 : 0)
+                    .allowsHitTesting(shows)
+                    .accessibilityHidden(!shows)
             }
             .padding(.bottom, max(insets.bottom - 6, 0))
             .openingPart(.sceneStrip, of: opening)
@@ -118,7 +141,8 @@ struct HomeScenePage: View {
     private func sessionCard(_ frame: HomeFrame) -> some View {
         if frame.layout.showsSessionEntry, let panel = frame.panel {
             SessionEntry(
-                panel: panel, now: frame.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, placement: .ownCard,
+                panel: panel, now: frame.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, firstUse: frame.focusFirstUse,
+                placement: .ownCard,
                 onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
             )
             .padding(.horizontal, NotebookMetrics.trailingGutter)

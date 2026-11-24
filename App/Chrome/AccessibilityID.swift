@@ -34,9 +34,13 @@ enum AccessibilityID {
         /// 每一步的容器（`OnboardingStep` 的 rawValue：tour、whoop、health、profile、whoopWrites、notifications、trial、finale）。
         /// Since 23 October 2026 `profile` is the "About you" section inside the `health` page (no page of its own).
         static func step(_ rawValue: String) -> String { "onboarding.step." + rawValue }
-        /// 价值说明那一串小格（`TourPage`：slope、weather、focus）。Three pages until 23 October 2026; now the three rows of the one
-        /// tour page, inside `step("tour")`.
+        /// 价值说明那一串小格（`TourPage`：slope、weather）。Three pages until 23 October 2026, then three rows of the one tour page,
+        /// two since U-10 (21 November 2026; `focus` is gone), inside `step("tour")`.
         static func tourPage(_ name: String) -> String { "onboarding.tourPage." + name }
+        /// The last page's road card by the first day's outlook (UI plan lane 3, `FirstPictureOutlook`): `checking`, `noHistory`,
+        /// `today` (a history with last night on record and scored), `incomplete` (last night there but not scored) or `tomorrow`
+        /// (a history without last night).
+        static func finaleForm(_ name: String) -> String { "onboarding.finaleForm." + name }
     }
 
     enum Paywall {
@@ -75,6 +79,9 @@ enum AccessibilityID {
         static let settingsButton = "scene.settingsButton"
         /// Home's header button that opens the Notebook hub.
         static let notebookButton = "scene.notebookButton"
+        /// The Notebook's handle on the scene Home's sand (`SceneNotebookHandleView`, 21 November 2026): hidden from VoiceOver (the
+        /// header's button is the control it meets), so the UI tests find it by its place, not by this identifier.
+        static let notebookHandle = "scene.notebookHandle"
         static let setupPrompt = "scene.setupPrompt"
         static let trialEndingSoon = "scene.trialEndingSoon"
         /// 首页唯一的专注按钮空闲时（「Start focus」；会话中同一颗按钮换成 `Focus.endButton`，A1）。
@@ -88,6 +95,8 @@ enum AccessibilityID {
         /// "See an example" on Home until the first settled picture: on the verdict card, or under the lock card
         /// (`ExampleEntry.offersOnHome`).
         static let exampleLink = "scene.exampleLink"
+        /// "What comes when" beside "See an example" on the scene Home's first run (UI plan lane 3 part 2): opens the first-run page.
+        static let firstRunWhenLink = "scene.firstRunWhenLink"
 
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
@@ -171,6 +180,8 @@ enum AccessibilityID {
     enum Focus {
         static let endButton = "focus.endButton"
         static let endSheet = "focus.endSheet"
+        /// Focus taught at its first use (UI plan lane 3, U-10): the session entry's two lines until a walk has begun once.
+        static let firstUse = "focus.firstUse"
         static let okButton = "focus.okButton"
         static let panel = "focus.panel"
         static let segmentRatingStrip = "focus.segmentRatingStrip"
@@ -182,8 +193,6 @@ enum AccessibilityID {
 
     /// 指向子页的行叫 `…Page`（或子页名本身，如 `alertLayers`、`hardwareChanges`），子页自己的容器叫 `…Screen`（截图巡览与审计的锚点）。
     enum Settings {
-        /// The Beta builds' "Home" row in Settings (the picture or the classic page; outside review A-34).
-        static let homeStyleRow = "settings.homeStyleRow"
         static let alertLayers = "settings.alertLayers"
         static let alertLayersScreen = "settings.alertLayersScreen"
         static let bodyAgeToggle = "settings.bodyAgeToggle"

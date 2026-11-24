@@ -56,7 +56,7 @@ public final class HomeReadoutsModel {
     private var longHRVSeriesTried = false
     /// The figure's daily-age records (phase 2): Home's "Today's age" line and its page's week strip.
     private var figureAgeRecords: [FigureAgeShadow] = []
-    /// The Notebook hub's "This week" ledger as last read (`loadWeek()`); shown only while readouts are admitted (`notebookWeek`).
+    /// The Notebook hub's "Last 7 days" ledger as last read (`loadWeek()`); shown only while readouts are admitted (`notebookWeek`).
     private var week: NotebookWeek?
     /// Each week load's number: a load that finds a later one started, or its task cancelled, after an await writes nothing.
     @ObservationIgnored private var weekLoads = 0
@@ -434,7 +434,7 @@ public final class HomeReadoutsModel {
         }
     }
 
-    /// The Notebook hub's "This week" ledger (`loadWeek()`): nil until read, and whenever readouts are not admitted, as every other
+    /// The Notebook hub's "Last 7 days" ledger (`loadWeek()`): nil until read, and whenever readouts are not admitted, as every other
     /// readout is (outside review A-12, 20 November 2026: it was a stored value, still there after a lock until the next load).
     public var notebookWeek: NotebookWeek? {
         admitsReadouts ? week : nil

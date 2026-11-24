@@ -10,7 +10,7 @@ import VitalsCore
 struct HomeSummaryTests {
 
     static let slope = SlopeReadout.State.reading(
-        SlopeReadout(tier: .steady, milliseconds: 46, usualRange: 41...55, bandWord: .within, isSDNN: false, confidenceMarks: 2)
+        SlopeReadout(tier: .steady, milliseconds: 46, usualRange: 41...55, bandWord: .within, isSDNN: false)
     )
     static let weather = WeatherReadout.State.forecast(WeatherReadout(
         current: .clear, title: .until(.clear, ReadoutFixtures.now.addingTimeInterval(ReadoutFixtures.hours(4))),
@@ -30,7 +30,7 @@ struct HomeSummaryTests {
     func allThree() {
         #expect(Self.summary() == HomeSummary(parts: [.slope(.gentle), .sky(.clear), .road(percent: 62)]))
         let steep = SlopeReadout.State.reading(
-            SlopeReadout(tier: .recover, milliseconds: 31, usualRange: 41...55, bandWord: .below, isSDNN: false, confidenceMarks: 3)
+            SlopeReadout(tier: .recover, milliseconds: 31, usualRange: 41...55, bandWord: .below, isSDNN: false)
         )
         #expect(Self.summary(slope: steep).parts.first == .slope(.steep))
     }

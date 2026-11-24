@@ -196,6 +196,11 @@ extension ExampleHome: ScenePort {
         sample.backfillProgress
     }
 
+    /// The sample probes nothing.
+    public func nightHistory() async -> NightHistorySummary? {
+        nil
+    }
+
     public func todayDetail() async -> SceneTodayDetail? {
         sample.todayDetail
     }

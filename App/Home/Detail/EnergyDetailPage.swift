@@ -109,7 +109,7 @@ private struct EnergyBody: View {
         DetailHeroCard(state: state, sub: sub) {
             if let forecast = forecast {
                 if let figure = countdown(forecast) {
-                    DetailFigure(value: figure, caption: Text(ReadoutText.weatherCaption(forecast)), confidence: nil, emphasis: .underline)
+                    DetailFigure(value: figure, caption: Text(ReadoutText.weatherCaption(forecast)), emphasis: .underline)
                         // A countdown: it settles once and then runs down by itself, so its value is not a change in place.
                         .settles(at: "detail.weather.hero", value: 0)
                 }

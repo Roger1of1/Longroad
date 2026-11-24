@@ -30,6 +30,10 @@ struct OnboardingPage<Content: View, Foot: View>: View {
     let content: Content
     let foot: Foot?
 
+    /// The scroll view's visible height, measured, for a page that fits itself to one screen (the tour, U-10;
+    /// `onboardingVisibleHeight`).
+    @State private var visibleHeight: CGFloat = 0
+
     init(
         context: OnboardingPageContext,
         label: Text,
@@ -57,9 +61,15 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 .padding(.bottom, 26)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(identifier)
+                .environment(\.onboardingVisibleHeight, visibleHeight)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { height in
+                if visibleHeight != height { visibleHeight = height }
+            }
             if let foot {
                 PageFooter {
                     foot
@@ -72,6 +82,19 @@ struct OnboardingPage<Content: View, Foot: View>: View {
         // that is not an accessibility element, it evidently landed on every element outside the body container, the hidden paper
         // and the back-button slot included: the audit reported those as unlabeled elements, and the page name and page mark as
         // controls with too small a hit area.
+    }
+}
+
+/// The visible height of the onboarding page's scroll view (0 until measured): a page that fits itself to one screen reads it
+/// (the tour's picture, `TourExampleSize`). The page's own paddings (6 above, 26 below the content) are inside it.
+private struct OnboardingVisibleHeightKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    var onboardingVisibleHeight: CGFloat {
+        get { self[OnboardingVisibleHeightKey.self] }
+        set { self[OnboardingVisibleHeightKey.self] = newValue }
     }
 }
 
