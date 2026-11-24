@@ -46,8 +46,54 @@ on rendered pictures and decided:
 4. UI tests (`UITests/HomeTests.swift`): a tap on the handle and a swipe up from it open the Notebook; the screenshot tour.
 5. Docs: `docs/architecture.md`, `CHANGELOG.md`, this note's final form.
 
+## The prototype (step 1)
+
+`?comp=b` (default) and `?comp=now` in `docs/specs/ui-mocks/product-v3/index.html`, with `?screen=`, `?inset=`, `?handle=`,
+`?opens=` and `?long=1` (README). The prototype now takes the screen's size from `?screen=` and follows the app's numbers for
+it: the ground's share and the ground-room rule, the road over 86/402 to 316/402 of the width within 16 pt margins, a steep
+road shortened where the highest head would pass the 0.29 line, the child 196/874 of the height (or 196/402 of the width), the
+sky's piece at 0.21 or 0.79 of the width and 0.364 of the height, its size 92/402 of the width or less where it would pass the
+0.29 line. Two changes outside the composition, both in both comps: the strip has the app's foot metrics (a 64 pt card with
+14 pt under it, over the bottom inset less 6, so its top is the Swift's foot top), and the two ground notes no longer meet with
+long words (the day's note steps under the slope's where their words would touch; before, the check compared the buttons' tops
+only and let them overlap).
+
+Renders (`node shot.js`, scale 2, light; kept outside the repository): default, rain on the steep slope, the grown-up walking
+on the steep slope, dusk, night (the child reading on the flat), long words; English and Chinese; 402 x 874 and 375 x 667;
+`comp=now` beside `comp=b` for each. Looked at one by one: in `comp=b` nothing of the handle meets a note or the strip in any
+of them, the handle reads as a mark on the sand (a short dark stroke at a third of the ink, the caption in the notes' face),
+and the full mode shows in every state (no state of these leaves less than 62 pt of band). Seen and not changed, the same in
+both comps (the sky's piece stays by decision): on 375 x 667 with the long three-line verdict the energy note's words come
+within a few points of the why line; that is the prototype's simple note placement, not the app's `SceneAnnotationLayout`.
+
+### Measurements (the prototype's layout, read in the browser)
+
+Gaps on the 402 x 874 pt reference, the calm default (clear, gentle slope, the old-timer standing at 0.62), in pt; the sky's
+piece taken as its sun's box (92 pt square), the head as the sprite's top:
+
+| | `comp=now` | `comp=b` |
+|---|---|---|
+| Ground's low end | 617.9 (0.707) | 655.5 (0.75) |
+| Words (why line's bottom) to the sky's piece | 76.1 (zh 98.1) | 76.1 (zh 98.1) |
+| Sky's piece to the head | 47.4 | 85.0 |
+| Ground line to the lowest ground note's words | 46.8 | 46.8 |
+| Lowest ground note to the grabber | - | 18.4 |
+| Handle's last ink (the caption) to the strip | - | 18.4 |
+| Band (lowest note to the foot's top, 768) | - | 65.7, full mode |
+
+On a flat road both ground notes are at their lowest (50 pt of words under the line) and the band is 62.5 pt (16.8 above and
+below the handle). On 390 x 844 the ground is at 626 (0.742, the room binds), band 65.1, full. On 375 x 667 the ground is at 477
+(0.715, the room binds; 471.6 before), the foot's top at 589, band 65.0 (62.0 on the flat), full; with `?opens=3` the grabber
+alone, 30 pt above and below.
+
+Nearest approach between the sky's piece (its sun's box) and the figure's sprite box, rain on the steep slope, every body and
+standing, walking and running at u = 0.2, 0.35, 0.45, 0.5, 0.55, 0.65, 0.85 (63 states each): `comp=now` 1.7 pt, `comp=b` 19.8
+pt, both the grown-up walking at u = 0.5. The gain is less than the ground's 37.6 pt because the steep road is no longer
+shortened (it was at 0.707: the head's room under the 0.29 line), so its far end rises higher. The app's own numbers, from its
+probe, are in step 2.
+
 ## State
 
-- Done: step 0 (this note).
-- Next: step 1, the prototype.
+- Done: step 0 (this note); step 1 (the prototype, its README, four JPEGs in `shots/home-comp-b-*.jpg`, measurements above).
+- Next: step 2, SceneRendering (the recovered diff, `SceneNotebookHandle`, tests, mirrors, the app probe's check).
 - Open: nothing yet.
