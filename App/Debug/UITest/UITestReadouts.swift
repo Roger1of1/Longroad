@@ -58,8 +58,9 @@ enum UITestReadouts {
 
     /// The first run over a painted, unsettled picture (24 November 2026): the first run's day, but this morning's main sleep is
     /// in the store, so the unsettled picture paints its sky (clear since waking) while the road stays dashed and the body held
-    /// (`SceneInputsBuilder.unsettledFacts(hasSleepRecord:)`). Not a sample anyone sees: the screenshot tour's
-    /// `home-scene-firstRunPainted` stop, at night in the light appearance, where pen-blue links would be dark on a dark sky.
+    /// (`SceneInputsBuilder.unsettledFacts(hasSleepRecord:)`). The backfill stays the first run's (half way), so the line is
+    /// "Getting your history" with its rule. Not a sample anyone sees: the screenshot tour's `home-scene-firstRunPainted` stop,
+    /// at night in the light appearance, where the pen-blue links and rule would be dark on a dark sky.
     static var firstRunPainted: ExampleDay.Script {
         var script = ExampleDay.Script.firstRun
         script.sketch = [.dashedGround, .lockedBody]

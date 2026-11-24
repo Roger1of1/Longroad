@@ -26,7 +26,8 @@ enum UITestScenario: String {
     case homeFirstRun
     /// The first run over a painted, unsettled picture (UI plan lane 3, a follow-up to part 2; 24 November 2026): the first run as
     /// `homeFirstRun`, but this morning's sleep is in, so the unsettled picture paints its sky (clear) while the road stays dashed
-    /// (`UITestReadouts.firstRunPainted`). The first run's words and links then take the picture's ink.
+    /// (`UITestReadouts.firstRunPainted`). Its backfill is the first run's, half way at the night history, so the line is
+    /// "Getting your history" with the backfill's rule: the words, the rule and both links then take the picture's ink.
     case homeFirstRunPainted
     /// 首页：只戴 Apple Watch、昨晚的数据还没同步过来——虚线坡、空天、「Waiting on sleep data」；不出现 WHOOP。
     case homeAppleWatchOnly

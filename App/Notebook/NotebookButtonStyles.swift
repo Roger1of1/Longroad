@@ -143,7 +143,7 @@ struct NotebookLinkButtonStyle: ButtonStyle {
     /// The link's ink. nil (the default): the pen, which follows the appearance, pressed on `pen-wash`, as everywhere on paper.
     /// Given: the label (and its chevron) in that ink and the pressed wash that ink at `inkWashOpacity`; for a link that lies on a
     /// painted picture, whose words take the painting's ink by the daylight it is lit at, not the appearance's pen (D-UI-17; the
-    /// scene Home's first-run links over a painted, unsettled picture, `SceneHomeSketch.Plan.linksTakeWordsInk`).
+    /// scene Home's first-run links over a painted, unsettled picture, `SceneHomeSketch.Plan.penTakesWordsInk`).
     var ink: Color? = nil
 
     /// The pressed wash under a link in a given ink: that ink at this opacity (as faint as `pen-wash` is under the pen).

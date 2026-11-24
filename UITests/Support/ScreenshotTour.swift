@@ -312,7 +312,7 @@ enum ScreenshotTour {
         ),
         Stop(
             // The first run over a painted, unsettled picture (24 November 2026): at night in the light appearance, the telling
-            // case, the two links in the words' chalk rather than the appearance's pen blue.
+            // case; "Getting your history", its backfill's rule and the two links in the words' chalk, not the pen's colours.
             name: "home-scene-firstRunPainted", scenario: .homeFirstRunPainted, anchor: AccessibilityID.Scene.firstRunWhenLink,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"]
         ),

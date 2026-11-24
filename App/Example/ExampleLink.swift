@@ -10,7 +10,7 @@ import SwiftUI
 struct ExampleLink: View {
     let identifier: String
     /// The link's ink: nil (the default) for the pen, on paper; the words' ink where the link lies on a painted picture (the scene
-    /// Home's first run over a painted, unsettled picture, `SceneHomeSketch.Plan.linksTakeWordsInk`; D-UI-17: the painting's ink by
+    /// Home's first run over a painted, unsettled picture, `SceneHomeSketch.Plan.penTakesWordsInk`; D-UI-17: the painting's ink by
     /// daylight, the pen is the paper's).
     var ink: Color? = nil
     let action: () -> Void
