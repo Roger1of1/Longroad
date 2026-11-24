@@ -7,7 +7,11 @@ import Foundation
 /// - **The page before the paint** (`onPaper`): when the picture paints nothing (a full sketch, `SceneParameters.paintsWash`
 ///   false), the scene Home is the notebook's paper in the appearance's colours (never the time of day's: D-UI-17's light is a
 ///   rule for painted pictures), with the pencil's road and the figure, the words in the notebook's inks.
-/// - **The first run** (no settled picture): the verdict ("Getting your history" with the backfill's rule, or when the first picture
+/// - **The first run** is what the product means by it: no settled picture yet (`SceneScreenModel.hasSettledSnapshot` false),
+///   whatever the verdict's line says. A notice, a setup prompt or the trial's last-day line outrank `.firstRun` on that line
+///   (`SceneChrome.resolve`) and are likeliest exactly then (a person who chose "Not now" on Health meets a setup prompt); the
+///   page is still the first run's. (`.firstRun` on the line always means no settled picture: `SceneChrome.firstRun` returns nil
+///   once there is one.) It has the verdict ("Getting your history" with the backfill's rule, or when the first picture
 ///   arrives) and two quiet links, "See an example" and "What comes when"; no notes and no handle (the Notebook has nothing to show
 ///   yet; the header's button stays).
 /// - **A settled morning**: the words, the notes and the handle as usual; on paper (no sleep record) only the notes that have
@@ -48,16 +52,25 @@ public enum SceneHomeSketch {
         }
     }
 
-    /// `isPendingEntitlement`, `drawsLastScene`: the chrome's; `isFirstRun`: the chrome is `.firstRun`; `paintsWash`: the picture at
-    /// this moment paints something.
-    public static func plan(isPendingEntitlement: Bool, drawsLastScene: Bool, isFirstRun: Bool, paintsWash: Bool) -> Plan {
+    /// The plan under `chrome` (only whether the entitlement is pending and draws the last scene is read from it; the pending
+    /// branch comes first), `hasSettledSnapshot` (false: the first run) and `paintsWash` (the picture at this moment paints).
+    public static func plan(chrome: SceneChromeState, hasSettledSnapshot: Bool, paintsWash: Bool) -> Plan {
+        plan(
+            isPendingEntitlement: chrome.isPendingEntitlement, drawsLastScene: chrome.drawsLastScene,
+            hasSettledSnapshot: hasSettledSnapshot, paintsWash: paintsWash
+        )
+    }
+
+    /// `isPendingEntitlement`, `drawsLastScene`: the chrome's; `hasSettledSnapshot`: false on the first run; `paintsWash`: the
+    /// picture at this moment paints something.
+    public static func plan(isPendingEntitlement: Bool, drawsLastScene: Bool, hasSettledSnapshot: Bool, paintsWash: Bool) -> Plan {
         if isPendingEntitlement {
             return Plan(
                 onPaper: !(drawsLastScene && paintsWash), showsWords: false, notes: .none, showsHandle: false, showsStrip: false,
                 showsWhenLink: false
             )
         }
-        if isFirstRun {
+        if !hasSettledSnapshot {
             return Plan(onPaper: !paintsWash, showsWords: true, notes: .none, showsHandle: false, showsStrip: true, showsWhenLink: true)
         }
         return Plan(

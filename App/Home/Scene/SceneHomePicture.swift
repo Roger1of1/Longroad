@@ -37,17 +37,13 @@ struct SceneHomePicture: View {
         return context
     }
 
-    /// What the scene Home draws at `date` (`SceneHomeSketch`): from the chrome and whether the picture paints anything.
+    /// What the scene Home draws at `date` (`SceneHomeSketch`): from the chrome, whether there is a settled picture yet (the first
+    /// run is its absence, whatever the verdict's line says) and whether the picture paints anything.
     @MainActor
     static func plan(model: SceneScreenModel, at date: Date) -> SceneHomeSketch.Plan {
         let chrome: SceneChromeState = model.chrome
         let paints: Bool = model.parameters(at: date, under: chrome).paintsWash
-        var isFirstRun: Bool = false
-        if case .firstRun = chrome { isFirstRun = true }
-        return SceneHomeSketch.plan(
-            isPendingEntitlement: chrome.isPendingEntitlement, drawsLastScene: chrome.drawsLastScene, isFirstRun: isFirstRun,
-            paintsWash: paints
-        )
+        return SceneHomeSketch.plan(chrome: chrome, hasSettledSnapshot: model.hasSettledSnapshot, paintsWash: paints)
     }
 
     var body: some View {

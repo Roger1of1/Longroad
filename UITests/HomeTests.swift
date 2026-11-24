@@ -168,8 +168,10 @@ final class HomeTests: XCTestCase {
     }
 
     /// The scene Home's first run (UI plan lane 3 part 2, U-1 step 1): the page before the paint draws the first-run words and two
-    /// quiet links, and nothing that would be empty yet: no note on the picture and no Notebook handle. "What comes when" opens the
-    /// first-run page as a sheet, as an entry does; "See an example" is there as on the classic Home.
+    /// quiet links, and nothing that would be empty yet: no note on the picture. "What comes when" opens the first-run page as a
+    /// sheet, as an entry does; "See an example" is there as on the classic Home. The Notebook handle is hidden from accessibility
+    /// on every page, so no query here could see it: its absence on the first run is held by the pure plan
+    /// (`SceneHomeSketchTests`) and seen in the `home-scene-firstRun` screenshots.
     @MainActor
     func testSceneFirstRunHasItsWordsAndLinks() {
         continueAfterFailure = false
@@ -177,7 +179,6 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app).waitForExistence(timeout: AppLaunch.timeout), "the first-run words")
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists, "the picture, a sketch on the page")
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.exampleLink, in: app).isHittable, "See an example")
-        XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.notebookHandle, in: app).exists, "no handle before the first picture")
         for entry in ["weather", "slope", "road", "figureAge"] {
             XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.annotation(entry), in: app).exists, "no note before the first picture: \(entry)")
         }
