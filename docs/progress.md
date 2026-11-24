@@ -438,6 +438,9 @@ limit").
     Linux-only errors.
   - **No one has seen the app draw the full-screen sketch, and nothing but a real first day shows the bloom.** Two states
     have no UI-test scenario (a morning without a sleep record, the entitlement's pending seconds).
+  - Follow-up, 24 November 2026: over a painted, unsettled picture the first run's two links and the backfill's rule take the
+    words' ink, not the pen's colours (`SceneHomeSketch.Plan.penTakesWordsInk`; mock `?state=painted`; tour stop
+    `home-scene-firstRunPainted`).
 
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 

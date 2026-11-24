@@ -519,11 +519,10 @@ Nothing here has run on a Mac or a phone; nothing above says how a screen looks.
 
 ## Left open (part 2)
 
-- **A first run whose unsettled snapshot paints.** Since T36 (exception E3) a snapshot is written before any settlement, and the
-  picture draws it (`SceneScreenModel.parameters`): on such a first run the plan is the first run's (words, both links, no notes,
-  no handle) but over a painted picture, so the words take `SceneInk` by daylight and the two pen links sit on a wash, where the
-  classic Home kept them on its card. Not forced either way here; whether that state is common on a real first day, and whether
-  the links need the veil there, is for the lead and the Mac round.
+- **The order of arrival on a real first day.** A first run can paint (see "Follow-up: the first run's links on a painted
+  picture" below; its links now take the words' ink). How often a person sees it, and for how long, depends on what arrives
+  first after Get started: an observer's position refresh, a check-in, or the `.backfill` settlement. That is the phone check's
+  to watch; no trigger was changed here.
 - A morning without a sleep record and the pending seconds on the scene Home have no UI-test scenario and so no screenshot;
   they are reasoned from the code only.
 - The return-from-background rule is a window: a paint read later than `Opening.longestWait` after the app becomes active
@@ -537,3 +536,64 @@ Nothing here has run on a Mac or a phone; nothing above says how a screen looks.
   `f1d722c0`). Phase C: done (`a6e25b77`, `eb281ab2`). The lead's reviews of `eb281ab2` and `63de62c7`: accepted, with the
   first-run fix, the UI test's nit and the bloom, all made.
 - Checks: as above. Not merged; nothing has run on a Mac. Next: the lead merges, then a Mac round.
+- Follow-up (24 November 2026): the pen's marks on a painted first run (the links, then the backfill's rule after the lead's
+  review), done (`e63b6735`, `f32e31ed`, `83749dad`, `cda49e63`, `0833e78e`; see below). Not merged; nothing has run on a Mac.
+
+## Follow-up: the first run's links and the backfill's rule on a painted picture (24 November 2026)
+
+The first run can paint while it still stands. `SceneService` writes an unsettled snapshot on any position refresh (T36), and
+its sky is painted when this morning's main sleep is in the store (`SceneInputsBuilder.unsettledFacts(hasSleepRecord:)`); the
+road stays dashed. `SceneHomeSketch.plan` then gives `onPaper == false` with the first run's words and links. The words took
+`SceneInk` by the daylight the painting is lit at, with the veil; the two links stayed pen blue by the appearance: dark blue on a
+night sky in the light appearance, light blue on a day sky in the dark one. The backfill's rule under "Getting your history"
+(`BackfillRule`) had the same fault: its progress pen blue, its track the printed rule's colour, both by the appearance; and the
+painted first run is likeliest exactly while it shows, during the first day's replay.
+
+When it happens (read from the code, `3fa9a929`'s tree):
+
+- During the first day's replay, an observer's step or heart-rate delivery: `AppEnvironment.observerDelivered` asks only
+  `OnboardingPipelineHold.deliveryDrivesHub(onboardingCompleted:)` and does not wait for `firstDayReplay`; the hub's
+  `healthObserverFired` runs `refreshScene(settlementChanged: false)`, which writes the unsettled snapshot
+  (`SceneService.refreshPosition`). The gate does not hold it back: entries of one generation do not wait for each other.
+- A check-in in the same window (Home and its strip are on screen during the replay): `TriggerHub.checkInRecorded` refreshes the
+  position through the gate. The foreground live refresh, though, does not run in that window: `startLiveRefresh()` is called
+  only at the end of `appBecameActive()`, after it has waited for `firstDayReplay`. (In a process relaunched while the backfill
+  is unfinished, `appBecameActive()` runs the foreground trigger, then `startBackfill()` without waiting, then the live refresh,
+  so there the live refresh can run beside the backfill.)
+- All day, for a person whose first night was stored but could not be settled: every position refresh (observers, the live
+  refresh, check-ins) writes an unsettled snapshot with the sky painted.
+
+The rule: words on the painting take the painting's ink; pen blue and the printed rule belong to paper.
+
+- `SceneHomeSketch.Plan.penTakesWordsInk` (pure, tested on Linux; first named `linksTakeWordsInk`, renamed when the rule
+  joined): true when the page is not on paper; one property for the pen's marks in the words' column, the links and the rule.
+  On a settled morning there are neither; the property then only says which ink such a mark would take.
+- `NotebookLinkButtonStyle` takes an optional `ink`: nil is the pen, exactly as before (pressed on `pen-wash`); with an ink the
+  label and chevron are that ink and the pressed wash is that ink at `inkWashOpacity` (0.08). `.notebookLink(_:showsChevron:ink:)`
+  defaults it to nil, so no other call site changed. `ExampleLink` passes an optional ink on.
+- `SceneHomeOverlay.firstRunLinks` gives both links `ink.primary` (the verdict block's words, zone `skyTop`, under its veil) when
+  the plan says so.
+- `BackfillRule` takes optional `progressInk` and `trackInk` (nil: the pen and the printed rule, as before; the classic Home,
+  the onboarding's last page and the first-run page are unchanged). Over a painted picture the scene overlay gives it the
+  words' ink for the progress and that ink at `SceneHomeOverlay.ruleTrackOpacity` for the track: 0.22, chosen on the renders
+  so the progress reads clearly against it by day and at night, and 0.34 under Increase Contrast (as the handle's grabber
+  grows stronger there).
+- The prototype: `?state=painted` (the sky by `?time=`, the road dashed, no hill wash, notes or handle, the strip in the
+  appearance's colours; the waiting words, or with `&words=fetching` "Getting your history" and the rule; `?links=pen` for the
+  old pen-blue links and the old rule). Renders in the lane's scratch folder `lane3-shots/links/`: the waiting words by day and
+  night in each appearance in Chinese, night in the light appearance in English and at 375 x 667, `before-zh-night-light.png`;
+  the rule (`rule-*`) at night in the light appearance in Chinese and English, by day in the dark appearance in Chinese, and
+  `before-rule-zh-night-light.png`.
+- A screenshot: a home scenario `homeFirstRunPainted` (the first run's sample with a clear sky painted and the road dashed,
+  `UITestReadouts.firstRunPainted`; its backfill is the first run's, half way, so its line is "Getting your history" with the
+  rule) and the tour stop `home-scene-firstRunPainted` at 22:00 in the light appearance. It has not run: it needs the Mac
+  round, which should show the words, the rule and both links in chalk on the night sky.
+
+Checks, Linux, on `0833e78e`'s tree (the final code; the commit after it changes only documents), one at a time:
+
+- `tools/linux-check/run.sh --filter SceneHomeSketchTests` (quick run): exit 0, "Test run with 7 tests in 1 suite passed".
+- `tools/linux-check/app-typecheck/run-all.sh`: status 0; every App, Widget, package and test target 0 errors and 0 warnings
+  except the UI tests' six known Linux-only errors (four `NSPredicate(format:)`, one `NSNumber` as `CVarArg`, one
+  `executionTimeAllowance`); 58 logs, no expression over 2000 ms, no function body over 6000 ms.
+- `python3 tools/strings.py check`: the catalog matches the sources (no string changed).
+- Not run: the unfiltered `run.sh` (the lead's, on the merged tree).

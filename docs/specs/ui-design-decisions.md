@@ -407,6 +407,10 @@
      without a sleep record and entitlement-pending seconds, so the Settings row and its stored choice are gone: the Beta and
      Internal builds always draw the scene Home; Release still draws only the classic Home; DEBUG keeps `-DVHome`, classic
      by default, until step 3.
+     24 November 2026 (a follow-up): the first run can paint (an unsettled snapshot paints its sky once this morning's main
+     sleep is in the store). Its words then take the painting's ink by daylight (D-UI-17), and so do the pen's marks in their
+     column, the two quiet links and the backfill's rule (its track that ink, faint): pen blue and the printed rule belong to
+     paper (`SceneHomeSketch.Plan.penTakesWordsInk`; the prototype's `?state=painted`).
 - **Unchanged:** the watercolor picture and the illustrator's figure (D-UI-13, 16), no generated imagery (D-UI-2), the fonts,
   the pen blue, the paper and its cards one level down (D-UI-15), D-UI-18's motion language, and the picture's hard limit of
   30 frames a second (D-UI-16; Roger, 10 November 2026: "这个不能改，这是硬限制"). No engine output, stored byte or frame-rate
