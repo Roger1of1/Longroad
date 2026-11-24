@@ -1,0 +1,154 @@
+# UI plan, first day lane, part 1 (U-2, U-10; 21 November 2026)
+
+The lane for change 2 (the first day, U-2) and U-10 of change 6 (the tour's picture page) of the UI plan
+(`docs/plans/2026-11-21-ui-plan.md`), on `claude/ui-plan-first-day`, cut from `claude/ui-plan` at `521e1e52`. A first attempt
+was lost with a reclaimed machine on 21 November 2026 before anything was pushed; this is the rebuild, started on 24 November
+2026. The analysis, the design and the words below were decided in the first attempt and reviewed by the lead; they are not
+reopened here. Every commit of this lane is pushed as it is made, and the "State" section at the end says where the work
+stands: if this lane is interrupted, continue from it.
+
+Nothing here has run on a Mac or a phone. AppCore, AppPresentation's models, the App and the UI tests do not run on Linux; what
+was checked, and how, is in "Checks". Nothing here claims how a screen looks on a phone.
+
+## Roger's decisions, quoted
+
+- U-2, the onboarding's last page tells everyone "see you tomorrow morning" and "the first weeks are a sketch": "按建议" (as
+  suggested): the page has two forms, by whether history was found; reading starts when Health access is granted; the same words
+  change on Home's first-run line and page.
+- U-10, the tour's picture page: "按你建议" (as you suggest): one page still, with two rows (the slope and the sky); focus is
+  taught where it is first used; the page fits without scrolling; its example is drawn as the scene Home is.
+- Taste that governs the words: "用户要确定性" (users want certainty): say what will happen, plainly; never promise what the
+  data may not give.
+
+## What is true in the code (verified against `521e1e52`)
+
+- **The first launch's history.** `BackfillService` (Ingestion) reads back `BackfillPlanner.windowDays` (90) days in three
+  phases, `.whoop` (the night history; for the Apple Watch night source the nights are read from HealthKit through
+  `AppleNightlyReader`), `.health` (the daytime aggregates) and `.replay`. At the replay, when the history changed and there is
+  a closed cycle, it needs an engine: without one it stops with the issue `.engineUnavailable` and the progress stays at
+  `.replay` (`finish(_:engine:started:)`); with one it replays in full (`forceReplay`) and completes. When the history did not
+  change (no nights), it completes without the engine. `run(engine:)` merges concurrent calls into the run in flight: a second
+  caller gets the first caller's result, run with the first caller's engine.
+- **The settlement after it.** `TriggerHub.continueBackfill()` runs the backfill with the engine through the pipeline gate and,
+  when the run completed and changed the history (`requiresResettlement`), settles once as `.backfill` and refreshes the scene
+  (`runBackfill`). `SettlementTrigger.backfill` is not merged into a settlement in flight; it waits and rewrites today.
+- **The band's gate.** `EngineRunner` (step 1) feeds `ColdStartGate.activeLayers(scoredNights:daysSinceFirstScored:)` the gate
+  feature's scored nights **before** day `t` (`scoredNightCount` of `Runner.gateFeatureKey` up to `t − 1`); the SWC band's layer
+  is active from 28 (`EngineParameters.SWC.establishmentWindowCycles`). More than 60 days in a row without a scored night reset
+  the count (`ColdStartGate.resetKind`, `coldStartResetMissingDays`). The band itself (`SWCBand.step`) also needs `t ≥ 28`, 14
+  valid nights in `rows[t − 28 ..< t]` and enough valid nights in the last seven (5 before day 56, then 3); an unscored day has no
+  tier.
+- **The last onboarding page** (`App/Onboarding/FinaleStep.swift`) is the same for everyone: "The first weeks are a sketch",
+  four stops (tomorrow morning with tomorrow's date and "See you then"; the first few weeks; after about a month, "After 28
+  nights"; the months after). For a person whose Apple Watch already holds months of nights this is false: their first picture
+  can come the day they install, with the slope already following their own normal.
+- **Nothing reads the Apple Watch history while onboarding is on screen.** `AppEnvironment.appBecameActive()` returns before any
+  pipeline until `preferences.onboardingCompleted`. Only `connectWhoop()` starts the backfill early (`startBackfill()`; the WHOOP
+  page comes before the Health page, so normally there is no hub yet and it takes the no-hub branch
+  `pipelineGate.perform { backfill.run(engine: nil) }`).
+- **Onboarding is not free of side effects today.** The Health page's "Allow access" runs `ensureHealthReady()`, whose
+  `prepareHealth()` builds the engine and the hub (`apply`) and starts the HealthKit observers (`startObserversIfNeeded`). An
+  observer's delivery then reaches `observerDelivered(_:)`, which skips the readiness step before onboarding is completed but
+  still calls `healthObserverFired` → `hub?.healthObserverFired(identifier:)`: a sleep delivery can settle, and a step or heart
+  rate delivery refresh the scene and reload the widgets, while onboarding is on screen.
+- **A trial admission can settle before "Get started"** (`entitlementChanged`, admitted with `from != nil`: the unlock trigger
+  and `startBackfill()` through the hub, with the engine). Not changed by this lane (below, "Left open").
+- **Home's first run** (`SceneChrome.firstRun`): without a settled snapshot, `.fetchingHistory` ("Getting your history", with
+  the backfill's rule, `BackfillFill`) while the backfill is at `.whoop`, `.health` or `.replay`, else `.waitingForFirstScore`
+  ("Your first hillside arrives after tomorrow morning's data"). Its page (`FirstRunDetailPage`) says the same as the old last
+  page ("Your first hillside arrives after tomorrow morning's data", "What comes when": tomorrow, the first weeks, a month, the
+  months after).
+
+## What was decided (not reopened)
+
+1. **The hold, for the observers only.** Before onboarding is completed an observer's delivery is counted
+   (`ObserverDeliveryCounts`, not while a deletion is pending) and answered, and drives nothing
+   (`OnboardingPipelineHold.deliveryDrivesHub`). "Get started" settles anyway. `entitlementChanged` is not changed.
+2. **The history is read early, without the engine.** After the Health request during onboarding, and again on arriving at the
+   last page, `readHistoryDuringOnboarding()` reads it through the pipeline gate with `backfill.run(engine: nil)`: it stops at
+   the replay (`.engineUnavailable`). No settlement, no replay, no scene refresh, no widget reload, no notification. Apple Watch
+   night source only (WHOOP reads early by itself), not while a deletion is pending
+   (`OnboardingPipelineHold.readsHistoryEarly`). Where the gate does not admit pipelines (a locked entitlement), nothing is read,
+   as before.
+3. **The reorder at "Get started".** With a hub and the backfill at `.replay`: `continueBackfill()` first (the full replay and
+   its one `.backfill` settlement), then `appBecameActive()`; otherwise today's order (`OnboardingPipelineHold.completion`). A hub
+   run that joined the early read in flight and came back paused at the replay for want of the engine runs once more, with the
+   engine (`runsAgainAfterJoining`).
+4. **A read-only probe** (`probeNightHistory()`, cached ten minutes) reads the Apple Watch's nights in the backfill's window and
+   counts them with the pure `AppleNightHistory.summary(of:)` (Ingestion): the gate's scored nights before the latest night's day,
+   with the cold-start reset, and whether every condition of a drawn band holds that the nights alone can show. **Under-promise,
+   never over-promise**: where the nights cannot show a condition (the labels that take nights out of the band), the band is
+   not promised. Nothing is written.
+5. **One pure model drives the words**, `FirstPictureOutlook` (AppPresentation, tested on Linux): `checking`, `noHistory`,
+   `history(scoredNights, reading: inProgress(fill) | done, second: ownNormal | nightsToGo(n) | whenEnough, hasLastNight)`.
+   `nightsToGo = max(1, 28 − scoredNightsBeforeLatest − (latestScored ? 1 : 0) + 1)`: the band is first drawn on the morning
+   after the night that makes 28 before it (19 nights so far gives 10 more). It drives the last page, Home's first-run page and
+   Home's first-run line.
+6. **The last page's forms** (keys under `onboarding.finale.history.*`; numbers through placeholders only):
+   - `noHistory`: the page as it is today.
+   - `checking`: today's page, the first stop's sentence "Looking for earlier nights." / "正在找之前的记录。"
+   - `history`, last night on record: title "Your first picture arrives today" / "第一张画，今天就到"; lead "Your watch already
+     has a record of your nights. Longroad starts from there." / "你的手表里已经有夜里的记录，Longroad 就从这些记录画起。"
+     Three stops: (1) the pen dot, "Today" / "今天" with today's date; reading: "Reading your last 90 days." /
+     "正在读最近 90 天的记录。", note "In a moment" / "一会儿见", and the backfill's rule under the sentence; read: "Your last
+     90 days are read." / "最近 90 天读完了。", note "All set" / "好了", no rule. (2) By `second`: `ownNormal`: "From today" /
+     "从今天起", stamp "%lld nights on record" / "已有 %lld 晚记录", "The slope follows your own normal." / "坡度按你自己的常态
+     画。"; `nightsToGo(n)`: "After %lld more nights" (plural forms; "After 1 more night") / "再戴 %lld 晚", stamp "%lld nights so
+     far" / "已有 %lld 晚", "The slope starts to follow your own normal. Until then it's drawn dashed." / "坡度开始按你自己的
+     常态画。在那之前，坡画成虚线。"; `whenEnough`: "Once there is enough on record" / "等记录够了", stamp "%lld nights so far"
+     / "已有 %lld 晚", "When the nights on record are enough, the slope follows your own normal. Until then it's drawn dashed." /
+     "夜里的记录够了，坡度就按你自己的常态画。在那之前，坡画成虚线。" (3) The page's existing last stop (the months after, body
+     age).
+   - `history`, no night from last night: title "Your first picture arrives tomorrow" / "第一张画，明早就到"; lead "Your watch
+     has a record of your nights, but none from last night. Wear it tonight." / "你的手表里有夜里的记录，只是昨晚没有。今晚戴着
+     睡吧。"; first stop "Tomorrow morning" with tomorrow's date, "The first picture, drawn from tonight and the nights before it."
+     / "第一张画，从今晚和之前的夜画起。", the note of today's page ("See you then" / "明早见"); the second stop's label "From
+     the first picture" / "从第一张画起", with the same stamps and sentences.
+   - The page keeps its header label, its two cards and "Get started".
+7. **U-10.** One page, two rows (the slope's four tiers; the sky's three states). The focus row and its fine print leave the
+   tour. The example is drawn as the scene Home is: `SceneSamples` and `SceneView` in the medium composition (SceneRendering not
+   touched), in a soft rounded piece instead of the torn `WashFrame`, with two notes in the scene Home's note style (a quiet name
+   and its value, a thin leader with a dot): "Sky · Next few hours" / "天空 · 接下来几小时" at the sun, "Slope · Steep today" /
+   "坡度 · 今天是陡坡" at the slope. The page fits 402 x 874 and 375 x 667 without scrolling.
+8. **Focus is taught at its first use.** In the session card, until the first walk segment has begun once (`focusIntroduced`, a
+   new additive preference): "When the page fills, stand up and walk, then come back to the book." / "这一页写满了，就起身走走，
+   再回来接着读。" and the fine line "The lengths change a little each time, so Longroad learns which rhythm suits you. You can
+   turn this off in Settings." / "每次读与走的时长会略有变化，Longroad 借此学出哪种节奏适合你。可以在设置里关掉。" Also on the
+   classic Home's session entry (`SessionEntry.swift`), since Release has only that Home. Keys `focus.firstUse.body`,
+   `focus.firstUse.fine`.
+
+The engine, its outputs, purchases, the trial and `entitlementChanged` are not touched. Storage and preferences changes are
+additive.
+
+## Brief against the code
+
+- The last page's header label is "First weeks" in English (`onboarding.finale.label`), not "The first weeks"; Chinese is
+  "最初几周". The key is kept as it is.
+- The existing last stop is "The months after" / "之后的几个月" (`onboarding.finale.later.*`), not "In the months after". Kept.
+- The recovered `part2-brief.md` is a fragment of the recovery script, not the part 2 brief. Part 2 is not this lane's work.
+
+## Steps
+
+0. This note.
+1. The mock, `docs/specs/ui-mocks/first-day/index.html` (`screen=finale|tour|focus`, `case=none|checking|reading|done|stale`,
+   `n`, `fill`, `lang=en|zh`), rendered at 402 x 874 and 375 x 667, with an overview JPEG per screen and language.
+2. The pure rules and their tests (Linux): `OnboardingPipelineHold`, `AppleNightHistory` and `NightHistorySummary`,
+   `FirstPictureOutlook` and its map from the summary and the backfill's progress, the parity test against the real engine, the
+   entries in `tools/linux-check/Package.swift.linux`.
+3. The pipeline: `AppEnvironment` (the hold, the reorder, the re-run after joining), `AppEnvironment+FirstDay.swift` (the early
+   read, the probe), the ports and their fakes, the models reading the outlook, DEBUG `-DVFirstPicture <case>`.
+4. The screens: `FinaleStep` by the outlook, `FirstRunDetailPage` and Home's first-run line, the tour page, focus's first use,
+   strings, identifiers.
+5. The UI tests and the screenshot tour (Mac-only).
+6. Docs (`docs/architecture.md`, the specification where a sentence is now wrong) and this note's final form.
+
+## Left open
+
+- **The trial admission** (`entitlementChanged`): in a build with purchases, a trial started on the trial page settles, starts
+  the backfill through the hub (with the engine) and refreshes the scene before "Get started". For the pricing lane; this lane
+  does not touch purchases or the trial.
+
+## State
+
+- Step 0 (this note): done.
+- Next: step 1, the mock.
