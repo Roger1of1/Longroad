@@ -228,8 +228,9 @@ Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
   `NightHistorySummary` (Ingestion), `FirstPictureOutlook` and its map from the summary and the backfill's progress
   (`FirstPictureOutlook+Ingestion.swift`); tests `AppleNightHistoryTests` (10), `AppleNightHistoryParityTests` (5, against the
   real engine), `FirstPictureOutlookTests` (7), `OnboardingPipelineHoldTests` (4), all run on Linux (see "Checks").
-- Step 3 (the pipeline): written, not yet type-checked (the app type-check on stub SDKs runs after step 4, before the screens'
-  commit is called done). `AppEnvironment.observerDelivered` holds deliveries before Get started; `completeOnboarding()` decides
+- Step 3 (the pipeline): done; its first type-check found three errors, fixed in the screens' commit (a test's `Sendable`
+  closure, a missing `import VitalsCore`, `nightHistory()` declared twice for the two ports: now one witness in
+  `AppEnvironment+FirstDay.swift`). `AppEnvironment.observerDelivered` holds deliveries before Get started; `completeOnboarding()` decides
   and runs the replay first as one task (`firstDayReplay`) that a scene-phase `appBecameActive()` waits for; `continueBackfill()`
   runs once more after joining the early read; `AppEnvironment+FirstDay.swift` has the early read and the probe (ten minutes'
   cache); `OnboardingPort` gains `nightHistory()`, `historyReadingProgress()` and `readHistoryEarly()`, `ScenePort` gains
@@ -237,4 +238,18 @@ Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
   `HomeVerdictLine.picturesToday`; DEBUG `-DVFirstPicture none|checking|reading|done|stale|own` (`App/Debug/DebugFirstPicture.swift`,
   whole file in `#if DEBUG`, needle in `tools/check-release-harness.sh`). Model tests added (Mac-only): `OnboardingModelTests`
   (four first-day tests), `SceneScreenModelTests.firstPictureToday`.
-- Next: step 4, the screens.
+- Step 4 (the screens): written. `FinaleStep` by the outlook (`FinaleHistoryStops`, the reading rule, the form's identifier
+  `onboarding.finaleForm.<checking|noHistory|today|tomorrow>`, a 0.25 s cross-fade without Reduce Motion, `.task` following the
+  outlook); `FirstRunDetailPage` and both Homes' first-run line (`FirstRunStatus.key(picturesToday:)`) from the same keys; the
+  tour page with two rows, the example as a rounded piece with the scene Home's notes placed from `SceneGeometry`, sized by
+  `TourExampleSize` (pure, Linux-tested) from the page's measured visible height (`onboardingVisibleHeight`, set by
+  `OnboardingPage`); focus's first use (`FocusFirstUse`, pure, Linux-tested; `AppPreferences.focusIntroduced`, encoded only when
+  true, in the schema and `AppStateBackupSchemaTests`' full sample, kept local on restore; `SceneScreenModel` writes it once a
+  walk has begun; `SessionEntry(firstUse:)` on both Homes); 23 strings added (three with English plural forms), the six
+  `onboarding.tour.focus.*` removed; catalogue tests updated.
+- Step 5 (UI tests and the tour): written, Mac-only. `OnboardingFlowTests.testTourFitsOneScreen` (standard and 375 x 667) and
+  `testFinaleFollowsTheFirstPicture` (six canned cases); `FocusSessionTests` asserts the first-use lines on a fresh session and
+  `testFirstUseLinesAreNotOnAWalk`; screenshot tour: `onboarding-tour-rows` anchors on the weather row,
+  `onboarding-tour-small`, `onboarding-finale-<checking|reading|done|own|stale>`, `detail-firstRun-history`.
+- Step 6 (docs): `docs/architecture.md` section 4 ("The first day"), a dated line in the specification's 10.7.
+- Next: the app type-check of steps 3 to 6, then the full Linux run, then this note's final form.
