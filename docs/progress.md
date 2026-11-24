@@ -261,6 +261,14 @@ Notes, each cause confirmed or ruled out with evidence, and the sheets:
   - the motion test's `kind` made `nonisolated`, for its provider.
 - `strings.py check` clean; `bash -n` and shellcheck clean on `tools/widget-sim-check.sh`.
 
+**Merged into the work branch** (fast-forward to `b3acc20c`, then the action-packs record at `16b51006`). The full Linux check
+on the merged head found one failure the lane's filtered run had not: `PrivacyManifestGuardTests` ("the widget reads its own
+standard defaults (CA92.1)"). The cold start's record (`DrawnFigureWarmUp`) used `UserDefaults.standard`, a required-reason API
+the widget's privacy manifest does not declare (it declares the App Group's 1C8F.1 only, for every build). Fixed by keeping the
+record in a small property list in the extension's own Caches instead: plain file reads and writes need no reason, Release is
+unchanged (the prototype folder is excluded from it), and a purged or unreadable file still reads as "never", so the widget
+starts with the still. The guards (38 tests in 5 suites) pass; the rest of the run: 3271 tests in 475 suites, that one issue.
+
 **Mac round and phone:** the notes' last two sections.
 
 ## Action packs by age, slope and weather: decided with Roger (23 November 2026, evening, Seattle; branch `claude/action-packs-matrix`)
@@ -362,7 +370,9 @@ limit").
     "foot lift on steep", five each) on the base commit `521e1e52` too. It needs an owner on the work branch.
     **Fixed on the work branch (23 November 2026, evening, Seattle):** the probe still expected the walk's spirit to pass
     through unchanged, but F-7 (approved 20 November) floors the drained walk at `RigPoseSource.tiredFloor` (-4°, 0.55); the
-    probe now expects `max(spirit, tiredFloor)`, and `app-probe/run.sh check` ends "all passed". No engine output changes.
+    probe now expects `max(spirit, tiredFloor)`: `app-probe/run.sh check` prints "app-probe check: all passed", and every seam
+    window it reached in 50 minutes was within its allowance (the run was then stopped by the time limit, not by a failure). No
+    engine output changes.
   - The Mac round must look at every scene Home stop, the smallest phone and the largest text, and the new UI test (a swipe
     up that starts on the handle).
 - **The first day, part 1** (`claude/ui-plan-first-day`, rebuilt and merged 23 November 2026, Seattle; note

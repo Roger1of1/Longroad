@@ -127,9 +127,11 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
 }
 
 /// When each drawn widget kind and size last had a moving timeline, and from which build (23 November 2026,
-/// `DrawnFigureTimeline.startsStill`): in the widget extension's own defaults (not the App Group: the app never reads it, and a
-/// backup or Delete All Data has nothing of the person's to keep or clear in it). Unreadable (before the first unlock after a
-/// restart) reads as never, so that timeline starts with the still.
+/// `DrawnFigureTimeline.startsStill`): a small property list in the widget extension's own Caches (not the App Group: the app
+/// never reads it, and a backup or Delete All Data has nothing of the person's to keep or clear in it). A file, not the
+/// extension's standard defaults: `UserDefaults` is a required-reason API, and the widget's privacy manifest declares the App
+/// Group's reason only (PrivacyManifestGuardTests); plain file reads and writes need no reason. Unreadable (before the first
+/// unlock after a restart) or purged by the system reads as never, so that timeline starts with the still.
 enum DrawnFigureWarmUp {
     static func key(kind: String, family: WidgetFamily) -> String {
         let size: String
@@ -146,14 +148,34 @@ enum DrawnFigureWarmUp {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     }
 
+    /// The record's file in the extension's Caches; nil if the system gives no Caches directory.
+    static var fileURL: URL? {
+        let caches: URL? = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        return caches?.appendingPathComponent("DrawnFigureWarmUp.plist", isDirectory: false)
+    }
+
+    /// Every kind and size's record, keyed by `key(kind:family:)`; empty when the file is missing or cannot be read.
+    static func records() -> [String: Any] {
+        guard let url = fileURL, let data = try? Data(contentsOf: url) else { return [:] }
+        let object: Any? = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil)
+        return object as? [String: Any] ?? [:]
+    }
+
     static func startsStill(kind: String, family: WidgetFamily, now: Date) -> Bool {
-        let stored: [String: Any]? = UserDefaults.standard.dictionary(forKey: key(kind: kind, family: family))
+        let stored: [String: Any]? = records()[key(kind: kind, family: family)] as? [String: Any]
         let lastDate: Date? = (stored?["at"] as? Double).map { Date(timeIntervalSince1970: $0) }
         return DrawnFigureTimeline.startsStill(lastBuild: stored?["build"] as? String, lastDate: lastDate, build: build, now: now)
     }
 
+    /// Two timelines written at once can lose one record; that widget then starts with the still once more, nothing worse.
     static func record(kind: String, family: WidgetFamily, now: Date) {
-        UserDefaults.standard.set(["build": build, "at": now.timeIntervalSince1970], forKey: key(kind: kind, family: family))
+        guard let url = fileURL else { return }
+        var all: [String: Any] = records()
+        let entry: [String: Any] = ["build": build, "at": now.timeIntervalSince1970]
+        all[key(kind: kind, family: family)] = entry
+        guard let data = try? PropertyListSerialization.data(fromPropertyList: all, format: .binary, options: 0) else { return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
     }
 }
 
