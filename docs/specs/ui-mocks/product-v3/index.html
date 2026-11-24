@@ -275,25 +275,32 @@ details.card p { margin: 10px 0 0; font: 400 16px/1.42 var(--words); color: var(
    whole screen (no margin rule: the scene Home's words start at 22 pt), the road as the pencil's dashed line at the scene Home's
    ground (0.75), the figure where it stands (in colour once the day has data, spec 10.6; ?fig=pencil without), the words where the
    verdict stands in the notebook's ink, the backfill's rule under them, "See an example" under that, the foot strip. No sky's
-   piece, no notes, no handle while there is nothing to say. The paper follows the time of day, as the scene's inks do (D-UI-17;
-   ?time=night: the dark paper), so the first painted picture at night does not bloom out of white paper. */
-.scene.paper { background-color: var(--pp); background-image: linear-gradient(var(--pg) 1px, transparent 1px), linear-gradient(90deg, var(--pg) 1px, transparent 1px);
+   piece, no notes, no handle while there is nothing to say. The paper follows the APPEARANCE (lead, 24 November 2026): it is
+   the notebook's paper as everywhere else in the app, light in the light appearance and dark in the dark one at any hour
+   (?appearance=dark), with the notebook's inks, pen and card; D-UI-17's light by the hour stays a rule for painted pictures. */
+.scene.paper .status, .scene.paper .home-head { --scene-ink: var(--nb-ink); --scene-ink-2: var(--nb-ink-2); }
+.scene.paper { --nb-ink: #262C38; --nb-ink-2: #525B6C; background-color: var(--pp); background-image: linear-gradient(var(--pg) 1px, transparent 1px), linear-gradient(90deg, var(--pg) 1px, transparent 1px);
   background-size: 15px 15px; background-position: 0 7px; --pp: #F4F1E6; --pg: rgba(111,127,166,.10); --scene-ink: #262C38; --scene-ink-2: #525B6C; --pencil: #6F6658; }
-.scene.paper[data-time="night"] { --pp: #24211C; --pg: rgba(235,212,170,.05); --scene-ink: #E7E6DF; --scene-ink-2: #B5B0A4; --pencil: #A89F8E; }
+.scene.paper.dark { --nb-ink: #E7E6DF; --nb-ink-2: #B5B0A4; --pp: #24211C; --pg: rgba(235,212,170,.05); --scene-ink: #E7E6DF; --scene-ink-2: #B5B0A4; --pencil: #A89F8E; }
 .scene.paper .sky, .scene.paper .glow, .scene.paper .hill, .scene.paper #skyPieces, .scene.paper .shadow, .scene.paper .tag, .scene.paper .hit,
 .scene.paper .handle { display: none; }
 .scene.paper .tag.keep { display: flex; }
 .scene.paper .handle.keep { display: flex; }
-.scene.paper[data-time="night"] .figure { filter: brightness(.8) saturate(.85); }
+.scene.paper.dark .figure { filter: brightness(.8) saturate(.85); }
 .scene.paper .figure.pencil { filter: grayscale(1) contrast(.85) brightness(1.08); opacity: .62; }
-.scene.paper[data-time="night"] .figure.pencil { filter: grayscale(1) brightness(.9); opacity: .55; }
+.scene.paper.dark .figure.pencil { filter: grayscale(1) brightness(.9); opacity: .55; }
 .scene.paper .strip { --piece: #FBF8EF; }
-.scene.paper[data-time="night"] .strip { --piece: #322D25; --pen: #9FB0E2; --contact-1: rgba(0,0,0,.34); --ambient: rgba(0,0,0,.5); color: #E7E6DF; }
+.scene.paper.dark .strip { --piece: #322D25; --pen: #9FB0E2; --contact-1: rgba(0,0,0,.34); --ambient: rgba(0,0,0,.5); color: #E7E6DF; }
 .verdict .fd-rule { height: 2px; background: color-mix(in srgb, var(--scene-ink) 14%, transparent); position: relative; margin-top: 4px; display: none; }
 .verdict .fd-rule b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--pen); }
-.scene.paper[data-time="night"] .verdict .fd-rule b { background: #9FB0E2; }
-.verdict .fd-link { display: none; justify-self: start; margin: 2px 0 0 -8px; height: 44px; padding: 0 8px; color: var(--pen); font: 500 16.5px/1 var(--words); align-items: center; gap: 6px; }
-.scene.paper[data-time="night"] .verdict .fd-link { color: #9FB0E2; }
+.scene.paper.dark .verdict .fd-rule b { background: #9FB0E2; }
+.verdict .fd-links { display: none; flex-wrap: wrap; column-gap: 0; margin: 2px 0 0 -8px; }
+.verdict .fd-links.stack { flex-direction: column; align-items: flex-start; }
+.scene.fd .verdict .fd-links.on { display: flex; }
+.verdict .fd-link { display: none; justify-self: start; height: 44px; padding: 0 8px; color: var(--pen); font: 500 16.5px/1 var(--words); align-items: center; gap: 6px; }
+.scene.paper.dark .verdict .fd-link { color: #9FB0E2; }
+.scene.paper .verdict .fd-link + .fd-link { margin-left: 8px; }   /* the words 24 pt apart: 8 + the buttons' 8 + 8 */
+.scene.paper .verdict .fd-links.stack .fd-link + .fd-link { margin-left: 0; }
 .scene.fd .verdict .fd-link.on { display: flex; }
 .scene.fd .verdict .fd-rule.on { display: block; }
 .scene.quiet .verdict, .scene.quiet .tag, .scene.quiet .handle, .scene.quiet .hit { visibility: hidden; }
@@ -330,7 +337,7 @@ details.card p { margin: 10px 0 0; font: 400 16px/1.42 var(--words); color: var(
           </button>
         </span>
       </div>
-      <div class="verdict"><h2 id="vSay"></h2><div class="fd-rule" id="fdRule"><b></b></div><p id="vWhy"></p><button class="fd-link" id="fdLink" data-toast="The example (unchanged in this prototype)">See an example <svg width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l4 4-4 4"/></svg></button></div>
+      <div class="verdict"><h2 id="vSay"></h2><div class="fd-rule" id="fdRule"><b></b></div><p id="vWhy"></p><div class="fd-links" id="fdLinks"><button class="fd-link" id="fdLink" data-toast="The example (unchanged in this prototype)">See an example <svg width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l4 4-4 4"/></svg></button><button class="fd-link" id="fdWhen" data-toast="What comes when: the first-run page, as a sheet">What comes when <svg width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l4 4-4 4"/></svg></button></div></div>
       <button class="tag" id="tagEnergy" data-open="energy" style="--i:0"><span class="k">energy</span><span class="v"></span><span class="n"></span></button>
       <button class="tag" id="tagYou" data-open="you" style="--i:1"><span class="k">you, today</span><span class="v"></span></button>
       <button class="tag on-ground" id="tagRecovery" data-open="recovery" style="--i:2"><span class="k">recovery</span><span class="v"></span><span class="n"></span></button>
@@ -537,10 +544,11 @@ Object.assign(ZH, { "Getting your history": "正在取回你的历史数据",
   "Your first hillside arrives after tomorrow morning's data": "明早的数据到了，第一幅山坡就会出现",
   "Your first picture arrives today": "第一张画，今天就到", "Your first picture arrives tomorrow": "第一张画，明早就到",
   "Waiting on sleep data": "等待昨晚的数据", "See an example": "先看示例" });
+const FD_DARK = Q.get("appearance") === "dark";
 const FD_WORDS = { none: "Your first hillside arrives after tomorrow morning's data", today: "Your first picture arrives today", tomorrow: "Your first picture arrives tomorrow" };
 function firstDayState() {
   const sc = $("#scene");
-  sc.classList.remove("paper", "fd", "quiet", "nostrip"); $("#fdRule").classList.remove("on"); $("#fdLink").classList.remove("on");
+  sc.classList.remove("paper", "fd", "quiet", "nostrip", "dark"); $("#fdRule").classList.remove("on"); $("#fdLink").classList.remove("on");
   $("#figure").classList.remove("pencil"); $$(".keep").forEach(e => e.classList.remove("keep")); $("#vWhy").style.display = "";
   const old = $(".bloom-wash"); if (old) old.parentNode.removeChild(old);
   if (!STATE) return;
@@ -548,19 +556,26 @@ function firstDayState() {
   const g = geometry(), dashed = `<polyline points="${g.line.map(p => p.join(",")).join(" ")}" fill="none" stroke="var(--pencil)" stroke-width="1.5" stroke-dasharray="5 4" stroke-linejoin="round" opacity=".9"/>`;
   const say = t => { $("#vSay").textContent = S.lang === "zh" ? zh(t) : t; $("#vWhy").style.display = "none"; };
   $("#fdLink").firstChild.nodeValue = (S.lang === "zh" ? "先看示例" : "See an example") + " ";
-  if (STATE === "pending" && FD_LAST) { sc.classList.add("quiet"); return; }   // the last scene, painted; the words and notes wait
+  $("#fdWhen").firstChild.nodeValue = (S.lang === "zh" ? "什么时候有什么" : "What comes when") + " ";
+  const links = $("#fdLinks"); links.classList.remove("on", "stack"); $("#fdWhen").classList.remove("on");
+  const showLinks = (when) => { links.classList.add("on"); $("#fdLink").classList.add("on"); if (when) $("#fdWhen").classList.add("on");
+    // side by side, 24 pt apart (16 + the buttons' 8), where both fit the words column; else one under the other
+    if (links.scrollWidth > $(".verdict").clientWidth + 8 || $("#fdLink").offsetTop !== $("#fdWhen").offsetTop) links.classList.add("stack"); };
+  if (STATE === "pending" && FD_LAST) {   // the last scene, painted: the picture, the date and the header; notes arrive whole or not at all
+    sc.classList.add("quiet", "nostrip"); $$("#lines .lead").forEach(e => e.parentNode.removeChild(e)); return;
+  }
   if (STATE === "bloom") {   // the first painted picture blooms over the sketch (the opening's bloom, 0.7 s); a still at ?t
     const wash = document.createElement("div"); wash.className = "bloom-wash";
     wash.style.cssText = `background:#F4F1E6;opacity:${1 - FD_T};z-index:4`;
     sc.insertBefore(wash, $("#figure"));
     return;
   }
-  sc.classList.add("paper", "fd");
+  sc.classList.add("paper", "fd"); if (FD_DARK) sc.classList.add("dark");
   $("#lines").innerHTML = dashed;
   if (FD_PENCIL || STATE === "pending") $("#figure").classList.add("pencil");
   if (STATE === "pending") { sc.classList.add("quiet", "nostrip"); return; }   // predicted locked: paper, road, figure; nothing to act on
-  if (STATE === "fetching") { say("Getting your history"); $("#fdRule").classList.add("on"); $("#fdRule b").style.width = FD_FILL * 100 + "%"; $("#fdLink").classList.add("on"); }
-  if (STATE === "waiting") { say(FD_WORDS[FD_DAY] || FD_WORDS.none); $("#fdLink").classList.add("on"); }
+  if (STATE === "fetching") { say("Getting your history"); $("#fdRule").classList.add("on"); $("#fdRule b").style.width = FD_FILL * 100 + "%"; showLinks(true); }
+  if (STATE === "waiting") { say(FD_WORDS[FD_DAY] || FD_WORDS.none); showLinks(true); }
   if (STATE === "nosleep") {   // a settled morning without a sleep record: its subtitle, the day so far, the handle as usual
     say("Waiting on sleep data");
     const td = $("#tagRoad"), f = g.gp(S.u); td.classList.add("keep");
