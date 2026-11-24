@@ -39,6 +39,8 @@ struct CatalogCountNounTests {
         "methods.experiment.options %lld %lld": "the experiment's two option lengths, in minutes, both above 1",
         "methods.experiment.rule %lld %lld": "ExperimentConstants.Analysis.minimumClaimDays (56)",
         "methods.forecastScorecard.note %lld %@": "SceneConstants.Forecast.Calibration.intervalWeeks (4)",
+        "onboarding.finale.history.read %lld": "the backfill's window, BackfillPlanner.windowDays (90)",
+        "onboarding.finale.history.reading %lld": "the backfill's window, BackfillPlanner.windowDays (90)",
         "onboarding.finale.month.stamp %lld": "EngineParameters.SWC.establishmentWindowCycles (28)",
         "paywall.terms.after %lld": "the trial's length in days (14)",
         "paywall.terms.length %lld": "the trial's length in days (14)",

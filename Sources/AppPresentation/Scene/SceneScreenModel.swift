@@ -58,6 +58,10 @@ public final class SceneScreenModel {
     public private(set) var snapshotIsUnsettled = false
     /// 首次回填的进度记录（例外 E3：只在没有已结算的快照时读；首跑那一句与下面的细线用它，A11）；有已结算的快照后为 nil。
     public private(set) var backfillProgress: BackfillProgress?
+    /// What the first day holds (UI plan lane 3, `FirstPictureOutlook`), read with the backfill's progress while there is no
+    /// settled snapshot: Home's first-run page and line say the same as the onboarding's last page from it. nil with a settled
+    /// snapshot, and while the probe cannot answer (Home then says what it says without a history).
+    public private(set) var firstPicture: FirstPictureOutlook?
     /// 临时提示与它显示到何时。
     private var shownNotice: SceneNotice?
     private var noticeUntil: Date?
@@ -152,7 +156,7 @@ public final class SceneScreenModel {
 
     /// Home's verdict line (`HomeVerdictLine.make`); nil when Home draws none (locked, entitlement pending, nothing to say).
     public func verdictLine(under chrome: SceneChromeState) -> HomeVerdictLine? {
-        HomeVerdictLine.make(chrome: chrome, backfillFill: backfillFill(under: chrome))
+        HomeVerdictLine.make(chrome: chrome, backfillFill: backfillFill(under: chrome), firstPictureDay: firstPicture?.firstPictureDay)
     }
 
     /// 屏幕要画的快照（时刻表、计时细线、首页读数都从它来）：锁定与「未判定且预判锁定」时为 nil——绝不画上次的场景（R-P5-B6）。
@@ -242,10 +246,17 @@ public final class SceneScreenModel {
         }
         if hasSettledSnapshot {
             backfillProgress = nil
+            firstPicture = nil
         } else {
             backfillProgress = await scenePort.backfillProgress()
+            let summary: NightHistorySummary? = await scenePort.nightHistory()
+            let outlook: FirstPictureOutlook? = summary.map {
+                FirstPictureOutlook.make(summary: $0, progress: backfillProgress, now: clock())
+            }
+            if outlook != firstPicture { firstPicture = outlook }
         }
         await refreshSession()
+        noteFocusIntroducedIfNeeded()
         // 恢复的结果只属于当时那次锁定：不再锁定（买下、开了试用、别处恢复到了）就清掉，日后再锁上时锁定卡不挂着上一次的「没找到 / 连不上」。
         // 权益每变一次视图都调 `load()`（`onChange(of: environment.entitlement)`），另有每分钟一次。
         if LockPresentation.reason(for: entitlementPort.entitlement) == nil { restoreFailure = nil }
@@ -266,6 +277,22 @@ public final class SceneScreenModel {
             guard !Task.isCancelled else { return }
             await load()
         }
+    }
+
+    /// Focus taught at its first use (U-10): once a session's first walk segment has begun, the session entry's first-use lines
+    /// go for good (`AppPreferences.focusIntroduced`, written once).
+    private func noteFocusIntroducedIfNeeded() {
+        guard !settingsPort.homePreferences.focusIntroduced, let session,
+              FocusFirstUse.walkHasBegun(session, at: clock()) else { return }
+        settingsPort.updatePreferences { $0.focusIntroduced = true }
+    }
+
+    /// The session entry shows focus's first-use lines (U-10): on a reading stretch, until a walk has begun once.
+    public func showsFocusFirstUse(_ panel: FocusPanelState?) -> Bool {
+        guard let panel else { return false }
+        return FocusFirstUse.showsLines(
+            introduced: settingsPort.homePreferences.focusIntroduced, onReadingStretch: panel.progress.stage == .reading
+        )
     }
 
     private func refreshSession() async {

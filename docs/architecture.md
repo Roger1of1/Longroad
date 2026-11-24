@@ -223,6 +223,18 @@ flowchart LR
   and the "Today's age" page's first need records the last seven settled cycles that have none, once (`FigureAgeShadowLog.backfill`,
   marked `backfilled`). The Beta and Internal builds add a drawing-only preview (`LONGROAD_FREE`, `FigureAgeOverride`), never
   recorded and absent from the public Release build.
+- **The first day** (UI plan lane 3, 21 November 2026; [lane note](reviews/2026-11-21-ui-plan-first-day.md); pending the Mac
+  round): before onboarding is completed nothing settles, refreshes the scene, reloads widgets or notifies from a HealthKit
+  observer (`AppPresentation.OnboardingPipelineHold.deliveryDrivesHub`: the delivery is counted and answered). For the Apple Watch
+  night source the history is read early, after the Health request and on the last page, through the pipeline gate without the
+  engine (`AppEnvironment.readHistoryDuringOnboarding`, `BackfillService.run(engine: nil)`): the nights and daytime aggregates are
+  stored and the run stops at the replay. At "Get started" (`completeOnboarding`) a history waiting for its replay is replayed
+  first, through the hub, with its one `.backfill` settlement; the foreground trigger follows, and a scene-phase foreground
+  trigger meanwhile waits for that replay (`firstDayReplay`). A read-only probe (`probeNightHistory`, cached ten minutes) reads the
+  watch's nights in the backfill's window and counts them with `Ingestion.AppleNightHistory` by the engine's own gate and band
+  rules (a parity test holds it to `EngineRunner`); `AppPresentation.FirstPictureOutlook` turns that and the backfill's progress
+  into the words of the last page, Home's first-run page and its line. No engine output, version or fingerprint moved.
+  `entitlementChanged` (a trial admitted during onboarding) is unchanged and can still settle before "Get started".
 - **组件**：主 app 每次场景变化写一行 `SceneSnapshot`，widget 只读最新一行（内存目标 < 15 MB）。
 
 ## 5. 存储

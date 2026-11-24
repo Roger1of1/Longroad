@@ -267,6 +267,27 @@ limit").
     "foot lift on steep", five each) on the base commit `521e1e52` too. It needs an owner on the work branch.
   - The Mac round must look at every scene Home stop, the smallest phone and the largest text, and the new UI test (a swipe
     up that starts on the handle).
+- **The first day, part 1** (`claude/ui-plan-first-day`, rebuilt and merged 23 November 2026, Seattle; note
+  [reviews/2026-11-21-ui-plan-first-day.md](reviews/2026-11-21-ui-plan-first-day.md)):
+  - U-2, the pipeline: before "Get started" a HealthKit observer's delivery is counted and drives nothing; the Apple Watch
+    history is read early without the engine (after the Health request and on the last page); "Get started" replays the
+    whole history first and settles once, then the foreground trigger, so the first picture is drawn once. The trial's
+    admission (`entitlementChanged`) is not touched: an open item for the pricing lane.
+  - U-2, the words: a read-only probe (`AppleNightHistory`, held to the real engine by parity tests) and one pure model
+    (`FirstPictureOutlook`) drive the onboarding's last page, Home's first-run page and Home's first-run line. With a
+    scored last night: "Your first picture arrives today" / "第一张画，今天就到", the reading's rule, and when the slope will
+    follow the person's own normal (from today, after n more nights, or once there is enough on record). Without one:
+    "...arrives tomorrow". Without a history: the page as it was. Never a promise the engine may not keep (Roger: "用户要
+    确定性").
+  - U-10: the tour's picture page is one page with two rows that fits 402 x 874 and 375 x 667 without scrolling, its example
+    a soft rounded piece with two notes in the scene Home's style; focus is taught in the session entry until the first walk
+    has begun once (`AppPreferences.focusIntroduced`, additive, written only when true).
+  - Linux, on the tree merged with the two lanes above: 3265 tests in 474 suites pass; the app type-check is clean outside the
+    UI tests' known Linux-only errors.
+  - **Nobody has run the check that decides the word "today":** a fresh install on a phone whose Apple Watch holds months of
+    nights, timing Health access, the last page, "Get started" and the first picture. It must be done before the Beta goes
+    to anyone.
+  - Open, for Roger: English says "hillside" in the older strings and "picture" in the new ones (Chinese already says 画).
 
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 

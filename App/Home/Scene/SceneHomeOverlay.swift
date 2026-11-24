@@ -230,7 +230,7 @@ struct SceneHomeOverlay: View {
     private func verdictBlock(_ words: SceneHomeWords, _ ink: SceneInk.Words) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let verdict = frame.verdict {
-                sentence(verdict.state, ink)
+                sentence(verdict.state, ink, firstPictureDay: verdict.firstPictureDay)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(AccessibilityID.Scene.chromeLine)
                     .accessibilitySortPriority(100)
@@ -254,12 +254,14 @@ struct SceneHomeOverlay: View {
 
     /// The verdict's words, in Home's largest type, at most three lines; the links the classic Home's line holds are here too.
     @ViewBuilder
-    private func sentence(_ state: SceneChromeState, _ ink: SceneInk.Words) -> some View {
+    private func sentence(
+        _ state: SceneChromeState, _ ink: SceneInk.Words, firstPictureDay: FirstPictureOutlook.FirstPictureDay?
+    ) -> some View {
         switch state {
         case .notice(let notice):
             verdictText(Text(notice.key), state, ink)
         case .firstRun(let status):
-            verdictText(Text(status.key), state, ink)
+            verdictText(Text(status.key(firstPictureDay: firstPictureDay)), state, ink)
         case .subtitle(let text):
             verdictText(Text(verbatim: text), state, ink)
                 .privacySensitive()

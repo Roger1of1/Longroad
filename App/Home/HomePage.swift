@@ -16,6 +16,8 @@ struct HomeFrame {
     let summary: HomeSummary
     let verdict: HomeVerdictLine?
     let offersExample: Bool
+    /// The session entry shows focus's first-use lines (U-10, `SceneScreenModel.showsFocusFirstUse`).
+    let focusFirstUse: Bool
 
     /// The frame at `date` from Home's two models (`SceneScreenContent`, and `ExampleHomeScreen` on sample data). `chrome` is the
     /// scene model's, resolved once by the caller for the whole frame; `access` and `panel` are the caller's (Home knows DEBUG's
@@ -35,7 +37,7 @@ struct HomeFrame {
         )
         return HomeFrame(
             layout: layout, panel: panel, readouts: values, summary: summary, verdict: scene.verdictLine(under: chrome),
-            offersExample: offersExample
+            offersExample: offersExample, focusFirstUse: scene.showsFocusFirstUse(panel)
         )
     }
 
@@ -378,7 +380,7 @@ private struct HomeBody: View {
         VStack(alignment: .leading, spacing: 0) {
             if let verdict = state.verdict {
                 TodayLine(state: verdict.state, label: verdict.label, backfillFill: verdict.backfillFill, onSetup: actions.openSetup,
-                          onTrialEndingSoon: actions.openTrialPaywall)
+                          onTrialEndingSoon: actions.openTrialPaywall, firstPictureDay: verdict.firstPictureDay)
             }
             if state.offersExample {
                 ExampleLink(identifier: AccessibilityID.Scene.exampleLink, action: actions.seeExample)
@@ -394,7 +396,7 @@ private struct HomeBody: View {
             }
             if let panel = sessionPanel {
                 SessionEntry(
-                    panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted,
+                    panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, firstUse: state.focusFirstUse,
                     onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
                 )
                 .padding(.top, 6)
@@ -618,7 +620,8 @@ private struct LockedSession: View {
     var body: some View {
         if state.layout.showsSessionEntry, let panel = state.panel {
             SessionEntry(
-                panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, placement: .ownCard,
+                panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, firstUse: state.focusFirstUse,
+                placement: .ownCard,
                 onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
             )
             .padding(.top, NotebookMetrics.pieceSpacing)

@@ -20,6 +20,8 @@ final class FocusSessionTests: XCTestCase {
         let panel = AppLaunch.element(AccessibilityID.Focus.panel, in: app)
         XCTAssertTrue(panel.waitForExistence(timeout: AppLaunch.timeout), "按下即开始，会话条目出现")
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Focus.segmentRatingStrip, in: app).exists, "读段里没有分段自评")
+        // U-10: focus is taught at its first use, on the reading stretch, until a walk has begun once.
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Focus.firstUse, in: app).waitForExistence(timeout: AppLaunch.timeout), "the first-use lines")
 
         let end = AppLaunch.element(AccessibilityID.Focus.endButton, in: app)
         XCTAssertTrue(end.waitForExistence(timeout: AppLaunch.timeout), "同一颗按钮原地变「End focus」")
@@ -38,4 +40,17 @@ final class FocusSessionTests: XCTestCase {
         XCTAssertFalse(panel.exists, "会话已结束：会话条目不在")
         XCTAssertTrue(start.waitForExistence(timeout: AppLaunch.timeout), "按钮变回「Start focus」")
     }
+
+    /// On a walk the first-use lines are not shown (the sample walk, `-DVScreen segmentRating`). That they stay gone on the
+    /// reading stretches after a walk is the model's (`SceneScreenFocusTests.firstUseUntilTheFirstWalk`): a UI test cannot wait
+    /// the 25 minutes to a walk.
+    @MainActor
+    func testFirstUseLinesAreNotOnAWalk() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.unlocked, screen: "segmentRating"))
+        let panel = AppLaunch.element(AccessibilityID.Focus.panel, in: app)
+        XCTAssertTrue(panel.waitForExistence(timeout: AppLaunch.timeout), "the sample walk's session entry")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Focus.firstUse, in: app).exists, "no first-use lines on a walk")
+    }
+
 }

@@ -34,9 +34,13 @@ enum AccessibilityID {
         /// 每一步的容器（`OnboardingStep` 的 rawValue：tour、whoop、health、profile、whoopWrites、notifications、trial、finale）。
         /// Since 23 October 2026 `profile` is the "About you" section inside the `health` page (no page of its own).
         static func step(_ rawValue: String) -> String { "onboarding.step." + rawValue }
-        /// 价值说明那一串小格（`TourPage`：slope、weather、focus）。Three pages until 23 October 2026; now the three rows of the one
-        /// tour page, inside `step("tour")`.
+        /// 价值说明那一串小格（`TourPage`：slope、weather）。Three pages until 23 October 2026, then three rows of the one tour page,
+        /// two since U-10 (21 November 2026; `focus` is gone), inside `step("tour")`.
         static func tourPage(_ name: String) -> String { "onboarding.tourPage." + name }
+        /// The last page's road card by the first day's outlook (UI plan lane 3, `FirstPictureOutlook`): `checking`, `noHistory`,
+        /// `today` (a history with last night on record and scored), `incomplete` (last night there but not scored) or `tomorrow`
+        /// (a history without last night).
+        static func finaleForm(_ name: String) -> String { "onboarding.finaleForm." + name }
     }
 
     enum Paywall {
@@ -174,6 +178,8 @@ enum AccessibilityID {
     enum Focus {
         static let endButton = "focus.endButton"
         static let endSheet = "focus.endSheet"
+        /// Focus taught at its first use (UI plan lane 3, U-10): the session entry's two lines until a walk has begun once.
+        static let firstUse = "focus.firstUse"
         static let okButton = "focus.okButton"
         static let panel = "focus.panel"
         static let segmentRatingStrip = "focus.segmentRatingStrip"
