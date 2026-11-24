@@ -52,32 +52,45 @@ silhouette at about 60 pt) and Roger's notes:
   25–60 degrees) turned 4 degrees towards yellow with saturation x1.12; every other hue saturation x1.25. Measured on the coat:
   hue 39.3 -> 43.3 degrees, saturation 0.53 -> 0.60, value 0.92 -> 0.96 (the standing drawing's: 42.9, 0.60, 0.97).
 
-## What is installed now (20 November 2026)
+## What is installed now (23 November 2026)
 
-The table `drawn-loops.json` (version 2) and its 283 fonts (14.87 MB; Internal and Beta carry them twice, in the widget and the
+The table `drawn-loops.json` (version 2) and its 313 fonts (14.45 MB; Internal and Beta carry them twice, in the widget and the
 app), baked from the committed frames (`tools/widget-bake/drawn-frames/`, `tools/widget-bake/drawn-sequences/`) by
 `tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences --install`
 under the pinned tools (pillow 13.0.0, numpy 2.4.6, fontTools 4.67.0; Python 3.13), twice byte-identical, and checked to be the
-installed fonts byte for byte (`drawn_bake.py installed`). Every clip plays on relay lanes (the outside review's W-1: the six
-loops left the October MVP's exclusive lanes, 30 fonts and 180 timers each, and the blink shutter `LRDrawnBlink-Regular`; a loop
-is now its drawn second twice at 10 fps, frames 0, 3, ..., 27). Sequences A and B are unchanged, font for font (the same 162
-files, byte-identical to the ones TestFlight 1980.2 carries). Decoded: every distinct frame once at its ink's box; on screen:
-that plus the systemMedium backdrop at 3x (2.23 MB), against spec 11.6's 15 MB.
+installed fonts byte for byte (`drawn_bake.py installed`). Every clip plays on relay lanes. Since 23 November 2026
+(`docs/reviews/2026-11-24-widget-black-and-flutter.md`; Roger, TestFlight 2062.2: "会有轻微闪烁和卡顿感"):
+- **every picture's alpha is binary, dithered** by the blue-noise thresholds of `tools/widget-bake/blue_noise.py` (its committed
+  `blue-noise-64.txt`) at the tile's own pixels, every pixel kept in the drawn colour, so the one, two or three lanes that draw a
+  frame at any moment give the same pixels (until then the alpha was baked for two copies, and a late timer's lone copy flashed
+  lighter at the 14-18 % of the ink's pixels that were partly transparent);
+- **sequences A and B play frames retimed to 10 fps by optical flow**: each played frame the nearer drawn 12 fps frame moved to
+  its time (at most 0.4 of a frame) along its own optical flow, by `tools/widget-bake/generation/sequences/tools/retime.py`
+  (OpenCV DIS, the method the walk loop was made with), committed in `drawn-sequences/walkStopStretch-played/` (80 frames) and
+  `tiredYawn-played/` (48), the others the drawn frames themselves (`sequences.json`, "played"). Until then each played frame was
+  the nearest drawn one, a drawn frame skipped twice a second. Derived from the drawn frames only: no new generation, no new
+  source;
+- **a probe**: the seated loop at 15 fps (30 lanes, fonts `LRDrawnProbeSeated<lane>-Regular`), which only the motion test's
+  medium size plays, beside the 10 fps one.
+
+Decoded: every distinct frame once at its ink's box; on screen: that plus the systemMedium backdrop at 3x (2.23 MB), against spec
+11.6's 15 MB.
 
 | Clip | Plays | Tile | Fonts | Decoded | On screen |
 | --- | --- | --- | --- | --- | --- |
-| walk | 2 s at 10 fps (20 lanes, 60 timers) | 116 x 198 px | 1,019 KB | 0.71 MB | 2.93 MB |
-| stand | 2 s at 10 fps (20 lanes, 60 timers) | 74 x 204 px | 970 KB | 0.30 MB | 2.53 MB |
-| standYawn | 2 s at 10 fps (20 lanes, 60 timers) | 88 x 205 px | 1,154 KB | 0.38 MB | 2.61 MB |
-| seated | 2 s at 10 fps (20 lanes, 60 timers) | 164 x 164 px (made as high as wide: the pulse's square is one em, the tile's height) | 1,285 KB | 0.48 MB | 2.71 MB |
-| seatedYawn | 2 s at 10 fps (20 lanes, 60 timers) | 162 x 162 px (likewise) | 1,424 KB | 0.48 MB | 2.71 MB |
-| knees | 2 s at 10 fps (20 lanes, 60 timers) | 116 x 120 px | 966 KB | 0.29 MB | 2.52 MB |
-| walkStopStretch (A) | 10 s at 10 fps (100 lanes, 300 timers) | 132 x 244 px | 5,071 KB | 6.78 MB | 9.01 MB |
-| tiredYawn (B) | 6 s at 10 fps (60 lanes, 180 timers) | 113 x 206 px | 2,974 KB | 3.10 MB | 5.33 MB |
+| walk | 2 s at 10 fps (20 lanes, 60 timers) | 116 x 198 px | 853 KB | 0.69 MB | 2.92 MB |
+| stand | 2 s at 10 fps (20 lanes, 60 timers) | 74 x 204 px | 837 KB | 0.30 MB | 2.53 MB |
+| standYawn | 2 s at 10 fps (20 lanes, 60 timers) | 88 x 205 px | 970 KB | 0.37 MB | 2.60 MB |
+| seated | 2 s at 10 fps (20 lanes, 60 timers) | 164 x 164 px (made as high as wide: the pulse's square is one em, the tile's height) | 1,133 KB | 0.48 MB | 2.70 MB |
+| seatedYawn | 2 s at 10 fps (20 lanes, 60 timers) | 162 x 162 px (likewise) | 1,222 KB | 0.48 MB | 2.71 MB |
+| knees | 2 s at 10 fps (20 lanes, 60 timers) | 116 x 120 px | 860 KB | 0.28 MB | 2.51 MB |
+| walkStopStretch (A) | 10 s at 10 fps (100 lanes, 300 timers), retimed | 130 x 244 px | 4,323 KB | 6.64 MB | 8.87 MB |
+| tiredYawn (B) | 6 s at 10 fps (60 lanes, 180 timers), retimed | 112 x 206 px | 2,600 KB | 3.35 MB | 5.58 MB |
+| seated15 (probe) | 2 s at 15 fps (30 lanes, 90 timers) | 164 x 164 px | 1,645 KB | 0.63 MB | 2.86 MB |
 
-The pulse shutters: `LRDrawnPulse2-Regular` (every loop's), `LRDrawnPulse10-Regular` (A), `LRDrawnPulse6-Regular` (B). All the
-fonts together are capped at 16 MB (`drawn_bake.py`, `TOTAL_FONT_BYTES_CAP`). What follows is the history: the numbers in it are
-the ones of their day.
+The pulse shutters: `LRDrawnPulse2-Regular` (every loop's and the probe's), `LRDrawnPulse10-Regular` (A), `LRDrawnPulse6-Regular`
+(B). All the fonts together are capped at 16 MB (`drawn_bake.py`, `TOTAL_FONT_BYTES_CAP`). What follows is the history: the
+numbers in it are the ones of their day (20 November 2026: 283 fonts, 14.87 MB, the alpha baked for two copies).
 
 ## The loops (18 November 2026): `drawn-loops.json` and its fonts (`LRDrawn*.ttf`)
 

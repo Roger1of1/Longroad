@@ -198,7 +198,7 @@ struct BuildVariantGuardTests {
             "DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype", "DrawnFigureClipView", "MotionTestWidget",
             "MotionTestView", "motion-test", "DrawnFigureDiagnosticLine", "DrawnFigureShutterProbe", "DrawnFigureLightScene",
             "DrawnFigureCopy", "DrawnFigureDiagnostic", "DrawnFigureMotionSwitch", "DrawnFigureMotionSetting", "DrawnFigureMotionRow",
-            "LongroadDrawnFigureStill", "(prototype)", "(MVP)",
+            "LongroadDrawnFigureStill", "(prototype)", "(MVP)", "DrawnFigureTimelineProvider", "DrawnFigureWarmUp", "MotionTestProbes",
         ]
         var readers: Set<String> = []
         for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
@@ -338,6 +338,22 @@ struct BuildVariantGuardTests {
             let pulse = try #require(sequence["pulseFile"] as? String, "\(name) has no pulse shutter")
             #expect(pulse == "\(Self.drawnLoopFontPrefix)Pulse\(seconds)-Regular.ttf", "\(name): \(pulse)")
             #expect(sequence["standIn"] == nil, "\(name) is a stand-in")
+            named += fonts
+            if !pulses.contains(pulse) { pulses.append(pulse) }
+        }
+        // The probes (23 November 2026; WidgetCore's `DrawnFigureProbeName`): clips only the motion test plays (the seated loop
+        // at 15 fps), each a relay clip with a font a lane and the pulse of its period, none a stand-in.
+        let probes: [String: [String: Any]] = table["probes"] as? [String: [String: Any]] ?? [:]
+        #expect(Set(probes.keys).isSubset(of: Set(["seated15"])), "\(probes.keys.sorted())")
+        for name in probes.keys.sorted() {
+            let probe = try #require(probes[name])
+            let fonts = try #require(probe["files"] as? [String], "\(name)")
+            let fps = try #require(probe["fps"] as? Int, "\(name)")
+            let seconds = try #require(probe["seconds"] as? Int, "\(name)")
+            #expect(fonts.count == fps * seconds, "\(name): \(fonts.count) fonts for \(seconds) s at \(fps) fps")
+            let pulse = try #require(probe["pulseFile"] as? String, "\(name) has no pulse shutter")
+            #expect(pulse == "\(Self.drawnLoopFontPrefix)Pulse\(seconds)-Regular.ttf", "\(name): \(pulse)")
+            #expect(probe["standIn"] == nil, "\(name) is a stand-in")
             named += fonts
             if !pulses.contains(pulse) { pulses.append(pulse) }
         }

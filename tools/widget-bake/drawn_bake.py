@@ -49,8 +49,9 @@ Checks (each bank; thresholds from catalog.json's "checks" where the rig's banks
 with alpha, no paint on the canvas's edge (cut off); the origin inside the canvas, the clip standing on the ground line through
 it and no frame sinking below it (level ground: the drawn figure ignores the slope; frames standing higher are reported); the
 seam (the step from the last frame to the first against the median step; waived for a sequence assembled from loops); no paint
-on the tile's border; the tile over a light and a dark sky, two copies laid, against the frame laid on the same sky at full size
-and scaled (a matte halo shows as a large difference); the fonts re-opened (names, all 60 seconds pairs, every picture one of
+on the tile's border; the tile (before its dither) over a light and a dark sky against the frame laid on the same sky at full
+size and scaled (a matte halo shows as a large difference); the dither (`check_dither`: binary alpha, the kept colour the drawn
+one, the coverage kept over every 8 px block, one to three copies alike); the fonts re-opened (names, all 60 seconds pairs, every picture one of
 the bank's, an em-high line so the picture fills its frame exactly, the minutes never in the slot); the lanes played at 1 ms
 steps on the bank's own fonts, on time and late (lanes.simulate_sequence); bytes and decoded memory against the budget
 (`check_sequence_budget`); and all the fonts together against `TOTAL_FONT_BYTES_CAP`.
@@ -66,8 +67,10 @@ Sequences (19 November 2026; Roger, after TestFlight 1970.2: the walk loop moved
 two frames of every L seconds through two pulse shutters of period L (`pulse_family`, LRDrawnPulse<L>-Regular), its font
 holding frame i - 1 and frame i and its picture timer turning from one to the other inside the window, so two lanes draw the
 frame due at every moment and any timer may be a frame late (F = 10, `SEQUENCE_FPS`: 100 ms). Frames drawn at another rate
-(12 fps) are sampled at F, each the drawn frame nearest its time (`sequence_source_frames`), and baked for two copies laid on
-each other (`resample(..., copies=2)`). The folder SEQ: sequences.json with one entry per sequence (under "sequences" or at the
+(12 fps) play their retimed frames where sequences.json gives them ("played": each the nearer drawn frame moved to its time by
+optical flow, generation/sequences/tools/retime.py; since 23 November 2026), else the drawn frame nearest each time
+(`sequence_source_frames`: one skipped where the rates do not divide); every picture's alpha is dithered (`resample(...,
+dither=True)`), so the lanes' one, two or three copies look the same. The folder SEQ: sequences.json with one entry per sequence (under "sequences" or at the
 top level), `walkStopStretch` (sequence A: the fine stand and walk, and the motion test) and `tiredYawn` (sequence B: the
 tired drawings), each with "fps" (the rate drawn), "seconds", "pxPerUnit", "originPx", optional "canvas", and its frames:
 "frames" (a list of file names, or a count) or else SEQ/<name>/*.png in name order; "standIn" marks a synthetic stand-in and
@@ -157,8 +160,24 @@ SEQUENCES = ("walkStopStretch", "tiredYawn")
 # while every timer is up to one frame late (lanes.py), so 10 fps stands up to 100 ms, about what the phone needs (TestFlight
 # 1975.2, 19 November 2026). Frames drawn at another rate are sampled at it, each output frame the drawn one nearest its time.
 SEQUENCE_FPS = 10
-# A relay sequence draws every moment twice (two lanes open, both on the frame due), so its pictures are baked for two copies.
-SEQUENCE_COPIES = 2
+# A relay sequence draws every moment twice (two lanes open, both on the frame due), and once or three times for an instant when
+# a timer is late. Until 23 November 2026 its pictures were baked for two copies (alpha 1 - sqrt(1 - a), `resample(...,
+# copies=2)`), so a lone copy flashed lighter and three darker wherever the alpha was partial (Roger, TestFlight 2062.2: "会有轻微
+# 闪烁"; 14-17 % of the ink's pixels, up to 57 levels on the light sky). Since then every picture's alpha is binary, dithered by
+# the blue-noise thresholds of blue_noise.py at the tile's own pixels (`dither`): a pixel is the drawn colour or nothing, so 1, 2
+# or 3 copies laid on each other give the very same pixels, and the edges and washes still read soft at 3x. The table says so
+# ("alpha": "dithered"); the colour of every pixel kept is the drawn one.
+SEQUENCE_COPIES = 1
+ALPHA = "dithered"
+# The dither check's block (tile px) and the most its coverage may differ from the drawn alpha's (a share of the block): blue
+# noise at 64 x 64 holds a flat alpha to within 3 of 64 pixels over any 8 x 8 block (blue_noise.py), the edges' slopes add a
+# little; a broken dither (thresholds off the tile's grid, a level dropped) misses by far more.
+DITHER_BLOCK = 8
+DITHER_BLOCK_ERROR = 0.12
+# The probes (23 November 2026): clips the motion test plays beside the others and no drawing does, to compare on the phone.
+# `seated15`: the seated loop at 15 fps (its drawn second twice, frames 0, 2, ..., 28: 30 lanes, a frame of lag tolerated is 67
+# ms), beside the seated loop at 10 fps, so Roger can see whether 15 fps reads smoother on his phone ("10 fps" / "15 fps").
+PROBES = {"seated15": {"loop": "seated", "fps": 15, "family": PREFIX + "ProbeSeated"}}
 PULSE_PREFIX = PREFIX + "Pulse"
 SEQUENCE_INPUT = "sequences.json"
 # Other names the frames' maker may give them (lower case, letters and digits only).
@@ -268,22 +287,70 @@ def make_standin(out: Path) -> None:
 
 # MARK: - The tile (`sequence_geometry` lays it out)
 
-def resample(frame: Image.Image, g: dict, copies: int = 1) -> Image.Image:
+def resample(frame: Image.Image, g: dict, copies: int = 1, dither: bool = False) -> Image.Image:
     """The frame's source square at the tile's size: area averaging on premultiplied alpha (no matte fringe, no ringing), in
     32-bit float with one rounding at the end, the canvas padded with clear pixels first so the square may reach past it.
 
-    `copies` (a relay sequence's: 2, lanes.py): the widget lays that many copies of the picture on each other at every moment,
-    so the tile's alpha is a' = 1 - (1 - a) ^ (1 / copies), the colour unchanged: the copies laid on each other give alpha a and
-    the drawn colour, and a lone copy (a timer late, for a moment) is a little lighter at the edges and in the washes."""
+    `dither` (every clip's since 23 November 2026): the alpha made binary by the blue-noise thresholds at the tile's pixels
+    (`dither_alpha`), the colour of every pixel kept the drawn one and of every other none, so any number of copies laid on
+    each other give the same pixels.
+
+    `copies` (the bake until 23 November 2026, kept for the notes' before-and-after sheets): the alpha baked so that that many
+    copies laid on each other give the drawn one, a' = 1 - (1 - a) ^ (1 / copies), the colour unchanged; one copy alone is
+    lighter at the edges and in the washes, three darker."""
     rgba = np.asarray(frame, np.float32) / 255
     alpha = rgba[..., 3]
     planes = [rgba[..., c] * alpha for c in range(3)] + [alpha]
     r, gg, b, a = (scale_plane(plane, g) for plane in planes)
     colour = np.stack([r, gg, b], axis=-1) / np.maximum(a, 1e-12)[..., None]
     colour = np.where(a[..., None] > 0, colour, 0)
-    if copies > 1:
+    if dither:
+        # The 8-bit alpha the smooth tile would have, dithered: a pixel kept is one the smooth tile has (check_dither).
+        a = dither_alpha(np.rint(np.clip(a, 0, 1) * 255) / 255)
+        colour = np.where(a[..., None] > 0, colour, 0)
+    elif copies > 1:
         a = 1 - (1 - np.clip(a, 0, 1)) ** (1 / copies)
     out = np.concatenate([colour, a[..., None]], axis=-1)
+    return Image.fromarray(np.clip(np.rint(out * 255), 0, 255).astype(np.uint8), "RGBA")
+
+
+_THRESHOLDS: list = []
+
+
+def dither_thresholds(height: int, width: int) -> np.ndarray:
+    """The blue-noise thresholds (blue_noise.py's committed matrix) tiled over a `width` x `height` tile from its top-left
+    pixel, so every frame of a clip meets the same threshold at the same tile pixel (a part that does not move keeps its
+    pixels from frame to frame)."""
+    if not _THRESHOLDS:
+        import blue_noise
+        _THRESHOLDS.append(blue_noise.thresholds().astype(np.float32))
+    t = _THRESHOLDS[0]
+    reps = (-(-height // t.shape[0]), -(-width // t.shape[1]))
+    return np.tile(t, reps)[:height, :width]
+
+
+def dither_alpha(alpha: np.ndarray) -> np.ndarray:
+    """`alpha` (0..1, float) made binary: 1 where it is above the tile pixel's blue-noise threshold, else 0. Unbiased: over any
+    patch the share of pixels kept is the patch's mean alpha (within the matrix's grain), so the eye, which cannot resolve a 3x
+    pixel, sees the drawn edge and wash."""
+    return (alpha > dither_thresholds(*alpha.shape)).astype(np.float32)
+
+
+def premultiplied(frame: Image.Image) -> np.ndarray:
+    """A frame's pixels as premultiplied float RGBA (0..1)."""
+    rgba = np.asarray(frame, np.float32) / 255
+    return np.concatenate([rgba[..., :3] * rgba[..., 3:4], rgba[..., 3:4]], axis=-1)
+
+
+def blend(first: Image.Image, second: Image.Image, weight: float) -> Image.Image:
+    """`first` and `second` laid together in premultiplied RGBA, `weight` of the second (0: `first` itself), rounded once to an
+    8-bit RGBA frame: a played frame between two drawn ones (`sequence_blend_plan`)."""
+    if weight == 0:
+        return first
+    mixed = (1 - np.float32(weight)) * premultiplied(first) + np.float32(weight) * premultiplied(second)
+    a = mixed[..., 3:4]
+    colour = np.where(a > 0, mixed[..., :3] / np.maximum(a, 1e-12), 0)
+    out = np.concatenate([colour, a], axis=-1)
     return Image.fromarray(np.clip(np.rint(out * 255), 0, 255).astype(np.uint8), "RGBA")
 
 
@@ -444,6 +511,52 @@ def check_halo(frames: list[Image.Image], tiles: list[Image.Image], g: dict, cop
     return result
 
 
+SKIES = {"light": (0xDC, 0xE6, 0xEE), "dark": (0x1E, 0x2A, 0x3C)}
+
+
+def check_dither(smooth: list[Image.Image], tiles: list[Image.Image]) -> dict:
+    """The dithered tiles (`resample(..., dither=True)`) against the smooth ones they were made from (the same resample without
+    the dither, which the transparency check holds to the drawn frame): every alpha 0 or 255; every pixel kept in the smooth
+    tile's colour; over every DITHER_BLOCK square with ink the share of pixels kept within DITHER_BLOCK_ERROR of the smooth
+    alpha's mean (the dither is unbiased, so the edges and washes read as drawn); and 1, 2 and 3 copies laid on the light and
+    the dark sky the same pixels (what a late timer shows for an instant is what is due). Reported: how many of the smooth
+    tiles' ink pixels were partly transparent, the share that flickered before."""
+    partial = ink = 0
+    worst_block = 0.0
+    block_errors = []
+    not_binary = colour_off = copies_delta = 0
+    for soft, tile in zip(smooth, tiles):
+        s = np.asarray(soft, np.int16)
+        t = np.asarray(tile, np.int16)
+        sa, ta = s[..., 3], t[..., 3]
+        ink += int((sa > 0).sum())
+        partial += int(((sa > 0) & (sa < 255)).sum())
+        not_binary += int(((ta != 0) & (ta != 255)).sum())
+        kept = ta == 255
+        colour_off = max(colour_off, int(np.abs(t[..., :3][kept] - s[..., :3][kept]).max(initial=0)))
+        h, w = sa.shape
+        hb, wb = h // DITHER_BLOCK * DITHER_BLOCK, w // DITHER_BLOCK * DITHER_BLOCK
+        shape = (hb // DITHER_BLOCK, DITHER_BLOCK, wb // DITHER_BLOCK, DITHER_BLOCK)
+        soft_mean = (sa[:hb, :wb] / 255).reshape(shape).mean(axis=(1, 3))
+        kept_mean = (ta[:hb, :wb] / 255).reshape(shape).mean(axis=(1, 3))
+        inked = soft_mean > 0
+        if inked.any():
+            errors = np.abs(kept_mean - soft_mean)[inked]
+            worst_block = max(worst_block, float(errors.max()))
+            block_errors.append(float(errors.mean()))
+        for rgb in SKIES.values():
+            two = laid_copies(tile, rgb, 2)
+            for n in (1, 3):
+                copies_delta = max(copies_delta, int(np.abs(laid_copies(tile, rgb, n) - two).max()))
+    result = {"alpha": ALPHA, "pixelsNotBinary": not_binary, "keptColourMaxDelta": colour_off,
+              "blockPx": DITHER_BLOCK, "blockCoverageErrorMax": round(worst_block, 4),
+              "blockCoverageErrorMean": round(float(np.mean(block_errors)) if block_errors else 0.0, 4),
+              "allowedBlockError": DITHER_BLOCK_ERROR, "oneOrThreeCopiesVsTwoMaxDelta": copies_delta,
+              "partialInkShareBefore": round(partial / ink, 4) if ink else 0.0}
+    result["ok"] = not_binary == 0 and colour_off == 0 and copies_delta == 0 and worst_block <= DITHER_BLOCK_ERROR
+    return result
+
+
 def laid_then_scaled(frame: Image.Image, rgb, g: dict) -> np.ndarray:
     """The frame laid on a sky of colour `rgb` at full size, then scaled as the tiles are (float, one rounding): what the
     widget would show if the frame were drawn straight onto the sky."""
@@ -499,6 +612,18 @@ def bake_loop(name: str, entry: dict, k: int, out: Path, fonts_only: bool) -> di
     return result
 
 
+def bake_probe(name: str, loops: dict, k: int, out: Path, fonts_only: bool) -> dict:
+    """A probe (`PROBES`): its loop's drawn second twice at the probe's rate, as `bake_loop` does at SEQUENCE_FPS, in the probe's
+    own fonts; the loops' pulse of period 2. Its result is a sequence's, with "probe" naming it and "probeOf" its loop."""
+    spec = PROBES[name]
+    entry = loops[spec["loop"]]
+    paths = list(entry["paths"])
+    relay = dict(entry, fps=entry.get("fps", FPS), seconds=LOOP_SECONDS, paths=paths * LOOP_SECONDS, given=name)
+    result = bake_sequence(name, relay, k, out, fonts_only, fps=spec["fps"], font_family=spec["family"])
+    result.update(probe=name, probeOf=spec["loop"])
+    return result
+
+
 def cmd_bake(args) -> int:
     folder = Path(args.frames)
     loops, notes = read_loops(folder)
@@ -524,30 +649,39 @@ def cmd_bake(args) -> int:
             for note in seq_notes:
                 print(f"drawn-bake: {note}")
         sequences = [bake_sequence(name, found[name], args.scale, out, args.fonts_only) for name in SEQUENCES if name in found]
+    probes = [bake_probe(name, loops, args.scale, out, args.fonts_only) for name, spec in PROBES.items() if spec["loop"] in loops]
     table = {"format": FORMAT, "version": VERSION,
              "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops "
                      "and sequences (Widget/DrawnFigure/DrawnFigureLoopView.swift). Each plays over seconds at fps on fps x "
                      "seconds relay lanes, one font each (the lane's frame and the one before it, on a widthPx x heightPx tile, "
-                     "baked for copies laid on each other), shuttered by pulseFont (lanes.py, relay sequence); originPx is the "
-                     "tile's pixel at figure space's origin, placed as the drawn stills are. A loop is its drawn second twice.",
+                     "its alpha binary and dithered, so any number of copies laid on each other look the same), shuttered by "
+                     "pulseFont (lanes.py, relay sequence); originPx is the tile's pixel at figure space's origin, placed as the "
+                     "drawn stills are. A loop is its drawn second twice; a probe (probeOf) is a loop at another rate, for the "
+                     "motion test only.",
              "loops": {b["loop"]: sequence_table_entry(b) for b in banks if "fonts" in b}}
     if sequences:
         table["sequences"] = {s["sequence"]: sequence_table_entry(s) for s in sequences if "fonts" in s}
+    if probes:
+        table["probes"] = {p["probe"]: sequence_table_entry(p) for p in probes if "fonts" in p}
     (out / TABLE).write_text(json.dumps(table, indent=1) + "\n")
     if args.fonts_only:
-        print(f"drawn-bake: {len(banks)} loop(s), {len(sequences)} sequence(s) (fonts only) -> {out}")
+        print(f"drawn-bake: {len(banks)} loop(s), {len(sequences)} sequence(s), {len(probes)} probe(s) (fonts only) -> {out}")
         return 0
     total = check_total(out, table)
     report = {"frames": str(folder), "sequencesFolder": args.sequences, "notes": notes, "environment": environment(),
               "total": total,
               "loops": {b["loop"]: {k: v for k, v in b.items() if k != "pictureDigests"} for b in banks},
-              "sequences": {s["sequence"]: {k: v for k, v in s.items() if k != "pictureDigests"} for s in sequences}}
+              "sequences": {s["sequence"]: {k: v for k, v in s.items() if k != "pictureDigests"} for s in sequences},
+              "probes": {p["probe"]: {k: v for k, v in p.items() if k != "pictureDigests"} for p in probes}}
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n")
-    failed = [b["loop"] for b in banks if not b["ok"]] + [s["sequence"] for s in sequences if not s["ok"]]
+    failed = ([b["loop"] for b in banks if not b["ok"]] + [s["sequence"] for s in sequences if not s["ok"]]
+              + [p["probe"] for p in probes if not p["ok"]])
     for bank in banks:
         print_clip("loop", bank["loop"], bank)
     for s in sequences:
         print_clip("sequence", s["sequence"], s)
+    for p in probes:
+        print_clip("probe", p["probe"], p)
     print(f"drawn-bake: {total['fonts']} fonts, {total['fontBytes'] / 1e6:.2f} MB together (at most "
           f"{total['cap'] / 1e6:.2f} MB): {'ok' if total['ok'] else 'BREACH'}")
     if not total["ok"]:
@@ -569,6 +703,15 @@ def print_clip(kind: str, name: str, bank: dict) -> None:
               f"{budget['onScreenBytes'] / 1e6:.2f} MB" + ("  [STAND-IN]" if bank.get("standIn") else "")
               + ("  [ASSEMBLED FROM LOOPS]" if bank.get("assembledFromLoops") else ""))
     print(f"drawn-bake: {kind} {name:15} " + " ".join(f"{n} {'ok' if v['ok'] else 'FAIL'}" for n, v in c.items()))
+    if "dither" in c:
+        d = c["dither"]
+        copies = c.get("lanes", {}).get("copies", {})
+        print(f"drawn-bake: {kind} {name:15} alpha dithered: {100 * d['partialInkShareBefore']:.1f}% of the ink was partly "
+              f"transparent; now {d['pixelsNotBinary']} pixels not 0 or 255, 1 or 3 copies against 2 at most "
+              f"{d['oneOrThreeCopiesVsTwoMaxDelta']} levels (the fonts' pictures: "
+              f"{copies.get('oneOrThreeVsTwoMaxDelta', '?')}), {d['blockPx']} px blocks within "
+              f"{100 * d['blockCoverageErrorMax']:.1f}% of the drawn coverage (mean {100 * d['blockCoverageErrorMean']:.1f}%); "
+              f"{bank.get('resampling', '')}")
     played = c.get("lanes", {})
     if "late" in played:
         late = played["late"]
@@ -679,7 +822,12 @@ def read_sequences(folder: Path, renames: dict | None = None) -> tuple[dict, lis
         else:
             sub = folder / given
             paths = sorted(sub.glob("frame-*.png")) or sorted(sub.glob("*.png"))
-        found[name] = dict(entry, paths=paths, given=given)
+        played = entry.get("played")
+        extra = {}
+        if isinstance(played, dict) and isinstance(played.get("frames"), list):
+            # The frames retimed to the played rate (generation/sequences/tools/retime.py), played as they are.
+            extra = {"playedPaths": [folder / f for f in played["frames"]], "playedFps": played.get("fps")}
+        found[name] = dict(entry, paths=paths, given=given, **extra)
     return found, notes
 
 
@@ -847,9 +995,40 @@ def nearest_frame(k: int, drawn_fps: int, fps: int) -> int:
 
 
 def sequence_source_frames(drawn_fps: int, fps: int, seconds: int) -> list[int]:
-    """The drawn frames a sequence plays at `fps`: for each of its F L frames the drawn one nearest its time (every one when
-    the rates are the same; at 10 fps from 12, five frames from every six)."""
+    """The drawn frame nearest each played frame's time (every one when the rates divide: a loop's 30 fps at 10 or 15; at 10
+    fps from 12, five of every six, a drawn frame skipped twice a second: the hitch of the outside review's B-39). What the bake
+    plays for a clip without retimed frames (`played_frames`)."""
     return [nearest_frame(k, drawn_fps, fps) for k in range(fps * seconds)]
+
+
+def sequence_blend_plan(drawn_fps: int, fps: int, seconds: int) -> list[tuple[int, int, float]]:
+    """Each played frame (F L of them) as (i, j, w): drawn frames i and j = i + 1 (mod the drawn count) laid together with w of
+    j (`blend`), at the played frame's own time k drawn_fps / F. Tried on 23 November 2026 against the hitch and not used: two
+    poses laid together show two half-transparent legs at every stride, sharp only every fifth frame (a pulse twice a second;
+    docs/reviews/2026-11-24-widget-black-and-flutter/cadence.png). Kept for that sheet (flutter_sheets.py). The sequences play
+    frames retimed by optical flow instead (`played_frames`)."""
+    count = drawn_fps * seconds
+    plan = []
+    for k in range(fps * seconds):
+        i, rest = divmod(k * drawn_fps, fps)
+        plan.append((i % count, (i + 1) % count, rest / fps))
+    return plan
+
+
+RETIMED = "optical flow (tools/widget-bake/generation/sequences/tools/retime.py)"
+
+
+def played_frames(drawn: list[Image.Image], drawn_fps: int, fps: int, seconds: int,
+                  retimed: list[Image.Image] | None = None) -> tuple[list[Image.Image], list, str]:
+    """The frames a clip plays at `fps`, which drawn frame each is (for the report), and how they were made: the retimed frames
+    when the clip has them (a sequence's "played" frames, each the nearer drawn frame moved to its time by optical flow, 24
+    November 2026: the review's B-39), else the drawn frames themselves where the rates divide, else the nearest drawn frame
+    (a skip where they do not: retime the clip)."""
+    if retimed is not None:
+        return list(retimed), [round(k * drawn_fps / fps, 4) for k in range(fps * seconds)], RETIMED
+    sources = sequence_source_frames(drawn_fps, fps, seconds)
+    how = "drawn frames" if drawn_fps % fps == 0 else "nearest drawn frame (one skipped where the rates do not divide)"
+    return [drawn[i] for i in sources], sources, how
 
 
 def sequence_at_once_pixels(fonts: list[dict], crops: list[tuple], fps: int, seconds: int) -> int:
@@ -892,9 +1071,11 @@ def check_sequence_budget(entry: dict) -> dict:
     return result
 
 
-def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, fps: int = SEQUENCE_FPS) -> dict:
-    """A relay sequence (lanes.py) at `fps` from its drawn frames (at the entry's "fps", sampled at `fps`), its lane fonts and
-    its pulse shutter into out/Fonts, and its checks."""
+def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, fps: int = SEQUENCE_FPS,
+                  font_family: str | None = None) -> dict:
+    """A relay sequence (lanes.py) at `fps` from its drawn frames (at the entry's "fps", resampled at `fps` by
+    `sequence_blend_plan`), its alpha dithered (`resample(..., dither=True)`), its lane fonts (`font_family`, by default the
+    name's, `family`) and its pulse shutter into out/Fonts, and its checks."""
     drawn_fps, seconds = entry.get("fps"), entry.get("seconds")
     if isinstance(seconds, float) and seconds.is_integer():
         seconds = int(seconds)                          # "seconds": 10.0
@@ -918,22 +1099,29 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, f
         checks["frames"]["ok"] = False
     if not checks["frames"]["ok"]:
         return dict(result, checks=checks, ok=False)
-    source_frames = sequence_source_frames(drawn_fps, fps, seconds)
-    frames = [drawn[i] for i in source_frames]
+    retimed = None
+    if entry.get("playedPaths") is not None:
+        retimed = [Image.open(path).convert("RGBA") for path in entry["playedPaths"]]
+        if len(retimed) != fps * seconds or entry.get("playedFps") != fps or any(im.size != drawn[0].size for im in retimed):
+            checks["frames"]["problems"].append(f"{len(retimed)} played frames at {entry.get('playedFps')} fps, not {fps * seconds} "
+                                                f"at {fps} on the drawn frames' canvas")
+            return dict(result, checks=dict(checks, frames=dict(checks["frames"], ok=False)), ok=False)
+    frames, source_frames, resampling = played_frames(drawn, drawn_fps, fps, seconds, retimed)
     g = sequence_geometry(frames, entry["pxPerUnit"], k)
-    tiles = [resample(f, g, SEQUENCE_COPIES) for f in frames]
+    smooth = [resample(f, g) for f in frames]
+    tiles = [resample(f, g, dither=True) for f in frames]
     faint = [i for i, t in enumerate(tiles) if t.getchannel("A").getbbox() is None]
     if faint:
         checks["frames"]["problems"].append(f"frames {faint[:8]} have no paint left at the tile's size (too faint)")
         return dict(result, checks=dict(checks, frames=dict(checks["frames"], ok=False)), ok=False)
     digests = sequence_digests(tiles)
-    fonts = pack_sequence(tiles, fps, seconds, family(name), out / "Fonts")
+    fonts = pack_sequence(tiles, fps, seconds, font_family or family(name), out / "Fonts")
     pulse = pack_shutter(out / "Fonts", pulse_family(seconds), seconds)
     crops = [crop_picture(t) for t in tiles]
     origin = [round((entry["originPx"][0] - g["left"]) * g["factor"], 4), round((entry["originPx"][1] - g["top"]) * g["factor"], 4)]
     result.update({
         "scale": k, "fps": fps, "seconds": seconds, "lanes": fps * seconds, "frames": len(frames), "sourceFps": drawn_fps,
-        "sourceFrames": source_frames, "copies": SEQUENCE_COPIES, "widthPx": g["width"], "heightPx": g["height"],
+        "sourceFrames": source_frames, "resampling": resampling, "alpha": ALPHA, "widthPx": g["width"], "heightPx": g["height"],
         "pxPerUnit": round(reference_px_per_unit(k), 6), "originPx": origin,
         "fonts": [f["postScriptName"] for f in fonts], "files": [f["file"] for f in fonts],
         "pulseFont": pulse["postScriptName"], "pulseFile": pulse["file"],
@@ -942,7 +1130,7 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, f
         "fontBytes": sum(f["bytes"] for f in fonts), "pulseBytes": pulse["bytes"], "pictureDigests": digests,
         "framesDigest": hashlib.sha256("".join(digests).encode()).hexdigest()[:16],
         "fontsDigest": hashlib.sha256("".join(f["sha256"] for f in fonts + [pulse]).encode()).hexdigest()[:16],
-        "inputDigest": input_digest(entry["paths"]),
+        "inputDigest": input_digest(entry["paths"] + list(entry.get("playedPaths") or [])),
         "source": {"canvas": list(drawn[0].size), "pxPerUnit": entry["pxPerUnit"], "originPx": entry["originPx"],
                    "sweptBox": list(g["swept"]), "folder": str(Path(entry["paths"][0]).parent.name)},
     })
@@ -960,7 +1148,9 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, f
     if result.get("assembledFromLoops") and not checks["seam"]["ok"]:
         checks["seam"] = dict(checks["seam"], ok=True, waived="assembled from loops: its cuts, the seam among them, are hard")
     checks["border"] = check_border(tiles)
-    checks["transparency"] = check_halo(frames, tiles, g, SEQUENCE_COPIES)
+    # The resample against the frame laid on the sky (no matte fringe), before the dither; then the dither against it.
+    checks["transparency"] = check_halo(frames, smooth, g, SEQUENCE_COPIES)
+    checks["dither"] = check_dither(smooth, tiles)
     # None: the empty glyph, for the seconds values a lane shows nothing at (checked against the plan below).
     font_check = wb.check_fonts({"fonts": fonts, "pictureDigests": digests + [None]}, out / "Fonts")
     font_check["problems"] += check_em_line(out / "Fonts", fonts, g["height"])
@@ -978,7 +1168,11 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, f
     font_check["ok"] = not font_check["problems"]
     checks["fonts"] = font_check
     checks["pulse"] = check_shutter(out / "Fonts", pulse, seconds)
-    checks["lanes"] = lanes.simulate_sequence(tables, digests, fps, seconds, lanes.read_pulse(out / "Fonts" / pulse["file"]))
+    pictures = {}
+    for font in fonts:
+        pictures.update(lanes.read_pictures(out / "Fonts" / font["file"]))
+    checks["lanes"] = lanes.simulate_sequence(tables, digests, fps, seconds, lanes.read_pulse(out / "Fonts" / pulse["file"]),
+                                              pictures=pictures)
     checks["budget"] = check_sequence_budget(result)
     result["checks"] = checks
     result["ok"] = all(c["ok"] for c in checks.values())
@@ -998,9 +1192,9 @@ def overhead_frames(frames: list[Image.Image]) -> list[int] | None:
 
 
 def sequence_table_entry(bank: dict) -> dict:
-    keep = ("fps", "seconds", "lanes", "frames", "sourceFps", "copies", "scale", "widthPx", "heightPx", "pxPerUnit", "originPx",
-            "fonts", "files", "pulseFont", "pulseFile", "fontBytes", "framesDigest", "fontsDigest", "inputDigest", "overheadFrames",
-            "standIn", "assembledFromLoops")
+    keep = ("fps", "seconds", "lanes", "frames", "sourceFps", "resampling", "alpha", "scale", "widthPx", "heightPx", "pxPerUnit",
+            "originPx", "fonts", "files", "pulseFont", "pulseFile", "fontBytes", "framesDigest", "fontsDigest", "inputDigest",
+            "overheadFrames", "probeOf", "standIn", "assembledFromLoops")
     return {key: bank[key] for key in keep if key in bank}
 
 
@@ -1024,10 +1218,11 @@ def prototype_plist(base: Path, files: list[str]) -> bytes:
 
 
 def table_files(table: dict) -> list[str]:
-    """Every font file the table names: the loops' lanes (in LOOPS order), the sequences' (in SEQUENCES order), then each pulse
-    shutter once (clips of the same period share one; the loops' first)."""
-    loops, sequences = table.get("loops", {}), table.get("sequences", {})
-    clips = [loops[n] for n in LOOPS if n in loops] + [sequences[n] for n in SEQUENCES if n in sequences]
+    """Every font file the table names: the loops' lanes (in LOOPS order), the sequences' (in SEQUENCES order), the probes' (in
+    PROBES order), then each pulse shutter once (clips of the same period share one; the loops' first)."""
+    loops, sequences, probes = table.get("loops", {}), table.get("sequences", {}), table.get("probes", {})
+    clips = ([loops[n] for n in LOOPS if n in loops] + [sequences[n] for n in SEQUENCES if n in sequences]
+             + [probes[n] for n in PROBES if n in probes])
     files = [f for clip in clips for f in clip["files"]]
     return files + list(dict.fromkeys(clip["pulseFile"] for clip in clips if "pulseFile" in clip))
 
@@ -1037,7 +1232,7 @@ def cmd_install(args) -> int:
     widget = Path(args.widget)
     table = load(run / TABLE)
     report = load(run / "report.json")
-    banks = list(report["loops"].values()) + list(report.get("sequences", {}).values())
+    banks = list(report["loops"].values()) + list(report.get("sequences", {}).values()) + list(report.get("probes", {}).values())
     if not all(b.get("ok") for b in banks) or not report.get("total", {}).get("ok"):
         print(f"drawn-bake install: {run} has a breach; nothing installed")
         return 1
@@ -1064,7 +1259,7 @@ def cmd_install(args) -> int:
         os.replace(staging / name, widget / name)
     staging.rmdir()
     write_plists(widget, Path(args.plist), Path(args.app_plist), Path(args.app_out))
-    entries = dict(table["loops"], **table.get("sequences", {}))
+    entries = dict(table["loops"], **table.get("sequences", {}), **table.get("probes", {}))
     stand_in = [name for name, loop in entries.items() if loop.get("standIn")]
     assembled = [name for name, loop in entries.items() if loop.get("assembledFromLoops")]
     print(f"drawn-bake install: {len(files)} fonts, {TABLE} and the two {PLIST}s -> {widget}, {Path(args.app_out).parent}"

@@ -23,8 +23,9 @@ timer draws. The plans:
   moment, both drawing the frame due (F t mod F L): lane i from i/F on and lane i + 1 until (i + 1)/F; and each frame change
   is one timer's change of glyph (lane i's at i/F), never two shutters meeting. Every timer may change up to one frame (1/F
   s) late, each change independently of all the others, and still no moment is without a lane and no frame shows but the one
-  due or the one before it (`simulate_sequence` checks it at 1 ms with per-change lags). The pictures are baked so that two
-  copies laid on each other give the drawn frame (drawn_bake.py, `resample(..., copies=2)`). The timer's seconds field wraps
+  due or the one before it (`simulate_sequence` checks it at 1 ms with per-change lags). The pictures' alpha is binary and
+  dithered (drawn_bake.py, `resample(..., dither=True)`, since 23 November 2026), so one, two or three copies laid on each other
+  give the same pixels (`copies_alike`); until then they were baked so that two gave the drawn frame. The timer's seconds field wraps
   at 60 and L divides 60, so the wrap is seamless; the minutes field is never in the slot (`check_timer_tail`).
   Before that a sequence ran on 2F lanes over the two-second shutter cycle, each lane's font holding the L/2 frames
   2 s apart, chosen by the picture timer's seconds value: a picture timer that changed late (on the phone, not on the
@@ -177,6 +178,58 @@ def read_font(path: Path) -> dict:
     return {"seconds": [table[s] for s in range(60)], "postScriptName": font["name"].getDebugName(6)}
 
 
+def read_pictures(path: Path) -> dict:
+    """A picture font's pictures as the widget draws them: placed digest (read_font's) -> the tile-sized RGBA array (uint8) with
+    the glyph's PNG at its place, the rest clear. Needs Pillow."""
+    import io
+
+    from fontTools.ttLib import TTFont
+    from PIL import Image
+    font = TTFont(path)
+    width = font["hmtx"][font.getGlyphOrder()[0]][0]
+    height = font["head"].unitsPerEm
+    pictures = {}
+    if "SVG " in font:
+        for document, _, _ in font["SVG "].docList:
+            if isinstance(document, bytes):
+                document = document.decode("utf-8")
+            data = base64.b64decode(re.search(r"base64,([A-Za-z0-9+/=]+)", document).group(1))
+            place = IMAGE.search(document)
+            x, y = (int(float(place.group(1))), int(float(place.group(2)))) if place else (0, 0)
+            picture = Image.open(io.BytesIO(data)).convert("RGBA")
+            tile = Image.new("RGBA", (max(width, x + picture.width), max(height, y + picture.height)), (0, 0, 0, 0))
+            tile.paste(picture, (x, y))
+            pictures[placed_picture_digest(data, x, y)] = np.asarray(tile, np.uint8)
+    return pictures
+
+
+# The skies a picture is laid on to compare copies (drawn_bake.py's SKIES: the widget's light and dark skies).
+COPY_SKIES = ((0xDC, 0xE6, 0xEE), (0x1E, 0x2A, 0x3C))
+
+
+def laid(picture: np.ndarray, sky, copies: int) -> np.ndarray:
+    """`copies` copies of `picture` (RGBA uint8) laid on a sky of colour `sky`, composited in float with one rounding."""
+    rgba = picture.astype(np.float32) / 255
+    colour, alpha = rgba[..., :3], rgba[..., 3:4]
+    out = np.broadcast_to(np.asarray(sky, np.float32) / 255, colour.shape).copy()
+    for _ in range(copies):
+        out = colour * alpha + out * (1 - alpha)
+    return np.clip(np.rint(out * 255), 0, 255).astype(np.int16)
+
+
+def copies_alike(pictures: dict) -> dict:
+    """Whether one, two and three copies of every picture give the same pixels (23 November 2026: the pictures' alpha is binary
+    and dithered, drawn_bake.py `dither`): a moment when a late timer leaves one lane drawing the frame due, or three, then
+    looks exactly like the moments when two do. Until then the pictures were baked for two copies, and one or three flashed
+    lighter or darker at every partly transparent pixel."""
+    worst = 0
+    for picture in pictures.values():
+        for sky in COPY_SKIES:
+            two = laid(picture, sky, 2)
+            worst = max(worst, int(np.abs(laid(picture, sky, 1) - two).max()), int(np.abs(laid(picture, sky, 3) - two).max()))
+    return {"pictures": len(pictures), "oneOrThreeVsTwoMaxDelta": worst, "identical": worst == 0}
+
+
 def _visible(now, date, pause=None):
     return sim.blink_open(now, date, pause)
 
@@ -310,7 +363,8 @@ def lag_table(mode: str, role: str, lane: int, size: int, bound: int, rng) -> np
 
 
 def simulate_sequence(fonts: list[dict], frame_digests: list[str], fps: int, seconds: int, pulse: list[bool],
-                      play_seconds: int | None = None, lag_ms: float | None = None, seeds: int = 3) -> dict:
+                      play_seconds: int | None = None, lag_ms: float | None = None, seeds: int = 3,
+                      pictures: dict | None = None) -> dict:
     """Plays a relay sequence's F L fonts (read_font(), lane order) and its pulse shutter (`pulse`: for each seconds value 0..59,
     whether the font draws its square; `read_pulse`) at 1 ms steps: every lane's two shutters and its picture timer.
 
@@ -322,7 +376,11 @@ def simulate_sequence(fonts: list[dict], frame_digests: list[str], fps: int, sec
     Late, across a minute's wrap, two sequences and two seconds long: every change of every timer late by up to the bound
     (`lag_ms`, by default one frame, 1000 / F ms), each on its own (`LAG_RANDOM` with `seeds` seeds each, and `LAG_PATTERNS`):
     the milliseconds with no lane, with a frame other than the one due or the one before it, and with two different pictures
-    (the frame due and the one before it, both). Then once more at one and a half times the bound, to show it is the bound."""
+    (the frame due and the one before it, both). Then once more at one and a half times the bound, to show it is the bound.
+
+    `pictures` (read_pictures() of the fonts, 23 November 2026): the copies a moment lays on each other then give the same pixels
+    whatever their number (`copies_alike`): the late runs' moments with one lane drawing, or three, look like those with two
+    (their share is reported), and the result is not ok unless they do."""
     check_sequence_plan(fps, seconds)
     count_frames = fps * seconds
     if len(fonts) != count_frames:
@@ -412,9 +470,9 @@ def simulate_sequence(fonts: list[dict], frame_digests: list[str], fps: int, sec
     early_runs = [late_run(mode, seed, bound) for mode in LAG_EARLY for seed in range(seeds)]
     beyond = [late_run(mode, 0, bound * 3 // 2) for mode in ("extreme", "opensLate", "closesLate")]
     samples = len(late_ms)
-    # One lane drawing (a picture alone, a little lighter at the edges and in the washes: drawn_bake.resample bakes for two
-    # copies) and three (a little darker) are reported, the brightness then not guaranteed (the review's B-10); more than three
-    # lanes, or none, fails.
+    # One lane drawing (a picture alone) and three are reported; with `pictures` they are shown to look like two (`copies_alike`:
+    # the dithered pictures since 23 November 2026; before, a lone copy was lighter at the edges and three darker, the review's
+    # B-10); more than three lanes, or none, fails.
     result["late"] = {
         "boundMs": round(bound * 1000 / TICK, 3), "msPerRun": samples, "runs": runs,
         "msWithNoLane": sum(r["msWithNoLane"] for r in runs), "msWithWrongFrame": sum(r["msWithWrongFrame"] for r in runs),
@@ -432,8 +490,13 @@ def simulate_sequence(fonts: list[dict], frame_digests: list[str], fps: int, sec
                         "runs": beyond},
     }
     late = result["late"]
+    copies_ok = True
+    if pictures is not None:
+        result["copies"] = dict(copies_alike(pictures), note="one, two or three copies of a picture laid on the light and the "
+                                "dark sky: the moments a late timer leaves one lane or three drawing the same frame look as two do")
+        copies_ok = result["copies"]["identical"] and result["copies"]["pictures"] > 0
     result["ok"] = bool(on_time_ok and late["msWithNoLane"] == 0 and late["msWithWrongFrame"] == 0 and late["lanesDrawing"][1] <= 3
-                        and late["early"]["msWithNoLane"] == 0 and late["early"]["msWithWrongFrame"] == 0)
+                        and late["early"]["msWithNoLane"] == 0 and late["early"]["msWithWrongFrame"] == 0 and copies_ok)
     return result
 
 
