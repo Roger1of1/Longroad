@@ -363,8 +363,11 @@ func check() -> Int32 {
             }
             expect(walk.spineCurvature == parameters.body.spineCurvature, "κ for tier \(tier)")
             expect(walk.strideScale == parameters.body.strideScale, "σ for tier \(tier)")
-            expect(walk.headPitchDegrees == parameters.spirit.headPitchDegrees, "head pitch on \(slope)")
-            expect(walk.footLift == parameters.spirit.footLift, "foot lift on \(slope)")
+            // The drained walk's floor (F-7, approved on 20 November 2026): SceneEngine's Recover vector (-8 degrees, 0.4) is
+            // drawn at RigPoseSource.tiredFloor; every other spirit passes through unchanged.
+            let floor = RigPoseSource.tiredFloor
+            expect(walk.headPitchDegrees == max(parameters.spirit.headPitchDegrees, floor.headPitchDegrees), "head pitch on \(slope)")
+            expect(walk.footLift == max(parameters.spirit.footLift, floor.footLift), "foot lift on \(slope)")
             expect(walk.cadenceScale == parameters.spirit.cadenceScale, "cadence on \(slope)")
             expect(walk.slopeDegrees == slope.degrees, "slope \(slope)")
             expect(walk.gait == WalkParameters.defaultGait && walk.gait == .c, "walk set C")

@@ -323,6 +323,9 @@ limit").
     Python mirror and the ink check pass (the handle's caption at 4.80:1 at the least).
   - **Not this lane's, found by it:** `tools/figure-rig/app-probe/run.sh check` ends "10 failed" ("head pitch on steep" and
     "foot lift on steep", five each) on the base commit `521e1e52` too. It needs an owner on the work branch.
+    **Fixed on the work branch (23 November 2026, evening, Seattle):** the probe still expected the walk's spirit to pass
+    through unchanged, but F-7 (approved 20 November) floors the drained walk at `RigPoseSource.tiredFloor` (-4°, 0.55); the
+    probe now expects `max(spirit, tiredFloor)`, and `app-probe/run.sh check` ends "all passed". No engine output changes.
   - The Mac round must look at every scene Home stop, the smallest phone and the largest text, and the new UI test (a swipe
     up that starts on the handle).
 - **The first day, part 1** (`claude/ui-plan-first-day`, rebuilt and merged 23 November 2026, Seattle; note
