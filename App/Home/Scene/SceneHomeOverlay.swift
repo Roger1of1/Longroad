@@ -16,6 +16,11 @@ import SwiftUI
 /// or the text size is an accessibility size, the notes are a list under the why line in a scroll view that ends at the strip, and
 /// nothing can overlap. Until the measures are in, no note is drawn (the opening brings them in anyway). The notes scale with every
 /// text size, as the verdict does: on the picture up to the sizes it holds, in the list beyond.
+///
+/// The Notebook's handle (21 November 2026, `SceneNotebookHandle`) stands in the band between the lowest ground note and the foot's
+/// measured top: its grabber and, while its life lasts and off the accessibility text sizes, its measured one-line caption; the
+/// grabber alone where the caption does not fit; nothing where not even that does. With the notes as a list, the list ends the
+/// grabber's band over the foot and the grabber alone stands there.
 struct SceneHomeOverlay: View {
     let model: SceneScreenModel
     let frame: HomeFrame
@@ -35,6 +40,10 @@ struct SceneHomeOverlay: View {
     let footHeight: CGFloat?
     /// Whether the notes are a list (the page then leaves a swipe in the list to the list's scrolling).
     @Binding var notesAsList: Bool
+    /// The Notebook handle's caption, measured at the current text size.
+    @Binding var handleCaptionSize: CGSize?
+    /// The handle's caption still shows (the page decides it as Home comes into sight).
+    let showsHandleCaption: Bool
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -52,7 +61,9 @@ struct SceneHomeOverlay: View {
     var body: some View {
         let parameters: SceneParameters = model.parameters(at: date, under: model.chrome)
         let figureBody: SceneFigureBody? = SceneHomePicture.figureBody(model: model, parameters: parameters, at: date)
-        let geometry = SceneGeometry(size: size, parameters: parameters, context: .appFullScreen(), figureBody: figureBody)
+        // The same context as the picture's (`SceneHomePicture`): the bottom inset moves the ground.
+        let sceneContext: SceneRenderContext = .appFullScreen(screenBottomInset: insets.bottom)
+        let geometry = SceneGeometry(size: size, parameters: parameters, context: sceneContext, figureBody: figureBody)
         let ink = SceneInk(
             daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent), contrast: contrast, reduceTransparency: reduceTransparency
         )
@@ -70,6 +81,9 @@ struct SceneHomeOverlay: View {
                 if case .onPicture(let placed)? = arrangement {
                     annotations(placed, words, ink)
                 }
+            }
+            if let placedHandle: SceneNotebookHandle.Placed = handlePlacement(arrangement, geometry) {
+                handleView(placedHandle, ink)
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -144,7 +158,8 @@ struct SceneHomeOverlay: View {
             .frame(width: size.width, alignment: .topLeading)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(width: size.width, height: max(stripTop - insets.top, 0))
+        // The list ends the Notebook handle's grabber band over the strip (`SceneNotebookHandle.gripBand`).
+        .frame(width: size.width, height: max(stripTop - SceneNotebookHandle.gripBand - insets.top, 0))
         .padding(.top, insets.top)
         .accessibilityIdentifier(AccessibilityID.Scene.notesList)
     }
@@ -347,6 +362,37 @@ struct SceneHomeOverlay: View {
         }
     }
 
+    // MARK: - The Notebook's handle
+
+    /// Where the handle stands: in the band from the lowest ground note (or the bare ground) to the foot's measured top, with its
+    /// caption while it lives, off the accessibility sizes, measured; under the list, the grabber alone in its band. Nil until the
+    /// foot is measured and the notes have their place.
+    private func handlePlacement(_ arrangement: SceneAnnotationLayout.Arrangement?, _ geometry: SceneGeometry) -> SceneNotebookHandle.Placed? {
+        guard let footHeight, let arrangement else { return nil }
+        let footTop: CGFloat = size.height - footHeight
+        switch arrangement {
+        case .onPicture(let placed):
+            let captionShows: Bool = showsHandleCaption && !dynamicTypeSize.isAccessibilitySize
+            let caption: CGSize? = captionShows ? handleCaptionSize : nil
+            let top: CGFloat = SceneNotebookHandle.bandTop(notes: placed, geometry: geometry)
+            return SceneNotebookHandle.place(bandTop: top, footTop: footTop, width: size.width, caption: caption)
+        case .list:
+            let top: CGFloat = footTop - SceneNotebookHandle.gripBand
+            return SceneNotebookHandle.place(bandTop: top, footTop: footTop, width: size.width, caption: nil)
+        }
+    }
+
+    /// The handle in the ground zone's ink; it arrives with the strip in the opening and opens the Notebook as the header's button does.
+    private func handleView(_ placed: SceneNotebookHandle.Placed, _ ink: SceneInk) -> some View {
+        let groundWords: SceneInk.Words = ink.words(in: .ground)
+        let chalk: Bool = SceneInkTable.usesChalk(.ground, night: ink.night)
+        return SceneNotebookHandleView(
+            placed: placed, words: groundWords, chalk: chalk, increasedContrast: ink.increasedContrast, action: actions.openNotebook
+        )
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .openingPart(.sceneStrip, of: opening)
+    }
+
     private func order(of kind: SceneHomeWords.Annotation.Kind) -> Int {
         SceneHomeWords.Annotation.Kind.allCases.firstIndex(of: kind) ?? 0
     }
@@ -364,6 +410,13 @@ struct SceneHomeOverlay: View {
                         if measured[key] != newSize { measured[key] = newSize }
                     }
             }
+            // The handle's caption on its one line.
+            SceneNotebookHandleCaption(ink: ink.words(in: .ground).primary)
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { newSize in
+                    if handleCaptionSize != newSize { handleCaptionSize = newSize }
+                }
         }
         .hidden()
         .accessibilityHidden(true)

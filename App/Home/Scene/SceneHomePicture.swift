@@ -15,6 +15,9 @@ struct SceneHomePicture: View {
     let model: SceneScreenModel
     /// The screen, with its safe areas: the picture fills it.
     let size: CGSize
+    /// The screen's bottom safe-area inset: the ground keeps its room over the foot (`SceneRenderContext.screenBottomInset`, from
+    /// SceneRendering 3.27.0). `SceneHomeOverlay` gives its `SceneGeometry` the same, so the notes stand where the picture is.
+    let bottomInset: CGFloat
 
     /// The body drawn at `date` (`HomeFigure.body`, as the framed picture draws it).
     @MainActor
@@ -32,10 +35,10 @@ struct SceneHomePicture: View {
                 SceneFocusTimer.current(in: $0, at: date)
             }
             let daylight: SceneDaylight = SceneDaylight(at: date, calendar: .autoupdatingCurrent)
-            SceneView(
-                parameters: parameters,
-                context: .appFullScreen(focusTimer: focusTimer, focusEnd: model.session?.end, daylight: daylight)
+            let sceneContext: SceneRenderContext = .appFullScreen(
+                focusTimer: focusTimer, focusEnd: model.session?.end, daylight: daylight, screenBottomInset: bottomInset
             )
+            SceneView(parameters: parameters, context: sceneContext)
             .frame(width: size.width, height: size.height)
             // The day's body (the daily age's phase 2): the drawn age in the person's figure family (`DrawnFigure`).
             .environment(\.sceneFigureBody, Self.figureBody(model: model, parameters: parameters, at: date))

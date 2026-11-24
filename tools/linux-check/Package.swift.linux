@@ -46,12 +46,12 @@ let pureSceneRendering = [
     "SceneRenderContext.swift", "SceneFocusTimer.swift", "SceneFocusTimer+Travel.swift", "SceneLayers.swift",
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
     "PlaceholderLayout.swift", "WatercolorSky.swift",
-    "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift",
+    "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
 ]
 let pureSceneRenderingTests = [
     "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift",
     "SceneAnnotationLayoutTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
-    "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "TestSupport.swift",
+    "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "SceneNotebookHandleTests.swift", "TestSupport.swift",
 ]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its

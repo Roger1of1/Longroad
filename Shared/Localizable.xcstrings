@@ -12337,6 +12337,24 @@
         }
       }
     },
+    "scene.notebook.handle" : {
+      "comment" : "The one quiet line under the Notebook's handle on the scene Home, until the Notebook has been opened three times. Hidden from VoiceOver.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe up for the Notebook"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上滑打开笔记本"
+          }
+        }
+      }
+    },
     "scene.notes.collapsed" : {
       "comment" : "VoiceOver value of the Notes toggle while the readouts are hidden.",
       "extractionState" : "manual",

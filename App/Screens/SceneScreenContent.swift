@@ -167,6 +167,10 @@ struct SceneScreenContent: View {
             .sheet(isPresented: $showsCheckIn, onDismiss: { otherSheetDismissed() }) {
                 CheckInSheet(port: environment, exposure: checkInExposure)
             }
+            // Every opening of the Notebook, by any route, counts toward the end of the scene Home's handle line.
+            .onChange(of: showsNotebook) { _, shows in
+                if shows { SceneHome.notebookOpened() }
+            }
             .sheet(isPresented: $showsNotebook, onDismiss: { otherSheetDismissed() }) {
                 NotebookHubSheet(
                     scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now,

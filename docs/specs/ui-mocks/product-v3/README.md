@@ -27,6 +27,24 @@ the steps) are gone from Home: they live in the notebook. The two notes on the g
 sky's note rises beside its piece when a tall figure stands near, and never crowds the verdict. `shots/home-notes-v31-zh.jpg`
 and `shots/home-notes-v31-en.jpg` show it; the earlier `shots/home*.jpg` show the first version.
 
+**The composition, `?comp=` (21 November 2026).** `comp=b`, the default, is the composition decided on Roger's look at the gaps
+(`docs/reviews/2026-11-21-ui-plan-scene-home.md`); `comp=now` is the picture as it was before, kept for comparison. The decision
+in three lines:
+
+1. The figure keeps its size ("人太大了不精致"); the ground's low end goes from 0.707 to 0.75 of the height and the figure with it;
+   the sky's piece stays at 0.364 (the piece following the text was rejected).
+2. The ground's low end keeps 112 pt over the foot's top (foot top = height - max(bottom inset - 6, 0) - 78, the app's
+   arithmetic, never a measure); it binds on 375 x 667 and 390 x 844 pt, not on 402 x 874.
+3. The Notebook's handle stands in the band between the lowest ground note and the strip: a 36 x 5 pt grabber in the ground's
+   ink and, until the Notebook has been opened three times, "Swipe up for the Notebook" / "上滑打开笔记本"; full, grabber only
+   or nothing, by the room there is; a tap opens the Notebook.
+
+More parameters for checking it: `?screen=375x667` (the small phone, bottom inset 0; `?inset=` overrides the bottom inset),
+`?handle=full|grip|none` forces the handle's mode, `?opens=3` shows the handle after its caption's life, `?long=1` sets long
+words in the verdict and on the slope's note. The strip now has the app's foot metrics (a 64 pt card, 14 pt under it, over the
+bottom inset less 6). `shots/home-comp-b-*.jpg` show the decided composition (English and Chinese at 402 x 874, Chinese rain on
+the steep slope at 375 x 667, English at night).
+
 What is real and what is not: the layout, type, colours, words and interaction are the design; the numbers are the UI
 tests' sample values; the scene is composed in the browser from the app's images, not by the app's renderer, so the
 figure does not walk (it breathes) and the sky's motion is approximate.

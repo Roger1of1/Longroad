@@ -73,7 +73,7 @@ def check_layouts(document: dict, comparison: Comparison) -> int:
         if scene_picture.SLOPE_DEGREES[entry["slope"]] != entry["slopeDegrees"]:
             comparison.failures.append(f"{what}: the tier's angle is {entry['slopeDegrees']} in Swift")
         layout = scene_picture.Layout(tuple(entry["size"]), entry["canvas"], entry["slopeDegrees"], tuple(entry["insets"]),
-                                      composition=entry.get("composition", "framed"))
+                                      composition=entry.get("composition", "framed"), bottom_inset=entry.get("bottomInset", 0.0))
         comparison.same(f"{what} groundStart", entry["groundStart"], layout.ground_start)
         comparison.same(f"{what} groundEnd", entry["groundEnd"], layout.ground_end)
         comparison.same(f"{what} figureSize", entry["figureSize"], layout.figure_size)
@@ -163,7 +163,8 @@ def check_wash(document: dict, failures: list[str]) -> tuple[int, float]:
 def check_full_screen(document: dict, failures: list[str]) -> tuple[int, float, float]:
     """The scene Home's clearances on every full-screen frame, from the figure's reach in the export (every posture Release plays,
     all three bodies): 16 pt inside both edges, nothing of the figure or of a sky's piece above 0.29 of the height, the ground's low
-    end 150 pt over the bottom. Returns the places checked, the least room at the sides and the least under the top line (pt)."""
+    end 150 pt over the bottom and `groundRoom` (112) pt over the foot's top (SceneRendering 3.27.0). Returns the places checked, the
+    least room at the sides and the least under the top line (pt)."""
     count, side, top = 0, float("inf"), float("inf")
     for entry in document["layouts"]:
         if entry.get("composition") != "fullScreen":
@@ -172,6 +173,10 @@ def check_full_screen(document: dict, failures: list[str]) -> tuple[int, float, 
         what = f"{entry['frame']} {entry['slope']}"
         if height - entry["groundStart"][1] < 150 - 1e-6:
             failures.append(f"{what}: the ground's low end is {height - entry['groundStart'][1]:.1f} pt over the bottom edge")
+        low = max(entry["groundStart"][1], entry["groundEnd"][1])
+        room = scene_picture.foot_top(height, entry.get("bottomInset", 0.0)) - low
+        if room < scene_picture.FULL_SCREEN["groundRoom"] - 1e-6:
+            failures.append(f"{what}: the ground's low end keeps {room:.1f} pt over the foot's top")
         for place in entry["road"]:
             for weather, pieces in place["skies"].items():
                 for art, (x, y, w, h) in pieces:

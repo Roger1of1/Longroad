@@ -433,6 +433,16 @@ import SwiftUI
 /// Recover vector (-8 degrees, 0.4) is under it, so a drained figure walks and stands with its head at -4 degrees and its feet at
 /// 0.55; Care (-3 degrees, 0.6) and above, and SceneEngine's vectors, are unchanged. `release-poses`: the three `walk stops ...
 /// drained 60 s` cases moved; every other case as before.
+///
+/// 3.27.0 (21 November 2026, the scene Home's composition; the lead's decision on Roger's look at the gaps of 20-21 November, "人太大了
+/// 不精致": the figure keeps its size; `docs/reviews/2026-11-21-ui-plan-scene-home.md`): in the full-screen composition only, the
+/// ground's low end at 0.75 of the height (0.707 before), the figure with it, and never nearer the foot's top than 112 pt
+/// (`SceneLayoutMetrics.FullScreen.groundRoom`: the ground notes and the Notebook's handle), the foot's top from the screen's
+/// bottom safe-area inset (`SceneRenderContext.screenBottomInset`, new, default 0) and fixed metrics, never from a measure. The sky's
+/// piece, its size, the top's clear line, the side change and the road's width are as in 3.26.0; a steep road is no longer
+/// shortened on the 402 x 874 pt screen (the lower ground leaves the head's room). The framed picture, every widget family and
+/// the figure's poses are exactly as in 3.26.0 (`release-poses` unchanged: the full-screen path is the only one that reads the
+/// new metrics).
 public enum SceneRendering {
-    public static let version = "3.26.0"
+    public static let version = "3.27.0"
 }

@@ -50,12 +50,14 @@ struct PlaceholderLayout: Sendable, Equatable {
     /// (`SceneLayoutMetrics.FullScreen.sideChangeX`).
     private let sideChangeX: CGFloat
 
+    /// - Parameter screenBottomInset: the screen's bottom safe-area inset, read by the full-screen composition only (the foot's
+    ///   top, `SceneLayoutMetrics.FullScreen.footTop`); every other composition and family ignores it.
     init(
         size: CGSize, canvas: SceneCanvas, slope: SlopeTier, insets: SceneLayoutInsets = .zero,
-        composition: SceneComposition = .framed
+        composition: SceneComposition = .framed, screenBottomInset: CGFloat = 0
     ) {
         if canvas == .appScreen, composition == .fullScreen {
-            self = PlaceholderLayout(fullScreen: size, slope: slope)
+            self = PlaceholderLayout(fullScreen: size, slope: slope, bottomInset: screenBottomInset)
             return
         }
         let whole = CGSize(width: max(size.width, 0), height: max(size.height, 0))
@@ -100,7 +102,7 @@ struct PlaceholderLayout: Sendable, Equatable {
 
     /// The app screen's full-screen composition (`SceneLayoutMetrics.FullScreen`): the scene is laid out over the whole screen,
     /// from fractions of its width and height with bounds, so every size from 375 x 667 to 440 x 956 pt keeps its clearances.
-    private init(fullScreen size: CGSize, slope: SlopeTier) {
+    private init(fullScreen size: CGSize, slope: SlopeTier, bottomInset: CGFloat) {
         typealias Metrics = SceneLayoutMetrics.FullScreen
         let width: CGFloat = max(size.width, 0)
         let height: CGFloat = max(size.height, 0)
@@ -109,7 +111,12 @@ struct PlaceholderLayout: Sendable, Equatable {
         let child: CGFloat = min(CGFloat(Metrics.childHeight) * height, CGFloat(Metrics.childHeightOfWidth) * width)
         let box: CGFloat = child / CGFloat(SceneLayoutMetrics.figureHeight)
         let margin = CGFloat(Metrics.sideMargin)
-        let baseline: CGFloat = min(height * CGFloat(Metrics.groundY), max(height - CGFloat(Metrics.bottomFree), 0))
+        // The ground's low end: its share of the height, the bottom kept free, and the room over the foot for the ground notes and
+        // the Notebook's handle (the foot's top from the inset and fixed metrics, so it is known before the first frame).
+        let inset: Double = bottomInset.isFinite ? max(Double(bottomInset), 0) : 0
+        let footTop: CGFloat = CGFloat(Metrics.footTop(height: Double(height), bottomInset: inset))
+        let overFoot: CGFloat = max(footTop - CGFloat(Metrics.groundRoom), 0)
+        let baseline: CGFloat = min(height * CGFloat(Metrics.groundY), max(height - CGFloat(Metrics.bottomFree), 0), overFoot)
         // The road, narrowed where a body's furthest frame would come within the margin of an edge.
         // The line's slope keeps the prototype's span; the figure walks its inner part (see `figureFrom`).
         let startX: CGFloat = max(width * CGFloat(Metrics.roadStartX), margin)

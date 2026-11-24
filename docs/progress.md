@@ -250,6 +250,23 @@ limit").
   - Linux: 3212 tests in 467 suites pass with the catalogue fix (`2787077d`); the app type-check on stub SDKs has 0 errors
     and 0 warnings outside the UI tests' known Linux-only ones. The Mac-only tests, the new `LayoutDefectTests` case and
     every screenshot wait for the Mac round; the note lists what it must look at.
+- **The scene Home's composition and the Notebook's handle** (`claude/ui-plan-scene-home`, rebuilt and merged 23 November
+  2026, Seattle; note [reviews/2026-11-21-ui-plan-scene-home.md](reviews/2026-11-21-ui-plan-scene-home.md)):
+  - U-4: SceneRendering 3.27.0. In the full-screen composition the ground's low end is at 0.75 of the height (0.707
+    before), the figure with it, and never nearer the foot strip's top than 112 pt (it binds on 375 x 667 and 390 x 844 pt);
+    the foot's top comes from the screen's bottom inset and fixed metrics, never from measured text. The figure's size, the
+    sky's piece, the framed picture and every widget family are unchanged; no stored fingerprint moves.
+  - U-5: the handle between the ground notes and the strip: a 36 x 5 pt grabber and, until the Notebook has been opened
+    three times, "Swipe up for the Notebook" / "上滑打开笔记本"; a tap opens the Notebook; hidden from VoiceOver. The count
+    of openings is kept in the Internal and Beta builds only (`LongroadNotebookOpens`, a Release-only harness needle).
+  - The prototype (`docs/specs/ui-mocks/product-v3/`, `?comp=b` the default, `?comp=now` kept) is the design source; on the
+    reference phone the gap from the sky's piece to the head goes from 47 to 85 pt.
+  - Linux: 3226 tests in 468 suites pass; the app type-check is clean outside the UI tests' known Linux-only errors; the
+    Python mirror and the ink check pass (the handle's caption at 4.80:1 at the least).
+  - **Not this lane's, found by it:** `tools/figure-rig/app-probe/run.sh check` ends "10 failed" ("head pitch on steep" and
+    "foot lift on steep", five each) on the base commit `521e1e52` too. It needs an owner on the work branch.
+  - The Mac round must look at every scene Home stop, the smallest phone and the largest text, and the new UI test (a swipe
+    up that starts on the handle).
 
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 
