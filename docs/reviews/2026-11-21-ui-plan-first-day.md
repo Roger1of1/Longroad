@@ -275,6 +275,18 @@ Screenshots to look at, beside the mock's sheets (`docs/specs/ui-mocks/first-day
 3. `detail-firstRun-history`: the first-run page with "Your first picture arrives today", Today and "After 10 more nights".
 4. `focus` (both Homes): the first-use sentence under "Read till the page is full" and the fine line closing the entry.
 
+- Final, on the merged tree `bc776d37`: the app type-check on stub SDKs (`tools/linux-check/app-typecheck/run-all.sh`, every step):
+  0 errors and 0 warnings everywhere but LongroadUITests, which has only its six known Linux-only errors (four
+  `NSPredicate(format:)`, one `NSNumber` as `CVarArg`, one `executionTimeAllowance`); "58 logs, no expression over 2000 ms and no
+  function body over 6000 ms"; "run-all status=0". Before it, on the screens' commit, the type-check had found three errors and
+  four Swift 6 isolation warnings of this lane, all fixed (`d7707206`, `f55e7fe2`).
+- Final, `tools/linux-check/run.sh` unfiltered on `bc776d37`: the simulator check's Python tests (49, 2 skipped; the widget bake's
+  skipped: no numpy or fontTools), the slow type-check guard ("38 modules … no expression over 2000 ms and no function body over
+  6000 ms"), then "Test run with 3265 tests in 474 suites passed after 1293.894 seconds", exit 0. No bitwise fingerprint test
+  failed.
+- `python3 tools/strings.py check`: "目录与源码一致".
+- Not run here (Mac-only): AppCore and AppPresentation model tests, App, Widget, the UI tests, the screenshot tour.
+
 ## Left open
 
 - **The count of nights to go assumes the coming nights carry what the band needs.** `nightsToGo(n)` (decided) promises the band
@@ -332,4 +344,10 @@ Screenshots to look at, beside the mock's sheets (`docs/specs/ui-mocks/first-day
   `onboarding-tour-small`, `onboarding-finale-<checking|reading|done|own|stale>`, `detail-firstRun-history`.
 - Step 6 (docs): `docs/architecture.md` section 4 ("The first day"), a dated line in the specification's 10.7.
 - The lead's review of `96c9c078` (24 November 2026), seven items A to G, worked in "After the lead's review" below.
-- Next: the app type-check, the full Linux run, this note's final form.
+- Merged `claude/ui-plan` at `f89de07a` (lane 2, the scene Home's composition and the Notebook handle) as `bc776d37`: git merged it
+  with no conflict (the files both lanes touched, `tools/check-release-harness.sh`, `tools/linux-check/Package.swift.linux`,
+  `App/Home/Scene/HomeScenePage.swift`, `SceneHomeOverlay.swift`, `App/Chrome/AccessibilityID.swift`, `docs/architecture.md`,
+  `Shared/Localizable.xcstrings`, merged line by line); checked by hand: both lanes' needles (`DVFirstPicture`;
+  `NotebookOpensCount`, `LongroadNotebookOpens`) and comment blocks are in the harness, `firstUse:` and `firstPictureDay:` sit
+  beside lane 2's handle and inset, `tools/strings.py check` is clean.
+- All steps done on the merged tree; the checks below are its. Part 2 is not started.
