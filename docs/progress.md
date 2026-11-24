@@ -226,7 +226,13 @@ each item and the five follow-up answers: [plans/2026-11-21-ui-plan.md](plans/20
 
 **Where:** `claude/ui-plan`, cut from the work branch at `cbf649ee`, with the lanes `claude/ui-plan-small-fixes`,
 `claude/ui-plan-scene-home` and `claude/ui-plan-first-day`. Nothing is merged into the work branch and nothing has run on
-the Mac. The lanes' notes: `docs/reviews/2026-11-21-ui-plan-*.md`.
+the Mac. The lanes' notes: `docs/reviews/2026-11-21-ui-plan-*.md`. **The hand-over for the work branch's session and the
+Mac round:** [handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md) (what the branch holds, what the round and a
+phone must show, what is open for Roger).
+
+**State on 23 November 2026, late (Seattle):** every lane is merged; the integrated branch at `9f0c0494` passes the full Linux
+run (3275 tests in 476 suites) and the app type-check on stub SDKs. Left: the plan's change 1, last step (deleting the
+classic Home; Roger's yes), and change 3 (the widget; his verdict on the phone).
 
 **Lost and started again (21 to 23 November 2026).** The lanes `claude/ui-plan-scene-home` and
 `claude/ui-plan-first-day` were close to done on 21 November (the designs drawn and reviewed, the Swift written, the Linux
