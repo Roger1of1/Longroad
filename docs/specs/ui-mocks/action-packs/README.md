@@ -2,8 +2,10 @@
 
 The pictures behind the discussion recorded in [the matrix plan](../../../plans/2026-11-24-action-packs-matrix.md): what plays
 today, the proposal (one channel per variable) and the options of each round, in Chinese for Roger. Published for him as a
-private claude.ai artifact from `index.html`; this folder is its source, so the page survives a change of account. Nothing
-here is adopted: the page shows options, and the plan records his answers.
+private claude.ai artifact from `index.html` (https://claude.ai/artifact/2zidWWxuhYB7DjhFiPfCFR, first published on the
+evening of 23 November 2026, Seattle; only Roger's account opens it, and a later session updates it by that address); this
+folder is its source, so the page survives a change of account. Nothing here is adopted: the page shows options, and the
+plan records his answers.
 
 ## Files
 
