@@ -138,6 +138,9 @@ STUBS = {
     "open": "#!/bin/sh\nexit 0\n",
     "sleep": "#!/bin/sh\nexit 0\n",          # the script's settling pauses; film.py's own waits are Python's
     "sips": '#!/bin/sh\n# sips -s format png IN --out OUT\ncp "$4" "$6"\n',
+    # The widget extension's memory (memory.py): a LongroadWidget process of the fake simulator when ps.txt says so.
+    "ps": '#!/bin/sh\n[ ! -f "$FAKE_STATE/ps.txt" ] || cat "$FAKE_STATE/ps.txt"\n',
+    "vmmap": '#!/bin/sh\necho "vmmap $*" >> "$FAKE_STATE/vmmap.log"\ncat "$FAKE_STATE/vmmap.txt"\n',
     "xcodebuild": ('#!/bin/sh\necho "$*" >> "$FAKE_STATE/xcodebuild.log"\ncat "$FAKE_STATE/ui-steps.txt"\n'
                    'exit "$(cat "$FAKE_STATE/xcodebuild-status")"\n'),
     "xcrun": r'''#!/bin/bash
@@ -174,7 +177,7 @@ class Script(unittest.TestCase):
         repo = self.tmp / "repo"
         (repo / "tools" / "widget-sim-check").mkdir(parents=True)
         shutil.copy(ROOT / "tools" / "widget-sim-check.sh", repo / "tools")
-        for name in ("analyze.py", "film.py"):
+        for name in ("analyze.py", "film.py", "memory.py"):
             shutil.copy(TOOL / name, repo / "tools" / "widget-sim-check")
         (repo / "tools" / "generate-project.sh").write_text("#!/bin/sh\nexit 0\n")
         (repo / "tools" / "generate-project.sh").chmod(0o755)
@@ -228,6 +231,31 @@ class Script(unittest.TestCase):
         self.assertIn("CHECK PASSED", done.stdout.strip().splitlines()[-1])
         self.assertEqual(len(list((out / "shots").glob("shot-*.png"))), len(FILM))
         self.assertEqual(len(json.loads((out / "shots" / "times.json").read_text())["shots"]), len(FILM))
+        self.assert_cleaned_up(out)
+
+    def widget_process(self, now: str, peak: str):
+        appex = "/Users/x/Library/Developer/CoreSimulator/Devices/FAKE-UDID/data/Longroad.app/PlugIns/LongroadWidget.appex/LongroadWidget"
+        (self.state / "ps.txt").write_text(f"  77 {appex}\n")
+        (self.state / "vmmap.txt").write_text(f"Physical footprint:  {now}\nPhysical footprint (peak):  {peak}\n")
+
+    def test_the_widget_extensions_memory_is_read_and_within_budget_passes(self):
+        self.frames(FILM)
+        self.widget_process("17.5M", "21.0M")
+        done, out = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("MEMORY OK: the widget extension's peak 21.0 MB, steady 17.5 MB", done.stdout)
+        summary = json.loads((out / "memory.json").read_text())
+        self.assertEqual(len(summary["renderRoundsMb"]), 8, "four renders, two readings each")
+        self.assertIn("simctl ui FAKE-UDID appearance dark", (self.state / "xcrun.log").read_text())
+        self.assertIn("vmmap --summary 77", (self.state / "vmmap.log").read_text())
+
+    def test_the_widget_extensions_memory_over_its_budget_fails_with_3(self):
+        self.frames(FILM)
+        self.widget_process("22.0M", "27.5M")
+        done, out = self.run_script()
+        self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("MEMORY OVER BUDGET", done.stdout)
+        self.assertIn("CHECK FAILED: the widget extension's memory is over its budget", done.stdout.strip().splitlines()[-1])
         self.assert_cleaned_up(out)
 
     def test_a_blank_frame_fails_with_3(self):

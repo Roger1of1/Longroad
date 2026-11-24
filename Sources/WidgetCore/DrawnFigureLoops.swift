@@ -46,6 +46,15 @@ public enum DrawnFigureSequenceName: String, Sendable, CaseIterable, Hashable {
     case tiredYawn
 }
 
+/// The probes (23 November 2026; tools/widget-bake/drawn_bake.py's `PROBES`): clips no drawing plays, only the motion test's
+/// medium size, beside the clip they are a variant of, so Roger can compare them on his phone. The table holds them under
+/// `probes`; a table without them plays as before.
+public enum DrawnFigureProbeName: String, Sendable, CaseIterable, Hashable {
+    /// The seated loop at 15 fps (its drawn second twice on 30 relay lanes, a frame of lag tolerated is 67 ms), beside the seated
+    /// loop at 10 fps ("10 fps" and "15 fps" under them).
+    case seated15
+}
+
 extension DrawnFigureDrawing {
     /// The sequence this drawing plays where one can (19 November 2026): the fine walk and stand sequence A, the tired yawns
     /// sequence B; the seat and the knees none (they keep their loops).
@@ -192,23 +201,26 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
     public let loops: [String: Clip]
     /// The sequences (19 November 2026), keyed by `DrawnFigureSequenceName`; nil in a table baked before them.
     public let sequences: [String: Clip]?
-    /// The entries the file has that could not be read as a clip (`loops.<name>`, `sequences.<name>`), sorted: left out, the
-    /// others play (the widget logs them).
+    /// The probes (23 November 2026), keyed by `DrawnFigureProbeName`; nil in a table baked before them.
+    public let probes: [String: Clip]?
+    /// The entries the file has that could not be read as a clip (`loops.<name>`, `sequences.<name>`, `probes.<name>`), sorted:
+    /// left out, the others play (the widget logs them).
     public let unreadable: [String]
 
     public init(
         format: String = DrawnFigureLoops.format, version: Int = DrawnFigureLoops.version, loops: [String: Clip],
-        sequences: [String: Clip]? = nil, unreadable: [String] = []
+        sequences: [String: Clip]? = nil, probes: [String: Clip]? = nil, unreadable: [String] = []
     ) {
         self.format = format
         self.version = version
         self.loops = loops
         self.sequences = sequences
+        self.probes = probes
         self.unreadable = unreadable
     }
 
     private enum CodingKeys: String, CodingKey {
-        case format, version, loops, sequences
+        case format, version, loops, sequences, probes
     }
 
     /// One entry of `loops` or `sequences`, nil where it cannot be read as a clip.
@@ -224,13 +236,16 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let loopEntries: [String: Entry] = try container.decodeIfPresent([String: Entry].self, forKey: .loops) ?? [:]
         let sequenceEntries: [String: Entry]? = try container.decodeIfPresent([String: Entry].self, forKey: .sequences)
+        let probeEntries: [String: Entry]? = try? container.decodeIfPresent([String: Entry].self, forKey: .probes)
         let badLoops: [String] = loopEntries.filter { $0.value.clip == nil }.map { "loops." + $0.key }
         let badSequences: [String] = (sequenceEntries ?? [:]).filter { $0.value.clip == nil }.map { "sequences." + $0.key }
+        let badProbes: [String] = (probeEntries ?? [:]).filter { $0.value.clip == nil }.map { "probes." + $0.key }
         self.format = try container.decode(String.self, forKey: .format)
         self.version = try container.decode(Int.self, forKey: .version)
         self.loops = loopEntries.compactMapValues(\.clip)
         self.sequences = sequenceEntries?.compactMapValues(\.clip)
-        self.unreadable = (badLoops + badSequences).sorted()
+        self.probes = probeEntries?.compactMapValues(\.clip)
+        self.unreadable = (badLoops + badSequences + badProbes).sorted()
     }
 
     /// The table in `data` (the JSON file's bytes).
@@ -253,6 +268,21 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
     public func sequence(_ name: DrawnFigureSequenceName) -> Clip? {
         guard isReadable, let sequence = sequences?[name.rawValue], sequence.isUsable else { return nil }
         return sequence
+    }
+
+    /// The probe named `name`, when the table is readable and the probe usable; nil otherwise (the motion test then shows the
+    /// clip it is a variant of alone).
+    public func probe(_ name: DrawnFigureProbeName) -> Clip? {
+        guard isReadable, let probe = probes?[name.rawValue], probe.isUsable else { return nil }
+        return probe
+    }
+
+    /// Whether the probe `name` can play from this table (as `availability(_:sampled:isRegistered:)` for a loop).
+    public func availability(
+        _ name: DrawnFigureProbeName, sampled: Bool = false, isRegistered: (String) -> Bool
+    ) -> DrawnFigureMotion.Availability {
+        guard isReadable else { return .noTable }
+        return Self.availability(of: probe(name), sampled: sampled, isRegistered: isRegistered)
     }
 
     /// Every PostScript name the loop `name` plays with, the shutter's last: what must be registered before it can play.
@@ -384,6 +414,10 @@ public enum DrawnFigureMotion {
         /// This many of the loop's fonts (of those asked about: `Clip.sampledFontNames`) are not registered (the widget's
         /// `UIAppFonts`).
         case fontsMissing(DrawnFigureLoopName, count: Int)
+        /// The first seconds of a timeline the widget has not drawn moving yet (23 November 2026; Roger, TestFlight 2062.2: "一开始
+        /// 下载进去会黑屏，卡住好几秒才正常"): the still, one picture and no timers, while the system prepares the moving entry that
+        /// follows (`DrawnFigureTimeline.warmUp`). Never a renewal's.
+        case startingUp
     }
 
     public enum Decision: Sendable, Equatable {
