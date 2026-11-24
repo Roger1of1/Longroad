@@ -310,8 +310,10 @@ details.card p { margin: 10px 0 0; font: 400 16px/1.42 var(--words); color: var(
    by the time of day (?time=day|dusk|night, D-UI-17) whatever the appearance; the first run's words in the picture's ink with the
    veil (SceneInk, zone skyTop: a faint day veil, none at full night), and the two links in the words' ink too: pen blue belongs to
    paper. No notes, no leaders, no handle; the strip stays, in the appearance's colours (?appearance=dark). The words are the
-   waiting ones (?day=none|today|tomorrow). ?links=pen draws the links pen blue by the appearance, as before this change, for
-   comparison. */
+   waiting ones (?day=none|today|tomorrow), or with ?words=fetching "Getting your history" and the backfill's rule (?fill=):
+   the pen's marks in the words' column take the words' ink too, the progress in the ink and the track that ink at 22 %
+   (SceneHomeOverlay.ruleTrackOpacity). ?links=pen draws the links and the rule as before this change, for comparison: the
+   links pen blue by the appearance, the rule's progress pen blue and its track the printed rule's colour. */
 .scene.painted .sky { height: var(--H, 874px); }
 .scene.painted .hill, .scene.painted .tag, .scene.painted .handle, .scene.painted .hit { display: none; }
 .scene.painted { --veil: rgba(242,235,218,.05); }
@@ -321,6 +323,12 @@ details.card p { margin: 10px 0 0; font: 400 16px/1.42 var(--words); color: var(
 .scene.painted .verdict .fd-link { color: var(--scene-ink); }
 .scene.painted.pen .verdict .fd-link { color: #34498A; }
 .scene.painted.pen.dark .verdict .fd-link { color: #9FB0E2; }
+.scene.painted .verdict .fd-rule { background: color-mix(in srgb, var(--scene-ink) 22%, transparent); }
+.scene.painted .verdict .fd-rule b { background: var(--scene-ink); }
+.scene.painted.pen .verdict .fd-rule { background: #E4DCC8; }
+.scene.painted.pen .verdict .fd-rule b { background: #34498A; }
+.scene.painted.pen.dark .verdict .fd-rule { background: #4C4539; }
+.scene.painted.pen.dark .verdict .fd-rule b { background: #9FB0E2; }
 .scene.painted.dark .strip { --piece: #322D25; --pen: #9FB0E2; --contact-1: rgba(0,0,0,.34); --ambient: rgba(0,0,0,.5); color: #E7E6DF; }
 .scene.painted:not(.dark) .strip { --piece: #FBF8EF; }
 .scene.painted .verdict .fd-link + .fd-link { margin-left: 8px; }
@@ -595,7 +603,9 @@ function firstDayState() {
   if (STATE === "painted") {   // the first run over a painted, unsettled picture: the sky by the hour, the road dashed, no notes
     sc.classList.add("fd", "painted"); if (FD_DARK) sc.classList.add("dark"); if (Q.get("links") === "pen") sc.classList.add("pen");
     $("#lines").innerHTML = dashed;
-    say(FD_WORDS[FD_DAY] || FD_WORDS.none); showLinks(true);
+    if (Q.get("words") === "fetching") { say("Getting your history"); $("#fdRule").classList.add("on"); $("#fdRule b").style.width = FD_FILL * 100 + "%"; }
+    else say(FD_WORDS[FD_DAY] || FD_WORDS.none);
+    showLinks(true);
     localize($(".verdict"));
     return;
   }
