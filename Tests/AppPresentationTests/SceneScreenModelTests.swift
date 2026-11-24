@@ -417,20 +417,21 @@ struct SceneScreenModelTests {
         await h.model.load()
         #expect(h.model.chrome == .firstRun(.waitingForFirstScore))
         #expect(h.model.firstPicture?.picturesToday == true)
-        #expect(h.model.verdictLine(under: h.model.chrome)?.picturesToday == true)
+        #expect(h.model.verdictLine(under: h.model.chrome)?.firstPictureDay == .today)
 
-        // Last night not on record: the line keeps "after tomorrow morning's data".
+        // Last night not on record: the line says the last page's "tomorrow" (lead's review C).
         h.scene.history = NightHistorySummary(
             nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: true,
             latestNightEnd: h.clock.now.addingTimeInterval(-3 * 86_400), bandExpectedOnLatestDay: false
         )
         await h.model.load()
-        #expect(h.model.verdictLine(under: h.model.chrome)?.picturesToday == false)
+        #expect(h.model.verdictLine(under: h.model.chrome)?.firstPictureDay == .tomorrow)
 
-        // The probe cannot answer: no outlook, today's words.
+        // The probe cannot answer: no outlook, the line as before.
         h.scene.history = nil
         await h.model.load()
         #expect(h.model.firstPicture == nil)
+        #expect(h.model.verdictLine(under: h.model.chrome)?.firstPictureDay == nil)
 
         h.scene.history = .empty
         h.scene.snapshotResult = .success(Self.snapshot(subtitle: "A 25-min walk will do"))

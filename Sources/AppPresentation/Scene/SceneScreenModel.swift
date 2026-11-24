@@ -156,7 +156,7 @@ public final class SceneScreenModel {
 
     /// Home's verdict line (`HomeVerdictLine.make`); nil when Home draws none (locked, entitlement pending, nothing to say).
     public func verdictLine(under chrome: SceneChromeState) -> HomeVerdictLine? {
-        HomeVerdictLine.make(chrome: chrome, backfillFill: backfillFill(under: chrome), picturesToday: firstPicture?.picturesToday == true)
+        HomeVerdictLine.make(chrome: chrome, backfillFill: backfillFill(under: chrome), firstPictureDay: firstPicture?.firstPictureDay)
     }
 
     /// 屏幕要画的快照（时刻表、计时细线、首页读数都从它来）：锁定与「未判定且预判锁定」时为 nil——绝不画上次的场景（R-P5-B6）。

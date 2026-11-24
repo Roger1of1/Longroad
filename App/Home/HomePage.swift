@@ -380,7 +380,7 @@ private struct HomeBody: View {
         VStack(alignment: .leading, spacing: 0) {
             if let verdict = state.verdict {
                 TodayLine(state: verdict.state, label: verdict.label, backfillFill: verdict.backfillFill, onSetup: actions.openSetup,
-                          onTrialEndingSoon: actions.openTrialPaywall, picturesToday: verdict.picturesToday)
+                          onTrialEndingSoon: actions.openTrialPaywall, firstPictureDay: verdict.firstPictureDay)
             }
             if state.offersExample {
                 ExampleLink(identifier: AccessibilityID.Scene.exampleLink, action: actions.seeExample)
