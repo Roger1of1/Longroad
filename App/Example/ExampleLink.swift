@@ -9,6 +9,10 @@ import SwiftUI
 /// the leading alignment (the style's 6 pt inset).
 struct ExampleLink: View {
     let identifier: String
+    /// The link's ink: nil (the default) for the pen, on paper; the words' ink where the link lies on a painted picture (the scene
+    /// Home's first run over a painted, unsettled picture, `SceneHomeSketch.Plan.linksTakeWordsInk`; D-UI-17: the painting's ink by
+    /// daylight, the pen is the paper's).
+    var ink: Color? = nil
     let action: () -> Void
 
     var body: some View {
@@ -19,7 +23,7 @@ struct ExampleLink: View {
                 LinkChevron()
             }
         }
-        .buttonStyle(.notebookLink(.regular))
+        .buttonStyle(.notebookLink(.regular, ink: ink))
         .accessibilityHint(Text("scene.example.link.hint"))
         .accessibilityIdentifier(identifier)
     }

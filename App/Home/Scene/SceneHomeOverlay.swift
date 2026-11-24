@@ -276,7 +276,7 @@ struct SceneHomeOverlay: View {
                 }
             }
             if plan.showsWhenLink || frame.offersExample {
-                firstRunLinks(plan)
+                firstRunLinks(plan, ink)
                     .padding(.leading, -6)
                     .accessibilitySortPriority(98)
                     .openingPart(.summary, of: opening)
@@ -301,10 +301,16 @@ struct SceneHomeOverlay: View {
     /// `ExampleEntry`) and "What comes when", which opens the first-run page as a sheet, as an entry does (`HomeDetailSheet` opens
     /// `FirstRunDetailPage` for the slope while there is no settled picture). On one line, the words 24 pt apart, where both fit;
     /// one under the other where they do not (`RowOrColumnLayout`).
-    private func firstRunLinks(_ plan: SceneHomeSketch.Plan) -> some View {
-        RowOrColumnLayout(rowSpacing: Self.linkSpacing, columnSpacing: 0) {
+    ///
+    /// Their ink (24 November 2026, `SceneHomeSketch.Plan.linksTakeWordsInk`): pen blue on paper, where the pen is the notebook's
+    /// own; over a painted picture (the first run can paint: an unsettled snapshot paints its sky once this morning's main sleep
+    /// is in the store) the words' ink, `ink.primary`, by the daylight the painting is lit at and under the verdict's veil
+    /// (D-UI-17), as the verdict above them. Pen blue by the appearance would be dark on a night sky, light on a day sky.
+    private func firstRunLinks(_ plan: SceneHomeSketch.Plan, _ ink: SceneInk.Words) -> some View {
+        let linkInk: Color? = plan.linksTakeWordsInk ? ink.primary : nil
+        return RowOrColumnLayout(rowSpacing: Self.linkSpacing, columnSpacing: 0) {
             if frame.offersExample {
-                ExampleLink(identifier: AccessibilityID.Scene.exampleLink, action: actions.seeExample)
+                ExampleLink(identifier: AccessibilityID.Scene.exampleLink, ink: linkInk, action: actions.seeExample)
             }
             if plan.showsWhenLink {
                 Button(action: { actions.openDetail(.slope) }) {
@@ -314,7 +320,7 @@ struct SceneHomeOverlay: View {
                         LinkChevron()
                     }
                 }
-                .buttonStyle(.notebookLink(.regular))
+                .buttonStyle(.notebookLink(.regular, ink: linkInk))
                 .accessibilityIdentifier(AccessibilityID.Scene.firstRunWhenLink)
             }
         }
