@@ -297,7 +297,7 @@ struct SceneHomeOverlay: View {
         .sceneVeil(ink)
     }
 
-    /// The first run's two quiet links (U-1 step 1, the lead's change of 24 November 2026): "See an example" (while Home offers it,
+    /// The first run's two quiet links (U-1 step 1, the lead's change of 23 November 2026): "See an example" (while Home offers it,
     /// `ExampleEntry`) and "What comes when", which opens the first-run page as a sheet, as an entry does (`HomeDetailSheet` opens
     /// `FirstRunDetailPage` for the slope while there is no settled picture). On one line, the words 24 pt apart, where both fit;
     /// one under the other where they do not (`RowOrColumnLayout`).

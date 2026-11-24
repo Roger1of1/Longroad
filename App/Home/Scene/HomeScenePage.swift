@@ -13,7 +13,7 @@ import SwiftUI
 /// handle on the sand between the ground notes and the strip shows the swipe (`SceneNotebookHandleView`) and opens it by a tap.
 ///
 /// Used in place of `HomePage` where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the public build never)
-/// and Home is not locked (`SceneScreenContent.showsSceneHome`). Since UI plan lane 3 part 2 (U-1 step 1, 24 November 2026) it
+/// and Home is not locked (`SceneScreenContent.showsSceneHome`). Since UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it
 /// draws its own first run, its morning without a sleep record and the entitlement's pending seconds as the page before the paint:
 /// the notebook's paper, the pencil's road and figure, the words in the notebook's inks (`SceneHomeSketch`); the locked Home and the
 /// example keep their own pages.

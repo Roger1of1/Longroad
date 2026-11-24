@@ -92,7 +92,7 @@ each part remembers that it has arrived, so a return from the background, a rebu
 opening) show everything at once. A part that only comes to be later (the verdict card once the entitlement is known) arrives when
 it does, with no wait.
 
-The first paint in session blooms as the opening's picture does (UI plan lane 3 part 2, 24 November 2026; the scene Home only):
+The first paint in session blooms as the opening's picture does (UI plan lane 3 part 2, 23 November 2026; the scene Home only):
 when the picture goes from a sketch on paper to a painting while Home is on screen (the first day's settlement), the painting
 blooms in over the paper and the sketch fades under it; the words change as paper, the rest arrives as it always does. Only that
 direction, after the cold launch's opening, not on a return from the background (`Opening.paintBlooms`); a plain fade with Reduce

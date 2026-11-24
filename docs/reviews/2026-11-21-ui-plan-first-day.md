@@ -2,7 +2,7 @@
 
 The lane for change 2 (the first day, U-2) and U-10 of change 6 (the tour's picture page) of the UI plan
 (`docs/plans/2026-11-21-ui-plan.md`), on `claude/ui-plan-first-day`, cut from `claude/ui-plan` at `521e1e52`. A first attempt
-was lost with a reclaimed machine on 21 November 2026 before anything was pushed; this is the rebuild, started on 24 November
+was lost with a reclaimed machine on 21 November 2026 before anything was pushed; this is the rebuild, started on 23 November
 2026. The analysis, the design and the words below were decided in the first attempt and reviewed by the lead; they are not
 reopened here. Every commit of this lane is pushed as it is made, and the "State" section at the end says where the work
 stands: if this lane is interrupted, continue from it.
@@ -194,7 +194,7 @@ on the renders:
 - **Not tested on Linux**: `AppEnvironment` is App code. The decisions it asks are the pure `OnboardingPipelineHold`'s (tested);
   the ordering above is written down here and in the code's comments, and the next Mac round must show it (below).
 
-## After the lead's review (24 November 2026)
+## After the lead's review (23 November 2026)
 
 - **A, the stale form over-promised** (and the brief with it): without last night every second stop read "From the first picture",
   so 19 nights said "From the first picture · 19 nights so far · The slope starts to follow…", a band the engine would not draw.
@@ -343,7 +343,7 @@ Screenshots to look at, beside the mock's sheets (`docs/specs/ui-mocks/first-day
   `testFirstUseLinesAreNotOnAWalk`; screenshot tour: `onboarding-tour-rows` anchors on the weather row,
   `onboarding-tour-small`, `onboarding-finale-<checking|reading|done|own|stale>`, `detail-firstRun-history`.
 - Step 6 (docs): `docs/architecture.md` section 4 ("The first day"), a dated line in the specification's 10.7.
-- The lead's review of `96c9c078` (24 November 2026), seven items A to G, worked in "After the lead's review" below.
+- The lead's review of `96c9c078` (23 November 2026), seven items A to G, worked in "After the lead's review" below.
 - Merged `claude/ui-plan` at `f89de07a` (lane 2, the scene Home's composition and the Notebook handle) as `bc776d37`: git merged it
   with no conflict (the files both lanes touched, `tools/check-release-harness.sh`, `tools/linux-check/Package.swift.linux`,
   `App/Home/Scene/HomeScenePage.swift`, `SceneHomeOverlay.swift`, `App/Chrome/AccessibilityID.swift`, `docs/architecture.md`,
@@ -354,9 +354,9 @@ Screenshots to look at, beside the mock's sheets (`docs/specs/ui-mocks/first-day
 
 # Part 2: the scene Home draws its own first-run and no-data states (U-1, steps 1 and 2)
 
-Brief: the lead's part 2 brief of 24 November 2026. Branch merged with `claude/ui-plan` at `c9fa4162` (lanes 1, 2 and part 1)
+Brief: the lead's part 2 brief of 23 November 2026. Branch merged with `claude/ui-plan` at `c9fa4162` (lanes 1, 2 and part 1)
 as `0bcd3fa1`. Phase A is design only, in the prototype; Phase B is the Swift (step 1) and Phase C removes the Beta's switch
-(step 2). The lead's go for B and C came with the Phase A look (24 November 2026).
+(step 2). The lead's go for B and C came with the Phase A look (23 November 2026).
 
 ## Phase A: the page before the paint (prototype)
 
@@ -373,7 +373,7 @@ one at night.
   sky's piece, no notes, no handle while there is nothing to say. On the renders it reads as the painted scene Home's page before
   its paint: the same header, words, ground, figure and strip in the same places. The middle of the page is empty paper where the
   painted page has its sky's piece; it reads as calm, not unfinished. The classic first run's card under a framed sketch is gone.
-- **The paper follows the appearance** (the lead, 24 November 2026; it followed the time of day in the first renders): the sketch
+- **The paper follows the appearance** (the lead, 23 November 2026; it followed the time of day in the first renders): the sketch
   is the notebook's paper as everywhere else in the app, light in the light appearance and dark in the dark one at any hour, with
   the notebook's inks, pen and card, the header's date and buttons included. A person leaves onboarding's light paper and must
   not land on a dark page because it is 10 pm, and paint laid over paper is what a watercolour is. D-UI-17's light by the hour

@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the scene Home draws in each of its states (UI plan lane 3, part 2, U-1 step 1; 24 November 2026; the design is the
+/// What the scene Home draws in each of its states (UI plan lane 3, part 2, U-1 step 1; 23 November 2026; the design is the
 /// prototype's `?state=`, `docs/specs/ui-mocks/product-v3/index.html`). Since this change the scene Home draws the first run, a
 /// morning without a sleep record and the entitlement's pending seconds itself, where until now the classic Home did.
 ///

@@ -1,7 +1,7 @@
 import Foundation
 
 extension NotebookMotion.Opening {
-    /// Whether the scene Home's picture blooms now (UI plan lane 3 part 2, 24 November 2026; docs/specs/notebook-motion.md, "The
+    /// Whether the scene Home's picture blooms now (UI plan lane 3 part 2, 23 November 2026; docs/specs/notebook-motion.md, "The
     /// opening"): on the first day the page shows the sketch on paper, and the settlement's first painted picture arrives while
     /// the person looks at it. It then blooms as the opening's picture does, over the paper, the sketch fading under the wash.
     ///
