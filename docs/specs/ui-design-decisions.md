@@ -369,6 +369,9 @@
      196 pt tall with every body at the one common scale, and the slope's line spans 0.214 to 0.786 of the width. The figure
      walks the inner part of that line, so that every body's furthest frame (the running older man, the seated grown-up) stays
      16 pt inside the screen. The framed picture, every widget and the frame-rate policy are as in 3.20.0.
+     **21 November 2026 (SceneRendering 3.27.0, the UI plan's change 4):** the ground's low end is at 0.75 of the height, the
+     figure with it, and keeps 112 pt over the foot's top (lower on 375 x 667 and 390 x 844 pt screens); the figure keeps its
+     size and the sky's piece its place (`docs/reviews/2026-11-21-ui-plan-scene-home.md`).
   2. **One sentence first.** The verdict is the largest thing on Home, at the top of the sky; one line under it says why in
      plain words ("Recovery is steady, and your energy is clear until 2:39 PM."). It replaces the line that named the picture's
      code ("Gentle slope · Clear · 62% of today's road").
@@ -379,7 +382,9 @@
      suits the sky behind them: ink by day, chalk by night, changed zone by zone with a soft veil, and the contrast is measured
      over the washes (`tools/watercolor-art/check_scene_ink.py`; the worst case is 4.52 to 1).
   4. **The notebook is where the data lives.** One tap (or a swipe up) opens the Notebook over the picture, on the notebook's
-     paper with its cards and hand notes (D-UI-9, 14, 15 unchanged). **Today** holds every reading in one anatomy, by time
+     paper with its cards and hand notes (D-UI-9, 14, 15 unchanged). **21 November 2026:** a handle on the sand between the
+     ground notes and the strip shows the swipe (a short grabber and, until the Notebook has been opened three times, "Swipe up
+     for the Notebook"); a tap on it opens the Notebook too; the header's button stays the control VoiceOver meets (Roger: "同意加把手"). **Today** holds every reading in one anatomy, by time
      scale: now (Energy), today (Day so far), last night (Recovery; You, today), longer (Body age, veiled until shown).
      **Last 7 days** (named "This week" until 21 November 2026, when Roger renamed it: it is a rolling seven days, review
      A-19) is a ledger: seven columns, one row a reading, today's column washed in pen blue, a dashed line for the

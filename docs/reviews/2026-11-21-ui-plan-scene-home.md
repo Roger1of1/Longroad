@@ -92,6 +92,132 @@ pt, both the grown-up walking at u = 0.5. The gain is less than the ground's 37.
 shortened (it was at 0.707: the head's room under the 0.29 line), so its far end rises higher. The app's own numbers, from its
 probe, are in step 2.
 
+## SceneRendering and its mirrors (step 2)
+
+- `SceneLayoutMetrics.FullScreen`: `groundY` 0.75, `groundRoom` 112, `footReach` 78, `footInsetOverlap` 6,
+  `footTop(height:bottomInset:)`; `SceneRenderContext.screenBottomInset` (default 0) and `appFullScreen(... screenBottomInset:)`;
+  `PlaceholderLayout`'s baseline is the least of 0.75 of the height, the height less 150 and the foot's top less 112, at its four
+  call sites (`PlaceholderSceneView`, `SceneDrawnLightView`, `SceneGeometry`, `WatercolorRenderer`); `SceneComposition`'s comment;
+  the 3.27.0 paragraph. All as recovered, re-applied with `git apply` without a change but one reflowed comment.
+- `SceneNotebookHandle.swift` as recovered. `SceneNotebookHandleTests` (new, 10 tests): the full and grip thresholds (59 and 29
+  pt), no caption, the caption's width rule, centring with equal air, the target, degenerate input, the caption's life, the
+  band's top from notes and from the bare ground, and the handle on the real composition (five screens with their insets, four
+  tiers, every twentieth of the road, the English notes placed by `SceneAnnotationLayout` with the foot's top as their limit):
+  full everywhere, at least 15 pt of air.
+- `FullScreenLayoutTests` (12 tests): 0.75 on the reference phone, the steep road no longer shortened there, `footTop`, the room
+  on every screen and tier with the low ends 477 (375 x 667, 0.715), 626 (390 x 844), 655.5 (402 x 874), 717 (440 x 956), the
+  inset's edge cases, the framed picture and the widgets unchanged with any inset, the context.
+- Mirrors: `tools/watercolor-art/scene_picture.py` (the metrics, `foot_top`, `Layout(bottom_inset=)`), `check_scene_picture.py`
+  (passes the export's inset, holds the room), `render_scene_screen.py` (`--inset`), `check_scene_ink.py` (the ground at 0.75,
+  the ground pair 38 pt lower, the handle's caption region in the first ink only), `tools/figure-rig/app-probe/picture.swift`
+  (each full screen with its inset, 34 pt or 0 on 375 x 667; exported; the room checked and reported).
+
+Mac-only fingerprints to regenerate: **none found.** No stored fingerprint or golden test renders the full-screen composition
+(searched `Tests/` for `fullScreen`, `appFullScreen` and the fingerprint tests' contexts: only `FullScreenLayoutTests`,
+`SceneGeometryTests` and `SceneAnnotationLayoutTests` use it, all pure and run on Linux). The framed picture's and the widgets'
+fingerprints must stay as they are; the scene Home's screenshots change.
+
+### The app probe (`tools/figure-rig/app-probe/run.sh check`, every posture Release plays, all three bodies)
+
+Run on this lane's tree and, for comparison, on the base commit `521e1e52` in a throwaway worktree:
+
+| On the full screen (five screens, every tier, every twentieth of the road) | `521e1e52` | this lane |
+|---|---|---|
+| Figure (everyday frames) to the sky's pieces, nearest | 23.6 pt (grown-up, clear, 390 x 844, steep, u = 0.55) | 29.1 pt (the same place) |
+| The stretch after a focus session to the sky's pieces | 0.0 pt (grown-up, clear, 402 x 874, steep, u = 0.5) | 9.4 pt (grown-up, clear, 375 x 667, steep, u = 0.5) |
+| Figure under the 0.29 line | 1.8 pt (grown-up, 375 x 667, steep, u = 1) | 2.1 pt (the same) |
+| Figure inside the side edges | 18.4 pt | 17.9 pt (old-timer, 375 x 667, steep, u = 1) |
+| The ground's low end over the bottom edge | 195.4 pt | 190.0 pt |
+| The ground's low end over the foot's top | (not checked) | 112.0 pt at the least (375 x 667, 0.715) |
+
+`release poses: 48 cases as before` on both. Home's framed picture: identical lines on both (21.5 pt inside the frame, 34.6 pt
+from the sky's pieces, the stretch 10.8 pt, a widget's still 15.8 pt). The check ends "10 failed" on **both** trees, the same
+ten lines ("head pitch on steep" and "foot lift on steep", five each: the walk's spirit against SceneEngine's on the steep tier,
+which 3.26.0's drained floor would explain); none of the files it reads is touched here. Not this lane's; it needs an owner.
+Because `run.sh check` stops there, the Python mirror ran by hand on the same build: `export-layout`, then
+`check_scene_picture.py`: "scene_picture.py matches the Swift (48 layouts, 44,100 values)"; "7 sky sheets hold their paint ...
+the figure lies on the wash in 168 places ... on the full screen 420 places keep the figure 17.9 pt inside the edges at the least
+and 2.1 pt under the verdict's top line".
+
+`check_scene_ink.py`: "all regions hold 4.5:1 at the 5th percentile (0 failing combinations)"; the handle's caption at 4.80:1
+at the least (rain, 5:30). With its second ink as well it fails, 4.24:1 at the least (clear, night share 0.65 to 0.82, after
+the ground's flip to chalk at 0.45), which is why the view sets the caption in the first ink.
+
+## The app (step 3)
+
+- `SceneHomePicture` takes `bottomInset` and builds `.appFullScreen(..., screenBottomInset:)`; `SceneHomeOverlay` gives its
+  `SceneGeometry` the same context, so the notes stand where the picture is.
+- `HomeScenePage` as in the recovered review diff: the caption's life decided on appear and when the app goes to the background
+  (so it holds when it comes back), never while Home is looked at; the measured caption size passed down.
+- `SceneHomeOverlay`: measures the caption (hidden, with the notes); on the picture, the band from
+  `SceneNotebookHandle.bandTop(notes:geometry:)` to the foot's measured top, the caption only while its life lasts and off the
+  accessibility sizes; with the notes as a list, the list's scroll view now ends `gripBand` (29 pt) over the strip and the
+  grabber alone stands there. Nothing until the foot is measured. The handle arrives with the strip (`openingPart(.sceneStrip)`).
+- `SceneNotebookHandleView` as recovered, with two changes: the caption takes 0.04 em of kerning in Chinese (scaled with the
+  text), and the ink comment says what the ink check measured.
+- `SceneHome.notebookOpens` / `notebookOpened()` in `HomeStyle.swift`: the beta builds store `LongroadNotebookOpens` in the
+  app's user defaults under `#if LONGROAD_FREE` (capped at 99), DEBUG counts for the run, Release keeps nothing.
+  `SceneScreenContent` counts every opening (`onChange(of: showsNotebook)`), whatever opened it. The harness gains the Release-only
+  needles `NotebookOpensCount` and `LongroadNotebookOpens`; `BuildVariantGuardTests.notebookOpensAreBetaOnly` holds both.
+- `AccessibilityID.Scene.notebookHandle`; `scene.notebook.handle` (en, zh-Hans); `NotebookFont.sceneHandleCaption` (Alegreya
+  Sans Regular 14, relative to footnote).
+
+## UI tests (step 4)
+
+`HomeTests.testNotebookHandleOpensTheNotebook`: on the calm day's scene Home, a tap at the handle's point opens the hub; after it
+is closed, a press-and-drag of 200 pt up that starts at the same point opens it again. The point is the middle of the band from
+the lower ground note's words (`annotation("slope")`, `annotation("road")`, their frames less 12 pt) to the strip's top
+(`scene.bottomLinks`), at the screen's centre. Whether the swipe from the handle reaches the page's `simultaneousGesture` (and
+whether the handle's button also fires a tap at the press) is for the Mac round to confirm; either way the hub opens.
+
+## Brief against the code
+
+- The recovered `groundRoom` comment counts the handle's air at 16 pt (62 pt in all); `SceneNotebookHandle.air` is 15 (its
+  comment says why). Both kept as recovered: the rule uses `air`, the room is a number.
+- The ink check: the recovered comment blamed "the dusk's flip"; measured here the second ink fails after the ground's flip, as
+  the night deepens under a clear sky (above). The first ink holds; only the comment changed.
+- The notes as a list: the recovered code says the list "ends this far over the foot" but its overlay was not recovered; this
+  lane shortens the list's scroll view by `gripBand` (29 pt) for it.
+- The opens count: "where the app keeps its preferences (additive)". `AppPreferences` (App Group, backups, every build) would put
+  a scene-Home-only number into Release and backups; the beta home style already lives in this app's user defaults under the
+  flag, so the count does too, held by the harness and the guard test as the home style is. Say so if `AppPreferences` was meant.
+- `SceneAnnotationLayoutTests` still build their geometry with no bottom inset; on 390 x 844 that puts the ground at 633 instead
+  of the phone's 626. Not changed (the handle's test uses the real insets).
+- The prototype: two changes outside the composition (the strip's metrics, the ground notes no longer meeting), in both comps.
+
+## Checks (Linux, 21 November 2026 lane; real results)
+
+- `run.sh --filter "SceneRenderingTests|Guard|Catalog"` (with the SceneRendering change): 178 tests in 37 suites passed; the
+  slow type-check guard: "38 modules ... no expression over 2000 ms and no function body over 6000 ms". By name after the app
+  edits: `SceneNotebookHandleTests` 10 passed, `FullScreenLayoutTests` 12 passed, `notebookOpensAreBetaOnly` 1 passed.
+- The full `run.sh`: running when this was written; its result goes here.
+- `tools/linux-check/app-typecheck/run-all.sh` (on the app edits): every package, body and Mac-only test target, App and Widget
+  in Debug, Release, Internal and Beta, and the SIL checks with 0 errors and 0 warnings; LongroadUITests with its six known
+  Linux-only errors only (four `NSPredicate(format:)`, `NSNumber` as `CVarArg`, `executionTimeAllowance`); "58 logs, no
+  expression over 2000 ms and no function body over 6000 ms".
+- `python3 tools/strings.py check`: "目录与源码一致".
+- The app probe and the Python mirrors: above.
+
+## What the next Mac round must look at
+
+1. Screenshots that change: every scene Home stop of the tour (`home-scene`, `-steepRain`, `-oldTimer`, `-sky2200`, `-sky1800`,
+   `-small`, `-largestText`): the ground and the figure about 38 pt lower on the 402 x 874 phone (less on smaller ones), the sky's
+   piece where it was; the handle centred between the ground notes and the strip, its grabber a short dark stroke and "Swipe up
+   for the Notebook" / "上滑打开笔记本" under it; at the largest text (notes as a list) the grabber alone under the list, the list
+   29 pt shorter. Look that the handle reads as part of the ground, not as a system control, and that nothing meets.
+2. The smallest phone (`home-scene-small`, 375 x 667 layout) and the largest text: the handle's mode and that nothing overlaps.
+3. UI tests: `HomeTests.testNotebookHandleOpensTheNotebook` (new: the tap and the swipe starting on the handle),
+   `testSceneNotesNeverOverlapTheText`, `testSceneAnnotationsOpenTheirPages`, the accessibility audits on the scene Home (the
+   handle is hidden from VoiceOver; the audit should not flag it, check).
+4. Fingerprints: none to regenerate (above); the framed picture's and the widgets' must not move.
+5. Release harness: `NotebookOpensCount` and `LongroadNotebookOpens` absent from Release, present in Internal and Beta.
+
+## Still open
+
+- The probe's ten "head pitch / foot lift on steep" failures, on the base commit too (above).
+- The caption's life is per install in the beta builds; nothing resets it (a reinstall does).
+- How the handle looks and behaves on a phone: nothing here claims it.
+
 ## State
 
 - Done: step 0 (this note); step 1 (the prototype, its README, four JPEGs in `shots/home-comp-b-*.jpg`, measurements above);
@@ -106,5 +232,8 @@ probe, are in step 2.
   Step 4: `HomeTests.testNotebookHandleOpensTheNotebook` (a tap on the handle, then a swipe up that starts on it), type-checked
   on stub SDKs only; it runs on the Mac. The screenshot tour's scene Home stops show the handle already (each is a fresh launch,
   so DEBUG's count is 0 and the caption shows); no stop was added.
-- Next: step 5 (docs, in the working tree), the full Linux run, this note's final form.
-- Open: nothing new.
+  Step 5: `docs/architecture.md` (the context's new field, the handle's rule, SceneRendering 3.27.0, the Linux list),
+  `CHANGELOG.md` (an entry with its changed outputs), D-UI product v3 items 1 and 4 (a dated line each, no new number), and this
+  note's final sections.
+- Next: the full Linux run's result into "Checks".
+- Open: see "Still open".
