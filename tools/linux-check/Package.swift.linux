@@ -107,6 +107,7 @@ let package = Package(
             "Readouts/ProjectionLabelFit.swift", "Readouts/BackfillFill.swift", "Scene/BackfillFill+Progress.swift",
             "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
             "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
+            "Scene/SceneHomeSketch.swift",
         ]),
         .testTarget(name: "AppPresentationTests", dependencies: ["AppPresentation", "Ingestion", "FocusSession"], sources: [
             "Motion", "Readouts/ChartScrubTests.swift", "Readouts/ChartRangeTests.swift", "Readouts/ProjectionLabelFitTests.swift",
