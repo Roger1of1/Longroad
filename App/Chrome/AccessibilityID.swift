@@ -79,6 +79,9 @@ enum AccessibilityID {
         static let settingsButton = "scene.settingsButton"
         /// Home's header button that opens the Notebook hub.
         static let notebookButton = "scene.notebookButton"
+        /// The Notebook's handle on the scene Home's sand (`SceneNotebookHandleView`, 21 November 2026): hidden from VoiceOver (the
+        /// header's button is the control it meets), so the UI tests find it by its place, not by this identifier.
+        static let notebookHandle = "scene.notebookHandle"
         static let setupPrompt = "scene.setupPrompt"
         static let trialEndingSoon = "scene.trialEndingSoon"
         /// 首页唯一的专注按钮空闲时（「Start focus」；会话中同一颗按钮换成 `Focus.endButton`，A1）。

@@ -48,7 +48,7 @@ public struct SceneGeometry: Sendable, Equatable {
     public init(size: CGSize, parameters: SceneParameters, context: SceneRenderContext, figureHeightRatio: Double = 1) {
         let layout = PlaceholderLayout(
             size: size, canvas: context.canvas, slope: parameters.slopeTier, insets: context.layoutInsets,
-            composition: context.composition
+            composition: context.composition, screenBottomInset: context.screenBottomInset
         )
         let place: WeatherPlace = layout.weatherPlace(figureAt: parameters.position)
         let height: CGFloat = layout.figureHeight * CGFloat(figureHeightRatio.isFinite && figureHeightRatio > 0 ? figureHeightRatio : 1)

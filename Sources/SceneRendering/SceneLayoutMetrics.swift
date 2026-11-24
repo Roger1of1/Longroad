@@ -78,8 +78,10 @@ enum SceneLayoutMetrics {
     /// on the 402 x 874 pt screen of the prototype (`docs/specs/ui-mocks/product-v3`) and as fractions of the screen for every
     /// other size, 375 x 667 up to 440 x 956 pt. The numbers are the prototype's, held in a rule so that no size breaks a clearance:
     /// - the ground's low end at `groundY` of the height (never nearer the bottom than `bottomFree` pt: the actions strip and the
-    ///   home indicator), the road over `roadStartX` to `roadEndX` of the width, narrowed where a body's furthest frame would come
-    ///   within `sideMargin` of an edge (`reachAhead`, `reachBehind`);
+    ///   home indicator), and never nearer the foot than `groundRoom` pt (21 November 2026: the ground notes and the Notebook's
+    ///   handle stand there; the foot's top is `footTop(height:bottomInset:)`, from the screen's bottom safe-area inset and fixed
+    ///   metrics, never from a measure taken at run time); the road over `roadStartX` to `roadEndX` of the width, narrowed where a
+    ///   body's furthest frame would come within `sideMargin` of an edge (`reachAhead`, `reachBehind`);
     ///   (the picture's own road is shorter than the prototype's 0.214 to 0.786: its running older man reaches 0.61 of the child's
     ///   height ahead of his feet, and 86 pt from the edge leaves 0.36);
     /// - the child stands `childHeight` of the height tall (or `childHeightOfWidth` of the width where that is less), every body at
@@ -89,7 +91,10 @@ enum SceneLayoutMetrics {
     /// - nothing of the sky's piece or of the figure rises above `topClearY` of the height: the verdict's block is there.
     /// `tools/watercolor-art/scene_picture.py` copies them: change both together.
     enum FullScreen {
-        static let groundY: Double = 0.707
+        /// The ground's low end, as a share of the height: 0.75 since 21 November 2026 (0.707 before; the lead's decision on Roger's
+        /// look at the gaps of 20-21 November: the figure keeps its size, the ground and the figure move down, the sky's piece stays,
+        /// so the words, the piece and the head stand at an even rhythm; `docs/reviews/2026-11-21-ui-plan-scene-home.md`).
+        static let groundY: Double = 0.75
         static let roadStartX: Double = 86.0 / 402
         static let roadEndX: Double = 316.0 / 402
         static let childHeight: Double = 196.0 / 874
@@ -101,6 +106,21 @@ enum SceneLayoutMetrics {
         static let topClearY: Double = 0.29
         static let sideMargin: Double = 16
         static let bottomFree: Double = 150
+        /// The room the ground's low end keeps over the foot's top (pt): the ground notes under the line (about 50 pt) and the
+        /// Notebook's handle with its air (62 pt: a 5 pt grabber, 7 pt, a 17 pt caption, 16 pt above and below). It binds on a
+        /// 375 x 667 pt screen (0.715 of the height) and on a 390 x 844 pt one (0.742), not on the 402 x 874 pt reference.
+        static let groundRoom: Double = 112
+        /// The actions strip's nominal reach over the bottom safe-area inset at the default text size (pt): its 64 pt card and the
+        /// 14 pt under it (the Mac screenshots of 63f4ba13: the card's top 106 pt over the bottom edge of a 402 x 874 pt screen,
+        /// 78 pt on a 375 x 667 pt one). A fixed metric of the foot, so the picture never waits for the strip's measure.
+        static let footReach: Double = 78
+        /// How far the foot sits into the bottom safe-area inset (pt): `HomeScenePage` pads the strip by the inset less 6.
+        static let footInsetOverlap: Double = 6
+
+        /// The foot's nominal top (pt from the screen's top) on a screen `height` tall whose bottom safe-area inset is `bottomInset`.
+        static func footTop(height: Double, bottomInset: Double) -> Double {
+            height - max(bottomInset - footInsetOverlap, 0) - footReach
+        }
         /// How far a body's furthest frame reaches ahead of and behind its ground point, as a multiple of the child's drawn height
         /// (measured over every posture Release plays, all three bodies: `tools/figure-rig/app-probe` `check`).
         static let reachAhead: Double = 0.62

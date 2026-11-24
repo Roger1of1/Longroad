@@ -221,6 +221,54 @@ final class HomeTests: XCTestCase {
         AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
     }
 
+    /// The Notebook's handle on the scene Home (21 November 2026, `SceneNotebookHandleView`): a tap on it opens the Notebook, and so
+    /// does a swipe up that starts on it (the page's swipe is a simultaneous gesture, so the handle's button does not swallow it).
+    /// The handle is hidden from VoiceOver, so the test finds its point from what is visible: the middle of the band between the
+    /// lowest ground note's words and the strip, at the screen's centre.
+    @MainActor
+    func testNotebookHandleOpensTheNotebook() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeCalibrated).sceneHome())
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "the why line")
+        let hub = AppLaunch.element(AccessibilityID.Notebook.sheet, in: app)
+
+        Self.notebookHandle(in: app).tap()
+        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "a tap on the handle opens the Notebook")
+        AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub), "the hub's close key folds it")
+
+        let from: XCUICoordinate = Self.notebookHandle(in: app)
+        let to: XCUICoordinate = from.withOffset(CGVector(dx: 0, dy: -Self.handleSwipe))
+        from.press(forDuration: 0.05, thenDragTo: to)
+        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "a swipe up that starts on the handle opens the Notebook")
+        AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub))
+    }
+
+    /// Where the Notebook's handle stands: the middle of the band from the lowest ground note's words (the note's button keeps
+    /// `notePaddingY` round them) to the strip's top, at the screen's centre (`SceneNotebookHandle.place`).
+    @MainActor
+    private static func notebookHandle(in app: XCUIApplication) -> XCUICoordinate {
+        var bandTop: CGFloat = 0
+        for entry in ["slope", "road"] {
+            let note = AppLaunch.element(AccessibilityID.Scene.annotation(entry), in: app)
+            XCTAssertTrue(note.waitForExistence(timeout: AppLaunch.timeout), "the ground note \(entry)")
+            bandTop = max(bandTop, note.frame.maxY - notePaddingY)
+        }
+        let strip = AppLaunch.element(AccessibilityID.Scene.bottomLinks, in: app)
+        XCTAssertTrue(strip.waitForExistence(timeout: AppLaunch.timeout), "the strip")
+        let middle: CGFloat = (bandTop + strip.frame.minY) / 2
+        XCTAssertTrue(strip.frame.minY - bandTop > 29, "the band holds at least the grabber: \(bandTop) to \(strip.frame.minY)")
+        let screen: CGRect = app.windows.firstMatch.frame
+        let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        return origin.withOffset(CGVector(dx: screen.midX, dy: middle))
+    }
+
+    /// A note's button keeps this much round its words, above and below (`SceneAnnotationLayout.paddingY`).
+    private static let notePaddingY: CGFloat = 12
+    /// How far the swipe from the handle travels up (the page opens the Notebook past 70 pt).
+    private static let handleSwipe: CGFloat = 200
+
     /// Opens the Notes section once the readouts are read (the summary line is there then; before, the rows would say "Not yet").
     @MainActor
     private static func openNotes(in app: XCUIApplication) {

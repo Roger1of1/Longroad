@@ -131,6 +131,36 @@ struct BuildVariantGuardTests {
         #expect(choosers == ["App/Screens/SceneScreenContent.swift"], "\(choosers)")
     }
 
+    /// The beta builds' count of the Notebook's openings (21 November 2026), which ends the scene Home's Notebook handle's line:
+    /// the public build never draws the scene Home, so the count and its user-defaults key are compiled only under the flag, in
+    /// `HomeStyle.swift`, and the release harness looks for both names in Release only.
+    @Test("The Notebook's openings are counted only under LONGROAD_FREE, in HomeStyle.swift, and the release harness looks for the count in Release only")
+    func notebookOpensAreBetaOnly() throws {
+        let script = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
+        )
+        let lines = script.split(separator: "\n").map(String.init)
+        let releaseOnly = try #require(lines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
+        let needles = try #require(lines.first { $0.hasPrefix("NEEDLES=(") })
+        let tokens: [String] = ["NotebookOpensCount", "LongroadNotebookOpens"]
+        for token in tokens {
+            #expect(releaseOnly.contains(token), "\(token)")
+            #expect(!needles.contains(token), "Beta and Internal keep the count on purpose: \(token) is not a needle for every build")
+        }
+        var readers: Set<String> = []
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
+            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            for (index, line) in code.enumerated() where !line.hasPrefix("//") && tokens.contains(where: { line.contains($0) }) {
+                readers.insert(file.path)
+                let opening = try #require(code[..<index].lastIndex { $0.hasPrefix("#if") }, "\(file.path):\(index + 1)")
+                #expect(code[opening] == "#if LONGROAD_FREE", "\(file.path):\(index + 1)")
+                #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#elseif") || $0.hasPrefix("#endif") },
+                        "\(file.path):\(index + 1)")
+            }
+        }
+        #expect(readers == ["App/Home/Scene/HomeStyle.swift"], "\(readers.sorted())")
+    }
+
     @Test("The launch arguments that force the public and the purchase-free behaviour live in BuildVariant only, inside #if DEBUG")
     func variantArgumentsAreDebugOnly() throws {
         for argument in ["-DVPublicBuild", "-DVFreeBuild"] {
