@@ -94,6 +94,9 @@ probe, are in step 2.
 
 ## State
 
-- Done: step 0 (this note); step 1 (the prototype, its README, four JPEGs in `shots/home-comp-b-*.jpg`, measurements above).
-- Next: step 2, SceneRendering (the recovered diff, `SceneNotebookHandle`, tests, mirrors, the app probe's check).
-- Open: nothing yet.
+- Done: step 0 (this note); step 1 (the prototype, its README, four JPEGs in `shots/home-comp-b-*.jpg`, measurements above);
+  step 2's package part: SceneRendering 3.27.0 (the recovered diff applied as it was, `SceneNotebookHandle.swift` as recovered),
+  `SceneNotebookHandleTests` (new, 10 tests), `FullScreenLayoutTests` (12 tests), the version pin, `Package.swift.linux`.
+  `run.sh --filter "SceneRenderingTests|Guard|Catalog"`: 178 tests in 37 suites passed, the slow type-check guard clean.
+- Next: step 2's mirrors (`scene_picture.py`, `check_scene_picture.py`, `check_scene_ink.py`, the app probe) and the probe's check.
+- Open: nothing yet. The app, UI-test and doc edits of steps 3 to 5 may be in the working tree uncommitted.
