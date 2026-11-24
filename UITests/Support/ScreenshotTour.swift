@@ -311,6 +311,12 @@ enum ScreenshotTour {
             arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
         ),
         Stop(
+            // The first run over a painted, unsettled picture (24 November 2026): at night in the light appearance, the telling
+            // case; "Getting your history", its backfill's rule and the two links in the words' chalk, not the pen's colours.
+            name: "home-scene-firstRunPainted", scenario: .homeFirstRunPainted, anchor: AccessibilityID.Scene.firstRunWhenLink,
+            arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"]
+        ),
+        Stop(
             name: "home-scene-largestTextNight", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary, size: .ax3,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], englishOnly: true
         ),

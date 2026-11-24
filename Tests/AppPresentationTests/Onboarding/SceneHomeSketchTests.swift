@@ -28,6 +28,21 @@ struct SceneHomeSketchTests {
         }
     }
 
+    /// Pen blue belongs to paper; words on the painting take the painting's ink, the first run's links and the backfill's rule
+    /// included.
+    @Test("The pen's marks (links, the backfill's rule): pen on paper, the words' ink over a painted picture; settled, the rule only")
+    func linksInk() {
+        let onPaper = SceneHomeSketch.plan(isPendingEntitlement: false, drawsLastScene: true, hasSettledSnapshot: false, paintsWash: false)
+        #expect(onPaper.showsWhenLink && !onPaper.penTakesWordsInk)
+        let painted = SceneHomeSketch.plan(isPendingEntitlement: false, drawsLastScene: true, hasSettledSnapshot: false, paintsWash: true)
+        #expect(painted.showsWhenLink && painted.penTakesWordsInk)
+        // Settled: no first-run links and no backfill's rule; the property only says which ink such a mark would take.
+        let settledPainted = SceneHomeSketch.plan(isPendingEntitlement: false, drawsLastScene: true, hasSettledSnapshot: true, paintsWash: true)
+        #expect(!settledPainted.showsWhenLink && settledPainted.penTakesWordsInk)
+        let settledPaper = SceneHomeSketch.plan(isPendingEntitlement: false, drawsLastScene: true, hasSettledSnapshot: true, paintsWash: false)
+        #expect(!settledPaper.showsWhenLink && !settledPaper.penTakesWordsInk)
+    }
+
     @Test("A settled picture is never the first run, whatever the line says")
     func settledUnderAnyLine() {
         for chrome: SceneChromeState in [.setup(.connectWhoop), .notice(.startFailed), .trialEndingSoon, .subtitle("x"), .empty] {

@@ -64,6 +64,26 @@ struct SceneHomeOverlay: View {
         plan.onPaper ? Self.paperWords : ink.words(in: zone)
     }
 
+    /// The pen's marks in the words' column (the first run's links, the backfill's rule): the words' ink over a painted picture,
+    /// nil (the pen's own colours, by the appearance) on paper (`SceneHomeSketch.Plan.penTakesWordsInk`, D-UI-17).
+    private func penInk(_ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> Color? {
+        plan.penTakesWordsInk ? ink.primary : nil
+    }
+
+    /// The backfill's rule's track over a painted picture: the words' ink at `ruleTrackOpacity`; nil (the printed rule) on paper.
+    private func ruleTrackInk(_ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> Color? {
+        guard plan.penTakesWordsInk else { return nil }
+        let opacity: Double = Self.ruleTrackOpacity(increasedContrast: contrast == .increased)
+        return ink.primary.opacity(opacity)
+    }
+
+    /// How strong the rule's track is in the words' ink over a painted picture: quiet beside its progress (the full ink), by day
+    /// and at night (the prototype's `?state=painted&words=fetching`, 24 November 2026); stronger under Increase Contrast, as the
+    /// Notebook handle's grabber is (`SceneNotebookHandleView.gripOpacity`).
+    static func ruleTrackOpacity(increasedContrast: Bool) -> Double {
+        increasedContrast ? 0.34 : 0.22
+    }
+
     /// Words 24 pt apart between the first run's two links: the links' own 6 pt of padding on either side, and 12.
     private static let linkSpacing: CGFloat = 12
 
@@ -268,7 +288,7 @@ struct SceneHomeOverlay: View {
                     .openingPart(.verdict, of: opening)
                 // "Getting your history": the backfill's rule under the words, the column's width, quiet (as the classic Home's).
                 if let fill = verdict.backfillFill {
-                    BackfillRule(fraction: fill)
+                    BackfillRule(fraction: fill, progressInk: penInk(ink, plan), trackInk: ruleTrackInk(ink, plan))
                         .frame(height: 2)
                         .padding(.top, 2)
                         .accessibilityHidden(true)
@@ -276,7 +296,7 @@ struct SceneHomeOverlay: View {
                 }
             }
             if plan.showsWhenLink || frame.offersExample {
-                firstRunLinks(plan)
+                firstRunLinks(plan, ink)
                     .padding(.leading, -6)
                     .accessibilitySortPriority(98)
                     .openingPart(.summary, of: opening)
@@ -301,10 +321,17 @@ struct SceneHomeOverlay: View {
     /// `ExampleEntry`) and "What comes when", which opens the first-run page as a sheet, as an entry does (`HomeDetailSheet` opens
     /// `FirstRunDetailPage` for the slope while there is no settled picture). On one line, the words 24 pt apart, where both fit;
     /// one under the other where they do not (`RowOrColumnLayout`).
-    private func firstRunLinks(_ plan: SceneHomeSketch.Plan) -> some View {
-        RowOrColumnLayout(rowSpacing: Self.linkSpacing, columnSpacing: 0) {
+    ///
+    /// Their ink (24 November 2026, `SceneHomeSketch.Plan.penTakesWordsInk`, `penInk`): pen blue on paper, where the pen is the
+    /// notebook's own; over a painted picture (the first run can paint: an unsettled snapshot paints its sky once this morning's
+    /// main sleep is in the store) the words' ink, `ink.primary`, by the daylight the painting is lit at and under the verdict's
+    /// veil (D-UI-17), as the verdict above them and the backfill's rule. Pen blue by the appearance would be dark on a night
+    /// sky, light on a day sky.
+    private func firstRunLinks(_ plan: SceneHomeSketch.Plan, _ ink: SceneInk.Words) -> some View {
+        let linkInk: Color? = penInk(ink, plan)
+        return RowOrColumnLayout(rowSpacing: Self.linkSpacing, columnSpacing: 0) {
             if frame.offersExample {
-                ExampleLink(identifier: AccessibilityID.Scene.exampleLink, action: actions.seeExample)
+                ExampleLink(identifier: AccessibilityID.Scene.exampleLink, ink: linkInk, action: actions.seeExample)
             }
             if plan.showsWhenLink {
                 Button(action: { actions.openDetail(.slope) }) {
@@ -314,7 +341,7 @@ struct SceneHomeOverlay: View {
                         LinkChevron()
                     }
                 }
-                .buttonStyle(.notebookLink(.regular))
+                .buttonStyle(.notebookLink(.regular, ink: linkInk))
                 .accessibilityIdentifier(AccessibilityID.Scene.firstRunWhenLink)
             }
         }
