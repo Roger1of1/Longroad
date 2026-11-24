@@ -44,9 +44,14 @@
 - **TestFlight:** the latest upload is Beta 1.0.0 (1980.2), from `1e05265c` on 19 November, with the relay lanes against the
   flicker that Roger saw on 1975.2. Not yet seen on his phone. Every upload: [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
-  stretch, 10 s) and B (a tired yawn, 6 s) on relay lanes at 10 fps, meant to stay whole while any timer is up to 100 ms late;
-  the seat and the knees still on one-second loops at 30 fps. Open: the phone's verdict, sequence A's 300 timer texts against
-  the 180 proven on a phone, memory and battery on a device.
+  stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps. Since the lane of 23 November 2026
+  ([notes](reviews/2026-11-24-widget-black-and-flutter.md), not yet on the work branch):
+  - dithered pictures (no flutter when a timer is late);
+  - A and B retimed by optical flow (no hitch);
+  - timelines that never wait for the app, and a still for a cold start's first seconds;
+  - a 15 fps probe in the motion test;
+  - a memory reading in the simulator check.
+  Open: the phone's verdict on all of it, memory and battery on a device.
 - **Toolchain:** the Mac builds with Xcode 26.3 (iOS 26.2 SDK), so every upload warns; from April 2027 App Store Connect takes
   only iOS 27 SDK builds. The upgrade is proposed for December 2026
   ([release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md), first section). The Mac mini has about 11 GB
@@ -204,6 +209,59 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The drawn widgets: black after days, black at the start, the flicker, the stutter (23 November 2026, evening, Seattle)
+
+**What Roger saw (TestFlight 2062.2, iPhone 17 Pro):**
+- "会有轻微闪烁和卡顿感": a slight flicker and stutter remain.
+- "过几天widget会变黑要点进去再出来才能继续": after a few days the widget turns black until he opens the app.
+- "一开始下载进去会黑屏，卡住好几秒才正常": after an install or update, each drawn widget is black for several seconds.
+- "faded肉眼可见闪，plain看起来挺稳定": the motion test's probe confirms the group effect as the prototype's flicker, fixed since
+  `63f4ba13`.
+- "小号组件好很多": the small widgets are much better.
+
+Notes, each cause confirmed or ruled out with evidence, and the sheets:
+[reviews/2026-11-24-widget-black-and-flutter.md](reviews/2026-11-24-widget-black-and-flutter.md).
+
+**Changes (a lane off `cbf649ee`, commits `3447e7fa` and `70c30a96`; not pushed):**
+- **Timelines.**
+  - The drawn widgets never wait for the app: the next timeline within 3 h, a placeholder within 1 h, never `.never`.
+  - A copy of the entry shown at each UTC day's start, so no entry's timers count past a day (WidgetCore's
+    `DrawnFigureTimeline`, `SceneWidgetTimeline.renewedForDrawnFigure`). The prototype has its own
+    `DrawnFigureTimelineProvider`; the motion test was renewed every 6 h, now within 3 h.
+  - A cold timeline starts with the still for 8 s (one picture, no timers), then moves. The gallery and the placeholder draw the
+    still. Renewals go straight to the moving entries.
+  - Fonts are checked only for the clip about to play.
+- **Before the first unlock after a restart** the store's marker could not be read and was taken for a version mismatch
+  ("Open Longroad to finish updating", `.never`). It is now `SceneWidgetStoreGate.unreadable`: retry in 30 min. **This changes
+  the Release Hillside Walker too.**
+- **Flicker.** Every picture's alpha is binary, blue-noise dithered (`tools/widget-bake/blue_noise.py`), so the one, two or three
+  lanes drawing a frame give identical pixels. Before, a lone copy was up to 57 levels lighter on the 14-18 % of the ink that is
+  partly transparent. New bake checks: `check_dither`, and `lanes.simulate_sequence` reading every picture back from the fonts.
+- **Stutter.** Sequences A and B play frames retimed from 12 to 10 fps by optical flow: the nearer drawn frame moved to its time
+  (`tools/widget-bake/generation/sequences/tools/retime.py`, committed in `drawn-sequences/*-played/`, +16 MB of PNG).
+  - Before, the nearest drawn frame skipped one in six: the step there was 1.52x the others. Now 1.12x.
+  - Blending two frames was tried and dropped: ghost legs, sharp every fifth frame.
+- **The 15 fps probe.** A 15 fps seated loop (30 lanes, the table's `probes.seated15`) beside the 10 fps one in the medium motion
+  test, "10 fps" / "15 fps", replacing the plain/faded probe.
+- **Memory.** `tools/widget-sim-check.sh` step 5 (`memory.py`) reads the widget extension's footprint and peak on the Mac, after
+  4 forced renders, and fails above 24 MB.
+- **Fonts:** 313, 14.45 MB (were 283 and 14.87 MB).
+
+**Checks (Linux):**
+- `bake.sh --drawn ... --install`, three runs. Each bakes twice: 313 fonts and the table, 0 differ. Installed byte for byte, every
+  check of every clip passing. Bake tests: 65 (59 run, 6 skipped). `blue_noise.py --check` passes.
+- The widget-sim-check suites: 58 tests (analyze 19, names 3, timed check 13, memory 7, script 16).
+- `linux-check/run.sh --filter "BuildVariantGuardTests|ReleaseHarness"`: 13 tests passed, both Python suites passed, no slow
+  type-check.
+- WidgetCore's drawn-figure tests in a scratch package: 17 of 17.
+- `app-typecheck/run-all.sh`: every unit clean except `LongroadUITests`' 6 known stub errors. Two findings were fixed and their
+  units rerun clean (the widget in four configurations and its SIL, and `WidgetCoreTests`):
+  - a Double literal in the new test;
+  - the motion test's `kind` made `nonisolated`, for its provider.
+- `strings.py check` clean; `bash -n` and shellcheck clean on `tools/widget-sim-check.sh`.
+
+**Mac round and phone:** the notes' last two sections.
 
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 

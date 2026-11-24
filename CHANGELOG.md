@@ -17,6 +17,24 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn widgets after TestFlight 2062.2 (23 November 2026; Roger: a slight flicker and stutter, black after a few days until
+  the app was opened, black for several seconds after an install; notes:
+  [docs/reviews/2026-11-24-widget-black-and-flutter.md](docs/reviews/2026-11-24-widget-black-and-flutter.md)):
+  - Internal and Beta only:
+    - drawn timelines that never wait for the app: the next within 3 h, a placeholder within 1 h, an entry at each UTC day's
+      start (WidgetCore's `DrawnFigureTimeline`);
+    - the still for a cold timeline's first 8 s;
+    - every picture's alpha binary and blue-noise dithered, so one, two or three lanes look alike;
+    - sequences A and B retimed from 12 to 10 fps by optical flow (`drawn-sequences/*-played/`);
+    - a 15 fps seated probe in the medium motion test;
+    - fonts 283 → 313, 14.87 → 14.45 MB.
+  - Every build: the Hillside Walker's store gate reads a schema marker it cannot open (before the first unlock after a
+    restart) as `unreadable`, retried in 30 minutes, no longer as a version mismatch that waited for the app.
+  - The simulator check reads the widget extension's memory (`memory.py`, 24 MB budget).
+  - Changed outputs: None (no engine or SceneRendering version moved).
+  - Changed bundle data, Internal and Beta only: `drawn-loops.json` entries gain `alpha` and `resampling`, lose `copies`, and the
+    table gains `probes`.
+
 - Relay lanes for the drawn sequences (`7b4ff08d`, 19 November 2026; Internal and Beta builds only; Roger, on TestFlight 1975.2:
   the motion test "闪的很严重", the prototype's yawn too; in TestFlight 1980.2). Each sequence frame has its own lane, open two
   frames of every L seconds through two pulse shutters (`LRDrawnPulse<L>-Regular`, the square for seconds values 0 mod L), its

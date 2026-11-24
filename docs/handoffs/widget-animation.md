@@ -37,6 +37,19 @@ picture (an OT-SVG PNG of the figure's ink on a transparent square tile) or noth
 change their glyphs at different instants, so a stack of such lanes, each open only at its moments, plays a flip-book with no
 timeline reload. Everything else (which drawing, when the picture changes) is the ordinary widget timeline.
 
+**The timelines** (since 23 November 2026; Roger on 2062.2: black after a few days until the app was opened, and black for
+several seconds after an install). A drawn widget never waits for the app (WidgetCore's `DrawnFigureTimeline`,
+`SceneWidgetTimeline.renewedForDrawnFigure`; the prototype's `DrawnFigureTimelineProvider`, the motion test's provider):
+- it asks for its next timeline within 3 h, a placeholder within 1 h, never `.never`;
+- it carries a copy of the entry shown at each UTC day's start, through two days past its last entry, so no entry's timers count
+  past a day;
+- a timeline this kind and size has not had moving from this build within a day starts with the still (one picture, no timers)
+  for 8 s, then the moving copy, so a cold start shows the drawing, not black (`DrawnFigureWarmUp`). Renewals go straight to the
+  moving entries, with the same reference all day.
+
+Before the first unlock after a restart, the store's marker is now "not readable yet" (30-minute retry), not a version mismatch
+(`SceneWidgetStoreGate.unreadable`, the Hillside Walker too).
+
 ## Two lane schemes
 
 **Since 20 November 2026 there is one** (the outside review's W-1, `docs/reviews/2026-11-20-fixes-widget.md`): the loops play on
@@ -60,11 +73,16 @@ read first; the motion test respects Reduce Motion and the switch; no breadcrumb
 (i + 1)/F) of every L seconds by two pulse shutters dated R + (i − 1)/F and R + (i + 1)/F − 1. Its picture timer is dated R +
 i/F, so its value turns from L − 1 to 0 (mod L) at i/F, in the middle of its window, and its font draws frame i − 1 for L − 1,
 frame i for 0, nothing for any other value. So lane i and lane i + 1 both draw the frame due at every moment, and each frame
-change is one timer changing glyph while on screen. Because two lanes draw every moment, the pictures are baked with alpha
-1 − sqrt(1 − a) (`resample(..., copies=2)`), so the two copies laid on each other give the drawn frame; a moment with one late
-timer shows one copy, slightly lighter at the edges, or two neighbouring poses on each other. A uniform delay of every timer
+change is one timer changing glyph while on screen. Two lanes draw every moment, and one or three for an instant when a timer is
+late. Since 23 November 2026 every picture's alpha is binary, blue-noise dithered at the tile's pixels (`drawn_bake.py`
+`resample(..., dither=True)`, `blue_noise.py`), so one, two or three copies give the same pixels. Until then the pictures were
+baked with alpha 1 − sqrt(1 − a) for two copies, and a late timer's lone copy flashed lighter at the soft edges: Roger's "轻微闪烁"
+on 2062.2. A moment with a late timer may still show two neighbouring poses on each other. A uniform delay of every timer
 changes nothing; the bound is on how far apart two timers' changes land. The sequences' frames are drawn at 12 fps and played at
-10: each played frame is the drawn one nearest its time (`sequence_source_frames`).
+10. Since 23 November 2026 each played frame is the nearer drawn frame moved to its time by optical flow, committed in
+`drawn-sequences/<name>-played/` (`generation/sequences/tools/retime.py`). Until then it was the drawn frame nearest its time,
+which skipped one in six, a hitch twice a second (the review's B-39). Notes:
+[reviews/2026-11-24-widget-black-and-flutter.md](../reviews/2026-11-24-widget-black-and-flutter.md).
 
 **Which plays** (`DrawnFigureMotion`): the environment is asked first. Reduce Motion, Always-On (`isLuminanceReduced`, where the
 system stops animating) and a family other than small or medium keep the still; every Home Screen style moves (full colour, and
@@ -88,6 +106,7 @@ corner on the pixel grid (`snapped`).
 | Where | What |
 | --- | --- |
 | `Sources/WidgetCore/DrawnFigureLoops.swift` | The table's model (`DrawnFigureLoops`, `Clip`), the drawings' loop and sequence names, `DrawnFigureMotion` (what plays), `DrawnFigureSequenceLanes` (the relay lanes' dates and reference), `DrawnFigureTile`. Pure, no SwiftUI |
+| `Sources/WidgetCore/DrawnFigureTimeline.swift`, `SceneWidgetTimeline+DrawnFigure.swift` | The drawn widgets' timelines (23 November 2026): renewal, placeholder retry, UTC-day anchors, the cold start's still (`warmUp`) |
 | `Sources/WidgetCore/DrawnFigurePrototype.swift` | The six drawings and their choice from the scene |
 | `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` | The widgets' names and descriptions (`DrawnFigureCopy`) and the diagnostic line's text (in WidgetCore until 20 November 2026) |
 | `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes (`DrawnFigureClipView`), timer Texts masked by their shutters |
@@ -100,7 +119,9 @@ corner on the pixel grid (`snapped`).
 | `tools/widget-bake/drawn_bake.py`, `lanes.py`, `bake.sh`, `tests/test_widget_bake.py` | The bake, its checks, the lane simulations, the tests |
 | `tools/widget-bake/drawn-frames/`, `drawn-sequences/` | The drawn frames the bake reads: `loops.json` and one folder per loop; `sequences.json`, `walkStopStretch/`, `tiredYawn/`. Their notes (`NOTES.md`, `NOTES-loops2.md`) say how each was made |
 | `tools/widget-bake/generation/` | The scripts that generated the frames on Replicate (Veo 3.1), committed for provenance; no token |
-| `tools/widget-sim-check.sh`, `tools/widget-sim-check/` | The simulator check (below) |
+| `tools/widget-bake/blue_noise.py`, `blue-noise-64.txt`, `flutter_sheets.py` | The dither's thresholds (integer void-and-cluster, committed and checked); the before-and-after sheets of 23 November 2026 |
+| `tools/widget-bake/generation/sequences/tools/retime.py`, `drawn-sequences/*-played/` | Sequences A and B retimed from 12 to 10 fps by optical flow (generation environment), the frames the bake plays |
+| `tools/widget-sim-check.sh`, `tools/widget-sim-check/` | The simulator check (below); `memory.py`, its memory reading (step 5) |
 
 ## Bake
 
@@ -151,7 +172,9 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
   flicker (review W-1: bake them as two-second relay sequences at 10 fps, 20 lanes and 60 Texts).
 - **Sequence A asks for 300 timer Texts a second**, more than the 180 seen working on a phone (review W-7). If A turns black or
   freezes, the fallback is a 6 s A (60 lanes, 180 Texts).
-- **Memory not measured on a device.** The bake's estimate for A: 6.78 MB decoded once, 9.01 MB on screen with the backdrop;
+- **Memory measured on the simulator since 23 November 2026** (`tools/widget-sim-check.sh` step 5, `memory.py`): the extension's
+  peak and steady footprint, four forced renders, failing above 24 MB. Not yet on a device. The bake's estimate for A (before
+  that day's retime): 6.78 MB decoded once, 9.01 MB on screen with the backdrop;
   13.56 MB if a cache keeps both stored copies. A widget extension's limit is about 30 MB; the prototype's footprint was 17-26 MB
   on 18 November.
 - **The fonts are bundled twice** (13.37 MB in the widget, again in the Internal and Beta app) and registered by both processes
