@@ -11,7 +11,7 @@
 /* The first day (UI plan lane 3, U-2 and U-10; docs/reviews/2026-11-21-ui-plan-first-day.md). One phone screen fills the
    window, as the app draws it on the aged pad (D-UI-15 v3): the onboarding's last page by the first picture's outlook, the
    tour's picture page with two rows, and focus taught at its first use. Same tokens and fonts as the other Field Notebook mocks.
-   Query: screen=finale|tour|focus, case=none|checking|reading|done|stale (finale) or first|after (focus), n (scored nights so
+   Query: screen=finale|tour|focus, case=none|checking|reading|done|stale|incomplete (finale) or first|after (focus), n (scored nights so
    far), second=own|togo|enough (finale; derived from n when absent), fill (0..1, the reading rule), lang=en|zh. */
 :root{
   --paper:#F4F1E6;
@@ -42,25 +42,25 @@ body{background:var(--paper);color:var(--ink);font-family:var(--f-text);-webkit-
 .status i{font-style:normal;letter-spacing:2px}
 .hdr{flex:none;height:44px;display:flex;align-items:center;position:relative}
 .hdr .back{width:44px;margin-left:12px;font:400 22px/1 var(--f-text);color:var(--ink)}
-.hdr .lbl{margin-left:28px;font:500 15px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.hdr .lbl{margin-left:16px;font:500 15px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
 .hdr .pg{margin-left:9px;font:400 11px/1 var(--f-num);color:var(--ink-2)}
 .hdr .tally{margin-left:auto;margin-right:22px;font:500 15px/1 var(--f-num);color:var(--pen);letter-spacing:-1px}
 .body{flex:1;min-height:0;position:relative;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
 .screen:not(.pad) .body{-webkit-mask-image:none;mask-image:none}
-.foot{flex:none;padding:10px 0 30px 82px}
-.small .foot{padding:8px 0 14px 82px}
+.foot{flex:none;padding:10px 0 30px 72px}
+.small .foot{padding:8px 0 14px 72px}
 .btn{display:inline-block;padding:13px 21px;border:1.5px solid var(--pen);border-radius:10px;font:500 18px/1 var(--f-text);color:var(--pen);background:transparent}
-.otitle{margin:8px 20px 8px 82px;font:500 28px/1.14 var(--f-text);color:var(--ink);text-wrap:balance}
-.lead{margin:0 22px 0 82px;font:400 17px/1.45 var(--f-text);color:var(--ink-2);text-wrap:pretty}
-.card{position:relative;margin:0 20px;background:var(--piece);border-radius:16px;
+.otitle{margin:8px 20px 8px 72px;font:500 28px/1.14 var(--f-text);color:var(--ink);text-wrap:balance}
+.lead{margin:0 24px 0 72px;font:400 17px/1.45 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.card{position:relative;margin:0 16px;background:var(--piece);border-radius:16px;
   box-shadow:0 0 0 .5px rgba(38,44,56,.05),0 2px 10px -4px rgba(38,44,56,.18)}
 /* the road timeline (FinaleStep) */
 .road{list-style:none;margin:0;padding:6px 0 4px}
-.stop{position:relative;padding:10px 16px 12px 64px}
-.stop+.stop::before{content:"";position:absolute;left:64px;right:16px;top:0;height:1px;background:var(--rule)}
-.stop .dot{position:absolute;left:20px;top:13px;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink-3);background:var(--piece);z-index:1}
+.stop{position:relative;padding:10px 16px 12px 56px}
+.stop+.stop::before{content:"";position:absolute;left:56px;right:16px;top:0;height:1px;background:var(--rule)}
+.stop .dot{position:absolute;left:16px;top:13px;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink-3);background:var(--piece);z-index:1}
 .stop.now .dot{border:0;background:var(--pen)}
-.stop .seg{position:absolute;left:25px;width:0;border-left:1.5px dashed var(--ink-3);top:0;bottom:0}
+.stop .seg{position:absolute;left:21px;width:0;border-left:1.5px dashed var(--ink-3);top:0;bottom:0}
 .stop:first-child .seg{top:18px}
 .stop:last-child .seg{bottom:auto;height:18px}
 .stop .when{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px}
@@ -68,14 +68,16 @@ body{background:var(--paper);color:var(--ink);font-family:var(--f-text);-webkit-
 .stop.now .lab{color:var(--pen)}
 .stop .stamp{font:400 12.5px/1.2 var(--f-num);color:var(--ink-2)}
 .stop .say{margin-top:6px;display:flex;gap:10px;align-items:flex-start}
-.stop .say p{flex:1;margin:0;font:400 17px/1.42 var(--f-text);color:var(--ink)}
-.stop .note{flex:none;margin-top:2px;font:400 23px/1 var(--f-hand);color:var(--pen);transform:rotate(-4deg);white-space:nowrap}
+.stop .say p{flex:1;margin:0;font:400 16.2px/1.45 var(--f-text);color:var(--ink)}
+.stop .note{flex:none;margin-top:12px;font:400 19px/1 var(--f-hand);color:var(--pen);transform:rotate(-4deg);white-space:nowrap}
+:lang(zh-Hans) .stop .note{font:400 14.5px/1.2 "PingFang SC","Noto Sans CJK SC",sans-serif;transform:none;margin-top:10px}
+:lang(zh-Hans) .stop .say p,:lang(zh-Hans) .disc p{font-size:15.5px}
 .rule{margin-top:9px;height:2px;background:var(--rule);position:relative}
 .rule b{position:absolute;left:0;top:0;bottom:0;background:var(--pen)}
-.disc{padding:14px 16px 16px 64px;position:relative}
-.disc .i{position:absolute;left:17px;top:13px;width:18px;height:18px;border:1.4px solid var(--ink);border-radius:50%;font:700 11px/16px var(--f-text);text-align:center}
+.disc{padding:14px 16px 16px 56px;position:relative}
+.disc .i{position:absolute;left:13px;top:13px;width:18px;height:18px;border:1.4px solid var(--ink);border-radius:50%;font:700 11px/16px var(--f-text);text-align:center}
 .disc .lab{font:500 15px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
-.disc p{margin:9px 0 0;font:400 17px/1.42 var(--f-text);color:var(--ink)}
+.disc p{margin:9px 0 0;font:400 16.2px/1.45 var(--f-text);color:var(--ink)}
 /* the tour's example: the scene Home's picture in a soft rounded piece */
 .example{position:relative;margin:6px 8px 0;border-radius:18px;overflow:hidden;
   box-shadow:0 0 0 .5px rgba(38,44,56,.06),0 2px 10px -4px rgba(38,44,56,.2)}
@@ -153,6 +155,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--f-text);-webkit-
       disclaimerLabel: 'Wellness reference', disclaimer: 'For general wellness only. Not a medical device. Talk with your doctor about medical decisions.',
       hTitleToday: 'Your first picture arrives today', hLeadToday: 'Your watch already has a record of your nights. Longroad starts from there.',
       hTitleStale: 'Your first picture arrives tomorrow', hLeadStale: 'Your watch has a record of your nights, but none from last night. Wear it tonight.',
+      hLeadIncomplete: "Your watch has a record of your nights, but last night's isn't complete. Wear it tonight.",
       today: 'Today', reading: 'Reading your last 90 days.', inAMoment: 'In a moment', read: 'Your last 90 days are read.', allSet: 'All set',
       staleBody: 'The first picture, drawn from tonight and the nights before it.',
       fromToday: 'From today', fromFirst: 'From the first picture', onRecord: (k) => `${k} ${k === 1 ? 'night' : 'nights'} on record`,
@@ -186,6 +189,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--f-text);-webkit-
       disclaimerLabel: '健康参考', disclaimer: '仅供健康参考，非医疗器械；医疗决定请咨询医生。',
       hTitleToday: '第一张画，今天就到', hLeadToday: '你的手表里已经有夜里的记录，Longroad 就从这些记录画起。',
       hTitleStale: '第一张画，明早就到', hLeadStale: '你的手表里有夜里的记录，只是昨晚没有。今晚戴着睡吧。',
+      hLeadIncomplete: '你的手表里有夜里的记录，只是昨晚的还不完整。今晚戴着睡吧。',
       today: '今天', reading: '正在读最近 90 天的记录。', inAMoment: '一会儿见', read: '最近 90 天读完了。', allSet: '好了',
       staleBody: '第一张画，从今晚和之前的夜画起。',
       fromToday: '从今天起', fromFirst: '从第一张画起', onRecord: (k) => `已有 ${k} 晚记录`, soFar: (k) => `已有 ${k} 晚`,
@@ -226,7 +230,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--f-text);-webkit-
   }
 
   function finale() {
-    const history = ['reading', 'done', 'stale'].includes(kase);
+    const history = ['reading', 'done', 'stale', 'incomplete'].includes(kase);
     let title = W.title, lead = W.lead, stops;
     if (!history) {
       stops = [
@@ -239,9 +243,9 @@ body{background:var(--paper);color:var(--ink);font-family:var(--f-text);-webkit-
       // The second stop by the outlook: n is the scored nights so far (the latest included).
       const second = q.get('second') || (n >= 29 ? 'own' : 'togo');
       const togo = Math.max(1, 29 - n);
-      const stale = kase === 'stale';
+      const stale = kase === 'stale' || kase === 'incomplete';
       title = stale ? W.hTitleStale : W.hTitleToday;
-      lead = stale ? W.hLeadStale : W.hLeadToday;
+      lead = kase === 'incomplete' ? W.hLeadIncomplete : stale ? W.hLeadStale : W.hLeadToday;
       const first = stale
         ? { now: true, label: W.tomorrow, stamp: day(1), body: W.staleBody, note: W.seeYou }
         : kase === 'reading'
@@ -249,8 +253,9 @@ body{background:var(--paper);color:var(--ink);font-family:var(--f-text);-webkit-
           : { now: true, label: W.today, stamp: day(0), body: W.read, note: W.allSet };
       let mid;
       if (second === 'own') mid = { label: stale ? W.fromFirst : W.fromToday, stamp: W.onRecord(n), body: W.own };
-      else if (second === 'enough') mid = { label: stale ? W.fromFirst : W.enough, stamp: W.soFar(n), body: W.enoughBody };
-      else mid = { label: stale ? W.fromFirst : W.togo(togo), stamp: W.soFar(n), body: W.togoBody };
+      // "From the first picture" only for a band expected on the first picture's day; a count keeps its count (review A).
+      else if (second === 'enough') mid = { label: W.enough, stamp: W.soFar(n), body: W.enoughBody };
+      else mid = { label: W.togo(togo), stamp: W.soFar(n), body: W.togoBody };
       stops = [first, mid, { label: W.later, stamp: W.laterStamp, body: W.laterBody }];
     }
     return `<div class="screen pad${small ? ' small' : ''}">${status}${header(W.finaleLabel, 6, true)}<div class="body">` +

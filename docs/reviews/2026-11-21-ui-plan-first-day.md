@@ -130,7 +130,7 @@ additive.
 ## The mock
 
 `docs/specs/ui-mocks/first-day/index.html` is the design source for the three screens (query: `screen=finale|tour|focus`,
-`case=none|checking|reading|done|stale` for the last page or `first|after` for focus, `n` the scored nights so far, `second` to
+`case=none|checking|reading|done|stale|incomplete` for the last page or `first|after` for focus, `n` the scored nights so far, `second` to
 force the second stop, `fill`, `lang=en|zh`). The overview sheets beside it (`finale-*.jpg`, `tour-*.jpg`, `focus-*.jpg`) are its
 renders at 402 x 874 (and 375 x 667 for the tour and focus), made with Chromium; they are a mock's, not the app's. Decisions made
 on the renders:
@@ -224,7 +224,12 @@ on the renders:
   `continueBackfill()` joins the read, runs once more with the engine (or continues with it), replays and settles once; Home says
   "Getting your history" with the rule meanwhile; then the foreground trigger. A run that stops short (a locked phone) returns and
   the foreground trigger follows as before. Tests in `OnboardingPipelineHoldTests`.
-- **E, the mock's proportions**: see "The mock".
+- **E, the mock's proportions**: the last page's `case=none` render now matches `docs/ui-screenshots/onboarding-finale_en` and
+  `_zh-Hans` line for line in every stop and in the wellness card (the text column at 72 pt, the cards 16 pt in, the stops' text
+  56 pt into the card, body 16.2 pt, the pencil note 19 pt and set a line lower; in Chinese the note in a plain CJK face at 14.5 pt
+  and the body at 15.5 pt, as Chromium's CJK fallback is wider than the phone's). "Reading your last 90 days." now stays on one
+  line. The forms and the sheets were rendered again, with the stale form's count (review A) and the incomplete form (review B,
+  `case=incomplete`). The Swift was not changed for this.
 - **F, the motion**: `NotebookMotion` has no curve for a whole page changing, but the motion language has the primitive for words
   that give way to others, Home's verdict's `changesAsPaper` (old words fold in `Paper.fold`, the new settle `Paper.changeTravel`;
   a fade with Reduce Motion; nothing in the still mode). The last page's title block and road now use it, keyed by the form; the
