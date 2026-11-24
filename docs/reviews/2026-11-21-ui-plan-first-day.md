@@ -372,22 +372,27 @@ one at night.
   sky's piece, no notes, no handle while there is nothing to say. On the renders it reads as the painted scene Home's page before
   its paint: the same header, words, ground, figure and strip in the same places. The middle of the page is empty paper where the
   painted page has its sky's piece; it reads as calm, not unfinished. The classic first run's card under a framed sketch is gone.
-- **The paper follows the time of day**, as the scene's inks do (D-UI-17), not the appearance: at night the dark paper, so the
-  first painted picture at night does not bloom out of white paper.
+- **The paper follows the appearance** (the lead, 24 November 2026; it followed the time of day in the first renders): the sketch
+  is the notebook's paper as everywhere else in the app, light in the light appearance and dark in the dark one at any hour, with
+  the notebook's inks, pen and card, the header's date and buttons included. A person leaves onboarding's light paper and must
+  not land on a dark page because it is 10 pm, and paint laid over paper is what a watercolour is. D-UI-17's light by the hour
+  stays a rule for painted pictures. Renders: light and dark (`appearance=dark`).
 - **The words.** Part 1's: "Getting your history" with the backfill's rule under it, the words column's width, the pen over a
   quiet rule; "Your first hillside arrives after tomorrow morning's data" (no history), "Your first picture arrives today" / "...
   tomorrow" (a history; `FirstRunStatus.key(firstPictureDay:)`). Both languages.
-- **"See an example ›"** under the words (and under the rule), in the pen, as the classic Home has it under its line. The first-run
-  page ("What comes when") is reached as it is from the classic Home's hub: the header's Notebook button opens the Notebook, whose
-  entries open the first-run page while there is no settled picture (`HomeLayout.opensFirstRunPage`). No second link.
+- **"See an example ›" and "What comes when ›"** under the words (and under the rule), in the pen, with the same chevron, on one
+  line 24 pt apart where both fit, one under the other where they do not. The second (the lead's change: through the Notebook was
+  two steps nobody would find) opens the first-run page as a sheet, as an entry does; its words are the page's own section title,
+  under a key of its own. Only on the first-run states (reading history, waiting for the first picture), not on the no-sleep
+  morning.
 - **The handle** is not on the first run (the Notebook has nothing to show yet; the header's button stays). On a morning without
   a sleep record it shows as usual.
 - **A morning without a sleep record** (a settled snapshot whose picture is a full sketch): the same paper page with its subtitle
   as the verdict ("Waiting on sleep data"), the one note that has something to say ("Day so far · 34%") and the handle.
 - **Entitlement pending.** In the Internal and Beta builds (purchase-free) the entitlement starts unlocked and is never pending,
   so the scene Home never meets this state there; it can only occur in a DEBUG run with purchases. Drawn anyway: with
-  `drawsLastScene` the last painted scene without its words, notes and handle (they arrive when the entitlement is known, as the
-  opening's verdict card already does); without it (predicted locked) the paper, the road and the figure in pencil, no words and no
+  `drawsLastScene` the last painted picture, the date and the header's buttons, nothing else (notes arrive whole or not at all: no
+  leader without its words; no strip); without it (predicted locked) the paper, the road and the figure in pencil, no words and no
   strip, so nothing appears that the lock would take away.
 - **From sketch to the first painted picture** (proposal, within `docs/specs/notebook-motion.md`, nothing new): the picture blooms
   over the paper with the opening's bloom (opacity 0 to 1 over 0.7 s from scale 0.985); the words change as paper
@@ -397,6 +402,6 @@ one at night.
 
 ## State (part 2)
 
-- Phase A: the prototype's states drawn and rendered (402 x 874, 375 x 667, night; English and Chinese). Waiting for the lead's
-  review of the renders. No Swift written for part 2.
-- Next, after the lead's go: Phase B, then Phase C.
+- Phase A: done. The lead's look (24 November 2026): the idea holds; three changes made and rendered again (the paper by the
+  appearance, "What comes when" as a second link, nothing but the picture and the header while pending with the last scene).
+- Next: Phase B (Swift), then Phase C, without waiting for another look.
