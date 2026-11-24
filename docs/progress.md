@@ -231,6 +231,14 @@ re-composite the whole group; that is the one structural difference between the 
 
 Beta 1.0.0 (2062.2) is archived from `2037833e` and open in the Organizer for Roger. 2056.2 is uploaded (`docs/release/builds.md`).
 
+**On Roger's phone (2062.2, 24 November 2026):**
+- The probe confirms the cause: "faded肉眼可见闪，plain看起来挺稳定". The lanes inside a mask and an opacity flicker visibly; bare lanes are steady.
+- The small widgets are "much better" ("小号组件好很多").
+- Still to fix: "会有轻微闪烁和卡顿感", a slight flicker and a stutter.
+- Still to fix: a drawn widget is black for several seconds right after an install or when it is added ("一开始下载进去会黑屏，卡住好几秒才正常").
+- Still to fix: after a few days a drawn widget turns black until the app is opened ("过几天widget会变黑要点进去再出来才能继续").
+- A fix lane is working on these three: timelines that never wait for the app, a still entry first, dithered binary alpha, even resampling of the 12 fps sequences, and a 10 fps / 15 fps seated probe.
+
 From 6 November 2026. Each entry is as it was written; a later state is in "Current state" above.
 
 ## The outside review's document items (19 November 2026, evening, Seattle)
