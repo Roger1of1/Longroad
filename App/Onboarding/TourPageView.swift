@@ -229,26 +229,35 @@ private struct TourExampleNotes: View {
     let geometry: SceneGeometry
     let ink: SceneInk
 
-    private static let leader: CGFloat = SceneAnnotationLayout.leaderLength
-    private static let gap: CGFloat = 6
-    private static let margin: CGFloat = SceneAnnotationLayout.margin
+    /// `SceneAnnotationLayout.leaderLength` and `.margin` (16 and 6), as plain constants the alignment closures may read.
+    nonisolated private static let leader: CGFloat = 16
+    nonisolated private static let gap: CGFloat = 6
+    nonisolated private static let margin: CGFloat = 6
 
     var body: some View {
         let sky: SceneInk.Words = ink.words(in: .skyMiddle)
         let ground: SceneInk.Words = ink.words(in: .ground)
         let skyTouch: CGPoint = skyTouchPoint
         let slopeTouch: CGPoint = slopeTouchPoint
+        let frameWidth: CGFloat = geometry.size.width
+        let skyIsTrailing: Bool = geometry.skyIsTrailing
+        let skyTail: CGPoint = CGPoint(x: skyTouch.x + (skyIsTrailing ? -Self.leader : Self.leader), y: skyTouch.y)
+        let slopeTop: CGFloat = slopeTouch.y + Self.leader + Self.gap
         ZStack(alignment: .topLeading) {
-            TourLeader(touch: skyTouch, tail: skyTail(touch: skyTouch), ink: sky.primary)
+            TourLeader(touch: skyTouch, tail: skyTail, ink: sky.primary)
             TourLeader(touch: slopeTouch, tail: CGPoint(x: slopeTouch.x, y: slopeTouch.y + Self.leader), ink: ground.primary)
             TourExampleNote(name: Text("onboarding.tour.note.sky"), value: Text("onboarding.tour.weather.note"), words: sky)
                 .fixedSize()
-                .alignmentGuide(.leading) { dimensions in skyLeading(touch: skyTouch, width: dimensions.width) }
+                .alignmentGuide(.leading) { dimensions in
+                    Self.skyLeading(touch: skyTouch, trailing: skyIsTrailing, width: dimensions.width, frameWidth: frameWidth)
+                }
                 .alignmentGuide(.top) { dimensions in -(skyTouch.y - dimensions.height / 2) }
             TourExampleNote(name: Text("onboarding.tour.note.slope"), value: Text("onboarding.tour.slope.note"), words: ground)
                 .fixedSize()
-                .alignmentGuide(.leading) { dimensions in slopeLeading(touch: slopeTouch, width: dimensions.width) }
-                .alignmentGuide(.top) { _ in -(slopeTouch.y + Self.leader + Self.gap) }
+                .alignmentGuide(.leading) { dimensions in
+                    -Self.clamped(slopeTouch.x - 12, width: dimensions.width, frameWidth: frameWidth)
+                }
+                .alignmentGuide(.top) { _ in -slopeTop }
         }
         .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
         .allowsHitTesting(false)
@@ -268,27 +277,17 @@ private struct TourExampleNotes: View {
         return CGPoint(x: start.x + (end.x - start.x) * 0.7, y: start.y + (end.y - start.y) * 0.7)
     }
 
-    private func skyTail(touch: CGPoint) -> CGPoint {
-        let direction: CGFloat = geometry.skyIsTrailing ? -1 : 1
-        return CGPoint(x: touch.x + direction * Self.leader, y: touch.y)
+    /// The sky note's leading edge as an alignment value (negative: the distance from the frame's leading edge): beyond the
+    /// leader, on the side away from the sky's piece, kept inside the piece.
+    nonisolated private static func skyLeading(touch: CGPoint, trailing: Bool, width: CGFloat, frameWidth: CGFloat) -> CGFloat {
+        let x: CGFloat = trailing ? touch.x - leader - gap - width : touch.x + leader + gap
+        return -clamped(x, width: width, frameWidth: frameWidth)
     }
 
-    /// The sky note's leading edge as an alignment value (negative: the distance from the frame's leading edge).
-    private func skyLeading(touch: CGPoint, width: CGFloat) -> CGFloat {
-        let x: CGFloat = geometry.skyIsTrailing
-            ? touch.x - Self.leader - Self.gap - width
-            : touch.x + Self.leader + Self.gap
-        return -clamped(x, width: width)
-    }
-
-    /// The slope note starts a little before its leader, kept inside the piece.
-    private func slopeLeading(touch: CGPoint, width: CGFloat) -> CGFloat {
-        -clamped(touch.x - 12, width: width)
-    }
-
-    private func clamped(_ x: CGFloat, width: CGFloat) -> CGFloat {
-        let highest: CGFloat = max(geometry.size.width - Self.margin - width, Self.margin)
-        return min(max(x, Self.margin), highest)
+    /// `x` kept `margin` inside the piece for a note `width` wide.
+    nonisolated private static func clamped(_ x: CGFloat, width: CGFloat, frameWidth: CGFloat) -> CGFloat {
+        let highest: CGFloat = max(frameWidth - margin - width, margin)
+        return min(max(x, margin), highest)
     }
 }
 
