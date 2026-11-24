@@ -35,10 +35,19 @@ METRICS = {
     "appScreen": dict(slopeStartX=0.267, slopeEndX=0.733, baselineY=0.82, topMarginY=0.12, figureSize=0.345,
                       weatherCenterX=0.84, weatherCenterY=0.12, weatherSize=0.185, figureCenterX=0.5, figureCenterY=0.5),
 }
-# SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height).
-FULL_SCREEN = dict(groundY=0.707, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=196.0 / 874, childHeightOfWidth=196.0 / 402,
+# SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height). Since
+# SceneRendering 3.27.0 (21 November 2026) the ground's low end is at 0.75 (0.707 before) and keeps `groundRoom` pt over the foot's
+# top, which follows from the screen's bottom safe-area inset and fixed metrics (`foot_top`).
+FULL_SCREEN = dict(groundY=0.75, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=196.0 / 874, childHeightOfWidth=196.0 / 402,
                    weatherX=0.79, weatherY=0.364, sunWidthOfWidth=92.0 / 402, topClearY=0.29, sideMargin=16.0, bottomFree=150.0,
+                   groundRoom=112.0, footReach=78.0, footInsetOverlap=6.0,
                    reachAhead=0.62, reachBehind=0.47, headroom=1.49, sideChangeX=0.48)
+
+
+def foot_top(height: float, bottom_inset: float) -> float:
+    """`SceneLayoutMetrics.FullScreen.footTop(height:bottomInset:)`: the actions strip's nominal top (pt from the screen's top)."""
+    f = FULL_SCREEN
+    return height - max(bottom_inset - f["footInsetOverlap"], 0) - f["footReach"]
 FIGURE_HEIGHT = 1.2            # SceneLayoutMetrics.figureHeight: the drawn figure's height over its box
 FIGURE_HEADROOM = 1.29         # SceneLayoutMetrics.figureHeadroom: the hair's reach over the drawn height
 PROJECTION_LIFT = 4.0          # SceneLayoutMetrics.projectionLift (pt)
@@ -84,12 +93,13 @@ PAINT = dict(sun=(0, 0, 1, 1), moon=(0, 0, 1, 1), cloud=(0.10, 0.10, 0.83, 0.84)
 
 class Layout:
     """`PlaceholderLayout(size:canvas:slope:insets:)`. `insets`: points (top, leading, bottom, trailing) inside `size`, as
-    `SceneLayoutInsets` holds them in fractions. `picture` 1 draws the app screen as it was (see `PICTURE_1`)."""
+    `SceneLayoutInsets` holds them in fractions. `picture` 1 draws the app screen as it was (see `PICTURE_1`). `bottom_inset`: the
+    screen's bottom safe-area inset (`SceneRenderContext.screenBottomInset`), read by the full-screen composition only."""
 
     def __init__(self, size, canvas: str = "appScreen", slope_degrees: float = 5.0, insets=(0, 0, 0, 0), picture: int = 2,
-                 composition: str = "framed"):
+                 composition: str = "framed", bottom_inset: float = 0.0):
         if canvas == "appScreen" and composition == "fullScreen":
-            self._full_screen(size, slope_degrees)
+            self._full_screen(size, slope_degrees, bottom_inset)
             return
         top, leading, bottom, trailing = insets
         whole = (max(size[0], 0), max(size[1], 0))
@@ -127,15 +137,17 @@ class Layout:
         self.figure_center = (x0 + width * m["figureCenterX"], y0 + height * m["figureCenterY"])
         self.figure_from, self.figure_to = 0.0, 1.0
 
-    def _full_screen(self, size, slope_degrees: float) -> None:
-        """`PlaceholderLayout(fullScreen:slope:)`: the picture over the whole screen, from fractions with bounds."""
+    def _full_screen(self, size, slope_degrees: float, bottom_inset: float = 0.0) -> None:
+        """`PlaceholderLayout(fullScreen:slope:bottomInset:)`: the picture over the whole screen, from fractions with bounds."""
         f = FULL_SCREEN
         width, height = max(size[0], 0), max(size[1], 0)
         radians = math.radians(slope_degrees)
         child = min(f["childHeight"] * height, f["childHeightOfWidth"] * width)
         box = child / FIGURE_HEIGHT
         margin = f["sideMargin"]
-        baseline = min(height * f["groundY"], max(height - f["bottomFree"], 0))
+        inset = max(bottom_inset, 0.0) if math.isfinite(bottom_inset) else 0.0
+        over_foot = max(foot_top(height, inset) - f["groundRoom"], 0)
+        baseline = min(height * f["groundY"], max(height - f["bottomFree"], 0), over_foot)
         start_x = max(width * f["roadStartX"], margin)
         end_x = min(width * f["roadEndX"], width - margin)
         nominal = max(end_x - start_x, 0)

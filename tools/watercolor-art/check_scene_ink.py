@@ -13,6 +13,11 @@ filled to its band), then the words' regions are held against their ink: the con
 group is printed; the run fails when one is under `--min` (4.5, the body-text ratio). Where it fails the app lays a soft
 paper-coloured wash behind the words (`SceneInk.veil`), never a box; the numbers here are without it.
 
+The Notebook's handle (SceneRendering 3.27.0, 21 November 2026) has one line of words under the ground notes, "Swipe up for the
+Notebook", in the ground zone's first ink only (`FIRST_INK_ONLY`): the zone's second ink (chalk's) falls under 4.5:1 there after
+the ground's flip, as the night falls and lifts under a clear sky (4.24:1 at the least, night share 0.65 to 0.82), so the app sets
+the caption in the first. The ground's low end is at 0.75 of the height since 3.27.0 (0.707 before).
+
 The ink is `SceneInk`'s, copied here. The night falls on the picture from the top down and the hill follows last, so each zone
 of words (the verdict's block at the top, the annotations in the middle of the sky, the ground pair) flips from the day's ink to
 chalk at its own share of the night (`ZONES`): the ink never passes through grey, which no wash holds apart from. Round the flip,
@@ -36,6 +41,8 @@ import render_figure_still as still  # noqa: E402
 
 W, H = 402, 874
 SCALE = 2          # the pictures are composed at 2 px a point
+GROUND_Y = 0.75    # SceneLayoutMetrics.FullScreen.groundY: the ground's low end (on the 402 x 874 pt screen the room over the foot
+                   # does not bind)
 # SceneInk: the words on the sky and the words on the ground, by day and at night: the mock's `--scene-ink` and `--scene-ink-2`,
 # the second a little darker (day) and lighter (night) than the mock's so that the notes hold 4.5:1 on the rainy sky.
 SKY_DAY = ((0x26, 0x2C, 0x38), (0x38, 0x40, 0x4F))
@@ -54,7 +61,10 @@ ZONES = {
     "ground": (0.45, [(0.0, 0.1), (0.15, 0.2), (0.3, 0.3), (0.45, 0.4), (0.5, 0.4), (0.6, 0.28), (0.7, 0.15), (0.8, 0.03), (0.85, 0.0)]),
 }
 ZONE_OF = {"date": "sky top", "verdict": "sky top", "why": "sky top", "energy beside the sun (right)": "sky middle",
-           "energy beside the sun (left)": "sky middle", "you beside the head": "sky middle", "recovery": "ground", "day so far": "ground"}
+           "energy beside the sun (left)": "sky middle", "you beside the head": "sky middle", "recovery": "ground", "day so far": "ground",
+           "notebook handle": "ground"}
+# Regions whose words are set in their zone's first ink only (the Notebook handle's caption, `SceneNotebookHandleView`).
+FIRST_INK_ONLY = {"notebook handle"}
 
 LIGHTS = {"noon": 12 * 60, "22:00": 22 * 60}
 LIGHTS.update({f"{m // 60}:{m % 60:02d}": m for m in range(16 * 60 + 30, 20 * 60 + 1, 3)})
@@ -62,7 +72,9 @@ LIGHTS.update({f"{m // 60}:{m % 60:02d}": m for m in range(4 * 60 + 45, 7 * 60 +
 WEATHERS = ("clear", "cloudy", "rain")
 
 # The words' regions in points (x0, y0, x1, y1), by what they are: the verdict's block (date, sentence, why line) over the sky, the
-# annotations beside the sun and the figure, and the ground pair. The sky's piece and the figure are not in them.
+# annotations beside the sun and the figure, the ground pair (38 pt lower since 3.27.0, with the ground) and the Notebook handle's
+# caption under them (centred in the band between the lowest ground note and the strip, its middle line near 741 pt). The sky's
+# piece and the figure are not in them.
 REGIONS = {
     "sky": {
         "date": (22, 70, 260, 96),
@@ -73,8 +85,9 @@ REGIONS = {
         "you beside the head": (60, 410, 200, 446),
     },
     "ground": {
-        "recovery": (60, 646, 230, 676),
-        "day so far": (190, 646, 386, 676),
+        "recovery": (60, 684, 230, 714),
+        "day so far": (190, 684, 386, 714),
+        "notebook handle": (120, 726, 282, 754),
     },
 }
 
@@ -100,7 +113,7 @@ def compose(weather: str, minute: float):
     w, h = W * SCALE, H * SCALE
     night = light["night"]
     glow = light["glow"] * sky_times.GLOW_SHARE[weather]
-    horizon = 0.707 * H * SCALE  # the ground's mean y is near its low end on a gentle slope (`WatercolorBackdrop.horizon`)
+    horizon = GROUND_Y * H * SCALE  # the ground's mean y is near its low end on a gentle slope (`WatercolorBackdrop.horizon`)
     sky = still.fill(still.art(f"sky-{weather}", False), w, h)
     if night > 0:
         stops = sky_times.night_stops(night)
@@ -111,7 +124,7 @@ def compose(weather: str, minute: float):
         sky = Image.composite(dark, sky, mask)
     sky = sky_times.multiply(sky, sky_times.gradient(h, w, horizon, light["dawn"]), glow)
     # The hill's wash fills the band from the top of the ground (less 24 pt) to the bottom, in its own proportions.
-    top = int((0.707 * H - 24 - 60) * SCALE)
+    top = int((GROUND_Y * H - 24 - 60) * SCALE)
     band = h - top
     hill = sky_times.blend(still.fill(still.art("hill", False), w, band), still.fill(still.art("hill", True), w, band), night)
     hill = sky_times.multiply(hill, np.full((band, w, 3), sky_times.HILL_GLOW, np.float32), glow * sky_times.HILL_GLOW_SHARE)
@@ -143,7 +156,8 @@ def main() -> int:
                     box = source[y0 * SCALE - offset:y1 * SCALE - offset, x0 * SCALE:x1 * SCALE]
                     box = box * (1 - strength) + np.array(veil_color, np.float32) * strength
                     bg = luminance(box).ravel()
-                    for index, label in enumerate(("name/value", "note")):
+                    labels = ("name/value",) if region in FIRST_INK_ONLY else ("name/value", "note")
+                    for index, label in enumerate(labels):
                         ink = luminance(np.array(inks[index], np.float32))
                         ratio = (np.maximum(bg, ink) + 0.05) / (np.minimum(bg, ink) + 0.05)
                         p5 = float(np.percentile(ratio, 5))

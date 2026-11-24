@@ -98,5 +98,9 @@ probe, are in step 2.
   step 2's package part: SceneRendering 3.27.0 (the recovered diff applied as it was, `SceneNotebookHandle.swift` as recovered),
   `SceneNotebookHandleTests` (new, 10 tests), `FullScreenLayoutTests` (12 tests), the version pin, `Package.swift.linux`.
   `run.sh --filter "SceneRenderingTests|Guard|Catalog"`: 178 tests in 37 suites passed, the slow type-check guard clean.
-- Next: step 2's mirrors (`scene_picture.py`, `check_scene_picture.py`, `check_scene_ink.py`, the app probe) and the probe's check.
-- Open: nothing yet. The app, UI-test and doc edits of steps 3 to 5 may be in the working tree uncommitted.
+- Done since: step 2's mirrors. `check_scene_picture.py` against the probe's export: "scene_picture.py matches the Swift (48
+  layouts, 44,100 values)"; `check_scene_ink.py`: every region holds 4.5:1, the handle's caption 4.80:1 at the least in the first
+  ink. The probe's `check`: `release poses: 48 cases as before`, the ground's low end 112.0 pt over the foot at the least, and 10
+  failures "head pitch on steep" / "foot lift on steep" (being re-run on the base commit to see whether they are this lane's).
+- Next: the base run's comparison; then step 3 (the app), whose edits are in the working tree uncommitted.
+- Open: the probe's 10 failures above until the base run answers.
