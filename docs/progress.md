@@ -288,6 +288,24 @@ limit").
     nights, timing Health access, the last page, "Get started" and the first picture. It must be done before the Beta goes
     to anyone.
   - Open, for Roger: English says "hillside" in the older strings and "picture" in the new ones (Chinese already says 画).
+- **The first day, part 2: the scene Home's own first run, and the Beta's switch gone** (`claude/ui-plan-first-day`, merged
+  23 November 2026, Seattle; the note's "Part 2" sections):
+  - U-1 step 1: where the scene Home is chosen it now draws every state but the locked one (`showsSceneHome` is chosen and
+    not locked). Before there is a day to paint the page is the notebook's paper, in the appearance's colours, with the
+    pencil's road and the figure composed as the scene Home is, the first-run words where the verdict stands, the backfill's
+    rule, and two quiet links, "See an example" and "What comes when"; no notes and no handle on a first run (no settled
+    picture, whatever the line says); a morning without a sleep record keeps only the notes that hold a reading
+    (`SceneHomeSketch`, pure and tested). No SceneRendering change: the full-screen composition is drawn as a sketch on the
+    page (`sketchesOnPage`).
+  - The first painted picture, arriving while Home is on screen, blooms in over the paper with the opening's own bloom
+    (`NotebookMotion.Opening.paintBlooms`): only that direction, only in session.
+  - U-1 step 2: the Internal and Beta builds' "Home: Picture / Classic" switch is removed; under `LONGROAD_FREE` the scene
+    Home is the Home. Release still draws only the classic Home, and DEBUG keeps `-DVHome` with classic as its default until
+    step 3, which changes Release and waits for Roger's yes.
+  - Linux: 3275 tests in 476 suites pass on the lane's tree; the app type-check is clean outside the UI tests' known
+    Linux-only errors.
+  - **No one has seen the app draw the full-screen sketch, and nothing but a real first day shows the bloom.** Two states
+    have no UI-test scenario (a morning without a sleep record, the entitlement's pending seconds).
 
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 

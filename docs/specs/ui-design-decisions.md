@@ -403,6 +403,10 @@
      seen it on a phone: on by default in the Beta configuration (a row in Settings brings the classic Home back), absent
      from Release, selectable in DEBUG (`-DVHome scene`) for the UI tests. First run, the locked Home and every state
      without a painted picture keep the classic Home.
+     24 November 2026 (UI plan lane 3 part 2, U-1 steps 1 and 2): the scene Home draws its own first run, morning
+     without a sleep record and entitlement-pending seconds, so the Settings row and its stored choice are gone: the Beta and
+     Internal builds always draw the scene Home; Release still draws only the classic Home; DEBUG keeps `-DVHome`, classic
+     by default, until step 3.
 - **Unchanged:** the watercolor picture and the illustrator's figure (D-UI-13, 16), no generated imagery (D-UI-2), the fonts,
   the pen blue, the paper and its cards one level down (D-UI-15), D-UI-18's motion language, and the picture's hard limit of
   30 frames a second (D-UI-16; Roger, 10 November 2026: "这个不能改，这是硬限制"). No engine output, stored byte or frame-rate

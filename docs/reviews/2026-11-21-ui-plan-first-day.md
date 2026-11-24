@@ -351,3 +351,189 @@ Screenshots to look at, beside the mock's sheets (`docs/specs/ui-mocks/first-day
   `NotebookOpensCount`, `LongroadNotebookOpens`) and comment blocks are in the harness, `firstUse:` and `firstPictureDay:` sit
   beside lane 2's handle and inset, `tools/strings.py check` is clean.
 - All steps done on the merged tree; the checks below are its. Part 2 is not started.
+
+# Part 2: the scene Home draws its own first-run and no-data states (U-1, steps 1 and 2)
+
+Brief: the lead's part 2 brief of 24 November 2026. Branch merged with `claude/ui-plan` at `c9fa4162` (lanes 1, 2 and part 1)
+as `0bcd3fa1`. Phase A is design only, in the prototype; Phase B is the Swift (step 1) and Phase C removes the Beta's switch
+(step 2). The lead's go for B and C came with the Phase A look (24 November 2026).
+
+## Phase A: the page before the paint (prototype)
+
+`docs/specs/ui-mocks/product-v3/index.html` gains `?state=fetching|waiting|nosleep|pending|bloom` (with `day=none|today|tomorrow`
+for `waiting`, `fill` for `fetching`, `last=1` for `pending`, `t` for `bloom`, `fig=pencil`); `comp=now` and the default are
+unchanged. Renders (Chromium, not the app) are outside the repository, in the session's `uiplan/lane3-shots/part2/`: single PNGs
+and per language a sheet at 402 x 874 (the classic first run, then the states, then the painted scene Home), one at 375 x 667 and
+one at night.
+
+- **The page.** The notebook's paper (its grid, no margin rule: the scene Home's words start at 22 pt and a rule would run
+  through them) over the whole screen; the road as the pencil's dashed line at the scene Home's ground (0.75, lane 2's rule); the
+  figure where it stands, at the scene Home's size, in colour once the day has data (spec 10.6, as the classic Home does) and in
+  pencil without; the words where the verdict stands, the scene Home's verdict type, in the notebook's ink; the foot strip. No
+  sky's piece, no notes, no handle while there is nothing to say. On the renders it reads as the painted scene Home's page before
+  its paint: the same header, words, ground, figure and strip in the same places. The middle of the page is empty paper where the
+  painted page has its sky's piece; it reads as calm, not unfinished. The classic first run's card under a framed sketch is gone.
+- **The paper follows the appearance** (the lead, 24 November 2026; it followed the time of day in the first renders): the sketch
+  is the notebook's paper as everywhere else in the app, light in the light appearance and dark in the dark one at any hour, with
+  the notebook's inks, pen and card, the header's date and buttons included. A person leaves onboarding's light paper and must
+  not land on a dark page because it is 10 pm, and paint laid over paper is what a watercolour is. D-UI-17's light by the hour
+  stays a rule for painted pictures. Renders: light and dark (`appearance=dark`).
+- **The words.** Part 1's: "Getting your history" with the backfill's rule under it, the words column's width, the pen over a
+  quiet rule; "Your first hillside arrives after tomorrow morning's data" (no history), "Your first picture arrives today" / "...
+  tomorrow" (a history; `FirstRunStatus.key(firstPictureDay:)`). Both languages.
+- **"See an example ›" and "What comes when ›"** under the words (and under the rule), in the pen, with the same chevron, on one
+  line 24 pt apart where both fit, one under the other where they do not. The second (the lead's change: through the Notebook was
+  two steps nobody would find) opens the first-run page as a sheet, as an entry does; its words are the page's own section title,
+  under a key of its own. Only on the first-run states (reading history, waiting for the first picture), not on the no-sleep
+  morning.
+- **The handle** is not on the first run (the Notebook has nothing to show yet; the header's button stays). On a morning without
+  a sleep record it shows as usual.
+- **A morning without a sleep record** (a settled snapshot whose picture is a full sketch): the same paper page with its subtitle
+  as the verdict ("Waiting on sleep data"), the one note that has something to say ("Day so far · 34%") and the handle.
+- **Entitlement pending.** In the Internal and Beta builds (purchase-free) the entitlement starts unlocked and is never pending,
+  so the scene Home never meets this state there; it can only occur in a DEBUG run with purchases. Drawn anyway: with
+  `drawsLastScene` the last painted picture, the date and the header's buttons, nothing else (notes arrive whole or not at all: no
+  leader without its words; no strip); without it (predicted locked) the paper, the road and the figure in pencil, no words and no
+  strip, so nothing appears that the lock would take away.
+- **From sketch to the first painted picture** (proposal, within `docs/specs/notebook-motion.md`, nothing new): the picture blooms
+  over the paper with the opening's bloom (opacity 0 to 1 over 0.7 s from scale 0.985); the words change as paper
+  (`changesAsPaper`: "Getting your history" folds, the day's verdict settles 4 pt); the why line, the notes and the handle arrive
+  with the opening's verdict-card timing (0.25 s after the bloom starts, 35 ms apart). Once, when the first settled snapshot
+  arrives on screen; a cold launch onto the painted page plays the opening as now. `state=bloom&t=0.5` is a still of it.
+
+## Phase B: the Swift (U-1 step 1)
+
+- **Which Home.** `SceneScreenContent.showsSceneHome` is now `SceneHome.isChosen && lockReason == nil`: where the scene Home is
+  chosen it draws every unlocked state, the first run, a morning without a sleep record and the pending seconds included. The
+  locked Home and the example keep their own pages.
+- **What shows** is one pure decision, `SceneHomeSketch.plan` (AppPresentation, tested on Linux), from the chrome and whether
+  the picture paints: on paper or not; words; notes (none, only those with a reading, all); handle; strip; "What comes when".
+  **The first run is no settled picture** (`model.hasSettledSnapshot` false; the lead's review of `eb281ab2`), whatever the
+  verdict's line says: a notice, a setup prompt or the trial's last-day line outrank `.firstRun` on that line and are likeliest
+  then (a person who chose "Not now" on Health meets a setup prompt). `.firstRun` on the line always means no settled picture
+  (`SceneChrome.firstRun` returns nil once there is one), so the two never disagree the other way. First run: words, the links, the strip; no notes, no handle. Morning without a sleep record: words, the notes that hold a
+  reading (`SceneHomeWords.withReadingsOnly`), the handle, the strip. Pending: no words, notes, handle or strip; on the last
+  painted scene the picture, the date and the header's buttons, else the paper and the pencil. The strip keeps its place while
+  hidden (opacity), so nothing moves when it comes.
+- **The picture.** `SceneHomePicture.context` sets `sketchesOnPage` when the picture does not paint: SceneRendering already
+  leaves a full sketch's blank sky clear and keeps the appearance's paper and pencil (`WatercolorBackdrop`), so the dashed road
+  and the figure are drawn as the framed sketch draws them, at the full-screen composition's ground and size. Under the picture
+  is `NotebookPaper(.page, grid at Home's offset, no margin rule)`, always there (a painted picture covers it to every edge);
+  since the first paint's bloom it is laid by `HomeScenePage.paintedPicture`, under the picture, so it stays while the picture
+  changes.
+  **No SceneRendering change, so no version bump**; the painted full-screen picture, the framed picture and the widgets take
+  exactly the context they took before (only the scene Home's sketch passes `sketchesOnPage`).
+- **The words on paper** take the notebook's inks in the appearance's colours (`NotebookColor.ink` / `ink2`, no veil), never
+  `SceneInk` by daylight: the verdict, the why line, the notes, the list, the header's date and buttons, and the handle (its
+  chalk in the dark appearance). Contrast on the page's paper (`NotebookColor.paper`, WCAG ratio, computed from the colour sets;
+  the grid lines under the words not counted): ink 11.8 light / 12.3 dark, ink-2 6.3 / 7.1, the pen (links and the rule's fill)
+  7.2 / 7.2; the rule's track (`NotebookColor.rule`) is 1.2 / 1.6, a quiet line as on the classic Home, its meaning carried by
+  the pen's fill and by VoiceOver's three words.
+- **First-run words** are part 1's (`FirstRunStatus.key(firstPictureDay:)` through `HomeVerdictLine`), with the backfill's rule
+  from `HomeVerdictLine.backfillFill` under them (`BackfillRule`, 2 pt, the column's width), and its value spoken on the verdict
+  as the classic Home speaks it (`QualitativeProgressValue`).
+- **The two links**: `ExampleLink` while `HomeFrame.offersExample`, and "What comes when" (`scene.firstRun.whenLink`, "What comes
+  when" / "什么时候有什么", the same words as `detail.firstRun.when`) in the pen with `LinkChevron`, which calls
+  `actions.openDetail(.slope)`: during the first run the detail sheet opens `FirstRunDetailPage`, as an entry does. On one line
+  24 pt apart (the links' own 6 pt insets and 12) where both fit, else one under the other (`RowOrColumnLayout`). Identifier
+  `scene.firstRunWhenLink`.
+- **Sketch to paint: the first paint blooms in session** (the lead, after `63de62c7`: the bloom is the opening's existing
+  primitive and is wanted). When the picture goes from not painting to painting while the page is on screen (the first day's
+  settlement), the painting blooms in over the paper with the opening's picture bloom (`Opening.bloom`, from
+  `Opening.bloomScale`; no literal durations in the view) and the sketch fades out under it: the picture is identified by whether
+  it paints (`.id`), the painting's insertion is opacity with the slight growth and the sketch's removal is opacity, on the paper
+  that stays under both. The words change as paper (`changesAsPaper`); the why line, notes and handle simply come, no new stagger.
+  When it plays is pure and tested (`NotebookMotion.Opening.paintBlooms`, `FirstPaintBloomTests`): only sketch to paint; not a
+  page's first picture; not before the cold launch's opening has begun or while it plays (`Opening.sceneLength` from its start);
+  not while the app is inactive, nor within `Opening.longestWait` of its becoming active, so what a return from the background
+  read is simply there. With Reduce Motion a plain fade (`Reduced.fade`, through `NotebookMotionMode.movement`); in the still
+  mode nothing. Painted to sketch: at once. The classic Home is not touched. docs/specs/notebook-motion.md, "The opening",
+  says so. For the 0.7 s of the bloom two pictures are drawn (the sketch going, the painting coming).
+- **UI tests**: `HomeTests.testSceneFirstRunHasItsWordsAndLinks` (words, both links, no notes, the strip; "What comes when"
+  opens the first-run page as a sheet). The handle is hidden from accessibility on every page, so no UI query can see it; its
+  absence on the first run is held by `SceneHomeSketchTests` and is to be seen in the `home-scene-firstRun` screenshots. Tour stops `home-scene-firstRun` (light and dark) and `home-scene-firstRun-small`
+  (375 x 667). There is no UI-test scenario for a morning without a sleep record or for the pending seconds, so neither has a
+  stop; both are left open below.
+
+## Phase C: the switch goes (U-1 step 2)
+
+- Removed: `HomeStyleSetting`, `HomeStyleRow`, `SceneHome.settingsRow` and its call in `SceneFocusSection`, the row's five
+  strings (`settings.homeStyle.*`) and its identifier, the user-defaults key `LongroadHomeStyle` (a value an earlier Beta stored
+  there is never read again; nothing deletes it), the release harness's two needles and their comment block, and the guard test
+  case about them. The guard that only `SceneScreenContent` reads `SceneHome.isChosen` stays, as its own case.
+- Under `LONGROAD_FREE` (Beta and Internal) the scene Home is the Home. Release still draws only the classic Home; `HomePage`
+  stays, with its tests. The product v3 decision (ui-design-decisions.md, item 8) and the product v3 plan carry a dated line.
+- **DEBUG keeps `-DVHome scene|classic`, classic by default.** Why: the UI suite's classic tests and screenshots stand for
+  Release, which still draws the classic Home; turning DEBUG's default changes what almost every UI test sees, which needs a Mac
+  round to settle. That is U-1 step 3. What step 3 must move: the default in `DebugLaunchScreen.homeStyleIsScene` (and its
+  comment), `LaunchScenario.sceneHome()` / `sceneHomeArguments` (become the default; the classic tests then pass
+  `-DVHome classic`), the tour's `home-*` and `home-scene*` stops (which pairs stay), `HomeTests` and `AccessibilityAuditTests`
+  cases written for the classic Home, `example-homeLink` (taps `Scene.exampleLink`, which both Homes carry), and the
+  `LaunchScenario+FreeBuild` runs.
+
+## Checks (part 2)
+
+Linux, this machine (Swift 6.2), `LINUX_CHECK_DIR=…/lc-lane3`:
+
+- `tools/linux-check/run.sh --filter "SceneHomeSketch"` (quick run): 3 tests in 1 suite passed; after the first-run fix
+  (`1bce27cf`; the chrome's five Foundation-only types added to the Linux manifest for it), 6 tests in 1 suite passed (the first
+  run under eight different lines, painted and not; a settled picture under five; pending first).
+- `tools/linux-check/run.sh --filter "BuildVariantGuard"` after Phase C (quick run): 14 tests in 1 suite passed.
+- `tools/linux-check/app-typecheck/run-all.sh` after Phase B (`186709b4`'s tree): status 0; every App, Widget, package and
+  test target 0 errors and 0 warnings except the UI tests' known Linux-only errors (the stub Foundation's `NSPredicate(format:)`,
+  `NSNumber` as `CVarArg`, `executionTimeAllowance`); no expression over 2000 ms, no function body over 6000 ms.
+- Final, on `1bce27cf`'s tree (the code as pushed; this note's commit changes only this file):
+  `tools/linux-check/app-typecheck/run-all.sh`: status 0, the same picture (every target 0 errors, 0 warnings, except the UI
+  tests' six known Linux-only errors: four `NSPredicate(format:)`, one `NSNumber` as `CVarArg`, one `executionTimeAllowance`);
+  58 logs, no expression over 2000 ms, no function body over 6000 ms. Then one full `tools/linux-check/run.sh`: exit 0,
+  "Test run with 3271 tests in 475 suites passed" (part 1's last full run: 3265 in 474); the Linux package's type-check time
+  within its limits; the Python tools' tests that this python3 can run passed (the widget bake's and `build_figure_parts`
+  skipped for want of numpy, Pillow and fontTools).
+
+- The first paint's bloom (`f1d722c0`): `run.sh --filter "FirstPaint|NotebookMotion|SceneHomeSketch|MotionMemory"` (quick
+  run): 35 tests in 4 suites passed. The first app type-check of it failed in all four configurations on
+  `AnyTransition.scale(scale:)`, which the Linux stub SDK lacks; the growth is now `AnyTransition.modifier` with a `scaleEffect`
+  (the same look, no stub change). Then on `f1d722c0`'s tree: `app-typecheck/run-all.sh` status 0 with only the six known
+  Linux-only UI-test errors, no expression over 2000 ms, no function body over 6000 ms; one full `run.sh` (package code changed):
+  exit 0, "Test run with 3275 tests in 476 suites passed".
+
+## What the Mac round and a phone must show (part 2)
+
+Nothing here has run on a Mac or a phone; nothing above says how a screen looks.
+
+- **The first sight of the full-screen sketch**: no one has seen it drawn by the app. The scene Home's first run in a
+  `-DVFreeBuild` run (or `-DVHome scene`), light and dark: the sketch on the notebook's paper,
+  the road and figure in pencil at the full-screen ground and size, the words, rule and links legible, the two links on one line
+  on the standard phone and wrapped where they do not fit (`home-scene-firstRun-small`), the strip at the foot. Whether
+  `sketchesOnPage` with the full-screen composition draws as Phase A's renders do is the open question here: the framed sketch
+  is the only one ever drawn on a device.
+- "What comes when" opens the first-run page as a sheet; "See an example" opens the example.
+- **Settings in a `-DVFreeBuild` run has no "Home" row** (Scene and focus section).
+- A cold launch onto the first run plays the opening, once, as before.
+- **The first paint's bloom.** No scenario produces it: every UI-test and `-DVFirstPicture` state is canned and static, and none
+  settles a picture while Home is on screen. Nothing shows it but a real first day: a fresh install of the Beta on a phone whose
+  watch holds nights, Get started, and watch Home when "Getting your history" gives way to the first picture (the painting should
+  soak in over the paper in about 0.7 s, the sketch fading under it, no flash of an empty page, no second bloom if it lands
+  during the opening; and with Reduce Motion a short fade). Also look at the figure's frame log (`-DVFrameLog`) across the bloom:
+  two pictures are drawn for those 0.7 s, and the 30 fps cap must hold.
+
+## Left open (part 2)
+
+- **A first run whose unsettled snapshot paints.** Since T36 (exception E3) a snapshot is written before any settlement, and the
+  picture draws it (`SceneScreenModel.parameters`): on such a first run the plan is the first run's (words, both links, no notes,
+  no handle) but over a painted picture, so the words take `SceneInk` by daylight and the two pen links sit on a wash, where the
+  classic Home kept them on its card. Not forced either way here; whether that state is common on a real first day, and whether
+  the links need the veil there, is for the lead and the Mac round.
+- A morning without a sleep record and the pending seconds on the scene Home have no UI-test scenario and so no screenshot;
+  they are reasoned from the code only.
+- The return-from-background rule is a window: a paint read later than `Opening.longestWait` after the app becomes active
+  blooms (the person is then looking at it). Whether reloads on return land inside that window on a phone is unmeasured.
+- U-1 step 3 (DEBUG's default and the UI suite), as listed under Phase C.
+
+## State (part 2)
+
+- Phase A: done; the lead's three changes made and rendered again.
+- Phase B: done (`e1450e82`, `72ad099b`, `186709b4`; the lead's first-run fix `1bce27cf`; the first paint's bloom
+  `f1d722c0`). Phase C: done (`a6e25b77`, `eb281ab2`). The lead's reviews of `eb281ab2` and `63de62c7`: accepted, with the
+  first-run fix, the UI test's nit and the bloom, all made.
+- Checks: as above. Not merged; nothing has run on a Mac. Next: the lead merges, then a Mac round.

@@ -167,6 +167,32 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).exists, "the actions strip is at the foot")
     }
 
+    /// The scene Home's first run (UI plan lane 3 part 2, U-1 step 1): the page before the paint draws the first-run words and two
+    /// quiet links, and nothing that would be empty yet: no note on the picture. "What comes when" opens the first-run page as a
+    /// sheet, as an entry does; "See an example" is there as on the classic Home. The Notebook handle is hidden from accessibility
+    /// on every page, so no query here could see it: its absence on the first run is held by the pure plan
+    /// (`SceneHomeSketchTests`) and seen in the `home-scene-firstRun` screenshots.
+    @MainActor
+    func testSceneFirstRunHasItsWordsAndLinks() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeFirstRun).sceneHome())
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app).waitForExistence(timeout: AppLaunch.timeout), "the first-run words")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists, "the picture, a sketch on the page")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.exampleLink, in: app).isHittable, "See an example")
+        for entry in ["weather", "slope", "road", "figureAge"] {
+            XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.annotation(entry), in: app).exists, "no note before the first picture: \(entry)")
+        }
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).exists, "the actions strip is at the foot")
+        let when = AppLaunch.element(AccessibilityID.Scene.firstRunWhenLink, in: app)
+        XCTAssertTrue(when.exists && when.isHittable, "What comes when")
+        when.tap()
+        let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
+        XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "the link opens a sheet")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("slope"), in: app).waitForExistence(timeout: AppLaunch.timeout), "the first-run page")
+        AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet))
+    }
+
     /// No note is ever laid over the verdict, the why line or the strip (outside review A-1, 20 November 2026): on the standard
     /// phone, in the smallest phone's layout (375 x 667) on a steep rainy day, and at the largest text size, where the notes are a
     /// list under the why line. Each note that is there is a hittable button whose frame meets none of the text block's.

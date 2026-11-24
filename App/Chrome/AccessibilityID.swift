@@ -95,6 +95,8 @@ enum AccessibilityID {
         /// "See an example" on Home until the first settled picture: on the verdict card, or under the lock card
         /// (`ExampleEntry.offersOnHome`).
         static let exampleLink = "scene.exampleLink"
+        /// "What comes when" beside "See an example" on the scene Home's first run (UI plan lane 3 part 2): opens the first-run page.
+        static let firstRunWhenLink = "scene.firstRunWhenLink"
 
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
@@ -191,8 +193,6 @@ enum AccessibilityID {
 
     /// 指向子页的行叫 `…Page`（或子页名本身，如 `alertLayers`、`hardwareChanges`），子页自己的容器叫 `…Screen`（截图巡览与审计的锚点）。
     enum Settings {
-        /// The Beta builds' "Home" row in Settings (the picture or the classic page; outside review A-34).
-        static let homeStyleRow = "settings.homeStyleRow"
         static let alertLayers = "settings.alertLayers"
         static let alertLayersScreen = "settings.alertLayersScreen"
         static let bodyAgeToggle = "settings.bodyAgeToggle"

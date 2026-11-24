@@ -220,14 +220,11 @@ struct SceneScreenContent: View {
     }
 
     /// The scene Home (the picture over the whole screen with its notes on it, product v3) takes the place of the classic Home where it
-    /// is chosen (`SceneHome`: the Beta builds' default, DEBUG's `-DVHome scene`, never the public build) and Home is in its normal
-    /// state: unlocked, the entitlement decided, a settled picture that is painted (not the first run's sketch). Every other state
-    /// keeps the classic Home.
+    /// is chosen (`SceneHome`: the Beta builds' default, DEBUG's `-DVHome scene`, never the public build) and Home is not locked. Since
+    /// UI plan lane 3 part 2 (U-1 step 1, 24 November 2026) it draws its own first run, its morning without a sleep record and the
+    /// entitlement's pending seconds (`SceneHomeSketch`); only the locked Home keeps its own page.
     private var showsSceneHome: Bool {
-        guard SceneHome.isChosen, lockReason == nil else { return false }
-        let chrome: SceneChromeState = model.chrome
-        guard !chrome.isPendingEntitlement, model.hasSettledSnapshot else { return false }
-        return model.parameters(at: environment.now(), under: chrome).paintsWash
+        SceneHome.isChosen && lockReason == nil
     }
 
     private var lockReason: LockReason? {

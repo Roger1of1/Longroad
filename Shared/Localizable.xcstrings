@@ -12640,6 +12640,24 @@
         }
       }
     },
+    "scene.firstRun.whenLink" : {
+      "comment" : "Pen link on the scene Home's first run, beside See an example: opens the first-run page as a sheet. Same words as detail.firstRun.when.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What comes when"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什么时候有什么"
+          }
+        }
+      }
+    },
     "scene.link.checkIn" : {
       "comment" : "Secondary button on Home that opens the check-in.",
       "extractionState" : "manual",
@@ -15645,96 +15663,6 @@
       }
     },
     "settings.home" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Home"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "首页"
-          }
-        }
-      }
-    },
-    "settings.homeStyle.classic" : {
-      "comment" : "Beta builds: home style value.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Classic"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原来的"
-          }
-        }
-      }
-    },
-    "settings.homeStyle.footer" : {
-      "comment" : "Beta builds: the home style row's footer.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta: the picture with its notes on it, or the classic page."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "测试版：首页是一整幅画加标注，或原来的页面。"
-          }
-        }
-      }
-    },
-    "settings.homeStyle.hint" : {
-      "comment" : "Beta builds: the home style row's accessibility hint.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switches Home between the picture and the classic page"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在一幅画和原来的页面之间切换首页"
-          }
-        }
-      }
-    },
-    "settings.homeStyle.picture" : {
-      "comment" : "Beta builds: home style value.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Picture"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一幅画"
-          }
-        }
-      }
-    },
-    "settings.homeStyle.title" : {
-      "comment" : "Beta builds: the row that switches Home between the picture and the classic page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

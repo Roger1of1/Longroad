@@ -30,8 +30,6 @@ struct SceneFocusSection: View {
             mark: .focus, title: Text("settings.sceneFocus.header"), footnote: Text("settings.sceneFocus.footer"),
             style: .card(seed: SettingsCardSeed.sceneFocus)
         ) {
-            // The beta builds' choice of Home, the picture or the classic page; nothing in the public build.
-            SceneHome.settingsRow
             // The beta builds' kill switch for the drawn widgets' moving figure; nothing in the public build.
             DrawnFigure.widgetMotionRow
             TickBoxRow(title: Text("settings.sceneFocus.bodyAge"), subtitle: Text("settings.sceneFocus.bodyAge.footer"), isOn: $model.showsBodyAge)
