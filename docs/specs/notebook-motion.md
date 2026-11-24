@@ -107,6 +107,7 @@ it does, with no wait.
 | Delete all, passphrase, diagnostics, region, paywall | - | - | Sheet rises (all are `DetailSheetFrame`s). | - |
 | Settings pages, Methods | - | - | The page's content is laid down the first time it is opened in a run (`IndexPage`). | - |
 | Onboarding pages | - | - | Each page's content is laid down the first time it is shown (`OnboardingPage`). | - |
+| Onboarding's last page (the first day, UI plan lane 3) | - | - | When the first day's outlook changes the form (checking to a history, reading to read), the title block and the road change as paper (`changesAsPaper`, as Home's verdict); the reading rule's fill follows the backfill unanimated. | - |
 | Landing cards | - | - | Come down 14 pt once per notification; flicked away sideways until answered. | - |
 | Home | - | - | The opening (cold launch only); the Notes rows unfold 35 ms apart and fold in 0.2 s; the verdict's words change as paper. | - |
 | Every pen-outlined button, tappable row | - | - | - | Stamp press (all button styles). |
