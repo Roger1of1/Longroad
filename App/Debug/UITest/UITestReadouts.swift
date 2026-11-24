@@ -27,6 +27,8 @@ enum UITestReadouts {
             script = .bodyAgeCalibrating
         case .homeFirstRun:
             script = .firstRun
+        case .homeFirstRunPainted:
+            script = firstRunPainted
         case .homeAppleWatchOnly:
             script = .appleWatchOnly
         case .homeSteepRain:
@@ -51,6 +53,17 @@ enum UITestReadouts {
     static var oldTimer: ExampleDay.Script {
         var script = ExampleDay.Script.calibrated
         script.figureAges = [.child, .middle, .middle, .old, .child, .middle, .old]
+        return script
+    }
+
+    /// The first run over a painted, unsettled picture (24 November 2026): the first run's day, but this morning's main sleep is
+    /// in the store, so the unsettled picture paints its sky (clear since waking) while the road stays dashed and the body held
+    /// (`SceneInputsBuilder.unsettledFacts(hasSleepRecord:)`). Not a sample anyone sees: the screenshot tour's
+    /// `home-scene-firstRunPainted` stop, at night in the light appearance, where pen-blue links would be dark on a dark sky.
+    static var firstRunPainted: ExampleDay.Script {
+        var script = ExampleDay.Script.firstRun
+        script.sketch = [.dashedGround, .lockedBody]
+        script.weather = [ExampleDay.WeatherStep(hoursFromNow: -3.5, weather: .clear)]
         return script
     }
 

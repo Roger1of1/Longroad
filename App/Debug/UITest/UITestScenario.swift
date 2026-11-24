@@ -24,6 +24,10 @@ enum UITestScenario: String {
     case homeBodyAgeCalibrating
     /// 首页：首跑、历史还在回填——未结算的画（虚线坡、空天、线稿小人），回填细线走到一半（A11），只有今天的步数。
     case homeFirstRun
+    /// The first run over a painted, unsettled picture (UI plan lane 3, a follow-up to part 2; 24 November 2026): the first run as
+    /// `homeFirstRun`, but this morning's sleep is in, so the unsettled picture paints its sky (clear) while the road stays dashed
+    /// (`UITestReadouts.firstRunPainted`). The first run's words and links then take the picture's ink.
+    case homeFirstRunPainted
     /// 首页：只戴 Apple Watch、昨晚的数据还没同步过来——虚线坡、空天、「Waiting on sleep data」；不出现 WHOOP。
     case homeAppleWatchOnly
     /// 首页：陡坡加雨（Recover 的一天）——HRV 低于平常范围；此刻下雨，过一阵转多云，傍晚又下雨。
