@@ -51,6 +51,7 @@
    详情页「Hide on Home again」再遮上），不存盘；早期估计同样遮住。`bodyAgeOptOut` 为真时首页只有三条读数、没有身体年龄详情页。
 4. **校准期的身体年龄图**：只画最新一份（「No age line yet」+ 早期估计的点与区间）；四道门逐条打勾。
 5. **置信刻痕**只给坡度（`DailyReport` 的置信）与身体年龄早期估计（一道）；天气、今天的路、已出正式值的身体年龄不画。天气的「less sure after 6 PM」不做。
+   (Amended 20 November 2026, Roger: no confidence marks or confidence words anywhere in the UI; the early estimate says "Early estimate" in words only. See D-UI-9's rules in `docs/specs/ui-design-decisions.md`.)
 6. **天气标题**：「Clear / Cloudy / Rain until <时刻>」；没有下一次转变时「<天气> for the rest of the day」。
 7. **身体年龄的标题**按 `BodyAgePresentation`（±4 年内说 on par，≥ 5 年才说 younger / older，R-P7-33），不照样稿写「3 yrs younger」；
    「What moves it」只写影响（helps / adds years / not counted），不写「neutral」，有血压读数时列上收缩压（no longer since AgeEngine 3.7.0, 2 November 2026: body age has no blood pressure row）。
@@ -94,7 +95,7 @@
 | 引导页码 | 键 `onboarding.page %lld`「page %lld」（第 6 步起值是「Page %lld」：英文句首大写定成守门，见 D-UI-10），标识仍 `onboarding.progressDots` |
 | 试用条款 | 一个 `TrialTerms` 组件，带 `paywall.terms` 与 `paywall.price` 标识，付费墙与引导共用 |
 | 端口 | `InsightsPort.latestAgeWeekly()`、`ScenePort.backfillProgress()`、`ScenePort.todayDetail()`、`FocusPort.startFocus()` |
-| 纯函数 | `Sources/AppPresentation/Readouts/`：`TodayReport`、`SlopeReadout`、`WeatherReadout`、`BodyAgeFigures`、`EarlyBodyAgeEstimate`、`CalibrationChecklist`、`BackfillFill`、`ConfidenceTally`、`DataSourceRows`、`MicroMarkDomain`、`SleepWindow`、`WeekIndexDate`、`TodayLineLabel`、`HomeLayout`；`Focus/`：`SessionEndFacts`、`FocusPanelState.nextWalkMinutes`；`Paywall/`：`TrialDates` |
+| 纯函数 | `Sources/AppPresentation/Readouts/`：`TodayReport`、`SlopeReadout`、`WeatherReadout`、`BodyAgeFigures`、`EarlyBodyAgeEstimate`、`CalibrationChecklist`、`BackfillFill`、`ConfidenceTally`（removed 20 November 2026）、`DataSourceRows`、`MicroMarkDomain`、`SleepWindow`、`WeekIndexDate`、`TodayLineLabel`、`HomeLayout`；`Focus/`：`SessionEndFacts`、`FocusPanelState.nextWalkMinutes`；`Paywall/`：`TrialDates` |
 
 ## 5. 步骤
 

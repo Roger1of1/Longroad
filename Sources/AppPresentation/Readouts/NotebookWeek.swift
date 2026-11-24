@@ -1,12 +1,13 @@
 import Foundation
 import Insights
 import SceneEngine
+import VitalsCore
 
-/// The Notebook hub's "This week" ledger (product v3): the last seven days, today last, one row for each reading that has data.
+/// The Notebook hub's "Last 7 days" ledger (product v3; the tab was "This week" until 21 November 2026, review A-19): the last seven days, today last, one row for each reading that has data.
 /// Pure; it computes nothing the engine does not: recovery is each day's report's displayed tier, sleep and steps are the
 /// series' own values, and the person's usual is the series' own summary (`SeriesSummary.previousFourWeekMean`, the four weeks
-/// before the latest week). The figure's row (each day's head) is the figure-age page's week (`FigureAgePage.week`), which the
-/// view merges by day.
+/// before the latest week). The figure's row (each day's head) is the figure-age page's week (`FigureAgePage.week`), set in
+/// the columns by `headLevels(_:)`.
 ///
 /// - **A row with no data is left out** (`sleep` / `steps` nil; `recovery` empty when no day has a tier). A day without a value
 ///   inside a row that has others is `nil` (the view shows the notebook's dash).
@@ -67,6 +68,17 @@ public struct NotebookWeek: Sendable, Equatable {
         self.recovery = recovery
         self.sleep = sleep
         self.steps = steps
+    }
+
+    /// The figure's head in each column (oldest first, today last): the level recorded for the night before that day, nil where
+    /// none was. A figure-age record is keyed by its night's anchor day (`FigureAgePage.Day.day`), as the sleep row's nights are,
+    /// and a column is the day the person woke (21 November 2026: matched day for day, every head stood a column early and
+    /// today's column showed the dash).
+    public func headLevels(_ heads: [FigureAgePage.Day]) -> [FigureAgeLevel?] {
+        days.map { column in
+            let night: LocalDay = column.day.adding(days: -1)
+            return heads.first { $0.day == night }?.level
+        }
     }
 
     /// No row at all (the ledger has nothing to show besides the figure's heads).

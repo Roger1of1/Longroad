@@ -2,7 +2,8 @@ import AppPresentation
 import SceneEngine
 import SwiftUI
 
-/// The two tabs of the Notebook hub.
+/// The two tabs of the Notebook hub: "Today" and "Last 7 days" (a rolling seven days, so not "This week": Roger, 21 November
+/// 2026, outside review A-19; the case keeps its name).
 enum NotebookHubTab: String, CaseIterable, Identifiable {
     case today
     case week
@@ -12,13 +13,13 @@ enum NotebookHubTab: String, CaseIterable, Identifiable {
     var title: LocalizedStringKey {
         switch self {
         case .today: "home.notebook.tab.today"
-        case .week: "home.notebook.tab.week"
+        case .week: "home.notebook.tab.week \(NotebookWeek.dayCount)"
         }
     }
 }
 
 /// The Notebook hub (product v3, "the place where a person's data lives"): a sheet over Home with every reading in one anatomy
-/// (Today) and a ledger of the week (This week). Additive: Home's Notes and the detail pages stay as they are, and a card opens
+/// (Today) and a ledger of the last seven days (Last 7 days). Additive: Home's Notes and the detail pages stay as they are, and a card opens
 /// its reading's detail page as a sheet over the hub (the hub owns that route).
 ///
 /// - The paper is the detail sheets' (`NotebookPaper(.sheet)`, laid once as the sheet's background), the title and the date in
@@ -126,7 +127,7 @@ struct NotebookHubSheet: View {
         }
     }
 
-    /// "Today" and "This week": side by side while they fit, under one another when the text is large. The words are 24 pt apart
+    /// "Today" and "Last 7 days": side by side while they fit, under one another when the text is large. The words are 24 pt apart
     /// and the first starts on the text column, as drawn; each button reaches `tabReach` beyond its word on both sides, half the
     /// gap, so a short word is still a full-size target ("Today" alone was 42 pt wide, "今天" less).
     private var tabs: some View {
@@ -185,7 +186,7 @@ struct NotebookHubSheet: View {
                     .id(Self.scrollTop)
             }
             .scrollIndicators(.hidden)
-            // A tab starts at its top: "This week" never opens half-way down because "Today" was (the paper does not rise again).
+            // A tab starts at its top: "Last 7 days" never opens half-way down because "Today" was (the paper does not rise again).
             .onChange(of: tab) {
                 proxy.scrollTo(Self.scrollTop, anchor: .top)
             }

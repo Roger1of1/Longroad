@@ -517,26 +517,72 @@ struct EarlyAgeChart: View {
 
 /// 今天的步数：从今晨起累计的面积与线、按此刻步速推到习惯入睡的虚线、此刻的钢笔点与数、虚线末端的空心点与「~9,100」、
 /// 步数横格（5k、10k）与几个时刻。
+///
+/// The dashed line's value always lies inside the chart (U-8, 21 November 2026; before, the room right of the plot was 80 pt
+/// scaled with the text, which "约 25,000" outgrew from the larger text sizes). The value and a five-digit reference are measured
+/// unseen (`measurer`), and `ProjectionLabelFit` gives the plot what they and the 7-pt gap leave; when that would leave the line
+/// less than half the chart, the value goes on a line of its own over the dashed line's end, in place of the pencil note (which
+/// only repeats the legend's "At today's pace", and whose arrow would point into the value).
 struct StepsChart: View {
     let actual: [StepsCurve.Point]
     let projection: [StepsCurve.Point]?
     let stepCap: Double
 
-    /// Room right of the plot for the dashed line's value ("~12,400" in the value face, 7 pt after its ring). It grows with the
-    /// text size, so the value stays inside the chart's card (D-UI-15 v3) instead of running past its edge.
+    /// The room right of the plot until the value is measured (the first layout pass): the earlier estimate.
     @ScaledMetric(relativeTo: .title3) private var projectionRoom: CGFloat = 80
+    /// The value at the dashed line's end and the reference value, the wider and taller of the two, as drawn now (`measurer`).
+    @State private var valueRoom: CGSize?
+    /// The chart's width as laid out.
+    @State private var chartWidth: CGFloat?
 
-    /// The plot's margins: the steps axis on the left, the times below, the dashed line's value on the right.
+    /// The steps axis's room left of the plot.
+    private static let leadingInset: CGFloat = 34
+    /// The paper between the dashed line's end ring and its value beside it.
+    private static let valueGap: CGFloat = 7
+    /// The room the end's ring takes past the plot when the value is over it.
+    private static let endAllowance: CGFloat = 6
+
+    /// Where the dashed line's value goes; nil without a projection, and until the value and the chart are measured.
+    private var fit: ProjectionLabelFit.Fit? {
+        guard projection?.last != nil, let valueRoom, let chartWidth else { return nil }
+        // The measured room is already the wider of the value and the reference.
+        return ProjectionLabelFit.fit(
+            width: Double(chartWidth - Self.leadingInset), labelWidth: Double(valueRoom.width), referenceWidth: 0,
+            gap: Double(Self.valueGap), endAllowance: Double(Self.endAllowance)
+        )
+    }
+
+    /// The plot's margins: the steps axis on the left, the times below, the dashed line's value on the right (beside the end),
+    /// or only the end's ring there (the value over the end).
     private var insets: ChartInsets {
-        ChartInsets(leading: 34, trailing: projection == nil ? 50 : projectionRoom, top: 18, bottom: 24)
+        let trailing: CGFloat
+        if projection == nil {
+            trailing = 50
+        } else if let fit {
+            trailing = fit.placement == .beside ? Self.valueGap + CGFloat(fit.labelRoom) : Self.endAllowance
+        } else {
+            trailing = projectionRoom
+        }
+        return ChartInsets(leading: Self.leadingInset, trailing: trailing, top: 18, bottom: 24)
+    }
+
+    /// The value is on a line of its own over the dashed line's end.
+    private var valueIsAbove: Bool {
+        fit?.placement == .above
     }
 
     var body: some View {
         if let first = actual.first, let last = actual.last {
             VStack(alignment: .leading, spacing: 0) {
-                // The margin note repeats the legend's "At today's pace" by the dashed line's end (D-UI-14; hidden from VoiceOver).
-                // Printed, as Chinese is, the note would be the legend's words a second time: not drawn in Chinese.
-                if projection?.last != nil {
+                if let steps = projection?.last?.steps, valueIsAbove {
+                    value(Int(steps.rounded()))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.bottom, 2)
+                        .inkSetDown(.projectionMarks)
+                        .accessibilityHidden(true)
+                } else if projection?.last != nil {
+                    // The margin note repeats the legend's "At today's pace" by the dashed line's end (D-UI-14; hidden from
+                    // VoiceOver). Printed, as Chinese is, the note would be the legend's words a second time: not drawn in Chinese.
                     ChartNoteRow(note: Text("detail.legend.atPace"), trailingInset: insets.trailing, repeatsLabelInChinese: true)
                 }
                 plot(start: first.at, now: last)
@@ -545,7 +591,40 @@ struct StepsChart: View {
                     .accessibilityLabel(Text("detail.road.chart.a11y"))
                     .chartScrubbing(points: scrubPoints(start: first.at, now: last), insets: insets, summary: spokenValue(now: last))
             }
+            .background(alignment: .topLeading) { measurer }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width
+            } action: { width in
+                if chartWidth != width { chartWidth = width }
+            }
             .inkWritesOnce(at: "detail.road.chart", data: MotionFingerprint.of(first.at, projection != nil))
+        }
+    }
+
+    /// "~9,100" in the value face, pen blue, at its own width.
+    private func value(_ steps: Int) -> some View {
+        Text("detail.road.about \(Text(steps, format: .number))")
+            .notebookText(.factValue, color: NotebookColor.pen)
+            .fixedSize()
+    }
+
+    /// The dashed line's value and the five-digit reference, drawn unseen for their size (the wider and taller of the two).
+    @ViewBuilder
+    private var measurer: some View {
+        if let steps = projection?.last?.steps {
+            ZStack(alignment: .topLeading) {
+                value(Int(steps.rounded()))
+                value(ProjectionLabelFit.referenceSteps)
+            }
+            .fixedSize()
+            .hidden()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onGeometryChange(for: CGSize.self) { proxy in
+                proxy.size
+            } action: { size in
+                if valueRoom != size { valueRoom = size }
+            }
         }
     }
 
@@ -646,8 +725,11 @@ struct StepsChart: View {
             labels.append(ChartLabel(text: Text(Int(steps.rounded()), format: .number), at: nowPoint,
                                      anchor: nowPoint.x < 0.2 ? .bottomLeading : .bottomTrailing, dx: nowPoint.x < 0.2 ? 8 : -8, dy: -6))
         }
-        if let projectedEnd, let steps = projection?.last?.steps {
-            labels.append(ChartLabel(text: Text("detail.road.about \(Text(Int(steps.rounded()), format: .number))"), at: projectedEnd, anchor: .leading, dx: 7))
+        if let projectedEnd, let steps = projection?.last?.steps, !valueIsAbove {
+            labels.append(ChartLabel(
+                text: Text("detail.road.about \(Text(Int(steps.rounded()), format: .number))"), at: projectedEnd, anchor: .leading,
+                dx: Self.valueGap
+            ))
         }
         return labels
     }

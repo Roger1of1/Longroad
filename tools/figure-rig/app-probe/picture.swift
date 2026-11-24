@@ -22,6 +22,8 @@ struct PictureFrame {
     let insets: [Double]
     /// How the app screen is composed (`SceneComposition`): the framed picture, or the picture over the whole screen.
     var composition: SceneComposition = .framed
+    /// The screen's bottom safe-area inset (pt), read by the full-screen composition only (`SceneRenderContext.screenBottomInset`).
+    var bottomInset: Double = 0
 
     var layoutInsets: SceneLayoutInsets {
         SceneLayoutInsets(
@@ -31,16 +33,21 @@ struct PictureFrame {
     }
 
     func layout(_ slope: SlopeTier) -> PlaceholderLayout {
-        PlaceholderLayout(size: size, canvas: canvas, slope: slope, insets: layoutInsets, composition: composition)
+        PlaceholderLayout(
+            size: size, canvas: canvas, slope: slope, insets: layoutInsets, composition: composition,
+            screenBottomInset: CGFloat(bottomInset)
+        )
     }
 
     static let home = PictureFrame(name: "home", canvas: .appScreen, size: CGSize(width: 386, height: 428), insets: [22, 16, 16, 16])
     static let tour = PictureFrame(name: "tour", canvas: .systemMedium, size: CGSize(width: 386, height: 204), insets: [22, 16, 16, 16])
-    /// The scene Home's full-screen picture on the screens it runs on: 375 x 667 pt (iPhone SE) up to 440 x 956 pt (Pro Max).
-    static let fullScreens: [PictureFrame] = [(402.0, 874.0), (375.0, 667.0), (390.0, 844.0), (430.0, 932.0), (440.0, 956.0)].map {
+    /// The scene Home's full-screen picture on the screens it runs on: 375 x 667 pt (iPhone SE, no bottom inset) up to 440 x 956 pt
+    /// (Pro Max), each with its bottom safe-area inset (34 pt on every screen with a home indicator).
+    static let fullScreens: [PictureFrame] = [(402.0, 874.0, 34.0), (375.0, 667.0, 0.0), (390.0, 844.0, 34.0), (430.0, 932.0, 34.0),
+                                              (440.0, 956.0, 34.0)].map {
         PictureFrame(
             name: "full-\(Int($0.0))x\(Int($0.1))", canvas: .appScreen, size: CGSize(width: $0.0, height: $0.1), insets: [0, 0, 0, 0],
-            composition: .fullScreen
+            composition: .fullScreen, bottomInset: $0.2
         )
     }
     static let all: [PictureFrame] = SceneCanvas.allCases.map {
@@ -95,6 +102,7 @@ func exportLayout(_ path: String) -> Int32 {
             let projection = layout.projectionSegment(from: 0.3, to: 0.72)
             layouts.append([
                 "frame": frame.name, "canvas": frame.canvas.rawValue, "composition": frame.composition.rawValue, "size": [Double(frame.size.width), Double(frame.size.height)],
+                "bottomInset": frame.bottomInset,
                 "insets": frame.insets, "slope": slope.rawValue, "slopeDegrees": slope.degrees,
                 "groundStart": point(layout.groundStart), "groundEnd": point(layout.groundEnd),
                 "figureSize": Double(layout.figureSize), "figureHeight": Double(layout.figureHeight),
@@ -464,8 +472,10 @@ private func checkShadows() {
 ///   widened by a margin, so no annotation placed beside it lands on the figure.
 /// Reports the least of each.
 private func checkFullScreenPicture() {
-    let side: CGFloat = 16, bottomFree: CGFloat = 150, apart: CGFloat = 8
+    let side: CGFloat = 16, bottomFree: CGFloat = 150, apart: CGFloat = 8, groundRoom: CGFloat = 112
     let sunDrop: CGFloat = 0.35
+    // The ground's low end over the foot's top (SceneRendering 3.27.0): at least `groundRoom`, the foot's top from the inset alone.
+    var leastRoom = CGFloat.infinity, whereRoom = ""
     var leastSide = CGFloat.infinity, leastTop = CGFloat.infinity, leastBottom = CGFloat.infinity, leastApart = CGFloat.infinity
     var leastStretch = CGFloat.infinity, leastSky = CGFloat.infinity, sinkMost = -CGFloat.infinity
     var aheadMost = -CGFloat.infinity, behindMost = -CGFloat.infinity, widthMost = 0.0 as CGFloat
@@ -475,6 +485,12 @@ private func checkFullScreenPicture() {
         let top = 0.29 * frame.size.height
         for slope in SlopeTier.allCases {
             let layout = frame.layout(slope)
+            let footTop: CGFloat = frame.size.height - max(CGFloat(frame.bottomInset) - 6, 0) - 78
+            let room: CGFloat = footTop - max(layout.groundStart.y, layout.groundEnd.y)
+            if room < leastRoom {
+                leastRoom = room
+                whereRoom = "\(frame.name), \(slope), ground at \(String(format: "%.3f", Double(layout.groundStart.y / frame.size.height))) of the height"
+            }
             for body in pictureBodies {
                 let who: String = body?.id ?? "reference"
                 let poses = picturePoses(slope, body: body)
@@ -530,11 +546,13 @@ private func checkFullScreenPicture() {
     expect(leastBottom >= bottomFree - 0.01, "picture: on the full screen the feet line comes within \(leastBottom) pt of the bottom edge")
     expect(leastApart >= apart, "picture: on the full screen the figure comes within \(leastApart) pt of the sky's pieces (\(whereApart))")
     expect(leastStretch >= 0, "picture: on the full screen the stretch overlaps the sky's pieces (\(whereStretch))")
+    expect(leastRoom >= groundRoom - 0.01, "picture: on the full screen the ground's low end keeps \(leastRoom) pt over the foot (\(whereRoom))")
     print(String(format: "picture: on the full screen (5 screens, 375 x 667 to 440 x 956) the figure keeps %.1f pt inside the edges (%@), %.1f pt "
                  + "under the verdict's top line (%@), %.1f pt from the sky's pieces (%@), the stretch %.1f pt (%@); the sky's piece %.1f pt "
                  + "under it; the feet line %.1f pt over the bottom edge; no part sinks more than %.1f pt under the ground line; "
-                 + "a frame reaches %.3f ahead and %.3f behind the ground point, %.3f wide, in child heights",
+                 + "a frame reaches %.3f ahead and %.3f behind the ground point, %.3f wide, in child heights; the ground's low end "
+                 + "%.1f pt over the foot's top at the least (%@)",
                  Double(side + leastSide), whereSide, Double(leastTop), whereTop, Double(leastApart), whereApart, Double(leastStretch),
                  whereStretch, Double(leastSky), Double(leastBottom), Double(sinkMost), Double(aheadMost), Double(behindMost),
-                 Double(widthMost)))
+                 Double(widthMost), Double(leastRoom), whereRoom))
 }

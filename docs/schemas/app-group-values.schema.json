@@ -49,7 +49,7 @@
       }
     },
     "preferences": {
-      "description": "`AppCore.AppPreferences` (App Group key app.preferences): the Settings choices that do not touch the engines. Written by `AppPreferences.save` (sorted-keys JSONEncoder; no dates). The backup carries it whole; a restore takes seven items (hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, experimentEnabled, bodyAgeOptOut, figureFamily) and keeps the device's own onboarding and notification choices.",
+      "description": "`AppCore.AppPreferences` (App Group key app.preferences): the Settings choices that do not touch the engines. Written by `AppPreferences.save` (sorted-keys JSONEncoder; no dates). The backup carries it whole; a restore takes seven items (hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, experimentEnabled, bodyAgeOptOut, figureFamily) and keeps the device's own onboarding and notification choices and whether focus has been taught.",
       "type": "object",
       "additionalProperties": false,
       "required": ["hidesAgeLine", "selfRatingEnabled", "defersAcuteAlertsToWhoop", "rhythmOverrides", "onboardingCompleted", "experimentEnabled"],
@@ -72,7 +72,8 @@
         "notificationChoice": { "description": "`NotificationChoice`, the person's notification permission choice on this installation: requested or deferred; absent = no record (kept local on restore).", "enum": ["requested", "deferred"] },
         "experimentEnabled": { "description": "The personal randomized experiment is on (phase 4; a value without it reads as true).", "type": "boolean" },
         "bodyAgeOptOut": { "description": "Body age is turned off (phase 7 Task 7): no age line, no body age in reports or exports. Written by every writer since; absent in older values, read as false.", "type": "boolean" },
-        "figureFamily": { "description": "The figure's family, the look the figure is painted in (the figure's daily age, phase 2, 11 November 2026; FigureRig's FigureBodyCatalog families). Written only when it is not the default, first (the illustrator's first figure, the only family painted so far); absent = first.", "type": "string", "minLength": 1 }
+        "figureFamily": { "description": "The figure's family, the look the figure is painted in (the figure's daily age, phase 2, 11 November 2026; FigureRig's FigureBodyCatalog families). Written only when it is not the default, first (the illustrator's first figure, the only family painted so far); absent = first.", "type": "string", "minLength": 1 },
+        "focusIntroduced": { "description": "Focus has been taught (UI plan lane 3, U-10, 21 November 2026): a session's first walk segment has begun once, so the session entry no longer shows its first-use lines. Written only when true; absent = false. Kept local on restore.", "type": "boolean" }
       }
     },
     "experimentFactor": {

@@ -35,6 +35,11 @@ public struct AppPreferences: Sendable, Equatable, Codable {
     /// the same JSON, `WidgetCore.FigureFamilyPreference`). Encoded only when it is not the default, so the stored JSON of everyone
     /// today is unchanged; older JSON without it reads the default. A restore takes it from the backup.
     public var figureFamily: String
+    /// Focus has been taught (UI plan lane 3, U-10; 21 November 2026): a session's first walk segment has begun once, so the
+    /// session entry no longer shows its first-use lines (`FocusFirstUse`). Device-local like `onboardingCompleted` (a restore
+    /// keeps this device's). Encoded only when true, so the stored JSON of everyone who has not reached a walk yet, and of every
+    /// version before it, is unchanged; older JSON without it reads false.
+    public var focusIntroduced: Bool
 
     public init(
         hidesAgeLine: Bool = false,
@@ -45,7 +50,8 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         notificationChoice: NotificationChoice? = nil,
         experimentEnabled: Bool = true,
         bodyAgeOptOut: Bool = false,
-        figureFamily: String = AppCoreConstants.Settings.defaultFigureFamily
+        figureFamily: String = AppCoreConstants.Settings.defaultFigureFamily,
+        focusIntroduced: Bool = false
     ) {
         self.hidesAgeLine = hidesAgeLine
         self.selfRatingEnabled = selfRatingEnabled
@@ -56,11 +62,12 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         self.experimentEnabled = experimentEnabled
         self.bodyAgeOptOut = bodyAgeOptOut
         self.figureFamily = figureFamily.isEmpty ? AppCoreConstants.Settings.defaultFigureFamily : figureFamily
+        self.focusIntroduced = focusIntroduced
     }
 
     private enum CodingKeys: String, CodingKey {
         case hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, onboardingCompleted, notificationChoice
-        case experimentEnabled, bodyAgeOptOut, figureFamily
+        case experimentEnabled, bodyAgeOptOut, figureFamily, focusIntroduced
     }
 
     public init(from decoder: any Decoder) throws {
@@ -78,9 +85,11 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         bodyAgeOptOut = try container.decodeIfPresent(Bool.self, forKey: .bodyAgeOptOut) ?? defaults.bodyAgeOptOut
         let family = (try? container.decodeIfPresent(String.self, forKey: .figureFamily)) ?? nil
         figureFamily = family.flatMap { $0.isEmpty ? nil : $0 } ?? defaults.figureFamily
+        focusIntroduced = (try? container.decodeIfPresent(Bool.self, forKey: .focusIntroduced)) ?? defaults.focusIntroduced
     }
 
-    /// The synthesized encoding's keys, but `figureFamily` only when it is not the default (its type doc).
+    /// The synthesized encoding's keys, but `figureFamily` only when it is not the default and `focusIntroduced` only when true
+    /// (their docs).
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(hidesAgeLine, forKey: .hidesAgeLine)
@@ -93,6 +102,9 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         try container.encode(bodyAgeOptOut, forKey: .bodyAgeOptOut)
         if figureFamily != AppCoreConstants.Settings.defaultFigureFamily {
             try container.encode(figureFamily, forKey: .figureFamily)
+        }
+        if focusIntroduced {
+            try container.encode(focusIntroduced, forKey: .focusIntroduced)
         }
     }
 

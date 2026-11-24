@@ -38,8 +38,7 @@ a sequence of them may.
 | `mark` | ease-out, 0.3 s | One pen mark of a wrist's length: an underline, a check, a brace. |
 | `ring` | ease-out, 0.45 s | Swept once round from where the pen sets down; longer than a straight mark. |
 | `wash` | ease-out, 0.3 s | Hatching and washes are laid, not drawn: they fade in. |
-| `tallyMark`, `tallyLongest` | 0.09 s each, 0.6 s at most | Marks follow one another; a long tally quickens rather than drags. |
-| `headlineGap` | 0.45 s (= `Number.settle`) | A headline's pen marks (ring, underline, tally) wait for the number they mark to have settled. |
+| `headlineGap` | 0.45 s (= `Number.settle`) | A headline's pen marks (ring, underline) wait for the number they mark to have settled. (The confidence tally and its `tallyMark` / `tallyLongest` beat were removed with the tally on 20 November 2026, D-UI-10 item 5 amended.) |
 | `inViewShare`, `inViewPoints` | 40 % or 64 pt | A card's ink starts once this much of it is in view. |
 
 The order on a chart is the order a hand works: wash, line, then its dots and the dotted projection, then the margin note
@@ -97,10 +96,10 @@ it does, with no wait.
 
 | Screen | Ink | Numbers | Paper | Feedback |
 |---|---|---|---|---|
-| Slope detail | Headline: the pencil ring on today's tier, the double underline, the confidence tally (all after the number). 28-night chart: usual-range wash, night dots, then the 7-night line, its end dot and value, then the margin note and its arrow. | Hero (ms) settles. | Sheet rises (`sheetPaper`). | - |
+| Slope detail | Headline: the pencil ring on today's tier, the double underline (both after the number). 28-night chart: usual-range wash, night dots, then the 7-night line, its end dot and value, then the margin note and its arrow. | Hero (ms) settles. | Sheet rises (`sheetPaper`). | - |
 | Weather detail | Headline underline. Strip: colour blocks and their words laid, the Now stroke drawn, then the next-change pen stroke and its time. | Hero countdown (hours stand, minutes settle once, then run down by themselves: its value is not a change in place). | Sheet. | - |
 | Today's road | Headline underline. Steps chart: wash, the day's line, its end dot, the dashed projection, its end ring and values, the margin note and arrow. | Hero (steps) settles. | Sheet. | - |
-| Body age | Headline underline (and the early tally). 12-week chart: hatched band, the weekly line, end dot and value. | The age stays still (see below). | Sheet. | - |
+| Body age | Headline underline. 12-week chart: hatched band, the weekly line, end dot and value. | The age stays still (see below). | Sheet. | - |
 | Energy | None: the page has no chart, number or pen mark. | - | Sheet. | - |
 | Today's age | The ring around today in the week strip is swept once. | - | Sheet. | - |
 | Check-in sheet | - | - | Sheet rises. | Tick on choosing a feeling or an energy box; success when saved. |
@@ -108,6 +107,7 @@ it does, with no wait.
 | Delete all, passphrase, diagnostics, region, paywall | - | - | Sheet rises (all are `DetailSheetFrame`s). | - |
 | Settings pages, Methods | - | - | The page's content is laid down the first time it is opened in a run (`IndexPage`). | - |
 | Onboarding pages | - | - | Each page's content is laid down the first time it is shown (`OnboardingPage`). | - |
+| Onboarding's last page (the first day, UI plan lane 3) | - | - | When the first day's outlook changes the form (checking to a history, reading to read), the title block and the road change as paper (`changesAsPaper`, as Home's verdict); the reading rule's fill follows the backfill unanimated. | - |
 | Landing cards | - | - | Come down 14 pt once per notification; flicked away sideways until answered. | - |
 | Home | - | - | The opening (cold launch only); the Notes rows unfold 35 ms apart and fold in 0.2 s; the verdict's words change as paper. | - |
 | Every pen-outlined button, tappable row | - | - | - | Stamp press (all button styles). |
@@ -143,7 +143,7 @@ measurement.
 2. Zero-warning App and Widget builds; the full macOS test suite; the Linux-checked `AppPresentationTests` for `NotebookMotion`,
    `MotionLedger`, `SettlingAmount`, `HomeNotesUnfold` (the opening's length stays under its 1.3 s budget).
 3. By hand, in full motion, on a device (the first round on which any of this runs; the Linux stubs only type-check it):
-   - a detail page opened for the first time in a run: the ring, underline and tally appear after the number has settled; the chart's
+   - a detail page opened for the first time in a run: the ring and underline appear after the number has settled; the chart's
      line is drawn left to right in about 0.7 s, then dots, projection and the margin note; open it again: nothing moves;
    - scroll a detail page so its chart is below the fold: it waits, and writes when it comes into view;
    - the settling number never widens, and VoiceOver reads the number at rest;

@@ -24,7 +24,7 @@ struct SceneHomeWordsTests {
     }
 
     private static func slope(_ tier: StatusTier, ms: Double? = 46, band: SlopeReadout.BandWord? = .within) -> SlopeReadout.State {
-        .reading(SlopeReadout(tier: tier, milliseconds: ms, usualRange: 41...55, bandWord: band, isSDNN: false, confidenceMarks: 2))
+        .reading(SlopeReadout(tier: tier, milliseconds: ms, usualRange: 41...55, bandWord: band, isSDNN: false))
     }
 
     private static let road: RoadReadout.State = .reading(RoadReadout(percent: 62, position: 0.62, steps: 6_240, context: .stepsOnly))

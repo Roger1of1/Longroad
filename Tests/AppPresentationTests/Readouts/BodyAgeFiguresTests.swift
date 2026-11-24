@@ -66,7 +66,7 @@ struct BodyAgeFiguresTests {
         }
         #expect(early.figures.delta == -3 && early.figures.point == 37 && early.figures.likelyRange == 34...40)
         #expect(early.figures.presentation == .onParWithPeers, "Δ −3 是持平（R-P7-33）")
-        #expect(early.centreDelta == -2.6 && early.confidenceMarks == 1)
+        #expect(early.centreDelta == -2.6)
 
         #expect(BodyAgeFigures.state(summary: nil, latestEstimate: nil, actualAge: 40) == .calibrating)
         let allGreyed = ReadoutFixtures.estimate(

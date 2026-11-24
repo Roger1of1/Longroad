@@ -16,6 +16,11 @@ import SwiftUI
 /// or the text size is an accessibility size, the notes are a list under the why line in a scroll view that ends at the strip, and
 /// nothing can overlap. Until the measures are in, no note is drawn (the opening brings them in anyway). The notes scale with every
 /// text size, as the verdict does: on the picture up to the sizes it holds, in the list beyond.
+///
+/// The Notebook's handle (21 November 2026, `SceneNotebookHandle`) stands in the band between the lowest ground note and the foot's
+/// measured top: its grabber and, while its life lasts and off the accessibility text sizes, its measured one-line caption; the
+/// grabber alone where the caption does not fit; nothing where not even that does. With the notes as a list, the list ends the
+/// grabber's band over the foot and the grabber alone stands there.
 struct SceneHomeOverlay: View {
     let model: SceneScreenModel
     let frame: HomeFrame
@@ -35,11 +40,32 @@ struct SceneHomeOverlay: View {
     let footHeight: CGFloat?
     /// Whether the notes are a list (the page then leaves a swipe in the list to the list's scrolling).
     @Binding var notesAsList: Bool
+    /// The Notebook handle's caption, measured at the current text size.
+    @Binding var handleCaptionSize: CGSize?
+    /// The handle's caption still shows (the page decides it as Home comes into sight).
+    let showsHandleCaption: Bool
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// The words on the page before the paint (`SceneHomeSketch.Plan.onPaper`): the notebook's own inks, in the appearance's
+    /// colours (never the time of day's), with no veil (there is no wash under them).
+    private static var paperWords: SceneInk.Words {
+        SceneInk.Words(
+            primary: NotebookColor.ink.color, secondary: NotebookColor.ink2.color, veil: .clear, veilStrength: 0, solid: false
+        )
+    }
+
+    /// One zone's words: the time of day's over a painted picture, the notebook's on paper.
+    private func inkWords(_ ink: SceneInk, _ zone: SceneInkTable.Zone, _ plan: SceneHomeSketch.Plan) -> SceneInk.Words {
+        plan.onPaper ? Self.paperWords : ink.words(in: zone)
+    }
+
+    /// Words 24 pt apart between the first run's two links: the links' own 6 pt of padding on either side, and 12.
+    private static let linkSpacing: CGFloat = 12
 
     /// The text column's inner margins, as drawn (the date and the verdict start 22 pt in; the verdict keeps 28 pt on the right).
     private static let columnLeading: CGFloat = 22
@@ -52,28 +78,36 @@ struct SceneHomeOverlay: View {
     var body: some View {
         let parameters: SceneParameters = model.parameters(at: date, under: model.chrome)
         let figureBody: SceneFigureBody? = SceneHomePicture.figureBody(model: model, parameters: parameters, at: date)
-        let geometry = SceneGeometry(size: size, parameters: parameters, context: .appFullScreen(), figureBody: figureBody)
+        // The same context as the picture's (`SceneHomePicture`): the bottom inset moves the ground.
+        let sceneContext: SceneRenderContext = .appFullScreen(screenBottomInset: insets.bottom)
+        let geometry = SceneGeometry(size: size, parameters: parameters, context: sceneContext, figureBody: figureBody)
         let ink = SceneInk(
             daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent), contrast: contrast, reduceTransparency: reduceTransparency
         )
-        let words: SceneHomeWords = homeWords()
+        let plan: SceneHomeSketch.Plan = SceneHomePicture.plan(model: model, at: date)
+        let words: SceneHomeWords = homeWords(plan)
         let arrangement: SceneAnnotationLayout.Arrangement? = arrange(words, geometry, parameters)
         let asList: Bool = arrangement == .list
         ZStack(alignment: .topLeading) {
-            taps(geometry)
+            if plan.notes != .none {
+                taps(geometry)
+            }
             if asList {
-                listColumn(words, ink)
+                listColumn(words, ink, plan)
             } else {
-                column(words, ink)
+                column(words, ink, plan)
                     .padding(.top, insets.top + Self.columnTop)
                     .frame(width: size.width, alignment: .topLeading)
                 if case .onPicture(let placed)? = arrangement {
-                    annotations(placed, words, ink)
+                    annotations(placed, words, ink, plan)
                 }
+            }
+            if plan.showsHandle, let placedHandle: SceneNotebookHandle.Placed = handlePlacement(arrangement, geometry) {
+                handleView(placedHandle, ink, plan)
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .background(alignment: .topLeading) { measurers(words, ink) }
+        .background(alignment: .topLeading) { measurers(words, ink, plan) }
         .onChange(of: frame.readouts.isLoaded, initial: true) { _, isLoaded in
             if isLoaded { onDataRead() }
         }
@@ -86,13 +120,20 @@ struct SceneHomeOverlay: View {
 
     /// The why line and the annotations: nothing until the readouts are read, and during a focus session only the entries Home shows
     /// then (the session's own card sits where the ground pair would).
-    private func homeWords() -> SceneHomeWords {
-        guard frame.readouts.isLoaded, frame.layout.showsValues else { return .empty }
+    /// In the sketch states (`SceneHomeSketch`): no words while the entitlement is pending, no notes on the first run, and on a
+    /// morning without a sleep record only the notes that hold a reading.
+    private func homeWords(_ plan: SceneHomeSketch.Plan) -> SceneHomeWords {
+        guard plan.showsWords, frame.readouts.isLoaded, frame.layout.showsValues else { return .empty }
         let entries: [HomeLayout.Entry] = frame.layout.entries
-        return SceneHomeWords.make(
+        let all: SceneHomeWords = SceneHomeWords.make(
             slope: frame.readouts.slope, weather: frame.readouts.weather, road: frame.readouts.road,
             figureAge: frame.readouts.figureAge, entries: entries, now: date, calendar: .autoupdatingCurrent
         )
+        switch plan.notes {
+        case .none: return all.withoutNotes
+        case .withReadingsOnly: return all.withReadingsOnly
+        case .all: return all
+        }
     }
 
     private func zone(of kind: SceneHomeWords.Annotation.Kind) -> SceneInkTable.Zone {
@@ -114,14 +155,16 @@ struct SceneHomeOverlay: View {
     // MARK: - The column under the status bar
 
     /// The date, a landing card, the verdict and the why line; its height is measured (`textBlockHeight`) wherever it stands.
-    private func column(_ words: SceneHomeWords, _ ink: SceneInk) -> some View {
-        let top: SceneInk.Words = ink.words(in: .skyTop)
+    private func column(_ words: SceneHomeWords, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
+        let top: SceneInk.Words = inkWords(ink, .skyTop, plan)
         return VStack(alignment: .leading, spacing: 8) {
             header(top)
             if let landing = model.landing {
                 landingCard(landing)
             }
-            verdictBlock(words, top)
+            if plan.showsWords {
+                verdictBlock(words, top, plan)
+            }
         }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
@@ -132,25 +175,27 @@ struct SceneHomeOverlay: View {
 
     /// The notes as a list under the why line (no clear place on the picture, or an accessibility text size): the column and the
     /// list scroll together between the status bar and the strip.
-    private func listColumn(_ words: SceneHomeWords, _ ink: SceneInk) -> some View {
+    private func listColumn(_ words: SceneHomeWords, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
         let stripTop: CGFloat = size.height - (footHeight ?? 0)
         return ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                column(words, ink)
-                notesList(words, ink)
+                column(words, ink, plan)
+                notesList(words, ink, plan)
             }
             .padding(.top, Self.columnTop)
             .padding(.bottom, SceneAnnotationLayout.gapOverStrip)
             .frame(width: size.width, alignment: .topLeading)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(width: size.width, height: max(stripTop - insets.top, 0))
+        // The list ends the Notebook handle's grabber band over the strip (`SceneNotebookHandle.gripBand`).
+        .frame(width: size.width, height: max(stripTop - SceneNotebookHandle.gripBand - insets.top, 0))
         .padding(.top, insets.top)
         .accessibilityIdentifier(AccessibilityID.Scene.notesList)
     }
 
-    private func notesList(_ words: SceneHomeWords, _ ink: SceneInk) -> some View {
-        let listWords: SceneInk.Words = ink.words(in: .skyMiddle).veiled(atLeast: SceneVeil.listStrength)
+    private func notesList(_ words: SceneHomeWords, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
+        let listWords: SceneInk.Words = plan.onPaper
+            ? Self.paperWords : ink.words(in: .skyMiddle).veiled(atLeast: SceneVeil.listStrength)
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(words.annotations, id: \.kind) { annotation in
                 SceneAnnotationView(annotation: annotation, words: listWords, style: .listRow) {
@@ -212,14 +257,29 @@ struct SceneHomeOverlay: View {
         .transition(.opacity)
     }
 
-    private func verdictBlock(_ words: SceneHomeWords, _ ink: SceneInk.Words) -> some View {
+    private func verdictBlock(_ words: SceneHomeWords, _ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let verdict = frame.verdict {
-                sentence(verdict.state, ink)
+                sentence(verdict.state, ink, firstPictureDay: verdict.firstPictureDay)
+                    .modifier(SceneBackfillSpokenValue(fraction: verdict.backfillFill))
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(AccessibilityID.Scene.chromeLine)
                     .accessibilitySortPriority(100)
                     .openingPart(.verdict, of: opening)
+                // "Getting your history": the backfill's rule under the words, the column's width, quiet (as the classic Home's).
+                if let fill = verdict.backfillFill {
+                    BackfillRule(fraction: fill)
+                        .frame(height: 2)
+                        .padding(.top, 2)
+                        .accessibilityHidden(true)
+                        .openingPart(.verdict, of: opening)
+                }
+            }
+            if plan.showsWhenLink || frame.offersExample {
+                firstRunLinks(plan)
+                    .padding(.leading, -6)
+                    .accessibilitySortPriority(98)
+                    .openingPart(.summary, of: opening)
             }
             if frame.layout.showsSummary, let why = SceneHomeText.why(words.why) {
                 why
@@ -237,14 +297,39 @@ struct SceneHomeOverlay: View {
         .sceneVeil(ink)
     }
 
+    /// The first run's two quiet links (U-1 step 1, the lead's change of 24 November 2026): "See an example" (while Home offers it,
+    /// `ExampleEntry`) and "What comes when", which opens the first-run page as a sheet, as an entry does (`HomeDetailSheet` opens
+    /// `FirstRunDetailPage` for the slope while there is no settled picture). On one line, the words 24 pt apart, where both fit;
+    /// one under the other where they do not (`RowOrColumnLayout`).
+    private func firstRunLinks(_ plan: SceneHomeSketch.Plan) -> some View {
+        RowOrColumnLayout(rowSpacing: Self.linkSpacing, columnSpacing: 0) {
+            if frame.offersExample {
+                ExampleLink(identifier: AccessibilityID.Scene.exampleLink, action: actions.seeExample)
+            }
+            if plan.showsWhenLink {
+                Button(action: { actions.openDetail(.slope) }) {
+                    LabelStampLayout(alignment: .center, gap: 2) {
+                        Text("scene.firstRun.whenLink")
+                            .fixedSize(horizontal: false, vertical: true)
+                        LinkChevron()
+                    }
+                }
+                .buttonStyle(.notebookLink(.regular))
+                .accessibilityIdentifier(AccessibilityID.Scene.firstRunWhenLink)
+            }
+        }
+    }
+
     /// The verdict's words, in Home's largest type, at most three lines; the links the classic Home's line holds are here too.
     @ViewBuilder
-    private func sentence(_ state: SceneChromeState, _ ink: SceneInk.Words) -> some View {
+    private func sentence(
+        _ state: SceneChromeState, _ ink: SceneInk.Words, firstPictureDay: FirstPictureOutlook.FirstPictureDay?
+    ) -> some View {
         switch state {
         case .notice(let notice):
             verdictText(Text(notice.key), state, ink)
         case .firstRun(let status):
-            verdictText(Text(status.key), state, ink)
+            verdictText(Text(status.key(firstPictureDay: firstPictureDay)), state, ink)
         case .subtitle(let text):
             verdictText(Text(verbatim: text), state, ink)
                 .privacySensitive()
@@ -329,10 +414,12 @@ struct SceneHomeOverlay: View {
         )
     }
 
-    private func annotations(_ placed: [SceneAnnotationLayout.Placed], _ words: SceneHomeWords, _ ink: SceneInk) -> some View {
+    private func annotations(
+        _ placed: [SceneAnnotationLayout.Placed], _ words: SceneHomeWords, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan
+    ) -> some View {
         ForEach(placed, id: \.kind) { one in
             if let annotation = words.annotations.first(where: { $0.kind.layoutKind == one.kind }) {
-                let zoneWords: SceneInk.Words = ink.words(in: zone(of: annotation.kind))
+                let zoneWords: SceneInk.Words = inkWords(ink, zone(of: annotation.kind), plan)
                 ZStack(alignment: .topLeading) {
                     SceneLeaderView(leader: one.leader, ink: zoneWords.primary)
                     SceneAnnotationView(annotation: annotation, words: zoneWords, action: { actions.openDetail(annotation.kind.entry) })
@@ -347,15 +434,46 @@ struct SceneHomeOverlay: View {
         }
     }
 
+    // MARK: - The Notebook's handle
+
+    /// Where the handle stands: in the band from the lowest ground note (or the bare ground) to the foot's measured top, with its
+    /// caption while it lives, off the accessibility sizes, measured; under the list, the grabber alone in its band. Nil until the
+    /// foot is measured and the notes have their place.
+    private func handlePlacement(_ arrangement: SceneAnnotationLayout.Arrangement?, _ geometry: SceneGeometry) -> SceneNotebookHandle.Placed? {
+        guard let footHeight, let arrangement else { return nil }
+        let footTop: CGFloat = size.height - footHeight
+        switch arrangement {
+        case .onPicture(let placed):
+            let captionShows: Bool = showsHandleCaption && !dynamicTypeSize.isAccessibilitySize
+            let caption: CGSize? = captionShows ? handleCaptionSize : nil
+            let top: CGFloat = SceneNotebookHandle.bandTop(notes: placed, geometry: geometry)
+            return SceneNotebookHandle.place(bandTop: top, footTop: footTop, width: size.width, caption: caption)
+        case .list:
+            let top: CGFloat = footTop - SceneNotebookHandle.gripBand
+            return SceneNotebookHandle.place(bandTop: top, footTop: footTop, width: size.width, caption: nil)
+        }
+    }
+
+    /// The handle in the ground zone's ink; it arrives with the strip in the opening and opens the Notebook as the header's button does.
+    private func handleView(_ placed: SceneNotebookHandle.Placed, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
+        let groundWords: SceneInk.Words = inkWords(ink, .ground, plan)
+        let chalk: Bool = plan.onPaper ? colorScheme == .dark : SceneInkTable.usesChalk(.ground, night: ink.night)
+        return SceneNotebookHandleView(
+            placed: placed, words: groundWords, chalk: chalk, increasedContrast: ink.increasedContrast, action: actions.openNotebook
+        )
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .openingPart(.sceneStrip, of: opening)
+    }
+
     private func order(of kind: SceneHomeWords.Annotation.Kind) -> Int {
         SceneHomeWords.Annotation.Kind.allCases.firstIndex(of: kind) ?? 0
     }
 
     /// Each note drawn invisibly, for its size (its words at the current text size, in the language shown).
-    private func measurers(_ words: SceneHomeWords, _ ink: SceneInk) -> some View {
+    private func measurers(_ words: SceneHomeWords, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(words.annotations, id: \.kind) { annotation in
-                let zoneWords: SceneInk.Words = ink.words(in: zone(of: annotation.kind))
+                let zoneWords: SceneInk.Words = inkWords(ink, zone(of: annotation.kind), plan)
                 let key: SceneAnnotationLayout.Kind = annotation.kind.layoutKind
                 SceneAnnotationView(annotation: annotation, words: zoneWords)
                     .onGeometryChange(for: CGSize.self) { proxy in
@@ -364,10 +482,31 @@ struct SceneHomeOverlay: View {
                         if measured[key] != newSize { measured[key] = newSize }
                     }
             }
+            // The handle's caption on its one line.
+            SceneNotebookHandleCaption(ink: ink.words(in: .ground).primary)
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { newSize in
+                    if handleCaptionSize != newSize { handleCaptionSize = newSize }
+                }
         }
         .hidden()
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+}
+
+/// The backfill's rule's three words for VoiceOver on the verdict, never a number (as the classic Home's `TodayLine`).
+private struct SceneBackfillSpokenValue: ViewModifier {
+    let fraction: Double?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let fraction {
+            content.accessibilityValue(Text(QualitativeProgressValue.key(for: ProgressBucket.bucket(fraction: fraction))))
+        } else {
+            content
+        }
     }
 }
 

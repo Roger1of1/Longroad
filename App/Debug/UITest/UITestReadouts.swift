@@ -45,7 +45,9 @@ enum UITestReadouts {
     /// sample anyone sees: the screenshot tour's `home-moreLong` and `home-moreZoomed` stops and `LayoutDefectTests` use it.
     /// The calibrated day as an old-timer's day (the figure's daily age, phase 2): the last seven mornings recorded as child,
     /// grown-up, grown-up, old-timer, child, grown-up and, this morning, old-timer (a shorter night than usual). Not a sample anyone
-    /// sees: the screenshot tour's `home-oldTimer` and `detail-figureAge` stops and `HomeTests` use it.
+    /// sees: the screenshot tour's `home-oldTimer`, `detail-figureAge` and `notebook-week` stops (the ledger's four rows: these
+    /// heads, and the calm day's recovery, sleep and steps, whose short night and low day fall on the first old-timer's day),
+    /// `AccessibilityAuditTests.testNotebookWeek` and `HomeTests` use it.
     static var oldTimer: ExampleDay.Script {
         var script = ExampleDay.Script.calibrated
         script.figureAges = [.child, .middle, .middle, .old, .child, .middle, .old]

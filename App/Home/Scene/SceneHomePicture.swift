@@ -15,11 +15,35 @@ struct SceneHomePicture: View {
     let model: SceneScreenModel
     /// The screen, with its safe areas: the picture fills it.
     let size: CGSize
+    /// The screen's bottom safe-area inset: the ground keeps its room over the foot (`SceneRenderContext.screenBottomInset`, from
+    /// SceneRendering 3.27.0). `SceneHomeOverlay` gives its `SceneGeometry` the same, so the notes stand where the picture is.
+    let bottomInset: CGFloat
 
     /// The body drawn at `date` (`HomeFigure.body`, as the framed picture draws it).
     @MainActor
     static func figureBody(model: SceneScreenModel, parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
         HomeFigure.body(model: model, parameters: parameters, at: date, previews: true)
+    }
+
+    /// The full-screen composition; a full sketch is drawn on the page (`sketchesOnPage`: its blank sky left clear, its pencil
+    /// the appearance's), as the classic Home's framed sketch is. A painted picture is drawn exactly as before.
+    static func context(
+        focusTimer: SceneFocusTimer?, focusEnd: Date?, daylight: SceneDaylight, bottomInset: CGFloat, paints: Bool
+    ) -> SceneRenderContext {
+        var context: SceneRenderContext = .appFullScreen(
+            focusTimer: focusTimer, focusEnd: focusEnd, daylight: daylight, screenBottomInset: bottomInset
+        )
+        context.sketchesOnPage = !paints
+        return context
+    }
+
+    /// What the scene Home draws at `date` (`SceneHomeSketch`): from the chrome, whether there is a settled picture yet (the first
+    /// run is its absence, whatever the verdict's line says) and whether the picture paints anything.
+    @MainActor
+    static func plan(model: SceneScreenModel, at date: Date) -> SceneHomeSketch.Plan {
+        let chrome: SceneChromeState = model.chrome
+        let paints: Bool = model.parameters(at: date, under: chrome).paintsWash
+        return SceneHomeSketch.plan(chrome: chrome, hasSettledSnapshot: model.hasSettledSnapshot, paintsWash: paints)
     }
 
     var body: some View {
@@ -32,11 +56,19 @@ struct SceneHomePicture: View {
                 SceneFocusTimer.current(in: $0, at: date)
             }
             let daylight: SceneDaylight = SceneDaylight(at: date, calendar: .autoupdatingCurrent)
-            SceneView(
-                parameters: parameters,
-                context: .appFullScreen(focusTimer: focusTimer, focusEnd: model.session?.end, daylight: daylight)
+            let paints: Bool = parameters.paintsWash
+            let sceneContext: SceneRenderContext = Self.context(
+                focusTimer: focusTimer, focusEnd: model.session?.end, daylight: daylight, bottomInset: bottomInset, paints: paints
             )
+            SceneView(parameters: parameters, context: sceneContext)
             .frame(width: size.width, height: size.height)
+            // The page before the paint (UI plan lane 3 part 2): a full sketch leaves its sky clear on the notebook's paper, in
+            // the appearance's colours, without the margin rule (the scene Home's words start at 22 pt). Always under the picture:
+            // a painted picture covers it to every edge, and nothing new moves when the first paint comes (the opening's parts
+            // and the verdict's `changesAsPaper` do, as on the classic Home).
+            .background {
+                NotebookPaper(.page, pattern: .grid(offset: NotebookMetrics.homeGridOffset), showsMarginRule: false)
+            }
             // The day's body (the daily age's phase 2): the drawn age in the person's figure family (`DrawnFigure`).
             .environment(\.sceneFigureBody, Self.figureBody(model: model, parameters: parameters, at: date))
         }

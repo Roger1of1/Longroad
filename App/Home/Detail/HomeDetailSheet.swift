@@ -71,7 +71,9 @@ struct HomeDetailSheet: View {
         if HomeLayout.opensFirstRunPage(
             page, firstRun: values.firstRun, slope: values.slope, weather: values.weather, bodyAge: values.bodyAge
         ) {
-            FirstRunDetailPage(page: page, backfillFill: scene.backfillFill(under: chrome), model: readouts, close: close)
+            FirstRunDetailPage(
+                page: page, backfillFill: scene.backfillFill(under: chrome), firstPicture: scene.firstPicture, model: readouts, close: close
+            )
         } else {
             let drawn: SceneSnapshot? = scene.drawnSnapshot(under: chrome)
             let verdict: String? = verdictSentence(under: chrome)

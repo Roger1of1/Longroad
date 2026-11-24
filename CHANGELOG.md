@@ -34,6 +34,16 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - Changed outputs: None (no engine or SceneRendering version moved).
   - Changed bundle data, Internal and Beta only: `drawn-loops.json` entries gain `alpha` and `resampling`, lose `copies`, and the
     table gains `probes`.
+- The scene Home's composition and the Notebook's handle (21 November 2026, the UI plan's change 4, U-4 and U-5; lane
+  `claude/ui-plan-scene-home`, [its note](docs/reviews/2026-11-21-ui-plan-scene-home.md); Internal and Beta builds only). The
+  figure keeps its size; the ground's low end goes from 0.707 to 0.75 of the height, the figure with it, and keeps 112 pt over the
+  foot's top (it binds on 375 x 667 and 390 x 844 pt); the sky's piece stays. A handle on the sand between the ground notes and
+  the strip shows the swipe up: a 36 x 5 pt grabber and, until the Notebook has been opened three times, "Swipe up for the
+  Notebook" / "上滑打开笔记本"; a tap opens the Notebook. Changed outputs: SceneRendering 3.26.0 → 3.27.0: the full-screen
+  composition only (`SceneLayoutMetrics.FullScreen.groundY`, `groundRoom`; `SceneRenderContext.screenBottomInset`, new, default
+  0); the framed picture, every widget family and the figure's poses are unchanged (`release-poses` unchanged). No stored
+  fingerprint covers the full-screen composition, so none moves; the scene Home's screenshots change. Changed stored data, Internal
+  and Beta only: the app's user defaults gain `LongroadNotebookOpens` (additive; never in the App Group or a backup).
 
 - Relay lanes for the drawn sequences (`7b4ff08d`, 19 November 2026; Internal and Beta builds only; Roger, on TestFlight 1975.2:
   the motion test "闪的很严重", the prototype's yawn too; in TestFlight 1980.2). Each sequence frame has its own lane, open two

@@ -41,7 +41,7 @@ public struct SceneDrawnLightView: View {
         GeometryReader { proxy in
             let layout = PlaceholderLayout(
                 size: proxy.size, canvas: context.canvas, slope: parameters.slopeTier, insets: context.layoutInsets,
-                composition: context.composition
+                composition: context.composition, screenBottomInset: context.screenBottomInset
             )
             let picture: SceneTheme = SceneTheme.picture(
                 SceneTheme.resolve(colorScheme), parameters: parameters, monochrome: context.drawsMonochrome, daylight: context.daylight
