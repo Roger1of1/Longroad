@@ -46,6 +46,11 @@ struct HomeScenePage: View {
     /// never while the person looks at it, from how often the Notebook has been opened (`SceneHome.notebookOpens`).
     @State private var showsHandleCaption: Bool = SceneNotebookHandle.showsCaption(afterOpens: SceneHome.notebookOpens)
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.notebookMotion) private var motion
+    /// Whether the picture painted when last drawn (nil: not drawn yet), for the first paint's bloom (`paintedPicture`).
+    @State private var lastPaints: Bool?
+    /// Since when the app has been active (nil: it is not).
+    @State private var activeSince: Date?
 
     var body: some View {
         // Two readers. The outer keeps to the safe area, only to learn its insets: a reader that ignores the safe area is told
@@ -84,7 +89,7 @@ struct HomeScenePage: View {
     /// the picture's own geometry puts them, between the measured text block and the measured foot.
     private func page(size: CGSize, insets: EdgeInsets) -> some View {
         ZStack(alignment: .topLeading) {
-            SceneHomePicture(model: model, size: size, bottomInset: insets.bottom)
+            paintedPicture(size: size, bottomInset: insets.bottom)
                 .openingPart(.picture, of: opening)
             HomeTextTimeline(model: model) { date in
                 SceneHomeOverlay(
@@ -106,6 +111,49 @@ struct HomeScenePage: View {
         // A swipe up on the picture opens the notebook, as its button does; the annotations and the strip keep their taps. With the
         // notes as a list, a swipe up scrolls the list instead.
         .simultaneousGesture(swipeUp, including: notesAsList ? .subviews : .all)
+    }
+
+    /// The picture over the notebook's paper (UI plan lane 3 part 2): a full sketch leaves its sky clear on the paper, in the
+    /// appearance's colours, without the margin rule (the scene Home's words start at 22 pt); a painted picture covers it to every
+    /// edge. When the picture goes from a sketch to a painting while the page is on screen (the first day's settlement, minutes
+    /// after "Get started"), the painting blooms in over the paper as the opening's picture does and the sketch fades under it
+    /// (`NotebookMotion.Opening.paintBlooms` decides when: in session only, never over the cold launch's own opening, never on a
+    /// return from the background); with Reduce Motion a plain fade; in the still mode, and from a painting to a sketch, at once.
+    private func paintedPicture(size: CGSize, bottomInset: CGFloat) -> some View {
+        let now: Date = Date()
+        let paints: Bool = model.parameters(at: AppClock.shown(now), under: model.chrome).paintsWash
+        let openingEndsAt: Date? = opening.turn(of: .picture).map { $0.addingTimeInterval(NotebookMotion.Opening.sceneLength) }
+        let blooms: Bool = NotebookMotion.Opening.paintBlooms(
+            wasPainting: lastPaints, paints: paints, isActive: scenePhase == .active, openingEndsAt: openingEndsAt,
+            activeSince: activeSince, now: now
+        )
+        let bloom: Animation? = blooms ? motion.movement(NotebookMotion.Opening.bloom.animation) : nil
+        return ZStack {
+            NotebookPaper(.page, pattern: .grid(offset: NotebookMetrics.homeGridOffset), showsMarginRule: false)
+            SceneHomePicture(model: model, size: size, bottomInset: bottomInset)
+                .id(paints)
+                .transition(Self.paintTransition(motion))
+        }
+        .frame(width: size.width, height: size.height)
+        .animation(bloom, value: paints)
+        .onChange(of: paints, initial: true) { _, painted in lastPaints = painted }
+        .onChange(of: scenePhase, initial: true) { _, phase in activeSince = phase == .active ? Date() : nil }
+    }
+
+    /// How the painting comes and the sketch goes when the first paint blooms: the opening's bloom (opacity with a slight growth
+    /// from `Opening.bloomScale`) over the sketch fading out; with Reduce Motion both a plain fade.
+    private static func paintTransition(_ motion: NotebookMotionMode) -> AnyTransition {
+        switch motion {
+        case .full:
+            let grows: AnyTransition = .modifier(
+                active: BloomScale(scale: CGFloat(NotebookMotion.Opening.bloomScale)), identity: BloomScale(scale: 1)
+            )
+            return .asymmetric(insertion: AnyTransition.opacity.combined(with: grows), removal: .opacity)
+        case .reduced:
+            return .opacity
+        case .still:
+            return .identity
+        }
     }
 
     /// A session's card over the strip, and the strip; their height together is measured (the notes keep above it).
@@ -157,5 +205,15 @@ struct HomeScenePage: View {
                 let up: CGFloat = -value.translation.height
                 if up > 70, up > 1.5 * abs(value.translation.width) { actions.openNotebook() }
             }
+    }
+}
+
+/// The painting's slight growth as it blooms in (`HomeScenePage.paintTransition`), as the opening's picture grows
+/// (`PaperArrivalStyle.bloom`).
+private struct BloomScale: ViewModifier {
+    let scale: CGFloat
+
+    func body(content: Content) -> some View {
+        content.scaleEffect(scale)
     }
 }
