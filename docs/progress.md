@@ -210,6 +210,22 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Mac round at `63921028`: not green, no Beta (24 November 2026, evening, Seattle)
+
+The full round (`--skip-replay --ui-tests --slow`) on the UI plan merge and the drawn-widget fixes. Results: `cd2e457f`. Checks
+point by point: [ui-screenshots/round-63921028/review-checks.md](ui-screenshots/round-63921028/review-checks.md).
+- Green: the four builds at 0 warnings; the full `swift test` run (5430 tests); the release harness (313 fonts in Internal and
+  Beta, none in Release); the widget motion check; the timed check (IN ORDER, 83 of 83).
+- Failed: `LayoutDefectTests.testNotebookRoadValueStaysOnItsCard`, at AX3 only. The road value inks 12 pt past the card in
+  homeCalibrated and homeLongValues, in en and zh-Hans.
+- Failed: the widget's memory. Peak 53.8 MB, steady 46.0 MB, against a 24 MB budget. It does not grow over the eight renders.
+  This is the first, calibrating run.
+- To look at: the scene Home at AX3. The text runs over the sun and the figure, and the grabber sits on the figure's legs.
+- Not shown: the medium motion test's "10 fps" / "15 fps" captions. The sim check places only small widgets.
+- No Beta archive: the brief asked for one only after a green round.
+- The Mac's disk filled during the widget check. The UI suite leaves its `tmp/uitest-*` stores in Longroad's container on the
+  "iPhone 17 Pro" simulator: 2.6 GB this time, now deleted.
+
 ## The drawn widgets: black after days, black at the start, the flicker, the stutter (23 November 2026, evening, Seattle)
 
 **What Roger saw (TestFlight 2062.2, iPhone 17 Pro):**
