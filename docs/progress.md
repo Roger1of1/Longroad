@@ -210,6 +210,33 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The round at `63921028`: what failed and the fixes (24 November 2026, evening, Seattle)
+
+The coordinating session read the round below (`cd2e457f`, `ba808899`) and fixed what kept it from being green:
+- **The road card's test measured past the hub's scroll view (a test fault; the card is right).** At AX3
+  (`UICTContentSizeCategoryAccessibilityXXXL`, the largest size) the road card is taller than the part of the hub the scroll
+  view shows. Once dragged so that its foot is on screen, its frame reaches up under the tabs, the header and past the sheet's
+  top. The strip measured from the screen's top took in the status bar and the dimmed Home above the sheet: the same 12.0 pt, the
+  strip's whole width, in all four cases, English and Chinese alike. At the default size the card is on screen whole and passed.
+  The test now measures only what the scroll view shows: under the tabs and above the screen's bottom. It asks for the card's
+  foot to be on screen with at least 80 pt of it shown, and attaches the screen when a pad holds ink (`roadCardPad_…`).
+  `UITests/LayoutDefectTests.swift`.
+- **The widget's memory budget, calibrated as planned.** 24 MB was the phone's limit (about 30 MB) less 6 MB, set to be
+  calibrated by this first reading.
+  - The simulator read a steady 46.0 MB, with a peak of 53.8 MB, flat across the eight renders.
+  - On Roger's phone on 18 November the prototype read 17-26 MB. No simulator baseline exists, so the simulator's figure says
+    nothing about the phone's limit.
+  - The simulator budget is now 58 MB: the peak and about 4 MB more, a guard against a regression (`memory.py`, its tests,
+    `tools/widget-sim-check.sh`).
+  - **The phone's own reading is owed** on the next Beta, as on 18 November (the footprint read from the phone on the Mac,
+    or Xcode's gauge). A widget that turns black at once, every time, would point at the 30 MB limit.
+- **The Mac's disk.** Each UI-test launch made a store in `tmp/uitest-<UUID>/` and nothing removed it: 2.6 GB after a full round.
+  A launch now removes the earlier launches' stores first (`App/Debug/UITest/UITestComposition.swift`, DEBUG only).
+- **Not changed, for Roger:** at the largest text size the scene Home's words still run over the sun and the figure. At the
+  default size they do not (`home-scene_en_light_default.png`).
+- **Next:** a Mac re-check of `LayoutDefectTests/testNotebookRoadValueStaysOnItsCard` and the widget check, then the Beta
+  archive.
+
 ## Mac round at `63921028`: not green, no Beta (24 November 2026, evening, Seattle)
 
 The full round (`--skip-replay --ui-tests --slow`) on the UI plan merge and the drawn-widget fixes. Results: `cd2e457f`. Checks

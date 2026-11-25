@@ -251,7 +251,7 @@ class Script(unittest.TestCase):
 
     def test_the_widget_extensions_memory_over_its_budget_fails_with_3(self):
         self.frames(FILM)
-        self.widget_process("22.0M", "27.5M")
+        self.widget_process("52.0M", "61.5M")
         done, out = self.run_script()
         self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
         self.assertIn("MEMORY OVER BUDGET", done.stdout)

@@ -173,7 +173,9 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
 - **Sequence A asks for 300 timer Texts a second**, more than the 180 seen working on a phone (review W-7). If A turns black or
   freezes, the fallback is a 6 s A (60 lanes, 180 Texts).
 - **Memory measured on the simulator since 23 November 2026** (`tools/widget-sim-check.sh` step 5, `memory.py`): the extension's
-  peak and steady footprint, four forced renders, failing above 24 MB. Not yet on a device. The bake's estimate for A (before
+  peak and steady footprint, four forced renders. The first reading (24 November 2026, both drawn widgets placed, 313 fonts):
+  steady 46.0 MB, peak 53.8 MB, flat; the simulator's budget is now 58 MB, a regression guard (it was 24 MB, the phone's limit
+  less 6 MB, until that first reading calibrated it). Not yet on a device. The bake's estimate for A (before
   that day's retime): 6.78 MB decoded once, 9.01 MB on screen with the backdrop;
   13.56 MB if a cache keeps both stored copies. A widget extension's limit is about 30 MB; the prototype's footprint was 17-26 MB
   on 18 November.

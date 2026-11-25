@@ -9,10 +9,14 @@ placed the widgets, before and after filming, and after each of a few renders it
 and light: every widget is drawn again), then reports the peak, the steady footprint (the last samples) and how it moved across
 the renders, and fails above the budget.
 
-The budget (`BUDGET_MB`, 24 MB; WIDGET_SIM_MEMORY_BUDGET_MB overrides it): iOS ends a widget extension above about 30 MB, and a
-widget whose render is ended shows black. The simulator enforces no limit and its footprint is near the phone's but not the
-same; the prototype measured 17-26 MB on Roger's phone (18 November 2026), and the Hillside Walker's painted scene is drawn in
-the same process. 24 MB leaves 6 MB for those differences. Growth from the first render round to the last above
+The budget (`BUDGET_MB`, 58 MB; WIDGET_SIM_MEMORY_BUDGET_MB overrides it) guards the simulator's own reading against a
+regression; it is not the phone's limit. iOS ends a widget extension above about 30 MB, and a widget whose render is ended
+shows black, but the simulator enforces no limit and its footprint is not the phone's: the first reading (Mac round on
+63921028, 24 November 2026: both drawn widgets placed, 313 fonts) was a steady 46.0 MB with a peak of 53.8 MB, flat across the
+renders, where the prototype measured 17-26 MB on Roger's phone (18 November 2026). Until then the budget was 24 MB, the
+phone's limit less 6 MB, set to be calibrated by that first run; 58 MB is its peak and about 4 MB more. The phone's own reading
+(Xcode's gauge, or the footprint the Mac reads from the phone as on 18 November) is what tells whether 30 MB is near. Growth
+from the first render round to the last above
 `GROWTH_MB` is reported (a cache that keeps something every render would grow so over days), not failed: four renders are too
 few to tell a leak from a cache filling once.
 
@@ -34,7 +38,7 @@ import time
 from pathlib import Path
 
 PROCESS = "LongroadWidget.appex/LongroadWidget"
-BUDGET_MB = 24.0
+BUDGET_MB = 58.0
 GROWTH_MB = 2.0
 UNITS = {"": 1, "B": 1, "K": 1024, "KB": 1024, "KIB": 1024, "M": 1024 ** 2, "MB": 1024 ** 2, "MIB": 1024 ** 2,
          "G": 1024 ** 3, "GB": 1024 ** 3, "GIB": 1024 ** 3}

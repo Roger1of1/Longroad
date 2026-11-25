@@ -170,9 +170,23 @@ final class LayoutDefectTests: XCTestCase {
         }
         AppLaunch.settle(1)
         let frame: CGRect = card.frame
-        let top: CGFloat = max(frame.minY, app.frame.minY)
+        // Only the part of the card the hub's scroll view shows: under the tabs (the scroll view starts at their foot) and above
+        // the screen's bottom. At AX3 the card is taller than that view, so its frame reaches up under the tabs, the header and
+        // past the sheet's top; measured from the screen's top, the strip took in the status bar and the dimmed Home above the
+        // sheet, 12 pt of "ink" in every case (Mac round on 63921028, 24 November 2026).
+        var scrollTop: CGFloat = app.frame.minY
+        for raw in ["today", "week"] {
+            let tab = AppLaunch.element(AccessibilityID.Notebook.tab(raw), in: app)
+            if tab.exists {
+                scrollTop = max(scrollTop, tab.frame.maxY)
+            }
+        }
+        let top: CGFloat = max(frame.minY, scrollTop, app.frame.minY)
         let bottom: CGFloat = min(frame.maxY, app.frame.maxY)
-        XCTAssertTrue(bottom - top > frame.height / 2, "\(name): the road card is not on screen")
+        XCTAssertTrue(
+            frame.maxY <= app.frame.maxY && bottom - top > Self.leastShownCard,
+            "\(name): the road card's foot is not on screen (card \(frame), shown from \(top) to \(bottom))"
+        )
         guard let pixels = ScreenPixels(screenOf: app) else {
             XCTFail("\(name): no screen shot to measure")
             return
@@ -182,13 +196,23 @@ final class LayoutDefectTests: XCTestCase {
             x: frame.maxX + Self.edgeAllowance, y: top, width: Self.cardInset - Self.edgeAllowance - 1, height: bottom - top
         )
         let ink: CGFloat = pixels.inkWidth(in: pad)
-        XCTAssertEqual(ink, 0, "\(name): ink across \(ink) pt of the pad right of the road card")
+        XCTAssertEqual(ink, 0, "\(name): ink across \(ink) pt of the pad right of the road card (pad \(pad))")
+        if ink > 0 {
+            // The screen as measured, so that a failure can be seen in the round's screenshots (`failure_…`).
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "roadCardPad_\(name.replacingOccurrences(of: ", ", with: "_"))"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
     }
 
     /// A Notes card's trailing edge is this far inside its entry (`NotebookMetrics.pieceInset`), and its drawn edge may wander
     /// this far past that line. The hub's cards lie the same distance inside the sheet.
     private static let cardInset: CGFloat = 16
     private static let edgeAllowance: CGFloat = 3
+    /// The least height of the road card the hub must show for its pad to be measured: its drawing, the value over or beside the
+    /// dashed line's end, is more than this tall at every size.
+    private static let leastShownCard: CGFloat = 80
     /// How much taller than the slope's card today's road may be at the pinned size: about one line of its context and the
     /// slope's eyebrow wrapping or not (each about 20 pt), well short of the five lines or more of a squeezed context.
     private static let oneMoreLine: CGFloat = 40

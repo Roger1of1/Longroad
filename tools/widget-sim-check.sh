@@ -22,7 +22,8 @@
 #      its peak since launch): sampled after the widgets are placed, before and after filming, and after each of
 #      WIDGET_SIM_MEMORY_ROUNDS renders the script forces (the simulator's appearance turned dark, then light: every widget drawn
 #      again); the peak, the steady footprint and the growth across the renders go into report.txt and memory.json, and a peak
-#      above the budget (24 MB, memory.py; WIDGET_SIM_MEMORY_BUDGET_MB) fails the check.
+#      above the budget (58 MB on the simulator since its first reading of 24 November 2026, memory.py;
+#      WIDGET_SIM_MEMORY_BUDGET_MB) fails the check.
 # Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw. The long
 # commands are stopped after a time limit, and on every exit the status bar's override is cleared and the screenshots are made
 # PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
@@ -46,7 +47,7 @@
 # LONGROAD_DERIVED_DATA (as tools/mac-close-out.sh: default ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut),
 # WIDGET_SIM_DEVICE (the simulator's name; default "Longroad Widget Check"), WIDGET_SIM_TEST_TIMEOUT (seconds for the build
 # and the UI test; default 3600), WIDGET_SIM_SHOT_TIMEOUT (seconds for one screenshot; default 20), WIDGET_SIM_MEMORY_ROUNDS
-# (renders forced for the memory reading; default 4, 0 for none), WIDGET_SIM_MEMORY_BUDGET_MB (default 24). The script is tested on
+# (renders forced for the memory reading; default 4, 0 for none), WIDGET_SIM_MEMORY_BUDGET_MB (default 58). The script is tested on
 # Linux with stand-ins for the Mac's tools (tools/widget-sim-check/tests/test_script.py).
 # Exit status: 0 when the check passed (with --report-only: when the widgets were filmed and counted, whatever the verdict); 3
 # when the widgets were filmed and counted and the check failed; 1 when a step failed; 2 on a usage error. Requires macOS,

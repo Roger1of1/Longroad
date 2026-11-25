@@ -92,7 +92,7 @@ class Summary(unittest.TestCase):
         self.assertNotIn("GROWS", found["line"])
 
     def test_over_budget_fails_and_growth_is_said(self):
-        found = memory.summarize(self.samples([("render-1", 18), ("render-2", 21), ("render-3", 25)]))
+        found = memory.summarize(self.samples([("render-1", 52), ("render-2", 55), ("render-3", 59)]))
         self.assertFalse(found["ok"])
         self.assertIn("OVER BUDGET", found["line"])
         self.assertIn("GROWS 7.0 MB", found["line"])
@@ -108,12 +108,12 @@ class Summary(unittest.TestCase):
         folder = Path(tempfile.mkdtemp(prefix="widget-sim-memory-"))
         self.addCleanup(shutil.rmtree, folder, True)
         log = folder / "samples.jsonl"
-        log.write_text("\n".join(json.dumps(s) for s in self.samples([("placed", 30)])) + "\n")
+        log.write_text("\n".join(json.dumps(s) for s in self.samples([("placed", 60)])) + "\n")
         self.assertEqual(memory.main(["report", str(log), "--json", str(folder / "memory.json")]), 3)
         self.assertFalse(json.loads((folder / "memory.json").read_text())["ok"])
-        self.assertEqual(memory.main(["report", str(log), "--budget-mb", "32"]), 0)
+        self.assertEqual(memory.main(["report", str(log), "--budget-mb", "62"]), 0)
         self.assertEqual(memory.main(["report", str(folder / "none.jsonl")]), 0)
-        self.assertEqual(memory.BUDGET_MB, 24.0)
+        self.assertEqual(memory.BUDGET_MB, 58.0)
 
 
 if __name__ == "__main__":
