@@ -26,7 +26,8 @@ struct SceneHomePicture: View {
     }
 
     /// The full-screen composition; a full sketch is drawn on the page (`sketchesOnPage`: its blank sky left clear, its pencil
-    /// the appearance's), as the classic Home's framed sketch is. A painted picture is drawn exactly as before.
+    /// the appearance's), as the classic Home's framed sketch is, over the paper `HomeScenePage` lays under the picture. A painted
+    /// picture is drawn exactly as before.
     static func context(
         focusTimer: SceneFocusTimer?, focusEnd: Date?, daylight: SceneDaylight, bottomInset: CGFloat, paints: Bool
     ) -> SceneRenderContext {
@@ -62,13 +63,6 @@ struct SceneHomePicture: View {
             )
             SceneView(parameters: parameters, context: sceneContext)
             .frame(width: size.width, height: size.height)
-            // The page before the paint (UI plan lane 3 part 2): a full sketch leaves its sky clear on the notebook's paper, in
-            // the appearance's colours, without the margin rule (the scene Home's words start at 22 pt). Always under the picture:
-            // a painted picture covers it to every edge, and nothing new moves when the first paint comes (the opening's parts
-            // and the verdict's `changesAsPaper` do, as on the classic Home).
-            .background {
-                NotebookPaper(.page, pattern: .grid(offset: NotebookMetrics.homeGridOffset), showsMarginRule: false)
-            }
             // The day's body (the daily age's phase 2): the drawn age in the person's figure family (`DrawnFigure`).
             .environment(\.sceneFigureBody, Self.figureBody(model: model, parameters: parameters, at: date))
         }

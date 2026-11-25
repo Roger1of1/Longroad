@@ -133,18 +133,26 @@ private struct BackfillSpokenValue: ViewModifier {
 }
 
 /// 回填细线：一条 2 pt 的线，填到 `fraction` 的那一段是钢笔蓝，其余是印刷的横线色（样稿 `.prule`；A11 与专注计时同一种形状）。
+///
+/// `progressInk` and `trackInk`: nil (the default) for the pen and the printed rule, by the appearance, as on paper everywhere.
+/// Over a painted picture the scene Home passes the words' ink for both (the track that ink, faint): the pen's marks in the
+/// words' column take the painting's ink by daylight (D-UI-17, `SceneHomeSketch.Plan.penTakesWordsInk`; 24 November 2026).
 struct BackfillRule: View {
     let fraction: Double
+    var progressInk: Color? = nil
+    var trackInk: Color? = nil
 
     var body: some View {
         GeometryReader { proxy in
             let width: CGFloat = proxy.size.width
             let filled: CGFloat = width * CGFloat(min(max(fraction, 0), 1))
+            let track: Color = trackInk ?? NotebookColor.rule.color
+            let progress: Color = progressInk ?? NotebookColor.pen.color
             ZStack(alignment: .leading) {
                 Rectangle()
-                    .fill(NotebookColor.rule.color)
+                    .fill(track)
                 Rectangle()
-                    .fill(NotebookColor.pen.color)
+                    .fill(progress)
                     .frame(width: filled)
             }
         }

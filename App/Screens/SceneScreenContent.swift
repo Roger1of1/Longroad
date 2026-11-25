@@ -221,7 +221,7 @@ struct SceneScreenContent: View {
 
     /// The scene Home (the picture over the whole screen with its notes on it, product v3) takes the place of the classic Home where it
     /// is chosen (`SceneHome`: the Beta builds' default, DEBUG's `-DVHome scene`, never the public build) and Home is not locked. Since
-    /// UI plan lane 3 part 2 (U-1 step 1, 24 November 2026) it draws its own first run, its morning without a sleep record and the
+    /// UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it draws its own first run, its morning without a sleep record and the
     /// entitlement's pending seconds (`SceneHomeSketch`); only the locked Home keeps its own page.
     private var showsSceneHome: Bool {
         SceneHome.isChosen && lockReason == nil

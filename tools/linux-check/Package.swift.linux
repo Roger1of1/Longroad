@@ -102,7 +102,7 @@ let package = Package(
         // (`OnboardingPipelineHold`) and the outlook that drives the first day's words (`FirstPictureOutlook`, with its map from
         // Ingestion's pure `NightHistorySummary` and `BackfillProgress`, and `BackfillFill`, which that map reads) build here too,
         // with U-10's two rules: the tour picture's height (`TourExampleSize`) and focus taught at its first use (`FocusFirstUse`).
-        // Part 2 (24 November 2026): what the scene Home draws in each state (`SceneHomeSketch`), with the chrome's state and the
+        // Part 2 (23 November 2026): what the scene Home draws in each state (`SceneHomeSketch`), with the chrome's state and the
         // five small Foundation-only types it names.
         .target(name: "AppPresentation", dependencies: ["Ingestion", "FocusSession"], sources: [
             "Motion", "Readouts/DurationParts.swift", "Readouts/ChartScrub.swift", "Readouts/ChartRange.swift",

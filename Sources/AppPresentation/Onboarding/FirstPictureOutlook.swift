@@ -41,7 +41,7 @@ public enum FirstPictureOutlook: Sendable, Equatable {
         public var hasLastNight: Bool { lastNight == .scored }
     }
 
-    /// Last night on record (lead's review B, 24 November 2026): "today" only for a scored one. The engine gives a day whose night
+    /// Last night on record (lead's review B, 23 November 2026): "today" only for a scored one. The engine gives a day whose night
     /// is unscored (no sleep RHR, or not yet synced after waking) no tier, so the first picture cannot be promised that day; if
     /// the night comes in later, the app simply draws the picture then.
     public enum LastNight: Sendable, Equatable {
@@ -120,7 +120,7 @@ public enum FirstPictureOutlook: Sendable, Equatable {
     /// The second stop is judged for the first picture's day. With last night on record and scored that is the latest night's day:
     /// `nightsToGo = max(1, needed − scoredNightsBeforeLatest − 1 + 1)`, the band first drawn the morning after the night that
     /// makes `needed` scored nights before it (19 nights so far, the latest scored: 18 before it, 28 after 9 more nights, and that
-    /// morning is the 10th: "After 10 more nights"). Otherwise it is tonight's day (lead's review A, 24 November 2026): the band
+    /// morning is the 10th: "After 10 more nights"). Otherwise it is tonight's day (lead's review A, 23 November 2026): the band
     /// promised only when it is expected after tonight (`bandExpectedAfterTonight`, assuming tonight's night is worn, scored and
     /// carries HRV), and `nightsToGo = max(1, needed − scoredNightsBeforeTonight + 1)`, counting tonight (19 scored nights and no
     /// reset: 10).

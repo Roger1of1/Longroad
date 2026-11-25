@@ -4,7 +4,7 @@ import SwiftUI
 /// `HomeScenePage`) or the classic one (`HomePage`).
 ///
 /// - **The purchase-free builds (Beta and Internal, `LONGROAD_FREE`) draw the scene Home.** Since UI plan lane 3 part 2 (U-1 step 2,
-///   24 November 2026) there is no switch: the scene Home draws its own first run, morning without a sleep record and pending
+///   23 November 2026) there is no switch: the scene Home draws its own first run, morning without a sleep record and pending
 ///   seconds, so Settings' "Home" row and its stored choice are gone. A value an earlier Beta stored under `LongroadHomeStyle` is
 ///   never read again.
 /// - **Release (the public build) always draws the classic Home.**

@@ -14,6 +14,8 @@ struct LaunchScenario {
         case homeCalibrated
         case homeBodyAgeCalibrating
         case homeFirstRun
+        /// The first run over a painted, unsettled picture (the sky painted, the road dashed; 24 November 2026).
+        case homeFirstRunPainted
         case homeAppleWatchOnly
         case homeSteepRain
         /// Home's Notes with their longest values (12,345 steps, "Slept 10 h 43 min", "Clear until 11:59 PM"; 9 November 2026).

@@ -34,6 +34,28 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - Changed outputs: None (no engine or SceneRendering version moved).
   - Changed bundle data, Internal and Beta only: `drawn-loops.json` entries gain `alpha` and `resampling`, lose `copies`, and the
     table gains `probes`.
+- The first day, and the scene Home as the test builds' only Home (21 to 23 November 2026, the UI plan's change 2, U-10 and
+  change 1's first two steps; lane `claude/ui-plan-first-day`, [its note](docs/reviews/2026-11-21-ui-plan-first-day.md)):
+  - Every build:
+    - the Apple Watch night history is read during onboarding, without the engine, and replayed once at "Get started"; before
+      onboarding is completed a HealthKit observer's delivery drives nothing (`OnboardingPipelineHold`);
+    - the last onboarding page, Home's first-run line and its page say when the first picture comes, from a read-only count of
+      the watch's nights by the engine's own gate and band rules (`AppleNightHistory`, held to `EngineRunner` by a parity test;
+      `FirstPictureOutlook`): "Your first picture arrives today" only when last night is scored, "tomorrow" otherwise, and the
+      page as it was without a history;
+    - the tour's picture page has two rows and fits one screen; focus is taught in the session entry until the first walk.
+  - Internal and Beta only:
+    - the scene Home draws its own first run, its morning without a sleep record and the entitlement's pending seconds: the
+      notebook's paper with the pencil's road and figure, the first-run words, and two links, "See an example" and "What
+      comes when" (`SceneHomeSketch`);
+    - the first painted picture, arriving while Home is on screen, blooms in over the paper (`Opening.paintBlooms`);
+    - over a painted, unsettled picture the first run's links and the backfill's rule take the picture's ink, as its words do
+      (`SceneHomeSketch.Plan.penTakesWordsInk`); on paper they keep the pen's colours;
+    - the "Home: Picture / Classic" row in Settings is gone. Release still draws only the classic Home.
+  - Changed outputs: None (no engine or SceneRendering version moved).
+  - Changed stored data: `AppPreferences` gains `focusIntroduced` (additive: written only when true, absent reads false; kept
+    local on a restore; `docs/schemas/app-group-values.schema.json`). Internal and Beta only: the user default
+    `LongroadHomeStyle` is no longer read or written.
 - The scene Home's composition and the Notebook's handle (21 November 2026, the UI plan's change 4, U-4 and U-5; lane
   `claude/ui-plan-scene-home`, [its note](docs/reviews/2026-11-21-ui-plan-scene-home.md); Internal and Beta builds only). The
   figure keeps its size; the ground's low end goes from 0.707 to 0.75 of the height, the figure with it, and keeps 112 pt over the
@@ -44,6 +66,15 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   0); the framed picture, every widget family and the figure's poses are unchanged (`release-poses` unchanged). No stored
   fingerprint covers the full-screen composition, so none moves; the scene Home's screenshots change. Changed stored data, Internal
   and Beta only: the app's user defaults gain `LongroadNotebookOpens` (additive; never in the App Group or a backup).
+- The UI plan's small fixes (21 November 2026; U-8, U-9, U-11; lane `claude/ui-plan-small-fixes`,
+  [its note](docs/reviews/2026-11-21-ui-plan-small-fixes.md); every build):
+  - the Notebook hub's road card and the Day so far chart measure the projected steps' label and keep it inside the card:
+    beside the dashed line's end, or over it at the largest text sizes (`ProjectionLabelFit`);
+  - the three-stroke tally and the words "High / Medium / Low confidence" are gone from the UI (Roger: "直接删掉把握大小这个说法，
+    用户要确定性"). "Early estimate" stays on the body age; the Recovery page says "There isn't enough data yet, so the slope
+    holds at gentle." The engine's confidence is untouched;
+  - the hub's week tab is "Last 7 days" / "最近 7 天", and the figure's heads stand in the column of the morning they belong to.
+  - Changed outputs: None.
 
 - Relay lanes for the drawn sequences (`7b4ff08d`, 19 November 2026; Internal and Beta builds only; Roger, on TestFlight 1975.2:
   the motion test "闪的很严重", the prototype's yawn too; in TestFlight 1980.2). Each sequence frame has its own lane, open two

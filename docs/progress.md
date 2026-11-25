@@ -22,12 +22,19 @@
     decision below), the calm figure, the figure's actions as animation;
   - the drawn-figure Home Screen widget prototype and its motion test (Internal and Beta only, D-UI-21;
     [handoff](handoffs/widget-animation.md));
+  - the UI plan (Roger's twelve decisions of 20 November 2026, built by the outside session on `claude/ui-plan`): the scene
+    Home's lower ground and the Notebook's handle; the first day (the last onboarding page and Home's first run follow the
+    Apple Watch history, and the scene Home draws its own first run); the test builds' Home switch removed, so the Settings
+    row named above is gone; no confidence wording; "Last 7 days". The lanes came in on 23 November 2026 (`70cd0f98`); the
+    first paint's bloom and the hand-over come with `claude/ui-plan` itself. None of it has run on a Mac:
+    [handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md) says what the round and a phone must show;
   - the pricing baseline and the subscription plan, as documents only (below).
   The way in for a reviewer: [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md), which also lists the
   seven branches not merged into the work branch.
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`; a merge
   needs the full Mac round below and Roger's explicit approval.
-- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0, Insights 1.4.0, SceneRendering 3.24.0 (product v3's
+- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0, Insights 1.4.0, SceneRendering 3.27.0 (3.25.0 and
+  3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the UI plan's full-screen composition; product v3's
   3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md says for parallel bumps).
 - **Checks:**
   - The latest Mac close-out, at `6bb6a21b` (results `1e05265c`, 19 November), was green: 5,339 package tests, 0 warnings in
@@ -177,6 +184,14 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     the decision by its section 9; TS-6's follow-ups; the release-scope plan's section 7, items 5–11; whether Settings hints at
     an "unusual" cross-source offset; the shape of the age `dataNotes` source label; the focus-end stretch's version and its
     closed eyes; WHOOP one-tap sign-in (waiting on WHOOP).
+12. **The UI plan's open questions** ([handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md), "Open, for Roger" and
+    "What only a phone can show"):
+    - **The first day on a phone:** install the Beta fresh on a phone whose Apple Watch holds months of nights, and watch
+      from Health access to the first picture. It decides whether the last onboarding page may say "Your first picture
+      arrives today". Recommendation: before the Beta goes to anyone else.
+    - **Deleting the classic Home** (the plan's change 1, last step) changes Release and needs his yes. Recommendation: keep
+      it until he has seen the scene Home through a first day on his phone; it stays until he says so.
+    - **"Hillside" or "picture"** in the English first-run strings (Chinese says 画 in both). Recommendation: "picture".
 
 ## Next steps (19 November 2026)
 
@@ -209,6 +224,17 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## `claude/ui-plan` merged into the work branch for the next Mac round (24 November 2026, evening, Seattle)
+
+Roger asked for the UI plan branch and the next round by its hand-over ([handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md)).
+The hand-over's fast-forward from `63921028` no longer applied: the work branch had three commits on top (the round's
+results, its review checks, and the fixes `70b990f1`). It took `origin/claude/ui-plan` at `be0bf281` as a plain merge, as the
+hand-over says for that case, with no conflicts. The only file both sides changed is this page.
+- **What it adds:** the first paint's bloom (`f1d722c0`), the pen's marks on a painted first run (`9ec56c25`, with the new tour
+  stop `home-scene-firstRunPainted`), the lane's Seattle dates, CHANGELOG's entries, and the hand-over.
+- **Next:** the full round with the UI tests and the slow tests, then the hand-over's "What the Mac round must show". The Beta
+  archive follows that round once it is green, so that one Beta carries the widget fixes and the whole UI plan.
 
 ## The round at `63921028`: what failed and the fixes (24 November 2026, evening, Seattle)
 
@@ -371,8 +397,18 @@ each item and the five follow-up answers: [plans/2026-11-21-ui-plan.md](plans/20
   old-timer's day" are left alone.
 
 **Where:** `claude/ui-plan`, cut from the work branch at `cbf649ee`, with the lanes `claude/ui-plan-small-fixes`,
-`claude/ui-plan-scene-home` and `claude/ui-plan-first-day`. Nothing is merged into the work branch and nothing has run on
-the Mac. The lanes' notes: `docs/reviews/2026-11-21-ui-plan-*.md`.
+`claude/ui-plan-scene-home` and `claude/ui-plan-first-day`. The work branch merged the first-day lane, which carried the
+others, at `63de62c7` on 23 November 2026 (`70cd0f98`); `claude/ui-plan` then merged the work branch at `63921028`
+(`c1aa8ffb`, no conflicts) and holds what the work branch still lacks: the first paint's bloom (`f1d722c0`), the pen's
+marks on a painted first run (`9ec56c25`), the lane's dates in Seattle time (`15dab2e7`), CHANGELOG's entries for the first
+day and the small fixes, and the hand-over. Nothing has run on the Mac. The lanes' notes: `docs/reviews/2026-11-21-ui-plan-*.md`. **The hand-over for the work branch's session
+and the Mac round:** [handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md) (what the branch holds, what the round
+and a phone must show, what is open for Roger).
+
+**State on 24 November 2026, early morning (Seattle):** every lane is merged, the work branch's head (`63921028`) is merged
+in, and the final tree at `9ec56c25` passes the full Linux run (3276 tests in 476 suites), the app type-check on stub SDKs
+and the app probe's check ("all passed"). Left: the plan's change 1, last step (deleting the classic Home; Roger's yes), and
+change 3 (the widget; the phone's verdict on the work branch's fixes first).
 
 **Lost and started again (21 to 23 November 2026).** The lanes `claude/ui-plan-scene-home` and
 `claude/ui-plan-first-day` were close to done on 21 November (the designs drawn and reviewed, the Swift written, the Linux
@@ -439,6 +475,27 @@ limit").
     nights, timing Health access, the last page, "Get started" and the first picture. It must be done before the Beta goes
     to anyone.
   - Open, for Roger: English says "hillside" in the older strings and "picture" in the new ones (Chinese already says 画).
+- **The first day, part 2: the scene Home's own first run, and the Beta's switch gone** (`claude/ui-plan-first-day`, merged
+  23 November 2026, Seattle; the note's "Part 2" sections):
+  - U-1 step 1: where the scene Home is chosen it now draws every state but the locked one (`showsSceneHome` is chosen and
+    not locked). Before there is a day to paint the page is the notebook's paper, in the appearance's colours, with the
+    pencil's road and the figure composed as the scene Home is, the first-run words where the verdict stands, the backfill's
+    rule, and two quiet links, "See an example" and "What comes when"; no notes and no handle on a first run (no settled
+    picture, whatever the line says); a morning without a sleep record keeps only the notes that hold a reading
+    (`SceneHomeSketch`, pure and tested). No SceneRendering change: the full-screen composition is drawn as a sketch on the
+    page (`sketchesOnPage`).
+  - The first painted picture, arriving while Home is on screen, blooms in over the paper with the opening's own bloom
+    (`NotebookMotion.Opening.paintBlooms`): only that direction, only in session.
+  - U-1 step 2: the Internal and Beta builds' "Home: Picture / Classic" switch is removed; under `LONGROAD_FREE` the scene
+    Home is the Home. Release still draws only the classic Home, and DEBUG keeps `-DVHome` with classic as its default until
+    step 3, which changes Release and waits for Roger's yes.
+  - Linux: 3275 tests in 476 suites pass on the lane's tree; the app type-check is clean outside the UI tests' known
+    Linux-only errors.
+  - **No one has seen the app draw the full-screen sketch, and nothing but a real first day shows the bloom.** Two states
+    have no UI-test scenario (a morning without a sleep record, the entitlement's pending seconds).
+  - Follow-up, 24 November 2026: over a painted, unsettled picture the first run's two links and the backfill's rule take the
+    words' ink, not the pen's colours (`SceneHomeSketch.Plan.penTakesWordsInk`; mock `?state=painted`; tour stop
+    `home-scene-firstRunPainted`).
 
 ## The prototype still flickered on 2056.2; the motion test did not (20 November 2026, morning, Seattle)
 

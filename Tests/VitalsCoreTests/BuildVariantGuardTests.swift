@@ -79,7 +79,7 @@ struct BuildVariantGuardTests {
 
     /// Since the daily age's phase 2 (11 November 2026) the beta builds' figure preview is compiled only under the flag, so the
     /// public Release build has none of it: the app's `DrawnFigure.swift` holds the whole preview, the widget reads its key in
-    /// `WidgetStoreAccess`. Since 13 November 2026 (product v3) `HomeStyle.swift` reads it for which Home is drawn (since 24
+    /// `WidgetStoreAccess`. Since 13 November 2026 (product v3) `HomeStyle.swift` reads it for which Home is drawn (since 23
     /// November 2026 the purchase-free builds always draw the scene Home) and the Notebook's count. Since 17 November 2026 the
     /// widget's drawn-figure prototype (D-UI-21) is compiled and registered only under it too:
     /// `Widget/DrawnFigure/DrawnFigureWidget.swift` holds the whole widget, `LongroadWidgetBundle` registers it; since 18 November
@@ -101,7 +101,7 @@ struct BuildVariantGuardTests {
     }
 
     /// Only `SceneScreenContent` chooses which Home is drawn, through `SceneHome.isChosen` (false in the public build). The beta
-    /// builds' "Home" switch and its stored choice were removed on 24 November 2026 (UI plan lane 3 part 2, U-1 step 2).
+    /// builds' "Home" switch and its stored choice were removed on 23 November 2026 (UI plan lane 3 part 2, U-1 step 2).
     @Test("Only SceneScreenContent chooses the Home, through SceneHome.isChosen")
     func onlySceneScreenContentChoosesTheHome() throws {
         let choosers = try RepositorySources.swiftFiles(in: ["App"]).filter { $0.source.contains("SceneHome.isChosen") }.map(\.path)
