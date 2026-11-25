@@ -91,7 +91,17 @@ DerivedData and the Homebrew and node-gyp download caches brought it back; nothi
   - **No pen blue in the words, the rule or the links.** The only pen blue on the screenshot is the strip at the foot ("Start
     focus", "How do you feel?"), which is pen blue on every scene Home; if the strip counts, that is a question for the lead.
 
+## 8. The subset re-check on `1dfbae54` (24 November 2026, night, Seattle; results `b02b1d52`)
+
+Written by the coordinating session from the results commit and the screenshots, because the Mac's disk was full.
+- `AccessibilityAuditTests` and `ScreenshotTourTests`: 58 tests, 0 failures, the 18 full-check audits skipped. All four
+  configurations built with 0 warnings, and the release harness is clean.
+- `notebook_en_light_default`: **PASS.** "Clear", "Cloudy" and "Rain" are in dark ink on the peach, lavender and blue washes.
+- `notebook_en_dark_default`: **PASS.** The same words are in light chalk on the dark washes.
+- `settings-rhythm_en_light_default`: **PASS.** It came back.
+
 ## Not done
 
-- The Beta archive (step 4): the round is not green.
+- The Beta archive (step 4): not green at `9b78f651`. On `1dfbae54` the archive filled the Mac's disk three times (progress,
+  24 November 2026); `tools/testflight-upload.sh` now builds on the T7 (`8d23cf92`).
 - The widget simulator check: not asked this time; the widget's code has not changed since `cd2e457f`.
