@@ -282,6 +282,27 @@ The coordinating session read the round below (`cd2e457f`, `ba808899`) and fixed
 - **Next:** a Mac re-check of `LayoutDefectTests/testNotebookRoadValueStaysOnItsCard` and the widget check, then the Beta
   archive.
 
+## Mac round at `9b78f651` (the UI plan merged): not green, no Beta (24 November 2026, night, Seattle)
+
+The full round on `a0f789ab` (`claude/ui-plan` merged) plus `9b78f651` (the hub's road line). Results: `796430f3`. Checks:
+[ui-screenshots/round-9b78f651/review-checks.md](ui-screenshots/round-9b78f651/review-checks.md).
+- Green:
+  - the four builds at 0 warnings;
+  - `swift test`, 5435 tests;
+  - the release harness, including `DVFirstPicture`, `NotebookOpensCount` and `LongroadNotebookOpens`;
+  - `testNotebookRoadValueStaysOnItsCard`, now passing;
+  - the first-run, handle, tour and focus UI tests.
+- Failed, new since `63921028`:
+  - `AccessibilityAuditTests.testNotebook` and `testNotebookDark`: contrast of the Energy bar's "Rain" label is 2.7:1;
+    "Clear" and "Cloudy" in dark are 4.1:1.
+- Failed:
+  - `ScreenshotTourTests.testTour`: settings-rhythm (en) "did not open". Its zh-Hans stop was captured later in the run.
+- `home-scene-firstRunPainted`: no pen blue in the words, the rule or the links; the strip keeps its pen-blue buttons.
+- No Beta archive.
+
+The UI-only re-check at `70b990f1` (results `6c68b204`) had found the road card's failure real at AX3: the dashed end ran past
+the card. `9b78f651` fixed it.
+
 ## Mac round at `63921028`: not green, no Beta (24 November 2026, evening, Seattle)
 
 The full round (`--skip-replay --ui-tests --slow`) on the UI plan merge and the drawn-widget fixes. Results: `cd2e457f`. Checks
