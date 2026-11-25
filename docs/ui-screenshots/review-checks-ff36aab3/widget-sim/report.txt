@@ -1,6 +1,0 @@
-48 screenshots of 1206 x 2622 px (3.0 px a point), 0.26 s apart over 15.67 s
-widget motion-test at (211, 89) 164 x 164 pt: 41 distinct picture(s), 47 change(s): MOVES; 3 change(s) of action: CHANGES ACTION (figure 81-81 pt wide, 65-80 pt high; changes at [1.56, 6.75, 12.57] s); 0 blank screenshot(s) (ink under 481 of a median 962 sq pt)  [sheet-motion-test.png]
-widget prototype at (26, 89) 164 x 164 pt: 36 distinct picture(s), 47 change(s): MOVES; 3 change(s) of action: CHANGES ACTION (figure 148-151 pt wide, 59-74 pt high; changes at [1.35, 8.04, 12.57] s); 0 blank screenshot(s) (ink under 524.5 of a median 1049 sq pt)  [sheet-prototype.png]
-region 1 that changed, at (32, 148) 48 x 88 pt: 36 distinct picture(s), 47 change(s)  [sheet-region-1.png]
-region 2 that changed, at (272, 116) 48 x 80 pt: 41 distinct picture(s), 47 change(s)  [sheet-region-2.png]
-CHECK PASSED: motion-test, prototype: each moves, changes action and shows the figure in every screenshot
