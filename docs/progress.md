@@ -225,6 +225,28 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The round at `9b78f651`: the Energy bar's words, and the tour's one stop (24 November 2026, night, Seattle)
+
+The coordinating session read the round below (`796430f3`, `48605360`):
+- **The Energy bar's words were too faint: fixed.** The hub's sky bar wrote "Clear", "Cloudy" and "Rain" in the margin
+  label's ink-2.
+  - On the washes ink-2 gives 2.7:1 on rain (light and dark) and 4.1:1 on clear and cloudy at night. These are the audit's
+    own figures, and the tokens give the same.
+  - The words are now in the ink, as on the detail page's strip: 5.0:1 on rain by day, 4.7:1 at night, more on the others
+    (`tokens.json` notes those figures under `wash-rain`). `App/Notebook/Hub/NotebookHubDrawings.swift`.
+  - The words and the bar are the same in the `63921028` screenshots, so the contrast was low before too. Why the audit
+    reached them only in this round is not known.
+- **`ScreenshotTourTests.testTour`: one stop did not open.** settings-rhythm in English "did not open (no settings.screen)":
+  the launch never showed Settings.
+  - Settings opened for every other English stop of the tour (purchase, region, resting heart rate, VO2 max, WHOOP…) and for
+    the same stop in Chinese. The walk-rhythm screen itself opened in `LayoutDefectTests`, in both languages.
+  - The Mac's disk was down to 149 MB at one point during the UI tests.
+  - It is rerun once below rather than taken as a flake.
+- **Checks on Linux:** the app type-check and the SIL check pass in Debug, Release, Internal and Beta.
+- **Next:** a Mac subset run of `AccessibilityAuditTests` and `ScreenshotTourTests`, which builds all four configurations
+  and runs the release harness again. Everything else was green on `9b78f651`, and the change is one colour in one view. If
+  the subset run is green, the Beta archive follows.
+
 ## The hub's road line drawn right of its place: fixed (24 November 2026, evening, Seattle)
 
 The UI-only re-check on `70b990f1` (results `6c68b204`) failed `testNotebookRoadValueStaysOnItsCard` again at AX3, now

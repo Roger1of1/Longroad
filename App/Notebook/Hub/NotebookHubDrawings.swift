@@ -56,10 +56,13 @@ struct NotebookHubSkyStrip: View {
         .accessibilityHidden(true)
     }
 
-    /// A weather's word in a block, at its own size.
+    /// A weather's word in a block, at its own size, in the ink (not the margin label's ink-2), as on the detail page's strip.
+    /// On the washes ink-2 is too faint: 2.7:1 on rain by day and night, 4.1:1 on clear and cloudy at night; the ink keeps
+    /// 5.0 / 4.7:1 on rain and more on the others (`tokens.json`, `wash-rain`). The audit flagged "Rain", "Clear" and "Cloudy"
+    /// in the Mac round on 9b78f651 (24 November 2026).
     private func word(_ weather: Weather) -> some View {
         Text(ReadoutText.weatherWord(weather))
-            .notebookText(.marginLabel)
+            .notebookText(.marginLabel, color: .ink)
             .fixedSize()
     }
 
