@@ -29,6 +29,10 @@
 # "Apple Development" (else "Apple Distribution") certificate in the keychain is used.
 # Logs: "/Volumes/Longroad Build/close-out-logs" when that volume is mounted, else ~/longroad-close-out-logs, as
 #   upload-<date>-<time>-<commit>/ (LONGROAD_LOG_ROOT wins). Written for the bash 3.2 macOS ships.
+# Build cache: "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that volume is mounted (the script mounts the T7's
+#   image first, as tools/mac-close-out.sh does), else Xcode's default DerivedData (LONGROAD_DERIVED_DATA wins). Only the
+#   archive itself goes to the Mac's own disk, where the Organizer lists it; the script stops first when that disk has less
+#   than 1 GB free (LONGROAD_ARCHIVE_MIN_FREE_MB sets the floor).
 set -euo pipefail
 
 SCHEME="Longroad Beta"
@@ -69,15 +73,33 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 SHA=$(git rev-parse --short HEAD)
 BRANCH=$(git symbolic-ref --quiet --short HEAD || echo "detached")
-# The logs go to Roger's T7 build-cache volume when it is mounted, as tools/mac-close-out.sh and tools/widget-sim-check.sh do
-# (20 November 2026: the Mac's own disk is nearly full); LONGROAD_LOG_ROOT wins.
-if [ -d "/Volumes/Longroad Build" ] && [ -w "/Volumes/Longroad Build" ]; then
-  DEFAULT_LOG_ROOT="/Volumes/Longroad Build/close-out-logs"
+# The logs and the build cache go to Roger's T7 build-cache volume when it is mounted, as tools/mac-close-out.sh and
+# tools/widget-sim-check.sh do (20 November 2026: the Mac's own disk is nearly full); LONGROAD_LOG_ROOT and
+# LONGROAD_DERIVED_DATA win. The build cache moved there on 24 November 2026: the Beta archive from b02b1d52 built in Xcode's
+# default DerivedData on the Mac's own disk, filled it and failed three times.
+BUILD_VOLUME="/Volumes/Longroad Build"
+BUILD_IMAGE="/Volumes/T7 Shield/Longroad 编译缓存 (Longroad build cache).sparsebundle"
+if [ ! -d "${BUILD_VOLUME}" ] && [ -d "${BUILD_IMAGE}" ]; then
+  echo "== Mounting the build cache image on the T7"
+  hdiutil attach "${BUILD_IMAGE}" >/dev/null || echo "testflight-upload: could not mount ${BUILD_IMAGE}; using the Mac's own disk" >&2
+fi
+DEFAULT_DERIVED_DATA=""
+if [ -d "${BUILD_VOLUME}" ] && [ -w "${BUILD_VOLUME}" ]; then
+  DEFAULT_LOG_ROOT="${BUILD_VOLUME}/close-out-logs"
+  DEFAULT_DERIVED_DATA="${BUILD_VOLUME}/DerivedData-LongroadCloseOut"
 else
   DEFAULT_LOG_ROOT="${HOME}/longroad-close-out-logs"
+  if [ -z "${LONGROAD_DERIVED_DATA:-}" ]; then
+    echo "testflight-upload: warning: ${BUILD_VOLUME} is not mounted; the archive builds in Xcode's default DerivedData on the Mac's own disk" >&2
+  fi
 fi
 LOG_DIR="${LONGROAD_LOG_ROOT:-${DEFAULT_LOG_ROOT}}/upload-$(date +%Y%m%d-%H%M%S)-${SHA}"
 mkdir -p "${LOG_DIR}"
+DERIVED_DATA_DIR=${LONGROAD_DERIVED_DATA:-${DEFAULT_DERIVED_DATA}}
+DERIVED_ARGS=()
+if [ -n "${DERIVED_DATA_DIR}" ]; then
+  DERIVED_ARGS=(-derivedDataPath "${DERIVED_DATA_DIR}")
+fi
 
 # The non-secret IDs: the environment first, then ~/.config/longroad/asc.env (read, not sourced).
 CONFIG_FILE="${HOME}/.config/longroad/asc.env"
@@ -132,12 +154,23 @@ if [ -e "${ARCHIVE}" ]; then
   exit 1
 fi
 mkdir -p "${ARCHIVE_DIR}"
+# The archive (the app, the widget and their symbols, a few hundred MB) is written on the Mac's own disk, where the Organizer
+# lists it. Stop before building when that disk is too full for it, rather than fill it halfway through.
+MIN_FREE_MB=${LONGROAD_ARCHIVE_MIN_FREE_MB:-1024}
+FREE_MB=$(df -Pk "${ARCHIVE_DIR}" | awk 'NR == 2 { print int($4 / 1024) }')
+if [ -n "${FREE_MB}" ] && [ "${FREE_MB}" -lt "${MIN_FREE_MB}" ]; then
+  echo "testflight-upload: the Mac's own disk has ${FREE_MB} MB free and the archive needs at least ${MIN_FREE_MB} MB there" >&2
+  echo "  (${ARCHIVE_DIR}); free some space and run it again. Nothing was built." >&2
+  exit 1
+fi
 
 echo "== Archive: ${VERSION} (${BUILD}) → ${ARCHIVE} (log ${LOG_DIR}/archive.log)"
+CACHE_SHOWN=${DERIVED_DATA_DIR:-"the default of Xcode"}
+echo "== Build cache (DerivedData): ${CACHE_SHOWN}; ${FREE_MB:-?} MB free on the Mac's own disk"
 set +e
 xcodebuild archive -project Longroad.xcodeproj -scheme "${SCHEME}" -configuration "${CONFIG}" -destination 'generic/platform=iOS' \
-  -archivePath "${ARCHIVE}" -allowProvisioningUpdates ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} DEVELOPMENT_TEAM="${TEAM}" \
-  >"${LOG_DIR}/archive.log" 2>&1
+  -archivePath "${ARCHIVE}" ${DERIVED_ARGS[@]+"${DERIVED_ARGS[@]}"} -allowProvisioningUpdates ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} \
+  DEVELOPMENT_TEAM="${TEAM}" >"${LOG_DIR}/archive.log" 2>&1
 ARCHIVE_STATUS=$?
 set -e
 if [ "${ARCHIVE_STATUS}" != 0 ] || [ ! -d "${ARCHIVE}/Products/Applications/Longroad.app" ]; then

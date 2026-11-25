@@ -225,6 +225,35 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The subset on `1dfbae54`: green; the Beta archive filled the Mac's disk (24 November 2026, night, Seattle)
+
+- **The subset run is green** (`b02b1d52`, 20:09–21:12 Seattle). It ran `AccessibilityAuditTests` and
+  `ScreenshotTourTests` on `1dfbae54`:
+  - Debug, Release, Internal and Beta all built with 0 warnings, and the release harness is clean.
+  - 58 tests ran with 0 failures; the 18 full-check audits were skipped as usual.
+  - All 224 screenshots were replaced.
+  - `settings-rhythm_en_light_default` came back, so the earlier miss was a one-off.
+  - The coordinating session looked at `notebook_en_light_default` and `notebook_en_dark_default`. "Clear", "Cloudy" and
+    "Rain" are dark ink by day and light chalk at night, and nothing else on those screens moved.
+- **The Beta archive failed three times.** Nothing reached the Organizer. It would have been 1.0.0 (2151.2) from `b02b1d52`.
+  - `tools/testflight-upload.sh` built in Xcode's default DerivedData, which is on the Mac's own disk. It was the only Mac
+    script that did not use the T7.
+  - In the first two attempts, the Mac session's own disk watch kept clearing that folder while the archive built in it.
+  - The third attempt took the last ~700 MB. After that, the Mac session could not run any command, the cleanup included.
+- **Fixed in the script.**
+  - The archive now builds in `LONGROAD_DERIVED_DATA`. The default is `/Volumes/Longroad Build/DerivedData-LongroadCloseOut`,
+    and the script mounts the T7's image first, as the close-out does.
+  - Only the `.xcarchive` itself is written to the Mac's disk, where the Organizer lists it.
+  - The script stops before building when that disk has under 1 GB free (`LONGROAD_ARCHIVE_MIN_FREE_MB`).
+  - `docs/working-with-roger.md` is updated to match.
+- **Next: Roger frees space at the Mac**, because the Mac session cannot run commands on a full disk.
+  - `~/Library/Developer/Xcode/DerivedData/Longroad-*` is the failed archive's build output and can be deleted (about 700 MB).
+  - The rest needs his say:
+    - the "Longroad Widget Check" simulator (2.7 GB);
+    - two pending app-update caches in `~/Library/Caches` (`com.todesktop…ShipIt`, `com.anysphere…ShipIt`, about 2.3 GB);
+    - the archives of builds already uploaded in `~/Library/Developer/Xcode/Archives`.
+  - Then the archive is run again, and the subset's review note is added to `round-9b78f651/review-checks.md`.
+
 ## The round at `9b78f651`: the Energy bar's words, and the tour's one stop (24 November 2026, night, Seattle)
 
 The coordinating session read the round below (`796430f3`, `48605360`):

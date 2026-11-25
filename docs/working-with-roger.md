@@ -89,8 +89,9 @@ preference.
   words: "资料不丢，放在明显的地方以后也找得到就行". Every round and archive must use it, or the cache is rebuilt on the Mac
   and fills the disk: mount it if needed (`hdiutil attach "/Volumes/T7 Shield/Longroad 编译缓存 (Longroad build cache).sparsebundle"`),
   then prefix the commands with `LONGROAD_DERIVED_DATA="/Volumes/Longroad Build/DerivedData-LongroadCloseOut"
-  LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs"` (`tools/testflight-upload.sh` reads only the log root,
-  `tools/widget-sim-check.sh` only the DerivedData). An APFS image would not mount on the exFAT drive; HFS+ signs code fine.
+  LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs"` (`tools/testflight-upload.sh` reads both since 24 November
+  2026 and, like the close-out, mounts the image and uses the volume by default; `tools/widget-sim-check.sh` reads only the
+  DerivedData). An APFS image would not mount on the exFAT drive; HFS+ signs code fine.
   CLAUDE.md's close-out command carries the prefix (19 November 2026), and `tools/mac-close-out.sh` itself mounts the image when
   the T7 is connected and uses the volume when the variables are not set. The Mac mini is still the only build machine, and the
   cache shares the T7 with Roger's own files: the outside review of 19 November 2026 (D-13) suggested freeing space on the Mac
@@ -133,6 +134,9 @@ preference.
   check on the archived app, and uploads with an App Store Connect API key when one is on the Mac
   (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, IDs in `~/.config/longroad/asc.env`; never in the repository).
   Without a key it stops after the archive and prints Roger's steps: Organizer → Distribute App → TestFlight Internal Only.
+  The archive builds in the T7's DerivedData (24 November 2026: the Beta from `b02b1d52` built in Xcode's default DerivedData,
+  filled the Mac's disk and failed three times); only the archive itself is written to the Mac's disk, and the script stops
+  before building when that disk has under 1 GB free.
   The build number must be above the last upload's (`docs/release/builds.md`; add the row the script prints).
 - More than one GitHub account is signed in to `gh` on Roger's Mac. If a pull or push from the Mac fails, check that
   `Roger1of1` is the active account (`gh auth switch --user Roger1of1`).
