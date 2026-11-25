@@ -225,6 +225,25 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The hub's road line drawn right of its place: fixed (24 November 2026, evening, Seattle)
+
+The UI-only re-check on `70b990f1` (results `6c68b204`) failed `testNotebookRoadValueStaysOnItsCard` again at AX3, now
+measured only under the tabs: 6.7 to 10.3 pt of ink in the pad.
+- **The cause, from its screenshots (`roadCardPad_*`):** the road line itself sat about 35 pt right of its place. Its dashed
+  end and ring ran past the card's edge.
+- **Why:** the "now" stamp's alignment guide was its centre, so half the stamp lay left of the plot's origin. The ZStack grew
+  leftwards by that half and drew the whole plot as far right. At the default size the shift was about 14 pt: the ring stood
+  on the value's tilde, where U-8 meant a 10 pt gap.
+- **The fix (`App/Notebook/Hub/NotebookHubDrawings.swift`):**
+  - The stamp is aligned by its leading edge: centred under the "now" dot and kept inside the plot.
+  - The room under the plot scales with the stamp's text style. It was a fixed 22 pt, which left "now" hanging under the
+    card's foot at the largest sizes.
+  - The same file's "Your usual" note (the recovery card) now sits centred over the bracket. A GeometryReader ignored its
+    centred guide, so its leading edge had stood on the bracket's middle.
+- **The default screenshots change:** `notebook*` shows the line from the text column, and the ring 10 pt before the value.
+- **Checks on Linux:** the app type-check and the SIL check pass in Debug, Release, Internal and Beta.
+- **Not yet checked:** this is not built on the Mac yet. The full round below runs on this commit.
+
 ## `claude/ui-plan` merged into the work branch for the next Mac round (24 November 2026, evening, Seattle)
 
 Roger asked for the UI plan branch and the next round by its hand-over ([handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md)).

@@ -166,7 +166,10 @@ struct NotebookHubRoadLine: View {
     /// The plot's lines sit this far inside its frame at the top and bottom, and the "now" stamp takes the rest of
     /// `stampRoom` under it.
     private static let plotPadding: CGFloat = 5
-    private static let stampRoom: CGFloat = 22
+    /// The room under the plot for the "now" stamp, scaled as the stamp's own text style is (`.stamp`, caption 2). It was a
+    /// fixed 22 pt, which at the accessibility sizes left the stamp hanging under the card's foot (Mac round on 70b990f1,
+    /// 24 November 2026).
+    @ScaledMetric(relativeTo: .caption2) private var stampRoom: CGFloat = 22
 
     var body: some View {
         if let first = actual.first, let last = actual.last {
@@ -201,7 +204,7 @@ struct NotebookHubRoadLine: View {
         if let end = points.end, let steps = projection?.last?.steps {
             ProjectedValueLayout(
                 gap: Self.valueGap, endAllowance: Self.endAllowance, plotHeight: height,
-                valueCentreY: Self.plotPadding + end.y * max(0, height - Self.stampRoom)
+                valueCentreY: Self.plotPadding + end.y * max(0, height - stampRoom)
             ) {
                 plot(points)
                 value(Int(steps.rounded()))
@@ -224,9 +227,11 @@ struct NotebookHubRoadLine: View {
 
     /// The lines and dots in the width it is given: the dashed line's end at its trailing edge.
     private func plot(_ points: RoadPoints) -> some View {
-        GeometryReader { proxy in
+        let stampRoom: CGFloat = self.stampRoom
+        return GeometryReader { proxy in
             let plotWidth: CGFloat = proxy.size.width
-            let plotHeight: CGFloat = max(0, proxy.size.height - Self.stampRoom)
+            let plotHeight: CGFloat = max(0, proxy.size.height - stampRoom)
+            let nowX: CGFloat = points.now.x * plotWidth
             ZStack(alignment: .topLeading) {
                 ZStack {
                     HubPolyline(points: points.projected)
@@ -250,8 +255,15 @@ struct NotebookHubRoadLine: View {
                     .notebookText(.stamp)
                     .textCase(.lowercase)
                     .fixedSize()
-                    .alignmentGuide(.leading) { dimensions in dimensions.width / 2 }
-                    .offset(x: min(max(points.now.x * plotWidth, 14), plotWidth), y: plotHeight + 8)
+                    // Centred under the "now" dot and kept inside the plot, by its leading edge. The stamp's guide was its
+                    // centre (`width / 2`), which put half of it left of the plot's origin: the ZStack grew leftwards by
+                    // as much and drew the whole plot that far right, about 14 pt at the default size and about 35 pt at the
+                    // largest sizes, where the dashed end ran past the card (Mac round on 70b990f1, 24 November 2026).
+                    .alignmentGuide(.leading) { dimensions in
+                        let leading: CGFloat = min(max(nowX - dimensions.width / 2, 0), max(0, plotWidth - dimensions.width))
+                        return -leading
+                    }
+                    .offset(y: plotHeight + 8)
             }
         }
     }
@@ -373,15 +385,22 @@ struct NotebookHubUsualLine: View {
         .accessibilityHidden(true)
     }
 
-    /// The hand note over the bracket's middle.
+    /// The hand note over the bracket's middle, kept inside the drawing's width. A GeometryReader places its content by its
+    /// top-leading corner, not by alignment guides, so the note's guide (its centre) was ignored and its leading edge stood on
+    /// the bracket's middle (Mac round on 70b990f1, 24 November 2026); the frame below does align by the guide.
     private var note: some View {
         GeometryReader { proxy in
+            let width: CGFloat = proxy.size.width
+            let middle: CGFloat = bandMiddle(width: width)
             Text("home.note.usual")
                 .notebookText(.chartNote)
                 .fixedSize()
                 .rotationEffect(.degrees(-2))
-                .alignmentGuide(.leading) { dimensions in dimensions.width / 2 }
-                .offset(x: bandMiddle(width: proxy.size.width))
+                .alignmentGuide(.leading) { dimensions in
+                    let leading: CGFloat = min(max(middle - dimensions.width / 2, 0), max(0, width - dimensions.width))
+                    return -leading
+                }
+                .frame(width: width, alignment: .leading)
         }
         .frame(height: 22)
     }
