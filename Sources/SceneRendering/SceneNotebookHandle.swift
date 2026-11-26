@@ -63,11 +63,14 @@ public enum SceneNotebookHandle {
     }
 
     /// The top of the handle's band: the lowest ink of the notes on the picture, or the ground line's lowest point where there are
-    /// none below it.
+    /// none below it, and never above the figure's lowest reach (its feet on a slope, `SceneGeometry.figureBounds`). With the notes
+    /// as a list, `notes` is empty: the handle stands on the bare sand under the figure, as it does on the picture.
     public static func bandTop(notes: [SceneAnnotationLayout.Placed], geometry: SceneGeometry) -> CGFloat {
         let ground: CGFloat = max(geometry.groundStart.y, geometry.groundEnd.y)
+        let figure: CGRect = geometry.figureBounds
+        let feet: CGFloat = figure.isNull ? ground : max(ground, figure.maxY)
         let words: [CGFloat] = notes.map { SceneAnnotationLayout.words(of: $0.frame).maxY }
-        return words.reduce(ground) { max($0, $1) }
+        return words.reduce(feet) { max($0, $1) }
     }
 
     /// The handle in the band from `bandTop` to `footTop` on a screen `width` wide. `caption`: the caption's measured size at the

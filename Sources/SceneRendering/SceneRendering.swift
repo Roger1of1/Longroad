@@ -443,6 +443,13 @@ import SwiftUI
 /// shortened on the 402 x 874 pt screen (the lower ground leaves the head's room). The framed picture, every widget family and
 /// the figure's poses are exactly as in 3.26.0 (`release-poses` unchanged: the full-screen path is the only one that reads the
 /// new metrics).
+///
+/// 3.27.0 also (26 November 2026; Roger, on his phone: the scene Home's notes covered the figure): `FigureReach`, where each
+/// body's frames reach round its ground point by posture (measured and held by the app probe's check), carried by
+/// `SceneGeometry.figureZones`; `SceneAnnotationLayout` keeps every note's words, "You, today" included, and the text block off
+/// it, and the notes' list ends above it (`listBottom`); `SceneNotebookHandle.bandTop` keeps under the figure's feet. These are
+/// the host's geometry for the words over the picture: nothing is drawn differently (`release-poses` unchanged), so the version
+/// is not bumped.
 public enum SceneRendering {
     public static let version = "3.27.0"
 }

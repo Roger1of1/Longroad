@@ -39,6 +39,9 @@
 #                             cards stand still
 #      DVFirstPicture         the canned first day (`DebugFirstPicture`, `-DVFirstPicture reading`; UI plan lane 3): a shipping
 #                             build that read it would tell a person their watch holds nights it does not, and skip the early reading
+#      DVFigureReach          the scene Home's marks of where the figure reaches (`DebugLaunchScreen.marksFigureReach`,
+#                             `-DVFigureReach YES`; the UI tests only): a shipping build that read it would give VoiceOver
+#                             empty elements over the picture
 #                             `BuildVariantGuardTests` fails when an app source reads a `DV…` launch argument not listed here
 #      AuditLabScreen, DebugScreen  the DEBUG-only screens (the audit lab, the developer's data page)
 #      LONGROAD-TEST-ONLY-FIGURE-BODY  the marker in every TEST-ONLY figure body's table (`App/Debug/FigureBodies/
@@ -128,7 +131,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVFigureReach)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
 RELEASE_ONLY_NEEDLES=(FigureAgePreview NotebookOpensCount LongroadNotebookOpens drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureCopy DrawnFigureDiagnostic '(prototype)' '(MVP)' LongroadDrawnFigureStill)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)

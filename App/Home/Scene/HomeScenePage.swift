@@ -9,8 +9,10 @@ import SwiftUI
 /// name what each of its parts means and open its page (`SceneHomeOverlay`): Energy beside the sky's piece, You, today beside the
 /// figure's head, Recovery on the slope's line, Day so far under the figure's feet. Where they have no clear place between the measured
 /// text block and the measured strip, or at an accessibility text size, the notes are a list under the why line that scrolls. The
-/// actions strip stays at the foot. A swipe up, or the notebook button in the header, opens the notebook; since 21 November 2026 a
-/// handle on the sand between the ground notes and the strip shows the swipe (`SceneNotebookHandleView`) and opens it by a tap.
+/// actions strip stays at the foot. The notebook button in the header opens the notebook; since 21 November 2026 a handle on the
+/// sand between the ground notes and the strip shows the swipe (`SceneNotebookHandleView`) and opens it by a tap. Since 26 November
+/// 2026 a drag up from the handle, the picture, its words or the strip pulls the Notebook's paper up under the finger
+/// (`NotebookPull`), with the notes on the picture or as a list alike; only the list keeps its own scrolling.
 ///
 /// Used in place of `HomePage` where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the public build never)
 /// and Home is not locked (`SceneScreenContent.showsSceneHome`). Since UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it
@@ -38,8 +40,8 @@ struct HomeScenePage: View {
     /// The text block's measured height (`SceneHomeOverlay`) and the foot's (the strip, a session's card over it).
     @State private var textBlockHeight: CGFloat?
     @State private var footHeight: CGFloat?
-    /// The notes are a list (`SceneHomeOverlay`): a swipe in it scrolls, and the notebook opens from its button.
-    @State private var notesAsList = false
+    /// The Notebook pulled up by hand: its paper, and the drag that moves it from any part of the page but the notes' list.
+    @State private var pull = NotebookPull()
     /// The Notebook handle's caption, measured (`SceneHomeOverlay`).
     @State private var handleCaptionSize: CGSize?
     /// The handle's caption still shows: decided as Home comes into sight (it appears, or the app comes back to the foreground),
@@ -71,6 +73,8 @@ struct HomeScenePage: View {
             if phase == .background {
                 showsHandleCaption = SceneNotebookHandle.showsCaption(afterOpens: SceneHome.notebookOpens)
             }
+            // A pull the system interrupted (a call, the app switcher) settles back.
+            if phase != .active { pull.touchEnded(motion: motion) }
         }
         .task {
             // Never held up by a slow store: the opening starts at the latest after `Opening.longestWait`. A page that leaves
@@ -87,30 +91,38 @@ struct HomeScenePage: View {
     /// The page over the whole screen (`size`, safe areas included): the picture to every edge; the header and the verdict below
     /// the status bar (`insets.top`, in `SceneHomeOverlay`), the strip above the home indicator (`insets.bottom`); the notes where
     /// the picture's own geometry puts them, between the measured text block and the measured foot.
+    ///
+    /// The Notebook's pull (`NotebookPull`) is on each layer, not on the page: the picture, the overlay's words, notes and handle
+    /// (`SceneHomeOverlay`), the strip. A gesture on the page would sit over the notes' list too, which must keep a vertical drag
+    /// for its own scrolling; the list is the one layer without it. Over everything, the Notebook's paper while it is pulled.
     private func page(size: CGSize, insets: EdgeInsets) -> some View {
-        ZStack(alignment: .topLeading) {
+        let highest: CGFloat = NotebookPullPaper.highest(height: size.height, topInset: insets.top)
+        return ZStack(alignment: .topLeading) {
             paintedPicture(size: size, bottomInset: insets.bottom)
                 .openingPart(.picture, of: opening)
+                .contentShape(.rect)
+                .notebookPull(pull, open: actions.openNotebook)
             HomeTextTimeline(model: model) { date in
                 SceneHomeOverlay(
                     model: model, frame: homeFrame(date), date: date, size: size, insets: insets, mentionsWhoop: mentionsWhoop,
                     noted: noted, actions: actions, opening: opening, onDataRead: { opening.begin() }, measured: $measured,
-                    textBlockHeight: $textBlockHeight, footHeight: footHeight, notesAsList: $notesAsList,
-                    handleCaptionSize: $handleCaptionSize, showsHandleCaption: showsHandleCaption
+                    textBlockHeight: $textBlockHeight, footHeight: footHeight, handleCaptionSize: $handleCaptionSize,
+                    showsHandleCaption: showsHandleCaption, pull: pull
                 )
             }
             // The footer keeps its own schedule and its place across the session starting (Start focus becomes End focus).
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 foot(insets: insets)
+                    .notebookPull(pull, open: actions.openNotebook)
             }
             .frame(width: size.width, height: size.height)
+            NotebookPullPaper(pull: pull, size: size)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .contentShape(.rect)
-        // A swipe up on the picture opens the notebook, as its button does; the annotations and the strip keep their taps. With the
-        // notes as a list, a swipe up scrolls the list instead.
-        .simultaneousGesture(swipeUp, including: notesAsList ? .subviews : .all)
+        .onChange(of: highest, initial: true) { _, value in
+            pull.highest = value
+        }
     }
 
     /// The picture over the notebook's paper (UI plan lane 3 part 2): a full sketch leaves its sky clear on the paper, in the
@@ -197,14 +209,6 @@ struct HomeScenePage: View {
             .padding(.bottom, 4)
             .accessibilitySortPriority(20)
         }
-    }
-
-    private var swipeUp: some Gesture {
-        DragGesture(minimumDistance: 30)
-            .onEnded { (value: DragGesture.Value) in
-                let up: CGFloat = -value.translation.height
-                if up > 70, up > 1.5 * abs(value.translation.width) { actions.openNotebook() }
-            }
     }
 }
 
