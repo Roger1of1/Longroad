@@ -46,6 +46,8 @@
 #                  <root>/<date>-<time>-<commit>/ and the newest 5 rounds are kept (older rounds' .xcresult bundles are removed
 #                  first); /tmp/longroad-close-out links to the newest when nothing else is there. The logs live outside /tmp
 #                  because /tmp was emptied before the crash of 7 November 2026 could be read.
+#   LONGROAD_MIN_FREE_MB: the room the round needs on the Mac's own disk (default 6144); with less, tools/mac-disk-room.sh
+#                  clears the regenerable caches and, if that is not enough, the round stops before it builds anything.
 #   LONGROAD_DERIVED_DATA: the round's own DerivedData folder for every xcodebuild build and test (default
 #                  "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that volume is mounted or can be mounted, else
 #                  ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut; kept between rounds, so builds stay incremental, and
@@ -188,6 +190,13 @@ if [ -L /tmp/longroad-close-out ] || [ ! -e /tmp/longroad-close-out ]; then
   ln -sfn "${LOG_DIR}" /tmp/longroad-close-out || true
 fi
 echo "== 日志（logs）：${LOG_DIR}"
+# Room on the Mac's own disk (tools/mac-disk-room.sh, 25 November 2026): the package's .build folder, the simulators and the UI
+# tests' app data are still written there. The round stops before its compile step rather than fill the disk; on 24 November
+# 2026 a full disk stopped the Mac session itself. LONGROAD_MIN_FREE_MB sets the floor (6 GB).
+if ! bash tools/mac-disk-room.sh mac-close-out "${LONGROAD_MIN_FREE_MB:-6144}"; then
+  echo "这一轮没有开始：Mac 自己的盘空间不够（the round did not start: too little room on the Mac's own disk）。" >&2
+  exit 1
+fi
 TRIAGE=(bash tools/swift-test-triage.sh)
 
 # Lines that are not failures: SwiftData prints this CoreData complaint by the hundred when the tests make in-memory containers.

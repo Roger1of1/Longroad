@@ -225,6 +225,27 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Keeping the Mac's disk from filling again (25 November 2026, evening, Seattle)
+
+- **What Roger did.** He ran one Terminal command at 20:47. It deleted the failed archive's DerivedData and two pending
+  app-update downloads, erased the "Longroad Widget Check" simulator, and moved the old archives (2.3 GB) to the T7 under
+  `/Volumes/Longroad Build/Xcode Archives (from the Mac)/`. The Mac went from 0 to 9.8 GB free, and the Mac session runs
+  commands again. Roger asked "你就不能帮我做这些或者把多余的放在t7吗", but neither session could reach a full disk:
+  - the Mac session cannot start a command without room for its temporary files;
+  - no Mac folder is offered to the cloud session.
+- **What changed so it does not happen again.** Roger's T7 stays plugged in, so the scripts lean on it.
+  - `tools/mac-disk-room.sh` is new. `tools/mac-close-out.sh` (6 GB), `tools/testflight-upload.sh` (1.5 GB) and
+    `tools/widget-sim-check.sh` (4 GB) call it before they build.
+    - With too little room, it clears only the regenerable caches. If that is still not enough, the script stops before it
+      builds.
+    - Linux: tested with a fake home folder; shellcheck is clean.
+  - `tools/testflight-upload.sh` moves the older Longroad archives to the T7 after a good archive. The newest two stay in the
+    Organizer, so Roger does not have to.
+  - `tools/widget-sim-check.sh` puts its DerivedData on the T7 by default too. It was the last script still defaulting to the
+    Mac.
+- **Still on the Mac's own disk:** the package's `.build` folder, the simulators and their runtimes, Xcode itself, and
+  Roger's own files. A read-only survey of what fills its 228 GB follows the archive, to find what else can move to the T7.
+
 ## The subset on `1dfbae54`: green; the Beta archive filled the Mac's disk (24 November 2026, night, Seattle)
 
 - **The subset run is green** (`b02b1d52`, 20:09–21:12 Seattle). It ran `AccessibilityAuditTests` and

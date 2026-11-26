@@ -31,8 +31,10 @@
 #   upload-<date>-<time>-<commit>/ (LONGROAD_LOG_ROOT wins). Written for the bash 3.2 macOS ships.
 # Build cache: "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that volume is mounted (the script mounts the T7's
 #   image first, as tools/mac-close-out.sh does), else Xcode's default DerivedData (LONGROAD_DERIVED_DATA wins). Only the
-#   archive itself goes to the Mac's own disk, where the Organizer lists it; the script stops first when that disk has less
-#   than 1 GB free (LONGROAD_ARCHIVE_MIN_FREE_MB sets the floor).
+#   archive itself goes to the Mac's own disk, where the Organizer lists it. tools/mac-disk-room.sh checks that disk first and
+#   stops the script when it has under 1.5 GB free after clearing the regenerable caches (LONGROAD_ARCHIVE_MIN_FREE_MB sets
+#   the floor). After a good archive, the older Longroad archives move to "/Volumes/Longroad Build/Xcode Archives (from the
+#   Mac)/<date>/" on the T7, and the newest two stay in the Organizer (Roger, 25 November 2026: "把多余的放在t7").
 set -euo pipefail
 
 SCHEME="Longroad Beta"
@@ -100,6 +102,12 @@ DERIVED_ARGS=()
 if [ -n "${DERIVED_DATA_DIR}" ]; then
   DERIVED_ARGS=(-derivedDataPath "${DERIVED_DATA_DIR}")
 fi
+# The archive itself (the app, the widget and their symbols, a few hundred MB) is written on the Mac's own disk, where the
+# Organizer lists it: stop before building anything when that disk has too little room.
+if ! bash tools/mac-disk-room.sh testflight-upload "${LONGROAD_ARCHIVE_MIN_FREE_MB:-1536}"; then
+  echo "testflight-upload: nothing was built" >&2
+  exit 1
+fi
 
 # The non-secret IDs: the environment first, then ~/.config/longroad/asc.env (read, not sourced).
 CONFIG_FILE="${HOME}/.config/longroad/asc.env"
@@ -154,19 +162,10 @@ if [ -e "${ARCHIVE}" ]; then
   exit 1
 fi
 mkdir -p "${ARCHIVE_DIR}"
-# The archive (the app, the widget and their symbols, a few hundred MB) is written on the Mac's own disk, where the Organizer
-# lists it. Stop before building when that disk is too full for it, rather than fill it halfway through.
-MIN_FREE_MB=${LONGROAD_ARCHIVE_MIN_FREE_MB:-1024}
-FREE_MB=$(df -Pk "${ARCHIVE_DIR}" | awk 'NR == 2 { print int($4 / 1024) }')
-if [ -n "${FREE_MB}" ] && [ "${FREE_MB}" -lt "${MIN_FREE_MB}" ]; then
-  echo "testflight-upload: the Mac's own disk has ${FREE_MB} MB free and the archive needs at least ${MIN_FREE_MB} MB there" >&2
-  echo "  (${ARCHIVE_DIR}); free some space and run it again. Nothing was built." >&2
-  exit 1
-fi
 
 echo "== Archive: ${VERSION} (${BUILD}) → ${ARCHIVE} (log ${LOG_DIR}/archive.log)"
 CACHE_SHOWN=${DERIVED_DATA_DIR:-"the default of Xcode"}
-echo "== Build cache (DerivedData): ${CACHE_SHOWN}; ${FREE_MB:-?} MB free on the Mac's own disk"
+echo "== Build cache (DerivedData): ${CACHE_SHOWN}"
 set +e
 xcodebuild archive -project Longroad.xcodeproj -scheme "${SCHEME}" -configuration "${CONFIG}" -destination 'generic/platform=iOS' \
   -archivePath "${ARCHIVE}" ${DERIVED_ARGS[@]+"${DERIVED_ARGS[@]}"} -allowProvisioningUpdates ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} \
@@ -186,6 +185,24 @@ if ! tools/check-release-harness.sh --app "${ARCHIVE}/Products/Applications/Long
   exit 1
 fi
 tail -1 "${LOG_DIR}/release-harness.log"
+
+# The older Longroad archives go to the T7, the newest two stay in the Organizer (Roger, 25 November 2026: "把多余的放在t7").
+# They are kept, not deleted: their symbols read a TestFlight crash report. A move that fails leaves the archive where it was.
+if [ -d "${BUILD_VOLUME}" ] && [ -w "${BUILD_VOLUME}" ]; then
+  ARCHIVES_ROOT="${HOME}/Library/Developer/Xcode/Archives"
+  KEPT_ROOT="${BUILD_VOLUME}/Xcode Archives (from the Mac)"
+  OLDER=$( (ls -1dt "${ARCHIVES_ROOT}"/*/Longroad\ *.xcarchive 2>/dev/null || true) | awk 'NR > 2')
+  while IFS= read -r old; do
+    [ -n "${old}" ] || continue
+    day=$(basename "$(dirname "${old}")")
+    if mkdir -p "${KEPT_ROOT}/${day}" && mv "${old}" "${KEPT_ROOT}/${day}/"; then
+      echo "== Moved to the T7: ${day}/$(basename "${old}")"
+    else
+      echo "testflight-upload: warning: could not move ${old} to the T7; it stays on the Mac" >&2
+    fi
+    rmdir "${ARCHIVES_ROOT}/${day}" 2>/dev/null || true
+  done <<<"${OLDER}"
+fi
 
 ROW_RESULT="Uploaded with tools/testflight-upload.sh"
 DESTINATION="TestFlight Internal Only"

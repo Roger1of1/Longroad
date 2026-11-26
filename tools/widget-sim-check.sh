@@ -44,7 +44,9 @@
 #   --keep-bmp    keep the screenshots as BMP too (to run analyze.py on them again by hand)
 # Environment: WIDGET_SIM_OUT (the run's folder; default "/Volumes/Longroad Build/close-out-logs/widget-sim-<date>-<time>-<commit>"
 #   when that volume is mounted, else ~/longroad-close-out-logs/...),
-# LONGROAD_DERIVED_DATA (as tools/mac-close-out.sh: default ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut),
+# LONGROAD_DERIVED_DATA (as tools/mac-close-out.sh: default "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that
+#   volume is mounted, else ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut), WIDGET_SIM_MIN_FREE_MB (the room needed on
+#   the Mac's own disk, default 4096; tools/mac-disk-room.sh),
 # WIDGET_SIM_DEVICE (the simulator's name; default "Longroad Widget Check"), WIDGET_SIM_TEST_TIMEOUT (seconds for the build
 # and the UI test; default 3600), WIDGET_SIM_SHOT_TIMEOUT (seconds for one screenshot; default 20), WIDGET_SIM_MEMORY_ROUNDS
 # (renders forced for the memory reading; default 4, 0 for none), WIDGET_SIM_MEMORY_BUDGET_MB (default 58). The script is tested on
@@ -100,7 +102,13 @@ else
   OUT_ROOT="${HOME}/longroad-close-out-logs"
 fi
 OUT=${WIDGET_SIM_OUT:-${OUT_ROOT}/widget-sim-$(date +%Y%m%d-%H%M%S)-${COMMIT}}
-DERIVED=${LONGROAD_DERIVED_DATA:-${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut}
+# The build cache: on the T7 volume too when it is mounted, as tools/mac-close-out.sh does (25 November 2026); LONGROAD_DERIVED_DATA wins.
+if [ -d "/Volumes/Longroad Build" ] && [ -w "/Volumes/Longroad Build" ]; then
+  DEFAULT_DERIVED="/Volumes/Longroad Build/DerivedData-LongroadCloseOut"
+else
+  DEFAULT_DERIVED="${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut"
+fi
+DERIVED=${LONGROAD_DERIVED_DATA:-${DEFAULT_DERIVED}}
 DEVICE_NAME=${WIDGET_SIM_DEVICE:-Longroad Widget Check}
 TEST_TIMEOUT=${WIDGET_SIM_TEST_TIMEOUT:-3600}
 SHOT_TIMEOUT=${WIDGET_SIM_SHOT_TIMEOUT:-20}
@@ -205,6 +213,13 @@ memory_sample() {
 command -v xcrun >/dev/null 2>&1 || die "no xcrun: install Xcode"
 command -v python3 >/dev/null 2>&1 || die "no python3 (Xcode's command line tools have one)"
 say "commit ${COMMIT}, folder ${OUT}"
+# Room on the Mac's own disk for the simulator, the app and the widget (tools/mac-disk-room.sh, 25 November 2026).
+if room=$(bash tools/mac-disk-room.sh widget-sim-check "${WIDGET_SIM_MIN_FREE_MB:-4096}" 2>&1); then
+  say "${room}"
+else
+  say "${room}"
+  die "too little room on the Mac's own disk; nothing was started"
+fi
 
 # ---- 1. The simulator -----------------------------------------------------------------------------------------------------
 step "1. the simulator \"${DEVICE_NAME}\""

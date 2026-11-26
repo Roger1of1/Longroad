@@ -135,8 +135,16 @@ preference.
   (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, IDs in `~/.config/longroad/asc.env`; never in the repository).
   Without a key it stops after the archive and prints Roger's steps: Organizer → Distribute App → TestFlight Internal Only.
   The archive builds in the T7's DerivedData (24 November 2026: the Beta from `b02b1d52` built in Xcode's default DerivedData,
-  filled the Mac's disk and failed three times); only the archive itself is written to the Mac's disk, and the script stops
-  before building when that disk has under 1 GB free.
+  filled the Mac's disk and failed three times). Only the archive itself is written to the Mac's disk.
+  - After a good archive, the older Longroad archives move to `/Volumes/Longroad Build/Xcode Archives (from the Mac)/`, and the
+    newest two stay in the Organizer. Roger asked for this on 25 November 2026: "把多余的放在t7".
+- **Room on the Mac's own disk (25 November 2026).** `tools/mac-close-out.sh`, `tools/testflight-upload.sh` and
+  `tools/widget-sim-check.sh` call `tools/mac-disk-room.sh` before they build. The floors are 6 GB, 1.5 GB and 4 GB.
+  - With less room, it clears only the regenerable caches: Xcode's default DerivedData for Longroad, the UI tests' `uitest-*`
+    stores, and the Homebrew and node-gyp downloads.
+  - If that is still not enough, the script stops before building anything.
+  - Why: a full disk stops the Mac session itself, because Claude Code cannot create its temporary files. On 24 November 2026
+    only a command Roger typed at the Mac got it going again.
   The build number must be above the last upload's (`docs/release/builds.md`; add the row the script prints).
 - More than one GitHub account is signed in to `gh` on Roger's Mac. If a pull or push from the Mac fails, check that
   `Roger1of1` is the active account (`gh auth switch --user Roger1of1`).
