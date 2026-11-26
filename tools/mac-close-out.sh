@@ -56,7 +56,8 @@
 #                  "build.db … database is locked" and on stale SDK stat caches.
 # Requires macOS and Xcode 26 or later (Swift 6.2+). The fast suite takes about 5 minutes, the full suite about 15, the compile
 # step about 5 to 8, and the four replay parts about 30-40 minutes on a 10-core Mac.
-# Writes only docs/replay-results.md, docs/ui-screenshots/, .build/ and the log folder. The reports and screenshots hold synthetic
+# Writes only docs/replay-results.md, docs/ui-screenshots/, the package's build folder (on the T7 when its volume is mounted,
+# LONGROAD_SWIFT_SCRATCH, else .build/) and the log folder. The reports and screenshots hold synthetic
 # data only, never personal health data.
 # The whole script is wrapped in { ... }: bash reads it to the end before running it, so a `git pull` below that changes this file
 # cannot make it read half old and half new lines. When the checkout or pull did change this file, the script runs the new copy
@@ -171,6 +172,20 @@ fi
 LOG_ROOT=${LONGROAD_LOG_ROOT:-${DEFAULT_LOG_ROOT}}
 DERIVED_DATA_DIR=${LONGROAD_DERIVED_DATA:-${DEFAULT_DERIVED_DATA}}
 echo "== 编译缓存（DerivedData）：${DERIVED_DATA_DIR}"
+# The package's own build folder (swift build, test and run) goes on the T7 too (25 November 2026): ~/Longroad/.build was the
+# largest cache a round still left on the Mac's own disk (2.6 GB). LONGROAD_SWIFT_SCRATCH wins; without the volume, .build as before.
+if [ -n "${LONGROAD_SWIFT_SCRATCH:-}" ]; then
+  SWIFT_SCRATCH=${LONGROAD_SWIFT_SCRATCH}
+elif [ -d "${BUILD_VOLUME}" ] && [ -w "${BUILD_VOLUME}" ]; then
+  SWIFT_SCRATCH="${BUILD_VOLUME}/SwiftPM-Longroad"
+else
+  SWIFT_SCRATCH=""
+fi
+SCRATCH_ARGS=()
+if [ -n "${SWIFT_SCRATCH}" ]; then
+  SCRATCH_ARGS=(--scratch-path "${SWIFT_SCRATCH}")
+fi
+echo "== swift 的编译文件（scratch path）：${SWIFT_SCRATCH:-.build}"
 LOG_DIR="${LOG_ROOT}/$(date +%Y%m%d-%H%M%S)-${HEAD_SHA}"
 mkdir -p "${LOG_DIR}"
 # Folder names start with the date and time, so a name sort is the rounds' order (bash 3.2: no mapfile).
@@ -217,7 +232,7 @@ LINK_RETRY=""
 if [ "${RUN_TESTS}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; then
   echo "== 先编译：swift build --build-tests（日志 ${LOG_DIR}/compile-package.log）"
   set +e
-  swift build --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
+  swift build ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
   PACKAGE_STATUS=${PIPESTATUS[0]}
   set -e
   # A link failure (the eighth round brought back only "link command failed"; the lines naming the missing symbol hold no
@@ -230,7 +245,7 @@ if [ "${RUN_TESTS}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; then
     mv "${LOG_DIR}/compile-package.log" "${LOG_DIR}/compile-package-incremental.log"
     swift package clean
     set +e
-    swift build --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
+    swift build ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
     PACKAGE_STATUS=${PIPESTATUS[0]}
     set -e
     if [ "${PACKAGE_STATUS}" != 0 ] && grep -qE "${LINK_PATTERN}" "${LOG_DIR}/compile-package.log"; then
@@ -315,7 +330,7 @@ if [ "${RUN_TESTS}" = 1 ]; then
   # Crash reports newer than this mark are this run's.
   touch "${LOG_DIR}/test-started.mark"
   set +e
-  swift test --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
+  swift test ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
   TEST_STATUS=${PIPESTATUS[0]}
   set -e
   RUN_LINE=$(grep -E 'Test run with' "${LOG_DIR}/test.log" | tail -1 || true)
@@ -332,7 +347,7 @@ if [ "${RUN_TESTS}" = 1 ]; then
     echo "${CRASH_LINES}"
     echo "== 逐个 target 重跑（re-running each test target in its own process; logs ${LOG_DIR}/test-<Target>.log）"
     set +e
-    RERUN_LINES=$("${TRIAGE[@]}" rerun "${LOG_DIR}" 2>&1)
+    RERUN_LINES=$("${TRIAGE[@]}" rerun "${LOG_DIR}" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} 2>&1)
     set -e
     echo "${RERUN_LINES}"
     TEST_SUMMARY="${TEST_SUMMARY}. $(tail -1 <<<"${RERUN_LINES}")"
@@ -536,7 +551,7 @@ if [ "${RUN_REPLAY}" = 1 ]; then
     echo "-- --final --preset ${preset}"
     # A failed preset is reported in the result commit instead of stopping the script, which would lose the test results above.
     set +e
-    swift run -c release EngineReplayCLI --final --preset "${preset}" --output docs/replay-results.md 2>&1 | tee -a "${LOG_DIR}/replay.log"
+    swift run ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} -c release EngineReplayCLI --final --preset "${preset}" --output docs/replay-results.md 2>&1 | tee -a "${LOG_DIR}/replay.log"
     REPLAY_STATUS=${PIPESTATUS[0]}
     set -e
     [ "${REPLAY_STATUS}" = 0 ] || REPLAY_FAILED="${REPLAY_FAILED}${REPLAY_FAILED:+, }${preset} (exit status ${REPLAY_STATUS})"

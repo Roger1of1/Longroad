@@ -265,8 +265,24 @@ The coordinating session started four lanes, one per problem. Each looks for the
     Organizer, so Roger does not have to.
   - `tools/widget-sim-check.sh` puts its DerivedData on the T7 by default too. It was the last script still defaulting to the
     Mac.
-- **Still on the Mac's own disk:** the package's `.build` folder, the simulators and their runtimes, Xcode itself, and
-  Roger's own files. A read-only survey of what fills its 228 GB follows the archive, to find what else can move to the T7.
+- **The package's build folder moved to the T7 as well.** `tools/mac-close-out.sh` passes `--scratch-path` to every `swift build`,
+  `swift test` and `swift run`, and to the triage's re-runs. The folder is `/Volumes/Longroad Build/SwiftPM-Longroad`, or
+  `LONGROAD_SWIFT_SCRATCH`. Without the volume, rounds use `.build` as before. The first round after this builds the package from
+  scratch.
+- **The survey of the Mac's disk** (read-only, at 20:53, after the archive). 228 GB in all, 181 GB used, 9.2 GB free. What
+  Longroad and Xcode hold on it:
+
+  | Item | Size | Notes |
+  | --- | --- | --- |
+  | `~/Library/Developer/Xcode/iOS DeviceSupport` | 6.8 GB | the phone's symbols, one folder per iOS version; Xcode makes the current one again when the phone is connected |
+  | `~/Library/Developer/Xcode/DerivedData-LongroadCloseOut` | 1.7 GB | the rounds' old cache from before the T7, now unused |
+  | `~/Longroad/.build` | 2.6 GB | now on the T7 for rounds |
+  | the simulators' devices | 3.9 GB | 18 devices |
+  | the simulator runtimes | 11.4 GB of images | iOS 26.2 and watchOS 26.2 |
+  | the simulators' caches | 6.3 GB | rebuilt on demand |
+  | `~/Library/Caches` | 5.5 GB | mostly Roger's other apps: Codex 2.5 GB, Lark 0.9 GB, Perplexity 0.7 GB, Google 0.6 GB |
+
+  The rest is Xcode, macOS and Roger's own files, which the survey did not read. Freeing any of the items above is Roger's call.
 
 ## The subset on `1dfbae54`: green; the Beta archive filled the Mac's disk (24 November 2026, night, Seattle)
 

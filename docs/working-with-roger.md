@@ -147,6 +147,8 @@ preference.
     newest two stay in the Organizer. Roger asked for this on 25 November 2026: "把多余的放在t7".
 - **Room on the Mac's own disk (25 November 2026).** `tools/mac-close-out.sh`, `tools/testflight-upload.sh` and
   `tools/widget-sim-check.sh` call `tools/mac-disk-room.sh` before they build. The floors are 6 GB, 1.5 GB and 4 GB.
+  - Rounds also build the package (`swift build`, `swift test`, `swift run`) on the T7: `--scratch-path` is
+    `/Volumes/Longroad Build/SwiftPM-Longroad`.
   - With less room, it clears only the regenerable caches: Xcode's default DerivedData for Longroad, the UI tests' `uitest-*`
     stores, and the Homebrew and node-gyp downloads.
   - If that is still not enough, the script stops before building anything.
