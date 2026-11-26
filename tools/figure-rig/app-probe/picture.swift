@@ -1,6 +1,7 @@
 import FigureRig
 import Foundation
 import SceneEngine
+import VitalsCore
 
 // The picture's composition off the Mac (picture 2, 10 November 2026): SceneRendering's `PlaceholderLayout` with
 // `SceneLayoutMetrics`, `WatercolorSky` and the figure's placement import only Foundation, SceneEngine and FigureRig, so the
@@ -351,6 +352,7 @@ func checkPicture() {
     }
     checkShadows()
     checkFullScreenPicture()
+    checkFigureReach()
     print("picture: bodies' stills stand " + heights.joined(separator: ", "))
     expect(leastInside >= 0, "picture: the figure comes within \(inside + leastInside) pt of Home's frame (\(whereInside))")
     expect(leastApart >= apart, "picture: the figure comes within \(leastApart) pt of the sky's pieces on Home (\(whereApart))")
@@ -556,3 +558,169 @@ private func checkFullScreenPicture() {
                  whereStretch, Double(leastSky), Double(leastBottom), Double(sinkMost), Double(aheadMost), Double(behindMost),
                  Double(widthMost), Double(leastRoom), whereRoom))
 }
+
+// MARK: - check: where the figure reaches (`FigureReach`), the space the scene Home keeps its words off
+
+/// The reach of a set of frames round the ground point, as `FigureReach` measures it (shares of the body's own standing height,
+/// the sides band by band).
+struct ReachSample {
+    var up = 0.0, down = 0.0
+    var ahead = [Double](repeating: 0, count: FigureReach.bandCount)
+    var behind = [Double](repeating: 0, count: FigureReach.bandCount)
+
+    init() {}
+
+    /// Every strip of `pose` under `placement`, for a body `height` points tall: each strip's slice where it is drawn, its sides
+    /// counted in every band its height spans.
+    init(_ pose: FigurePose, _ placement: FigurePlacement, height: Double) {
+        let ground = placement.origin
+        for part in pose.parts where !part.isHidden {
+            for strip in part.strips {
+                guard let r = FigurePlacement.bounds(of: [strip], under: placement, reachPoints: 0) else { continue }
+                let top = Double(ground.y - r.minY) / height, bottom = Double(ground.y - r.maxY) / height
+                let forward = Double(r.maxX - ground.x) / height, backward = Double(ground.x - r.minX) / height
+                up = max(up, top)
+                down = max(down, -bottom)
+                for band in FigureReach.band(at: bottom)...FigureReach.band(at: top) {
+                    ahead[band] = max(ahead[band], forward)
+                    behind[band] = max(behind[band], backward)
+                }
+            }
+        }
+    }
+
+    mutating func take(_ other: ReachSample) {
+        up = max(up, other.up)
+        down = max(down, other.down)
+        for band in 0..<FigureReach.bandCount {
+            ahead[band] = max(ahead[band], other.ahead[band])
+            behind[band] = max(behind[band], other.behind[band])
+        }
+    }
+
+    /// The bands the paint reaches into (the rest are never drawn, whatever the row says of them).
+    private var bands: ClosedRange<Int> { 0...FigureReach.band(at: up) }
+
+    /// Whether `row` holds every frame measured here.
+    func isHeld(by row: FigureReach) -> Bool {
+        let e = 1e-6
+        return up <= row.up + e && down <= row.down + e
+            && bands.allSatisfy { ahead[$0] <= row.ahead[$0] + e && behind[$0] <= row.behind[$0] + e }
+    }
+
+    /// How much wider than these frames `row` is, at its widest.
+    func slack(in row: FigureReach) -> Double {
+        ([row.up - up, row.down - down] + bands.flatMap { [row.ahead[$0] - ahead[$0], row.behind[$0] - behind[$0]] }).max() ?? 0
+    }
+
+    /// The row as Swift, each value rounded up to the next 0.005.
+    var swift: String {
+        func r(_ v: Double) -> String { String(format: "%.3f", (max(v, 0) * 200).rounded(.up) / 200) }
+        let shown: [Int] = Array(bands)
+        return "FigureReach(\n    up: \(r(up)), down: \(r(down)),\n    ahead: [\(shown.map { r(ahead[$0]) }.joined(separator: ", "))],\n"
+            + "    behind: [\(shown.map { r(behind[$0]) }.joined(separator: ", "))]\n)"
+    }
+}
+
+/// The postures in an order that changes from every posture to every other exactly once (an Euler circuit of the 20 changes),
+/// from the walk Home most often opens on.
+let reachTour: [Posture] = {
+    let nodes: [Posture] = [.walking, .standing, .resting, .reading, .running]
+    var unused: [Posture: [Posture]] = Dictionary(uniqueKeysWithValues: nodes.map { node in (node, nodes.filter { $0 != node }) })
+    var stack: [Posture] = [.walking]
+    var tour: [Posture] = []
+    while let v = stack.last {
+        if var next = unused[v], !next.isEmpty {
+            let w = next.removeFirst()
+            unused[v] = next
+            stack.append(w)
+        } else {
+            tour.append(stack.removeLast())
+        }
+    }
+    return tour.reversed()
+}()
+
+/// The cells of the packs the reach is measured in: every energy band, recovering in two of them.
+private let reachCells: [(band: SpiritBand, recovering: Bool)] = [(.high, false), (.steady, true), (.low, false), (.drained, true)]
+
+/// Every frame Release plays on Home on the day's age `level` (nil: no level, the young packs on the reference), its body as
+/// `HomeCell.body(level:)` picks it, on `slope`, through `reachTour` (15 s a posture) in each of `reachCells`, at 10 frames a
+/// second: the reach of each group of postures, a frame counted under the posture asked for (a change into a posture plays
+/// under it). And the stretch at a focus session's end, apart.
+func measuredReach(level: FigureAgeLevel?, slope: SlopeTier) -> (groups: [FigureReach.Group: ReachSample], stretch: ReachSample) {
+    let layout = PictureFrame.fullScreens[0].layout(slope)
+    let body: FigureBody = level.map { HomeCell.body(level: $0) } ?? .reference
+    let fitted: FigureBody? = body.isReference ? nil : body
+    let height = Double(layout.figureHeight) * FigureBodyFit.heightRatio(of: fitted)
+    let placement = FigurePlacement.scene(layout, at: 0.5, bodyScale: FigureBodyFit.scale(of: fitted))
+    var groups: [FigureReach.Group: ReachSample] = [:]
+    for cell in reachCells {
+        var asked = HomeCell()
+        asked.level = level
+        asked.band = cell.band
+        asked.recovering = cell.recovering
+        let source = RigPoseSource(packs: FigurePoseSources.packs, body: body)
+        let t0 = 800_000_000.0
+        var k = 0
+        for posture in reachTour {
+            for _ in 0..<150 {
+                let parameters = asked.parameters(sceneParameters(slope: slope, posture: posture))
+                let pose = source.pose(for: request(parameters, time: t0 + Double(k) / 10))
+                k += 1
+                groups[FigureReach.Group(posture), default: ReachSample()].take(ReachSample(pose, placement, height: height))
+            }
+        }
+    }
+    var stretch = ReachSample()
+    var asked = HomeCell()
+    asked.level = level
+    let source = RigPoseSource(packs: FigurePoseSources.packs, body: body)
+    let t0 = 800_000_000.0
+    for k in 0..<Int(6.0 * 30) {
+        let pose = source.pose(for: request(asked.parameters(sceneParameters(slope: slope)), time: t0 + Double(k) / 30, focusEnd: t0))
+        stretch.take(ReachSample(pose, placement, height: height))
+    }
+    return (groups, stretch)
+}
+
+/// `FigureReach.measured` against the frames: for each body (the reference measured with the child's packs and with none), each
+/// group and each slope tier, no frame outside its row and no band of the row more than 0.03 of the height wider than its widest
+/// frame. Prints the table it measured as Swift (the body of `FigureReach+Measured.swift`), and the stretch, which it leaves out.
+func checkFigureReach() {
+    let rows: [(key: String, levels: [FigureAgeLevel?])] = [("reference", [.child, nil]), ("middle", [.middle]), ("old", [.old])]
+    var table: [String] = []
+    var stretches: [String] = []
+    for (key, levels) in rows {
+        var groups: [FigureReach.Group: [SlopeTier: ReachSample]] = [:]
+        var stretch = ReachSample()
+        for slope in SlopeTier.allCases {
+            for level in levels {
+                let measured = measuredReach(level: level, slope: slope)
+                for (group, sample) in measured.groups { groups[group, default: [:]][slope, default: ReachSample()].take(sample) }
+                stretch.take(measured.stretch)
+            }
+        }
+        table.append("        \(key == "reference" ? "reference" : "\"\(key)\""): [")
+        for group in FigureReach.Group.allCases {
+            table.append("            .\(group.rawValue): [")
+            for slope in SlopeTier.allCases {
+                let sample = groups[group]?[slope] ?? ReachSample()
+                table.append("                .\(slope.rawValue): " + sample.swift.replacingOccurrences(of: "\n", with: "\n                ") + ",")
+                guard let row = FigureReach.measured[key]?[group]?[slope] else {
+                    expect(false, "reach: FigureReach.measured has no row for \(key), \(group.rawValue), \(slope.rawValue)")
+                    continue
+                }
+                expect(sample.isHeld(by: row), "reach: \(key) \(group.rawValue) \(slope.rawValue) reaches past its row: measured \(sample.swift), the table \(row)")
+                expect(sample.slack(in: row) <= 0.03, "reach: \(key) \(group.rawValue) \(slope.rawValue)'s row is \(sample.slack(in: row)) wider than its frames")
+            }
+            table.append("            ],")
+        }
+        table.append("        ],")
+        stretches.append("\(key): \(stretch.swift)")
+    }
+    print("reach (FigureReach; the postures in the order \(reachTour.map(\.rawValue).joined(separator: " > "))), the table:\n"
+          + "    static let measured: [String: [Group: [SlopeTier: FigureReach]]] = [\n" + table.joined(separator: "\n") + "\n    ]")
+    print("reach: the stretch at a focus session's end, not held:\n  " + stretches.joined(separator: "\n  "))
+}
+

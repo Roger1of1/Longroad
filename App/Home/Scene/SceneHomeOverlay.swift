@@ -11,16 +11,18 @@ import SwiftUI
 ///
 /// Nothing is guessed (20 November 2026, outside review A-1): the text block at the top (the date, a landing card, the verdict, the
 /// why line) is measured here, the strip at the foot by the page (`footHeight`), and each note is drawn once, invisible, for its size.
-/// The placement (`SceneAnnotationLayout.arrange`) stands each note beside what it names, between those two measured edges, when
-/// every note has a clear place there; when one has none (a small screen, a three-line verdict, a landing card, a large text size)
-/// or the text size is an accessibility size, the notes are a list under the why line in a scroll view that ends at the strip, and
-/// nothing can overlap. Until the measures are in, no note is drawn (the opening brings them in anyway). The notes scale with every
-/// text size, as the verdict does: on the picture up to the sizes it holds, in the list beyond.
+/// The placement (`SceneAnnotationLayout.arrange`) stands each note beside what it names, between those two measured edges and
+/// clear of every frame the figure draws (`SceneGeometry.figureZones`, 26 November 2026), when every note has a clear place there;
+/// when one has none (a small screen, a three-line verdict, a landing card, a large text size), when the text block comes down onto
+/// the figure, or when the text size is an accessibility size, the notes are a list under the why line in a scroll view that ends
+/// above the figure (`SceneAnnotationLayout.listBottom`), and no word lies over it. Until the measures are in, no note is drawn (the
+/// opening brings them in anyway). The notes scale with every text size, as the verdict does: on the picture up to the sizes it
+/// holds, in the list beyond.
 ///
-/// The Notebook's handle (21 November 2026, `SceneNotebookHandle`) stands in the band between the lowest ground note and the foot's
-/// measured top: its grabber and, while its life lasts and off the accessibility text sizes, its measured one-line caption; the
-/// grabber alone where the caption does not fit; nothing where not even that does. With the notes as a list, the list ends the
-/// grabber's band over the foot and the grabber alone stands there.
+/// The Notebook's handle (21 November 2026, `SceneNotebookHandle`) stands in the band between the lowest ground note (or, with the
+/// notes as a list, the sand under the figure's feet) and the foot's measured top: its grabber and, while its life lasts and off the
+/// accessibility text sizes, its measured one-line caption; the grabber alone where the caption does not fit; nothing where not even
+/// that does. A drag up from anything here but the list pulls the Notebook up (`NotebookPull`).
 struct SceneHomeOverlay: View {
     let model: SceneScreenModel
     let frame: HomeFrame
@@ -38,12 +40,12 @@ struct SceneHomeOverlay: View {
     @Binding var textBlockHeight: CGFloat?
     /// The measured height of what stands at the foot: the strip, and a focus session's card over it (`HomeScenePage`).
     let footHeight: CGFloat?
-    /// Whether the notes are a list (the page then leaves a swipe in the list to the list's scrolling).
-    @Binding var notesAsList: Bool
     /// The Notebook handle's caption, measured at the current text size.
     @Binding var handleCaptionSize: CGSize?
     /// The handle's caption still shows (the page decides it as Home comes into sight).
     let showsHandleCaption: Bool
+    /// The Notebook pulled up by hand (`NotebookPull`, the page's): on everything here but the notes' list, which scrolls.
+    let pull: NotebookPull
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -109,30 +111,40 @@ struct SceneHomeOverlay: View {
         let arrangement: SceneAnnotationLayout.Arrangement? = arrange(words, geometry, parameters)
         let asList: Bool = arrangement == .list
         ZStack(alignment: .topLeading) {
-            if plan.notes != .none {
-                taps(geometry)
-            }
-            if asList {
-                listColumn(words, ink, plan)
-            } else {
-                column(words, ink, plan)
-                    .padding(.top, insets.top + Self.columnTop)
-                    .frame(width: size.width, alignment: .topLeading)
-                if case .onPicture(let placed)? = arrangement {
-                    annotations(placed, words, ink, plan)
+            // The parts a drag up pulls the Notebook from (`NotebookPull`): the taps on the picture, the words and the notes on it.
+            // The space between them is the picture's, which pulls too.
+            ZStack(alignment: .topLeading) {
+                if plan.notes != .none {
+                    taps(geometry)
+                }
+                if !asList {
+                    column(words, ink, plan)
+                        .padding(.top, insets.top + Self.columnTop)
+                        .frame(width: size.width, alignment: .topLeading)
+                    if case .onPicture(let placed)? = arrangement {
+                        annotations(placed, words, ink, plan)
+                    }
                 }
             }
+            .notebookPull(pull, open: actions.openNotebook)
+            // The list keeps a vertical drag for its scrolling.
+            if asList {
+                listColumn(words, ink, plan, geometry)
+            }
+            // The handle takes its own taps and pulls (`SceneNotebookHandleView`).
             if plan.showsHandle, let placedHandle: SceneNotebookHandle.Placed = handlePlacement(arrangement, geometry) {
                 handleView(placedHandle, ink, plan)
             }
+            #if DEBUG
+            if DebugLaunchScreen.marksFigureReach {
+                figureReachMarks(geometry)
+            }
+            #endif
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background(alignment: .topLeading) { measurers(words, ink, plan) }
         .onChange(of: frame.readouts.isLoaded, initial: true) { _, isLoaded in
             if isLoaded { onDataRead() }
-        }
-        .onChange(of: asList, initial: true) { _, isList in
-            if notesAsList != isList { notesAsList = isList }
         }
     }
 
@@ -193,10 +205,15 @@ struct SceneHomeOverlay: View {
         }
     }
 
-    /// The notes as a list under the why line (no clear place on the picture, or an accessibility text size): the column and the
-    /// list scroll together between the status bar and the strip.
-    private func listColumn(_ words: SceneHomeWords, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
+    /// The notes as a list under the why line (no clear place on the picture, the text reaching the figure, or an accessibility
+    /// text size): the column and the list scroll together between the status bar and the figure's head
+    /// (`SceneAnnotationLayout.listBottom`). Before 26 November 2026 the list ran on down to the strip, over the figure, on a
+    /// veil: at a large text size the words covered the figure (Roger, on his phone).
+    private func listColumn(
+        _ words: SceneHomeWords, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan, _ geometry: SceneGeometry
+    ) -> some View {
         let stripTop: CGFloat = size.height - (footHeight ?? 0)
+        let bottom: CGFloat = SceneAnnotationLayout.listBottom(figureZones: geometry.figureZones, stripTop: stripTop)
         return ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 column(words, ink, plan)
@@ -207,8 +224,7 @@ struct SceneHomeOverlay: View {
             .frame(width: size.width, alignment: .topLeading)
         }
         .scrollBounceBehavior(.basedOnSize)
-        // The list ends the Notebook handle's grabber band over the strip (`SceneNotebookHandle.gripBand`).
-        .frame(width: size.width, height: max(stripTop - SceneNotebookHandle.gripBand - insets.top, 0))
+        .frame(width: size.width, height: max(bottom - insets.top, 0))
         .padding(.top, insets.top)
         .accessibilityIdentifier(AccessibilityID.Scene.notesList)
     }
@@ -419,23 +435,28 @@ struct SceneHomeOverlay: View {
 
     // MARK: - The notes
 
-    /// Where the notes go: on the picture, as a list, or (nil) nowhere yet, while a measure is missing.
+    /// Where the notes go: on the picture, as a list, or (nil) nowhere yet, while a measure is missing. With no notes the words
+    /// still go into the list when they would come down onto the figure (a first run at a large text size).
     private func arrange(
         _ words: SceneHomeWords, _ geometry: SceneGeometry, _ parameters: SceneParameters
     ) -> SceneAnnotationLayout.Arrangement? {
-        guard !words.annotations.isEmpty else { return .onPicture([]) }
-        guard let textBlockHeight, let footHeight else { return nil }
+        let seated: Bool = parameters.posture == .resting || parameters.posture == .reading
+        let scene: SceneAnnotationLayout.Scene? = textBlockHeight.map { height in
+            SceneAnnotationLayout.Scene(
+                geometry: geometry, figureU: parameters.position, seated: seated,
+                textBlockBottom: insets.top + Self.columnTop + height, stripTop: size.height - (footHeight ?? 0)
+            )
+        }
+        guard !words.annotations.isEmpty else {
+            return scene.map { $0.textClearsFigure } == false ? .list : .onPicture([])
+        }
+        guard let scene, footHeight != nil else { return nil }
         var items: [SceneAnnotationLayout.Item] = []
         for annotation in words.annotations {
             let kind: SceneAnnotationLayout.Kind = annotation.kind.layoutKind
             guard let measuredSize = measured[kind] else { return nil }
             items.append(SceneAnnotationLayout.Item(kind: kind, size: measuredSize))
         }
-        let seated: Bool = parameters.posture == .resting || parameters.posture == .reading
-        let scene = SceneAnnotationLayout.Scene(
-            geometry: geometry, figureU: parameters.position, seated: seated,
-            textBlockBottom: insets.top + Self.columnTop + textBlockHeight, stripTop: size.height - footHeight
-        )
         return SceneAnnotationLayout.arrange(
             items, on: scene, textFitsPicture: !dynamicTypeSize.isAccessibilitySize, groundGivesWay: frame.layout.showsSessionEntry
         )
@@ -463,22 +484,22 @@ struct SceneHomeOverlay: View {
 
     // MARK: - The Notebook's handle
 
-    /// Where the handle stands: in the band from the lowest ground note (or the bare ground) to the foot's measured top, with its
-    /// caption while it lives, off the accessibility sizes, measured; under the list, the grabber alone in its band. Nil until the
-    /// foot is measured and the notes have their place.
+    /// Where the handle stands: in the band from the lowest ground note (or, with the notes as a list or none on the ground, the
+    /// bare sand under the figure's feet) to the foot's measured top, with its caption while it lives, off the accessibility
+    /// sizes, measured. Nil until the foot is measured and the notes have their place. Never over the figure: where the strip
+    /// comes up over the ground (the largest text sizes) there is no band and no handle; the header's button and the swipe remain.
     private func handlePlacement(_ arrangement: SceneAnnotationLayout.Arrangement?, _ geometry: SceneGeometry) -> SceneNotebookHandle.Placed? {
         guard let footHeight, let arrangement else { return nil }
         let footTop: CGFloat = size.height - footHeight
+        let captionShows: Bool = showsHandleCaption && !dynamicTypeSize.isAccessibilitySize
+        let caption: CGSize? = captionShows ? handleCaptionSize : nil
+        let notes: [SceneAnnotationLayout.Placed]
         switch arrangement {
-        case .onPicture(let placed):
-            let captionShows: Bool = showsHandleCaption && !dynamicTypeSize.isAccessibilitySize
-            let caption: CGSize? = captionShows ? handleCaptionSize : nil
-            let top: CGFloat = SceneNotebookHandle.bandTop(notes: placed, geometry: geometry)
-            return SceneNotebookHandle.place(bandTop: top, footTop: footTop, width: size.width, caption: caption)
-        case .list:
-            let top: CGFloat = footTop - SceneNotebookHandle.gripBand
-            return SceneNotebookHandle.place(bandTop: top, footTop: footTop, width: size.width, caption: nil)
+        case .onPicture(let placed): notes = placed
+        case .list: notes = []
         }
+        let top: CGFloat = SceneNotebookHandle.bandTop(notes: notes, geometry: geometry)
+        return SceneNotebookHandle.place(bandTop: top, footTop: footTop, width: size.width, caption: caption)
     }
 
     /// The handle in the ground zone's ink; it arrives with the strip in the opening and opens the Notebook as the header's button does.
@@ -486,11 +507,33 @@ struct SceneHomeOverlay: View {
         let groundWords: SceneInk.Words = inkWords(ink, .ground, plan)
         let chalk: Bool = plan.onPaper ? colorScheme == .dark : SceneInkTable.usesChalk(.ground, night: ink.night)
         return SceneNotebookHandleView(
-            placed: placed, words: groundWords, chalk: chalk, increasedContrast: ink.increasedContrast, action: actions.openNotebook
+            placed: placed, words: groundWords, chalk: chalk, increasedContrast: ink.increasedContrast, pull: pull,
+            open: actions.openNotebook
         )
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .openingPart(.sceneStrip, of: opening)
     }
+
+    #if DEBUG
+    /// Where the figure's frames reach (`SceneGeometry.figureZones`), one invisible element per zone, for the UI tests that hold
+    /// the words off the figure (`DebugLaunchScreen.marksFigureReach`). Nothing to see and nothing to touch.
+    private func figureReachMarks(_ geometry: SceneGeometry) -> some View {
+        let zones: [CGRect] = geometry.figureZones
+        return ZStack(alignment: .topLeading) {
+            ForEach(zones.indices, id: \.self) { index in
+                let zone: CGRect = zones[index]
+                Color.clear
+                    .frame(width: max(zone.width, 1), height: max(zone.height, 1))
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(verbatim: "figure reach \(index)"))
+                    .accessibilityIdentifier(AccessibilityID.Scene.figureReach(index))
+                    .position(x: zone.midX, y: zone.midY)
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+    #endif
 
     private func order(of kind: SceneHomeWords.Annotation.Kind) -> Int {
         SceneHomeWords.Annotation.Kind.allCases.firstIndex(of: kind) ?? 0

@@ -234,6 +234,72 @@ final class HomeTests: XCTestCase {
         }
     }
 
+    /// No word is laid over the figure (Roger, 26 November 2026: the notes covered the figure and spoiled the reading). In the
+    /// scene Home's tour states (the standard phone, a steep rainy day, an old-timer's day with "You, today", the smallest phone's
+    /// layout, the largest text size), with DEBUG's marks of where the figure's frames reach (`-DVFigureReach YES`): every note on
+    /// the picture keeps its words (its button less the padding, `SceneAnnotationLayout.words(of:)`) and the verdict and the why
+    /// line off every zone, with the layout's 8 pt of clearance less a point for rounding; with the notes as a list, the list ends
+    /// above the figure.
+    @MainActor
+    func testSceneWordsNeverCoverTheFigure() {
+        let marks: [String] = ["-DVFigureReach", "YES"]
+        var small: LaunchScenario = LaunchScenario(.homeSteepRain).sceneHome()
+        small.extraArguments += LaunchScenario.smallestPhoneLayout + marks
+        var cases: [(name: String, scenario: LaunchScenario)] = [("375x667", small)]
+        for (name, scenario) in [
+            ("standard", LaunchScenario(.homeCalibrated).sceneHome()), ("steep rain", LaunchScenario(.homeSteepRain).sceneHome()),
+            ("old-timer", LaunchScenario(.homeOldTimer).sceneHome()),
+            ("largest text", LaunchScenario(.homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility3).sceneHome()),
+        ] {
+            var marked: LaunchScenario = scenario
+            marked.extraArguments += marks
+            cases.append((name: name, scenario: marked))
+        }
+        for one in cases {
+            let app = AppLaunch.launch(one.scenario)
+            XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the why line")
+            let first = AppLaunch.element(AccessibilityID.Scene.figureReach(0), in: app)
+            XCTAssertTrue(first.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the figure's reach is marked")
+            var zones: [CGRect] = []
+            while true {
+                let zone = AppLaunch.element(AccessibilityID.Scene.figureReach(zones.count), in: app)
+                guard zone.exists else { break }
+                zones.append(zone.frame.insetBy(dx: -Self.figureClearance, dy: -Self.figureClearance))
+            }
+            XCTAssertFalse(zones.isEmpty, "\(one.name): zones")
+            let list = AppLaunch.element(AccessibilityID.Scene.notesList, in: app)
+            if list.exists {
+                let top: CGFloat = zones.map(\.minY).min() ?? .infinity
+                XCTAssertLessThanOrEqual(list.frame.maxY, top, "\(one.name): the notes' list at \(list.frame) runs down onto the figure")
+            } else {
+                var words: [(String, CGRect)] = []
+                for id in [AccessibilityID.Scene.chromeLine, AccessibilityID.Scene.summary] {
+                    let element = AppLaunch.element(id, in: app)
+                    if element.exists { words.append((id, element.frame)) }
+                }
+                for entry in ["weather", "figureAge", "slope", "road"] {
+                    let note = AppLaunch.element(AccessibilityID.Scene.annotation(entry), in: app)
+                    guard note.exists else { continue }
+                    let frame: CGRect = note.frame
+                    let dy: CGFloat = min(Self.notePaddingY, max((frame.height - 20) / 2, 0))
+                    words.append((entry, frame.insetBy(dx: Self.notePaddingX, dy: dy)))
+                }
+                for (name, frame) in words {
+                    for zone in zones {
+                        XCTAssertFalse(frame.intersects(zone), "\(one.name): \(name) at \(frame) meets the figure's reach at \(zone)")
+                    }
+                }
+            }
+            app.terminate()
+        }
+    }
+
+    /// The layout's least air between words and the figure's reach (`SceneAnnotationLayout.figureClearance`, 8 pt), less a point
+    /// for the frames' rounding.
+    private static let figureClearance: CGFloat = 7
+    /// A note's button keeps this much round its words at the sides (`SceneAnnotationLayout.paddingX`).
+    private static let notePaddingX: CGFloat = 8
+
     /// On an old-timer's day the picture also names the figure: "You, today" opens today's age page.
     @MainActor
     func testSceneNamesTheFigure() {
@@ -248,9 +314,11 @@ final class HomeTests: XCTestCase {
     }
 
     /// The Notebook's handle on the scene Home (21 November 2026, `SceneNotebookHandleView`): a tap on it opens the Notebook, and so
-    /// does a swipe up that starts on it (the page's swipe is a simultaneous gesture, so the handle's button does not swallow it).
-    /// The handle is hidden from VoiceOver, so the test finds its point from what is visible: the middle of the band between the
-    /// lowest ground note's words and the strip, at the screen's centre.
+    /// does a pull up that starts on it (26 November 2026: the handle takes its own taps and pulls, `NotebookPull`; a pull let go
+    /// past 96 pt opens the Notebook, one let go short of it falls back). The handle is hidden from VoiceOver, so the test finds
+    /// its point from what is visible: the middle of the band between the lowest ground note's words and the strip, at the
+    /// screen's centre. With the notes as a list (the largest text size), a pull up from the picture under the list opens it
+    /// too: the list keeps its own scrolling, the rest of the page pulls (Roger, on his phone: a swipe there did nothing).
     @MainActor
     func testNotebookHandleOpensTheNotebook() {
         continueAfterFailure = false
@@ -263,12 +331,28 @@ final class HomeTests: XCTestCase {
         AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub), "the hub's close key folds it")
 
+        // Let go short of the distance: the paper falls back, nothing opens.
+        let start: XCUICoordinate = Self.notebookHandle(in: app)
+        start.press(forDuration: 0.3, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -Self.shortPull)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertFalse(hub.waitForExistence(timeout: 2), "a pull let go short of 96 pt does not open the Notebook")
+
         let from: XCUICoordinate = Self.notebookHandle(in: app)
         let to: XCUICoordinate = from.withOffset(CGVector(dx: 0, dy: -Self.handleSwipe))
         from.press(forDuration: 0.05, thenDragTo: to)
-        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "a swipe up that starts on the handle opens the Notebook")
+        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "a pull up that starts on the handle opens the Notebook")
         AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub))
+        app.terminate()
+
+        // The notes as a list: a pull up from the picture under it.
+        let largest = AppLaunch.launch(LaunchScenario(.homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility3).sceneHome())
+        let list = AppLaunch.element(AccessibilityID.Scene.notesList, in: largest)
+        XCTAssertTrue(list.waitForExistence(timeout: AppLaunch.timeout), "the notes are a list at the largest text size")
+        let origin: XCUICoordinate = largest.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        let below: XCUICoordinate = origin.withOffset(CGVector(dx: list.frame.midX, dy: list.frame.maxY + 40))
+        below.press(forDuration: 0.05, thenDragTo: below.withOffset(CGVector(dx: 0, dy: -Self.handleSwipe)))
+        let largestHub = AppLaunch.element(AccessibilityID.Notebook.sheet, in: largest)
+        XCTAssertTrue(largestHub.waitForExistence(timeout: AppLaunch.timeout), "with the notes as a list, a pull up under it opens the Notebook")
     }
 
     /// Where the Notebook's handle stands: the middle of the band from the lowest ground note's words (the note's button keeps
@@ -292,8 +376,10 @@ final class HomeTests: XCTestCase {
 
     /// A note's button keeps this much round its words, above and below (`SceneAnnotationLayout.paddingY`).
     private static let notePaddingY: CGFloat = 12
-    /// How far the swipe from the handle travels up (the page opens the Notebook past 70 pt).
+    /// How far the pull from the handle travels up (the Notebook opens past 96 pt, `NotebookMotion.Pull.openDistance`).
     private static let handleSwipe: CGFloat = 200
+    /// A pull let go well short of that, slowly, so that its throw does not carry it there.
+    private static let shortPull: CGFloat = 40
 
     /// Opens the Notes section once the readouts are read (the summary line is there then; before, the rows would say "Not yet").
     @MainActor

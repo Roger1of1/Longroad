@@ -75,6 +75,23 @@ numbers never animate. A duration settles within its hour (4 h 55 m from 4 h 31 
 | `landingTravel` | 14 pt | A landing card comes down from above (the mock's 14). |
 | `flickDistance`, `flickThrow`, `flickSlope` | 96 pt, 0.6 of the width, 1.5 | A landing card is flicked away by a mostly sideways drag; the page still scrolls. |
 
+### The Notebook pulled up by hand (`NotebookMotion.Pull`, 26 November 2026)
+
+On the scene Home a drag up from the handle, the picture, its words or the strip (not the notes' list, which scrolls) lifts the
+Notebook's own paper from the bottom edge, exactly as far as the finger has gone (`App/Home/Scene/NotebookPull.swift`). Roger's
+swipe on the handle had pulled nothing: the swipe was switched off with the notes as a list, and on the picture nothing moved before
+the finger lifted 70 pt higher.
+
+| Token | Value | Reason |
+|---|---|---|
+| `startDistance` | 8 pt | Less is a tap (the handle's tap opens the Notebook); more is a drag. |
+| `openDistance` | 96 pt, by the finger or by its throw | About the strip's height: the Notebook opens once its paper has come up over the strip. Let go short of it, the paper settles back (`Paper.settle`). |
+| `handOff` | spring, response 0.42 s, damping 1 | Let go to open, the paper goes on to the sheet's place while the system's sheet rises under it. |
+| `paperStays` | 0.75 s | After the hand-off has come to rest the sheet covers the paper, and it is taken away unseen. |
+
+With Reduce Motion the paper still follows the finger (the person moves it), but it fades where it stands instead of settling
+back, and it does not run on to the sheet's place: the sheet rises over it. In the still mode it goes at once.
+
 ### Stamps press (`NotebookMotion.Stamp`)
 
 A pen-outlined button (the primary button, the pill) scales to **0.97** and its ink goes a shade deeper (5 % towards black on the

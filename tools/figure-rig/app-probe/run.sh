@@ -69,6 +69,9 @@
 #   tools/figure-rig/app-probe/run.sh export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]
 #                                                               # the sit chain within the strip budget (or the old rule)
 #                                                               # (both for tools/watercolor-art/render_figure_pair.py)
+#   tools/figure-rig/app-probe/run.sh check-reach               # where each body's frames reach round its ground point, by
+#                                                               # posture group and band of height, against SceneRendering's
+#                                                               # FigureReach table (which `check` holds too), printed as Swift
 #   tools/figure-rig/app-probe/run.sh export-layout OUT.json    # every family's layout (PlaceholderLayout, the weather place,
 #                                                               # the sky's pieces), for tools/watercolor-art/check_scene_picture.py
 #
@@ -84,7 +87,7 @@ for target in VitalsCore SceneEngine FigureRig; do
 done
 for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource RigPoseSource RigPoseSource+Mesh FigureAge+Level FigureActionClips \
     SceneAnimationHold FigureHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
-    FigureSignposts SceneCanvas SceneComposition SceneLayers SceneRenderContext SceneGeometry SceneLayoutInsets SceneLayoutMetrics PlaceholderLayout FigurePlacement+Scene FigureBodyFit FigureGroundShadow SceneDaylight \
+    FigureSignposts SceneCanvas SceneComposition SceneLayers SceneRenderContext SceneGeometry FigureReach FigureReach+Measured SceneLayoutInsets SceneLayoutMetrics PlaceholderLayout FigurePlacement+Scene FigureBodyFit FigureGroundShadow SceneDaylight \
     SceneRenderingConstants+Daylight WatercolorSky; do
     ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
 done

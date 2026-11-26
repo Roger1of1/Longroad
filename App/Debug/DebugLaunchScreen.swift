@@ -287,6 +287,20 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
+    /// `-DVFigureReach YES` (DEBUG only, 26 November 2026): the scene Home marks where the figure's frames reach
+    /// (`SceneGeometry.figureZones`) with one accessibility element per zone (`AccessibilityID.Scene.figureReach`), so that the
+    /// UI tests can hold the words on the picture off the figure (`HomeTests.testSceneWordsNeverCoverTheFigure`). Only that test
+    /// passes it: the marks are not for VoiceOver.
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene -DVFigureReach YES
+    static var marksFigureReach: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "DVFigureReach")
+        #else
+        false
+        #endif
+    }
+
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {
         #if DEBUG

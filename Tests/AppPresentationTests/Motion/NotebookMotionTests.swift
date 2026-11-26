@@ -22,6 +22,7 @@ struct NotebookMotionTests {
     /// Every spring the tokens name.
     static let springs: [(name: String, spring: MotionSpring)] = [
         ("Paper.settle", NotebookMotion.Paper.settle), ("Stamp.release", NotebookMotion.Stamp.release),
+        ("Pull.handOff", NotebookMotion.Pull.handOff),
     ]
 
     @Test("A curve starts at 0, ends at 1, never goes back and never past its end")
@@ -169,6 +170,36 @@ struct NotebookMotionTests {
         #expect(!Paper.flicksAway(translation: 10, predicted: 500, width: 0), "a card with no width cannot be thrown")
         #expect(Paper.dragsSideways(dx: 30, dy: 10) && Paper.dragsSideways(dx: -30, dy: -19))
         #expect(!Paper.dragsSideways(dx: 30, dy: 21) && !Paper.dragsSideways(dx: 0, dy: 0) && !Paper.dragsSideways(dx: 5, dy: 60))
+    }
+
+    @Test("The Notebook's pull: an upward drag lifts the paper as far as the finger, and it opens past 96 pt or thrown past it")
+    func notebookPull() {
+        typealias Pull = NotebookMotion.Pull
+        // Only a drag that goes up at least as far as it goes sideways pulls; it never takes the landing card's flick.
+        #expect(Pull.pulls(dx: 0, dy: -10) && Pull.pulls(dx: 20, dy: -20) && Pull.pulls(dx: -5, dy: -60))
+        #expect(!Pull.pulls(dx: 21, dy: -20) && !Pull.pulls(dx: 0, dy: 10) && !Pull.pulls(dx: 0, dy: 0))
+        #expect(!Pull.pulls(dx: .nan, dy: -40) && !Pull.pulls(dx: 0, dy: -.infinity))
+        for dx in stride(from: -60.0, through: 60, by: 5) {
+            for dy in stride(from: -60.0, through: 60, by: 5) {
+                #expect(!(Pull.pulls(dx: dx, dy: dy) && NotebookMotion.Paper.dragsSideways(dx: dx, dy: dy)), "\(dx), \(dy)")
+            }
+        }
+        // The paper follows the finger one to one, from the bottom edge to the sheet's place and no further.
+        #expect(Pull.lift(dy: -73.5, highest: 800) == 73.5)
+        #expect(Pull.lift(dy: 40, highest: 800) == 0, "a drag downwards leaves it at the edge")
+        #expect(Pull.lift(dy: -900, highest: 800) == 800)
+        #expect(Pull.lift(dy: .nan, highest: 800) == 0 && Pull.lift(dy: -50, highest: 0) == 0)
+        // Let go: open once the paper stands 96 pt high, by the finger or by the throw; drawn back, it falls.
+        #expect(Pull.openDistance == 96)
+        #expect(Pull.opens(dy: -96, predictedDY: -96))
+        #expect(!Pull.opens(dy: -95, predictedDY: -95))
+        #expect(Pull.opens(dy: -24, predictedDY: -180), "a quick flick")
+        #expect(!Pull.opens(dy: -160, predictedDY: -40), "pulled up, then drawn back down as it is let go")
+        #expect(!Pull.opens(dy: 30, predictedDY: -200), "it never went up")
+        #expect(!Pull.opens(dy: .nan, predictedDY: -200) && !Pull.opens(dy: -100, predictedDY: .infinity))
+        // The paper is taken away only once the hand-off is at rest under the sheet, and within the longest animation.
+        #expect(Pull.paperStays > Pull.handOff.settlingTime())
+        #expect(Pull.paperStays <= NotebookMotion.longestAnimation)
     }
 
     @Test("Stamps: 0.97 within 80 ms; a row is scaled less, for the same travel at its edges")

@@ -3525,6 +3525,11 @@ case "export-run" where arguments.count >= 2:
     exit(exportRun(arguments[1], slope: slope, bodyTier: option("--body").flatMap { Int($0) } ?? 0,
                    seconds: option("--seconds").flatMap { Double($0) } ?? 2.1, fps: option("--fps").flatMap { Double($0) } ?? 30,
                    script: script))
+case "check-reach":
+    // Only the figure's reach round its ground point (`FigureReach`, picture.swift), with the table it measures, as Swift.
+    checkFigureReach()
+    print(failures == 0 ? "check-reach: all passed" : "check-reach: \(failures) failed")
+    exit(failures == 0 ? 0 : 1)
 case "check-picture":
     // Only the picture's composition and the shadows (picture.swift): the quick loop for retuning SceneLayoutMetrics.
     checkPicture()
@@ -3541,6 +3546,6 @@ case "release-poses":
     }
     exit(0)
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour] | export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL] [FROM-TO ...] | export-cell OUT.json --posture P [--seconds S] [OPTIONS] | measure-alive | report-transitions | check-picture | export-layout OUT.json | release-poses")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour] | export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL] [FROM-TO ...] | export-cell OUT.json --posture P [--seconds S] [OPTIONS] | measure-alive | report-transitions | check-picture | check-reach | export-layout OUT.json | release-poses")
     exit(2)
 }

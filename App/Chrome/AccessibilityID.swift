@@ -110,6 +110,10 @@ enum AccessibilityID {
         /// The scene Home's notes as a list under the why line, in a scroll view with the verdict (no clear place on the picture, or
         /// an accessibility text size; outside review A-1). The rows keep `annotation(_:)`'s identifiers.
         static let notesList = "scene.notesList"
+        /// DEBUG's marks of where the figure's frames reach (`-DVFigureReach YES`, the UI tests only): one element per zone,
+        /// `scene.figureReach.0` the highest.
+        static func figureReach(_ index: Int) -> String { figureReachPrefix + String(index) }
+        static let figureReachPrefix = "scene.figureReach."
     }
 
     /// "See an example" (31 October 2026): Home on sample data, over the onboarding page or the Home it was opened from. Inside
