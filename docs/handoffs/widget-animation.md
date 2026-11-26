@@ -50,6 +50,50 @@ several seconds after an install). A drawn widget never waits for the app (Widge
 Before the first unlock after a restart, the store's marker is now "not readable yet" (30-minute retry), not a version mismatch
 (`SceneWidgetStoreGate.unreadable`, the Hillside Walker too).
 
+## Pitfall: black, then a box, before the first picture (26 November 2026)
+
+**What Roger saw** (TestFlight 2153.2, right after installing and adding the drawn widget): "我会看到黑屏，然后一个方块儿，然后过几
+秒才能显示正常的画面". Black, then a box, and only a few seconds later the picture.
+
+**Why.**
+- Before a widget's first timeline arrives, WidgetKit draws the entry of the provider's `placeholder(in:)`.
+- It draws it under `.redacted(reason: .placeholder)`. That reason masks every image and every text into a grey block of the
+  same size (SwiftUI's `RedactionReasons.placeholder`: "Text and images will be automatically masked").
+- The drawn widgets' placeholder is the still in the light picture. The still is an image, so the child became a grey block.
+  The diagnostic line became a bar. The Hillside Walker's painted scene is images too, so its placeholder was blocks as well.
+- At night the light picture's sky is dark navy (`#232A40` to `#6B5433`), so the masked placeholder may well read as a black
+  widget with a box in it. Roger looked in the evening.
+- The 23 November warm-up did not help: it changes the first timeline entry, and the box comes before any timeline.
+- The plain black before the box is most likely the time before the extension's first picture reaches the Home Screen: a cold
+  start. Not yet measured; the request log below measures it.
+
+**The fix.**
+- Every widget's placeholder is the gallery's sample (`SceneWidgetEntry.gallery`: made up, no one's data). Its entry is marked
+  `isSample`, and the view is drawn `.unredacted()` (`Widget/Views/WidgetSample.swift`, `unredactedSample(_:)`).
+- The motion test draws no one's data in any entry, so it is never masked.
+- Every other entry keeps the system's redaction. The caption and the diagnostic line are `.privacySensitive()` and stay hidden
+  on a locked phone.
+- The first picture asks for nothing slow. No store, no clip table check, no font lookup. The motion test's first seconds take
+  their tile from the table alone (`DrawnFigureLoops.motionTestTile`) and ask CoreText for no font.
+- Where the motion test stays still (Reduce Motion, the kill switch), it now draws the walking still, not an empty square.
+- `WidgetPlaceholderGuardTests` (VitalsCoreTests, runs on Linux) fails if a widget's placeholder is not a sample drawn unredacted.
+
+**The rule.** A widget's placeholder must look finished. Mark sample content `.unredacted()`. Never unredact a real entry.
+
+**How to check.**
+- Simulator: `tools/widget-sim-check.sh` step 4b. The UI test films 10 s after each Add Widget, a screenshot at most every
+  0.25 s. `tools/widget-sim-check/first_frames.py` names each screenshot: nothing, figureless, box or picture. It fails on any
+  box; on the sky and ground without the figure once the gallery's sheet has gone (1 s after the tap: a masked still on a night
+  sky is too faint to count as a box); and on anything but the picture after the picture has settled (`first-frames.json`,
+  `first-<tag>.png`). The time to the first picture is reported, not failed. The first Mac run calibrates it.
+- The request log: each drawn widget logs every placeholder, snapshot and timeline request, with its time
+  (`DrawnFigureRequestLog`; subsystem `com.longroad.app.widget`, category `drawn-figure-requests`). The simulator check saves it
+  as `widget-log.txt`. On the phone, Console on the Mac shows it. The gap from the tap to the first request is the extension's
+  start.
+- Phone: install a new build, add each drawn widget, and watch. The first thing should be the drawing, never a grey block.
+- Still open: the extension's cold start itself. It registers 313 fonts from `UIAppFonts` at launch. Registering them on demand
+  needs a phone test first: the Home Screen, not the extension, draws the timers.
+
 ## Two lane schemes
 
 **Since 20 November 2026 there is one** (the outside review's W-1, `docs/reviews/2026-11-20-fixes-widget.md`): the loops play on
@@ -112,6 +156,7 @@ corner on the pixel grid (`snapped`).
 | `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes (`DrawnFigureClipView`), timer Texts masked by their shutters |
 | `Widget/DrawnFigure/DrawnFigureWidget.swift` | The prototype widget, its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check |
 | `Widget/DrawnFigure/MotionTestWidget.swift` | The motion test widget |
+| `Widget/Views/WidgetSample.swift` | `unredactedSample(_:)`: the placeholder, the gallery's sample, drawn as it is, not masked into grey blocks (26 November 2026; "Pitfall" above) |
 | `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 283 fonts, 14.87 MB since 20 November 2026 (six loops of 20, A's 100, B's 60, three pulses; A's `overheadFrames` for the timed check). Written by the bake, never by hand |
 | `Widget/DrawnFigure/Info-Prototype.plist`, `App/Info-Prototype.plist` | Widget and app Info.plists of Internal and Beta, with every font in `UIAppFonts` (the app bundles them too since 18 November, so whichever process draws the timer finds them). Written by the bake |
 | `Widget/DrawnFigure/drawn-figure.json`, `drawn-*.png`, `PROVENANCE.md` | The six stills and where each came from (four AI-made, the walking one the illustrator's own painting) |
@@ -121,7 +166,7 @@ corner on the pixel grid (`snapped`).
 | `tools/widget-bake/generation/` | The scripts that generated the frames on Replicate (Veo 3.1), committed for provenance; no token |
 | `tools/widget-bake/blue_noise.py`, `blue-noise-64.txt`, `flutter_sheets.py` | The dither's thresholds (integer void-and-cluster, committed and checked); the before-and-after sheets of 23 November 2026 |
 | `tools/widget-bake/generation/sequences/tools/retime.py`, `drawn-sequences/*-played/` | Sequences A and B retimed from 12 to 10 fps by optical flow (generation environment), the frames the bake plays |
-| `tools/widget-sim-check.sh`, `tools/widget-sim-check/` | The simulator check (below); `memory.py`, its memory reading (step 5) |
+| `tools/widget-sim-check.sh`, `tools/widget-sim-check/` | The simulator check (below); `memory.py`, its memory reading (step 5); `first_frames.py`, the first seconds after Add Widget (step 4b) |
 
 ## Bake
 
@@ -156,7 +201,9 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
   Check"), builds Internal, runs `WidgetSimCheckTests` (the `Longroad Widget Check` scheme) to put both widgets on SpringBoard,
   takes 48 screenshots 0.25 s apart and counts, per widget, the distinct pictures and the changes of action
   (`tools/widget-sim-check/analyze.py`: CHANGES ACTION at two or more). `tools/widget-sim-check/timed_check.py` then checks that
-  the screenshots follow the sequence's phase in order. Give the script the T7's `LONGROAD_DERIVED_DATA` (CLAUDE.md). Latest
+  the screenshots follow the sequence's phase in order. Since 26 November 2026 it also films the first 10 s after each Add
+  Widget and judges them (`first_frames.py`, step 4b: no grey box, the picture settles and stays; "Pitfall" above) and keeps the
+  widget's request log. Give the script the T7's `LONGROAD_DERIVED_DATA` (CLAUDE.md). Latest
   evidence: `docs/ui-screenshots/widget-sim-7b4ff08d/` (both widgets drew the figure in every screenshot, 41 distinct pictures and
   3 changes of action each; 88 of 88 timed screenshots in phase).
 - **What the simulator cannot show:** it redraws every timer in step, so it cannot show the phone's flicker, its memory limits or

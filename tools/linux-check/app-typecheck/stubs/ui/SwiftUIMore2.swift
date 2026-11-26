@@ -286,6 +286,8 @@ public enum NavigationBarItem {
 
 extension View {
     public func privacySensitive(_ sensitive: Bool = true) -> some View { _Modified<Self>() }
+    // SwiftUI's `View.unredacted()` (iOS 14): removes every redaction reason, a placeholder's included, for the view's subtree.
+    public func unredacted() -> some View { _Modified<Self>() }
     public func invalidatableContent(_ invalidatable: Bool = true) -> some View { _Modified<Self>() }
     public func aspectRatio(_ aspectRatio: CGFloat? = nil, contentMode: ContentMode) -> some View { _Modified<Self>() }
     public func aspectRatio(_ aspectRatio: CGSize, contentMode: ContentMode) -> some View { _Modified<Self>() }

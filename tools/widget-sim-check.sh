@@ -17,6 +17,13 @@
 #      region of the screen that changed, found without the UI test's rectangles;
 #   4. save everything in the run's folder: the screenshots (PNG), a contact sheet per widget and per changed region, the UI
 #      test's step screenshots and log, xcodebuild's log, report.txt and report.json;
+#   4b. (26 November 2026; Roger, TestFlight 2153.2: right after adding it, the drawn widget showed black, then a box, and only
+#      seconds later the picture) the first seconds after each Add Widget: the UI test films ten seconds from its tap, a
+#      screenshot at most every 0.25 s (attachments `widget_sim_first_<tag>_<nn>_<ms>ms`), and tools/widget-sim-check/
+#      first_frames.py says what the widget showed in each (nothing yet, a picture without its figure, a grey box, the
+#      picture), when its picture settled, and whether it stayed (first-frames.txt and .json, first-<tag>.png); the widget's own
+#      log of the run (`log show`, subsystem com.longroad.app.widget: when each request came and how long it took) goes into
+#      widget-log.txt;
 #   5. (23 November 2026; Roger, TestFlight 2062.2: the widget black after a few days) the widget extension's memory, read on the
 #      Mac host (tools/widget-sim-check/memory.py: `vmmap --summary` of the simulator's LongroadWidget process, its footprint and
 #      its peak since launch): sampled after the widgets are placed, before and after filming, and after each of
@@ -29,9 +36,10 @@
 # PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
 #
 # The verdict (review B-24, 20 November 2026; until then the script exited 0 whatever it found): the check passes when both
-# drawn widgets were found, each MOVES and CHANGES ACTION, neither shows a blank screenshot (B-9), and the extension's memory
-# peak is within its budget (23 November 2026; not measured, when no process was found, is said and does not fail). It is the
-# last line.
+# drawn widgets were found, each MOVES and CHANGES ACTION, neither shows a blank screenshot (B-9), the extension's memory
+# peak is within its budget (23 November 2026; not measured, when no process was found, is said and does not fail), and each
+# filmed widget's first seconds settle on a picture with no grey box, no sky without its figure once the gallery has gone, and
+# never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail). It is the last line.
 #
 # Usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S] [--report-only] [--keep-bmp]
 #   --no-erase    keep the simulator's Home Screen as it is (by default it is erased first)
@@ -94,6 +102,8 @@ case "${INTERVAL}" in
 esac
 
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+# Where the widget's log of this run starts (step 4b reads it from the simulator, which keeps the Mac's clock).
+RUN_STARTED=$(date '+%Y-%m-%d %H:%M:%S')
 # The run folder: on Roger's T7 build-cache volume when it is mounted (as tools/mac-close-out.sh does; 20 November 2026: 48
 # full-size screenshots in the default folder took the Mac to 299 MB free), else in the home folder. WIDGET_SIM_OUT wins.
 if [ -d "/Volumes/Longroad Build" ] && [ -w "/Volumes/Longroad Build" ]; then
@@ -394,6 +404,31 @@ case "${analyzed}" in
   *) die "tools/widget-sim-check/analyze.py could not read the screenshots (exit ${analyzed})" ;;
 esac
 
+# ---- 4b. The first seconds after Add Widget -------------------------------------------------------------------------------
+# (26 November 2026; Roger, TestFlight 2153.2: right after adding it, the drawn widget showed black, then a box, and only seconds
+# later the picture.) The UI test filmed ten seconds from each tap on Add Widget (its `widget_sim_first_*` attachments, exported
+# into ui-test/); first_frames.py says what each widget showed in each screenshot and when its picture settled. The widget's own
+# log of the run (its requests and their times, `DrawnFigureRequestLog`) is kept beside it, to read when the first request came.
+step "4b. what each widget showed in its first seconds after Add Widget, and the widget's log"
+first_status=0
+python3 -I tools/widget-sim-check/first_frames.py --run "${OUT}" >"${OUT}/first-frames.txt" 2>&1 || first_status=$?
+sed 's/^/  /' "${OUT}/first-frames.txt" | tee -a "${LOG}"
+first_line=$(grep -E '^FIRST FRAMES ' "${OUT}/first-frames.txt" | tail -1 || true)
+[ -n "${first_line}" ] || first_line="FIRST FRAMES NOT JUDGED: first_frames.py gave no verdict (exit ${first_status})"
+echo "${first_line}" >>"${OUT}/report.txt"
+if [ "${first_status}" = 3 ]; then
+  analyzed=3
+  echo "CHECK FAILED: a widget's first seconds were not a settled picture (${OUT}/first-frames.json, first-<tag>.png)" \
+    >>"${OUT}/report.txt"
+fi
+if [ -n "${UDID}" ]; then
+  with_timeout 120 xcrun simctl spawn "${UDID}" log show --style compact --start "${RUN_STARTED}" \
+    --predicate 'subsystem == "com.longroad.app.widget"' >"${OUT}/widget-log.txt" 2>&1 \
+    || say "  (the widget's log could not be read)"
+  requests=$(grep -c 'drawn-figure-requests' "${OUT}/widget-log.txt" 2>/dev/null || true)
+  say "  the widget's log: widget-log.txt (${requests:-0} request line(s))"
+fi
+
 # ---- 5. The widget extension's memory -------------------------------------------------------------------------------------
 step "5. the widget extension's memory (peak, steady, growth across the renders) against its budget"
 memory_status=0
@@ -418,6 +453,7 @@ else
 fi
 say "VERDICT ${motion}"
 say "VERDICT ${prototype}"
+say "VERDICT ${first_line}"
 say "VERDICT ${memory_line}"
 say "${verdict}"
 if [ "${analyzed}" = 3 ]; then

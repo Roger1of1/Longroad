@@ -11,12 +11,15 @@ import WidgetKit
 ///（`SceneWidgetPlaceholder.locked`），点哪里都进 app、落锁定叠层（阶段 6 Task 11）。
 /// - 根上注入文案语言与 `\.locale`（`widgetLanguageEnvironment()`，裁定 R-P6-3）。
 /// - `contentMarginsDisabled`：场景铺满，天空画到边（StandBy 移除容器背景后仍完整）。
+/// - The placeholder is the gallery's sample, drawn unredacted (`unredactedSample(_:)`, 26 November 2026): the painted scene, not
+///   the grey blocks WidgetKit masks a placeholder's images and texts into.
 struct SceneWidget: Widget {
     static let kind = "com.longroad.app.widget.scene"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: SceneTimelineProvider()) { entry in
             SceneEntryView(entry: entry)
+                .unredactedSample(entry.isSample)
                 .sceneTint()
                 .widgetLanguageEnvironment()
                 .widgetURL(WidgetCoreConstants.sceneURL)

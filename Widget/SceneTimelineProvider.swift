@@ -7,17 +7,20 @@ import WidgetKit
 /// Each timeline entry carries its Smart Stack relevance (WG-1, `WidgetCore.SceneWidgetRelevance`): high while the morning's new
 /// picture is fresh, low otherwise; it changes nothing drawn.
 ///
+/// The placeholder and the gallery's snapshot are the gallery's sample (`SceneEntry.isSample`), drawn unredacted (26 November
+/// 2026): WidgetKit masks a placeholder's every image and text into grey blocks, and the sample holds no one's data.
+///
 /// 用 `StaticConfiguration` + `TimelineProvider`（计划原稿写 `AppIntentTimelineProvider`）：组件没有任何可配置项，
 /// 按钮交互（`Button(intent:)`）不需要配置 intent；配一个空的 `WidgetConfigurationIntent` 只会在编辑组件时多一页空白。
 struct SceneTimelineProvider: TimelineProvider {
 
     func placeholder(in context: Context) -> SceneEntry {
-        SceneEntry(content: .gallery(at: Date()))
+        SceneEntry(content: .gallery(at: Date()), isSample: true)
     }
 
     func getSnapshot(in context: Context, completion: @escaping @Sendable (SceneEntry) -> Void) {
         if context.isPreview {
-            completion(SceneEntry(content: .gallery(at: Date())))
+            completion(SceneEntry(content: .gallery(at: Date()), isSample: true))
             return
         }
         Task {
