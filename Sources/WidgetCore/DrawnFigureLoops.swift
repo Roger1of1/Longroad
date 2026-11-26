@@ -277,6 +277,15 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         return probe
     }
 
+    /// The tile the motion test lays its figure on, from this table alone (26 November 2026): sequence A's, else the walk
+    /// loop's, the clips `DrawnFigureMotion.motionTest` plays, in that order; nil when the table has neither. Where the test
+    /// draws the walking still (its first seconds, Reduce Motion, the kill switch) the still stands at this tile's place and
+    /// scale, so it is where the moving figure will be, and no font is asked about: a still needs none, and asking CoreText
+    /// for a clip's fonts is work a cold start should not do before its first picture.
+    public var motionTestTile: Clip? {
+        sequence(.walkStopStretch) ?? loop(.walk)
+    }
+
     /// Whether the probe `name` can play from this table (as `availability(_:sampled:isRegistered:)` for a loop).
     public func availability(
         _ name: DrawnFigureProbeName, sampled: Bool = false, isRegistered: (String) -> Bool
@@ -481,6 +490,15 @@ public enum DrawnFigureMotion {
         if environment.switchedOff { return .still(.switchedOff) }
         if environment.reduceMotion { return .still(.reduceMotion) }
         return sequence == .ready ? .playSequence(.walkStopStretch) : resolve(.play(.walk), availability: loop)
+    }
+
+    /// Whether the motion test's entry is drawn as its first seconds' still (`Still.startingUp`, `DrawnFigureTimeline.warmUp`):
+    /// an entry that starts still (a cold timeline's first one, the placeholder, the gallery's) in an environment where the test
+    /// would move. The kill switch and Reduce Motion keep their own still and say so (`motionTest`). Decided before the bundle
+    /// is asked about any clip (26 November 2026): the first seconds draw one picture and ask CoreText for no font, so nothing
+    /// slow stands between adding the widget and its first finished picture.
+    public static func motionTestStartsStill(_ startsStill: Bool, environment: Environment) -> Bool {
+        startsStill && !environment.switchedOff && !environment.reduceMotion
     }
 }
 

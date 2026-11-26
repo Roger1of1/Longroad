@@ -47,12 +47,18 @@ import WidgetKit
 /// 出来才能继续", and "一开始下载进去会黑屏，卡住好几秒才正常"): the Hillside Walker's entries, renewed within three hours (a
 /// placeholder within one) and anchored at every UTC day's start, so it never waits for the app (`DrawnFigureTimeline`); and a
 /// timeline it has not drawn moving lately starts with the still for a few seconds, so a cold start shows the drawing, not black.
+///
+/// Its placeholder unredacted since 26 November 2026 (Roger, TestFlight 2153.2: "黑屏，然后一个方块儿，然后过几秒才能显示正常的
+/// 画面"): WidgetKit draws `placeholder(in:)` before the first timeline under `.redacted(reason: .placeholder)`, which masked the
+/// still (an image) into a grey block and the diagnostic line into a bar. The placeholder is the gallery's sample, no one's data,
+/// drawn as it is (`unredactedSample(_:)`), so the first picture after adding the widget is the finished still.
 struct DrawnFigureWidget: Widget {
     static let kind = "com.longroad.app.widget.drawn-prototype"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: DrawnFigureTimelineProvider(kind: Self.kind)) { entry in
             DrawnFigureEntryView(entry: entry)
+                .unredactedSample(entry.scene.isSample)
                 .sceneTint()
                 .widgetLanguageEnvironment()
                 .widgetURL(WidgetCoreConstants.sceneURL)
@@ -84,17 +90,25 @@ struct DrawnFigureEntry: TimelineEntry {
 /// placeholder within one, never `.never`; an entry at each UTC day's start), and, when this kind and size has not had a moving
 /// timeline from this build within a day (`DrawnFigureWarmUp`), its first entry drawn as the still and a moving copy a few
 /// seconds later (`DrawnFigureTimeline.movingFrom`). A renewal goes straight to the moving entries, whose lanes count from the
-/// same reference all day: nothing restarts. The gallery and the placeholder draw the still.
+/// same reference all day: nothing restarts. The gallery and the placeholder draw the still: the gallery's sample
+/// (`SceneEntry.isSample`), built at once from the bundle (no store, no clip, no font), drawn unredacted. Each request is logged
+/// (`DrawnFigureRequestLog`).
 struct DrawnFigureTimelineProvider: TimelineProvider {
     /// The widget's kind (`DrawnFigureWidget.kind`), for its warm-up mark.
     let kind: String
 
     func placeholder(in context: Context) -> DrawnFigureEntry {
-        DrawnFigureEntry(scene: SceneEntry(content: .gallery(at: Date())), startsStill: true)
+        DrawnFigureRequestLog.placeholder(kind: kind, family: context.family)
+        return DrawnFigureEntry(scene: SceneEntry(content: .gallery(at: Date()), isSample: true), startsStill: true)
     }
 
     func getSnapshot(in context: Context, completion: @escaping @Sendable (DrawnFigureEntry) -> Void) {
+        let started = Date()
+        let kind: String = self.kind
+        let family: WidgetFamily = context.family
+        let preview: Bool = context.isPreview
         SceneTimelineProvider().getSnapshot(in: context) { scene in
+            DrawnFigureRequestLog.snapshot(kind: kind, family: family, preview: preview, started: started)
             completion(DrawnFigureEntry(scene: scene, startsStill: true))
         }
     }
@@ -106,7 +120,8 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
             let now = Date()
             let timeline: SceneWidgetTimeline = await WidgetStoreAccess.loader().timeline().renewedForDrawnFigure(now: now)
             var entries: [DrawnFigureEntry] = SceneTimelineProvider.entries(timeline).map { DrawnFigureEntry(scene: $0) }
-            if DrawnFigureWarmUp.startsStill(kind: kind, family: family, now: now), let first = entries.first {
+            let cold: Bool = DrawnFigureWarmUp.startsStill(kind: kind, family: family, now: now)
+            if cold, let first = entries.first {
                 entries[0] = DrawnFigureEntry(scene: first.scene, startsStill: true)
                 let next: Date? = entries.count > 1 ? entries[1].date : nil
                 if let moving = DrawnFigureTimeline.movingFrom(first: first.date, next: next, now: now) {
@@ -121,8 +136,45 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
             case .atEnd: policy = .atEnd
             case .never: policy = .after(now.addingTimeInterval(DrawnFigureTimeline.renewal))
             }
+            DrawnFigureRequestLog.timeline(kind: kind, family: family, entries: entries.count, startsStill: cold, started: now)
             completion(Timeline(entries: entries, policy: policy))
         }
+    }
+}
+
+/// When each drawn-figure widget is asked for a picture and how long its answer took (26 November 2026; Roger, TestFlight
+/// 2153.2: black, then a box, then the picture a few seconds after adding the widget): one notice per request in the widget's
+/// log (subsystem com.longroad.app.widget, category drawn-figure-requests), with the widget's kind and size, the entries'
+/// count and milliseconds; nothing of the person's. tools/widget-sim-check.sh saves the run's log beside the screenshots it
+/// takes in the first seconds after adding each widget, and Console on a Mac shows the phone's, so the time from adding a
+/// widget to its first request (the extension starting) and to its first timeline can be read, not guessed. Internal and Beta
+/// only, like both widgets.
+enum DrawnFigureRequestLog {
+    private static let logger = Logger(subsystem: "com.longroad.app.widget", category: "drawn-figure-requests")
+
+    static func placeholder(kind: String, family: WidgetFamily) {
+        let size: String = DrawnFigureWarmUp.size(family)
+        logger.notice("placeholder \(kind, privacy: .public) \(size, privacy: .public)")
+    }
+
+    static func snapshot(kind: String, family: WidgetFamily, preview: Bool, started: Date) {
+        let size: String = DrawnFigureWarmUp.size(family)
+        let source: String = preview ? "gallery" : "live"
+        let elapsed: Int = milliseconds(since: started)
+        logger.notice("snapshot \(kind, privacy: .public) \(size, privacy: .public) \(source, privacy: .public) in \(elapsed) ms")
+    }
+
+    static func timeline(kind: String, family: WidgetFamily, entries: Int, startsStill: Bool, started: Date) {
+        let size: String = DrawnFigureWarmUp.size(family)
+        let first: String = startsStill ? "starts still" : "moves at once"
+        let elapsed: Int = milliseconds(since: started)
+        logger.notice(
+            "timeline \(kind, privacy: .public) \(size, privacy: .public): \(entries) entries, \(first, privacy: .public), in \(elapsed) ms"
+        )
+    }
+
+    private static func milliseconds(since start: Date) -> Int {
+        Int((Date().timeIntervalSince(start) * 1000).rounded())
     }
 }
 
@@ -134,13 +186,16 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
 /// unlock after a restart) or purged by the system reads as never, so that timeline starts with the still.
 enum DrawnFigureWarmUp {
     static func key(kind: String, family: WidgetFamily) -> String {
-        let size: String
+        "drawnFigure.moving." + kind + "." + size(family)
+    }
+
+    /// The widget's size as the record and the request log name it.
+    static func size(_ family: WidgetFamily) -> String {
         switch family {
-        case .systemSmall: size = "small"
-        case .systemMedium: size = "medium"
-        default: size = "other"
+        case .systemSmall: "small"
+        case .systemMedium: "medium"
+        default: "other"
         }
-        return "drawnFigure.moving." + kind + "." + size
     }
 
     /// The bundle's build (`CFBundleVersion`): a new build starts with the still once, as an install or an update does.
@@ -461,6 +516,12 @@ enum DrawnFigureArt {
     static func playable(_ name: DrawnFigureProbeName) -> DrawnFigureLoops.Clip? {
         guard availability(name) == .ready else { return nil }
         return loops?.probe(name)
+    }
+
+    /// The motion test's tile from the table alone (`DrawnFigureLoops.motionTestTile`: sequence A's, else the walk's): where its
+    /// still stands, at the moving figure's place and scale. No font is asked about (26 November 2026): a still needs none.
+    static var motionTestTile: DrawnFigureLoops.Clip? {
+        loops?.motionTestTile
     }
 
     /// The drawing `drawing` as a still in the place of a moving picture (`SceneDrawnFigure.Motion`, no timers): what a cold

@@ -33,6 +33,10 @@ final class WidgetSimCheckTests: XCTestCase {
     static let timeout: TimeInterval = 10
     /// How often a wait looks again.
     static let poll: TimeInterval = 0.25
+    /// How long the first seconds after Add Widget are filmed, and the least time from one screenshot's start to the next
+    /// (`filmFirstSeconds`): longer than the drawn widgets' still at a cold start (`DrawnFigureTimeline.warmUp`, 8 s).
+    static let firstSeconds: TimeInterval = 10
+    static let firstInterval: TimeInterval = 0.25
 
     /// One element of a SpringBoard snapshot.
     struct Seen {
@@ -239,12 +243,48 @@ final class WidgetSimCheckTests: XCTestCase {
             throw stop("the page of \"\(name)\" has no Add Widget button", springboard)
         }
         tap(add, in: springboard)
+        filmFirstSeconds(tag: tag, in: springboard)
         // Added when the gallery has closed: the page's title is gone.
         if !waitUntil(Self.timeout, { self.find(springboard, labels: [name], types: [.staticText]) == nil }) {
             log("the page of \"\(name)\" still shows \(Int(Self.timeout)) s after Add Widget")
         }
         snap("added-\(tag)")
         log("added \"\(name)\"")
+    }
+
+    /// The whole screen from the tap on Add Widget for `firstSeconds`, a screenshot at most every `firstInterval` (each takes a
+    /// while itself), kept as `widget_sim_first_<tag>_<nn>_<ms>ms` (ms from the tap to the screenshot's middle) and logged as
+    /// `FIRST <tag> <nn> <ms>`; then where the new widget stands, `FIRSTRECT <tag> x y w h` (points): the topmost, then leftmost,
+    /// large icon, the first slot of the page, where a widget added from the gallery lands (26 November 2026; Roger, TestFlight
+    /// 2153.2: right after adding it, the drawn widget showed black, then a box, and only seconds later the picture).
+    /// tools/widget-sim-check/first_frames.py says what the widget showed in each screenshot and when its picture settled.
+    @MainActor
+    private func filmFirstSeconds(tag: String, in springboard: XCUIApplication) {
+        let tapped = Date()
+        log("TAPPED \(tag) \(Int((tapped.timeIntervalSince1970 * 1000).rounded()))")
+        var number = 0
+        while Date().timeIntervalSince(tapped) < Self.firstSeconds {
+            let before = Date()
+            let screenshot: XCUIScreenshot = XCUIScreen.main.screenshot()
+            let after = Date()
+            let middle: TimeInterval = before.timeIntervalSince(tapped) + after.timeIntervalSince(before) / 2
+            let milliseconds = Int((middle * 1000).rounded())
+            let attachment = XCTAttachment(screenshot: screenshot)
+            attachment.name = "widget_sim_first_\(tag)_\(number < 10 ? "0" : "")\(number)_\(milliseconds)ms"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            log("FIRST \(tag) \(number) \(milliseconds)")
+            number += 1
+            let rest: TimeInterval = Self.firstInterval - Date().timeIntervalSince(before)
+            if rest > 0 { Thread.sleep(forTimeInterval: rest) }
+        }
+        let icons: [Seen] = seen(springboard).filter { $0.type == .icon && $0.frame.width >= 100 && $0.frame.height >= 100 }
+        let first: Seen? = icons.min { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
+        if let first {
+            log("FIRSTRECT \(tag) \(describe(first.frame))")
+        } else {
+            log("FIRSTRECT \(tag) unknown")
+        }
     }
 
     @MainActor

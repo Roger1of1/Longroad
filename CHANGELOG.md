@@ -17,6 +17,20 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- A widget's first picture (26 November 2026; Roger, TestFlight 2153.2: right after an install the drawn widget showed black,
+  then a box, then the picture; branch `claude/fix-widget-first-frame`; the handoff's
+  [pitfall](docs/handoffs/widget-animation.md#pitfall-black-then-a-box-before-the-first-picture-26-november-2026)):
+  - Every build: the Hillside Walker's placeholder and gallery snapshot are the gallery's sample (`SceneEntry.isSample`), drawn
+    unredacted (`unredactedSample(_:)`), so WidgetKit's placeholder redaction no longer masks the painted scene into grey
+    blocks. Real entries keep the system's redaction.
+  - Internal and Beta only: the same for the drawn prototype; the motion test drawn unredacted (no one's data in any entry);
+    its first seconds' still asks no font (WidgetCore's `DrawnFigureMotion.motionTestStartsStill`,
+    `DrawnFigureLoops.motionTestTile`), and Reduce Motion or the kill switch draw the walking still instead of an empty
+    square; each request logged (`DrawnFigureRequestLog`).
+  - `WidgetPlaceholderGuardTests`; the simulator check films the first 10 s after each Add Widget and judges them
+    (`first_frames.py`, step 4b) and keeps the widget's log; its script test stands in for `tools/mac-disk-room.sh`, which it
+    lacked since `5969c948` (9 of its 16 tests failed there).
+  - Changed outputs: None (no engine or SceneRendering version moved).
 - The drawn widgets after TestFlight 2062.2 (23 November 2026; Roger: a slight flicker and stutter, black after a few days until
   the app was opened, black for several seconds after an install; notes:
   [docs/reviews/2026-11-24-widget-black-and-flutter.md](docs/reviews/2026-11-24-widget-black-and-flutter.md)):

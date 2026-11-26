@@ -35,6 +35,13 @@ import WidgetKit
 /// Its timeline (23 November 2026, `DrawnFigureTimeline`): one entry now and one at each UTC day's start for two days, renewed
 /// within three hours; the loop needs no more (iOS redraws timer text itself). A timeline this size has not had moving lately
 /// starts with the walking still for a few seconds (`DrawnFigureWarmUp`), so a cold start does not show black.
+///
+/// Drawn unredacted since 26 November 2026 (Roger, TestFlight 2153.2: black, then a box, then the picture): WidgetKit draws the
+/// placeholder under `.redacted(reason: .placeholder)`, which masked the walking still into a grey block and the line into a
+/// bar. Nothing the test draws is anyone's data (a made-up figure on a plain sky, and words about the clip), so no entry is
+/// masked. The still of its first seconds asks no font (`MotionTestPicture`); and where the test is still for another reason
+/// (Reduce Motion, the kill switch) it draws the walking still too, not the empty square, which is left for a bundle that cannot
+/// give even the tile or the still.
 struct MotionTestWidget: Widget {
     /// Nonisolated: the provider, which is not on the main actor, keys its warm-up mark by it.
     nonisolated static let kind = "com.longroad.app.widget.motion-test"
@@ -42,6 +49,7 @@ struct MotionTestWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: MotionTestProvider()) { entry in
             MotionTestView(entry: entry)
+                .unredacted()
                 .widgetLanguageEnvironment()
                 .containerBackground(for: .widget) {
                     MotionTestSky()
@@ -67,18 +75,22 @@ struct MotionTestEntry: TimelineEntry {
 /// with the still for `DrawnFigureTimeline.warmUp` seconds; the gallery and the placeholder draw the still.
 struct MotionTestProvider: TimelineProvider {
     func placeholder(in context: Context) -> MotionTestEntry {
-        MotionTestEntry(date: Date(), startsStill: true)
+        DrawnFigureRequestLog.placeholder(kind: MotionTestWidget.kind, family: context.family)
+        return MotionTestEntry(date: Date(), startsStill: true)
     }
 
     func getSnapshot(in context: Context, completion: @escaping @Sendable (MotionTestEntry) -> Void) {
-        completion(MotionTestEntry(date: Date(), startsStill: true))
+        let started = Date()
+        DrawnFigureRequestLog.snapshot(kind: MotionTestWidget.kind, family: context.family, preview: context.isPreview, started: started)
+        completion(MotionTestEntry(date: started, startsStill: true))
     }
 
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<MotionTestEntry>) -> Void) {
         let now = Date()
         let anchors: [Date] = DrawnFigureTimeline.anchorDates(for: [now])
         var entries: [MotionTestEntry] = ([now] + anchors).map { MotionTestEntry(date: $0) }
-        if DrawnFigureWarmUp.startsStill(kind: MotionTestWidget.kind, family: context.family, now: now) {
+        let cold: Bool = DrawnFigureWarmUp.startsStill(kind: MotionTestWidget.kind, family: context.family, now: now)
+        if cold {
             entries[0].startsStill = true
             if let moving = DrawnFigureTimeline.movingFrom(first: now, next: anchors.first, now: now) {
                 entries.insert(MotionTestEntry(date: moving), at: 1)
@@ -86,6 +98,9 @@ struct MotionTestProvider: TimelineProvider {
         }
         DrawnFigureWarmUp.record(kind: MotionTestWidget.kind, family: context.family, now: now)
         let reload: Date = DrawnFigureTimeline.reloadDate(.never, lastEntry: entries.last?.date, placeholder: false, now: now)
+        DrawnFigureRequestLog.timeline(
+            kind: MotionTestWidget.kind, family: context.family, entries: entries.count, startsStill: cold, started: now
+        )
         completion(Timeline(entries: entries, policy: .after(reload)))
     }
 }
@@ -118,35 +133,22 @@ struct MotionTestView: View {
             family: family, renderingMode: renderingMode, luminanceReduced: luminanceReduced, reduceMotion: reduceMotion,
             showsContainerBackground: showsContainerBackground
         )
-        // Only sequence A's fonts are asked about (four of them, `Clip.sampledFontNames`), and the walk loop's only where A cannot
-        // play (23 November 2026); a cold timeline's first seconds draw the walking still at A's place.
-        let warming: Bool = entry.startsStill && !environment.switchedOff && !environment.reduceMotion
-        let sequenceAvailability: DrawnFigureMotion.Availability = DrawnFigureArt.availability(.walkStopStretch)
-        let loopAvailability: DrawnFigureMotion.Availability = sequenceAvailability == .ready
-            ? .ready : DrawnFigureArt.availability(.walk)
-        let playing: DrawnFigureMotion.Decision = DrawnFigureMotion.motionTest(
-            environment: environment, sequence: sequenceAvailability, loop: loopAvailability
-        )
-        let clip: DrawnFigureLoops.Clip? = DrawnFigureArt.clip(playing)
-        let still: DrawnFigureArt.StillPicture? = warming && clip != nil ? DrawnFigureArt.stillPicture(.walking) : nil
-        let decision: DrawnFigureMotion.Decision = still != nil ? .still(.startingUp) : playing
-        let missing: DrawnFigureDiagnostic.SequenceMissing? = sequenceAvailability == .ready || still != nil
-            ? nil : DrawnFigureDiagnostic.SequenceMissing(name: .walkStopStretch, availability: sequenceAvailability)
+        let picture = MotionTestPicture(startsStill: entry.startsStill, environment: environment)
         let line: String = DrawnFigureDiagnostic(
-            subject: .motionTest, decision: decision, environment: environment,
-            assembledFromLoops: still == nil && clip?.assembledFromLoops != nil, sequenceMissing: missing,
-            lanes: still == nil ? clip?.lanes : nil
+            subject: .motionTest, decision: picture.decision, environment: environment,
+            assembledFromLoops: picture.clip?.assembledFromLoops != nil, sequenceMissing: picture.missing,
+            lanes: picture.clip?.lanes
         ).line(WidgetLanguage.current)
         let reference: Date = DrawnFigureSequenceLanes.reference(for: entry.date)
         let name: String = DrawnFigureCopy.motionTestName.text(WidgetLanguage.current)
         // The probes move too: where the test is still (Reduce Motion, the kill switch, its first seconds), they are not drawn.
-        let probes: Bool = family == .systemMedium && clip != nil && still == nil
+        let probes: Bool = family == .systemMedium && picture.clip != nil
+        let besideProbes: Bool = family == .systemMedium && picture.besideProbes
         GeometryReader { proxy in
             let size: CGSize = proxy.size
-            let placement = MotionTestPlacement(size: size, clip: clip, probes: family == .systemMedium && clip != nil,
-                                                displayScale: displayScale)
+            let placement = MotionTestPlacement(size: size, clip: picture.tile, probes: besideProbes, displayScale: displayScale)
             ZStack(alignment: .topLeading) {
-                MotionTestLoop(clip: clip, still: still, reference: reference, size: placement.tile)
+                MotionTestLoop(clip: picture.clip, tile: picture.tile, still: picture.still, reference: reference, size: placement.tile)
                     .offset(x: placement.corner.x, y: placement.corner.y)
                 if probes {
                     MotionTestProbes(reference: reference, edge: MotionTestPlacement.probeEdge)
@@ -161,6 +163,54 @@ struct MotionTestView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: name + ". " + line))
+    }
+}
+
+/// What the motion test draws for an entry (26 November 2026). Its first seconds (`DrawnFigureMotion.motionTestStartsStill`: the
+/// placeholder, the gallery's snapshot, a cold timeline's first entry) are the walking still at the table's tile
+/// (`DrawnFigureArt.motionTestTile`), decided before any clip's fonts are asked about, so the first picture costs one PNG and no
+/// CoreText lookup. Otherwise, as before: sequence A, else the walk loop, their sampled fonts asked about
+/// (`DrawnFigureMotion.motionTest`); where neither plays, the walking still at the tile, and an empty square only when the tile
+/// or the still cannot be read.
+private struct MotionTestPicture {
+    let decision: DrawnFigureMotion.Decision
+    /// The clip that plays; nil where the still or the empty square is drawn.
+    let clip: DrawnFigureLoops.Clip?
+    /// The tile the figure stands on: the clip's, else the table's.
+    let tile: DrawnFigureLoops.Clip?
+    /// The walking still, where no clip plays.
+    let still: DrawnFigureArt.StillPicture?
+    /// Sequence A, when it would play and cannot (the line says why).
+    let missing: DrawnFigureDiagnostic.SequenceMissing?
+    /// The figure stands where it does beside the medium size's probes: it moves, or will in a moment.
+    let besideProbes: Bool
+
+    @MainActor
+    init(startsStill: Bool, environment: DrawnFigureMotion.Environment) {
+        if DrawnFigureMotion.motionTestStartsStill(startsStill, environment: environment),
+           let tile = DrawnFigureArt.motionTestTile, let still = DrawnFigureArt.stillPicture(.walking) {
+            self.decision = .still(.startingUp)
+            self.clip = nil
+            self.tile = tile
+            self.still = still
+            self.missing = nil
+            self.besideProbes = true
+            return
+        }
+        // Only sequence A's fonts are asked about (four of them, `Clip.sampledFontNames`), and the walk loop's only where A cannot
+        // play (23 November 2026).
+        let sequence: DrawnFigureMotion.Availability = DrawnFigureArt.availability(.walkStopStretch)
+        let loop: DrawnFigureMotion.Availability = sequence == .ready ? .ready : DrawnFigureArt.availability(.walk)
+        let decision: DrawnFigureMotion.Decision = DrawnFigureMotion.motionTest(environment: environment, sequence: sequence, loop: loop)
+        let clip: DrawnFigureLoops.Clip? = DrawnFigureArt.clip(decision)
+        let tile: DrawnFigureLoops.Clip? = clip ?? DrawnFigureArt.motionTestTile
+        self.decision = decision
+        self.clip = clip
+        self.tile = tile
+        self.still = clip == nil && tile != nil ? DrawnFigureArt.stillPicture(.walking) : nil
+        self.missing = sequence == .ready
+            ? nil : DrawnFigureDiagnostic.SequenceMissing(name: .walkStopStretch, availability: sequence)
+        self.besideProbes = clip != nil
     }
 }
 
@@ -218,38 +268,42 @@ private struct MotionTestPlacement {
     }
 }
 
-/// The clip itself (sequence A, or the prototype's walk loop), or in a cold timeline's first seconds the walking still at the
-/// clip's place and scale (its origin pixel on the tile's), or an empty outlined square when the test is still (the line says
-/// why: the bundle can play neither, Reduce Motion, the kill switch), over a short ground line through the tile's origin pixel.
+/// The clip itself (sequence A, or the prototype's walk loop), or the walking still at the tile's place and scale (its origin
+/// pixel on the tile's: the first seconds, Reduce Motion, the kill switch, a clip the bundle cannot play), over a short ground
+/// line through the tile's origin pixel; an empty outlined square only when there is neither a tile nor a still to draw (the
+/// line says why).
 private struct MotionTestLoop: View {
+    /// The clip that plays; nil for the still.
     let clip: DrawnFigureLoops.Clip?
+    /// The tile the figure stands on (`MotionTestPicture.tile`).
+    let tile: DrawnFigureLoops.Clip?
     let still: DrawnFigureArt.StillPicture?
     let reference: Date
     let size: CGSize
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if let clip {
-                let ground: CGFloat = size.height * CGFloat(clip.groundFraction)
+            if let tile, clip != nil || still != nil {
+                let ground: CGFloat = size.height * CGFloat(tile.groundFraction)
                 Rectangle()
                     .fill(Color(red: 0.45, green: 0.52, blue: 0.40))
                     .frame(width: max(size.width, size.height), height: 1.5)
                     .offset(x: (size.width - max(size.width, size.height)) / 2, y: ground)
-                if let still {
+                if let clip {
+                    DrawnFigureClipView(clip: clip, reference: reference, size: size)
+                        .widgetAccentable()
+                } else if let still {
                     // Points per tile pixel, and tile pixels per still pixel (both drawn at the figure's scale).
-                    let pointsPerPixel: CGFloat = size.width / CGFloat(max(clip.widthPx, 1))
-                    let factor: CGFloat = pointsPerPixel * CGFloat(clip.pxPerUnit / max(still.pixelsPerUnit, 1e-9))
+                    let pointsPerPixel: CGFloat = size.width / CGFloat(max(tile.widthPx, 1))
+                    let factor: CGFloat = pointsPerPixel * CGFloat(tile.pxPerUnit / max(still.pixelsPerUnit, 1e-9))
                     let origin = CGPoint(
-                        x: CGFloat(clip.origin?.x ?? 0) * pointsPerPixel, y: CGFloat(clip.origin?.y ?? 0) * pointsPerPixel
+                        x: CGFloat(tile.origin?.x ?? 0) * pointsPerPixel, y: CGFloat(tile.origin?.y ?? 0) * pointsPerPixel
                     )
                     still.picture
                         .resizable()
                         .interpolation(.high)
                         .frame(width: still.pixelSize.width * factor, height: still.pixelSize.height * factor)
                         .offset(x: origin.x - still.originPixel.x * factor, y: origin.y - still.originPixel.y * factor)
-                        .widgetAccentable()
-                } else {
-                    DrawnFigureClipView(clip: clip, reference: reference, size: size)
                         .widgetAccentable()
                 }
             } else {

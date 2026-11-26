@@ -275,6 +275,34 @@ struct DrawnFigureLoopsTests {
         #expect(Motion.motionTest(environment: Motion.Environment(switchedOff: true), sequence: .ready, loop: .ready) == .still(.switchedOff))
     }
 
+    @Test("the motion test's first seconds (26 November 2026): an entry that starts still draws the still wherever the test would move, StandBy, Always-On and every rendering mode included, and the kill switch and Reduce Motion keep their own reason; its tile comes from the table alone, A's, else the walk's, else none")
+    func motionTestFirstSeconds() throws {
+        typealias Motion = DrawnFigureMotion
+        let through = Motion.Environment(rendering: .vibrant, luminanceReduced: true, showsContainerBackground: false, lowPower: true)
+        for environment in [Motion.Environment.homeScreen, through, Motion.Environment(family: .systemMedium)] {
+            #expect(Motion.motionTestStartsStill(true, environment: environment), "\(environment)")
+            #expect(!Motion.motionTestStartsStill(false, environment: environment), "\(environment)")
+        }
+        #expect(!Motion.motionTestStartsStill(true, environment: Motion.Environment(reduceMotion: true)))
+        #expect(!Motion.motionTestStartsStill(true, environment: Motion.Environment(switchedOff: true)))
+
+        // The tile: sequence A where the table has it, the walk loop otherwise, nothing from a table that cannot be played.
+        let sequence: DrawnFigureLoops.Clip = Self.sequence()
+        let walk: DrawnFigureLoops.Clip = Self.loop()
+        #expect(DrawnFigureLoops(loops: ["walk": walk], sequences: ["walkStopStretch": sequence]).motionTestTile == sequence)
+        #expect(DrawnFigureLoops(loops: ["walk": walk], sequences: [:]).motionTestTile == walk)
+        #expect(DrawnFigureLoops(loops: ["walk": walk]).motionTestTile == walk)
+        #expect(DrawnFigureLoops(loops: [:]).motionTestTile == nil)
+        #expect(DrawnFigureLoops(version: 1, loops: ["walk": walk], sequences: ["walkStopStretch": sequence]).motionTestTile == nil)
+        // The bundled table gives sequence A's tile, placed (an origin inside it) as the moving clip will be.
+        let url: URL = Self.root.appendingPathComponent("Widget/DrawnFigure/drawn-loops.json")
+        let bundled: DrawnFigureLoops = try DrawnFigureLoops.decode(Data(contentsOf: url))
+        let tile: DrawnFigureLoops.Clip = try #require(bundled.motionTestTile)
+        #expect(tile == bundled.sequence(.walkStopStretch))
+        let origin = try #require(tile.origin)
+        #expect(origin.x >= 0 && origin.x <= Double(tile.widthPx) && origin.y >= 0 && origin.y <= Double(tile.heightPx))
+    }
+
     @Test("a clip's relay lanes (the sequences' 10 and 6 s, a loop's 2): one a frame, exactly two open at every moment, both drawing the frame due (F t mod F L), over two whole clips and across the seconds field's wrap at 60; every date is past")
     func sequenceLanes() {
         typealias Lanes = DrawnFigureSequenceLanes

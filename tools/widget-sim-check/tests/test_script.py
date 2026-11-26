@@ -4,7 +4,9 @@ film.py with a stand-in for subprocess.run and the clock, and the whole script w
 xcodebuild, sips, open, sleep) that film a synthetic Home Screen of two drawn widgets. They check that the script exits 0 only
 when both widgets move, change action and show the figure in every screenshot, 3 when the check fails (0 with --report-only), 1
 when a step fails (a 2x screen, a failed UI test); that a screenshot that hangs is stopped and the run goes on; and that every
-exit clears the status bar's override and leaves no BMP behind.
+exit clears the status bar's override and leaves no BMP behind. Since 26 November 2026 also the first seconds after Add Widget
+(first_frames.py, on the UI test's exported attachments): a widget that settles on its picture passes, a grey box among them
+fails with 3, and a UI test that filmed nothing is said and fails nothing.
 
     python3 -I tools/widget-sim-check/tests/test_script.py
 """
@@ -141,12 +143,17 @@ STUBS = {
     # The widget extension's memory (memory.py): a LongroadWidget process of the fake simulator when ps.txt says so.
     "ps": '#!/bin/sh\n[ ! -f "$FAKE_STATE/ps.txt" ] || cat "$FAKE_STATE/ps.txt"\n',
     "vmmap": '#!/bin/sh\necho "vmmap $*" >> "$FAKE_STATE/vmmap.log"\ncat "$FAKE_STATE/vmmap.txt"\n',
+    # The result bundle, when the fake UI test kept attachments (the first seconds' screenshots, FAKE_STATE/attachments).
     "xcodebuild": ('#!/bin/sh\necho "$*" >> "$FAKE_STATE/xcodebuild.log"\ncat "$FAKE_STATE/ui-steps.txt"\n'
+                   'prev=""\nfor a in "$@"; do\n'
+                   '  [ "$prev" != -resultBundlePath ] || [ ! -d "$FAKE_STATE/attachments" ] || mkdir -p "$a"\n'
+                   '  prev=$a\ndone\n'
                    'exit "$(cat "$FAKE_STATE/xcodebuild-status")"\n'),
     "xcrun": r'''#!/bin/bash
 echo "$*" >> "$FAKE_STATE/xcrun.log"
 case "$1 $2" in
   "simctl list") cat "$FAKE_STATE/devices.json" ;;
+  "xcresulttool export") [ ! -d "$FAKE_STATE/attachments" ] || cp -R "$FAKE_STATE/attachments/." "$7" ;;
   "simctl spawn") [ "$4 $5" != "defaults read" ] || printf '(\n    en\n)\n' ;;
   "simctl io")
     if [ "$5" = --type=bmp ]; then
@@ -166,10 +173,36 @@ exit 0
 }
 
 
+# The first seconds after Add Widget (26 November 2026): the new widget fills the screen in edit mode (FIRST_RECT, points), so
+# first_frames.py has room for its corners and its flat-block test; its picture is a sky, a short ground line and, by kind, a
+# figure in four colours, a flat grey block where the figure stands (an image WidgetKit masked), or nothing at all.
+FIRST_RECT = (0, 0, 100, 100)
+
+
+def first_screen(kind: str):
+    colours = ((60, 40, 30), (150, 60, 50), (40, 90, 70), (200, 170, 60))
+
+    def pixel(x: int, y: int):
+        px, py = x / SCALE, y / SCALE
+        if kind == "nothing":
+            return (22, 24, 32)
+        if py >= 88:
+            return (245, 245, 245) if int(px) % 3 else (0, 0, 0)
+        if 30 <= px < 70 and 75 <= py < 76:
+            return (90, 100, 80)
+        if kind == "box" and 36 <= px < 64 and 34 <= py < 75:
+            return (120, 120, 120)
+        if kind == "picture" and 40 <= px < 60 and 34 <= py < 75:
+            return colours[(int(px) // 3 + int(py) // 3) % 4]
+        return (180 - int(py), 200 - int(py), 240)
+    return pixel
+
+
 class Script(unittest.TestCase):
     """tools/widget-sim-check.sh end to end, with stand-ins for the Mac's tools."""
 
     pictures: dict = {}
+    first_pictures: dict = {}
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="widget-sim-script-"))
@@ -177,10 +210,13 @@ class Script(unittest.TestCase):
         repo = self.tmp / "repo"
         (repo / "tools" / "widget-sim-check").mkdir(parents=True)
         shutil.copy(ROOT / "tools" / "widget-sim-check.sh", repo / "tools")
-        for name in ("analyze.py", "film.py", "memory.py"):
+        for name in ("analyze.py", "film.py", "memory.py", "first_frames.py"):
             shutil.copy(TOOL / name, repo / "tools" / "widget-sim-check")
         (repo / "tools" / "generate-project.sh").write_text("#!/bin/sh\nexit 0\n")
         (repo / "tools" / "generate-project.sh").chmod(0o755)
+        # The Mac's disk room (tools/mac-disk-room.sh, which the script calls since 25 November 2026): enough, as a stand-in, so
+        # this test neither reads this machine's free space nor clears anything under its home folder.
+        (repo / "tools" / "mac-disk-room.sh").write_text('#!/bin/sh\necho "== $1: room enough (a stand-in)"\n')
         (repo / "Widget" / "DrawnFigure").mkdir(parents=True)
         shutil.copy(ROOT / "Widget" / "DrawnFigure" / "drawn-loops.json", repo / "Widget" / "DrawnFigure")
         self.script = repo / "tools" / "widget-sim-check.sh"
@@ -199,11 +235,27 @@ class Script(unittest.TestCase):
         self.env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", FAKE_STATE=str(self.state),
                         REAL_SLEEP=shutil.which("sleep"), WIDGET_SIM_OUT=str(self.tmp / "out"))
 
-    def ui_steps(self, scale: float, found=("motion-test", "prototype")):
+    def ui_steps(self, scale: float, found=("motion-test", "prototype"), first: bool = False):
         lines = ["[widget-sim] step 01: home", f"[widget-sim] SCREEN {SCREEN_PT} {SCREEN_PT} {scale} 300 300"]
+        if first:
+            # Each widget filmed after its Add Widget, standing (in edit mode) where FIRST_RECT says.
+            lines += [f"[widget-sim] FIRSTRECT {tag} " + " ".join(map(str, FIRST_RECT)) for tag in WIDGETS]
         for tag, rect in WIDGETS.items():
             lines.append(f"[widget-sim] RECT {tag} " + (" ".join(map(str, rect)) if tag in found else "unknown"))
         (self.state / "ui-steps.txt").write_text("\n".join(lines) + "\n")
+
+    def first_seconds(self, kinds: dict):
+        """The UI test's first-seconds attachments, as BMPs (first_frames.py reads a BMP as it is): `kinds` per widget."""
+        folder = self.state / "attachments"
+        folder.mkdir(exist_ok=True)
+        for tag, shown in kinds.items():
+            for number, kind in enumerate(shown):
+                path = folder / f"widget_sim_first_{tag}_{number:02d}_{120 + 250 * number}ms.bmp"
+                if kind not in self.first_pictures:
+                    analyze.write_bmp(path, SCREEN_PT * SCALE, SCREEN_PT * SCALE, first_screen(kind))
+                    self.first_pictures[kind] = path.read_bytes()
+                path.write_bytes(self.first_pictures[kind])
+        self.ui_steps(3.0, first=True)
 
     def frames(self, motion: list, prototype: list | None = None):
         prototype = prototype or motion
@@ -232,6 +284,35 @@ class Script(unittest.TestCase):
         self.assertEqual(len(list((out / "shots").glob("shot-*.png"))), len(FILM))
         self.assertEqual(len(json.loads((out / "shots" / "times.json").read_text())["shots"]), len(FILM))
         self.assert_cleaned_up(out)
+
+    def test_first_seconds_that_settle_on_the_picture_pass(self):
+        self.frames(FILM)
+        settles = ["nothing", "nothing", "picture", "picture", "picture", "picture", "picture"]
+        self.first_seconds({"motion-test": settles, "prototype": settles})
+        done, out = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("VERDICT FIRST FRAMES CLEAN", done.stdout)
+        self.assertIn("first frames prototype: the picture at 0.62 s after Add Widget", done.stdout)
+        self.assertIn("CHECK PASSED", done.stdout.strip().splitlines()[-1])
+        self.assertTrue((out / "first-motion-test.png").exists())
+        self.assertIn("simctl spawn FAKE-UDID log show", (self.state / "xcrun.log").read_text())
+        self.assertTrue((out / "widget-log.txt").exists())
+
+    def test_a_box_in_the_first_seconds_fails_with_3(self):
+        self.frames(FILM)
+        settles = ["nothing", "picture", "picture", "picture", "picture"]
+        self.first_seconds({"motion-test": settles, "prototype": ["nothing", "box", "box", "picture", "picture", "picture"]})
+        done, out = self.run_script()
+        self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("FIRST FRAMES NOT CLEAN: prototype: 2 box screenshot(s), at [370, 620] ms", done.stdout)
+        self.assertIn("CHECK FAILED: a widget's first seconds were not a settled picture", done.stdout.strip().splitlines()[-1])
+        self.assert_cleaned_up(out)
+
+    def test_a_ui_test_that_filmed_nothing_is_said_and_fails_nothing(self):
+        self.frames(FILM)
+        done, _ = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("VERDICT FIRST FRAMES NOT FILMED", done.stdout)
 
     def widget_process(self, now: str, peak: str):
         appex = "/Users/x/Library/Developer/CoreSimulator/Devices/FAKE-UDID/data/Longroad.app/PlugIns/LongroadWidget.appex/LongroadWidget"
