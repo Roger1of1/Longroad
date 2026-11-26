@@ -685,34 +685,42 @@ func measuredReach(level: FigureAgeLevel?, slope: SlopeTier) -> (groups: [Figure
 }
 
 /// `FigureReach.measured` against the frames: for each body (the reference measured with the child's packs and with none), each
-/// group and the four slope tiers, no frame outside its row and no side of the row more than 0.03 of the height wider than the
-/// widest frame. Prints what it measured as Swift, and the stretch, which the table leaves out.
+/// group and each slope tier, no frame outside its row and no band of the row more than 0.03 of the height wider than its widest
+/// frame. Prints the table it measured as Swift (the body of `FigureReach+Measured.swift`), and the stretch, which it leaves out.
 func checkFigureReach() {
     let rows: [(key: String, levels: [FigureAgeLevel?])] = [("reference", [.child, nil]), ("middle", [.middle]), ("old", [.old])]
-    var lines: [String] = []
+    var table: [String] = []
+    var stretches: [String] = []
     for (key, levels) in rows {
-        var groups: [FigureReach.Group: ReachSample] = [:]
+        var groups: [FigureReach.Group: [SlopeTier: ReachSample]] = [:]
         var stretch = ReachSample()
-        for level in levels {
-            for slope in SlopeTier.allCases {
+        for slope in SlopeTier.allCases {
+            for level in levels {
                 let measured = measuredReach(level: level, slope: slope)
-                for (group, sample) in measured.groups { groups[group, default: ReachSample()].take(sample) }
+                for (group, sample) in measured.groups { groups[group, default: [:]][slope, default: ReachSample()].take(sample) }
                 stretch.take(measured.stretch)
             }
         }
+        table.append("        \(key == "reference" ? "reference" : "\"\(key)\""): [")
         for group in FigureReach.Group.allCases {
-            let sample = groups[group] ?? ReachSample()
-            lines.append("\"\(key)\" .\(group.rawValue): \(sample.swift)")
-            guard let row = FigureReach.measured[key]?[group] else {
-                expect(false, "reach: FigureReach.measured has no row for \(key), \(group.rawValue)")
-                continue
+            table.append("            .\(group.rawValue): [")
+            for slope in SlopeTier.allCases {
+                let sample = groups[group]?[slope] ?? ReachSample()
+                table.append("                .\(slope.rawValue): " + sample.swift.replacingOccurrences(of: "\n", with: "\n                ") + ",")
+                guard let row = FigureReach.measured[key]?[group]?[slope] else {
+                    expect(false, "reach: FigureReach.measured has no row for \(key), \(group.rawValue), \(slope.rawValue)")
+                    continue
+                }
+                expect(sample.isHeld(by: row), "reach: \(key) \(group.rawValue) \(slope.rawValue) reaches past its row: measured \(sample.swift), the table \(row)")
+                expect(sample.slack(in: row) <= 0.03, "reach: \(key) \(group.rawValue) \(slope.rawValue)'s row is \(sample.slack(in: row)) wider than its frames")
             }
-            expect(sample.isHeld(by: row), "reach: \(key) \(group.rawValue) reaches past its row: measured \(sample.swift), the table \(row)")
-            expect(sample.slack(in: row) <= 0.03, "reach: \(key) \(group.rawValue)'s row is \(sample.slack(in: row)) wider than its frames")
+            table.append("            ],")
         }
-        lines.append("\"\(key)\" stretch (not held): \(stretch.swift)")
+        table.append("        ],")
+        stretches.append("\(key): \(stretch.swift)")
     }
-    print("reach (FigureReach; the postures in the order \(reachTour.map(\.rawValue).joined(separator: " > "))):\n  "
-          + lines.joined(separator: "\n  "))
+    print("reach (FigureReach; the postures in the order \(reachTour.map(\.rawValue).joined(separator: " > "))), the table:\n"
+          + "    static let measured: [String: [Group: [SlopeTier: FigureReach]]] = [\n" + table.joined(separator: "\n") + "\n    ]")
+    print("reach: the stretch at a focus session's end, not held:\n  " + stretches.joined(separator: "\n  "))
 }
 

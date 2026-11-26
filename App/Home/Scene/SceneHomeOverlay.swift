@@ -111,8 +111,8 @@ struct SceneHomeOverlay: View {
         let arrangement: SceneAnnotationLayout.Arrangement? = arrange(words, geometry, parameters)
         let asList: Bool = arrangement == .list
         ZStack(alignment: .topLeading) {
-            // What a drag up from pulls the Notebook (`NotebookPull`): the taps on the picture, the words and the notes on it. Their
-            // empty space is not theirs: a drag there starts on the picture, which pulls too.
+            // The parts a drag up pulls the Notebook from (`NotebookPull`): the taps on the picture, the words and the notes on it.
+            // The space between them is the picture's, which pulls too.
             ZStack(alignment: .topLeading) {
                 if plan.notes != .none {
                     taps(geometry)

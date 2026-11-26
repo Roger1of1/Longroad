@@ -244,3 +244,52 @@ extension EnvironmentValues {
     public var isLuminanceReduced: Bool { get { false } set {} }
     public var layoutDirection: LayoutDirection { get { .leftToRight } set {} }
 }
+
+// MARK: - The Notebook pulled up by hand (26 November 2026, `App/Home/Scene/NotebookPull.swift`)
+//
+// As the iOS 26 SDK's SwiftUI interface declares them: `@propertyWrapper @frozen struct GestureState<Value>: DynamicProperty`
+// (iOS 13) with `init(wrappedValue:)`, `init(wrappedValue:resetTransaction:)`, a read-only `wrappedValue` and a `projectedValue`
+// of its own type; `Gesture.updating(_:body:)` returning `GestureStateGesture<Self, State>` (iOS 13); `View.gesture(_:including:)`
+// (iOS 13); `struct Transaction` with `init()`, `init(animation:)`, `animation` and `disablesAnimations`, and
+// `withTransaction(_:_:)` (iOS 13); `struct UnevenRoundedRectangle: Shape` with its four radii and style (iOS 16).
+
+@propertyWrapper public struct GestureState<Value>: DynamicProperty {
+    nonisolated public init(wrappedValue: Value) { fatalError() }
+    nonisolated public init(wrappedValue: Value, resetTransaction: Transaction) { fatalError() }
+    public var wrappedValue: Value { fatalError() }
+    public var projectedValue: GestureState<Value> { self }
+}
+
+public struct Transaction {
+    nonisolated public init() {}
+    nonisolated public init(animation: Animation?) {}
+    public var animation: Animation? { get { nil } set {} }
+    public var disablesAnimations: Bool { get { false } set {} }
+}
+
+public func withTransaction<Result>(_ transaction: Transaction, _ body: () throws -> Result) rethrows -> Result {
+    try body()
+}
+
+public struct GestureStateGesture<Base, State>: Gesture where Base: Gesture {
+    public typealias Value = Base.Value
+    public var body: Never { fatalError() }
+}
+
+extension Gesture {
+    public func updating<State>(
+        _ state: GestureState<State>, body: @escaping (Self.Value, inout State, inout Transaction) -> Void
+    ) -> GestureStateGesture<Self, State> { fatalError() }
+}
+
+extension View {
+    public func gesture<T>(_ gesture: T, including mask: GestureMask = .all) -> some View where T: Gesture { _Modified<Self>() }
+}
+
+public struct UnevenRoundedRectangle: Shape {
+    nonisolated public init(
+        topLeadingRadius: CGFloat = 0, bottomLeadingRadius: CGFloat = 0, bottomTrailingRadius: CGFloat = 0,
+        topTrailingRadius: CGFloat = 0, style: RoundedCornerStyle = .continuous
+    ) {}
+    nonisolated public func path(in rect: CGRect) -> Path { Path() }
+}

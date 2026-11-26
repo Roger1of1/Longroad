@@ -69,7 +69,7 @@ public enum SceneAnnotationLayout {
     /// reach (`SceneGeometry.figureZones`), and never under the top of the strip at the foot (`stripTop`). Before 26 November
     /// 2026 it ran down to the strip, over the figure, on a veil.
     public static func listBottom(figureZones: [CGRect], stripTop: CGFloat) -> CGFloat {
-        let figureTop: CGFloat = (figureZones.map(\.minY).min() ?? stripTop) - figureClearance
+        let figureTop: CGFloat = figureZones.map(\.minY).min().map { $0 - figureClearance } ?? stripTop
         return max(min(figureTop, stripTop), 0)
     }
 
@@ -224,9 +224,13 @@ public enum SceneAnnotationLayout {
 
     // MARK: - The notes
 
-    /// Whether `words` meet the figure (its zones grown by `figureClearance`).
+    /// Whether `words` meet the figure (its zones grown by `figureClearance`): they overlap by more than a hundredth of a point.
+    /// Words set exactly at a zone's edge (as `youBeside` sets them) touch it and are clear, on every platform's rect arithmetic.
     private static func meets(_ words: CGRect, _ figure: [CGRect]) -> Bool {
-        figure.contains { $0.intersects(words) }
+        let e: CGFloat = 0.01
+        return figure.contains { zone in
+            words.minX < zone.maxX - e && zone.minX < words.maxX - e && words.minY < zone.maxY - e && zone.minY < words.maxY - e
+        }
     }
 
     /// How far right (`right`) or left the figure reaches, with its clearance, beside the band from `top` to `bottom`; nil where
@@ -283,10 +287,14 @@ public enum SceneAnnotationLayout {
     /// head); above it, the words stand over the figure's highest reach and a vertical leader comes down to the head.
     private static func placeYou(_ item: Item, _ scene: Scene, _ figure: [CGRect], _ placed: [Placed]) -> Placed {
         let towardsMiddleIsRight: Bool = scene.figureGround.x < scene.size.width / 2 + 1
+        // Over the head: centred on the leader, else running away from the sky's piece, else towards it.
+        let awayFromPiece: Alignment = scene.skyIsTrailing ? .trailing : .leading
         let candidates: [Placed] = [
             youBeside(item, scene, figure, placed, right: towardsMiddleIsRight),
             youBeside(item, scene, figure, placed, right: !towardsMiddleIsRight),
-            youAbove(item, scene, figure, placed),
+            youAbove(item, scene, figure, placed, running: nil),
+            youAbove(item, scene, figure, placed, running: awayFromPiece),
+            youAbove(item, scene, figure, placed, running: awayFromPiece == .leading ? .trailing : .leading),
         ]
         return candidates.first(where: \.isClear) ?? candidates[0]
     }
@@ -317,16 +325,23 @@ public enum SceneAnnotationLayout {
         return finish(.you, frame, right ? .leading : .trailing, leader, scene, figure, placed)
     }
 
-    /// Over the head, centred on the feet's line: the words' foot 14 pt over the figure's highest reach, as Energy stands over
-    /// its piece, and a leader from the head's top (seated, 0.8 of the standing height) up to them.
-    private static func youAbove(_ item: Item, _ scene: Scene, _ figure: [CGRect], _ placed: [Placed]) -> Placed {
+    /// Over the head: the words' foot 14 pt over the figure's highest reach, as Energy stands over its piece, and a leader from
+    /// the head's top (seated, 0.8 of the standing height) up to them on the feet's line. `running` nil: the words centred on the
+    /// leader; `.leading`: starting 12 pt left of it and running right; `.trailing`: ending 12 pt right of it.
+    private static func youAbove(_ item: Item, _ scene: Scene, _ figure: [CGRect], _ placed: [Placed], running: Alignment?) -> Placed {
         let w: CGFloat = item.size.width, h: CGFloat = item.size.height
         let foot: CGPoint = scene.figureGround
         let paintTop: CGFloat = scene.figureTop + figureClearance
-        let frame: CGRect = put(foot.x - w / 2, paintTop - 14 - h + paddingY, item.size, scene)
+        let x: CGFloat
+        switch running {
+        case nil: x = foot.x - w / 2
+        case .leading?: x = foot.x - 12 - paddingX
+        case .trailing?: x = foot.x + 12 + paddingX - w
+        }
+        let frame: CGRect = put(x, paintTop - 14 - h + paddingY, item.size, scene)
         let head: CGFloat = foot.y - scene.figureHeight * (scene.seated ? 0.8 : 1)
         let leader = Leader(touch: CGPoint(x: foot.x, y: max(head, paintTop)), tail: CGPoint(x: foot.x, y: paintTop - 14))
-        return finish(.you, frame, .leading, leader, scene, figure, placed)
+        return finish(.you, frame, running ?? .leading, leader, scene, figure, placed)
     }
 
     /// The point of the slope's line at `t` (0 at its low end, 1 at its high end).
@@ -363,7 +378,9 @@ public enum SceneAnnotationLayout {
         var frame: CGRect = put(x, y, item.size, scene)
         if let recovery = recovery?.frame, frame.minX < recovery.maxX + 6, recovery.minX < frame.maxX + 6,
             abs(frame.minY - recovery.minY) < recovery.height - 6 {
-            y += recovery.height - 8
+            // Its words at least 6 pt under Recovery's, wherever Recovery stands (at the road's low end it is lower than the feet).
+            let wordsTop: CGFloat = words(of: CGRect(origin: .zero, size: item.size)).minY
+            y = max(y + recovery.height - 8, words(of: recovery).maxY + 6 - wordsTop)
             frame = put(x, y, item.size, scene)
         }
         let leader = Leader(touch: CGPoint(x: foot.x, y: foot.y + 5), tail: CGPoint(x: foot.x, y: frame.minY + paddingY))

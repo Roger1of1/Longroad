@@ -49,8 +49,8 @@ public struct SceneGeometry: Sendable, Equatable {
 
     /// - Parameters:
     ///   - figureHeightRatio: the body's drawn height over the child's (`FigureBodyFit.heightRatio`); 1 for the child.
-    ///   - figureReach: where the body's frames reach (`FigureReach.of(bodyID:posture:)`); nil, the child's in the parameters'
-    ///     posture.
+    ///   - figureReach: where the body's frames reach (`FigureReach.of(bodyID:posture:slope:)`); nil, the child's in the
+    ///     parameters' posture and slope.
     public init(
         size: CGSize, parameters: SceneParameters, context: SceneRenderContext, figureHeightRatio: Double = 1,
         figureReach: FigureReach? = nil
@@ -71,7 +71,7 @@ public struct SceneGeometry: Sendable, Equatable {
         self.walkEnd = layout.groundPoint(at: 1)
         self.figureHeight = height
         self.figureWidth = height * Self.figureWidthShare
-        self.figureReach = figureReach ?? FigureReach.of(bodyID: nil, posture: parameters.posture)
+        self.figureReach = figureReach ?? FigureReach.of(bodyID: nil, posture: parameters.posture, slope: parameters.slopeTier)
         self.skyCenter = place.center
         self.skyIsTrailing = place.side > 0
         if let weather = parameters.sketch.contains(.emptySky) ? nil : parameters.weather {

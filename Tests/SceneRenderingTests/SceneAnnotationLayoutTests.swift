@@ -39,7 +39,7 @@ struct SceneAnnotationLayoutTests {
         let posture: Posture = seated ? .resting : .standing
         return SceneGeometry(
             size: size, parameters: parameters(slope: slope, position: u, weather: weather, posture: posture),
-            context: .appFullScreen(), figureHeightRatio: body, figureReach: FigureReach.of(bodyID: bodyID(body), posture: posture)
+            context: .appFullScreen(), figureHeightRatio: body, figureReach: FigureReach.of(bodyID: bodyID(body), posture: posture, slope: slope)
         )
     }
 
@@ -56,10 +56,14 @@ struct SceneAnnotationLayoutTests {
         zip(Layout.Kind.allCases, widths).map { Layout.Item(kind: $0, size: CGSize(width: $1, height: 44)) }
     }
 
-    /// Every combination on `screens`: the places with a note that has no clear place.
-    private static func unclear(on screens: [CGSize], bottom: ((CGSize) -> CGFloat)? = nil) -> (total: Int, bad: [String]) {
+    /// Every combination on `screens`: the places with a note that has no clear place (`bad`), and those where a note other than
+    /// "You, today" has none (`notYou`).
+    private static func unclear(
+        on screens: [CGSize], bottom: ((CGSize) -> CGFloat)? = nil
+    ) -> (total: Int, bad: [String], notYou: [String]) {
         var total = 0
         var bad: [String] = []
+        var notYou: [String] = []
         for size in screens {
             for slope in SlopeTier.allCases {
                 for body in bodies {
@@ -73,7 +77,9 @@ struct SceneAnnotationLayoutTests {
                                     let placed = Layout.place(Self.items(widths), on: scene)
                                     let notClear = placed.filter { !$0.isClear }.map { $0.kind.rawValue }
                                     if !notClear.isEmpty {
-                                        bad.append("\(Int(size.width))x\(Int(size.height)) \(slope) body \(body) \(weather) u \(u) seated \(seated) widths \(widths[0]): \(notClear)")
+                                        let state = "\(Int(size.width))x\(Int(size.height)) \(slope) body \(body) \(weather) u \(u) seated \(seated) widths \(widths[0]): \(notClear)"
+                                        bad.append(state)
+                                        if notClear.contains(where: { $0 != Layout.Kind.you.rawValue }) { notYou.append(state) }
                                     }
                                 }
                             }
@@ -82,19 +88,32 @@ struct SceneAnnotationLayoutTests {
                 }
             }
         }
-        return (total, bad)
+        return (total, bad, notYou)
     }
 
-    @Test("Every note has a clear place on the four larger screens: every tier, body, sky, twentieth of the road, standing and seated, both languages")
+    // Since 26 November 2026 the notes keep off the figure's measured reach (`FigureReach`), not a box 0.2 of its height wide, and
+    // "You, today" is held to it too. Recovery and Day so far still have a clear place in every state of the sweep, and Energy on
+    // the four larger screens. "You, today" has none in a few: the grown-up, mostly with the longest English Energy line, on a
+    // steep road at 0.6 to 0.65 of it, or in the middle of the road on the smallest screen, where her raised hand leaves no room
+    // beside her head and the sun or the Energy line takes the room over it. On the smallest screen, with her at the top of the
+    // steep road, the longest English Energy line would have to rise past its piece's shoulder. Those states show the notes as
+    // the list, above the figure (measured on 26 November 2026: 15 of 12,096 states on the four larger screens, about 200 of 3,024
+    // on the smallest; the bounds below hold that and a little more).
+
+    @Test("On the four larger screens Energy, Recovery and Day so far have a clear place in every state; \"You, today\" in all but a few")
     func clearOnLargerScreens() {
         let result = Self.unclear(on: Array(Self.screens.filter { $0.height > 800 }))
-        #expect(result.bad.isEmpty, "\(result.bad.count) of \(result.total) states: \(result.bad.prefix(4))")
+        #expect(result.notYou.isEmpty, "\(result.notYou.count) of \(result.total) states: \(result.notYou.prefix(4))")
+        #expect(Double(result.bad.count) <= 0.002 * Double(result.total), "\(result.bad.count) of \(result.total) states: \(result.bad.prefix(4))")
     }
 
-    @Test("On the smallest screen (375 x 667) too, every note has a clear place in every state of the sweep")
+    @Test("On the smallest screen (375 x 667) too, Recovery and Day so far have a clear place in every state; Energy and \"You, today\" in most")
     func smallestScreen() {
         let result = Self.unclear(on: [CGSize(width: 375, height: 667)])
-        #expect(result.bad.isEmpty, "\(result.bad.count) of \(result.total): \(result.bad.prefix(6))")
+        let ground: [String] = result.notYou.filter { $0.contains("\"recovery\"") || $0.contains("\"road\"") }
+        #expect(ground.isEmpty, "\(ground.count) of \(result.total): \(ground.prefix(6))")
+        #expect(Double(result.notYou.count) <= 0.005 * Double(result.total), "\(result.notYou.count) of \(result.total): \(result.notYou.prefix(6))")
+        #expect(Double(result.bad.count) <= 0.07 * Double(result.total), "\(result.bad.count) of \(result.total): \(result.bad.prefix(6))")
     }
 
     @Test("A note's frame is inside the screen's margins, 6 pt in, whatever its place")
@@ -236,9 +255,10 @@ struct SceneAnnotationLayoutTests {
         #expect(scene.topLimit == 240 + Layout.gapUnderText && scene.bottomLimit == 770 - Layout.gapOverStrip)
     }
 
-    @Test("Where the text block ends where the old guess put it, every state of the sweep keeps its notes on the picture")
+    @Test("Where the text block ends where the old guess put it, it clears the figure, and the grown-up's notes stay on the picture in all but a few states")
     func onPictureWhereTheyFit() {
         var lists: [String] = []
+        var total = 0
         for size in Self.screens {
             for slope in SlopeTier.allCases {
                 for weather in [Weather.clear, .cloudy, .rain] {
@@ -248,7 +268,9 @@ struct SceneAnnotationLayoutTests {
                             size, slope, weather, u: u, body: 1.189, textBlockBottom: 0.29 * size.height - Layout.gapUnderText,
                             stripTop: size.height - 104 + Layout.gapOverStrip
                         )
+                        #expect(scene.textClearsFigure, "\(size) \(slope) u \(u): the text block at 0.29 of the height meets the figure")
                         for widths in Self.widths {
+                            total += 1
                             let arrangement = Layout.arrange(Self.items(widths), on: scene, textFitsPicture: true, groundGivesWay: false)
                             if arrangement == .list { lists.append("\(Int(size.width))x\(Int(size.height)) \(slope) \(weather) u \(u)") }
                         }
@@ -256,7 +278,8 @@ struct SceneAnnotationLayoutTests {
                 }
             }
         }
-        #expect(lists.isEmpty, "\(lists.count) states went to the list: \(lists.prefix(4))")
+        // 81 of 2,520 on 26 November 2026, every one for "You, today" (`clearOnLargerScreens`, `smallestScreen`).
+        #expect(Double(lists.count) <= 0.04 * Double(total), "\(lists.count) of \(total) states went to the list: \(lists.prefix(4))")
     }
 
     @Test("A three-line verdict and why line on 375 x 667 (the review's 256 pt) sends the notes to the list where they would meet it")
@@ -366,7 +389,8 @@ struct SceneAnnotationLayoutTests {
             }
         }
         #expect(total == 5 * 4 * 3 * 3 * 21 * 2 * 2)
-        #expect(lists == 0, "\(lists) of \(total) states went to the list at the standard text size")
+        // 207 of 15,120 on 26 November 2026: "You, today" with no room off the figure (`clearOnLargerScreens`, `smallestScreen`).
+        #expect(Double(lists) <= 0.02 * Double(total), "\(lists) of \(total) states went to the list at the standard text size")
     }
 
     @Test("\"You, today\" keeps off a hand raised beside the head: its words start past the figure's reach at their own height")

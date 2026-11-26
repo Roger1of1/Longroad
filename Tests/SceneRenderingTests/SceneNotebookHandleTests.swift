@@ -143,10 +143,16 @@ struct SceneNotebookHandleTests {
         (CGSize(width: 430, height: 932), 34), (CGSize(width: 440, height: 956), 34),
     ]
 
-    @Test("On the real composition the whole handle stands under the ground notes on every screen, tier and place on the road")
+    /// Since 26 November 2026 the notes keep off the figure's measured reach (`FigureReach`): on a steep road with the figure at
+    /// 0.4 of it, Recovery's long English line finds no clear place at the road's high end (the screen's edge pushes it back
+    /// towards the figure's stride) and stands at its low end, lower down; the band then holds the grabber alone (2 of 420 states
+    /// on 26 November 2026). The caption teaches the swipe for the first three openings only, and the grabber is always there.
+    @Test("On the real composition the grabber stands under the ground notes everywhere, and the whole handle in all but a few states")
     func onTheComposition() {
         var leastAir = CGFloat.infinity
         var where_ = ""
+        var total = 0
+        var gripOnly: [String] = []
         for (size, inset) in Self.screens {
             let foot = CGFloat(SceneLayoutMetrics.FullScreen.footTop(height: Double(size.height), bottomInset: Double(inset)))
             for slope in SlopeTier.allCases {
@@ -164,7 +170,12 @@ struct SceneNotebookHandleTests {
                     let notes = SceneAnnotationLayout.place(items, on: scene)
                     let top = Handle.bandTop(notes: notes, geometry: geometry)
                     let placed = Handle.place(bandTop: top, footTop: foot, width: size.width, caption: Self.caption)
-                    #expect(placed.mode == .full, "\(size) \(slope) u = \(u): band \(foot - top)")
+                    total += 1
+                    #expect(placed.mode != .none, "\(size) \(slope) u = \(u): band \(foot - top)")
+                    guard placed.mode == .full else {
+                        gripOnly.append("\(size) \(slope) u = \(u): band \(foot - top)")
+                        continue
+                    }
                     let air: CGFloat = placed.grip.minY - top
                     if air < leastAir {
                         leastAir = air
@@ -174,5 +185,6 @@ struct SceneNotebookHandleTests {
             }
         }
         #expect(leastAir >= Handle.air, "least air \(leastAir) at \(where_)")
+        #expect(Double(gripOnly.count) <= 0.01 * Double(total), "\(gripOnly.count) of \(total) states hold the grabber alone: \(gripOnly)")
     }
 }

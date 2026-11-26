@@ -9,7 +9,7 @@ extension SceneGeometry {
     public init(size: CGSize, parameters: SceneParameters, context: SceneRenderContext, figureBody: SceneFigureBody?) {
         let drawn: FigureBody? = figureBody.flatMap { $0.isComplete ? $0.body : nil }
         let ratio: Double = drawn.map { FigureBodyFit.heightRatio(of: $0) } ?? 1
-        let reach = FigureReach.of(bodyID: drawn?.id, posture: parameters.posture)
+        let reach = FigureReach.of(bodyID: drawn?.id, posture: parameters.posture, slope: parameters.slopeTier)
         self.init(size: size, parameters: parameters, context: context, figureHeightRatio: ratio, figureReach: reach)
     }
 }
