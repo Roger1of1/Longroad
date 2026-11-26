@@ -32,7 +32,7 @@ the app really has can start it.
 | 7 | The widget's drawn clips: which first (section 8) | **The grown-up's walk, stand and seat, then the older man's, then each age's tell**, after his look at the flicker on his phone |
 | 8 | The widget's figure and the slope and weather | **It ignores both**; the picture around it shows them |
 | 9 | What the illustrator paints (section 9) | **The grown-up's and the older man's half-closed and closed eyes first**; nothing new for the slope and the weather |
-| 10 | The app's Home figure stays on the rig while this is built (section 11) | The premise, said to him in the same message and not contradicted; not a ruling of its own |
+| 10 | The app's Home figure stays on the rig while this is built (section 11) | The premise, said to him in the same message and not contradicted; not a ruling of its own. **Changed on 26 November 2026:** Roger decided that generated frames go to Home's figure too, in a second step after the widget ("两处都用，分两步"; `docs/progress.md`, "Drawn frames for the two older bodies and the run") |
 
 **The test he set**, in his words: "每个年龄/坡度/天气有各自的合理的动作". Each age, each slope and each weather must show its
 own sensible action. Section 6 answers it row by row; section 10 makes it the acceptance check.
@@ -302,7 +302,9 @@ The plan is written separately. What it has to cover, as read from the code on 2
 - **The app's Home figure stays on the rig while this matrix is built**, and drawn frames stay the widget's (and the
   unmerged Home prototype's on `claude/v3-figure-frames-app`). The matrix above is affordable only because a rig action is
   a clip, not a paid set of frames. Roger was told this premise with the questions and did not contradict it; if Home's
-  figure moves to drawn frames, the matrix must shrink to what section 8 can carry.
+  figure moves to drawn frames, the matrix must shrink to what section 8 can carry. **26 November 2026:** he decided
+  that it does move, in two steps (the widget first, then Home, beginning with the grown-up's walk alone), and that
+  nothing is generated yet. What of sections 4 to 6 survives on drawn frames has not been worked out.
 - The share of mornings on each slope tier and at each age comes from the replay lab's synthetic people, not from real use.
 - Every number in section 4 (the stride's change, the intervals, the 55 % cap) is a starting value for the implementation
   lane to tune on review media and show Roger; none is measured.
