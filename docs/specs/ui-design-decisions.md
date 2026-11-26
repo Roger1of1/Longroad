@@ -581,6 +581,25 @@
   bundles none of their drawings and fonts; its package code holds their arithmetic and decisions, unreachable, and its strings
   catalog the beta Settings rows' words (`tools/check-release-harness.sh`, section 1).
 
+## D-UI-22 Let the layout explain: no secondary text the layout or the control already says (25 November 2026)
+
+- **Roger, the evening of 25 November 2026 (Seattle),** after using TestFlight 2153.2, in his words: "Avoid unnecessary secondary
+  labels and descriptions. Let the layout do the explaining." "避免不必要的支持文本、描述性文本和冗余的 UI 微缩文本。"
+- **The rule.**
+  - The layout explains grouping. Titles, controls and their placement say what a part is for.
+  - Text that only repeats them goes: a caption under a clear title, a hint beside a clear button, a footnote that restates
+    the screen.
+  - Amounts, units and saved state stay.
+  - The consequences of paying and deleting stay.
+- **The test, for every screen, after the text is removed.** A person on their first visit can point at where to tap next and
+  say what will happen. If they cannot, change the layout or the button's words, not add text back. The product carries the cost
+  of explaining; it is not passed on to the person.
+- **How to apply it.** Think from first principles: the real goal of the screen, its constraints, and what success looks like.
+  Do not keep a label because apps usually have one.
+- **Status.** The rule is adopted. The audit of every screen's text and the per-screen changes follow, starting from the 2153.2
+  feedback (progress, 25 November 2026). Existing decisions that put words on a screen (D-UI-12's verdict and why line, D-UI-20's
+  notes on the picture) stand until a change to them is decided.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

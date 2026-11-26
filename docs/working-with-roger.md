@@ -19,6 +19,9 @@ preference.
   了吗". Answer with the state, what Roger has to do, and an honest time estimate. When Roger asks for an assessment
   ("实话"), give it straight, without flattery.
 - "快问快答" means one or two lines per answer.
+- **Simple questions get a direct reply; complex ones get an HTML page** (Roger, 25 November 2026: "简单的问题直接回复，复杂的，
+  Answer me with HTML"). A complex answer, such as several bugs with their causes, a plan or a comparison, goes into an artifact
+  page in Chinese, with a one-line summary and the link in chat.
 - **Times in Seattle time, always.** Roger lives in Seattle: every time said to him (when a round started, when to check back,
   when a build will be ready) is Pacific time (PST, UTC−8; PDT, UTC−7, in summer), written like "上午 10:20（西雅图时间）",
   never UTC. "说了多少遍了用西雅图时间" (18 November 2026): he had asked before. Tools and logs speak UTC; convert before
@@ -38,6 +41,10 @@ preference.
 - Parallel work is welcome: subagents and lanes on their own `claude/...` branches, reviewed and then integrated
   ("派出 subagent 同时做", "派出一个队伍去做清理"). Roger once asked to spend the session's budget within three hours.
 - Efficiency matters. Roger says "不高效" when a plan looks slow; choose the faster sound route and say why.
+- **Fix bugs at the root (Roger, 25 November 2026).** Reason from first principles and established best practice, and do not
+  cover a symptom. Before a fix or a design, state the real goal, the constraints and the success criterion; do not apply a
+  convention by habit. Write each pitfall met on the way into the project's handoff documents (`docs/handoffs/`), so the next
+  agent does not fall into it again.
 - Who does what (Roger, 10 November 2026): execution goes to sub-agents (lanes) on the standard model; the main session's
   stronger model is kept for the hard problems, new ideas and architecture, and for reviewing and merging the lanes' work.
   **16 November 2026:** "基础干活让opus，fable来定方向计划": the lanes now run on Opus (set `model: "opus"` when starting one);
@@ -154,6 +161,10 @@ preference.
 ## Product taste
 
 Summaries in Roger's words where possible; the decisions themselves are in the linked documents.
+
+- 25 November 2026: no secondary text the layout already says, but a first-time person must still know where to tap next and
+  what happens; keep amounts, units, saved state, and the consequences of paying and deleting ("Avoid unnecessary secondary
+  labels and descriptions. Let the layout do the explaining."). The rule and its test are [D-UI-22](specs/ui-design-decisions.md).
 
 - 2 November 2026: Apple Watch is the product's main body. WHOOP stays as it is, a hidden or internal feature (or later a separate
   WHOOP-only build), with its foundations and research kept but not pursued: "目前主体时Apple Watch所以这部分可以放一边（只要不丢掉就行）".

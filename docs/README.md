@@ -21,7 +21,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [specs/ui-design-decisions.md](specs/ui-design-decisions.md) | UI decisions D-UI-1 to D-UI-21: the art's references and route, the figure's animation, the readouts, the Field Notebook style, the implementation answers, the app icon, the UI refresh, the watercolor picture, Home clarity, the yellow pad, cards everywhere, the animation's triggers, the light through the day, art direction v2, product v3 (D-UI-19), Roger's look at it (D-UI-20), the figure as drawn frames (D-UI-21) |
+| [specs/ui-design-decisions.md](specs/ui-design-decisions.md) | UI decisions D-UI-1 to D-UI-22: the art's references and route, the figure's animation, the readouts, the Field Notebook style, the implementation answers, the app icon, the UI refresh, the watercolor picture, Home clarity, the yellow pad, cards everywhere, the animation's triggers, the light through the day, art direction v2, product v3 (D-UI-19), Roger's look at it (D-UI-20), the figure as drawn frames (D-UI-21), the layout explains instead of secondary text (D-UI-22) |
 | [specs/notebook-motion.md](specs/notebook-motion.md) | The Field Notebook's motion (11 November 2026, D-UI-18): paint breathes, ink writes once, paper settles, stamps press, hero numbers settle, one opening; Reduce Motion and the UI tests' still mode; what the Mac round must check |
 | [specs/ui-scene-elements.md](specs/ui-scene-elements.md) | 画面元素总表：每个元素的含义、背后算法、更新节奏、缺数据画法（按代码核对） |
 | [specs/ui-mocks/index.html](specs/ui-mocks/index.html) | Field Notebook 全屏英文样稿（浏览器打开）与图标生成脚本（`ui-mocks/src/`） |

@@ -225,6 +225,28 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Roger's look at 2153.2: four problems and a rule for the UI's words (25 November 2026, night, Seattle)
+
+Roger reported on the evening of 25 November 2026, after using the Beta:
+1. **The widget's first seconds.** Right after an install, the drawn widget shows black, then a box, and only after a few
+   seconds the picture.
+2. **The middle-aged man's walk jitters and stutters in the app.** He saw it on 24 November. On 25 November the daily age
+   made him old, and the old man walks smoothly.
+3. **The handle at the foot of the scene Home cannot be dragged.** Only a tap opens the Notebook.
+4. **The four notes cover the figure.** These are Energy ("Clear until …"), You/today, Recovery and Day so far.
+
+He also set rules:
+- the UI's words: no secondary text the layout already says (D-UI-22);
+- complex answers as an HTML page;
+- bugs fixed at the root;
+- pitfalls written into the handoffs (`docs/working-with-roger.md`).
+
+The coordinating session started four lanes, one per problem. Each looks for the root cause and fixes it on its own branch:
+- `claude/fix-widget-first-frame`;
+- `claude/fix-middle-walk`;
+- `claude/fix-scene-home-handle-notes`, which takes problems 3 and 4 because they share the same files;
+- the fourth lane is a read-only audit of every screen's secondary text against D-UI-22.
+
 ## Keeping the Mac's disk from filling again (25 November 2026, evening, Seattle)
 
 - **What Roger did.** He ran one Terminal command at 20:47. It deleted the failed archive's DerivedData and two pending
