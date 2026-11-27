@@ -225,7 +225,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Drawn frames: the first batch and the outside session's review (26 November 2026, evening, to 27 November, 02:00, Seattle)
+## Drawn frames: the first batch and the outside session's reviews (26 November 2026, evening, to 27 November, 05:00, Seattle)
 
 Not in the widget, not in the app, not baked: everything below sits on `claude/drawn-frames-gen` until Roger has chosen.
 
@@ -235,9 +235,9 @@ Not in the widget, not in the app, not baked: everything below sits on `claude/d
 - **Who generates:** a child session of the outside session, "Replicate 生成操作员（人物逐帧）", on that account's "Longroad"
   cloud environment, with its own Replicate key entered by Roger in the secure form. It read the terms of Replicate, Google
   and BytePlus and recorded them (`Widget/DrawnFigure/PROVENANCE.md` on its branch; a record, not legal advice).
-- **What exists** (`claude/drawn-frames-gen`, `3dc93f71`; lane `tools/widget-bake/generation/ages/`, its `NOTES.md` and
-  `out/ledger.md`): 14 Veo 3.1 clips and 5 Seedream stills, **$11.65 of $40**. Loops of 30 frames: the grown-up's walk, run,
-  stand and seat; the older man's walk and stand, and a still of his seat; the child's run.
+- **What exists after round 2** (`claude/drawn-frames-gen`, `3dc93f71`; lane `tools/widget-bake/generation/ages/`, its
+  `NOTES.md` and `out/ledger.md`): 14 Veo 3.1 clips and 5 Seedream stills, $11.65 of $40. Loops of 30 frames: the
+  grown-up's walk, run, stand and seat; the older man's walk and stand, and a still of his seat; the child's run.
 - **The outside session's review** (every frame of the walks and runs on contact sheets, the stands and seats, the key frames
   beside her parts), sent to the operator on 27 November at 02:00:
   - passes: the grown-up's seat (the one Roger likes). The run is upright with a flight phase and bent arms, which the rig
@@ -249,11 +249,34 @@ Not in the widget, not in the app, not baked: everything below sits on `claude/d
   - to redo, paid (approved up to $5 more in all): both stands, which are round 1's flat washes beside the textured walk,
     run and seat, so the coat's paint and colour would change when the figure starts to walk; the older man's stand barely
     moves (0.3% of his pixels) and his seat is a still.
-- **Roger's to choose** (the page below shows each): whether the child's November set is repainted with the same texture
-  (the three ages never share a picture, one age a day, but the style would change from day to day); the coat's front vent
-  and orange lining, which the video model added and her painting does not have (the illustrator's yes is needed); the
-  speeds of the older man's walk and of the run. Still owed: his word that the key pasted into chat is revoked; the
-  illustrator's written consent (owner to-do 3) before anything ships.
+- **Round 3, the operator's answer to that review** (27 November, 02:00 to 02:40; `297fe26c`; $2.58 more, **$14.23 of
+  $40**; 17 clips and 7 stills in all): both stands repainted from each body's walk and animated again; the scarf's seam
+  spread over both ends of the loop; the run's grey fringe removed; the older man's stand given a breath and his seat made
+  a loop; variants beside the one-second loops (the older man's walk, two cycles in 3 s; the grown-up's and the child's
+  run, three cycles in 2 s); a contact sheet for every loop and seam checks at 30 and 10 fps
+  (`ages/out/review/`). Not mended: the child's run, whose passing leg is blurred in the clip itself.
+- **The outside session's second review** (the operator's sheets, and at full size on a paper and a sky ground: the walk's
+  scarf, the run's scarf tip, every head, the older man's back hand, each body's postures on one ground line), 27 November,
+  04:50:
+  - passes: the grown-up's walk (the seam is gone, every frame crisp), stand and seat; the older man's seat and both of
+    his walks; one paint across each body's postures;
+  - small and free, sent as round 4: a softer variant of the older man's stand (his head travels about 17 px and 29% of
+    his pixels change every 2 s, which may read as nodding); the child's one-second run rebuilt from the clip's cleanest
+    cycle; detached hair-thin streaks at the run's scarf tip; numbers for the hair's, the boots' and the trousers' colour
+    across loops (the run's hair looks lighter), no regrade without a before and after.
+- **Roger's to choose by eye** (the page below plays the variants side by side):
+  - the speeds: the older man's walk at 1 s or two cycles in 3 s (the outside session would take the slow one), the run at
+    1 s or three cycles in 2 s (it would take the fast one). In the widget a 3 s clip costs about three times, a 2 s clip
+    twice, a one-second loop's font bytes;
+  - how far the older man's head sinks while he stands;
+  - the coat: standing it is a straight column and walking it flares into a wide A-line even with the legs together; and
+    the front vent with an orange lining, which the video model added and her painting does not have (the illustrator's
+    yes is needed);
+  - whether the child's November set is repainted with the same texture (the three ages never share a picture, one age a
+    day, but the style would change from day to day).
+
+  Still owed: his word that the key pasted into chat is revoked; the illustrator's written consent (owner to-do 3) before
+  anything ships.
 - **For this branch's session, when Roger has chosen:** take only the chosen loops; nothing of `out/clips` or of a rejected
   loop comes to the work branch. Home's drawn walk still needs the app lane from `claude/v3-figure-frames-app`.
 - **A pitfall met on the way:** messages between the two cloud sessions were lost for a night
