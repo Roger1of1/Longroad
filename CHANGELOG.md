@@ -17,6 +17,26 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The grown-up's walk no longer shakes (26 November 2026; Roger on TestFlight, most likely 2062.2: "走路的时候会非常地就是会
+  抖动卡顿"; lane `claude/fix-middle-walk`; every build). His long coat traded thighs within one 240 Hz step as his knees passed,
+  so each edge of the coat reversed in a frame twice a stride (its back hem corner 100 PSD px forward, then 32 back). The coat
+  now trades thighs over 0.8 of the thigh's length of the knees' separation (FigureRig's `FigureSkin.skirtCross`, the lab's
+  `SKIRT_CROSS`; 0.08 lab units before); a full stride still opens it to the thighs; standing, with his knees close, it is the
+  two thighs' blend and hangs nearer her drawing (its hem up to 35 PSD px, about 6 pt, from before); seated it is unchanged. New
+  checks: `BodyMotionTests` (no slot of any body kinks more than its legs, walk and run, four slopes),
+  `CoatTests.strideOpensFully`. Changed outputs: SceneRendering 3.27.0 → 3.28.0: the grown-up's coat in every posture
+  (`release-poses`: the 13 `middle` cases and `walk stops middle drained 60 s`; the child and the older man unchanged);
+  `lab-character-middle.json` regenerated from the lab (only the coat's meshes move; the other lab goldens only record the new
+  `rig.js` digest). No engine output or stored data changes; replay numbers do not move.
+- The scene Home's Notebook handle and notes (26 November 2026; Roger, TestFlight 2153.2: the handle could not be dragged, only
+  tapped, and the notes covered the figure; branch `claude/fix-scene-home-handle-notes`; the UI plan handoff's pitfalls):
+  - A drag up from the handle, the picture, its words or the strip pulls the Notebook's paper up under the finger and opens it
+    past 96 pt or a throw (`NotebookMotion.Pull`, `NotebookPull`); the list of notes keeps its own scrolling, and the drag is
+    no longer switched off when the notes are a list. The handle is one gesture: tap, press wash and pull.
+  - Every note, "You, today" included, keeps 8 pt off the figure's measured reach per body, posture group and slope tier
+    (`FigureReach`, held by the app probe's `check-reach`); the notes' list ends above the figure. About 1.4% of swept states
+    now show the list instead of notes on the picture.
+  - Changed outputs: none drawn (`release-poses` unchanged by it); the host's layout of the words over the picture.
 - A widget's first picture (26 November 2026; Roger, TestFlight 2153.2: right after an install the drawn widget showed black,
   then a box, then the picture; branch `claude/fix-widget-first-frame`; the handoff's
   [pitfall](docs/handoffs/widget-animation.md#pitfall-black-then-a-box-before-the-first-picture-26-november-2026)):

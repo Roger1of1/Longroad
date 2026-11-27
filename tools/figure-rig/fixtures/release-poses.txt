@@ -74,19 +74,22 @@ home reading 45 s d77a12d83371d105
 # on whole frames: `child home standing 20 s` moved; every other case as before. Then (20 November 2026, SceneRendering 3.26.0,
 # the review's F-7, Roger's decision 2) the drained walk's floor (the head no lower than -4 degrees, the feet no lower than 0.55):
 # the three `walk stops ... drained 60 s` moved; every other case as before (none of the others draws the Recover spirit).
-middle still standing 8ecec6bc6f14cc30
-middle moving standing cc903700b1a3d2cc
-middle still walking 9ce47a47748907e4
-middle moving walking 51a81d7cabb07de2
-middle still reading 0a6159141ab52bb0
-middle moving reading dd94a59348221159
-middle still running 00316d741b512fdb
-middle moving running e50657107f30d2a1
-middle still resting 818c2b68b878af89
-middle moving resting 0bcf72028b376e16
-middle home standing 20 s 91efd960d21055d8
-middle home resting 20 s a8a233adbdfbed40
-middle home reading 45 s a8791ec8a7b48f74
+# Then (26 November 2026, SceneRendering 3.28.0; Roger on TestFlight: the grown-up shakes and stutters as he walks) his coat
+# trades thighs over 0.8 of the thigh's length (`FigureSkin.skirtCross`, 0.08 lab units before): every `middle` case and
+# `walk stops middle drained 60 s` moved (the coat is in every frame of his); every other case as before.
+middle still standing 274b01127987309c
+middle moving standing 4a9496394001273a
+middle still walking 73ebf4259590112e
+middle moving walking 658dca1f6e0955f7
+middle still reading f0708db790e95294
+middle moving reading 36bb1f28aa8fc622
+middle still running 6eb7a38acd4384b4
+middle moving running bf10342c308fdab6
+middle still resting 4dca1c23f3aa2af9
+middle moving resting e29cca1b7ab20e0a
+middle home standing 20 s 54e8129bc35e77d4
+middle home resting 20 s 9d946c65f1e485ec
+middle home reading 45 s ff08f5224f165fae
 old still standing 5d9a43465ea46371
 old moving standing 3122a46d08810ebb
 old still walking 1d9603e524322bf5
@@ -103,5 +106,5 @@ old home reading 45 s 78ba9eab661f31eb
 child home standing 20 s 20071cb926d65522
 child walk 3 s 397ee0599daae434
 walk stops young drained 60 s 98a191c85b54a2fc
-walk stops middle drained 60 s 32d6767246cda6d0
+walk stops middle drained 60 s 0534a1ac2cfc1128
 walk stops old drained 60 s a71d6ac9044f9f0e

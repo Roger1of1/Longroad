@@ -608,6 +608,33 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    the coat's front and back panels as two layers (`skirt_front`, `skirt_back`) from the illustrator, which would let the pooled hem
    be painted. Open: the older man's far arm and cane switch pose at the walk-run change, not blended.
 
+## Pitfall: a part that switches what it follows faster than a frame (26 November 2026)
+
+Roger, on TestFlight (most likely 2062.2): the grown-up "shakes and stutters" as he walks (走路的时候会抖动卡顿); the older man does
+not. The rule was the same in every build since the grown-up shipped (11 November 2026).
+
+- **Cause.** The coat's front follows the thigh in front, its back the thigh behind. The two traded places over a knee separation
+  of 0.08 lab units (`FigureSkin.skirtCross`, the lab's `SKIRT_CROSS`). His knees pass at about 10 units a second, so the trade
+  took less than one 240 Hz step. At that moment the two thighs swing opposite ways. So each edge of the coat reversed in one step.
+  The coat is long, so the hem showed it most: its back corner came forward 100 PSD px in a 30 fps frame, then went back 32 px.
+  Twice a stride, at a different phase of the 30 fps clock each time.
+- **Why nothing caught it.** The walk's kink check (`WalkMotionTests.noKinks`) reads the reference's joints only. The coat's
+  goldens hold the Swift to the lab, and the lab had the same rule. The poses were right one by one; only their sequence was wrong.
+- **Fix.** The trade now spans 0.8 of the thigh's length of separation (1.0 units on him): a smooth function of the stride. The
+  hem corner now turns over three frames (+107, +71, +1, -48 px a frame). A full stride still opens the coat to the thighs
+  (`CoatTests.strideOpensFully`). SceneRendering 3.28.0. A side effect: where his knees are close (standing, the kick, the
+  step forward) the coat is now a blend of both thighs, so standing it hangs nearer her drawing (the hem up to 35 PSD px from
+  before). Seated it is unchanged. Before and after: `docs/ui-screenshots/figure-walk-middle/`.
+- **Measure.** The lab's kink measure (the largest change of velocity between 240 Hz steps over the median one) on every vertex
+  of every slot: the coat 31 to 73 before, 7 to 8 after; the legs' own meshes 8 to 14. `BodyMotionTests` holds every body's
+  slots, walk and run, four slopes, to the legs' measure plus a quarter (the shoes, the toes and a held cane excepted: they stop
+  on the ground by design).
+- **For a new body or part.** Any weight that picks between two drivers (`ramp`, `mixed` by a side, which leg leads, which hand
+  is nearer) must change over at least the distance the drivers cover in a few frames, not a rounding margin. Check it with
+  `BodyMotionTests` (add the body to the catalog and it is checked) and look at a sheet frame by frame at 30 fps
+  (`app-probe/run.sh export-home … --body ID`, then `render_figure_home.py --sheet-every 0.0333`). A pose that looks right as a
+  still can still shake in motion.
+
 ## Improvement backlog (known issues first)
 
 1. **The Mac round and a device.** The rounds so far are green ("Where things stand"); the round on `32cb7966` checks the run, the

@@ -128,10 +128,18 @@ struct FigureSkin {
         .scarfTail, .handNear, .upperArmNear, .forearmNear, .face, .eyeHighlight, .features, .hair, .scarfCollar,
     ]
 
-    /// A skirt's legs (the lab's `SKIRT_CROSS`, `SKIRT_HANG`): how far one knee is ahead of the other (lab units, either side) over
-    /// which the front and back thighs trade places, and the hip's flexion (degrees) over which the hem turns from hanging on the
-    /// thigh to hanging from the knee along the shin.
-    static let skirtCross = 0.08
+    /// A skirt's legs (the lab's `SKIRT_CROSS`, `SKIRT_HANG`): how far one knee is ahead of the other (a share of the thigh's length,
+    /// either side) over which the front and back thighs trade places, and the hip's flexion (degrees) over which the hem turns from
+    /// hanging on the thigh to hanging from the knee along the shin.
+    ///
+    /// The trade must span the knees' own travel as they pass (26 November 2026, Roger on TestFlight: the grown-up "shakes and
+    /// stutters" as he walks). It was 0.08 lab units: the grown-up's knees pass at about 10 units a second, so the coat's front and
+    /// back changed thighs within a 240 Hz step, while the two thighs swung opposite ways. Each edge of the coat then reversed in
+    /// one step: its back hem corner came forward 100 PSD px in a 30 fps frame and went back 32 px in the next, twice a stride
+    /// (the lab's kink measure on the coat 31 to 73 over the walk and the run, on the legs' own meshes 8 to 14). Over 0.8 of the
+    /// thigh (1.0 units on him) the trade is a smooth function of the stride: the coat measures 7 to 8, and a full stride still
+    /// opens it as wide as before (`BodyMotionTests`, `CoatTests`).
+    static let skirtCross = 0.8
     /// The longest tail of a seated coat lying on the ground behind the hip (lab units; the lab's `SKIRT_TAIL`), how far the coat's front
     /// edge may open from its back (radians, 12 degrees on top of the 34 the coat is cut with; `SKIRT_FLARE`), the hips' height over the coat's length between which that
     /// limit comes in (`SKIRT_CLAMP`; a run's hips stay above 1.35), and the turn of the thigh past it over which the front then joins the hanging coat (`SKIRT_FOLLOW`).
@@ -407,7 +415,9 @@ struct FigureSkin {
         // one along the pelvis's forward direction (the one behind turned to hang from the hip as its hip flexes), and for the hem each
         // thigh's map turned towards its shin's as the hip flexes.
         let up = (j.spineMid - j.hip).normalized, forward = Vec2(x: up.y, y: -up.x)
-        let ahead = RigMath.ramp((j.legs.near.knee - j.legs.far.knee).dot(forward), -Self.skirtCross, Self.skirtCross)
+        let thighLength = ((K.restKnees.near - K.restHip).length + (K.restKnees.far - K.restHip).length) / 2
+        let cross = Self.skirtCross * thighLength
+        let ahead = RigMath.ramp((j.legs.near.knee - j.legs.far.knee).dot(forward), -cross, cross)
         let flexion = [0, 1].map { side -> Double in
             let d = j.legs[side].knee - j.hip
             return atan2(d.dot(forward), -d.dot(up)) / RigMath.degree
@@ -429,7 +439,6 @@ struct FigureSkin {
         if K.skirtHem > 0 {
             let coat = K.skirtHem, reach = abs(j.tangent) * max(K.skirtFront, K.skirtBack)
             let follow = reach > 1e-9 ? 1 - RigMath.clamp((hipHeight - coat) / reach, 0, 1) : (hipHeight < coat ? 1 : 0)
-            let thighLength = ((K.restKnees.near - K.restHip).length + (K.restKnees.far - K.restHip).length) / 2
             let pivot = min(SlotSkin.skirtDepth * thighLength, 0.5 * max(hipHeight, 0))
             let squeeze = RigMath.clamp((hipHeight - pivot) / (coat - pivot), 0, 1)
             overHip = squeeze < Self.skirtOver

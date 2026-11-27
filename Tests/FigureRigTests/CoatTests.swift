@@ -280,4 +280,36 @@ struct CoatTests {
         #expect(overStanding == 0, "\(slope): the coat is drawn under the hip part standing, \(overStanding) frames over")
         #expect(uncovered == 0, "\(slope): \(uncovered) seated frames with trousers behind the rear corner, last \(uncoveredAt)")
     }
+
+    /// The coat's front and back trade thighs over most of a stride since 26 November 2026 (`FigureSkin.skirtCross`, 0.8 of the
+    /// thigh: it was 0.08 lab units, a trade within one 240 Hz step that made the coat shake; `BodyMotionTests`). The look of a full
+    /// stride stays as it was: at the widest stride the front is the leading thigh's map and the back the trailing one's.
+    @Test("a full stride opens the coat as wide as the thighs: at the widest stride of the walk and the run its front and back are the leading and trailing thighs' maps",
+          arguments: slopes)
+    func strideOpensFully(slope: Double) {
+        for gait in [Self.body.gait, WalkGait.run] {
+            var parameters = WalkParameters(slopeDegrees: slope)
+            parameters.gait = gait
+            var rig = FigureRig(parameters: parameters, body: Self.body)
+            rig.advance(to: 4)
+            func separation(_ j: LabJoints) -> Double {
+                let up = (j.spineMid - j.hip).normalized
+                return (j.legs.near.knee - j.legs.far.knee).dot(Vec2(x: up.y, y: -up.x))
+            }
+            var widest = rig.skeleton()
+            for step in 1...Int(parameters.cycleDuration * FigureRig.stepRate) {
+                rig.advance(to: 4 + Double(step) / FigureRig.stepRate)
+                if abs(separation(rig.skeleton())) > abs(separation(widest)) { widest = rig.skeleton() }
+            }
+            let skin = FigureSkin(joints: widest, flex: parameters.flex, skeleton: Self.K)
+            let lead = separation(widest) > 0 ? 0 : 1
+            func turn(_ m: RigAffine) -> Double { atan2(-m.c, m.d) / RigMath.degree }
+            let front = turn(skin.bone(.skirtFront)), back = turn(skin.bone(.skirtBack))
+            let leading = turn(skin.bone(.thigh(lead))), trailing = turn(skin.bone(.thigh(1 - lead)))
+            let name = "\(gait == .run ? "run" : "walk") \(slope)°"
+            print("COAT stride \(name): knees \(abs(separation(widest))) apart, front \(front)° (thigh \(leading)°), back \(back)° (thigh \(trailing)°)")
+            #expect(abs(front - leading) < 1e-6, "\(name): the coat's front \(front)°, the leading thigh \(leading)°")
+            #expect(abs(back - trailing) < 1e-6, "\(name): the coat's back \(back)°, the trailing thigh \(trailing)°")
+        }
+    }
 }

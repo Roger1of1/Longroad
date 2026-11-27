@@ -451,6 +451,18 @@ import SwiftUI
 /// it, and the notes' list ends above it (`listBottom`); `SceneNotebookHandle.bandTop` keeps under the figure's feet. These are
 /// the host's geometry for the words over the picture: nothing is drawn differently (`release-poses` unchanged), so the version
 /// is not bumped.
+/// 3.28.0 (26 November 2026; Roger on TestFlight, most likely 2062.2, of the grown-up on Home: "走路的时候会非常地就是会抖动卡顿，完全就是 bug",
+/// and the older man the next day walked fine): from FigureRig (not a versioned engine), the grown-up's long coat trades thighs
+/// over 0.8 of the thigh's length of the knees' separation (`FigureSkin.skirtCross`; the lab's `SKIRT_CROSS`), not 0.08 lab units.
+/// His knees pass at about 10 units a second, so the coat's front and back changed thighs within one 240 Hz step while the two
+/// thighs swung opposite ways, and each edge of the coat reversed in that step: twice a stride its back hem corner came forward
+/// 100 PSD px in a 30 fps frame and went back 32 px in the next (the lab's kink measure on the coat 31 to 73, on the legs' own
+/// meshes 8 to 14). Now the trade is a smooth function of the stride: the corner turns over three frames (+107, +71, +1, -48 px), the
+/// coat measures 7 to 8 (`BodyMotionTests`), and a full stride still opens it to the thighs (`CoatTests.strideOpensFully`). Where
+/// his knees are close (standing, the kick, the step forward) the coat is now a blend of the two thighs, not whichever knee was 0.08
+/// units ahead: standing it hangs nearer her drawing (its hem up to 35 PSD px, about 6 pt on Home, from before); seated on the
+/// ground it is unchanged. Only a body with a coat draws a skirt: the child and the older man are unchanged. `release-poses`: every
+/// `middle` case and `walk stops middle drained 60 s` moved (the coat is in every frame of his); every other case as before.
 public enum SceneRendering {
-    public static let version = "3.27.0"
+    public static let version = "3.28.0"
 }

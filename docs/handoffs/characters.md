@@ -168,7 +168,8 @@ reference pictures.
   `FigureSlot.skirt`, `SlotSkin.skirtBinding`, four blended bones in `FigureSkin`) is drawn after the legs and the neck, under the
   pelvis. Above the hip line it moves with the pelvis; below it the legs take over within a quarter of the thigh's length; across
   its width its front follows the thigh in front and its back the thigh behind (the two thighs' maps blended by how far one knee
-  is ahead of the other, so they trade places smoothly where the legs pass); the hem below the knees turns to hang from the knees
+  is ahead of the other, so they trade places smoothly where the legs pass; over 0.8 of the thigh's length since 26 November 2026,
+  when 0.08 units made the coat shake: [the pitfall](figure-animation.md#pitfall-a-part-that-switches-what-it-follows-faster-than-a-frame-26-november-2026)); the hem below the knees turns to hang from the knees
   along the shins as the hip flexes past 40–80°, and the back turns to hang from the hip, unturned, as the hip flexes past
   45–105°. How it reads (`docs/specs/ui-mocks/characters/middle/`): walking, the coat opens into an A over each stride and closes
   as the legs pass, as her walking sketch draws it; seated, it lies on the lap, hangs from the knees and drapes over the seat
