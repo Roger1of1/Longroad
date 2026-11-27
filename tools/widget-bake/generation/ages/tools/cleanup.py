@@ -2,6 +2,7 @@
 
     cleanup.py --work DIR fringe LOOP                 (W = DIR/ages)
     cleanup.py --work DIR replace LOOP A B
+    cleanup.py --work DIR strays LOOP
 
 fringe: the grey band Veo's motion blur leaves along the red scarf once the blue key is taken out (middle-run2, frames 14-23,
 the tip's top edge). Sampled in frame 21: up to 8 rows of near-black pixels at 5 to 17 % alpha above the edge ((20, 11, 13)
@@ -17,7 +18,12 @@ picture moved along the optical flow, never two laid together (sequences/tools/r
 the way is A moved by t of the flow A -> B when t <= 1/2, else B moved by (1 - t) of the flow B -> A. For child-run 1-3, where
 Veo's passing leg is a dark smear and the back foot has a white ghost.
 
-Both write the frames back in place and record what they did in W/LOOP/build.json ("cleanup"). Exit codes: 0 done, 1 an
+strays: hair-thin streaks floating above the scarf's tip and ragged dark bits under it (middle-run2 frames 19-25, the lead's
+round-4 review), which survive `fringe` because faint alpha joins them to the figure. Within 15 px of the scarf, only paint
+joined to the figure's solid body (alpha over 64, its largest piece) and a 2 px border round it is kept; the rest is made
+transparent. Elsewhere nothing changes.
+
+All write the frames back in place and record what they did in W/LOOP/build.json ("cleanup"). Exit codes: 0 done, 1 an
 input is missing, 2 usage.
 """
 import json
@@ -124,14 +130,39 @@ def replace(loop, a_idx, b_idx):
     print(loop, 'replaced', made)
 
 
+def strays(loop):
+    from scipy import ndimage
+    n, removed = count(loop), []
+    for k in range(n):
+        a = np.asarray(Image.open(frame_path(loop, k)).convert('RGBA')).astype(np.int16)
+        r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+        red = (r > 120) & (r - g > 50) & (r - b > 40) & (al > 64)
+        near = cv2.dilate(red.astype(np.uint8), np.ones((31, 31), np.uint8)) > 0
+        lab, nlab = ndimage.label(al > 64)
+        if nlab == 0:
+            removed.append(0)
+            continue
+        sizes = ndimage.sum(np.ones_like(lab), lab, index=np.arange(1, nlab + 1))
+        body = lab == (int(np.argmax(sizes)) + 1)
+        keep = cv2.dilate(body.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+        cut = near & ~keep & (al > 0)
+        a[..., 3][cut] = 0
+        removed.append(int(cut.sum()))
+        Image.fromarray(a.astype(np.uint8), 'RGBA').save(frame_path(loop, k))
+    record(loop, {'step': 'strays', 'pixelsRemovedPerFrame': removed})
+    print(loop, 'stray pixels removed per frame:', removed)
+
+
 def main():
     args = workdir.positional(__doc__, 2, 4)
     if args[0] == 'fringe' and len(args) == 2:
         fringe(args[1])
+    elif args[0] == 'strays' and len(args) == 2:
+        strays(args[1])
     elif args[0] == 'replace' and len(args) == 4:
         replace(args[1], int(args[2]), int(args[3]))
     else:
-        workdir.usage_error('fringe LOOP | replace LOOP A B')
+        workdir.usage_error('fringe LOOP | strays LOOP | replace LOOP A B')
 
 
 if __name__ == '__main__':

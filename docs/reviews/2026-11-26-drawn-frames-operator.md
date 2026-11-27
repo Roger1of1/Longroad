@@ -117,9 +117,10 @@ accepted (`lib/models.json`). Nothing is baked or wired into the app.
 
 ## State
 
-- Done: phase 0; batch 1 and round 2 (night of 26 November, Seattle); round 3 on the lead's review of 27 November 02:00
-  (all nine items: `ages/NOTES.md`, "Round 3"; contact sheets and the 30/10 fps checks in `ages/out/review/`).
-- Not fixed: the child's run frames 1-3 (the flow tore the leg; left as drawn).
-- Spent: $14.23 of Roger's $40 ($2.58 of the lead's $5 for round 3). No paid call is running.
-- Next: Roger's look (page https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp); the lead's review of round 3.
-- Channel: reported here only. No scheduled task was created to wake the lead (Roger did not ask for one).
+- Done: phase 0; batch 1 and round 2 (night of 26 November, Seattle); round 3 (27 November, early) and round 4 (27 November,
+  morning) on the lead's reviews: `ages/NOTES.md`, "Round 3" and "Round 4"; contact sheets, the 30/10 fps checks and the
+  colour numbers in `ages/out/review/`.
+- Not fixed: old-walk2-3s frame 65 (kept as drawn); the child's run blur is less (the sharpest cycle), not gone.
+- Proposed, not applied: the grade for the run's boots and the older man's standing trousers.
+- Spent: $14.23 of Roger's $40; round 4 was free. No paid call is running.
+- Next: Roger's look (page https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp); the lead's review of round 4.

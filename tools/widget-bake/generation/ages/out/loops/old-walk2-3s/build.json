@@ -836,5 +836,31 @@
    "key": 64,
    "frac": 0.772
   }
+ ],
+ "cleanup": [
+  {
+   "step": "replace",
+   "between": [
+    63,
+    66
+   ],
+   "frames": [
+    {
+     "frame": 64,
+     "from": 63,
+     "fraction": 0.333
+    },
+    {
+     "frame": 65,
+     "from": 66,
+     "fraction": 0.333
+    }
+   ]
+  },
+  {
+   "step": "restore",
+   "frame": 65,
+   "why": "the flow repair from 66 broke the stick and from 63 tore the feet; the original frame (with the far leg shard) is kept: one frame at 30 fps, not sampled at 10 fps"
+  }
  ]
 }

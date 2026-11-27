@@ -125,6 +125,36 @@ loop's seam, median and largest step at 30 fps (Home) and at 10 fps (the widget:
 | old-seat2 | old-seat-v2, 6-11 out and back | 60 | the old-seat still |
 | old-walk2-3s, middle-run2-2s, child-run-2s | as above | 90, 60, 60 | variants beside the 1 s loops |
 
+## Round 4: the lead's review of round 3 (27 November 2026, 04:50 Seattle): free, $14.23 in all
+
+The lead passed round 3 (middle-walk2's seam, the stands' paint, old-seat2, middle-run2's fringe, the older man's back hand)
+and asked for six small free things. Contact sheets of every changed loop are in `out/review/`.
+
+1. **old-stand2-soft** (old-stand-v3, source 9 to 11 out and back over 2 s, 60 frames), beside old-stand2 (9 to 13): at the
+   far end 8.7 % of his pixels change and the top of his head moves 4 px (old-stand2: 22.1 %, 12 px; middle-stand2 4.2 %;
+   old-seat2 8.3 %; measured at frame 30 against frame 0, a change over 64 levels). For Roger to choose.
+2. **child-run from its sharpest cycle.** The passing-leg blur is in every step; the legs' sharpness (variance of the
+   Laplacian over the lower 45 % of the figure, per source frame) by cycle, mean of the three blurriest frames: from frame 5
+   385, 26 404, 47 419, **68 456**. The 1 s loop is now source 68 to 89.5 (seam 0.96 x the median step): its three blurriest
+   frames 592 against the old loop's 528 (+12 %), mean 703 against 670. No flow repair. The blur is less, not gone: Veo draws
+   it at each passing step. child-run-2s is unchanged.
+3. **Strays round the run's scarf** (`tools/cleanup.py strays`): within 15 px of the scarf, only paint joined to the figure's
+   solid body (alpha over 64) and a 2 px border stays. middle-run2 (up to 130 px a frame, frames 19-25) and middle-run2-2s.
+   One small bump on the tip's top edge in frame 21 stays: it is solid and joined.
+4. **old-walk2-3s frames 64-65:** 64 remade from 63 along the flow (a third of the way to 66): the shard is gone. 65 could not
+   be: from 66 the stick broke in two, from 63 the feet tore; the original 65 (with the shard) is kept, as the lead allowed (one
+   frame at 30 fps, not sampled at 10 fps). Recorded in its `build.json`.
+5. **Colour, numbers only** (`out/review/colour-numbers.json`, means over all frames; HSV):
+   - the grown-up's boots: run saturation 0.273, hue 33 against stand 0.155 / 39, walk 0.172 / 39, seat 0.167 / 36: the run's
+     are clearly more olive. His hair: run value 0.566 against stand and walk 0.603 and seat 0.659: the run's hair is a little
+     darker, not lighter; the seat's is the lightest.
+   - the older man's trousers: stand saturation 0.306 against the walk's 0.369: the stand's are greyer.
+   - Proposed, not applied: the run's boots' chroma x0.60 and the stand's trousers' x1.21 (`out/review/grade-proposal-*.jpg`,
+     frame 00 before and after).
+6. **For Roger's page:** the speed pairs (the older man 1 s and 3 s; both runs 1 s and 2 s), the two older-man stands, and the
+   grown-up's stand beside his walk's frame 00 on one ground line (`out/review/middle-stand-vs-walk00.jpg`: the stand's coat
+   is a straight column, the walk's a wide A-line even with the legs together).
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at
