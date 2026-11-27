@@ -239,6 +239,10 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   made on Dreamina with his account; the skeleton becomes blocking and timing, a model repaints whole frames in the
   illustrator's style (D-UI-21). Judge it the way he does: on a phone-sized example beside the old one, and watch for the
   "AI 味" he rejected in the generated icons.
+- 26 November 2026, after the Beta on his phone: only the child's animation passes ("现在就小孩儿的动画能看"). The grown-up's
+  and the older man's are "十分的僵硬、木偶、卡顿", and the run's pose is "十分不自然，也是个大问题". He goes on with generated
+  frames for them, for the widget and for Home's figure, in two steps ("两处都用，分两步"), and starts a paid run himself
+  ("先不生成": he says when).
 - All final art is hand-made, with no AI imagery (D-UI-2), except the figure's animation frames since 16 November 2026
   (D-UI-21). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).

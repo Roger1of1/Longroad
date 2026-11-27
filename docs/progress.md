@@ -281,6 +281,41 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     the simulator or a build. shellcheck is clean. The Mac's own bash 3.2 runs it at the next round.
 - **Handoff.** `docs/working-with-roger.md`, under "The Mac rounds": keep that terminal open, and never start a second
   session for the same round.
+## Drawn frames for the two older bodies and the run: Roger's direction (26 November 2026, afternoon, Seattle)
+
+Roger, to the outside session: "现在就小孩儿的动画能看，老人和中年人的动画都十分的僵硬、木偶、卡顿" and "跑步的姿势十分不自然，
+也是个大问题". He means to go on generating the figure's animation ("我要开始继续生成动画了") and asked who had connected the
+Replicate API.
+
+- **Who connected Replicate:** this branch's coordinating session, on 17 to 19 November 2026 (every commit that brought the
+  generated frames and the generation scripts carries its session). The token is not in the repository
+  (`tools/widget-bake/generation/README.md`: `REPLICATE_API_TOKEN`). The outside session's account has no Replicate secret
+  in either of its cloud environments, and its network does not allow `api.replicate.com`.
+- **Decided by Roger the same afternoon** (two questions with their options; these are his picks):
+  - **Where the generated frames go: "两处都用，分两步".** Both the widget and Home's figure, in two steps. The frames are
+    generated once, at a resolution Home can use, and the sources are kept. Step one puts them in the widget, in the order
+    of the action packs' section 8. Step two draws them on Home, first only the grown-up's walk, for him to judge on his
+    phone before anything else follows. As the outside session reads it, this replaces the premise of the action-packs
+    decision that Home's figure stays on the rig (`plans/2026-11-24-action-packs-matrix.md`, row 10 and section 11): that
+    matrix has to shrink to what drawn frames can carry when Home's figure moves over.
+  - **When: "先不生成".** Nothing is generated yet; he says when. No key was asked for, nothing was paid, no code changed.
+- **Not decided:**
+  - who generates. The outside session recommended itself, with the key given through the secure credential form, because
+    the frames have to be judged one by one and the coordinating session is on the four fixes. Roger left it open;
+  - the run's place in the order. The outside session proposed it after the older man's three loops. The run was parked on
+    18 November 2026 after three rig candidates ("姿势还是太猥琐了，先放到一边").
+- **The first batch when he says go** (section 8's order): the grown-up's walk, stand and seat; then the older man's walk
+  with the cane, his stand on the cane and his seat. The outside session's estimate from the child's ledger
+  (`tools/widget-bake/generation/ledger.md`: 36 generations, about $23.33, itself an estimate): about $15 to $40 for those
+  six loops, $10 to $30 for the five that follow, $5 to $20 for a run on each body. Section 8 says $90 to $150 for the six,
+  counting $15 to $25 a loop. Each run is still started with Roger's go at that time.
+- **Open before a paid run:**
+  - the illustrator's written consent (owner to-do 3): these frames would be made from her grown-up and her older man;
+  - the terms of Replicate, Google and BytePlus, recorded as not checked (`Widget/DrawnFigure/PROVENANCE.md`, "Rights");
+  - the widget's room: 14.45 MB of a 16 MB cap, so each age gets four loops first;
+  - what Home needs before it can draw a walk from frames: the unmerged prototype on `claude/v3-figure-frames-app` draws
+    one seated action of the child from eight key drawings, and never the walk or the run.
+- **The page shown to Roger** (Chinese, private): https://claude.ai/artifact/ApGPHV1XL71FPBkNQz36YT.
 
 ## Roger's look at 2153.2: four problems and a rule for the UI's words (25 November 2026, night, Seattle)
 
