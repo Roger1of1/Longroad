@@ -225,6 +225,29 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The round on `8c6baa02`: green, and the evidence the rounds had deleted, back (26 November 2026, night, Seattle)
+
+- **The round** (results `9f9ade8c`, 21:41 to 23:32, re-run after the restart; `--skip-replay --ui-tests --slow`):
+  - `swift test`, the full suite: 5,453 tests in 834 suites passed (2 known issues);
+  - the Python tools' tests passed (76);
+  - Debug, Release, Internal and Beta built with 0 warnings, and the release harness is clean on all three shipped builds;
+  - UI tests: 117 ran, 0 failures. 20 were skipped, 18 of them the full-check audits. 230 screenshots came back.
+  - The 2153.2 fixes (the widget's first frame, the Notebook pull and the notes clear of the figure, the grown-up's coat)
+    therefore pass on the Mac. The phone checks are still Roger's (below, when the Beta is archived).
+- **One line in that summary is not this round's.** "App compile errors: … build.db … database is locked" was written by
+  the other round that ran at the same time (`bf8b8e0e`, see the entry below). Both used one log folder, so both wrote the
+  same `build.log`. This round's own Debug build succeeded, and its summary says so.
+- **The rounds had been deleting committed evidence.** Before it brings its screenshots back, the round ran
+  `rm -rf docs/ui-screenshots`. That also removed the folders committed by hand beside the shots, and every full round
+  since 20 November had deleted some: `9f9ade8c` took `figure-walk-middle/` (the coat fix's before and after) and
+  `round-9b78f651/review-checks.md`. Before it, `796430f3` took `round-63921028/`, `cd2e457f` took `review-checks-ff36aab3/`
+  and `widget-sim-63f4ba13/`, and `89973be8` took `failures-477ff45c/` and five `widget-sim-*` folders. The docs cite seven
+  of them, so those links were broken.
+  - All are restored from the commit before each deletion (91 files; their bytes were already in the history).
+  - The script is fixed on `claude/mac-build-lock` (`5f574058`): the round now replaces only the files directly in
+    `docs/ui-screenshots/`, and its counts count only those. It reaches this branch with the lock, before the next round.
+- **Next:** the new Mac session runs the widget simulator check and then the Beta archive.
+
 ## Roger's look at 2153.2: four problems and a rule for the UI's words (25 November 2026, night, Seattle)
 
 Roger reported on the evening of 25 November 2026, after using the Beta:

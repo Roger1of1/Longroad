@@ -1,0 +1,1 @@
+[en] 审计报对比度不够，实测像素 6.6:1，按误报算｜Contrast failed｜type=9 id=notebook.tab.today label="Today" frame=(72.00,134.00 42.33×44.00)｜Contrast failed for SwiftUI.AccessibilityNode
