@@ -117,7 +117,7 @@ accepted (`lib/models.json`). Nothing is baked or wired into the app.
 
 ## State
 
-- Done: phase 0 (key, terms, kit); batch 1 (above), committed and pushed with its sources.
-- Spent: $8.18 of Roger's $40. No paid call is running.
-- Next: Roger's look at the previews; the lead's decisions in `ages/NOTES.md`, "Open" (the older man's loop length, his
-  still stand and seat, a second try at the grown-up's run).
+- Done: phase 0 (key, terms, kit); batch 1; round 2 on Roger's look (textured walk and run, the scarf's seam, the older
+  man's back hand): `ages/NOTES.md`. Committed and pushed with the sources.
+- Spent: $11.65 of Roger's $40. No paid call is running.
+- Next: Roger's look at round 2 (page https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp); the open choices in `ages/NOTES.md`.
