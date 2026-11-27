@@ -225,7 +225,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Drawn frames: the first batch and the outside session's reviews (26 November 2026, evening, to 27 November, 05:00, Seattle)
+## Drawn frames: the first batch and the outside session's reviews (26 November 2026, evening, to 27 November, 07:50, Seattle)
 
 Not in the widget, not in the app, not baked: everything below sits on `claude/drawn-frames-gen` until Roger has chosen.
 
@@ -264,16 +264,25 @@ Not in the widget, not in the app, not baked: everything below sits on `claude/d
     his pixels change every 2 s, which may read as nodding); the child's one-second run rebuilt from the clip's cleanest
     cycle; detached hair-thin streaks at the run's scarf tip; numbers for the hair's, the boots' and the trousers' colour
     across loops (the run's hair looks lighter), no regrade without a before and after.
+- **Round 4** (27 November, 04:50 to 05:00; `8477a490`; free, still $14.23): `old-stand2-soft`, where the older man's head
+  moves 4 px against the first stand's 12; the child's one-second run from the clip's sharpest cycle (the passing-leg blur is
+  less, not gone: the video model draws it at every step); the strays round the run's scarf removed; frame 64 of the slow
+  walk remade, 65 kept; the colour numbers, with two small grades proposed and not applied (the run's boots less olive, the
+  older man's standing trousers less grey). **Reviewed by the outside session at 07:45: all of it passes.** The two grades
+  are approved for the operator's next pass, together with whatever Roger chooses. Nothing is running; the eight loops and
+  their variants wait for Roger's eye.
 - **Roger's to choose by eye** (the page below plays the variants side by side):
   - the speeds: the older man's walk at 1 s or two cycles in 3 s (the outside session would take the slow one), the run at
     1 s or three cycles in 2 s (it would take the fast one). In the widget a 3 s clip costs about three times, a 2 s clip
     twice, a one-second loop's font bytes;
-  - how far the older man's head sinks while he stands;
+  - how far the older man's head sinks while he stands (both variants exist; the outside session would take the soft one,
+    because the loop repeats for as long as he stands);
   - the coat: standing it is a straight column and walking it flares into a wide A-line even with the legs together; and
     the front vent with an orange lining, which the video model added and her painting does not have (the illustrator's
     yes is needed);
   - whether the child's November set is repainted with the same texture (the three ages never share a picture, one age a
-    day, but the style would change from day to day).
+    day, but the style would change from day to day). The blur left in the child's run would take a new clip ($0.80), with
+    no promise that it comes out sharper.
 
   Still owed: his word that the key pasted into chat is revoked; the illustrator's written consent (owner to-do 3) before
   anything ships.
