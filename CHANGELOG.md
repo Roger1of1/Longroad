@@ -17,6 +17,17 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The grown-up's walk no longer shakes (26 November 2026; Roger on TestFlight, most likely 2062.2: "走路的时候会非常地就是会
+  抖动卡顿"; lane `claude/fix-middle-walk`; every build). His long coat traded thighs within one 240 Hz step as his knees passed,
+  so each edge of the coat reversed in a frame twice a stride (its back hem corner 100 PSD px forward, then 32 back). The coat
+  now trades thighs over 0.8 of the thigh's length of the knees' separation (FigureRig's `FigureSkin.skirtCross`, the lab's
+  `SKIRT_CROSS`; 0.08 lab units before); a full stride still opens it to the thighs; standing, with his knees close, it is the
+  two thighs' blend and hangs nearer her drawing (its hem up to 35 PSD px, about 6 pt, from before); seated it is unchanged. New
+  checks: `BodyMotionTests` (no slot of any body kinks more than its legs, walk and run, four slopes),
+  `CoatTests.strideOpensFully`. Changed outputs: SceneRendering 3.27.0 → 3.28.0: the grown-up's coat in every posture
+  (`release-poses`: the 13 `middle` cases and `walk stops middle drained 60 s`; the child and the older man unchanged);
+  `lab-character-middle.json` regenerated from the lab (only the coat's meshes move; the other lab goldens only record the new
+  `rig.js` digest). No engine output or stored data changes; replay numbers do not move.
 - The drawn widgets after TestFlight 2062.2 (23 November 2026; Roger: a slight flicker and stutter, black after a few days until
   the app was opened, black for several seconds after an install; notes:
   [docs/reviews/2026-11-24-widget-black-and-flutter.md](docs/reviews/2026-11-24-widget-black-and-flutter.md)):
