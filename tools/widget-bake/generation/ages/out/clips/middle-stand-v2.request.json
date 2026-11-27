@@ -1,0 +1,25 @@
+{
+ "model": "google/veo-3.1",
+ "version": "hidden",
+ "id": "8eav3mf0jhrmw0d23hwvy4reqg",
+ "created": "2026-11-27T10:07:58Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 23,
+  "image": {
+   "file": "ages/prep/middle-stand2-key.png",
+   "sha256": "bcef0ffb976f7bfbdff0c6384910c9eb74b47876b1b16889ad601ccff1fee38b"
+  },
+  "last_frame": {
+   "file": "ages/prep/middle-stand2-key.png",
+   "sha256": "bcef0ffb976f7bfbdff0c6384910c9eb74b47876b1b16889ad601ccff1fee38b"
+  },
+  "prompt": "A young man painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. He stands still, calm and relaxed, his weight resting easily on both feet. A very light breeze: the tail of the red scarf behind his back sways gently a little, slowly and evenly, with a soft ripple; it never lifts up or blows out sideways; the hem of the coat stirs very slightly. He breathes slowly: his chest and shoulders rise and fall very slightly. Everything else stays still: no gesture, no step, the feet planted, the arms hanging relaxed at his sides, the head still and level, the eye open; he does not blink and does not talk. Gentle, quiet, continuous motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the calm expression, the short brown hair, the red scarf, the long yellow coat with its brown belt, the brown trousers, the dark grey shoes, the thin brown outline and the soft watercolour washes, in the same colours. He stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text. Keep the first frame's painted texture in every frame: the watercolour grain, the folds of the fabric, the leather belt and its buckle, the soft wool of the scarf. ",
+  "negative_prompt": "walking, stepping, turning, turning towards the camera, waving, gesture, talking, blinking, closing eyes, camera movement, zoom, pan, extra limbs, deformed hands, ground, floor, shadow, background objects, text, strong wind, scarf blowing up, scarf flying horizontally"
+ }
+}

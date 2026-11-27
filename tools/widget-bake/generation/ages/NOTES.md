@@ -1,4 +1,10 @@
-# Ages lane: the grown-up's and the older man's drawn loops, and the run (27 November 2026, Seattle)
+# Ages lane: the grown-up's and the older man's drawn loops, and the run (26-27 November 2026, Seattle)
+
+> **Not for the work branch as it stands.** `out/` (about 120 MB of clips, inputs, mattes and frame sequences) is the durable
+> copy of everything paid for, kept on `claude/drawn-frames-gen` only. Nothing of `out/clips/`, `out/prep/` or of a rejected
+> loop goes to the work branch; what goes there later is the chosen loops' frames, after the lead's review and Roger's yes.
+> Batch 1 and round 2 were made on the night of 26 November 2026 (Seattle; 27 November in UTC, the ledger's dates); round 3
+> early on 27 November.
 
 Roger's go, in the operator session on the evening of 26 November 2026 (Seattle): "我现在账户里还有40多块钱，你可以花", quality
 first, save where possible; and the same evening: the older bodies' walks and the run need the details of real movement.
@@ -65,6 +71,59 @@ Roger: "中年走路的围巾有点卡顿，老人走路手可以一只一直放
 | middle-run2 | middle-run-v3, 62-83 (21) | 0.52 | middle-run |
 
 The run's and the walks' origins are the paint box's centre (no rig hip for a repainted still).
+
+## Round 3: the lead's review (27 November 2026, 02:00 to 05:00 Seattle): $2.58 more, $14.23 in all
+
+The lead looked at every frame and listed nine findings; Roger's go and "去打磨" cover the fixes, the paid ones approved up to
+$5 more. Every fix has a contact sheet of all its frames in `out/review/`; `out/review/checks-30fps-10fps.json` has each
+loop's seam, median and largest step at 30 fps (Home) and at 10 fps (the widget: frames 0, 3, 6, ...), and its sharpness.
+
+1. **One character, one paint.** The round-1 stands were flatter and more saturated than the repainted walks (the grown-up's
+   coat saturation 0.52 against the walk's 0.46; the older man's waistcoat flat against mottled). Both stands were repainted
+   by Seedream with each body's own walk repaint as the texture reference (`*-standstill-v1`) and animated again
+   (`middle-stand-v2`; `old-stand-v3`, with a breath and a small shift of weight). Seedream drew the standing grown-up 7 %
+   taller than his walk (967 against 888 px at 0.62): placed at 0.5789 so his height keeps the rig's stand/walk ratio
+   (2192/2156), recorded at 0.62 (`prep.json`, "drawnAt", "note").
+2. **The walk's scarf seam** (`tools/scarf_seam.py`, rewritten): the jump is now spread both ways, the first frames back by up
+   to half and the last forward by up to half, on premultiplied colour with cubic sampling inside a broad mask, on a canvas
+   grown 40 px and trimmed after (the first run cut the scarf's tip off at the canvas edge). Scarf step at the seam 5.7
+   against a median 6.8; scarf sharpness frame 29 2773, frame 0 2605 (before: the late frames soft, a pale smear).
+3. **Fringes** (`tools/cleanup.py fringe`): the run's scarf carried up to 8 rows of near-black pixels at 5-17 % alpha above
+   its edge (Veo's motion blur after the key: a grey band on a light sky) and a dull half-opaque row; the haze is removed, the
+   dull edge takes the scarf's colour, the border's alpha is softened 0.8 px and specks dropped. middle-run2 and -2s.
+   **The child's run 1-3 is not fixed:** remaking them from frames 0 and 4 along the flow (`cleanup.py replace`) tore the
+   passing leg and the coat (a four-frame gap at running speed is too far for the flow); the frames are left as Veo drew
+   them. A fix would need a new clip, or choosing the 2 s loop, where those frames weigh less.
+4. **Speeds**, built beside the 1 s loops:
+   - `old-walk2-3s`: two cycles (source 8 to 73.5) in 3 s, 90 frames: 0.91 of his natural speed (2.73 s of clip). Seam 0.97 x
+     median at 30 fps, 0.85 at 10 fps.
+   - `middle-run2-2s` (source 17 to 78, 3 cycles in 2 s, 60 frames, 1.27x the clip) and `child-run-2s` (source 5 to 68,
+     60 frames, 1.31x): about 160 steps a minute instead of 120.
+   - Cost in the widget, from `docs/handoffs/widget-animation.md`: a loop is one drawn second, 10 pictures at 10 fps on 20
+     relay lanes and 60 Texts; a 3 s sequence is 30 pictures, 30 lanes and 90 Texts, a 2 s one 20, 20 and 60: about 3x and 2x
+     a 1 s loop's font bytes for that clip.
+5. **10 fps**: every loop's seam is at or under its median step at both rates (the json).
+6. **Added by the generator, for Roger's and the illustrator's yes:** the coat's front vent with an orange lining, in the
+   walk (middle-walk2 frames 15-29; `out/review/added-vent-middle-walk2-frame20.jpg`) and the run (middle-run2 frames 00-07
+   and 24-29; `out/review/added-vent-middle-run2-frame03.jpg`). Not in her painting nor in the Seedream key frames; kept for
+   now, consistent between walk and run.
+7. **The older man moves in every posture:** `old-stand2` (old-stand-v3, source 9 to 13 out and back over 2 s: the
+   shoulders and head sink a little and rise; from frame 15 Veo shuts his eye, so the window stops at 13; at the lowest point
+   he looks down, his eye half-lidded) and `old-seat2` (old-seat-v2, source 6 to 11 over 2 s, matted with `extract.py
+   --keep-near 0.2` so the stick on the ground stays; from 12 his mouth opens). Both 60 frames.
+8. **The child is flat-washed** (November) and the two older bodies are textured: shown side by side on Roger's page; nothing
+   of the child's was regenerated.
+9. Minor, not changed: the grown-up's far arm stays in front of his chest through the run; the older man's head is low all
+   through (her pose).
+
+| Loop (new) | Clip, source frames | Frames | Replaces |
+| --- | --- | --- | --- |
+| middle-walk2 | middle-walk-v2, 42-73, scarf seam rewritten | 30 | round 2's middle-walk2 |
+| middle-run2 | middle-run-v3, 62-83, fringe cleaned | 30 | round 2's |
+| middle-stand2 | middle-stand-v2, 0-6 out and back | 30 | middle-stand |
+| old-stand2 | old-stand-v3, 9-13 out and back | 60 | old-stand |
+| old-seat2 | old-seat-v2, 6-11 out and back | 60 | the old-seat still |
+| old-walk2-3s, middle-run2-2s, child-run-2s | as above | 90, 60, 60 | variants beside the 1 s loops |
 
 ## Open
 

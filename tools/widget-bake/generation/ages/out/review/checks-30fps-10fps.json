@@ -1,0 +1,211 @@
+{
+ "middle-walk2": {
+  "frames": 30,
+  "30fps": {
+   "seam": 6.96,
+   "median": 8.35,
+   "max": 10.03
+  },
+  "10fps": {
+   "seam": 12.96,
+   "median": 16.93,
+   "max": 21.34
+  },
+  "sharpness": {
+   "first": 1658,
+   "last": 1692,
+   "min": 1388,
+   "median": 1556
+  }
+ },
+ "old-walk2": {
+  "frames": 30,
+  "30fps": {
+   "seam": 8.31,
+   "median": 9.77,
+   "max": 12.4
+  },
+  "10fps": {
+   "seam": 16.42,
+   "median": 18.33,
+   "max": 21.85
+  },
+  "sharpness": {
+   "first": 2541,
+   "last": 2255,
+   "min": 2023,
+   "median": 2344
+  }
+ },
+ "old-walk2-3s": {
+  "frames": 90,
+  "30fps": {
+   "seam": 6.6,
+   "median": 6.79,
+   "max": 9.35
+  },
+  "10fps": {
+   "seam": 11.82,
+   "median": 13.92,
+   "max": 17.06
+  },
+  "sharpness": {
+   "first": 2499,
+   "last": 2333,
+   "min": 1980,
+   "median": 2518
+  }
+ },
+ "middle-run2": {
+  "frames": 30,
+  "30fps": {
+   "seam": 4.96,
+   "median": 9.67,
+   "max": 13.15
+  },
+  "10fps": {
+   "seam": 16.78,
+   "median": 18.81,
+   "max": 23.15
+  },
+  "sharpness": {
+   "first": 1109,
+   "last": 974,
+   "min": 747,
+   "median": 974
+  }
+ },
+ "middle-run2-2s": {
+  "frames": 60,
+  "30fps": {
+   "seam": 11.12,
+   "median": 12.13,
+   "max": 15.92
+  },
+  "10fps": {
+   "seam": 18.42,
+   "median": 22.77,
+   "max": 27.0
+  },
+  "sharpness": {
+   "first": 1221,
+   "last": 1230,
+   "min": 916,
+   "median": 1106
+  }
+ },
+ "child-run": {
+  "frames": 30,
+  "30fps": {
+   "seam": 7.89,
+   "median": 11.09,
+   "max": 14.71
+  },
+  "10fps": {
+   "seam": 17.89,
+   "median": 18.28,
+   "max": 27.39
+  },
+  "sharpness": {
+   "first": 1328,
+   "last": 1198,
+   "min": 970,
+   "median": 1155
+  }
+ },
+ "child-run-2s": {
+  "frames": 60,
+  "30fps": {
+   "seam": 8.45,
+   "median": 13.67,
+   "max": 18.25
+  },
+  "10fps": {
+   "seam": 21.19,
+   "median": 22.15,
+   "max": 30.42
+  },
+  "sharpness": {
+   "first": 1461,
+   "last": 1333,
+   "min": 960,
+   "median": 1196
+  }
+ },
+ "middle-stand2": {
+  "frames": 30,
+  "30fps": {
+   "seam": 0.07,
+   "median": 0.38,
+   "max": 0.54
+  },
+  "10fps": {
+   "seam": 0.46,
+   "median": 1.02,
+   "max": 1.26
+  },
+  "sharpness": {
+   "first": 3445,
+   "last": 3430,
+   "min": 3380,
+   "median": 3410
+  }
+ },
+ "old-stand2": {
+  "frames": 60,
+  "30fps": {
+   "seam": 0.01,
+   "median": 1.1,
+   "max": 2.22
+  },
+  "10fps": {
+   "seam": 0.07,
+   "median": 3.23,
+   "max": 5.17
+  },
+  "sharpness": {
+   "first": 3056,
+   "last": 3054,
+   "min": 2402,
+   "median": 2653
+  }
+ },
+ "old-seat2": {
+  "frames": 60,
+  "30fps": {
+   "seam": 0.0,
+   "median": 0.41,
+   "max": 0.74
+  },
+  "10fps": {
+   "seam": 0.02,
+   "median": 1.07,
+   "max": 1.9
+  },
+  "sharpness": {
+   "first": 2752,
+   "last": 2752,
+   "min": 2420,
+   "median": 2533
+  }
+ },
+ "middle-seat": {
+  "frames": 30,
+  "30fps": {
+   "seam": 0.09,
+   "median": 0.57,
+   "max": 0.87
+  },
+  "10fps": {
+   "seam": 0.63,
+   "median": 1.39,
+   "max": 1.94
+  },
+  "sharpness": {
+   "first": 3429,
+   "last": 3413,
+   "min": 3327,
+   "median": 3372
+  }
+ }
+}

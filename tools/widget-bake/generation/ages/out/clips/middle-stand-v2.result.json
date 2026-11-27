@@ -1,0 +1,12 @@
+{
+ "status": "succeeded",
+ "error": null,
+ "metrics": {
+  "model_variant": "without_audio",
+  "predict_time": 43.847269213,
+  "total_time": 43.891905918,
+  "video_output_count": 1,
+  "video_output_duration_seconds": 4
+ },
+ "logs": "Using seed: 23\nNo sid\nStarting video generation...\nStill generating...\nGenerated video in 41.77 seconds\nDownloading video...\nDownloaded video in 0.83 seconds\n"
+}

@@ -21,3 +21,8 @@
 | 2026-11-27 08:34 | old-walk-v2 | google/veo-3.1 | rtp7t1sgaxrmy0d23ght4beknw | succeeded | 4 | $0.80 |
 | 2026-11-27 08:35 | middle-run-v3 | google/veo-3.1 | 9b34b0s31nrmw0d23gj9dmsvgm | succeeded | 4 | $0.80 |
 | 2026-11-27 08:49 | old-walk-v3 | google/veo-3.1 | 2a1g7g91b1rmy0d23grr6q38r0 | succeeded | 4 | $0.80 |
+| 2026-11-27 10:03 | middle-standstill-v1 | bytedance/seedream-5-pro | 6eg1ky5wr9rmw0d23hsshey8gc | succeeded | 1 img | $0.09 |
+| 2026-11-27 10:06 | old-standstill-v1 | bytedance/seedream-5-pro | 45mxdn57m1rmt0d23htre3yfb8 | succeeded | 1 img | $0.09 |
+| 2026-11-27 10:08 | middle-stand-v2 | google/veo-3.1 | 8eav3mf0jhrmw0d23hwvy4reqg | succeeded | 4 | $0.80 |
+| 2026-11-27 10:09 | old-stand-v3 | google/veo-3.1 | x6p6k55ahdrmt0d23hxa7bfbxw | succeeded | 4 | $0.80 |
+| 2026-11-27 10:10 | old-seat-v2 | google/veo-3.1 | 635w5kks1drmt0d23hxve7hc20 | succeeded | 4 | $0.80 |

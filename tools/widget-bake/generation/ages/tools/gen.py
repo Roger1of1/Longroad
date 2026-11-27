@@ -1,4 +1,4 @@
-"""Run one generation for the ages lane (the grown-up and the older man; Roger's go of 27 November 2026, $40 cap) on Replicate,
+"""Run one generation for the ages lane (the grown-up and the older man; Roger's go of 26 November 2026, night, Seattle, $40 cap) on Replicate,
 one at a time: W/clips/<name>.mp4 (or .png), a line in W/ledger.md and in generations.jsonl (W = DIR/ages).
 
     gen.py --work DIR NAME [JSON overrides]          NAME from JOBS below, or JOB-vN to rerun JOB with overrides
@@ -8,7 +8,7 @@ model's latest version is not the one lib/models.json records; --no-pin-in-reque
 REPLICATE_API_TOKEN in the environment (never in a file in the repository). Exit codes: 0 done, 1 a check failed, the budget
 would be passed or the prediction did not succeed, 2 usage.
 
-The prompts describe the body mechanics each age needs (Roger, 27 November 2026: the older bodies' walks and the run need the
+The prompts describe the body mechanics each age needs (Roger, 26 November 2026, night, Seattle: the older bodies' walks and the run need the
 details of real movement): the walking cycle's contacts, the arms in opposition, what the coat and the cane do.
 """
 import json
@@ -145,7 +145,7 @@ JOBS['middle-seat-v1'] = (VEO, dict(SEAT_V, image=P('middle-seat-key.png'), last
 JOBS['old-seat-v1'] = (VEO, dict(SEAT_V, seed=7, image=P('old-seat-key.png'), last_frame=P('old-seat-key.png'),
                                  prompt=OLD_SEAT, negative_prompt=SEAT_NEG + ', picking up the stick, moving the stick'))
 
-# The run (Roger, 26-27 November 2026: the rig's run looked unnatural, "猥琐", hunched and sneaking). An upright, easy jog.
+# The run (Roger, 26 November 2026, Seattle: the rig's run looked unnatural, "猥琐", hunched and sneaking). An upright, easy jog.
 RUN_BODY = (
     "{who} runs in place, as if on a treadmill: {pron} keeps running but stays in the same spot in the centre of the frame and "
     "never moves forward. An easy, natural, cheerful jog, about two and a half strides a second. The body stays tall and "
@@ -242,6 +242,42 @@ assert OLD_WALK3 != OLD_WALK2
 JOBS['old-walk-v3'] = (VEO, dict(JOBS['old-walk-v2'][1], seed=7, prompt=OLD_WALK3,
                        negative_prompt=JOBS['old-walk-v2'][1]['negative_prompt'] + ', stick behind the legs, stick sloping '
                        'backwards, dragging the stick, arm crossing the body'))
+
+# Round 3 (the lead's review of 27 November 2026, 02:00 Seattle, inside Roger's $40 and "去打磨"): the stands were painted in
+# round 1's flat style while the walks, run and seat are repainted; so the stands are repainted with each body's own walk
+# repaint as the texture reference, then animated again (first = last frame). The older man's stand gets a breath and a
+# small shift of weight (on Home the figure must be seen moving in every posture); his seat becomes a loop.
+JOBS['middle-standstill-v1'] = (SEEDREAM, dict(KEY916, prompt=TEXTURE + (
+    "A young man standing still and relaxed, seen in strict side view facing right, his weight on both feet, the arms hanging "
+    "at his sides, the tail of the red scarf hanging down behind his back."),
+    image_input=[P('middle-stand-key.png'), P('middle-texture-walk.png'), P('middle-ref-key.png')]))
+JOBS['old-standstill-v1'] = (SEEDREAM, dict(KEY916, prompt=TEXTURE.replace("the brown leather belt with its metal buckle, "
+    "the red scarf's soft wool with folds and shading", "the brown waistcoat's mottled paint over the yellow sweater, the dark "
+    "red collar") + (
+    "An old man standing still, stooped, seen in strict side view facing right, both hands resting on the handle of his "
+    "wooden walking stick in front of him, its tip on the ground, his head at the same height as in the second image, his "
+    "eye open."), image_input=[P('old-stand-key.png'), P('old-texture-walk.png'), P('old-ref-key.png')]))
+
+JOBS['middle-stand-v2'] = (VEO, dict(BASE, image=P('middle-stand2-key.png'), last_frame=P('middle-stand2-key.png'),
+                           prompt=MIDDLE_STAND + " " + KEEP_TEXTURE, negative_prompt=STAND_NEG))
+OLD_STAND3 = OLD + (
+    "He stands still, stooped, his hands resting on the handle of his walking stick in front of him, its tip planted on the "
+    "ground. He is awake: his eye stays open and his head stays at the same height, looking calmly ahead and a little down. "
+    "He breathes slowly and deeply, once every two seconds: his back and shoulders rise and fall clearly, and with each "
+    "breath his weight shifts a little from one foot to the other and leans a little onto the stick and back. His feet stay "
+    "planted and the stick's tip stays on the ground. Gentle, calm, continuous motion. " + OLD_LOOK + " "
+    + KEEP_TEXTURE.replace("the leather belt and its buckle, the soft wool of the scarf", "the waistcoat's mottled paint"))
+JOBS['old-stand-v3'] = (VEO, dict(BASE, seed=11, image=P('old-stand2-key.png'), last_frame=P('old-stand2-key.png'),
+                        prompt=OLD_STAND3, negative_prompt=STAND_NEG + ', lifting the stick, moving the stick, nodding, '
+                        'lowering the head, bowing the head, dozing, sleeping, falling asleep, drooping eyelids'))
+OLD_SEAT2 = OLD + (
+    "He sits on the ground resting, stooped, his knees drawn up and both hands resting on his knees; his walking stick lies "
+    "still on the ground in front of him. He breathes slowly and calmly, once every two seconds: his back and shoulders rise "
+    "and fall a little. Nothing else moves: his head stays at the same height, his eye stays open, his hands, feet, hair and "
+    "the stick stay still. No wind. Gentle, quiet, continuous motion. " + OLD_LOOK)
+JOBS['old-seat-v2'] = (VEO, dict(JOBS['old-seat-v1'][1], seed=11, prompt=OLD_SEAT2,
+                       negative_prompt=SEAT_NEG + ', picking up the stick, moving the stick, wind, wind lines, hair blowing, '
+                       'speed lines'))
 
 
 def main(name, extra=None):

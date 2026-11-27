@@ -292,5 +292,47 @@
    1101
   ],
   "originFrom": "the paint box centre"
+ },
+ "middle-stand2": {
+  "source": "middle-stand2.png",
+  "pxPerUnit": 0.62,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   229,
+   198,
+   491,
+   1101
+  ],
+  "originPx": [
+   360.05,
+   1101
+  ],
+  "originFrom": "the paint box centre",
+  "drawnAt": 0.5789,
+  "note": "Seedream drew the standing grown-up 7% taller than his walk repaint (967 against 888 px at 0.62); scaled to the rig stand/walk height ratio (2192/2156) and recorded at the body scale 0.62 so the loop comes out at his size"
+ },
+ "old-stand2": {
+  "source": "old-stand2.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   196,
+   261,
+   525,
+   1102
+  ],
+  "originPx": [
+   360.56,
+   1101
+  ],
+  "originFrom": "the paint box centre"
  }
 }

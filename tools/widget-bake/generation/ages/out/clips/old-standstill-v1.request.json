@@ -1,0 +1,28 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "45mxdn57m1rmt0d23htre3yfb8",
+ "created": "2026-11-27T10:03:20Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "9:16",
+  "output_format": "png",
+  "prompt": "Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Repaint it as one finished hand-painted watercolour picture-book illustration with the rich texture of the second image: visible watercolour grain and soft washes in the coat, the folds of the fabric, the brown waistcoat's mottled paint over the yellow sweater, the dark red collar, a thin brown outline. The character looks exactly like the third image: the same face, eye, hair, clothes and colours. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border. An old man standing still, stooped, seen in strict side view facing right, both hands resting on the handle of his wooden walking stick in front of him, its tip on the ground, his head at the same height as in the second image, his eye open.",
+  "image_input": [
+   {
+    "file": "ages/prep/old-stand-key.png",
+    "sha256": "6ae2bdd2bca90bbeaf3c76bebef0d813b732d95c5024848f66b61d78dc989af0"
+   },
+   {
+    "file": "ages/prep/old-texture-walk.png",
+    "sha256": "e6d98877782e0fad308a777ee9fc550144beb4d665324b6bd906126ad414cbaa"
+   },
+   {
+    "file": "ages/prep/old-ref-key.png",
+    "sha256": "661dd185f9f7cc20973beca7b11f32694a5731e67262f9038524f0667c1d2b63"
+   }
+  ]
+ }
+}
