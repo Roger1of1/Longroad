@@ -71,6 +71,19 @@ preference.
   - the check-in is one **recurring hourly** scheduled task for the whole run, deleted when the work is handed over,
     never a chain of one-shots (a one-shot that fires inside a limit is spent);
   - nothing that matters lives only in the session's scratch directory: a reclaimed machine takes it.
+
+  **Messages between cloud sessions: what went wrong on 26 and 27 November 2026.** The outside session sent its notes and
+  its review to an operator child session by firing a scheduled task bound to that session, with the message as the fire's
+  text. The fire reported success and returned a session id. On 27 November that id turned out to be a new, empty session
+  (no repository, the task's own environment, origin `force_run_trigger`); the operator had been idle the whole time, and
+  nothing in its notes shows that an earlier message arrived. Its reports to the outside session, sent the same way, never
+  arrived either. Since then:
+  - a message for another session is a **one-shot scheduled task bound to it** (`persistent_session_id`, a run time two or
+    three minutes ahead, the message as the task's prompt), never a manual fire with a text;
+  - **delivery is checked, not assumed**: the task's last run must name the target session, and the target must be seen
+    running with a new update time. A different session id in the answer means the message went astray;
+  - a child session's report lives on its branch (the "State" section of its note); the session that reviews it reads the
+    branch at every check-in and does not wait to be told.
 - The goal from 29 October 2026: finish the backend so that adapting it to the animation is the only work left ("我的目标是后端代码
   优化到只剩适配动画，其他都没事了"), and clear out whatever is outdated: docs, dead code, branches ("过时的可以都清理掉").
 - 30 October 2026: put the backend first ("注重后端代码"); predictions, even estimated ones, must fit the person's own body so the

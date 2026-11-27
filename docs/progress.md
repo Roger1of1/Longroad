@@ -225,6 +225,42 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: the first batch and the outside session's review (26 November 2026, evening, to 27 November, 02:00, Seattle)
+
+Not in the widget, not in the app, not baked: everything below sits on `claude/drawn-frames-gen` until Roger has chosen.
+
+- **Roger's go, given in the operator session itself** (26 November, evening): "我现在账户里还有40多块钱，你可以花", quality
+  first, a $40 cap. After batch 1 he wrote: "中年走路的围巾有点卡顿，老人走路手可以一只一直放在背面不动，衣服有点穿模。大人坐的
+  姿势很喜欢衣服和腰带围巾很有质感我希望跑步时也有这些细节，去打磨".
+- **Who generates:** a child session of the outside session, "Replicate 生成操作员（人物逐帧）", on that account's "Longroad"
+  cloud environment, with its own Replicate key entered by Roger in the secure form. It read the terms of Replicate, Google
+  and BytePlus and recorded them (`Widget/DrawnFigure/PROVENANCE.md` on its branch; a record, not legal advice).
+- **What exists** (`claude/drawn-frames-gen`, `3dc93f71`; lane `tools/widget-bake/generation/ages/`, its `NOTES.md` and
+  `out/ledger.md`): 14 Veo 3.1 clips and 5 Seedream stills, **$11.65 of $40**. Loops of 30 frames: the grown-up's walk, run,
+  stand and seat; the older man's walk and stand, and a still of his seat; the child's run.
+- **The outside session's review** (every frame of the walks and runs on contact sheets, the stands and seats, the key frames
+  beside her parts), sent to the operator on 27 November at 02:00:
+  - passes: the grown-up's seat (the one Roger likes). The run is upright with a flight phase and bent arms, which the rig
+    never gave; the repaint stays close to her parts; the older man's back hand stays behind him;
+  - to mend, free: the scarf's seam in the grown-up's walk (the warp's ghosting in frames 20 to 29, a crisp frame 00, so it
+    still catches the eye once a second); pale matte fringes on the run's scarf; three blurred frames of the child's run;
+    the older man's walk is played 1.42 times too fast (a natural-speed variant, two cycles in 3 s, beside it); a faster
+    run (three cycles in 2 s) beside the one-second jog; checks at the widget's 10 fps as well as Home's 30;
+  - to redo, paid (approved up to $5 more in all): both stands, which are round 1's flat washes beside the textured walk,
+    run and seat, so the coat's paint and colour would change when the figure starts to walk; the older man's stand barely
+    moves (0.3% of his pixels) and his seat is a still.
+- **Roger's to choose** (the page below shows each): whether the child's November set is repainted with the same texture
+  (the three ages never share a picture, one age a day, but the style would change from day to day); the coat's front vent
+  and orange lining, which the video model added and her painting does not have (the illustrator's yes is needed); the
+  speeds of the older man's walk and of the run. Still owed: his word that the key pasted into chat is revoked; the
+  illustrator's written consent (owner to-do 3) before anything ships.
+- **For this branch's session, when Roger has chosen:** take only the chosen loops; nothing of `out/clips` or of a rejected
+  loop comes to the work branch. Home's drawn walk still needs the app lane from `claude/v3-figure-frames-app`.
+- **A pitfall met on the way:** messages between the two cloud sessions were lost for a night
+  (`docs/working-with-roger.md`, "Messages between cloud sessions").
+- **The page shown to Roger** (Chinese, private): https://claude.ai/artifact/Lx7WbWECyx7tAnwVqyVCFo. The operator's own
+  comparison page: https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp.
+
 ## Drawn frames for the two older bodies and the run: Roger's direction (26 November 2026, afternoon, Seattle)
 
 Roger, to the outside session: "现在就小孩儿的动画能看，老人和中年人的动画都十分的僵硬、木偶、卡顿" and "跑步的姿势十分不自然，
