@@ -244,9 +244,43 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   and `widget-sim-63f4ba13/`, and `89973be8` took `failures-477ff45c/` and five `widget-sim-*` folders. The docs cite seven
   of them, so those links were broken.
   - All are restored from the commit before each deletion (91 files; their bytes were already in the history).
-  - The script is fixed on `claude/mac-build-lock` (`5f574058`): the round now replaces only the files directly in
-    `docs/ui-screenshots/`, and its counts count only those. It reaches this branch with the lock, before the next round.
-- **Next:** the new Mac session runs the widget simulator check and then the Beta archive.
+  - The script is fixed (`5f574058`, merged here with the build lock): the round now replaces only the files directly in
+    `docs/ui-screenshots/`, and its counts count only those.
+- **The widget simulator check** (23:32 to 23:41, on `9f9ade8c`; evidence in `docs/ui-screenshots/widget-sim-8c6baa02/`,
+  `c6f4f34d`): **CHECK PASSED**.
+  - Both drawn widgets move: 39 and 43 different pictures in the film. Each changed its action 3 times, and the figure was
+    in every screenshot.
+  - Memory: the widget extension's peak was 54.0 MB and its steady footprint 45.0 MB, under the 58 MB budget.
+  - **FIRST FRAMES CLEAN**, the 2153.2 box problem: the picture came 0.09 s (motion test) and 0.33 s (prototype) after Add
+    Widget and stayed. Before it the prototype showed the gallery's own preview once, without the figure. There was no
+    grey box.
+- **Beta archived for Roger:** Longroad Beta 1.0.0 (**2171.2**) from `c6f4f34d` (the validated `8c6baa02` plus docs
+  commits only). It is open in the Organizer on the Mac, not uploaded, and the release harness is clean on the archived app.
+  Its row goes into `docs/release/builds.md` once the build shows in App Store Connect. The Mac has 28 GB free.
+## Two Mac rounds at once: one Longroad build at a time (26 November 2026, night, Seattle)
+
+- **What happened.**
+  - The round on `8c6baa02` started at 17:19 on 26 November. Swift tests passed (5,453), and so did the Release, Internal
+    and Beta builds and the release harness.
+  - The round stopped during the UI tests, and no result was pushed. The terminal running `claude remote-control` had
+    closed, and the Mac had restarted by 20:51.
+  - At 21:41, after Roger restarted it, the old Mac session resumed by itself, although `get_session` still called it
+    "disconnected". A new session the coordinating session had started for the same round began too. Each started a full
+    round within one second of the other, with the same DerivedData folder and log names.
+  - One round stopped on "build.db … database is locked" and pushed "Stopped after the compile step" (`bf8b8e0e`). The
+    other ran on. The old session was told to start nothing more.
+- **The fix at the root.** `tools/mac-build-lock.sh` is new.
+  - `tools/mac-close-out.sh` takes it before it pulls. `tools/widget-sim-check.sh` and `tools/testflight-upload.sh` take it
+    before they build. A second one stops at once and names the first: what it is, since when, its PID, and how to stop it.
+  - The lock is a folder in `/tmp`. It counts as held only while the PID in it is alive and still runs one of those
+    scripts. So a killed round or a restart leaves nothing to clean up, and a PID reused by another program does not count.
+  - A round that runs the branch's copy of itself after a pull (`exec`, the same PID) keeps its lock.
+  - Linux: `tools/mac-build-lock/tests` has 9 tests, now part of `tools/linux-check/python-tests.sh`, which the round runs
+    too. They cover two builds started together, on a free lock and on a stale one, and the folder made but its PID not yet
+    written. The widget check's script test stands in for the helper and checks that a held lock stops the check before
+    the simulator or a build. shellcheck is clean. The Mac's own bash 3.2 runs it at the next round.
+- **Handoff.** `docs/working-with-roger.md`, under "The Mac rounds": keep that terminal open, and never start a second
+  session for the same round.
 
 ## Roger's look at 2153.2: four problems and a rule for the UI's words (25 November 2026, night, Seattle)
 
