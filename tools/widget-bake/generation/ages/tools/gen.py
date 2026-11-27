@@ -91,6 +91,17 @@ JOBS = {
     'old-stand-v1': (VEO, dict(BASE, image=P('old-stand-key.png'), last_frame=P('old-stand-key.png'),
                                prompt=OLD_STAND, negative_prompt=STAND_NEG + ', lifting the stick, moving the stick')),
 }
+# old-stand-v1 (seed 23): he bowed his head and dozed off with his eyes shut, twice in 4 s. v2 keeps him awake and the head up.
+OLD_STAND2 = OLD + (
+    "He stands still, stooped, both hands resting on the handle of his walking stick in front of him, its tip planted on the "
+    "ground. He is awake and attentive: his head stays up at the same height the whole time, he looks calmly ahead, his eye "
+    "stays wide open. He breathes slowly and calmly, one breath every two seconds: his back and shoulders rise and fall a "
+    "little, and his weight settles a little onto the stick and back. A very light breeze stirs his grey hair a little. No "
+    "gesture, no step, the feet planted, the stick does not move, he does not talk. Gentle, quiet, continuous motion. "
+    + OLD_LOOK)
+JOBS['old-stand-v2'] = (VEO, dict(JOBS['old-stand-v1'][1], seed=7, prompt=OLD_STAND2, negative_prompt=STAND_NEG
+                        + ', lifting the stick, moving the stick, nodding, lowering the head, bowing the head, dozing, '
+                        'sleeping, falling asleep, drooping eyelids'))
 
 
 def main(name, extra=None):

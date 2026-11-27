@@ -1,0 +1,25 @@
+{
+ "model": "google/veo-3.1",
+ "version": "hidden",
+ "id": "5r25dz8v4hrmt0d23ey9tmm9d4",
+ "created": "2026-11-27T06:40:41Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 7,
+  "image": {
+   "file": "ages/prep/old-stand-key.png",
+   "sha256": "6ae2bdd2bca90bbeaf3c76bebef0d813b732d95c5024848f66b61d78dc989af0"
+  },
+  "last_frame": {
+   "file": "ages/prep/old-stand-key.png",
+   "sha256": "6ae2bdd2bca90bbeaf3c76bebef0d813b732d95c5024848f66b61d78dc989af0"
+  },
+  "prompt": "An old man painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. He stands still, stooped, both hands resting on the handle of his walking stick in front of him, its tip planted on the ground. He is awake and attentive: his head stays up at the same height the whole time, he looks calmly ahead, his eye stays wide open. He breathes slowly and calmly, one breath every two seconds: his back and shoulders rise and fall a little, and his weight settles a little onto the stick and back. A very light breeze stirs his grey hair a little. No gesture, no step, the feet planted, the stick does not move, he does not talk. Gentle, quiet, continuous motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the grey hair, the dark red collar, the brown waistcoat over the yellow sweater, the brown trousers, the dark grey shoes, the wooden walking stick, the thin brown outline and the soft watercolour washes, in the same colours. He stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking, stepping, turning, turning towards the camera, waving, gesture, talking, blinking, closing eyes, camera movement, zoom, pan, extra limbs, deformed hands, ground, floor, shadow, background objects, text, strong wind, scarf blowing up, scarf flying horizontally, lifting the stick, moving the stick, nodding, lowering the head, bowing the head, dozing, sleeping, falling asleep, drooping eyelids"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "model": "google/veo-3.1",
+ "version": "hidden",
+ "id": "sdftmr2291rmt0d23eqteh0m80",
+ "created": "2026-11-27T06:26:40Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 23,
+  "image": {
+   "file": "ages/prep/old-walk-key.png",
+   "sha256": "661dd185f9f7cc20973beca7b11f32694a5731e67262f9038524f0667c1d2b63"
+  },
+  "prompt": "An old man painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. He walks in place, as if on a treadmill: he keeps walking but stays in the same spot in the centre of the frame and never moves forward. A slow, careful old man's walk, about one step a second: his back stays stooped and his knees stay a little bent the whole time; short steps, the feet lifted only a little and set down flat and carefully. His front hand holds the walking stick by its handle: he lifts the stick a little, moves it forward and plants its tip on the ground together with his far foot, then leans a little of his weight on it while the near foot steps; the stick swings from the wrist and elbow, never above the hand. His other arm hangs still behind him, bent at the elbow, and does not swing. His head stays low and steady, bobbing only slightly with each step. Smooth, continuous, unhurried motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the grey hair, the dark red collar, the brown waistcoat over the yellow sweater, the brown trousers, the dark grey shoes, the wooden walking stick, the thin brown outline and the soft watercolour washes, in the same colours. He stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking forward across the frame, leaving the frame, camera movement, zoom, pan, turning towards the camera, fast walking, running, marching, long strides, straightening up, swinging the stick high, the stick leaving the hand, both arms swinging, stiff legs, robotic motion, extra limbs, extra stick, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate"
+ }
+}

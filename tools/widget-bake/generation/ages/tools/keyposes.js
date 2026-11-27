@@ -19,7 +19,7 @@ const extra = `
     F = { ...F, x0: (F.J.hip.x + F.J.head.x) / 2 };
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     drawPose(cv.getContext('2d'), b, F, W / 2, gy, s, W, H, false);
-    return { url: cv.toDataURL('image/png'), seat: F.seat || null, x0: F.x0 };
+    return { url: cv.toDataURL('image/png'), seat: F.seat || null, x0: F.x0, hipPx: W / 2 + (F.J.hip.x - F.x0) * s };
   };
 `;
 (async () => {
@@ -41,7 +41,7 @@ const extra = `
     const [name, clip, t] = sp.split(':');
     const r = await page.evaluate(([i, c, tt, s]) => window.__chars.key(i, c, tt, 2600, 2400, s, 2300), [id, clip, Number(t || 0), S]);
     fs.writeFileSync(path.join(out, `${id}-${name}.png`), Buffer.from(r.url.split(',')[1], 'base64'));
-    fs.writeFileSync(path.join(out, `${id}-${name}.json`), JSON.stringify({ clip, t: Number(t || 0), scale: S, groundY: 2300, seat: r.seat, x0: r.x0 }));
+    fs.writeFileSync(path.join(out, `${id}-${name}.json`), JSON.stringify({ clip, t: Number(t || 0), scale: S, groundY: 2300, seat: r.seat, x0: r.x0, hipPx: r.hipPx }));
     console.log(name, 'ok', JSON.stringify(r.seat));
   }
   await browser.close();

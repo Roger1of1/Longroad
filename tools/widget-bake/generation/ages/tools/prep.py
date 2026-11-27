@@ -5,8 +5,9 @@
 RENDER.png: a pose drawn by keyposes.js (transparent, 1.5 px a figure unit, the ground at row 2300) or a still matted from a
 generated image (then pass --src-ppu and --src-ground). The pose is scaled to P px a figure unit (default 0.62 for the
 grown-up, 0.70 for the older man: about 900 and 850 px tall on a 1280 px canvas), its paint box centred horizontally, its
-ground row put at 86 % of the canvas height (as the November loops), on the key (8, 60, 250). Writes W/prep/NAME-key.png and
-records the placement in W/prep/prep.json. Exit codes: 0 done, 1 an input is missing, 2 usage.
+ground row put at 86 % of the canvas height (as the November loops), on the key (8, 60, 250). Writes W/prep/NAME-key.png
+(and NAME-in.png, the figure alone on transparency, which the loop builders read) and records the placement in W/prep/prep.json, with
+originPx: figure space's origin (the hip, from keyposes.js's RENDER.json, over the ground row). Exit codes: 0 done, 1 an input is missing, 2 usage.
 """
 import json
 import os
@@ -33,6 +34,8 @@ def main():
     src_ppu = flag('--src-ppu', 1.5)
     src_ground = flag('--src-ground', 2300.0)
     src, name = workdir.positional(__doc__, 2, 2)
+    side = os.path.splitext(src)[0] + '.json'
+    hip = json.load(open(side)).get('hipPx') if os.path.exists(side) else None
     workdir.need(src, 'the pose image')
     ppu = ppu_arg or PPU.get(name.split('-')[0], 0.62)
     cw, ch = (720, 1280) if aspect == '9:16' else (1280, 720)
@@ -51,10 +54,15 @@ def main():
     os.makedirs(os.path.join(W, 'prep'), exist_ok=True)
     out = os.path.join(W, 'prep', f'{name}-key.png')
     canvas.convert('RGB').save(out)
+    still = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
+    still.alpha_composite(fig, (x, y))
+    still.save(os.path.join(W, 'prep', f'{name}-in.png'))   # the figure alone, transparent: what the loop builders read
     rec_path = os.path.join(W, 'prep', 'prep.json')
     rec = json.load(open(rec_path)) if os.path.exists(rec_path) else {}
     rec[name] = {'source': os.path.basename(src), 'pxPerUnit': ppu, 'canvas': [cw, ch], 'groundRow': ground,
-                 'paintBox': [x, y, x + fig.width, y + fig.height]}
+                 'paintBox': [x, y, x + fig.width, y + fig.height],
+                 'originPx': [round(x + ((hip if hip is not None else (box[0] + box[2]) / 2) - box[0]) * k, 2), ground],
+                 'originFrom': 'the rig hip' if hip is not None else 'the paint box centre'}
     json.dump(rec, open(rec_path, 'w'), indent=1)
     print(name, out, f'{fig.width} x {fig.height} px at ({x}, {y}), ground row {ground}')
 

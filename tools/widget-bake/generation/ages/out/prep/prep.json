@@ -1,0 +1,82 @@
+{
+ "middle-walk": {
+  "source": "middle-walk0.png",
+  "pxPerUnit": 0.62,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   134,
+   216,
+   587,
+   1107
+  ],
+  "originPx": [
+   335.45,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ },
+ "middle-stand": {
+  "source": "middle-stand.png",
+  "pxPerUnit": 0.62,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   207,
+   201,
+   513,
+   1107
+  ],
+  "originPx": [
+   347.22,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ },
+ "old-walk": {
+  "source": "old-walk0.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   167,
+   279,
+   553,
+   1107
+  ],
+  "originPx": [
+   341.86,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ },
+ "old-stand": {
+  "source": "old-cane2.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   196,
+   268,
+   525,
+   1111
+  ],
+  "originPx": [
+   324.52,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ }
+}
