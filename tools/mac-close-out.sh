@@ -515,7 +515,7 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     fi
     SCREENSHOT_COUNT=$(find "${SCREENSHOT_DIR}" -name '*.png' | wc -l | tr -d ' ')
   fi
-  KEPT_SHOTS=$( (find docs/ui-screenshots -name '*.png' 2>/dev/null || true) | wc -l | tr -d ' ')
+  KEPT_SHOTS=$( (find docs/ui-screenshots -maxdepth 1 -name '*.png' 2>/dev/null || true) | wc -l | tr -d ' ')
   if [ "${SCREENSHOT_COUNT}" = 0 ]; then
     # Nothing to bring back (the UI build failed, or the export did): the last set stays as it is, and the summary says so.
     UI_SUMMARY="${UI_SUMMARY}; no screenshots this round; docs/ui-screenshots/ keeps the previous round's ${KEPT_SHOTS}"
@@ -527,8 +527,11 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     # (TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1) of more than 60 brings back only the audit evidence (audit_*) and the failure
     # attachments (failure_*); a full matrix narrowed to a few stations by DV_SCREENSHOT_TOUR_ONLY (60 or fewer) goes in full.
     # A subset run (LONGROAD_UI_ONLY) adds its shots to the last full round's set instead of replacing it.
-    [ -n "${LONGROAD_UI_ONLY:-}" ] || rm -rf docs/ui-screenshots
+    # Only the previous round's set goes: the files directly in docs/ui-screenshots/. Its folders hold evidence committed by
+    # hand (before-and-after media, review notes, widget checks) that docs cite; until 27 November 2026 the whole folder was
+    # removed, and every full round since 20 November had deleted them (restored from history in the work branch).
     mkdir -p docs/ui-screenshots
+    [ -n "${LONGROAD_UI_ONLY:-}" ] || find docs/ui-screenshots -mindepth 1 -maxdepth 1 -type f -delete
     if [ "${TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL:-}" != 1 ] || [ "${SCREENSHOT_COUNT}" -le 60 ]; then
       SHOT_PATTERN='*.png'
     else
@@ -540,7 +543,7 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     # (`audit_<test>_<pass>_tree`) and the audit lab report (`audit_lab`).
     find "${SCREENSHOT_DIR}" -maxdepth 1 -type f \( -name 'audit_*_tree*' -o -name 'audit_*_clipcheck*' -o -name 'audit_lab*' \) ! -name '*.png' \
       -exec cp {} docs/ui-screenshots/ \; 2>/dev/null || true
-    CARRIED=$(find docs/ui-screenshots -name '*.png' | wc -l | tr -d ' ')
+    CARRIED=$(find docs/ui-screenshots -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')
     if [ -n "${LONGROAD_UI_ONLY:-}" ]; then
       UI_SUMMARY="${UI_SUMMARY}; added to the previous set in docs/ui-screenshots/ (now ${CARRIED})"
     else
