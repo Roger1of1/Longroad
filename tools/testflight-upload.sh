@@ -35,6 +35,8 @@
 #   stops the script when it has under 1.5 GB free after clearing the regenerable caches (LONGROAD_ARCHIVE_MIN_FREE_MB sets
 #   the floor). After a good archive, the older Longroad archives move to "/Volumes/Longroad Build/Xcode Archives (from the
 #   Mac)/<date>/" on the T7, and the newest two stay in the Organizer (Roger, 25 November 2026: "把多余的放在t7").
+#   First of all it takes the Mac's build lock (tools/mac-build-lock.sh, 27 November 2026), and stops while a round or a widget
+#   check is building with the same cache.
 set -euo pipefail
 
 SCHEME="Longroad Beta"
@@ -68,6 +70,8 @@ if [ "$(uname -s)" != Darwin ]; then
   exit 1
 fi
 cd "$(git rev-parse --show-toplevel)"
+# One Longroad build at a time on this Mac (tools/mac-build-lock.sh, 27 November 2026): the archive builds with the rounds' cache.
+bash tools/mac-build-lock.sh testflight-upload "$$" || exit 1
 if [ -n "$(git status --porcelain)" ]; then
   echo "testflight-upload: the checkout has uncommitted changes; an upload is built from a commit:" >&2
   git status --short >&2

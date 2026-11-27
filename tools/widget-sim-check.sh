@@ -54,7 +54,8 @@
 #   when that volume is mounted, else ~/longroad-close-out-logs/...),
 # LONGROAD_DERIVED_DATA (as tools/mac-close-out.sh: default "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that
 #   volume is mounted, else ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut), WIDGET_SIM_MIN_FREE_MB (the room needed on
-#   the Mac's own disk, default 4096; tools/mac-disk-room.sh),
+#   the Mac's own disk, default 4096; tools/mac-disk-room.sh), LONGROAD_BUILD_LOCK (the lock that keeps one Longroad build at a
+#   time on this Mac; tools/mac-build-lock.sh, taken before anything is started),
 # WIDGET_SIM_DEVICE (the simulator's name; default "Longroad Widget Check"), WIDGET_SIM_TEST_TIMEOUT (seconds for the build
 # and the UI test; default 3600), WIDGET_SIM_SHOT_TIMEOUT (seconds for one screenshot; default 20), WIDGET_SIM_MEMORY_ROUNDS
 # (renders forced for the memory reading; default 4, 0 for none), WIDGET_SIM_MEMORY_BUDGET_MB (default 58). The script is tested on
@@ -223,6 +224,14 @@ memory_sample() {
 command -v xcrun >/dev/null 2>&1 || die "no xcrun: install Xcode"
 command -v python3 >/dev/null 2>&1 || die "no python3 (Xcode's command line tools have one)"
 say "commit ${COMMIT}, folder ${OUT}"
+# One Longroad build at a time on this Mac (tools/mac-build-lock.sh, 27 November 2026): a round or an archive building with the
+# same cache, or another check driving the same simulator, would collide with this one.
+if lock=$(bash tools/mac-build-lock.sh widget-sim-check "$$" 2>&1); then
+  say "${lock}"
+else
+  say "${lock}"
+  die "another Longroad build is running on this Mac; nothing was started"
+fi
 # Room on the Mac's own disk for the simulator, the app and the widget (tools/mac-disk-room.sh, 25 November 2026).
 if room=$(bash tools/mac-disk-room.sh widget-sim-check "${WIDGET_SIM_MIN_FREE_MB:-4096}" 2>&1); then
   say "${room}"

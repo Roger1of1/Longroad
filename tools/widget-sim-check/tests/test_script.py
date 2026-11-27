@@ -217,6 +217,11 @@ class Script(unittest.TestCase):
         # The Mac's disk room (tools/mac-disk-room.sh, which the script calls since 25 November 2026): enough, as a stand-in, so
         # this test neither reads this machine's free space nor clears anything under its home folder.
         (repo / "tools" / "mac-disk-room.sh").write_text('#!/bin/sh\necho "== $1: room enough (a stand-in)"\n')
+        # One build at a time (tools/mac-build-lock.sh, which the script calls since 27 November 2026; its own tests are in
+        # tools/mac-build-lock/tests): free, as a stand-in, unless a test says another build holds it.
+        (repo / "tools" / "mac-build-lock.sh").write_text(
+            '#!/bin/sh\nif [ -f "$FAKE_STATE/lock-held" ]; then echo "$1: another Longroad build is running (a stand-in)" >&2;'
+            ' exit 1; fi\necho "== $1: holds the build lock (a stand-in)"\n')
         (repo / "Widget" / "DrawnFigure").mkdir(parents=True)
         shutil.copy(ROOT / "Widget" / "DrawnFigure" / "drawn-loops.json", repo / "Widget" / "DrawnFigure")
         self.script = repo / "tools" / "widget-sim-check.sh"
@@ -392,6 +397,14 @@ class Script(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("xcodebuild exit 65", done.stderr)
         self.assert_cleaned_up(out)
+
+    def test_another_build_on_the_mac_stops_the_check_before_anything_starts(self):
+        (self.state / "lock-held").write_text("")
+        done, out = self.run_script(shots=4)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("another Longroad build is running on this Mac; nothing was started", done.stderr)
+        self.assertFalse((self.state / "xcodebuild.log").exists(), "nothing built")
+        self.assertFalse((self.state / "xcrun.log").exists(), "no simulator touched")
 
     def test_usage_errors_exit_2(self):
         done = subprocess.run(["bash", str(self.script), "--shots"], env=self.env, capture_output=True, text=True)

@@ -48,6 +48,9 @@
 #                  because /tmp was emptied before the crash of 7 November 2026 could be read.
 #   LONGROAD_MIN_FREE_MB: the room the round needs on the Mac's own disk (default 6144); with less, tools/mac-disk-room.sh
 #                  clears the regenerable caches and, if that is not enough, the round stops before it builds anything.
+#   LONGROAD_BUILD_LOCK: the lock that keeps one Longroad build at a time on this Mac (tools/mac-build-lock.sh, default
+#                  /tmp/longroad-mac-build.lock; 27 November 2026). The round takes it before it pulls, and stops at once, naming
+#                  the other, while another round, widget check or archive is running.
 #   LONGROAD_DERIVED_DATA: the round's own DerivedData folder for every xcodebuild build and test (default
 #                  "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that volume is mounted or can be mounted, else
 #                  ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut; kept between rounds, so builds stay incremental, and
@@ -112,6 +115,10 @@ if [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 cd "$(git rev-parse --show-toplevel)"
+# One Longroad build at a time on this Mac (tools/mac-build-lock.sh, 27 November 2026): taken before the pull, so a second round
+# neither moves the checkout nor shares the build cache under a first one. The copy run after a pull (`exec`, the same PID)
+# finds the lock already its own.
+bash tools/mac-build-lock.sh mac-close-out "$$" || exit 1
 SCRIPT_HASH=$(git hash-object "${SCRIPT_PATH}")
 # Command output is captured before it is matched: under pipefail, `grep -q` stops reading at the first match and the writer's
 # SIGPIPE fails the whole pipeline, so `producer | grep -q` can read as "no match".

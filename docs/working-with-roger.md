@@ -100,7 +100,9 @@ preference.
   `8c6baa02` (17:19 PST on 26 November), the terminal closed during the UI tests. After the restart at 21:41 the old
   session and a new one started full rounds within one second of each other, and one pushed a "Stopped after the compile
   step" result (`bf8b8e0e`). A new session created while the terminal is closed waits as PENDING and starts by itself
-  once it is open again. When telling Roger a round has started, remind him to keep that terminal open.
+  once it is open again. When telling Roger a round has started, remind him to keep that terminal open. Since 27 November
+  2026 the round, the widget check and the archive each take `tools/mac-build-lock.sh` first, so a second one stops at
+  once and names the first, instead of failing halfway.
 - **The build cache lives on Roger's T7 (18 November 2026).** The Mac mini's disk is nearly full (about 11 GB free after the
   move), so the rounds' DerivedData and logs are inside a disk image at the top level of the Samsung T7 ("T7 Shield", exFAT,
   which also holds Roger's own files: never erase, move or touch them): `Longroad 编译缓存 (Longroad build cache).sparsebundle`

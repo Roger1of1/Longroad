@@ -225,6 +225,31 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Two Mac rounds at once: one Longroad build at a time (26 November 2026, night, Seattle)
+
+- **What happened.**
+  - The round on `8c6baa02` started at 17:19 on 26 November. Swift tests passed (5,453), and so did the Release, Internal
+    and Beta builds and the release harness.
+  - The round stopped during the UI tests, and no result was pushed. The terminal running `claude remote-control` had
+    closed, and the Mac had restarted by 20:51.
+  - At 21:41, after Roger restarted it, the old Mac session resumed by itself, although `get_session` still called it
+    "disconnected". A new session the coordinating session had started for the same round began too. Each started a full
+    round within one second of the other, with the same DerivedData folder and log names.
+  - One round stopped on "build.db … database is locked" and pushed "Stopped after the compile step" (`bf8b8e0e`). The
+    other ran on. The old session was told to start nothing more.
+- **The fix at the root.** `tools/mac-build-lock.sh` is new.
+  - `tools/mac-close-out.sh` takes it before it pulls. `tools/widget-sim-check.sh` and `tools/testflight-upload.sh` take it
+    before they build. A second one stops at once and names the first: what it is, since when, its PID, and how to stop it.
+  - The lock is a folder in `/tmp`. It counts as held only while the PID in it is alive and still runs one of those
+    scripts. So a killed round or a restart leaves nothing to clean up, and a PID reused by another program does not count.
+  - A round that runs the branch's copy of itself after a pull (`exec`, the same PID) keeps its lock.
+  - Linux: `tools/mac-build-lock/tests` has 9 tests, now part of `tools/linux-check/python-tests.sh`, which the round runs
+    too. They cover two builds started together, on a free lock and on a stale one, and the folder made but its PID not yet
+    written. The widget check's script test stands in for the helper and checks that a held lock stops the check before
+    the simulator or a build. shellcheck is clean. The Mac's own bash 3.2 runs it at the next round.
+- **Handoff.** `docs/working-with-roger.md`, under "The Mac rounds": keep that terminal open, and never start a second
+  session for the same round.
+
 ## Roger's look at 2153.2: four problems and a rule for the UI's words (25 November 2026, night, Seattle)
 
 Roger reported on the evening of 25 November 2026, after using the Beta:
