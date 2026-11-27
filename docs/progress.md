@@ -241,11 +241,47 @@ He also set rules:
 - bugs fixed at the root;
 - pitfalls written into the handoffs (`docs/working-with-roger.md`).
 
-The coordinating session started four lanes, one per problem. Each looks for the root cause and fixes it on its own branch:
-- `claude/fix-widget-first-frame`;
-- `claude/fix-middle-walk`;
-- `claude/fix-scene-home-handle-notes`, which takes problems 3 and 4 because they share the same files;
-- the fourth lane is a read-only audit of every screen's secondary text against D-UI-22.
+Four lanes, one per problem, each fixing the root cause on its own branch. All three fixes are merged into the work branch
+(`223667e4`, `73ec2643`, `39bb3a59`):
+
+1. **The widget's box** (`claude/fix-widget-first-frame`, `53460b75`).
+   - Before a widget's first timeline, WidgetKit draws `placeholder(in:)` under `.redacted(reason: .placeholder)`. That masks
+     every image and text into grey blocks, so the drawn still became a box and the diagnostic line a bar.
+   - The 23 November warm-up only changed the first timeline entry, which comes after that.
+   - The fix: the placeholder and the gallery snapshot are the gallery's sample (`SceneEntry.isSample`, no one's data), drawn
+     `.unredacted()`. Real entries keep the redaction.
+   - Guarded by `WidgetPlaceholderGuardTests`.
+   - The simulator check now films the first 10 s after each Add Widget (`first_frames.py`).
+   - Each drawn widget logs its requests' timings (`DrawnFigureRequestLog`), to measure whatever black remains. The suspects are
+     the cold start with 313 registered fonts, or the night sky itself.
+2. **The grown-up's walk** (`claude/fix-middle-walk`, `a1041f0e`, SceneRendering 3.28.0).
+   - His long coat traded thighs within one 240 Hz step as the knees passed (`FigureSkin.skirtCross` 0.08 lab units). Each edge
+     of the coat reversed in a frame, twice a stride: the back hem corner moved +101 then −32 PSD px.
+   - It now trades over 0.8 of the thigh's length. The coat's kink measure fell from 31–73 to 7–8; the legs' own is 8–14.
+   - A full stride opens the coat as before. Standing, it hangs a little nearer the drawing (up to about 6 pt).
+   - `BodyMotionTests` holds every body's parts to their legs' smoothness.
+   - The bug was in every build since 11 November. Before and after: `docs/ui-screenshots/figure-walk-middle/`.
+   - A phone frame-time reading is still owed: he draws about 2.7 times the child's strips.
+3. **The handle** (`claude/fix-scene-home-handle-notes`).
+   - With the notes as a list, the page's swipe was switched off (`including: .subviews`), and the handle was a plain button.
+     On the picture, the swipe opened only on release past 70 pt, and nothing moved under the finger.
+   - Now a drag up from the handle, the picture, its words or the strip pulls the Notebook's paper up 1:1. It opens past 96 pt
+     or on a throw (`NotebookMotion.Pull`, `NotebookPull`). The list keeps its own scrolling.
+4. **The notes over the figure** (same branch).
+   - The list ran down to the strip, over the figure. On the picture, the notes kept off only a small box, and "You, today" was
+     exempt; the arms, hands and cane reach much further.
+   - Now every note keeps 8 pt off the figure's measured reach (`FigureReach`, held by the app probe's `check-reach`), and the
+     list ends above the figure. About 1.4% of states show the list instead, mostly at 375 x 667.
+   - D-UI-20's "every state has a clear place for every note" no longer strictly holds; its rewording is Roger's call.
+5. **The UI text audit** is `docs/reviews/2026-11-25-ui-text-audit.md`: 300 rows, keep 163, remove 87, rewrite 50. Seven of
+   them change a recorded decision and wait for Roger (its section 4: L1, L3, L4, L6, L12, L13, L14).
+
+**Linux on the merged head.**
+- `app-typecheck/run-all.sh`: 0 errors and 0 warnings in every configuration. The only errors are the six known Linux-only
+  UI-test ones.
+- The widget lane's tests pass: the simulator check's Python, `WidgetPlaceholderGuardTests` and `BuildVariantGuardTests`.
+
+**Next:** a full Mac round, the widget simulator check (with the first-frames films), then a Beta.
 
 ## Keeping the Mac's disk from filling again (25 November 2026, evening, Seattle)
 
