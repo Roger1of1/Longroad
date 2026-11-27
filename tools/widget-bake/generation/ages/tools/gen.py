@@ -180,6 +180,69 @@ MIDDLE_RUN2 = MIDDLE_RUN.replace("The arms are bent at about a right angle",
 JOBS['middle-run-v2'] = (VEO, dict(JOBS['middle-run-v1'][1], seed=7, prompt=MIDDLE_RUN2,
                          negative_prompt=RUN_NEG + ', reaching forward, outstretched arm, straight elbow, blinking, closing eyes'))
 
+# Round 2 (Roger, 26 November 2026, night: "大人坐的姿势很喜欢衣服和腰带围巾很有质感我希望跑步时也有这些细节"; the grown-up's walk
+# scarf stutters, because it moves to its own rhythm and no cut of middle-walk-v1 repeats it; the older man's back hand should
+# stay behind him and never move, and his clothes clipped). First frames are repainted by Seedream with the texture Roger liked
+# (middle-seatstill-v1-0.png, here prep/middle-texture.png, as the texture reference), then animated.
+TEXTURE = ("Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Repaint it "
+           "as one finished hand-painted watercolour picture-book illustration with the rich texture of the second image: "
+           "visible watercolour grain and soft washes in the coat, the folds of the fabric, the brown leather belt with its "
+           "metal buckle, the red scarf's soft wool with folds and shading, a thin brown outline. The character looks exactly "
+           "like the third image: the same face, eye, hair, clothes and colours. Not 3D, not a photo, not anime. No ground "
+           "line, no shadow, no text, no border. ")
+KEY916 = dict(size='2K', aspect_ratio='9:16', output_format='png')
+JOBS['middle-runstill-v1'] = (SEEDREAM, dict(KEY916, prompt=TEXTURE + (
+    "A young man running, seen in strict side view facing right, mid-stride: the body upright, both elbows bent at about a "
+    "right angle, the hands loosely closed, the long coat swinging open around the legs, the red scarf streaming out behind "
+    "him."), image_input=[P('middle-runpose-key.png'), P('middle-texture.png'), P('middle-ref-key.png')]))
+JOBS['middle-walkstill-v1'] = (SEEDREAM, dict(KEY916, prompt=TEXTURE + (
+    "A young man walking, seen in strict side view facing right, at the moment the front heel touches the ground: the arms "
+    "swing loosely in opposition to the legs, the long coat swings with the legs, the tail of the red scarf hangs down "
+    "behind his back."), image_input=[P('middle-walk-key.png'), P('middle-texture.png'), P('middle-ref-key.png')]))
+JOBS['old-walkstill-v1'] = (SEEDREAM, dict(KEY916, prompt=TEXTURE.replace("the brown leather belt with its metal buckle, "
+    "the red scarf's soft wool with folds and shading", "the brown waistcoat over the yellow sweater, the dark red collar") + (
+    "An old man walking slowly with a wooden walking stick, seen in strict side view facing right: stooped, knees a little "
+    "bent, a short step; his front hand holds the stick by its handle, its tip on the ground ahead of him; his other arm is "
+    "bent behind him with the back of the hand resting on the small of his back. The waistcoat lies over the sweater, "
+    "nothing passes through anything."), image_input=[P('old-walk-key.png'), P('middle-texture.png'), P('old-ref-key.png')]))
+
+KEEP_TEXTURE = ("Keep the first frame's painted texture in every frame: the watercolour grain, the folds of the fabric, the "
+                "leather belt and its buckle, the soft wool of the scarf. ")
+MIDDLE_WALK2 = MIDDLE_WALK.replace(
+    "The tail of the red scarf trails behind and ripples gently.",
+    "The tail of the red scarf hangs down behind his back and swings gently in time with his steps, one small swing with "
+    "every step, the same each step; it never blows up or flutters on its own.") + " " + KEEP_TEXTURE
+OLD_WALK2 = OLD_WALK.replace(
+    "His other arm hangs still behind him, bent at the elbow, and does not swing.",
+    "His other arm stays bent behind him the whole time, the back of the hand resting on the small of his back; it never "
+    "moves, never swings and never comes in front of his body.") + (
+    " His waistcoat stays over his sweater and his arms stay outside his body: nothing passes through anything. His body "
+    "stays in strict side view and never turns. ") + KEEP_TEXTURE.replace("the leather belt and its buckle, the soft wool of "
+    "the scarf", "the waistcoat's mottled paint")
+MIDDLE_RUN3 = MIDDLE_RUN2.replace("the tail of the red scarf streams out behind him and ripples.",
+    "the tail of the red scarf streams out behind him and ripples in time with the strides.") + " " + KEEP_TEXTURE
+JOBS['middle-walk-v2'] = (VEO, dict(BASE, image=P('middle-walk2-key.png'), prompt=MIDDLE_WALK2,
+                          negative_prompt=MIDDLE_WALK_NEG + ', scarf blowing up, scarf flying, flapping scarf, blinking'))
+JOBS['old-walk-v2'] = (VEO, dict(BASE, image=P('old-walk2-key.png'), prompt=OLD_WALK2,
+                       negative_prompt=OLD_WALK_NEG + ', back arm swinging, hand leaving the back, arm in front of the body, '
+                       'clothes passing through the body, body turning towards the camera, blinking'))
+JOBS['middle-run-v3'] = (VEO, dict(BASE, seed=11, image=P('middle-run2-key.png'), prompt=MIDDLE_RUN3,
+                         negative_prompt=RUN_NEG + ', walking, reaching forward, outstretched arm, straight elbow, blinking, '
+                         'closing eyes'))
+
+# old-walk-v2 (seed 23): the back hand stays put for two thirds of the cycle, but when the stick trails behind his legs the
+# front arm sweeps back across his body and hides the back hand (reads as the clothes clipping). v3: the stick never trails.
+OLD_WALK3 = OLD_WALK2.replace(
+    "he lifts the stick a little, moves it forward and plants its tip on the ground together with his far foot, then leans a "
+    "little of his weight on it while the near foot steps; the stick swings from the wrist and elbow, never above the hand.",
+    "the stick always stays in front of him: its tip is planted a little ahead of his front foot, he leans a little on it, "
+    "and as soon as his body comes level with it he lifts it and sets it forward again, before it can slope back behind "
+    "him; the stick moves from the wrist and elbow, and the arm holding it stays in front of his body, never crossing it.")
+assert OLD_WALK3 != OLD_WALK2
+JOBS['old-walk-v3'] = (VEO, dict(JOBS['old-walk-v2'][1], seed=7, prompt=OLD_WALK3,
+                       negative_prompt=JOBS['old-walk-v2'][1]['negative_prompt'] + ', stick behind the legs, stick sloping '
+                       'backwards, dragging the stick, arm crossing the body'))
+
 
 def main(name, extra=None):
     if name in JOBS:

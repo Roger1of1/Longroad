@@ -2,7 +2,7 @@
 
 Roger's go, in the operator session on the evening of 26 November 2026 (Seattle): "我现在账户里还有40多块钱，你可以花", quality
 first, save where possible; and the same evening: the older bodies' walks and the run need the details of real movement.
-Spent: **$8.18 of the $40 cap** (`out/ledger.md`, estimates from the model pages; 13 generations, all succeeded).
+Spent: **$8.18 of the $40 cap** in round 1, $11.65 with round 2 (below) (`out/ledger.md`, estimates from the model pages; 13 generations, all succeeded).
 
 Method: the November child's (`../loops/NOTES.md`, `../loops2/NOTES.md`), with new first frames, since the illustrator painted
 these two bodies as parts only:
@@ -41,10 +41,34 @@ Placement: build_walk aligns each loop's face front with its still's; `build.jso
 and the child-run's origins are approximate (the seats: the paint box's centre; the child-run: `drawn-walking.png` matched
 onto the key, correlation 0.999).
 
+## Round 2 (Roger's look, 26 November 2026, night, Seattle): $3.47 more, $11.65 in all
+
+Roger: "中年走路的围巾有点卡顿，老人走路手可以一只一直放在背面不动，衣服有点穿模。大人坐的姿势很喜欢衣服和腰带围巾很有质感我希望跑步时
+也有这些细节，去打磨".
+
+- **The texture he liked** is Seedream's repaint (the seat). So the walk and run first frames were repainted the same way
+  (`*-walkstill-v1`, `middle-runstill-v1`: the rig pose, the seat still as the texture reference, her painting of the body),
+  matted, placed, and animated. The run's pose is the rig's own run (`keyposes.js` `run:0.4`).
+- **The scarf's stutter** had a root cause: in middle-walk-v1 the body repeats every 31 frames but the scarf does not (no
+  cut of the clip repeats both; the scarf's step at the seam was 23 against 4-9 elsewhere), so it jumped once a second. v2's
+  scarf does not repeat either, so `tools/scarf_seam.py` spreads the scarf's jump over the second (optical flow from frame 0
+  to the frame after 29, applied k/30 at frame k inside a feathered mask of the scarf's red; the body is untouched): the
+  scarf's step at the seam went from 19.9 to 10.7 against a median of 12.3.
+- **The older man's back hand:** in old-walk-v2 it is in all 30 frames and moves 12 px sideways (v1: 26 px; up and down 36
+  px against 92, mostly the body's bob). What read as clothes clipping is his front arm passing across the waistcoat as the
+  stick trails behind; v3 (seed 7, "the stick always stays in front of him") does the same at the same phase, rejected.
+
+| Loop | Clip, source frames | Seam / median | Replaces |
+| --- | --- | --- | --- |
+| middle-walk2 | middle-walk-v2, 42-73 (31), scarf seam fixed | 0.81 | middle-walk |
+| old-walk2 | old-walk-v2, 54-88 (34) | 0.81 | old-walk |
+| middle-run2 | middle-run-v3, 62-83 (21) | 0.52 | middle-run |
+
+The run's and the walks' origins are the paint box's centre (no rig hip for a repainted still).
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at
   1.42x is the same speed; 3 s would be 0.94x). For the lead and Roger.
 - The older man's stand and seat barely move. Options: keep them still; or another generator for a breath only.
-- The grown-up's run: keep v1, or try once more (about $0.80).
 - Nothing here is baked into the widget or wired into the app; the illustrator's look and consent (D-UI-21) are owed first.

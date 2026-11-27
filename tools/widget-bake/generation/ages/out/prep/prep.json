@@ -212,5 +212,85 @@
    1100.32
   ],
   "originFrom": "drawn-walking.png matched onto the key (alpha correlation)"
+ },
+ "middle-runpose": {
+  "source": "middle-run40.png",
+  "pxPerUnit": 0.62,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   114,
+   215,
+   607,
+   1105
+  ],
+  "originPx": [
+   340.32,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ },
+ "middle-run2": {
+  "source": "middle-run2.png",
+  "pxPerUnit": 0.62,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   120,
+   168,
+   599,
+   1102
+  ],
+  "originPx": [
+   359.51,
+   1101
+  ],
+  "originFrom": "the paint box centre"
+ },
+ "middle-walk2": {
+  "source": "middle-walk2.png",
+  "pxPerUnit": 0.62,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   134,
+   213,
+   586,
+   1102
+  ],
+  "originPx": [
+   359.86,
+   1101
+  ],
+  "originFrom": "the paint box centre"
+ },
+ "old-walk2": {
+  "source": "old-walk2.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   168,
+   277,
+   551,
+   1103
+  ],
+  "originPx": [
+   359.38,
+   1101
+  ],
+  "originFrom": "the paint box centre"
  }
 }

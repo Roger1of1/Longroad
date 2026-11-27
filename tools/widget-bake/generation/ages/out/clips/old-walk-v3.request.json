@@ -1,0 +1,21 @@
+{
+ "model": "google/veo-3.1",
+ "version": "hidden",
+ "id": "2a1g7g91b1rmy0d23grr6q38r0",
+ "created": "2026-11-27T08:48:31Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 7,
+  "image": {
+   "file": "ages/prep/old-walk2-key.png",
+   "sha256": "b25a75c216bc68cfe0603932f725a650386531289a7bf62ae81b46e43f18513d"
+  },
+  "prompt": "An old man painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. He walks in place, as if on a treadmill: he keeps walking but stays in the same spot in the centre of the frame and never moves forward. A slow, careful old man's walk, about one step a second: his back stays stooped and his knees stay a little bent the whole time; short steps, the feet lifted only a little and set down flat and carefully. His front hand holds the walking stick by its handle: the stick always stays in front of him: its tip is planted a little ahead of his front foot, he leans a little on it, and as soon as his body comes level with it he lifts it and sets it forward again, before it can slope back behind him; the stick moves from the wrist and elbow, and the arm holding it stays in front of his body, never crossing it. His other arm stays bent behind him the whole time, the back of the hand resting on the small of his back; it never moves, never swings and never comes in front of his body. His head stays low and steady, bobbing only slightly with each step. Smooth, continuous, unhurried motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the grey hair, the dark red collar, the brown waistcoat over the yellow sweater, the brown trousers, the dark grey shoes, the wooden walking stick, the thin brown outline and the soft watercolour washes, in the same colours. He stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text. His waistcoat stays over his sweater and his arms stay outside his body: nothing passes through anything. His body stays in strict side view and never turns. Keep the first frame's painted texture in every frame: the watercolour grain, the folds of the fabric, the waistcoat's mottled paint. ",
+  "negative_prompt": "walking forward across the frame, leaving the frame, camera movement, zoom, pan, turning towards the camera, fast walking, running, marching, long strides, straightening up, swinging the stick high, the stick leaving the hand, both arms swinging, stiff legs, robotic motion, extra limbs, extra stick, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate, back arm swinging, hand leaving the back, arm in front of the body, clothes passing through the body, body turning towards the camera, blinking, stick behind the legs, stick sloping backwards, dragging the stick, arm crossing the body"
+ }
+}

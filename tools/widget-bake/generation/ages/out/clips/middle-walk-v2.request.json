@@ -1,0 +1,21 @@
+{
+ "model": "google/veo-3.1",
+ "version": "hidden",
+ "id": "m64pe81y5drmy0d23gha6ksxr0",
+ "created": "2026-11-27T08:32:15Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 23,
+  "image": {
+   "file": "ages/prep/middle-walk2-key.png",
+   "sha256": "560db273f75da738fbcee38d3fc451f59a3cf10942c77068498d3bc829c7d7bc"
+  },
+  "prompt": "A young man painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. He walks in place, as if on a treadmill: he keeps walking steadily but stays in the same spot in the centre of the frame and never moves forward. A natural, unhurried adult walk with an even rhythm, about two steps a second. Each step: the heel strikes first with the knee almost straight, the foot rolls flat and then pushes off from the toes; the swinging leg passes under the body with the knee bent and the foot lifted just clear of the ground. The body rises slightly over the standing leg and settles slightly at each heel strike; the shoulders stay level and the head steady. The arms swing loosely from the shoulders in opposition to the legs, once per stride: when the near leg steps forward the near arm swings back and the far arm forward, and the other way round on the next step; the elbows are softly bent and the hands relaxed. The long coat swings with the legs: its hem opens forward over the stepping leg and sways back, with a soft delay. The tail of the red scarf hangs down behind his back and swings gently in time with his steps, one small swing with every step, the same each step; it never blows up or flutters on its own. Smooth, continuous motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the calm expression, the short brown hair, the red scarf, the long yellow coat with its brown belt, the brown trousers, the dark grey shoes, the thin brown outline and the soft watercolour washes, in the same colours. He stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text. Keep the first frame's painted texture in every frame: the watercolour grain, the folds of the fabric, the leather belt and its buckle, the soft wool of the scarf. ",
+  "negative_prompt": "walking forward across the frame, leaving the frame, camera movement, zoom, pan, turning towards the camera, running, jogging, marching, stiff legs, robotic motion, same arm and leg forward, shuffling, extra limbs, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate, scarf blowing up, scarf flying, flapping scarf, blinking"
+ }
+}

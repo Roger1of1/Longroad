@@ -1,0 +1,28 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "9aqk3ng47drmr0d23gf83qyya8",
+ "created": "2026-11-27T08:27:36Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "9:16",
+  "output_format": "png",
+  "prompt": "Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Repaint it as one finished hand-painted watercolour picture-book illustration with the rich texture of the second image: visible watercolour grain and soft washes in the coat, the folds of the fabric, the brown leather belt with its metal buckle, the red scarf's soft wool with folds and shading, a thin brown outline. The character looks exactly like the third image: the same face, eye, hair, clothes and colours. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border. A young man walking, seen in strict side view facing right, at the moment the front heel touches the ground: the arms swing loosely in opposition to the legs, the long coat swings with the legs, the tail of the red scarf hangs down behind his back.",
+  "image_input": [
+   {
+    "file": "ages/prep/middle-walk-key.png",
+    "sha256": "10a2601c1ef26e2b242327a9c133a632546cef042559584a35e16f24398f3dd0"
+   },
+   {
+    "file": "ages/prep/middle-texture.png",
+    "sha256": "a1cb71d84eb18983e1c40528bc0eca814d9c829c047f3f8f529b14d7f74331d3"
+   },
+   {
+    "file": "ages/prep/middle-ref-key.png",
+    "sha256": "a77238831e1bfe09aac381e034d982834b59f9cdc5a8d938ebbed6cfa6b0a066"
+   }
+  ]
+ }
+}

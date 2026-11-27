@@ -1,6 +1,6 @@
 // The grown-up's and the older man's key poses, drawn by the parts lab's rig and renderer from the illustrator's parts, big on a
 // transparent canvas (1.5 px a figure unit: 360 px a rig unit), as first frames for the generators (ages lane, NOTES.md).
-//   NODE_PATH=$(npm root -g) node keyposes.js OUTDIR id name:clip:t ...   (clip 'stand' = the still stand; 'walk' = phase t, 0..1)
+//   NODE_PATH=$(npm root -g) node keyposes.js OUTDIR id name:clip:t ...   (clip 'stand' = the still stand; 'walk' or 'run' = phase t, 0..1)
 'use strict';
 const fs = require('fs'), path = require('path');
 const LAB = path.resolve(__dirname, '../../../../../examples/character-parts-lab');
@@ -15,6 +15,14 @@ const extra = `
     const b = bodies[id];
     let F;
     if (clip === 'walk') { const n = 64, wf = walkFrames(b, n); F = wf.frames[Math.round(t * n) % n]; }
+    else if (clip === 'run') {
+      const rig = createRig(b.ART, WALKS, { walk: b.walk, posture: 'running', body: 0, spirit: b.style.spirit === undefined ? 1 : b.style.spirit, hairMesh: false });
+      rig.setSlope(0); rig.reset();
+      const T = rig.gaitInfo().T;
+      rig.step(Math.round((2 + t) * T * 240), 1 / 240);
+      const J = rig.step(1, 1 / 240);
+      F = { J: JSON.parse(JSON.stringify(J)), swaps: {}, order: null, x0: rig.getGait().hipX, seat: null };
+    }
     else F = still(b, clip === 'stand' ? null : clip, t);
     F = { ...F, x0: (F.J.hip.x + F.J.head.x) / 2 };
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;

@@ -1,0 +1,28 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "5attqfy5mnrmw0d23gfs9fafwm",
+ "created": "2026-11-27T08:29:31Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "9:16",
+  "output_format": "png",
+  "prompt": "Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Repaint it as one finished hand-painted watercolour picture-book illustration with the rich texture of the second image: visible watercolour grain and soft washes in the coat, the folds of the fabric, the brown waistcoat over the yellow sweater, the dark red collar, a thin brown outline. The character looks exactly like the third image: the same face, eye, hair, clothes and colours. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border. An old man walking slowly with a wooden walking stick, seen in strict side view facing right: stooped, knees a little bent, a short step; his front hand holds the stick by its handle, its tip on the ground ahead of him; his other arm is bent behind him with the back of the hand resting on the small of his back. The waistcoat lies over the sweater, nothing passes through anything.",
+  "image_input": [
+   {
+    "file": "ages/prep/old-walk-key.png",
+    "sha256": "661dd185f9f7cc20973beca7b11f32694a5731e67262f9038524f0667c1d2b63"
+   },
+   {
+    "file": "ages/prep/middle-texture.png",
+    "sha256": "a1cb71d84eb18983e1c40528bc0eca814d9c829c047f3f8f529b14d7f74331d3"
+   },
+   {
+    "file": "ages/prep/old-ref-key.png",
+    "sha256": "661dd185f9f7cc20973beca7b11f32694a5731e67262f9038524f0667c1d2b63"
+   }
+  ]
+ }
+}

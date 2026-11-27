@@ -14,3 +14,10 @@
 | 2026-11-27 06:58 | child-run-v1 | google/veo-3.1 | 40g6deqga9rmt0d23f5ryhvn48 | succeeded | 4 | $0.80 |
 | 2026-11-27 06:59 | middle-run-v1 | google/veo-3.1 | 24kmr8dvj1rmy0d23f6aa2ga7w | succeeded | 4 | $0.80 |
 | 2026-11-27 07:10 | middle-run-v2 | google/veo-3.1 | 5vccxb9a6drmr0d23fbaray89g | succeeded | 4 | $0.80 |
+| 2026-11-27 08:27 | middle-runstill-v1 | bytedance/seedream-5-pro | a7f1ng4jynrmr0d23gebeja75c | succeeded | 1 img | $0.09 |
+| 2026-11-27 08:29 | middle-walkstill-v1 | bytedance/seedream-5-pro | 9aqk3ng47drmr0d23gf83qyya8 | succeeded | 1 img | $0.09 |
+| 2026-11-27 08:30 | old-walkstill-v1 | bytedance/seedream-5-pro | 5attqfy5mnrmw0d23gfs9fafwm | succeeded | 1 img | $0.09 |
+| 2026-11-27 08:33 | middle-walk-v2 | google/veo-3.1 | m64pe81y5drmy0d23gha6ksxr0 | succeeded | 4 | $0.80 |
+| 2026-11-27 08:34 | old-walk-v2 | google/veo-3.1 | rtp7t1sgaxrmy0d23ght4beknw | succeeded | 4 | $0.80 |
+| 2026-11-27 08:35 | middle-run-v3 | google/veo-3.1 | 9b34b0s31nrmw0d23gj9dmsvgm | succeeded | 4 | $0.80 |
+| 2026-11-27 08:49 | old-walk-v3 | google/veo-3.1 | 2a1g7g91b1rmy0d23grr6q38r0 | succeeded | 4 | $0.80 |
