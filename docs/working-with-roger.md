@@ -103,6 +103,12 @@ preference.
   once it is open again. When telling Roger a round has started, remind him to keep that terminal open. Since 27 November
   2026 the round, the widget check and the archive each take `tools/mac-build-lock.sh` first, so a second one stops at
   once and names the first, instead of failing halfway.
+- **Evidence goes in a folder of its own under `docs/ui-screenshots/` (pitfall, 26 November 2026).** A full round replaces
+  the files directly in that folder with its own screenshots. Until 27 November 2026 it removed the whole folder, so every
+  round since 20 November had deleted the evidence committed beside the shots (before-and-after media, review notes,
+  widget checks); they were restored from history in `ddbedbb7`. Put such evidence in a named subfolder
+  (`figure-walk-middle/`, `widget-sim-<commit>/`), never loose in `docs/ui-screenshots/`, and after a round check that the
+  results commit deleted nothing outside the round's own screenshots.
 - **The build cache lives on Roger's T7 (18 November 2026).** The Mac mini's disk is nearly full (about 11 GB free after the
   move), so the rounds' DerivedData and logs are inside a disk image at the top level of the Samsung T7 ("T7 Shield", exFAT,
   which also holds Roger's own files: never erase, move or touch them): `Longroad 编译缓存 (Longroad build cache).sparsebundle`
