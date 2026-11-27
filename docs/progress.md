@@ -225,6 +225,33 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: Roger's look at the first batch, and round 5 (27 November 2026, afternoon, Seattle)
+
+Roger looked at the eight loops and their variants (the page of the entry below) and answered in the outside session.
+Still nothing in the widget or the app.
+
+- **Decided by Roger:**
+  - the grown-up is done as drawn: walk, stand, seat, and the fast run (three cycles in 2 s; "姿势挺好的"). He likes the
+    coat's front vent ("我喜欢这个设计"); the illustrator's yes for it is still owed;
+  - the older man walks slowly (two cycles in 3 s), nods little while standing, and the hand behind his back does not
+    move;
+  - the child runs like the grown-up, arms bent, the fast run;
+  - **every frame is painted with the brush texture from now on**, the child's set included ("以后都做有笔触的").
+- **Rejected by Roger: the older man's walk as drawn**, which the outside session's review had passed: his head slides
+  through the collar, the back hem passes through the thigh, the thigh's joint lines show (the rig parts' edges, carried
+  into the repaint), the back hand swings, and he has too little texture ("现在主要是老人最不精致，而且没有笔触，这个是要重点
+  改的"). The child's run is rejected for its arms. What the review now checks is in `docs/working-with-roger.md`
+  (27 November 2026).
+- **Round 5, sent to the operator at 15:35** (up to $9 more; $14.23 of the $40 cap spent before it): the older man from a
+  new key painting (the grown-up's texture, trousers as one garment, the collar and the jaw layered one way, the hem clear
+  of the thigh, the far hand resting on the small of his back), then his slow walk, his stand and his seat from that one
+  look, with the back hand's travel measured; the child's run from a new key painting in the grown-up's pose with the
+  texture; the proposed boots grade on the grown-up's run. Close-up strips of the trouble spots in every frame come with
+  each loop.
+- **Not in this round:** the child's other loops and sequences with the texture. The outside session puts a budget for
+  them to Roger once he has seen the child's new look.
+- **Not answered, so unchanged:** the coat's cut (a straight column standing, a wide A-line walking).
+
 ## Drawn frames: the first batch and the outside session's reviews (26 November 2026, evening, to 27 November, 07:50, Seattle)
 
 Not in the widget, not in the app, not baked: everything below sits on `claude/drawn-frames-gen` until Roger has chosen.
