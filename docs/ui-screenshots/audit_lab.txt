@@ -23,7 +23,7 @@
 [audit-lab] ink xxxl lab.K4-textKerning.2 frame=(72.00,773.33 102.33×45.67) left=0.00 right=0.00 bottom=0.00
 [audit-lab] ink xxxl lab.K5-noSpacing.1 frame=(72.00,805.00 178.33×23.00) left=0.00 right=0.00 bottom=0.00
 [audit-lab] ink xxxl lab.K5-noSpacing.2 frame=(72.00,805.00 166.00×23.00) left=0.00 right=0.00 bottom=0.00
-[audit-lab] ink xxxl lab.K6-style.1 frame=(72.00,782.33 154.67×45.67) left=0.00 right=0.00 bottom=0.00
+[audit-lab] ink xxxl lab.K6-style.1 frame=(72.00,783.67 154.67×45.67) left=0.00 right=0.00 bottom=0.00
 [audit-lab] ink xxxl lab.K6-style.2 frame=(72.00,786.33 102.33×45.67) left=0.00 right=0.00 bottom=0.00
 [audit-lab] ink ax5 lab.K1-viewTracking.1 frame=(72.00,673.00 179.00×155.00) left=0.00 right=0.00 bottom=0.00
 [audit-lab] ink ax5 lab.K1-viewTracking.2 frame=(72.00,621.33 133.67×206.67) left=0.00 right=0.00 bottom=0.00
