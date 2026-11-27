@@ -1,0 +1,21 @@
+{
+ "model": "google/veo-3.1",
+ "version": "hidden",
+ "id": "24kmr8dvj1rmy0d23f6aa2ga7w",
+ "created": "2026-11-27T06:58:51Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 23,
+  "image": {
+   "file": "ages/prep/middle-walk-key.png",
+   "sha256": "10a2601c1ef26e2b242327a9c133a632546cef042559584a35e16f24398f3dd0"
+  },
+  "prompt": "A young man painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. He runs in place, as if on a treadmill: he keeps running but stays in the same spot in the centre of the frame and never moves forward. An easy, natural, cheerful jog, about two and a half strides a second. The body stays tall and upright, leaning forward only very slightly from the ankles; the chest is open, the shoulders relaxed and low, the head level and steady, looking ahead. Each stride: the foot lands softly under the hips, not far in front; the knee of the standing leg bends a little to take the weight and then straightens to push off; there is a short moment with both feet off the ground; the back foot lifts behind towards the seat, and the front knee comes up moderately in front. The arms are bent at about a right angle and swing forward and back from the shoulders, in opposition to the legs, close to the sides, the hands loosely closed; they never cross in front of the body. The body bounces only a little. Smooth, continuous motion. The long coat swings and opens with the legs, and the tail of the red scarf streams out behind him and ripples. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the calm expression, the short brown hair, the red scarf, the long yellow coat with its brown belt, the brown trousers, the dark grey shoes, the thin brown outline and the soft watercolour washes, in the same colours. He stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "running forward across the frame, leaving the frame, camera movement, zoom, pan, turning towards the camera, hunched, crouching, sneaking, creeping, tiptoeing, leaning far forward, head pushed forward, high knees, sprinting, bouncing high, stiff arms, straight arms, flailing arms, arms crossing the body, same arm and leg forward, extra limbs, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate"
+ }
+}

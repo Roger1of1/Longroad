@@ -103,6 +103,83 @@ JOBS['old-stand-v2'] = (VEO, dict(JOBS['old-stand-v1'][1], seed=7, prompt=OLD_ST
                         + ', lifting the stick, moving the stick, nodding, lowering the head, bowing the head, dozing, '
                         'sleeping, falling asleep, drooping eyelids'))
 
+# The seats: the rig's seated poses have a flat-cut coat (the grown-up) and a stick through the body (the older man), so each is
+# first repainted by Seedream 5 Pro as a clean still (the rig render first, her painting of the body second), then animated.
+SEEDREAM = 'bytedance/seedream-5-pro'
+REPAINT = ("Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Repaint it "
+           "as one clean, finished hand-painted watercolour picture-book illustration of the character in the second image: the "
+           "same face, eye, hair, clothes, colours, soft watercolour washes and thin brown outline. ")
+MIDDLE_SEAT_STILL = REPAINT + (
+    "A young man sits on the ground in strict side view facing right, relaxed, his knees drawn up and his hands resting on "
+    "his knees. His long yellow coat with its brown belt falls naturally around him: its hem lies in soft folds on the ground "
+    "behind and under him, with no straight cut edge. The red scarf hangs down his back. Calm expression, eye open. Not 3D, "
+    "not a photo, not anime. No ground line, no shadow, no text, no border.")
+OLD_SEAT_STILL = REPAINT + (
+    "An old man sits on the ground in strict side view facing right, resting, his back stooped, his knees drawn up, both "
+    "hands resting on his knees. His wooden walking stick lies on the ground beside him, in front of his feet, fully visible "
+    "and never passing through his body. Calm, tired expression, eye open. Not 3D, not a photo, not anime. No ground line, "
+    "no shadow, no text, no border.")
+SEAT = dict(size='2K', aspect_ratio='16:9', output_format='png')
+JOBS['middle-seatstill-v1'] = (SEEDREAM, dict(SEAT, prompt=MIDDLE_SEAT_STILL,
+                                              image_input=[P('middle-seatpose-key.png'), P('middle-ref-key.png')]))
+JOBS['old-seatstill-v1'] = (SEEDREAM, dict(SEAT, prompt=OLD_SEAT_STILL,
+                                           image_input=[P('old-seatpose-key.png'), P('old-ref-key.png')]))
+
+MIDDLE_SEAT = MIDDLE + (
+    "He sits on the ground resting, his knees drawn up and his hands resting on his knees. A very light breeze: the red scarf "
+    "hanging down his back sways gently a little, slowly and evenly; it never lifts up. He breathes slowly: his chest and "
+    "shoulders rise and fall very slightly, once every two seconds. Everything else stays still: his hands stay on his knees, "
+    "his feet and the coat stay where they are, the head is still and level, the eye stays open; he does not blink, does not "
+    "talk, does not get up. Gentle, quiet, continuous motion. " + MIDDLE_LOOK)
+OLD_SEAT = OLD + (
+    "He sits on the ground resting, stooped, his knees drawn up and both hands resting on his knees; his walking stick lies "
+    "still on the ground in front of him. He is awake: his head stays at the same height, his eye stays open. He breathes "
+    "slowly and calmly, once every two seconds: his back and shoulders rise and fall a little. A very light breeze stirs his "
+    "grey hair a little. Everything else stays still: the hands, the feet and the stick do not move; he does not blink, does "
+    "not talk, does not get up. Gentle, quiet, continuous motion. " + OLD_LOOK)
+SEAT_NEG = STAND_NEG + (", standing up, getting up, moving the hands, nodding, lowering the head, bowing the head, dozing, "
+                        "sleeping, drooping eyelids")
+SEAT_V = dict(BASE, aspect_ratio='16:9')
+JOBS['middle-seat-v1'] = (VEO, dict(SEAT_V, image=P('middle-seat-key.png'), last_frame=P('middle-seat-key.png'),
+                                    prompt=MIDDLE_SEAT, negative_prompt=SEAT_NEG))
+JOBS['old-seat-v1'] = (VEO, dict(SEAT_V, seed=7, image=P('old-seat-key.png'), last_frame=P('old-seat-key.png'),
+                                 prompt=OLD_SEAT, negative_prompt=SEAT_NEG + ', picking up the stick, moving the stick'))
+
+# The run (Roger, 26-27 November 2026: the rig's run looked unnatural, "猥琐", hunched and sneaking). An upright, easy jog.
+RUN_BODY = (
+    "{who} runs in place, as if on a treadmill: {pron} keeps running but stays in the same spot in the centre of the frame and "
+    "never moves forward. An easy, natural, cheerful jog, about two and a half strides a second. The body stays tall and "
+    "upright, leaning forward only very slightly from the ankles; the chest is open, the shoulders relaxed and low, the head "
+    "level and steady, looking ahead. Each stride: the foot lands softly under the hips, not far in front; the knee of the "
+    "standing leg bends a little to take the weight and then straightens to push off; there is a short moment with both feet "
+    "off the ground; the back foot lifts behind towards the seat, and the front knee comes up moderately in front. The arms "
+    "are bent at about a right angle and swing forward and back from the shoulders, in opposition to the legs, close to the "
+    "sides, the hands loosely closed; they never cross in front of the body. The body bounces only a little. Smooth, "
+    "continuous motion. ")
+RUN_NEG = ("running forward across the frame, leaving the frame, camera movement, zoom, pan, turning towards the camera, "
+           "hunched, crouching, sneaking, creeping, tiptoeing, leaning far forward, head pushed forward, high knees, sprinting, "
+           "bouncing high, stiff arms, straight arms, flailing arms, arms crossing the body, same arm and leg forward, extra "
+           "limbs, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate")
+CHILD_LOOK = ("Keep exactly the same character as the first frame in every frame: the same face in profile, the open black "
+              "eye, the calm expression, the short brown hair, the red scarf, the yellow coat, the brown trousers, the grey "
+              "shoes, the thin brown outline and the soft watercolour washes, in the same colours. She stays in strict profile "
+              "facing right the whole time and never turns towards the camera. " + FRAME)
+CHILD_RUN = ("A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing "
+             "right, on a plain flat blue background. " + RUN_BODY.format(who="She", pron="she")
+             + "The long tail of the red scarf streams out behind her and ripples. " + CHILD_LOOK)
+MIDDLE_RUN = (MIDDLE + RUN_BODY.format(who="He", pron="he") + "The long coat swings and opens with the legs, and the tail of "
+              "the red scarf streams out behind him and ripples. " + MIDDLE_LOOK)
+# child-run-key.jpg: the November walk input, loops/prep/walk-key916.jpg (sha256 c304aef0..., sources.sha256)
+JOBS['child-run-v1'] = (VEO, dict(BASE, image=P('child-run-key.jpg'), prompt=CHILD_RUN, negative_prompt=RUN_NEG))
+JOBS['middle-run-v1'] = (VEO, dict(BASE, image=P('middle-walk-key.png'), prompt=MIDDLE_RUN, negative_prompt=RUN_NEG))
+
+# middle-run-v1 (seed 23): the near arm reached out almost straight in front for a third of the cycle, and he blinked.
+MIDDLE_RUN2 = MIDDLE_RUN.replace("The arms are bent at about a right angle",
+    "Both elbows stay clearly bent at about a right angle the whole time, the forearms never reaching out straight; the arms "
+    "are bent at about a right angle").replace("looking ahead.", "looking ahead, the eye open; he does not blink.")
+JOBS['middle-run-v2'] = (VEO, dict(JOBS['middle-run-v1'][1], seed=7, prompt=MIDDLE_RUN2,
+                         negative_prompt=RUN_NEG + ', reaching forward, outstretched arm, straight elbow, blinking, closing eyes'))
+
 
 def main(name, extra=None):
     if name in JOBS:

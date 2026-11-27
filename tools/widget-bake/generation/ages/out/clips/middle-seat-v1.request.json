@@ -1,0 +1,25 @@
+{
+ "model": "google/veo-3.1",
+ "version": "hidden",
+ "id": "xjf0953pbsrmt0d23f39x5sxsg",
+ "created": "2026-11-27T06:52:00Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "16:9",
+  "generate_audio": false,
+  "seed": 23,
+  "image": {
+   "file": "ages/prep/middle-seat-key.png",
+   "sha256": "d4f7ca057ed5cfe425d9d024982d31da0bfaa5e5cb6025f094815273f1f074c1"
+  },
+  "last_frame": {
+   "file": "ages/prep/middle-seat-key.png",
+   "sha256": "d4f7ca057ed5cfe425d9d024982d31da0bfaa5e5cb6025f094815273f1f074c1"
+  },
+  "prompt": "A young man painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. He sits on the ground resting, his knees drawn up and his hands resting on his knees. A very light breeze: the red scarf hanging down his back sways gently a little, slowly and evenly; it never lifts up. He breathes slowly: his chest and shoulders rise and fall very slightly, once every two seconds. Everything else stays still: his hands stay on his knees, his feet and the coat stay where they are, the head is still and level, the eye stays open; he does not blink, does not talk, does not get up. Gentle, quiet, continuous motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the calm expression, the short brown hair, the red scarf, the long yellow coat with its brown belt, the brown trousers, the dark grey shoes, the thin brown outline and the soft watercolour washes, in the same colours. He stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "walking, stepping, turning, turning towards the camera, waving, gesture, talking, blinking, closing eyes, camera movement, zoom, pan, extra limbs, deformed hands, ground, floor, shadow, background objects, text, strong wind, scarf blowing up, scarf flying horizontally, standing up, getting up, moving the hands, nodding, lowering the head, bowing the head, dozing, sleeping, drooping eyelids"
+ }
+}

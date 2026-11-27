@@ -78,5 +78,139 @@
    1101
   ],
   "originFrom": "the rig hip"
+ },
+ "middle-seatpose": {
+  "source": "middle-sitg.png",
+  "pxPerUnit": 0.62,
+  "canvas": [
+   1280,
+   720
+  ],
+  "groundRow": 619,
+  "paintBox": [
+   436,
+   106,
+   844,
+   625
+  ],
+  "originPx": [
+   640.19,
+   619
+  ],
+  "originFrom": "the paint box centre"
+ },
+ "old-seatpose": {
+  "source": "old-sitg.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   1280,
+   720
+  ],
+  "groundRow": 619,
+  "paintBox": [
+   387,
+   109,
+   893,
+   635
+  ],
+  "originPx": [
+   640.17,
+   619
+  ],
+  "originFrom": "the paint box centre"
+ },
+ "middle-ref": {
+  "source": "middle-stand.png",
+  "pxPerUnit": 0.62,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   207,
+   201,
+   513,
+   1107
+  ],
+  "originPx": [
+   347.22,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ },
+ "old-ref": {
+  "source": "old-walk0.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   167,
+   279,
+   553,
+   1107
+  ],
+  "originPx": [
+   341.86,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ },
+ "middle-seat": {
+  "source": "middle-seat.png",
+  "pxPerUnit": 0.62,
+  "canvas": [
+   1280,
+   720
+  ],
+  "groundRow": 619,
+  "paintBox": [
+   380,
+   68,
+   900,
+   620
+  ],
+  "originPx": [
+   639.87,
+   619
+  ],
+  "originFrom": "the paint box centre"
+ },
+ "old-seat": {
+  "source": "old-seat.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   1280,
+   720
+  ],
+  "groundRow": 619,
+  "paintBox": [
+   354,
+   61,
+   925,
+   619
+  ],
+  "originPx": [
+   639.5,
+   619
+  ],
+  "originFrom": "the paint box centre"
+ },
+ "child-run": {
+  "source": "loops/prep/walk-key916.jpg (November)",
+  "pxPerUnit": 0.72,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1100.32,
+  "originPx": [
+   316.52,
+   1100.32
+  ],
+  "originFrom": "drawn-walking.png matched onto the key (alpha correlation)"
  }
 }

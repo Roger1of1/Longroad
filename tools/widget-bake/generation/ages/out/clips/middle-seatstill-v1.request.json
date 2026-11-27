@@ -1,0 +1,24 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "ryz4sh899nrmw0d23f0vy325nr",
+ "created": "2026-11-27T06:46:04Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "16:9",
+  "output_format": "png",
+  "prompt": "Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Repaint it as one clean, finished hand-painted watercolour picture-book illustration of the character in the second image: the same face, eye, hair, clothes, colours, soft watercolour washes and thin brown outline. A young man sits on the ground in strict side view facing right, relaxed, his knees drawn up and his hands resting on his knees. His long yellow coat with its brown belt falls naturally around him: its hem lies in soft folds on the ground behind and under him, with no straight cut edge. The red scarf hangs down his back. Calm expression, eye open. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border.",
+  "image_input": [
+   {
+    "file": "ages/prep/middle-seatpose-key.png",
+    "sha256": "5c1ab80aadd4bbd00ad2d131341cedf57828d435c85da3a49cb242c9136849e0"
+   },
+   {
+    "file": "ages/prep/middle-ref-key.png",
+    "sha256": "a77238831e1bfe09aac381e034d982834b59f9cdc5a8d938ebbed6cfa6b0a066"
+   }
+  ]
+ }
+}

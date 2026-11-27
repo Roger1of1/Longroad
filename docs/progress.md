@@ -225,6 +225,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames, batch 1: the grown-up, the older man and the run ($8.18; 26 November 2026, night, Seattle)
+
+On Roger's own go in the operator session ($40 cap, quality first), branch `claude/drawn-frames-gen`: seven loops and one
+still from Veo 3.1 and Seedream 5 Pro, first frames drawn by the parts lab's rig from the illustrator's parts. The grown-up's
+walk, stand, seat and run; the older man's walk with the stick and his stand; his seat as a still; the child's run (upright,
+a real flight phase). Notes, defects to look at and open choices: `tools/widget-bake/generation/ages/NOTES.md`. Not baked,
+not in the app; her look and consent still owed.
+
 ## Drawn frames: the generation operator connected, nothing paid (26 November 2026, evening, Seattle)
 
 The operator session on `claude/drawn-frames-gen` (note: `docs/reviews/2026-11-26-drawn-frames-operator.md`) did phase 0

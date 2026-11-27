@@ -1,0 +1,24 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "t3kaqpqb1srmy0d23f1924qcfg",
+ "created": "2026-11-27T06:48:08Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "16:9",
+  "output_format": "png",
+  "prompt": "Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Repaint it as one clean, finished hand-painted watercolour picture-book illustration of the character in the second image: the same face, eye, hair, clothes, colours, soft watercolour washes and thin brown outline. An old man sits on the ground in strict side view facing right, resting, his back stooped, his knees drawn up, both hands resting on his knees. His wooden walking stick lies on the ground beside him, in front of his feet, fully visible and never passing through his body. Calm, tired expression, eye open. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border.",
+  "image_input": [
+   {
+    "file": "ages/prep/old-seatpose-key.png",
+    "sha256": "6ec046e761d7b258a38e1402fc52756f09d84587099c83f702d49eaddbede511"
+   },
+   {
+    "file": "ages/prep/old-ref-key.png",
+    "sha256": "661dd185f9f7cc20973beca7b11f32694a5731e67262f9038524f0667c1d2b63"
+   }
+  ]
+ }
+}

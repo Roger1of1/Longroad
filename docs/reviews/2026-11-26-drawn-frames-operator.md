@@ -107,10 +107,17 @@ links) and "To decide", item 2. In short, not legal advice:
 4. Open before a paid run (unchanged from progress.md): the illustrator's written consent, the legal review of the terms
    above, the widget's room, and a stated budget from Roger.
 
+## 6. Batch 1, on Roger's own go (26 November 2026, evening, Seattle)
+
+Roger, in this session: "我现在账户里还有40多块钱，你可以花", quality first, save where possible; and the older bodies' walks
+and the run need real movement detail. The lead was told before the first paid call. Spent **$8.18 of $40**, 13 generations:
+the grown-up's walk, stand, seat and run; the older man's walk, stand and seat; the child's run. What was kept and why:
+`tools/widget-bake/generation/ages/NOTES.md`; clips, inputs, ledger and loops: `ages/out/`. Veo 3.1's new version was
+accepted (`lib/models.json`). Nothing is baked or wired into the app.
+
 ## State
 
-- Done (26 November 2026, by 21:45 Seattle): key saved through the form; free model reads (versions, inputs, prices);
-  `replicate.delivery`, `replicate.com`, `policies.google.com`, `docs.byteplus.com` allowed and reachable; terms read and
-  recorded in PROVENANCE.md; the kit installs from a clean clone and a dry run spends nothing.
-- Paid calls: **none**. None until the lead names a batch and its budget.
-- Next: wait for the lead's message (the Veo version decision, the source files, the first batch).
+- Done: phase 0 (key, terms, kit); batch 1 (above), committed and pushed with its sources.
+- Spent: $8.18 of Roger's $40. No paid call is running.
+- Next: Roger's look at the previews; the lead's decisions in `ages/NOTES.md`, "Open" (the older man's loop length, his
+  still stand and seat, a second try at the grown-up's run).
