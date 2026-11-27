@@ -89,6 +89,15 @@ preference.
   plus any approved official replay commands, and read the result commits from GitHub. That session only runs the
   commands and pushes the script's own result commits: no code edits, one round at a time. When the Mac is not connected
   (the terminal closed, the Mac asleep), give Roger the command as before. The first such round ran on `421da007`.
+- **That terminal must stay open for the whole round (pitfall, 26 November 2026).** The round runs as a background job of the
+  Claude session that `claude remote-control` started, so closing that terminal, or restarting the Mac, stops the round
+  with it. `caffeinate -i` only keeps an idle Mac awake. Symptoms: the session shows "disconnected", no results commit
+  arrives, and `list_computer_folders` is empty although the bridge environment still reads "active". A session
+  disconnected this way never reconnects. Once Roger has run `cd ~/Longroad && claude remote-control` again, start a new
+  session that first reads the newest `driver-full-*.log` to see where the round stopped. A new session created while
+  the terminal is closed waits as PENDING and starts by itself once it is open again. On the round of `8c6baa02` (17:19
+  PST on 26 November), the terminal closed at about 18:20, during the release harness. When telling Roger a round has
+  started, remind him to keep that terminal open.
 - **The build cache lives on Roger's T7 (18 November 2026).** The Mac mini's disk is nearly full (about 11 GB free after the
   move), so the rounds' DerivedData and logs are inside a disk image at the top level of the Samsung T7 ("T7 Shield", exFAT,
   which also holds Roger's own files: never erase, move or touch them): `Longroad 编译缓存 (Longroad build cache).sparsebundle`
