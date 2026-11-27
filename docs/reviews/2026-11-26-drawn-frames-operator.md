@@ -43,7 +43,18 @@ Input fields that matter, per model (from each latest version's schema):
 - **Seedream 5 Pro:** `image_input` 1-10 references, `size` 1K, 1.5K, 2K, auto (default 2K), `aspect_ratio`
   (default match_input_image), `output_format` png or jpeg, `layer_decomposition`.
 
-Prices: the API returns none. See section 4 for what the model pages say.
+Prices: the API returns none; each model page on `replicate.com` carries them (read 26 November 2026). They match
+`lib/models.json`:
+
+| Model | Price on the model page |
+| --- | --- |
+| Veo 3.1 | $0.20 a second of video without audio, $0.40 with audio |
+| Seedance 2.0 | 720p $0.18 a second (no video input), $0.22 with video input; 480p $0.08 / $0.10; 1080p $0.45 / $0.55; 4k $1 / $1.25 |
+| Seedance 2.5 | 720p $0.2312 a second (no video input), $0.9676 with video input; 480p $0.1028 / $0.4304 |
+| Kling 2.5 Turbo Pro | $0.07 a second |
+| Seedream 5 Pro | $0.045 an image at 1K, $0.09 at 2K |
+
+Audio doubles Veo's price and is on by default: every request must keep `generate_audio: false` (the November requests do).
 
 ## 3. Where outputs are served from
 
@@ -52,8 +63,54 @@ stream URL on `stream.replicate.com`. `replicate.delivery` was blocked by the en
 November 2026 (with `replicate.com`, `policies.google.com`, `docs.byteplus.com` for the terms) and a public example file
 then downloaded (HTTP 200). The scripts download from the `output` URL, so `stream.replicate.com` is not needed.
 
+## 4. The terms
+
+Read on 26 November 2026 and written into `Widget/DrawnFigure/PROVENANCE.md`, "The services' terms" (quoted clauses, dates,
+links) and "To decide", item 2. In short, not legal advice:
+
+- **Replicate** (Terms of Service, last update 1 April 2026): the customer owns inputs and outputs and may use outputs
+  "for commercial purposes such as sale or publication, subject to any Third Party Terms"; its Additional Terms list no
+  terms for Google, ByteDance or Kuaishou, and their model pages link no licence. Replicate's licence over uploads is
+  limited to providing the service (no training of its own models). API predictions' inputs, outputs and logs are deleted
+  **after one hour** by default.
+- **Google** (Generative AI Prohibited Use Policy, last modified 17 December 2024): no infringing others' rights; no passing
+  generated content off as solely human-made "in order to deceive". Veo marks every video with SynthID (model page).
+  Google's own API terms were not read: `ai.google.dev` is not allowed, and nothing says they reach a Replicate customer.
+- **BytePlus** (General Terms for AI Services; Service Specific Terms): BytePlus does not claim the outputs; no training on
+  customer data without opt-in; the user must follow labelling laws for AI content. These are terms for BytePlus's own
+  customers (here Replicate); whether they bind Longroad is for the legal review.
+- **Kling**: no terms on Replicate; Kling's own not read (no shipped frame uses it).
+
+## 5. The kit from a clean checkout
+
+- A fresh clone of this branch; Python 3.13.18; a venv outside the repository with `requirements.txt`: numpy 2.5.5,
+  opencv-python-headless 5.1.0.95, pillow 13.0.0, scipy 1.18.1, all as pinned. ffmpeg and ffprobe are on the PATH.
+- `replicate/img.py --dry-run replicate/specs/standing.json` with `REPLICATE_API_TOKEN=r8_dummy`: printed the request
+  (model, recorded version, prompt, the two images by name and SHA-256, size 2K, ratio 1:1, PNG), exit 0, no network call
+  (the dry run returns before the version check and the POST), `generations.jsonl` unchanged.
+- The inputs were **placeholders** (two 64 x 64 blue JPEGs under the recorded names), so the SHA-256 in that print are not
+  November's. No request can be dry-run with its real inputs from a clean checkout: every lane's prep starts from the 2K
+  mattes in `bake/matte/` (`loops/tools/prep.py` stops: "a prep input is missing: bake/matte/standing.png"), and those are
+  on Roger's T7 ("Longroad 生成素材 (generation sources)/2026-11", PROVENANCE.md, "To decide", item 4), not in the
+  repository or this container.
+
+## Blocked or open
+
+1. **Veo 3.1 has a new version** (`2a3e73bb…`, 18 November 2026). Every Veo request stops at the version check until the
+   lead decides to pass `--accept-version 2a3e73bb959fcfa3500e33a287ca93aa70b2ca1f6b57b32d8f62d649cf569a3a` and record it in
+   `lib/models.json` (the input schema is the same; whether the model is, the API does not say; README suggests a sample).
+2. **The source files** (mattes, her parts as composed, prepped inputs) must come from the T7 into a work folder here
+   before any real request, dry run or paid. The new bodies (the grown-up, the older man) also need their own key stills,
+   which do not exist yet.
+3. **The key:** whether the key in the form is newly made, and whether the key pasted into the lead's chat is revoked, is
+   Roger's to confirm.
+4. Open before a paid run (unchanged from progress.md): the illustrator's written consent, the legal review of the terms
+   above, the widget's room, and a stated budget from Roger.
+
 ## State
 
-- Done: key saved; free model reads; output host reachable.
-- Next: read and record the terms (section 4, PROVENANCE.md); the kit from a clean venv and one `--dry-run`; report.
-- Paid calls: none. None until the lead names a batch and a budget.
+- Done (26 November 2026, by 21:45 Seattle): key saved through the form; free model reads (versions, inputs, prices);
+  `replicate.delivery`, `replicate.com`, `policies.google.com`, `docs.byteplus.com` allowed and reachable; terms read and
+  recorded in PROVENANCE.md; the kit installs from a clean clone and a dry run spends nothing.
+- Paid calls: **none**. None until the lead names a batch and its budget.
+- Next: wait for the lead's message (the Veo version decision, the source files, the first batch).

@@ -225,6 +225,16 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: the generation operator connected, nothing paid (26 November 2026, evening, Seattle)
+
+The operator session on `claude/drawn-frames-gen` (note: `docs/reviews/2026-11-26-drawn-frames-operator.md`) did phase 0
+only. The Replicate key is saved on the cloud environment "Longroad" through the credential form; the environment now
+allows `replicate.delivery` (where outputs are served; they are deleted after an hour), `replicate.com`,
+`policies.google.com` and `docs.byteplus.com`. The terms of Replicate, Google and BytePlus are read and recorded in
+`Widget/DrawnFigure/PROVENANCE.md`. The kit installs from a clean clone and a dry run spends nothing. Found: Veo 3.1 has a
+new version (18 November 2026), so Veo requests stop until `--accept-version` is decided; the source mattes must come from
+the T7 before any real request. No paid call.
+
 ## Drawn frames for the two older bodies and the run: Roger's direction (26 November 2026, afternoon, Seattle)
 
 Roger, to the outside session: "现在就小孩儿的动画能看，老人和中年人的动画都十分的僵硬、木偶、卡顿" and "跑步的姿势十分不自然，
