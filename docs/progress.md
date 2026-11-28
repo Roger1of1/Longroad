@@ -235,9 +235,15 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   nearly upright), a clip from the middle one, the loop `old-walk4-3s` with the back hand pinned from the start, and the
   face's tilt measured through the loop so that the head does not sink back in mid-stride. His stand and seat stay (he
   rests with his head low) until Roger says otherwise.
-- **Still Roger's to decide** (put to him at 23:15): whether the child's other six loops and two sequences are repainted
-  with the texture now (estimate $12 to $18); whether the final loops go to this branch's session for the widget now or
-  with the child's set; the coat's cut (unanswered, so unchanged).
+- **Decided by Roger at about 23:30:**
+  - **the child's other loops are not repainted now:** "小孩儿就先不用加笔触了吧，现在就挺好". The child keeps the November
+    set; only his run is the new painting. (His earlier "以后都做有笔触的" stands for new work; this batch is not widened.)
+  - **the whole set goes to this branch's session to be merged and looked at:** "我主要是想把整一套动画都推到主线上，然后合一下
+    看看效果怎么样，然后把这波跟完之后，把所有的进度都推到 GitHub 上吧". After round 6 the outside session delivers the
+    final loops and what the widget needs to play them on `claude/drawn-frames-handover` (cut from this branch at
+    `17a546eb`), for this branch's session to merge and run on the Mac. The outside session pushes neither this branch nor
+    `main`.
+- **Unanswered, so unchanged:** the coat's cut; whether the older man's stand and seat also get the head lifted.
 
 ## Drawn frames: Roger's look at the first batch, and round 5 (27 November 2026, afternoon, Seattle)
 
