@@ -83,7 +83,10 @@ preference.
   - **delivery is checked, not assumed**: the task's last run must name the target session, and the target must be seen
     running with a new update time. A different session id in the answer means the message went astray;
   - a child session's report lives on its branch (the "State" section of its note); the session that reviews it reads the
-    branch at every check-in and does not wait to be told.
+    branch at every check-in and does not wait to be told. **An interrupted session waits to be told to go on** (28 November 2026): the outside session interrupted
+  the operator's turn to stop a paid step and then delivered the next round's brief; the operator's session sat idle
+  asking whether to start, and nobody was looking. After an interrupt, the next message says in its first line "start
+  now", and the sender checks a few minutes later that the session is running.
 - The goal from 29 October 2026: finish the backend so that adapting it to the animation is the only work left ("我的目标是后端代码
   优化到只剩适配动画，其他都没事了"), and clear out whatever is outdated: docs, dead code, branches ("过时的可以都清理掉").
 - 30 October 2026: put the backend first ("注重后端代码"); predictions, even estimated ones, must fit the person's own body so the

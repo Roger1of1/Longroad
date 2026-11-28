@@ -225,7 +225,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## The coming months: fundraising, partnerships and what else Roger can do (28 November 2026, about 01:10 to 01:45, Seattle)
+## The coming months: fundraising, partnerships and what else Roger can do (28 November 2026, about 01:05 to 01:25, Seattle)
 
 A discussion with the outside session, not a plan adopted. Nothing in the code or the release changes with it.
 
@@ -286,8 +286,11 @@ A discussion with the outside session, not a plan adopted. Nothing in the code o
   head-down walk, which the new walk replaces, so part B of round 9 (the stand and seat scarf study) was withdrawn at
   01:01 and neither loop is touched. Whether his stand should also lift its head is no longer an open question.
 - The operator's turn had already bought round 8's clip before the interrupt (`acaff017`, "round 8 paused: key, clip and an
-  unfinished loop"); the ledger is to be summed again at the next review, and the notes are to say whether its frames
-  below the scarf can serve round 9.
+  unfinished loop"): `old-walk-v8`, $0.80, at 00:46. **The ledger sums to $22.87 of $40 in 49 rows** (summed at 01:24). The
+  notes are to say whether its frames below the scarf can serve round 9, so that a second clip is bought only if it must be.
+- **The operator then waited.** After the interrupt its session sat idle asking whether to start round 9, although the
+  round's message had been delivered; 25 minutes passed before the outside session looked. A plain "start now" was sent at
+  01:26. The pitfall is in `docs/working-with-roger.md`.
 - **Roger's page** (version 14, 01:00): round 8's three heads are gone from it; the top says what round 9 changes and that
   the stills come to him only after the outside session's look.
 
