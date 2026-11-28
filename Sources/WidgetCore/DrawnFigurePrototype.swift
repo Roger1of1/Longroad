@@ -1,6 +1,5 @@
 import Foundation
 import SceneEngine
-import SceneRendering
 
 /// The drawn-figure widget prototype (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; the Internal and Beta
 /// builds' "drawn figure (prototype)" widget, `Widget/DrawnFigure/`): the Hillside Walker's picture with the figure as one of
@@ -45,12 +44,6 @@ public enum DrawnFigureDrawing: String, Sendable, CaseIterable, Hashable {
             if recovering { return .knees }
             return tired ? .standingYawn : .walking
         }
-    }
-
-    /// The drawing for a scene: its posture, the band the rig's figure is drawn at (`SceneParameters.figureEnergyBand`) and
-    /// `recovering`.
-    public init(parameters: SceneParameters) {
-        self = Self.drawing(posture: parameters.posture, band: parameters.figureEnergyBand, recovering: parameters.recovering)
     }
 }
 

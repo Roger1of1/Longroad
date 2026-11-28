@@ -206,6 +206,9 @@ struct BuildVariantGuardTests {
             "MotionTestView", "motion-test", "DrawnFigureDiagnosticLine", "DrawnFigureShutterProbe", "DrawnFigureLightScene",
             "DrawnFigureCopy", "DrawnFigureDiagnostic", "DrawnFigureMotionSwitch", "DrawnFigureMotionSetting", "DrawnFigureMotionRow",
             "LongroadDrawnFigureStill", "(prototype)", "(MVP)", "DrawnFigureTimelineProvider", "DrawnFigureWarmUp", "MotionTestProbes",
+            // The drawn widgets' stopwatch (27 November 2026): the widget's writer, the app's reader, row and page, the file's name.
+            "DrawnFigureStopwatchLog", "DrawnFigureStopwatchFile", "DrawnFigureStopwatchRow", "DrawnFigureStopwatchPage",
+            "drawn-figure-stopwatch", "DrawnFigureFirstFrame",
         ]
         var readers: Set<String> = []
         for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
@@ -230,6 +233,13 @@ struct BuildVariantGuardTests {
             contentsOf: RepositorySources.root.appendingPathComponent("Widget/DrawnFigure/MotionTestWidget.swift"), encoding: .utf8
         )
         #expect(motionTest.contains("\"com.longroad.app.widget.motion-test\""), "the motion test's kind is what the release harness looks for")
+        // The stopwatch's file: one name in the widget that writes it and the app that reads and deletes it, a Release-only needle
+        // with the writer's and the page's type names (27 November 2026; the needles below).
+        let app = try String(contentsOf: RepositorySources.root.appendingPathComponent("App/Home/DrawnFigure.swift"), encoding: .utf8)
+        let fileName = "static let fileName = \"drawn-figure-stopwatch.json\""
+        #expect(widget.contains(fileName) && app.contains(fileName), "the widget and the app name the stopwatch's file alike")
+        #expect(app.contains("static let prototypeKind = \"com.longroad.app.widget.drawn-prototype\""))
+        #expect(app.contains("static let motionTestKind = \"com.longroad.app.widget.motion-test\""))
         let bundle = try String(
             contentsOf: RepositorySources.root.appendingPathComponent("Widget/LongroadWidgetBundle.swift"), encoding: .utf8
         )
@@ -276,7 +286,11 @@ struct BuildVariantGuardTests {
         let scriptLines: [String] = script.split(separator: "\n").map(String.init)
         let releaseOnly = try #require(scriptLines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
         let needles = try #require(scriptLines.first { $0.hasPrefix("NEEDLES=(") })
-        for needle in ["drawn-prototype", "drawn-standing", "widget.motion-test", "DrawnFigureCopy", "DrawnFigureDiagnostic", "'(prototype)'", "'(MVP)'", "LongroadDrawnFigureStill"] {
+        let releaseOnlyNeedles: [String] = [
+            "drawn-prototype", "drawn-standing", "widget.motion-test", "DrawnFigureCopy", "DrawnFigureDiagnostic", "'(prototype)'", "'(MVP)'",
+            "LongroadDrawnFigureStill", "drawn-figure-stopwatch", "DrawnFigureStopwatchLog", "DrawnFigureStopwatchPage",
+        ]
+        for needle in releaseOnlyNeedles {
             #expect(releaseOnly.contains(needle), "\(needle)")
             #expect(!needles.contains(needle), "Beta and Internal carry the prototype on purpose: \(needle) is not a needle for every build")
         }

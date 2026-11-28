@@ -856,5 +856,61 @@ class DrawnSequences(unittest.TestCase):
             self.assertEqual(loop["resampling"], "drawn frames")
 
 
+class InstalledFirstFrames(unittest.TestCase):
+    """A cold start's first frame (27 November 2026; WidgetCore's `DrawnFigureStartFrame`): the still a drawn widget shows for
+    its first second is the plain text "0:00" set in lane k's font, k the frame due when the moving entry starts. At that moment
+    the open lanes are k (its timer's seconds value 0 mod L: frame k, its own) and k + 1 (L - 1 mod L: frame k, the one before
+    its own). On every installed clip and every frame: the text shapes to the two empty glyphs and lane k's ligature for "00",
+    which draws the very picture lane k + 1 draws for L - 1, one PNG with binary alpha, so one copy is the two copies' pixels and
+    the switch from the still to the clip is invisible."""
+
+    @staticmethod
+    def shaped(font, text: str) -> list:
+        """The glyphs `text` sets in `font` under its ligatures (digit pairs, left to right, as the liga rules apply)."""
+        cmap = font.getBestCmap()
+        glyphs = [cmap[ord(c)] for c in text]
+        rules = lanes.ligatures(font)
+        out, i = [], 0
+        while i < len(glyphs):
+            if i + 1 < len(glyphs) and (glyphs[i], glyphs[i + 1]) in rules:
+                out.append(rules[(glyphs[i], glyphs[i + 1])])
+                i += 2
+            else:
+                out.append(glyphs[i])
+                i += 1
+        return out
+
+    def test_the_swift_text_is_the_one_checked_here(self):
+        import re
+        source = (db.ROOT / "Sources" / "WidgetCore" / "DrawnFigureStartFrame.swift").read_text()
+        match = re.search(r'public static let text = "([^"]*)"', source)
+        self.assertIsNotNone(match)
+        self.assertEqual(match.group(1), "0:00")
+
+    def test_plain_00_in_lane_ks_font_draws_frame_k_as_both_open_lanes_do(self):
+        import numpy as np
+        from fontTools.ttLib import TTFont
+        table = db.load(db.WIDGET / db.TABLE)
+        clips = [(group, name, clip) for group in ("loops", "sequences", "probes") for name, clip in table.get(group, {}).items()]
+        self.assertTrue(clips)
+        for group, name, clip in clips:
+            fps, seconds, count = clip["fps"], clip["seconds"], clip["lanes"]
+            paths = [db.WIDGET / f for f in clip["files"]]
+            read = [lanes.read_font(path)["seconds"] for path in paths]
+            for k, path in enumerate(paths):
+                font = TTFont(path)
+                glyphs = self.shaped(font, "0:00")
+                self.assertEqual(glyphs[:2], ["zero", "colon"], f"{group}.{name} lane {k}")
+                self.assertEqual(glyphs[2], lanes.seconds_ligatures(font)[0], f"{group}.{name} lane {k}")
+                self.assertEqual(lanes.sequence_frames_of_font(k, fps, seconds)[1], k)
+                own = read[k][0]
+                before = read[(k + 1) % count][seconds - 1]
+                self.assertIsNotNone(own, f"{group}.{name} lane {k}: '00' draws nothing")
+                self.assertEqual(own, before, f"{group}.{name} lane {k}: not the picture lane {k + 1} draws then")
+            for path in paths:
+                for picture in lanes.read_pictures(path).values():
+                    self.assertTrue(np.isin(picture[..., 3], (0, 255)).all(), f"{path.name}: alpha not binary")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

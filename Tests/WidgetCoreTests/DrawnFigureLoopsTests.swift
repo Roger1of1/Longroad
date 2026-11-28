@@ -1,12 +1,13 @@
 import Foundation
-import SceneEngine
 import Testing
 @testable import WidgetCore
 
 /// The drawn-figure widget prototype's moving loops and sequences (18 November 2026, D-UI-21; the Internal and Beta builds only):
 /// which drawing plays which clip, when the still is drawn instead, the relay lanes' timing (two lanes open at every moment, on
 /// time and late; the loops on them too since 20 November 2026, the outside review's W-1), the lanes' reference, and the clips'
-/// table in `Widget/DrawnFigure/` (read from the repository, as `DrawnFigurePrototypeTests` reads the drawings' table).
+/// table in `Widget/DrawnFigure/` (read from the repository, as `DrawnFigurePrototypeTests` reads the drawings' table). Since 27
+/// November 2026 it needs nothing but Foundation and WidgetCore's pure files, so it runs on Linux too
+/// (tools/linux-check/Package.swift.linux); a scene's decision moved to `DrawnFigurePrototypeTests`.
 @Suite("Drawn figure prototype: the loops, when they play, their lanes and their table")
 struct DrawnFigureLoopsTests {
 
@@ -89,18 +90,6 @@ struct DrawnFigureLoopsTests {
         #expect(table.availability(.walk, sampled: true) { _ in false } == .fontsMissing(4))
         let unreadable = DrawnFigureLoops(version: 1, loops: ["walk": walk])
         #expect(unreadable.availability(.walk) { _ in true } == .noTable)
-    }
-
-    @Test("a scene's decision reads its drawing")
-    func decisionForParameters() {
-        for posture in Posture.allCases {
-            for sketch in [SketchFlags(), [.figureSketch], [.dashedGround]] {
-                let parameters = Self.parameters(posture: posture, sketch: sketch)
-                let expected = DrawnFigureMotion.decide(drawing: DrawnFigureDrawing(parameters: parameters), environment: .homeScreen)
-                #expect(DrawnFigureMotion.decide(parameters: parameters, environment: .homeScreen) == expected, "\(posture) \(sketch)")
-                #expect(expected == .play(DrawnFigureDrawing(parameters: parameters).loop), "\(posture) \(sketch)")
-            }
-        }
     }
 
     @Test("every lane counts from the start of the entry's day (UTC) less a minute: every date past, every entry of the day the same timers, across the hour (the review's W-20 and W-22)")
@@ -538,13 +527,5 @@ struct DrawnFigureLoopsTests {
         ]
         let data: Data = try JSONSerialization.data(withJSONObject: object)
         return String(decoding: data, as: UTF8.self)
-    }
-
-    private static func parameters(posture: Posture, sketch: SketchFlags) -> SceneParameters {
-        SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady,
-            posture: posture, keyframePhase: 0, sketch: sketch, figureOpacity: 1, subtitle: "", ageLine: "",
-            sceneVersion: SceneEngine.version, recovering: false
-        )
     }
 }

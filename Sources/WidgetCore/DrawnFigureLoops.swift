@@ -1,5 +1,4 @@
 import Foundation
-import SceneEngine
 
 /// The drawn-figure widget prototype's moving loops (18 November 2026, D-UI-21; Roger, after TestFlight 1826.2: "手机桌面上的
 /// widget完全不在动"): where a drawing has a baked loop, the Internal and Beta builds' "drawn figure (prototype)" widget plays it on
@@ -452,11 +451,6 @@ public enum DrawnFigureMotion {
         if environment.luminanceReduced { return .still(.luminanceReduced) }
         if environment.family == .other { return .still(.family) }
         return .play(drawing.loop)
-    }
-
-    /// The decision for a scene: its drawing (`DrawnFigureDrawing(parameters:)`).
-    public static func decide(parameters: SceneParameters, environment: Environment) -> Decision {
-        decide(drawing: DrawnFigureDrawing(parameters: parameters), environment: environment)
     }
 
     /// `decision` with what the bundle holds for the loop it plays (`availability`): a loop that cannot play becomes the still,
