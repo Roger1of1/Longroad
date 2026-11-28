@@ -6,7 +6,9 @@ when both widgets move, change action and show the figure in every screenshot, 3
 when a step fails (a 2x screen, a failed UI test); that a screenshot that hangs is stopped and the run goes on; and that every
 exit clears the status bar's override and leaves no BMP behind. Since 26 November 2026 also the first seconds after Add Widget
 (first_frames.py, on the UI test's exported attachments): a widget that settles on its picture passes, a grey box among them
-fails with 3, and a UI test that filmed nothing is said and fails nothing.
+fails with 3, and a UI test that filmed nothing is said and fails nothing. Since 28 November 2026 also the T7's build volume
+(tools/mac-build-volume.sh, a stand-in here): checked after the build lock, it holds the build cache when it can be had, and a
+variable pointing into it when it cannot stops the check before anything starts.
 
     python3 -I tools/widget-sim-check/tests/test_script.py
 """
@@ -220,8 +222,16 @@ class Script(unittest.TestCase):
         # One build at a time (tools/mac-build-lock.sh, which the script calls since 27 November 2026; its own tests are in
         # tools/mac-build-lock/tests): free, as a stand-in, unless a test says another build holds it.
         (repo / "tools" / "mac-build-lock.sh").write_text(
-            '#!/bin/sh\nif [ -f "$FAKE_STATE/lock-held" ]; then echo "$1: another Longroad build is running (a stand-in)" >&2;'
+            '#!/bin/sh\necho lock >> "$FAKE_STATE/order.log"\n'
+            'if [ -f "$FAKE_STATE/lock-held" ]; then echo "$1: another Longroad build is running (a stand-in)" >&2;'
             ' exit 1; fi\necho "== $1: holds the build lock (a stand-in)"\n')
+        # The T7's build cache volume (tools/mac-build-volume.sh, which the script calls since 28 November 2026; its own tests
+        # are in tools/mac-build-volume/tests): not to be had, as a stand-in, so the check uses the home folder, unless a test
+        # says the volume is ready (the volume is then a folder under this test's temporary folder, LONGROAD_BUILD_VOLUME).
+        (repo / "tools" / "mac-build-volume.sh").write_text(
+            '#!/bin/sh\necho volume >> "$FAKE_STATE/order.log"\n'
+            'if [ -f "$FAKE_STATE/volume-ready" ]; then echo "== ${1}: the build cache volume is readable (a stand-in)"; exit 0;'
+            ' fi\necho "${1}: the build cache volume cannot be used (a stand-in)" >&2\nexit 1\n', encoding="utf-8")
         (repo / "Widget" / "DrawnFigure").mkdir(parents=True)
         shutil.copy(ROOT / "Widget" / "DrawnFigure" / "drawn-loops.json", repo / "Widget" / "DrawnFigure")
         self.script = repo / "tools" / "widget-sim-check.sh"
@@ -237,8 +247,12 @@ class Script(unittest.TestCase):
         (self.state / "devices.json").write_text(json.dumps(devices))
         (self.state / "xcodebuild-status").write_text("0\n")
         self.ui_steps(3.0)
-        self.env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", FAKE_STATE=str(self.state),
-                        REAL_SLEEP=shutil.which("sleep"), WIDGET_SIM_OUT=str(self.tmp / "out"))
+        # Without the Longroad variables a Mac round sets (it runs these tests with LONGROAD_DERIVED_DATA on the T7's volume).
+        inherited = {key: value for key, value in os.environ.items() if not key.startswith("LONGROAD_")}
+        self.volume = self.tmp / "Volumes" / "Longroad Build"
+        self.env = dict(inherited, PATH=f"{bin_dir}:{os.environ['PATH']}", FAKE_STATE=str(self.state),
+                        REAL_SLEEP=shutil.which("sleep"), WIDGET_SIM_OUT=str(self.tmp / "out"),
+                        LONGROAD_BUILD_VOLUME=str(self.volume))
 
     def ui_steps(self, scale: float, found=("motion-test", "prototype"), first: bool = False):
         lines = ["[widget-sim] step 01: home", f"[widget-sim] SCREEN {SCREEN_PT} {SCREEN_PT} {scale} 300 300"]
@@ -405,6 +419,47 @@ class Script(unittest.TestCase):
         self.assertIn("another Longroad build is running on this Mac; nothing was started", done.stderr)
         self.assertFalse((self.state / "xcodebuild.log").exists(), "nothing built")
         self.assertFalse((self.state / "xcrun.log").exists(), "no simulator touched")
+        self.assertEqual(self.order(), ["lock"], "the build volume is not touched while another build holds the lock")
+        self.assertFalse(out.exists(), "no run folder")
+
+    def order(self):
+        path = self.state / "order.log"
+        return path.read_text().split() if path.exists() else []
+
+    def test_the_build_volume_holds_the_build_cache_when_it_can_be_had(self):
+        # 28 November 2026: the lock first, then the build volume (mounted, or a dead mount repaired), then the folders on it.
+        self.frames(FILM[:6])
+        self.volume.mkdir(parents=True)
+        (self.state / "volume-ready").write_text("")
+        done, _ = self.run_script("--report-only", shots=6)
+        self.assertEqual(done.returncode, 0, done.stdout[-2000:] + done.stderr[-2000:])
+        self.assertEqual(self.order(), ["lock", "volume"])
+        self.assertIn(f"-derivedDataPath {self.volume}/DerivedData-LongroadCloseOut ",
+                      (self.state / "xcodebuild.log").read_text())
+        self.assertIn("the build cache volume is readable (a stand-in)", done.stdout)
+
+    def test_without_the_build_volume_the_check_uses_the_home_folder(self):
+        self.frames(FILM[:6])
+        done, _ = self.run_script("--report-only", shots=6)
+        self.assertEqual(done.returncode, 0, done.stdout[-2000:] + done.stderr[-2000:])
+        self.assertIn("the build cache volume cannot be used (a stand-in)", done.stdout)
+        self.assertIn("default to the home folder", done.stdout)
+        self.assertIn(f"-derivedDataPath {Path.home()}/Library/Developer/Xcode/DerivedData-LongroadCloseOut ",
+                      (self.state / "xcodebuild.log").read_text())
+
+    def test_a_build_cache_on_a_volume_that_cannot_be_had_stops_the_check_before_anything_starts(self):
+        for name, value in (("LONGROAD_DERIVED_DATA", "DerivedData-LongroadCloseOut"), ("WIDGET_SIM_OUT", "close-out-logs/x")):
+            with self.subTest(variable=name):
+                env = dict(self.env, **{name: str(self.volume / value)})
+                command = ["bash", str(self.script), "--no-erase", "--shots", "4"]
+                done = subprocess.run(command, env=env, capture_output=True, text=True, timeout=120)
+                self.assertEqual(done.returncode, 1, done.stdout[-2000:] + done.stderr[-2000:])
+                self.assertIn(f"FAILED: pointing into {self.volume}, which cannot be used now: {name}; nothing was started",
+                              done.stderr)
+                self.assertIn("the build cache volume cannot be used (a stand-in)", done.stderr)
+                self.assertFalse((self.state / "xcodebuild.log").exists(), "nothing built")
+                self.assertFalse((self.state / "xcrun.log").exists(), "no simulator touched")
+                self.assertFalse((self.tmp / "out").exists(), "no run folder")
 
     def test_usage_errors_exit_2(self):
         done = subprocess.run(["bash", str(self.script), "--shots"], env=self.env, capture_output=True, text=True)

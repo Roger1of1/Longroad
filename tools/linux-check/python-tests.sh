@@ -6,6 +6,9 @@
 #     the Mac's own python3 too;
 #   - the Mac's build lock's (tools/mac-build-lock/tests, 27 November 2026: tools/mac-build-lock.sh with real processes as its
 #     owners); standard library only;
+#   - the T7's build volume's (tools/mac-build-volume/tests, 28 November 2026: tools/mac-build-volume.sh with a stand-in for
+#     hdiutil, and where tools/mac-close-out.sh and tools/testflight-upload.sh stop when the volume cannot be had); standard
+#     library only;
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), which need numpy, Pillow and fontTools: skipped with a
 #     line saying so when this python3 lacks one, and a failure instead when LONGROAD_REQUIRE_IMAGING=1 (the CI workflow).
 # Run by tools/linux-check/run.sh, tools/mac-close-out.sh and .github/workflows/tools-linux.yml; PYTHON picks the interpreter
@@ -37,6 +40,8 @@ suite "the simulator check (tools/widget-sim-check/tests)" widget-sim-check \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/widget-sim-check/tests" -p 'test_*.py'
 suite "one build at a time on the Mac (tools/mac-build-lock/tests)" mac-build-lock \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-build-lock/tests" -p 'test_*.py'
+suite "the T7's build volume (tools/mac-build-volume/tests)" mac-build-volume \
+  "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-build-volume/tests" -p 'test_*.py'
 
 missing=$("${PYTHON}" -I -c 'import importlib.util as u; print(" ".join(m for m in ("numpy", "PIL", "fontTools") if u.find_spec(m) is None))')
 if [ -z "${missing}" ]; then
