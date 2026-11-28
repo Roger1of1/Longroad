@@ -260,6 +260,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `claude/drawn-frames-handover-swift` (the model, the widget and app wiring, the preview row, the tests, the hand-over
   note). Their contract is the table's optional `ages` key. The older man's walk is left out until one passes review:
   seven clips are baked, the 3 s path is tested without committed frames, and adding the walk is one entry and a bake.
+- **Roger, 28 November, about 00:12: the clips are packs to be combined.** "然后记得把动画和动作就是能分成一种组件技能包，因为
+  之后根据不同的运动状态，可能就是需要把动作和这种年龄按小组件一样打出不同的组合，就是确保能灵活调用，然后就是不要说做了一套动作就
+  定型了，以后都是要灵活穿插的". Sent to both lanes at 00:15 as changes to the hand-over: the action part of a clip's key
+  is an open name (the bake validates its form only; the model keeps unknown names), which pack a state plays is one typed
+  table of ordered fallbacks (so a pack drawn later, such as an age's tell of the action-packs matrix, section 8, plays
+  without other changes), a play is a list of steps so that packs can be mixed, the preview row lists whatever packs the
+  table has, and both notes carry the recipe for adding a pack. Whether several packs can already be played in a row in
+  the widget's timeline is for lane B to establish and report, not to assume.
 
 ## Drawn frames: the whole set goes to the main line (27 November 2026, 23:45, Seattle)
 

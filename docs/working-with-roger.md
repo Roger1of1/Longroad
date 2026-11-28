@@ -267,6 +267,12 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
     对的"), but "表情有点过于沧桑了，可能嘴角的皱纹稍微减少一点，不要让用户看得难受". The older man's face stays her soft face:
     no folds or jowl lines round the mouth, a mild expression, a little effort and no distress. The test for his face is
     whether a user looking at him feels fondness or discomfort.
+  - **Actions and ages are packs to be combined, and no set is final** (28 November, 00:12, while the first eight drawn
+    clips were being handed over): "然后记得把动画和动作就是能分成一种组件技能包，因为之后根据不同的运动状态，可能就是需要把动作和
+    这种年龄按小组件一样打出不同的组合，就是确保能灵活调用，然后就是不要说做了一套动作就定型了，以后都是要灵活穿插的". One action
+    drawn for one age is one pack; the motion state picks which packs play; more are drawn and mixed in later. So nothing
+    is built around today's list: action names stay open, which pack a state plays is one table, and adding a pack is a
+    recipe, not a redesign. It is the same foundation as his "灵活，有代表性而且在组合里合理" of 10 November.
 - All final art is hand-made, with no AI imagery (D-UI-2), except the figure's animation frames since 16 November 2026
   (D-UI-21). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
