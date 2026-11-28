@@ -314,6 +314,47 @@ Branch `claude/drawn-frames-handover`, for the main-line session to merge and ru
     and moves within a second (the stopwatch's page shows it);
   - the illustrator's written consent for the generated frames, the coat's front vent included, before any public release.
 
+## Drawn frames: round 9's stills pass the outside session's look; the hand-over meets a moved work branch (28 November 2026, 02:05 to 02:15, Seattle)
+
+- **Who made round 9.** The operator's session stayed idle after the interrupt, asking its own user for a go-ahead and not
+  acting on the scheduled messages (a "start now" at 01:26 changed nothing). So the stills were made by an agent of the
+  outside session, by composition only (no network, nothing bought), in a worktree of the generation branch on
+  `claude/drawn-frames-r9` (`33c0a872`; tool `ages/tools/round9_neck.py`; the notes' section "Round 9 (the outside
+  session's own lane)").
+- **The stills** (`out/review/old-walk7-key-neck.jpg`, `old-walk7-key-groundline.jpg`): her head unedited above the mouth
+  (eye, brow, temple strokes, cheek stroke, blush, mouth, hair), on round 7's body, aligned to round 6 by the jaw; three
+  heights of the jaw over the scarf. Chosen: 3 px over the scarf (a thin shaded strip of neck, as in round 6); touching is
+  the second choice; 6 px was rejected by the lane itself as heading back to round 8. With the face covered the neck and
+  scarf outline is round 6's. Edits to record, all below the mouth: the lower face filled to one smooth jaw curve with her
+  own wash, one thin jaw line drawn (not hers), a ragged tuft of hair cut; the scarf's front lifted with its own paint by
+  at most 4.2 px so that it meets her flatter jaw.
+- **The outside session's look** (whole, at the page's size, beside round 6 and his stand; the review rule written down
+  after rounds 7 and 8): the head rests on the scarf, nothing is stuck in anything, the neck is not longer than round 6's,
+  he looks ahead and reads as an old man. Passed, and shown to Roger at 02:05 (the page's version 15) with one question:
+  whether the head and the scarf are right. His answer is awaited.
+- **The loop without a new clip.** Five trial frames (0, 11, 22, 33, 44) composed on round 7's clip hold together: no
+  chin or mouth of the video's own head shows, the strip stays 2 to 3 px. The lane is building all 90 frames as
+  `old-walk7-3s` with the per-frame lift smoothed over time, with per-frame checks and a preview beside round 6. Nothing is
+  bought; the ledger stays at $22.87.
+- **The loop, 02:15: `old-walk7-3s`** (`96431e2b`, `4aa7471f` on `claude/drawn-frames-r9`; tool `ages/tools/round9_loop.py`):
+  all 90 frames composed on round 7's frames at the chosen placement, the scarf's lift smoothed along the loop and round
+  the seam; nothing bought. The lane's per-frame checks: no pixel of the video's own head showing, the jaw 2 to 4 px over
+  the scarf (1 px at one column in eight frames, never 0), nothing over the hair, no specks. The outside session's own
+  measures: the hair 5,834 px with axes 117.8 x 67.6 against his stand's 5,979 and 117.8 x 69.4 (2.4% in area; his own
+  size, no longer hidden by the scarf); the top of his head 582 to 590 px over the ground (575 standing); the placed
+  head's steps at most 2.1 px, the seam 1.1 px; the back hand as round 7's (3.5 px in x, 4.9 in y); no detached piece in
+  any frame. Looked at whole at the page's size beside round 6, every fifth frame, on both grounds: passes. **Neither the
+  lane nor the outside session can watch it play**; it is on Roger's page (version 16), moving, beside round 6, with that
+  said plainly and one question: whether it will do. It is not final and not in the hand-over until he says so.
+- **The hand-over.** All of it was merged and checked (the final app type-check on Linux: status 0, only the six known
+  UITests gaps), and the outside session's latest notes were merged in (`4ed531cd`). Then, before telling Roger it could be
+  merged, the outside session found that this branch had moved after the hand-over was cut: `977ad308` (28 November,
+  00:24, "drawn widgets move within a second from their clip's first frame", `27291de6`). A trial merge conflicts in
+  about ten files and the packs were written against the old start. The integration agent is merging this branch's head
+  into the hand-over branch, making the packs follow the new start rule and running every check again. Roger was told
+  the hand-over is not ready yet, and why.
+
+
 ## The coming months: fundraising, partnerships and what else Roger can do (28 November 2026, about 01:05 to 01:25, Seattle)
 
 A discussion with the outside session, not a plan adopted. Nothing in the code or the release changes with it.

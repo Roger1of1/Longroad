@@ -143,9 +143,10 @@ packs are in Internal and Beta only. Roger's request covers test builds.
 
 ### The older man's walk
 
-Rejected twice by Roger (27 and 28 November 2026; `tools/widget-bake/drawn-ages/NOTES.md` names both candidates). A new loop is
-being drawn on `claude/drawn-frames-gen`. When it passes review and is named, it is added with **one entry in `ages.json`, its
-frames and a bake; no Swift change**. Lane A's recipe: `tools/widget-bake/drawn-ages/NOTES.md`, "The older man's walk: how
+Rejected by Roger in four versions (27 and 28 November 2026; `docs/progress.md` has each verdict in his words). The present
+candidate is `old-walk7-3s` on `claude/drawn-frames-r9` (28 November, 02:15: her head resting on the scarf, composed on frames
+already bought, reviewed by the outside session, shown to Roger moving); **it is not final until he says so**, and nothing of it
+is on this branch. When a walk is named, it is added with **one entry in `ages.json`, its frames and a bake; no Swift change**. Lane A's recipe: `tools/widget-bake/drawn-ages/NOTES.md`, "The older man's walk: how
 to add it when it is named". Then:
 
 - it is 3 s on 30 lanes with the new shutter `LRDrawnPulse3`; `bundledPacks` checks that it is 3 s;
