@@ -204,6 +204,33 @@ face and proportions, upright, both elbows bent, fists closed, the brush texture
 (source 5 to 67, three cycles in 2 s, 60 frames, seam 0.93). The passing legs' sharpness was checked over the clip; this
 window is the one that closes.
 
+## Round 5 follow-up: the lead's review of round 5 (27 November 2026, 16:45 Seattle): free, $19.13 in all
+
+Three repairs on **old-walk3-3s**, in this order, all in place on the loop (`out/loops/old-walk3-3s/build.json` records each);
+nothing bought.
+
+1. **The back hand is pinned** (`tools/pin_hand.py`). Before: the fingers behind the waistcoat's back edge came and went with
+   the generator's occlusion (77 to 758 px of visible hand by the first count). Now one hand, frame 13's (the frames 12-15
+   with four fingers), is laid in every frame **under** the frame (behind the waistcoat and behind the near sleeve when it
+   swings back), after the old fingers are taken out. The hand is cut geometrically, not by colour: its finger lines read as
+   waistcoat or shirt pixel by pixel, and the colour cuts tried first came out stippled and looked pasted (rejected). It moves
+   with the collar's centre (smoothed round the loop), corrected each frame by the waistcoat edge found at the hand's middle
+   row. Visible hand: **377 px in 76 of 90 frames**; 111 to 376 px in frames 42-55, where the near sleeve passes in front, as
+   it should. Edge found against where the hand was placed: -3.5 to +2.4 px (71 frames where the edge is visible); negative
+   means the waistcoat covers the fingertips a little, never a gap. Not quite the 2 px asked; the edge itself wobbles about
+   that much in the painting.
+2. **The far boot in frames 19-21** (a dark red-brown smear behind the near calf). The flow repair (`cleanup.py replace 18 22`)
+   failed: the boot stood still for two frames and then vanished (rejected). Rebuilt from the second cycle instead
+   (`tools/boot_from_cycle.py`): the lower legs of frames 61, 62, 63, shifted 2, 5, 4 px to line up the planted boot, laid over
+   frames 19, 20, 21 below 68 % of the height (14-row blend), left of the second cycle's stick (so the first cycle's stick
+   stays). The grey boot now passes behind the calf.
+3. **The ear dot** was a hole in the matte, not paint: alpha down to 2 in a 5 x 7 px spot on the earlobe, the sky showing
+   through (most likely an earring the generator drew, keyed out with the blue). Her painting (`prep/old-ref-upper.png`)
+   has none. Filled in all 90 frames (`tools/ear_dot.py`: tracked by template, made opaque, colour from the skin round it).
+
+Checks after: seam 1.04 x the median step (7.56 against 7.30), the largest step 9.83; preview, sheet and strips remade
+(`out/preview/old-walk3-3s.mp4`, `out/review/old-walk3-3s-*`).
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at

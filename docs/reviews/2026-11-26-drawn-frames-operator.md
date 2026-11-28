@@ -117,9 +117,12 @@ accepted (`lib/models.json`). Nothing is baked or wired into the app.
 
 ## State
 
-- Done: round 5 (27-28 November, Seattle): the older man from a new painting (old-walk3-3s, old-stand3, old-seat3, with
-  close-up strips), the child's run from a new painting (child-run3-2s), the grown-up's run boots graded. `ages/NOTES.md`,
-  "Round 5"; key candidates and strips in `ages/out/review/`.
-- Short of the target: the older man's back hand moves 9 px over the slow walk (the lead asked about 3; before: 31).
-- Spent: $19.13 of Roger's $40 ($4.90 of the round's $9). No paid call is running.
-- Next: Roger's look (page https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp); the lead's review of round 5.
+- Done: round 5 (27-28 November, Seattle) and its follow-up (27 November, evening): the older man from a new painting
+  (old-walk3-3s, old-stand3, old-seat3), the child's run from a new painting (child-run3-2s), the grown-up's run boots
+  graded; in old-walk3-3s the back hand pinned (one hand in every frame, hidden only where the near sleeve passes), the far
+  boot in frames 19-21 rebuilt from the second cycle, the ear dot (a matte hole) filled. `ages/NOTES.md`, "Round 5" and
+  "Round 5 follow-up".
+- Short of the target: the pinned hand sits -3.5 to +2.4 px from the waistcoat edge (asked: 2 px); the waistcoat covers the
+  fingertips a little in some frames, never a gap.
+- Spent: $19.13 of Roger's $40. Nothing was bought in the follow-up; no paid call is running.
+- Next: Roger's look (page https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp); the lead's review.
