@@ -1,12 +1,12 @@
 import Foundation
 import SceneEngine
-import SceneRendering
 import Testing
 @testable import WidgetCore
 
-/// The drawn-figure widget prototype (D-UI-21; the Internal and Beta builds only): which drawing a scene shows, and the drawings'
+/// The drawn-figure widget prototype (D-UI-21; the Internal and Beta builds only): which drawing a state shows, and the drawings'
 /// table in `Widget/DrawnFigure/` (read from the repository, as `WidgetCopyTests` reads the string catalog), with its
-/// `PROVENANCE.md` beside it.
+/// `PROVENANCE.md` beside it. Foundation and SceneEngine only, so it runs on Linux too (tools/linux-check/Package.swift.linux,
+/// 28 November 2026); a scene's drawing and decision, which read SceneRendering's band, are `DrawnFigurePrototypeSceneTests`'.
 @Suite("Drawn figure prototype: the drawing for a scene, and the drawings' table")
 struct DrawnFigurePrototypeTests {
 
@@ -38,31 +38,6 @@ struct DrawnFigurePrototypeTests {
         #expect(DrawnFigureDrawing.drawing(posture: .reading, band: .drained, recovering: true) == .seatedYawn)
         #expect(DrawnFigureDrawing.drawing(posture: .resting, band: .steady, recovering: true) == .seated)
         #expect(DrawnFigureDrawing.drawing(posture: .reading, band: .high, recovering: false) == .seated)
-    }
-
-    @Test("a scene's drawing reads its posture, the band its figure is drawn at and recovering")
-    func drawingForParameters() {
-        for posture in Posture.allCases {
-            for band in SpiritBand.allCases {
-                for recovering in [false, true] {
-                    let parameters = Self.parameters(posture: posture, spirit: band.spirit, recovering: recovering)
-                    let expected = DrawnFigureDrawing.drawing(posture: posture, band: band, recovering: recovering)
-                    #expect(DrawnFigureDrawing(parameters: parameters) == expected, "\(posture) \(band) recovering \(recovering)")
-                }
-            }
-        }
-    }
-
-    @Test("a scene's decision reads its drawing")
-    func decisionForParameters() {
-        for posture in Posture.allCases {
-            for sketch in [SketchFlags(), [.figureSketch], [.dashedGround]] {
-                let parameters = Self.parameters(posture: posture, sketch: sketch)
-                let expected = DrawnFigureMotion.decide(drawing: DrawnFigureDrawing(parameters: parameters), environment: .homeScreen)
-                #expect(DrawnFigureMotion.decide(parameters: parameters, environment: .homeScreen) == expected, "\(posture) \(sketch)")
-                #expect(expected == .play(DrawnFigureDrawing(parameters: parameters).loop), "\(posture) \(sketch)")
-            }
-        }
     }
 
     @Test("the bundled table: a usable entry for every drawing at 0.48 px a unit, its PNG beside it, the origin pixel inside the picture; the provenance beside it, not in it")
@@ -135,22 +110,6 @@ struct DrawnFigurePrototypeTests {
 
     private static let root: URL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-
-    private static func parameters(posture: Posture, spirit: Spirit, recovering: Bool) -> SceneParameters {
-        SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: spirit,
-            posture: posture, keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "",
-            sceneVersion: SceneEngine.version, recovering: recovering
-        )
-    }
-
-    private static func parameters(posture: Posture, sketch: SketchFlags) -> SceneParameters {
-        SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady,
-            posture: posture, keyframePhase: 0, sketch: sketch, figureOpacity: 1, subtitle: "", ageLine: "",
-            sceneVersion: SceneEngine.version, recovering: false
-        )
-    }
 
     /// A PNG's width and height from its header (the IHDR chunk, right after the signature); nil for anything else.
     private static func pngSize(_ data: Data) -> (width: Int, height: Int)? {

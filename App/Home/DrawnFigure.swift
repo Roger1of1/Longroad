@@ -23,8 +23,9 @@ import WidgetKit
 /// - **The drawn widget's kill switch (beta)** (20 November 2026, the outside review's W-4): "Moving widget figure (beta)" turns
 ///   the drawn-figure widgets' moving figure off and on (`DrawnFigureMotionSetting`, below); compiled only with `LONGROAD_FREE`.
 /// - **The drawn widgets' stopwatch (beta)** (27 November 2026): "Widget start times (beta)" opens a page with each drawn widget's
-///   latest start, every step in milliseconds (`DrawnFigureStopwatchPage`, below; the widget extension writes the file); Delete
-///   All Data removes the file (`clearWidgetStopwatch`). Compiled only with `LONGROAD_FREE`.
+///   latest start, every step in milliseconds (`DrawnFigureStopwatchPage`, below; the widget extension writes the file), and
+///   since 28 November 2026 the pack an entry showed where it was picked in "Widget clip (beta)"; Delete All Data removes the
+///   file (`clearWidgetStopwatch`). Compiled only with `LONGROAD_FREE`.
 /// - **The drawn widget's clip preview (beta)** (28 November 2026): "Widget clip (beta)" picks one of the drawn packs the widget's
 ///   table holds (seven on 28 November 2026) for the drawn-figure prototype to play whatever the day
 ///   (`DrawnFigureClipPreviewSetting`, below), or follows the day (the default); compiled only with `LONGROAD_FREE`. The app
@@ -274,8 +275,9 @@ struct DrawnFigureMotionRow: View {
 /// long, unpredictable while after he added them, and nobody had measured why on a phone): the JSON file the widget extension
 /// writes in the App Group container (`DrawnFigureStopwatchLog` in Widget/DrawnFigure/DrawnFigureWidget.swift, the same name),
 /// SceneRendering's `DrawnFigureStopwatch` its model. Read when the page opens; removed by Delete All Data
-/// (`DrawnFigure.clearWidgetStopwatch`). Only event kinds, widget kinds and sizes, the build and times: nothing of the person's.
-/// The file's name is a Release-only needle of tools/check-release-harness.sh.
+/// (`DrawnFigure.clearWidgetStopwatch`). Only event kinds, widget kinds and sizes, the build and times, and the drawn pack an
+/// entry showed where it was picked in "Widget clip (beta)" (28 November 2026; never the day's own choice): nothing else of the
+/// person's. The file's name is a Release-only needle of tools/check-release-harness.sh.
 enum DrawnFigureStopwatchFile {
     /// The record's file name (the widget's `DrawnFigureStopwatchLog.fileName` is the same).
     static let fileName = "drawn-figure-stopwatch.json"
@@ -331,8 +333,9 @@ struct DrawnFigureStopwatchRow: View {
 
 /// The stopwatch's page: for each drawn widget its latest start (`DrawnFigureStopwatch.latestStart(of:in:)`), every step's time
 /// in milliseconds since the first, what it was (the extension starting, a placeholder, a snapshot, a timeline, an entry drawn:
-/// its first frame, a still or moving) with its size and its numbers, and the build. Plain on purpose: a look tells how long the
-/// figure stood still and where the time went. Read when it opens; it does not follow the file while open.
+/// its first frame, a still or moving, and the pack where it was picked in "Widget clip (beta)") with its size and its numbers,
+/// and the build. Plain on purpose: a look tells how long the figure stood still and where the time went. Read when it opens; it
+/// does not follow the file while open.
 struct DrawnFigureStopwatchPage: View {
     let close: () -> Void
 
@@ -412,6 +415,13 @@ private struct DrawnFigureStopwatchStepView: View {
                 }
                 if let detail = Self.detail(event) {
                     Text(detail)
+                        .notebookText(.secondary)
+                }
+                // The pack, where the entry showed one picked in "Widget clip (beta)" (28 November 2026; the day's own choice is
+                // never recorded): "Picked in Settings: Grown-up · Walk".
+                if let clip = event.clip {
+                    let words: String = DrawnFigureClipPreviewRow.words(clip) ?? clip
+                    Text("settings.widgetStopwatch.clip \(words)")
                         .notebookText(.secondary)
                 }
             }
@@ -559,11 +569,17 @@ struct DrawnFigureClipPreviewRow: View {
     /// The value's words: "Follow the day", or the pack's age and action ("Grown-up · Walk"); an age or an action without words
     /// in the catalog by its name in the table (actions are open).
     static func value(_ pack: String?) -> Text {
-        guard let pack, let dot = pack.firstIndex(of: ".") else { return Text("settings.widgetClip.day") }
+        guard let pack, let label = words(pack) else { return Text("settings.widgetClip.day") }
+        return Text(verbatim: label)
+    }
+
+    /// A pack's age and action in words ("Grown-up · Walk"): the row's value, and since 28 November 2026 the stopwatch page's
+    /// line for a picked pack; nil for a value with no dot.
+    static func words(_ pack: String) -> String? {
+        guard let dot = pack.firstIndex(of: ".") else { return nil }
         let age: String = String(pack[..<dot])
         let action: String = String(pack[pack.index(after: dot)...])
-        let words: String = (ageWords(age) ?? age) + " · " + (actionWords(action) ?? action)
-        return Text(verbatim: words)
+        return (ageWords(age) ?? age) + " · " + (actionWords(action) ?? action)
     }
 
     static func ageWords(_ age: String) -> String? {

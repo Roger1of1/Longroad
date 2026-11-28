@@ -217,10 +217,12 @@ enum DrawnFigureRequestLog {
 /// (`DrawnFigureRequestLog`), and each entry drawn, once per entry, still-first or moving, and how late against its date (the
 /// entry views' `body`, which WidgetKit runs here when it archives an entry). The app's beta Settings read it ("Widget start
 /// times (beta)") and Delete All Data removes it (App/Home/DrawnFigure.swift, `DrawnFigureStopwatchFile`, the same file name).
-/// Only kinds, sizes, the build and the process's own times: a plain file read and written whole, no file date and no defaults
-/// (required-reason APIs; the widget's privacy manifest declares neither for it). Every write reads, appends, trims and writes
-/// atomically under one lock; a write that fails (the container locked before the first unlock after a restart) loses that
-/// event and nothing else. Internal and Beta only; the file's name is a Release-only needle of tools/check-release-harness.sh.
+/// Only kinds, sizes, the build and the process's own times, and since 28 November 2026 the drawn pack an entry showed where it
+/// was picked in the beta Settings' "Widget clip (beta)" (never the day's own choice): a plain file read and written whole, no
+/// file date and no defaults (required-reason APIs; the widget's privacy manifest declares neither for it). Every write reads,
+/// appends, trims and writes atomically under one lock; a write that fails (the container locked before the first unlock after a
+/// restart) loses that event and nothing else. Internal and Beta only; the file's name is a Release-only needle of
+/// tools/check-release-harness.sh.
 enum DrawnFigureStopwatchLog {
     /// The record's file name (App/Home/DrawnFigure.swift's `DrawnFigureStopwatchFile.fileName` is the same).
     static let fileName = "drawn-figure-stopwatch.json"
@@ -254,8 +256,12 @@ enum DrawnFigureStopwatchLog {
     }
 
     /// An entry dated `entry` drawn now, showing `picture`: once per entry (kind, size, date, still-first) in this process, and
-    /// not when it is drawn more than `DrawnFigureStopwatch.earliestRecordedRender` ahead of its date.
-    static func rendered(kind: String, family: WidgetFamily, entry: Date, startsStill: Bool, picture: DrawnFigureStopwatch.Picture) {
+    /// not when it is drawn more than `DrawnFigureStopwatch.earliestRecordedRender` ahead of its date. `clip`: the pack's name
+    /// (`middle.walk`) where the entry played one picked in the beta Settings' clip preview; nil otherwise (never the day's own
+    /// choice, which would name the day's age and state).
+    static func rendered(
+        kind: String, family: WidgetFamily, entry: Date, startsStill: Bool, picture: DrawnFigureStopwatch.Picture, clip: String? = nil
+    ) {
         let now = Date()
         guard DrawnFigureStopwatch.recordsRender(late: now.timeIntervalSince(entry)) else { return }
         let size: String = DrawnFigureWarmUp.size(family)
@@ -263,7 +269,8 @@ enum DrawnFigureStopwatchLog {
         let first: Bool = state.withLock { $0.rendered.insert(key).inserted }
         guard first else { return }
         let event: DrawnFigureStopwatch.Event = .rendered(
-            widget: kind, size: size, picture: picture, startsStill: startsStill, build: DrawnFigureWarmUp.build, entry: entry, at: now
+            widget: kind, size: size, picture: picture, startsStill: startsStill, build: DrawnFigureWarmUp.build, entry: entry, at: now,
+            clip: clip
         )
         record(event)
     }
@@ -411,10 +418,13 @@ struct DrawnFigureEntryView: View {
             lanes: DrawnFigureArt.lanes(decision), firstFrame: firstFrame != nil, clipChosen: chosen
         )
         let line: String = diagnostic.line(WidgetLanguage.current)
-        // The stopwatch (27 November 2026): this entry drawn, once, and what it showed, as for a drawing's clip.
+        // The stopwatch (27 November 2026): this entry drawn, once, and what it showed, as for a drawing's clip; the pack's name
+        // only where it was picked in the beta Settings (the day's own choice would name the day's age and state, which the record
+        // never holds).
         let shown: DrawnFigureStopwatch.Picture = firstFrame != nil ? .firstFrame : (warmingUp == nil && motion != nil ? .moving : .still)
         let _: Void = DrawnFigureStopwatchLog.rendered(
-            kind: DrawnFigureWidget.kind, family: family, entry: scene.date, startsStill: entry.startsStill, picture: shown
+            kind: DrawnFigureWidget.kind, family: family, entry: scene.date, startsStill: entry.startsStill, picture: shown,
+            clip: chosen ? pack.rawValue : nil
         )
         Group {
             if let motion {

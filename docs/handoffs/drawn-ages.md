@@ -28,6 +28,11 @@ Read this section first. It is enough to merge, check and show the work. The sec
 - **The work branch merged in** (28 November 2026): `cbcb5ad8` merges `claude/sleepy-meitner-fcf9up` at `977ad308` (its start
   rule, `27291de6`: a drawn widget moves within a second from its clip's own first frame, and the phone's stopwatch) into this
   branch, keeping both sides; `3a31b45c` makes the packs follow that rule; then this document's update.
+- **The integration for the next Mac round** (28 November 2026): `claude/integrate-next` starts at this branch's `58a9c039`,
+  merges `claude/mac-build-volume` (the T7's dead mount repaired before a Mac build) and adds one port: the stopwatch names a
+  pack picked in "Widget clip (beta)" (`Event.clip`; never the day's own choice), broader start-clip tests, and
+  `DrawnFigurePrototypeTests` on Linux (docs/progress.md, "One integration for the next Mac round"). It also contains
+  `977ad308`, so it merges into the work branch the same way as this branch.
 
 **How the main line merges it.** This branch contains the work branch's head `977ad308`
 (`git merge-base --is-ancestor 977ad308 claude/drawn-frames-handover` succeeds). While the work branch is still at
@@ -67,10 +72,11 @@ when it passes review (below).
 ### What to run on the Mac before anything is merged to main
 
 Linux builds and runs WidgetCore's drawn-figure files and their pure tests (`tools/linux-check/run.sh --filter
-WidgetCoreTests`: `DrawnFigureLoopsTests`, `DrawnFigureStartFrameTests`, `DrawnFigureAgesTests`). It cannot build the rest of
-WidgetCore, the widget or the app; it type-checks them against stub SDKs. The scene-based tests (`DrawnFigureAgesSceneTests`,
-`DrawnFigurePrototypeTests`) ran on Linux only in a scratch package with a stand-in for SceneRendering (docs/progress.md, "Drawn
-frames: the hand-over is built"). The Mac's run is the real one.
+WidgetCoreTests`: `DrawnFigureLoopsTests`, `DrawnFigureStartFrameTests`, `DrawnFigureAgesTests`, and since the integration of
+28 November 2026 `DrawnFigurePrototypeTests`). It cannot build the rest of WidgetCore, the widget or the app; it type-checks them
+against stub SDKs. The scene-based tests (`DrawnFigureAgesSceneTests`, and `DrawnFigurePrototypeSceneTests`, the two scene tests
+that moved out of `DrawnFigurePrototypeTests`) ran on Linux only in a scratch package with a stand-in for SceneRendering
+(docs/progress.md, "Drawn frames: the hand-over is built"). The Mac's run is the real one.
 
 1. `swift test --no-parallel --filter DrawnFigure`. `DrawnFigureAgesTests.bundledPacks` must pass: the table holds exactly
    the packs that `tools/widget-bake/drawn-ages/ages.json` lists, each usable, every font file beside it, each with a first
@@ -83,6 +89,8 @@ frames: the hand-over is built"). The Mac's run is the real one.
    registered in Internal and Beta.
 5. On the phone, after the Beta is installed: add the drawn widget on a grown-up's day (or pick a pack in "Widget clip
    (beta)" first) and read "Widget start times (beta)": the pack's first frame should come at once and move within a second.
+   Where a pack was picked, each entry it drew says so under its line ("Picked in Settings: Grown-up · Walk", "设置里选的：大人
+   · 走路"); on a day's own pack there is no such line.
 
 ### What changes for a person with the Beta build
 
@@ -112,6 +120,9 @@ The full mapping, state by state, is in "The plays table" below.
 4. Go back to the Home Screen. Within a few seconds the widget plays that pack. Its bottom line names it and says "picked in
    Settings" ("设置里选的").
 5. To go back to normal, tap the row until it shows "Follow the day" ("跟着今天"). This choice does not lapse at midnight.
+6. To see how fast a picked pack started: remove the widget, add it again, then open "Widget start times (beta)" ("组件启动计时
+   （测试版）") in the same section. The entries it drew carry the line "Picked in Settings: Grown-up · Walk" ("设置里选的：大人 ·
+   走路"), so each pack's start can be told apart.
 
 ### The bytes
 
@@ -359,7 +370,9 @@ Since the merge of the work branch's start rule (28 November 2026) the packs' pu
 `DrawnFigurePlays.swift`) build on Linux with the rest of WidgetCore's drawn-figure files (`pureWidgetCore` in
 tools/linux-check/Package.swift.linux), and `DrawnFigureAgesTests` runs there with `tools/linux-check/run.sh --filter
 WidgetCoreTests`, `bundledPacks` included, against the real table, fonts and manifest. A scene's state for a pack moved, unchanged,
-to `DrawnFigurePrototype+Scene.swift` with the drawing's; its tests are `DrawnFigureAgesSceneTests` (Mac only). Before the merge:
+to `DrawnFigurePrototype+Scene.swift` with the drawing's; its tests are `DrawnFigureAgesSceneTests` (Mac only). Since the
+integration of 28 November 2026 (`claude/integrate-next`) `DrawnFigurePrototypeTests` runs on Linux too; its two scene tests
+moved, unchanged, to the Mac-only `DrawnFigurePrototypeSceneTests`. Before the merge:
 WidgetCore, its tests, the widget and the app built only on macOS; on Linux they were type-checked against stub SDKs
 (`tools/linux-check/app-typecheck/run-all.sh`), not run. The pure WidgetCore files of this work (DrawnFigureLoops, DrawnFigureAges,
 DrawnFigurePlays, DrawnFigurePrototype) and their tests (`DrawnFigureAgesTests`, `DrawnFigureLoopsTests`) were also run on Linux
@@ -402,5 +415,7 @@ built").
 - **Merged (28 November 2026):** both lanes, into `claude/drawn-frames-handover`. Close-out `6bb8aca1`: `bundledPacks`
   compares the table with the manifest (it had required the eight planned packs, which failed with seven installed);
   `DrawnFigurePack.firstBake` left WidgetCore for a test fixture; comments say seven packs.
+- **The integration (28 November 2026):** `claude/integrate-next` ("What the branch is" above): this branch, the T7's
+  fix, and the port of the stopwatch's picked pack, the broader start-clip tests and `DrawnFigurePrototypeTests` on Linux.
 - **In progress:** the older man's walk (being drawn).
-- **Next:** the Mac runs above; Roger looks on the phone and confirms the mapping.
+- **Next:** the Mac runs above, on `claude/integrate-next`; Roger looks on the phone and confirms the mapping.

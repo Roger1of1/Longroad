@@ -31,7 +31,12 @@ struct DrawnFigureStartFrameTests {
     @Test("the first frame is the frame due at the moving entry's date, in the font of the lane whose own frame it is; at that moment the two open lanes are that lane and the next, and both draw it; the text's seconds pair draws a lane's own frame for every clip length")
     func firstFrameIsWhatTheLanesDraw() throws {
         typealias Lanes = DrawnFigureSequenceLanes
-        for clip in [Self.clip(seconds: 10, name: "A"), Self.clip(seconds: 6, name: "B"), Self.clip(seconds: 2, name: "W")] {
+        // The sequences' 10 and 6 s, a loop's 2, and the 3 s of the older man's walk to come (a drawn pack, 28 November 2026).
+        let clips: [DrawnFigureLoops.Clip] = [
+            Self.clip(seconds: 10, name: "A"), Self.clip(seconds: 6, name: "B"), Self.clip(seconds: 2, name: "W"),
+            Self.clip(seconds: 3, name: "O"),
+        ]
+        for clip in clips {
             // Moving dates over three whole clips and across the seconds field's wrap, at fractions of a frame well inside it
             // (at a frame's very edge the lanes and the frame due may round apart by one frame: the frame due, give or take).
             let inside: [Double] = [0.023, 0.047, 0.071]

@@ -225,6 +225,83 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## One integration for the next Mac round: `claude/integrate-next` (28 November 2026, about 03:00 to 04:00, Seattle)
+
+Branch `claude/integrate-next`, pushed for the next Mac round; not merged into the work branch. It is the hand-over's line, the
+T7's fix (below) and one port.
+
+- **Which integration was kept, and why.** Two sessions merged the drawn packs with the work branch's smooth start (`977ad308`:
+  the 1 s first frame, the stopwatch) in parallel on 28 November: the hand-over's own session on `claude/drawn-frames-handover`
+  (`cbcb5ad8`, `3a31b45c`, `58a9c039`), and this session on `claude/integrate-drawn-packs` (`f111d2c2`). Both give the same
+  picture on the phone: a pack's cold start on its own first frame. The hand-over's is kept. Its session keeps delivering on its
+  branch (the older man's walk is still to come there), so the work branch follows its line, and each later hand-over commit
+  merges without a second layout of the same files to untangle. `claude/integrate-drawn-packs` is superseded; it stays
+  unmerged, for reference.
+- **How it was built.**
+  - Start: `claude/drawn-frames-handover` at `58a9c039` (it already holds the work branch's `977ad308`).
+  - `bdee4761` merges `claude/mac-build-volume` (`10c9958a`, "The T7's dead mount" below). One conflict, this file: both
+    sides' entries kept, newest first. The hand-over touched none of the Mac scripts, so they merged cleanly.
+  - This entry's commit ports what only `f111d2c2` had and was right, onto the hand-over's structure.
+- **Ported.**
+  - **The stopwatch names a picked pack.** `DrawnFigureStopwatch.Event.clip`, optional: the pack's name (`middle.walk`) on a
+    drawn entry, only where it was picked in "Widget clip (beta)" (the widget's `packBody` passes `chosen ? pack.rawValue :
+    nil`). The day's own choice is never written: its name would say the day's age and state. No key at all when there is
+    none; the record's version stays 1, and a record written before reads with no pack. The page shows a line under such an
+    entry: "Picked in Settings: Grown-up · Walk", "设置里选的：大人 · 走路" (one new string, `settings.widgetStopwatch.clip %@`;
+    the row's words now come from one helper, `DrawnFigureClipPreviewRow.words`).
+  - **Pack entries in the stopwatch at all:** checked; nothing was missing. The hand-over's `packBody` already records every
+    pack entry, first frame, still or moving, as a drawing's (`3a31b45c`).
+  - **Broader start-clip tests,** written against the hand-over's API: `DrawnFigureAgesTests.entryStartClip` (for every
+    posture, band, recovery, age and beta pick, with the eight planned packs, without the older man's walk, and with no packs:
+    the clip an entry starts on is the clip its moving copy plays; the pack's where one plays, its first frame in the pack's
+    own fonts and never the child's drawing's; else the drawing's sequence or loop; the older man's walk, when held, is 3 s on
+    30 lanes); a 3 s clip in `DrawnFigureStartFrameTests.firstFrameIsWhatTheLanesDraw`; `DrawnFigureStopwatchTests.pickedClip`.
+  - **`DrawnFigurePrototypeTests` on Linux.** Its two scene tests (`drawingForParameters`, `decisionForParameters`) moved,
+    unchanged, to the Mac-only `DrawnFigurePrototypeSceneTests`, beside the hand-over's `DrawnFigureAgesSceneTests`; the rest
+    joins `pureWidgetCoreTests` in `tools/linux-check/Package.swift.linux`.
+  - Comments: the release harness's note (`settings.widgetClip.*` among the beta words that are not needles; the packs' types
+    unreachable in Release; a sentence that had lost its last word), the diagnostic's first-frame flag. Documents:
+    [handoffs/widget-animation.md](handoffs/widget-animation.md) (the stopwatch, the files, the checks, the packs),
+    [handoffs/drawn-ages.md](handoffs/drawn-ages.md) (the branch, the Mac runs, Roger's steps on the phone, Linux, the state),
+    [architecture.md](architecture.md) section 7, CHANGELOG.md.
+- **Not ported, on purpose.** `f111d2c2`'s `DrawnFigureLoops.startClip(for:play:)` and its single
+  `firstFrameMotion(_:play:at:)`: the hand-over's two bodies each start on their own clip, which is the same answer, and
+  `entryStartClip` holds it. Its gathering of every scene test into one `DrawnFigureSceneTests`, with `sceneStartClip` (which
+  needs `startClip(for:play:)`). Its order of the beta rows in Settings (the hand-over's stays: the kill switch, the stopwatch,
+  the clip).
+- **Merge relation.** `claude/integrate-next` contains `977ad308`: while the work branch is there, its merge is a fast-forward.
+- No engine, SceneRendering drawing, storage or encoding change; no version or fingerprint moves. Internal and Beta only.
+- **Checks on this branch (Linux, 28 November 2026):**
+  - `tools/linux-check/run.sh`, everything, with the bake's venv (Pillow 13.0.0, numpy 2.4.6, fontTools 4.67.0, bake.sh's
+    pins) and `LONGROAD_REQUIRE_IMAGING=1`: 3,339 tests in 484 suites passed; the slow type-check guard clean (40 modules, no
+    expression over 2000 ms, no function body over 6000 ms). Among them the drawn-figure suites: `DrawnFigureAgesTests`
+    (with `bundledPacks` on the real table, fonts and manifest, and `entryStartClip`), `DrawnFigureStartFrameTests`,
+    `DrawnFigureLoopsTests`, `DrawnFigurePrototypeTests` (in this run for the first time; before only in a scratch package) and `DrawnFigureStopwatchTests` (with
+    `pickedClip`). Before that, a run of those five alone: 45 tests passed; with `entryStartClip` made to start every play on
+    the drawing's clip instead, it failed, as it should. After two comment-only reflows, `--filter
+    "WidgetCoreTests|SceneRenderingTests"` on the final tree: 138 tests in 16 suites passed, the type-check guard clean;
+  - `bash tools/linux-check/python-tests.sh` with the same venv and `LONGROAD_REQUIRE_IMAGING=1`: the simulator check 80, the
+    build lock 9, the build volume 20, the bake 77 (6 skipped; `InstalledFirstFrames` over every installed clip and pack);
+    all passed;
+  - `tools/linux-check/app-typecheck/run-all.sh`: status 0. The app and the widget in Debug, Release, Internal and Beta, their
+    SIL passes and the package test targets with 0 errors and 0 warnings; only the six known Linux-only UITests errors
+    (`NSPredicate(format:)`, `CVarArg`, `executionTimeAllowance`); no expression over 2000 ms, no function body over 6000 ms;
+  - `python3 -I tools/strings.py check`: clean; shellcheck 0.9.0 and `bash -n` clean on `tools/mac-build-volume.sh`,
+    `tools/mac-close-out.sh`, `tools/testflight-upload.sh`, `tools/widget-sim-check.sh` and `tools/check-release-harness.sh`.
+- **Only the Mac and the phone can confirm:**
+  - the full round on this branch: the Mac-only `DrawnFigureAgesSceneTests` and `DrawnFigurePrototypeSceneTests`, the app and
+    widget builds with 0 warnings in every configuration, the UI tests, the release harness (no `DrawnFigureClipPreview`,
+    `LongroadDrawnFigureClip` or stopwatch needle in Release; every `LRDrawn` font registered in Internal and Beta);
+  - the T7's scripts under the Mac's bash 3.2 and BSD awk; only a real dead mount shows the repair (below);
+  - `tools/widget-sim-check.sh` for the drawn widgets;
+  - on the phone: a picked pack's line on "Widget start times (beta)", and how fast a pack's first frame comes and moves with
+    453 fonts registered.
+- **The Mac round** (CLAUDE.md, "Build and validation"):
+
+```sh
+cd ~/Longroad && git fetch origin && git checkout claude/integrate-next && git pull --rebase && LONGROAD_DERIVED_DATA="/Volumes/Longroad Build/DerivedData-LongroadCloseOut" LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs" caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+```
+
 ## Drawn frames: the hand-over is built (28 November 2026, Seattle)
 
 Branch `claude/drawn-frames-handover`, for the main-line session to merge and run on the Mac. The one document to act on:

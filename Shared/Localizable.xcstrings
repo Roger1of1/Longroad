@@ -17887,6 +17887,24 @@
         }
       }
     },
+    "settings.widgetStopwatch.clip %@" : {
+      "comment" : "Beta builds only: under an entry drawn on the stopwatch page, the drawn pack it showed, where the person picked it in Settings' \"Widget clip (beta)\" row (the age and the action, such as \"Grown-up · Walk\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picked in Settings: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置里选的：%@"
+          }
+        }
+      }
+    },
     "settings.widgetStopwatch.early %lld" : {
       "comment" : "Beta builds only: an entry drawn this many milliseconds before its date.",
       "extractionState" : "manual",

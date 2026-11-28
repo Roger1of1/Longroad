@@ -9,9 +9,11 @@ import Foundation
 /// first, in milliseconds, and the build. No cable, no Console.
 ///
 /// Only event kinds, the widget's kind and size, the build and times: never health data, nothing the person entered, no state
-/// word (the diagnostic line, which names the day's state, is not in it). Times are the process's own clock (`Date()`), stored in
-/// the record; no file date is read (a required-reason API, the privacy manifests). Pure: the record's model, its encoding, its
-/// trimming and how a start is read out of it. The file is the targets' (`DrawnFigureStopwatchLog` in
+/// word (the diagnostic line, which names the day's state, is not in it). Since 28 November 2026 a drawn entry also names its
+/// clip where the person picked it in the beta Settings' clip preview (a drawn pack, `middle.walk`; `Event.clip`): a setting of
+/// the beta build's, never the day's own choice, which would name the day's age and state. Times are the process's own clock
+/// (`Date()`), stored in the record; no file date is read (a required-reason API, the privacy manifests). Pure: the record's
+/// model, its encoding, its trimming and how a start is read out of it. The file is the targets' (`DrawnFigureStopwatchLog` in
 /// Widget/DrawnFigure/DrawnFigureWidget.swift writes it into the App Group container, App/Home/DrawnFigure.swift reads and
 /// deletes it), compiled only into the Internal and Beta builds; this arithmetic is in every build, unreachable, as the drawn
 /// figure's other package code is. Here, not in WidgetCore, because the app links SceneRendering and not WidgetCore
@@ -78,10 +80,16 @@ public enum DrawnFigureStopwatch {
         public var picture: Picture?
         /// A drawn entry: how long after its entry's date its view was made (ms; negative: before).
         public var lateMs: Int?
+        /// A drawn entry (28 November 2026): the drawn pack it showed (`middle.walk`), only where that pack was picked in the beta
+        /// Settings' clip preview; nil for the day's own choice (its name would say the day's age and state) and in a record
+        /// written before. Its first frame and its moving entry both name it, so a start of each picked pack can be read apart.
+        /// An optional field the same version reads with or without (`version` unchanged).
+        public var clip: String?
 
         public init(
             kind: Kind, widget: String? = nil, size: String? = nil, build: String, at date: Date, tookMs: Int? = nil,
-            entries: Int? = nil, startsStill: Bool? = nil, gallery: Bool? = nil, picture: Picture? = nil, lateMs: Int? = nil
+            entries: Int? = nil, startsStill: Bool? = nil, gallery: Bool? = nil, picture: Picture? = nil, lateMs: Int? = nil,
+            clip: String? = nil
         ) {
             self.kind = kind
             self.widget = widget
@@ -94,6 +102,7 @@ public enum DrawnFigureStopwatch {
             self.gallery = gallery
             self.picture = picture
             self.lateMs = lateMs
+            self.clip = clip
         }
 
         /// The extension's code first ran at `date`.
@@ -124,13 +133,15 @@ public enum DrawnFigureStopwatch {
             )
         }
 
-        /// The entry dated `entry` drawn at `date`, showing `picture`.
+        /// The entry dated `entry` drawn at `date`, showing `picture` (of the pack `clip` where it was picked in the beta
+        /// Settings).
         public static func rendered(
-            widget: String, size: String, picture: Picture, startsStill: Bool, build: String, entry: Date, at date: Date
+            widget: String, size: String, picture: Picture, startsStill: Bool, build: String, entry: Date, at date: Date,
+            clip: String? = nil
         ) -> Event {
             Event(
                 kind: .rendered, widget: widget, size: size, build: build, at: date, startsStill: startsStill, picture: picture,
-                lateMs: milliseconds(date.timeIntervalSince(entry))
+                lateMs: milliseconds(date.timeIntervalSince(entry)), clip: clip
             )
         }
     }

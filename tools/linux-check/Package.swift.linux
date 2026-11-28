@@ -63,13 +63,16 @@ let pureSceneRenderingTests = [
 /// they build here and their tests run (`DrawnFigureLoopsTests` reads the baked table in Widget/DrawnFigure/). The rest of
 /// WidgetCore (the store, SceneRendering's SwiftUI side, os) stays Mac-only, and so do its other tests.
 /// Since 28 November 2026 also the drawn packs (`DrawnFigureAges.swift`, `DrawnFigurePlays.swift`, VitalsCore's `FigureAgeLevel`)
-/// and their pure tests; reading a pack's state from a scene is in `DrawnFigurePrototype+Scene.swift` with the drawing's, and
-/// `DrawnFigureAgesSceneTests` stays Mac-only.
+/// and their pure tests, and `DrawnFigurePrototypeTests` (the drawings by state and their bundled table); reading a state from a
+/// scene is in `DrawnFigurePrototype+Scene.swift`, and its tests, `DrawnFigureAgesSceneTests` and
+/// `DrawnFigurePrototypeSceneTests`, stay Mac-only.
 let pureWidgetCore = [
     "DrawnFigureLoops.swift", "DrawnFigurePrototype.swift", "DrawnFigureTimeline.swift", "DrawnFigureStartFrame.swift",
     "DrawnFigureAges.swift", "DrawnFigurePlays.swift",
 ]
-let pureWidgetCoreTests = ["DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift"]
+let pureWidgetCoreTests = [
+    "DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift", "DrawnFigurePrototypeTests.swift",
+]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its
 /// tests run against real SQLite files, when the system SQLite's header is installed (libsqlite3-dev, which setup-swift.sh

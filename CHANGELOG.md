@@ -30,9 +30,14 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     (`DrawnFigureLoops.startClip(for:)` for a pack); the packs' pure files and `DrawnFigureAgesTests` build and run on Linux;
   - a beta Settings row, "Widget clip (beta)", plays any pack the table holds (`DrawnFigureClipPreview*`, App Group key
     `LongroadDrawnFigureClip`; both are release-harness needles for Release);
+  - the stopwatch below names the pack an entry showed where it was picked in "Widget clip (beta)" (`Event.clip`, an optional
+    field; its page: "Picked in Settings: Grown-up · Walk"), never the day's own choice, which would name the day's age and
+    state (branch `claude/integrate-next`, 28 November 2026). `DrawnFigurePrototypeTests` builds and runs on Linux; its two
+    scene tests moved to the Mac-only `DrawnFigurePrototypeSceneTests`;
   - 453 drawn fonts, 22,721,760 bytes (313 and 14,447,312 before); the bake's total cap raised on purpose from 16,000,000 to
     25,000,000 bytes. Owed before any release: the illustrator's written consent for the generated frames;
-  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; replay numbers do not move).
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; the stopwatch's record, a beta-only
+    cache file, gains one optional field with its version unchanged; replay numbers do not move).
 
 - The drawn widgets start moving within a second, and the start is seamless (27 November 2026; Roger, TestFlight 2171.2: the
   picture came at once, then both widgets stood still a long, unpredictable while, and jumped when they began to move; branch

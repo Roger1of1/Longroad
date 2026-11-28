@@ -167,10 +167,14 @@ The Internal and Beta widget extension records its first moments; the app shows 
     long it took; a timeline's entry count and whether it starts still;
   - each entry drawn (the entry view's `body`, which runs in the extension when WidgetKit archives an entry), once per entry:
     its first frame, a still or moving, and how many ms after (or before) its date. An entry drawn more than a minute ahead of
-    its date is left out.
-- **What is not:** health data, state words, the diagnostic line, anything the person entered. Only event kinds, the widget's
-  kind and size, the build and times. The times are the process's own (`Date()`), stored in the record: no file date and no
-  defaults are read, so no required-reason API is added (the privacy manifests are unchanged).
+    its date is left out;
+  - since 28 November 2026, for an entry that showed a drawn pack picked in Settings' "Widget clip (beta)", that pack (the
+    optional field `clip`, `middle.walk`; the page reads "Picked in Settings: Grown-up · Walk", "设置里选的：大人 · 走路"), so a
+    start of each picked pack can be read apart. Never the day's own choice: its name would say the day's age and state. The
+    record's version is unchanged; a record written before reads with no pack.
+- **What is not:** health data, state words, the diagnostic line, anything the person entered (but the beta pick above). Only
+  event kinds, the widget's kind and size, the build and times. The times are the process's own (`Date()`), stored in the
+  record: no file date and no defaults are read, so no required-reason API is added (the privacy manifests are unchanged).
 - **Where:** `Library/Caches/drawn-figure-stopwatch.json` in the App Group container, the latest 60 events. Delete All Data
   removes it (`DrawnFigure.clearWidgetStopwatch`). Release has none of it: the file's name, the writer and the page are
   Release-only needles of `tools/check-release-harness.sh`.
@@ -251,7 +255,7 @@ corner on the pixel grid (`snapped`).
 | `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` | The widgets' names and descriptions (`DrawnFigureCopy`) and the diagnostic line's text (in WidgetCore until 20 November 2026) |
 | `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes (`DrawnFigureClipView`), timer Texts masked by their shutters; a clip's first frame without timers (`DrawnFigureFirstFrame`, the same glyph view) |
 | `Widget/DrawnFigure/DrawnFigureWidget.swift` | The prototype widget, its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check, the request log and the stopwatch's writer (`DrawnFigureRequestLog`, `DrawnFigureStopwatchLog`) |
-| `App/Home/DrawnFigure.swift` | The beta Settings rows: the figure preview, the kill switch, the stopwatch's page (`DrawnFigureStopwatchPage`, "Widget start times (beta)") and its file's removal on Delete All Data |
+| `App/Home/DrawnFigure.swift` | The beta Settings rows: the figure preview, the kill switch, the stopwatch's page (`DrawnFigureStopwatchPage`, "Widget start times (beta)") and its file's removal on Delete All Data, the clip preview ("Widget clip (beta)", 28 November 2026; its words also name a picked pack on the stopwatch's page) |
 | `Widget/DrawnFigure/MotionTestWidget.swift` | The motion test widget |
 | `Widget/Views/WidgetSample.swift` | `unredactedSample(_:)`: the placeholder, the gallery's sample, drawn as it is, not masked into grey blocks (26 November 2026; "Pitfall" above) |
 | `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 283 fonts, 14.87 MB on 20 November 2026 (six loops of 20, A's 100, B's 60, three pulses; A's `overheadFrames` for the timed check); 313 fonts, 14,447,312 bytes before the packs; **453 fonts, 22,721,760 bytes since 28 November 2026** (the seven drawn packs under `ages` add 140). Written by the bake, never by hand |
@@ -293,8 +297,9 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
   packs' first frames too); `tools/linux-check/run.sh --filter
   "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"` (since 27 November 2026 WidgetCore's drawn-figure files build on Linux,
   `pureWidgetCore` in tools/linux-check/Package.swift.linux, with `DrawnFigureLoopsTests` and `DrawnFigureStartFrameTests`, and
-  since 28 November the packs' `DrawnFigureAges.swift`, `DrawnFigurePlays.swift` and `DrawnFigureAgesTests`; the stopwatch's
-  tests are SceneRenderingTests'; the rest of WidgetCore, `DrawnFigureAgesSceneTests` included, stays Mac-only);
+  since 28 November the packs' `DrawnFigureAges.swift`, `DrawnFigurePlays.swift` and `DrawnFigureAgesTests`, and
+  `DrawnFigurePrototypeTests`; the stopwatch's tests are SceneRenderingTests'; the rest of WidgetCore, the scene-based
+  `DrawnFigureAgesSceneTests` and `DrawnFigurePrototypeSceneTests` included, stays Mac-only);
   `tools/linux-check/app-typecheck/run-all.sh` for the widget and app code in all four configurations;
   `python3 -I tools/strings.py check`.
 - **Mac round** (CLAUDE.md, "Build and validation"): the widget's build with 0 warnings and the release harness, which checks
@@ -330,7 +335,11 @@ bake. A beta Settings row, "Widget clip (beta)", plays any pack on the phone.
   pack, placed by the same `placed(_:content:)`), the diagnostic line says `■ first frame: moves in a moment`, and the
   stopwatch records it as a first frame. Where that frame cannot be drawn: the child's pack falls back to his drawn still, an
   older body's to the painted scene with the rig's figure. The frame arithmetic holds for a 3 s pack (`DrawnFigureAgesTests`,
-  and the bake's `DrawnAges` on a synthetic 3 s clip); `InstalledFirstFrames` checks every installed pack's fonts.
+  `DrawnFigureStartFrameTests`, and the bake's `DrawnAges` on a synthetic 3 s clip); `InstalledFirstFrames` checks every
+  installed pack's fonts. `DrawnFigureAgesTests.entryStartClip` holds the entry's choice to it: for every state, age and beta
+  pick, the clip the entry starts on is the clip its moving copy plays (the pack's where one plays, else the drawing's).
+- **The stopwatch names a picked pack (28 November 2026):** an entry that played a pack picked in "Widget clip (beta)" records
+  it (`Event.clip`; "The stopwatch" above); the day's own pack is recorded like a drawing's clip, with no name.
 
 ## Known limits and open items (19 November 2026)
 

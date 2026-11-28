@@ -62,7 +62,8 @@ struct DrawnFigureDiagnostic: Equatable {
     /// The relay lanes the clip that plays has (three timers each; the review's W-7: the line says how many the phone draws).
     var lanes: Int?
     /// A cold start's still (`DrawnFigureMotion.Still.startingUp`) is the clip's own first frame (27 November 2026,
-    /// `DrawnFigureStartFrame`), not the drawing's still: the line says which, so a look at the phone tells them apart.
+    /// `DrawnFigureStartFrame`; a pack's too since 28 November 2026), not the drawing's still or the painted scene's rig: the line
+    /// says which, so a look at the phone tells them apart.
     var firstFrame: Bool = false
     /// The age clip was picked in the beta Settings (`DrawnFigureClipPreviewSwitch`), not chosen by the day.
     var clipChosen: Bool = false

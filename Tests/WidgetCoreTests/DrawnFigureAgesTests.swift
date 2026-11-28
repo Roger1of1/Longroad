@@ -8,8 +8,9 @@ import VitalsCore
 /// `ages`, read leniently with open action names; the one table of which pack each state plays (`DrawnFigurePlays`; the mapping
 /// to confirm with Roger on the phone) and its fallback chains; that a pack missing from the table leaves today's choice exactly as
 /// it was; a play as a list of steps; the 3 s period of the older man's walk on the relay lanes; a pack's cold start on its own
-/// first frame (27 November 2026's start rule, `DrawnFigureStartFrame`). Pure: they run on Linux too (`pureWidgetCore`); what a
-/// scene asks for, the child unchanged and the clip preview are in `DrawnFigureAgesSceneTests` (they need SceneRendering).
+/// first frame (27 November 2026's start rule, `DrawnFigureStartFrame`), for every day the clip its moving copy plays. Pure: they
+/// run on Linux too (`pureWidgetCore`); what a scene asks for, the child unchanged and the clip preview are in
+/// `DrawnFigureAgesSceneTests` (they need SceneRendering).
 /// Against a fixture that follows the table contract of the hand-over (`fixturePacks`: the eight packs planned, not what is
 /// installed); the real table is checked by `bundledPacks` against the bake's manifest (tools/widget-bake/drawn-ages/ages.json),
 /// whatever packs it lists.
@@ -357,6 +358,81 @@ struct DrawnFigureAgesTests {
         }
     }
 
+    /// The widget's entry view chooses its body from the table alone (`DrawnFigureEntryView.body`: a play `DrawnFigurePlays`
+    /// chose, the beta pick or the day's age and state, draws the pack's body, else the drawing's), and each body's cold start
+    /// draws the first frame of its own clip (`startClip(for:)` of the pack, or of the drawing). This holds that choice to the
+    /// clip the moving copy then plays with every font registered, for every state, age and pick (28 November 2026, the packs
+    /// meeting the start rule). `packStartClip` above holds the lookup for each pack; this holds the choice around it.
+    @Test("every day's entry starts on the clip its moving copy plays: the pack's where the beta pick or the day's age and state play one the table holds (never the child's drawing's then, its first frame in the pack's own fonts), else the drawing's sequence or loop; with every planned pack, without the older man's walk, and with no packs; from the table alone")
+    func entryStartClip() throws {
+        var loops: [String: Clip] = [:]
+        for name in DrawnFigureLoopName.allCases {
+            loops[name.rawValue] = Self.loop(family: "LRDrawnTest" + name.rawValue)
+        }
+        let a = Self.loop(family: "LRDrawnTestSequenceA")
+        let sequences: [String: Clip] = ["walkStopStretch": a, "tiredYawn": Self.loop(family: "LRDrawnTestSequenceB")]
+        let oldWalk = DrawnFigurePack(.old, .walk)
+        let tables: [DrawnFigureLoops] = [
+            DrawnFigureLoops(loops: loops, sequences: sequences, ages: Self.ages(without: [])),
+            DrawnFigureLoops(loops: loops, sequences: sequences, ages: Self.ages(without: [oldWalk])),
+            DrawnFigureLoops(loops: loops, sequences: sequences),
+        ]
+        let picks: [DrawnFigurePack?] = [nil, DrawnFigurePack(.old, .seat), DrawnFigurePack(.child, .run), DrawnFigurePack(.old, .tell)]
+        let moving = Date(timeIntervalSince1970: 1_795_534_201)
+        for table in tables {
+            for posture in Posture.allCases {
+                for band in SpiritBand.allCases {
+                    for recovering in [false, true] {
+                        let state = DrawnFigurePlayState(posture: posture, band: band, recovering: recovering)
+                        let drawing = DrawnFigureDrawing.drawing(posture: posture, band: band, recovering: recovering)
+                        for age in [nil, FigureAgeLevel.child, .middle, .old] {
+                            for chosen in picks {
+                                let seen = "\(posture) \(band) \(recovering) \(String(describing: age)) \(String(describing: chosen))"
+                                let play = DrawnFigurePlays.play(state, age: age, chosen: chosen, table: table)
+                                let start: Clip?
+                                let played: Clip?
+                                if let play {
+                                    start = table.startClip(for: play.pack)
+                                    let decision = Motion.resolve(
+                                        Motion.decide(pack: play.pack, environment: .homeScreen),
+                                        packAvailability: table.availability(play.pack) { _ in true }
+                                    )
+                                    #expect(decision == .playPack(play.pack), "\(seen)")
+                                    played = table.clip(play.pack)
+                                    #expect(start != table.startClip(for: drawing), "\(seen): the child's drawing")
+                                    let first = try #require(start?.startFrame(at: moving), "\(seen)")
+                                    #expect(Self.family(of: first.font) == Self.fontFamily(play.pack), "\(seen): \(first.font)")
+                                } else {
+                                    start = table.startClip(for: drawing)
+                                    let decision = Motion.resolve(
+                                        .play(drawing.loop), drawing: drawing,
+                                        sequence: table.availability(drawing.sequence ?? .walkStopStretch) { _ in true }, loop: .ready
+                                    )
+                                    played = switch decision {
+                                    case .playSequence(let name): table.sequence(name)
+                                    case .play(let name): table.loop(name)
+                                    case .playPack, .still: nil
+                                    }
+                                }
+                                #expect(start != nil && start == played, "\(seen)")
+                                if let chosen, table.clip(chosen) != nil { #expect(play?.pack == chosen, "\(seen)") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // An older man's walking day with his walk held plays it, and starts on its first frame, of a 3 s clip.
+        let walking = DrawnFigurePlayState(posture: .walking, band: .steady, recovering: false)
+        let walks = try #require(DrawnFigurePlays.play(walking, age: .old, chosen: nil, table: tables[0]))
+        #expect(walks.pack == oldWalk)
+        let clip = try #require(tables[0].startClip(for: walks.pack))
+        #expect(clip.seconds == 3 && clip.lanes == 30)
+        // Without it (the seven installed on 28 November 2026) that day plays the child's drawings, and starts on their frame.
+        #expect(DrawnFigurePlays.play(walking, age: .old, chosen: nil, table: tables[1]) == nil)
+        #expect(tables[1].startClip(for: .walking) == a)
+    }
+
     // MARK: - The bundled table
 
     /// The bundled table's packs against the bake's manifest (tools/widget-bake/drawn-ages/ages.json, its `ages`: one entry a
@@ -431,6 +507,13 @@ struct DrawnFigureAgesTests {
 
     private static let root: URL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    /// A font's family: its PostScript name less "-Regular" and the lane's number (`LRDrawnMiddleWalk7-Regular`:
+    /// `LRDrawnMiddleWalk`).
+    private static func family(of font: String) -> String {
+        let stem: Substring = font.hasSuffix("-Regular") ? font.dropLast("-Regular".count) : Substring(font)
+        return String(stem.reversed().drop(while: \.isNumber).reversed())
+    }
 
     /// A 2 s loop as the bake writes one (the present table's walk, with the family's fonts): 20 lanes, the pulse of period 2.
     static func loop(family: String) -> Clip {

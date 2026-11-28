@@ -5,8 +5,9 @@ import Testing
 /// The drawn widgets' stopwatch (27 November 2026, `DrawnFigureStopwatch`; Roger, TestFlight 2171.2: the drawn widgets stood
 /// still a long, unpredictable while after he added them, and nobody had measured why on a phone): the record's encoding, what
 /// it refuses and keeps, its trimming, the milliseconds, and how a widget's latest start is read out of it (its steps' times
-/// from the first, the gallery left out when it was browsed a while, a late moving entry kept, another widget's events apart).
-/// Foundation only, so it runs on Linux (tools/linux-check/Package.swift.linux).
+/// from the first, the gallery left out when it was browsed a while, a late moving entry kept, another widget's events apart);
+/// since 28 November 2026 a drawn entry's pack where it was picked in the beta Settings (`Event.clip`). Foundation only, so it
+/// runs on Linux (tools/linux-check/Package.swift.linux).
 @Suite("Drawn widgets' stopwatch: the record and a start read out of it")
 struct DrawnFigureStopwatchTests {
 
@@ -47,8 +48,9 @@ struct DrawnFigureStopwatchTests {
         #expect(Set(object.keys) == ["format", "version", "events"])
         let keys: Set<String> = Set(try #require(object["events"] as? [[String: Any]]).flatMap(\.keys))
         #expect(keys.isSubset(of: [
-            "kind", "widget", "size", "build", "at", "tookMs", "entries", "startsStill", "gallery", "picture", "lateMs",
+            "kind", "widget", "size", "build", "at", "tookMs", "entries", "startsStill", "gallery", "picture", "lateMs", "clip",
         ]), "\(keys.sorted())")
+        #expect(!keys.contains("clip"), "no event here was a pack picked in Settings")
 
         #expect(Stopwatch.Record.decoded(nil) == Stopwatch.Record())
         #expect(Stopwatch.Record.decoded(Data("not json".utf8)).events.isEmpty)
@@ -58,6 +60,45 @@ struct DrawnFigureStopwatchTests {
         let mixed = #"{"format": "longroad-widget-start-times", "version": 1, "events": [{"kind": "launch", "build": "1", "at": 1}, {"kind": "teleport", "build": "1", "at": 2}, {"kind": "placeholder", "widget": "w", "size": "small", "build": "1", "at": 3}]}"#
         let lenient = Stopwatch.Record.decoded(Data(mixed.utf8))
         #expect(lenient.events.map(\.kind) == [.launch, .placeholder])
+    }
+
+    @Test("a drawn entry names its clip only where it was a pack picked in the beta Settings (28 November 2026): kept through the bytes, the first frame's and the moving entry's alike, no key at all for the day's own choice; a record written before, with no clip, reads as none")
+    func pickedClip() throws {
+        let events: [Event] = [
+            .rendered(
+                widget: prototype, size: "small", picture: .firstFrame, startsStill: true, build: "2172", entry: at(0), at: at(9),
+                clip: "middle.walk"
+            ),
+            .rendered(
+                widget: prototype, size: "small", picture: .moving, startsStill: false, build: "2172", entry: at(1000), at: at(1400),
+                clip: "middle.walk"
+            ),
+            .rendered(widget: prototype, size: "small", picture: .moving, startsStill: false, build: "2172", entry: at(2000), at: at(2100)),
+        ]
+        let record = Stopwatch.Record(events: events)
+        let data = try #require(record.encoded())
+        let read = Stopwatch.Record.decoded(data)
+        #expect(read == record)
+        #expect(read.events.map(\.clip) == ["middle.walk", "middle.walk", nil])
+        #expect(read.events.map(\.picture) == [.firstFrame, .moving, .moving])
+        // The day's own choice writes no key at all: the file holds `clip` only where a pack was picked.
+        let written = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let rows = try #require(written["events"] as? [[String: Any]])
+        #expect(rows.map { $0["clip"] as? String } == ["middle.walk", "middle.walk", nil])
+        #expect(!rows[2].keys.contains("clip"))
+        for kind in [Event.launch(build: "1", at: t0), .placeholder(widget: prototype, size: "small", build: "1", started: t0, at: at(1))] {
+            #expect(kind.clip == nil)
+        }
+        let before = #"{"format": "longroad-widget-start-times", "version": 1, "events": [{"kind": "rendered", "widget": "w", "size": "small", "build": "2171", "at": 5, "startsStill": true, "picture": "firstFrame", "lateMs": 3}]}"#
+        let old = Stopwatch.Record.decoded(Data(before.utf8))
+        #expect(old.events.count == 1 && old.events[0].clip == nil && old.events[0].picture == .firstFrame)
+        #expect(Stopwatch.version == 1, "an optional field added: the same version reads both")
+        // A picked pack's entries are read into the widget's start like any other.
+        let timeline: Event = .timeline(
+            widget: prototype, size: "small", entries: 4, startsStill: true, build: "2172", started: at(-5), at: at(-1)
+        )
+        let start = try #require(Stopwatch.latestStart(of: prototype, in: [timeline] + events))
+        #expect(start.steps.compactMap(\.event.clip) == ["middle.walk", "middle.walk"])
     }
 
     @Test("the record keeps the latest sixty events, oldest first, the added ones at the end")
