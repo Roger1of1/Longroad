@@ -38,6 +38,30 @@ struct DrawnFigureClipView: View {
     }
 }
 
+/// A clip's first frame with no timer (27 November 2026, a cold start's first second; WidgetCore's `DrawnFigureStartFrame`):
+/// `DrawnFigureStartFrame.text` set in the font of the lane that holds the frame as its own, in the very slot, frame and modifiers
+/// `DrawnFigureClipView` gives every lane, so the glyph lands on the pixels the clip's two open lanes draw when its moving entry
+/// starts, and the switch from this still to the clip shows only the next frame. Two copies, one on the other
+/// (`DrawnFigureStartFrame.copies`), as the two open lanes lay their one picture, so a scaled or resampled tile composites alike
+/// too. No shutter is needed: at that moment both lanes' shutters show their full square. One font, asked about once
+/// (`DrawnFigureArt.firstFrame(of:at:)`); no timer, so the system redraws nothing until the moving entry comes.
+struct DrawnFigureFirstFrame: View {
+    let start: DrawnFigureStartFrame
+    let size: CGSize
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<DrawnFigureStartFrame.copies, id: \.self) { _ in
+                DrawnFigureGlyph(text: DrawnFigureStartFrame.text, font: start.font, width: size.width, height: size.height)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .drawnFigureTimersHeldStill()
+        .accessibilityHidden(true)
+    }
+}
+
 /// The motion test's shutter probe (the night of 18 November 2026; `MotionTestWidget`, medium): a shutter font alone, unmasked,
 /// counting from `reference` (the loops' pulse of period two since 20 November 2026: a square on even seconds and nothing on odd
 /// ones). It blinks once a second when the system both finds the clips' fonts and redraws their timers; the clip beside it also
@@ -99,16 +123,34 @@ private struct DrawnFigureLane: View {
 /// fills the slot from top to bottom, and every glyph of a clip's font is the tile's width (its em is the tile's height). The
 /// shutter's square is one em: the bake never makes a tile wider than it is high (drawn_bake.py, `sequence_geometry`), so the
 /// square covers the whole slot, and its line ("1:00:00", five ems) still fits the nine. Always the regular weight (the review's
-/// W-17: Bold Text may thicken text; these glyphs are pictures and their shutters' squares).
+/// W-17: Bold Text may thicken text; these glyphs are pictures and their shutters' squares). A plain text (a clip's first frame,
+/// `DrawnFigureFirstFrame`, 27 November 2026) is laid out the same way, so its last glyph lands where a timer's would.
 private struct DrawnFigureGlyph: View {
-    let date: Date
+    /// The timer (`Text(date, style: .timer)`) or the plain text whose last glyph is drawn.
+    let text: Text
     let font: String
     let width: CGFloat
     let height: CGFloat
 
+    /// A timer counting from `date`.
+    init(date: Date, font: String, width: CGFloat, height: CGFloat) {
+        self.text = Text(date, style: .timer)
+        self.font = font
+        self.width = width
+        self.height = height
+    }
+
+    /// The plain text `text`, no timer.
+    init(text: String, font: String, width: CGFloat, height: CGFloat) {
+        self.text = Text(verbatim: text)
+        self.font = font
+        self.width = width
+        self.height = height
+    }
+
     var body: some View {
         let span: CGFloat = max(width, height) * 9
-        Text(date, style: .timer)
+        text
             .font(.custom(font, fixedSize: height))
             .contentTransition(.identity)
             .multilineTextAlignment(.trailing)

@@ -22,6 +22,9 @@ import WidgetKit
 ///   This file and `BuildVariant` are the app's only readers of `LONGROAD_FREE` (`BuildVariantGuardTests`).
 /// - **The drawn widget's kill switch (beta)** (20 November 2026, the outside review's W-4): "Moving widget figure (beta)" turns
 ///   the drawn-figure widgets' moving figure off and on (`DrawnFigureMotionSetting`, below); compiled only with `LONGROAD_FREE`.
+/// - **The drawn widgets' stopwatch (beta)** (27 November 2026): "Widget start times (beta)" opens a page with each drawn widget's
+///   latest start, every step in milliseconds (`DrawnFigureStopwatchPage`, below; the widget extension writes the file); Delete
+///   All Data removes the file (`clearWidgetStopwatch`). Compiled only with `LONGROAD_FREE`.
 enum DrawnFigure {
 
     /// The body for `parameters` at `date`; nil draws the reference figure. `previews`: a beta build's preview may apply (Home's
@@ -75,6 +78,25 @@ enum DrawnFigure {
         DrawnFigureMotionRow()
         #else
         EmptyView()
+        #endif
+    }
+
+    /// Settings' "Widget start times (beta)" row in a beta build (the drawn widgets' stopwatch); nothing in any other build.
+    @MainActor @ViewBuilder
+    static var widgetStopwatchRow: some View {
+        #if LONGROAD_FREE
+        DrawnFigureStopwatchRow()
+        #else
+        EmptyView()
+        #endif
+    }
+
+    /// Removes the drawn widgets' stopwatch, the file the beta builds' widget extension writes in the App Group container (Delete
+    /// All Data, `AppEnvironment.deleteAllData`); nothing in any other build, which neither writes nor names it. Its only content
+    /// is event kinds, widget kinds and sizes, the build and times; it goes with everything else Longroad stored.
+    static func clearWidgetStopwatch() {
+        #if LONGROAD_FREE
+        DrawnFigureStopwatchFile.remove()
         #endif
     }
 
@@ -231,6 +253,203 @@ struct DrawnFigureMotionRow: View {
             .onChange(of: moving) { _, now in
                 DrawnFigureMotionSetting.shared.setMoving(now)
             }
+    }
+}
+
+/// The drawn widgets' stopwatch, as the app reads it (27 November 2026; Roger, TestFlight 2171.2: both drawn widgets stood still a
+/// long, unpredictable while after he added them, and nobody had measured why on a phone): the JSON file the widget extension
+/// writes in the App Group container (`DrawnFigureStopwatchLog` in Widget/DrawnFigure/DrawnFigureWidget.swift, the same name),
+/// SceneRendering's `DrawnFigureStopwatch` its model. Read when the page opens; removed by Delete All Data
+/// (`DrawnFigure.clearWidgetStopwatch`). Only event kinds, widget kinds and sizes, the build and times: nothing of the person's.
+/// The file's name is a Release-only needle of tools/check-release-harness.sh.
+enum DrawnFigureStopwatchFile {
+    /// The record's file name (the widget's `DrawnFigureStopwatchLog.fileName` is the same).
+    static let fileName = "drawn-figure-stopwatch.json"
+
+    /// The drawn widgets' kinds (the widget target's `DrawnFigureWidget.kind` and `MotionTestWidget.kind`), in the page's order.
+    static let prototypeKind = "com.longroad.app.widget.drawn-prototype"
+    static let motionTestKind = "com.longroad.app.widget.motion-test"
+
+    /// `Library/Caches/drawn-figure-stopwatch.json` in the App Group container; nil without one.
+    static var url: URL? {
+        guard let container = try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier) else {
+            return nil
+        }
+        let caches: URL = container.appendingPathComponent("Library/Caches", isDirectory: true)
+        return caches.appendingPathComponent(fileName, isDirectory: false)
+    }
+
+    /// The record; empty when there is none or it cannot be read.
+    static func read() -> DrawnFigureStopwatch.Record {
+        DrawnFigureStopwatch.Record.decoded(url.flatMap { try? Data(contentsOf: $0) })
+    }
+
+    /// Removes the file (Delete All Data); nothing when there is none.
+    static func remove() {
+        guard let url, FileManager.default.fileExists(atPath: url.path) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    /// The widgets to show: the two drawn widgets first, then any other kind the record names.
+    static func widgets(in record: DrawnFigureStopwatch.Record) -> [String] {
+        let named: [String] = DrawnFigureStopwatch.widgets(in: record.events)
+        let known: [String] = [prototypeKind, motionTestKind].filter { named.contains($0) }
+        return known + named.filter { !known.contains($0) }
+    }
+}
+
+/// "Widget start times (beta)": opens the stopwatch's page (`DrawnFigureStopwatchPage`).
+struct DrawnFigureStopwatchRow: View {
+    @State private var showsPage = false
+
+    var body: some View {
+        RuledRow(
+            title: Text("settings.widgetStopwatch.title"), subtitle: Text("settings.widgetStopwatch.footer"), showsChevron: true,
+            action: { showsPage = true }
+        ) {
+            EmptyView()
+        }
+        .sheet(isPresented: $showsPage) {
+            DrawnFigureStopwatchPage(close: { showsPage = false })
+        }
+    }
+}
+
+/// The stopwatch's page: for each drawn widget its latest start (`DrawnFigureStopwatch.latestStart(of:in:)`), every step's time
+/// in milliseconds since the first, what it was (the extension starting, a placeholder, a snapshot, a timeline, an entry drawn:
+/// its first frame, a still or moving) with its size and its numbers, and the build. Plain on purpose: a look tells how long the
+/// figure stood still and where the time went. Read when it opens; it does not follow the file while open.
+struct DrawnFigureStopwatchPage: View {
+    let close: () -> Void
+
+    @State private var record: DrawnFigureStopwatch.Record = DrawnFigureStopwatchFile.read()
+
+    var body: some View {
+        let widgets: [String] = DrawnFigureStopwatchFile.widgets(in: record)
+        DetailSheetFrame(
+            mark: .page, label: Text("settings.sceneFocus.header"), title: Text("settings.widgetStopwatch.title"),
+            close: NotebookCloseAction(identifier: "settings.widgetStopwatch.close", action: close)
+        ) {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("settings.widgetStopwatch.lead")
+                    .notebookText(.fine)
+                    .fixedSize(horizontal: false, vertical: true)
+                if widgets.isEmpty {
+                    Text("settings.widgetStopwatch.empty")
+                        .notebookText(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(widgets, id: \.self) { widget in
+                    if let start = DrawnFigureStopwatch.latestStart(of: widget, in: record.events) {
+                        DrawnFigureStopwatchSequenceView(sequence: start)
+                    }
+                }
+            }
+        }
+        .presentationDetents([.large])
+    }
+}
+
+/// One widget's latest start: its name and build, then a line a step.
+private struct DrawnFigureStopwatchSequenceView: View {
+    let sequence: DrawnFigureStopwatch.Sequence
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Self.name(sequence.widget)
+                .notebookText(.sectionTitle)
+            Text("settings.widgetStopwatch.build \(sequence.build)")
+                .notebookText(.secondary)
+            ForEach(Array(sequence.steps.enumerated()), id: \.offset) { _, step in
+                DrawnFigureStopwatchStepView(step: step)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    static func name(_ widget: String) -> Text {
+        switch widget {
+        case DrawnFigureStopwatchFile.prototypeKind: Text("settings.widgetStopwatch.prototype")
+        case DrawnFigureStopwatchFile.motionTestKind: Text("settings.widgetStopwatch.motionTest")
+        default: Text(verbatim: widget)
+        }
+    }
+}
+
+/// One step: its time since the first, then what it was and its numbers.
+private struct DrawnFigureStopwatchStepView: View {
+    let step: DrawnFigureStopwatch.Step
+
+    var body: some View {
+        let event: DrawnFigureStopwatch.Event = step.event
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("settings.widgetStopwatch.ms \(step.sinceStart)")
+                .notebookFont(NotebookFont.fact)
+                .foregroundStyle(NotebookColor.ink.color)
+                .frame(minWidth: 84, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(Self.what(event))
+                        .notebookText(.body)
+                    if let size = event.size {
+                        Text(Self.size(size))
+                            .notebookText(.secondary)
+                    }
+                }
+                if let detail = Self.detail(event) {
+                    Text(detail)
+                        .notebookText(.secondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    static func what(_ event: DrawnFigureStopwatch.Event) -> LocalizedStringKey {
+        switch event.kind {
+        case .launch: "settings.widgetStopwatch.launch"
+        case .placeholder: "settings.widgetStopwatch.placeholder"
+        case .snapshot: event.gallery == true ? "settings.widgetStopwatch.gallery" : "settings.widgetStopwatch.snapshot"
+        case .timeline: "settings.widgetStopwatch.timeline"
+        case .rendered:
+            switch event.picture {
+            case .firstFrame?: "settings.widgetStopwatch.firstFrame"
+            case .moving?: "settings.widgetStopwatch.moving"
+            case .still?, nil: "settings.widgetStopwatch.still"
+            }
+        }
+    }
+
+    static func size(_ size: String) -> LocalizedStringKey {
+        switch size {
+        case "small": "settings.widgetStopwatch.small"
+        case "medium": "settings.widgetStopwatch.medium"
+        default: "settings.widgetStopwatch.otherSize"
+        }
+    }
+
+    static func detail(_ event: DrawnFigureStopwatch.Event) -> LocalizedStringKey? {
+        switch event.kind {
+        case .launch:
+            return nil
+        case .placeholder, .snapshot:
+            guard let took = event.tookMs else { return nil }
+            return "settings.widgetStopwatch.took \(took)"
+        case .timeline:
+            let entries: Int = event.entries ?? 0
+            let took: Int = event.tookMs ?? 0
+            if event.startsStill == true {
+                return "settings.widgetStopwatch.startsStill \(entries) \(took)"
+            }
+            return "settings.widgetStopwatch.movesAtOnce \(entries) \(took)"
+        case .rendered:
+            guard let late = event.lateMs else { return nil }
+            if late >= 0 {
+                return "settings.widgetStopwatch.late \(late)"
+            }
+            let early: Int = -late
+            return "settings.widgetStopwatch.early \(early)"
+        }
     }
 }
 #endif

@@ -34,7 +34,8 @@ final class WidgetSimCheckTests: XCTestCase {
     /// How often a wait looks again.
     static let poll: TimeInterval = 0.25
     /// How long the first seconds after Add Widget are filmed, and the least time from one screenshot's start to the next
-    /// (`filmFirstSeconds`): longer than the drawn widgets' still at a cold start (`DrawnFigureTimeline.warmUp`, 8 s).
+    /// (`filmFirstSeconds`): longer than the drawn widgets' still at a cold start (`DrawnFigureTimeline.warmUp`, 1 s since 27
+    /// November 2026, 8 s before) and long enough to see the clip moving after it.
     static let firstSeconds: TimeInterval = 10
     static let firstInterval: TimeInterval = 0.25
 

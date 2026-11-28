@@ -53,6 +53,18 @@ struct DrawnFigurePrototypeTests {
         }
     }
 
+    @Test("a scene's decision reads its drawing")
+    func decisionForParameters() {
+        for posture in Posture.allCases {
+            for sketch in [SketchFlags(), [.figureSketch], [.dashedGround]] {
+                let parameters = Self.parameters(posture: posture, sketch: sketch)
+                let expected = DrawnFigureMotion.decide(drawing: DrawnFigureDrawing(parameters: parameters), environment: .homeScreen)
+                #expect(DrawnFigureMotion.decide(parameters: parameters, environment: .homeScreen) == expected, "\(posture) \(sketch)")
+                #expect(expected == .play(DrawnFigureDrawing(parameters: parameters).loop), "\(posture) \(sketch)")
+            }
+        }
+    }
+
     @Test("the bundled table: a usable entry for every drawing at 0.48 px a unit, its PNG beside it, the origin pixel inside the picture; the provenance beside it, not in it")
     func bundledTable() throws {
         let folder: URL = Self.root.appendingPathComponent("Widget/DrawnFigure")
@@ -129,6 +141,14 @@ struct DrawnFigurePrototypeTests {
             slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: spirit,
             posture: posture, keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "",
             sceneVersion: SceneEngine.version, recovering: recovering
+        )
+    }
+
+    private static func parameters(posture: Posture, sketch: SketchFlags) -> SceneParameters {
+        SceneParameters(
+            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady,
+            posture: posture, keyframePhase: 0, sketch: sketch, figureOpacity: 1, subtitle: "", ageLine: "",
+            sceneVersion: SceneEngine.version, recovering: false
         )
     }
 

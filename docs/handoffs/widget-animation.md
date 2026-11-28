@@ -43,9 +43,10 @@ several seconds after an install). A drawn widget never waits for the app (Widge
 - it asks for its next timeline within 3 h, a placeholder within 1 h, never `.never`;
 - it carries a copy of the entry shown at each UTC day's start, through two days past its last entry, so no entry's timers count
   past a day;
-- a timeline this kind and size has not had moving from this build within a day starts with the still (one picture, no timers)
-  for 8 s, then the moving copy, so a cold start shows the drawing, not black (`DrawnFigureWarmUp`). Renewals go straight to the
-  moving entries, with the same reference all day.
+- a timeline this kind and size has not had moving from this build within a day starts with a still (one picture, no timers),
+  then the moving copy, so a cold start shows the drawing, not black (`DrawnFigureWarmUp`). Since 27 November 2026 the still
+  lasts 1 s, not 8, and it is the clip's own first frame (`DrawnFigureStartFrame`; "Pitfall: a warm-up must look like the first
+  frame" below). Renewals go straight to the moving entries, with the same reference all day.
 
 Before the first unlock after a restart, the store's marker is now "not readable yet" (30-minute retry), not a version mismatch
 (`SceneWidgetStoreGate.unreadable`, the Hillside Walker too).
@@ -93,6 +94,97 @@ Before the first unlock after a restart, the store's marker is now "not readable
 - Phone: install a new build, add each drawn widget, and watch. The first thing should be the drawing, never a grey block.
 - Still open: the extension's cold start itself. It registers 313 fonts from `UIAppFonts` at launch. Registering them on demand
   needs a phone test first: the Home Screen, not the extension, draws the timers.
+
+## Pitfall: a warm-up must look like the first frame (27 November 2026)
+
+**What Roger saw** (TestFlight 2171.2 on his iPhone 17 Pro, right after adding both drawn widgets). The picture came at once
+(the 26 November fix). Then both widgets stood still for a long, unpredictable time. The motion test began to move after a
+while, the prototype only later. When each began, the figure jumped to another pose and place. His words:
+"主要是想要杜绝，就是用户刚一打开小组件的时候，这种就是要等半天的这种落差感……要保证这个打开的体验要丝滑".
+
+**Why.**
+- **Once the placeholder was fixed, the 8 s were only waiting.** The 23 November warm-up held the still for 8 s to cover a black
+  start. Since 26 November the placeholder is the finished, unredacted picture, so there was no black left to cover. The 8 s
+  were dead time on every add, restart into a new build and update.
+- **The still was another drawing.** The prototype's still was the illustrator's painted still of the drawing
+  (`DrawnFigureArt.stillMotion`), the motion test's the walking still at the clip's tile. Neither is any frame of the clip. So
+  when the moving entry came, the pose and the place changed at once: a visible switch, however late or early it came.
+- **On the phone the moving entry came much later than 8 s.** Not yet known why: the extension's cold start (313 fonts
+  registered from `UIAppFonts`), the heavy moving entry (sequence A asks for 300 timer texts), or WidgetKit drawing the next
+  entry late. Nobody had measured it on a device. The stopwatch below measures it.
+
+**The fix.**
+- `DrawnFigureTimeline.warmUp` is 1 s. The still-first entry stays: it gives the system one cheap, real picture to show while it
+  renders the moving one.
+- The still is the clip's first frame: the frame the moving entry shows at its own date (WidgetCore's `DrawnFigureStartFrame`,
+  `DrawnFigureLoops.Clip.startFrame(at:)`). It is drawn statically, as one glyph in one font, at exactly the place, size and
+  scale the clip view uses (the prototype: `DrawnFigureArt.firstFrameMotion`, placed by the same `placed(_:content:)` as the
+  clip; the motion test: the same tile and placement, `MotionTestLoop`). No timer, no shutter, no other font asked about.
+- **Which glyph and font.** The moving entry's lanes count from R = `DrawnFigureSequenceLanes.reference(for:)` of its date d.
+  At d the frame due is k = `frameDue(fps:seconds:at: d)`. The two lanes open at d are k and k + 1:
+  - lane k's picture timer (dated R + k/F) shows a seconds value 0 mod L, which its font draws as frame k, its own;
+  - lane k + 1's (dated R + (k + 1)/F) shows L − 1 mod L, which its font draws as frame k, the one before its own;
+  - both lanes' shutters show their full square.
+  So the still is the plain text "0:00" in lane k's font (`LRDrawnWalkStopStretch<k>-Regular` for sequence A), twice. Its "00" is the
+  font's `liga` pair for a value 0 mod every L, which draws frame k. The "0" and ":" are empty glyphs, and every glyph is one tile
+  wide, so only the last lands in the slot, as a timer's seconds pair does. The view is the lanes' own glyph view
+  (`DrawnFigureGlyph`, now taking a plain text too), so the layout is the same code.
+- **Why the switch is invisible.** Lane k's frame k and lane k + 1's are the same PNG (the bake crops each frame once), with
+  binary alpha (blue-noise dithered since 23 November). The still lays that glyph twice, one copy on the other
+  (`DrawnFigureStartFrame.copies`), as the two open lanes do, so it composites alike even where a smaller widget scales the tile
+  and its edges are resampled. The first frame of the moving entry is therefore pixel for pixel the still, and the next change
+  is the clip's next frame. `InstalledFirstFrames` in tools/widget-bake/tests/test_widget_bake.py checks both on every installed clip and every
+  frame; `DrawnFigureStartFrameTests` checks the arithmetic (Linux). Shown late, the moving entry starts where the clip is due
+  then, as dropped frames would.
+- Which clip: the prototype's drawing's sequence where the table has one, else its loop (`DrawnFigureLoops.startClip(for:)`, the
+  table alone); the motion test's sequence A, else the walk loop (`motionTestTile`). The frame's date is the moving entry's
+  (`DrawnFigureEntry.movesAt`, `MotionTestEntry.movesAt`). The placeholder and a snapshot, which no moving entry follows, take
+  their own date plus 1 s (`DrawnFigureTimeline.firstFrameDate`): where the timeline asked for right after them will start.
+- **Fallbacks.** Where the table has no clip, or that one font is not registered (one CoreText lookup per font and process, a
+  fault logged), today's stills are drawn. The kill switch, Reduce Motion and Always-On keep their own stills as before. The
+  diagnostic line says `■ first frame: moves in a moment` for the first frame, `■ still: starting, moves in a moment` for a
+  fallback.
+- The medium motion test's probes still appear only when the clip moves (they ask their own fonts).
+
+**The rule.** A warm-up is a frame of what follows, never another picture. When the reason for a wait goes away, remove the wait.
+
+**How to check.**
+- Linux: `DrawnFigureStartFrameTests` (WidgetCoreTests, which now builds on Linux), `InstalledFirstFrames` (the bake's tests).
+- Simulator: `tools/widget-sim-check.sh`, step 4b (the first 10 s after Add Widget, `first_frames.py`) and the 15 s film: the
+  picture settles at once and stays, and the clip moves.
+- Phone: add each drawn widget and watch the first seconds; then read the stopwatch below.
+
+## The stopwatch: how long the widgets take, on the phone (27 November 2026)
+
+The Internal and Beta widget extension records its first moments; the app shows them. No cable and no Console.
+
+- **What is recorded** (SceneRendering's `DrawnFigureStopwatch`, written by `DrawnFigureStopwatchLog` in
+  `Widget/DrawnFigure/DrawnFigureWidget.swift`):
+  - the first time the extension's code ran in this launch (the widget bundle made), written with the process's first
+    drawn-widget event;
+  - each placeholder, snapshot (gallery or live) and timeline a drawn widget was asked for, when the provider answered and how
+    long it took; a timeline's entry count and whether it starts still;
+  - each entry drawn (the entry view's `body`, which runs in the extension when WidgetKit archives an entry), once per entry:
+    its first frame, a still or moving, and how many ms after (or before) its date. An entry drawn more than a minute ahead of
+    its date is left out.
+- **What is not:** health data, state words, the diagnostic line, anything the person entered. Only event kinds, the widget's
+  kind and size, the build and times. The times are the process's own (`Date()`), stored in the record: no file date and no
+  defaults are read, so no required-reason API is added (the privacy manifests are unchanged).
+- **Where:** `Library/Caches/drawn-figure-stopwatch.json` in the App Group container, the latest 60 events. Delete All Data
+  removes it (`DrawnFigure.clearWidgetStopwatch`). Release has none of it: the file's name, the writer and the page are
+  Release-only needles of `tools/check-release-harness.sh`.
+- **How to read it on the phone:** in the Internal or Beta app, Settings, "Scene & focus", **Widget start times (beta)** ("组件
+  启动计时（测试版）"). The page shows each drawn widget's latest start (`DrawnFigureStopwatch.latestStart`): its build, then one
+  line a step, the time in ms since the first step, what it was, its size and its numbers. A start is a sequence that begins
+  with the extension's launch or a placeholder, or holds a timeline that starts still; a request more than 10 s after the
+  widget's previous event (the gallery browsed a while, a renewal) begins a new sequence, a late-drawn entry never does.
+- **Reading a start.** "Extension started" is the zero when the record has it; the time before it (the system launching the
+  process, and wherever the 313 fonts' registration falls) is not seen, nor the moment of the tap. From it to the first
+  request is the extension's own start; "Timeline · took N ms" is the provider. "Drawn: first frame" should come at once;
+  "Drawn: moving · N ms after its time" is when the extension made the moving entry, against its date a second after the
+  timeline. Not recorded: when the Home Screen showed an entry. If the moving entry is made on time and the phone still shows
+  it late, the delay is the system's drawing of it, not the extension's. An entry made before its date (a negative "before its
+  time") means WidgetKit archived it ahead, as it may with a timeline's later entries.
 
 ## Two lane schemes
 
@@ -150,11 +242,15 @@ corner on the pixel grid (`snapped`).
 | Where | What |
 | --- | --- |
 | `Sources/WidgetCore/DrawnFigureLoops.swift` | The table's model (`DrawnFigureLoops`, `Clip`), the drawings' loop and sequence names, `DrawnFigureMotion` (what plays), `DrawnFigureSequenceLanes` (the relay lanes' dates and reference), `DrawnFigureTile`. Pure, no SwiftUI |
-| `Sources/WidgetCore/DrawnFigureTimeline.swift`, `SceneWidgetTimeline+DrawnFigure.swift` | The drawn widgets' timelines (23 November 2026): renewal, placeholder retry, UTC-day anchors, the cold start's still (`warmUp`) |
+| `Sources/WidgetCore/DrawnFigureTimeline.swift`, `SceneWidgetTimeline+DrawnFigure.swift` | The drawn widgets' timelines (23 November 2026): renewal, placeholder retry, UTC-day anchors, the cold start's still (`warmUp`, 1 s since 27 November 2026; `firstFrameDate`) |
+| `Sources/WidgetCore/DrawnFigureStartFrame.swift` | A cold start's still as the clip's first frame (27 November 2026): the frame due at the moving entry's date and its lane's font (`Clip.startFrame(at:)`), the clip a drawing plays from the table alone (`startClip(for:)`) |
+| `Sources/WidgetCore/DrawnFigurePrototype+Scene.swift` | The two choices read from a scene (`DrawnFigureDrawing(parameters:)`, `decide(parameters:)`), apart so the rest of the drawn figure's WidgetCore files build on Linux (27 November 2026) |
+| `Sources/SceneRendering/DrawnFigureStopwatch.swift` | The stopwatch's record (27 November 2026): its events, encoding, trimming, and a widget's latest start with each step's ms. In SceneRendering because the app links it and not WidgetCore |
 | `Sources/WidgetCore/DrawnFigurePrototype.swift` | The six drawings and their choice from the scene |
 | `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` | The widgets' names and descriptions (`DrawnFigureCopy`) and the diagnostic line's text (in WidgetCore until 20 November 2026) |
-| `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes (`DrawnFigureClipView`), timer Texts masked by their shutters |
-| `Widget/DrawnFigure/DrawnFigureWidget.swift` | The prototype widget, its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check |
+| `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes (`DrawnFigureClipView`), timer Texts masked by their shutters; a clip's first frame without timers (`DrawnFigureFirstFrame`, the same glyph view) |
+| `Widget/DrawnFigure/DrawnFigureWidget.swift` | The prototype widget, its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check, the request log and the stopwatch's writer (`DrawnFigureRequestLog`, `DrawnFigureStopwatchLog`) |
+| `App/Home/DrawnFigure.swift` | The beta Settings rows: the figure preview, the kill switch, the stopwatch's page (`DrawnFigureStopwatchPage`, "Widget start times (beta)") and its file's removal on Delete All Data |
 | `Widget/DrawnFigure/MotionTestWidget.swift` | The motion test widget |
 | `Widget/Views/WidgetSample.swift` | `unredactedSample(_:)`: the placeholder, the gallery's sample, drawn as it is, not masked into grey blocks (26 November 2026; "Pitfall" above) |
 | `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 283 fonts, 14.87 MB since 20 November 2026 (six loops of 20, A's 100, B's 60, three pulses; A's `overheadFrames` for the timed check). Written by the bake, never by hand |
@@ -191,10 +287,12 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
 
 ## Checks
 
-- **Linux, every change:** the bake's own run above (47 tests: 41 run, 6 skipped); `tools/linux-check/run.sh --filter
-  "WidgetCoreTests|VitalsCoreTests"` (WidgetCore itself does not build on Linux; on 19 November its drawn-figure tests ran in a
-  scratch package with SceneEngine and VitalsCore); `tools/linux-check/app-typecheck/run-all.sh` for the widget and app code in
-  all four configurations; `python3 -I tools/strings.py check`.
+- **Linux, every change:** the bake's own run above (47 tests: 41 run, 6 skipped; since 27 November 2026 also
+  `InstalledFirstFrames`); `tools/linux-check/run.sh --filter "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"` (since 27
+  November 2026 WidgetCore's drawn-figure files build on Linux, `pureWidgetCore` in tools/linux-check/Package.swift.linux, with
+  `DrawnFigureLoopsTests` and `DrawnFigureStartFrameTests`; the stopwatch's tests are SceneRenderingTests'; the rest of
+  WidgetCore stays Mac-only); `tools/linux-check/app-typecheck/run-all.sh` for the widget and app code in all four
+  configurations; `python3 -I tools/strings.py check`.
 - **Mac round** (CLAUDE.md, "Build and validation"): the widget's build with 0 warnings and the release harness, which checks
   Release carries nothing of the prototype and Internal and Beta carry every font the table names, registered.
 - **Simulator check, on the Mac, unattended:** `tools/widget-sim-check.sh` erases and boots its own simulator ("Longroad Widget
@@ -212,6 +310,9 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
 
 ## Known limits and open items (19 November 2026)
 
+- **The cold start's first second (27 November 2026) not yet seen on a phone.** That a static text in a lane's font draws the
+  same pixels as its timer is proven on the fonts (the bake's `InstalledFirstFrames`) and by the shared layout code, not on a
+  screen: the simulator check and Roger's phone confirm it. The stopwatch's numbers come from the phone only.
 - **Relay lanes not yet seen on a phone.** TestFlight 1980.2 carries them; until Roger has looked, the 100 ms bound is proven
   only by `lanes.simulate_sequence` (on time and with every timer up to 100 ms late, 11 runs a sequence; it fails at 150 ms) and
   by the simulator.

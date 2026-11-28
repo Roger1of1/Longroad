@@ -5,7 +5,7 @@ import Testing
 
 /// The drawn-figure widgets' timelines (23 November 2026; Roger, TestFlight 2062.2: the widget black after a few days until the app
 /// was opened, and black for several seconds when first put on the Home Screen): never waiting for the app, renewed within hours,
-/// an entry at each UTC day's start, the still for the first seconds of a cold timeline only; and the motion test's 15 fps probe in
+/// an entry at each UTC day's start, the still for the first second of a cold timeline only; and the motion test's 15 fps probe in
 /// the bundled table.
 @Suite("Drawn figure prototype: its timelines and its probe")
 struct DrawnFigureTimelineTests {
@@ -70,7 +70,7 @@ struct DrawnFigureTimelineTests {
         #expect(daily.entries.count == entries.count + 3)
     }
 
-    @Test("the still starts a timeline only when this kind and size had no moving timeline from this build within a day and a renewal; the moving entry follows a few seconds later unless the next entry comes sooner")
+    @Test("the still starts a timeline only when this kind and size had no moving timeline from this build within a day and a renewal; the moving entry follows a second later unless the next entry comes sooner")
     func warmUp() {
         let timeline = DrawnFigureTimeline.self
         #expect(timeline.startsStill(lastBuild: nil, lastDate: nil, build: "2070", now: now))
@@ -80,10 +80,10 @@ struct DrawnFigureTimelineTests {
         #expect(timeline.startsStill(lastBuild: "2070", lastDate: now.addingTimeInterval(-28 * 3600), build: "2070", now: now))
         #expect(timeline.startsStill(lastBuild: "2070", lastDate: now.addingTimeInterval(60), build: "2070", now: now), "a clock set back")
         #expect(timeline.movingFrom(first: now, next: nil, now: now) == now.addingTimeInterval(timeline.warmUp))
-        #expect(timeline.movingFrom(first: now, next: now.addingTimeInterval(3), now: now) == nil)
+        #expect(timeline.movingFrom(first: now, next: now.addingTimeInterval(0.5), now: now) == nil)
         #expect(timeline.movingFrom(first: now.addingTimeInterval(-2), next: now.addingTimeInterval(3600), now: now)
                 == now.addingTimeInterval(timeline.warmUp))
-        #expect(timeline.warmUp > 0 && timeline.warmUp <= 10, "a few seconds")
+        #expect(timeline.warmUp == 1, "one second since 27 November 2026 (8 s before): the still is the clip's first frame")
         // The moving copy draws what the first entry draws, the lanes from the same reference (the same UTC day).
         let first = SceneWidgetEntry.gallery(at: now)
         let moving = first.copy(at: now.addingTimeInterval(timeline.warmUp))

@@ -17635,6 +17635,438 @@
         }
       }
     },
+    "settings.widgetStopwatch.build %@" : {
+      "comment" : "Beta builds only: the widget extension's build number on the stopwatch page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本 %@"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.early %lld" : {
+      "comment" : "Beta builds only: an entry drawn this many milliseconds before its date.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms before its time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比该出现的时刻早 %lld 毫秒"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.empty" : {
+      "comment" : "Beta builds only: the stopwatch page when the widgets recorded nothing yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing recorded yet. Add a drawn widget to the Home Screen, then come back."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有记录。把手绘组件加到主屏幕，再回来看。"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.firstFrame" : {
+      "comment" : "Beta builds only: a stopwatch step, an entry drawn as the clip's first frame (no timers).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawn: first frame"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画出：第一帧"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.footer" : {
+      "comment" : "Beta builds only: the footnote of the drawn widgets' stopwatch row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How soon the drawn widgets moved after they were added, a restart or an update."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手绘组件加上、重启或更新之后，多久开始动。"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.gallery" : {
+      "comment" : "Beta builds only: a stopwatch step, the widget gallery asked for its preview.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gallery preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组件库预览"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.late %lld" : {
+      "comment" : "Beta builds only: an entry drawn this many milliseconds after its date.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms after its time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比该出现的时刻晚 %lld 毫秒"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.launch" : {
+      "comment" : "Beta builds only: a stopwatch step, the widget extension's code first ran.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension started"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组件扩展启动"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.lead" : {
+      "comment" : "Beta builds only: the lead of the drawn widgets' stopwatch page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each drawn widget's latest start, every step in milliseconds from the first. Only times and the build are kept, nothing of yours."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个手绘组件最近一次启动，每一步都从第一步算起，单位毫秒。只记时间和版本号，不记你的任何数据。"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.medium" : {
+      "comment" : "Beta builds only: the widget's size on the stopwatch page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.motionTest" : {
+      "comment" : "Beta builds only: the motion test widget, on the stopwatch page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motion test"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动画测试"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.movesAtOnce %lld %lld" : {
+      "comment" : "Beta builds only: a timeline's entries, that it moves at once, and how long it took (ms).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld entries, moves at once, took %2$lld ms"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 个条目，直接动，用了 %2$lld 毫秒"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.moving" : {
+      "comment" : "Beta builds only: a stopwatch step, an entry drawn moving.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawn: moving"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画出：会动"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.ms %lld" : {
+      "comment" : "Beta builds only: a step's time since the first step, in milliseconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 毫秒"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.otherSize" : {
+      "comment" : "Beta builds only: a widget size other than small or medium on the stopwatch page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他尺寸"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.placeholder" : {
+      "comment" : "Beta builds only: a stopwatch step, the system asked for the widget's placeholder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placeholder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "占位画面"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.prototype" : {
+      "comment" : "Beta builds only: the drawn-figure prototype widget, on the stopwatch page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawn figure"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手绘小人"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.small" : {
+      "comment" : "Beta builds only: the widget's size on the stopwatch page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.snapshot" : {
+      "comment" : "Beta builds only: a stopwatch step, the system asked for a snapshot.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapshot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快照"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.startsStill %lld %lld" : {
+      "comment" : "Beta builds only: a timeline's entries, that it starts with the still, and how long it took (ms).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld entries, starts still, took %2$lld ms"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 个条目，先静止，用了 %2$lld 毫秒"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.still" : {
+      "comment" : "Beta builds only: a stopwatch step, an entry drawn as a still.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawn: still"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画出：静止画"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.timeline" : {
+      "comment" : "Beta builds only: a stopwatch step, the system asked for the widget's timeline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeline"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间线"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.title" : {
+      "comment" : "Beta builds only: the drawn widgets' stopwatch (Settings, Scene and focus; also its page's title).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget start times (beta)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组件启动计时（测试版）"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.took %lld" : {
+      "comment" : "Beta builds only: how long the widget took to answer a request, in milliseconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Took %lld ms"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用了 %lld 毫秒"
+          }
+        }
+      }
+    },
     "settings.you.references" : {
       "extractionState" : "manual",
       "localizations" : {

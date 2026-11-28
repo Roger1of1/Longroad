@@ -30,8 +30,10 @@ struct SceneFocusSection: View {
             mark: .focus, title: Text("settings.sceneFocus.header"), footnote: Text("settings.sceneFocus.footer"),
             style: .card(seed: SettingsCardSeed.sceneFocus)
         ) {
-            // The beta builds' kill switch for the drawn widgets' moving figure; nothing in the public build.
+            // The beta builds' kill switch for the drawn widgets' moving figure, and their stopwatch (how long each took to move
+            // after it was added); nothing in the public build.
             DrawnFigure.widgetMotionRow
+            DrawnFigure.widgetStopwatchRow
             TickBoxRow(title: Text("settings.sceneFocus.bodyAge"), subtitle: Text("settings.sceneFocus.bodyAge.footer"), isOn: $model.showsBodyAge)
                 .accessibilityIdentifier(AccessibilityID.Settings.bodyAgeToggle)
             // 身体年龄关掉时首页本来就没有那一条，这一项只在开着时有意义。
