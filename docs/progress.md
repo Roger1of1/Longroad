@@ -339,6 +339,47 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - The ear's bluish dot in the final stand and seat (3 by 4 px beside the lobe): a pinhole between her face and neck
     layers that the generator painted in. `ear_dot.py` cleaned it in `old-walk3-3s` only. It is to be cleaned in the
     stand and the seat when the walk is delivered; the page says so.
+- **The first 90 frames (`old-walk8-3s`, handed back at 15:11) pass at the head and fail at the waist; not shown to
+  Roger** (`5d3a38ab`, `9876068e` on `claude/drawn-frames-r9`).
+  - Head, chin and scarf pass in every frame. The lane: `headmatch.py` against his stand, 0 px cut in all 90, the turn
+    36.1 degrees throughout; the jaw-to-scarf gap 1 px at a single column in ten frames, 2 to 4 px at the median, 5 at
+    most. The outside session: every frame's head looked at (three sheets of thirty), and her layered head against
+    frames 0, 11, 23, 37, 44, 52, 62, 71, 83 and 89: 0 px missing, 0 or 1 px beyond.
+  - The waist fails, as the lane itself reported, and in every frame, not only at the front end: the waistcoat's lower
+    edge is a fitted line drawn hard (flat runs, one-pixel stair steps); the whole band was repainted, paler and with a
+    woolly grain, although only the strip and the crease were wrong; where the sleeve, the hand or the stick pass over
+    the front end there are dotted lines, ticks beside the stick (frame 60) and a hem outline that is missing or stepped.
+    None of it shows at the page's size; all of it shows at the phone's (the frames play at about one frame pixel per
+    screen pixel there).
+  - Why the build lost what the still had: the waist was measured again from colour in each frame, the measurements
+    smoothed along the loop and the result drawn. The still that passed (frame 0 of 10b) kept the frame's own soft edge;
+    frame 0 of the loop does not. And the still itself had the paler band: the outside session passed it at 13:40
+    without laying the untouched part of the band beside round 9's. Its miss.
+  - What the numbers saw: `loopscan.py` (a third review tool of the outside session: grids of every frame's head and
+    waist, and the mean change from each frame to the next in three boxes) reports no step that stands out, in round 9
+    or in this loop (head: median 6.72, largest 9.20, seam 7.34, against 6.72, 9.32, 7.37; waist: 8.68, 13.79, 8.39
+    against 8.87, 13.99, 9.07; feet unchanged). A mean over a box finds a frame that jumps; it does not see a
+    one-pixel edge or a fault that is in every frame. Those were found by looking, every fifth frame at three times
+    the size beside round 9.
+  - **Measured: the torso at the waist is one rigid drawing through the loop** (`torsotrack.py`, a fourth tool: a
+    robust fit of each frame's waist onto frame 0's by a shift and a turn). In round 9's loop the shift is -1.4 to
+    +0.4 px in x and -3.0 to +0.6 px in y, the turn -1.9 to +1.4 degrees, and the per-pixel median of the 90 frames
+    brought together is sharp: the grey strip, the band with its outline, the Y crease and the small front piece are
+    the same shapes in every frame; only the sleeve, the hand and the stick pass over them. Her torso layer
+    (`characters/old/torso.png`) shows what belongs there: a waistcoat that ends in a smooth, soft, gently bowed edge
+    with no drawn line, a band unbroken from the tail at the back to the front, one smooth outlined hem.
+  - **Round 10c, briefed at 15:22** (the same lane; composition only, nothing bought): the waist is fixed once, in the
+    torso's own coordinates. A master of the dirty waist (the median, worked at three times the size); one careful
+    retouch of it (the strip becomes sweater from the band's own pixels, the waistcoat's edge soft like hers, the crease
+    gone, the hem's outline carried through, the band joined to the front piece); and in each frame only the difference
+    between the two is added, where the frame still shows the torso (a soft matte keeps the sleeve, the hand and the
+    stick on top). Outside that difference's support no byte changes; the head and scarf rows come from `old-walk8-3s`
+    unchanged. The loop is `old-walk9-3s`. One hand-back: the master before and after beside her layer, all ninety
+    waists stabilised at four times the size, the checks, a preview.
+  - **Roger's page, version 21 (15:23), and a message:** the loop exists and is not on the page; the head passes; the
+    waist does not and why; it is being redone; the stills stay for the head shape.
+- **The 13:40 check-in** (the scheduled one, read at 13:46): this branch's head unchanged at `e7d07761`, no Mac round
+  or phone news. The check-in's stored text was rewritten with the present state.
 - **Roger's page, version 18 (13:00):** the two points, her drawing beside round 9 for each, the cause and the fix; the
   crook as a question; the older man's stand and seat as final; the hand-over's section says the main line has merged it.
 - This branch's head is still `e7d07761` (fetched 12:56); the hand-over branch equals it. The walk joins the hand-over

@@ -310,6 +310,16 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
     asked about or fixed before he sees it.
   - **The walk's posture and hands are decided** (the same message): "走路的姿势是可以的，就是手的位置啊，还有什么的都是
     对的". Fixes to details leave them alone.
+  - **A loop is held to the still that passed, and a fix changes only what was wrong** (28 November, 15:11, the
+    reviewer's own lesson from round 10's first ninety frames; he never saw them). The waist's still had passed; the
+    build then measured the waist again from colour in every frame and drew the result, so the loop's frame 0 was worse
+    than the still: a hard stepped edge, dotted lines where the sleeve and the stick pass. And the still itself had
+    repainted the whole band paler when only a strip was wrong; nobody had laid the untouched part beside the last
+    version. So: the loop's frames go beside the passed still, same place, same size, before anything else; what a fix
+    was not meant to touch is the same bytes afterwards, or the reason is written down; a step number over a box finds
+    a frame that jumps, never a one-pixel edge or a fault that is in every frame, so every frame's region is looked at,
+    at three times the size; and a part that keeps one shape through a loop (measure it first) is fixed once, in its
+    own coordinates, and carried to the frames, never measured again in each frame.
   - **A review page shows the present version only.** He read the page's older, head-down loops as the present walk
     ("在那个文档里还是低头走路"). Superseded animations leave the page, or sit at the bottom under a plain label.
   - **Actions and ages are packs to be combined, and no set is final** (28 November, 00:12, while the first eight drawn
