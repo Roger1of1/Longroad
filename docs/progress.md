@@ -225,6 +225,20 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: Roger's second look, and round 6 (27 November 2026, about 23:15, Seattle)
+
+- **Roger, after looking at the whole batch:** "我看了一下，做的都挺好的" and "更新的整体挺好，但是就是老人走路的时候，我不想让他头
+  看地面，就是呈现一个正常走路，只是略显吃力的一个状态". The older man walks looking ahead, an ordinary walk that is only a
+  little laboured; everything else of round 5 stays.
+- **Round 6, sent to the operator at 23:18** (up to $2.50; $20.11 of the $40 cap spent before it): three key paintings of his
+  walk that differ in the head and the back (her stoop with the head lifted; the head level and the stoop about halved;
+  nearly upright), a clip from the middle one, the loop `old-walk4-3s` with the back hand pinned from the start, and the
+  face's tilt measured through the loop so that the head does not sink back in mid-stride. His stand and seat stay (he
+  rests with his head low) until Roger says otherwise.
+- **Still Roger's to decide** (put to him at 23:15): whether the child's other six loops and two sequences are repainted
+  with the texture now (estimate $12 to $18); whether the final loops go to this branch's session for the widget now or
+  with the child's set; the coat's cut (unanswered, so unchanged).
+
 ## Drawn frames: Roger's look at the first batch, and round 5 (27 November 2026, afternoon, Seattle)
 
 Roger looked at the eight loops and their variants (the page of the entry below) and answered in the outside session.

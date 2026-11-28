@@ -245,6 +245,9 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   - The older man is slow: his walk at two cycles in three seconds, his nod while standing small ("头沉的少一点，更加自然
     一点"), and the hand behind his back does not move at all ("后面那只手应该是不要动的").
   - He likes the coat's front vent that opens in the stride ("我喜欢这个设计"), which the video model added.
+  - The older man walks looking ahead, not at the ground (the same evening, on the redone walk): "我不想让他头看地面，就是
+    呈现一个正常走路，只是略显吃力的一个状态". Slow and a little laboured, yes; bowed and downcast, no. It is the same
+    taste as "no hunched or furtive look" for the child, applied to old age.
   - **What he sees and a frame-by-frame review missed.** The outside session passed the older man's walk; Roger rejected
     it at a glance: the head sliding through the collar ("头有点穿模，过了那个围巾"), the back hem through the thigh, the
     thigh's joint lines showing ("大腿的关节什么太明显了"), the back hand swinging, and too little texture ("最不精致，而且
