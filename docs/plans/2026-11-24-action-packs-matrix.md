@@ -249,6 +249,13 @@ Decided:
 | Recovering | drawn (hands on knees) | step 5, or his tell | his stand on the cane |
 | Sequences | A (walk, stop, stretch), B (tired yawn) | none | none |
 
+**Note, 28 November 2026 (Seattle; the decisions above are unchanged).** Drawn and installed as packs on
+`claude/drawn-frames-handover` (Internal and Beta only): the grown-up's walk, stand and seat (step 1); the older man's stand
+and seat (step 2); and, outside the table's roles, a run for the grown-up and for the child. The older man's walk (step 2) is
+still being drawn: Roger turned down two versions on 27 and 28 November. Steps 3 to 5 are not drawn. The widget picks a pack
+for each state through one table, WidgetCore's `DrawnFigurePlays`; its lists already name the tell (`tell`), the tired seat
+(`tiredSeat`) and recovering (`recover`), so each plays once drawn and baked. Details: `docs/handoffs/drawn-ages.md`.
+
 ## 9. What the illustrator paints for each age
 
 Nothing in sections 4 to 6 needs new paint: the rig moves the parts she has painted. What is owed or optional (the first

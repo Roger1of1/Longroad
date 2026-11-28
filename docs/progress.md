@@ -225,6 +225,55 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: the hand-over is built (28 November 2026, Seattle)
+
+Branch `claude/drawn-frames-handover`, for the main-line session to merge and run on the Mac. The one document to act on:
+[docs/handoffs/drawn-ages.md](handoffs/drawn-ages.md), "For the main-line session".
+
+- **The lanes' commits.** Lane A, the bake (merged in `32845ab6`): `3b18e93f` the ages lane's tools, notes and ledger;
+  `120e9c24` the final loops' frames; `081731aa` the manifest `tools/widget-bake/drawn-ages/ages.json`; `06ae52a4`
+  `bake --ages`; `6064c7ef` the packs installed. Lane B, the Swift side (merged in `60bac6ff`): `b51f359f` the widget plays
+  the day's age as packs (`DrawnFigurePlays`); `f81c49c4` the beta row "Widget clip (beta)". Close-out: `6bb8aca1`, and this
+  entry's commit (the documents).
+- **Installed:** seven packs in `Widget/DrawnFigure/drawn-loops.json` under `ages`: `child.run`; `middle.walk`,
+  `middle.stand`, `middle.seat`, `middle.run`; `old.stand`, `old.seat`. Each 2 s on 20 lanes. **The older man's walk is not
+  in:** Roger turned down two versions (27 and 28 November); a new one is being drawn. It is added with one manifest entry,
+  its frames and a bake; no Swift change.
+- **Numbers** (counted on the branch): 453 drawn fonts, 22,721,760 bytes (313 fonts, 14,447,312 bytes at `17a546eb`); 453
+  `LRDrawn` fonts in each `Info-Prototype.plist`. `TOTAL_FONT_BYTES_CAP` raised on purpose to 25,000,000. Each font ships
+  twice in Internal and Beta. Fallback (lane A's measurement): the grown-up's walk alone, 15,753,096 bytes.
+- **The fix the merge exposed (`6bb8aca1`):** `DrawnFigureAgesTests.bundledPacks` required "the first bake's eight" packs;
+  the table holds seven, so it would have failed on the Mac. It now compares the table with the manifest's keys: exactly
+  those packs, each usable, with every per-pack check kept; a pack named `old.walk`, when present, is 3 s.
+  `DrawnFigurePack.firstBake` left WidgetCore for a test fixture of the eight planned packs. Comments that said eight packs
+  or a baked older man's walk now say seven. No behaviour change; the plays table is unchanged.
+- **Checks on the merged branch (Linux):**
+  - `tools/linux-check/run.sh --filter BuildVariantGuardTests`: 15 of 15 passed;
+  - `tools/linux-check/app-typecheck/run-all.sh`: status 0; app and widget in debug, release, internal and beta, the SIL
+    passes and the package test targets with 0 errors and 0 warnings; only the known Linux-only UITests gaps (6 errors in
+    `src-uitests`: `NSPredicate(format:)`, `CVarArg`, `executionTimeAllowance`); no expression over 2000 ms and no function
+    body over 6000 ms. It ran after the code change of `6bb8aca1` and before three comment-only edits of the same commit;
+  - `python3 -I tools/strings.py check`: clean;
+  - `tools/linux-check/python-tests.sh` with the bake's venv and `LONGROAD_REQUIRE_IMAGING=1`: widget bake 74 tests (6
+    skipped), simulator check 77, build lock 9; all passed;
+  - `bash -n tools/check-release-harness.sh`: no syntax error (the script needs the Mac's builds to do more);
+  - `DrawnFigureAgesTests` and `DrawnFigureLoopsTests` in a scratch package outside the repository: 28 tests in 2 suites
+    passed, `bundledPacks` against the installed table, fonts and manifest. The package held the branch's own VitalsCore,
+    SceneEngine and the four pure WidgetCore files (`DrawnFigureLoops`, `DrawnFigureAges`, `DrawnFigurePlays`,
+    `DrawnFigurePrototype`), linked, not copied. Stood in: SceneRendering, replaced by one extension that gives
+    `SceneParameters.figureEnergyBand` from the eye brightness (the real one reads the rig's pose). With one more manifest
+    entry (`old.walk`) in the scratch copy, `bundledPacks` failed as it should. A preview, not the Mac's run.
+- **Linux could not run:** WidgetCore's real test target, SceneRendering, the widget and the app (type-checked only),
+  `tools/widget-sim-check.sh`, and the release harness itself.
+- **Still open:**
+  - the older man's walk (being drawn; recipe in `tools/widget-bake/drawn-ages/NOTES.md`);
+  - the Mac round: `swift test --filter DrawnFigure`, the close-out, `tools/widget-sim-check.sh`,
+    `tools/check-release-harness.sh`;
+  - Roger's look on the phone with "Widget clip (beta)", and his answers: the mapping; a recovering grown-up (stand or sit);
+    a tired running child (his yawn or his run);
+  - only the phone can tell the extension's start and memory with 453 fonts;
+  - the illustrator's written consent for the generated frames, the coat's front vent included, before any public release.
+
 ## Drawn frames: the whole set goes to the main line (27 November 2026, 23:45, Seattle)
 
 Roger, about 23:30: "我主要是想把整一套动画都推到主线上，然后合一下看看效果怎么样". The delivery branch is

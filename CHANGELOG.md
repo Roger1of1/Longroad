@@ -17,6 +17,21 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn-figure widget plays the day's age as drawn packs (28 November 2026; Roger, 27 November: "我主要是想把整一套动画都推到
+  主线上，然后合一下看看效果怎么样", and 28 November: actions and ages are packs to combine freely, no set final; branch
+  `claude/drawn-frames-handover`; hand-over: [docs/handoffs/drawn-ages.md](docs/handoffs/drawn-ages.md)). Internal and Beta
+  only:
+  - seven packs baked into the drawn figure's table (`ages`): the child's run; the grown-up's walk, stand, seat and run; the
+    older man's stand and seat (`tools/widget-bake/drawn-ages/ages.json`, `drawn_bake.py bake --ages`). The older man's walk
+    is still being drawn; it joins with one manifest entry and a bake;
+  - one table chooses the pack for each state (WidgetCore's `DrawnFigurePlays`); with no pack, the child's drawings play as
+    before. A day with body age off is the grown-up's;
+  - a beta Settings row, "Widget clip (beta)", plays any pack the table holds (`DrawnFigureClipPreview*`, App Group key
+    `LongroadDrawnFigureClip`; both are release-harness needles for Release);
+  - 453 drawn fonts, 22,721,760 bytes (313 and 14,447,312 before); the bake's total cap raised on purpose from 16,000,000 to
+    25,000,000 bytes. Owed before any release: the illustrator's written consent for the generated frames;
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; replay numbers do not move).
+
 - The grown-up's walk no longer shakes (26 November 2026; Roger on TestFlight, most likely 2062.2: "走路的时候会非常地就是会
   抖动卡顿"; lane `claude/fix-middle-walk`; every build). His long coat traded thighs within one 240 Hz step as his knees passed,
   so each edge of the coat reversed in a frame twice a stride (its back hem corner 100 PSD px forward, then 32 back). The coat

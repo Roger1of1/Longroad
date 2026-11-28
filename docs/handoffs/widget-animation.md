@@ -91,7 +91,8 @@ Before the first unlock after a restart, the store's marker is now "not readable
   as `widget-log.txt`. On the phone, Console on the Mac shows it. The gap from the tap to the first request is the extension's
   start.
 - Phone: install a new build, add each drawn widget, and watch. The first thing should be the drawing, never a grey block.
-- Still open: the extension's cold start itself. It registers 313 fonts from `UIAppFonts` at launch. Registering them on demand
+- Still open: the extension's cold start itself. It registers 313 fonts from `UIAppFonts` at launch (453 since 28 November
+  2026, with the drawn packs; "The drawn packs" below). Registering them on demand
   needs a phone test first: the Home Screen, not the extension, draws the timers.
 
 ## Two lane schemes
@@ -157,7 +158,7 @@ corner on the pixel grid (`snapped`).
 | `Widget/DrawnFigure/DrawnFigureWidget.swift` | The prototype widget, its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check |
 | `Widget/DrawnFigure/MotionTestWidget.swift` | The motion test widget |
 | `Widget/Views/WidgetSample.swift` | `unredactedSample(_:)`: the placeholder, the gallery's sample, drawn as it is, not masked into grey blocks (26 November 2026; "Pitfall" above) |
-| `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 283 fonts, 14.87 MB since 20 November 2026 (six loops of 20, A's 100, B's 60, three pulses; A's `overheadFrames` for the timed check). Written by the bake, never by hand |
+| `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 283 fonts, 14.87 MB on 20 November 2026 (six loops of 20, A's 100, B's 60, three pulses; A's `overheadFrames` for the timed check); 313 fonts, 14,447,312 bytes before the packs; **453 fonts, 22,721,760 bytes since 28 November 2026** (the seven drawn packs under `ages` add 140). Written by the bake, never by hand |
 | `Widget/DrawnFigure/Info-Prototype.plist`, `App/Info-Prototype.plist` | Widget and app Info.plists of Internal and Beta, with every font in `UIAppFonts` (the app bundles them too since 18 November, so whichever process draws the timer finds them). Written by the bake |
 | `Widget/DrawnFigure/drawn-figure.json`, `drawn-*.png`, `PROVENANCE.md` | The six stills and where each came from (four AI-made, the walking one the illustrator's own painting) |
 | `SceneRendering`'s `SceneDrawnFigure`, `SceneDrawnMotionView`, `SceneDrawnLightView` | Where the still or the moving tile sits in the picture; the one-ink figure; the light picture |
@@ -210,6 +211,20 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
   its redraw load. The phone is the only proof: TestFlight on Roger's iPhone 17 Pro, looked at by eye, with the diagnostic line
   read off the screen.
 
+## The drawn packs (28 November 2026)
+
+The drawn-figure prototype now plays the day's age. Each action drawn for one age is a **pack** (`middle.walk`), a clip in the
+table's `ages`. One table, WidgetCore's `DrawnFigurePlays`, says which pack each state plays; with no pack, the child's drawings
+play as before. Seven packs are installed: `child.run`; `middle.walk`, `middle.stand`, `middle.seat`, `middle.run`;
+`old.stand`, `old.seat`. The older man's walk (3 s, 30 lanes, `LRDrawnPulse3`) is added later with one manifest entry and a
+bake. A beta Settings row, "Widget clip (beta)", plays any pack on the phone.
+
+- The hand-over and its checks: [drawn-ages.md](drawn-ages.md).
+- The bake, the manifest and how to add a pack: `tools/widget-bake/drawn-ages/NOTES.md`.
+- **The counts changed (28 November 2026):** 453 drawn fonts, 22,721,760 bytes (313 fonts, 14,447,312 bytes before). The
+  bake's total cap, `TOTAL_FONT_BYTES_CAP`, was raised on purpose from 16,000,000 to 25,000,000 bytes on 27 November 2026
+  for Roger's request to see the whole set in a test build. Each font still ships twice in Internal and Beta.
+
 ## Known limits and open items (19 November 2026)
 
 - **Relay lanes not yet seen on a phone.** TestFlight 1980.2 carries them; until Roger has looked, the 100 ms bound is proven
@@ -226,13 +241,16 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
   that day's retime): 6.78 MB decoded once, 9.01 MB on screen with the backdrop;
   13.56 MB if a cache keeps both stored copies. A widget extension's limit is about 30 MB; the prototype's footprint was 17-26 MB
   on 18 November.
-- **The fonts are bundled twice** (13.37 MB in the widget, again in the Internal and Beta app) and registered by both processes
+- **The fonts are bundled twice** (13.37 MB in the widget on 19 November 2026; 22.72 MB since 28 November 2026, so about
+  45 MB in all; again in the Internal and Beta app) and registered by both processes
   (review W-6), and the widget checks every font's registration at start (W-5).
 - **It plays all the time** the widget is on screen and allowed to move, StandBy and Low Power included (Roger's decision of 19
   November 2026); battery not yet measured (Instruments' Power Profiler: [xcode27-upgrade-and-energy.md](../release/xcode27-upgrade-and-energy.md),
   section 3). The plan's compile-time "switch, off by default" for Release does not exist yet, because nothing of it is in
   Release (review W-4 asks for a switch the Internal and Beta builds can flip).
-- **Only the child is drawn.** The grown-up and the older man show the child's drawings.
+- **Only the child is drawn.** The grown-up and the older man show the child's drawings. **Changed 28 November 2026:** the
+  grown-up's walk, stand, seat and run, the older man's stand and seat, and the child's run play as drawn packs ("The drawn
+  packs" below); the older man's walk is still being drawn.
 - **App Review.** The technique uses `Text(.timer)` off-label; the plan's risk section covers the precedent and the fallback.
   Nothing of it is in the build submitted for review.
 - **iOS 27.** Timer-text drawing and WidgetKit's renderer are undocumented behaviour a new system can change: re-check after the
