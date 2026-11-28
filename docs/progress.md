@@ -225,6 +225,31 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: round 7, the older man walks head up with his own face (28 November 2026, 00:25, Seattle)
+
+- **Round 7** (the operator, 23:54 to 00:15; `7652a0fd`, `f3dbc6c9`; $0.89; **$22.07 of $40**, 48 ledger rows): pose A's
+  body re-prepared at his own size (it had come out about 6% small in every part), round 5's head turned 36 degrees as one
+  rigid piece and laid on it unscaled, the clothes graded to his stand, no repaint kept (one was tried and dropped: it
+  redrew the face); the clip `old-walk-v7`; loop `old-walk5-3s`, two cycles in 3 s.
+- **Roger's "过于沧桑" answered in the same round** (his words in the entry below): her painting has one tan stroke across
+  the cheek under the eye; with the head turned level it slants towards the mouth and reads as a fold, and the video drew
+  it in every frame. The operator painted that stroke out of this loop's head from the skin beside it and laid the head
+  rigidly into all 90 frames. **This is an edit to the illustrator's drawing, made at Roger's request; his stand and seat
+  keep the stroke as she drew it. It joins the coat's vent on the list for her look and consent.**
+- **Reviewed at 00:20: passes, with one free clean-up.** It is her older man: beside his stand, seat and old walk at one
+  pixel scale, the same hair, eye, brow, temple strokes, blush and mouth, and no line beside the mouth in the frames
+  enlarged. The hair measures 5,466 to 5,488 px, axes about 111 x 67, against the stand's 5,979 px and 118 x 69: the head
+  itself is his own size (the operator's measure of the head alone agrees with round 5's painting), and the rest is the
+  collar over the back of the turned head, so the 3% set for round 7 is met in substance and not in the number. The top of
+  his head stands about 580 px over the ground line against 575 standing. The placed head moves smoothly (largest step
+  1.8 px, seam 1.2 px). The back hand: 3.5 px in x and 4.9 px in y on the canvas over the 90 frames, area 344 to 399 px.
+  Legs, hem, boots, stick and seam pass on both grounds.
+- **The clean-up, sent at 00:24:** a tan peg of about 8 x 3 px at the collar's front lower corner in every frame, and a
+  1 or 2 px detached speck in six frames; cut from the matte, nothing painted in. The loop is named to the hand-over's
+  bake lane when that has landed and been checked.
+- **Roger's page** (version 10, 00:25): the head-down walk beside this one, the three heads at one scale (his stand, round
+  6's rejected face, this one), and one question: whether this face and expression will do.
+
 ## Drawn frames: round 6 reviewed, the older man's head sent back (27 November 2026, 23:55, Seattle)
 
 - **Round 6** (the operator, 23:18 to 23:41; `156c63e5`; $1.07; **$21.18 of $40**, 46 ledger rows): three key paintings of
