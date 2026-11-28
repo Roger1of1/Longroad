@@ -744,3 +744,31 @@ kink in the hem's lower outline, and a near-white dot.
   ghost), a small yellow tick by the stick, and the fill's area popping between frames. None of it shows at page size
   (`old-walk8-3s-sheet.jpg`); over the loop the front end may flicker. The head and the scarf hold in every frame.
 - **Sheets:** `out/review/old-walk8-3s-sheet.jpg`, `-head.jpg`, `-waist.jpg`; preview `out/preview/old-walk8-vs-round9.webp`.
+
+## Round 10c: the waist by one master (old-walk9-3s)
+
+What the per-frame approach got wrong. old-walk8-3s measured the strip, the band and the crease again in every frame from
+colour, then fitted and repainted each frame on its own. Each frame's measurement differed a little, so the fitted edge
+stair-stepped, the repainted band had a different weave in every frame, the front end gained ticks, and the old outlines
+came back as dotted lines wherever a measurement missed by a pixel. Ninety small guesses do not agree with each other.
+
+The master is the way: the waist is one drawing that moves rigidly with the torso. `tools/round10c.py` registers the 90
+round 9 frames to frame 0 with the lead's track (`review/torsotrack.py`, track-r9), takes the per-pixel median at 3x
+(Md), retouches that one image once (Mc: strip to sweater from the band's own pixels, soft uneven waistcoat edge, crease
+gone, hem outline carried through to the front piece, trousers under the hem filled from beside, the joined yellow
+evened so the band's old pale rim lines and patch seams fade), and brings Mc into each frame by its shift and turn.
+Per frame, inside D = Mc - Md's support, out = frame + w * (Mc_k - frame); where the frame agrees with Md_k this is
+frame + w * D, and it also removes the frame's own 1 px slips of the old outlines (the literal frame + w * D left them
+as a dotted line, so it was replaced). w is 0 on the sleeve, hand and stick: disagreement with Md_k, tolerant of a 1 px
+slip, opened; plus any pixel within 2 px of such an occluder that is darker than the fill and darker than v 138 (an
+outline, not the old grey strip at v 145-160); softened over about 1 px.
+
+Numbers: support 29523 px at 3x (about 3280 at loop scale), box x 88-448, y 212-355 at 3x. Changed outside the support
+and the head rows: 0. Head rows vs old-walk8-3s: 0. Uncovered support vs the master: 0 pixels over 28 (max 1.4).
+Grey left: 0. Waist step (loopscan): median 8.51, max 13.43 at 62->63, seam 8.25, none stands out (round 9: 8.87,
+13.99, 9.07). The two 1 px specks at (114-118, 241) are above the crop and stay as round 9 had them.
+
+Not clean yet: in frames 20-29, 66-79 and 80-87 the sleeve's own lower outline runs on past the sleeve tip as a dark
+stub across the band (an X in 70-73, a stub and dot in 80-87); the rim guard keeps it because it is dark and next to the
+sleeve. The evened yellow still shows faint pale arcs from the band's old rim at 4x, and in Mc the yellow's top on the
+far left is straight and covers the figure's left outline over a few rows.

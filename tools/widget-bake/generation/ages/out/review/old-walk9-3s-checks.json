@@ -1,0 +1,95 @@
+{
+ "loop": "old-walk9-3s",
+ "supportPx3x": 29523,
+ "supportPxLoopScale": 3280.0,
+ "supportBox3x": [
+  88,
+  448,
+  212,
+  355
+ ],
+ "changedOutsideSupportAndHeadRows": 0,
+ "headRowsVsWalk8": 0,
+ "uncoveredOver28": {
+  "total": 0,
+  "maxDiff": 1.4
+ },
+ "greyLeftUncovered": 0,
+ "darkLeftUncovered": {
+  "total": 4027,
+  "note": "all on the new hem outline (v<0.42 by design); the master has no crease left"
+ },
+ "masterDarkInSupport3x": 701,
+ "masterDarkRowsRange": [
+  218,
+  329
+ ],
+ "occluderRimPx": {
+  "total": 1799,
+  "worst": [
+   [
+    35,
+    8
+   ],
+   [
+    35,
+    75
+   ],
+   [
+    38,
+    4
+   ]
+  ]
+ },
+ "coveredPx": {
+  "total": 6681
+ },
+ "specks_114_118_241_frame0": [
+  [
+   242,
+   213,
+   150,
+   255
+  ],
+  [
+   242,
+   213,
+   150,
+   255
+  ],
+  [
+   240,
+   211,
+   148,
+   255
+  ],
+  [
+   238,
+   209,
+   146,
+   255
+  ],
+  [
+   238,
+   209,
+   146,
+   255
+  ]
+ ],
+ "loopscan": [
+  "wrote /tmp/claude-0/-home-user-Longroad/d038225c-1dcc-56a5-bc81-a8ffa88bc36d/scratchpad/r9/ls/head-00.png (3440, 1044)",
+  "wrote /tmp/claude-0/-home-user-Longroad/d038225c-1dcc-56a5-bc81-a8ffa88bc36d/scratchpad/r9/ls/head-30.png (3440, 1044)",
+  "wrote /tmp/claude-0/-home-user-Longroad/d038225c-1dcc-56a5-bc81-a8ffa88bc36d/scratchpad/r9/ls/head-60.png (3440, 1044)",
+  "wrote /tmp/claude-0/-home-user-Longroad/d038225c-1dcc-56a5-bc81-a8ffa88bc36d/scratchpad/r9/ls/waist-00.png (3840, 792)",
+  "wrote /tmp/claude-0/-home-user-Longroad/d038225c-1dcc-56a5-bc81-a8ffa88bc36d/scratchpad/r9/ls/waist-30.png (3840, 792)",
+  "wrote /tmp/claude-0/-home-user-Longroad/d038225c-1dcc-56a5-bc81-a8ffa88bc36d/scratchpad/r9/ls/waist-60.png (3840, 792)",
+  "this loop: 90 frames",
+  "  head   step: median 6.72, max 9.20 (frame 22 -> 23), seam 7.34; five largest: 22:9.20, 20:8.80, 24:8.53, 65:8.50, 21:8.35; none stands out",
+  "  waist  step: median 8.51, max 13.43 (frame 62 -> 63), seam 8.25; five largest: 62:13.43, 17:13.38, 61:13.26, 63:12.84, 19:12.78; none stands out",
+  "  feet   step: median 15.15, max 20.17 (frame 13 -> 14), seam 12.16; five largest: 13:20.17, 12:19.92, 57:19.54, 58:19.52, 80:19.42; none stands out",
+  "reference loop: 90 frames",
+  "  head   step: median 6.72, max 9.32 (frame 22 -> 23), seam 7.37; five largest: 22:9.32, 20:8.82, 24:8.58, 65:8.53, 21:8.42; none stands out",
+  "  waist  step: median 8.87, max 13.99 (frame 61 -> 62), seam 9.07; five largest: 61:13.99, 62:13.95, 17:13.77, 63:13.50, 18:13.46; none stands out",
+  "  feet   step: median 15.15, max 20.17 (frame 13 -> 14), seam 12.16; five largest: 13:20.17, 12:19.92, 57:19.54, 58:19.52, 80:19.42; none stands out"
+ ]
+}
