@@ -281,6 +281,14 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
     version is put beside the approved one for the property he approved (here the head's carriage on the shoulders), and
     is watched playing at the page's size with his questions asked of it: how old does he look, is anything stuck in
     anything, where is he looking. An edit to her drawing is his choice to make, never the reviewer's.
+  - **A head rests on its scarf; it is neither buried in it nor lifted off it** (28 November, 00:53, on three heads of
+    one key, none of which he could use): "现在脖子就是以一种很诡异的拉长的一个角度，根本就完全不自然", and of her head-down
+    drawing "下巴和围巾去卡模型了，感觉就是有一种下巴穿模的感觉". He keeps the cheek stroke ("把那个嘴角的皱纹放大一点是一个
+    好的选择"). The arrangement he approved is round 6's: a scarf that rolls round the whole neck and comes forward under the
+    chin, the jaw just above its top edge, a thin strip of neck. Two things followed for how the work is run:
+    stills come first and nothing is bought until the reviewer has looked at them whole, at the page's size, beside the
+    approved version; and a brief gives the relation that must hold (the jaw on the scarf) and not a number that happens
+    to produce it on another head (the skull's offset), because her head and the repaint's differ in size and chin.
   - **A review page shows the present version only.** He read the page's older, head-down loops as the present walk
     ("在那个文档里还是低头走路"). Superseded animations leave the page, or sit at the bottom under a plain label.
   - **Actions and ages are packs to be combined, and no set is final** (28 November, 00:12, while the first eight drawn

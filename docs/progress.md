@@ -225,6 +225,33 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: Roger rejects round 8's key; round 9 is stills first (28 November 2026, 00:56, Seattle)
+
+- **Roger, about 00:53, on the three heads of round 8's key:** "抬头走路现在3张也没有1张能用的，因为就是你把那个嘴角的皱纹放大
+  一点是一个好的选择，但是现在脖子就是以一种很诡异的拉长的一个角度，根本就完全不自然。然后就你还是得重点改一下，然后包括这个那个
+  旧的和新的领子围绕着脖子，下巴在前面的这张图，还是就是下巴和围巾去卡模型了，感觉就是有一种下巴穿模的感觉。"
+- **Decided by him:** the cheek stroke stays at her strength (bringing it back "is a good choice"). **Not accepted:** the
+  neck of round 8 (long, stretched, at a strange angle), and the chin through the scarf in her head-down drawing, which is
+  the head of `old-stand3` and `old-seat3` as well as of the superseded walk.
+- **Why round 8 went wrong: the outside session's brief.** It asked for a visible neck and for the skull to sit where
+  round 6's sat. Her head is larger and her chin shorter than round 6's invented one, so that left a long gap under the
+  jaw, filled with a wedge of neck. The outside session then showed Roger the key as "pick the face" while listing the
+  wedge's edges as a detail, and had not judged the neck as a whole.
+- **What he has already approved, looked at again at 4x:** `old-walk4-3s` (round 6) from the collar to the shoulders. The
+  scarf is a roll round the whole neck and comes forward under the chin; the jaw rests just above its top edge; under the
+  jaw there is only a thin shaded strip. Round 7 buried the chin in it; round 8 lifted the head off it. In her head-down
+  drawing the collar ends at the cheek and the mouth and chin hang beyond its front edge with nothing under them: that is
+  the "下巴穿模".
+- **Round 9, sent at 00:56** (the operator's turn was interrupted first so that no clip is bought from the rejected key;
+  the ledger still stands at $22.07 in 48 rows as pushed): stills only, nothing bought until the outside session has
+  looked. (A) her head unedited, aligned to round 6 by the jaw line, on round 6's roll of scarf with its thin strip of
+  neck, in three heights over the scarf, beside round 6's frame; (B) a study for the stand and the seat with the scarf's
+  front brought forward under the chin, and whether it can be laid into the existing frames; (C) the whole figure beside
+  round 6 and his stand at the page's size. One clip, at most $2.00, only on the outside session's go; at most $24.07
+  in all.
+- **Roger's page** still shows round 8's three heads; it is replaced when round 9's stills have passed the outside
+  session's look.
+
 ## Drawn frames: Roger rejects round 7's walk; round 8 (28 November 2026, 00:35, Seattle)
 
 - **Roger, about 00:28, on `old-walk5-3s`, which the outside session's review had passed:** "现在又感觉老人改得太年轻了，而且他
