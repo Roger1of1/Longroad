@@ -249,8 +249,16 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   front brought forward under the chin, and whether it can be laid into the existing frames; (C) the whole figure beside
   round 6 and his stand at the page's size. One clip, at most $2.00, only on the outside session's go; at most $24.07
   in all.
-- **Roger's page** still shows round 8's three heads; it is replaced when round 9's stills have passed the outside
-  session's look.
+- **Roger, about 00:58, on the stand and the seat:** "呃，行吧，现在至少就是坐着新的下巴已经到正确位置了，然后站着头沉的少，
+  确实也少一点了。呃，走路的还没看到，但是整体来说有一些进步了。" **`old-seat3` and `old-stand3` are accepted as they
+  are** (the seat's chin, the stand's smaller nod). His "chin through the scarf" was about the picture of round 5's
+  head-down walk, which the new walk replaces, so part B of round 9 (the stand and seat scarf study) was withdrawn at
+  01:01 and neither loop is touched. Whether his stand should also lift its head is no longer an open question.
+- The operator's turn had already bought round 8's clip before the interrupt (`acaff017`, "round 8 paused: key, clip and an
+  unfinished loop"); the ledger is to be summed again at the next review, and the notes are to say whether its frames
+  below the scarf can serve round 9.
+- **Roger's page** (version 14, 01:00): round 8's three heads are gone from it; the top says what round 9 changes and that
+  the stills come to him only after the outside session's look.
 
 ## Drawn frames: Roger rejects round 7's walk; round 8 (28 November 2026, 00:35, Seattle)
 
