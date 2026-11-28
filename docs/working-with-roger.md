@@ -292,6 +292,21 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
     stills come first and nothing is bought until the reviewer has looked at them whole, at the page's size, beside the
     approved version; and a brief gives the relation that must hold (the jaw on the scarf) and not a number that happens
     to produce it on another head (the skull's offset), because her head and the repaint's differ in size and chin.
+  - **Her outline is hers everywhere on the head** (28 November, 12:50, on round 9's walk): "他下巴完全是扁掉的，就是
+    头型都不对了". To make the jaw meet the scarf, the lower face had been filled to one smooth curve and "a spur in front
+    of the chin" removed; the spur was her chin. The reviewer had let it through as "edits below the mouth". There is no
+    such exception: nothing inside the head's drawn outline (forehead, nose, lips, chin, the jaw as far as she drew it)
+    is cut, filled or redrawn, and the placed head's silhouette is laid over hers before anything is shown. Where a new
+    pose uncovers what she never drew (the jaw's underside behind the collar), that part alone is completed in her line,
+    and he is shown it as a completion.
+  - **A review goes over the whole figure against her drawing, not only what the last verdict named** (the same
+    message): "他那个马甲下面有一个穿模的那一条，穿到了那个黄色的外衣上面". A band in the trousers' colour had lain across
+    the yellow sweater under the waistcoat since round 6, through four reviews that looked at the head and the neck.
+    Each new version is compared with his stand region by region (head, scarf, waistcoat, sweater, hands, trousers,
+    shoes, stick) at three times the size and at the page's size, and anything one has and the other lacks is listed,
+    asked about or fixed before he sees it.
+  - **The walk's posture and hands are decided** (the same message): "走路的姿势是可以的，就是手的位置啊，还有什么的都是
+    对的". Fixes to details leave them alone.
   - **A review page shows the present version only.** He read the page's older, head-down loops as the present walk
     ("在那个文档里还是低头走路"). Superseded animations leave the page, or sit at the bottom under a plain label.
   - **Actions and ages are packs to be combined, and no set is final** (28 November, 00:12, while the first eight drawn

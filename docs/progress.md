@@ -225,6 +225,40 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: Roger sends round 9's walk back for the chin and a strip at the waist; round 10 (28 November 2026, 12:50, Seattle)
+
+- **Roger, 12:50, on `old-walk7-3s` playing on his page:** "现在第9个的那个姿势，他下巴完全是扁掉的，就是头型都不对了。然后包括
+  他那个马甲下面有一个穿模的那一条，穿到了那个黄色的外衣上面。然后这些细节是要改的，但是走路的姿势是可以的，就是手的位置啊，
+  还有什么的都是对的。"
+- **Decided by this:** the walk's posture, the hands' places and the rest of the motion are right and stay. Two details
+  are wrong and are to be fixed.
+- **The chin.** Beside his stand at five times the size, round 9's face ends in one straight line from the cheek to just
+  under the mouth; in her drawing a small pointed chin comes down from the lower lip and turns back along the jaw. The
+  cause is the lane's edit of 02:05 ("the lower face filled to one smooth jaw curve", a jaw line drawn, "a spur in front
+  of the chin" removed: the spur was her chin). The outside session accepted that edit because it lay below the mouth.
+  That was wrong twice: it is an edit to her drawing, which is Roger's to choose, and nobody compared the head's outline
+  with hers.
+- **The strip.** Along the waistcoat's bottom edge a grey-brown band in the trousers' colour lies across the yellow
+  sweater, with a loose end near the stick hand, in every frame. It came with round 6's repaint and has been in rounds 6
+  to 9; his stand (`old-stand3`) has nothing there but the sweater down to its hem. Four reviews missed it: each looked
+  at what the last verdict had named (the head, the neck) and not at the whole figure against her drawing.
+- **Round 10** (started 12:52, the same local lane on `claude/drawn-frames-r9`: composition only, no network, nothing
+  bought; the ledger stays at $22.87 of $40):
+  - her head piece goes in with her outline untouched from the forehead down the nose, the lips and the chin and back
+    along the jaw as far as she drew it; only what her drawing never showed (the jaw's underside that her collar used to
+    cover) is completed, in her line and her wash; the scarf's top edge meets it as before. Checked per frame against her
+    head layer (differing pixels inside her drawn outline) and by an overlay of the two silhouettes;
+  - the band becomes sweater in all 90 frames, in the sweater's own wash, tracked per frame and smoothed over time;
+    nothing else in the frame changes;
+  - stills first (`out/review/old-walk8-key-chin.jpg`, `-waist.jpg`, `-whole.jpg`), with the lane's own list of anything
+    else that differs from his stand; the outside session looks at them whole before Roger sees anything; then the 90
+    frames as `old-walk8-3s`.
+- **Told to Roger at 12:54:** both seen, the cause of each, the posture and hands stay, stills first.
+- This branch's head is still `e7d07761` (fetched 12:56); the hand-over branch equals it. The walk joins the hand-over
+  only after Roger's yes.
+- The two lessons are in [working-with-roger.md](working-with-roger.md): her outline is hers everywhere on the head; a
+  review goes over the whole figure against her drawing, region by region.
+
 ## Drawn frames: this branch's session took the hand-over (28 November 2026, 04:45, Seattle)
 
 - Seen by the outside session at its 04:40 check: this branch's head is `e7d07761` (03:55), "Merge
