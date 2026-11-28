@@ -225,6 +225,38 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: the whole set goes to the main line (27 November 2026, 23:45, Seattle)
+
+Roger, about 23:30: "我主要是想把整一套动画都推到主线上，然后合一下看看效果怎么样". The delivery branch is
+`claude/drawn-frames-handover`, cut at this branch's head `17a546eb` and merged with `claude/drawn-frames-next`; the outside
+session builds on it and pushes neither this branch nor `main`. Nothing below is built yet: this entry is the plan and its
+numbers, from a read-only planning pass over this branch at `17a546eb`.
+
+- **What the widget does today:** the drawn-figure widgets (Internal and Beta only) never read the day's age, so on a
+  grown-up's or an older man's day they play the child. `SceneParameters.figureAge` reaches the snapshot; only
+  `WidgetStoreAccess.figureBody` reads it, for the Hillside Walker.
+- **What is delivered:** the eight final loops (grown-up: walk, stand, seat, run; older man: walk, stand, seat; child: run)
+  baked as the widget's fonts; the table gains `ages` (age, then role, then a clip of the present shape); the drawn-figure
+  widget asks for the age's clip first and falls back to today's behaviour when one is missing; a Beta-only row in the app
+  that previews each clip. The child's other loops stay the November set.
+- **Bytes** (estimated from lane counts and the frames' measured sizes at 3x, within about 3%): today's 313 fonts are
+  14.45 MB. All eight clips bring the total to about 24.3 MB in 484 fonts (grown-up: walk 1.30, stand 1.15, seat 1.19, run
+  1.46; older man: stand 1.05, seat 1.05, walk 1.65; child's run 1.01). Without the three runs about 21.8 MB; the
+  grown-up's three postures alone 18.1 MB; the grown-up's walk alone 15.75 MB, the only step that stays under the bake's
+  16 MB guard (`TOTAL_FONT_BYTES_CAP`; the outside review's B-16: "raise it on purpose, never quietly"). A 2x bake of
+  everything is about 19.2 MB and blurry (Roger, 18 November).
+- **Chosen for the test build:** all eight at 3x, the guard raised on purpose to 25,000,000 with the measured total and
+  Roger's request written beside it. The guard is about the bundle's size, not memory. Internal and Beta carry each font
+  twice (the widget and the app), so a Beta build holds about 48 MB of these fonts. **Fallback if the phone objects:** the
+  grown-up's walk alone, one line in `tools/widget-bake/drawn-ages/ages.json` and a new bake.
+- **Only the phone can tell:** the widget extension's start with about 484 fonts registered, its memory, and the first
+  3-second pulse (the older man's walk) on a device.
+- **U-3 competes for the same bytes.** The larger figure of U-3 (0.40 to 0.50 of the widget's height) is 21.47 MB for
+  today's clips alone; with the eight age clips at that size the total would be roughly 35 MB (scaled by the same ratio,
+  not measured). To be put to Roger after he has seen the ages on the phone.
+- **Still owed before any release:** the illustrator's written consent for the generated frames, the coat's vent included
+  (owner to-do 3). Roger's request covers test builds.
+
 ## Drawn frames: Roger's second look, and round 6 (27 November 2026, about 23:15, Seattle)
 
 - **Roger, after looking at the whole batch:** "我看了一下，做的都挺好的" and "更新的整体挺好，但是就是老人走路的时候，我不想让他头
@@ -302,8 +334,12 @@ Still nothing in the widget or the app.
   run passed by the outside session and seen by Roger. Put to Roger: whether the child's other six loops and two
   sequences are repainted with the texture now (the outside session's estimate: $12 to $18 at this batch's prices, inside
   the cap). For this branch's session: at the present figure size the three ages would need roughly 24 MB of widget fonts
-  against the 16 MB cap (an estimate from lane counts: about 170 lanes more than today's 313 fonts in 14.45 MB); the
-  figure at one half would fit.
+  against the 16 MB cap (an estimate from lane counts: about 170 lanes more than today's 313 fonts in 14.45 MB).
+  **Corrected on 27 November, 23:45:** this entry first ended "the figure at one half would fit", which is wrong and was
+  also said to Roger. U-3 makes the widget's figure larger, not smaller (about 0.40 of the widget's height today, 0.50
+  in the plan: 14.87 MB to 21.47 MB, `docs/plans/2026-11-21-ui-plan.md`, section 3), so it competes for the same bytes.
+  The only smaller bake is 2x, which Roger called blurry on 18 November. The real choices are in the entry "Drawn
+  frames: the whole set goes to the main line" above.
 - **Not answered, so unchanged:** the coat's cut (a straight column standing, a wide A-line walking).
 
 ## Drawn frames: the first batch and the outside session's reviews (26 November 2026, evening, to 27 November, 07:50, Seattle)
