@@ -267,8 +267,20 @@ Still nothing in the widget or the app.
     texture, but **the outside session rejected it for likeness**: the head is smaller, and the face, the hair and the
     colours are the grown-up's, so he reads as a small grown-up and not as her child. Sent back at 19:46: only the paint
     changes; his head, proportions and hues stay, measured against the November child before any clip.
-- **Not in this round:** the child's other loops and sequences with the texture. The outside session puts a budget for
-  them to Roger once he has seen the child's new look.
+- **Round 5, the child again** (27 November, 19:46 to 20:04; `7d685f25`; **$20.11 of $40**, 42 ledger rows): the pose
+  of the rejected try with her child's own head put back at his head-to-figure ratio, his hues, and the grown-up's run cut
+  below the scarf as the brush reference, so no other face is in it (`ages/tools/child_compose.py`,
+  `child_measure.py`); two candidates, the second graded to his yellow and red; one clip; loop `child-run4-2s` (three
+  cycles in 2 s). **Reviewed at 22:45: it is her child again** (head width and height within 2% and 5% of the November
+  child's, the same eye, blush and hair, elbows bent, fists, washes on the jumper). One free fix sent: the trousers' shins
+  turn olive-gold for five frames of every step and back, which would flicker; the hue is to be held and the brushwork kept
+  as light and dark.
+- **Where the batch stands (27 November, 23:00):** the grown-up final; the older man's walk, stand and seat and the child's
+  run passed by the outside session and waiting for Roger's look. Put to Roger: whether the child's other six loops and two
+  sequences are repainted with the texture now (the outside session's estimate: $12 to $18 at this batch's prices, inside
+  the cap). For this branch's session: at the present figure size the three ages would need roughly 24 MB of widget fonts
+  against the 16 MB cap (an estimate from lane counts: about 170 lanes more than today's 313 fonts in 14.45 MB); the
+  figure at one half would fit.
 - **Not answered, so unchanged:** the coat's cut (a straight column standing, a wide A-line walking).
 
 ## Drawn frames: the first batch and the outside session's reviews (26 November 2026, evening, to 27 November, 07:50, Seattle)
