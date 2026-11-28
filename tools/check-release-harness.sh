@@ -84,6 +84,11 @@
 #      LongroadDrawnFigureStill  the drawn widgets' kill switch (20 November 2026, the review's W-4): the App Group key the beta
 #                             Settings row writes and the widget reads, both under the flag (`App/Home/DrawnFigure.swift`,
 #                             `Widget/DrawnFigure/DrawnFigureWidget.swift`)
+#      DrawnFigureClipPreview, LongroadDrawnFigureClip  the drawn widget's clip preview (28 November 2026, docs/handoffs/
+#                             drawn-ages.md): the app's `DrawnFigureClipPreviewSetting` and row and the widget's
+#                             `DrawnFigureClipPreviewSwitch`, and the App Group key they share, all under the flag
+#                             (`App/Home/DrawnFigure.swift`, `Widget/DrawnFigure/DrawnFigureWidget.swift`); found in Release, the
+#                             public build would let a person pick the drawn widget's clip
 #    Not a needle, on purpose: the beta rows' words in the strings catalog (`settings.homeStyle.*`, `settings.agePreview.*`,
 #    `settings.widgetMotion.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so
 #    those strings are in the Release bundle, unreachable (their rows are compiled only under the flag); taking them out needs a
@@ -133,7 +138,7 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVFigureReach)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview NotebookOpensCount LongroadNotebookOpens drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureCopy DrawnFigureDiagnostic '(prototype)' '(MVP)' LongroadDrawnFigureStill)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview NotebookOpensCount LongroadNotebookOpens drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureCopy DrawnFigureDiagnostic '(prototype)' '(MVP)' LongroadDrawnFigureStill DrawnFigureClipPreview LongroadDrawnFigureClip)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn-figure prototype (see 3. above): its table, where the Internal and Beta builds carry it, and the repository's copy.
 DRAWN_FIGURE_TABLE=drawn-figure.json

@@ -17599,6 +17599,240 @@
         }
       }
     },
+    "settings.widgetClip.child" : {
+      "comment" : "Beta builds only: the widget clip row's age, a child.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Child"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小孩"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.day" : {
+      "comment" : "Beta builds only: the drawn widget plays the day's own clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟着今天"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.hint" : {
+      "comment" : "Beta builds only: VoiceOver hint of the widget clip row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes the clip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换动作"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.middle" : {
+      "comment" : "Beta builds only: the widget clip row's age, a grown-up.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grown-up"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大人"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.old" : {
+      "comment" : "Beta builds only: the widget clip row's age, an old-timer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Old-timer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "老人"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.recover" : {
+      "comment" : "Beta builds only: the widget clip row's action, recovering after a workout.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovering"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓一缓"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.run" : {
+      "comment" : "Beta builds only: the widget clip row's action, running.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跑步"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.seat" : {
+      "comment" : "Beta builds only: the widget clip row's action, sitting.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坐着"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.stand" : {
+      "comment" : "Beta builds only: the widget clip row's action, standing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "站着"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.tell" : {
+      "comment" : "Beta builds only: the widget clip row's action, the age's sign of tiredness.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tired tell"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累的小动作"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.tiredSeat" : {
+      "comment" : "Beta builds only: the widget clip row's action, sitting tired.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tired seat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累了坐着"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.title" : {
+      "comment" : "Beta builds only: which drawn clip the drawn-figure widget plays (Settings, Scene and focus).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget clip (beta)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组件动作（测试版）"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.walk" : {
+      "comment" : "Beta builds only: the widget clip row's action, walking.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走路"
+          }
+        }
+      }
+    },
     "settings.widgetMotion.footer" : {
       "comment" : "Beta builds only: the footnote of the drawn-figure widgets' kill switch.",
       "extractionState" : "manual",

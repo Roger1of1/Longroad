@@ -1,5 +1,6 @@
 import Foundation
 import SceneEngine
+import VitalsCore
 
 /// The drawn-figure widget prototype's moving loops (18 November 2026, D-UI-21; Roger, after TestFlight 1826.2: "手机桌面上的
 /// widget完全不在动"): where a drawing has a baked loop, the Internal and Beta builds' "drawn figure (prototype)" widget plays it on
@@ -95,7 +96,9 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
     /// relay lanes, one font each (lane i's holds frames i - 1 and i, `DrawnFigureSequenceLanes`), shuttered by `pulseFont` (the
     /// em square once every L seconds), on a `widthPx` x `heightPx` tile (not a square: the figure is tall; never wider than high,
     /// so the em square covers it) baked at `scale` pixels a point, its pictures baked for two copies laid on each other (two
-    /// lanes draw every moment). A loop is its drawn second twice: L = 2 (`DrawnFigureSequenceLanes.loopSeconds`).
+    /// lanes draw every moment). A loop is its drawn second twice: L = 2 (`DrawnFigureSequenceLanes.loopSeconds`). A drawn pack
+    /// (`ages`, 28 November 2026) is a loop of 2 or 3 s: everything that plays a clip reads its period from the clip (`seconds`,
+    /// `lanes`, its own `pulseFont`), never from `loopSeconds`.
     public struct Clip: Sendable, Equatable, Decodable {
         public let fps: Int
         public let seconds: Int
@@ -203,24 +206,29 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
     public let sequences: [String: Clip]?
     /// The probes (23 November 2026), keyed by `DrawnFigureProbeName`; nil in a table baked before them.
     public let probes: [String: Clip]?
-    /// The entries the file has that could not be read as a clip (`loops.<name>`, `sequences.<name>`, `probes.<name>`), sorted:
-    /// left out, the others play (the widget logs them).
+    /// The drawn packs (28 November 2026, `DrawnFigurePack`, `DrawnFigurePlays`): each age's clips keyed by action name (open:
+    /// any name the bake writes); nil in a table baked before them, which plays exactly as before. Read leniently (`AgesEntry`).
+    public let ages: [FigureAgeLevel: [DrawnFigureAction: Clip]]?
+    /// The entries the file has that could not be read as a clip (`loops.<name>`, `sequences.<name>`, `probes.<name>`,
+    /// `ages.<age>.<action>`), sorted: left out, the others play (the widget logs them).
     public let unreadable: [String]
 
     public init(
         format: String = DrawnFigureLoops.format, version: Int = DrawnFigureLoops.version, loops: [String: Clip],
-        sequences: [String: Clip]? = nil, probes: [String: Clip]? = nil, unreadable: [String] = []
+        sequences: [String: Clip]? = nil, probes: [String: Clip]? = nil,
+        ages: [FigureAgeLevel: [DrawnFigureAction: Clip]]? = nil, unreadable: [String] = []
     ) {
         self.format = format
         self.version = version
         self.loops = loops
         self.sequences = sequences
         self.probes = probes
+        self.ages = ages
         self.unreadable = unreadable
     }
 
     private enum CodingKeys: String, CodingKey {
-        case format, version, loops, sequences, probes
+        case format, version, loops, sequences, probes, ages
     }
 
     /// One entry of `loops` or `sequences`, nil where it cannot be read as a clip.
@@ -237,6 +245,7 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         let loopEntries: [String: Entry] = try container.decodeIfPresent([String: Entry].self, forKey: .loops) ?? [:]
         let sequenceEntries: [String: Entry]? = try container.decodeIfPresent([String: Entry].self, forKey: .sequences)
         let probeEntries: [String: Entry]? = try? container.decodeIfPresent([String: Entry].self, forKey: .probes)
+        let ageEntries: AgesEntry? = try? container.decodeIfPresent(AgesEntry.self, forKey: .ages)
         let badLoops: [String] = loopEntries.filter { $0.value.clip == nil }.map { "loops." + $0.key }
         let badSequences: [String] = (sequenceEntries ?? [:]).filter { $0.value.clip == nil }.map { "sequences." + $0.key }
         let badProbes: [String] = (probeEntries ?? [:]).filter { $0.value.clip == nil }.map { "probes." + $0.key }
@@ -245,7 +254,8 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         self.loops = loopEntries.compactMapValues(\.clip)
         self.sequences = sequenceEntries?.compactMapValues(\.clip)
         self.probes = probeEntries?.compactMapValues(\.clip)
-        self.unreadable = (badLoops + badSequences + badProbes).sorted()
+        self.ages = ageEntries?.clips
+        self.unreadable = (badLoops + badSequences + badProbes + (ageEntries?.unreadable ?? [])).sorted()
     }
 
     /// The table in `data` (the JSON file's bytes).
@@ -322,7 +332,7 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         return Self.availability(of: sequence(name), sampled: sampled, isRegistered: isRegistered)
     }
 
-    private static func availability(
+    static func availability(
         of clip: Clip?, sampled: Bool, isRegistered: (String) -> Bool
     ) -> DrawnFigureMotion.Availability {
         guard let clip else { return .notInTable }
@@ -427,12 +437,19 @@ public enum DrawnFigureMotion {
         /// 下载进去会黑屏，卡住好几秒才正常"): the still, one picture and no timers, while the system prepares the moving entry that
         /// follows (`DrawnFigureTimeline.warmUp`). Never a renewal's.
         case startingUp
+        /// The pack (28 November 2026, `DrawnFigurePack`) is not in the table (only where the table was asked after it said it
+        /// held the pack; a pack missing from the table otherwise leaves today's choice).
+        case noPack(DrawnFigurePack)
+        /// This many of the pack's fonts (of those asked about) are not registered.
+        case packFontsMissing(DrawnFigurePack, count: Int)
     }
 
     public enum Decision: Sendable, Equatable {
         case play(DrawnFigureLoopName)
         /// A multi-second sequence plays (19 November 2026), where the drawing has one the bundle can play.
         case playSequence(DrawnFigureSequenceName)
+        /// A drawn pack plays (28 November 2026, `DrawnFigurePlays`): an age's action, such as the grown-up's walk or the child's run.
+        case playPack(DrawnFigurePack)
         case still(Still)
     }
 
@@ -447,11 +464,18 @@ public enum DrawnFigureMotion {
     /// The loop `drawing` plays in `environment`, or why the environment keeps the still. The environment is asked first, so a
     /// widget that may not move says why whatever its drawing; then `resolve(_:availability:)` asks the bundle.
     public static func decide(drawing: DrawnFigureDrawing, environment: Environment) -> Decision {
-        if environment.switchedOff { return .still(.switchedOff) }
-        if environment.reduceMotion { return .still(.reduceMotion) }
-        if environment.luminanceReduced { return .still(.luminanceReduced) }
-        if environment.family == .other { return .still(.family) }
+        if let still = environmentStill(environment) { return .still(still) }
         return .play(drawing.loop)
+    }
+
+    /// Why `environment` keeps the still whatever the clip, or nil where a clip may play: the kill switch, Reduce Motion,
+    /// Always-On and a family the prototype does not offer, in that order.
+    static func environmentStill(_ environment: Environment) -> Still? {
+        if environment.switchedOff { return .switchedOff }
+        if environment.reduceMotion { return .reduceMotion }
+        if environment.luminanceReduced { return .luminanceReduced }
+        if environment.family == .other { return .family }
+        return nil
     }
 
     /// The decision for a scene: its drawing (`DrawnFigureDrawing(parameters:)`).

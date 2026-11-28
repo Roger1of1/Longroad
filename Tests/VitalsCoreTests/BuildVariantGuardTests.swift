@@ -189,6 +189,47 @@ struct BuildVariantGuardTests {
         #expect(readers == ["App/Home/DrawnFigure.swift", "Widget/WidgetStoreAccess.swift"], "\(readers.sorted())")
     }
 
+    /// The beta builds' clip preview for the drawn-figure widget (28 November 2026, docs/handoffs/drawn-ages.md): "Widget clip
+    /// (beta)" picks one of the drawn packs for the prototype to play whatever the day. Every code line that names it (the
+    /// app's `DrawnFigureClipPreviewSetting` and row, the widget's `DrawnFigureClipPreviewSwitch`, their App Group key
+    /// `LongroadDrawnFigureClip`) sits inside `#if LONGROAD_FREE`, in the app's `DrawnFigure.swift` and the widget's
+    /// `DrawnFigureWidget.swift` only, none of it in the package; the release harness looks for the type and the key in Release only;
+    /// and the row lists the packs the widget's table holds (read from the widget extension's `drawn-loops.json`), not a list of
+    /// its own.
+    @Test("The drawn widget's clip preview is compiled only under LONGROAD_FREE, in the app's DrawnFigure and the widget's DrawnFigureWidget, the release harness looks for it in Release only, and the app offers the packs the widget's table holds")
+    func drawnFigureClipPreviewIsBetaOnly() throws {
+        let tokens: [String] = ["DrawnFigureClipPreview", "LongroadDrawnFigureClip"]
+        var readers: Set<String> = []
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
+            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            for (index, line) in code.enumerated() where !line.hasPrefix("//") && tokens.contains(where: { line.contains($0) }) {
+                readers.insert(file.path)
+                let opening = try #require(code[..<index].lastIndex { $0.hasPrefix("#if") }, "\(file.path):\(index + 1)")
+                #expect(code[opening] == "#if LONGROAD_FREE", "\(file.path):\(index + 1)")
+                #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(file.path):\(index + 1)")
+            }
+        }
+        #expect(readers == ["App/Home/DrawnFigure.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift"], "\(readers.sorted())")
+        let script = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
+        )
+        let scriptLines: [String] = script.split(separator: "\n").map(String.init)
+        let releaseOnly = try #require(scriptLines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
+        let needles = try #require(scriptLines.first { $0.hasPrefix("NEEDLES=(") })
+        // The needles between "RELEASE_ONLY_NEEDLES=(" and the line's closing parenthesis (some needles hold parentheses).
+        let listed: [String] = releaseOnly.dropFirst("RELEASE_ONLY_NEEDLES=(".count).dropLast().split(separator: " ").map(String.init)
+        for token in tokens {
+            #expect(listed.contains(token), "the release harness does not look for \(token) in Release")
+            #expect(!needles.contains(token), "Beta and Internal carry the preview on purpose: \(token) is not a needle for every build")
+        }
+        // The row offers what the widget's table holds (Roger, 28 November 2026: packs stay open), never a list of its own.
+        let app = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("App/Home/DrawnFigure.swift"), encoding: .utf8
+        )
+        #expect(app.contains("LongroadWidget.appex/drawn-loops.json"), "the preview row no longer reads the widget's table")
+        #expect(!app.contains("\"middle.walk\""), "the preview row spells a pack instead of reading the table")
+    }
+
     /// The widget's drawn-figure prototype (D-UI-21, 17 November 2026) must leave no trace in the public Release build: every code
     /// line that names it sits inside `#if LONGROAD_FREE`, its drawings are left out of every configuration but Internal and Beta
     /// (project.yml, `EXCLUDED_SOURCE_FILE_NAMES` on the widget target), its PROVENANCE.md out of every configuration (the widget

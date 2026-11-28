@@ -60,6 +60,8 @@ struct DrawnFigureDiagnostic: Equatable {
     var sequenceMissing: SequenceMissing?
     /// The relay lanes the clip that plays has (three timers each; the review's W-7: the line says how many the phone draws).
     var lanes: Int?
+    /// The age clip was picked in the beta Settings (`DrawnFigureClipPreviewSwitch`), not chosen by the day.
+    var clipChosen: Bool = false
 
     /// A sequence the bundle cannot play (19 November 2026): which, and what the bundle holds for it.
     struct SequenceMissing: Equatable {
@@ -91,6 +93,8 @@ struct DrawnFigureDiagnostic: Equatable {
         case .playSequence(let name):
             let from: String = assembledFromLoops ? Self.pick(language, en: " (from loops)", zh: "（循环拼成）") : ""
             return Self.pick(language, en: "▶ sequence: \(Self.word(name, .en))", zh: "▶ 序列：\(Self.word(name, .zhHans))") + from
+        case .playPack(let pack):
+            return Self.pick(language, en: "▶ \(Self.word(pack, .en)) loop", zh: "▶ \(Self.word(pack, .zhHans))循环在播")
         case .still(let reason):
             return Self.pick(language, en: "■ still: ", zh: "■ 静止：") + Self.reason(reason, language)
         }
@@ -117,6 +121,9 @@ struct DrawnFigureDiagnostic: Equatable {
         }
         if let missing = sequenceMissing {
             flags.append(Self.sequenceMissing(missing, language))
+        }
+        if clipChosen {
+            flags.append(Self.pick(language, en: "picked in Settings", zh: "设置里选的"))
         }
         return flags
     }
@@ -163,7 +170,29 @@ struct DrawnFigureDiagnostic: Equatable {
             pick(language, en: "\(count) \(word(name, .en)) loop font(s) not loaded", zh: "\(word(name, .zhHans))循环有 \(count) 个字体没装上")
         case .startingUp:
             pick(language, en: "starting, moves in a moment", zh: "刚启动，马上就动")
+        case .noPack(let pack):
+            pick(language, en: "\(word(pack, .en)) has no loop yet", zh: "\(word(pack, .zhHans))还没有循环")
+        case .packFontsMissing(let pack, let count):
+            pick(language, en: "\(count) \(word(pack, .en)) loop font(s) not loaded", zh: "\(word(pack, .zhHans))循环有 \(count) 个字体没装上")
         }
+    }
+
+    /// A pack's name in plain words: the body and what it does ("grown-up walk", "老人坐着"); an action without words here by its
+    /// name in the table (actions are open).
+    static func word(_ pack: DrawnFigurePack, _ language: CopyLanguage) -> String {
+        let age: String
+        switch pack.age {
+        case .child: age = pick(language, en: "child", zh: "小孩")
+        case .middle: age = pick(language, en: "grown-up", zh: "大人")
+        case .old: age = pick(language, en: "old-timer", zh: "老人")
+        }
+        let words: [DrawnFigureAction: (en: String, zh: String)] = [
+            .walk: ("walk", "走路"), .stand: ("stand", "站立"), .seat: ("seat", "坐着"), .run: ("run", "跑步"),
+            .tell: ("tell", "累的小动作"), .tiredSeat: ("tired seat", "累了坐着"), .recover: ("recovering", "运动后缓一缓"),
+        ]
+        let found: (en: String, zh: String)? = words[pack.action]
+        let action: String = found.map { pick(language, en: $0.en, zh: $0.zh) } ?? pack.action.rawValue
+        return language == .zhHans ? age + action : age + " " + action
     }
 
     /// The loop's name in plain words: the drawing it is for.

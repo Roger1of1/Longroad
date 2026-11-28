@@ -32,6 +32,8 @@ struct SceneFocusSection: View {
         ) {
             // The beta builds' kill switch for the drawn widgets' moving figure; nothing in the public build.
             DrawnFigure.widgetMotionRow
+            // The beta builds' clip preview for the drawn widget (one of the eight age clips, or the day's); nothing in the public build.
+            DrawnFigure.widgetClipRow
             TickBoxRow(title: Text("settings.sceneFocus.bodyAge"), subtitle: Text("settings.sceneFocus.bodyAge.footer"), isOn: $model.showsBodyAge)
                 .accessibilityIdentifier(AccessibilityID.Settings.bodyAgeToggle)
             // 身体年龄关掉时首页本来就没有那一条，这一项只在开着时有意义。

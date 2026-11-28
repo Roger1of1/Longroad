@@ -62,6 +62,17 @@ enum WidgetStoreAccess {
     static func figureBody(for parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
         let defaults: UserDefaults? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)
         let family: String = defaults.map(FigureFamilyPreference.family(in:)) ?? FigureFamilyPreference.defaultFamily
+        return SceneFigureBody.resolved(family: family, level: figureAge(for: parameters, at: date, defaults: defaults))
+    }
+
+    /// The age the widget's figure is drawn at for `parameters` at `date`: the day's age from the snapshot
+    /// (`SceneParameters.figureAge`), nil for a sketched figure (the reference), and in the Beta and Internal builds the preview
+    /// chosen in the app's Settings for today where there is one (`figureBody(for:at:)` above). The drawn-figure widget reads it
+    /// to choose its age clip (28 November 2026, WidgetCore's `DrawnFigureAges`), so its clip and the rig's body agree.
+    static func figureAge(
+        for parameters: SceneParameters, at date: Date,
+        defaults: UserDefaults? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)
+    ) -> FigureAgeLevel? {
         let sketched: Bool = parameters.sketch.contains(.figureSketch)
         let recorded: FigureAgeLevel? = sketched ? nil : parameters.figureAge
         #if LONGROAD_FREE
@@ -72,7 +83,7 @@ enum WidgetStoreAccess {
         #else
         let level: FigureAgeLevel? = recorded
         #endif
-        return SceneFigureBody.resolved(family: family, level: level)
+        return level
     }
 
     /// App Group 里的存储文件；容器拿不到（entitlement 缺失）为 nil——按「app 从没开过库」给占位，不退回别的路径。
