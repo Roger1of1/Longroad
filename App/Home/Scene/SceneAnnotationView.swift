@@ -4,60 +4,9 @@ import SceneRendering
 import SwiftUI
 import VitalsCore
 
-/// The words of the scene Home (`SceneHomeWords`) as text: the why line and each annotation's name, value and note.
+/// The words of the scene Home (`SceneHomeWords`) as text: each annotation's name and value. There is no why line under the verdict
+/// since 28 November 2026 (Roger, the UI text audit's L1): the notes say it.
 enum SceneHomeText {
-
-    // MARK: - The why line
-
-    /// "Recovery is steady, and your energy is clear until 2:39 PM." (either part alone when the other is missing; nothing when both are).
-    static func why(_ why: SceneHomeWords.Why) -> Text? {
-        switch (why.recovery, why.energy) {
-        case (let recovery?, let energy?):
-            let lead: Text = Text(leadKey(recovery))
-            let clause: Text = clauseText(energy, joined: true)
-            return Text("scene.why.both \(lead) \(clause)")
-        case (let recovery?, nil):
-            let lead: Text = Text(leadKey(recovery))
-            return Text("scene.why.single \(lead)")
-        case (nil, let energy?):
-            let clause: Text = clauseText(energy, joined: false)
-            return Text("scene.why.single \(clause)")
-        case (nil, nil):
-            return nil
-        }
-    }
-
-    static func leadKey(_ recovery: SceneHomeWords.Recovery) -> LocalizedStringKey {
-        switch recovery {
-        case .fullyRecovered: "scene.why.lead.flat"
-        case .steady: "scene.why.lead.gentle"
-        case .strained: "scene.why.lead.uphill"
-        case .underStrain: "scene.why.lead.steep"
-        }
-    }
-
-    /// The energy clause: lowercase after "and" when `joined`, a sentence of its own otherwise.
-    static func clauseText(_ energy: SceneHomeWords.Energy, joined: Bool) -> Text {
-        switch energy {
-        case .clearUntil(let date):
-            return joined
-                ? Text("scene.why.clause.clearUntil \(date, format: .dateTime.hour().minute())")
-                : Text("scene.why.alone.clearUntil \(date, format: .dateTime.hour().minute())")
-        case .clear:
-            let key: LocalizedStringKey = joined ? "scene.why.clause.clear" : "scene.why.alone.clear"
-            return Text(key)
-        case .fading(let afternoon):
-            switch (afternoon, joined) {
-            case (true, true): return Text("scene.why.clause.fadingAfternoon")
-            case (true, false): return Text("scene.why.alone.fadingAfternoon")
-            case (false, true): return Text("scene.why.clause.fading")
-            case (false, false): return Text("scene.why.alone.fading")
-            }
-        case .low:
-            let key: LocalizedStringKey = joined ? "scene.why.clause.low" : "scene.why.alone.low"
-            return Text(key)
-        }
-    }
 
     // MARK: - The annotations
 

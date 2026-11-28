@@ -3,7 +3,7 @@ import AppPresentation
 import SwiftUI
 
 // One anatomy for every metric page (product v3, "A metric's page"; the mock's `pageHTML`): the plain name with one line of what
-// it is and where it is in the picture; the hero card (the state in words first, one sub line, the number, the one drawing of the
+// it is; the hero card (the state in words first, one sub line, the number, the one drawing of the
 // number against the person's own usual); "What it means today"; the record; facts as ruled rows; and the method and the data
 // source folded. Only layout and hierarchy here: the words, numbers and identifiers come from each page, the cards are
 // `DetailPiece`s, the type is `NotebookTextStyle`'s.
@@ -13,8 +13,9 @@ extension DetailPieces {
     static let means: Int = 9
 }
 
-/// The page's plain name, a heading for VoiceOver, with one gloss line under it: what the page is and where it is in the picture
-/// ("In the picture: the slope."). It sits on the sheet, above the cards.
+/// The page's plain name, a heading for VoiceOver, with one gloss line under it: what the page is ("How far through today's
+/// movement you are."). It sits on the sheet, above the cards. Where the reading is in the picture ("In the picture: the
+/// slope.") is no longer said here since 28 November 2026 (Roger, the UI text audit's L6): the scene Home's notes name it.
 struct DetailPageHeader: View {
     let title: Text
     let gloss: Text

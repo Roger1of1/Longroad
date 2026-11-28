@@ -4,17 +4,12 @@ import Testing
 import VitalsCore
 @testable import AppPresentation
 
-/// What the scene Home says (`SceneHomeWords`): the why line's two parts and the four annotations, from the readouts the classic
-/// Home reads.
+/// What the scene Home says (`SceneHomeWords`): the four annotations, from the readouts the classic Home reads. Since 28 November
+/// 2026 (Roger, the UI text audit's L1) there is no why line under the verdict: the Recovery and Energy notes carry it.
 @Suite("Scene Home words")
 struct SceneHomeWordsTests {
 
     private static let now = Date(timeIntervalSince1970: 1_790_000_000)
-    private static let calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
-        return calendar
-    }()
 
     private static func weather(_ current: Weather, until end: Date? = now.addingTimeInterval(15_000)) -> WeatherReadout.State {
         .forecast(WeatherReadout(
@@ -33,37 +28,28 @@ struct SceneHomeWordsTests {
     private static func make(
         slope: SlopeReadout.State, weather: WeatherReadout.State, entries: [HomeLayout.Entry] = HomeLayout.Entry.allCases
     ) -> SceneHomeWords {
-        SceneHomeWords.make(
-            slope: slope, weather: weather, road: road, figureAge: age, entries: entries, now: now, calendar: calendar
-        )
+        SceneHomeWords.make(slope: slope, weather: weather, road: road, figureAge: age, entries: entries)
     }
 
-    @Test("Recovery's lead follows the slope's tier, the energy clause the sky")
-    func why() {
-        #expect(Self.make(slope: Self.slope(.go), weather: Self.weather(.clear)).why.recovery == .fullyRecovered)
-        #expect(Self.make(slope: Self.slope(.steady), weather: Self.weather(.clear)).why.recovery == .steady)
-        #expect(Self.make(slope: Self.slope(.care), weather: Self.weather(.clear)).why.recovery == .strained)
-        #expect(Self.make(slope: Self.slope(.recover), weather: Self.weather(.clear)).why.recovery == .underStrain)
-        let clear = Self.make(slope: Self.slope(.steady), weather: Self.weather(.clear)).why.energy
-        #expect(clear == .clearUntil(Self.now.addingTimeInterval(15_000)))
-        #expect(Self.make(slope: Self.slope(.steady), weather: Self.weather(.clear, until: nil)).why.energy == .clear)
-        #expect(Self.make(slope: Self.slope(.steady), weather: Self.weather(.rain)).why.energy == .low)
+    @Test("Recovery's note follows the slope's tier; the Energy note holds the sky's title")
+    func notesFollowTheReadouts() {
+        let tiers: [(StatusTier, SceneHomeWords.Recovery)] = [
+            (.go, .fullyRecovered), (.steady, .steady), (.care, .strained), (.recover, .underStrain),
+        ]
+        for (tier, recovery) in tiers {
+            let words = Self.make(slope: Self.slope(tier), weather: Self.weather(.clear))
+            #expect(words.annotations.first { $0.kind == .recovery }?.value == .recovery(recovery), "\(tier)")
+        }
+        let end = Self.now.addingTimeInterval(15_000)
+        let clear = Self.make(slope: Self.slope(.steady), weather: Self.weather(.clear)).annotations.first { $0.kind == .energy }
+        #expect(clear?.value == .weather(.until(.clear, end)))
+        let rest = Self.make(slope: Self.slope(.steady), weather: Self.weather(.rain, until: nil)).annotations.first { $0.kind == .energy }
+        #expect(rest?.value == .weather(.restOfDay(.rain)))
     }
 
-    @Test("Cloudy is fading through the afternoon between noon and 6 PM, fading at other hours")
-    func cloudy() {
-        let noon = Self.calendar.date(bySettingHour: 14, minute: 0, second: 0, of: Self.now) ?? Self.now
-        let night = Self.calendar.date(bySettingHour: 22, minute: 0, second: 0, of: Self.now) ?? Self.now
-        let state = Self.weather(.cloudy)
-        guard case .forecast(let readout) = state else { return }
-        #expect(SceneHomeWords.energy(readout, now: noon, calendar: Self.calendar) == .fading(afternoon: true))
-        #expect(SceneHomeWords.energy(readout, now: night, calendar: Self.calendar) == .fading(afternoon: false))
-    }
-
-    @Test("A part with no reading is left out of the why line; its annotation says it is not there yet")
+    @Test("A reading that is not there yet: its annotation says so")
     func missingParts() {
         let words = Self.make(slope: .waiting(.lastNight), weather: .waiting)
-        #expect(words.why.isEmpty)
         #expect(words.annotations.first { $0.kind == .recovery }?.value == .pending)
         #expect(words.annotations.first { $0.kind == .energy }?.value == .pending)
     }
@@ -84,7 +70,7 @@ struct SceneHomeWordsTests {
         #expect(session.annotations.map(\.kind) == [.energy, .road])
         let noAge = SceneHomeWords.make(
             slope: Self.slope(.steady), weather: Self.weather(.clear), road: Self.road, figureAge: .waiting,
-            entries: HomeLayout.Entry.allCases, now: Self.now, calendar: Self.calendar
+            entries: HomeLayout.Entry.allCases
         )
         #expect(!noAge.annotations.contains { $0.kind == .you })
     }

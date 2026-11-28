@@ -2258,13 +2258,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How much you have in the tank, now and through today. In the picture: the sky."
+            "value" : "How much you have in the tank, now and through today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在和今天接下来，你还有多少劲。在画里：天空。"
+            "value" : "现在和今天接下来，你还有多少劲。"
           }
         }
       }
@@ -2275,13 +2275,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today's body against your own recent days. In the picture: the figure."
+            "value" : "Today's body against your own recent days."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天的身体，和你自己最近这些天比。在画里：人物。"
+            "value" : "今天的身体，和你自己最近这些天比。"
           }
         }
       }
@@ -2292,13 +2292,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How far through today's movement you are. In the picture: where you stand on the road."
+            "value" : "How far through today's movement you are."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天的活动量走到哪了。在画里：你站在路上的位置。"
+            "value" : "今天的活动量走到哪了。"
           }
         }
       }
@@ -2309,13 +2309,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How your body is coping, from your heart overnight. In the picture: the slope."
+            "value" : "How your body is coping, from your heart overnight."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体扛得怎么样，看的是你夜里的心跳。在画里：坡的陡缓。"
+            "value" : "身体扛得怎么样，看的是你夜里的心跳。"
           }
         }
       }
@@ -4940,25 +4940,8 @@
         }
       }
     },
-    "focus.endSheet.caption" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What this session cost your body. It isn’t a score."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这一场花了身体多少。不是打分。"
-          }
-        }
-      }
-    },
     "focus.endSheet.ended" : {
-      "comment" : "Title of the end-of-session sheet when there is no cost sentence yet.",
+      "comment" : "Label of the end-of-session sheet, beside the session's times; the sheet's heading for VoiceOver (no title under it since 28 November 2026, L14).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5425,7 +5408,7 @@
       }
     },
     "focus.progress.almostDone" : {
-      "comment" : "Progress word under the session timer shape in its last third (printed and read by VoiceOver; A2: no numbers).",
+      "comment" : "VoiceOver value of the session timer shape in its last third (not printed since 28 November 2026, L13; A2: no numbers). Also the backfill rule's spoken value.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5442,8 +5425,26 @@
         }
       }
     },
+    "focus.progress.exercise.a11y" : {
+      "comment" : "VoiceOver label of the session timer shape while exercising; its value is the progress word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercise progress"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运动进度"
+          }
+        }
+      }
+    },
     "focus.progress.justStarted" : {
-      "comment" : "Progress word under the session timer shape in its first third (printed and read by VoiceOver; A2: no numbers).",
+      "comment" : "VoiceOver value of the session timer shape in its first third (not printed since 28 November 2026, L13; A2: no numbers). Also the backfill rule's spoken value.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5461,7 +5462,7 @@
       }
     },
     "focus.progress.midway" : {
-      "comment" : "Progress word under the session timer shape in its middle third (printed and read by VoiceOver; A2: no numbers).",
+      "comment" : "VoiceOver value of the session timer shape in its middle third (not printed since 28 November 2026, L13; A2: no numbers). Also the backfill rule's spoken value.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5478,20 +5479,56 @@
         }
       }
     },
-    "focus.reading.next %lld" : {
-      "comment" : "After the progress word while reading: the walk ahead (a plan, not a timer).",
+    "focus.progress.reading.a11y" : {
+      "comment" : "VoiceOver label of the session timer shape while reading; its value is the progress word (the Live Activity's own words, WidgetCopy.readingProgress).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "· then walk %lld min"
+            "value" : "Reading progress"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "· 然后走 %lld 分钟"
+            "value" : "读段进度"
+          }
+        }
+      }
+    },
+    "focus.progress.walk.a11y" : {
+      "comment" : "VoiceOver label of the session timer shape during a walk break; its value is the progress word (WidgetCopy.walkProgress).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk break progress"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走动段进度"
+          }
+        }
+      }
+    },
+    "focus.reading.next %lld" : {
+      "comment" : "Under the session timer shape while reading: the walk ahead (a plan, not a timer). Shown alone since 28 November 2026 (L13), so no leading separator.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then walk %lld min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "然后走 %lld 分钟"
           }
         }
       }
@@ -5587,19 +5624,19 @@
       }
     },
     "focus.walk.next" : {
-      "comment" : "After the progress word during a walk break.",
+      "comment" : "Under the session timer shape during a walk break. Shown alone since 28 November 2026 (L13), so no leading separator.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "· then back to the book"
+            "value" : "Then back to the book"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "· 然后回去读书"
+            "value" : "然后回去读书"
           }
         }
       }
@@ -7098,74 +7135,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "到现在"
-          }
-        }
-      }
-    },
-    "home.notebook.word.energy" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The sky"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "天空"
-          }
-        }
-      }
-    },
-    "home.notebook.word.figureAge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The figure"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "人物"
-          }
-        }
-      }
-    },
-    "home.notebook.word.road" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The road"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "路"
-          }
-        }
-      }
-    },
-    "home.notebook.word.slope" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The slope"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "坡"
           }
         }
       }
@@ -10208,60 +10177,6 @@
         }
       }
     },
-    "onboarding.tour.note.sky" : {
-      "comment" : "The tour example's note at the sun: the name before its value (U-10).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sky"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "天空"
-          }
-        }
-      }
-    },
-    "onboarding.tour.note.slope" : {
-      "comment" : "The tour example's note at the slope: the name before its value (U-10).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slope"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "坡度"
-          }
-        }
-      }
-    },
-    "onboarding.tour.slope.note" : {
-      "comment" : "示例画上的铅笔旁注（装饰，读屏不读）；示例是陡坡",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steep today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天是陡坡"
-          }
-        }
-      }
-    },
     "onboarding.tour.slope.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10383,24 +10298,6 @@
         }
       }
     },
-    "onboarding.tour.weather.note" : {
-      "comment" : "示例画天上的铅笔旁注（装饰）；不写数字",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next few hours"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接下来几小时"
-          }
-        }
-      }
-    },
     "onboarding.tour.weather.rain" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10431,24 +10328,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "起身走走"
-          }
-        }
-      }
-    },
-    "onboarding.tour.weather.title" : {
-      "comment" : "价值说明第二页标题（无数字）",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The sky is the next few hours"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "天空是接下来几个小时"
           }
         }
       }
@@ -13229,294 +13108,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看解锁方式"
-          }
-        }
-      }
-    },
-    "scene.why.alone.clear" : {
-      "comment" : "Scene Home's why line with no recovery reading.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your energy is clear for the rest of today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天接下来精力都好"
-          }
-        }
-      }
-    },
-    "scene.why.alone.clearUntil %@" : {
-      "comment" : "Scene Home's why line with no recovery reading.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your energy is clear until %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 前精力都好"
-          }
-        }
-      }
-    },
-    "scene.why.alone.fading" : {
-      "comment" : "Scene Home's why line with no recovery reading.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your energy is fading"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "精力在慢慢回落"
-          }
-        }
-      }
-    },
-    "scene.why.alone.fadingAfternoon" : {
-      "comment" : "Scene Home's why line with no recovery reading.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your energy is fading through the afternoon"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下午精力会慢慢回落"
-          }
-        }
-      }
-    },
-    "scene.why.alone.low" : {
-      "comment" : "Scene Home's why line with no recovery reading.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your energy is low for the rest of today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天接下来精力偏低"
-          }
-        }
-      }
-    },
-    "scene.why.both %@ %@" : {
-      "comment" : "Scene Home's why line: the recovery lead and the energy clause.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, and %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@，%@。"
-          }
-        }
-      }
-    },
-    "scene.why.clause.clear" : {
-      "comment" : "Scene Home's why line, after the lead: clear for the rest of the day.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your energy is clear for the rest of today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天接下来精力都好"
-          }
-        }
-      }
-    },
-    "scene.why.clause.clearUntil %@" : {
-      "comment" : "Scene Home's why line, after the lead: the sky is clear until a time of day.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your energy is clear until %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 前精力都好"
-          }
-        }
-      }
-    },
-    "scene.why.clause.fading" : {
-      "comment" : "Scene Home's why line, after the lead: cloudy at another hour.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your energy is fading"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "精力在慢慢回落"
-          }
-        }
-      }
-    },
-    "scene.why.clause.fadingAfternoon" : {
-      "comment" : "Scene Home's why line, after the lead: cloudy in the afternoon.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your energy is fading through the afternoon"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下午精力会慢慢回落"
-          }
-        }
-      }
-    },
-    "scene.why.clause.low" : {
-      "comment" : "Scene Home's why line, after the lead: rain.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your energy is low for the rest of today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天接下来精力偏低"
-          }
-        }
-      }
-    },
-    "scene.why.lead.flat" : {
-      "comment" : "Scene Home's why line: recovery's lead on a flat slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You are fully recovered"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已经完全恢复"
-          }
-        }
-      }
-    },
-    "scene.why.lead.gentle" : {
-      "comment" : "Scene Home's why line: recovery's lead on a gentle slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recovery is steady"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复得平稳"
-          }
-        }
-      }
-    },
-    "scene.why.lead.steep" : {
-      "comment" : "Scene Home's why line: recovery's lead on a steep slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your body is under strain"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "身体负担不小"
-          }
-        }
-      }
-    },
-    "scene.why.lead.uphill" : {
-      "comment" : "Scene Home's why line: recovery's lead on an uphill slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your body is a bit strained"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "身体有点吃力"
-          }
-        }
-      }
-    },
-    "scene.why.single %@" : {
-      "comment" : "Scene Home's why line: one part alone, closed with a full stop.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@。"
           }
         }
       }

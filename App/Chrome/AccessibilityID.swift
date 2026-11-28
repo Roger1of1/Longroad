@@ -88,7 +88,9 @@ enum AccessibilityID {
         static let startFocusButton = "scene.startFocusButton"
         /// 首页身体年龄条目里的「Tap to show」（A4：每次进入首页默认遮住）。
         static let bodyAgeReveal = "scene.bodyAgeReveal"
-        /// Home's summary line under the verdict (D-UI-14: slope, sky and today's road in words), there once the readouts are read.
+        /// The classic Home's summary line under the verdict (D-UI-14: slope, sky and today's road in words), there once the
+        /// readouts are read. The scene Home has no line under its verdict since 28 November 2026 (Roger, the UI text audit's
+        /// L1): its tests wait for a note instead (`annotation(_:)`).
         static let summary = "scene.summary"
         /// Home's "Notes" toggle (D-UI-14), which unfolds the readout entries in place.
         static let notesToggle = "scene.notesToggle"
@@ -107,7 +109,7 @@ enum AccessibilityID {
         /// The picture's own taps on the scene Home: the sky's piece and the figure open the pages their annotations do.
         static let skyPiece = "scene.skyPiece"
         static let figure = "scene.figure"
-        /// The scene Home's notes as a list under the why line, in a scroll view with the verdict (no clear place on the picture, or
+        /// The scene Home's notes as a list under the verdict, in a scroll view with it (no clear place on the picture, or
         /// an accessibility text size; outside review A-1). The rows keep `annotation(_:)`'s identifiers.
         static let notesList = "scene.notesList"
         /// DEBUG's marks of where the figure's frames reach (`-DVFigureReach YES`, the UI tests only): one element per zone,
@@ -188,6 +190,8 @@ enum AccessibilityID {
         static let firstUse = "focus.firstUse"
         static let okButton = "focus.okButton"
         static let panel = "focus.panel"
+        /// The session entry's timer shape: one element, the stretch's progress word as its value (28 November 2026, L13).
+        static let progress = "focus.progress"
         static let segmentRatingStrip = "focus.segmentRatingStrip"
         static let skipButton = "focus.skipButton"
 

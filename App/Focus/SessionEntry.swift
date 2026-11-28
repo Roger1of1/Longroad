@@ -6,11 +6,14 @@ import VitalsCore
 
 /// 首页的会话条目（D-UI-10 第 23 条；样稿 focus-and-feeling 的 `.session`）：专注时多出来的一条记录，顶替坡度与身体年龄（`HomeLayout`）。
 /// 与读数条目同一种版面：页边图标（读书是打开的书、走动是走路的人、运动是跑步的人），小型大写的段名 + 这一段从几点起，一句白话，
-/// 量值行的位置换成计时的形状（`SessionTimers`），下面一行三档词说到哪了（A2：不出数字；读段之后要走几分钟是计划、不是计时，可以出数）。
+/// 量值行的位置换成计时的形状（`SessionTimers`），下面一行说接下来做什么（读段之后要走几分钟是计划、不是计时，可以出数）。
+/// The progress word ("Just started / Halfway through / Almost done") is not printed since 28 November 2026 (Roger, the UI text
+/// audit's L13: the filling page is the progress): it is the timer shape's VoiceOver value ("Reading progress, Halfway through").
 /// 走动段另有分段自评（`WalkBreakRating`）；运动另有一句「照常在手表上开始锻炼」（只在夜间来源是 WHOOP 时提 WHOOP，D-UI-10 第 9 条）。
 ///
 /// - 不是按钮、没有箭头：结束在页脚的「End focus」（同一个位置，A1）。
-/// - 读屏：容器 `focus.panel` 包住各部分（UI 测试的锚点，与旧的会话面板同一个标识）；计时形状不读，三档词照常读。
+/// - 读屏：容器 `focus.panel` 包住各部分（UI 测试的锚点，与旧的会话面板同一个标识）；计时形状是一个元素，读这一段的名字与三档词
+///   （`focus.progress`，A2：不出数字）。
 /// - 锁定时进行中的会话照样显示（R-P6-9），可结束、可自评。
 /// - On Home's cards (D-UI-15 v3; 28 October 2026). On the open Home the entry is a part of the verdict card (`.inVerdictCard`),
 ///   under the verdict and the summary: one printed rule above it parts the two, as on the detail cards, and none below it (the
@@ -33,7 +36,8 @@ struct SessionEntry: View {
     /// fine line, until a walk has begun once.
     var firstUse: Bool = false
     var placement: Placement = .inVerdictCard
-    /// The timer shape and the progress word move on with the clock, every second (false: they stand at `now`, as in previews).
+    /// The timer shape and its spoken progress word move on with the clock, every second (false: they stand at `now`, as in
+    /// previews).
     var ticks: Bool = true
     let onRateSegment: (SegmentRatingPrompt, SelfRating) -> Void
 
@@ -43,7 +47,7 @@ struct SessionEntry: View {
     @Environment(\.copyLanguage) private var language
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.entryIcon
 
-    /// How far through its stretch the session is at `date` (the timer shape and the progress word read it).
+    /// How far through its stretch the session is at `date` (the timer shape and its spoken progress word read it).
     private func fraction(at date: Date) -> Double {
         FocusPanelState.fraction(of: panel.progress.interval, at: date)
     }
@@ -62,8 +66,8 @@ struct SessionEntry: View {
                     .accessibilityIdentifier(AccessibilityID.Focus.firstUse)
             }
             VStack(alignment: .leading, spacing: 8) {
-                // Only the timer shape and the progress word ride the second (UI review U5, 8 November 2026): the rest of the
-                // entry and of Home's text changes with the stretch, on Home's text schedule (`HomeTextSchedule`).
+                // Only the timer shape and its spoken progress word ride the second (UI review U5, 8 November 2026): the rest of
+                // the entry and of Home's text changes with the stretch, on Home's text schedule (`HomeTextSchedule`).
                 if ticks {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         ticking(at: max(AppClock.shown(context.date), now))
@@ -117,13 +121,21 @@ struct SessionEntry: View {
         }
     }
 
-    /// The timer shape and the progress line at `date`, 8 pt apart.
+    /// The timer shape and the next step at `date`, 8 pt apart. The shape is one VoiceOver element: the stretch's name and the
+    /// progress word as its value (L13: the word is no longer printed; D-UI-9's words, "the same words spoken").
     private func ticking(at date: Date) -> some View {
         let fraction: Double = fraction(at: date)
+        let bucket: ProgressBucket = ProgressBucket.bucket(fraction: fraction)
         return VStack(alignment: .leading, spacing: 8) {
             timer(fraction: fraction)
                 .padding(.top, 6)
-            progressLine(bucket: ProgressBucket.bucket(fraction: fraction))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(progressLabelKey))
+                .accessibilityValue(Text(QualitativeProgressValue.key(for: bucket)))
+                .accessibilityIdentifier(AccessibilityID.Focus.progress)
+            nextStep
+                .notebookText(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -136,17 +148,17 @@ struct SessionEntry: View {
         }
     }
 
-    /// 三档词（小型大写、正墨）+ 接下来做什么（读段：走几分钟；走动段：回去读书；运动没有）。可折行。
-    private func progressLine(bucket: ProgressBucket) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(QualitativeProgressValue.key(for: bucket))
-                .notebookText(.sectionCaption, color: NotebookColor.ink)
-            nextStep
-                .notebookText(.secondary)
+    /// What the timer shape is called to VoiceOver, by the stretch (the Live Activity's own words, `WidgetCopy.readingProgress`).
+    private var progressLabelKey: LocalizedStringKey {
+        switch panel.progress.stage {
+        case .reading: "focus.progress.reading.a11y"
+        case .walking: "focus.progress.walk.a11y"
+        case .exercising: "focus.progress.exercise.a11y"
         }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// 接下来做什么（读段：「Then walk 5 min」；走动段：「Then back to the book」；运动没有），可折行。It stood after the progress
+    /// word, behind a "· ", until 28 November 2026; it now stands alone under the shape.
     @ViewBuilder
     private var nextStep: some View {
         switch panel.progress.stage {

@@ -17,6 +17,24 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The UI text pass (28 November 2026; Roger, after the before and after mockups of the
+  [UI text audit](docs/reviews/2026-11-25-ui-text-audit.md), section 4: "那目前这样的话就就先改吧"; branch `claude/ui-text-pass`, not
+  yet merged into the work branch). D-UI-22 applied to seven items:
+  - the scene Home has no why line under its verdict (L1); the notes say it, and the measured text block gives them its height;
+  - no picture glosses (L6): the Notebook's cards and week rows show the plain name alone, the Recovery card has no "Gentle"
+    under its state, and the metric pages drop "In the picture: …" (each keeps its first sentence);
+  - the tour's example carries Home's own notes, "Recovery · Strained" and "Energy · Clear until 2:40 PM"; the sky
+    card loses its title (L12);
+  - the focus card's progress word is the timer shape's VoiceOver value only, and the next step reads "Then walk 5 min"
+    (L13);
+  - the session-end sheet has no cost sentence and no caption; the facts open the card, and "Focus ended" is its heading for
+    VoiceOver (L14). The cost sentence still ends the Live Activity;
+  - unchanged on Roger's word: "Start focus" and its first-use lines (L3), the handle's caption for the first three openings
+    (L4). D-UI-20 item 2 reworded: when the notes do not fit they become a list, and nothing ever covers the figure;
+  - strings: 26 keys removed (`scene.why.*`, `home.notebook.word.*`, the tour's four note keys and the sky card's title,
+    `focus.endSheet.caption`), three VoiceOver labels added (`focus.progress.*.a11y`), six values changed (four metric pages'
+    lines, the two next steps);
+  - Changed outputs: None (no engine, SceneRendering drawing or stored-data version moved; replay numbers do not move).
 - The drawn-figure widget plays the day's age as drawn packs (28 November 2026; Roger, 27 November: "我主要是想把整一套动画都推到
   主线上，然后合一下看看效果怎么样", and 28 November: actions and ages are packs to combine freely, no set final; branch
   `claude/drawn-frames-handover`; hand-over: [docs/handoffs/drawn-ages.md](docs/handoffs/drawn-ages.md)). Internal and Beta

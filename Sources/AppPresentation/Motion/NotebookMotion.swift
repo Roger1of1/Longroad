@@ -195,7 +195,8 @@ public enum NotebookMotion {
             case firstAction
             case secondAction
             /// The scene Home's own parts (product v3), after the classic Home's: its four annotations 35 ms apart after the
-            /// why line (`summary`), then its actions strip. The classic Home never plays them.
+            /// summary's place (`summary`: the first run's two links; the why line that stood there is gone since 28 November
+            /// 2026), then its actions strip. The classic Home never plays them.
             case energyNote
             case youNote
             case recoveryNote

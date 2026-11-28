@@ -282,7 +282,7 @@ struct SceneAnnotationLayoutTests {
         #expect(Double(lists.count) <= 0.04 * Double(total), "\(lists.count) of \(total) states went to the list: \(lists.prefix(4))")
     }
 
-    @Test("A three-line verdict and why line on 375 x 667 (the review's 256 pt) sends the notes to the list where they would meet it")
+    @Test("A tall text block on 375 x 667 (the review's 256 pt: a three-line verdict, then still with the why line) sends the notes to the list where they would meet it")
     func tallTextOnSmallScreen() {
         let size = CGSize(width: 375, height: 667)
         var lists = 0
@@ -306,6 +306,59 @@ struct SceneAnnotationLayoutTests {
         }
         #expect(lists > 0, "some state has no room for its notes under a 256-pt text block")
         #expect(lists + onPicture == 4 * 3 * 21)
+    }
+
+    /// The why line's height under the verdict until 28 November 2026: 8 pt of spacing and two lines of the 17-pt summary type.
+    private static let whyLineHeight: CGFloat = 8 + 2 * 23
+
+    @Test("Without the why line (Roger, 28 November 2026) the notes keep the picture wherever they had it, and keep off the figure")
+    func verdictWithoutTheWhyLine() {
+        var listsWith = 0
+        var listsWithout = 0
+        var lost: [String] = []
+        for size in Self.screens {
+            for slope in SlopeTier.allCases {
+                for weather in [Weather.clear, .cloudy, .rain] {
+                    for body in Self.bodies {
+                        for step in 0...20 {
+                            for seated in [false, true] {
+                                let u = Double(step) / 20
+                                // The verdict's block with the why line as the old guess put it, and the same block without it.
+                                let with: CGFloat = 0.29 * size.height - Layout.gapUnderText
+                                let without: CGFloat = with - Self.whyLineHeight
+                                let strip: CGFloat = size.height - 104 + Layout.gapOverStrip
+                                let geometry = Self.geometry(size, slope, weather, u: u, body: body, seated: seated)
+                                let tall = Layout.Scene(geometry: geometry, figureU: u, seated: seated, textBlockBottom: with, stripTop: strip)
+                                let short = Layout.Scene(geometry: geometry, figureU: u, seated: seated, textBlockBottom: without, stripTop: strip)
+                                #expect(short.topLimit == tall.topLimit - Self.whyLineHeight, "the freed height is the notes'")
+                                #expect(short.textClearsFigure, "\(size) \(slope) u \(u): the verdict alone meets the figure")
+                                for widths in Self.widths {
+                                    let before = Layout.arrange(Self.items(widths), on: tall, textFitsPicture: true, groundGivesWay: false)
+                                    let after = Layout.arrange(Self.items(widths), on: short, textFitsPicture: true, groundGivesWay: false)
+                                    if before == .list { listsWith += 1 }
+                                    switch after {
+                                    case .list:
+                                        listsWithout += 1
+                                        if before != .list {
+                                            lost.append("\(Int(size.width))x\(Int(size.height)) \(slope) \(weather) body \(body) u \(u) seated \(seated) \(widths[0])")
+                                        }
+                                    case .onPicture(let placed):
+                                        // On the picture: every rule holds, the words under the shorter block and off the figure.
+                                        for one in placed {
+                                            let words: CGRect = Layout.words(of: one.frame)
+                                            #expect(one.isClear && words.minY >= without + Layout.gapUnderText - 0.01, "\(one.kind) at \(one.frame)")
+                                            #expect(!Self.meetsFigure(words, geometry), "\(one.kind) at \(one.frame) meets the figure")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        #expect(lost.isEmpty, "\(lost.count) states had their notes on the picture with the why line and lost them without it: \(lost.prefix(4))")
+        #expect(listsWithout <= listsWith, "\(listsWithout) lists without the why line, \(listsWith) with it")
     }
 
     @Test("At an accessibility text size the notes are always a list")

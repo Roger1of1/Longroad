@@ -182,10 +182,12 @@ struct NotebookHubWeekView: View {
             rowName(row)
                 .notebookText(.marginLabel)
                 .fixedSize(horizontal: false, vertical: true)
-            rowCaption(row)
-                .notebookText(.secondary)
-                .textCase(.lowercase)
-                .fixedSize(horizontal: false, vertical: true)
+            if let caption = rowCaption(row) {
+                caption
+                    .notebookText(.secondary)
+                    .textCase(.lowercase)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityHidden(true)
     }
@@ -201,10 +203,11 @@ struct NotebookHubWeekView: View {
         }
     }
 
-    private func rowCaption(_ row: Row) -> Text {
+    /// The unit under a row's name ("hours", "steps"); none under "You" and "Recovery", whose picture words ("the figure", "the
+    /// slope") are gone since 28 November 2026 (Roger, the UI text audit's L6).
+    private func rowCaption(_ row: Row) -> Text? {
         switch row {
-        case .figure: Text("home.notebook.word.figureAge")
-        case .recovery: Text("home.notebook.word.slope")
+        case .figure, .recovery: nil
         case .sleep: Text("home.notebook.week.hours")
         case .road: Text("home.unit.steps")
         }

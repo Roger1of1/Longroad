@@ -217,6 +217,10 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - 25 November 2026: no secondary text the layout already says, but a first-time person must still know where to tap next and
   what happens; keep amounts, units, saved state, and the consequences of paying and deleting ("Avoid unnecessary secondary
   labels and descriptions. Let the layout do the explaining."). The rule and its test are [D-UI-22](specs/ui-design-decisions.md).
+- 28 November 2026, on the text audit's before and after mockups: the animation is the lead feature, focus is not ("专注功能不是我们
+  的主推功能，我们主推是动画，所以也不用改太多"). Focus gets small fixes for what confuses, not a redesign; effort goes to the
+  picture and the figure first. Shown seven mockups, he answered them in one message and kept what already works ("开始专注的现在
+  就挺好").
 
 - 2 November 2026: Apple Watch is the product's main body. WHOOP stays as it is, a hidden or internal feature (or later a separate
   WHOOP-only build), with its foundations and research kept but not pursued: "目前主体时Apple Watch所以这部分可以放一边（只要不丢掉就行）".

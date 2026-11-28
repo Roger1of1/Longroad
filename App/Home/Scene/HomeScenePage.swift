@@ -5,10 +5,11 @@ import SceneRendering
 import SwiftUI
 
 /// The scene Home (product v3, 13 November 2026; docs/plans/2026-11-13-product-v3.md): the picture is the page. It fills the screen
-/// (`SceneHomePicture`), the verdict is set on its sky with the why line under it in plain words, and four small notes on the picture
-/// name what each of its parts means and open its page (`SceneHomeOverlay`): Energy beside the sky's piece, You, today beside the
-/// figure's head, Recovery on the slope's line, Day so far under the figure's feet. Where they have no clear place between the measured
-/// text block and the measured strip, or at an accessibility text size, the notes are a list under the why line that scrolls. The
+/// (`SceneHomePicture`), the verdict is set on its sky, and four small notes on the picture name what each of its parts means and
+/// open its page (`SceneHomeOverlay`): Energy beside the sky's piece, You, today beside the figure's head, Recovery on the slope's
+/// line, Day so far under the figure's feet. No line under the verdict says why (Roger, 28 November 2026): the notes say it. Where
+/// they have no clear place between the measured
+/// text block and the measured strip, or at an accessibility text size, the notes are a list under the verdict that scrolls. The
 /// actions strip stays at the foot. The notebook button in the header opens the notebook; since 21 November 2026 a handle on the
 /// sand between the ground notes and the strip shows the swipe (`SceneNotebookHandleView`) and opens it by a tap. Since 26 November
 /// 2026 a drag up from the handle, the picture, its words or the strip pulls the Notebook's paper up under the finger
@@ -20,9 +21,10 @@ import SwiftUI
 /// the notebook's paper, the pencil's road and figure, the words in the notebook's inks (`SceneHomeSketch`); the locked Home and the
 /// example keep their own pages.
 ///
-/// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then the verdict, the why line, the four
-///   annotations 35 ms apart and the strip; the still mode and Reduce Motion show everything at rest (`openingPart`).
-/// - VoiceOver reads the verdict, the why line, the four annotations, the picture's description, then the actions.
+/// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then the verdict (and on the first run its two
+///   links), the four annotations 35 ms apart and the strip; the still mode and Reduce Motion show everything at rest
+///   (`openingPart`).
+/// - VoiceOver reads the verdict, the four annotations, the picture's description, then the actions.
 struct HomeScenePage: View {
     let model: SceneScreenModel
     /// What Home draws at a moment (`SceneScreenContent.homeFrame(at:)`).

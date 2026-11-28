@@ -24,7 +24,8 @@ import Foundation
 ///   `bottomLimit`, its words clear of the figure, the sky's piece and every other note's words); a note with no clear place
 ///   keeps its preferred one.
 /// - **On the picture or as a list** (`arrange`, 20 November 2026, outside review A-1): the host measures the text block over the
-///   picture (the date, a notification's card, the verdict, the why line) and the strip at the foot, and passes their real edges
+///   picture (the date, a notification's card, the verdict; no why line under it since 28 November 2026) and the strip at the
+///   foot, and passes their real edges
 ///   as `topLimit` and `bottomLimit`. When any note has no clear place between them (a small screen, a three-line verdict, a
 ///   notification's card, a large text size), when the text block itself comes down onto the figure, or when the text size is one
 ///   of the accessibility sizes, no note stands on the picture: they are a list under the verdict that scrolls, and the list ends
@@ -146,7 +147,7 @@ public enum SceneAnnotationLayout {
             (figureZones.map(\.minY).min() ?? size.height) - SceneAnnotationLayout.figureClearance
         }
 
-        /// Whether the measured text block (the verdict and the why line, `topLimit` less `gapUnderText`) ends above the figure.
+        /// Whether the measured text block (the date and the verdict, `topLimit` less `gapUnderText`) ends above the figure.
         /// When it does not, the notes and the text are a list that ends above it (`listBottom`).
         public var textClearsFigure: Bool {
             topLimit - SceneAnnotationLayout.gapUnderText <= figureTop + 0.01

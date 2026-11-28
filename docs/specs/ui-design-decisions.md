@@ -107,7 +107,7 @@
   - 图标：32 格网格上画成填色形状（不是描边），落笔约 1.8、收笔约 0.5 的笔压；圆形收笔略过头；每个图标至多一个实心点，不填色、不打阴影；24 pt 与 72 pt 同一粗细。由脚本生成（`field-notebook-src/strokes.py`、`build.py`），脚本是设计系统的一部分。
   - 读数条目：每个读数是一条带日期的记录，四部分固定——小型大写标签加记录时刻、一句白话、量值行（数值、微缩图、上下文）、箭头；三列对齐。微缩图就是详情页图表的缩影。
   - 细节：淡印方格；图标挂在页边栏；一条胶带固定画；今天的档位用铅笔圈；斜线阴影表示「你平常的范围」或「已隐藏」；置信用三道计数刻痕加一个词，不用彩色徽章；数据是印刷体，只有「人做的记号」是墨水手绘。（Amended 20 November 2026, Roger, on the confidence tally and its words: "直接删掉把握大小这个说法，用户要确定性" (delete the notion of how sure the app is; users want certainty). The three marks and the words High / Medium / Low confidence are gone from the UI, with D-UI-10 item 5 (implementation plan, section 2). The engine's confidence still decides the slope's display rule: low confidence holds flat or uphill at gentle, and the Recovery page says so without the word ("There isn't enough data yet, so the slope holds at gentle."). The body age's early estimate keeps its two words, "Early estimate" / "早期估计", without the mark, as a quiet label: Roger agreed that a number that will change later must say so.）
-  - 其他屏：专注 = 一张干净的方格纸，页边放打开的书；**计时是形状、不出数字**（读书 = 一页横线随时间填满；走动段 = 「今天的路」上的标记挪向书；运动 = 一条没有终点记号的小径），进度只用词（Just started / Halfway through / Almost done，旁白同词）；打卡 = 五个评分小人（感觉）+ 五个小方框（精力）+「身体不适」一行；设置 = 页边图标加横线行，不用系统灰色分组列表；组件仍只放画。（2026-10-09 Roger 答实施交接第 2、3 问修订，D-UI-10：原「计时用 Reddit Mono Light」「一条横线加三个答案」作废；规格 10.5 / 10.6 本来就不出计时数字。）
+  - 其他屏：专注 = 一张干净的方格纸，页边放打开的书；**计时是形状、不出数字**（读书 = 一页横线随时间填满；走动段 = 「今天的路」上的标记挪向书；运动 = 一条没有终点记号的小径），进度只用词（Just started / Halfway through / Almost done，旁白同词；amended 28 November 2026, Roger, the UI text audit's L13: in the app's session card the words are no longer printed, the filling shape is the progress, and they are the shape's VoiceOver value, "Reading progress, Halfway through"; the Live Activity is unchanged）；打卡 = 五个评分小人（感觉）+ 五个小方框（精力）+「身体不适」一行；设置 = 页边图标加横线行，不用系统灰色分组列表；组件仍只放画。（2026-10-09 Roger 答实施交接第 2、3 问修订，D-UI-10：原「计时用 Reddit Mono Light」「一条横线加三个答案」作废；规格 10.5 / 10.6 本来就不出计时数字。）
 - **影响**：阶段 6 的场景屏（T9）、专注（T10）、打卡、设置（T6–T8）、方法页（T12）的外观按 A 重做；样稿与图标脚本存于 `ui-mocks/field-notebook.html`、`ui-mocks/src/home/`。规格 10.6「app 屏」节与阶段 6 计划 R-P6-5（Liquid Glass 用量）待实施时同步。（2026-10-15 实施第 6 步已同步：规格第 1、3、6.4、10.2、10.5、10.6、10.7、14 节，阶段 6 计划 R-P6-4、R-P6-5、R-P6-9、R-P6-22、R-P6-24 等标了作废 / 修订。）
 - **待定**（2026-10-09 已结）：深色版见 `ui-mocks/night-and-home-states.html`，样稿没有的深色值按 D-UI-10 第 20 条推出；身体年龄首页默认隐藏已定（D-UI-10，A4）；其余各屏样稿已出（`ui-mocks/`）。
 
@@ -116,6 +116,13 @@
 - **Roger 的 12 个回答**（交接说明第 3 节，2026-10-09）：只留「Start focus」按钮开始专注、删单击 / 双击；计时不出数字（修订本文件 D-UI-9「计时用 Reddit Mono」一句）；
   五个评分小人统一；首页身体年龄默认遮住、两个开关不变、去掉点小人看年龄；锈红只用于删除全部数据；锁定先开付费墙、只画线稿；WHOOP 按钮用墨色、不放标志，
   WHOOP 的读数标来源；引导页码不带总数；坡度说 resistance；校准期给早期估计（中心值与区间、四道门）；回填一句话加细线；深色「Start focus」描边。
+- **A2 and the end sheet, amended 28 November 2026** (Roger, after the before and after mockups of the UI text audit, L13 and
+  L14; his words: "首先那个开始专注的现在就挺好，然后那个就是专注结束页专注时的进度，这个 UI 做的还是有点，就是有点令人困惑……但是专注功能不是我们的主推功能，我们主推是动画，所以也不用改太多。那目前这样的话就就先改吧"): on the session card the progress word is the timer shape's VoiceOver value only, and the next step
+  stands alone under the shape ("Then walk 5 min", no leading "·"); on the session-end sheet the cost sentence ("Sat 95 min, HR a
+  bit high, fast drop after walks") and the caption "What this session cost your body. It isn't a score." are gone, and the
+  three facts open the card (the sheet's "Focus ended" label and times are its heading for VoiceOver). The cost sentence is
+  still computed (spec 10.5) and still ends the Live Activity. Nothing else in focus changes: "Start focus" and its first-use
+  lines stay (L3).
 - **实施缺省**（Roger 外出时授权一口气做完，按已有裁定定的 24 条，回来可逐条改）与对「只换视图层」的 10 个例外：见
   [Field Notebook UI 实施计划](../plans/2026-10-10-ui-notebook-implementation.md) 第 2、3 节。
 - **第 18 条（英文一律 sentence case）的例外**：App Intents 的英文句子键与 Siri 短语（`App/AppShortcuts.xcstrings`、`Shared/Localizable.xcstrings`
@@ -375,6 +382,9 @@
   2. **One sentence first.** The verdict is the largest thing on Home, at the top of the sky; one line under it says why in
      plain words ("Recovery is steady, and your energy is clear until 2:39 PM."). It replaces the line that named the picture's
      code ("Gentle slope · Clear · 62% of today's road").
+     **28 November 2026 (Roger, after the before and after mockups of the UI text audit, L1; D-UI-22):** the why line is
+     removed. It said again what the Recovery and Energy notes say on the same screen; the notes, tied to the picture, are the
+     why. The verdict stands alone, and the text block over the picture is measured, so its freed height is the notes'.
   3. **The picture explains itself.** Four annotations stand on the picture, each a plain name and one or two short lines, each
      a button to its page: **Energy** beside the sky's piece, **You, today** beside the figure's head, **Recovery** under the
      low end of the slope, **Day so far** under its high end. The sky's piece and the figure are buttons too. D-UI-8 asked that
@@ -384,12 +394,14 @@
   4. **The notebook is where the data lives.** One tap (or a swipe up) opens the Notebook over the picture, on the notebook's
      paper with its cards and hand notes (D-UI-9, 14, 15 unchanged). **21 November 2026:** a handle on the sand between the
      ground notes and the strip shows the swipe (a short grabber and, until the Notebook has been opened three times, "Swipe up
-     for the Notebook"); a tap on it opens the Notebook too; the header's button stays the control VoiceOver meets (Roger: "同意加把手"). **Today** holds every reading in one anatomy, by time
+     for the Notebook"; unchanged by Roger's look at the text audit on 28 November 2026, L4); a tap on it opens the Notebook too;
+     the header's button stays the control VoiceOver meets (Roger: "同意加把手"). **Today** holds every reading in one anatomy, by time
      scale: now (Energy), today (Day so far), last night (Recovery; You, today), longer (Body age, veiled until shown).
      **Last 7 days** (named "This week" until 21 November 2026, when Roger renamed it: it is a rolling seven days, review
      A-19) is a ledger: seven columns, one row a reading, today's column washed in pen blue, a dashed line for the
      person's own usual.
-  5. **Every metric in one anatomy.** The plain name and where it is in the picture; the state in words, against the person's
+  5. **Every metric in one anatomy.** The plain name and where it is in the picture (the picture's part dropped from that line on
+     28 November 2026, item 6); the state in words, against the person's
      own usual; the number; one drawing of the number against "your usual"; "What it means today" in one or two sentences; the
      record as a chart that answers a finger (a cursor, the value and its day, a tick of haptics a point; on Recovery a choice
      of 7, 28 or 90 nights); the facts as rows; the method and the data source folded away. Energy is one page (now, and the
@@ -397,6 +409,13 @@
   6. **Plain names lead; the picture's words are the gloss.** Recovery / 恢复 (the slope), Energy / 精力 (the sky), Day so far /
      今天走到哪 (the road), You, today / 今天的你 (the figure), Body age / 身体年龄. The picture's words stay as the second
      word of a label and in the onboarding's tour of the picture.
+     **28 November 2026 (Roger, the UI text audit's L6 and L12):** the picture's words are no longer a gloss. The Notebook's
+     cards show the plain name alone (no "the sky", "the slope"), the Recovery card has no picture word under its state ("Gentle"),
+     the week's rows read "You" and "Recovery", and each metric page keeps the first sentence of its line under the title and
+     drops "In the picture: …". The tour's example carries Home's own notes for its state ("Recovery · Strained", "Energy ·
+     Clear until 2:40 PM") instead of "Slope · Steep today" and "Sky · Next few hours"; its slope card keeps "The
+     slope is today's resistance" and the four tiers' words, and its sky card keeps the three skies without its title ("The
+     sky is the next few hours").
   7. **Everything against yourself.** The band named "your usual" is the one recurring drawing: on the notebook's cards, on the
      pages and in the week's ledger. It follows the foundation Roger adopted on 10 November.
   8. **How it ships.** The Notebook and the new pages are for everyone. The scene Home is behind a switch until Roger has
@@ -446,11 +465,15 @@
      notebook, so Home says what things mean and the notebook holds the numbers. The verdict stays the one large thing; the
      notes gather round the figure, which gives the screen its centre. Placement is a rule with tests (the sky's note rises
      beside its piece when a tall figure stands near and never crowds the verdict; the two notes on the ground stand on
-     different halves of the road); every state on five screen sizes has a clear place for every note. VoiceOver keeps full
-     sentences. Since 20 November 2026 (outside review A-1) "never crowds the verdict" is measured, not assumed: the text block
+     different halves of the road); when they do not fit, the notes become a list, and nothing ever covers the figure
+     (放不下就用列表，但任何时候都不挡人; reworded 28 November 2026 with Roger's agreement, his words on the text audit:
+     "那目前这样的话就就先改吧". It read "every state on five screen sizes has a clear place for every note", 「每种情况都给每条文字一个位置」,
+     which stopped holding strictly on 26 November 2026, when the notes began to keep off the figure's whole reach).
+     VoiceOver keeps full sentences. Since 20 November 2026 (outside review A-1) "never crowds the verdict" is measured, not assumed: the text block
      over the picture and the strip at the foot are measured, and when a note has no clear place between them (a small screen,
      a three-line verdict, a notification's card, a large text size) or the text size is an accessibility size, the notes leave
-     the picture and stand as a list under the why line that scrolls (`SceneAnnotationLayout.arrange`).
+     the picture and stand as a list under the verdict that scrolls (`SceneAnnotationLayout.arrange`; "under the why line"
+     until 28 November 2026, when the why line went, D-UI-19 item 2).
   3. **The figure does nothing without a reason** (SceneRendering 3.22.0). What Roger saw: after ten minutes of sitting still
      the scene's posture becomes reading or resting, both seated on the ground since 10 November, and the figure went from a
      stride to the lowering clip in 0.03 s; and Home acted the sitting out again on every launch. Now:
@@ -599,6 +622,12 @@
 - **Status.** The rule is adopted. The audit of every screen's text and the per-screen changes follow, starting from the 2153.2
   feedback (progress, 25 November 2026). Existing decisions that put words on a screen (D-UI-12's verdict and why line, D-UI-20's
   notes on the picture) stand until a change to them is decided.
+- **28 November 2026, about 13:00 Seattle:** Roger decided the audit's seven items that touch recorded decisions, after before
+  and after mockups (`docs/reviews/2026-11-25-ui-text-audit.md`, section 4). Done: L1 (the scene Home's why line removed, the
+  notes stand; D-UI-19 item 2), L6 (the picture glosses removed; D-UI-19 item 6), L12 (the tour in Home's names; D-UI-19 item 6),
+  L13 (the focus card's progress word for VoiceOver only; D-UI-9, D-UI-10), L14 (the end sheet without the cost sentence and its
+  caption; D-UI-10). Not changed: L3 ("Start focus" and its first-use lines) and L4 (the handle's caption for the first three
+  openings). D-UI-20 item 2 reworded. The audit's other rows are not part of that pass.
 
 ## 附：美术路线调研（2026-10-07）
 
