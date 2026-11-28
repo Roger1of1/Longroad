@@ -283,7 +283,10 @@ Branch `claude/drawn-frames-handover`, for the main-line session to merge and ru
   - `tools/linux-check/run.sh --filter WidgetCoreTests`: 32 tests in 3 suites passed (`DrawnFigureLoopsTests`,
     `DrawnFigureStartFrameTests`, `DrawnFigureAgesTests` with `bundledPacks` on the real table, fonts and manifest). The run
     itself exited 1 for its type-check timing: `Tests/WidgetCoreTests/DrawnFigureLoopsTests.swift:435:25` 2415 ms and
-    `Sources/FigureRig/FigureSkin.swift:90:16` 2413 ms (limit 2000), two files this merge did not change;
+    `Sources/FigureRig/FigureSkin.swift:90:16` 2413 ms (limit 2000), two files this merge did not change. Run again on a quiet
+    machine: the same 32 tests passed, those two under the limit, and one other file over it,
+    `Tests/InsightsTests/WellnessExportTests.swift:77:9` 2083 ms, also unchanged here: the timing moves with the machine's
+    load, not with this merge;
   - `tools/linux-check/run.sh --filter BuildVariantGuardTests`: 15 of 15 passed, its timing clean;
   - `tools/linux-check/app-typecheck/run-all.sh`: first run status 1, only for timing
     (`DrawnFigureLoopsTests.swift:435:25` 2301 ms, `:151:25` 2070 ms; the work branch's file, unchanged here); run again on a
