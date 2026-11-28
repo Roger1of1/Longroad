@@ -6,6 +6,10 @@ The walk's frames come from a video; if the waistcoat, the sweater's band and th
 coordinates, and carried to every frame, instead of being measured again from colour in each frame.
 
 Usage: torsotrack.py <loop dir> <out dir> [--ref 0] [--track track.json] [--sheets] [--compare <other loop dir>]
+                     [--box x0,x1,y0,y1] [--fit x0,x1,y0,y1] [--look x0,x1,y0,y1]
+
+--box, --fit and --look (relative to the origin) move the tool to another part that may keep one shape, the forearm
+for one: the crop that is tracked, where the fit starts on the reference frame, and what the sheets show.
 
 Fits, for every frame, the shift and the turn that bring its waist onto the reference frame's (a robust fit: pixels
 that disagree, the sleeve passing over, are left out and the fit repeated). With --track the path is read from another
@@ -162,7 +166,7 @@ def sheets(stack, out, k=3, per_row=4, rows=3):
 def main():
     argv = sys.argv[1:]
     opts = {}
-    for name in ('--ref', '--track', '--compare'):
+    for name in ('--ref', '--track', '--compare', '--box', '--fit', '--look'):
         if name in argv:
             i = argv.index(name)
             opts[name] = argv[i + 1]
@@ -170,6 +174,18 @@ def main():
     do_sheets = '--sheets' in argv
     argv = [a for a in argv if not a.startswith('--')]
     loop, out = argv[:2]
+    global BOX, FIT, LOOK
+    for name in ('--box', '--fit', '--look'):
+        if name in opts:
+            v = tuple(int(float(t)) for t in opts[name].split(','))
+            if name == '--box':
+                BOX = v
+            elif name == '--fit':
+                FIT = v
+            else:
+                LOOK = v
+    if '--box' in opts and '--look' not in opts:
+        LOOK = BOX
     ref_i = int(opts.get('--ref', 0))
     os.makedirs(out, exist_ok=True)
     crops = crops_of(loop)
