@@ -550,3 +550,75 @@ rests just above the scarf's top edge, a thin shaded strip of neck under it, the
   the scarf, and the neck is neither stretched nor slanted. He looks ahead. He reads as a kindly old man, not pained. What
   moves is round 7's own body and scarf. The head rides round 7's whole-pixel track, so it bobs in 1-2 px steps; round 7
   passed with the same steps. Still owed: someone watching the WebP at phone size, and Roger's word on the +3 still.
+
+## Round 10 (Roger's look at old-walk7-3s): her chin, and the waist (28 November 2026): free, nothing bought; stills only
+
+Roger, 28 November 2026, 12:50 Seattle (relayed by the lead, as he wrote it):
+
+> 现在第9个的那个姿势，他下巴完全是扁掉的，就是头型都不对了。然后包括他那个马甲下面有一个穿模的那一条，穿到了那个黄色的外衣上面。然后这些细节是要改的，但是走路的姿势是可以的，就是手的位置啊，还有什么的都是对的。
+
+The lead: the walk's posture, the hands and the head's carriage on the scarf stay. "The chin is completely flattened":
+that was round 9's jaw cut, which took off her chin below the lower lip (the "spur" removed in round 9 was her chin). "A
+strip under the waistcoat clips onto the yellow sweater": a grey band along the waistcoat's bottom edge and a Y-shaped
+grey-brown wedge in front of it, from round 6's repaint, present in every round since.
+
+- **Tool** `tools/round10.py` (`stills`, `crook`, `jawpart`; numpy and Pillow; its last argument is
+  `out/prep/old-walk3-matte.png`, round 5's painting matted from its blue key with the repository's
+  `tools/figure-frames/ingest/matte.py --background blue --key 8,60,250`); `round9_neck.head_key2` added.
+- **Her head, outline untouched** (`head_key2`):
+  - Her painting is turned 36 degrees about (402, 420) and moved (43.75, -24.5) onto round 8's head layer. The fit is on
+    the eye and brow, residual 3.9 levels RMS.
+  - Her drawn area: the head box of her painting, minus the collar (grown 3 px) and its dark edge, the collar's brown
+    shadow under the ear, the paper left white between face and collar, and round 5's earring spot.
+  - That area is laid as she painted it: forehead, nose, lips, the chin's point and its bottom line back to where the
+    collar cut it, at key px (484, 402.5).
+  - Only the jaw the collar hid is completed: her chin line carried on left and level, curving up to the jaw's angle
+    under the ear at (408, 368). It is filled with her lower-cheek wash (249, 233, 211), with her chin line's colour
+    (104, 94, 83) at 1.8 key px on the new edge only (1,162 px completed).
+  - The hair's back (round 8's completion) and the clean lower-front edge of the hair are kept.
+  - Check, pixel for pixel, inside her drawn area eroded by 1 px at the loop's scale (8,391 px): **3 px** differ by
+    more than 2 levels in frames 0, 22 and 45; the rest is identical. The lead's `headmatch.py` against old-stand3
+    frame 0: **cut from her head: 0 px** in all three. It also reports 152 px "added beyond her head" under the chin:
+    the completed jaw, which her stand hides behind the collar.
+  - Picture check: in `old-walk8-key-chin.jpg`, second row, her drawn area (red) over the figure (blue) at 4x.
+- **Her face part** (`examples/character-parts-lab/characters/old/face.png`, the lead's pointer) fitted by the front
+  profile: turn 32 degrees, scale 0.82, mean error 0.38 px. Its chin's bottom lies **8 key px (about 5.5 loop px) below**
+  the painting's chin, and its jaw runs 8-10 key px below the completed one (`old-walk8-key-jawpart.jpg`: blue her
+  part, red her painting's drawn area). That is more than the "pixel or two" in the brief, so I did not choose between
+  them; the stills use the painting's chin with the completed jaw.
+- **The placement:** keeping her chin makes the jaw 5-7 loop px deeper. With the scarf as round 9 left it, "+3 over
+  touching" now needs the head **6.75 px higher** than round 9 (touching 7.5 px against 0.75). Three placements, in
+  `old-walk8-key-placements.jpg`:
+  - (a) Head raised 6.75 px: the face and head-on-scarf look longer. Gap 2 / 3 / 5 px (min / median / max).
+  - (b) Head at round 9's height, the scarf's top pressed down (up to 7 px at its front) to lie 3 px under her jaw.
+    Gap 2 / 3 / 4 px.
+  - (c) Head at round 9's height, the scarf in front of the jaw's back: round 7's "chin buried", and the scarf's back
+    point lies over the hair. Rejected.
+  - I chose **(b)**: the carriage Roger approved is unchanged and the neck strip stays 3 px. The stills use it. Frames 0,
+    22, 45: gap 2 / 3 / 4 px; neck 408-418 px.
+- **The waist** (`waist_fix`, per frame):
+  - The hem's back piece (the lowest yellow in the waist box), and its small front piece under the cuff when it shows
+    (frames 0, 22, 45; hidden in 30).
+  - The hem's lower line: the back piece's bottom, carried straight to the front piece's bottom-back corner, or along
+    its own slope.
+  - The waistcoat's bottom edge: measured above the back piece, fitted with one quadratic, and carried across the wedge
+    with its slope.
+  - Between that edge and the hem line everything becomes sweater (the back piece's paint, mirrored across its top
+    edge), except the hem's own yellow, the hand and the stick. The wedge is filled by its shape, from the band's front
+    end to the front piece's top-back corner, down to the hem line.
+  - The waistcoat's edge is drawn once along the curve in its own dark. Below the hem line, the wedge's tail takes the
+    trousers' paint from 12 px behind.
+  - Checks, frames 0 / 22 / 45: trouser-grey left under the waistcoat 0 / 4 / 0 px; filled as sweater 1,296 / 1,254 /
+    1,277 px; tail repainted 204 / 176 / 199 px.
+  - Nothing outside the head-and-scarf rows (8-138) and the waist band (rows 325-375) changed in any of the three frames.
+    The 98-156 px the check counts "elsewhere" lie inside those two zones, just outside its masks: round 7's own head
+    removed beyond the new head, and the waistcoat's new edge line.
+  - The hands, forearm, stick and trousers outside the tail are untouched. A few dark crease pixels remain at the
+    wedge's foot.
+- **The crook** (`old-walk8-key-crook.jpg`, the lead's extra still): her cane's handle (`old/cane.png`, a crossbar with
+  both ends curving down), scaled by the shafts' widths (0.33 / 0.35), turned with the shaft (-2.8 / +8.7 degrees in
+  frames 0 / 30), centred on the shaft at the fist, behind the hand and the sleeve. Best try only: in the walk the fist
+  wraps the shaft's top, so her crossbar can only come out above the knuckles and hook down in front. It reads as a hook
+  perched on the fist rather than a handle held in the palm, as in her stand. Not for the loop without changing the
+  hand.
+- **Not built:** the 90 frames (`old-walk8-3s`) wait for the lead's answer.

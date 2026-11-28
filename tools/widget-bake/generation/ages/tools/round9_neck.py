@@ -228,6 +228,129 @@ def head_key():
     return b.astype(np.float32), {'wash': wash.round(1).tolist(), 'jaw': JAW}
 
 
+# Round 10 (Roger, 28 November 2026, 12:50 Seattle: the chin flattened, the head's shape wrong). Her head is laid with
+# her drawn outline untouched: round 5's painting (prep/old-walk3-key.png, matted from its blue key with the repository's
+# ingest/matte.py) turned 36 degrees about NECK and moved by MATTE_T onto round 8's head layer (fitted on the eye and
+# brow: RMS 3.9 levels). Her drawn area: the head box of her painting, not the collar, its black edge or the collar's cast
+# shadow under the ear. Only what the collar hid is completed: from the end of her chin's outline (key px CHIN_END, its
+# direction left and level) a gentle curve up to the jaw's angle under the ear (JAW_ANGLE), filled with her skin wash,
+# her outline's colour and weight on the new edge only.
+NECK_PT = (402.0, 420.0)
+MATTE_T = (43.75, -24.5)
+CHIN_END = (484.0, 402.5)
+JAW_ANGLE = (408.0, 368.0)
+
+
+def matte_transform():
+    c, sn = np.cos(np.radians(36)), np.sin(np.radians(36))
+    cx, cy = NECK_PT
+    return np.array([[c, sn, (1 - c) * cx - sn * cy + MATTE_T[0]], [-sn, c, sn * cx + (1 - c) * cy + MATTE_T[1]]])
+
+
+def her_drawn(m):
+    """Her drawn head area in her painting (bool): the head box, figure, not the collar (grown 1 px), not the collar's
+    black edge (dark pixels within 3 px of it), not the collar's brown cast shadow (reddish-brown pixels, darker than her
+    skin, within 10 px of the collar below the ear)."""
+    col = scarf(m)
+    h, s, v = hsv(m)
+    yy, xx = np.mgrid[0:m.shape[0], 0:m.shape[1]]
+    box = (xx >= 352) & (xx < 540) & (yy >= 262) & (yy < 468)
+    colline = dil(col, 3) & (v < 0.45)
+    colline[425:446, 430:460] = False                     # her mouth's line lies near the collar: it is hers
+    shadow = dil(col, 10) & (h < 32) & (s > 0.22) & (v < 0.86) & (yy > 405) & (xx < 440)
+    # (the cut edge against the collar is not her line: 3 px of it go, and the completion lies under it)
+    paper = dil(col, 8) & (v > 0.93) & (s < 0.08)         # the paper left white between her face and the collar
+    D = box & (m[..., 3] > 0) & ~dil(col, 3) & ~colline & ~shadow & ~dil(paper, 1)
+    return largest(D)
+
+
+def bezier(p0, p1, p2, p3, n=40):
+    t = np.linspace(0, 1, n)[:, None]
+    p0, p1, p2, p3 = map(np.array, (p0, p1, p2, p3))
+    q = (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3 * p3
+    return [tuple(r) for r in q]
+
+
+def head_key2(matte_path):
+    """The round 10 head (key px on round 8's head layer's frame, premultiplied) and its parts: her drawn area (0..1) and
+    the completed jaw (bool)."""
+    s1 = load(P('prep', 'old-walk6s1-headlayer.png')).copy()
+    keep = dil(largest(s1[..., 3] > 60), 1) & (s1[..., 3] > 0)
+    s1[~keep] = 0
+    m = load(matte_path)
+    D = her_drawn(m)
+    M = matte_transform()
+    shape = s1.shape[:2]
+    her = affine(pm(m) * D[..., None], M, shape)
+    Dm = np.zeros(m.shape, np.float32)
+    Dm[..., 3] = D * 255.0
+    Ds = np.clip(affine(Dm, M, shape)[..., 3] / 255, 0, 1)        # (bicubic rings at the mask's edge: clipped)
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]]
+    # round 5's earring (a white spot by the ear's lower edge, a generator's mark): round 8's fill shows there instead
+    hu, su, vu = hsv(unpm(her))
+    ear = (vu > 0.92) & (su < 0.12) & ((xx - 413) ** 2 + (yy - 369) ** 2 < 100) & (her[..., 3] > 0)
+    ear = dil(ear, 1)
+    Ds[ear] = 0
+    her[ear] = 0
+    h, s, v = hsv(s1)
+    # round 8's layer keeps only the hair (its completed back) and the head above the face's lower part
+    hair = (s < 0.16) & (v > 0.35) & (s1[..., 3] > 0)
+    # (and round 8's fill of the old earring gap: the holes in her drawn area)
+    holes = np.zeros(shape, bool)
+    dm = Ds > 0.5
+    y0_, y1_, x0_, x1_ = 220, 480, 330, 540                  # the head's box (a pure-Python labelling: kept small)
+    n_, lab = label(~dm[y0_:y1_, x0_:x1_])
+    for c_ in range(1, n_ + 1):
+        piece = lab == c_
+        if piece.sum() < 400 and not (piece[0].any() or piece[-1].any() or piece[:, 0].any() or piece[:, -1].any()):
+            holes[y0_:y1_, x0_:x1_] |= piece
+    base = pm(s1) * ((yy < 360) | hair | dil(holes, 1) | dil(ear, 2))[..., None]
+    # the new jaw: her chin's outline continued left and level, curving up to the angle under the ear
+    curve = bezier(CHIN_END, (CHIN_END[0] - 34, CHIN_END[1] + 0.5), (JAW_ANGLE[0] + 20, JAW_ANGLE[1] + 26), JAW_ANGLE)
+    # what is below the curve (and below the hair's clean lower-front edge) goes, outside her drawn area
+    below = poly_mask(shape, [(390, 386), (404.5, 365.5)] + curve[::-1] + [(CHIN_END[0], 470), (390, 470)])
+    below = np.maximum(below, poly_mask(shape, curve + [(CHIN_END[0], 470)]) * 0)
+    base *= (1 - below)[..., None]
+    # the completed jaw: between the curve and her drawn face, above the curve
+    fill_zone = poly_mask(shape, curve + [JAW_ANGLE, (412, 362), (430, 372), (445, 378), (CHIN_END[0], 380)])
+    face = (Ds > 0.99) & (her[..., 3] > 250)
+    hh, ss, vv = hsv(unpm(her))
+    skin = face & (hh > 5) & (hh < 40) & (ss > 0.06) & (ss < 0.2) & (vv > 0.9) & (yy > 362) & (yy < 380) & (xx > 430) & (xx < 480)
+    wash = np.median(unpm(her)[skin][:, :3].astype(np.float32), 0)
+    tex = 1 + gblur(np.random.default_rng(9).normal(0, 1, shape), 2.5) * 0.035 / 0.11
+    fill = np.zeros_like(base)
+    fill[..., :3] = wash[None, None] * tex[..., None]
+    fill[..., 3] = 255
+    # what is left of that paper (near-white in every channel) next to the completed jaw: the wash shows there
+    near = dil(fill_zone > 0.5, 3)
+    paper2 = near & (unpm(her)[..., :3].min(2) >= 242) & (her[..., 3] > 0)
+    paper2 = dil(paper2, 1) & near
+    # and the chin's back edge, where the collar cut her painting (not her line): its half-covered pixels give way
+    cut = (xx >= CHIN_END[0] - 4) & (xx <= CHIN_END[0] + 1) & (yy >= 383) & (yy <= CHIN_END[1] + 1) & (Ds < 0.99)
+    cut |= paper2
+    Ds = Ds * ~cut
+    her = her * (~cut)[..., None]
+    fz = fill_zone[..., None]
+    out = fill * fz + base * (1 - fz)
+    # her outline's colour on the new edge (sampled on her chin's bottom line), fading in from her line's end
+    chin_line = (Ds > 0.9) & (yy >= 400) & (yy <= 404) & (xx >= 486) & (xx <= 496) & (vv < 0.6)
+    line_rgb = np.median(unpm(her)[chin_line][:, :3].astype(np.float32), 0) if chin_line.any() else np.array([110, 72, 58], np.float32)
+    lm = line_mask(shape, curve, 1.8) * np.clip((xx - JAW_ANGLE[0]) / 14.0, 0, 1)
+    ln = np.zeros_like(out)
+    ln[..., :3] = line_rgb
+    ln[..., 3] = 255
+    out = ln * lm[..., None] + out * (1 - lm[..., None])
+    # her drawn area on top, as she drew it, except what lies below the new jaw behind her chin (round 5's collar
+    # shadow under the ear, now neck)
+    under = poly_mask(shape, curve[::-1] + [(CHIN_END[0] - 1, 470), (395, 470), (395, JAW_ANGLE[1])])
+    Ds = Ds * (1 - under)
+    her = her * (1 - under)[..., None]
+    out = her + out * (1 - Ds[..., None])
+    jaw = (fill_zone > 0.5) & (Ds < 0.5)
+    return out.astype(np.float32), {'wash': wash.round(1).tolist(), 'line': line_rgb.round(1).tolist(), 'curve': [CHIN_END, JAW_ANGLE],
+                                    'matteT': MATTE_T, 'drawnPx': int((Ds > 0.5).sum()), 'completedPx': int(jaw.sum())}, Ds
+
+
 def head_loop(hk, dx, dy, shape):
     """Her head at the loop's scale, round 7's place + (dx forward, dy UP), loop px."""
     M = np.array([[K, 0, T7[0] + dx], [0, K, T7[1] - dy]], float)
