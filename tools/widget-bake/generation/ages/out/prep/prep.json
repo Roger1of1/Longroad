@@ -514,5 +514,25 @@
    1101
   ],
   "originFrom": "the paint box centre"
+ },
+ "child-run4": {
+  "source": "child-run4.png",
+  "pxPerUnit": 0.72,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   140,
+   244,
+   580,
+   1102
+  ],
+  "originPx": [
+   360.25,
+   1101
+  ],
+  "originFrom": "the paint box centre"
  }
 }

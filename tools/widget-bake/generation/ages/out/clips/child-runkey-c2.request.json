@@ -1,0 +1,28 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "n77f2f9nexrmt0d2413rskp7dc",
+ "created": "2026-11-28T03:51:04Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "9:16",
+  "output_format": "png",
+  "prompt": "Repaint the first image as one finished hand-painted watercolour picture-book illustration, on the same plain flat blue background. Keep the first image's pose, size, position, framing and proportions exactly: the head as big as it is there, about one sixth of the child's height, the long jumper and the short legs. Change only the paint: lay everything in soft watercolour washes with visible paper grain and gentle folds, in the brushwork of the third image, with a thin brown outline on the outer silhouette. The child is exactly the child of the second image and keeps that child's own face and colours: a big round head; a dark red-brown hair cap with one big swoop over the forehead; one tall dark oval eye, about a quarter of the face high; a large round pink blush on the cheek; a small dot of a nose; a short curved smile; a warm, saturated yellow jumper; a full red wool scarf whose tail streams out behind; dark brown trousers; grey shoes. Not the face of the third image: no almond eye, no eyebrow line, no drawn nose or chin. The child runs in strict side view facing right, upright, both elbows bent at about a right angle, the hands loosely closed into fists, the arms opposite to the legs. The jumper and the trousers are one garment each: no seams, no line across the knee. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border.",
+  "image_input": [
+   {
+    "file": "ages/prep/child-run4pose-key.png",
+    "sha256": "5a762c3c2b4aef7e0dc09df4f787377aa80dbd9a28e141788485aaf289c11f64"
+   },
+   {
+    "file": "ages/prep/child-likeness.png",
+    "sha256": "a584048f18aa3a39fd0f2fcd3cb9b76cc1e4baf151012b050576f30450460ff2"
+   },
+   {
+    "file": "ages/prep/middle-texture-coat.png",
+    "sha256": "d568f78f9f3e91362edfb2d04ca3440e02e1178286e370a765b346d5d14eadc3"
+   }
+  ]
+ }
+}

@@ -395,6 +395,40 @@ JOBS['child-run-v2'] = (VEO, dict(BASE, seed=11, image=P('child-run3-key.png'), 
                         negative_prompt=RUN_NEG + ', walking, reaching forward, outstretched arm, straight elbow, blinking, '
                         'closing eyes'))
 
+# Round 5, the child again (the lead's review of 27 November 2026, 19:45 Seattle): b1 took its paint AND its person from the
+# grown-up's run (a smaller head, his eye, nose and chin, his hair cut, his pale straw and pink). Only the paint may change.
+# Inputs (tools/child_compose.py): the pose is b1's with her child's head put back at her proportions and the clothes in her
+# hues; the likeness is the November key, her child large and whole; the brushwork comes from the grown-up's run cut below
+# his scarf, so his face is not in it.
+CHILD_KEY4 = ("Repaint the first image as one finished hand-painted watercolour picture-book illustration, on the same plain "
+    "flat blue background. Keep the first image's pose, size, position, framing and proportions exactly: the head as big as "
+    "it is there, about one sixth of the child's height, the long jumper and the short legs. Change only the paint: lay "
+    "everything in soft watercolour washes with visible paper grain and gentle folds, in the brushwork of the third image, "
+    "with a thin brown outline on the outer silhouette. The child is exactly the child of the second image and keeps that "
+    "child's own face and colours: a big round head; a dark red-brown hair cap with one big swoop over the forehead; one "
+    "tall dark oval eye, about a quarter of the face high; a large round pink blush on the cheek; a small dot of a nose; a "
+    "short curved smile; a warm, saturated yellow jumper; a full red wool scarf whose tail streams out behind; dark brown "
+    "trousers; grey shoes. Not the face of the third image: no almond eye, no eyebrow line, no drawn nose or chin. The child "
+    "runs in strict side view facing right, upright, both elbows bent at about a right angle, the hands loosely closed into "
+    "fists, the arms opposite to the legs. The jumper and the trousers are one garment each: no seams, no line across the "
+    "knee. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border.")
+JOBS['child-runkey-c1'] = (SEEDREAM, dict(KEY916, prompt=CHILD_KEY4, image_input=[P('child-run4pose-key.png'),
+                           P('child-likeness.png'), P('middle-texture-coat.png')]))
+JOBS['child-runkey-c2'] = JOBS['child-runkey-c1']
+
+# c1 and c2 both kept her child's face (the tall oval eye, the round blush, the dot nose, the hair's swoop); c2's head is her
+# ratio (0.170 of the height; c1 0.161), but the jumper came out pale again (saturation 0.46 against her 0.59): graded to her
+# hues (tools/child_grade.py, child-runkey-c2g), then matted and prepped at the November figure height (child-run4-key.png).
+CHILD_RUN4 = CHILD_RUN3.replace("the same face in profile, the open eye, the short brown hair, the red scarf, the short "
+    "yellow coat, the brown trousers, the grey shoes,", "the same child's face in profile with its one tall dark oval eye, "
+    "the large round pink blush, the small dot of a nose and the short smile, the dark red-brown hair with its swoop over "
+    "the forehead, the full red scarf, the warm saturated yellow jumper, the dark brown trousers, the grey shoes (grey in "
+    "every frame, never purple or mauve, also the far shoe),")
+assert CHILD_RUN4 != CHILD_RUN3
+JOBS['child-run-v3'] = (VEO, dict(BASE, seed=11, image=P('child-run4-key.png'), prompt=CHILD_RUN4,
+                        negative_prompt=RUN_NEG + ', walking, reaching forward, outstretched arm, straight elbow, blinking, '
+                        'closing eyes, purple shoe, mauve shoe, grown-up face, eyebrow, almond eye'))
+
 
 def main(name, extra=None):
     if name in JOBS:

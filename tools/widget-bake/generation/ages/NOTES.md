@@ -231,6 +231,49 @@ nothing bought.
 Checks after: seam 1.04 x the median step (7.56 against 7.30), the largest step 9.83; preview, sheet and strips remade
 (`out/preview/old-walk3-3s.mp4`, `out/review/old-walk3-3s-*`).
 
+## Round 5, the child again: the lead's review of round 5 (27 November 2026, 19:45 Seattle): $0.98 more, $20.11 in all
+
+The lead: the pose and the paint of child-run3-2s are right, the child is not him. b1 took its paint AND its person from the
+grown-up's run: a smaller head, the grown-up's almond eye, brow, nose and chin, his hair cut in a lighter brown, his pale straw
+and pinkish scarf. (b1's likeness image was still the bad 3x crop of round 5.) Only the paint may change.
+
+- **Inputs** (`tools/child_compose.py`): b1's running pose with her child's head put back (the November key's head, above
+  the scarf, scaled to her head-to-figure ratio 0.170, neck on neck, face front on face front), the clothes moved to her
+  hues (`prep/child-run4pose-key.png`); the likeness is the November key itself, her child large and whole, face included
+  (`prep/child-likeness.png`); the brushwork reference is the grown-up's run cut below his scarf, so his face is not in it
+  (`prep/middle-texture-coat.png`).
+- **Measures** (`tools/child_measure.py`; the head is everything above the scarf; colours are mean hue and HSV saturation
+  over the jumper's and the scarf's pixels). Sheet and numbers: `out/review/child-runkey-likeness.{jpg,json}` (candidates
+  scaled to one figure height, on one ground line beside the November child).
+
+| | head width | head height | jumper hue, sat | scarf hue, sat, val |
+| --- | --- | --- | --- | --- |
+| November child (child-run-2s 00) | ref | ref | 44.2, 0.602 | 359.5, 0.708, 0.696 |
+| b1 (rejected) | -19.4 % | -10.4 % | 41.4, 0.362 | 0.6, 0.640, 0.590 |
+| c1 | -8.8 % | -1.2 % | 41.9, 0.393 | 359.5, 0.642, 0.598 |
+| c2 | -1.8 % | +4.3 % | 41.8, 0.459 | 359.8, 0.640, 0.626 |
+| **c2 graded (chosen)** | -1.8 % | +4.3 % | 41.7, 0.577 | 0.4, 0.669, 0.700 |
+| **child-run4-2s frame 00** | -2.0 % | +4.9 % | 43.5, 0.594 | 1.7, 0.701, 0.698 |
+
+  (head width and height as fractions of the figure's height, against hers; the loop's figure is 573 px against her 576.)
+- **Candidates** (two stills, $0.18): both kept her child's face: one tall dark oval eye, the round blush, the dot nose, the
+  short smile, the dark red-brown hair with its swoop. c1's head is 9 % narrow; c2's is hers. Both jumpers came out pale
+  (saturation 0.39, 0.46 against 0.60): the brush reference pulls the colours. Rather than a third still, c2 was graded to
+  her hues (`tools/child_grade.py`: gains on the jumper's and the scarf's saturation and value, the trousers 15 % darker;
+  never the head; the brushwork stays).
+- **Clip** child-run-v3 (Veo, seed 11, $0.80; the prompt names her child's face and grey shoes, never mauve). Her child in
+  every frame, elbows bent, the brush texture. It blinks twice (source 60-64, 79-85). The cycle is 23.3 source frames, so
+  three cycles need 70: **source 6 to 76** (seam 0.54 of a step), which holds the first blink. Mended with
+  `tools/eye_open.py`: frames 60-62 take frame 59's head, 63-64 frame 65's (above the scarf, placed by correlation 0.89 to
+  0.97, the bottom 8 rows blended). Tried first and dropped: moving the eye alone (the head bobs 20-30 px; it landed beside
+  the closed eye).
+- **Loop child-run4-2s** (three cycles, 2 s, 60 frames, seam 0.90 x the median step). Veo dulled the jumper again
+  (saturation 0.52): each frame graded to the November frame's hues (jumper above 62 % of the height only: the trousers'
+  olive watercolour blooms stay as Veo painted them), then the boots grade (0.60, as the grown-up's). The far shoe's mauve
+  (child-run3-2s frames 00 and 10: 247 and 97 purple pixels in the bottom quarter) is at most 27 here: purple-leaning shoe
+  pixels keep 35 % of their saturation.
+- Spent this round: $0.98 (two stills, one clip); the round's $9 has $3.12 left. No second clip.
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at

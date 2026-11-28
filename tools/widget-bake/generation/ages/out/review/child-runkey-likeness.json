@@ -1,0 +1,110 @@
+[
+ {
+  "name": "November (child-run-2s 00)",
+  "figureH": 576,
+  "headW/figureH": 0.21,
+  "headH/figureH": 0.163,
+  "headW vs Nov %": 0.0,
+  "headH vs Nov %": 0.0,
+  "jumper": {
+   "hue": 44.2,
+   "sat": 0.602,
+   "val": 0.972
+  },
+  "scarf": {
+   "hue": 359.5,
+   "sat": 0.708,
+   "val": 0.696
+  }
+ },
+ {
+  "name": "b1, rejected (round 5)",
+  "figureH": 1837,
+  "headW/figureH": 0.169,
+  "headH/figureH": 0.146,
+  "headW vs Nov %": -19.4,
+  "headH vs Nov %": -10.4,
+  "jumper": {
+   "hue": 41.4,
+   "sat": 0.362,
+   "val": 0.93
+  },
+  "scarf": {
+   "hue": 0.6,
+   "sat": 0.64,
+   "val": 0.59
+  }
+ },
+ {
+  "name": "c1",
+  "figureH": 1989,
+  "headW/figureH": 0.192,
+  "headH/figureH": 0.161,
+  "headW vs Nov %": -8.8,
+  "headH vs Nov %": -1.2,
+  "jumper": {
+   "hue": 41.9,
+   "sat": 0.393,
+   "val": 0.939
+  },
+  "scarf": {
+   "hue": 359.5,
+   "sat": 0.642,
+   "val": 0.598
+  }
+ },
+ {
+  "name": "c2",
+  "figureH": 1837,
+  "headW/figureH": 0.206,
+  "headH/figureH": 0.17,
+  "headW vs Nov %": -1.8,
+  "headH vs Nov %": 4.3,
+  "jumper": {
+   "hue": 41.8,
+   "sat": 0.459,
+   "val": 0.933
+  },
+  "scarf": {
+   "hue": 359.8,
+   "sat": 0.64,
+   "val": 0.626
+  }
+ },
+ {
+  "name": "c2 graded: chosen",
+  "figureH": 1837,
+  "headW/figureH": 0.206,
+  "headH/figureH": 0.17,
+  "headW vs Nov %": -1.8,
+  "headH vs Nov %": 4.3,
+  "jumper": {
+   "hue": 41.7,
+   "sat": 0.577,
+   "val": 0.956
+  },
+  "scarf": {
+   "hue": 0.4,
+   "sat": 0.669,
+   "val": 0.7
+  }
+ },
+ {
+  "name": "new loop (child-run4-2s 00)",
+  "figureH": 573,
+  "headW/figureH": 0.206,
+  "headH/figureH": 0.171,
+  "headW vs Nov %": -2.0,
+  "headH vs Nov %": 4.9,
+  "jumper": {
+   "hue": 43.5,
+   "sat": 0.594,
+   "val": 0.97
+  },
+  "scarf": {
+   "hue": 1.7,
+   "sat": 0.701,
+   "val": 0.698
+  }
+ }
+]
