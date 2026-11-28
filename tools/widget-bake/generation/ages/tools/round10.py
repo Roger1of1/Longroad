@@ -58,11 +58,23 @@ def waist_geometry(a):
     x0, y0, x1, y1 = WAIST_BOX
     yel, stop, tr, grey = waist_classes(a)
     cs = [c for c in comps(yel[y0:y1, x0:x1]) if c['area'] > 120]
+    # the back piece: the yellow piece with the most of its paint in the hem's stable middle (loop x 85-140, y 340-368;
+    # the lowest yellow can be the stick's shaft), clipped to the piece's own extent (x <= 160, y >= 322) where it runs
+    # into the sleeve
+    mid = (slice(340 - y0, 368 - y0), slice(85 - x0, 140 - x0))
+    H1 = max(cs, key=lambda c: int(c['mask'][mid].sum()))
+    cs = [c for c in cs if c is not H1]
+    m1 = H1['mask'].copy()
+    m1[:, 160 - x0 + 1:] = False
+    m1[:326 - y0] = False
+    m1 = R.largest(m1)
+    ys1, xs1 = np.nonzero(m1)
+    H1 = {'mask': m1, 'area': int(m1.sum()), 'x0': int(xs1.min()), 'x1': int(xs1.max()), 'y0': int(ys1.min()), 'y1': int(ys1.max())}
     cs.sort(key=lambda c: -c['y1'])
-    H1 = cs[0]
     H2 = None
-    for c in cs[1:]:
-        if c['x0'] > H1['x1'] - 4 and c['y1'] > H1['y0'] - 6 and c['area'] < 1500 and c['y0'] > H1['y0'] - 20:
+    for c in cs:
+        if (c['x0'] > H1['x1'] - 4 and c['y1'] > H1['y0'] - 6 and c['area'] < 1500 and c['y0'] > H1['y0'] - 20
+                and c['y1'] - c['y0'] <= 25 and c['y1'] <= H1['y1'] and c['x0'] <= H1['x1'] + 45):   # (not the stick's shaft)
             H2 = c
             break
     # the hem's lower edge: the back piece's bottom per column; across the gap a straight line to the front piece's
@@ -91,7 +103,43 @@ def waist_geometry(a):
     return g
 
 
-def waist_fix(a, g=None):
+def stick_band(a, rows=(385, 480), xr=(130, 280)):
+    """The stick's shaft as a band (bool): light runs 4-12 px wide below the hem, the straightest chain of them fitted
+    with a line x = k y + b, and every pixel within half its width + 1.5 px of that line (any row)."""
+    h, s, v = R.hsv(a)
+    st = (a[..., 3] > 200) & (h >= 18) & (h < 44) & (v > 0.6) & (s > 0.15) & (s < 0.6)
+    pts = []
+    for y in range(rows[0], rows[1], 4):
+        xs = np.nonzero(st[y, xr[0]:xr[1]])[0] + xr[0]
+        runs = np.split(xs, np.nonzero(np.diff(xs) > 1)[0] + 1) if len(xs) else []
+        pts.append((y, [((r[0] + r[-1]) / 2, len(r)) for r in runs if 4 <= len(r) <= 12]))
+    best = None
+    for y0, cands in pts:
+        for c0, w0 in cands:
+            chain = [(y0, c0, w0)]
+            prev = c0
+            for y, cs in pts:
+                if y <= y0 or not cs:
+                    continue
+                c, w = min(cs, key=lambda q: abs(q[0] - prev))
+                if abs(c - prev) < 5:
+                    chain.append((y, c, w))
+                    prev = c
+            if best is None or len(chain) > len(best):
+                best = chain
+    band = np.zeros(a.shape[:2], bool)
+    if not best or len(best) < 8:
+        return band, None
+    ys_ = np.array([q[0] for q in best], float)
+    xs_ = np.array([q[1] for q in best], float)
+    k, b = np.polyfit(ys_, xs_, 1)
+    w = float(np.median([q[2] for q in best]))
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    band = np.abs(xx - (k * yy + b)) <= w / 2 + 1.5
+    return band, (float(k), float(b), w)
+
+
+def waist_fix(a, g=None, ov=None):
     """Returns the fixed frame (uint8 RGBA), the sweater-fill mask, the trousers-fill mask and the geometry (round 10b).
     - The waistcoat's bottom edge: measured above the back hem piece (its first dark or saturated pixel above the hem's
       own top line), median over 9 columns then averaged over 7 (a soft curve, as hers), carried on forward with its own
@@ -117,12 +165,18 @@ def waist_fix(a, g=None):
         if piece.sum() > 60:
             skin[250:400, bx0:bx1] |= piece
     skin = R.dil(skin, 1) & skin0
+    sband, sline = stick_band(a)                           # the stick's shaft, wherever it crosses the waist
+    stick_col = (h_ >= 18) & (h_ < 44) & (v_ > 0.6) & (s_ > 0.15) & (s_ < 0.6) & ~yel
+    sband = sband & R.dil(stick_col, 1)                    # (only its own light paint and outline within the band)
+    g['stickLine'] = sline
     top, edge = {}, {}
     for x in range(H1['x0'], H1['x1'] + 1):
         ys = np.nonzero(yel[H1['y0']:H1['y1'] + 1, x])[0]
         if not len(ys):
             continue
         t = H1['y0'] + int(ys.min())
+        if yel[t - 1, x]:                                 # the yellow runs on up (into the sleeve): no top here
+            continue
         top[x] = t
         for y in range(t - 3, t - 22, -1):
             if vest[y, x]:
@@ -131,7 +185,7 @@ def waist_fix(a, g=None):
     xe = np.array(sorted(edge))
     ye = np.array([edge[x] for x in xe], float)
     med = np.array([np.median(ye[max(0, i - 4):i + 5]) for i in range(len(ye))])
-    sm = np.array([med[max(0, i - 3):i + 4].mean() for i in range(len(med))])
+    sm = np.array([med[max(0, i - 7):i + 8].mean() for i in range(len(med))])     # a soft curve: 15-column mean
     E = dict(zip(xe.tolist(), sm.tolist()))
     kf, bf = np.polyfit(xe[-12:], sm[-12:], 1)
     kb, bb = np.polyfit(xe[:12], sm[:12], 1)
@@ -147,9 +201,25 @@ def waist_fix(a, g=None):
         if yel[y, x_end + 1] or (h_[y, x_end + 1] < 33 and s_[y, x_end + 1] < 0.35 and v_[y, x_end + 1] > 0.75) or a[y, x_end + 1, 3] < 200:
             break
         x_end += 1
-    # the hem's lower line, one straight fit
+    if ov is not None:                                    # the loop's smoothed waistcoat edge (round 10, the loop)
+        E_ov = ov['E']
+        x_end = int(ov['x_end'])
+        xo = np.array(sorted(E_ov))
+        yo = np.array([E_ov[x] for x in xo])
+        kf2, bf2 = np.polyfit(xo[-12:], yo[-12:], 1)
+        kb2, bb2 = np.polyfit(xo[:12], yo[:12], 1)
+
+        def efit(x, E_ov=E_ov, xo=xo):                   # continuous: carried on from the smoothed edge's own ends
+            xi = int(round(x))
+            if xi in E_ov and abs(x - xi) < 1e-6:
+                return E_ov[xi]
+            if xo[0] <= x <= xo[-1]:
+                return float(np.interp(x, xo, [E_ov[q] for q in xo]))
+            return kf2 * x + bf2 if x > xo[-1] else kb2 * x + bb2
+    # the hem's lower line: one smooth quadratic through the back piece's bottom (its last 40 columns) and the front
+    # piece's bottom, used from 25 columns before the back piece's corner (so it joins the piece's own outline)
     hb = {x: y for x, y in g['hem'].items() if H1['x0'] <= x <= H1['x1']}
-    xs_ = [x for x in sorted(hb) if x > H1['x1'] - 30]
+    xs_ = [x for x in sorted(hb) if x > H1['x1'] - 40]
     ys_ = [hb[x] for x in xs_]
     if g['H2'] is not None:
         H2 = g['H2']
@@ -162,19 +232,28 @@ def waist_fix(a, g=None):
     else:
         front = None
     kh, bh = np.polyfit(xs_, ys_, 1)
-    if front is None:                                     # on along the hem line until the sleeve or a hand
-        front = H1['x1']
+    cq_h = np.polyfit(xs_, ys_, 2) if g['H2'] is not None else np.array([0.0, kh, bh])
+    if ov is not None:
+        cq_h = np.array(ov['hem'])
+    hcurve = lambda x: float(np.polyval(cq_h, x))          # noqa: E731
+    kh = float(2 * cq_h[0] * H1['x1'] + cq_h[1])
+    bh = float(hcurve(H1['x1']) - kh * H1['x1'])
+    if front is None:                                     # on along the hem line until the sleeve or a hand (at most as
+        front = H1['x1']                                  # far as the front piece reaches when it shows)
         while front < H1['x1'] + 40:
-            y = int(round(kh * (front + 1) + bh))
+            y = int(round(hcurve(front + 1)))
             px = (y, front + 1)
             if yel[px] or (h_[px] < 33 and s_[px] < 0.35 and v_[px] > 0.75) or a[px][3] < 200:
                 break
             front += 1
+    if ov is not None:
+        front = int(ov['front'])
     hem = dict(hb)
-    for x in range(H1['x1'] - 10, front + 1):
-        hem[x] = int(round(kh * x + bh))
-    g['hemLine'] = [float(kh), float(bh)]
+    for x in range(H1['x1'] - 25, front + 1):
+        hem[x] = int(round(hcurve(x)))
+    g['hemCurve'] = [float(q) for q in cq_h]
     g['vestEdgeEnd'] = int(x_end)
+    g['frontMeasured'] = int(front)
     x_back = H1['x0'] - 6
     x_last = max(front, x_end)
     sweater = np.zeros(a.shape[:2], bool)
@@ -189,26 +268,35 @@ def waist_fix(a, g=None):
         yh = hem.get(x, int(round(e + 12)))
         t = top.get(x, -1)
         for y in range(int(np.floor(e)), yh + 1):
-            if skin[y, x] or a[y, x, 3] < 200:
+            if skin[y, x] or sband[y, x] or a[y, x, 3] < 200:
                 continue
             if x > front and yel[y, x]:
                 break
             if yel[y, x] and t >= 0 and y > t + 2:
                 continue
-            if yel[y, x] and t < 0 and x <= front and (g['H2'] is not None and x >= g['H2']['x0']):
+            if yel[y, x] and t < 0:                       # beyond the back piece the yellow stays as it is
                 continue
+            if sline is not None and x >= sline[0] * y + sline[1] + sline[2] / 2 + 1.5:
+                break                                     # beyond the stick's far edge the fill stops
             c = float(np.clip(y + 1 - e, 0, 1))
             if c <= 0:
                 continue
             sweater[y, x] = True
             cover[y, x] = c
+    # one-pixel spurs of the fill into the waistcoat (fewer than 2 of 4 neighbours fill or yellow): left as they were
+    for _ in range(2):
+        ring_ = sweater | yel
+        nb4 = sum(np.roll(np.roll(ring_, dy, 0), dx, 1).astype(int) for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        spur = sweater & (nb4 < 2)
+        sweater &= ~spur
+        cover[spur] = 0
     out = a.copy()
     ys, xs = np.nonzero(sweater)
     for y, x in zip(ys, xs):
         xx = x if x >= H1['x0'] + 6 else 2 * (H1['x0'] + 6) - x
         xx = int(np.clip(xx, H1['x0'] + 6, H1['x1'] - 12))
-        while xx not in top:
-            xx -= 1
+        if xx not in top:                                 # the nearest column with a measured top
+            xx = min(top, key=lambda q: abs(q - xx))
         t = top[xx]
         yy = int(np.clip(t + (t - y) + 4, t + 3, hb.get(xx, t + 10) - 3))
         while not yel[yy, xx] and yy < hb.get(xx, yy):
@@ -219,17 +307,17 @@ def waist_fix(a, g=None):
     # below the hem line in the gap's and the wedge's columns: the trousers' paint from 14-26 px behind
     # (the trousers' own tone carried in from round the area, then the trousers' grain at its own strength: no blocks)
     trousers = np.zeros_like(sweater)
-    for x in range(H1['x1'] - 10, front + 5):
+    for x in range(H1['x1'] - 25, front + 5):
         yh = hem.get(x, hem[max(hem)])
         for y in range(yh + 1, yh + 24):
-            if a[y, x, 3] > 200 and not skin[y, x] and not yel[y, x]:
+            if a[y, x, 3] > 200 and not skin[y, x] and not sband[y, x] and (not yel[y, x] or x <= H1['x1']):
                 trousers[y, x] = True
     if trousers.any():
         ys_t, xs_t = np.nonzero(trousers)
         y0t, y1t, x0t, x1t = ys_t.min() - 4, ys_t.max() + 5, xs_t.min() - 4, xs_t.max() + 5
         V = a[y0t:y1t, x0t:x1t, :3].astype(np.float32)
         Tm = trousers[y0t:y1t, x0t:x1t]
-        known = (~Tm) & (a[y0t:y1t, x0t:x1t, 3] > 200) & ~R.dil(yel, 2)[y0t:y1t, x0t:x1t] & (v_[y0t:y1t, x0t:x1t] >= 0.38)
+        known = (~Tm) & (a[y0t:y1t, x0t:x1t, 3] > 200) & ~R.dil(yel, 2)[y0t:y1t, x0t:x1t] & (v_[y0t:y1t, x0t:x1t] >= 0.38) & ~R.dil(sband, 1)[y0t:y1t, x0t:x1t]
         V[Tm] = np.median(V[known], 0)
         kk_ = known | Tm
         for _ in range(400):
@@ -267,9 +355,9 @@ def waist_fix(a, g=None):
             hdark[hb[x] + 1:hb[x] + 3, x] = True
     hdark &= v_ < 0.5
     hem_rgb = np.median(a[hdark][:, :3].astype(np.float32), 0) if hdark.any() else line_rgb
-    fill_cols = [x for x in range(H1['x1'] - 10, front + 1) if sweater[:, x].any()]
+    fill_cols = [x for x in range(H1['x1'] - 25, front + 1) if sweater[:, x].any()]
     xl = max(fill_cols) if fill_cols else H1['x1']
-    hm_ = R.line_mask(a.shape[:2], [(x, kh * x + bh + 0.8) for x in np.arange(H1['x1'] - 10, xl + 0.5, 1.0)], 1.3)
+    hm_ = R.line_mask(a.shape[:2], [(x, hcurve(x) + 0.8) for x in np.arange(H1['x1'] - 25, xl + 0.5, 1.0)], 1.3)
     hm_[skin] = 0
     o[..., :3] = o[..., :3] * (1 - hm_[..., None]) + hem_rgb * hm_[..., None]
     out = np.clip(o + 0.5, 0, 255).astype(np.uint8)
@@ -278,7 +366,8 @@ def waist_fix(a, g=None):
     zone = np.zeros(a.shape[:2], bool)
     for x in range(H1['x1'] - 12, front + 5):
         zone[int(efit(min(x, x_end))) - 14:hem.get(x, hem[max(hem)]) + 1, x] = True
-    pale = zone & (so < 0.15) & (vo > 0.85) & (out[..., 3] > 200) & ~skin
+    pale = zone & (so < 0.22) & (vo > 0.85) & (out[..., 3] > 200) & ~skin & R.dil(sweater, 1) & ~R.dil(skin0, 1)
+    pale |= sweater & (out[..., :3].min(2) >= 232)          # near-white dots anywhere in the fill
     if g['H2'] is not None:                                # the front piece's old left outline, now inside the yellow
         seam = np.zeros_like(pale)
         x2 = g['H2']['x0']
@@ -295,13 +384,31 @@ def waist_fix(a, g=None):
             lefty |= np.roll(yelo, d_, 1)
             righty |= np.roll(yelo, -d_, 1)
         pale |= seam & nonyel & lefty & righty & (out[..., 3] > 200) & ~skin
+        pale |= seam & (so < 0.25) & (vo > 0.8) & (out[..., 3] > 200) & ~skin & (lefty | righty)
     for y, x in zip(*np.nonzero(pale)):
         nb = out[y - 2:y + 3, x - 2:x + 3].reshape(-1, 4).astype(np.float32)
         hn, sn, vn = R.hsv(out[y - 2:y + 3, x - 2:x + 3])
         okn = ((hn >= 33) & (hn <= 62) & (sn > 0.18)).reshape(-1)
         if okn.any():
             out[y, x, :3] = nb[okn, :3].mean(0).astype(np.uint8)
+    # specks in the fill (more than 20 levels from the median of the fill round them): that median
+    lum_o = out[..., :3].astype(np.float32).mean(2)
+    topband = np.zeros_like(sweater)                       # and the back piece's old top line, just inside its yellow
+    for x, t in top.items():
+        topband[t:t + 5, x] = True
+    cand = sweater | (topband & (out[..., 3] > 200))
+    ys, xs = np.nonzero(cand)
+    for y, x in zip(ys, xs):
+        win = cand[y - 2:y + 3, x - 2:x + 3]
+        if win.sum() < 8:
+            continue
+        vals = out[y - 2:y + 3, x - 2:x + 3][win][:, :3].astype(np.float32)
+        med_ = np.median(vals, 0)
+        if abs(lum_o[y, x] - med_.mean()) > 20:
+            out[y, x, :3] = med_.astype(np.uint8)
     g['front'] = int(front)
+    g['E_curve'] = {int(x): float(efit(x)) for x in range(x_back, max(front, x_end) + 1)}
+    g['E_measured'] = {int(x): float(v) for x, v in E.items()}
     return out, sweater, trousers, g
 
 
@@ -810,9 +917,11 @@ def head_key4(matte_path):
         nb = nb[nb[:, 3] > 230]
         if len(nb):
             out[y, x] = nb.mean(0)
-    # paper-bright pixels outside her drawn area (mine): from their neighbours that are not
+    # paper-bright pixels in the lower face: mine outside her drawn area, and (the lead, 28 November) the generator's
+    # leftovers inside her painting (the lobe's rim, a ring round the mouth, the chin's front bottom; her layered face has
+    # no white there): from their neighbours that are not bright
     ub = R.unpm(out)
-    br = (ub[..., 3] > 200) & lower & (ub[..., :3].min(2) >= 240) & (Ds < 0.99)
+    br = (ub[..., 3] > 200) & lower & (ub[..., :3].min(2) >= 240)
     for y, x in zip(*np.nonzero(br)):
         nb = out[y - 2:y + 3, x - 2:x + 3].reshape(-1, 4)
         ok = (nb[:, 3] > 230) & ((nb[:, :3] * 255 / np.maximum(nb[:, 3:], 1)).min(1) < 240)
