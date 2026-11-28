@@ -32,6 +32,29 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     25,000,000 bytes. Owed before any release: the illustrator's written consent for the generated frames;
   - Changed outputs: None (no engine, SceneRendering or stored-data version moved; replay numbers do not move).
 
+- The drawn widgets start moving within a second, and the start is seamless (27 November 2026; Roger, TestFlight 2171.2: the
+  picture came at once, then both widgets stood still a long, unpredictable while, and jumped when they began to move; branch
+  `claude/widget-smooth-start`; the handoff's
+  [pitfall](docs/handoffs/widget-animation.md#pitfall-a-warm-up-must-look-like-the-first-frame-27-november-2026)). Internal
+  and Beta only:
+  - A cold timeline's still lasts 1 s, not 8 (`DrawnFigureTimeline.warmUp`): the placeholder has been the finished picture
+    since 26 November, so the 8 s were only waiting.
+  - That still is the clip's own first frame (WidgetCore's `DrawnFigureStartFrame`): the frame due at the moving entry's date,
+    the plain text "0:00" in the font of the lane whose own frame it is, laid twice as the two lanes open at that date lay it,
+    at the clip's place, size and scale, one font and no timer; both lanes draw the same PNG, alpha binary, so the switch
+    shows only the next frame. The
+    placeholder and the gallery's snapshot draw it too. The drawing's still where that font or table entry is missing; the
+    kill switch, Reduce Motion and Always-On as before; the line says `■ first frame: moves in a moment`.
+  - A stopwatch the phone shows: the extension records its launch, each placeholder, snapshot and timeline request with its
+    time, and each entry drawn (still or moving, how late against its date) in a JSON file of 60 events in the App Group
+    container (SceneRendering's `DrawnFigureStopwatch`, the widget's `DrawnFigureStopwatchLog`); Settings' "Widget start times
+    (beta)" lists each drawn widget's latest start in milliseconds, with the build; Delete All Data removes the file. Only
+    event kinds, widget kinds and sizes, the build and times; no required-reason API. Release carries none of it (three new
+    Release-only needles).
+  - Linux: WidgetCore's drawn-figure files build and their tests run (`pureWidgetCore`; `DrawnFigureDrawing(parameters:)` and
+    `decide(parameters:)` moved to `DrawnFigurePrototype+Scene.swift`); `DrawnFigureStartFrameTests`,
+    `DrawnFigureStopwatchTests`, and the bake's `InstalledFirstFrames` on every baked clip and frame.
+  - Changed outputs: None (no engine or SceneRendering version moved: the stopwatch's file draws nothing).
 - The grown-up's walk no longer shakes (26 November 2026; Roger on TestFlight, most likely 2062.2: "走路的时候会非常地就是会
   抖动卡顿"; lane `claude/fix-middle-walk`; every build). His long coat traded thighs within one 240 Hz step as his knees passed,
   so each edge of the coat reversed in a frame twice a stride (its back hem corner 100 PSD px forward, then 32 back). The coat

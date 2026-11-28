@@ -30,9 +30,12 @@ struct SceneFocusSection: View {
             mark: .focus, title: Text("settings.sceneFocus.header"), footnote: Text("settings.sceneFocus.footer"),
             style: .card(seed: SettingsCardSeed.sceneFocus)
         ) {
-            // The beta builds' kill switch for the drawn widgets' moving figure; nothing in the public build.
+            // The beta builds' kill switch for the drawn widgets' moving figure, and their stopwatch (how long each took to move
+            // after it was added); nothing in the public build.
             DrawnFigure.widgetMotionRow
-            // The beta builds' clip preview for the drawn widget (one of the eight age clips, or the day's); nothing in the public build.
+            DrawnFigure.widgetStopwatchRow
+            // The beta builds' clip preview for the drawn widget (any drawn pack the widget's table holds, or the day's);
+            // nothing in the public build.
             DrawnFigure.widgetClipRow
             TickBoxRow(title: Text("settings.sceneFocus.bodyAge"), subtitle: Text("settings.sceneFocus.bodyAge.footer"), isOn: $model.showsBodyAge)
                 .accessibilityIdentifier(AccessibilityID.Settings.bodyAgeToggle)

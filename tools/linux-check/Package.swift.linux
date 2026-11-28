@@ -1,6 +1,7 @@
 // swift-tools-version: 6.2
 // 云端 Linux 自查用（tools/linux-check/run.sh 把它放进一个工作树的根目录，不改仓库的 Package.swift）：只含纯逻辑包、HealthKitSource
-//（配 os 替身）、Ingestion 的纯文件与回放实验室，及它们的测试。
+//（配 os 替身）、Ingestion 的纯文件与回放实验室，及它们的测试。Since 27 November 2026 also WidgetCore's drawn-figure files
+// (`pureWidgetCore`).
 // 依赖 SwiftData / HealthKit / CryptoKit / Security / os 的包（Storage、AppCore、WhoopClient、InspectCore…）只能在 macOS 上编
 // (Storage's two Foundation-only envelope files are the exception since TS-5, see the `Storage` target below)；
 // HealthKitSource 例外：HealthKit 之外只用 os 的 Logger，配 tools/linux-check/os-shim/ 的替身编（HealthKit 那几个文件在 Linux 上自然跳过）。
@@ -48,13 +49,25 @@ let pureSceneRendering = [
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
     "PlaceholderLayout.swift", "WatercolorSky.swift",
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
+    "DrawnFigureStopwatch.swift",
 ]
 let pureSceneRenderingTests = [
     "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift",
     "SceneAnnotationLayoutTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
     "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "SceneNotebookHandleTests.swift", "FigureReachTests.swift",
-    "TestSupport.swift",
+    "DrawnFigureStopwatchTests.swift", "TestSupport.swift",
 ]
+
+/// WidgetCore's drawn-figure arithmetic (27 November 2026): the clips' table, which clip a drawing plays and when the still is
+/// drawn, the relay lanes, the drawn widgets' timelines and a cold start's first frame need only Foundation and SceneEngine, so
+/// they build here and their tests run (`DrawnFigureLoopsTests` reads the baked table in Widget/DrawnFigure/). The rest of
+/// WidgetCore (the store, SceneRendering's SwiftUI side, os) stays Mac-only, and so do its other tests.
+let pureWidgetCore = [
+    "DrawnFigureLoops.swift", "DrawnFigurePrototype.swift", "DrawnFigureTimeline.swift", "DrawnFigureStartFrame.swift",
+    // Since the merge of the drawn packs (28 November 2026): the table's `ages` needs the packs' model and VitalsCore's age.
+    "DrawnFigureAges.swift",
+]
+let pureWidgetCoreTests = ["DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift"]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its
 /// tests run against real SQLite files, when the system SQLite's header is installed (libsqlite3-dev, which setup-swift.sh
@@ -96,6 +109,9 @@ let package = Package(
             name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "FigureRig"],
             sources: pureSceneRenderingTests
         ),
+        // The drawn-figure widgets' arithmetic (`pureWidgetCore` above).
+        .target(name: "WidgetCore", dependencies: ["SceneEngine", "VitalsCore"], sources: pureWidgetCore),
+        .testTarget(name: "WidgetCoreTests", dependencies: ["WidgetCore", "SceneEngine"], sources: pureWidgetCoreTests),
         // The notebook's motion (10 November 2026, docs/specs/notebook-motion.md): its numbers, timing curves, the settling
         // number, the written-once memory and the Notes unfold are AppPresentation's `Motion/` files, which import only
         // Foundation, so they build here alone with `Readouts/DurationParts.swift` (the settling duration's parts) and their

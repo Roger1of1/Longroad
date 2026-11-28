@@ -89,8 +89,13 @@
 #                             `DrawnFigureClipPreviewSwitch`, and the App Group key they share, all under the flag
 #                             (`App/Home/DrawnFigure.swift`, `Widget/DrawnFigure/DrawnFigureWidget.swift`); found in Release, the
 #                             public build would let a person pick the drawn widget's clip
+#      drawn-figure-stopwatch … DrawnFigureStopwatchPage  the drawn widgets' stopwatch (27 November 2026): the file the beta widget
+#                             extension writes in the App Group container and the beta app reads and deletes
+#                             (`drawn-figure-stopwatch.json`), the widget's writer (`DrawnFigureStopwatchLog`) and the app's page
+#                             (`DrawnFigureStopwatchPage`), all under the flag. Its model and arithmetic are SceneRendering's
+#                             `DrawnFigureStopwatch` (both targets link it), in Release unreachable, as WidgetCore's drawn-figure types
 #    Not a needle, on purpose: the beta rows' words in the strings catalog (`settings.homeStyle.*`, `settings.agePreview.*`,
-#    `settings.widgetMotion.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so
+#    `settings.widgetMotion.*`, `settings.widgetStopwatch.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so
 #    those strings are in the Release bundle, unreachable (their rows are compiled only under the flag); taking them out needs a
 #    second, beta-only table (docs/reviews/2026-11-20-fixes-widget.md).
 #
@@ -138,7 +143,7 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVFigureReach)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview NotebookOpensCount LongroadNotebookOpens drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureCopy DrawnFigureDiagnostic '(prototype)' '(MVP)' LongroadDrawnFigureStill DrawnFigureClipPreview LongroadDrawnFigureClip)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview NotebookOpensCount LongroadNotebookOpens drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureCopy DrawnFigureDiagnostic '(prototype)' '(MVP)' LongroadDrawnFigureStill drawn-figure-stopwatch DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn-figure prototype (see 3. above): its table, where the Internal and Beta builds carry it, and the repository's copy.
 DRAWN_FIGURE_TABLE=drawn-figure.json

@@ -8,8 +8,9 @@ import Foundation
 /// A drawn widget now never depends on the app: it asks for its next timeline within `renewal` (a placeholder within
 /// `placeholderRetry`), and its timeline carries an entry at every start of a UTC day for `anchorDays` past its last entry, so
 /// no entry's lanes count much past a day even when the system is late to ask. A timeline the widget has not drawn moving
-/// lately starts with the still for `warmUp` seconds (a cold start showed black for several seconds). Pure arithmetic, tested
-/// anywhere; the widget target applies it (`Widget/DrawnFigure/DrawnFigureWidget.swift`'s provider and `MotionTestProvider`).
+/// lately starts with a still for `warmUp` (a cold start showed black for several seconds), since 27 November 2026 one second of
+/// the clip's own first frame (`DrawnFigureStartFrame`). Pure arithmetic, tested anywhere (on Linux too); the widget target applies
+/// it (`Widget/DrawnFigure/DrawnFigureWidget.swift`'s provider and `MotionTestProvider`).
 /// The public Release build's Hillside Walker keeps its own policy (`SceneWidgetPlanner`).
 public enum DrawnFigureTimeline {
     /// The longest a drawn widget's timeline lasts before it asks for the next one: a few hours, so a widget the system could not
@@ -67,13 +68,20 @@ public enum DrawnFigureTimeline {
         return found
     }
 
-    // MARK: - The first seconds (23 November 2026; Roger, TestFlight 2062.2: "一开始下载进去会黑屏，卡住好几秒才正常")
+    // MARK: - The first second (23 November 2026; Roger, TestFlight 2062.2: "一开始下载进去会黑屏，卡住好几秒才正常")
 
     /// How long the still shows at the start of a timeline the widget has not drawn moving lately (just installed or updated,
-    /// just added): its first entry draws the still (one picture, no timers) and a copy that moves follows this much later, so
-    /// the system has the still on screen while it makes the heavy moving entry (dozens to hundreds of timer texts in fonts of
-    /// picture glyphs) instead of showing nothing. A few seconds: Roger saw black for "好几秒".
-    public static let warmUp: TimeInterval = 8
+    /// just added): its first entry draws a still (one picture, no timers) and a copy that moves follows this much later, so the
+    /// system has a cheap, finished picture on screen while it makes the heavy moving entry (dozens to hundreds of timer texts in
+    /// fonts of picture glyphs) instead of showing nothing.
+    ///
+    /// One second since 27 November 2026 (Roger, TestFlight 2171.2 on his iPhone 17 Pro: both drawn widgets showed their picture
+    /// at once and then stood still for a long, unpredictable while, "主要是想要杜绝……这种要等半天的这种落差感"). It was 8 s from
+    /// 23 November, when the first picture after Add Widget was the placeholder WidgetKit masks into grey blocks and the still
+    /// covered for a black start; once the placeholder was drawn finished (26 November, `unredactedSample`), those 8 s were only
+    /// waiting. The still is now the clip's own first frame (`DrawnFigureStartFrame`), so its second ends in no visible switch.
+    /// Kept, not removed: the still entry gives the system one cheap real picture to show while it renders the moving one.
+    public static let warmUp: TimeInterval = 1
     /// How long after the last moving timeline of a widget kind and size a new timeline goes straight to the moving entry: a
     /// day and a renewal, so a renewal (every `renewal`, or late by up to a day) never shows the still again; its entries of the
     /// same UTC day count from the same reference, so nothing visibly restarts.
@@ -94,6 +102,14 @@ public enum DrawnFigureTimeline {
         let moving: Date = max(first, now).addingTimeInterval(warmUp)
         if let next, next <= moving { return nil }
         return moving
+    }
+
+    /// The date whose frame a still-first entry draws (27 November 2026, `DrawnFigureStartFrame`): the date of the entry that
+    /// follows it and moves (`movesAt`: the moving copy, `movingFrom`, or the timeline's next entry where that comes sooner), so
+    /// the switch shows the next frame and nothing else; for an entry no moving one follows (the placeholder, the gallery's
+    /// snapshot) its own date plus `warmUp`, where the moving entry of a timeline asked for right after it would start.
+    public static func firstFrameDate(entry date: Date, movesAt: Date?) -> Date {
+        movesAt ?? date.addingTimeInterval(warmUp)
     }
 
     /// How long (seconds) the lanes of an entry made at `date` have counted at `now`: from the entry's reference

@@ -407,6 +407,50 @@ A discussion with the outside session, not a plan adopted. Nothing in the code o
 - **Roger's page** (version 10, 00:25): the head-down walk beside this one, the three heads at one scale (his stand, round
   6's rejected face, this one), and one question: whether this face and expression will do.
 
+## The drawn widgets move within a second, with no visible switch, and a stopwatch on the phone (27 November 2026, evening, Seattle)
+
+Roger, on TestFlight 2171.2 on his iPhone 17 Pro, after adding both drawn widgets: the picture came at once (the 26 November
+fix), but both stood still for a long, unpredictable time before they moved; the motion test after a while, the prototype only
+later. "主要是想要杜绝，就是用户刚一打开小组件的时候，这种就是要等半天的这种落差感……要保证这个打开的体验要丝滑". Branch
+`claude/widget-smooth-start` (from the work branch at `17a546eb`); not merged. The handoff's new pitfall,
+[a warm-up must look like the first frame](handoffs/widget-animation.md#pitfall-a-warm-up-must-look-like-the-first-frame-27-november-2026),
+has the reasoning.
+
+- **No idle wait.** A cold timeline's still lasts 1 s, not 8 (`DrawnFigureTimeline.warmUp`). The 8 s of 23 November covered a
+  black start; since the placeholder became the finished picture on 26 November they were only waiting. The still-first entry
+  stays: it gives the system one cheap picture while it renders the heavy moving entry.
+- **The still is the clip's own first frame.** Until now it was another drawing (the prototype's painted still, the motion
+  test's walking still), so the figure jumped in pose and place when the clip began. Now it is the frame due at the moving
+  entry's date, drawn as one glyph of one font, at the clip's place, size and scale (WidgetCore's `DrawnFigureStartFrame`):
+  - The frame due at the moving entry's date d is k. The lanes open at d are k (its timer shows a seconds value 0 mod L:
+    frame k, its own) and k + 1 (L − 1 mod L: frame k, the one before its own). The still is the plain text "0:00" in lane
+    k's font, whose "00" ligature is frame k, laid twice as the two lanes lay it.
+  - Both lanes hold the same PNG, its alpha binary, so the still and the moving entry's first frame are the same pixels.
+    Checked on every baked clip and frame (the bake's `InstalledFirstFrames`).
+  - Where the table entry or that one font is missing, today's stills; the kill switch, Reduce Motion and Always-On as before.
+    The line says `■ first frame: moves in a moment`.
+- **A stopwatch Roger can read without a cable.** The Internal and Beta widget extension writes a small JSON file (the latest
+  60 events) in the App Group container: its launch, each placeholder, snapshot and timeline request with how long it took,
+  and each entry drawn, its first frame, a still or moving, and how late against its date. Settings, "Scene & focus",
+  **Widget start times (beta)** shows each drawn widget's latest start in milliseconds from its first step, with the build.
+  Only event kinds, widget kinds and sizes, the build and times; no required-reason API (the privacy manifests are unchanged).
+  Delete All Data removes the file. Release carries none of it (three new Release-only needles). It cannot see when the Home
+  Screen shows an entry, only when the extension made it.
+- **Linux.** WidgetCore's drawn-figure files now build on Linux (`pureWidgetCore` in `tools/linux-check/Package.swift.linux`;
+  the two functions that read a scene moved to `DrawnFigurePrototype+Scene.swift`), so `DrawnFigureLoopsTests` (13 tests)
+  runs there too. New: `DrawnFigureStartFrameTests` (6), `DrawnFigureStopwatchTests` (8), the bake's `InstalledFirstFrames`
+  (2: every baked clip and every frame). Results:
+  - `tools/linux-check/run.sh`, everything: 3,320 tests in 482 suites passed; the slow type-check guard clean (40 modules);
+    the Python tools' tests passed (the simulator check 77, the build lock 9, the bake 67 with 6 skipped).
+  - `tools/linux-check/app-typecheck/run-all.sh`: the App and the widget in all four configurations with 0 errors and 0
+    warnings, SIL clean, the Mac-only test targets clean, only the six known Linux-only UI-test errors. It caught one real
+    error, a missing `import SceneRendering` in `MotionTestWidget.swift`, fixed and checked again.
+  - `python3 -I tools/strings.py check`: clean.
+- **Owed.** A Mac round (the widget and app builds with 0 warnings, the release harness, `tools/widget-sim-check.sh`: the first
+  frames clean and both widgets moving), then a Beta. On the phone: add each drawn widget, after a restart and after the update,
+  and watch that the figure moves within about a second with no jump; then read the stopwatch's page and send a screenshot.
+  The page's numbers say where the long wait came from (the extension's start, the timeline, or the moving entry made late).
+
 ## Drawn frames: round 6 reviewed, the older man's head sent back (27 November 2026, 23:55, Seattle)
 
 - **Round 6** (the operator, 23:18 to 23:41; `156c63e5`; $1.07; **$21.18 of $40**, 46 ledger rows): three key paintings of

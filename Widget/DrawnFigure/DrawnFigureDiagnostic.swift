@@ -31,8 +31,9 @@ enum DrawnFigureCopy {
 /// motion test (which starts with "TEST").
 ///
 /// `▶ walk loop · 20 lanes · full colour` (a clip plays, on so many relay lanes), `■ still: seated has no loop yet · full colour`
-/// (the still, and why), then the rendering mode and what else might slow or stop the system's timers (Low Power Mode, StandBy,
-/// Reduce Motion where the motion test plays through it), and, for the prototype, when the picture is not the app's scene but a
+/// (the still, and why), `■ first frame: moves in a moment` (a cold start's first second, the clip's first frame), then the
+/// rendering mode and what else might slow or stop the system's timers (Low Power Mode, StandBy, Reduce Motion where the motion
+/// test plays through it), and, for the prototype, when the picture is not the app's scene but a
 /// placeholder (no snapshot yet, an old one, the store unreadable: then the widget is not in step with the app, and says why).
 /// Not copy in the catalog's sense: never in a public build, so it lives outside `WidgetCopy` and its rules (it may name a
 /// count and a setting). In WidgetCore until 20 November 2026 (the review's W-2), with its tests; the decisions it words stay
@@ -60,6 +61,9 @@ struct DrawnFigureDiagnostic: Equatable {
     var sequenceMissing: SequenceMissing?
     /// The relay lanes the clip that plays has (three timers each; the review's W-7: the line says how many the phone draws).
     var lanes: Int?
+    /// A cold start's still (`DrawnFigureMotion.Still.startingUp`) is the clip's own first frame (27 November 2026,
+    /// `DrawnFigureStartFrame`), not the drawing's still: the line says which, so a look at the phone tells them apart.
+    var firstFrame: Bool = false
     /// The age clip was picked in the beta Settings (`DrawnFigureClipPreviewSwitch`), not chosen by the day.
     var clipChosen: Bool = false
 
@@ -95,6 +99,8 @@ struct DrawnFigureDiagnostic: Equatable {
             return Self.pick(language, en: "▶ sequence: \(Self.word(name, .en))", zh: "▶ 序列：\(Self.word(name, .zhHans))") + from
         case .playPack(let pack):
             return Self.pick(language, en: "▶ \(Self.word(pack, .en)) loop", zh: "▶ \(Self.word(pack, .zhHans))循环在播")
+        case .still(.startingUp) where firstFrame:
+            return Self.pick(language, en: "■ first frame: moves in a moment", zh: "■ 第一帧：马上就动")
         case .still(let reason):
             return Self.pick(language, en: "■ still: ", zh: "■ 静止：") + Self.reason(reason, language)
         }

@@ -8,6 +8,7 @@ import SceneRendering
 import Storage
 import SwiftUI
 import VitalsCore
+import Synchronization
 import WidgetCore
 import WidgetKit
 
@@ -56,6 +57,12 @@ import WidgetKit
 /// 画面"): WidgetKit draws `placeholder(in:)` before the first timeline under `.redacted(reason: .placeholder)`, which masked the
 /// still (an image) into a grey block and the diagnostic line into a bar. The placeholder is the gallery's sample, no one's data,
 /// drawn as it is (`unredactedSample(_:)`), so the first picture after adding the widget is the finished still.
+///
+/// Its cold start since 27 November 2026 (Roger, TestFlight 2171.2: the picture at once, then a long, unpredictable wait before
+/// it moved, and a jump when it did; "要保证这个打开的体验要丝滑"): one second of the still, not eight, and that still is the
+/// clip's own first frame (WidgetCore's `DrawnFigureStartFrame`), at the clip's place and scale, so the move begins with no
+/// visible switch; the drawing's still only where that frame cannot be drawn. Each request and each entry drawn is timed into the
+/// App Group (`DrawnFigureStopwatchLog`), which the beta Settings show ("Widget start times (beta)").
 struct DrawnFigureWidget: Widget {
     static let kind = "com.longroad.app.widget.drawn-prototype"
 
@@ -77,12 +84,17 @@ struct DrawnFigureWidget: Widget {
     }
 }
 
-/// One entry of the prototype's timeline: the Hillside Walker's entry, and whether it is the first seconds of a cold timeline,
-/// drawn as the still (`DrawnFigureTimeline.warmUp`).
+/// One entry of the prototype's timeline: the Hillside Walker's entry, and whether it is the first second of a cold timeline,
+/// drawn as the clip's first frame (`DrawnFigureTimeline.warmUp`, `DrawnFigureStartFrame`).
 struct DrawnFigureEntry: TimelineEntry {
     let scene: SceneEntry
-    /// The still, no timers: the first entry of a timeline the widget has not drawn moving lately, and the gallery's.
+    /// The still, no timers: the first entry of a timeline the widget has not drawn moving lately, the placeholder and the
+    /// gallery's.
     var startsStill: Bool = false
+    /// When the moving entry that follows a cold timeline's first one starts (`DrawnFigureTimeline.movingFrom`, or the next
+    /// entry's date where that comes sooner): the first frame is the frame due then. Nil where no moving entry follows (the
+    /// placeholder, a snapshot): `DrawnFigureTimeline.firstFrameDate` takes a second after the entry's date.
+    var movesAt: Date?
 
     var date: Date { scene.date }
     var relevance: TimelineEntryRelevance? { scene.relevance }
@@ -92,18 +104,20 @@ struct DrawnFigureEntry: TimelineEntry {
 /// opened, and black for several seconds when first put on the Home Screen): the Hillside Walker's (`WidgetStoreAccess`, the
 /// same entries and drawing), made a drawn widget's by WidgetCore's `renewedForDrawnFigure` (asked again within three hours, a
 /// placeholder within one, never `.never`; an entry at each UTC day's start), and, when this kind and size has not had a moving
-/// timeline from this build within a day (`DrawnFigureWarmUp`), its first entry drawn as the still and a moving copy a few
-/// seconds later (`DrawnFigureTimeline.movingFrom`). A renewal goes straight to the moving entries, whose lanes count from the
-/// same reference all day: nothing restarts. The gallery and the placeholder draw the still: the gallery's sample
-/// (`SceneEntry.isSample`), built at once from the bundle (no store, no clip, no font), drawn unredacted. Each request is logged
-/// (`DrawnFigureRequestLog`).
+/// timeline from this build within a day (`DrawnFigureWarmUp`), its first entry drawn as the clip's first frame and a moving
+/// copy a second later (`DrawnFigureTimeline.movingFrom`; 8 s until 27 November 2026). A renewal goes straight to the moving
+/// entries, whose lanes count from the same reference all day: nothing restarts. The gallery and the placeholder draw the first
+/// frame too: the gallery's sample (`SceneEntry.isSample`), built at once from the bundle (no store; the clips' table and one
+/// font), drawn unredacted. Each request is logged and timed (`DrawnFigureRequestLog`).
 struct DrawnFigureTimelineProvider: TimelineProvider {
     /// The widget's kind (`DrawnFigureWidget.kind`), for its warm-up mark.
     let kind: String
 
     func placeholder(in context: Context) -> DrawnFigureEntry {
-        DrawnFigureRequestLog.placeholder(kind: kind, family: context.family)
-        return DrawnFigureEntry(scene: SceneEntry(content: .gallery(at: Date()), isSample: true), startsStill: true)
+        let started = Date()
+        let entry = DrawnFigureEntry(scene: SceneEntry(content: .gallery(at: started), isSample: true), startsStill: true)
+        DrawnFigureRequestLog.placeholder(kind: kind, family: context.family, started: started)
+        return entry
     }
 
     func getSnapshot(in context: Context, completion: @escaping @Sendable (DrawnFigureEntry) -> Void) {
@@ -126,9 +140,10 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
             var entries: [DrawnFigureEntry] = SceneTimelineProvider.entries(timeline).map { DrawnFigureEntry(scene: $0) }
             let cold: Bool = DrawnFigureWarmUp.startsStill(kind: kind, family: family, now: now)
             if cold, let first = entries.first {
-                entries[0] = DrawnFigureEntry(scene: first.scene, startsStill: true)
                 let next: Date? = entries.count > 1 ? entries[1].date : nil
-                if let moving = DrawnFigureTimeline.movingFrom(first: first.date, next: next, now: now) {
+                let moving: Date? = DrawnFigureTimeline.movingFrom(first: first.date, next: next, now: now)
+                entries[0] = DrawnFigureEntry(scene: first.scene, startsStill: true, movesAt: moving ?? next)
+                if let moving {
                     let copy = SceneEntry(content: first.scene.content.copy(at: moving), smartStack: first.scene.smartStack)
                     entries.insert(DrawnFigureEntry(scene: copy), at: 1)
                 }
@@ -151,34 +166,125 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
 /// log (subsystem com.longroad.app.widget, category drawn-figure-requests), with the widget's kind and size, the entries'
 /// count and milliseconds; nothing of the person's. tools/widget-sim-check.sh saves the run's log beside the screenshots it
 /// takes in the first seconds after adding each widget, and Console on a Mac shows the phone's, so the time from adding a
-/// widget to its first request (the extension starting) and to its first timeline can be read, not guessed. Internal and Beta
-/// only, like both widgets.
+/// widget to its first request (the extension starting) and to its first timeline can be read, not guessed. Since 27 November
+/// 2026 each request goes into the stopwatch too (`DrawnFigureStopwatchLog`), which the phone shows without a Mac. Internal and
+/// Beta only, like both widgets.
 enum DrawnFigureRequestLog {
     private static let logger = Logger(subsystem: "com.longroad.app.widget", category: "drawn-figure-requests")
 
-    static func placeholder(kind: String, family: WidgetFamily) {
+    static func placeholder(kind: String, family: WidgetFamily, started: Date) {
         let size: String = DrawnFigureWarmUp.size(family)
-        logger.notice("placeholder \(kind, privacy: .public) \(size, privacy: .public)")
+        let answered = Date()
+        let elapsed: Int = DrawnFigureStopwatch.milliseconds(answered.timeIntervalSince(started))
+        logger.notice("placeholder \(kind, privacy: .public) \(size, privacy: .public) in \(elapsed) ms")
+        DrawnFigureStopwatchLog.record(
+            .placeholder(widget: kind, size: size, build: DrawnFigureWarmUp.build, started: started, at: answered)
+        )
     }
 
     static func snapshot(kind: String, family: WidgetFamily, preview: Bool, started: Date) {
         let size: String = DrawnFigureWarmUp.size(family)
         let source: String = preview ? "gallery" : "live"
-        let elapsed: Int = milliseconds(since: started)
+        let answered = Date()
+        let elapsed: Int = DrawnFigureStopwatch.milliseconds(answered.timeIntervalSince(started))
         logger.notice("snapshot \(kind, privacy: .public) \(size, privacy: .public) \(source, privacy: .public) in \(elapsed) ms")
+        DrawnFigureStopwatchLog.record(
+            .snapshot(widget: kind, size: size, gallery: preview, build: DrawnFigureWarmUp.build, started: started, at: answered)
+        )
     }
 
     static func timeline(kind: String, family: WidgetFamily, entries: Int, startsStill: Bool, started: Date) {
         let size: String = DrawnFigureWarmUp.size(family)
         let first: String = startsStill ? "starts still" : "moves at once"
-        let elapsed: Int = milliseconds(since: started)
+        let answered = Date()
+        let elapsed: Int = DrawnFigureStopwatch.milliseconds(answered.timeIntervalSince(started))
         logger.notice(
             "timeline \(kind, privacy: .public) \(size, privacy: .public): \(entries) entries, \(first, privacy: .public), in \(elapsed) ms"
         )
+        let event: DrawnFigureStopwatch.Event = .timeline(
+            widget: kind, size: size, entries: entries, startsStill: startsStill, build: DrawnFigureWarmUp.build, started: started,
+            at: answered
+        )
+        DrawnFigureStopwatchLog.record(event)
+    }
+}
+
+/// The drawn widgets' stopwatch, as the extension writes it (27 November 2026; Roger, TestFlight 2171.2: both drawn widgets
+/// stood still a long, unpredictable while after he added them; SceneRendering's `DrawnFigureStopwatch` says what is kept and
+/// why). A JSON file of the latest `DrawnFigureStopwatch.limit` events in the App Group container's Library/Caches (not backed
+/// up; the system may purge it, which loses only old times): when this process first ran the widget's code (written with its
+/// first drawn-widget event), each placeholder, snapshot and timeline request with how long the provider took
+/// (`DrawnFigureRequestLog`), and each entry drawn, once per entry, still-first or moving, and how late against its date (the
+/// entry views' `body`, which WidgetKit runs here when it archives an entry). The app's beta Settings read it ("Widget start
+/// times (beta)") and Delete All Data removes it (App/Home/DrawnFigure.swift, `DrawnFigureStopwatchFile`, the same file name).
+/// Only kinds, sizes, the build and the process's own times: a plain file read and written whole, no file date and no defaults
+/// (required-reason APIs; the widget's privacy manifest declares neither for it). Every write reads, appends, trims and writes
+/// atomically under one lock; a write that fails (the container locked before the first unlock after a restart) loses that
+/// event and nothing else. Internal and Beta only; the file's name is a Release-only needle of tools/check-release-harness.sh.
+enum DrawnFigureStopwatchLog {
+    /// The record's file name (App/Home/DrawnFigure.swift's `DrawnFigureStopwatchFile.fileName` is the same).
+    static let fileName = "drawn-figure-stopwatch.json"
+
+    /// When this process first ran the widget's code: the widget bundle made (`LongroadWidgetBundle.init` calls `noteLaunch`),
+    /// else the first event.
+    static let launched: Date = Date()
+
+    private struct State: Sendable {
+        /// The launch is in the file (it goes in with the process's first event that is written).
+        var launchWritten = false
+        /// The entries already recorded as drawn in this process (kind, size, date, still-first).
+        var rendered: Set<String> = []
     }
 
-    private static func milliseconds(since start: Date) -> Int {
-        Int((Date().timeIntervalSince(start) * 1000).rounded())
+    private static let state = Mutex(State())
+
+    /// Notes this process's start (the widget bundle's init): reads `launched` and writes nothing, so a launch for another widget
+    /// alone (the Hillside Walker's renewal, a Live Activity) leaves no trace.
+    static func noteLaunch() {
+        _ = launched
+    }
+
+    /// The file: `Library/Caches/drawn-figure-stopwatch.json` in the App Group container; nil without a container (a preview).
+    static var fileURL: URL? {
+        guard let container = try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier) else {
+            return nil
+        }
+        let caches: URL = container.appendingPathComponent("Library/Caches", isDirectory: true)
+        return caches.appendingPathComponent(fileName, isDirectory: false)
+    }
+
+    /// An entry dated `entry` drawn now, showing `picture`: once per entry (kind, size, date, still-first) in this process, and
+    /// not when it is drawn more than `DrawnFigureStopwatch.earliestRecordedRender` ahead of its date.
+    static func rendered(kind: String, family: WidgetFamily, entry: Date, startsStill: Bool, picture: DrawnFigureStopwatch.Picture) {
+        let now = Date()
+        guard DrawnFigureStopwatch.recordsRender(late: now.timeIntervalSince(entry)) else { return }
+        let size: String = DrawnFigureWarmUp.size(family)
+        let key: String = kind + " " + size + " " + String(entry.timeIntervalSince1970) + (startsStill ? " still" : " moving")
+        let first: Bool = state.withLock { $0.rendered.insert(key).inserted }
+        guard first else { return }
+        let event: DrawnFigureStopwatch.Event = .rendered(
+            widget: kind, size: size, picture: picture, startsStill: startsStill, build: DrawnFigureWarmUp.build, entry: entry, at: now
+        )
+        record(event)
+    }
+
+    /// Appends `event` (after the launch, the first time one is written) to the file, keeping the latest events.
+    static func record(_ event: DrawnFigureStopwatch.Event) {
+        guard let url = fileURL else { return }
+        let launch: DrawnFigureStopwatch.Event = .launch(build: DrawnFigureWarmUp.build, at: launched)
+        state.withLock { state in
+            let added: [DrawnFigureStopwatch.Event] = state.launchWritten ? [event] : [launch, event]
+            let stored: Data? = try? Data(contentsOf: url)
+            let record: DrawnFigureStopwatch.Record = DrawnFigureStopwatch.Record.decoded(stored).appending(added)
+            guard let data = record.encoded() else { return }
+            do {
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try data.write(to: url, options: .atomic)
+                state.launchWritten = true
+            } catch {
+                return
+            }
+        }
     }
 }
 
@@ -315,9 +421,15 @@ struct DrawnFigureEntryView: View {
         let drawing = DrawnFigureDrawing(parameters: parameters)
         let wanted: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(drawing: drawing, environment: environment)
         let plays: Bool = wanted == .play(drawing.loop)
-        // A cold timeline's first seconds (23 November 2026, `DrawnFigureTimeline.warmUp`): the still in the light picture, one
-        // picture and no timers, where the clip will play; no font is asked about.
-        let warmingUp: SceneDrawnFigure.Motion? = entry.startsStill && plays ? DrawnFigureArt.stillMotion(drawing) : nil
+        // A cold timeline's first second (`DrawnFigureTimeline.warmUp`; the placeholder's and a snapshot's picture too): since 27
+        // November 2026 the frame the clip's moving entry starts on, one glyph of one lane's font and no timers, at the clip's
+        // own place in the light picture (`DrawnFigureStartFrame`), so the move begins with no visible switch; the drawing's
+        // still there (23 November 2026) only where that frame cannot be drawn. No other font is asked about.
+        let startsStill: Bool = entry.startsStill && plays
+        let firstFrame: SceneDrawnFigure.Motion? = startsStill ? DrawnFigureArt.firstFrameMotion(
+            drawing, at: DrawnFigureTimeline.firstFrameDate(entry: scene.date, movesAt: entry.movesAt)
+        ) : nil
+        let warmingUp: SceneDrawnFigure.Motion? = startsStill ? (firstFrame ?? DrawnFigureArt.stillMotion(drawing)) : nil
         // Only the clip that would play is asked about (23 November 2026: until then every clip's fonts were checked at the
         // first render): the sequence, and the loop only where the sequence cannot play.
         let sequenceAvailability: DrawnFigureMotion.Availability? = plays && warmingUp == nil
@@ -336,9 +448,14 @@ struct DrawnFigureEntryView: View {
         let diagnostic = DrawnFigureDiagnostic(
             subject: .prototype, decision: decision, environment: environment, stillMissing: motion == nil && drawn == nil,
             placeholder: scene.content.placeholder, assembledFromLoops: DrawnFigureArt.isAssembled(decision),
-            sequenceMissing: missing, lanes: DrawnFigureArt.lanes(decision)
+            sequenceMissing: missing, lanes: DrawnFigureArt.lanes(decision), firstFrame: firstFrame != nil
         )
         let line: String = diagnostic.line(WidgetLanguage.current)
+        // The stopwatch (27 November 2026): this entry drawn, once, and what it showed.
+        let shown: DrawnFigureStopwatch.Picture = firstFrame != nil ? .firstFrame : (warmingUp == nil && motion != nil ? .moving : .still)
+        let _: Void = DrawnFigureStopwatchLog.rendered(
+            kind: DrawnFigureWidget.kind, family: family, entry: scene.date, startsStill: entry.startsStill, picture: shown
+        )
         Group {
             if let motion {
                 DrawnFigureLightScene(entry: scene, motion: motion)
@@ -622,14 +739,44 @@ enum DrawnFigureArt {
     }
 
     /// The motion test's tile from the table alone (`DrawnFigureLoops.motionTestTile`: sequence A's, else the walk's): where its
-    /// still stands, at the moving figure's place and scale. No font is asked about (26 November 2026): a still needs none.
+    /// still stands, at the moving figure's place and scale. No font is asked about here (26 November 2026); the first frame
+    /// drawn in it asks about its one (`firstFrame(of:at:)`, 27 November 2026).
     static var motionTestTile: DrawnFigureLoops.Clip? {
         loops?.motionTestTile
     }
 
+    /// The first frame of the clip `drawing` plays (`DrawnFigureLoops.startClip(for:)`: the table alone), the frame due at
+    /// `date`, as a moving picture's place-holder (`SceneDrawnFigure.Motion`) with no timers: one glyph of one lane's font
+    /// (`DrawnFigureFirstFrame`), placed exactly as `motion(for:date:)` places the clip (`placed(_:content:)`), so the clip's
+    /// first frame lands on the same pixels (27 November 2026, a cold start's first second). Nil when the table has no clip for
+    /// the drawing or that frame's font is not registered: the drawing's still is drawn instead (`stillMotion`).
+    static func firstFrameMotion(_ drawing: DrawnFigureDrawing, at date: Date) -> SceneDrawnFigure.Motion? {
+        guard let clip = loops?.startClip(for: drawing), let start = firstFrame(of: clip, at: date) else { return nil }
+        return placed(clip) { tile in
+            AnyView(DrawnFigureFirstFrame(start: start, size: tile))
+        }
+    }
+
+    /// `clip`'s frame due at `date` (`DrawnFigureLoops.Clip.startFrame(at:)`), when its one font is registered: the only CoreText
+    /// lookup a first frame makes, once per font and process. Nil otherwise (a still is drawn instead, and a fault logged).
+    static func firstFrame(of clip: DrawnFigureLoops.Clip, at date: Date) -> DrawnFigureStartFrame? {
+        guard let start = clip.startFrame(at: date) else { return nil }
+        if let known = firstFrameFonts[start.font] { return known ? start : nil }
+        let registered: Bool = isRegistered(start.font)
+        if !registered {
+            logger.fault("the first frame's font \(start.font, privacy: .public) is not registered: the drawn still stands in")
+        }
+        firstFrameFonts[start.font] = registered
+        return registered ? start : nil
+    }
+
+    /// The first frames' fonts asked about in this process, and whether each is registered.
+    private static var firstFrameFonts: [String: Bool] = [:]
+
     /// The drawing `drawing` as a still in the place of a moving picture (`SceneDrawnFigure.Motion`, no timers): what a cold
-    /// timeline's first seconds draw in the light picture (23 November 2026, `DrawnFigureTimeline.warmUp`), placed as the still
-    /// is in the painted scene (its origin pixel on the figure's origin, at its pixels per unit). Nil when it cannot be read.
+    /// timeline's first seconds drew in the light picture from 23 November 2026 (`DrawnFigureTimeline.warmUp`), and since 27
+    /// November only where the clip's first frame cannot be drawn (`firstFrameMotion`), placed as the still is in the painted
+    /// scene (its origin pixel on the figure's origin, at its pixels per unit). Nil when it cannot be read.
     static func stillMotion(_ drawing: DrawnFigureDrawing) -> SceneDrawnFigure.Motion? {
         guard let still = stillPicture(drawing) else { return nil }
         let picture: Image = still.picture
@@ -709,8 +856,20 @@ enum DrawnFigureArt {
     /// the figure's origin, at its pixels per unit), at most its natural size (one tile pixel on one device pixel of a 3x screen on
     /// the 170 pt reference), so the whole figure, raised arms included, is in the tile.
     static func motion(for decision: DrawnFigureMotion.Decision, date: Date) -> SceneDrawnFigure.Motion? {
-        guard let clip = clip(decision), let origin = clip.origin else { return nil }
+        guard let clip = clip(decision) else { return nil }
         let reference: Date = DrawnFigureSequenceLanes.reference(for: date)
+        return placed(clip) { tile in
+            AnyView(DrawnFigureClipView(clip: clip, reference: reference, size: tile))
+        }
+    }
+
+    /// `clip`'s W x H tile as a moving picture (`SceneDrawnFigure.Motion`), placed as the still is (its origin pixel on the
+    /// figure's origin, at its pixels per unit), `content` drawn in the tile fitted to the box: the clip itself, or its first frame
+    /// (`firstFrameMotion`), which so lands where the clip will. Nil without an origin.
+    private static func placed(
+        _ clip: DrawnFigureLoops.Clip, content: @escaping @MainActor @Sendable (CGSize) -> AnyView
+    ) -> SceneDrawnFigure.Motion? {
+        guard let origin = clip.origin else { return nil }
         return SceneDrawnFigure.Motion(
             pixelSize: CGSize(width: clip.widthPx, height: clip.heightPx), pixelsPerUnit: clip.pxPerUnit,
             originPixel: CGPoint(x: origin.x, y: origin.y)
@@ -718,8 +877,7 @@ enum DrawnFigureArt {
             // Never stretched (`DrawnFigureTile`): the box is the tile at the still's scale, its natural size on the 170 pt
             // reference and less on every smaller widget, so this only guards a box larger than any iPhone widget gives.
             let fitted = clip.size(fittingWidth: Double(size.width), height: Double(size.height))
-            let tile = CGSize(width: fitted.width, height: fitted.height)
-            return AnyView(DrawnFigureClipView(clip: clip, reference: reference, size: tile))
+            return content(CGSize(width: fitted.width, height: fitted.height))
         }
     }
 

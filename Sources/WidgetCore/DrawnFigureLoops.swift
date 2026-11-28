@@ -1,5 +1,4 @@
 import Foundation
-import SceneEngine
 import VitalsCore
 
 /// The drawn-figure widget prototype's moving loops (18 November 2026, D-UI-21; Roger, after TestFlight 1826.2: "手机桌面上的
@@ -476,11 +475,6 @@ public enum DrawnFigureMotion {
         if environment.luminanceReduced { return .luminanceReduced }
         if environment.family == .other { return .family }
         return nil
-    }
-
-    /// The decision for a scene: its drawing (`DrawnFigureDrawing(parameters:)`).
-    public static func decide(parameters: SceneParameters, environment: Environment) -> Decision {
-        decide(drawing: DrawnFigureDrawing(parameters: parameters), environment: environment)
     }
 
     /// `decision` with what the bundle holds for the loop it plays (`availability`): a loop that cannot play becomes the still,
