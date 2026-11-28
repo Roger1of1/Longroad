@@ -297,10 +297,10 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     is a soft curve), a small step in the hem's front.
   - The crook: the lane's try with her handle (`old-walk8-key-crook.jpg`) reads as a hook perched on the fist, because
     in the walk the fist holds the top of the shaft. Her handle would need the whole stick redrawn with the hand on it:
-    a separate step, put to Roger after the chin and the waist. He was told so at 13:27.
+    a separate step, put to Roger after the chin and the waist. He was told so at 13:22.
   - Colours, measured by the outside session (median per part over four frames, Lab distance, stand against walk):
     hair 1.8, skin 1.4, scarf 3.0, waistcoat 3.4, sweater 2.3, trousers 4.0, shoes 1.8. No grading needed.
-- **Round 10b, 13:26:** her part's outline for the whole chin and jaw, the fill made invisible, three ways of seating
+- **Round 10b, 13:21:** her part's outline for the whole chin and jaw, the fill made invisible, three ways of seating
   the deeper head on the scarf shown whole (the head at round 9's height with the scarf's top lowered; the scarf kept
   and the head raised; halfway), the waist's four leftovers. Stills again, then stop.
 - **Roger's page, version 18 (13:00):** the two points, her drawing beside round 9 for each, the cause and the fix; the
