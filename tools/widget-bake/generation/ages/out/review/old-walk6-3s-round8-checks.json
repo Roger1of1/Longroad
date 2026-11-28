@@ -1,0 +1,1301 @@
+{
+ "perFrame": [
+  {
+   "frame": 0,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 47.4,
+   "hairAbove": 554.9,
+   "faceFrontAhead": 108,
+   "hairPx": 5632,
+   "axes": [
+    115.8,
+    67.1
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 1,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 48.5,
+   "hairAbove": 554.9,
+   "faceFrontAhead": 109,
+   "hairPx": 5639,
+   "axes": [
+    115.9,
+    67.3
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 2,
+   "jawToCollarPx": 8,
+   "collarOverHairPx": 0,
+   "hairAhead": 49.4,
+   "hairAbove": 554.9,
+   "faceFrontAhead": 110,
+   "hairPx": 5634,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 3,
+   "jawToCollarPx": 8,
+   "collarOverHairPx": 0,
+   "hairAhead": 50.4,
+   "hairAbove": 554.9,
+   "faceFrontAhead": 111,
+   "hairPx": 5642,
+   "axes": [
+    115.8,
+    67.3
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 4,
+   "jawToCollarPx": 13,
+   "collarOverHairPx": 0,
+   "hairAhead": 50.4,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 111,
+   "hairPx": 5635,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 598
+  },
+  {
+   "frame": 5,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 49.4,
+   "hairAbove": 556.9,
+   "faceFrontAhead": 110,
+   "hairPx": 5635,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 599
+  },
+  {
+   "frame": 6,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 48.3,
+   "hairAbove": 557.9,
+   "faceFrontAhead": 109,
+   "hairPx": 5622,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 600
+  },
+  {
+   "frame": 7,
+   "jawToCollarPx": 13,
+   "collarOverHairPx": 0,
+   "hairAhead": 46.4,
+   "hairAbove": 558.9,
+   "faceFrontAhead": 107,
+   "hairPx": 5638,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 601
+  },
+  {
+   "frame": 8,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 44.2,
+   "hairAbove": 559.9,
+   "faceFrontAhead": 105,
+   "hairPx": 5625,
+   "axes": [
+    115.9,
+    66.8
+   ],
+   "headTopOverGround": 602
+  },
+  {
+   "frame": 9,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 41.3,
+   "hairAbove": 560.9,
+   "faceFrontAhead": 102,
+   "hairPx": 5617,
+   "axes": [
+    115.8,
+    66.7
+   ],
+   "headTopOverGround": 602
+  },
+  {
+   "frame": 10,
+   "jawToCollarPx": 13,
+   "collarOverHairPx": 0,
+   "hairAhead": 39.3,
+   "hairAbove": 560.9,
+   "faceFrontAhead": 100,
+   "hairPx": 5618,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 601
+  },
+  {
+   "frame": 11,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 37.3,
+   "hairAbove": 561.9,
+   "faceFrontAhead": 98,
+   "hairPx": 5622,
+   "axes": [
+    115.9,
+    66.8
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 12,
+   "jawToCollarPx": 21,
+   "collarOverHairPx": 0,
+   "hairAhead": 35.3,
+   "hairAbove": 561.9,
+   "faceFrontAhead": 96,
+   "hairPx": 5620,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 593
+  },
+  {
+   "frame": 13,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 34.2,
+   "hairAbove": 562.9,
+   "faceFrontAhead": 95,
+   "hairPx": 5626,
+   "axes": [
+    116.0,
+    66.8
+   ],
+   "headTopOverGround": 593
+  },
+  {
+   "frame": 14,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 33.3,
+   "hairAbove": 562.9,
+   "faceFrontAhead": 95,
+   "hairPx": 5614,
+   "axes": [
+    115.7,
+    66.7
+   ],
+   "headTopOverGround": 593
+  },
+  {
+   "frame": 15,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 33.3,
+   "hairAbove": 561.9,
+   "faceFrontAhead": 94,
+   "hairPx": 5620,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 592
+  },
+  {
+   "frame": 16,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 34.3,
+   "hairAbove": 561.9,
+   "faceFrontAhead": 96,
+   "hairPx": 5615,
+   "axes": [
+    115.8,
+    66.7
+   ],
+   "headTopOverGround": 592
+  },
+  {
+   "frame": 17,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 35.3,
+   "hairAbove": 560.9,
+   "faceFrontAhead": 96,
+   "hairPx": 5620,
+   "axes": [
+    115.9,
+    66.8
+   ],
+   "headTopOverGround": 592
+  },
+  {
+   "frame": 18,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 36.3,
+   "hairAbove": 558.9,
+   "faceFrontAhead": 97,
+   "hairPx": 5619,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 590
+  },
+  {
+   "frame": 19,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 37.2,
+   "hairAbove": 557.9,
+   "faceFrontAhead": 98,
+   "hairPx": 5625,
+   "axes": [
+    115.9,
+    66.8
+   ],
+   "headTopOverGround": 589
+  },
+  {
+   "frame": 20,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 38.3,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 99,
+   "hairPx": 5618,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 589
+  },
+  {
+   "frame": 21,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 39.4,
+   "hairAbove": 554.9,
+   "faceFrontAhead": 101,
+   "hairPx": 5631,
+   "axes": [
+    115.8,
+    67.1
+   ],
+   "headTopOverGround": 590
+  },
+  {
+   "frame": 22,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 42.2,
+   "hairAbove": 552.9,
+   "faceFrontAhead": 103,
+   "hairPx": 5623,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 589
+  },
+  {
+   "frame": 23,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 45.2,
+   "hairAbove": 551.9,
+   "faceFrontAhead": 106,
+   "hairPx": 5624,
+   "axes": [
+    115.9,
+    66.8
+   ],
+   "headTopOverGround": 588
+  },
+  {
+   "frame": 24,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 47.5,
+   "hairAbove": 550.9,
+   "faceFrontAhead": 108,
+   "hairPx": 5634,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 586
+  },
+  {
+   "frame": 25,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 49.6,
+   "hairAbove": 550.9,
+   "faceFrontAhead": 110,
+   "hairPx": 5649,
+   "axes": [
+    116.0,
+    67.5
+   ],
+   "headTopOverGround": 587
+  },
+  {
+   "frame": 26,
+   "jawToCollarPx": 18,
+   "collarOverHairPx": 0,
+   "hairAhead": 51.5,
+   "hairAbove": 550.9,
+   "faceFrontAhead": 112,
+   "hairPx": 5642,
+   "axes": [
+    115.9,
+    67.3
+   ],
+   "headTopOverGround": 588
+  },
+  {
+   "frame": 27,
+   "jawToCollarPx": 13,
+   "collarOverHairPx": 0,
+   "hairAhead": 53.3,
+   "hairAbove": 551.9,
+   "faceFrontAhead": 114,
+   "hairPx": 5622,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 590
+  },
+  {
+   "frame": 28,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 54.5,
+   "hairAbove": 551.9,
+   "faceFrontAhead": 115,
+   "hairPx": 5647,
+   "axes": [
+    116.0,
+    67.4
+   ],
+   "headTopOverGround": 591
+  },
+  {
+   "frame": 29,
+   "jawToCollarPx": 6,
+   "collarOverHairPx": 0,
+   "hairAhead": 55.4,
+   "hairAbove": 553.0,
+   "faceFrontAhead": 116,
+   "hairPx": 5626,
+   "axes": [
+    116.0,
+    66.8
+   ],
+   "headTopOverGround": 592
+  },
+  {
+   "frame": 30,
+   "jawToCollarPx": 13,
+   "collarOverHairPx": 0,
+   "hairAhead": 55.5,
+   "hairAbove": 553.0,
+   "faceFrontAhead": 116,
+   "hairPx": 5653,
+   "axes": [
+    116.0,
+    67.4
+   ],
+   "headTopOverGround": 592
+  },
+  {
+   "frame": 31,
+   "jawToCollarPx": 6,
+   "collarOverHairPx": 0,
+   "hairAhead": 54.6,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 115,
+   "hairPx": 5653,
+   "axes": [
+    116.0,
+    67.5
+   ],
+   "headTopOverGround": 593
+  },
+  {
+   "frame": 32,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 53.4,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 114,
+   "hairPx": 5636,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 33,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 51.5,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 112,
+   "hairPx": 5643,
+   "axes": [
+    115.8,
+    67.3
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 34,
+   "jawToCollarPx": 18,
+   "collarOverHairPx": 0,
+   "hairAhead": 49.7,
+   "hairAbove": 556.9,
+   "faceFrontAhead": 110,
+   "hairPx": 5655,
+   "axes": [
+    116.1,
+    67.5
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 35,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 48.5,
+   "hairAbove": 556.9,
+   "faceFrontAhead": 109,
+   "hairPx": 5637,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 597
+  },
+  {
+   "frame": 36,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 47.3,
+   "hairAbove": 556.9,
+   "faceFrontAhead": 108,
+   "hairPx": 5620,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 597
+  },
+  {
+   "frame": 37,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 45.4,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 106,
+   "hairPx": 5636,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 38,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 44.4,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 105,
+   "hairPx": 5637,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 597
+  },
+  {
+   "frame": 39,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 43.4,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 104,
+   "hairPx": 5633,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 597
+  },
+  {
+   "frame": 40,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 42.5,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 104,
+   "hairPx": 5632,
+   "axes": [
+    115.8,
+    67.1
+   ],
+   "headTopOverGround": 597
+  },
+  {
+   "frame": 41,
+   "jawToCollarPx": 18,
+   "collarOverHairPx": 0,
+   "hairAhead": 42.5,
+   "hairAbove": 554.9,
+   "faceFrontAhead": 104,
+   "hairPx": 5634,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 42,
+   "jawToCollarPx": 12,
+   "collarOverHairPx": 0,
+   "hairAhead": 44.4,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 105,
+   "hairPx": 5635,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 43,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 45.5,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 107,
+   "hairPx": 5634,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 44,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 47.4,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 108,
+   "hairPx": 5635,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 45,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 47.6,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 109,
+   "hairPx": 5647,
+   "axes": [
+    116.0,
+    67.4
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 46,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 48.6,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 110,
+   "hairPx": 5652,
+   "axes": [
+    116.0,
+    67.6
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 47,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 49.4,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 110,
+   "hairPx": 5636,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 48,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 49.5,
+   "hairAbove": 554.9,
+   "faceFrontAhead": 111,
+   "hairPx": 5644,
+   "axes": [
+    116.0,
+    67.3
+   ],
+   "headTopOverGround": 597
+  },
+  {
+   "frame": 49,
+   "jawToCollarPx": 12,
+   "collarOverHairPx": 0,
+   "hairAhead": 50.2,
+   "hairAbove": 555.0,
+   "faceFrontAhead": 111,
+   "hairPx": 5623,
+   "axes": [
+    115.7,
+    66.9
+   ],
+   "headTopOverGround": 597
+  },
+  {
+   "frame": 50,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 48.6,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 110,
+   "hairPx": 5650,
+   "axes": [
+    116.0,
+    67.5
+   ],
+   "headTopOverGround": 598
+  },
+  {
+   "frame": 51,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 46.5,
+   "hairAbove": 557.9,
+   "faceFrontAhead": 107,
+   "hairPx": 5636,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 600
+  },
+  {
+   "frame": 52,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 45.4,
+   "hairAbove": 558.9,
+   "faceFrontAhead": 106,
+   "hairPx": 5640,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 600
+  },
+  {
+   "frame": 53,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 43.2,
+   "hairAbove": 559.9,
+   "faceFrontAhead": 104,
+   "hairPx": 5626,
+   "axes": [
+    115.9,
+    66.8
+   ],
+   "headTopOverGround": 600
+  },
+  {
+   "frame": 54,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 40.3,
+   "hairAbove": 559.9,
+   "faceFrontAhead": 101,
+   "hairPx": 5618,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 55,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 38.2,
+   "hairAbove": 560.9,
+   "faceFrontAhead": 99,
+   "hairPx": 5623,
+   "axes": [
+    115.9,
+    66.8
+   ],
+   "headTopOverGround": 591
+  },
+  {
+   "frame": 56,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 36.3,
+   "hairAbove": 561.9,
+   "faceFrontAhead": 97,
+   "hairPx": 5619,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 591
+  },
+  {
+   "frame": 57,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 34.3,
+   "hairAbove": 561.9,
+   "faceFrontAhead": 95,
+   "hairPx": 5616,
+   "axes": [
+    115.8,
+    66.7
+   ],
+   "headTopOverGround": 591
+  },
+  {
+   "frame": 58,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 34.2,
+   "hairAbove": 561.9,
+   "faceFrontAhead": 95,
+   "hairPx": 5625,
+   "axes": [
+    115.9,
+    66.8
+   ],
+   "headTopOverGround": 591
+  },
+  {
+   "frame": 59,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 34.2,
+   "hairAbove": 561.9,
+   "faceFrontAhead": 95,
+   "hairPx": 5627,
+   "axes": [
+    116.0,
+    66.9
+   ],
+   "headTopOverGround": 591
+  },
+  {
+   "frame": 60,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 34.3,
+   "hairAbove": 560.9,
+   "faceFrontAhead": 96,
+   "hairPx": 5622,
+   "axes": [
+    115.9,
+    66.8
+   ],
+   "headTopOverGround": 590
+  },
+  {
+   "frame": 61,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 35.3,
+   "hairAbove": 559.9,
+   "faceFrontAhead": 96,
+   "hairPx": 5619,
+   "axes": [
+    115.8,
+    66.7
+   ],
+   "headTopOverGround": 590
+  },
+  {
+   "frame": 62,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 36.3,
+   "hairAbove": 557.9,
+   "faceFrontAhead": 98,
+   "hairPx": 5614,
+   "axes": [
+    115.7,
+    66.7
+   ],
+   "headTopOverGround": 588
+  },
+  {
+   "frame": 63,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 38.2,
+   "hairAbove": 556.9,
+   "faceFrontAhead": 99,
+   "hairPx": 5626,
+   "axes": [
+    116.0,
+    66.9
+   ],
+   "headTopOverGround": 589
+  },
+  {
+   "frame": 64,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 39.3,
+   "hairAbove": 554.9,
+   "faceFrontAhead": 101,
+   "hairPx": 5616,
+   "axes": [
+    115.8,
+    66.7
+   ],
+   "headTopOverGround": 589
+  },
+  {
+   "frame": 65,
+   "jawToCollarPx": 20,
+   "collarOverHairPx": 0,
+   "hairAhead": 41.3,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 102,
+   "hairPx": 5621,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 588
+  },
+  {
+   "frame": 66,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 43.3,
+   "hairAbove": 551.9,
+   "faceFrontAhead": 104,
+   "hairPx": 5617,
+   "axes": [
+    115.8,
+    66.7
+   ],
+   "headTopOverGround": 586
+  },
+  {
+   "frame": 67,
+   "jawToCollarPx": 13,
+   "collarOverHairPx": 0,
+   "hairAhead": 45.4,
+   "hairAbove": 550.9,
+   "faceFrontAhead": 106,
+   "hairPx": 5631,
+   "axes": [
+    115.8,
+    67.1
+   ],
+   "headTopOverGround": 585
+  },
+  {
+   "frame": 68,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 48.4,
+   "hairAbove": 550.9,
+   "faceFrontAhead": 109,
+   "hairPx": 5633,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 586
+  },
+  {
+   "frame": 69,
+   "jawToCollarPx": 10,
+   "collarOverHairPx": 0,
+   "hairAhead": 50.3,
+   "hairAbove": 550.9,
+   "faceFrontAhead": 111,
+   "hairPx": 5620,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 588
+  },
+  {
+   "frame": 70,
+   "jawToCollarPx": 6,
+   "collarOverHairPx": 0,
+   "hairAhead": 51.4,
+   "hairAbove": 551.9,
+   "faceFrontAhead": 112,
+   "hairPx": 5636,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 591
+  },
+  {
+   "frame": 71,
+   "jawToCollarPx": 13,
+   "collarOverHairPx": 0,
+   "hairAhead": 52.5,
+   "hairAbove": 551.9,
+   "faceFrontAhead": 113,
+   "hairPx": 5642,
+   "axes": [
+    115.9,
+    67.3
+   ],
+   "headTopOverGround": 590
+  },
+  {
+   "frame": 72,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 53.6,
+   "hairAbove": 552.9,
+   "faceFrontAhead": 114,
+   "hairPx": 5653,
+   "axes": [
+    116.1,
+    67.5
+   ],
+   "headTopOverGround": 592
+  },
+  {
+   "frame": 73,
+   "jawToCollarPx": 8,
+   "collarOverHairPx": 0,
+   "hairAhead": 54.4,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 115,
+   "hairPx": 5640,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 593
+  },
+  {
+   "frame": 74,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 54.4,
+   "hairAbove": 554.9,
+   "faceFrontAhead": 115,
+   "hairPx": 5639,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 594
+  },
+  {
+   "frame": 75,
+   "jawToCollarPx": 16,
+   "collarOverHairPx": 0,
+   "hairAhead": 52.6,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 113,
+   "hairPx": 5644,
+   "axes": [
+    116.0,
+    67.4
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 76,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 51.4,
+   "hairAbove": 556.9,
+   "faceFrontAhead": 112,
+   "hairPx": 5639,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 77,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 49.4,
+   "hairAbove": 557.9,
+   "faceFrontAhead": 110,
+   "hairPx": 5638,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 78,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 46.5,
+   "hairAbove": 558.9,
+   "faceFrontAhead": 108,
+   "hairPx": 5639,
+   "axes": [
+    115.8,
+    67.3
+   ],
+   "headTopOverGround": 598
+  },
+  {
+   "frame": 79,
+   "jawToCollarPx": 18,
+   "collarOverHairPx": 0,
+   "hairAhead": 44.5,
+   "hairAbove": 558.9,
+   "faceFrontAhead": 105,
+   "hairPx": 5636,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 598
+  },
+  {
+   "frame": 80,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 43.3,
+   "hairAbove": 558.9,
+   "faceFrontAhead": 104,
+   "hairPx": 5620,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 599
+  },
+  {
+   "frame": 81,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 42.4,
+   "hairAbove": 558.9,
+   "faceFrontAhead": 103,
+   "hairPx": 5635,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 599
+  },
+  {
+   "frame": 82,
+   "jawToCollarPx": 18,
+   "collarOverHairPx": 0,
+   "hairAhead": 41.4,
+   "hairAbove": 557.9,
+   "faceFrontAhead": 102,
+   "hairPx": 5635,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 598
+  },
+  {
+   "frame": 83,
+   "jawToCollarPx": 17,
+   "collarOverHairPx": 0,
+   "hairAhead": 41.4,
+   "hairAbove": 557.9,
+   "faceFrontAhead": 102,
+   "hairPx": 5633,
+   "axes": [
+    115.8,
+    67.1
+   ],
+   "headTopOverGround": 599
+  },
+  {
+   "frame": 84,
+   "jawToCollarPx": 13,
+   "collarOverHairPx": 0,
+   "hairAhead": 41.4,
+   "hairAbove": 556.9,
+   "faceFrontAhead": 102,
+   "hairPx": 5636,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 598
+  },
+  {
+   "frame": 85,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 41.3,
+   "hairAbove": 556.9,
+   "faceFrontAhead": 102,
+   "hairPx": 5619,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 598
+  },
+  {
+   "frame": 86,
+   "jawToCollarPx": 21,
+   "collarOverHairPx": 0,
+   "hairAhead": 41.3,
+   "hairAbove": 555.9,
+   "faceFrontAhead": 102,
+   "hairPx": 5618,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 597
+  },
+  {
+   "frame": 87,
+   "jawToCollarPx": 19,
+   "collarOverHairPx": 0,
+   "hairAhead": 42.4,
+   "hairAbove": 554.9,
+   "faceFrontAhead": 103,
+   "hairPx": 5633,
+   "axes": [
+    115.8,
+    67.2
+   ],
+   "headTopOverGround": 596
+  },
+  {
+   "frame": 88,
+   "jawToCollarPx": 14,
+   "collarOverHairPx": 0,
+   "hairAhead": 44.4,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 105,
+   "hairPx": 5637,
+   "axes": [
+    115.9,
+    67.2
+   ],
+   "headTopOverGround": 595
+  },
+  {
+   "frame": 89,
+   "jawToCollarPx": 15,
+   "collarOverHairPx": 0,
+   "hairAhead": 46.2,
+   "hairAbove": 553.9,
+   "faceFrontAhead": 107,
+   "hairPx": 5620,
+   "axes": [
+    115.8,
+    66.8
+   ],
+   "headTopOverGround": 595
+  }
+ ],
+ "summary": {
+  "jawToCollarPx": [
+   6,
+   21
+  ],
+  "framesWithCollarUnderJaw": 90,
+  "framesNoCollarUnderJaw": 0,
+  "collarOverHairPx": [
+   0,
+   0
+  ],
+  "hairAhead": [
+   33.3,
+   55.5
+  ],
+  "faceFrontAhead": [
+   94,
+   116
+  ],
+  "hairPx": [
+   5614,
+   5655
+  ],
+  "headTopOverGround": [
+   585,
+   602
+  ],
+  "ref": {
+   "loop": "old-walk4-3s",
+   "frame0": {
+    "hairAhead": 44.0,
+    "hairAbove": 510.3,
+    "faceFrontAhead": 98,
+    "jawToCollarPx": null
+   }
+  }
+ }
+}

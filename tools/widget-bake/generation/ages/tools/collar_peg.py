@@ -2,7 +2,8 @@
 (about 8 x 3 px) and a pale dot stick out into the background from under the collar's front lower tip; they are in neither
 round 5's painting nor old-stand3. Also single detached specks in a few frames. Matte only: nothing is painted in.
 
-    collar_peg.py --work DIR LOOP      (W = DIR/ages; writes the frames in place)
+    collar_peg.py --work DIR LOOP [--specks-only]     (W = DIR/ages; writes the frames in place; --specks-only for loops
+                                                      without old-walk5-3s's peg, e.g. old-walk6-3s)
 
 - The peg: in a 26 x 21 px box round the place the lead found it in frame 0 (x 196-206, y 150-156), moved with the
   collar's centre in each frame, the figure's thin parts (opaque pixels an opening with a 7 px disc removes; the peg is 4-5 px thick, or pieces not joined to the figure there) that
@@ -28,6 +29,7 @@ W = workdir.init('ages')
 
 
 def main():
+    specks_only = workdir._take('--specks-only') is not None if False else ('--specks-only' in sys.argv and not sys.argv.remove('--specks-only'))
     (loop,) = workdir.positional(__doc__, 1, 1)
     d = os.path.join(W, loop)
     n = len([f for f in os.listdir(d) if f.startswith('frame-')])
@@ -49,6 +51,8 @@ def main():
         nl, lab, st, _ = cv2.connectedComponentsWithStats(opened, connectivity=8)
         body = lab == (1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA])))
         peg = zone & (solid > 0) & ~body & ~col
+        if specks_only:
+            peg[:] = False
         a[peg, 3] = 0
         fig = (a[..., 3] > 40).astype(np.uint8)
         nl, lab, st, _ = cv2.connectedComponentsWithStats(fig, connectivity=4)   # a speck touching only at a corner is detached

@@ -488,6 +488,17 @@ JOBS['old-walk-v7'] = (VEO, dict(JOBS['old-walk-v6'][1], prompt=OLD_WALK7, image
                        negative_prompt=JOBS['old-walk-v6'][1]['negative_prompt'] + ', realistic face, pointed nose, nostril, '
                        'deep wrinkles, heavy eyebrow, changing face'))
 
+# Round 8 (Roger, 28 November 2026, about 00:28 Seattle: too young; the neck stuck in the scarf; still head down). Her head
+# as drawn (the cheek stroke kept), raised out of the collar into round 6's carriage with a plain neck, the hair over the
+# collar (own_head_key.py compose8): prep/old-walk6-key.png.
+OLD_WALK8 = OLD_WALK7.replace(" no nose bridge, no nostril, no wrinkles added.", " no nose bridge, no nostril, no new lines.") + (
+    " His head rides clear of the collar the whole time: his neck shows between the jaw and the collar, his chin is up and "
+    "he looks ahead; the collar stays low round his neck and never covers his chin or the back of his hair.")
+JOBS['old-walk-v8'] = (VEO, dict(JOBS['old-walk-v7'][1], prompt=OLD_WALK8, image=P('old-walk6-key.png'),
+                       last_frame=P('old-walk6-key.png'),
+                       negative_prompt=JOBS['old-walk-v7'][1]['negative_prompt'] + ', chin tucked into the collar, neck hidden, '
+                       'collar over the chin'))
+
 
 def main(name, extra=None):
     if name in JOBS:

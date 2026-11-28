@@ -334,6 +334,7 @@ def compose8(body, head, turn, dx, dy, stroke, out):
     edge = np.zeros(a.shape[:2], np.float32)
     cv2.line(edge, (int(f_top[0]), int(f_top[1])), (int(f_bot[0]), int(f_bot[1])), 1.0, 2, cv2.LINE_AA)
     neck_pm[..., :3] = neck_pm[..., :3] * (1 - edge[..., None]) + line_rgb * edge[..., None] * (neck[..., None] > 0)
+    Image.fromarray(unpm(hp), 'RGBA').save(P(f'{out}-headlayer.png'))   # the head alone, for laying into the loop's frames
     # body, then the neck over it (it covers what round 7 left under the jaw), then the collar again (it wraps the neck's
     # foot), then the head
     b = body_pm

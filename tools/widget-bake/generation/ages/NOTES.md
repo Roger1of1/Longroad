@@ -431,6 +431,26 @@ placed head's motion, the hand, legs, hem, boots, stick, seam and clothes) with 
 an edit to her drawing, made because Roger asked for fewer folds at the mouth (28 November, about 00:05); his stand and
 seat still carry the stroke as she drew it.
 
+## Round 8 (in progress, paused at Roger's word): the older man's walk, his own head raised
+
+Roger, 28 November 2026, about 00:28 Seattle (relayed by the lead, as he wrote it), on old-walk5-3s:
+
+> 现在又感觉老人改得太年轻了，而且他的脖子卡进围巾里面了，非常的不好。然后他走路的时候，在那个文档里还是低头走路，然后坐下来的姿势是可以的，然后新的裤子可以。再继续修改，
+
+State when paused (about 00:52 Seattle):
+- Key (free, `tools/own_head_key.py compose8`): round 7's body; her head as drawn, raised 24 px and moved 21 px forward into
+  round 6's carriage; a plain neck in her skin wash; the hair over the collar, its hidden back completed; three versions of
+  the cheek stroke (`prep/old-walk6s{1,0.5,0}-*`; sheets `out/review/old-walk6-key-variants.jpg`, `-groundline.jpg`).
+- Clip old-walk-v8 ($0.80; $22.87 of $40 in all by the ledger's sum, 49 rows). Loop `out/loops/old-walk6-3s` is the
+  **first, unfinished** placement of the stroke-as-drawn head (`head_place.py --layer`): in some frames the video's own face
+  shows past the laid head (a second outline by the mouth); it is not for review. Per-frame measures so far
+  (`out/review/old-walk6-3s-round8-checks.json`): neck at the front 6-21 px in every frame, no collar over the hair, hair
+  5,614-5,655 px, the head's top 585-602 px over the ground; the upper body sways more than round 6's (collar centre
+  7.3-25.6 px ahead against 14.6-20.9).
+- Still to do: clear the video's head before laying hers (a first try cut into the neck and was reverted); the lead's
+  three mends of 00:50 (one clean jaw line; the neck's edges softened, the smudge and pink patch under the ear cleared;
+  the pale triangle and peg at the collar's tip cut); build with the half-strength stroke until Roger picks.
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at

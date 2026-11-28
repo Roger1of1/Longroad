@@ -117,13 +117,8 @@ accepted (`lib/models.json`). Nothing is baked or wired into the app.
 
 ## State
 
-- Done: round 7 **passed** (the lead's review, 28 November 2026, 00:21 Seattle): **old-walk5-3s**, the older man's walk
-  with his own head, level, a mild face (the cheek stroke painted out at Roger's word), the head at his stand's height;
-  then the clean-up: the tan peg under the collar's tip cut from the matte in all 90 frames, the specks in frames 10, 22,
-  54, 58, 67, 71 removed. `ages/NOTES.md`, "Round 7" and what follows it.
-- For the illustrator's look and consent: the cheek stroke painted out of the walk's head (his stand and seat keep it);
-  the coat's vent.
-- Spent: **$22.07** of Roger's $40, the sum of `ages/out/ledger.md` (48 rows), computed. No paid call is running.
-- The batch's final loops for the hand-over: the grown-up (middle-walk2, middle-stand2, middle-seat, middle-run2-2s); the
-  older man (old-walk5-3s, old-stand3, old-seat3); the child's run (child-run4-2s). Nothing is baked or handed to the
-  work branch by this session; the lead builds the hand-over.
+- **Round 8 in progress, paused at Roger's word** (28 November, about 00:53 Seattle): key variants pushed for Roger; clip
+  old-walk-v8 made; loop old-walk6-3s unfinished (not for review). `ages/NOTES.md`, "Round 8".
+- Passed before: round 7's old-walk5-3s (since rejected by Roger: too young, the neck in the scarf); the grown-up; the
+  older man's stand and seat; the child's run.
+- Spent: **$22.87** of Roger's $40, the sum of `ages/out/ledger.md` (49 rows). No paid call is running.

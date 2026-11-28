@@ -4,6 +4,7 @@ every frame of a loop.
 
     head_place.py --work DIR LOOP KEY_IN TURN SCALE      (W = DIR/ages; KEY_IN in W/prep, e.g. old-walk3-in.png; TURN 36,
                                                           SCALE the loop's, 0.6857)
+    head_place.py --work DIR --layer LOOP HEADLAYER SCALE  (round 8: a composed head layer, see place_layer)
 
 - The cheek stroke: in round 5's painting one tan stroke runs across his cheek under the eye (key px x 422-465, y
   402-422). Her face is drawn tilted down, so it lies flat there; turned level it slants towards the mouth and reads as a
@@ -102,5 +103,64 @@ def main():
     print(json.dumps({'strokePx': npx, 'match': [min(sc), max(sc)]}))
 
 
+def place_layer(loop, layer, scale, over_collar=True):
+    """Round 8: lay a composed head (own_head_key.py compose8's OUT-headlayer.png: her head as drawn, raised, the hair's
+    back and the hidden lower face completed) into every frame of LOOP, rigidly, where it matches best (as above), over
+    the collar; the video's neck under it stays. Records "headPlace8" in build.json."""
+    d = os.path.join(W, loop)
+    x = np.asarray(Image.open(os.path.join(W, 'prep', layer)).convert('RGBA'))
+    im = np.asarray(Image.fromarray(x, 'RGBA').resize((round(x.shape[1] * scale), round(x.shape[0] * scale)), Image.LANCZOS)).astype(np.float32)
+    ys, xs = np.nonzero(im[..., 3] > 20)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    head = im[y0:y1, x0:x1].copy()
+    tpl = cv2.cvtColor(np.ascontiguousarray(np.clip(head[..., :3], 0, 255).astype(np.uint8)), cv2.COLOR_RGB2GRAY)
+    n = len([f for f in os.listdir(d) if f.startswith('frame-')])
+    log = []
+    for k in range(n):
+        p = os.path.join(d, f'frame-{k:02d}.png')
+        a = np.asarray(Image.open(p).convert('RGBA')).astype(np.float32)
+        g = cv2.cvtColor(np.ascontiguousarray(a[..., :3].astype(np.uint8)), cv2.COLOR_RGB2GRAY)
+        op = a[..., 3] > 128
+        fy = np.nonzero(op.any(1))[0][0]
+        fx = np.nonzero(op[fy:fy + 120].any(0))[0].max()
+        sy0, sx0 = max(0, fy - 20), max(0, fx - 220)
+        win = g[sy0:fy + 220, sx0:min(g.shape[1], fx + 30)]
+        res = cv2.matchTemplate(win, tpl, cv2.TM_CCOEFF_NORMED)
+        _, score, _, loc = cv2.minMaxLoc(res)
+        tx, ty = sx0 + loc[0], sy0 + loc[1]
+        hh, ww = head.shape[:2]
+        # the video's own head may reach past the laid one (its face further forward, its hair wider): every pixel above
+        # the laid head's lower edge in its columns, and in 14 columns in front of its face above its chin, that the laid
+        # head does not cover goes; below that edge are the neck and the collar, which stay
+        hm_ = head[..., 3] > 20
+        lowest = np.array([np.nonzero(hm_[:, c])[0].max() if hm_[:, c].any() else -1 for c in range(ww)])
+        clear = np.zeros(a.shape[:2], bool)
+        for c in range(ww):
+            if lowest[c] >= 0 and 0 <= tx + c < a.shape[1]:
+                clear[max(0, ty - 6):ty + lowest[c] + 1, tx + c] = True
+        chin_row = ty + int(lowest[-int(ww * 0.25):].max())
+        clear[max(0, ty - 6):chin_row, tx + ww:min(a.shape[1], tx + ww + 14)] = True
+        cov = np.zeros(a.shape[:2], bool); cov[ty:ty + hh, tx:tx + ww] = hm_
+        a[clear & ~cov] = 0
+        dst = a[ty:ty + hh, tx:tx + ww]
+        al = head[..., 3:4] / 255; da = dst[..., 3:4] / 255
+        oa = al + da * (1 - al)
+        rgb = (head[..., :3] * al + dst[..., :3] * da * (1 - al)) / np.maximum(oa, 1e-3)
+        a[ty:ty + hh, tx:tx + ww] = np.concatenate([rgb, oa * 255], 2)
+        Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8), 'RGBA').save(p)
+        log.append({'frame': k, 'x': int(tx), 'y': int(ty), 'match': round(float(score), 3)})
+    info_path = os.path.join(d, 'build.json')
+    info = json.load(open(info_path)); info['headPlace8'] = {'layer': layer, 'scale': scale, 'frames': log}
+    json.dump(info, open(info_path, 'w'), indent=1)
+    sc = [q['match'] for q in log]
+    print(json.dumps({'match': [min(sc), max(sc)]}))
+
+
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) > 1 and '--layer' in sys.argv:
+        sys.argv.remove('--layer')
+        loop_, layer_, scale_ = workdir.positional(__doc__, 3, 3)
+        place_layer(loop_, layer_, float(scale_))
+    else:
+        main()
+

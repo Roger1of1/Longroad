@@ -1,0 +1,25 @@
+{
+ "model": "google/veo-3.1",
+ "version": "hidden",
+ "id": "zwrn7bn9n9rmr0d245a8qw2ykm",
+ "created": "2026-11-28T08:45:25Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 7,
+  "image": {
+   "file": "ages/prep/old-walk6-key.png",
+   "sha256": "c69bfd6839e629fd4227300cfa7fe1cef61ed1d13683d323647ea7b20c638972"
+  },
+  "prompt": "An old man painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. He walks in place, as if on a treadmill: he keeps walking but stays in the same spot in the centre of the frame and never moves forward. A slow, careful old man's walk, about one step every second and a half: he looks straight ahead the whole time, his face level and his eye on the way ahead, never down at the ground; his shoulders stay softly rounded and he leans a little on the stick, a little effort in each step, steady and unhurried; his knees a little bent; short steps, the feet lifted only a little and set down carefully. His near hand holds the walking stick by its handle: the stick always stays in front of him, its tip planted a little ahead of his front foot; he leans a little on it and, as his body comes level with it, lifts it and sets it forward again; the stick moves from the wrist and elbow. His far arm stays bent behind him exactly as in the first frame, the elbow out behind and the hand resting on the small of his back; it does not move at all, the whole time. His head stays up: it never drops or nods towards the ground. His head and the dark red collar move together as one: the collar stays wrapped round his neck below his chin, and his chin never passes the collar. His shirt's back hem stays over his trousers. His body stays in strict side view and never turns. Smooth, continuous, unhurried motion. Keep exactly the same character as the first frame in every frame: the same face in profile, the open black eye, the grey hair, the dark red collar, the brown waistcoat over the yellow sweater, the brown trousers, the dark grey shoes, the wooden walking stick, the thin brown outline and the soft watercolour washes, in the same colours. He stays in strict profile facing right the whole time and never turns towards the camera. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text. Keep the first frame's painted texture in every frame: the watercolour washes, blooms and paper grain on the shirt, the waistcoat and the trousers. His face stays exactly as in the first frame in every frame: the same soft round face, the one round dark eye, the short thick eyebrow, the three short strokes at the temple, the small open mouth, the round blush; no nose bridge, no nostril, no new lines. His head rides clear of the collar the whole time: his neck shows between the jaw and the collar, his chin is up and he looks ahead; the collar stays low round his neck and never covers his chin or the back of his hair.",
+  "negative_prompt": "walking forward across the frame, leaving the frame, camera movement, zoom, pan, turning towards the camera, fast walking, running, marching, long strides, straightening up, swinging the stick high, the stick leaving the hand, both arms swinging, stiff legs, robotic motion, extra limbs, extra stick, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate, back arm swinging, moving the back arm, hand leaving the back, arm in front of the body, chin passing the collar, collar sliding, clothes passing through the body, seams on the trousers, body turning towards the camera, blinking, looking down, looking at the ground, head dropping, chin down, bowing the head, nodding, realistic face, pointed nose, nostril, deep wrinkles, heavy eyebrow, changing face, chin tucked into the collar, neck hidden, collar over the chin",
+  "last_frame": {
+   "file": "ages/prep/old-walk6-key.png",
+   "sha256": "c69bfd6839e629fd4227300cfa7fe1cef61ed1d13683d323647ea7b20c638972"
+  }
+ }
+}

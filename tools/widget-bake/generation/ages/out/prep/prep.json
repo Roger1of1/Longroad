@@ -594,5 +594,25 @@
    1101
   ],
   "originFrom": "the paint box centre"
+ },
+ "old-walk6": {
+  "source": "old-walk6-in.png (own_head_key.py compose8 on old-walk5-in: her head as drawn, raised, with a neck)",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   166,
+   257,
+   554,
+   1102
+  ],
+  "originPx": [
+   359.85,
+   1101
+  ],
+  "originFrom": "the paint box centre"
  }
 }
