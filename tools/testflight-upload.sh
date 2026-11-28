@@ -29,8 +29,12 @@
 # "Apple Development" (else "Apple Distribution") certificate in the keychain is used.
 # Logs: "/Volumes/Longroad Build/close-out-logs" when that volume is mounted, else ~/longroad-close-out-logs, as
 #   upload-<date>-<time>-<commit>/ (LONGROAD_LOG_ROOT wins). Written for the bash 3.2 macOS ships.
-# Build cache: "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that volume is mounted (the script mounts the T7's
-#   image first, as tools/mac-close-out.sh does), else Xcode's default DerivedData (LONGROAD_DERIVED_DATA wins). Only the
+# The T7's volume (LONGROAD_BUILD_VOLUME, default "/Volumes/Longroad Build"): before anything is built, tools/mac-build-volume.sh
+#   has it mounted and readable, as tools/mac-close-out.sh does: it mounts the T7's image, and repairs a dead mount left when
+#   the T7 drops off and comes back (28 November 2026). When it cannot be had, the script stops if LONGROAD_DERIVED_DATA or
+#   LONGROAD_LOG_ROOT points into it, and otherwise uses the Mac's own disk.
+# Build cache: "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that volume is mounted, else Xcode's default
+#   DerivedData (LONGROAD_DERIVED_DATA wins). Only the
 #   archive itself goes to the Mac's own disk, where the Organizer lists it. tools/mac-disk-room.sh checks that disk first and
 #   stops the script when it has under 1.5 GB free after clearing the regenerable caches (LONGROAD_ARCHIVE_MIN_FREE_MB sets
 #   the floor). After a good archive, the older Longroad archives move to "/Volumes/Longroad Build/Xcode Archives (from the
@@ -82,21 +86,34 @@ BRANCH=$(git symbolic-ref --quiet --short HEAD || echo "detached")
 # The logs and the build cache go to Roger's T7 build-cache volume when it is mounted, as tools/mac-close-out.sh and
 # tools/widget-sim-check.sh do (20 November 2026: the Mac's own disk is nearly full); LONGROAD_LOG_ROOT and
 # LONGROAD_DERIVED_DATA win. The build cache moved there on 24 November 2026: the Beta archive from b02b1d52 built in Xcode's
-# default DerivedData on the Mac's own disk, filled it and failed three times.
-BUILD_VOLUME="/Volumes/Longroad Build"
-BUILD_IMAGE="/Volumes/T7 Shield/Longroad 编译缓存 (Longroad build cache).sparsebundle"
-if [ ! -d "${BUILD_VOLUME}" ] && [ -d "${BUILD_IMAGE}" ]; then
-  echo "== Mounting the build cache image on the T7"
-  hdiutil attach "${BUILD_IMAGE}" >/dev/null || echo "testflight-upload: could not mount ${BUILD_IMAGE}; using the Mac's own disk" >&2
+# default DerivedData on the Mac's own disk, filled it and failed three times. tools/mac-build-volume.sh, after the lock and
+# before anything is built, mounts the T7's image and repairs a dead mount (28 November 2026); a variable that points into a
+# volume that cannot be had stops the script here, not later on a mkdir.
+BUILD_VOLUME=${LONGROAD_BUILD_VOLUME:-"/Volumes/Longroad Build"}
+VOLUME_READY=0
+if bash tools/mac-build-volume.sh testflight-upload; then
+  VOLUME_READY=1
+else
+  NEEDS_VOLUME=""
+  for wanted in "LONGROAD_DERIVED_DATA=${LONGROAD_DERIVED_DATA:-}" "LONGROAD_LOG_ROOT=${LONGROAD_LOG_ROOT:-}"; do
+    case "${wanted#*=}" in
+      "${BUILD_VOLUME}" | "${BUILD_VOLUME}"/*) NEEDS_VOLUME="${NEEDS_VOLUME} ${wanted%%=*}" ;;
+    esac
+  done
+  if [ -n "${NEEDS_VOLUME}" ]; then
+    echo "testflight-upload: nothing was built. Pointing into ${BUILD_VOLUME}, which cannot be used now:${NEEDS_VOLUME}." >&2
+    echo "  The lines above say why." >&2
+    exit 1
+  fi
 fi
 DEFAULT_DERIVED_DATA=""
-if [ -d "${BUILD_VOLUME}" ] && [ -w "${BUILD_VOLUME}" ]; then
+if [ "${VOLUME_READY}" = 1 ]; then
   DEFAULT_LOG_ROOT="${BUILD_VOLUME}/close-out-logs"
   DEFAULT_DERIVED_DATA="${BUILD_VOLUME}/DerivedData-LongroadCloseOut"
 else
   DEFAULT_LOG_ROOT="${HOME}/longroad-close-out-logs"
   if [ -z "${LONGROAD_DERIVED_DATA:-}" ]; then
-    echo "testflight-upload: warning: ${BUILD_VOLUME} is not mounted; the archive builds in Xcode's default DerivedData on the Mac's own disk" >&2
+    echo "testflight-upload: warning: ${BUILD_VOLUME} cannot be used; the archive builds in Xcode's default DerivedData on the Mac's own disk" >&2
   fi
 fi
 LOG_DIR="${LONGROAD_LOG_ROOT:-${DEFAULT_LOG_ROOT}}/upload-$(date +%Y%m%d-%H%M%S)-${SHA}"

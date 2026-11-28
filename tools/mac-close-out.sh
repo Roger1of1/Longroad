@@ -57,6 +57,12 @@
 #                  safe to delete at any time). Not Xcode's default folder: with Xcode.app open on the project, its own builds and
 #                  indexing share that folder's build database, and the rounds on adb2cab3 and aad3dcd8 (9 November 2026) stopped on
 #                  "build.db … database is locked" and on stale SDK stat caches.
+#   LONGROAD_BUILD_VOLUME: the T7's build cache volume (default "/Volumes/Longroad Build"; its image is LONGROAD_BUILD_IMAGE,
+#                  tools/mac-build-volume.sh). Right after the build lock, before the pull, the round has it mounted and
+#                  readable: it mounts the image when the T7 is connected, and repairs a dead mount, left when the T7 drops off
+#                  and comes back (28 November 2026: the round died on mkdir with "Input/output error"). When the volume cannot
+#                  be had, a round whose LONGROAD_DERIVED_DATA, LONGROAD_LOG_ROOT or LONGROAD_SWIFT_SCRATCH points into it
+#                  stops there, having pulled and built nothing; otherwise it builds on the Mac's own disk.
 # Requires macOS and Xcode 26 or later (Swift 6.2+). The fast suite takes about 5 minutes, the full suite about 15, the compile
 # step about 5 to 8, and the four replay parts about 30-40 minutes on a 10-core Mac.
 # Writes only docs/replay-results.md, docs/ui-screenshots/, the package's build folder (on the T7 when its volume is mounted,
@@ -119,6 +125,28 @@ cd "$(git rev-parse --show-toplevel)"
 # neither moves the checkout nor shares the build cache under a first one. The copy run after a pull (`exec`, the same PID)
 # finds the lock already its own.
 bash tools/mac-build-lock.sh mac-close-out "$$" || exit 1
+# The build cache on Roger's T7 (docs/working-with-roger.md, 18 November 2026), once the lock is held and before the pull:
+# tools/mac-build-volume.sh mounts its image when the T7 is connected, and repairs a dead mount (28 November 2026). A variable
+# that points into a volume that cannot be had stops the round here, not later on a mkdir.
+BUILD_VOLUME=${LONGROAD_BUILD_VOLUME:-"/Volumes/Longroad Build"}
+VOLUME_READY=0
+if bash tools/mac-build-volume.sh mac-close-out; then
+  VOLUME_READY=1
+else
+  NEEDS_VOLUME=""
+  for wanted in "LONGROAD_DERIVED_DATA=${LONGROAD_DERIVED_DATA:-}" "LONGROAD_LOG_ROOT=${LONGROAD_LOG_ROOT:-}" \
+    "LONGROAD_SWIFT_SCRATCH=${LONGROAD_SWIFT_SCRATCH:-}"; do
+    case "${wanted#*=}" in
+      "${BUILD_VOLUME}" | "${BUILD_VOLUME}"/*) NEEDS_VOLUME="${NEEDS_VOLUME} ${wanted%%=*}" ;;
+    esac
+  done
+  if [ -n "${NEEDS_VOLUME}" ]; then
+    echo "这一轮没有开始：${NEEDS_VOLUME# } 指向 T7 上的编译缓存，可它现在用不了（原因在上面）。" >&2
+    echo "  (the round did not start; nothing was pulled or built. Pointing into ${BUILD_VOLUME}, which cannot be used" >&2
+    echo "  now:${NEEDS_VOLUME}. The lines above say why.)" >&2
+    exit 1
+  fi
+fi
 SCRIPT_HASH=$(git hash-object "${SCRIPT_PATH}")
 # Command output is captured before it is matched: under pipefail, `grep -q` stops reading at the first match and the writer's
 # SIGPIPE fails the whole pipeline, so `producer | grep -q` can read as "no match".
@@ -155,17 +183,9 @@ MAC_INFO="macOS $(sw_vers -productVersion) / ${XCODE_VERSION:-Xcode ?} / $(sysct
 echo "== ${HEAD_SHA}，${MAC_INFO}"
 
 # The build cache on Roger's T7 (docs/working-with-roger.md, 18 November 2026): the Mac's own disk is nearly full, so when
-# LONGROAD_DERIVED_DATA or LONGROAD_LOG_ROOT is not set and the volume "Longroad Build" is mounted, the round uses that volume.
-# When the T7 is connected and its image is not mounted yet, the script mounts it first, whether or not the variables are set
-# (they usually name that volume; hdiutil attach only mounts the image and changes nothing else on the drive). Variables set
-# by hand always win.
-BUILD_VOLUME="/Volumes/Longroad Build"
-BUILD_IMAGE="/Volumes/T7 Shield/Longroad 编译缓存 (Longroad build cache).sparsebundle"
-if [ ! -d "${BUILD_VOLUME}" ] && [ -d "${BUILD_IMAGE}" ]; then
-  echo "== 挂载 T7 上的编译缓存（mounting the build cache image）"
-  hdiutil attach "${BUILD_IMAGE}" >/dev/null || echo "（没挂上，用 Mac 自己的盘：could not mount it）" >&2
-fi
-if [ -d "${BUILD_VOLUME}" ] && [ -w "${BUILD_VOLUME}" ]; then
+# LONGROAD_DERIVED_DATA or LONGROAD_LOG_ROOT is not set and the volume "Longroad Build" could be had (mounted and readable,
+# above, before the pull), the round uses that volume. Variables set by hand always win.
+if [ "${VOLUME_READY}" = 1 ]; then
   DEFAULT_LOG_ROOT="${BUILD_VOLUME}/close-out-logs"
   DEFAULT_DERIVED_DATA="${BUILD_VOLUME}/DerivedData-LongroadCloseOut"
 else
@@ -183,7 +203,7 @@ echo "== 编译缓存（DerivedData）：${DERIVED_DATA_DIR}"
 # largest cache a round still left on the Mac's own disk (2.6 GB). LONGROAD_SWIFT_SCRATCH wins; without the volume, .build as before.
 if [ -n "${LONGROAD_SWIFT_SCRATCH:-}" ]; then
   SWIFT_SCRATCH=${LONGROAD_SWIFT_SCRATCH}
-elif [ -d "${BUILD_VOLUME}" ] && [ -w "${BUILD_VOLUME}" ]; then
+elif [ "${VOLUME_READY}" = 1 ]; then
   SWIFT_SCRATCH="${BUILD_VOLUME}/SwiftPM-Longroad"
 else
   SWIFT_SCRATCH=""

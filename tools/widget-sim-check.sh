@@ -51,11 +51,13 @@
 #   --report-only exit 0 whatever the verdict (a step that fails still exits 1)
 #   --keep-bmp    keep the screenshots as BMP too (to run analyze.py on them again by hand)
 # Environment: WIDGET_SIM_OUT (the run's folder; default "/Volumes/Longroad Build/close-out-logs/widget-sim-<date>-<time>-<commit>"
-#   when that volume is mounted, else ~/longroad-close-out-logs/...),
+#   when that volume can be had, else ~/longroad-close-out-logs/...),
 # LONGROAD_DERIVED_DATA (as tools/mac-close-out.sh: default "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that
-#   volume is mounted, else ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut), WIDGET_SIM_MIN_FREE_MB (the room needed on
+#   volume can be had, else ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut), WIDGET_SIM_MIN_FREE_MB (the room needed on
 #   the Mac's own disk, default 4096; tools/mac-disk-room.sh), LONGROAD_BUILD_LOCK (the lock that keeps one Longroad build at a
-#   time on this Mac; tools/mac-build-lock.sh, taken before anything is started),
+#   time on this Mac; tools/mac-build-lock.sh, taken before anything is started), LONGROAD_BUILD_VOLUME (the T7's build cache
+#   volume, default "/Volumes/Longroad Build": after the lock, tools/mac-build-volume.sh mounts its image and repairs a dead
+#   mount, 28 November 2026; when it cannot be had, the check stops if WIDGET_SIM_OUT or LONGROAD_DERIVED_DATA points into it),
 # WIDGET_SIM_DEVICE (the simulator's name; default "Longroad Widget Check"), WIDGET_SIM_TEST_TIMEOUT (seconds for the build
 # and the UI test; default 3600), WIDGET_SIM_SHOT_TIMEOUT (seconds for one screenshot; default 20), WIDGET_SIM_MEMORY_ROUNDS
 # (renders forced for the memory reading; default 4, 0 for none), WIDGET_SIM_MEMORY_BUDGET_MB (default 58). The script is tested on
@@ -102,24 +104,6 @@ case "${INTERVAL}" in
   '' | *[!0-9.]* | *.*.* | .) echo "widget-sim-check: --interval takes seconds, like 0.25" >&2; exit 2 ;;
 esac
 
-COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
-# Where the widget's log of this run starts (step 4b reads it from the simulator, which keeps the Mac's clock).
-RUN_STARTED=$(date '+%Y-%m-%d %H:%M:%S')
-# The run folder: on Roger's T7 build-cache volume when it is mounted (as tools/mac-close-out.sh does; 20 November 2026: 48
-# full-size screenshots in the default folder took the Mac to 299 MB free), else in the home folder. WIDGET_SIM_OUT wins.
-if [ -d "/Volumes/Longroad Build" ] && [ -w "/Volumes/Longroad Build" ]; then
-  OUT_ROOT="/Volumes/Longroad Build/close-out-logs"
-else
-  OUT_ROOT="${HOME}/longroad-close-out-logs"
-fi
-OUT=${WIDGET_SIM_OUT:-${OUT_ROOT}/widget-sim-$(date +%Y%m%d-%H%M%S)-${COMMIT}}
-# The build cache: on the T7 volume too when it is mounted, as tools/mac-close-out.sh does (25 November 2026); LONGROAD_DERIVED_DATA wins.
-if [ -d "/Volumes/Longroad Build" ] && [ -w "/Volumes/Longroad Build" ]; then
-  DEFAULT_DERIVED="/Volumes/Longroad Build/DerivedData-LongroadCloseOut"
-else
-  DEFAULT_DERIVED="${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut"
-fi
-DERIVED=${LONGROAD_DERIVED_DATA:-${DEFAULT_DERIVED}}
 DEVICE_NAME=${WIDGET_SIM_DEVICE:-Longroad Widget Check}
 TEST_TIMEOUT=${WIDGET_SIM_TEST_TIMEOUT:-3600}
 SHOT_TIMEOUT=${WIDGET_SIM_SHOT_TIMEOUT:-20}
@@ -130,6 +114,54 @@ MEMORY_ROUNDS=${WIDGET_SIM_MEMORY_ROUNDS:-4}
 case "${MEMORY_ROUNDS}" in
   '' | *[!0-9]*) echo "widget-sim-check: WIDGET_SIM_MEMORY_ROUNDS takes a whole number" >&2; exit 2 ;;
 esac
+if [ "$(uname -s)" != Darwin ]; then
+  echo "widget-sim-check: FAILED: this check runs on a Mac (xcrun simctl, xcodebuild)" >&2
+  exit 1
+fi
+
+COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+# Where the widget's log of this run starts (step 4b reads it from the simulator, which keeps the Mac's clock).
+RUN_STARTED=$(date '+%Y-%m-%d %H:%M:%S')
+# One Longroad build at a time on this Mac (tools/mac-build-lock.sh, 27 November 2026): a round or an archive building with the
+# same cache, or another check driving the same simulator, would collide with this one. Taken first, before the build volume
+# is touched or the run's folder made (it may be on that volume); its line goes into the run's log below.
+if ! LOCK_LINE=$(bash tools/mac-build-lock.sh widget-sim-check "$$" 2>&1); then
+  echo "${LOCK_LINE}" >&2
+  echo "widget-sim-check: FAILED: another Longroad build is running on this Mac; nothing was started" >&2
+  exit 1
+fi
+# Roger's T7 build-cache volume (tools/mac-build-volume.sh, 28 November 2026): mounted when the T7 is connected, a dead mount
+# repaired (the T7 dropped off and came back), as tools/mac-close-out.sh does. When it cannot be had, the check uses the home
+# folder, unless WIDGET_SIM_OUT or LONGROAD_DERIVED_DATA points into the volume: then it stops here.
+BUILD_VOLUME=${LONGROAD_BUILD_VOLUME:-"/Volumes/Longroad Build"}
+VOLUME_READY=0
+if VOLUME_LINE=$(bash tools/mac-build-volume.sh widget-sim-check 2>&1); then
+  VOLUME_READY=1
+else
+  NEEDS_VOLUME=""
+  for wanted in "WIDGET_SIM_OUT=${WIDGET_SIM_OUT:-}" "LONGROAD_DERIVED_DATA=${LONGROAD_DERIVED_DATA:-}"; do
+    case "${wanted#*=}" in
+      "${BUILD_VOLUME}" | "${BUILD_VOLUME}"/*) NEEDS_VOLUME="${NEEDS_VOLUME} ${wanted%%=*}" ;;
+    esac
+  done
+  if [ -n "${NEEDS_VOLUME}" ]; then
+    echo "${VOLUME_LINE}" >&2
+    echo "widget-sim-check: FAILED: pointing into ${BUILD_VOLUME}, which cannot be used now:${NEEDS_VOLUME}; nothing was started" >&2
+    exit 1
+  fi
+fi
+# The run folder: on that volume (as tools/mac-close-out.sh does; 20 November 2026: 48 full-size screenshots in the default
+# folder took the Mac to 299 MB free), else in the home folder. WIDGET_SIM_OUT wins.
+# The build cache: on the volume too, as tools/mac-close-out.sh does (25 November 2026); LONGROAD_DERIVED_DATA wins.
+if [ "${VOLUME_READY}" = 1 ]; then
+  OUT_ROOT="${BUILD_VOLUME}/close-out-logs"
+  DEFAULT_DERIVED="${BUILD_VOLUME}/DerivedData-LongroadCloseOut"
+else
+  OUT_ROOT="${HOME}/longroad-close-out-logs"
+  DEFAULT_DERIVED="${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut"
+fi
+OUT=${WIDGET_SIM_OUT:-${OUT_ROOT}/widget-sim-$(date +%Y%m%d-%H%M%S)-${COMMIT}}
+DERIVED=${LONGROAD_DERIVED_DATA:-${DEFAULT_DERIVED}}
 mkdir -p "${OUT}/screens" "${OUT}/shots"
 LOG="${OUT}/run.log"
 : >"${LOG}"
@@ -220,18 +252,13 @@ memory_sample() {
     | sed 's/^/  /' | tee -a "${LOG}" || say "  (memory sample $1 failed)"
 }
 
-[ "$(uname -s)" = Darwin ] || die "this check runs on a Mac (xcrun simctl, xcodebuild)"
 command -v xcrun >/dev/null 2>&1 || die "no xcrun: install Xcode"
 command -v python3 >/dev/null 2>&1 || die "no python3 (Xcode's command line tools have one)"
 say "commit ${COMMIT}, folder ${OUT}"
-# One Longroad build at a time on this Mac (tools/mac-build-lock.sh, 27 November 2026): a round or an archive building with the
-# same cache, or another check driving the same simulator, would collide with this one.
-if lock=$(bash tools/mac-build-lock.sh widget-sim-check "$$" 2>&1); then
-  say "${lock}"
-else
-  say "${lock}"
-  die "another Longroad build is running on this Mac; nothing was started"
-fi
+# The build lock and the build volume, taken and checked above.
+say "${LOCK_LINE}"
+say "${VOLUME_LINE}"
+[ "${VOLUME_READY}" = 1 ] || say "  (so the run's folder and the build cache default to the home folder, on the Mac's own disk)"
 # Room on the Mac's own disk for the simulator, the app and the widget (tools/mac-disk-room.sh, 25 November 2026).
 if room=$(bash tools/mac-disk-room.sh widget-sim-check "${WIDGET_SIM_MIN_FREE_MB:-4096}" 2>&1); then
   say "${room}"

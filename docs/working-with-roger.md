@@ -139,6 +139,20 @@ preference.
   the T7 is connected and uses the volume when the variables are not set. The Mac mini is still the only build machine, and the
   cache shares the T7 with Roger's own files: the outside review of 19 November 2026 (D-13) suggested freeing space on the Mac
   or giving the cache a drive of its own; that is Roger's call (progress, "Owner to-dos").
+- **A dead mount after the T7 drops off (pitfall, 28 November 2026).** At 00:25 PST a round stopped after a minute:
+  `hdiutil: attach failed - 错误的文件描述符`, then `mkdir: /Volumes/Longroad Build: Input/output error`.
+  - What happened: the T7 had dropped off and come back. "T7 Shield" was readable again, but the image's old attachment
+    (`/dev/disk9`) was still listed as mounted, and every read of "Longroad Build" failed.
+  - Why the script died: its folder test failed on the dead mount, `hdiutil attach` refused the image because it was still
+    attached, and the round then wrote into the volume.
+  - The scripts now repair it themselves. `tools/mac-build-volume.sh` runs after the build lock, in the round, the archive
+    and the widget check. It reads the volume for real. On a dead attachment it detaches only that image's device
+    (`hdiutil detach`, then `-force`) and attaches the image again.
+  - When the volume cannot be had (the T7 not connected), a script whose variables point into the volume stops at once,
+    before it pulls or builds, and says why. Without those variables it builds on the Mac's own disk. A round that stops
+    there pushes no result commit, so read the Mac session's first reply.
+  - By hand: `hdiutil info` names the image's `/dev/diskN`; `hdiutil detach /dev/diskN` (add `-force` if it refuses), then
+    attach the image as above. Never detach "T7 Shield" itself.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since

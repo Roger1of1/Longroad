@@ -311,6 +311,51 @@ Branch `claude/drawn-frames-handover`, for the main-line session to merge and ru
     and moves within a second (the stopwatch's page shows it);
   - the illustrator's written consent for the generated frames, the coat's front vent included, before any public release.
 
+## The T7's dead mount: the scripts repair it themselves (28 November 2026, early morning, Seattle)
+
+- **What happened.** At 00:25 PST a full round on Roger's Mac mini stopped after a minute, before it built anything:
+  `hdiutil: attach failed - 错误的文件描述符`, then `mkdir: /Volumes/Longroad Build: Input/output error` (exit 1).
+  - The T7 had most likely dropped off and come back. "T7 Shield" was mounted and readable, but the build cache image's old
+    attachment was still listed (`/dev/disk9s2` at "Longroad Build"), and every read of it gave "Input/output error".
+  - The scripts tested the volume with `[ -d … ]`, which fails on a dead mount. They then ran `hdiutil attach`, which failed
+    because the image was still attached, and the round died on its first mkdir in the volume.
+- **The fix.** Branch `claude/mac-build-volume`, from the work branch at `977ad308`; not merged.
+  - `tools/mac-build-volume.sh` is new. It makes sure the volume is mounted and readable, and says so in one line:
+    - readable (a real listing succeeds, and it is writable): exit 0, no hdiutil call;
+    - the image not there (the T7 not connected): exit 1, no hdiutil call;
+    - attached but unreadable: it detaches the device of the `hdiutil info` block whose image-path is exactly the build image
+      (`hdiutil detach`, then `-force`), and attaches the image again; not attached: it attaches it;
+    - then it reads the volume again. When that fails it says why, Chinese first and then English, and exits 1.
+    - A live volume macOS will not let the script read ("Operation not permitted") is a permission, not a dead mount: it is
+      left alone, with a message.
+  - It only ever detaches that one image's whole-disk device: never another image, never "T7 Shield", and it deletes nothing.
+  - `tools/mac-close-out.sh` calls it right after the build lock, before the pull; until now it mounted after the pull.
+    `tools/testflight-upload.sh` calls it after the lock, before it builds. `tools/widget-sim-check.sh` now takes the lock
+    first, then checks the volume, then picks its run folder and DerivedData.
+  - When the volume cannot be had and `LONGROAD_DERIVED_DATA`, `LONGROAD_LOG_ROOT` or `LONGROAD_SWIFT_SCRATCH` points into it
+    (the widget check: `WIDGET_SIM_OUT` or `LONGROAD_DERIVED_DATA`), the script stops at once and names the variable, before
+    it pulls or builds. Otherwise it uses the Mac's own disk, as before. `LONGROAD_BUILD_VOLUME` and `LONGROAD_BUILD_IMAGE`
+    override the two paths (for the tests).
+- **Linux.**
+  - `tools/mac-build-volume/tests`: 20 tests, now part of `tools/linux-check/python-tests.sh`. hdiutil is a stand-in that logs
+    its calls and plays `hdiutil info` in Apple's layout (both the padded and the tab-only device lines); a dead mount is a
+    volume path that is listed but cannot be read. Covered: healthy (no hdiutil call), the dead attachment (exactly
+    `/dev/disk9` detached, then the attach), a detach that needs `-force`, one that fails even forced (no attach), not attached
+    (attach), the image missing (exit 1, no call), four other images attached on other devices (never detached, one of them
+    at a path that starts with the build image's), an attach that fails, a volume still unreadable after it, the permission
+    case, and the real paths' spaces and Chinese characters. Six more run copies of the round and the archive: each stops
+    before the pull or the build when a variable points into a volume that cannot be had, repairs a dead mount and goes on,
+    and goes on without the volume when no variable needs it.
+  - The widget check's script test stands in for the helper, and its environment drops the `LONGROAD_` variables a Mac round
+    sets. Three new tests: the volume holds the build cache when it can be had, the home folder when not, and a variable
+    pointing into a volume that cannot be had stops the check before anything starts.
+  - `bash tools/linux-check/python-tests.sh`: the simulator check 80, the build lock 9, the build volume 20, the bake 67 with
+    6 skipped; all passed. shellcheck and `bash -n` are clean on the new and the changed scripts.
+- **Owed on the Mac.** The next round runs the scripts under the Mac's bash 3.2 and BSD awk, and these tests too. Only a real
+  dead mount can show that `ls` fails on it at once (on 28 November it did, with "Input/output error"), that `hdiutil
+  detach` of the dead device returns (or `-force` does), and that the image then mounts again at "Longroad Build" and not at
+  "Longroad Build 1".
+
 ## The coming months: fundraising, partnerships and what else Roger can do (28 November 2026, about 01:05 to 01:25, Seattle)
 
 A discussion with the outside session, not a plan adopted. Nothing in the code or the release changes with it.
