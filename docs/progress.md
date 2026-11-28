@@ -289,7 +289,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     of fill and a white notch at the chin show.
   - Her layers put together without the collar (`characters/old/parts.json` gives each part's place) show the whole
     head: a rounded chin corner and a jaw that curves gently up to the ear, a short neck in shadow behind.
-  - **A wrong turn, taken at 13:21 and withdrawn at 13:27.** The lane's fit of her face part to the still (front
+  - **A wrong turn, taken at 13:23 and withdrawn at 13:28.** The lane's fit of her face part to the still (front
     profile only, the scale left free: 0.38 px mean error, scale 0.82 at key size) put her chin about 5.5 loop px below
     the still's jaw, and the outside session read the painting's lower edge as "the collar's cut, not her chin" and
     told the lane to deepen the jaw. Measured properly that is wrong: her layered head scaled to the loops' own 0.48
@@ -306,14 +306,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     is a soft curve), a small step in the hem's front.
   - The crook: the lane's try with her handle (`old-walk8-key-crook.jpg`) reads as a hook perched on the fist, because
     in the walk the fist holds the top of the shaft. Her handle would need the whole stick redrawn with the hand on it:
-    a separate step, put to Roger after the chin and the waist. He was told so at 13:22.
+    a separate step, put to Roger after the chin and the waist. He was told so at 13:24.
   - Colours, measured by the outside session (median per part over four frames, Lab distance, stand against walk):
     hair 1.8, skin 1.4, scarf 3.0, waistcoat 3.4, sweater 2.3, trousers 4.0, shoes 1.8. No grading needed.
-- **Round 10b, 13:21, as corrected at 13:27:** the chin and jaw from her own part (its pixels and its outline) where
+- **Round 10b, 13:23, as corrected at 13:28:** the chin and jaw from her own part (its pixels and its outline) where
   the painting's collar hid them, with no visible join; three ways of seating the head on the scarf shown whole (the
   head at round 9's height with the scarf's top lowered by up to about 7 px; the scarf kept and the head raised about
   6.75 px; halfway); the waist's four leftovers. Stills again, then stop. Roger was told of the wrong turn at 13:29.
-- **The second stills, 13:37, pass the outside session's look** (`128a93a6` on `claude/drawn-frames-r9`;
+- **The second stills, 13:40, pass the outside session's look** (`128a93a6` on `claude/drawn-frames-r9`;
   `out/review/old-walk8b-key-*`).
   - The jaw: where the collar hid it, the pixels and the outline are her own face part's, registered at 0.48 by the
     eye, brow, nose and cheek (the lane's turn 32.75 degrees, the outside session's 30.6 to 30.8), toned to the painting
@@ -330,10 +330,10 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - Looked at whole beside his stand, round 6 and round 9 at the page's size on paper and on sky, and region by region
     at three times the size: he reads as her older man looking ahead, the jaw rests over the scarf with a thin strip of
     neck in shadow, nothing sits inside anything.
-  - **The loop is being built, 13:39:** `old-walk8-3s`, 90 frames, with per-frame checks (the head against his stand,
+  - **The loop is being built, 13:42:** `old-walk8-3s`, 90 frames, with per-frame checks (the head against his stand,
     paper-bright pixels, the gap, the waist, nothing changed elsewhere, the seam) and a preview beside round 9. Nothing
     bought.
-  - **Roger's page, version 20 (13:46):** the stills (her drawing, round 9 and the new head; the same for the waist;
+  - **Roger's page, version 20 (13:45):** the stills (her drawing, round 9 and the new head; the same for the waist;
     the whole figure beside round 9 and his stand), with what is still to be polished said plainly, and the stick's
     handle as his decision. He was told he can answer on the stills without waiting for the loop.
   - The ear's bluish dot in the final stand and seat (3 by 4 px beside the lobe): a pinhole between her face and neck
