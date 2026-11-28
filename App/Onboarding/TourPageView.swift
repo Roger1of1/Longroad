@@ -7,8 +7,9 @@ import SwiftUI
 ///
 /// One page since 23 October 2026 (it was three; Roger: onboarding cut to 5–6 pages, "too much text and a flat hierarchy"):
 /// 一张**示例**场景（`TourExample`）→ 标题与一句导语 → the rows, one per thing the picture shows (`TourPage`): the slope (「The
-/// slope is today's resistance」 and the four tiers, the example's tier pencil-circled) and the sky (「The sky is the next few
-/// hours」 and the three skies). 页脚只有 Continue.
+/// slope is today's resistance」 and the four tiers, the example's tier pencil-circled) and the sky (its three skies; the title
+/// 「The sky is the next few hours」 is gone since 28 November 2026, Roger, the UI text audit's L12: the example's Energy note
+/// names the sky already). 页脚只有 Continue.
 ///
 /// U-10 (UI plan, 21 November 2026; Roger: "按你建议"; mock `docs/specs/ui-mocks/first-day/`): two rows. The focus row and its fine
 /// print left the tour (focus is taught at its first use, `SessionEntry`). The page is one screen: the title, both rows and
@@ -19,7 +20,7 @@ import SwiftUI
 /// On the aged pad (D-UI-15 v3; 28 October 2026): each row is a card of its own (`NotebookCard`, like Home's Notes entries), 12 pt
 /// apart; the title stays on the pad.
 ///
-/// 坡度说 resistance（A9）、天空说「next few hours」。每排那一串小格带 `onboarding.tourPage.<slope|weather>`（三页时代的标识，巡览与 UI 测试照旧认得）。
+/// 坡度说 resistance（A9）。每排那一串小格带 `onboarding.tourPage.<slope|weather>`（三页时代的标识，巡览与 UI 测试照旧认得）。
 struct TourPageView: View {
     let model: OnboardingModel
     let context: OnboardingPageContext
@@ -88,7 +89,9 @@ struct TourPageView: View {
 }
 
 /// One row of the tour page, on a card of its own: the mark in the card's left column and the sentence (17.5 medium, a heading
-/// for VoiceOver), the strip of cells under it. The card's insets are the mock's (12 above, 6 below; U-10).
+/// for VoiceOver), the strip of cells under it. The card's insets are the mock's (12 above, 6 below; U-10). The sky's card has
+/// no sentence and no mark since 28 November 2026 (Roger, the UI text audit's L12): its three skies alone, in the same column as
+/// the slope's tiers (the sun's mark would only repeat the first sky's).
 private struct TourRow: View {
     let row: TourPage
 
@@ -96,17 +99,19 @@ private struct TourRow: View {
 
     var body: some View {
         NotebookCard(seed: seed, top: 12, bottom: 6) {
-            SurfaceMarginRow(alignment: .center) {
-                MarkImage(mark)
-                    .frame(width: iconSize, height: iconSize)
-                    .foregroundStyle(NotebookColor.ink.color)
-            } content: {
-                Text(titleKey)
-                    .notebookText(.entrySentence)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.trailing, 24)
-                    .accessibilityAddTraits(.isHeader)
+            if let titleKey {
+                SurfaceMarginRow(alignment: .center) {
+                    MarkImage(mark)
+                        .frame(width: iconSize, height: iconSize)
+                        .foregroundStyle(NotebookColor.ink.color)
+                } content: {
+                    Text(titleKey)
+                        .notebookText(.entrySentence)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.trailing, 24)
+                        .accessibilityAddTraits(.isHeader)
+                }
             }
             cells
                 .accessibilityIdentifier(AccessibilityID.Onboarding.tourPage(name))
@@ -144,10 +149,11 @@ private struct TourRow: View {
         }
     }
 
-    private var titleKey: LocalizedStringKey {
+    /// The row's sentence; none for the sky (L12).
+    private var titleKey: LocalizedStringKey? {
         switch row {
         case .slope: "onboarding.tour.slope.title"
-        case .weather: "onboarding.tour.weather.title"
+        case .weather: nil
         }
     }
 }
@@ -158,8 +164,10 @@ private struct TourRow: View {
 /// page's width less 8 pt either side (`HomePicture.horizontalInset`), no torn wash edge, its height `TourExampleSize`'s; the scene
 /// laid out 22 pt from its top and 16 pt from the other sides. "Example" in the top leading corner, and two notes in the scene
 /// Home's note style (`SceneAnnotationView`): a quiet name and its value, tied to what it names by a thin leader with a dot
-/// (`TourLeader`, as `SceneLeaderView`): "Sky · Next few hours" beside the sun, "Slope · Steep today" under the slope. Where they stand comes from
-/// the scene's own geometry (`SceneGeometry`), not from guessed paddings.
+/// (`TourLeader`, as `SceneLeaderView`). Since 28 November 2026 (Roger, the UI text audit's L12) they are Home's own notes for
+/// the example's state, in Home's names and words (`SceneHomeText`): "Energy · Clear until 2:40 PM" beside the sun,
+/// "Recovery · Strained" under the slope (they were "Sky · Next few hours" and "Slope · Steep today", words the first screen
+/// does not use). Where they stand comes from the scene's own geometry (`SceneGeometry`), not from guessed paddings.
 ///
 /// An example, not the user's now: it is painted in the day's light in both appearances (`SceneRenderContext.daylight` at its
 /// default, `.day`; D-UI-17), so its words take the day's scene inks (`SceneInk`), which read on the day's sky.
@@ -222,9 +230,12 @@ struct TourExample: View {
     }
 }
 
-/// The example's two notes (U-10), in the scene Home's style: the sky's beside its piece, on the side away from the figure; the
-/// slope's under the slope, past the figure. Each note's leader is 16 pt, its dot touching the thing, the words 6 pt past the
-/// leader's end, kept 6 pt inside the piece.
+/// The example's two notes (U-10), in the scene Home's style and words: Energy beside the sky's piece, on the side away from the
+/// figure; Recovery under the slope, past the figure. Each note's leader is 16 pt, its dot touching the thing, the words 6 pt past
+/// the leader's end, kept 6 pt inside the piece. The values are what Home's notes say for the example's sky and slope. The sky's
+/// is Home's usual form, clear until a time (`TourPage.exampleClearUntil`, the example's own; a time is not a measured number);
+/// Home's other form, "Clear for the rest of the day", is about 50 pt longer in English and would reach the sun on a 320-pt
+/// screen at one text size above the default.
 private struct TourExampleNotes: View {
     let geometry: SceneGeometry
     let ink: SceneInk
@@ -246,13 +257,13 @@ private struct TourExampleNotes: View {
         ZStack(alignment: .topLeading) {
             TourLeader(touch: skyTouch, tail: skyTail, ink: sky.primary)
             TourLeader(touch: slopeTouch, tail: CGPoint(x: slopeTouch.x, y: slopeTouch.y + Self.leader), ink: ground.primary)
-            TourExampleNote(name: Text("onboarding.tour.note.sky"), value: Text("onboarding.tour.weather.note"), words: sky)
+            TourExampleNote(name: Text(SceneHomeText.name(.energy)), value: Self.energyValue, words: sky)
                 .fixedSize()
                 .alignmentGuide(.leading) { dimensions in
                     Self.skyLeading(touch: skyTouch, trailing: skyIsTrailing, width: dimensions.width, frameWidth: frameWidth)
                 }
                 .alignmentGuide(.top) { dimensions in -(skyTouch.y - dimensions.height / 2) }
-            TourExampleNote(name: Text("onboarding.tour.note.slope"), value: Text("onboarding.tour.slope.note"), words: ground)
+            TourExampleNote(name: Text(SceneHomeText.name(.recovery)), value: Self.recoveryValue, words: ground)
                 .fixedSize()
                 .alignmentGuide(.leading) { dimensions in
                     -Self.clamped(slopeTouch.x - 12, width: dimensions.width, frameWidth: frameWidth)
@@ -261,6 +272,20 @@ private struct TourExampleNotes: View {
         }
         .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
         .allowsHitTesting(false)
+    }
+
+    /// Home's Energy note for the example's sky ("Clear until 2:40 PM", in the person's own clock format).
+    private static var energyValue: Text {
+        let until: Date = Calendar.autoupdatingCurrent.date(
+            bySettingHour: TourPage.exampleClearUntil.hour, minute: TourPage.exampleClearUntil.minute, second: 0,
+            of: Date(timeIntervalSinceReferenceDate: 0)
+        ) ?? Date(timeIntervalSinceReferenceDate: 0)
+        return SceneHomeText.value(.weather(.until(TourPage.exampleWeather, until)))
+    }
+
+    /// Home's Recovery note for the example's slope ("Strained" on the steep one).
+    private static var recoveryValue: Text {
+        SceneHomeText.value(.recovery(SceneHomeWords.Recovery(TourPage.exampleSlope)))
     }
 
     /// The sky's piece's edge that faces the middle of the picture, at its centre's height.

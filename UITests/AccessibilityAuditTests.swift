@@ -94,17 +94,17 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "homeMore"), anchor: AccessibilityID.Scene.bodyAgeReveal)
     }
 
-    /// The scene Home (product v3, `-DVHome scene`): the picture over the whole screen with the verdict, the why line and the four
-    /// annotations on it, light and dark (the appearance only colours the cards and the sheets; the words take the time of day's
-    /// ink). The anchor is the why line, there once the readouts are read.
+    /// The scene Home (product v3, `-DVHome scene`): the picture over the whole screen with the verdict and the four annotations
+    /// on it, light and dark (the appearance only colours the cards and the sheets; the words take the time of day's ink). The
+    /// anchor is the Recovery note, there once the readouts are read (the why line it was until 28 November 2026 is gone).
     @MainActor
     func testHomeScene() throws {
-        try audit(LaunchScenario(.homeCalibrated).sceneHome(), anchor: AccessibilityID.Scene.summary)
+        try audit(LaunchScenario(.homeCalibrated).sceneHome(), anchor: LaunchScenario.sceneReadoutsAnchor)
     }
 
     @MainActor
     func testHomeSceneDark() throws {
-        try audit(LaunchScenario(.homeCalibrated, appearance: .dark).sceneHome(), anchor: AccessibilityID.Scene.summary)
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark).sceneHome(), anchor: LaunchScenario.sceneReadoutsAnchor)
     }
 
     /// The Notebook hub (product v3): Today's cards and the Last 7 days ledger, light and dark; the anchors wait until the readouts

@@ -20,15 +20,24 @@ struct OnboardingCatalogTests {
         ["onboarding.whoop.", "onboarding.night.", "onboarding.whoopWrites."].contains { key.hasPrefix($0) }
     }
 
-    @Test("目录：价值说明一页的标题与导语、两排（slope、weather）的句子与示例的两处旁注都在；专注那一排与小字已离开（U-10），改在专注第一次用时讲")
+    @Test("目录：价值说明一页的标题与导语、坡度那一排的句子都在；天空那一排没有句子、示例上的注用 Home 的字（L12）；专注那一排与小字已离开（U-10），改在专注第一次用时讲")
     func tourPagesExist() throws {
         let catalog = try UIStringCatalogTests.catalog()
-        for key in ["onboarding.tour.title", "onboarding.tour.lead", "onboarding.tour.note.sky", "onboarding.tour.note.slope"] {
+        for key in ["onboarding.tour.title", "onboarding.tour.lead", "onboarding.tour.slope.title"] {
             #expect(catalog.entries[key]?.en?.value.isEmpty == false, "缺 \(key)")
         }
+        // Roger, 28 November 2026 (the UI text audit's L12): the sky's card has no title (its three skies stay), and the example's
+        // notes are Home's own ("Recovery · Strained", "Energy · Clear until 2:40 PM"), not the tour's picture words.
+        for key in [
+            "onboarding.tour.weather.title", "onboarding.tour.note.sky", "onboarding.tour.note.slope", "onboarding.tour.weather.note",
+            "onboarding.tour.slope.note",
+        ] {
+            #expect(catalog.entries[key] == nil, "\(key) is back")
+        }
+        for key in ["home.notebook.name.energy", "home.notebook.name.slope", "home.notebook.recovery.recover", "home.weather.until.clear %@"] {
+            #expect(catalog.entries[key]?.en?.value.isEmpty == false, "the example's notes need Home's \(key)")
+        }
         for page in ["slope", "weather"] {
-            let key = "onboarding.tour.\(page).title"
-            #expect(catalog.entries[key]?.en?.value.isEmpty == false, "缺 \(key)")
             // One page since 23 October 2026 (Roger: too much text): the cells under each row replace the pages' bodies.
             #expect(catalog.entries["onboarding.tour.\(page).body"] == nil, "三页时代的正文还在：\(page)")
         }

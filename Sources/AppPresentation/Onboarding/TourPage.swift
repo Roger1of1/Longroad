@@ -14,11 +14,15 @@ public enum TourPage: Int, Sendable, CaseIterable {
     case slope
     case weather
 
-    /// 示例的坡度：陡坡（讲阻力；坡度那一排的铅笔圈与旁注「Steep today」跟着它）。
+    /// 示例的坡度：陡坡（讲阻力；坡度那一排的铅笔圈与示例上 Home 的那条注「Recovery · Strained」跟着它）。
     public static let exampleSlope: SlopeTier = .steep
 
-    /// 示例的天气：晴（天空那一排不圈，旁注「Next few hours」指着天）。
+    /// 示例的天气：晴（天空那一排不圈；示例上 Home 的那条注「Energy · Clear until 2:40 PM」指着天）。
     public static let exampleWeather: Weather = .clear
+
+    /// When the example's clear sky turns (28 November 2026, the UI text audit's L12): its Energy note reads as Home's does,
+    /// "Clear until 2:40 PM" / "晴到 下午2:40", in the person's own clock format.
+    public static let exampleClearUntil: (hour: Int, minute: Int) = (hour: 14, minute: 40)
 
     /// 示例的姿态：走路。
     public static let examplePosture: Posture = .walking

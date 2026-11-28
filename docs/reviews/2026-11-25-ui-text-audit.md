@@ -4,6 +4,21 @@ Read-only audit of branch `claude/sleepy-meitner-fcf9up` at `5969c948`, the nigh
 against D-UI-22. Nothing in the app was changed by it. It is a proposal: rows marked **[decided]** wait for Roger, and the rest
 are applied screen by screen after his look.
 
+> **Roger's decisions, 28 November 2026, about 13:00 Seattle** (after the before and after mockups of section 4's L1 to L14;
+> docs/progress.md, "The UI text pass"). His words:
+> "首先那个开始专注的现在就挺好，然后那个就是专注结束页专注时的进度，这个 UI 做的还是有点，就是有点令人困惑……但是专注功能不是我们的主推功能，我们主推是动画，所以也不用改太多。那目前这样的话就就先改吧"
+> ("Start focus is fine as it is; the end page and the progress during focus are a little confusing… but focus is not our lead
+> feature, the animation is, so it need not change much. As it is now, make the changes"). Decided and done on
+> `claude/ui-text-pass`:
+>
+> - **L1:** the scene Home's why line is removed. **L6:** the picture glosses are removed (on the metric pages only the "In the
+>   picture" sentence). **L12:** the tour's example uses Home's notes; the sky card's title is removed. **L13:** the focus card's
+>   progress word is VoiceOver's only. **L14:** the end sheet's cost sentence title and caption are removed.
+> - **L3** ("Start focus" and its first-use lines) and **L4** (the handle's caption for the first three openings): no change.
+> - Every other row is not part of that pass and stays a proposal. In focus nothing else changes.
+>
+> The rows touched carry a bold note in their class or decisions cell.
+
 - **Rule tested:** Roger, 25 November 2026: "Avoid unnecessary secondary labels and descriptions. Let the layout do the
   explaining."
 - **Sources:**
@@ -98,18 +113,18 @@ Internal and Beta builds. After U-1 it becomes the only Home. Screenshots: `home
 
 | key | English | zh-Hans | where it shows | class | reason | proposed change |
 |---|---|---|---|---|---|---|
-| `scene.why.*` (16 keys: `lead.*`, `clause.*`, `alone.*`, `both`, `single`) | "Recovery is steady, and your energy is clear until 2:39 PM." | 恢复得平稳，下午 2:39 前精力都好。 | Under the verdict, every day | REMOVE **[decided: D-UI-19 item 2]** | It says the Recovery note ("Recovery · Steady") and the Energy note ("Energy · Clear until 2:39 PM") again, 200 pt higher on the same screen. When the notes become a list (large text), the list sits right under it. | Drop the why line; the notes, tied to the picture, are the "why". If Roger keeps the why line, make the notes name-only instead (this touches D-UI-20 item 2). The two decisions overlap, and only one of them should stay. |
+| `scene.why.*` (16 keys: `lead.*`, `clause.*`, `alone.*`, `both`, `single`) | "Recovery is steady, and your energy is clear until 2:39 PM." | 恢复得平稳，下午 2:39 前精力都好。 | Under the verdict, every day | REMOVE **[decided: D-UI-19 item 2]** **Done 28 Nov (L1): the why line removed; the notes stay as they are.** | It says the Recovery note ("Recovery · Steady") and the Energy note ("Energy · Clear until 2:39 PM") again, 200 pt higher on the same screen. When the notes become a list (large text), the list sits right under it. | Drop the why line; the notes, tied to the picture, are the "why". If Roger keeps the why line, make the notes name-only instead (this touches D-UI-20 item 2). The two decisions overlap, and only one of them should stay. |
 | `home.notebook.name.*` + `scene.annotation.separator` + value | "Energy · Clear until 2:39 PM", "Recovery · Steady", "Day so far · 62%" | 精力 · 晴到 下午 2:39 … | Notes on the picture | KEEP **[decided: D-UI-20 item 2]** | Each note is a name and its value or state. | none |
 | `home.figureAge.*` | "An old-timer's day" | 老人的一天 | Note by the figure's head | KEEP | State | none |
 | `scene.annotation.pending` | "Not yet" | 还没有 | Note value while pending | KEEP | State | none |
-| `scene.notebook.handle` | "Swipe up for the Notebook" | 上滑打开笔记本 | Under the handle until the Notebook has been opened 3 times | REWRITE **[decided: U-5]** | It describes a gesture. A first-time user wants to know where the tap leads, not how to swipe. | Label the handle "Notebook" / "笔记本", always shown, as a button name with a ⌃ grabber. The gesture then needs no instruction, and the label never expires. |
+| `scene.notebook.handle` | "Swipe up for the Notebook" | 上滑打开笔记本 | Under the handle until the Notebook has been opened 3 times | REWRITE **[decided: U-5]** **Roger, 28 Nov (L4): no change; the caption keeps its three openings.** | It describes a gesture. A first-time user wants to know where the tap leads, not how to swipe. | Label the handle "Notebook" / "笔记本", always shown, as a button name with a ⌃ grabber. The gesture then needs no instruction, and the label never expires. |
 | `scene.firstRun.whenLink` | "What comes when ›" | 什么时候有什么 › | First run, under the verdict | KEEP **[decided: U-1 step 1]** | A link that names its page | none |
 | `scene.example.link` | "See an example ›" | 先看示例 › | First run | KEEP | A link | none |
 | `scene.firstRun.fetchingHistory`, `scene.firstRun.waitingForFirstScore`, `onboarding.finale.history.title.*` | "Getting your history" / "Your first hillside arrives after tomorrow morning's data" | 正在取回你的历史数据 / 明早的数据到了，第一幅山坡就会出现 | In the verdict's place on the first run, with the backfill rule | KEEP **[decided: D-UI-10 backfill line]** | Progress state | none |
 | `scene.setup.connectWhoop`, `.reconnectWhoop`, `.completeProfile` | "Connect WHOOP" / "Add birthday and sex in Health" | 连接 WHOOP / 去健康 app 填生日与性别 | In the verdict's place, verdict type, a plain-styled button that opens Settings | REWRITE | A first-time user reads this as the day's sentence, not as a button. It also opens Settings, not the WHOOP page. | Draw it as a pen-outlined button under the verdict that opens the WHOOP page (or Health) directly. |
 | `scene.trialEndingSoon` | "Your free trial ends within a day" | 免费试用将在一天内结束 | In the verdict's place, a hidden button to the paywall | REWRITE (keep the sentence) | A payment consequence, so the sentence stays, but the tap target is invisible. | Keep the sentence and add a visible pen link "Unlock" next to it. |
 | `scene.notice.startFailed`, `.endFailed`, `.ratingNotSaved` | "Couldn't start. Try again in a moment." | 没能开始，稍后再试 | In the verdict's place | KEEP | Error state | none |
-| `focus.start` | "Start focus" | 开始专注 | Foot strip, primary button | REWRITE **[decided: D-UI-10 A1/E1, D-UI-15 item 5]** | A first-time user cannot say what "focus" starts: a 40-minute reading stretch, then a walk. U-10 moved the explanation to first use, so it costs text later. | Name what happens: "Start reading · 40 min" / "开始读书 · 40 分钟" (today's tier from the walk rhythm); "Start exercise focus" when a workout is running. Then `focus.firstUse.body` can go. |
+| `focus.start` | "Start focus" | 开始专注 | Foot strip, primary button | REWRITE **[decided: D-UI-10 A1/E1, D-UI-15 item 5]** **Roger, 28 Nov (L3): no change; "Start focus" stays.** | A first-time user cannot say what "focus" starts: a 40-minute reading stretch, then a walk. U-10 moved the explanation to first use, so it costs text later. | Name what happens: "Start reading · 40 min" / "开始读书 · 40 分钟" (today's tier from the walk rhythm); "Start exercise focus" when a workout is running. Then `focus.firstUse.body` can go. |
 | `scene.link.checkIn` | "How do you feel?" | 感觉怎样？ | Foot strip | KEEP | A question that is its own button | none |
 | `scene.notes.*` hints, `scene.setup.hint`, `scene.trialEndingSoon.hint` | "Opens Settings" | 打开设置 | VoiceOver only | KEEP | Not visible | Update the hints if the targets change (rows above). |
 
@@ -147,19 +162,19 @@ Today and Last 7 days. Screenshots: `notebook_*`, `notebook-week_*`.
 | `home.notebook.tab.*` | "Today" / "Last 7 days" | 今天 / 最近 7 天 | Tabs | KEEP | Controls | none |
 | `home.notebook.when.now` + time | "Now 10:30 AM" | 现在 上午10:30 | Group caption over the Energy card | REWRITE **[decided: D-UI-19 item 4, groups by time scale]** | The order of the cards shows the grouping. Only the time is information. | Drop the caption; the reading time becomes the Energy card's stamp. |
 | `home.notebook.when.today`, `.lastNight`, `.longer` | "So far today", "Last night", "Longer" | 到现在 / 昨晚 / 长期 | Group captions | REMOVE **[decided: D-UI-19 item 4]** | "So far today" sits over one card named "Day so far". The others group what the order already groups. | Keep the order and a slightly larger gap between groups. |
-| `home.notebook.word.*` | "the sky", "the road", "the slope", "the figure" | 天空 / 路 / 坡 / 人物 | Second word of each card's name | REMOVE **[decided: D-UI-19 item 6]** | The scene Home's notes now name these parts in the picture with the plain names ("Energy" by the sun), so the gloss no longer connects anything new. | Plain name only |
+| `home.notebook.word.*` | "the sky", "the road", "the slope", "the figure" | 天空 / 路 / 坡 / 人物 | Second word of each card's name | REMOVE **[decided: D-UI-19 item 6]** **Done 28 Nov (L6).** | The scene Home's notes now name these parts in the picture with the plain names ("Energy" by the sun), so the gloss no longer connects anything new. | Plain name only |
 | Energy card sub (`home.energy.estimated.until` / `energyStamp`) | "From your sleep and the time of day, until 2:39 PM" | 按你的睡眠和时段估计，到 下午2:39 为止 | Energy card | REWRITE | It tells the source, while the number "4 h 10 m" next to it has no meaning on its own. | Sub becomes "Clear until 2:39 PM" (the forecast in words), which explains the 4 h 10 m. "Estimated" or "Noted 2:40 PM" moves to the stamp. |
 | bar segment words, axis times | "Clear / Cloudy / Rain", "10:30 AM … 11:29 PM" | 晴 / 多云 / 有雨 | Energy bar | KEEP | Data labels | none |
 | `home.notebook.when.now` on drawings | "now" | 现在 | Bar and road-chart marker | REMOVE | The axis starts at the time printed under it. | none |
 | `home.road.title`, steps value, `home.road.slept`, `detail.road.about` | "62% of today's road", "6,240 steps", "Slept 7 h 20 min", "~9,100" | 今天的路走了 62% / 6,240 步 / 约 9,100 | Day so far card | KEEP | Amounts | none |
-| Recovery sub (`ReadoutText.tierSlopeWord`) | "Gentle" | 缓坡 | Under "Steady" | REMOVE **[decided: D-UI-19 item 6]** | The picture word glosses the plain word, which is a second vocabulary. | none |
+| Recovery sub (`ReadoutText.tierSlopeWord`) | "Gentle" | 缓坡 | Under "Steady" | REMOVE **[decided: D-UI-19 item 6]** **Done 28 Nov (L6): the card has no sub line.** | The picture word glosses the plain word, which is a second vocabulary. | none |
 | `home.note.usual` | "Your usual" | 你的平常 | Hand note on the band | KEEP **[decided: D-UI-19 item 7]** | Legend of the recurring drawing | none |
 | You, today sub (`home.figureAge.reason.*`) | "A shorter night than usual." | 昨晚比平常睡得少。 | You, today card | KEEP | The reason, which cannot be seen elsewhere | none |
 | `home.bodyAge.hidden` + `home.bodyAge.reveal` | "Hidden for privacy" + "Tap to show" | 为隐私遮住了 + 点一下显示 | Body age card | REWRITE **[decided: D-UI-12 item 1]** | As in 2.2 | One veil button "Show body age" |
 | `home.bodyAge.updatesMondays`, `home.bodyAge.range` | "Updates Mondays", "Range 31–35" | 每周一更新 / 区间 31–35 | Body age card | KEEP | Schedule and amounts | none |
 | `home.notebook.week.range` | "Oct 9 to Oct 15, against your own usual" | 10月9日 至 10月15日 · 和你自己的平常比 | Week tab header | REWRITE | ", against your own usual" repeats the legend under the ledger. | Keep the dates only. |
 | `home.notebook.week.legend` | "Dashed lines are your usual." | 虚线是你的平常水平。 | Under the ledger | REWRITE | A legend for one mark | A direct hand note "your usual" on the first dashed line, as the cards do. Drop the sentence. |
-| `home.notebook.word.figureAge`, `.slope` (week rows) | "You / the figure", "Recovery / the slope" | 你 人物 / 恢复 坡 | Row labels | REMOVE **[decided: D-UI-19 item 6]** | Gloss | none |
+| `home.notebook.word.figureAge`, `.slope` (week rows) | "You / the figure", "Recovery / the slope" | 你 人物 / 恢复 坡 | Row labels | REMOVE **[decided: D-UI-19 item 6]** **Done 28 Nov (L6): "You", "Recovery".** | Gloss | none |
 | `home.unit.steps` (week row) | "Steps / steps" | 步数 / 步 | Steps row | REMOVE | The name already says steps. | none |
 | `home.notebook.week.hours` | "Sleep / hours" | 睡眠 / 小时 | Sleep row | KEEP | Unit | none |
 | `home.notebook.week.empty` | "Nothing to show for the last 7 days yet." | 最近 7 天还没有数据。 | Empty week | KEEP | State | none |
@@ -171,10 +186,10 @@ Product v3 anatomy, D-UI-19 item 5. `DetailSheetFrame`, `DetailAnatomy`.
 | key | English | zh-Hans | where it shows | class | reason | proposed change |
 |---|---|---|---|---|---|---|
 | `home.entry.*.label` as sheet label | "RECOVERY", "ENERGY", "DAY SO FAR", "YOU, TODAY", "BODY AGE" | 恢复 … | Small caps beside the mark, above the title | REMOVE **[decided: D-UI-9 label + stamp record]** | The page title one line below says the same word ("Recovery"; "Energy" over "Energy today"). | Keep the mark and the stamp ("Since Sat, Oct 10", "Updated Mon, Oct 12"). |
-| `detail.gloss.slope` | "How your body is coping, from your heart overnight. In the picture: the slope." | 身体扛得怎么样，看的是你夜里的心跳。在画里：坡的陡缓。 | Under the page title | REMOVE **[decided: D-UI-19 item 5]** | The hero caption gives the source; "What it means today" gives the meaning; "In the picture: the slope" is the picture gloss. | Move the first clause to "How it's figured". |
-| `detail.gloss.energy` | "How much you have in the tank, now and through today. In the picture: the sky." | 现在和今天接下来，你还有多少劲。在画里：天空。 | Energy page | REMOVE **[decided: D-UI-19 item 5]** | The hero (now) and "Rest of today" chart show it. | none |
-| `detail.gloss.road` | "How far through today's movement you are. In the picture: where you stand on the road." | 今天的活动量走到哪了。在画里：你站在路上的位置。 | Day so far page | REMOVE **[decided]** | "62% of today's road" says it. | none |
-| `detail.gloss.figureAge` | "Today's body against your own recent days. In the picture: the figure." | 今天的身体，和你自己最近这些天比。在画里：人物。 | You, today page | REMOVE **[decided]** | The "Against your usual" rows and the week strip show it. | none |
+| `detail.gloss.slope` | "How your body is coping, from your heart overnight. In the picture: the slope." | 身体扛得怎么样，看的是你夜里的心跳。在画里：坡的陡缓。 | Under the page title | REMOVE **[decided: D-UI-19 item 5]** **Done in part 28 Nov (L6): only "In the picture: the slope." removed; the first sentence stays.** | The hero caption gives the source; "What it means today" gives the meaning; "In the picture: the slope" is the picture gloss. | Move the first clause to "How it's figured". |
+| `detail.gloss.energy` | "How much you have in the tank, now and through today. In the picture: the sky." | 现在和今天接下来，你还有多少劲。在画里：天空。 | Energy page | REMOVE **[decided: D-UI-19 item 5]** **Done in part 28 Nov (L6): only "In the picture: the sky." removed; the first sentence stays.** | The hero (now) and "Rest of today" chart show it. | none |
+| `detail.gloss.road` | "How far through today's movement you are. In the picture: where you stand on the road." | 今天的活动量走到哪了。在画里：你站在路上的位置。 | Day so far page | REMOVE **[decided]** **Done in part 28 Nov (L6): only "In the picture: …" removed; the first sentence stays.** | "62% of today's road" says it. | none |
+| `detail.gloss.figureAge` | "Today's body against your own recent days. In the picture: the figure." | 今天的身体，和你自己最近这些天比。在画里：人物。 | You, today page | REMOVE **[decided]** **Done in part 28 Nov (L6): only "In the picture: the figure." removed; the first sentence stays.** | The "Against your usual" rows and the week strip show it. | none |
 | `detail.gloss.bodyAge` | "The slow picture, over months. Compared with people your age and sex." | 慢慢变化的那一面，按月看。和同龄同性别的人比。 | Body age page | REMOVE **[decided]** | The second sentence is printed again as the hero caption; "Updated" and "Last 12 weeks" give the time scale. | none |
 | `detail.section.means` | "What it means today" | 对今天意味着什么 | Card caption | KEEP **[decided: D-UI-19 item 5]** | The card's own heading | Its contents are in the page tables below. |
 | `detail.section.how`, `detail.section.source`, `detail.source.*`, `detail.source.dataByWhoop` | "How it's figured ›", "Data source ›", "Data by WHOOP" | 怎么算的 / 数据来源 / 数据来自 WHOOP | Folded rows at the foot | KEEP **[decided: D-UI-10, WHOOP readings name their source]** | The method lives here, folded. The WHOOP attribution stays. | This is where the removed glosses and method sentences go. |
@@ -297,9 +312,9 @@ Screenshots: `onboarding-*`, `public-onboarding-*`.
 | `onboarding.laterInSettings` | "You can change this anytime in Settings." | 随时可以在设置里改。 | Footer of Health and Notifications | REMOVE | "Not now" carries it. | none |
 | `onboarding.tour.lead` | "Each morning Longroad reads last night and draws your day." | 每天早上，Longroad 读昨晚的数据，画出你的这一天。 | Tour | KEEP | The one statement of what the app does | none |
 | `onboarding.tour.example` | "Example" | 示例 | On the tour picture | KEEP | State | none |
-| `onboarding.tour.note.*`, `.slope.note`, `.weather.note` | "Slope · Steep today", "Sky · Next few hours" | 坡度 · 今天是陡坡 / 天空 · 接下来几小时 | Notes on the example | REWRITE **[decided: D-UI-19 item 6, picture words stay in the tour]** | The tour teaches "Slope" and "Sky", while Home's notes say "Recovery" and "Energy". A new person learns words the first screen does not use. | Use Home's names: "Recovery · Strained", "Energy · Next few hours". |
-| `onboarding.tour.weather.title` | "The sky is the next few hours" | 天空是接下来几个小时 | Card title | REMOVE | The same as the "Sky · Next few hours" note on the picture above it | Keep the card's three weathers. |
-| `onboarding.tour.slope.title` | "The slope is today's resistance" | 坡度是今天的阻力 | Card title | KEEP **[decided: D-UI-10, "slope means resistance"]** | Definition | none |
+| `onboarding.tour.note.*`, `.slope.note`, `.weather.note` | "Slope · Steep today", "Sky · Next few hours" | 坡度 · 今天是陡坡 / 天空 · 接下来几小时 | Notes on the example | REWRITE **[decided: D-UI-19 item 6, picture words stay in the tour]** **Done 28 Nov (L12): Home's notes for the example, "Recovery · Strained", "Energy · Clear until 2:40 PM".** | The tour teaches "Slope" and "Sky", while Home's notes say "Recovery" and "Energy". A new person learns words the first screen does not use. | Use Home's names: "Recovery · Strained", "Energy · Next few hours". |
+| `onboarding.tour.weather.title` | "The sky is the next few hours" | 天空是接下来几个小时 | Card title | REMOVE **Done 28 Nov (L12): the three skies stay.** | The same as the "Sky · Next few hours" note on the picture above it | Keep the card's three weathers. |
+| `onboarding.tour.slope.title` | "The slope is today's resistance" | 坡度是今天的阻力 | Card title | KEEP **[decided: D-UI-10, "slope means resistance"]** **Roger, 28 Nov (L12): stays.** | Definition | none |
 | `onboarding.tour.weather.*Hint`, tier words | "Focus now / A dip ahead / Take a walk", "Flat / Go …" | 适合专注 / 低谷将至 / 起身走走 | Under each weather and tier | KEEP | Meaning per state | none |
 | `onboarding.night.lead` | "Longroad draws each morning's hillside from last night's sleep and overnight readings." | Longroad 按昨晚的睡眠与夜间读数画每天早上的画面。 | Night data page | REMOVE | The tour said it. | none |
 | `onboarding.night.whoop.detail`, `.appleWatch.detail` | "Overnight HRV, sleeping heart rate and sleep." / "The same, from a watch you wear to sleep." | 夜间心率变异性、睡眠心率与睡眠。/ 同样这些，来自睡觉时戴着的手表。 | Two source cards | REWRITE | The cards look like a choice but cannot be tapped. The choice is a link and a button further down. | Make the two cards the choice: tap WHOOP to sign in, tap Apple Watch to continue. Drop the details. |
@@ -339,21 +354,24 @@ Screenshots: `onboarding-*`, `public-onboarding-*`.
 
 Session card on Home, first use, walk break, session end. Screenshots: `focus_*`, `segmentRating_*`, `sessionEnd*`.
 
+Roger, 28 November 2026: focus is not the lead feature ("我们主推是动画"), so it changes little: L13 and L14 only (below); "Start
+focus" and its first-use lines stay (L3).
+
 | key | English | zh-Hans | where it shows | class | reason | proposed change |
 |---|---|---|---|---|---|---|
 | progress title (AppCore) + `focus.session.since` | "READING Since 10:30 AM" | 读段 10:30 起 | Card label + stamp | REWRITE | "Reading" repeats the title "Read till the page is full". | Keep "Since 10:30 AM" as the stamp of the title line. |
 | `focus.reading.title`, `.walk.title`, `.exercise.title` | "Read till the page is full" / "Stand up and walk" / "Ends on its own when you stop" | 读到这一页写满 / 站起来走一走 / 你停下它就自己结束 | Card title | KEEP | What to do now | none |
-| `focus.firstUse.body` | "When the page fills, stand up and walk, then come back to the book." | 这一页写满了，就起身走走，再回来接着读。 | First use only | REMOVE **[decided: U-10, focus taught at first use]** | "· then walk 5 min" and the filling page say it. If Start focus names the rhythm (2.1), nothing is left to teach. | none |
-| `focus.firstUse.fine` | "The lengths change a little each time, so Longroad learns which rhythm suits you. You can turn this off in Settings." | 每次读与走的时长会略有变化…可以在设置里关掉。 | First use only | REWRITE **[decided: U-10]** | The first sentence is information (lengths vary on purpose, so it is not a bug). The second is a reassurance. | Keep the first sentence only, once. |
-| `focus.progress.*` | "Just started / Halfway through / Almost done" | 刚开始 / 过半 / 快结束了 | Stamp under the page drawing | REMOVE visually, KEEP as VoiceOver value **[decided: D-UI-9/D-UI-10, progress only in words]** | The filling page is the progress. | Ask Roger, because it reverses "progress only in words". |
-| `focus.reading.next`, `focus.walk.next` | "· then walk 5 min", "· then back to the book" | · 然后走 5 分钟 / · 然后回去读书 | After the progress word | KEEP | Amount and next step | none |
+| `focus.firstUse.body` | "When the page fills, stand up and walk, then come back to the book." | 这一页写满了，就起身走走，再回来接着读。 | First use only | REMOVE **[decided: U-10, focus taught at first use]** **Roger, 28 Nov (L3): no change; the first-use explanation stays.** | "· then walk 5 min" and the filling page say it. If Start focus names the rhythm (2.1), nothing is left to teach. | none |
+| `focus.firstUse.fine` | "The lengths change a little each time, so Longroad learns which rhythm suits you. You can turn this off in Settings." | 每次读与走的时长会略有变化…可以在设置里关掉。 | First use only | REWRITE **[decided: U-10]** **Roger, 28 Nov (L3): no change.** | The first sentence is information (lengths vary on purpose, so it is not a bug). The second is a reassurance. | Keep the first sentence only, once. |
+| `focus.progress.*` | "Just started / Halfway through / Almost done" | 刚开始 / 过半 / 快结束了 | Stamp under the page drawing | REMOVE visually, KEEP as VoiceOver value **[decided: D-UI-9/D-UI-10, progress only in words]** **Done 28 Nov (L13): not printed; the timer shape's VoiceOver value.** | The filling page is the progress. | Ask Roger, because it reverses "progress only in words". |
+| `focus.reading.next`, `focus.walk.next` | "· then walk 5 min", "· then back to the book" | · 然后走 5 分钟 / · 然后回去读书 | After the progress word | KEEP **Done 28 Nov (L13): shown alone, "Then walk 5 min", "Then back to the book".** | Amount and next step | none |
 | `focus.exercise.hint`, `.hint.whoop` | "Start your workout on your watch as usual." | 照常在手表上开始锻炼。 | Exercise card | KEEP | Instruction outside the app | none |
 | `focus.exercise.note` | "No finish line" | 没有终点 | Exercise card | REMOVE | The title and the path without a finish mark say it. | none |
 | `focus.segmentRating.prompt` | "How did that reading stretch feel?" | 刚才这段读得怎么样？ | Walk break | KEEP | Names the five-figure control | none |
 | `focus.segmentRating.noted` | "Noted for that reading stretch: Good" | 刚才那段记下了：好 | After rating | KEEP (shorten) | Saved state | "Noted: Good" / "记下了：好" |
 | `focus.endSheet.ended` + times | "FOCUS ENDED 10:02 – 11:47 AM" | 专注结束 | Sheet label | KEEP | Time | none |
-| cost sentence (AppCore) | "Sat 95 min, HR a bit high, fast drop after walks" | | Sheet title | KEEP **[decided: spec 10.6 cost sentence, D-UI-10 item 16]** | It repeats the three facts below. | Ask Roger: the sentence or the facts. |
-| `focus.endSheet.caption` | "What this session cost your body. It isn't a score." | 这一场花了身体多少。不是打分。 | Under the title | REMOVE | It explains the format; the facts are units, not points. | none |
+| cost sentence (AppCore) | "Sat 95 min, HR a bit high, fast drop after walks" | | Sheet title | KEEP **[decided: spec 10.6 cost sentence, D-UI-10 item 16]** **Done 28 Nov (L14): removed from the sheet; the facts stay. AppCore and the Live Activity unchanged.** | It repeats the three facts below. | Ask Roger: the sentence or the facts. |
+| `focus.endSheet.caption` | "What this session cost your body. It isn't a score." | 这一场花了身体多少。不是打分。 | Under the title | REMOVE **Done 28 Nov (L14).** | It explains the format; the facts are units, not points. | none |
 | `focus.endSheet.fact.*`, `.unit.*`, `.stretches`, `.overUsual`, `.backToUsual`, `.aboutUsual`, `.tooSoon`, `.noWalkYet`, `.slowToSettle` | "Seated 95 min · 4 stretches", "Heart rate +8 bpm · Over your usual", "After walks ≤5 min · Back to usual" | 坐着 95 分钟 · 4 段 … | Facts | KEEP | Amounts and state | none |
 | `focus.endSheet.question` | "How did this session feel?" | 这一场过得怎么样？ | Rating | KEEP | Names the control | none |
 | `focus.endSheet.footnote` | "One tap. You can turn this off in Settings." | 点一下就好。可以在设置里关掉。 | Beside Skip | REMOVE | "Skip" and the five figures say it. | none |
@@ -603,24 +621,25 @@ first-time test: **where do I tap next, and what happens?**
 
 ## 4. Changes that need a layout change, not just text removal
 
-Each item names the decisions it touches. Items marked "ask Roger" reverse or narrow a recorded decision.
+Each item names the decisions it touches. Items marked "ask Roger" reverse or narrow a recorded decision. Roger answered L1, L3,
+L4, L6, L12, L13 and L14 on 28 November 2026 (the note at the top); each answer is at the end of its row.
 
 | # | Change | Layout work | Decisions touched |
 |---|---|---|---|
-| L1 | Why line versus notes on the scene Home | Remove the why line, or make the notes name-only. Recheck the measured text block (`SceneAnnotationLayout`) and the list fallback. | D-UI-19 item 2 and D-UI-20 item 2 overlap; ask Roger which one stays. |
+| L1 | Why line versus notes on the scene Home | Remove the why line, or make the notes name-only. Recheck the measured text block (`SceneAnnotationLayout`) and the list fallback. | D-UI-19 item 2 and D-UI-20 item 2 overlap; ask Roger which one stays. **Roger, 28 Nov: remove the why line. Done; the measured text block gives its height to the notes.** |
 | L2 | Verdict-slot prompts (setup, trial ending) as visible buttons | A pen button under the verdict; route the setup prompt to the WHOOP page or Health, not to Settings' root. | D-UI-19 item 2 (one sentence first), D-UI-15 item 5 (button style); the spec's chrome states |
-| L3 | "Start focus" names its session and minutes | Button label from today's rhythm and the detected kind; the widget's focus button follows. | D-UI-10 A1/E1 (only the Start focus button starts focus), D-UI-15 item 5, U-10 (teaching at first use); ask Roger |
-| L4 | Notebook handle labelled "Notebook" permanently | Grabber plus a button label in place of the expiring gesture caption | U-5 ("同意加把手"; the caption lasts three openings); ask Roger |
+| L3 | "Start focus" names its session and minutes | Button label from today's rhythm and the detected kind; the widget's focus button follows. | D-UI-10 A1/E1 (only the Start focus button starts focus), D-UI-15 item 5, U-10 (teaching at first use); ask Roger **Roger, 28 Nov: no change ("开始专注的现在就挺好").** |
+| L4 | Notebook handle labelled "Notebook" permanently | Grabber plus a button label in place of the expiring gesture caption | U-5 ("同意加把手"; the caption lasts three openings); ask Roger **Roger, 28 Nov: no change (the caption for the first three openings).** |
 | L5 | Notebook Today without time-group captions; Energy card stamp carries the time | Spacing between groups instead of captions; stamp slot on the Energy card | D-UI-19 item 4 |
-| L6 | No picture glosses (card second words, week row glosses, detail "In the picture: …") | Card header with the plain name only | D-UI-19 item 6 (picture words as the gloss); ask Roger |
+| L6 | No picture glosses (card second words, week row glosses, detail "In the picture: …") | Card header with the plain name only | D-UI-19 item 6 (picture words as the gloss); ask Roger **Roger, 28 Nov: remove the glosses; on the metric pages only the "In the picture" sentence. Done.** |
 | L7 | Metric pages without the sheet-frame label and the gloss line | `DetailSheetFrame` shows the mark and the stamp; `DetailPageHeader` loses `gloss` | D-UI-9 (label + stamp record), D-UI-19 item 5 (name and place in the picture) |
 | L8 | Recovery tier scale with one word per tier | `TierScale` cell with one label | D-UI-10 item 7 (names and verbs written once on this page), D-UI-19 item 6 |
 | L9 | Body age veil as one control over the hero and the chart | One `HatchedVeil` spanning both cards, one button | D-UI-12 item 1 ("Tap to show" kept), D-UI-10 item 3 (veiled by default, two switches unchanged) |
 | L10 | Onboarding header without the small-caps label and "Page N" | `OnboardingPageHeader`: back button and tally only | D-UI-10 (page numbers without total), D-UI-9 |
 | L11 | Night-data source cards as the choice | Two tappable cards replace the link and the button | D-UI-10 (WHOOP button in ink, no logo) |
-| L12 | Tour vocabulary equals Home's ("Recovery", "Energy") | Notes on the example picture renamed; the tier and weather cards keep their drawings | D-UI-19 item 6 (picture words stay in the tour); ask Roger |
-| L13 | Focus progress shown by the drawing only | Progress words become a VoiceOver value | D-UI-9 and D-UI-10 (timer as shape, progress only in words); ask Roger |
-| L14 | Session end: the cost sentence or the three facts | Title row or facts row | Spec 10.6 (cost sentence), D-UI-10 item 16; ask Roger |
+| L12 | Tour vocabulary equals Home's ("Recovery", "Energy") | Notes on the example picture renamed; the tier and weather cards keep their drawings | D-UI-19 item 6 (picture words stay in the tour); ask Roger **Roger, 28 Nov: Home's names and forms on the example; the sky card's title removed. Done.** |
+| L13 | Focus progress shown by the drawing only | Progress words become a VoiceOver value | D-UI-9 and D-UI-10 (timer as shape, progress only in words); ask Roger **Roger, 28 Nov: the word only as VoiceOver's value; nothing else in focus. Done.** |
+| L14 | Session end: the cost sentence or the three facts | Title row or facts row | Spec 10.6 (cost sentence), D-UI-10 item 16; ask Roger **Roger, 28 Nov: the facts stay; the cost sentence title and the caption go. Done.** |
 | L15 | Check-in without helper states | Save enabled after the first answer is the only cue | none |
 | L16 | Settings rows that replace footers | Three notification rows; Night data choice also on the WHOOP page; Language row with value and ↗; "Backup & delete" row; "Export a backup first" on the delete sheet; greyed alert layers; "Edit in Health" | D-UI-9 (index rows), D-UI-15 (rust outline only for delete) |
 | L17 | Paywall with one "what stops" table and the subscription disclosures | Rebuilt on `claude/pricing-storekit` | U-6, pricing baseline (20 November 2026), App Store rule 3.1.2 |

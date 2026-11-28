@@ -1015,7 +1015,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 **读书专注 = "岩台加走动"**
 
 - 坐着时小人在岩台上翻书，倒计时连续走：用 `ProgressView(timerInterval:countsDown:)` 自定义样式画在岩台旁（书页翻过的比例），**不显示数字**。
-- **app 内的计时是形状与词，不出数字**（D-UI-10 第 2 条，A2，2026-10-09）：会话是首页的一条记录——读段是一页横线随时间填满（正着填，不是倒计时缩短），走动段把「今天的路」上的标记挪向书，运动是一条没有终点记号的小径；进度只用三档词 Just started / Halfway through / Almost done（刚开始 / 过半 / 快结束了，`ProgressBucket`，印在屏上、旁白同词）。「· then walk 5 min」是计划不是计时、结束弹层的事实行是读数，这两处可以有数（第 23 条）。
+- **app 内的计时是形状与词，不出数字**（D-UI-10 第 2 条，A2，2026-10-09）：会话是首页的一条记录——读段是一页横线随时间填满（正着填，不是倒计时缩短），走动段把「今天的路」上的标记挪向书，运动是一条没有终点记号的小径；进度只用三档词 Just started / Halfway through / Almost done（刚开始 / 过半 / 快结束了，`ProgressBucket`，印在屏上、旁白同词）。「· then walk 5 min」是计划不是计时、结束弹层的事实行是读数，这两处可以有数（第 23 条）。(Amended 28 November 2026, Roger, the UI text audit's L13: the three words are no longer printed on the session card; they are the timer shape's VoiceOver value, and the plan reads "Then walk 5 min" on its own line. The Live Activity is unchanged.)
 - 到点起身沿路走几分钟：走动段内小人沿路径前进，位移由系统计时进度驱动（`ProgressView(timerInterval:)` 的进度映射到 u → u + Δu_walk，Δu_walk = 走动段分钟数 × 80 步/分 对应的 u 增量），不等步数同步；走完 reload，小人停在按真实步数算出的新高度（可能比计时位移略前或略后）。
 - 走动段结束自动进入下一读段，循环，直到本人点一下结束（组件按钮在会话中变为"结束"；app 内首页的「Start focus」原地变「End focus」）；**超过 3 小时自动收尾**兜底。
 - Live Activity：内容状态一次带上读段与走动段的两个时间区间；`staleDate` = 读段结束时刻，视图在 `isStale` 时改画走动姿态与走动段进度，不需要 app 醒来更新；锁屏与灵动岛显示同一姿态快照（D-UI-9 起画成页边里的姿势小人）。Live Activity 与灵动岛的进度条一律正计时、随时间填满，不出数字（A2）。The last segment going stale at its end is the session's timeout (Roger, 1 November 2026, decision 14): the activity then draws the end state ("Focus ended", the standing figure) without rating figures, instead of the last segment, until the app ends it. A content that went stale earlier cannot redraw then (one stale date per content); the app's reconciliation at its next launch ends it.
@@ -1048,6 +1048,8 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 | 坐了多久 | 读段累计分钟 | 直接说 |
 
 示例："坐了 95 分钟，心率略高，起身后落得快"（英文 "Sat 95 min, HR a bit high, fast drop after walks"；英文上限 40 个字母与数字，全部分档组合两种语言都说全三段，裁定 R-P5-A1）。心率样本覆盖 < 60% 的桶时只说坐了多久（手表数据尚未同步是常态，第 18 节实测）。
+
+(Amended 28 November 2026, Roger, the UI text audit's L14: the app's session-end sheet no longer shows this sentence, nor the caption "What this session cost your body. It isn't a score."; it shows the facts row, which gives the same amounts (seated minutes and stretches, heart rate against the usual, the drop after walks), then the self-rating. The sentence is still computed by `FocusCostCalculator` and still ends the Live Activity.)
 
 **分段自评（2026-10-07，阶段 6 裁定 R-P6-11）**：除了结束时那一次，每个走动段都能评刚读完的那一段，三处入口、首击为准：app 内首页会话记录里走动段的五个评分小人（一次点击即收起）、走动提醒通知的五个动作（类别 `notification.walk`）、Live Activity 走动段的五个评分小人（`RateSegmentIntent`）。读段号只经 `SegmentRatingTarget` 解析（通知 id 原样往返、Live Activity 按读段终点 ±1 s），解析不出就丢弃；自评开关关掉时三处都不出。消除的是「只评最后一段」的选择偏倚入口，偏倚是否消失看实机第 19、20 项之后的数据。
 

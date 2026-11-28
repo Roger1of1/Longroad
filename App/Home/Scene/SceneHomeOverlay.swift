@@ -5,16 +5,18 @@ import SceneRendering
 import SwiftUI
 
 /// What is laid over the scene Home's picture at one moment (`HomeScenePage`): the header (the date, the notebook button and the
-/// settings button), a notification's landing card, the verdict and the why line, the four annotations placed from the picture's
-/// own geometry (`SceneGeometry`, `SceneAnnotationLayout`), and the taps on the sky's piece and the figure. All of it in the ink of the
-/// time of day (`SceneInk`).
+/// settings button), a notification's landing card, the verdict, the four annotations placed from the picture's own geometry
+/// (`SceneGeometry`, `SceneAnnotationLayout`), and the taps on the sky's piece and the figure. All of it in the ink of the time of
+/// day (`SceneInk`). No line under the verdict says why (Roger, 28 November 2026, the UI text audit's L1): the notes say it, tied
+/// to what they name, and the height the why line took is the picture's (the text block is measured, so the notes have it).
 ///
-/// Nothing is guessed (20 November 2026, outside review A-1): the text block at the top (the date, a landing card, the verdict, the
-/// why line) is measured here, the strip at the foot by the page (`footHeight`), and each note is drawn once, invisible, for its size.
+/// Nothing is guessed (20 November 2026, outside review A-1): the text block at the top (the date, a landing card, the verdict and,
+/// on the first run, its two links) is measured here, the strip at the foot by the page (`footHeight`), and each note is drawn
+/// once, invisible, for its size.
 /// The placement (`SceneAnnotationLayout.arrange`) stands each note beside what it names, between those two measured edges and
 /// clear of every frame the figure draws (`SceneGeometry.figureZones`, 26 November 2026), when every note has a clear place there;
 /// when one has none (a small screen, a three-line verdict, a landing card, a large text size), when the text block comes down onto
-/// the figure, or when the text size is an accessibility size, the notes are a list under the why line in a scroll view that ends
+/// the figure, or when the text size is an accessibility size, the notes are a list under the verdict in a scroll view that ends
 /// above the figure (`SceneAnnotationLayout.listBottom`), and no word lies over it. Until the measures are in, no note is drawn (the
 /// opening brings them in anyway). The notes scale with every text size, as the verdict does: on the picture up to the sizes it
 /// holds, in the list beyond.
@@ -36,7 +38,7 @@ struct SceneHomeOverlay: View {
     let onDataRead: () -> Void
     /// The notes' measured sizes, by kind.
     @Binding var measured: [SceneAnnotationLayout.Kind: CGSize]
-    /// The text block's measured height (the date to the why line, without the status bar's inset).
+    /// The text block's measured height (the date to the verdict, or to the first run's links; without the status bar's inset).
     @Binding var textBlockHeight: CGFloat?
     /// The measured height of what stands at the foot: the strip, and a focus session's card over it (`HomeScenePage`).
     let footHeight: CGFloat?
@@ -92,8 +94,6 @@ struct SceneHomeOverlay: View {
     /// The text column's inner margins, as drawn (the date and the verdict start 22 pt in; the verdict keeps 28 pt on the right).
     private static let columnLeading: CGFloat = 22
     private static let columnTrailing: CGFloat = 28
-    /// The why line's widest measure, so that it breaks as a sentence and not across the sky's piece on a wide screen.
-    private static let whyLineMaxWidth: CGFloat = 330
     /// The column's air under the status bar.
     private static let columnTop: CGFloat = 2
 
@@ -118,7 +118,7 @@ struct SceneHomeOverlay: View {
                     taps(geometry)
                 }
                 if !asList {
-                    column(words, ink, plan)
+                    column(ink, plan)
                         .padding(.top, insets.top + Self.columnTop)
                         .frame(width: size.width, alignment: .topLeading)
                     if case .onPicture(let placed)? = arrangement {
@@ -150,8 +150,8 @@ struct SceneHomeOverlay: View {
 
     // MARK: - Words
 
-    /// The why line and the annotations: nothing until the readouts are read, and during a focus session only the entries Home shows
-    /// then (the session's own card sits where the ground pair would).
+    /// The annotations: nothing until the readouts are read, and during a focus session only the entries Home shows then (the
+    /// session's own card sits where the ground pair would).
     /// In the sketch states (`SceneHomeSketch`): no words while the entitlement is pending, no notes on the first run, and on a
     /// morning without a sleep record only the notes that hold a reading.
     private func homeWords(_ plan: SceneHomeSketch.Plan) -> SceneHomeWords {
@@ -159,7 +159,7 @@ struct SceneHomeOverlay: View {
         let entries: [HomeLayout.Entry] = frame.layout.entries
         let all: SceneHomeWords = SceneHomeWords.make(
             slope: frame.readouts.slope, weather: frame.readouts.weather, road: frame.readouts.road,
-            figureAge: frame.readouts.figureAge, entries: entries, now: date, calendar: .autoupdatingCurrent
+            figureAge: frame.readouts.figureAge, entries: entries
         )
         switch plan.notes {
         case .none: return all.withoutNotes
@@ -186,8 +186,9 @@ struct SceneHomeOverlay: View {
 
     // MARK: - The column under the status bar
 
-    /// The date, a landing card, the verdict and the why line; its height is measured (`textBlockHeight`) wherever it stands.
-    private func column(_ words: SceneHomeWords, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
+    /// The date, a landing card and the verdict (with the first run's links); its height is measured (`textBlockHeight`) wherever
+    /// it stands.
+    private func column(_ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
         let top: SceneInk.Words = inkWords(ink, .skyTop, plan)
         return VStack(alignment: .leading, spacing: 8) {
             header(top)
@@ -195,7 +196,7 @@ struct SceneHomeOverlay: View {
                 landingCard(landing)
             }
             if plan.showsWords {
-                verdictBlock(words, top, plan)
+                verdictBlock(top, plan)
             }
         }
         .onGeometryChange(for: CGFloat.self) { proxy in
@@ -205,7 +206,7 @@ struct SceneHomeOverlay: View {
         }
     }
 
-    /// The notes as a list under the why line (no clear place on the picture, the text reaching the figure, or an accessibility
+    /// The notes as a list under the verdict (no clear place on the picture, the text reaching the figure, or an accessibility
     /// text size): the column and the list scroll together between the status bar and the figure's head
     /// (`SceneAnnotationLayout.listBottom`). Before 26 November 2026 the list ran on down to the strip, over the figure, on a
     /// veil: at a large text size the words covered the figure (Roger, on his phone).
@@ -216,7 +217,7 @@ struct SceneHomeOverlay: View {
         let bottom: CGFloat = SceneAnnotationLayout.listBottom(figureZones: geometry.figureZones, stripTop: stripTop)
         return ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                column(words, ink, plan)
+                column(ink, plan)
                 notesList(words, ink, plan)
             }
             .padding(.top, Self.columnTop)
@@ -293,7 +294,7 @@ struct SceneHomeOverlay: View {
         .transition(.opacity)
     }
 
-    private func verdictBlock(_ words: SceneHomeWords, _ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> some View {
+    private func verdictBlock(_ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let verdict = frame.verdict {
                 sentence(verdict.state, ink, firstPictureDay: verdict.firstPictureDay)
@@ -315,15 +316,6 @@ struct SceneHomeOverlay: View {
                 firstRunLinks(plan, ink)
                     .padding(.leading, -6)
                     .accessibilitySortPriority(98)
-                    .openingPart(.summary, of: opening)
-            }
-            if frame.layout.showsSummary, let why = SceneHomeText.why(words.why) {
-                why
-                    .notebookText(.homeSummary, ink: ink.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: Self.whyLineMaxWidth, alignment: .leading)
-                    .accessibilityIdentifier(AccessibilityID.Scene.summary)
-                    .accessibilitySortPriority(99)
                     .openingPart(.summary, of: opening)
             }
         }

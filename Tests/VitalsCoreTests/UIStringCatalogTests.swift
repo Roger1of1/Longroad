@@ -32,7 +32,6 @@ struct UIStringCatalogTests {
     static let lowercaseStartKeys = [
         "detail.unit.bpm", "focus.endSheet.unit.bpm", "focus.endSheet.unit.minutes", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
         "home.unit.steps", "home.unit.years", "paywall.price.once", "paywall.terms.daysUnit", "settings.rhythm.minUnit",
-        "scene.why.clause.clearUntil %@", "scene.why.clause.clear", "scene.why.clause.fadingAfternoon", "scene.why.clause.fading", "scene.why.clause.low",
     ]
     static let lowercaseStartWords = ["iPhone"]
     /// 本地化初始化器（第 4 节第 3 条）：开引号前的代码以这些结尾。不带点的名字前面不许是标识符字符（`Link(` 不中 `NavigationLink(`）。
@@ -138,7 +137,7 @@ struct UIStringCatalogTests {
         #expect(!Self.startsLowercase(key: "detail.x %lld", english: "%lld to go"))
         #expect(!Self.startsLowercase(key: "detail.x %1$@ %2$@", english: "%1$@ · %2$@"))
         #expect(!Self.startsLowercase(key: "detail.source.iPhone", english: "iPhone"))
-        #expect(!Self.startsLowercase(key: "focus.walk.next", english: "· then back to the book"))
+        #expect(!Self.startsLowercase(key: "focus.x", english: "· then back to the book"))
 
         for entry in try Self.catalog().entries.values.sorted(by: { $0.key < $1.key }) where entry.shouldTranslate {
             let english = entry.en?.value ?? entry.key

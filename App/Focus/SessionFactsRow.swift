@@ -1,7 +1,8 @@
 import AppPresentation
 import SwiftUI
 
-/// 专注结束弹层的事实行（Field Notebook 样稿 focus-and-feeling p5 的 `dl.facts`、`.facts.three`）：上下各一条印刷横线，两到三格并排、
+/// 专注结束弹层的事实行（Field Notebook 样稿 focus-and-feeling p5 的 `dl.facts`、`.facts.three`）：上下各一条印刷横线（the one above
+/// left out with `ruleAbove: false`, where the facts open the sheet's card: its edge is above them, 28 November 2026），两到三格并排、
 /// 格间一条竖线；每格是小型大写的项名、Reddit Mono 的数 + 单位、一句次要墨的说明。数由 `SessionEndFacts` 给（D-UI-10 第 23 条：
 /// 事实行是读数，可以出数字），这里只排版与挑键。
 ///
@@ -9,6 +10,8 @@ import SwiftUI
 /// - 每格读屏连成一句（「Seated, 95 min, 3 stretches」）；「—」不读（说明已经说了为什么没有数）。
 struct SessionFactsRow: View {
     let items: [SessionEndFacts.Item]
+    /// The printed rule over the row; false where the row is the first thing on its card.
+    var ruleAbove: Bool = true
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -28,7 +31,11 @@ struct SessionFactsRow: View {
             }
         }
         .fixedSize(horizontal: false, vertical: !stacked)
-        .overlay(alignment: .top) { FactRule(axis: .horizontal) }
+        .overlay(alignment: .top) {
+            if ruleAbove {
+                FactRule(axis: .horizontal)
+            }
+        }
         .overlay(alignment: .bottom) {
             // Stacked, every cell draws the rule under it, the last one included.
             if !stacked {

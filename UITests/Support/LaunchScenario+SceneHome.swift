@@ -8,6 +8,11 @@ extension LaunchScenario {
     /// The launch arguments that choose the scene Home (`DebugLaunchScreen.homeStyleIsScene` in the app).
     static let sceneHomeArguments = ["-DVHome", "scene"]
 
+    /// What the scene Home's tests and stops wait for, there once the readouts are read: the Recovery note (on the picture or as a
+    /// row of the notes' list; every sample day the tests use has one). Until 28 November 2026 they waited for the why line under
+    /// the verdict (`Scene.summary`), which Roger removed (the UI text audit's L1): the notes say it.
+    static let sceneReadoutsAnchor = AccessibilityID.Scene.annotation("slope")
+
     /// This scenario with the scene Home.
     func sceneHome() -> LaunchScenario {
         var scenario = self

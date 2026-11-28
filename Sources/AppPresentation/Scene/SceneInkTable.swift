@@ -12,7 +12,7 @@ public enum SceneInkTable {
 
     /// A zone of the picture the words sit on.
     public enum Zone: String, Sendable, CaseIterable {
-        /// The verdict's block: the date, the sentence and the why line.
+        /// The verdict's block: the date and the sentence.
         case skyTop
         /// The annotations beside the sky's piece and the figure's head.
         case skyMiddle

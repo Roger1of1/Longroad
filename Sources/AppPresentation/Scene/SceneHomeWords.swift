@@ -2,17 +2,16 @@ import Foundation
 import SceneEngine
 import VitalsCore
 
-/// What the scene Home says (product v3, 13 November 2026), as data: the why line under the verdict and the four annotations on the
-/// picture. The words themselves are the app's (`SceneHomeWords` in the catalog); this decides which are there and what each holds,
-/// from the same readouts the classic Home's summary and entries read (`HomeSummary`, `SlopeReadout`, `WeatherReadout`,
-/// `RoadReadout`, `FigureAgeReadout`).
+/// What the scene Home says (product v3, 13 November 2026), as data: the four annotations on the picture. The words themselves are
+/// the app's (`SceneHomeText` in the catalog); this decides which are there and what each holds, from the same readouts the
+/// classic Home's summary and entries read (`SlopeReadout`, `WeatherReadout`, `RoadReadout`, `FigureAgeReadout`).
 ///
-/// - **The why line** is recovery's lead ("You are fully recovered", "Recovery is steady", "Your body is a bit strained", "Your body
-///   is under strain", by the slope's tier) and the energy clause from the weather ("and your energy is clear until 2:39 PM",
-///   "…is fading through the afternoon", "…is low for the rest of today"). A part with no reading is left out.
 /// - **The annotations**, in the order Energy, You today, Recovery, Day so far, each by the entry it opens
 ///   (`HomeLayout.Entry`: weather, figureAge, slope, road) and only when Home shows that entry; "You, today" only when the age is
 ///   read (it is absent when Home shows no age line).
+/// - **No why line** (Roger, 28 November 2026, after the before and after mockups of the UI text audit, L1): the line under the
+///   verdict ("Recovery is steady, and your energy is clear until 2:39 PM.") said again what the Recovery and Energy notes say
+///   on the same screen, so it is gone; the notes, tied to the picture, are the "why" (D-UI-19 item 2, D-UI-22).
 public struct SceneHomeWords: Sendable, Equatable {
 
     /// Recovery in words, by the slope's tier.
@@ -30,21 +29,6 @@ public struct SceneHomeWords: Sendable, Equatable {
             case .steep: self = .underStrain
             }
         }
-    }
-
-    /// What the sky says about energy.
-    public enum Energy: Sendable, Equatable {
-        case clearUntil(Date)
-        case clear
-        /// Cloudy: fading; `afternoon` says "through the afternoon" (the clock is between noon and 6 PM).
-        case fading(afternoon: Bool)
-        case low
-    }
-
-    public struct Why: Sendable, Equatable {
-        public let recovery: Recovery?
-        public let energy: Energy?
-        public var isEmpty: Bool { recovery == nil && energy == nil }
     }
 
     /// One note: the entry it opens and its value (one line, since notes v3.1: nothing under it).
@@ -80,20 +64,15 @@ public struct SceneHomeWords: Sendable, Equatable {
         }
     }
 
-    public let why: Why
     public let annotations: [Annotation]
 
-    public static let empty = SceneHomeWords(why: Why(recovery: nil, energy: nil), annotations: [])
+    public static let empty = SceneHomeWords(annotations: [])
 
     /// - Parameter entries: the entries Home shows now (`HomeLayout.Layout.entries`); during a focus session fewer.
     public static func make(
         slope: SlopeReadout.State, weather: WeatherReadout.State, road: RoadReadout.State, figureAge: FigureAgeReadout.State,
-        entries: [HomeLayout.Entry], now: Date, calendar: Calendar
+        entries: [HomeLayout.Entry]
     ) -> SceneHomeWords {
-        var recovery: Recovery?
-        if case .reading(let readout) = slope { recovery = Recovery(readout.slope) }
-        var energy: Energy?
-        if case .forecast(let readout) = weather { energy = Self.energy(readout, now: now, calendar: calendar) }
         var annotations: [Annotation] = []
         if entries.contains(.weather) { annotations.append(energyAnnotation(weather)) }
         if entries.contains(.figureAge), case .reading(let readout) = figureAge {
@@ -101,23 +80,10 @@ public struct SceneHomeWords: Sendable, Equatable {
         }
         if entries.contains(.slope) { annotations.append(recoveryAnnotation(slope)) }
         if entries.contains(.road) { annotations.append(roadAnnotation(road)) }
-        return SceneHomeWords(why: Why(recovery: recovery, energy: energy), annotations: annotations)
+        return SceneHomeWords(annotations: annotations)
     }
 
     // MARK: - Parts
-
-    static func energy(_ readout: WeatherReadout, now: Date, calendar: Calendar) -> Energy {
-        switch readout.current {
-        case .clear:
-            if case .until(_, let end) = readout.title { return .clearUntil(end) }
-            return .clear
-        case .cloudy:
-            let hour: Int = calendar.component(.hour, from: now)
-            return .fading(afternoon: hour >= 12 && hour < 18)
-        case .rain:
-            return .low
-        }
-    }
 
     private static func energyAnnotation(_ state: WeatherReadout.State) -> Annotation {
         guard case .forecast(let readout) = state else { return Annotation(kind: .energy, value: .pending) }

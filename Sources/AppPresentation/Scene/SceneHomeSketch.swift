@@ -34,7 +34,7 @@ public enum SceneHomeSketch {
     public struct Plan: Sendable, Equatable {
         /// The page is the notebook's paper (the picture paints nothing): the notebook's inks, the paper behind the picture.
         public let onPaper: Bool
-        /// The verdict and the why line.
+        /// The verdict (and on the first run its links).
         public let showsWords: Bool
         public let notes: Notes
         public let showsHandle: Bool

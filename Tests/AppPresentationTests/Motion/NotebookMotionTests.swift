@@ -227,7 +227,7 @@ struct NotebookMotionTests {
         #expect(Opening.length < Opening.budget && Opening.longestWait + Opening.length < Opening.budget)
     }
 
-    @Test("The scene Home's opening: the why line, then four annotations 35 ms apart, then the strip, all at rest under 1.15 s")
+    @Test("The scene Home's opening: the summary's place (the first run's links), then four annotations 35 ms apart, then the strip, all at rest under 1.15 s")
     func sceneOpeningSchedule() {
         typealias Opening = NotebookMotion.Opening
         #expect(abs(Opening.lead(.energyNote) - 0.39) < 1e-12 && abs(Opening.lead(.roadNote) - 0.495) < 1e-12)

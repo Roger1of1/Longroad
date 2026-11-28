@@ -9,11 +9,11 @@ extension SceneHomeWords {
             if case .pending = annotation.value { return false }
             return true
         }
-        return SceneHomeWords(why: why, annotations: kept)
+        return SceneHomeWords(annotations: kept)
     }
 
     /// The words without notes (the first run).
     public var withoutNotes: SceneHomeWords {
-        SceneHomeWords(why: why, annotations: [])
+        SceneHomeWords(annotations: [])
     }
 }

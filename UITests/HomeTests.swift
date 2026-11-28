@@ -143,8 +143,11 @@ final class HomeTests: XCTestCase {
     func testSceneAnnotationsOpenTheirPages() {
         continueAfterFailure = false
         let app = AppLaunch.launch(LaunchScenario(.homeCalibrated).sceneHome())
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "the why line is there once the readouts are read")
+        XCTAssertTrue(AppLaunch.element(LaunchScenario.sceneReadoutsAnchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "a note is there once the readouts are read")
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists, "the picture")
+        // Roger, 28 November 2026 (the UI text audit's L1): no line under the verdict says why; the notes say it.
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app).exists, "the verdict")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.summary, in: app).exists, "no why line under the verdict")
         for entry in ["weather", "slope", "road"] {
             let annotation = AppLaunch.element(AccessibilityID.Scene.annotation(entry), in: app)
             XCTAssertTrue(annotation.waitForExistence(timeout: AppLaunch.timeout) && annotation.isHittable, "the picture names the part: \(entry)")
@@ -193,9 +196,10 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet))
     }
 
-    /// No note is ever laid over the verdict, the why line or the strip (outside review A-1, 20 November 2026): on the standard
-    /// phone, in the smallest phone's layout (375 x 667) on a steep rainy day, and at the largest text size, where the notes are a
-    /// list under the why line. Each note that is there is a hittable button whose frame meets none of the text block's.
+    /// No note is ever laid over the verdict or the strip (outside review A-1, 20 November 2026): on the standard phone, in the
+    /// smallest phone's layout (375 x 667) on a steep rainy day, and at the largest text size, where the notes are a list under
+    /// the verdict. Each note that is there is a hittable button whose frame meets none of the text block's. (The why line under
+    /// the verdict is gone since 28 November 2026, L1; the notes now have its height.)
     @MainActor
     func testSceneNotesNeverOverlapTheText() {
         var small: LaunchScenario = LaunchScenario(.homeSteepRain).sceneHome()
@@ -207,13 +211,14 @@ final class HomeTests: XCTestCase {
         cases.append((name: "largest text", scenario: largest, list: true))
         for one in cases {
             let app = AppLaunch.launch(one.scenario)
-            let summary = AppLaunch.element(AccessibilityID.Scene.summary, in: app)
-            XCTAssertTrue(summary.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the why line")
+            let anchor = AppLaunch.element(LaunchScenario.sceneReadoutsAnchor, in: app)
+            XCTAssertTrue(anchor.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the readouts are read")
+            XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.summary, in: app).exists, "\(one.name): no why line")
             let list = AppLaunch.element(AccessibilityID.Scene.notesList, in: app)
             if let expectsList = one.list {
                 XCTAssertEqual(list.waitForExistence(timeout: 2), expectsList, "\(one.name): the notes as a list or on the picture")
             }
-            let text: [XCUIElement] = [AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app), summary]
+            let text: [XCUIElement] = [AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app)]
             var blocks: [CGRect] = []
             for element in text where element.exists {
                 blocks.append(element.frame.insetBy(dx: 0, dy: 1))
@@ -237,9 +242,9 @@ final class HomeTests: XCTestCase {
     /// No word is laid over the figure (Roger, 26 November 2026: the notes covered the figure and spoiled the reading). In the
     /// scene Home's tour states (the standard phone, a steep rainy day, an old-timer's day with "You, today", the smallest phone's
     /// layout, the largest text size), with DEBUG's marks of where the figure's frames reach (`-DVFigureReach YES`): every note on
-    /// the picture keeps its words (its button less the padding, `SceneAnnotationLayout.words(of:)`) and the verdict and the why
-    /// line off every zone, with the layout's 8 pt of clearance less a point for rounding; with the notes as a list, the list ends
-    /// above the figure.
+    /// the picture keeps its words (its button less the padding, `SceneAnnotationLayout.words(of:)`) and the verdict off every
+    /// zone, with the layout's 8 pt of clearance less a point for rounding; with the notes as a list, the list ends above the
+    /// figure. Without the why line (28 November 2026, L1) the notes stand higher where they can; they still keep off the figure.
     @MainActor
     func testSceneWordsNeverCoverTheFigure() {
         let marks: [String] = ["-DVFigureReach", "YES"]
@@ -257,7 +262,7 @@ final class HomeTests: XCTestCase {
         }
         for one in cases {
             let app = AppLaunch.launch(one.scenario)
-            XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the why line")
+            XCTAssertTrue(AppLaunch.element(LaunchScenario.sceneReadoutsAnchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the readouts are read")
             let first = AppLaunch.element(AccessibilityID.Scene.figureReach(0), in: app)
             XCTAssertTrue(first.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the figure's reach is marked")
             var zones: [CGRect] = []
@@ -273,10 +278,8 @@ final class HomeTests: XCTestCase {
                 XCTAssertLessThanOrEqual(list.frame.maxY, top, "\(one.name): the notes' list at \(list.frame) runs down onto the figure")
             } else {
                 var words: [(String, CGRect)] = []
-                for id in [AccessibilityID.Scene.chromeLine, AccessibilityID.Scene.summary] {
-                    let element = AppLaunch.element(id, in: app)
-                    if element.exists { words.append((id, element.frame)) }
-                }
+                let verdict = AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app)
+                if verdict.exists { words.append((AccessibilityID.Scene.chromeLine, verdict.frame)) }
                 for entry in ["weather", "figureAge", "slope", "road"] {
                     let note = AppLaunch.element(AccessibilityID.Scene.annotation(entry), in: app)
                     guard note.exists else { continue }
@@ -305,7 +308,7 @@ final class HomeTests: XCTestCase {
     func testSceneNamesTheFigure() {
         continueAfterFailure = false
         let app = AppLaunch.launch(LaunchScenario(.homeOldTimer).sceneHome())
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout))
+        XCTAssertTrue(AppLaunch.element(LaunchScenario.sceneReadoutsAnchor, in: app).waitForExistence(timeout: AppLaunch.timeout))
         let annotation = AppLaunch.element(AccessibilityID.Scene.annotation("figureAge"), in: app)
         XCTAssertTrue(annotation.waitForExistence(timeout: AppLaunch.timeout) && annotation.isHittable, "the picture names the figure")
         annotation.tap()
@@ -323,7 +326,7 @@ final class HomeTests: XCTestCase {
     func testNotebookHandleOpensTheNotebook() {
         continueAfterFailure = false
         let app = AppLaunch.launch(LaunchScenario(.homeCalibrated).sceneHome())
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "the why line")
+        XCTAssertTrue(AppLaunch.element(LaunchScenario.sceneReadoutsAnchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "the readouts are read")
         let hub = AppLaunch.element(AccessibilityID.Notebook.sheet, in: app)
 
         Self.notebookHandle(in: app).tap()

@@ -46,6 +46,8 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
     let mark: NotebookMark?
     let label: Text
     let stamp: Text?
+    /// The label and stamp are the sheet's heading for VoiceOver: a sheet with no title (the session's end, 28 November 2026).
+    let labelIsHeading: Bool
     let title: Text?
     let close: NotebookCloseAction?
     let identifier: String?
@@ -56,6 +58,7 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
         mark: NotebookMark? = nil,
         label: Text,
         stamp: Text? = nil,
+        labelIsHeading: Bool = false,
         title: Text? = nil,
         close: NotebookCloseAction? = nil,
         identifier: String? = nil,
@@ -65,6 +68,7 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
         self.mark = mark
         self.label = label
         self.stamp = stamp
+        self.labelIsHeading = labelIsHeading
         self.title = title
         self.close = close
         self.identifier = identifier
@@ -74,7 +78,7 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            DetailSheetHeader(mark: mark, label: label, stamp: stamp, close: close)
+            DetailSheetHeader(mark: mark, label: label, stamp: stamp, isHeading: labelIsHeading, close: close)
             ScrollView {
                 sheetBody
             }
@@ -113,12 +117,16 @@ extension DetailSheetFrame where Footer == EmptyView {
         mark: NotebookMark? = nil,
         label: Text,
         stamp: Text? = nil,
+        labelIsHeading: Bool = false,
         title: Text? = nil,
         close: NotebookCloseAction? = nil,
         identifier: String? = nil,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(mark: mark, label: label, stamp: stamp, title: title, close: close, identifier: identifier, content: content) {
+        self.init(
+            mark: mark, label: label, stamp: stamp, labelIsHeading: labelIsHeading, title: title, close: close, identifier: identifier,
+            content: content
+        ) {
             EmptyView()
         }
     }
@@ -147,6 +155,7 @@ private struct DetailSheetHeader: View {
     let mark: NotebookMark?
     let label: Text
     let stamp: Text?
+    let isHeading: Bool
     let close: NotebookCloseAction?
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
@@ -208,6 +217,7 @@ private struct DetailSheetHeader: View {
         .padding(.bottom, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isHeading ? .isHeader : [])
     }
 
     @ViewBuilder

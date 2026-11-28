@@ -192,6 +192,9 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     - **Deleting the classic Home** (the plan's change 1, last step) changes Release and needs his yes. Recommendation: keep
       it until he has seen the scene Home through a first day on his phone; it stays until he says so.
     - **"Hillside" or "picture"** in the English first-run strings (Chinese says 画 in both). Recommendation: "picture".
+13. **The UI text pass on screen** (branch `claude/ui-text-pass`, 28 November 2026): after its Mac round, a look at the
+    screenshots its entry below lists (the scene Home without the why line, the Notebook without glosses, the tour's example,
+    the focus card and the session-end sheet) before it joins the work branch.
 
 ## Next steps (19 November 2026)
 
@@ -224,6 +227,101 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The UI text pass: Roger's seven answers (28 November 2026, afternoon, Seattle)
+
+Branch `claude/ui-text-pass`, off the work branch at `e7d07761`, pushed for the next Mac round; not merged into the work branch.
+
+- **Roger's words** (about 13:00 Seattle, after the before and after mockups of the
+  [UI text audit](reviews/2026-11-25-ui-text-audit.md)'s section 4):
+  "首先那个开始专注的现在就挺好，然后那个就是专注结束页专注时的进度，这个 UI 做的还是有点，就是有点令人困惑……但是专注功能不是我们的主推功能，我们主推是动画，所以也不用改太多。那目前这样的话就就先改吧"
+  ("Start focus is fine as it is; the end page and the progress during focus are a little confusing… but focus is not our lead
+  feature, the animation is, so it need not change much. As it is now, make the changes").
+- **What changed, item by item** (the rule is D-UI-22; the D-UI entries touched say the same with the date):
+  1. **L1, done:** the scene Home has no why line under its verdict ("Recovery is steady, and your energy is clear until 2:39
+     PM."; the 16 keys `scene.why.*`). The Recovery and Energy notes say it. `SceneHomeWords` holds the annotations only (its
+     `Why`, `Energy` and the clock parameters went); `SceneHomeOverlay` draws the date, a landing card and the verdict (with the
+     first run's links). The text block is measured, so its freed height is the notes' without any constant changing:
+     `SceneAnnotationLayout` (comments only) and `SceneGeometry` are unchanged, and the list fallback stands under the verdict.
+     A new layout test, `verdictWithoutTheWhyLine`, sweeps every screen, tier, sky, body, place and posture with the block one
+     why line (54 pt) shorter: every state whose notes stood on the picture still does, none comes nearer the figure than 8 pt,
+     and there are no more lists than before (with the block 120 pt taller instead, it fails, as it should). D-UI-19 item 2.
+  2. **L3, no change:** "Start focus" / "开始专注" and its first-use lines stay.
+  3. **L4, no change:** the handle's caption "Swipe up for the Notebook" / "上滑打开笔记本" keeps its first three openings.
+  4. **L6, done:** no picture glosses. The Notebook's cards show the plain name alone (`home.notebook.word.*` removed, and the
+     card face's `word`); the Recovery card has no sub line ("Gentle" / "缓坡", `ReadoutText.tierSlopeWord`; VoiceOver now reads
+     "Recovery. Steady. 46 milliseconds, Within range"); the week's rows read "You" and "Recovery" (the sleep and steps
+     rows keep their units); the four metric pages drop "In the picture: …" / "在画里：…" from `detail.gloss.*` and keep the
+     first sentence ("How far through today's movement you are." / "今天的活动量走到哪了。"); body age's line had none.
+     `tierSlopeWord` stays where it is the tiers' own word (the Recovery page's tier scale, the tour's tiers, the rhythm
+     settings). D-UI-19 item 6.
+  5. **L12, done:** the tour's example carries Home's own notes for its state, through the same code (`SceneHomeText`):
+     "Recovery · Strained" / "恢复 · 很吃力" under the steep slope and "Energy · Clear until 2:40 PM" / "精力 · 晴到 下午2:40"
+     by the sun (Home's usual form; the example's time is `TourPage.exampleClearUntil`, and a time is not a measured number.
+     Home's other form, "Clear for the rest of the day", is about 205 pt wide in English at the default size and would reach
+     the sun on a 320-pt screen one text size up). The sky card's title "The sky is the next few hours" / "天空是接下来几个小时"
+     is gone, with its mark (it repeated the first sky's); its three skies stay in the slope card's column. "The slope is today's resistance" stays. Keys removed:
+     `onboarding.tour.note.sky`, `.note.slope`, `.weather.note`, `.slope.note`, `.weather.title`. D-UI-19 item 6.
+  6. **L13, done:** the focus card no longer prints the progress word ("Just started / Halfway through / Almost done"). The
+     timer shape is one VoiceOver element (`AccessibilityID.Focus.progress`), named for the stretch with the Live Activity's
+     words ("Reading progress", "Walk break progress", and "Exercise progress"; three new `focus.progress.*.a11y` keys) and
+     valued with the word, updated every second as before. The next step stands alone under the shape: `focus.reading.next`
+     "Then walk %lld min" / "然后走 %lld 分钟", `focus.walk.next` "Then back to the book" / "然后回去读书", with no "· ". The
+     timer shapes lost their own `accessibilityHidden` (the entry's element ignores their children). D-UI-9 and D-UI-10 (A2).
+  7. **L14, done:** the session-end sheet has no cost sentence title and no caption ("What this session cost your body. It
+     isn't a score."; `focus.endSheet.caption` removed). The three facts open the card: no printed rule over them
+     (`SessionFactsRow(ruleAbove: false)`) and the card's top 5 pt, so the first label stands 16 pt under the card's edge, where
+     the title stood. "Focus ended <times>" is the sheet's heading for VoiceOver (`DetailSheetFrame(labelIsHeading:)`, off for
+     every other sheet), then the facts ("Seated, 95 min, 4 stretches"), the question, the five figures and Skip. AppCore's
+     cost sentence is unchanged and still ends the Live Activity. Spec 10.5 amended; D-UI-10.
+  8. **D-UI-20 item 2 reworded**, as agreed: "every state on five screen sizes has a clear place for every note"
+     (每种情况都给每条文字一个位置) became "when they do not fit, the notes become a list, and nothing ever covers the figure"
+     (放不下就用列表，但任何时候都不挡人).
+- **Not part of this pass:** the audit's other rows (about 290). They stay proposals. In focus nothing else changes.
+- **Strings:** 26 keys removed, 3 added, 6 values changed (four metric pages' lines, the two next steps), four comments
+  updated; `tools/strings.py` and `UIStringCatalogTests` no longer list the why line's lowercase clauses.
+- **Tests:** `SceneHomeWordsTests` (the why tests replaced by the notes' values), `SceneAnnotationLayoutTests`
+  (`verdictWithoutTheWhyLine`, new), `OnboardingCatalogTests.tourPagesExist` (the removed keys stay gone; Home's keys the
+  example needs exist), `UIStringCatalogTests` (the lowercase list; the punctuation case on a neutral key). UI tests: the
+  scene Home's tests and the tour's scene stops wait for the Recovery note (`LaunchScenario.sceneReadoutsAnchor`) instead of
+  the why line; `HomeTests` asserts the why line is absent and holds the notes off the verdict and the figure;
+  `AccessibilityAuditTests.testHomeScene*` use the new anchor; `FocusSessionTests` checks the timer shape's element and value.
+  The classic Home's tests and stops keep `Scene.summary` (its summary line is unchanged).
+- No engine, SceneRendering drawing, storage or encoding change; no version or fingerprint moves (SceneRendering's only change
+  is a comment and a test).
+- **Checks on Linux (28 November 2026):**
+  - `tools/linux-check/run.sh`, everything: 3,340 tests in 484 suites passed (one more than the 3,339 of `claude/integrate-next`'s
+    entry below: the new layout test); the slow type-check guard clean (40 modules, no expression over 2000 ms, no function body over 6000 ms);
+    the Python tools' stdlib tests passed (the simulator check 80, the build lock 9, the build volume 20). It ran with a Python
+    without numpy and Pillow: `build_figure_parts --check` reports pixel differences in nine of the grown-up's and the older
+    man's part images on this machine with the bake's pinned venv too, and this branch touches none of its inputs or outputs,
+    so that check and the bake's tests ran separately (below);
+  - `tools/linux-check/app-typecheck/run-all.sh`: status 0. The app and the widget in Debug, Release, Internal and Beta, their
+    SIL passes and the package test targets with 0 errors and 0 warnings; only the six known Linux-only UITests errors
+    (`NSPredicate(format:)`, `CVarArg`, `executionTimeAllowance`), none on a line this branch changed; no expression over
+    2000 ms, no function body over 6000 ms;
+  - `python3 -I tools/strings.py check` and `selftest`: clean;
+  - `verdictWithoutTheWhyLine` made to fail on purpose (the block 120 pt taller instead of 54 pt shorter): it fails;
+  - `tools/linux-check/python-tests.sh` with the bake's pinned venv (Pillow 13.0.0, numpy 2.4.6, fontTools 4.67.0) and
+    `LONGROAD_REQUIRE_IMAGING=1`: the simulator check 80, the build lock 9, the build volume 20, the bake 77 (6 skipped); all
+    passed;
+  - `build_figure_parts --check` with that venv on an untouched export of the work branch's `e7d07761`: the same nine
+    differences (`figure-part-middle-farm_far`, `…-farm_near`, `…-shin_far`, `…-shin_near`, `…-thigh_far`, `…-thigh_near`,
+    `…-uarm_far`, `…-uarm_near`, `figure-part-old-cane`), so they come before this branch; `claude/integrate-next`'s entry
+    below reports the full run green with imaging, so the cause is this machine or that check's inputs, for the figure lane to
+    look at.
+- **The Mac round must show Roger** (screenshot tour stops, both languages where the tour takes both):
+  - L1: `home-scene` (light and dark), `home-scene-steepRain`, `home-scene-oldTimer`, `home-scene-sky2200`,
+    `home-scene-sky1800`, `home-scene-small`, `home-scene-largestText`, `home-scene-largestTextNight`;
+  - L6: `notebook` and `notebook-week` (light and dark), `detail-slope`, `detail-weather`, `detail-road`, `detail-figureAge`;
+  - L12: `onboarding-tour`, `onboarding-tour-rows`, `onboarding-tour-small` (and the store's `07-the-picture`);
+  - L13: `focus`, `segmentRating` (and the store's `06-focus`);
+  - L14: `sessionEnd` (light and dark), `sessionEndExercise`.
+- **The Mac round** (CLAUDE.md, "Build and validation"):
+
+```sh
+cd ~/Longroad && git fetch origin && git checkout claude/ui-text-pass && git pull --rebase && LONGROAD_DERIVED_DATA="/Volumes/Longroad Build/DerivedData-LongroadCloseOut" LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs" caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow
+```
 
 ## One integration for the next Mac round: `claude/integrate-next` (28 November 2026, about 03:00 to 04:00, Seattle)
 
