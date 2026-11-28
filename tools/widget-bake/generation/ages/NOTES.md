@@ -342,6 +342,50 @@ the child are not touched.
   - Contact sheet and the three strips (head with collar; hips and legs with the hem; the back hand) on paper and on sky:
     `out/review/old-walk4-3s-*`.
 
+## Round 7: his own head (the lead's review of round 6, 27 November 2026, 23:50 Seattle): $0.89 more, $22.07 in all
+
+The lead: old-walk4-3s passes below the collar (pose A, the seam, legs, hem, stick, the hand on his back, the head level),
+but its head is not her older man: the repaint, shown no face it had to keep, invented a smaller, realistic one, and his
+waistcoat and trousers came out greyer than in his stand.
+
+- **The key** (`tools/own_head_key.py`; no repaint is kept):
+  - Pose A's body was about 6 % small in every part against round 5's painting (figure area 138,213 against 156,353 px;
+    the collar, sweater, shoes likewise). Re-prepped at his own size (`prep/old-walk4b`, src-ppu 1.495: figure area 156,407).
+  - His head: round 5's painting's head (the one old-stand3 and old-walk3 share), cut with `headup_warp.py`'s head box,
+    turned 36 degrees about the neck (the turn that matches round 6's level head within 0.5 degrees) and laid on the
+    body's collar corner, rigidly, unscaled. The body's own head is taken out (above the collar, and right of it down to
+    48 px under the collar's top-front corner, never the collar or the sweater); round 5's collar shadow under his chin is
+    left out (below row 430 only what lies inside his face's outline); his neck (the gap to the collar) is filled from
+    the paint round it; the collar lies over the head. `prep/old-walk5c`.
+  - `headup_warp.parts` now also finds the collar's darker front (it was missing, so the collar's front was being cut as
+    if it were the old chin).
+  - A repaint of the join was tried (`old-walkkey-own`, $0.09) and dropped: it moved the head forward and redrew the face,
+    and laying his head back over it left a ghost of the other.
+  - Clothes graded to old-stand3 (`own_head_key.py grade`; one gain per garment, the head untouched): waistcoat saturation
+    0.429 -> 0.515, value 0.432 -> 0.478; trousers saturation 0.343 -> 0.393; collar and sweater within 5 % already.
+    `prep/old-walk5-key.png`.
+- **Measured before the clip** (`tools/hair_measure.py`: the largest grey region in the frame's upper half, area and
+  equivalent-ellipse axes; at the loop's scale; `out/review/old-walk5-key-measures.json`, `old-walk5-heads.jpg`). On this
+  ruler old-stand3 frame 00 reads 5,833 px, 116.9 x 68.7 (the lead's: 5,979, 117.8 x 69.4).
+  - His head itself, alone: **5,623 px, 115.9 x 67.0**, the same as round 5's painting (5,619, 115.8 x 66.9): his own size.
+    Against old-stand3: -3.6 % area, axes -0.9 % and -2.5 % (old-stand3's head, a frame of a video, reads slightly larger
+    than the painting it came from).
+  - As it shows on the body: **5,215 px, 108.2 x 65.9** (-10.6 % against old-stand3): with the head turned up, the back of
+    his hair goes behind the standing collar. Hair laid over the collar instead read 5,558 px but looked speckled and
+    wrong; the collar stays on top. **This is short of the lead's 3 %, by occlusion, not by size.**
+  - The top of his head over the ground: **578** (old-stand3 575; round 6 542).
+- **Clip** old-walk-v7 (Veo, $0.80, first and last frame the key; the prompt names his face). Veo kept his face: the
+  round eye, the short brow, the temple strokes, the small mouth, the blush.
+- **Loop old-walk5-3s** (source 0-88, two cycles in 3 s, 90 frames, seam 0.76 x the median step):
+  - Hair per frame 5,173 to 5,327 px (-11.3 to -8.7 % against old-stand3; steady, the key's 5,215: no drift), axes
+    106.4-109.7 x 65.7-66.8; the top of his head 570 to 582 px over the ground (`out/review/old-walk5-3s-head-size.json`).
+  - Every fifth frame's head beside old-stand3's at one scale: `out/review/old-walk5-3s-heads-every5.jpg`. His face in all.
+  - Head turn against frame 0: -1.5 to +2.5 degrees; frame 0 against the key +1.0 (`old-walk5-3s-head_track.json`).
+  - Two blinks (13-15, 59-61) mended with `head_patch.py` (donors 12, 16, 62; correlation 0.91 to 0.93).
+  - The back hand rests on his back in all 90 frames (`old-walk5-3s-backhand-*.jpg`); my automatic hand box also caught
+    the front hand, so no number is given for it here.
+  - Strips (head, hips, back hand) on paper and sky, contact sheet, checks: `out/review/old-walk5-3s-*`.
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at

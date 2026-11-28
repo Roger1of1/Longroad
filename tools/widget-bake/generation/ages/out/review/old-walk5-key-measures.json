@@ -1,0 +1,122 @@
+{
+ "old-stand3 frame 00": {
+  "hairPx": 5833,
+  "axes": [
+   116.9,
+   68.7
+  ],
+  "headTopOverGround": 575,
+  "colours": {
+   "collar": [
+    0.9,
+    0.63,
+    0.425
+   ],
+   "sweater": [
+    41.4,
+    0.372,
+    0.941
+   ],
+   "waistcoat": [
+    28.2,
+    0.515,
+    0.478
+   ],
+   "trousers": [
+    21.7,
+    0.394,
+    0.507
+   ]
+  }
+ },
+ "round 5 walk key": {
+  "hairPx": 5619,
+  "axes": [
+   115.8,
+   66.9
+  ],
+  "headTopOverGround": 565,
+  "colours": {
+   "collar": [
+    3.2,
+    0.587,
+    0.456
+   ],
+   "sweater": [
+    41.3,
+    0.391,
+    0.938
+   ],
+   "waistcoat": [
+    26.8,
+    0.457,
+    0.419
+   ],
+   "trousers": [
+    20.9,
+    0.413,
+    0.507
+   ]
+  }
+ },
+ "round 6 key (A)": {
+  "hairPx": 4420,
+  "axes": [
+   102.4,
+   60.3
+  ],
+  "headTopOverGround": 542,
+  "colours": {
+   "collar": [
+    2.7,
+    0.589,
+    0.424
+   ],
+   "sweater": [
+    40.6,
+    0.357,
+    0.937
+   ],
+   "waistcoat": [
+    24.4,
+    0.425,
+    0.434
+   ],
+   "trousers": [
+    21.2,
+    0.34,
+    0.497
+   ]
+  }
+ },
+ "round 7 key": {
+  "hairPx": 5248,
+  "axes": [
+   108.7,
+   65.9
+  ],
+  "headTopOverGround": 548,
+  "colours": {
+   "collar": [
+    2.8,
+    0.588,
+    0.424
+   ],
+   "sweater": [
+    40.6,
+    0.358,
+    0.937
+   ],
+   "waistcoat": [
+    24.4,
+    0.424,
+    0.431
+   ],
+   "trousers": [
+    21.2,
+    0.341,
+    0.496
+   ]
+  }
+ }
+}

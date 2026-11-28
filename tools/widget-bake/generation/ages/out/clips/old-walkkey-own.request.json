@@ -1,0 +1,24 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "66c1ykz71hrmt0d244nahwqahm",
+ "created": "2026-11-28T07:59:48Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "9:16",
+  "output_format": "png",
+  "prompt": "Keep the first image exactly as it is: the same old man, the same pose, size, position and framing, the same face, eye, eyebrow, grey hair, ear, clothes and colours, on the same plain flat blue background. Only finish the join between his head and his body: paint his neck between the chin and the dark red collar, the collar wrapped round the neck below the chin, and the yellow sweater's shoulder below the collar, in exactly the watercolour paint of the second image. Do not change his face or his head. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border.",
+  "image_input": [
+   {
+    "file": "ages/prep/old-walk5c-key.png",
+    "sha256": "06fb991c78ff00c66df040d48b44cd7a83cd5dc4a4ff46f827485db502e7d1a3"
+   },
+   {
+    "file": "ages/prep/old-walk3-key.png",
+    "sha256": "e0fe2d14a81e331604b4a99a3a305e7360032d1b0afea243bf091e2cef1d04cb"
+   }
+  ]
+ }
+}

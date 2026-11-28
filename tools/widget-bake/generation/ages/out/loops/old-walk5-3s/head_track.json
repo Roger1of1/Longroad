@@ -1,0 +1,1021 @@
+{
+ "perFrame": [
+  {
+   "frame": 0,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 13.8,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -86.5,
+    132.3
+   ],
+   "handPx": 2762
+  },
+  {
+   "frame": 1,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 13.5,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -86.7,
+    129.9
+   ],
+   "handPx": 3246
+  },
+  {
+   "frame": 2,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 11.3,
+   "headTopAboveShoulderPx": 81,
+   "handVsCollarPx": [
+    -87.7,
+    129.4
+   ],
+   "handPx": 3078
+  },
+  {
+   "frame": 3,
+   "headTurnDeg": -1.0,
+   "eyeAboveShoulderPx": 11.9,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -86.0,
+    130.8
+   ],
+   "handPx": 3132
+  },
+  {
+   "frame": 4,
+   "headTurnDeg": -1.0,
+   "eyeAboveShoulderPx": 11.8,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -87.1,
+    132.0
+   ],
+   "handPx": 3001
+  },
+  {
+   "frame": 5,
+   "headTurnDeg": -0.5,
+   "eyeAboveShoulderPx": 12.4,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -86.2,
+    130.9
+   ],
+   "handPx": 3317
+  },
+  {
+   "frame": 6,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 10.2,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -86.9,
+    131.9
+   ],
+   "handPx": 3318
+  },
+  {
+   "frame": 7,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 14.2,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -85.2,
+    131.5
+   ],
+   "handPx": 3546
+  },
+  {
+   "frame": 8,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 12.8,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -84.7,
+    134.2
+   ],
+   "handPx": 3151
+  },
+  {
+   "frame": 9,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 13.4,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.0,
+    134.0
+   ],
+   "handPx": 3599
+  },
+  {
+   "frame": 10,
+   "headTurnDeg": 1.5,
+   "eyeAboveShoulderPx": 13.8,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -84.0,
+    133.2
+   ],
+   "handPx": 3545
+  },
+  {
+   "frame": 11,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 14.6,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -83.4,
+    132.0
+   ],
+   "handPx": 3481
+  },
+  {
+   "frame": 12,
+   "headTurnDeg": 2.0,
+   "eyeAboveShoulderPx": 12.7,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -83.3,
+    130.4
+   ],
+   "handPx": 3215
+  },
+  {
+   "frame": 13,
+   "headTurnDeg": 2.0,
+   "eyeAboveShoulderPx": 14.7,
+   "headTopAboveShoulderPx": 86,
+   "handVsCollarPx": [
+    -85.1,
+    129.3
+   ],
+   "handPx": 3384
+  },
+  {
+   "frame": 14,
+   "headTurnDeg": 2.0,
+   "eyeAboveShoulderPx": 13.7,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -84.1,
+    134.7
+   ],
+   "handPx": 2994
+  },
+  {
+   "frame": 15,
+   "headTurnDeg": 1.5,
+   "eyeAboveShoulderPx": 15.7,
+   "headTopAboveShoulderPx": 86,
+   "handVsCollarPx": [
+    -84.0,
+    131.5
+   ],
+   "handPx": 3093
+  },
+  {
+   "frame": 16,
+   "headTurnDeg": 2.0,
+   "eyeAboveShoulderPx": 15.7,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -81.5,
+    134.3
+   ],
+   "handPx": 2993
+  },
+  {
+   "frame": 17,
+   "headTurnDeg": 2.0,
+   "eyeAboveShoulderPx": 15.7,
+   "headTopAboveShoulderPx": 86,
+   "handVsCollarPx": [
+    -80.0,
+    138.0
+   ],
+   "handPx": 3555
+  },
+  {
+   "frame": 18,
+   "headTurnDeg": 2.5,
+   "eyeAboveShoulderPx": 14.9,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -78.5,
+    142.2
+   ],
+   "handPx": 3338
+  },
+  {
+   "frame": 19,
+   "headTurnDeg": 2.0,
+   "eyeAboveShoulderPx": 14.1,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -78.9,
+    140.8
+   ],
+   "handPx": 3262
+  },
+  {
+   "frame": 20,
+   "headTurnDeg": 1.5,
+   "eyeAboveShoulderPx": 15.6,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -81.5,
+    146.8
+   ],
+   "handPx": 2936
+  },
+  {
+   "frame": 21,
+   "headTurnDeg": 1.5,
+   "eyeAboveShoulderPx": 13.7,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -81.9,
+    141.5
+   ],
+   "handPx": 3258
+  },
+  {
+   "frame": 22,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 15.2,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -84.7,
+    143.1
+   ],
+   "handPx": 2847
+  },
+  {
+   "frame": 23,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 13.2,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -85.3,
+    143.1
+   ],
+   "handPx": 2793
+  },
+  {
+   "frame": 24,
+   "headTurnDeg": -0.5,
+   "eyeAboveShoulderPx": 13.8,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.6,
+    140.8
+   ],
+   "handPx": 3091
+  },
+  {
+   "frame": 25,
+   "headTurnDeg": -0.5,
+   "eyeAboveShoulderPx": 12.9,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.8,
+    138.0
+   ],
+   "handPx": 2733
+  },
+  {
+   "frame": 26,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 12.7,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.9,
+    135.2
+   ],
+   "handPx": 3117
+  },
+  {
+   "frame": 27,
+   "headTurnDeg": -1.0,
+   "eyeAboveShoulderPx": 12.1,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -83.2,
+    135.1
+   ],
+   "handPx": 3184
+  },
+  {
+   "frame": 28,
+   "headTurnDeg": -0.5,
+   "eyeAboveShoulderPx": 12.7,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -84.4,
+    131.4
+   ],
+   "handPx": 3192
+  },
+  {
+   "frame": 29,
+   "headTurnDeg": -1.0,
+   "eyeAboveShoulderPx": 11.9,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -85.7,
+    136.8
+   ],
+   "handPx": 2878
+  },
+  {
+   "frame": 30,
+   "headTurnDeg": -0.5,
+   "eyeAboveShoulderPx": 11.7,
+   "headTopAboveShoulderPx": 81,
+   "handVsCollarPx": [
+    -84.7,
+    132.6
+   ],
+   "handPx": 3068
+  },
+  {
+   "frame": 31,
+   "headTurnDeg": -1.5,
+   "eyeAboveShoulderPx": 13.2,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -86.2,
+    132.0
+   ],
+   "handPx": 2980
+  },
+  {
+   "frame": 32,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 12.8,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -86.1,
+    130.9
+   ],
+   "handPx": 3370
+  },
+  {
+   "frame": 33,
+   "headTurnDeg": -1.0,
+   "eyeAboveShoulderPx": 12.6,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -83.3,
+    131.5
+   ],
+   "handPx": 2950
+  },
+  {
+   "frame": 34,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 14.4,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -82.7,
+    130.7
+   ],
+   "handPx": 3322
+  },
+  {
+   "frame": 35,
+   "headTurnDeg": -0.5,
+   "eyeAboveShoulderPx": 14.0,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -81.9,
+    130.7
+   ],
+   "handPx": 3099
+  },
+  {
+   "frame": 36,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 13.5,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -82.4,
+    129.3
+   ],
+   "handPx": 3237
+  },
+  {
+   "frame": 37,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 13.3,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -82.6,
+    131.4
+   ],
+   "handPx": 2780
+  },
+  {
+   "frame": 38,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 14.7,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -83.1,
+    130.6
+   ],
+   "handPx": 3363
+  },
+  {
+   "frame": 39,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 13.4,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -81.6,
+    132.3
+   ],
+   "handPx": 3263
+  },
+  {
+   "frame": 40,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 14.8,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -83.4,
+    130.3
+   ],
+   "handPx": 3293
+  },
+  {
+   "frame": 41,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 12.9,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.0,
+    131.0
+   ],
+   "handPx": 2901
+  },
+  {
+   "frame": 42,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 12.7,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.5,
+    129.5
+   ],
+   "handPx": 3278
+  },
+  {
+   "frame": 43,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 13.7,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -84.7,
+    129.2
+   ],
+   "handPx": 3193
+  },
+  {
+   "frame": 44,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 13.5,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.3,
+    128.5
+   ],
+   "handPx": 3058
+  },
+  {
+   "frame": 45,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 13.2,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -86.5,
+    131.2
+   ],
+   "handPx": 2869
+  },
+  {
+   "frame": 46,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 12.9,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -85.9,
+    129.7
+   ],
+   "handPx": 3257
+  },
+  {
+   "frame": 47,
+   "headTurnDeg": -1.0,
+   "eyeAboveShoulderPx": 12.8,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -88.3,
+    128.0
+   ],
+   "handPx": 3156
+  },
+  {
+   "frame": 48,
+   "headTurnDeg": -1.0,
+   "eyeAboveShoulderPx": 13.3,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -88.4,
+    129.7
+   ],
+   "handPx": 3349
+  },
+  {
+   "frame": 49,
+   "headTurnDeg": -1.5,
+   "eyeAboveShoulderPx": 11.8,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -86.7,
+    130.2
+   ],
+   "handPx": 3060
+  },
+  {
+   "frame": 50,
+   "headTurnDeg": -0.5,
+   "eyeAboveShoulderPx": 11.7,
+   "headTopAboveShoulderPx": 81,
+   "handVsCollarPx": [
+    -86.2,
+    129.6
+   ],
+   "handPx": 3341
+  },
+  {
+   "frame": 51,
+   "headTurnDeg": -0.5,
+   "eyeAboveShoulderPx": 11.1,
+   "headTopAboveShoulderPx": 81,
+   "handVsCollarPx": [
+    -85.3,
+    129.4
+   ],
+   "handPx": 3618
+  },
+  {
+   "frame": 52,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 12.0,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -85.0,
+    129.4
+   ],
+   "handPx": 3733
+  },
+  {
+   "frame": 53,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 12.6,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -85.2,
+    133.1
+   ],
+   "handPx": 3272
+  },
+  {
+   "frame": 54,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 14.0,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -86.0,
+    130.8
+   ],
+   "handPx": 3736
+  },
+  {
+   "frame": 55,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 11.5,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.7,
+    132.7
+   ],
+   "handPx": 3429
+  },
+  {
+   "frame": 56,
+   "headTurnDeg": 1.5,
+   "eyeAboveShoulderPx": 14.5,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -83.5,
+    129.4
+   ],
+   "handPx": 3629
+  },
+  {
+   "frame": 57,
+   "headTurnDeg": 2.0,
+   "eyeAboveShoulderPx": 14.7,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -84.3,
+    129.3
+   ],
+   "handPx": 3225
+  },
+  {
+   "frame": 58,
+   "headTurnDeg": 2.0,
+   "eyeAboveShoulderPx": 15.6,
+   "headTopAboveShoulderPx": 86,
+   "handVsCollarPx": [
+    -82.3,
+    128.5
+   ],
+   "handPx": 3489
+  },
+  {
+   "frame": 59,
+   "headTurnDeg": 2.0,
+   "eyeAboveShoulderPx": 15.8,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -83.7,
+    131.5
+   ],
+   "handPx": 3211
+  },
+  {
+   "frame": 60,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 15.8,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -81.9,
+    131.2
+   ],
+   "handPx": 3420
+  },
+  {
+   "frame": 61,
+   "headTurnDeg": 1.5,
+   "eyeAboveShoulderPx": 14.8,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -82.5,
+    138.4
+   ],
+   "handPx": 3018
+  },
+  {
+   "frame": 62,
+   "headTurnDeg": 1.5,
+   "eyeAboveShoulderPx": 15.8,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -83.6,
+    140.3
+   ],
+   "handPx": 3305
+  },
+  {
+   "frame": 63,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 14.6,
+   "headTopAboveShoulderPx": 86,
+   "handVsCollarPx": [
+    -81.0,
+    139.7
+   ],
+   "handPx": 3153
+  },
+  {
+   "frame": 64,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 12.6,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -82.8,
+    135.2
+   ],
+   "handPx": 3473
+  },
+  {
+   "frame": 65,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 13.4,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -83.2,
+    140.6
+   ],
+   "handPx": 2901
+  },
+  {
+   "frame": 66,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 14.5,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -81.4,
+    135.8
+   ],
+   "handPx": 3197
+  },
+  {
+   "frame": 67,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 13.4,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -85.5,
+    135.1
+   ],
+   "handPx": 3031
+  },
+  {
+   "frame": 68,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 12.8,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -85.5,
+    135.8
+   ],
+   "handPx": 3021
+  },
+  {
+   "frame": 69,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 12.7,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -84.4,
+    133.7
+   ],
+   "handPx": 3169
+  },
+  {
+   "frame": 70,
+   "headTurnDeg": -0.5,
+   "eyeAboveShoulderPx": 11.5,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -86.3,
+    138.6
+   ],
+   "handPx": 2851
+  },
+  {
+   "frame": 71,
+   "headTurnDeg": -0.5,
+   "eyeAboveShoulderPx": 11.5,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -85.0,
+    136.9
+   ],
+   "handPx": 3154
+  },
+  {
+   "frame": 72,
+   "headTurnDeg": -1.0,
+   "eyeAboveShoulderPx": -20.0,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -83.5,
+    140.6
+   ],
+   "handPx": 3151
+  },
+  {
+   "frame": 73,
+   "headTurnDeg": 0.0,
+   "eyeAboveShoulderPx": 12.9,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.0,
+    134.5
+   ],
+   "handPx": 3253
+  },
+  {
+   "frame": 74,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 11.3,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -84.6,
+    132.2
+   ],
+   "handPx": 2847
+  },
+  {
+   "frame": 75,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 11.6,
+   "headTopAboveShoulderPx": 82,
+   "handVsCollarPx": [
+    -82.2,
+    131.9
+   ],
+   "handPx": 3305
+  },
+  {
+   "frame": 76,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 12.3,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -83.1,
+    136.9
+   ],
+   "handPx": 3070
+  },
+  {
+   "frame": 77,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 14.3,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -83.2,
+    132.5
+   ],
+   "handPx": 3213
+  },
+  {
+   "frame": 78,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 13.9,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -84.3,
+    132.6
+   ],
+   "handPx": 2776
+  },
+  {
+   "frame": 79,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 15.3,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -84.2,
+    132.6
+   ],
+   "handPx": 3156
+  },
+  {
+   "frame": 80,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 15.3,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -81.5,
+    135.7
+   ],
+   "handPx": 2900
+  },
+  {
+   "frame": 81,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 14.7,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -82.0,
+    133.1
+   ],
+   "handPx": 3216
+  },
+  {
+   "frame": 82,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 15.5,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -82.3,
+    132.6
+   ],
+   "handPx": 2863
+  },
+  {
+   "frame": 83,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 13.6,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -83.1,
+    132.0
+   ],
+   "handPx": 3111
+  },
+  {
+   "frame": 84,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 11.6,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.3,
+    130.2
+   ],
+   "handPx": 3071
+  },
+  {
+   "frame": 85,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 13.5,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.1,
+    130.3
+   ],
+   "handPx": 3165
+  },
+  {
+   "frame": 86,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 13.1,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -85.1,
+    130.4
+   ],
+   "handPx": 2801
+  },
+  {
+   "frame": 87,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 13.4,
+   "headTopAboveShoulderPx": 83,
+   "handVsCollarPx": [
+    -84.6,
+    130.3
+   ],
+   "handPx": 3224
+  },
+  {
+   "frame": 88,
+   "headTurnDeg": 0.5,
+   "eyeAboveShoulderPx": 14.8,
+   "headTopAboveShoulderPx": 85,
+   "handVsCollarPx": [
+    -85.9,
+    131.3
+   ],
+   "handPx": 2941
+  },
+  {
+   "frame": 89,
+   "headTurnDeg": 1.0,
+   "eyeAboveShoulderPx": 13.6,
+   "headTopAboveShoulderPx": 84,
+   "handVsCollarPx": [
+    -84.8,
+    130.4
+   ],
+   "handPx": 3199
+  }
+ ],
+ "frame0VsKey": [
+  1.0,
+  0.921
+ ],
+ "summary": {
+  "headTurnRange": [
+   -1.5,
+   2.5
+  ],
+  "eyeAboveShoulderRange": [
+   -20.0,
+   15.8
+  ],
+  "headTopAboveShoulderRange": [
+   81,
+   86
+  ],
+  "handXRange": [
+   -88.4,
+   -78.5
+  ],
+  "handYRange": [
+   128.0,
+   146.8
+  ],
+  "framesWithHand": 90
+ }
+}

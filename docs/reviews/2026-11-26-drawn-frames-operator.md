@@ -117,12 +117,13 @@ accepted (`lib/models.json`). Nothing is baked or wired into the app.
 
 ## State
 
-- Done, the batch: the grown-up (final); the older man's stand and seat (round 5); the child's run (child-run4-2s, trousers
-  steadied); and **round 6, the older man's walk with his head up** (Roger, 27 November, about 23:15 Seattle): three key
-  paintings A, B, C; the clip from A (B came out more stooped than asked); loop **old-walk4-3s**: head level in every frame
-  (-1 to +2 degrees against frame 0), one blink mended, the back hand on his back in all 90 frames. `ages/NOTES.md`,
-  "Round 6"; `out/review/old-walkkey-headup.jpg`.
-- Spent: **$21.18** of Roger's $40, the sum of `ages/out/ledger.md` (46 rows), computed. This round $1.07 of its $2.50. No
+- Done: round 7, the older man's walk with **his own head** (loop **old-walk5-3s**): round 5's head turned level and laid
+  unscaled on pose A's body (re-prepped at his own size), the clothes graded to old-stand3, one clip; his face holds in
+  every frame, the top of his head 570-582 px over the ground (stand 575), head turn -1.5 to +2.5 degrees, two blinks
+  mended. `ages/NOTES.md`, "Round 7".
+- Short of the target: the visible hair reads 8.7 to 11.3 % under old-stand3 (asked: 5 %). His head itself is his own
+  size (5,623 px alone, -3.6 %); the standing collar covers the back of his hair when the head is turned up.
+- Spent: **$22.07** of Roger's $40, the sum of `ages/out/ledger.md` (48 rows), computed. This round $0.89 of its $2.00. No
   paid call is running.
-- Waiting for: Roger's look (page https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp; A, B or C) and the lead's review.
-  Nothing is baked or handed to the work branch before both.
+- Waiting for: the lead's review and Roger's look (page https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp). Nothing is
+  baked or handed to the work branch before both.
