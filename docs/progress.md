@@ -313,6 +313,32 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   the painting's collar hid them, with no visible join; three ways of seating the head on the scarf shown whole (the
   head at round 9's height with the scarf's top lowered by up to about 7 px; the scarf kept and the head raised about
   6.75 px; halfway); the waist's four leftovers. Stills again, then stop. Roger was told of the wrong turn at 13:29.
+- **The second stills, 13:37, pass the outside session's look** (`128a93a6` on `claude/drawn-frames-r9`;
+  `out/review/old-walk8b-key-*`).
+  - The jaw: where the collar hid it, the pixels and the outline are her own face part's, registered at 0.48 by the
+    eye, brow, nose and cheek (the lane's turn 32.75 degrees, the outside session's 30.6 to 30.8), toned to the painting
+    at the join; her painted area stays on top. `headmatch.py` against her layered head: 0 px missing and 0 px beyond
+    in frames 0 and 22, 0 and 4 in frame 45; against his stand 0 px missing. At six times the size on paper, on sky and
+    on a dark ground the join cannot be found. Fifteen near-white pixels of the generator's are left inside the painted
+    area (the lobe's rim, round the mouth, the chin's front); they are toned in the build.
+  - The seating: with her jaw where it truly is, the three ways differ by under a pixel. Taken: the head 0.75 px
+    higher than round 9's, the scarf's top lowered by 3 px at most (11 of its 13 px left at the front), the gap 2 to
+    5 px.
+  - The waist: the waistcoat's own edge kept and softened, the hem one line, no trouser-grey left (0, 0, 0 px in
+    frames 0, 22, 45). Three marks to polish in the build, none visible at the page's size: a pale hairline beside the
+    front hem piece, a small kink in the hem's outline, one near-white dot.
+  - Looked at whole beside his stand, round 6 and round 9 at the page's size on paper and on sky, and region by region
+    at three times the size: he reads as her older man looking ahead, the jaw rests over the scarf with a thin strip of
+    neck in shadow, nothing sits inside anything.
+  - **The loop is being built, 13:39:** `old-walk8-3s`, 90 frames, with per-frame checks (the head against his stand,
+    paper-bright pixels, the gap, the waist, nothing changed elsewhere, the seam) and a preview beside round 9. Nothing
+    bought.
+  - **Roger's page, version 20 (13:46):** the stills (her drawing, round 9 and the new head; the same for the waist;
+    the whole figure beside round 9 and his stand), with what is still to be polished said plainly, and the stick's
+    handle as his decision. He was told he can answer on the stills without waiting for the loop.
+  - The ear's bluish dot in the final stand and seat (3 by 4 px beside the lobe): a pinhole between her face and neck
+    layers that the generator painted in. `ear_dot.py` cleaned it in `old-walk3-3s` only. It is to be cleaned in the
+    stand and the seat when the walk is delivered; the page says so.
 - **Roger's page, version 18 (13:00):** the two points, her drawing beside round 9 for each, the cause and the fix; the
   crook as a question; the older man's stand and seat as final; the hand-over's section says the main line has merged it.
 - This branch's head is still `e7d07761` (fetched 12:56); the hand-over branch equals it. The walk joins the hand-over
