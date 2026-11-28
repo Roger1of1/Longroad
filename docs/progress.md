@@ -378,6 +378,34 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     waists stabilised at four times the size, the checks, a preview.
   - **Roger's page, version 21 (15:23), and a message:** the loop exists and is not on the page; the head passes; the
     waist does not and why; it is being redone; the stills stay for the head shape.
+- **Round 10c's loop (`old-walk9-3s`, handed back at 15:39) proves the method and does not pass yet; not shown to
+  Roger** (`67142ee8`, `cca1f788` on `claude/drawn-frames-r9`; the lane took 17 minutes).
+  - What holds: the waist is the same in all 90 frames (the uncovered support equals the master to within 1.4
+    levels), the waistcoat's edge reads as a wash, the strip, the crease and the band's old top outline are gone, no
+    byte changed outside the support (the lane's check; `loopdiff.py`, a fifth tool of the outside session, counts
+    changed pixels per frame inside named boxes and outside them). The lane writes `out = frame + w (Mc - frame)`
+    instead of adding the difference, because each frame's old outline sits about a pixel off the median; accepted.
+    `loopscan.py`: waist median 8.51, largest 13.43, seam 8.25; nothing stands out.
+  - The master's finish: pale arcs and faint seams in the yellow (the fill was made of patches and the band's old pale
+    rim shows through), a ruler-straight and too heavy hem line at the front, a straight top and a covered back
+    outline at the far left, small teeth on the waistcoat's edge under the cuff.
+  - The sleeve's tip, in about 45 frames: the hem line drawn across the tip (an X in 22 to 29 and 70 to 75), the
+    sleeve's lower outline ending in a stub (30 to 39, 76 to 87), the sleeve's corner left open (34 to 39). One fault:
+    by colour the sleeve's yellow cannot be told from the band's, nor its dark outline from the old dark crease. No
+    per-pixel rule decides that.
+  - **Measured: the forearm is a rigid drawing too** (`torsotrack.py` with `--box -130,170,-420,-200 --fit
+    -20,25,-300,-268`; shift -16.8 to +30.8 px in x, -12.0 to +9.5 px in y, turn -12.6 to +7.6 degrees, fit error 6.0,
+    at least 94% of the fit's pixels kept). In its own coordinates the sleeve from the elbow's bend to the cuff is
+    seen alike in every frame, outline included.
+  - The lane's two "specks on the back at (114..118, 241)": those pixels are plain opaque sweater yellow in rounds 9,
+    10 and 10c. Whatever its check counted is not a speck; the lane was asked to fix or drop the check.
+  - **Round 10d, briefed at 15:45:** layers inside the support only. Under, the clean torso master; over it the
+    sleeve, by a matte made once in the forearm's coordinates and carried by the forearm's track (inside it the frame's
+    bytes stay, outside it the master shows right up to the sleeve); the hand and the stick by colour as before. The
+    master's yellow from the band's wash as a smooth field with the band's own grain on it, the hem's new stretch in
+    the existing outline's weight on one smooth curve, the far left and the wedge under the cuff put right. Loop
+    `old-walk10-3s`; the master alone at six times the size on three grounds, the forearm with the matte's edge, all
+    ninety waists, the sleeve's tip in seven frames beside round 9. Roger was told at 15:46.
 - **The 13:40 check-in** (the scheduled one, read at 13:46): this branch's head unchanged at `e7d07761`, no Mac round
   or phone news. The check-in's stored text was rewritten with the present state.
 - **Roger's page, version 18 (13:00):** the two points, her drawing beside round 9 for each, the cause and the fix; the
