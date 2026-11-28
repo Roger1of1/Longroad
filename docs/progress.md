@@ -247,7 +247,7 @@ Branch `claude/drawn-frames-handover`, for the main-line session to merge and ru
   those packs, each usable, with every per-pack check kept; a pack named `old.walk`, when present, is 3 s.
   `DrawnFigurePack.firstBake` left WidgetCore for a test fixture of the eight planned packs. Comments that said eight packs
   or a baked older man's walk now say seven. No behaviour change; the plays table is unchanged.
-- **Checks on the merged branch (Linux):**
+- **Checks on the merged lanes (Linux, before the work branch was merged in):**
   - `tools/linux-check/run.sh --filter BuildVariantGuardTests`: 15 of 15 passed;
   - `tools/linux-check/app-typecheck/run-all.sh`: status 0; app and widget in debug, release, internal and beta, the SIL
     passes and the package test targets with 0 errors and 0 warnings; only the known Linux-only UITests gaps (6 errors in
@@ -265,15 +265,50 @@ Branch `claude/drawn-frames-handover`, for the main-line session to merge and ru
     `DrawnFigurePrototype`), linked, not copied. Stood in: SceneRendering, replaced by one extension that gives
     `SceneParameters.figureEnergyBand` from the eye brightness (the real one reads the rig's pose). With one more manifest
     entry (`old.walk`) in the scratch copy, `bundledPacks` failed as it should. A preview, not the Mac's run.
-- **Linux could not run:** WidgetCore's real test target, SceneRendering, the widget and the app (type-checked only),
-  `tools/widget-sim-check.sh`, and the release harness itself.
+- **The work branch merged in (28 November 2026, Seattle).** The work branch moved to `977ad308` after the
+  hand-over was cut (`27291de6`: a drawn widget moves within a second from its clip's own first frame; the phone's stopwatch;
+  WidgetCore's drawn-figure files on Linux). A trial merge conflicted in ten files. `cbcb5ad8` merges it into this branch,
+  keeping both sides (the stopwatch row and the clip row; both diagnostic flags and lines; both sets of Release-only needles;
+  both bake test classes; every progress and changelog entry, newest first; the work branch's entry "The drawn widgets move
+  within a second" sits by its merge time, 28 November 00:22). `3a31b45c` makes the packs follow the start rule: a pack's
+  cold start draws its own first frame (`DrawnFigureLoops.startClip(for:)` for a pack, `DrawnFigureArt.firstFrameMotion` for
+  a pack), the line says "first frame", the stopwatch records it; where that frame cannot be drawn, the stills as before. A
+  pack's scene state moved, unchanged, beside the drawing's (`DrawnFigurePrototype+Scene.swift`), so the packs' files and
+  `DrawnFigureAgesTests` build and run on Linux (`pureWidgetCore`); the scene-based tests moved to
+  `DrawnFigureAgesSceneTests`. With no `ages` in the table the widget takes the work branch's own path, untouched. The
+  merge relation: `git merge-base --is-ancestor 977ad308 claude/drawn-frames-handover` succeeds, so the main line's merge
+  is a fast-forward while the work branch stays at `977ad308`. The fonts, the table, both plists, the frames and the
+  manifest are byte-identical to `4ed531cd` (`git diff --stat 4ed531cd` on them is empty).
+- **Checks on the merged tree (Linux, 28 November 2026, after `3a31b45c`'s code):**
+  - `tools/linux-check/run.sh --filter WidgetCoreTests`: 32 tests in 3 suites passed (`DrawnFigureLoopsTests`,
+    `DrawnFigureStartFrameTests`, `DrawnFigureAgesTests` with `bundledPacks` on the real table, fonts and manifest). The run
+    itself exited 1 for its type-check timing: `Tests/WidgetCoreTests/DrawnFigureLoopsTests.swift:435:25` 2415 ms and
+    `Sources/FigureRig/FigureSkin.swift:90:16` 2413 ms (limit 2000), two files this merge did not change;
+  - `tools/linux-check/run.sh --filter BuildVariantGuardTests`: 15 of 15 passed, its timing clean;
+  - `tools/linux-check/app-typecheck/run-all.sh`: first run status 1, only for timing
+    (`DrawnFigureLoopsTests.swift:435:25` 2301 ms, `:151:25` 2070 ms; the work branch's file, unchanged here); run again on a
+    quiet machine: status 0, every app, widget, SIL and package configuration with 0 errors and 0 warnings, only the known six
+    UITests gaps, "no expression over 2000 ms and no function body over 6000 ms";
+  - `python3 -I tools/strings.py check`: clean;
+  - `tools/linux-check/python-tests.sh` with the bake's venv and `LONGROAD_REQUIRE_IMAGING=1`: widget bake 77 tests (6
+    skipped; with the work branch's `InstalledFirstFrames`, now over the installed packs too, and `DrawnAges`' first frames of
+    a 1, 2 and 3 s pack), simulator check 77, build lock 9; all passed;
+  - `bash -n tools/check-release-harness.sh`: no syntax error;
+  - the scene-based tests in a scratch package outside the repository: 40 tests in 5 suites passed
+    (`DrawnFigureAgesSceneTests`, `DrawnFigurePrototypeTests`, and the three pure suites again). Linked, not copied: the
+    branch's VitalsCore, SceneEngine, the seven drawn-figure WidgetCore files, the five test files, `Widget/`, `examples/` and
+    `ages.json`. Stood in: SceneRendering, one extension that gives `SceneParameters.figureEnergyBand` from the eye
+    brightness. A preview, not the Mac's run.
+- **Linux could not run:** the rest of WidgetCore's test target, SceneRendering's SwiftUI side, the widget and the app
+  (type-checked only), `tools/widget-sim-check.sh`, and the release harness itself.
 - **Still open:**
   - the older man's walk (being drawn; recipe in `tools/widget-bake/drawn-ages/NOTES.md`);
   - the Mac round: `swift test --filter DrawnFigure`, the close-out, `tools/widget-sim-check.sh`,
     `tools/check-release-harness.sh`;
   - Roger's look on the phone with "Widget clip (beta)", and his answers: the mapping; a recovering grown-up (stand or sit);
     a tired running child (his yawn or his run);
-  - only the phone can tell the extension's start and memory with 453 fonts;
+  - only the phone can tell the extension's start and memory with 453 fonts, and whether a pack's first frame comes at once
+    and moves within a second (the stopwatch's page shows it);
   - the illustrator's written consent for the generated frames, the coat's front vent included, before any public release.
 
 ## The coming months: fundraising, partnerships and what else Roger can do (28 November 2026, about 01:05 to 01:25, Seattle)

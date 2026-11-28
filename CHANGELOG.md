@@ -26,6 +26,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     is still being drawn; it joins with one manifest entry and a bake;
   - one table chooses the pack for each state (WidgetCore's `DrawnFigurePlays`); with no pack, the child's drawings play as
     before. A day with body age off is the grown-up's;
+  - a pack starts as the clips do since the start rule below: a cold timeline's first second is the pack's own first frame
+    (`DrawnFigureLoops.startClip(for:)` for a pack); the packs' pure files and `DrawnFigureAgesTests` build and run on Linux;
   - a beta Settings row, "Widget clip (beta)", plays any pack the table holds (`DrawnFigureClipPreview*`, App Group key
     `LongroadDrawnFigureClip`; both are release-harness needles for Release);
   - 453 drawn fonts, 22,721,760 bytes (313 and 14,447,312 before); the bake's total cap raised on purpose from 16,000,000 to

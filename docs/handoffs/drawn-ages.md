@@ -23,25 +23,36 @@ Read this section first. It is enough to merge, check and show the work. The sec
   - `f81c49c4` the beta Settings row "Widget clip (beta)".
   Its note is the rest of this file, from "Roger's requirement" on.
 - **The close-out** on this branch: `6bb8aca1` (the bundled-packs test checks the table against the manifest; comments say
-  seven packs, not eight), and this document's commit with docs/progress.md, CHANGELOG.md, docs/handoffs/widget-animation.md
-  and the action-packs matrix.
+  seven packs, not eight), and `2a5ba956` (this document, docs/progress.md, CHANGELOG.md, docs/handoffs/widget-animation.md,
+  the action-packs matrix). The reviewer then merged `claude/drawn-frames-next`'s latest notes (`4ed531cd`).
+- **The work branch merged in** (28 November 2026): `cbcb5ad8` merges `claude/sleepy-meitner-fcf9up` at `977ad308` (its start
+  rule, `27291de6`: a drawn widget moves within a second from its clip's own first frame, and the phone's stopwatch) into this
+  branch, keeping both sides; `3a31b45c` makes the packs follow that rule; then this document's update.
 
-What the branch changes against `17a546eb` (`git diff --stat 17a546eb`, without the frames and the fonts):
+**How the main line merges it.** This branch contains the work branch's head `977ad308`
+(`git merge-base --is-ancestor 977ad308 claude/drawn-frames-handover` succeeds). While the work branch is still at
+`977ad308`, merging this branch into it is a **fast-forward**: no conflict and nothing to untangle. If the work branch has
+moved on, it is an ordinary merge of the new commits only.
+
+What the branch changes against the work branch's head `977ad308` (`git diff --stat 977ad308`, without the frames, the fonts and
+the ages lane's generation tools):
 
 - the app and the widget: `App/Home/DrawnFigure.swift`, `App/Settings/SceneFocusSection.swift`, `App/Info-Prototype.plist`,
   `Widget/DrawnFigure/DrawnFigureWidget.swift`, `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`,
   `Widget/DrawnFigure/Info-Prototype.plist`, `Widget/DrawnFigure/PROVENANCE.md`, `Widget/DrawnFigure/drawn-loops.json`,
   `Widget/WidgetStoreAccess.swift`, `Shared/Localizable.xcstrings`;
-- WidgetCore: `Sources/WidgetCore/DrawnFigureAges.swift` (new), `DrawnFigurePlays.swift` (new), `DrawnFigureLoops.swift`;
-- tests: `Tests/WidgetCoreTests/DrawnFigureAgesTests.swift` (new), `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`,
+- WidgetCore: `Sources/WidgetCore/DrawnFigureAges.swift` (new), `DrawnFigurePlays.swift` (new), `DrawnFigureLoops.swift`,
+  `DrawnFigurePrototype+Scene.swift` (a pack's state read from a scene, beside the drawing's);
+- tests: `Tests/WidgetCoreTests/DrawnFigureAgesTests.swift` (new, runs on Linux too), `DrawnFigureAgesSceneTests.swift` (new,
+  Mac only), `DrawnFigureStartFrameTests.swift` (one switch case for packs), `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`,
   `tools/widget-bake/tests/test_widget_bake.py`;
 - tools: `tools/widget-bake/drawn_bake.py`, `tools/widget-bake/bake.sh`, `tools/check-release-harness.sh`,
-  `tools/widget-bake/drawn-ages/` (`ages.json`, `NOTES.md`, a `build.json` per loop), `tools/widget-bake/generation/`
-  (the ages lane's tools, `NOTES.md`, `ledger.md`, `generations.jsonl`, and small edits to `lib/extract.py`,
-  `lib/models.json`, `lib/workdir.py`);
-- documents: `docs/progress.md`, `docs/handoffs/drawn-ages.md` (this file), `docs/reviews/2026-11-26-drawn-frames-operator.md`,
-  `docs/working-with-roger.md`; and, in the close-out, `CHANGELOG.md`, `docs/handoffs/widget-animation.md`,
-  `docs/plans/2026-11-24-action-packs-matrix.md`.
+  `tools/linux-check/Package.swift.linux` (the packs' files in `pureWidgetCore`), `tools/widget-bake/drawn-ages/` (`ages.json`,
+  `NOTES.md`, a `build.json` per loop), `tools/widget-bake/generation/` (the ages lane's tools, `NOTES.md`, `ledger.md`,
+  `generations.jsonl`, and small edits to `lib/extract.py`, `lib/models.json`, `lib/workdir.py`);
+- documents: `docs/progress.md`, `CHANGELOG.md`, `docs/handoffs/drawn-ages.md` (this file),
+  `docs/handoffs/widget-animation.md`, `docs/plans/2026-11-24-action-packs-matrix.md`,
+  `docs/reviews/2026-11-26-drawn-frames-operator.md`, `docs/working-with-roger.md`.
 
 No engine, SceneRendering, storage or encoding changes; no version or fingerprint moves. Release builds carry none of it.
 
@@ -55,17 +66,23 @@ when it passes review (below).
 
 ### What to run on the Mac before anything is merged to main
 
-Linux could not build or run WidgetCore's tests, the widget or the app (it type-checks them against stub SDKs). The pure
-WidgetCore files and their two test files did run on Linux in a scratch package with a stand-in (see docs/progress.md, "Drawn
+Linux builds and runs WidgetCore's drawn-figure files and their pure tests (`tools/linux-check/run.sh --filter
+WidgetCoreTests`: `DrawnFigureLoopsTests`, `DrawnFigureStartFrameTests`, `DrawnFigureAgesTests`). It cannot build the rest of
+WidgetCore, the widget or the app; it type-checks them against stub SDKs. The scene-based tests (`DrawnFigureAgesSceneTests`,
+`DrawnFigurePrototypeTests`) ran on Linux only in a scratch package with a stand-in for SceneRendering (docs/progress.md, "Drawn
 frames: the hand-over is built"). The Mac's run is the real one.
 
 1. `swift test --no-parallel --filter DrawnFigure`. `DrawnFigureAgesTests.bundledPacks` must pass: the table holds exactly
-   the packs that `tools/widget-bake/drawn-ages/ages.json` lists, each usable, every font file beside it.
+   the packs that `tools/widget-bake/drawn-ages/ages.json` lists, each usable, every font file beside it, each with a first
+   frame. `DrawnFigureAgesSceneTests.childUnchanged` holds the child's choice to the work branch's.
 2. The close-out from CLAUDE.md, on this branch (after merging it into the work branch, on the work branch):
    `caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow`.
 3. `tools/widget-sim-check.sh` for the drawn widgets in the simulator (give it `LONGROAD_DERIVED_DATA`, CLAUDE.md).
 4. `tools/check-release-harness.sh` on the Release, Internal and Beta builds (the close-out runs it). It must find no
-   `DrawnFigureClipPreview` or `LongroadDrawnFigureClip` in Release, and every `LRDrawn` font registered in Internal and Beta.
+   `DrawnFigureClipPreview` or `LongroadDrawnFigureClip` (nor the stopwatch's needles) in Release, and every `LRDrawn` font
+   registered in Internal and Beta.
+5. On the phone, after the Beta is installed: add the drawn widget on a grown-up's day (or pick a pack in "Widget clip
+   (beta)" first) and read "Widget start times (beta)": the pack's first frame should come at once and move within a second.
 
 ### What changes for a person with the Beta build
 
@@ -77,7 +94,10 @@ Only the "Longroad — drawn figure (prototype)" widget changes. Internal and Be
 - **The child:** a fine running child plays his new drawn run. Everything else of the child is as before.
 - **The older man walking or running:** the widget plays the child's drawings for that state (his walking drawing, or his
   yawn when tired), as every older day did before, until the older man's walk is added.
-- Where the widget keeps a still (the kill switch, Reduce Motion, Always-On, the first seconds of a cold start), an older
+- **The first second after adding the widget** (or after a restart into a new build): a pack starts on its own first frame,
+  as the child's clips do since the work branch's change of 27 November 2026 (`DrawnFigureStartFrame`), and moves within a
+  second with no visible switch. The line at the bottom says "■ first frame: moves in a moment".
+- Where the widget keeps a still (the kill switch, Reduce Motion, Always-On, or a first frame that cannot be drawn), an older
   body shows the painted scene with the rig's figure at the day's age. The child keeps his drawn still.
 
 The full mapping, state by state, is in "The plays table" below.
@@ -108,8 +128,9 @@ The full mapping, state by state, is in "The plays table" below.
 
 ### What only the phone can settle
 
-- The widget extension's start with 453 drawn fonts registered (313 before; about 484 with the older man's walk): the cold
-  start's black seconds, and whether the warm-up still covers them.
+- The widget extension's start with 453 drawn fonts registered (313 before; about 484 with the older man's walk): whether a
+  pack's first frame still comes at once and moves within a second. The stopwatch's page, "Widget start times (beta)" in
+  Settings, shows each start in milliseconds on the phone.
 - The extension's memory with the larger font set (the simulator's reading of 24 November 2026 was with 313 fonts).
 - Later, with the older man's walk: the first 3 s shutter (`LRDrawnPulse3`) on a device. No 3 s shutter has played on a
   phone yet.
@@ -184,8 +205,13 @@ treats the packs installed (seven on 28 November 2026) as the final set.
 - **Fallback:** a pack missing from the table, or unusable there, moves to the next action of the state's list; when none is
   held, exactly today's behaviour. A pack the table holds but whose fonts are not registered gives the still with the reason
   on the diagnostic line (as a loop does today).
+- **A pack's cold start** (since the merge of the work branch's start rule, 28 November 2026): a cold timeline's first second
+  draws the pack's own first frame, the frame due when its moving entry starts, as one glyph of that lane's font with no timer,
+  placed exactly where the pack's clip plays (`DrawnFigureLoops.startClip(for:)` for a pack,
+  `DrawnFigureArt.firstFrameMotion(_:at:)` for a pack, `DrawnFigureStartFrame`). The diagnostic line and the stopwatch say
+  "first frame", as for a drawing's clip. The 3 s period changes nothing in it: "00", the text's seconds pair, is 0 mod 3.
 - **Stills for the older bodies:** they have no drawn still. Wherever the still is drawn for an older age's pack (the kill
-  switch, Reduce Motion, Always-On, a cold timeline's first seconds, missing fonts), the widget draws the painted scene with
+  switch, Reduce Motion, Always-On, a first frame that cannot be drawn, missing fonts), the widget draws the painted scene with
   the rig's figure at the day's age. A child's pack (his run) keeps the child's drawn still (his walking drawing), as before.
   Under the clip preview the rig in those stills is the day's age, not the picked pack's.
 - **Scale:** every body was drawn at one scale on one ground line. The clip's own `pxPerUnit` and `originPx` place it, as the
@@ -257,8 +283,18 @@ is neither small nor safe in the timeline as it stands. The facts:
 - **What a cut looks like:** every clip's lanes count from the day's reference (`DrawnFigureSequenceLanes.reference`), so a
   clip shown from time t starts at frame (t·F mod F·L), not at its first frame. A cut at a whole minute lands both loops on
   their frame 0, but only if WidgetKit swaps the entry at that instant. The code relies nowhere on entry swaps being exact
-  (the lanes exist because single timers could be late), and nothing here measured how late a swap is. Late or not, the pose
-  jumps from the last frame of one action to the first of another: there are no transition frames between two packs.
+  (the lanes exist because single timers could be late). Late or not, the pose jumps from the last frame of one action to the
+  first of another: there are no transition frames between two packs.
+- **What the start rule of 27 November 2026 changes here (re-checked at the merge, 28 November 2026):** nothing in the phase.
+  A moving entry's lanes still count from the day's reference, and the cold start's first frame is the frame due at the moving
+  entry's date (`Clip.startFrame(at:)`), not the clip's frame 0. So a cut between two packs still lands at the day-reference
+  phase. The rule only covers a cold timeline's first entry: a step change would be an ordinary moving entry, with no still
+  before it. What the rule adds is a standard any mix must meet: "a warm-up is a frame of what follows, never another
+  picture" (docs/handoffs/widget-animation.md, "Pitfall: a warm-up must look like the first frame"). A hard cut between two
+  packs is exactly such a switch, so playing steps in a row by entries would break it; the baked sequence below meets it. The
+  stopwatch can now measure how late the extension makes each entry against its date (`DrawnFigureStopwatchLog`, "Drawn: moving
+  · N ms after its time"), which is the measurement a timed step change would need first; when the Home Screen shows an entry
+  it still does not record.
 - **What it costs in entries:** alternating two steps every few seconds means hundreds to thousands of entries per 3-hour
   timeline, each a full view of up to 100 lanes with three timers each. Changing the pack every few minutes is a few dozen
   entries, which is plausible, but each change is still a hard cut, and an entry change once made the widget flash on
@@ -319,7 +355,12 @@ of the eight planned packs).
 
 ## What Linux could and could not check
 
-WidgetCore, its tests, the widget and the app build only on macOS; on Linux they are type-checked against stub SDKs
+Since the merge of the work branch's start rule (28 November 2026) the packs' pure files (`DrawnFigureAges.swift`,
+`DrawnFigurePlays.swift`) build on Linux with the rest of WidgetCore's drawn-figure files (`pureWidgetCore` in
+tools/linux-check/Package.swift.linux), and `DrawnFigureAgesTests` runs there with `tools/linux-check/run.sh --filter
+WidgetCoreTests`, `bundledPacks` included, against the real table, fonts and manifest. A scene's state for a pack moved, unchanged,
+to `DrawnFigurePrototype+Scene.swift` with the drawing's; its tests are `DrawnFigureAgesSceneTests` (Mac only). Before the merge:
+WidgetCore, its tests, the widget and the app built only on macOS; on Linux they were type-checked against stub SDKs
 (`tools/linux-check/app-typecheck/run-all.sh`), not run. The pure WidgetCore files of this work (DrawnFigureLoops, DrawnFigureAges,
 DrawnFigurePlays, DrawnFigurePrototype) and their tests (`DrawnFigureAgesTests`, `DrawnFigureLoopsTests`) were also run on Linux
 in a scratch package outside the repository, with a stand-in for SceneRendering's `figureEnergyBand` (band by eye brightness);
@@ -329,7 +370,7 @@ built").
 
 ## What the main-line session runs on the Mac
 
-1. After merging both lanes: `swift test --no-parallel --filter "DrawnFigure"` first (the new tests and the bundled table with
+1. After merging this branch: `swift test --no-parallel --filter "DrawnFigure"` first (the new tests and the bundled table with
    its packs: `DrawnFigureAgesTests.bundledPacks` compares the table with `tools/widget-bake/drawn-ages/ages.json`, seven
    packs on 28 November 2026), then the close-out:
    `caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow` on the merged branch.
@@ -339,12 +380,12 @@ built").
 ## Risks only the phone can settle
 
 - The widget extension's start with 453 drawn fonts registered (313 before the packs; about 484 with the older man's walk):
-  the cold start's black seconds, and whether the warm-up still covers them.
+  whether a pack's first frame still comes at once and moves within a second (the stopwatch's page shows it).
 - The extension's memory with the larger font set.
 - Once the older man's walk is in, the first 3 s shutter (`LRDrawnPulse3`) on a device: the 2 s, 6 s and 10 s shutters have
   played; 3 s has not.
-- The older bodies' stills: the painted scene with the rig's figure is heavier than the child's drawn still; whether a cold
-  start of an older day shows black longer.
+- The older bodies' stills: the painted scene with the rig's figure is heavier than the child's drawn still (now drawn at a
+  cold start only where a pack's first frame cannot be drawn).
 
 ## State
 
@@ -356,6 +397,8 @@ built").
   `tools/linux-check/run.sh --filter BuildVariantGuardTests` 15 of 15 passed; `tools/strings.py check` clean;
   `tools/check-release-harness.sh` checked for syntax only (it needs the Mac's builds); the pure WidgetCore tests 28 of 28
   passed in the scratch package.
+- **The work branch's start rule merged in (28 November 2026):** `cbcb5ad8` (the merge, both sides kept), `3a31b45c` (the packs
+  start on their own first frame; a pack's scene state beside the drawing's; the packs' pure files and tests on Linux).
 - **Merged (28 November 2026):** both lanes, into `claude/drawn-frames-handover`. Close-out `6bb8aca1`: `bundledPacks`
   compares the table with the manifest (it had required the eight planned packs, which failed with seven installed);
   `DrawnFigurePack.firstBake` left WidgetCore for a test fixture; comments say seven packs.

@@ -288,12 +288,15 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
 
 ## Checks
 
-- **Linux, every change:** the bake's own run above (47 tests: 41 run, 6 skipped; since 27 November 2026 also
-  `InstalledFirstFrames`); `tools/linux-check/run.sh --filter "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"` (since 27
-  November 2026 WidgetCore's drawn-figure files build on Linux, `pureWidgetCore` in tools/linux-check/Package.swift.linux, with
-  `DrawnFigureLoopsTests` and `DrawnFigureStartFrameTests`; the stopwatch's tests are SceneRenderingTests'; the rest of
-  WidgetCore stays Mac-only); `tools/linux-check/app-typecheck/run-all.sh` for the widget and app code in all four
-  configurations; `python3 -I tools/strings.py check`.
+- **Linux, every change:** the bake's own run above (77 tests, 6 of them skipped, on 28 November 2026 with the packs and the
+  start rule; 47 before 27 November 2026; since 27 November also `InstalledFirstFrames`, which since 28 November checks the
+  packs' first frames too); `tools/linux-check/run.sh --filter
+  "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"` (since 27 November 2026 WidgetCore's drawn-figure files build on Linux,
+  `pureWidgetCore` in tools/linux-check/Package.swift.linux, with `DrawnFigureLoopsTests` and `DrawnFigureStartFrameTests`, and
+  since 28 November the packs' `DrawnFigureAges.swift`, `DrawnFigurePlays.swift` and `DrawnFigureAgesTests`; the stopwatch's
+  tests are SceneRenderingTests'; the rest of WidgetCore, `DrawnFigureAgesSceneTests` included, stays Mac-only);
+  `tools/linux-check/app-typecheck/run-all.sh` for the widget and app code in all four configurations;
+  `python3 -I tools/strings.py check`.
 - **Mac round** (CLAUDE.md, "Build and validation"): the widget's build with 0 warnings and the release harness, which checks
   Release carries nothing of the prototype and Internal and Beta carry every font the table names, registered.
 - **Simulator check, on the Mac, unattended:** `tools/widget-sim-check.sh` erases and boots its own simulator ("Longroad Widget
@@ -322,6 +325,12 @@ bake. A beta Settings row, "Widget clip (beta)", plays any pack on the phone.
 - **The counts changed (28 November 2026):** 453 drawn fonts, 22,721,760 bytes (313 fonts, 14,447,312 bytes before). The
   bake's total cap, `TOTAL_FONT_BYTES_CAP`, was raised on purpose from 16,000,000 to 25,000,000 bytes on 27 November 2026
   for Roger's request to see the whole set in a test build. Each font still ships twice in Internal and Beta.
+- **A pack starts as a drawing's clip does (28 November 2026, the merge of the start rule above):** a cold timeline's first
+  second is the pack's own first frame (`DrawnFigureLoops.startClip(for:)` for a pack, `DrawnFigureArt.firstFrameMotion` for a
+  pack, placed by the same `placed(_:content:)`), the diagnostic line says `■ first frame: moves in a moment`, and the
+  stopwatch records it as a first frame. Where that frame cannot be drawn: the child's pack falls back to his drawn still, an
+  older body's to the painted scene with the rig's figure. The frame arithmetic holds for a 3 s pack (`DrawnFigureAgesTests`,
+  and the bake's `DrawnAges` on a synthetic 3 s clip); `InstalledFirstFrames` checks every installed pack's fonts.
 
 ## Known limits and open items (19 November 2026)
 
