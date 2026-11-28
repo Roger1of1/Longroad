@@ -266,7 +266,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   crook placed for this grip (`old-walk8-key-crook.jpg`), and he is asked whether to add it. Nothing else differed in
   the head, scarf, waistcoat, sweater, hands, trousers or shoes beyond what he has already approved (the rolled scarf,
   the back arm and hand, the wider trousers).
-- **Roger's page, version 18 (13:05):** the two points, her drawing beside round 9 for each, the cause and the fix; the
+- **Roger's page, version 18 (13:00):** the two points, her drawing beside round 9 for each, the cause and the fix; the
   crook as a question; the older man's stand and seat as final; the hand-over's section says the main line has merged it.
 - This branch's head is still `e7d07761` (fetched 12:56); the hand-over branch equals it. The walk joins the hand-over
   only after Roger's yes.
