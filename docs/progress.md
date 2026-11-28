@@ -252,6 +252,12 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   with three new measures over all 90 frames (the jaw's clearance over the collar, no collar pixel over the hair, the
   head's carriage against `old-walk4-3s`).
 - The collar's peg and the specks were cut from `old-walk5-3s` at 00:27 (`058b242a`); that loop is not used.
+- **Round 8's key, 00:45** (`c438cb60`, `285cf99c`; nothing bought yet): the head rides forward and up as in round 6, the
+  neck shows, the hair lies over the collar; three heads that differ only in the cheek stroke (A as she drew it, B at half
+  strength, C none). Shown to Roger at 00:52 (the page's version 12) with the outside session's recommendation, B, which is
+  the nearest to his own "嘴角的皱纹稍微减少一点"; the choice is his and can still change after the clip. Sent back at 00:52,
+  seen at 4x: the jaw's lower edge is a row of dark dots like stubble; the neck is a flat wedge with ruler-straight sides
+  and a smudge under the ear; a pale yellow triangle and the tan peg stick out at the collar's front tip.
 - **Roger's page** (version 11, 00:35): the superseded head-down walks are gone from it; round 6 beside round 7 with what
   he said of each, and what round 8 changes.
 
