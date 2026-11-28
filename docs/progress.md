@@ -225,7 +225,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Drawn frames: round 9's stills pass the outside session's look; the hand-over meets a moved work branch (28 November 2026, 02:20, Seattle)
+## Drawn frames: round 9's stills pass the outside session's look; the hand-over meets a moved work branch (28 November 2026, 02:05 to 02:15, Seattle)
 
 - **Who made round 9.** The operator's session stayed idle after the interrupt, asking its own user for a go-ahead and not
   acting on the scheduled messages (a "start now" at 01:26 changed nothing). So the stills were made by an agent of the
@@ -241,13 +241,13 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   at most 4.2 px so that it meets her flatter jaw.
 - **The outside session's look** (whole, at the page's size, beside round 6 and his stand; the review rule written down
   after rounds 7 and 8): the head rests on the scarf, nothing is stuck in anything, the neck is not longer than round 6's,
-  he looks ahead and reads as an old man. Passed, and shown to Roger at 02:20 (the page's version 15) with one question:
+  he looks ahead and reads as an old man. Passed, and shown to Roger at 02:05 (the page's version 15) with one question:
   whether the head and the scarf are right. His answer is awaited.
 - **The loop without a new clip.** Five trial frames (0, 11, 22, 33, 44) composed on round 7's clip hold together: no
   chin or mouth of the video's own head shows, the strip stays 2 to 3 px. The lane is building all 90 frames as
   `old-walk7-3s` with the per-frame lift smoothed over time, with per-frame checks and a preview beside round 6. Nothing is
   bought; the ledger stays at $22.87.
-- **The loop, 02:50: `old-walk7-3s`** (`96431e2b`, `4aa7471f` on `claude/drawn-frames-r9`; tool `ages/tools/round9_loop.py`):
+- **The loop, 02:15: `old-walk7-3s`** (`96431e2b`, `4aa7471f` on `claude/drawn-frames-r9`; tool `ages/tools/round9_loop.py`):
   all 90 frames composed on round 7's frames at the chosen placement, the scarf's lift smoothed along the loop and round
   the seam; nothing bought. The lane's per-frame checks: no pixel of the video's own head showing, the jaw 2 to 4 px over
   the scarf (1 px at one column in eight frames, never 0), nothing over the hair, no specks. The outside session's own
