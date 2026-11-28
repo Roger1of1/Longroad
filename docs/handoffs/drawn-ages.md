@@ -28,10 +28,10 @@ Read this section first. It is enough to merge, check and show the work. The sec
 - **The work branch merged in** (28 November 2026): `cbcb5ad8` merges `claude/sleepy-meitner-fcf9up` at `977ad308` (its start
   rule, `27291de6`: a drawn widget moves within a second from its clip's own first frame, and the phone's stopwatch) into this
   branch, keeping both sides; `3a31b45c` makes the packs follow that rule; then this document's update.
-- **The integration for the next Mac round** (28 November 2026): `claude/integrate-next` starts at this branch's `58a9c039`,
-  merges `claude/mac-build-volume` (the T7's dead mount repaired before a Mac build) and adds one port: the stopwatch names a
-  pack picked in "Widget clip (beta)" (`Event.clip`; never the day's own choice), broader start-clip tests, and
-  `DrawnFigurePrototypeTests` on Linux (docs/progress.md, "One integration for the next Mac round"). It also contains
+- **The integration for the next Mac round** (28 November 2026): `claude/integrate-next` starts at this branch's `58a9c039`
+  (and merges its later notes, `8cc66772`), merges `claude/mac-build-volume` (the T7's dead mount repaired before a Mac build)
+  and adds one port: the stopwatch names a pack picked in "Widget clip (beta)" (`Event.clip`; never the day's own choice),
+  broader start-clip tests, and `DrawnFigurePrototypeTests` on Linux (docs/progress.md, "One integration for the next Mac round"). It also contains
   `977ad308`, so it merges into the work branch the same way as this branch.
 
 **How the main line merges it.** This branch contains the work branch's head `977ad308`
@@ -154,9 +154,10 @@ packs are in Internal and Beta only. Roger's request covers test builds.
 
 ### The older man's walk
 
-Rejected twice by Roger (27 and 28 November 2026; `tools/widget-bake/drawn-ages/NOTES.md` names both candidates). A new loop is
-being drawn on `claude/drawn-frames-gen`. When it passes review and is named, it is added with **one entry in `ages.json`, its
-frames and a bake; no Swift change**. Lane A's recipe: `tools/widget-bake/drawn-ages/NOTES.md`, "The older man's walk: how
+Rejected by Roger in four versions (27 and 28 November 2026; `docs/progress.md` has each verdict in his words). The present
+candidate is `old-walk7-3s` on `claude/drawn-frames-r9` (28 November, 02:15: her head resting on the scarf, composed on frames
+already bought, reviewed by the outside session, shown to Roger moving); **it is not final until he says so**, and nothing of it
+is on this branch. When a walk is named, it is added with **one entry in `ages.json`, its frames and a bake; no Swift change**. Lane A's recipe: `tools/widget-bake/drawn-ages/NOTES.md`, "The older man's walk: how
 to add it when it is named". Then:
 
 - it is 3 s on 30 lanes with the new shutter `LRDrawnPulse3`; `bundledPacks` checks that it is 3 s;
