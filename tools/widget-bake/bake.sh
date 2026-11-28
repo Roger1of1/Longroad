@@ -4,13 +4,17 @@
 # checked, and described in a manifest. Linux or a Mac; nothing in App/, Widget/ or Sources/ is touched.
 #
 #   tools/widget-bake/bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE]
-#   tools/widget-bake/bake.sh --drawn FRAMES|standin [--sequences SEQ|assembled]... [--install]
+#   tools/widget-bake/bake.sh --drawn FRAMES|standin [--sequences SEQ|assembled]... [--ages DIR] [--install]
 #
 # --sequences SEQ (19 November 2026, with --drawn): the multi-second sequences in the folder SEQ too (its sequences.json:
 # `walkStopStretch`, `tiredYawn`; drawn_bake.py's docstring), each from the first folder given that has it; `assembled` is the
 # sequences cut together from the drawn loops (drawn_bake.py assemble), labelled so. The prototype's bake since then:
 #   tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
 #     --sequences assembled --install
+# --ages DIR (27 November 2026, with --drawn): the drawn ages' clips in DIR too (its ages.json; drawn_bake.py's docstring), under
+# the table's "ages". The prototype's bake since then:
+#   tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
+#     --sequences assembled --ages tools/widget-bake/drawn-ages --install
 #
 # --drawn FRAMES (18 November 2026, the drawn-figure widget prototype, D-UI-21): instead of the rig's catalog, the drawn frames
 # in the folder FRAMES (its loops.json: `walk`, and any of `stand`, `standYawn`, `seated`, `seatedYawn`, `knees`; drawn_bake.py's
@@ -52,7 +56,8 @@ REPRO=1
 ONLY=()
 DRAWN=""
 SEQUENCES=()
-USAGE="usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --drawn FRAMES|standin [--sequences SEQ|assembled]... [--install]"
+AGES=""
+USAGE="usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --drawn FRAMES|standin [--sequences SEQ|assembled]... [--ages DIR] [--install]"
 RIG_OPTIONS=""
 # An option that takes a value, given none: the usage, not "unbound variable" (the review's B-34).
 needs_value() {
@@ -70,6 +75,7 @@ while [ $# -gt 0 ]; do
         --catalog) needs_value "$@"; CATALOG=$(cd "$(dirname "$2")" && pwd)/$(basename "$2"); RIG_OPTIONS="$RIG_OPTIONS $1"; shift ;;
         --drawn) needs_value "$@"; DRAWN=$2; shift ;;
         --sequences) needs_value "$@"; SEQUENCES+=("$2"); shift ;;
+        --ages) needs_value "$@"; AGES=$2; shift ;;
         *) echo "$USAGE" >&2
            exit 2 ;;
     esac
@@ -81,6 +87,10 @@ if [ -n "$DRAWN" ] && [ -n "$RIG_OPTIONS" ]; then
 fi
 if [ -z "$DRAWN" ] && [ ${#SEQUENCES[@]} -gt 0 ]; then
     echo "bake.sh: --sequences needs --drawn" >&2
+    exit 2
+fi
+if [ -z "$DRAWN" ] && [ -n "$AGES" ]; then
+    echo "bake.sh: --ages needs --drawn" >&2
     exit 2
 fi
 case "$OUT" in
@@ -134,6 +144,9 @@ if [ -n "$DRAWN" ]; then
         fi
         SEQ_ARGS+=(--sequences "$seq")
     done
+    if [ -n "$AGES" ]; then
+        SEQ_ARGS+=(--ages "$AGES")
+    fi
     "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" ${SEQ_ARGS[@]+"${SEQ_ARGS[@]}"} --out "$OUT/drawn"
     "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" ${SEQ_ARGS[@]+"${SEQ_ARGS[@]}"} --out "$OUT/drawn-repro" --fonts-only > /dev/null
     "$PY" -I -B "$HERE/drawn_bake.py" compare "$OUT/drawn" "$OUT/drawn-repro" | tee "$OUT/drawn/compare.txt"
