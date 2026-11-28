@@ -260,6 +260,13 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
     face, hair and colours along with the grown-up's paint, because the grown-up's painting was the only reference with a
     face in it. A repaint is judged beside the character it repaints, on one ground line at one scale, with the heads at
     one scale: the head's size against the body, the hair, the eye, the hues.
+    It happened again on the older man's head-up walk (27 November, night): with no face it had to keep, the repaint drew
+    a realistic old man's profile on a head 13% smaller. So the head is also measured (the grey hair's area and axes
+    against his other loops), and a face is put back as her drawing, never repainted.
+  - **Old age is not shown as suffering** (28 November, 00:05, on that head-up walk): the posture is right ("抬头动作是
+    对的"), but "表情有点过于沧桑了，可能嘴角的皱纹稍微减少一点，不要让用户看得难受". The older man's face stays her soft face:
+    no folds or jowl lines round the mouth, a mild expression, a little effort and no distress. The test for his face is
+    whether a user looking at him feels fondness or discomfort.
 - All final art is hand-made, with no AI imagery (D-UI-2), except the figure's animation frames since 16 November 2026
   (D-UI-21). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).

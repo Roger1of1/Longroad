@@ -250,6 +250,11 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Roger's page** (version 8, 23:55): the head-down and the head-up walk side by side, the three heads at one scale, and
   one question put to him: whether this posture is the walk he meant. It also carries the correction about the widget's
   bytes (the entry below).
+- **Roger, 28 November, about 00:05, on that page:** "抬头动作是对的，但是感觉表情有点过于沧桑了，可能嘴角的皱纹稍微减少
+  一点，不要让用户看得难受". **The posture is decided** (pose A's head-up walk). The face must not look weathered or pained:
+  the folds at the mouth are round 6's repaint, and his own head, which round 7 puts back, has none. Sent to the operator
+  at 00:10 as a check of its own: no fold or jowl line round the mouth in the key or in any frame, a mild expression, and
+  only her own drawing chosen and placed, nothing repainted. The preference is in `docs/working-with-roger.md`.
 - **The hand-over started at 23:47** on two lanes cut from `claude/drawn-frames-handover` (`fb61a942`):
   `claude/drawn-frames-handover-bake` (the frames, the bake, the table, the plists, the Python tests and font guards) and
   `claude/drawn-frames-handover-swift` (the model, the widget and app wiring, the preview row, the tests, the hand-over
