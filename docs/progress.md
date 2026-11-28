@@ -225,6 +225,37 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: round 6 reviewed, the older man's head sent back (27 November 2026, 23:55, Seattle)
+
+- **Round 6** (the operator, 23:18 to 23:41; `156c63e5`; $1.07; **$21.18 of $40**, 46 ledger rows): three key paintings of
+  his walk with the head lifted (A: the stoop kept; B; C: nearly upright), made by bending round 5's painting
+  (`ages/tools/headup_warp.py`) and repainting it; the clip from A, the operator's choice against the brief's B because B
+  came out the most rounded (accepted); loop `old-walk4-3s`, two cycles in 3 s.
+- **Reviewed at 23:50. Passes:** the pose (A reads as "a normal walk, only a little laboured"), the legs and the hem on
+  both grounds, the stick, the head level through the loop (the operator's track: -1.0 to +2.0 degrees against frame 0),
+  and the hand on the small of his back, measured: over the 90 frames it moves 2.6 px in x and 6.5 px in y on the canvas
+  and its area stays 332 to 373 px.
+- **Rejected for likeness: the head is not her older man.** The repaint was shown no face it had to keep and drew
+  another: a realistic profile (a pointed nose with a nostril, a lidded small eye, folds from the nose to the mouth, a jowl)
+  where hers is a soft round face (one round dark eye, a short brow, three strokes at the temple, a small open mouth, a
+  round blush). And the head is smaller: the grey hair measures 4,433 to 4,531 px with equivalent-ellipse axes of about
+  101 x 61, against 5,888 to 5,979 px and 118 x 69 in his old walk, his stand and his seat, about 13% in length; the top
+  of his head stands 541 to 548 px over the ground line against 572 to 575 standing. The widget changes from his stand to
+  his walk, so the same man has to be in both. This is the failure of the child's first textured run again, found by the
+  check written down after it (heads at one scale beside the original, then a measure).
+- **Round 7, sent at 23:54** (a one-shot scheduled task bound to the operator's session; up to $2.00, at most $23.18 in
+  all): his own head from round 5's painting, turned level as one rigid piece and composed on pose A's body at his own size,
+  no repaint over the face; hair area and axes within 3% of his stand's before any clip and within 5% on every frame after
+  it; the hues of collar, shirt, waistcoat and trousers held to his stand's; loop `old-walk5-3s`.
+- **Roger's page** (version 8, 23:55): the head-down and the head-up walk side by side, the three heads at one scale, and
+  one question put to him: whether this posture is the walk he meant. It also carries the correction about the widget's
+  bytes (the entry below).
+- **The hand-over started at 23:47** on two lanes cut from `claude/drawn-frames-handover` (`fb61a942`):
+  `claude/drawn-frames-handover-bake` (the frames, the bake, the table, the plists, the Python tests and font guards) and
+  `claude/drawn-frames-handover-swift` (the model, the widget and app wiring, the preview row, the tests, the hand-over
+  note). Their contract is the table's optional `ages` key. The older man's walk is left out until one passes review:
+  seven clips are baked, the 3 s path is tested without committed frames, and adding the walk is one entry and a bake.
+
 ## Drawn frames: the whole set goes to the main line (27 November 2026, 23:45, Seattle)
 
 Roger, about 23:30: "我主要是想把整一套动画都推到主线上，然后合一下看看效果怎么样". The delivery branch is
