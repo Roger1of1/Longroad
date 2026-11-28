@@ -225,6 +225,37 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The coming months: fundraising, partnerships and what else Roger can do (28 November 2026, about 01:10 to 01:45, Seattle)
+
+A discussion with the outside session, not a plan adopted. Nothing in the code or the release changes with it.
+
+- **Roger asked** when to start fundraising and partnership talks, and what he can do besides software updates, "作为一个
+  学生单独开发者"; then: "我跟你谈的是未来几个月的规划，不是说现在立刻马上做的事情。我只是探讨一些可能性和发展的路线。"
+- **What he said of his aims:** earning comes first, and a chance to grow large would be welcome ("肯定是以开始赚钱为主，但是
+  如果有做大的机会的话，也不失为一种体验"); he graduates in spring 2028 and would work on it full-time only if it earns
+  well, otherwise keep it as a long-term part-time project; the running cost he accepts is about $200 to $500 a month
+  besides AI subscriptions; the illustrator is a friend helping, and a revenue share later is fine; he sees the project as a
+  trial run for a larger venture later. He asked whether it could apply to Y Combinator or other investors or incubators.
+- **The outside session's view, given as judgement:** the main line is the indie route (launch, subscriptions); student
+  competitions and small student money can run beside it; the venture route is decided by data after launch, with its
+  natural decision point in autumn 2027 (a student route into a batch after graduation); money is not his constraint at
+  this spend, outside usage evidence and his own time are. The one thing besides software it would choose: telling the
+  making of the app in public and keeping a waiting list, because the arithmetic of the category says distribution is the
+  hard part.
+- **Facts gathered by a research agent** (generic web queries only; it could open Apple's developer site alone, so
+  everything else is second-hand and marked so): the page for Roger, in Chinese, with each fact marked "read at the
+  source", "second-hand" or "judgement": https://claude.ai/artifact/AV8XhAY5eYH3BycNLH5pAa (private). It holds the dated
+  mileposts (two student competitions open to students in Washington, Apple's student challenge in February 2027), the
+  category's base rates, what the accelerators ask, precedents and counter-examples, the privacy duties that follow from
+  Washington State and from an EU release, and Apple's account and programme rules.
+- **Corrected in the same discussion:** the outside session first listed WHOOP's permission and user limit as things to
+  check; both were settled in October (the decisions table: B4 on 7 October, B5 on 8 October), and the first public release
+  is Apple-Watch-only.
+- **Left with Roger, unanswered:** the monthly net income at which he would go full-time; and one premise the outside
+  session asked about twice and he did not answer, so nothing here assumes it either way: whether he holds a student visa,
+  which would limit running and being paid by his own business and belongs before any plan to charge money (his school's
+  international student office is the place to ask).
+
 ## Drawn frames: Roger rejects round 8's key; round 9 is stills first (28 November 2026, 00:56, Seattle)
 
 - **Roger, about 00:53, on the three heads of round 8's key:** "抬头走路现在3张也没有1张能用的，因为就是你把那个嘴角的皱纹放大
