@@ -622,3 +622,74 @@ grey-brown wedge in front of it, from round 6's repaint, present in every round 
   perched on the fist rather than a handle held in the palm, as in her stand. Not for the loop without changing the
   hand.
 - **Not built:** the 90 frames (`old-walk8-3s`) wait for the lead's answer.
+
+### Round 10b (the lead's review of the round 10 stills, 28 November 2026): free; stills only
+
+**Corrected facts, for the next person:**
+- The painting's "chin bottom line" is where her collar cut across the face. It is not her chin.
+- Her whole head is in her layered parts (`examples/character-parts-lab/characters/old/`: face, mouth.smile, eye.open,
+  hair, neck; the collar, `scarf_collar`, is a separate layer on top). The face part has the soft pointed chin as its
+  lowest point, and the jaw curves up from it to the ear lobe with her thin outline all the way.
+- Her layered head registers at the loops' own scale (0.48 loop px a canvas px; 0.70 key px) by the upper head, turn and
+  shift only. The lead's headmatch found the minimum residual at 0.48, against the still and against his stand.
+- In his stand the collar hides only a sliver of her jaw, so the level jaw of round 10's first stills was nearly hers.
+- A free-scale fit on the short front profile misleads. Mine came out at 0.82 key (about 12 % too large) and put the chin
+  5.5 px too low.
+
+**The lead's review tools, now in the branch:**
+- `review/headmatch.py`: fits his stand's head onto a new frame's head (turn and shift on the upper head). It prints the
+  pixels of her head missing in the new frame ("cut") and those added beyond it, and draws her outline over the new head.
+- `review/regions.py`: the whole figure against the reference, region by region (head, neck and shoulders, chest, waist
+  with the hands and the stick's top, thighs, shins and shoes), on one ground line at one scale, plus the whole figures
+  at page size on paper and on sky.
+
+**The ear dot:** `tools/ear_dot.py` filled the matte hole on the ear lobe (a keyed-out earring) in old-walk3-3s only, all
+90 frames. It did not touch the stand, the seat or any other loop.
+
+**Fix A, the jaw** (`round10.py head_key4`):
+- Her painting's drawn area, pixel for pixel. Below and behind the collar's cut: her own face part's pixels (her wash and
+  her outline as drawn).
+- The part is registered by a grey match on the eye, brow, nose and cheek at 0.70 key px: turn 32.75 degrees, shift
+  (308.75, 296.5) on round 8's layer frame (the layered head's crop from canvas (880, 380)). The lead's fit gave 30.9
+  degrees.
+- It is toned to the painting by one gain per channel, matched on the means along the join: R 0.994, G 1.004, B 0.978.
+  It is joined with a 3 px fade on the part's side only.
+- Taken out of her drawn area as the collar's, not hers: the collar's cut line, its paper rim and its cast shadow under
+  the ear lobe (588 px).
+- The registered part's jaw against round 10's first stills' level jaw: 0-9 key px, mostly 2-5 (1.4-3.4 loop px), the
+  part's higher. The new outline follows the part: largest distance along the chin and jaw **1 key px (0.69 loop px)**.
+- Colour step across the join between her drawn area and the part (skin on both sides): **mean 12.4, max 69 levels**
+  over 289 join pixels.
+- Paper-bright pixels inside the head outside her drawn area: **0**. Inside her drawn area, her own painting keeps 15
+  near-white pixels: the ear lobe's rim, a ring round the mouth, the chin's front-bottom. They are left as painted (rule
+  A) and asked about.
+- headmatch against his stand: **cut 0 px** in P1, P2, P3 f00 and in f22, f45. Added beyond her head 61-78 px: the jaw
+  her stand hides, and the neck under the lobe. Fitted turn 35.5-36.1 degrees.
+- Under the ear lobe her part stops short of the painting's lobe. That bay is the neck's (her neck layer lies behind
+  there): in the frames the neck strip fills it.
+
+**Fix B, the placements** (`old-walk8b-key-placements.jpg`; frames `old-walk8b-key-P1/P2/P3-f00.png`):
+- With her true jaw the three placements are within 1 px of each other. Head raise / scarf pressed at most (needed) /
+  the scarf's height at its front (13 before) / gap min, median, max:
+  - P1: 0 / 3.6 (4.0) / 10 / 2, 3, 5.
+  - P2: 0.75 / 3.0 / 11 / 2, 3, 5.
+  - P3: 0.375 / 3.2 (4.0) / 11 / 2, 3, 5.
+- The neck strip starts at the hair's lowest point; behind that the hair lies on the scarf, with no paper at the nape.
+- My choice: **P2**. The scarf keeps 11 of its 13 px at the front and is pressed by 3 px at most; the head rises 0.75 px,
+  which cannot be seen.
+
+**Fix C, the waist** (`old-walk8b-key-waist.jpg`, frames 0, 22, 45):
+- The waistcoat's edge is the measured one, smoothed (median over 9 columns, then a 7-column mean), carried on with its
+  own slope until it runs in under the sleeve or a hand, and drawn there in its own dark.
+- The hem's lower line is one straight fit through the back piece's and the front piece's bottoms, outlined in the
+  hem's own dark along the fill.
+- The wedge's tail and the yellow below the line: the trousers' tone carried in from round them, plus the trousers'
+  grain.
+- The front piece's old left outline is refilled from the yellow round it.
+- Checks: trouser-grey left **0 / 0 / 0** px; filled as sweater 1,288 / 1,302 / 1,275 px; trousers repainted 670 / 618 /
+  649 px.
+- Every changed pixel lies in the head-and-scarf rows and the waist band. The check counts 128-186 px of them outside its
+  allowance masks: round 7's head removed beyond the new head and the new edge lines.
+- Left over: a faint hairline where the front piece's old edge was (visible at 3x, not at page size), and a small kink
+  in the hem line where the back piece's corner meets the fitted line.
+- **Not built:** the 90 frames (`old-walk8-3s`).

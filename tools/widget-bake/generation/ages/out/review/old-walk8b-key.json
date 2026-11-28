@@ -1,0 +1,84 @@
+{
+ "head": {
+  "reg": [
+   32.75,
+   308.75,
+   296.5
+  ],
+  "scaleKey": 0.7,
+  "gain": [
+   0.9940000176429749,
+   1.003999948501587,
+   0.9779999852180481
+  ],
+  "partPx": 1136,
+  "droppedRimPx": 588
+ },
+ "headChecks": {
+  "paperBrightPx": 0,
+  "joinStepMean": 12.4,
+  "joinStepMax": 69.0,
+  "joinPx": 289,
+  "outlineVsPartMaxKeyPx": 1,
+  "outlineVsPartMaxLoopPx": 0.69
+ },
+ "placements": {
+  "P1": {
+   "raisePx": 0.0,
+   "pressMaxPx": 3.6,
+   "pressNeededPx": 4.0,
+   "scarfFrontHeightPx": 10,
+   "scarfFrontHeightBeforePx": 13,
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "neckPx": 399
+  },
+  "P2": {
+   "raisePx": 0.75,
+   "pressMaxPx": 3.0,
+   "pressNeededPx": 3.0,
+   "scarfFrontHeightPx": 11,
+   "scarfFrontHeightBeforePx": 13,
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "neckPx": 398
+  },
+  "P3": {
+   "raisePx": 0.375,
+   "pressMaxPx": 3.2,
+   "pressNeededPx": 4.0,
+   "scarfFrontHeightPx": 11,
+   "scarfFrontHeightBeforePx": 13,
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "neckPx": 401
+  },
+  "waist f0": {
+   "waistGreyLeftPx": 0,
+   "waistFilledPx": 1288,
+   "waistTrousersPx": 670,
+   "changedElsewherePx": 128
+  },
+  "waist f22": {
+   "waistGreyLeftPx": 0,
+   "waistFilledPx": 1302,
+   "waistTrousersPx": 618,
+   "changedElsewherePx": 186
+  },
+  "waist f45": {
+   "waistGreyLeftPx": 0,
+   "waistFilledPx": 1275,
+   "waistTrousersPx": 649,
+   "changedElsewherePx": 149
+  }
+ }
+}
