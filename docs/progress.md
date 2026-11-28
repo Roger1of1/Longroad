@@ -225,6 +225,36 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: Roger rejects round 7's walk; round 8 (28 November 2026, 00:35, Seattle)
+
+- **Roger, about 00:28, on `old-walk5-3s`, which the outside session's review had passed:** "现在又感觉老人改得太年轻了，而且他
+  的脖子卡进围巾里面了，非常的不好。然后他走路的时候，在那个文档里还是低头走路，然后坐下来的姿势是可以的，然后新的裤子可以。
+  再继续修改".
+- **Decided by him:** the older man's seat stays as it is; the new trousers are right. Not accepted: the walk.
+- **What was wrong, and why the review missed it:**
+  - too young: the cheek stroke of her drawing had been painted out of this loop's head to answer his "过于沧桑", and the
+    outside session approved that. Her older man's age is in that stroke, the temple strokes and the stoop; with the head
+    level and the stroke gone he reads as a grey-haired boy. Round 6 was too weathered by what the repaint invented; round 7
+    went too far the other way;
+  - the neck stuck in the scarf: the head was laid on the collar's corner as in her head-down drawing, so the collar's
+    edge comes up to just under the mouth and its back point covers the hair. On one ruler (frame 0, from the ground
+    point) round 6's hair centre is 44 px ahead of the origin and the face's front at 97; round 7's are 32 and 90 on a body
+    6% larger: the head sits further back and lower than in the posture he had approved;
+  - "still walks head down": that carriage reads as head down although the head is level, and the page still showed the
+    superseded head-down loops beside it.
+  The review had measured likeness to her drawing, the head's size, the height and each part, and had not put the loop
+  beside the version Roger had approved for the property he approved, nor judged how old he reads at the page's size.
+  Both checks are now in `docs/working-with-roger.md`.
+- **Round 8, sent at 00:34** (a one-shot scheduled task; up to $2.00, at most $24.07 in all): her head unedited, the
+  cheek stroke included, level, placed where round 6's head rode on the shoulders; a visible neck between the jaw and the
+  collar; the back of the hair over the collar; a sheet of the head with the stroke as drawn, at half strength and without
+  it, for Roger to choose (the head is laid in rigidly after the clip, so the choice costs nothing); loop `old-walk6-3s`
+  with three new measures over all 90 frames (the jaw's clearance over the collar, no collar pixel over the hair, the
+  head's carriage against `old-walk4-3s`).
+- The collar's peg and the specks were cut from `old-walk5-3s` at 00:27 (`058b242a`); that loop is not used.
+- **Roger's page** (version 11, 00:35): the superseded head-down walks are gone from it; round 6 beside round 7 with what
+  he said of each, and what round 8 changes.
+
 ## Drawn frames: round 7, the older man walks head up with his own face (28 November 2026, 00:25, Seattle)
 
 - **Round 7** (the operator, 23:54 to 00:15; `7652a0fd`, `f3dbc6c9`; $0.89; **$22.07 of $40**, 48 ledger rows): pose A's
@@ -236,7 +266,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   it in every frame. The operator painted that stroke out of this loop's head from the skin beside it and laid the head
   rigidly into all 90 frames. **This is an edit to the illustrator's drawing, made at Roger's request; his stand and seat
   keep the stroke as she drew it. It joins the coat's vent on the list for her look and consent.**
-- **Reviewed at 00:20: passes, with one free clean-up.** It is her older man: beside his stand, seat and old walk at one
+- **Reviewed at 00:20: passed by the outside session, with one free clean-up; rejected by Roger at 00:28 (the entry
+  above).** It is her older man: beside his stand, seat and old walk at one
   pixel scale, the same hair, eye, brow, temple strokes, blush and mouth, and no line beside the mouth in the frames
   enlarged. The hair measures 5,466 to 5,488 px, axes about 111 x 67, against the stand's 5,979 px and 118 x 69: the head
   itself is his own size (the operator's measure of the head alone agrees with round 5's painting), and the rest is the

@@ -267,6 +267,22 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
     对的"), but "表情有点过于沧桑了，可能嘴角的皱纹稍微减少一点，不要让用户看得难受". The older man's face stays her soft face:
     no folds or jowl lines round the mouth, a mild expression, a little effort and no distress. The test for his face is
     whether a user looking at him feels fondness or discomfort.
+  - **Neither weathered nor young: her older man as she drew him** (28 November, 00:28). To answer "过于沧桑" the cheek
+    stroke of her drawing was painted out of the walk's head; Roger at once: "现在又感觉老人改得太年轻了". His age is in
+    her own marks (the cheek stroke, the temple strokes) and in his carriage. They are never removed and nothing is added;
+    when a mark reads harsh in a new pose its strength is shown to Roger in two or three steps, and he chooses.
+  - **The head rides clear of the collar** (the same message): "他的脖子卡进围巾里面了，非常的不好". When the head comes up,
+    the neck shows between jaw and collar and the hair lies over the collar. A part that sits inside another reads as a
+    fault even when every edge is clean.
+  - **A new version is judged beside the last one Roger approved, at the size he sees it.** Round 7's walk passed the
+    outside session's review (likeness to her drawing, the head's size, the height, each part measured) and he rejected it
+    at a glance for three things: too young, the neck in the scarf, and still reading as head down. He had approved round
+    6's lift ("抬头动作是对的"); round 7's head sat further back and lower and nobody had compared the two. So each new
+    version is put beside the approved one for the property he approved (here the head's carriage on the shoulders), and
+    is watched playing at the page's size with his questions asked of it: how old does he look, is anything stuck in
+    anything, where is he looking. An edit to her drawing is his choice to make, never the reviewer's.
+  - **A review page shows the present version only.** He read the page's older, head-down loops as the present walk
+    ("在那个文档里还是低头走路"). Superseded animations leave the page, or sit at the bottom under a plain label.
   - **Actions and ages are packs to be combined, and no set is final** (28 November, 00:12, while the first eight drawn
     clips were being handed over): "然后记得把动画和动作就是能分成一种组件技能包，因为之后根据不同的运动状态，可能就是需要把动作和
     这种年龄按小组件一样打出不同的组合，就是确保能灵活调用，然后就是不要说做了一套动作就定型了，以后都是要灵活穿插的". One action
