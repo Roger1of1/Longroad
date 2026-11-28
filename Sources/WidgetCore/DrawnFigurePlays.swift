@@ -78,10 +78,12 @@ public struct DrawnFigurePlay: Sendable, Equatable {
 /// matrix, section 8: `tell`, `tiredSeat`, `recover`), so a pack drawn later plays by itself where its name is listed; to change
 /// which pack a state plays, change its line. `byAge` overrides a state's list for one age.
 ///
-/// With the first bake (the child's run, the grown-up's walk, stand, seat and run, the older man's walk, stand and seat) this is
-/// the mapping agreed on 28 November 2026, to be confirmed with Roger on the phone: seated the seat; standing the stand; walking
-/// the walk; running the run, else (the older man) the walk; recovering on foot the stand; tired as fine; the child his own
-/// drawings everywhere but the fine run.
+/// With the eight packs planned for the hand-over (the child's run, the grown-up's walk, stand, seat and run, the older man's
+/// walk, stand and seat) this is the mapping agreed on 28 November 2026, to be confirmed with Roger on the phone: seated the seat;
+/// standing the stand; walking the walk; running the run, else (the older man) the walk; recovering on foot the stand; tired as
+/// fine; the child his own drawings everywhere but the fine run. Seven of them are installed on 28 November 2026; the older man's
+/// walk is still being drawn, so until it joins the table his walking and running days play the child's drawings (today's
+/// choice), and it plays by itself once baked.
 public enum DrawnFigurePlays {
 
     /// Each state's actions, first choice first.

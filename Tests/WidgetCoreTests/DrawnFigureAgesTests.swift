@@ -9,8 +9,9 @@ import VitalsCore
 /// `ages`, read leniently with open action names; the one table of which pack each state plays (`DrawnFigurePlays`; the mapping
 /// to confirm with Roger on the phone) and its fallback chains; that a pack missing from the table leaves today's choice exactly as
 /// it was; a play as a list of steps; the 3 s period of the older man's walk on the relay lanes; and the beta builds' clip preview.
-/// Against a fixture that follows the table contract of the hand-over (lane A bakes the real clips); the real table's first eight
-/// packs are checked by `bundledPacks` once the table carries them.
+/// Against a fixture that follows the table contract of the hand-over (`fixturePacks`: the eight packs planned, not what is
+/// installed); the real table is checked by `bundledPacks` against the bake's manifest (tools/widget-bake/drawn-ages/ages.json),
+/// whatever packs it lists.
 @Suite("Drawn figure prototype: the packs, their table, which state plays which, and their period")
 struct DrawnFigureAgesTests {
 
@@ -19,10 +20,10 @@ struct DrawnFigureAgesTests {
 
     // MARK: - The model
 
-    @Test("a pack is an age and an open action: <age>.<action> reads back for any action name, an unknown age or a malformed string reads as none; the first bake's eight; the order youngest first, known actions first")
+    @Test("a pack is an age and an open action: <age>.<action> reads back for any action name, an unknown age or a malformed string reads as none; the fixture's packs; the order youngest first, known actions first")
     func packs() {
-        #expect(DrawnFigurePack.firstBake.map(\.rawValue) == Self.firstBake)
-        for pack in DrawnFigurePack.firstBake + [DrawnFigurePack(.old, .tell), DrawnFigurePack(.middle, DrawnFigureAction(rawValue: "wave"))] {
+        #expect(Self.fixturePacks.map(\.rawValue) == Self.fixturePackNames)
+        for pack in Self.fixturePacks + [DrawnFigurePack(.old, .tell), DrawnFigurePack(.middle, DrawnFigureAction(rawValue: "wave"))] {
             #expect(DrawnFigurePack(rawValue: pack.rawValue) == pack)
         }
         #expect(DrawnFigurePack(rawValue: "old.tell")?.action == .tell)
@@ -38,8 +39,19 @@ struct DrawnFigureAgesTests {
         #expect(mixed.sorted().map(\.rawValue) == ["child.run", "middle.walk", "middle.tell", "old.seat", "old.aaa", "old.zzz"])
     }
 
-    /// The first bake's packs' raw values, in the preview's order (a record, not a closed set).
-    static let firstBake: [String] = [
+    /// A fixture, not what is installed: the eight packs planned for the hand-over (the child's run, the grown-up's walk, stand,
+    /// seat and run, the older man's walk, stand and seat), in the preview's order. On 28 November 2026 seven of them are
+    /// installed; the older man's walk is still being drawn. What the bundle holds is read from the bake's manifest
+    /// (`bundledPacks`).
+    static let fixturePacks: [DrawnFigurePack] = [
+        DrawnFigurePack(.child, .run),
+        DrawnFigurePack(.middle, .walk), DrawnFigurePack(.middle, .stand), DrawnFigurePack(.middle, .seat),
+        DrawnFigurePack(.middle, .run),
+        DrawnFigurePack(.old, .walk), DrawnFigurePack(.old, .stand), DrawnFigurePack(.old, .seat),
+    ]
+
+    /// `fixturePacks`' raw values.
+    static let fixturePackNames: [String] = [
         "child.run", "middle.walk", "middle.stand", "middle.seat", "middle.run", "old.walk", "old.stand", "old.seat",
     ]
 
@@ -81,7 +93,7 @@ struct DrawnFigureAgesTests {
         #expect(DrawnFigurePlays.play(.standing, age: .old, table: later)?.pack == DrawnFigurePack(.old, .stand))
     }
 
-    @Test("with the first bake, the agreed mapping for every posture, band, recovery and age (to confirm with Roger on the phone): seated the seat; standing the stand; walking the walk; running the grown-up's run and the older man's walk; recovering on foot the stand; tired as fine; the child only his run, fine and not recovering")
+    @Test("with the fixture's eight packs, the agreed mapping for every posture, band, recovery and age (to confirm with Roger on the phone): seated the seat; standing the stand; walking the walk; running the grown-up's run and the older man's walk; recovering on foot the stand; tired as fine; the child only his run, fine and not recovering")
     func mapping() {
         let table = DrawnFigureLoops(loops: [:], ages: Self.ages(without: []))
         for band in SpiritBand.allCases {
@@ -154,7 +166,7 @@ struct DrawnFigureAgesTests {
         let before = try DrawnFigureLoops.decode(Data(Self.table(loops: walk, ages: nil).utf8))
         #expect(before.ages == nil && before.unreadable.isEmpty && before.packs.isEmpty)
         #expect(before.loop(.walk) != nil)
-        for pack in DrawnFigurePack.firstBake {
+        for pack in Self.fixturePacks {
             #expect(before.clip(pack) == nil)
             #expect(before.availability(pack) { _ in true } == .notInTable)
         }
@@ -294,7 +306,7 @@ struct DrawnFigureAgesTests {
 
     @Test("the decision for a pack: the environment's still first, in the same order as a drawing's; then the bundle: ready plays, the rest the still and why; a still stays a still")
     func decision() {
-        for pack in DrawnFigurePack.firstBake {
+        for pack in Self.fixturePacks {
             for environment in [Motion.Environment.homeScreen, Motion.Environment(family: .systemMedium),
                                 Motion.Environment(rendering: .accented), Motion.Environment(showsContainerBackground: false, lowPower: true)] {
                 #expect(Motion.decide(pack: pack, environment: environment) == .playPack(pack))
@@ -388,26 +400,33 @@ struct DrawnFigureAgesTests {
 
     // MARK: - The bundled table
 
-    /// Once the real table carries `ages` (lane A's bake, merged with this one): at least the first bake's eight packs, each a
-    /// usable loop of 2 s (20 lanes, `LRDrawnPulse2`) or, for the older man's walk, 3 s (30 lanes, `LRDrawnPulse3`), on fonts named
-    /// `LRDrawn<Age><Action><n>-Regular`, each file beside it, at the child's scale (one scale, one ground line: no re-scaling).
-    /// Any further pack is checked the same way (2 or 3 s). Until then the table has no `ages` and the test says so without
-    /// failing.
-    @Test("the bundled table's packs, when it carries them: the first bake's eight at least, each a usable loop on its own fonts and shutter, every file beside it, at the child's scale; no entry left unread")
+    /// The bundled table's packs against the bake's manifest (tools/widget-bake/drawn-ages/ages.json, its `ages`: one entry a
+    /// pack, keyed `<age>.<action>`): the table holds exactly the packs the manifest lists, no more and no fewer, whatever they
+    /// are (Roger, 28 November 2026: no set is final; a pack is added with one manifest entry and a bake). Each is a usable loop
+    /// of 2 or 3 s (20 or 30 lanes, `LRDrawnPulse2` or `LRDrawnPulse3`), playing its drawn length (a one-second loop twice over
+    /// 2 s), on fonts named `LRDrawn<Age><Action><n>-Regular`, each file beside it, at the child's scale (one scale, one ground
+    /// line: no re-scaling), with its origin on the tile. The older man's walk, when present, is 3 s. A manifest with no entry
+    /// and a table with no `ages` agree.
+    @Test("the bundled table holds exactly the packs of the bake's manifest, each a usable loop of 2 or 3 s on its own fonts and shutter, every file beside it, at the child's scale; no entry left unread")
     func bundledPacks() throws {
         let folder: URL = Self.root.appendingPathComponent("Widget/DrawnFigure")
         let table = try DrawnFigureLoops.decode(Data(contentsOf: folder.appendingPathComponent("drawn-loops.json")))
         #expect(table.unreadable.isEmpty, "\(table.unreadable)")
-        guard let ages = table.ages, !ages.isEmpty else { return }
-        let held: Set<String> = Set(ages.flatMap { age, actions in actions.keys.map { age.rawValue + "." + $0.rawValue } })
-        #expect(Set(Self.firstBake).isSubset(of: held), "\(held.sorted())")
+        let manifest: [String: [String: Any]] = try Self.manifest()
+        for name in manifest.keys.sorted() {
+            #expect(DrawnFigurePack(rawValue: name) != nil, "the manifest's \(name) is not <age>.<action> with a known age")
+        }
+        let held: Set<String> = Set((table.ages ?? [:]).flatMap { age, actions in actions.keys.map { age.rawValue + "." + $0.rawValue } })
+        #expect(held == Set(manifest.keys), "the table holds \(held.sorted()); the manifest lists \(manifest.keys.sorted())")
         #expect(Set(table.packs.map(\.rawValue)) == held, "a pack the table holds is not usable")
+        guard !held.isEmpty else { return }
         let walk = try #require(table.loop(.walk))
         for pack in table.packs {
             let found = try #require(table.clip(pack), "no usable \(pack)")
             if pack == DrawnFigurePack(.old, .walk) { #expect(found.seconds == 3, "\(pack)") }
-            if DrawnFigurePack.firstBake.contains(pack), pack != DrawnFigurePack(.old, .walk) { #expect(found.seconds == 2, "\(pack)") }
             #expect(found.seconds == 2 || found.seconds == 3, "\(pack)")
+            let drawn = try #require(manifest[pack.rawValue]?["seconds"] as? Int, "the manifest gives \(pack) no seconds")
+            #expect(found.seconds == max(drawn, 2), "\(pack): plays \(found.seconds) s, drawn \(drawn) s")
             #expect(found.fps == DrawnFigureSequenceLanes.framesPerSecond, "\(pack)")
             #expect(found.lanes == found.fps * found.seconds && found.frames == found.lanes, "\(pack)")
             let family: String = Self.fontFamily(pack)
@@ -425,6 +444,18 @@ struct DrawnFigureAgesTests {
             }
             #expect(table.availability(pack) { _ in true } == .ready)
         }
+    }
+
+    /// The bake's manifest's `ages` (tools/widget-bake/drawn-ages/ages.json): each pack's entry by its `<age>.<action>` key.
+    private static func manifest() throws -> [String: [String: Any]] {
+        let url: URL = root.appendingPathComponent("tools/widget-bake/drawn-ages/ages.json")
+        let object: Any = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
+        let ages = try #require((object as? [String: Any])?["ages"] as? [String: Any], "ages.json has no ages object")
+        var entries: [String: [String: Any]] = [:]
+        for (name, value) in ages {
+            entries[name] = try #require(value as? [String: Any], "ages.json's \(name) is not an object")
+        }
+        return entries
     }
 
     // MARK: - Helpers
@@ -471,10 +502,10 @@ struct DrawnFigureAgesTests {
         )
     }
 
-    /// Every pack of the first bake but `missing`, as the contract lays them out.
+    /// Every pack of the fixture (`fixturePacks`) but `missing`, as the contract lays them out.
     private static func ages(without missing: [DrawnFigurePack]) -> [FigureAgeLevel: [DrawnFigureAction: Clip]] {
         var ages: [FigureAgeLevel: [DrawnFigureAction: Clip]] = [:]
-        for pack in DrawnFigurePack.firstBake where !missing.contains(pack) {
+        for pack in fixturePacks where !missing.contains(pack) {
             let found: Clip = pack == DrawnFigurePack(.old, .walk) ? oldWalk() : loop(family: fontFamily(pack))
             ages[pack.age, default: [:]][pack.action] = found
         }

@@ -19,13 +19,14 @@ public struct DrawnFigureAction: RawRepresentable, Hashable, Sendable, Comparabl
 
     public static func < (lhs: DrawnFigureAction, rhs: DrawnFigureAction) -> Bool { lhs.rawValue < rhs.rawValue }
 
-    /// Walking (and running, where the age has no run). Baked 28 November 2026 for the grown-up and the older man.
+    /// Walking (and running, where the age has no run). Baked 28 November 2026 for the grown-up; the older man's walk is still
+    /// being drawn and joins the table when it passes review (until then his walking day plays the child's drawings).
     public static let walk = DrawnFigureAction(rawValue: "walk")
-    /// Standing. Baked for the grown-up and the older man.
+    /// Standing. Baked 28 November 2026 for the grown-up and the older man.
     public static let stand = DrawnFigureAction(rawValue: "stand")
-    /// Sitting (resting, reading). Baked for the grown-up and the older man.
+    /// Sitting (resting, reading). Baked 28 November 2026 for the grown-up and the older man.
     public static let seat = DrawnFigureAction(rawValue: "seat")
-    /// Running. Baked for the child and the grown-up (the older man has none).
+    /// Running. Baked 28 November 2026 for the child and the grown-up (the older man has none).
     public static let run = DrawnFigureAction(rawValue: "run")
     /// The age's tell, tired, standing or walking (the matrix's step 3: the grown-up's hand on his lower back, the older man's
     /// hands folded on the cane). Not drawn yet.
@@ -71,16 +72,6 @@ public struct DrawnFigurePack: Sendable, Hashable, Comparable, CustomStringConve
         let right: Int = known.firstIndex(of: rhs.action) ?? known.count
         return left != right ? left < right : lhs.action < rhs.action
     }
-
-    /// The first packs baked (the hand-over of 28 November 2026): the child's run, the grown-up's walk, stand, seat and run, the
-    /// older man's walk, stand and seat. A record of the first bake, not a closed set: what plays and what the preview offers come
-    /// from the table (`DrawnFigureLoops.packs`).
-    public static let firstBake: [DrawnFigurePack] = [
-        DrawnFigurePack(.child, .run),
-        DrawnFigurePack(.middle, .walk), DrawnFigurePack(.middle, .stand), DrawnFigurePack(.middle, .seat),
-        DrawnFigurePack(.middle, .run),
-        DrawnFigurePack(.old, .walk), DrawnFigurePack(.old, .stand), DrawnFigurePack(.old, .seat),
-    ]
 }
 
 extension DrawnFigureMotion {

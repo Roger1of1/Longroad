@@ -22,9 +22,9 @@ import WidgetKit
 ///   This file and `BuildVariant` are the app's only readers of `LONGROAD_FREE` (`BuildVariantGuardTests`).
 /// - **The drawn widget's kill switch (beta)** (20 November 2026, the outside review's W-4): "Moving widget figure (beta)" turns
 ///   the drawn-figure widgets' moving figure off and on (`DrawnFigureMotionSetting`, below); compiled only with `LONGROAD_FREE`.
-/// - **The drawn widget's clip preview (beta)** (28 November 2026): "Widget clip (beta)" picks one of the eight drawn age clips
-///   for the drawn-figure prototype to play whatever the day (`DrawnFigureClipPreviewSetting`, below), or follows the day (the
-///   default); compiled only with `LONGROAD_FREE`. The app itself plays no drawn clip: Home draws the rig's figure.
+/// - **The drawn widget's clip preview (beta)** (28 November 2026): "Widget clip (beta)" picks one of the drawn packs the widget's
+///   table holds (seven on 28 November 2026) for the drawn-figure prototype to play whatever the day
+///   (`DrawnFigureClipPreviewSetting`, below), or follows the day (the default); compiled only with `LONGROAD_FREE`. The app itself plays no drawn clip: Home draws the rig's figure.
 enum DrawnFigure {
 
     /// The body for `parameters` at `date`; nil draws the reference figure. `previews`: a beta build's preview may apply (Home's

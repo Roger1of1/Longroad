@@ -23,8 +23,9 @@ import WidgetKit
 /// generated (`Widget/DrawnFigure/PROVENANCE.md`). A drawing that cannot be read leaves the rig's figure, with a fault in the log
 /// (`DrawnFigureArt`). Since 28 November 2026 the day's age chooses too: the table's drawn packs (an age's action, WidgetCore's
 /// `DrawnFigurePack`) play by the one table of `DrawnFigurePlays` (a grown-up's or an older man's day that body's loop, a running
-/// child his run) wherever the table holds the pack; none leaves the child's drawings exactly as before. The beta builds' clip
-/// preview (`DrawnFigureClipPreviewSwitch`) can pick any pack the table holds.
+/// child his run) wherever the table holds the pack; none leaves the child's drawings exactly as before. On 28 November 2026 the
+/// table holds seven packs; the older man's walk is still being drawn, so his walking and running days play the child's drawings
+/// until it is baked. The beta builds' clip preview (`DrawnFigureClipPreviewSwitch`) can pick any pack the table holds.
 ///
 /// It moves (18 November 2026; Roger, after TestFlight 1826.2: "手机桌面上的widget完全不在动"): each drawing plays its sequence or
 /// its own baked loop (`DrawnFigureDrawing.sequence`, `.loop`) continuously at the still's place, small or medium, on relay lanes
