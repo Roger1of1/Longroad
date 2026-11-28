@@ -495,6 +495,24 @@ def json_table(record) -> str:
 
 # --- main ---------------------------------------------------------------------------------------------------------------------
 
+# The versions the repository's images were made with: the CI jobs install exactly these (.github/workflows/figure-linux.yml and
+# tools-linux.yml). Another Pillow resamples differently, so --check fails on every resized part with nothing wrong in the
+# repository (28 November 2026: Pillow 13.0.0, the widget bake's pin, gave 9 false differences up to 255).
+PINNED_VERSIONS = {"numpy": "2.5.3", "Pillow": "12.3.0"}
+
+
+def version_note() -> str:
+    """One line for a failed check: whether this python3's numpy and Pillow are the pinned ones."""
+    import PIL
+    found = {"numpy": np.__version__, "Pillow": PIL.__version__}
+    other = [f"{name} {found[name]} (pinned {pin})" for name, pin in PINNED_VERSIONS.items() if found[name] != pin]
+    if not other:
+        return f"numpy {found['numpy']} and Pillow {found['Pillow']} are the pinned versions, so the differences are real."
+    return ("This python3 has " + ", ".join(other) + ": differences may come from the versions alone. Check again with "
+            + " and ".join(f"{name.lower()}=={pin}" for name, pin in PINNED_VERSIONS.items())
+            + " before regenerating anything.")
+
+
 def check(images, record) -> int:
     problems = []
     for name, image in images.items():
@@ -522,6 +540,7 @@ def check(images, record) -> int:
         for problem in problems:
             print("  " + problem)
         print("Generated files are not edited by hand; run python3 -I tools/watercolor-art/build_figure_parts.py")
+        print(version_note())
         return 1
     parts = [name for name in images if "@" not in name]
     extras = [name for name in images if "@" in name]

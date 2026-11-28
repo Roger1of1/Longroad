@@ -228,9 +228,31 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The Mac round waits on the T7 again; the UI text pass joins the work branch first (28 November 2026, about 14:20, Seattle)
+
+- **The round on `e7d07761` did not start.** At 12:58 Seattle the Mac session ran it; `tools/mac-close-out.sh` stopped before
+  the pull, as it should: "Longroad Build" is attached as `/dev/disk9` but cannot be read (Input/output error),
+  `hdiutil detach -force` gives "资源忙" (resource busy), and a fresh `hdiutil attach` gives "错误的文件描述符" (bad file
+  descriptor). The Mac had not been restarted (`uptime`: up 1 day, 16:07); only Claude or Remote Control had. Nothing was
+  quit, killed or deleted. The image on the T7 still reads (its `bands` folder lists 6,934 entries).
+- **Roger's step:** eject "Longroad Build" in Finder, or unplug the T7 and plug it back in, or restart the Mac (the sure one).
+  Building on the Mac's own disk instead is advised against: 26 GiB free, and a round with its archive took about 22 GiB.
+- **The UI text pass is merged into the work branch** (`7f008904`, from `491bf3bd`), ahead of the round rather than after
+  its Beta as first planned: the round had not started, so one round now validates both, takes the screenshots Roger is to
+  compare, and its Beta carries the smooth start, the seven packs and the new words together. If the text pass's UI tests
+  fail, that round is red and gets fixed before any archive.
+- **A false alarm fixed at its cause:** the text pass's lane saw `build_figure_parts --check` fail on 9 part images on an
+  untouched `e7d07761`. It had run the check with the widget bake's Python (Pillow 13.0.0); the figure's images are made
+  with Pillow 12.3.0 and numpy 2.5.3, the versions the two Linux workflows install. With those, the check passes. A failed
+  check now names the installed versions when they are not the pinned ones (`PINNED_VERSIONS`, `version_note()` in
+  `tools/watercolor-art/build_figure_parts.py`), so nobody regenerates the art over a version difference.
+- **Next:** once the volume reads, the Mac session runs the full round on the work branch's head, then the widget's simulator
+  check (evidence in `docs/ui-screenshots/widget-sim-<head>/`), then a Beta archive left in the Organizer for Roger. The
+  screenshots to show Roger for the text pass are listed in the entry below.
+
 ## The UI text pass: Roger's seven answers (28 November 2026, afternoon, Seattle)
 
-Branch `claude/ui-text-pass`, off the work branch at `e7d07761`, pushed for the next Mac round; not merged into the work branch.
+Branch `claude/ui-text-pass`, off the work branch at `e7d07761`, pushed for the next Mac round; merged into the work branch as `7f008904` (entry above).
 
 - **Roger's words** (about 13:00 Seattle, after the before and after mockups of the
   [UI text audit](reviews/2026-11-25-ui-text-audit.md)'s section 4):
