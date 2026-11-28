@@ -62,12 +62,14 @@ let pureSceneRenderingTests = [
 /// drawn, the relay lanes, the drawn widgets' timelines and a cold start's first frame need only Foundation and SceneEngine, so
 /// they build here and their tests run (`DrawnFigureLoopsTests` reads the baked table in Widget/DrawnFigure/). The rest of
 /// WidgetCore (the store, SceneRendering's SwiftUI side, os) stays Mac-only, and so do its other tests.
+/// Since 28 November 2026 also the drawn packs (`DrawnFigureAges.swift`, `DrawnFigurePlays.swift`, VitalsCore's `FigureAgeLevel`)
+/// and their pure tests; reading a pack's state from a scene is in `DrawnFigurePrototype+Scene.swift` with the drawing's, and
+/// `DrawnFigureAgesSceneTests` stays Mac-only.
 let pureWidgetCore = [
     "DrawnFigureLoops.swift", "DrawnFigurePrototype.swift", "DrawnFigureTimeline.swift", "DrawnFigureStartFrame.swift",
-    // Since the merge of the drawn packs (28 November 2026): the table's `ages` needs the packs' model and VitalsCore's age.
-    "DrawnFigureAges.swift",
+    "DrawnFigureAges.swift", "DrawnFigurePlays.swift",
 ]
-let pureWidgetCoreTests = ["DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift"]
+let pureWidgetCoreTests = ["DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift"]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its
 /// tests run against real SQLite files, when the system SQLite's header is installed (libsqlite3-dev, which setup-swift.sh
@@ -111,7 +113,7 @@ let package = Package(
         ),
         // The drawn-figure widgets' arithmetic (`pureWidgetCore` above).
         .target(name: "WidgetCore", dependencies: ["SceneEngine", "VitalsCore"], sources: pureWidgetCore),
-        .testTarget(name: "WidgetCoreTests", dependencies: ["WidgetCore", "SceneEngine"], sources: pureWidgetCoreTests),
+        .testTarget(name: "WidgetCoreTests", dependencies: ["WidgetCore", "SceneEngine", "VitalsCore"], sources: pureWidgetCoreTests),
         // The notebook's motion (10 November 2026, docs/specs/notebook-motion.md): its numbers, timing curves, the settling
         // number, the written-once memory and the Notes unfold are AppPresentation's `Motion/` files, which import only
         // Foundation, so they build here alone with `Readouts/DurationParts.swift` (the settling duration's parts) and their

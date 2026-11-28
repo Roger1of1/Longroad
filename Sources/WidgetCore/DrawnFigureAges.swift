@@ -104,6 +104,14 @@ extension DrawnFigureLoops {
         return found
     }
 
+    /// The clip a cold start's first frame is drawn from for the pack `pack` (28 November 2026; `DrawnFigureStartFrame`, as
+    /// `startClip(for:)` is for a drawing): the pack's own clip, from this table alone, no font asked about; nil where the table
+    /// holds no usable clip for it. Its frame due at the moving entry's date is `Clip.startFrame(at:)`, for a clip of any period
+    /// (the text's seconds pair, "00", is 0 mod 2 and 0 mod 3 alike).
+    public func startClip(for pack: DrawnFigurePack) -> Clip? {
+        clip(pack)
+    }
+
     /// Every pack the table holds usable, sorted (`DrawnFigurePack`'s order): what the beta builds' preview offers.
     public var packs: [DrawnFigurePack] {
         guard isReadable, let ages else { return [] }

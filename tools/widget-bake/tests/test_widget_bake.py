@@ -957,6 +957,25 @@ class DrawnAges(unittest.TestCase):
                                                               "postScriptName": "LRDrawnPulse3-Regular"}, 3)["ok"])
         self.assertEqual(lanes.read_pulse(self.out / "Fonts" / "LRDrawnPulse3-Regular.ttf"), [s % 3 == 0 for s in range(60)])
 
+    def test_the_first_frame_of_each_length(self):
+        # A cold start's first frame (27 November 2026, `DrawnFigureStartFrame`; `InstalledFirstFrames` below for the installed
+        # table) holds for a pack of every length, the 3 s one (30 lanes, "00" is 0 mod 3) included: "0:00" in lane k's font
+        # draws frame k, the picture lane k + 1 draws for L - 1, with binary alpha.
+        import numpy as np
+        from fontTools.ttLib import TTFont
+        for key, clip in self.clips.items():
+            seconds, count = clip["seconds"], clip["lanes"]
+            paths = [self.out / "Fonts" / f for f in clip["files"]]
+            read = [lanes.read_font(path)["seconds"] for path in paths]
+            for k, path in enumerate(paths):
+                glyphs = InstalledFirstFrames.shaped(TTFont(path), "0:00")
+                self.assertEqual(glyphs[:2], ["zero", "colon"], f"{key} lane {k}")
+                self.assertEqual(glyphs[2], lanes.seconds_ligatures(TTFont(path))[0], f"{key} lane {k}")
+                self.assertIsNotNone(read[k][0], f"{key} lane {k}: '00' draws nothing")
+                self.assertEqual(read[k][0], read[(k + 1) % count][seconds - 1], f"{key} lane {k}")
+                for picture in lanes.read_pictures(path).values():
+                    self.assertTrue(np.isin(picture[..., 3], (0, 255)).all(), f"{path.name}: alpha not binary")
+
     def test_the_caps(self):
         # Each clip's cap grows with the pictures it stores, as the sequences' always has: 1.5 MB per 30 (two a lane).
         self.assertEqual(db.FONT_BYTES_CAP, 1_500_000)
@@ -1097,6 +1116,9 @@ class InstalledFirstFrames(unittest.TestCase):
         from fontTools.ttLib import TTFont
         table = db.load(db.WIDGET / db.TABLE)
         clips = [(group, name, clip) for group in ("loops", "sequences", "probes") for name, clip in table.get(group, {}).items()]
+        # The drawn packs (28 November 2026, `ages[<age>][<action>]`): a pack's cold start is its own first frame too.
+        clips += [("ages", f"{age}.{action}", clip) for age, actions in table.get("ages", {}).items()
+                  for action, clip in actions.items()]
         self.assertTrue(clips)
         for group, name, clip in clips:
             fps, seconds, count = clip["fps"], clip["seconds"], clip["lanes"]

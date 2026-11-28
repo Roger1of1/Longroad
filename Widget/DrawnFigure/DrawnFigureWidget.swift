@@ -373,10 +373,12 @@ struct DrawnFigureEntryView: View {
     }
 
     /// The pack `pack` (an age's action: the grown-up's walk, the child's run) in the light picture where it plays (the first
-    /// step of its play: several steps in a row are not played yet). Where the still is drawn (the environment's, a cold
-    /// timeline's first seconds, a pack the bundle cannot play), a child's pack keeps the child's still (his drawing for the
-    /// scene, as before), and the older bodies, which have no drawn still, the painted scene with the rig's figure at the day's
-    /// age (`LayeredSceneView`'s body, `WidgetStoreAccess.figureBody`).
+    /// step of its play: several steps in a row are not played yet). A cold timeline's first second starts, as a drawing's clip
+    /// does since 27 November 2026, on the pack's own first frame (`DrawnFigureArt.firstFrameMotion(_:at:)` for the pack,
+    /// `DrawnFigureStartFrame`), so the move begins with no visible switch. Where a still is drawn instead (the environment's,
+    /// a pack the bundle cannot play, or a first frame that cannot be drawn), a child's pack keeps the child's still (his
+    /// drawing for the scene, as before), and the older bodies, which have no drawn still, the painted scene with the rig's
+    /// figure at the day's age (`LayeredSceneView`'s body, `WidgetStoreAccess.figureBody`).
     @ViewBuilder
     private func packBody(
         _ pack: DrawnFigurePack, scene: SceneEntry, environment: DrawnFigureMotion.Environment, chosen: Bool
@@ -386,10 +388,18 @@ struct DrawnFigureEntryView: View {
         let childStill: Bool = pack.age == .child
         let wanted: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(pack: pack, environment: environment)
         let plays: Bool = wanted == .playPack(pack)
-        // A cold timeline's first seconds: the child's still in the light picture (where it can be read, as for his drawings);
-        // for an older body the painted scene's rig.
-        let warmingUp: SceneDrawnFigure.Motion? = entry.startsStill && plays && childStill ? DrawnFigureArt.stillMotion(drawing) : nil
-        let startingUp: Bool = childStill ? warmingUp != nil : entry.startsStill && plays
+        // A cold timeline's first second (`DrawnFigureTimeline.warmUp`; the placeholder's and a snapshot's picture too): the
+        // frame the pack's moving entry starts on, one glyph of one lane's font and no timers, at the pack's own place in the
+        // light picture, as for a drawing's clip. Where that frame cannot be drawn: the child's still in the light picture (where
+        // it can be read, as for his drawings); for an older body the painted scene's rig. No other font is asked about.
+        let startsStill: Bool = entry.startsStill && plays
+        let firstFrame: SceneDrawnFigure.Motion? = startsStill ? DrawnFigureArt.firstFrameMotion(
+            pack, at: DrawnFigureTimeline.firstFrameDate(entry: scene.date, movesAt: entry.movesAt)
+        ) : nil
+        let stillInstead: SceneDrawnFigure.Motion? = startsStill && firstFrame == nil && childStill
+            ? DrawnFigureArt.stillMotion(drawing) : nil
+        let warmingUp: SceneDrawnFigure.Motion? = firstFrame ?? stillInstead
+        let startingUp: Bool = childStill ? warmingUp != nil : startsStill
         let availability: DrawnFigureMotion.Availability = plays && !startingUp ? DrawnFigureArt.availability(pack) : .ready
         let decision: DrawnFigureMotion.Decision = startingUp
             ? .still(.startingUp) : DrawnFigureMotion.resolve(wanted, packAvailability: availability)
@@ -398,9 +408,14 @@ struct DrawnFigureEntryView: View {
         let diagnostic = DrawnFigureDiagnostic(
             subject: .prototype, decision: decision, environment: environment,
             stillMissing: motion == nil && childStill && drawn == nil, placeholder: scene.content.placeholder,
-            lanes: DrawnFigureArt.lanes(decision), clipChosen: chosen
+            lanes: DrawnFigureArt.lanes(decision), firstFrame: firstFrame != nil, clipChosen: chosen
         )
         let line: String = diagnostic.line(WidgetLanguage.current)
+        // The stopwatch (27 November 2026): this entry drawn, once, and what it showed, as for a drawing's clip.
+        let shown: DrawnFigureStopwatch.Picture = firstFrame != nil ? .firstFrame : (warmingUp == nil && motion != nil ? .moving : .still)
+        let _: Void = DrawnFigureStopwatchLog.rendered(
+            kind: DrawnFigureWidget.kind, family: family, entry: scene.date, startsStill: entry.startsStill, picture: shown
+        )
         Group {
             if let motion {
                 DrawnFigureLightScene(entry: scene, motion: motion)
@@ -752,6 +767,16 @@ enum DrawnFigureArt {
     /// the drawing or that frame's font is not registered: the drawing's still is drawn instead (`stillMotion`).
     static func firstFrameMotion(_ drawing: DrawnFigureDrawing, at date: Date) -> SceneDrawnFigure.Motion? {
         guard let clip = loops?.startClip(for: drawing), let start = firstFrame(of: clip, at: date) else { return nil }
+        return placed(clip) { tile in
+            AnyView(DrawnFigureFirstFrame(start: start, size: tile))
+        }
+    }
+
+    /// The first frame of the pack `pack` (`DrawnFigureLoops.startClip(for:)`: the table alone), the frame due at `date`, placed
+    /// exactly as `motion(for:date:)` places the pack's clip (28 November 2026: a pack starts as a drawing's clip does). Nil when
+    /// the table holds no usable clip for the pack or that frame's font is not registered: the pack's still is drawn instead.
+    static func firstFrameMotion(_ pack: DrawnFigurePack, at date: Date) -> SceneDrawnFigure.Motion? {
+        guard let clip = loops?.startClip(for: pack), let start = firstFrame(of: clip, at: date) else { return nil }
         return placed(clip) { tile in
             AnyView(DrawnFigureFirstFrame(start: start, size: tile))
         }

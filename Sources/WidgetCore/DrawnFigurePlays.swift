@@ -1,6 +1,5 @@
 import Foundation
 import SceneEngine
-import SceneRendering
 import VitalsCore
 
 /// A state the drawn figure's choice tells apart (28 November 2026): the ones the child's drawings already distinguish
@@ -30,12 +29,6 @@ public enum DrawnFigurePlayState: String, Sendable, CaseIterable, Hashable {
         case .running:
             self = recovering ? .recovering : (tired ? .runningTired : .running)
         }
-    }
-
-    /// A scene's state: its posture, the band the rig's figure is drawn at (`SceneParameters.figureEnergyBand`) and
-    /// `recovering`.
-    public init(parameters: SceneParameters) {
-        self.init(posture: parameters.posture, band: parameters.figureEnergyBand, recovering: parameters.recovering)
     }
 }
 
@@ -121,14 +114,15 @@ public enum DrawnFigurePlays {
         return nil
     }
 
-    /// The play a drawn widget plays for a scene, or nil for today's choice: `chosen` (the beta builds' clip preview, whatever
-    /// the day's age and state) where set and `table` holds it usable, else the scene's own state at `age` (nil: the child, as a
-    /// day with no age, a sketched figure or no snapshot draws him).
+    /// The play a drawn widget plays in `state`, or nil for today's choice: `chosen` (the beta builds' clip preview, whatever
+    /// the day's age and state) where set and `table` holds it usable, else `state` at `age` (nil: the child, as a day with no
+    /// age, a sketched figure or no snapshot draws him). The scene's version, `play(parameters:age:chosen:table:)`, reads the
+    /// state from a scene (DrawnFigurePrototype+Scene.swift).
     public static func play(
-        parameters: SceneParameters, age: FigureAgeLevel?, chosen: DrawnFigurePack?, table: DrawnFigureLoops?
+        _ state: DrawnFigurePlayState, age: FigureAgeLevel?, chosen: DrawnFigurePack?, table: DrawnFigureLoops?
     ) -> DrawnFigurePlay? {
         guard let table else { return nil }
         if let chosen, table.clip(chosen) != nil { return DrawnFigurePlay(chosen) }
-        return play(DrawnFigurePlayState(parameters: parameters), age: age ?? .child, table: table)
+        return play(state, age: age ?? .child, table: table)
     }
 }

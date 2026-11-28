@@ -1,6 +1,5 @@
 import Foundation
 import SceneEngine
-import SceneRendering
 import Testing
 import VitalsCore
 @testable import WidgetCore
@@ -8,7 +7,9 @@ import VitalsCore
 /// The drawn figure's packs (28 November 2026; docs/handoffs/drawn-ages.md): an age's action as a clip of the table's optional
 /// `ages`, read leniently with open action names; the one table of which pack each state plays (`DrawnFigurePlays`; the mapping
 /// to confirm with Roger on the phone) and its fallback chains; that a pack missing from the table leaves today's choice exactly as
-/// it was; a play as a list of steps; the 3 s period of the older man's walk on the relay lanes; and the beta builds' clip preview.
+/// it was; a play as a list of steps; the 3 s period of the older man's walk on the relay lanes; a pack's cold start on its own
+/// first frame (27 November 2026's start rule, `DrawnFigureStartFrame`). Pure: they run on Linux too (`pureWidgetCore`); what a
+/// scene asks for, the child unchanged and the clip preview are in `DrawnFigureAgesSceneTests` (they need SceneRendering).
 /// Against a fixture that follows the table contract of the hand-over (`fixturePacks`: the eight packs planned, not what is
 /// installed); the real table is checked by `bundledPacks` against the bake's manifest (tools/widget-bake/drawn-ages/ages.json),
 /// whatever packs it lists.
@@ -121,30 +122,6 @@ struct DrawnFigureAgesTests {
         }
     }
 
-    @Test("a scene plays by its state (posture, the rig's band, recovering); no age (a sketch, no snapshot) is the child")
-    func sceneAsks() {
-        let table = DrawnFigureLoops(loops: [:], ages: Self.ages(without: []))
-        for posture in Posture.allCases {
-            for spirit in Self.spirits {
-                for recovering in [false, true] {
-                    let parameters = Self.parameters(posture: posture, spirit: spirit, recovering: recovering)
-                    let state = DrawnFigurePlayState(posture: posture, band: parameters.figureEnergyBand, recovering: recovering)
-                    #expect(DrawnFigurePlayState(parameters: parameters) == state)
-                    for age in FigureAgeLevel.allCases {
-                        #expect(
-                            DrawnFigurePlays.play(parameters: parameters, age: age, chosen: nil, table: table)
-                                == DrawnFigurePlays.play(state, age: age, table: table), "\(posture) \(age)"
-                        )
-                    }
-                    #expect(
-                        DrawnFigurePlays.play(parameters: parameters, age: nil, chosen: nil, table: table)
-                            == DrawnFigurePlays.play(parameters: parameters, age: .child, chosen: nil, table: table)
-                    )
-                }
-            }
-        }
-    }
-
     @Test("a play is a list of steps, in order, each a pack and how long it runs (nil: the whole entry); today every play has one step and the widget plays the first")
     func playSteps() throws {
         let one = DrawnFigurePlay(DrawnFigurePack(.middle, .walk))
@@ -232,50 +209,6 @@ struct DrawnFigureAgesTests {
 
     // MARK: - The choice and its fallbacks
 
-    @Test("today's choice for the child, bit for bit: with no ages, or with every pack but the child's run, the child plays exactly what he played; with the child's run he plays it only where he runs fine")
-    func childUnchanged() {
-        let walk = Self.loop(family: "LRDrawnWalk")
-        let tables: [DrawnFigureLoops?] = [
-            nil,
-            DrawnFigureLoops(loops: ["walk": walk]),
-            DrawnFigureLoops(loops: ["walk": walk], ages: [:]),
-            DrawnFigureLoops(loops: ["walk": walk], ages: Self.ages(without: [DrawnFigurePack(.child, .run)])),
-        ]
-        let environments: [Motion.Environment] = [
-            .homeScreen, Motion.Environment(family: .systemMedium), Motion.Environment(reduceMotion: true),
-            Motion.Environment(switchedOff: true), Motion.Environment(luminanceReduced: true), Motion.Environment(family: .other),
-        ]
-        let full = DrawnFigureLoops(loops: ["walk": walk], ages: Self.ages(without: []))
-        for posture in Posture.allCases {
-            for spirit in Self.spirits {
-                for recovering in [false, true] {
-                    for sketch in [SketchFlags(), [.figureSketch]] {
-                        let parameters = Self.parameters(posture: posture, spirit: spirit, recovering: recovering, sketch: sketch)
-                        let state = DrawnFigurePlayState(parameters: parameters)
-                        for age in [nil, FigureAgeLevel.child] {
-                            for table in tables {
-                                #expect(DrawnFigurePlays.play(parameters: parameters, age: age, chosen: nil, table: table) == nil)
-                            }
-                            let runs: Bool = state == .running
-                            let withRun = DrawnFigurePlays.play(parameters: parameters, age: age, chosen: nil, table: full)
-                            #expect(withRun == (runs ? DrawnFigurePlay(DrawnFigurePack(.child, .run)) : nil), "\(posture) \(spirit) \(recovering)")
-                        }
-                        // Today's decisions (the drawing's) are the same functions as before and do not read the table.
-                        let drawing = DrawnFigureDrawing(parameters: parameters)
-                        for environment in environments {
-                            let today = Motion.decide(parameters: parameters, environment: environment)
-                            #expect(today == Motion.decide(drawing: drawing, environment: environment))
-                            if case .playPack = today { Issue.record("today's decision plays a pack") }
-                        }
-                    }
-                }
-            }
-        }
-        // The running child's stand-in until now: the walking drawing (its sequence A, else the walk loop).
-        let running = Self.parameters(posture: .running, spirit: SceneConstants.Scene.SpiritByTier.go, recovering: false)
-        #expect(DrawnFigureDrawing(parameters: running) == .walking)
-    }
-
     @Test("an older day plays its pack where the table holds it, the next in its chain where not (the older man's run his walk), and today's choice where none is held; a pack held unusable is missing too")
     func olderFallback() {
         let walk = Self.loop(family: "LRDrawnWalk")
@@ -335,29 +268,6 @@ struct DrawnFigureAgesTests {
 
     // MARK: - The preview (Internal and Beta)
 
-    @Test("the clip preview: a chosen pack plays whatever the day's age and state, where the table holds it (one drawn later too); one it does not hold leaves the day's choice")
-    func preview() {
-        let walk = Self.loop(family: "LRDrawnWalk")
-        var withTell = Self.ages(without: [])
-        withTell[.middle]?[.tell] = Self.loop(family: "LRDrawnMiddleTell")
-        let full = DrawnFigureLoops(loops: ["walk": walk], ages: withTell)
-        for chosen in full.packs {
-            for posture in Posture.allCases {
-                let parameters = Self.parameters(posture: posture, spirit: SceneConstants.Scene.SpiritByTier.recover, recovering: false)
-                for age in [nil, FigureAgeLevel.child, .middle, .old] {
-                    #expect(DrawnFigurePlays.play(parameters: parameters, age: age, chosen: chosen, table: full) == DrawnFigurePlay(chosen))
-                    var without = withTell
-                    without[chosen.age]?[chosen.action] = nil
-                    let table = DrawnFigureLoops(loops: ["walk": walk], ages: without)
-                    let day = DrawnFigurePlays.play(parameters: parameters, age: age, chosen: nil, table: table)
-                    #expect(DrawnFigurePlays.play(parameters: parameters, age: age, chosen: chosen, table: table) == day)
-                    #expect(DrawnFigurePlays.play(parameters: parameters, age: age, chosen: chosen, table: nil) == nil)
-                }
-            }
-        }
-        #expect(full.packs.contains(DrawnFigurePack(.middle, .tell)), "a pack drawn later is offered")
-    }
-
     // MARK: - The period
 
     @Test("the 3 s walk on relay lanes: playable, 30 lanes, exactly two open at every moment, both drawing the frame due, over two whole clips and across the seconds field's wrap and a day's turn; each lane's shutter opens once every 3 s")
@@ -396,6 +306,55 @@ struct DrawnFigureAgesTests {
         #expect(squares == [true, false, false, true, false, false, true, false, false])
         #expect([2, 0, 1, 5, 3].map { Lanes.picture(forSecondsValue: $0, seconds: seconds) } == [0, 1, nil, 0, 1])
         #expect(Lanes.frames(lane: 0, fps: fps, seconds: seconds) == [29, 0])
+    }
+
+    // MARK: - The start (27 November 2026's rule, for the packs)
+
+    @Test("a pack's cold start draws the first frame of its own clip, from the table alone: the pack's clip where the table holds it usable, none where not; a drawing's first frame is the same with packs in the table or without")
+    func packStartClip() {
+        let walk = Self.loop(family: "LRDrawnWalk")
+        let full = DrawnFigureLoops(loops: ["walk": walk], ages: Self.ages(without: []))
+        for pack in Self.fixturePacks {
+            #expect(full.startClip(for: pack) == full.clip(pack), "\(pack)")
+            #expect(full.startClip(for: pack) != nil, "\(pack)")
+        }
+        #expect(full.startClip(for: DrawnFigurePack(.old, .tell)) == nil, "not in the table")
+        let unusable = DrawnFigureLoops(loops: [:], ages: [.old: [.walk: Self.unusable()]])
+        #expect(unusable.startClip(for: DrawnFigurePack(.old, .walk)) == nil)
+        #expect(DrawnFigureLoops(version: 1, loops: [:], ages: [.old: [.walk: Self.oldWalk()]]).startClip(for: DrawnFigurePack(.old, .walk)) == nil)
+        // The drawings' first frames do not read `ages`: a table with packs gives each drawing exactly the clip it gave without.
+        let bare = DrawnFigureLoops(loops: ["walk": walk])
+        for drawing in DrawnFigureDrawing.allCases {
+            #expect(full.startClip(for: drawing) == bare.startClip(for: drawing), "\(drawing)")
+        }
+    }
+
+    @Test("a pack's first frame for every period a pack has, the 3 s one included: the frame due at the moving entry's date, in the font of the lane whose own frame it is; the two lanes open then are that lane and the next, and both draw it; the text's seconds pair is 0 mod 3 as it is 0 mod 2")
+    func packFirstFrame() throws {
+        typealias Lanes = DrawnFigureSequenceLanes
+        let start0 = Date(timeIntervalSince1970: 1_795_534_201)
+        for clip in [Self.oldWalk(), Self.loop(family: "LRDrawnMiddleWalk")] {
+            let inside: [Double] = [0.023, 0.047, 0.071]
+            for step in 0..<(clip.lanes * 3 + 7) {
+                let moving = Date(timeIntervalSince1970: start0.timeIntervalSince1970 + Double(step) / Double(clip.fps) + inside[step % 3])
+                let reference: Date = Lanes.reference(for: moving)
+                let start = try #require(clip.startFrame(at: moving))
+                let due: Int = Lanes.frameDue(fps: clip.fps, seconds: clip.seconds, at: moving, reference: reference)
+                #expect(start.frame == due && start.font == clip.fonts[due], "\(clip.seconds) s, step \(step)")
+                let open: [Int] = (0..<clip.lanes).filter {
+                    Lanes.isOpen(lane: $0, fps: clip.fps, seconds: clip.seconds, at: moving, reference: reference)
+                }
+                #expect(open == [due, (due + 1) % clip.lanes].sorted(), "\(clip.seconds) s, step \(step): \(open)")
+                for lane in open {
+                    #expect(Lanes.frameDrawn(lane: lane, fps: clip.fps, seconds: clip.seconds, at: moving, reference: reference) == due)
+                }
+                let dates = Lanes.dates(lane: due, fps: clip.fps, reference: reference)
+                let shown: Int = Lanes.secondsShown(at: moving, countingFrom: dates.picture)
+                #expect(shown % clip.seconds == 0 && Lanes.picture(forSecondsValue: shown, seconds: clip.seconds) == 1)
+            }
+            let pair: Int = try #require(Int(String(DrawnFigureStartFrame.text.suffix(2))))
+            #expect(Lanes.picture(forSecondsValue: pair, seconds: clip.seconds) == 1, "\(clip.seconds) s: its own frame")
+        }
     }
 
     // MARK: - The bundled table
@@ -443,6 +402,10 @@ struct DrawnFigureAgesTests {
                 #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(file).path), "\(file)")
             }
             #expect(table.availability(pack) { _ in true } == .ready)
+            // Its cold start (27 November 2026's rule): the frame due a second on names one of its own fonts, bundled beside it.
+            let moving = Date(timeIntervalSince1970: 1_795_534_201)
+            let start = try #require(table.startClip(for: pack)?.startFrame(at: moving), "\(pack) has no first frame")
+            #expect(found.files[start.frame] == start.font + ".ttf", "\(pack)")
         }
     }
 
@@ -469,14 +432,8 @@ struct DrawnFigureAgesTests {
     private static let root: URL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    /// Spirits that give every energy band the drawn figure reads.
-    private static let spirits: [Spirit] = [
-        SceneConstants.Scene.SpiritByTier.go, SceneConstants.Scene.SpiritByTier.steady, SceneConstants.Scene.SpiritByTier.care,
-        SceneConstants.Scene.SpiritByTier.recover,
-    ]
-
     /// A 2 s loop as the bake writes one (the present table's walk, with the family's fonts): 20 lanes, the pulse of period 2.
-    private static func loop(family: String) -> Clip {
+    static func loop(family: String) -> Clip {
         let fonts: [String] = (0..<20).map { "\(family)\($0)-Regular" }
         return Clip(
             fps: 10, seconds: 2, lanes: 20, frames: 20, widthPx: 116, heightPx: 198, pxPerUnit: 0.157192, originPx: [52.5965, 193.97],
@@ -485,7 +442,7 @@ struct DrawnFigureAgesTests {
     }
 
     /// The older man's 3 s walk as the contract gives it: 30 lanes, the pulse of period 3.
-    private static func oldWalk() -> Clip {
+    static func oldWalk() -> Clip {
         let fonts: [String] = (0..<30).map { "LRDrawnOldWalk\($0)-Regular" }
         return Clip(
             fps: 10, seconds: 3, lanes: 30, frames: 30, widthPx: 120, heightPx: 198, pxPerUnit: 0.157192, originPx: [55.0, 193.97],
@@ -494,7 +451,7 @@ struct DrawnFigureAgesTests {
     }
 
     /// A clip the table holds that cannot be played (no shutter).
-    private static func unusable() -> Clip {
+    static func unusable() -> Clip {
         let fonts: [String] = (0..<20).map { "LRDrawnBroken\($0)-Regular" }
         return Clip(
             fps: 10, seconds: 2, lanes: 20, frames: 20, widthPx: 116, heightPx: 198, pxPerUnit: 0.157192, originPx: [52.5965, 193.97],
@@ -503,7 +460,7 @@ struct DrawnFigureAgesTests {
     }
 
     /// Every pack of the fixture (`fixturePacks`) but `missing`, as the contract lays them out.
-    private static func ages(without missing: [DrawnFigurePack]) -> [FigureAgeLevel: [DrawnFigureAction: Clip]] {
+    static func ages(without missing: [DrawnFigurePack]) -> [FigureAgeLevel: [DrawnFigureAction: Clip]] {
         var ages: [FigureAgeLevel: [DrawnFigureAction: Clip]] = [:]
         for pack in fixturePacks where !missing.contains(pack) {
             let found: Clip = pack == DrawnFigurePack(.old, .walk) ? oldWalk() : loop(family: fontFamily(pack))
@@ -527,15 +484,5 @@ struct DrawnFigureAgesTests {
         ]
         let data: Data = try JSONSerialization.data(withJSONObject: object)
         return String(decoding: data, as: UTF8.self)
-    }
-
-    private static func parameters(
-        posture: Posture, spirit: Spirit, recovering: Bool, sketch: SketchFlags = SketchFlags()
-    ) -> SceneParameters {
-        SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: spirit,
-            posture: posture, keyframePhase: 0, sketch: sketch, figureOpacity: 1, subtitle: "", ageLine: "",
-            sceneVersion: SceneEngine.version, recovering: recovering
-        )
     }
 }
