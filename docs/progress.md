@@ -225,6 +225,18 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: this branch's session took the hand-over (28 November 2026, 04:45, Seattle)
+
+- Seen by the outside session at its 04:40 check: this branch's head is `e7d07761` (03:55), "Merge
+  claude/drawn-frames-handover (8cc66772) into claude/integrate-next", and `claude/integrate-next` is the same commit. The
+  hand-over's line was kept over a parallel integration of this branch's own; its entry is "One integration for the next Mac
+  round" on this branch, with its checks (the whole Linux run, 3,339 tests in 484 suites) and what it ported on top (the
+  stopwatch names a picked pack; broader start-clip tests).
+- `claude/drawn-frames-handover` was fast-forwarded to `e7d07761` by the outside session, so that what it delivers next
+  starts from this branch's head: the older man's walk, when Roger has said yes to `old-walk7-3s` (one manifest entry, the
+  frames, a bake). He has not answered yet.
+- Nothing else changed since 03:00: the operator's session idle, the ledger at $22.87 of $40.
+
 ## Drawn frames: round 9's stills pass the outside session's look; the hand-over meets a moved work branch (28 November 2026, 02:05 to 02:15, Seattle)
 
 - **Who made round 9.** The operator's session stayed idle after the interrupt, asking its own user for a go-ahead and not
