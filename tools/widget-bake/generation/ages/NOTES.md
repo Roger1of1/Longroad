@@ -772,3 +772,44 @@ Not clean yet: in frames 20-29, 66-79 and 80-87 the sleeve's own lower outline r
 stub across the band (an X in 70-73, a stub and dot in 80-87); the rim guard keeps it because it is dark and next to the
 sleeve. The evened yellow still shows faint pale arcs from the band's old rim at 4x, and in Mc the yellow's top on the
 far left is straight and covers the figure's left outline over a few rows.
+
+## Round 10d: the master's finish and the sleeve as its own layer (old-walk10-3s)
+
+Why the sleeve needs its own layer. In old-walk9-3s the sleeve was found per pixel by colour: wherever a frame
+disagreed with the master it counted as an occluder, and a rim guard kept dark pixels next to it. By colour the
+sleeve's yellow cannot be told from the band's, nor its dark outline from the old dark crease. So the master's hem was
+drawn across the sleeve's tip (an X), the old crease survived next to it as a stub, and the sleeve's corner opened. Like
+the torso, the forearm from the elbow's bend to the cuff is one rigid drawing through round 9 (the lead's
+torsotrack.py, track-forearm: fit error 6.0, at least 94% of the fit's pixels kept in every frame). Its silhouette
+with its outline is read once from the lead's seen.png at 3x: the region seen alike in every frame, holes filled, grown
+6 px through pixels seen in at least half the frames so the edge sits on the outline's outer side, then softened over
+about one loop pixel. It is carried into each frame by the forearm's track. Inside the matte the frame's bytes stay.
+Outside it, inside the master's support, the master shows. Only the hand and the stick are still found by colour:
+light warm pixels (skin, wood) that disagree with the master, plus their own dark outlines within 2 px.
+
+The master's finish (`tools/round10d.py`, master_clean2):
+- Yellow: the band's wash as one smooth field (blurred over the band's good interior only, normalised by that mask,
+  with coarser scales where it is far) plus the band's own high-pass grain. The replaced area runs from the waistcoat's
+  edge to 18 px under the band's old top, so the old top outline and its pale rim are inside it. On the right it covers
+  the front piece's own pale left outline, feathered into the piece's paint over 12 px.
+- Waistcoat edge: one measured line, smoothed, soft over about 1.5 px with a little unevenness, all the way. At the
+  back it follows the waistcoat's own edge, and the figure's back outline is kept. In front of the sleeve the master's
+  own tops sit low (the sleeve's ghost), so there the edge is drawn 35% of the way toward the line continued from
+  behind.
+- Hem: the band's own bottom outline, its cross-section measured over x 200-300 (3x) and reused along one Hermite
+  curve. The curve leaves the band's hem at x 330 with its slope and enters the front piece's own bottom at x 412
+  with its slope, feathered at both ends.
+- Trousers where the crease's tail was: a field from the trousers' own pixels beside it plus their grain, shaped to
+  the tail (its dark, yellow, pale and saturated-shadow pixels, grown 6 px), soft at the edge.
+
+Numbers:
+- D's support: 19311 px at 3x (about 2146 at loop scale).
+- Changed outside the support and the head rows: 0. Head rows vs old-walk8-3s: 0.
+- Uncovered support vs the master: 0 over 28 (max 1.7). Trouser-grey left: 0.
+- Inside the sleeve matte, changed vs round 9: 0 in all 90. Hem-line dark pixels inside it: 0.
+- Waist step (loopscan): median 8.55, max 13.49 at 62->63, seam 8.42, none stands out (round 9: 8.87, 13.99, 9.07).
+
+The speck check of 10c is dropped. It only printed the pixels at (114-118, 241), which are plain sweater yellow.
+
+Drivers: the build is run from round10d.py's functions (master_clean2, sleeve_matte, build_frames2) with the two
+tracks under frames-review/r10/out/.

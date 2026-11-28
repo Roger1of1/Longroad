@@ -1,0 +1,44 @@
+{
+ "loop": "old-walk10-3s",
+ "supportPx3x": 19311,
+ "supportPxLoopScale": 2146,
+ "changedOutsideSupportAndHeadRows": 0,
+ "headRowsVsWalk8": 0,
+ "uncoveredVsMaster": {
+  "over28": 0,
+  "maxDiff": 1.7,
+  "uncovered": "outside the sleeve matte, the hand and the stick"
+ },
+ "trouserGreyLeftUncovered": 0,
+ "insideSleeveMatteChangedVsRound9": {
+  "total": 0,
+  "max": 0
+ },
+ "hemLineDarkInsideSleeveMatte": 0,
+ "handStick": {
+  "how": "by colour (light warm: skin and wood) where the frame disagrees with the master, outside the sleeve; their dark outlines within 2 px",
+  "px": 1733,
+  "rimPx": 738
+ },
+ "speckCheck": "dropped: round 10c printed the pixels at (114-118, 241), which are plain opaque sweater yellow in all three loops; it never tested for a speck",
+ "master": {
+  "hem": {
+   "XA": 330,
+   "XB": 412,
+   "bandSlope": -0.37648083623693357,
+   "pieceSlope": -0.7303001876172631
+  },
+  "yellowPx": 17012,
+  "trousersPx": 2244
+ },
+ "loopscan": [
+  "this loop: 90 frames",
+  "  head   step: median 6.72, max 9.20 (frame 22 -> 23), seam 7.34; five largest: 22:9.20, 20:8.80, 24:8.53, 65:8.50, 21:8.35; none stands out",
+  "  waist  step: median 8.53, max 13.46 (frame 62 -> 63), seam 8.41; five largest: 62:13.46, 17:13.35, 61:13.34, 63:12.94, 19:12.81; none stands out",
+  "  feet   step: median 15.15, max 20.17 (frame 13 -> 14), seam 12.16; five largest: 13:20.17, 12:19.92, 57:19.54, 58:19.52, 80:19.42; none stands out",
+  "reference loop: 90 frames",
+  "  head   step: median 6.72, max 9.32 (frame 22 -> 23), seam 7.37; five largest: 22:9.32, 20:8.82, 24:8.58, 65:8.53, 21:8.42; none stands out",
+  "  waist  step: median 8.87, max 13.99 (frame 61 -> 62), seam 9.07; five largest: 61:13.99, 62:13.95, 17:13.77, 63:13.50, 18:13.46; none stands out",
+  "  feet   step: median 15.15, max 20.17 (frame 13 -> 14), seam 12.16; five largest: 13:20.17, 12:19.92, 57:19.54, 58:19.52, 80:19.42; none stands out"
+ ]
+}
