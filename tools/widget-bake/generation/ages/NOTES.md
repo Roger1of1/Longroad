@@ -411,6 +411,26 @@ feel fondness, not discomfort.
   (-10.5 to -9.2 % against old-stand3, as before: the collar over the back of the turned head); the top of his head 571 to
   582 px over the ground (stand 575). Seam 0.77. Nothing bought.
 
+### Round 7 passes; the clean-up (the lead's review, 28 November 2026, 00:21 Seattle): free
+
+The lead passed old-walk5-3s (her older man; the size difference is the collar over the turned head; the height, the
+placed head's motion, the hand, legs, hem, boots, stick, seam and clothes) with one clean-up, matte only, nothing painted:
+
+- **The peg** under the collar's front lower tip (about 8 x 3 px of tan and a pale dot beside it, in every frame; in
+  neither round 5's painting nor old-stand3): `tools/collar_peg.py` cuts it from the matte in all 90 frames, in a small
+  box round where it was in frame 0 (x 196-206, y 150-156), moved with the collar's centre: the thin parts there that a
+  7 px opening of the opaque pixels removes, never the collar (81 to 116 px a frame, its faint rim included). Tried and
+  dropped on the way: a corner found from the collar's shape (it landed elsewhere), a 5 px opening (the faint edge made
+  the 4-5 px peg read thicker), the body grown by 1 px (it kept a stub and the dot). Checked at 4x on sky and on paper,
+  frames 0, 22, 45, 67, 89: `out/review/old-walk5-3s-collar-corner-4x.png` (the collar's and the sweater's edges as before).
+- **Specks:** one detached piece of 1 or 2 px over alpha 40 (joined to the figure only at a corner) in frames 10, 22,
+  54, 58, 67, 71, as the lead found: alpha 0.
+- Nothing else changed (the head, its placement, the clothes' grade). Seam 0.76.
+
+**For the illustrator's look and consent** (with the coat's vent): the cheek stroke painted out of this loop's head is
+an edit to her drawing, made because Roger asked for fewer folds at the mouth (28 November, about 00:05); his stand and
+seat still carry the stroke as she drew it.
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at
