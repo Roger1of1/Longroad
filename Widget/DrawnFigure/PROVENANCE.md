@@ -89,7 +89,9 @@ Decoded: every distinct frame once at its ink's box; on screen: that plus the sy
 | seated15 (probe) | 2 s at 15 fps (30 lanes, 90 timers) | 164 x 164 px | 1,645 KB | 0.63 MB | 2.86 MB |
 
 The pulse shutters: `LRDrawnPulse2-Regular` (every loop's and the probe's), `LRDrawnPulse10-Regular` (A), `LRDrawnPulse6-Regular`
-(B). All the fonts together are capped at 16 MB (`drawn_bake.py`, `TOTAL_FONT_BYTES_CAP`). What follows is the history: the
+(B). All the fonts together were capped at 16 MB (`drawn_bake.py`, `TOTAL_FONT_BYTES_CAP`); since 27 November 2026 at 25 MB,
+for the drawn ages below (since 28 November 2026 the table holds 453 fonts, 22.72 MB: these 313, unchanged byte for byte, and
+the ages' 140). What follows is the history: the
 numbers in it are the ones of their day (20 November 2026: 283 fonts, 14.87 MB, the alpha baked for two copies).
 
 ## The loops (18 November 2026): `drawn-loops.json` and its fonts (`LRDrawn*.ttf`)
@@ -201,6 +203,33 @@ Before the drawn frames, the bake could cut a sequence together from the loops (
 assembled`: real drawn frames, hard cuts), marked `assembledFromLoops` in the table and "(from loops)" on the widget's line; the
 release harness lets it pass (drawn frames), unlike a `standIn`. None is installed.
 
+## The drawn ages (27-28 November 2026): `drawn-loops.json`'s `ages` and their fonts
+
+Packs of one action drawn for one age (Roger: "我主要是想把整一套动画都推到主线上，然后合一下看看效果怎么样"; and on 28 November
+2026, that actions and ages are packs to combine freely, none of them final): `ages[<age>][<action>]` in the table, the age a
+`FigureAgeLevel` raw value. Frames in `tools/widget-bake/drawn-ages/<loop>/` (30 fps, 0.48 px a unit, copied unchanged from
+`claude/drawn-frames-gen`), listed in `tools/widget-bake/drawn-ages/ages.json`, baked by `tools/widget-bake/bake.sh --drawn
+tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences --sequences assembled --ages
+tools/widget-bake/drawn-ages --install` under the pinned tools (pillow 13.0.0, numpy 2.4.6, fontTools 4.67.0; Python 3.11),
+twice byte-identical. Each on 20 relay lanes at 10 fps (a one-second loop its second twice), shuttered by
+`LRDrawnPulse2-Regular`; a three-second pack (the older man's walk, not yet installed) on 30 lanes and `LRDrawnPulse3-Regular`.
+
+| Pack | Frames | Fonts | Made by |
+| --- | --- | --- | --- |
+| child.run | `drawn-ages/child-run4-2s/frame-00.png` ... `frame-59.png` (375 x 618 px) | `LRDrawnChildRun0-Regular.ttf` ... `LRDrawnChildRun19-Regular.ttf`, 1,023 KB | AI: a key painting by Seedream 5 Pro with the November child as the likeness, animated by Veo 3.1 (`child-run-v3`), three gait cycles in 2 s; the trousers' tone steadied and the scarf tail reddened by the lane's tools (`tools/widget-bake/generation/ages/NOTES.md`, round 5) |
+| middle.run | `drawn-ages/middle-run2-2s/` 60 frames (486 x 770 px) | `LRDrawnMiddleRun0` ... `19`, 1,468 KB | AI: the rig's run pose from her parts, repainted by Seedream 5 Pro (the seat still as the texture reference), animated by Veo 3.1 (`middle-run-v3`) |
+| middle.seat | `drawn-ages/middle-seat/` 30 frames (428 x 442 px) | `LRDrawnMiddleSeat0` ... `19`, 1,192 KB | AI: the rig's ground seat from her parts, repainted by Seedream 5 Pro, animated by Veo 3.1 (`middle-seat-v1`, still as first and last frame) |
+| middle.stand | `drawn-ages/middle-stand2/` 30 frames (229 x 712 px) | `LRDrawnMiddleStand0` ... `19`, 1,162 KB | AI: a Seedream 5 Pro standing still (his walk repaint as the texture reference), Veo 3.1 (`middle-stand-v2`) |
+| middle.walk | `drawn-ages/middle-walk2/` 30 frames (390 x 720 px) | `LRDrawnMiddleWalk0` ... `19`, 1,306 KB | AI: the rig's walk pose repainted by Seedream 5 Pro, Veo 3.1 (`middle-walk-v2`), the scarf's seam spread over the second by the lane's `scarf_seam.py` |
+| old.seat | `drawn-ages/old-seat3/` 60 frames (470 x 394 px) | `LRDrawnOldSeat0` ... `19`, 1,068 KB | AI: a new painting of the older man (Seedream 5 Pro from the rig's pose with its contours cleaned, her painting's upper half as the likeness), Veo 3.1 (`old-seat-v3`) |
+| old.stand | `drawn-ages/old-stand3/` 60 frames (246 x 591 px) | `LRDrawnOldStand0` ... `19`, 1,056 KB | AI: as old.seat, Veo 3.1 (`old-stand-v4`) |
+
+The bodies come from the illustrator's parts (the parts lab's rig) and her paintings as references; the services are
+Replicate's Seedream 5 Pro and Veo 3.1 (version `2a3e73bb…`, `tools/widget-bake/generation/lib/models.json`), whose terms are
+below. What each call was and cost: `tools/widget-bake/generation/ages/NOTES.md` and `ledger.md`,
+`tools/widget-bake/generation/generations.jsonl`. `old.seat`'s origin is set in `ages.json` so he sits where the child sits
+(`tools/widget-bake/drawn-ages/NOTES.md`); no frame was altered.
+
 ## Rights (recorded 20 November 2026)
 
 What the repository and the generation records show about the rights in these drawings, and what is still owed. Written for
@@ -299,6 +328,7 @@ Checked by checksum on 20 November 2026: the key poses sent to Replicate on 17 N
 | `drawn-seated.png`, `drawn-seated-yawn.png` | her character sheet as the style reference | **Dreamina** (K05), Seedance 2.0, Seedream 5 Pro |
 | the stand, standYawn, seated, seatedYawn and knees loops; sequence B | through the stills above | the stills' chain, then Veo 3.1 |
 | sequence A | her painting (the walk) and the standing still | Veo 3.1; the standing still's chain |
+| the drawn ages (27-28 November 2026: child.run, the grown-up's and the older man's packs) | her parts (the rig's poses) and her paintings as likeness and texture references | Seedream 5 Pro, Veo 3.1 (`tools/widget-bake/generation/ages/NOTES.md`) |
 
 So every shipped drawing except her walking still and the walk loop has a Dreamina web output among its sources. On 16
 November the project recorded that what the web product makes "is for looking at" and that frames that ship need a route

@@ -160,6 +160,8 @@ To swap one loop (the older man's walk, say): copy the new loop's folder, change
 ## State
 
 - Done (28 November 2026): the generation lane's tools, notes and ledger brought by path; the seven packs' frames copied;
-  `ages.json`; `bake --ages` with every check; the table's `ages`; the total cap raised to 25 MB; the bake's tests (74, OK).
-- In progress: installing the bake (fonts, table, both plists), `old.seat`'s origin, the Swift font guard.
+  `ages.json`; `bake --ages` with every check; the table's `ages`; the total cap raised to 25 MB; `old.seat`'s origin set
+  where the child sits; the fonts, table and both plists installed (453 fonts, 22.72 MB); the bake's tests (74, OK); the
+  Swift font guard reads the packs from the table (`run.sh --filter BuildVariantGuardTests`: 14 tests passed).
+- In progress: nothing.
 - Next: the older man's walk, once its new loop is named (above); lane B's Swift side plays `ages`.

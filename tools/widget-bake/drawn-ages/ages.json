@@ -8,6 +8,6 @@
   "middle.seat":  {"loop": "middle-seat",    "fps": 30, "seconds": 1, "commit": "4c78d5d7"},
   "middle.run":   {"loop": "middle-run2-2s", "fps": 30, "seconds": 2, "commit": "91b62f85"},
   "old.stand":    {"loop": "old-stand3",     "fps": 30, "seconds": 2, "commit": "91b62f85"},
-  "old.seat":     {"loop": "old-seat3",      "fps": 30, "seconds": 2, "commit": "91b62f85"}
+  "old.seat":     {"loop": "old-seat3",      "fps": 30, "seconds": 2, "commit": "91b62f85", "originPx": [158.0, 386.0]}
  }
 }
