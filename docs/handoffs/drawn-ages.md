@@ -199,4 +199,10 @@ that run is a preview, not the Mac's. The build-variant guard (VitalsCoreTests) 
 - **Done (commit 1):** packs with open action names, lenient table reading, the plays table with fallback chains, play steps
   (modelled), fallback to today's behaviour, the widget's wiring and diagnostic line, the widget's reading of the clip
   preview's App Group key, tests (`Tests/WidgetCoreTests/DrawnFigureAgesTests.swift`).
-- **Next:** the app's preview row, its strings, its release-harness needles and guard test (commit 2).
+- **Done (commit 2):** the app's preview row listing the table's packs, its strings, the release-harness needles and the guard
+  test. Linux checks on this state: `tools/linux-check/app-typecheck/run-all.sh` status 0 (only the known UITests gaps);
+  `tools/linux-check/run.sh --filter BuildVariantGuardTests` 15 of 15 passed; `tools/strings.py check` clean;
+  `tools/check-release-harness.sh` checked for syntax only (it needs the Mac's builds); the pure WidgetCore tests 28 of 28
+  passed in the scratch package.
+- **In progress:** nothing.
+- **Next:** the reviewer merges lane A's table; the Mac runs above; Roger looks on the phone and confirms the mapping.

@@ -22,6 +22,9 @@ import WidgetKit
 ///   This file and `BuildVariant` are the app's only readers of `LONGROAD_FREE` (`BuildVariantGuardTests`).
 /// - **The drawn widget's kill switch (beta)** (20 November 2026, the outside review's W-4): "Moving widget figure (beta)" turns
 ///   the drawn-figure widgets' moving figure off and on (`DrawnFigureMotionSetting`, below); compiled only with `LONGROAD_FREE`.
+/// - **The drawn widget's clip preview (beta)** (28 November 2026): "Widget clip (beta)" picks one of the eight drawn age clips
+///   for the drawn-figure prototype to play whatever the day (`DrawnFigureClipPreviewSetting`, below), or follows the day (the
+///   default); compiled only with `LONGROAD_FREE`. The app itself plays no drawn clip: Home draws the rig's figure.
 enum DrawnFigure {
 
     /// The body for `parameters` at `date`; nil draws the reference figure. `previews`: a beta build's preview may apply (Home's
@@ -73,6 +76,16 @@ enum DrawnFigure {
     static var widgetMotionRow: some View {
         #if LONGROAD_FREE
         DrawnFigureMotionRow()
+        #else
+        EmptyView()
+        #endif
+    }
+
+    /// Settings' "Widget clip (beta)" row in a beta build (the drawn-figure prototype's clip preview); nothing in any other build.
+    @MainActor @ViewBuilder
+    static var widgetClipRow: some View {
+        #if LONGROAD_FREE
+        DrawnFigureClipPreviewRow()
         #else
         EmptyView()
         #endif
@@ -231,6 +244,128 @@ struct DrawnFigureMotionRow: View {
             .onChange(of: moving) { _, now in
                 DrawnFigureMotionSetting.shared.setMoving(now)
             }
+    }
+}
+
+/// The drawn-figure prototype's clip preview (28 November 2026; Roger asked to look at every new drawn loop on his phone, and
+/// that the packs stay open to more): nil follows the day (the default: the day's age and state choose the pack), or one of the
+/// packs the widget's table holds (`packs`: every age and action under its `ages`, read from the widget extension's own copy of
+/// `drawn-loops.json`, so a pack baked later is offered with no change here), which the widget then plays whatever the day.
+/// Stored in the App Group as the pack's raw value, `<age>.<action>` (`middle.walk`: WidgetCore's `DrawnFigurePack.rawValue`;
+/// the app does not link WidgetCore), where the widget reads it (`DrawnFigureClipPreviewSwitch` in
+/// Widget/DrawnFigure/DrawnFigureWidget.swift, the same key). Never in a backup (it is not an `AppPreferences` field); Delete All
+/// Data clears it with the App Group's other defaults. Unlike the figure preview it does not lapse at the day's end: it is for
+/// looking at the packs, and the widget's line says when one is picked.
+@Observable @MainActor
+final class DrawnFigureClipPreviewSetting {
+    /// The App Group key (the widget reads the same one). `tools/check-release-harness.sh` fails a Release build that contains it.
+    static let key = "LongroadDrawnFigureClip"
+
+    static let shared = DrawnFigureClipPreviewSetting()
+
+    /// The packs the widget's table holds, youngest age first, the known actions first within an age (WidgetCore's
+    /// `DrawnFigureAction.known`), then any other by name; empty when the table cannot be read.
+    let packs: [String]
+
+    /// The picked pack's raw value; nil follows the day.
+    private(set) var chosen: String?
+
+    private init() {
+        packs = Self.readPacks()
+        chosen = Self.defaults?.string(forKey: Self.key)
+    }
+
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) }
+
+    /// Picks `pack` (nil: follow the day) and asks the widgets to draw again (a person's tap in a beta build).
+    func choose(_ pack: String?) {
+        if let pack {
+            Self.defaults?.set(pack, forKey: Self.key)
+        } else {
+            Self.defaults?.removeObject(forKey: Self.key)
+        }
+        chosen = pack
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// The ages in the order the row lists them, and the actions listed first (WidgetCore's `DrawnFigureAction.known`).
+    static let ageOrder: [String] = ["child", "middle", "old"]
+    static let actionOrder: [String] = ["walk", "stand", "seat", "run", "tell", "tiredSeat", "recover"]
+
+    /// The packs under `ages` in the widget extension's `drawn-loops.json` (the app bundles none of its own).
+    static func readPacks() -> [String] {
+        let table: URL? = Bundle.main.builtInPlugInsURL?.appendingPathComponent("LongroadWidget.appex/drawn-loops.json")
+        guard let table, let data = try? Data(contentsOf: table) else { return [] }
+        return packs(inTable: data)
+    }
+
+    /// The packs a table's JSON holds under `ages` (an age it knows, an action whose entry is an object), in the row's order.
+    static func packs(inTable data: Data) -> [String] {
+        let object: Any? = try? JSONSerialization.jsonObject(with: data)
+        guard let ages = (object as? [String: Any])?["ages"] as? [String: Any] else { return [] }
+        var found: [String] = []
+        for age in ageOrder {
+            guard let actions = ages[age] as? [String: Any] else { continue }
+            let names: [String] = actions.keys.filter { !$0.isEmpty && actions[$0] is [String: Any] }
+            let known: [String] = actionOrder.filter { names.contains($0) }
+            let others: [String] = names.filter { !actionOrder.contains($0) }.sorted()
+            found += (known + others).map { age + "." + $0 }
+        }
+        return found
+    }
+}
+
+/// "Widget clip (beta)": a tap steps through "Follow the day" and every pack the widget's table holds; the value shows the choice.
+struct DrawnFigureClipPreviewRow: View {
+    var body: some View {
+        let setting: DrawnFigureClipPreviewSetting = DrawnFigureClipPreviewSetting.shared
+        let order: [String?] = [nil] + setting.packs.map { Optional($0) }
+        let chosen: String? = setting.chosen
+        let value: Text = Self.value(chosen)
+        RuledRow(
+            title: Text("settings.widgetClip.title"),
+            action: {
+                let index: Int = order.firstIndex(of: chosen) ?? 0
+                setting.choose(order[(index + 1) % order.count])
+            }
+        ) {
+            value
+                .notebookText(.secondary)
+        }
+        .accessibilityValue(value)
+        .accessibilityHint(Text("settings.widgetClip.hint"))
+    }
+
+    /// The value's words: "Follow the day", or the pack's age and action ("Grown-up · Walk"); an age or an action without words
+    /// in the catalog by its name in the table (actions are open).
+    static func value(_ pack: String?) -> Text {
+        guard let pack, let dot = pack.firstIndex(of: ".") else { return Text("settings.widgetClip.day") }
+        let age: String = String(pack[..<dot])
+        let action: String = String(pack[pack.index(after: dot)...])
+        let words: String = (ageWords(age) ?? age) + " · " + (actionWords(action) ?? action)
+        return Text(verbatim: words)
+    }
+
+    static func ageWords(_ age: String) -> String? {
+        switch age {
+        case "child": String(localized: "settings.widgetClip.child")
+        case "middle": String(localized: "settings.widgetClip.middle")
+        case "old": String(localized: "settings.widgetClip.old")
+        default: nil
+        }
+    }
+
+    static func actionWords(_ action: String) -> String? {
+        switch action {
+        case "walk": String(localized: "settings.widgetClip.walk")
+        case "stand": String(localized: "settings.widgetClip.stand")
+        case "seat": String(localized: "settings.widgetClip.seat")
+        case "run": String(localized: "settings.widgetClip.run")
+        case "tell": String(localized: "settings.widgetClip.tell")
+        case "tiredSeat": String(localized: "settings.widgetClip.tiredSeat")
+        case "recover": String(localized: "settings.widgetClip.recover")
+        default: nil
+        }
     }
 }
 #endif
