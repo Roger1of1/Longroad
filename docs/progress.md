@@ -266,7 +266,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   crook placed for this grip (`old-walk8-key-crook.jpg`), and he is asked whether to add it. Nothing else differed in
   the head, scarf, waistcoat, sweater, hands, trousers or shoes beyond what he has already approved (the rolled scarf,
   the back arm and hand, the wider trousers).
-- **Her whole jaw exists, 13:08.** The brief said the jaw's underside behind the collar "was never drawn" and would be
+- **Her whole jaw exists, 13:05.** The brief said the jaw's underside behind the collar "was never drawn" and would be
   completed. That was wrong: her face part for the older man (`examples/character-parts-lab/characters/old/face.png`)
   is the whole outline of the face, chin point and jaw up to the ear, because the collar is a separate layer in her
   file. The lane was told to register that part to the placed head and take the hidden stretch of the jaw from it, so
@@ -281,6 +281,28 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   band and the Y at the waist at a glance. Round 9's "smooth jaw curve" had also cut the end of the hair's side lock
   flat; the stills are checked for that too.
 - **Confirmed by crops:** the band and the Y are in round 6 (`old-walk4-3s`), round 7 (`old-walk5-3s`) and round 9.
+- **The first stills, 13:15, do not pass the outside session's look** (`051470b4`, `c2cb6ec3` on
+  `claude/drawn-frames-r9`; `out/review/old-walk8-key-*.jpg`). Not shown to Roger.
+  - The chin's front is hers again (`headmatch.py`: 0 px cut from her head in frames 0, 22 and 45; the lane's own
+    check: 3 px differing inside her drawn area). But the lower face is a box: the outline drops from the lip to a
+    corner and runs back level; at the page's size the face reads long and square, and at twice the size a pale block
+    of fill and a white notch at the chin show.
+  - The cause is a wrong reading that began in the outside session's brief: the painting's "chin bottom line" is where
+    her collar cuts across the face, not her chin. Her layers put together without the collar
+    (`characters/old/parts.json` gives each part's place) show the whole head: a soft pointed chin as the lowest point
+    and the jaw rising from it in one curve to the ear, a short neck in shadow behind. The lane's fit of her face part
+    (front profile, 0.38 px mean error) puts her chin about 5.5 loop px below the still's level line.
+  - The waist: the band and the Y are gone in the three frames (trouser-grey left 0, 4 and 0 px). Left to do: a few
+    dark crease pixels at the Y's foot, the waistcoat's bottom edge drawn ruler-straight with a sharp tip (his stand's
+    is a soft curve), a small step in the hem's front.
+  - The crook: the lane's try with her handle (`old-walk8-key-crook.jpg`) reads as a hook perched on the fist, because
+    in the walk the fist holds the top of the shaft. Her handle would need the whole stick redrawn with the hand on it:
+    a separate step, put to Roger after the chin and the waist. He was told so at 13:27.
+  - Colours, measured by the outside session (median per part over four frames, Lab distance, stand against walk):
+    hair 1.8, skin 1.4, scarf 3.0, waistcoat 3.4, sweater 2.3, trousers 4.0, shoes 1.8. No grading needed.
+- **Round 10b, 13:26:** her part's outline for the whole chin and jaw, the fill made invisible, three ways of seating
+  the deeper head on the scarf shown whole (the head at round 9's height with the scarf's top lowered; the scarf kept
+  and the head raised; halfway), the waist's four leftovers. Stills again, then stop.
 - **Roger's page, version 18 (13:00):** the two points, her drawing beside round 9 for each, the cause and the fix; the
   crook as a question; the older man's stand and seat as final; the hand-over's section says the main line has merged it.
 - This branch's head is still `e7d07761` (fetched 12:56); the hand-over branch equals it. The walk joins the hand-over
