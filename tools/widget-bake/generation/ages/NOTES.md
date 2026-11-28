@@ -457,3 +457,54 @@ State when paused (about 00:52 Seattle):
   1.42x is the same speed; 3 s would be 0.94x). For the lead and Roger.
 - The older man's stand and seat barely move. Options: keep them still; or another generator for a breath only.
 - Nothing here is baked into the widget or wired into the app; the illustrator's look and consent (D-UI-21) are owed first.
+
+## Round 9 (the outside session's own lane): his head resting on the scarf (28 November 2026): free, nothing bought
+
+Roger's words that set this round, as he wrote them (relayed by the lead):
+
+> 现在又感觉老人改得太年轻了，而且他的脖子卡进围巾里面了，非常的不好。然后他走路的时候，在那个文档里还是低头走路，然后坐下来的姿势是可以的，然后新的裤子可以。再继续修改，
+
+On round 8's key: "现在脖子就是以一种很诡异的拉长的一个角度，根本就完全不自然"; and of the cheek stroke: "把那个嘴角的皱纹放大一点是一个好的选择"
+(so the stroke stays as she drew it). The target is round 6's carriage (old-walk4-3s frame 0, which he approved): the jaw
+rests just above the scarf's top edge, a thin shaded strip of neck under it, the chin above the scarf's front.
+
+- **Tool** `tools/round9_neck.py` (numpy and Pillow only; `stills`, `trial`). No generation, nothing bought.
+- **The head:** round 8's head layer A (`prep/old-walk6s1-headlayer.png`: her head, the cheek stroke at full strength,
+  turned 36 degrees, the hair's hidden back completed). Only its lower edge was redone: round 8's stray yellow triangle and
+  grey wisp dropped; below one smooth jaw curve (key px (404, 365) under the ear to the chin (495, 396.5) and up into her
+  profile at (500, 389)) nothing is kept (round 5's collar shadow under the ear, round 8's dotted cut edge, its brown rim, a
+  spur in front of the chin); between the mouth and the curve, her plain lower-face wash (250, 236, 215); her grey-brown face
+  line (150, 126, 110), 1.7 key px, drawn once along the curve, fading out under the ear; the hair's ragged lower-front tuft
+  cut clean. The eye, brow, temple strokes, cheek stroke, blush, mouth and hair are not touched.
+- **Numbers:** round 6's frame at his size x1.064 (area 138,213 against 156,353), laid on round 7's scarf by mask overlap
+  (shift +4, +1 px; IoU 0.906); round 6's and round 7's scarves are nearly the same shape. Her head at the loop's scale
+  0.6857; round 7's head place in old-walk5-3s frame 0 is loop = 0.6857 x key + (-109.76, -146.79). All three placements
+  move it **7 px forward** (round 6's mouth and chin sit 6-7 px ahead of round 7's) and lift it until the jaw clears the
+  scarf: **touching = 0.75 px up**; then +3 (3.75) and +6 (6.75). Jaw-to-scarf clearance (minimum over the jaw's columns, loop
+  px): 0, 3, 6.
+- **The scarf:** at touching the jaw (about 16-20 degrees) is flatter than the scarf's top edge (about 25 degrees), so the
+  front of the scarf was lifted with its own paint: its upper 16 px band stretched upwards column by column until its top edge
+  meets the jaw (columns 182-219, at most 4.2 px, at the front). The same scarf is used in all three placements. Nothing new
+  was painted on it. The neck is only what shows between the jaw and the scarf: her wash at round 6's neck-strip ratio
+  (0.70, 0.60, 0.56; round 6's strip about (175, 140, 118) over its face (250, 233, 210)). The head lies over the scarf's
+  back point. Round 7's own head is cleared above the scarf and in front of its tip.
+- **Sheets:** `out/review/old-walk7-key-neck.jpg` (round 6 x1.064; touching; +3; +6 at 2x; the outlines with the face
+  covered, round 6 in blue; page size), `old-walk7-key-groundline.jpg` (+3 beside old-walk4-3s and old-stand3 frame 0, on
+  each originPx; 2x and page size; paper and sky), `old-walk7-key-p{0,3,6}.png`, `old-walk7-key.json`.
+- **My verdict, by eye at page size and at 2x:**
+  - Touching: the jaw lies on the scarf along its whole length, the chin clear above the front, the face-covered outline
+    almost the same as round 6's. No neck shows at all, though, and the ear's lower edge meets the scarf: it can read as sitting a
+    little low.
+  - **+3: the best.** A thin dark strip of neck under the jaw, the way round 6 has it; the neck-and-scarf outline is round 6's
+    with the chin 3 px higher. Looking ahead, level; an old man (grey hair, temple strokes, the cheek stroke as drawn),
+    kindly. His head is her size, so it reads bigger than round 6's.
+  - +6: the strip becomes a visible band of neck under the jaw. It is heading back towards round 8. Rejected.
+- **C, the loop without a new clip:** yes, it looks possible. Tried on old-walk5-3s frames 0, 11, 22, 33 and 44 with +3. Her head
+  goes on round 7's own rigid head track (offsets from `headPlace`: (0, 0), (-3, -2), (0, 0), (+2, -1), (0, +2)), with
+  the scarf's front lifted per frame (4.0 to 5.6 px) and the neck filled per frame
+  (`out/review/old-walk7-frames-trial.jpg`, `-trial.json`, `old-walk7-trial-fNN.png`). Seen: no trace of the old head's
+  chin or mouth under the new one in any of the five frames (checked at 4x on sky); the neck strip stays 2-3 px (clearance 2, 3, 3, 3, 2); the scarf's top edge
+  follows the video's scarf, so it moves with the body rather than jumping. Frame 22's lift is the largest (5.6), and its
+  front looks a little squarer. A dark pixel or two of the scarf's own outline shows at its front tip in frame 22. Not yet
+  checked: all 90 frames in motion (the per-frame lift could flicker; it needs smoothing over time before a build).
+  Round 8's clip (old-walk-v8) was not tried: its head has no laid track to follow.

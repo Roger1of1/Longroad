@@ -1,0 +1,117 @@
+{
+ "head": {
+  "wash": [
+   250.0,
+   236.0,
+   215.0
+  ],
+  "jaw": [
+   [
+    404,
+    365
+   ],
+   [
+    420,
+    373
+   ],
+   [
+    440,
+    381
+   ],
+   [
+    460,
+    388
+   ],
+   [
+    478,
+    393
+   ],
+   [
+    489,
+    396
+   ],
+   [
+    495,
+    396.5
+   ],
+   [
+    498.5,
+    394
+   ],
+   [
+    500,
+    389
+   ]
+  ]
+ },
+ "K": 0.6857,
+ "T7": [
+  -109.76,
+  -146.79
+ ],
+ "touchingLiftLoopPx": 0.75,
+ "round6Ref": {
+  "scale": 1.064,
+  "shift": [
+   4,
+   1
+  ],
+  "scarfIoU": 0.906
+ },
+ "neckRatio": [
+  0.7,
+  0.6,
+  0.56
+ ],
+ "placements": {
+  "0": {
+   "dxLoopPx": 7.0,
+   "liftLoopPx": 0.75,
+   "headTranslateLoopPx": [
+    -102.76,
+    -147.54
+   ],
+   "clearanceMinPx": 0,
+   "scarfLiftMaxPx": 4.2,
+   "scarfLiftColumns": [
+    182,
+    219
+   ],
+   "neckPx": 287,
+   "oldHeadPxRemoved": 9095
+  },
+  "3": {
+   "dxLoopPx": 7.0,
+   "liftLoopPx": 3.75,
+   "headTranslateLoopPx": [
+    -102.76,
+    -150.54
+   ],
+   "clearanceMinPx": 3,
+   "scarfLiftMaxPx": 4.2,
+   "scarfLiftColumns": [
+    182,
+    219
+   ],
+   "neckPx": 422,
+   "oldHeadPxRemoved": 9095
+  },
+  "6": {
+   "dxLoopPx": 7.0,
+   "liftLoopPx": 6.75,
+   "headTranslateLoopPx": [
+    -102.76,
+    -153.54
+   ],
+   "clearanceMinPx": 6,
+   "scarfLiftMaxPx": 4.2,
+   "scarfLiftColumns": [
+    182,
+    219
+   ],
+   "neckPx": 564,
+   "oldHeadPxRemoved": 9095
+  }
+ },
+ "best": 3
+}

@@ -1,0 +1,66 @@
+{
+ "best": 3,
+ "touchingLiftFrame0": 0.75,
+ "frames": [
+  {
+   "frame": 0,
+   "headOffsetLoopPx": [
+    0,
+    0
+   ],
+   "clearanceMinPx": 3,
+   "scarfLiftMaxPx": 4.2,
+   "neckPx": 422,
+   "touchingInThisFrame": 0.75,
+   "oldHeadPxRemoved": 9095
+  },
+  {
+   "frame": 11,
+   "headOffsetLoopPx": [
+    -3,
+    -2
+   ],
+   "clearanceMinPx": 2,
+   "scarfLiftMaxPx": 4.0,
+   "neckPx": 406,
+   "touchingInThisFrame": 1.5,
+   "oldHeadPxRemoved": 9095
+  },
+  {
+   "frame": 22,
+   "headOffsetLoopPx": [
+    0,
+    0
+   ],
+   "clearanceMinPx": 3,
+   "scarfLiftMaxPx": 5.6,
+   "neckPx": 430,
+   "touchingInThisFrame": -0.25,
+   "oldHeadPxRemoved": 9172
+  },
+  {
+   "frame": 33,
+   "headOffsetLoopPx": [
+    2,
+    -1
+   ],
+   "clearanceMinPx": 3,
+   "scarfLiftMaxPx": 5.13,
+   "neckPx": 401,
+   "touchingInThisFrame": 0.5,
+   "oldHeadPxRemoved": 9120
+  },
+  {
+   "frame": 44,
+   "headOffsetLoopPx": [
+    0,
+    2
+   ],
+   "clearanceMinPx": 2,
+   "scarfLiftMaxPx": 4.0,
+   "neckPx": 404,
+   "touchingInThisFrame": 1.75,
+   "oldHeadPxRemoved": 9074
+  }
+ ]
+}
