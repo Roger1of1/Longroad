@@ -1,0 +1,3954 @@
+{
+ "note": "worst values are [value, frame]",
+ "summary": {
+  "headmatchCutMax": [
+   0,
+   89
+  ],
+  "turnRange": [
+   36.1,
+   36.1
+  ],
+  "turnStepMax": [
+   0.0,
+   89
+  ],
+  "headStepMax": [
+   [
+    2.0,
+    69
+   ],
+   [
+    2.0,
+    61
+   ]
+  ],
+  "paperBrightMax": [
+   15,
+   89
+  ],
+  "gapMin": 1,
+  "gapMedianRange": [
+   2,
+   4
+  ],
+  "gapMax": [
+   5,
+   88
+  ],
+  "gapMedianStepMax": [
+   2,
+   71
+  ],
+  "oldHeadPxMax": [
+   0,
+   89
+  ],
+  "overHairPxMax": [
+   0,
+   89
+  ],
+  "specksMax": [
+   0,
+   89
+  ],
+  "waistGreyLeftMax": [
+   25,
+   61
+  ],
+  "hemLineConnected": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   36,
+   37,
+   40,
+   41,
+   42,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49,
+   50,
+   51,
+   57,
+   58,
+   59,
+   60,
+   61,
+   63,
+   64,
+   67,
+   68,
+   69,
+   70,
+   72,
+   73,
+   74,
+   75,
+   77,
+   78,
+   79,
+   80,
+   81,
+   82,
+   86,
+   89
+  ],
+  "waistSweaterPx": [
+   1059,
+   1540
+  ],
+  "waistTrousersPx": [
+   782,
+   1610
+  ],
+  "sweaterStepMax": [
+   273,
+   33
+  ],
+  "trousersStepMax": [
+   805,
+   34
+  ],
+  "nearWhiteInFillMax": [
+   0,
+   89
+  ],
+  "changedOutsideMax": [
+   0,
+   89
+  ],
+  "seam89to0": {
+   "headStep": [
+    1.0,
+    -1.0
+   ],
+   "turnStep": 0.0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.33
+  },
+  "otherStepsMax": {
+   "headStep": [
+    2.0,
+    2.0
+   ],
+   "scarfTopStep": 2,
+   "waistEdgeStep": 0.86
+  }
+ },
+ "frames": [
+  {
+   "frame": 0,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    196.76,
+    64.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1303,
+   "waistTrousersPx": 1035,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.2,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.33,
+   "sweaterStep": 19,
+   "trousersStep": 2
+  },
+  {
+   "frame": 1,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    198.76,
+    65.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1267,
+   "waistTrousersPx": 1032,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.53,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    2.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": -0.67,
+   "sweaterStep": -36,
+   "trousersStep": -3
+  },
+  {
+   "frame": 2,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    199.76,
+    65.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1159,
+   "waistTrousersPx": 1009,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.73,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.8,
+   "sweaterStep": -108,
+   "trousersStep": -23
+  },
+  {
+   "frame": 3,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    200.76,
+    65.61
+   ],
+   "gap": [
+    3,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1118,
+   "waistTrousersPx": 1009,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.6,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": -0.13,
+   "sweaterStep": -41,
+   "trousersStep": 0
+  },
+  {
+   "frame": 4,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    200.76,
+    65.61
+   ],
+   "gap": [
+    3,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1125,
+   "waistTrousersPx": 1033,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.6,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.0,
+   "sweaterStep": 7,
+   "trousersStep": 24
+  },
+  {
+   "frame": 5,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    199.76,
+    65.61
+   ],
+   "gap": [
+    1,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 1,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1134,
+   "waistTrousersPx": 1033,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.47,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.13,
+   "sweaterStep": 9,
+   "trousersStep": 0
+  },
+  {
+   "frame": 6,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    199.76,
+    64.61
+   ],
+   "gap": [
+    3,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 4,
+   "waistSweaterPx": 1110,
+   "waistTrousersPx": 1009,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.47,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.0,
+   "sweaterStep": -24,
+   "trousersStep": -24
+  },
+  {
+   "frame": 7,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    198.76,
+    64.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 1,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 4,
+   "waistSweaterPx": 1059,
+   "waistTrousersPx": 1010,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.47,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": 0.0,
+   "sweaterStep": -51,
+   "trousersStep": 1
+  },
+  {
+   "frame": 8,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    197.76,
+    63.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 1,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1094,
+   "waistTrousersPx": 1009,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.67,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.2,
+   "sweaterStep": 35,
+   "trousersStep": -1
+  },
+  {
+   "frame": 9,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    196.76,
+    63.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 5,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1225,
+   "waistTrousersPx": 1169,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.2,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.47,
+   "sweaterStep": 131,
+   "trousersStep": 160
+  },
+  {
+   "frame": 10,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    195.76,
+    62.61
+   ],
+   "gap": [
+    3,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 6,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 4,
+   "waistSweaterPx": 1249,
+   "waistTrousersPx": 1186,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.87,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.33,
+   "sweaterStep": 24,
+   "trousersStep": 17
+  },
+  {
+   "frame": 11,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    193.76,
+    62.61
+   ],
+   "gap": [
+    1,
+    2,
+    4
+   ],
+   "scarfTopUnderJaw": 120,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1182,
+   "waistTrousersPx": 1009,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.4,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -2.0,
+    0.0
+   ],
+   "gapMedianStep": -1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.47,
+   "sweaterStep": -67,
+   "trousersStep": -177
+  },
+  {
+   "frame": 12,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    192.76,
+    61.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 119,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 4,
+   "waistSweaterPx": 1230,
+   "waistTrousersPx": 1009,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.13,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.27,
+   "sweaterStep": 48,
+   "trousersStep": 0
+  },
+  {
+   "frame": 13,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    191.76,
+    60.61
+   ],
+   "gap": [
+    3,
+    4,
+    5
+   ],
+   "scarfTopUnderJaw": 119,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 4,
+   "waistSweaterPx": 1275,
+   "waistTrousersPx": 1008,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.0,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.13,
+   "sweaterStep": 45,
+   "trousersStep": -1
+  },
+  {
+   "frame": 14,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    190.76,
+    60.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 118,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 4,
+   "waistSweaterPx": 1328,
+   "waistTrousersPx": 1009,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 325.87,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": -1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.13,
+   "sweaterStep": 53,
+   "trousersStep": 1
+  },
+  {
+   "frame": 15,
+   "headmatchCut": 0,
+   "headmatchAdded": 69,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    188.76,
+    59.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 117,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 4,
+   "waistSweaterPx": 1315,
+   "waistTrousersPx": 1009,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 325.67,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -2.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.2,
+   "sweaterStep": -13,
+   "trousersStep": 0
+  },
+  {
+   "frame": 16,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    188.76,
+    59.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 117,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1335,
+   "waistTrousersPx": 1009,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 325.87,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.2,
+   "sweaterStep": 20,
+   "trousersStep": 0
+  },
+  {
+   "frame": 17,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    189.76,
+    60.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 118,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 19,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 4,
+   "waistSweaterPx": 1528,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.6,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.73,
+   "sweaterStep": 193,
+   "trousersStep": 601
+  },
+  {
+   "frame": 18,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    190.76,
+    61.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 119,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 17,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1540,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.33,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.73,
+   "sweaterStep": 12,
+   "trousersStep": 0
+  },
+  {
+   "frame": 19,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    191.76,
+    62.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 17,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1520,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.93,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 2,
+   "waistEdgeStep": 0.6,
+   "sweaterStep": -20,
+   "trousersStep": 0
+  },
+  {
+   "frame": 20,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    192.76,
+    63.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 7,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1514,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.4,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.47,
+   "sweaterStep": -6,
+   "trousersStep": 0
+  },
+  {
+   "frame": 21,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    194.76,
+    64.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1468,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.2,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    2.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.8,
+   "sweaterStep": -46,
+   "trousersStep": 0
+  },
+  {
+   "frame": 22,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    196.76,
+    64.61
+   ],
+   "gap": [
+    3,
+    4,
+    5
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1314,
+   "waistTrousersPx": 987,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.53,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    2.0,
+    0.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.33,
+   "sweaterStep": -154,
+   "trousersStep": -623
+  },
+  {
+   "frame": 23,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    197.76,
+    66.61
+   ],
+   "gap": [
+    1,
+    2,
+    3
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1288,
+   "waistTrousersPx": 1012,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.6,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    2.0
+   ],
+   "gapMedianStep": -2,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.07,
+   "sweaterStep": -26,
+   "trousersStep": 25
+  },
+  {
+   "frame": 24,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    199.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 125,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1434,
+   "waistTrousersPx": 1380,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.53,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    2.0,
+    0.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": 1,
+   "waistEdgeStep": -0.07,
+   "sweaterStep": 146,
+   "trousersStep": 368
+  },
+  {
+   "frame": 25,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    201.76,
+    67.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 126,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1422,
+   "waistTrousersPx": 1311,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.53,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    2.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.0,
+   "sweaterStep": -12,
+   "trousersStep": -69
+  },
+  {
+   "frame": 26,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    202.76,
+    67.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 126,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1422,
+   "waistTrousersPx": 1310,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.27,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.26,
+   "sweaterStep": 0,
+   "trousersStep": -1
+  },
+  {
+   "frame": 27,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    202.76,
+    67.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 126,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1413,
+   "waistTrousersPx": 1287,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.73,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.54,
+   "sweaterStep": -9,
+   "trousersStep": -23
+  },
+  {
+   "frame": 28,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    202.76,
+    67.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 125,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1426,
+   "waistTrousersPx": 1288,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.6,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.13,
+   "sweaterStep": 13,
+   "trousersStep": 1
+  },
+  {
+   "frame": 29,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    201.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 125,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1439,
+   "waistTrousersPx": 1311,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.4,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.2,
+   "sweaterStep": 13,
+   "trousersStep": 23
+  },
+  {
+   "frame": 30,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    200.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    2,
+    3
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 5,
+   "waistSweaterPx": 1472,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.93,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": -1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.47,
+   "sweaterStep": 33,
+   "trousersStep": 299
+  },
+  {
+   "frame": 31,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    200.76,
+    65.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1511,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.47,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    -1.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.46,
+   "sweaterStep": 39,
+   "trousersStep": 0
+  },
+  {
+   "frame": 32,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    199.76,
+    64.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1523,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.27,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.2,
+   "sweaterStep": 12,
+   "trousersStep": 0
+  },
+  {
+   "frame": 33,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    198.76,
+    63.61
+   ],
+   "gap": [
+    3,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1250,
+   "waistTrousersPx": 805,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.67,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.6,
+   "sweaterStep": -273,
+   "trousersStep": -805
+  },
+  {
+   "frame": 34,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    197.76,
+    63.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1467,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.47,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.2,
+   "sweaterStep": 217,
+   "trousersStep": 805
+  },
+  {
+   "frame": 35,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    196.76,
+    62.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1418,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.2,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.27,
+   "sweaterStep": -49,
+   "trousersStep": 0
+  },
+  {
+   "frame": 36,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    195.76,
+    62.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 120,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 1,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1369,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.2,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": 0.0,
+   "sweaterStep": -49,
+   "trousersStep": 0
+  },
+  {
+   "frame": 37,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    194.76,
+    62.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 120,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 1,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1339,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.33,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.13,
+   "sweaterStep": -30,
+   "trousersStep": 0
+  },
+  {
+   "frame": 38,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    194.76,
+    62.61
+   ],
+   "gap": [
+    3,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 3,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1353,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.13,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.8,
+   "sweaterStep": 14,
+   "trousersStep": 0
+  },
+  {
+   "frame": 39,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    194.76,
+    63.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 3,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1398,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.8,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.67,
+   "sweaterStep": 45,
+   "trousersStep": 0
+  },
+  {
+   "frame": 40,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    194.76,
+    63.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 3,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1345,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.07,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.27,
+   "sweaterStep": -53,
+   "trousersStep": 0
+  },
+  {
+   "frame": 41,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    195.76,
+    64.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 2,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1387,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.47,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.4,
+   "sweaterStep": 42,
+   "trousersStep": 0
+  },
+  {
+   "frame": 42,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    195.76,
+    64.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 4,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1388,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.13,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.66,
+   "sweaterStep": 1,
+   "trousersStep": 0
+  },
+  {
+   "frame": 43,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    196.76,
+    65.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 3,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1421,
+   "waistTrousersPx": 1598,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.33,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.2,
+   "sweaterStep": 33,
+   "trousersStep": -12
+  },
+  {
+   "frame": 44,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    196.76,
+    66.61
+   ],
+   "gap": [
+    1,
+    2,
+    4
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1288,
+   "waistTrousersPx": 1012,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.67,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    1.0
+   ],
+   "gapMedianStep": -1,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.34,
+   "sweaterStep": -133,
+   "trousersStep": -586
+  },
+  {
+   "frame": 45,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    198.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1291,
+   "waistTrousersPx": 1010,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.67,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    2.0,
+    0.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.0,
+   "sweaterStep": 3,
+   "trousersStep": -2
+  },
+  {
+   "frame": 46,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    199.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 125,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1297,
+   "waistTrousersPx": 1010,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.4,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": -0.27,
+   "sweaterStep": 6,
+   "trousersStep": 0
+  },
+  {
+   "frame": 47,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    200.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 125,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1297,
+   "waistTrousersPx": 1010,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.67,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.73,
+   "sweaterStep": 0,
+   "trousersStep": 0
+  },
+  {
+   "frame": 48,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    201.76,
+    66.61
+   ],
+   "gap": [
+    3,
+    4,
+    5
+   ],
+   "scarfTopUnderJaw": 125,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1210,
+   "waistTrousersPx": 1033,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.47,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    0.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.2,
+   "sweaterStep": -87,
+   "trousersStep": 23
+  },
+  {
+   "frame": 49,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    200.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1170,
+   "waistTrousersPx": 1010,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.2,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": -1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.27,
+   "sweaterStep": -40,
+   "trousersStep": -23
+  },
+  {
+   "frame": 50,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    199.76,
+    65.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1168,
+   "waistTrousersPx": 1035,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.47,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.73,
+   "sweaterStep": -2,
+   "trousersStep": 25
+  },
+  {
+   "frame": 51,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    199.76,
+    65.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1178,
+   "waistTrousersPx": 1032,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.4,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.07,
+   "sweaterStep": 10,
+   "trousersStep": -3
+  },
+  {
+   "frame": 52,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    198.76,
+    64.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1150,
+   "waistTrousersPx": 1033,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.33,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.07,
+   "sweaterStep": -28,
+   "trousersStep": 1
+  },
+  {
+   "frame": 53,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    197.76,
+    63.61
+   ],
+   "gap": [
+    3,
+    4,
+    5
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1165,
+   "waistTrousersPx": 1055,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.2,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.13,
+   "sweaterStep": 15,
+   "trousersStep": 22
+  },
+  {
+   "frame": 54,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    195.76,
+    63.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1161,
+   "waistTrousersPx": 1032,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.13,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -2.0,
+    0.0
+   ],
+   "gapMedianStep": -1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.07,
+   "sweaterStep": -4,
+   "trousersStep": -23
+  },
+  {
+   "frame": 55,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    194.76,
+    62.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 120,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1120,
+   "waistTrousersPx": 782,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.0,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.13,
+   "sweaterStep": -41,
+   "trousersStep": -250
+  },
+  {
+   "frame": 56,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    193.76,
+    62.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 120,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1218,
+   "waistTrousersPx": 1031,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.53,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.47,
+   "sweaterStep": 98,
+   "trousersStep": 249
+  },
+  {
+   "frame": 57,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    192.76,
+    61.61
+   ],
+   "gap": [
+    3,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 119,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1228,
+   "waistTrousersPx": 1034,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.33,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.2,
+   "sweaterStep": 10,
+   "trousersStep": 3
+  },
+  {
+   "frame": 58,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    191.76,
+    60.61
+   ],
+   "gap": [
+    2,
+    4,
+    4
+   ],
+   "scarfTopUnderJaw": 119,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1319,
+   "waistTrousersPx": 1012,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.2,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.13,
+   "sweaterStep": 91,
+   "trousersStep": -22
+  },
+  {
+   "frame": 59,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    189.76,
+    60.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 118,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 3,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1516,
+   "waistTrousersPx": 1542,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.07,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -2.0,
+    0.0
+   ],
+   "gapMedianStep": -1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.13,
+   "sweaterStep": 197,
+   "trousersStep": 530
+  },
+  {
+   "frame": 60,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    188.76,
+    59.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 118,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 9,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1490,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.07,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.0,
+   "sweaterStep": -26,
+   "trousersStep": 68
+  },
+  {
+   "frame": 61,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    189.76,
+    61.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 119,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 25,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1478,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.87,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    2.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.8,
+   "sweaterStep": -12,
+   "trousersStep": 0
+  },
+  {
+   "frame": 62,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    190.76,
+    62.61
+   ],
+   "gap": [
+    1,
+    2,
+    4
+   ],
+   "scarfTopUnderJaw": 120,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 9,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1501,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.53,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": -1,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.66,
+   "sweaterStep": 23,
+   "trousersStep": 0
+  },
+  {
+   "frame": 63,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    191.76,
+    62.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 13,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1529,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.33,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    0.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.8,
+   "sweaterStep": 28,
+   "trousersStep": 0
+  },
+  {
+   "frame": 64,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    192.76,
+    63.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 9,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1519,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.0,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.67,
+   "sweaterStep": -10,
+   "trousersStep": 0
+  },
+  {
+   "frame": 65,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    193.76,
+    64.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 4,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1516,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.6,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.6,
+   "sweaterStep": -3,
+   "trousersStep": 0
+  },
+  {
+   "frame": 66,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    195.76,
+    65.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 1,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1337,
+   "waistTrousersPx": 1033,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.8,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    2.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.2,
+   "sweaterStep": -179,
+   "trousersStep": -577
+  },
+  {
+   "frame": 67,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    197.76,
+    65.61
+   ],
+   "gap": [
+    3,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1445,
+   "waistTrousersPx": 1426,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.8,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    2.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.0,
+   "sweaterStep": 108,
+   "trousersStep": 393
+  },
+  {
+   "frame": 68,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    198.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 4,
+   "waistSweaterPx": 1407,
+   "waistTrousersPx": 1426,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.8,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.0,
+   "sweaterStep": -38,
+   "trousersStep": 0
+  },
+  {
+   "frame": 69,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    200.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 125,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1421,
+   "waistTrousersPx": 1334,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.73,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    2.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": -0.07,
+   "sweaterStep": 14,
+   "trousersStep": -92
+  },
+  {
+   "frame": 70,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    201.76,
+    66.61
+   ],
+   "gap": [
+    3,
+    4,
+    5
+   ],
+   "scarfTopUnderJaw": 125,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1396,
+   "waistTrousersPx": 1309,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.6,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    0.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.13,
+   "sweaterStep": -25,
+   "trousersStep": -25
+  },
+  {
+   "frame": 71,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    200.76,
+    67.61
+   ],
+   "gap": [
+    1,
+    2,
+    4
+   ],
+   "scarfTopUnderJaw": 125,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1394,
+   "waistTrousersPx": 1286,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.27,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    1.0
+   ],
+   "gapMedianStep": -2,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.33,
+   "sweaterStep": -2,
+   "trousersStep": -23
+  },
+  {
+   "frame": 72,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    200.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1416,
+   "waistTrousersPx": 1242,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.67,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    -1.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.6,
+   "sweaterStep": 22,
+   "trousersStep": -44
+  },
+  {
+   "frame": 73,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    200.76,
+    66.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 124,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1385,
+   "waistTrousersPx": 1219,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.53,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.14,
+   "sweaterStep": -31,
+   "trousersStep": -23
+  },
+  {
+   "frame": 74,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    199.76,
+    65.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1401,
+   "waistTrousersPx": 1242,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.0,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.53,
+   "sweaterStep": 16,
+   "trousersStep": 23
+  },
+  {
+   "frame": 75,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    198.76,
+    64.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1473,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.4,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.6,
+   "sweaterStep": 72,
+   "trousersStep": 368
+  },
+  {
+   "frame": 76,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    197.76,
+    64.61
+   ],
+   "gap": [
+    1,
+    2,
+    4
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1475,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.2,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": -1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.2,
+   "sweaterStep": 2,
+   "trousersStep": 0
+  },
+  {
+   "frame": 77,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    196.76,
+    63.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 4,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 4,
+   "waistSweaterPx": 1425,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.0,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.2,
+   "sweaterStep": -50,
+   "trousersStep": 0
+  },
+  {
+   "frame": 78,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    195.76,
+    62.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 5,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1427,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.4,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": -0.6,
+   "sweaterStep": 2,
+   "trousersStep": 0
+  },
+  {
+   "frame": 79,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    194.76,
+    62.61
+   ],
+   "gap": [
+    1,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 120,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 1,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1349,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.33,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.07,
+   "sweaterStep": -78,
+   "trousersStep": 0
+  },
+  {
+   "frame": 80,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    193.76,
+    61.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 119,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 1,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1327,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.07,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    -1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": -1,
+   "waistEdgeStep": -0.26,
+   "sweaterStep": -22,
+   "trousersStep": 0
+  },
+  {
+   "frame": 81,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    192.76,
+    61.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 120,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 2,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1291,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 325.8,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": -0.27,
+   "sweaterStep": -36,
+   "trousersStep": 0
+  },
+  {
+   "frame": 82,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    191.76,
+    61.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 120,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 2,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1292,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 326.27,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    -1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.47,
+   "sweaterStep": 1,
+   "trousersStep": 0
+  },
+  {
+   "frame": 83,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    191.76,
+    62.61
+   ],
+   "gap": [
+    1,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 120,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 2,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1343,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.13,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.86,
+   "sweaterStep": 51,
+   "trousersStep": 0
+  },
+  {
+   "frame": 84,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    16,
+    -3
+   ],
+   "headCentre": [
+    192.76,
+    62.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 3,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1352,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 327.33,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.2,
+   "sweaterStep": 9,
+   "trousersStep": 0
+  },
+  {
+   "frame": 85,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    193.76,
+    63.61
+   ],
+   "gap": [
+    2,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 3,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1320,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.07,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.74,
+   "sweaterStep": -32,
+   "trousersStep": 0
+  },
+  {
+   "frame": 86,
+   "headmatchCut": 0,
+   "headmatchAdded": 62,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    193.76,
+    63.61
+   ],
+   "gap": [
+    3,
+    3,
+    5
+   ],
+   "scarfTopUnderJaw": 121,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 4,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1344,
+   "waistTrousersPx": 1610,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.4,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    0.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.33,
+   "sweaterStep": 24,
+   "trousersStep": 0
+  },
+  {
+   "frame": 87,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    194.76,
+    64.61
+   ],
+   "gap": [
+    2,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 122,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 2,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1397,
+   "waistTrousersPx": 1587,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 328.93,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    1.0
+   ],
+   "gapMedianStep": 0,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.53,
+   "sweaterStep": 53,
+   "trousersStep": -23
+  },
+  {
+   "frame": 88,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    195.76,
+    64.61
+   ],
+   "gap": [
+    3,
+    4,
+    5
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": true,
+   "hemLineMaxJumpPx": 2,
+   "waistSweaterPx": 1278,
+   "waistTrousersPx": 1010,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.47,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    1.0,
+    0.0
+   ],
+   "gapMedianStep": 1,
+   "scarfTopStep": 1,
+   "waistEdgeStep": 0.54,
+   "sweaterStep": -119,
+   "trousersStep": -577
+  },
+  {
+   "frame": 89,
+   "headmatchCut": 0,
+   "headmatchAdded": 61,
+   "turnDeg": 36.1,
+   "headmatchShift": [
+    17,
+    -3
+   ],
+   "headCentre": [
+    195.76,
+    65.61
+   ],
+   "gap": [
+    1,
+    3,
+    4
+   ],
+   "scarfTopUnderJaw": 123,
+   "oldHeadPx": 0,
+   "overHairPx": 0,
+   "specks": 0,
+   "paperBrightInHeadPx": 15,
+   "waistGreyLeftPx": 0,
+   "hemLineConnected": false,
+   "hemLineMaxJumpPx": 3,
+   "waistSweaterPx": 1284,
+   "waistTrousersPx": 1033,
+   "nearWhiteInFillPx": 0,
+   "waistEdgeAt120": 329.53,
+   "changedOutsidePx": 0,
+   "turnStep": 0.0,
+   "headStep": [
+    0.0,
+    1.0
+   ],
+   "gapMedianStep": -1,
+   "scarfTopStep": 0,
+   "waistEdgeStep": 0.06,
+   "sweaterStep": 6,
+   "trousersStep": 23
+  }
+ ]
+}

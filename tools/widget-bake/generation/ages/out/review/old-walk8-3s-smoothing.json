@@ -1,0 +1,2795 @@
+{
+ "note": "lift: how far the scarf top moves up (negative: pressed down), [min, median, max] over the jaw columns, loop px; waist.edgeShiftMaxPx: how far the smoothing moved the waistcoat edge",
+ "frames": [
+  {
+   "frame": 0,
+   "headOffset": [
+    0,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.78,
+    -2.37,
+    0.97
+   ],
+   "neckPx": 407,
+   "specksDropped": 14,
+   "waistSweaterPx": 1293,
+   "waistTrousersPx": 1035,
+   "waist": {
+    "frame": 0,
+    "edgeShiftMaxPx": 1.07,
+    "xEnd": [
+     154,
+     155
+    ],
+    "front": 173,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 1,
+   "headOffset": [
+    2,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.87,
+    -2.38,
+    0.92
+   ],
+   "neckPx": 384,
+   "specksDropped": 14,
+   "waistSweaterPx": 1261,
+   "waistTrousersPx": 1032,
+   "waist": {
+    "frame": 1,
+    "edgeShiftMaxPx": 0.71,
+    "xEnd": [
+     152,
+     158
+    ],
+    "front": 173,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 2,
+   "headOffset": [
+    3,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.85,
+    -2.26,
+    0.92
+   ],
+   "neckPx": 375,
+   "specksDropped": 19,
+   "waistSweaterPx": 1236,
+   "waistTrousersPx": 1033,
+   "waist": {
+    "frame": 2,
+    "edgeShiftMaxPx": 1.33,
+    "xEnd": [
+     165,
+     161
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 3,
+   "headOffset": [
+    4,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.77,
+    -2.16,
+    0.94
+   ],
+   "neckPx": 392,
+   "specksDropped": 15,
+   "waistSweaterPx": 1213,
+   "waistTrousersPx": 1033,
+   "waist": {
+    "frame": 3,
+    "edgeShiftMaxPx": 2.06,
+    "xEnd": [
+     166,
+     165
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 4,
+   "headOffset": [
+    4,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.7,
+    -2.07,
+    0.98
+   ],
+   "neckPx": 390,
+   "specksDropped": 16,
+   "waistSweaterPx": 1211,
+   "waistTrousersPx": 1012,
+   "waist": {
+    "frame": 4,
+    "edgeShiftMaxPx": 0.84,
+    "xEnd": [
+     166,
+     169
+    ],
+    "front": 173,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 5,
+   "headOffset": [
+    3,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.68,
+    -1.9,
+    1.26
+   ],
+   "neckPx": 390,
+   "specksDropped": 14,
+   "waistSweaterPx": 1194,
+   "waistTrousersPx": 1009,
+   "waist": {
+    "frame": 5,
+    "edgeShiftMaxPx": 2.05,
+    "xEnd": [
+     177,
+     171
+    ],
+    "front": 173,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 6,
+   "headOffset": [
+    3,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.63,
+    -1.87,
+    1.21
+   ],
+   "neckPx": 412,
+   "specksDropped": 14,
+   "waistSweaterPx": 1180,
+   "waistTrousersPx": 1009,
+   "waist": {
+    "frame": 6,
+    "edgeShiftMaxPx": 1.19,
+    "xEnd": [
+     177,
+     172
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 7,
+   "headOffset": [
+    2,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.55,
+    -1.97,
+    1.32
+   ],
+   "neckPx": 381,
+   "specksDropped": 18,
+   "waistSweaterPx": 1171,
+   "waistTrousersPx": 1010,
+   "waist": {
+    "frame": 7,
+    "edgeShiftMaxPx": 2.57,
+    "xEnd": [
+     166,
+     171
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 8,
+   "headOffset": [
+    1,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.55,
+    -1.99,
+    1.35
+   ],
+   "neckPx": 401,
+   "specksDropped": 17,
+   "waistSweaterPx": 1167,
+   "waistTrousersPx": 1012,
+   "waist": {
+    "frame": 8,
+    "edgeShiftMaxPx": 0.54,
+    "xEnd": [
+     174,
+     170
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 9,
+   "headOffset": [
+    0,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.65,
+    -2.09,
+    1.28
+   ],
+   "neckPx": 380,
+   "specksDropped": 16,
+   "waistSweaterPx": 1208,
+   "waistTrousersPx": 1012,
+   "waist": {
+    "frame": 9,
+    "edgeShiftMaxPx": 0.62,
+    "xEnd": [
+     167,
+     168
+    ],
+    "front": 187,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 10,
+   "headOffset": [
+    -1,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.67,
+    -2.26,
+    1.16
+   ],
+   "neckPx": 386,
+   "specksDropped": 19,
+   "waistSweaterPx": 1216,
+   "waistTrousersPx": 1004,
+   "waist": {
+    "frame": 10,
+    "edgeShiftMaxPx": 0.52,
+    "xEnd": [
+     166,
+     167
+    ],
+    "front": 188,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 11,
+   "headOffset": [
+    -3,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.68,
+    -2.33,
+    1.1
+   ],
+   "neckPx": 367,
+   "specksDropped": 14,
+   "waistSweaterPx": 1261,
+   "waistTrousersPx": 1012,
+   "waist": {
+    "frame": 11,
+    "edgeShiftMaxPx": 1.15,
+    "xEnd": [
+     166,
+     166
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 12,
+   "headOffset": [
+    -4,
+    -3
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.69,
+    -2.33,
+    1.15
+   ],
+   "neckPx": 394,
+   "specksDropped": 18,
+   "waistSweaterPx": 1324,
+   "waistTrousersPx": 1010,
+   "waist": {
+    "frame": 12,
+    "edgeShiftMaxPx": 1.88,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 13,
+   "headOffset": [
+    -5,
+    -4
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.71,
+    -2.33,
+    1.25
+   ],
+   "neckPx": 413,
+   "specksDropped": 16,
+   "waistSweaterPx": 1319,
+   "waistTrousersPx": 1012,
+   "waist": {
+    "frame": 13,
+    "edgeShiftMaxPx": 0.9,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 171,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 14,
+   "headOffset": [
+    -6,
+    -4
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.77,
+    -2.38,
+    1.31
+   ],
+   "neckPx": 380,
+   "specksDropped": 18,
+   "waistSweaterPx": 1322,
+   "waistTrousersPx": 1010,
+   "waist": {
+    "frame": 14,
+    "edgeShiftMaxPx": 1.01,
+    "xEnd": [
+     164,
+     164
+    ],
+    "front": 171,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 15,
+   "headOffset": [
+    -8,
+    -5
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.83,
+    -2.35,
+    1.32
+   ],
+   "neckPx": 404,
+   "specksDropped": 14,
+   "waistSweaterPx": 1313,
+   "waistTrousersPx": 1011,
+   "waist": {
+    "frame": 15,
+    "edgeShiftMaxPx": 0.76,
+    "xEnd": [
+     164,
+     164
+    ],
+    "front": 171,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 16,
+   "headOffset": [
+    -8,
+    -5
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.84,
+    -2.35,
+    1.33
+   ],
+   "neckPx": 419,
+   "specksDropped": 15,
+   "waistSweaterPx": 1334,
+   "waistTrousersPx": 1012,
+   "waist": {
+    "frame": 16,
+    "edgeShiftMaxPx": 0.8,
+    "xEnd": [
+     164,
+     164
+    ],
+    "front": 171,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 17,
+   "headOffset": [
+    -7,
+    -4
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.83,
+    -2.37,
+    1.33
+   ],
+   "neckPx": 408,
+   "specksDropped": 17,
+   "waistSweaterPx": 1535,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 17,
+    "edgeShiftMaxPx": 0.57,
+    "xEnd": [
+     164,
+     165
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 18,
+   "headOffset": [
+    -6,
+    -3
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.83,
+    -2.41,
+    1.27
+   ],
+   "neckPx": 412,
+   "specksDropped": 17,
+   "waistSweaterPx": 1549,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 18,
+    "edgeShiftMaxPx": 0.54,
+    "xEnd": [
+     166,
+     165
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 19,
+   "headOffset": [
+    -5,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.88,
+    -2.44,
+    1.16
+   ],
+   "neckPx": 405,
+   "specksDropped": 22,
+   "waistSweaterPx": 1539,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 19,
+    "edgeShiftMaxPx": 0.61,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 20,
+   "headOffset": [
+    -4,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.85,
+    -2.38,
+    1.09
+   ],
+   "neckPx": 394,
+   "specksDropped": 18,
+   "waistSweaterPx": 1512,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 20,
+    "edgeShiftMaxPx": 1.37,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 21,
+   "headOffset": [
+    -2,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.76,
+    -2.25,
+    1.08
+   ],
+   "neckPx": 395,
+   "specksDropped": 19,
+   "waistSweaterPx": 1470,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 21,
+    "edgeShiftMaxPx": 1.11,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 22,
+   "headOffset": [
+    0,
+    0
+   ],
+   "liftRaw": [
+    -2.0,
+    -1.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.68,
+    -2.09,
+    1.06
+   ],
+   "neckPx": 436,
+   "specksDropped": 21,
+   "waistSweaterPx": 1365,
+   "waistTrousersPx": 1377,
+   "waist": {
+    "frame": 22,
+    "edgeShiftMaxPx": 1.19,
+    "xEnd": [
+     164,
+     165
+    ],
+    "front": 171,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 23,
+   "headOffset": [
+    1,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    1.0
+   ],
+   "liftSmoothed": [
+    -2.66,
+    -1.98,
+    0.99
+   ],
+   "neckPx": 357,
+   "specksDropped": 21,
+   "waistSweaterPx": 1379,
+   "waistTrousersPx": 1311,
+   "waist": {
+    "frame": 23,
+    "edgeShiftMaxPx": 1.19,
+    "xEnd": [
+     166,
+     165
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 24,
+   "headOffset": [
+    3,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.68,
+    -1.88,
+    0.93
+   ],
+   "neckPx": 392,
+   "specksDropped": 18,
+   "waistSweaterPx": 1422,
+   "waistTrousersPx": 1311,
+   "waist": {
+    "frame": 24,
+    "edgeShiftMaxPx": 0.75,
+    "xEnd": [
+     167,
+     165
+    ],
+    "front": 188,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 25,
+   "headOffset": [
+    5,
+    3
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.67,
+    -1.8,
+    0.89
+   ],
+   "neckPx": 390,
+   "specksDropped": 15,
+   "waistSweaterPx": 1431,
+   "waistTrousersPx": 1308,
+   "waist": {
+    "frame": 25,
+    "edgeShiftMaxPx": 0.78,
+    "xEnd": [
+     163,
+     165
+    ],
+    "front": 185,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 26,
+   "headOffset": [
+    6,
+    3
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.67,
+    -1.81,
+    0.83
+   ],
+   "neckPx": 394,
+   "specksDropped": 16,
+   "waistSweaterPx": 1426,
+   "waistTrousersPx": 1310,
+   "waist": {
+    "frame": 26,
+    "edgeShiftMaxPx": 0.8,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 185,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 27,
+   "headOffset": [
+    6,
+    3
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.72,
+    -1.95,
+    0.71
+   ],
+   "neckPx": 383,
+   "specksDropped": 15,
+   "waistSweaterPx": 1445,
+   "waistTrousersPx": 1287,
+   "waist": {
+    "frame": 27,
+    "edgeShiftMaxPx": 0.59,
+    "xEnd": [
+     166,
+     165
+    ],
+    "front": 184,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 28,
+   "headOffset": [
+    6,
+    3
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    1.0
+   ],
+   "liftSmoothed": [
+    -2.81,
+    -2.06,
+    0.57
+   ],
+   "neckPx": 369,
+   "specksDropped": 17,
+   "waistSweaterPx": 1432,
+   "waistTrousersPx": 1311,
+   "waist": {
+    "frame": 28,
+    "edgeShiftMaxPx": 0.47,
+    "xEnd": [
+     165,
+     166
+    ],
+    "front": 183,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 29,
+   "headOffset": [
+    5,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    1.0
+   ],
+   "liftSmoothed": [
+    -2.9,
+    -2.12,
+    0.48
+   ],
+   "neckPx": 392,
+   "specksDropped": 19,
+   "waistSweaterPx": 1433,
+   "waistTrousersPx": 1311,
+   "waist": {
+    "frame": 29,
+    "edgeShiftMaxPx": 0.6,
+    "xEnd": [
+     165,
+     166
+    ],
+    "front": 184,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 30,
+   "headOffset": [
+    4,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    1.0
+   ],
+   "liftSmoothed": [
+    -2.91,
+    -2.17,
+    0.51
+   ],
+   "neckPx": 361,
+   "specksDropped": 18,
+   "waistSweaterPx": 1476,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 30,
+    "edgeShiftMaxPx": 0.54,
+    "xEnd": [
+     168,
+     166
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 31,
+   "headOffset": [
+    4,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.84,
+    -2.06,
+    0.7
+   ],
+   "neckPx": 389,
+   "specksDropped": 17,
+   "waistSweaterPx": 1515,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 31,
+    "edgeShiftMaxPx": 0.43,
+    "xEnd": [
+     167,
+     165
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 32,
+   "headOffset": [
+    3,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.75,
+    -1.91,
+    0.93
+   ],
+   "neckPx": 395,
+   "specksDropped": 16,
+   "waistSweaterPx": 1549,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 32,
+    "edgeShiftMaxPx": 0.54,
+    "xEnd": [
+     163,
+     163
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 33,
+   "headOffset": [
+    2,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.71,
+    -1.9,
+    1.05
+   ],
+   "neckPx": 387,
+   "specksDropped": 14,
+   "waistSweaterPx": 1502,
+   "waistTrousersPx": 1633,
+   "waist": {
+    "frame": 33,
+    "edgeShiftMaxPx": 0.5,
+    "xEnd": [
+     159,
+     160
+    ],
+    "front": 161,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 34,
+   "headOffset": [
+    1,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.74,
+    -1.96,
+    1.06
+   ],
+   "neckPx": 379,
+   "specksDropped": 13,
+   "waistSweaterPx": 1464,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 34,
+    "edgeShiftMaxPx": 0.75,
+    "xEnd": [
+     158,
+     158
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 35,
+   "headOffset": [
+    0,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.8,
+    -2.01,
+    1.04
+   ],
+   "neckPx": 407,
+   "specksDropped": 18,
+   "waistSweaterPx": 1441,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 35,
+    "edgeShiftMaxPx": 0.55,
+    "xEnd": [
+     157,
+     156
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 36,
+   "headOffset": [
+    -1,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.84,
+    -2.03,
+    1.05
+   ],
+   "neckPx": 382,
+   "specksDropped": 17,
+   "waistSweaterPx": 1420,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 36,
+    "edgeShiftMaxPx": 0.69,
+    "xEnd": [
+     153,
+     154
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 37,
+   "headOffset": [
+    -2,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.85,
+    -1.99,
+    1.11
+   ],
+   "neckPx": 385,
+   "specksDropped": 20,
+   "waistSweaterPx": 1402,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 37,
+    "edgeShiftMaxPx": 0.74,
+    "xEnd": [
+     152,
+     153
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 38,
+   "headOffset": [
+    -2,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.82,
+    -1.96,
+    1.17
+   ],
+   "neckPx": 403,
+   "specksDropped": 14,
+   "waistSweaterPx": 1393,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 38,
+    "edgeShiftMaxPx": 0.56,
+    "xEnd": [
+     153,
+     153
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 39,
+   "headOffset": [
+    -2,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.77,
+    -2.02,
+    1.17
+   ],
+   "neckPx": 392,
+   "specksDropped": 14,
+   "waistSweaterPx": 1403,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 39,
+    "edgeShiftMaxPx": 0.41,
+    "xEnd": [
+     153,
+     153
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 40,
+   "headOffset": [
+    -2,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.73,
+    -2.06,
+    1.13
+   ],
+   "neckPx": 394,
+   "specksDropped": 17,
+   "waistSweaterPx": 1388,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 40,
+    "edgeShiftMaxPx": 0.4,
+    "xEnd": [
+     153,
+     154
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 41,
+   "headOffset": [
+    -1,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.78,
+    -2.1,
+    1.08
+   ],
+   "neckPx": 396,
+   "specksDropped": 18,
+   "waistSweaterPx": 1401,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 41,
+    "edgeShiftMaxPx": 0.66,
+    "xEnd": [
+     156,
+     155
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 42,
+   "headOffset": [
+    -1,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.84,
+    -2.16,
+    0.98
+   ],
+   "neckPx": 403,
+   "specksDropped": 14,
+   "waistSweaterPx": 1422,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 42,
+    "edgeShiftMaxPx": 0.46,
+    "xEnd": [
+     155,
+     155
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 43,
+   "headOffset": [
+    0,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.89,
+    -2.25,
+    0.85
+   ],
+   "neckPx": 399,
+   "specksDropped": 14,
+   "waistSweaterPx": 1404,
+   "waistTrousersPx": 1599,
+   "waist": {
+    "frame": 43,
+    "edgeShiftMaxPx": 0.48,
+    "xEnd": [
+     155,
+     155
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 44,
+   "headOffset": [
+    0,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    1.0
+   ],
+   "liftSmoothed": [
+    -2.91,
+    -2.24,
+    0.74
+   ],
+   "neckPx": 364,
+   "specksDropped": 16,
+   "waistSweaterPx": 1333,
+   "waistTrousersPx": 1012,
+   "waist": {
+    "frame": 44,
+    "edgeShiftMaxPx": 0.65,
+    "xEnd": [
+     157,
+     155
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 45,
+   "headOffset": [
+    2,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.91,
+    -2.2,
+    0.73
+   ],
+   "neckPx": 397,
+   "specksDropped": 14,
+   "waistSweaterPx": 1323,
+   "waistTrousersPx": 1010,
+   "waist": {
+    "frame": 45,
+    "edgeShiftMaxPx": 0.53,
+    "xEnd": [
+     155,
+     155
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 46,
+   "headOffset": [
+    3,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.84,
+    -1.99,
+    0.84
+   ],
+   "neckPx": 405,
+   "specksDropped": 13,
+   "waistSweaterPx": 1300,
+   "waistTrousersPx": 1010,
+   "waist": {
+    "frame": 46,
+    "edgeShiftMaxPx": 0.33,
+    "xEnd": [
+     152,
+     155
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 47,
+   "headOffset": [
+    4,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.75,
+    -1.89,
+    0.87
+   ],
+   "neckPx": 394,
+   "specksDropped": 13,
+   "waistSweaterPx": 1267,
+   "waistTrousersPx": 1010,
+   "waist": {
+    "frame": 47,
+    "edgeShiftMaxPx": 0.79,
+    "xEnd": [
+     148,
+     157
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 48,
+   "headOffset": [
+    5,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -1.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.71,
+    -1.88,
+    0.88
+   ],
+   "neckPx": 402,
+   "specksDropped": 15,
+   "waistSweaterPx": 1282,
+   "waistTrousersPx": 1033,
+   "waist": {
+    "frame": 48,
+    "edgeShiftMaxPx": 0.78,
+    "xEnd": [
+     167,
+     160
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 49,
+   "headOffset": [
+    4,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    1.0
+   ],
+   "liftSmoothed": [
+    -2.72,
+    -1.89,
+    0.87
+   ],
+   "neckPx": 381,
+   "specksDropped": 15,
+   "waistSweaterPx": 1248,
+   "waistTrousersPx": 1010,
+   "waist": {
+    "frame": 49,
+    "edgeShiftMaxPx": 1.46,
+    "xEnd": [
+     166,
+     164
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 50,
+   "headOffset": [
+    3,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.73,
+    -1.94,
+    0.93
+   ],
+   "neckPx": 397,
+   "specksDropped": 15,
+   "waistSweaterPx": 1286,
+   "waistTrousersPx": 1035,
+   "waist": {
+    "frame": 50,
+    "edgeShiftMaxPx": 1.23,
+    "xEnd": [
+     166,
+     166
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 51,
+   "headOffset": [
+    3,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.69,
+    -1.92,
+    1.07
+   ],
+   "neckPx": 389,
+   "specksDropped": 16,
+   "waistSweaterPx": 1264,
+   "waistTrousersPx": 1032,
+   "waist": {
+    "frame": 51,
+    "edgeShiftMaxPx": 0.77,
+    "xEnd": [
+     166,
+     168
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 52,
+   "headOffset": [
+    2,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.61,
+    -1.86,
+    1.23
+   ],
+   "neckPx": 398,
+   "specksDropped": 16,
+   "waistSweaterPx": 1198,
+   "waistTrousersPx": 1033,
+   "waist": {
+    "frame": 52,
+    "edgeShiftMaxPx": 0.63,
+    "xEnd": [
+     174,
+     170
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 53,
+   "headOffset": [
+    1,
+    -1
+   ],
+   "liftRaw": [
+    -2.0,
+    -1.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.56,
+    -1.89,
+    1.29
+   ],
+   "neckPx": 426,
+   "specksDropped": 15,
+   "waistSweaterPx": 1207,
+   "waistTrousersPx": 1058,
+   "waist": {
+    "frame": 53,
+    "edgeShiftMaxPx": 0.43,
+    "xEnd": [
+     173,
+     170
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 54,
+   "headOffset": [
+    -1,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.62,
+    -2.0,
+    1.26
+   ],
+   "neckPx": 374,
+   "specksDropped": 17,
+   "waistSweaterPx": 1215,
+   "waistTrousersPx": 1032,
+   "waist": {
+    "frame": 54,
+    "edgeShiftMaxPx": 0.47,
+    "xEnd": [
+     166,
+     168
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 55,
+   "headOffset": [
+    -2,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.67,
+    -2.15,
+    1.26
+   ],
+   "neckPx": 405,
+   "specksDropped": 16,
+   "waistSweaterPx": 1238,
+   "waistTrousersPx": 1006,
+   "waist": {
+    "frame": 55,
+    "edgeShiftMaxPx": 0.65,
+    "xEnd": [
+     166,
+     167
+    ],
+    "front": 161,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 56,
+   "headOffset": [
+    -3,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.69,
+    -2.15,
+    1.37
+   ],
+   "neckPx": 400,
+   "specksDropped": 15,
+   "waistSweaterPx": 1315,
+   "waistTrousersPx": 1031,
+   "waist": {
+    "frame": 56,
+    "edgeShiftMaxPx": 1.11,
+    "xEnd": [
+     166,
+     166
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 57,
+   "headOffset": [
+    -4,
+    -3
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.71,
+    -2.22,
+    1.56
+   ],
+   "neckPx": 388,
+   "specksDropped": 18,
+   "waistSweaterPx": 1319,
+   "waistTrousersPx": 1034,
+   "waist": {
+    "frame": 57,
+    "edgeShiftMaxPx": 1.48,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 172,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 58,
+   "headOffset": [
+    -5,
+    -4
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.7,
+    -2.19,
+    1.7
+   ],
+   "neckPx": 422,
+   "specksDropped": 17,
+   "waistSweaterPx": 1342,
+   "waistTrousersPx": 1035,
+   "waist": {
+    "frame": 58,
+    "edgeShiftMaxPx": 0.67,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 171,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 59,
+   "headOffset": [
+    -7,
+    -4
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.69,
+    -2.22,
+    1.68
+   ],
+   "neckPx": 396,
+   "specksDropped": 16,
+   "waistSweaterPx": 1493,
+   "waistTrousersPx": 1542,
+   "waist": {
+    "frame": 59,
+    "edgeShiftMaxPx": 0.62,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 60,
+   "headOffset": [
+    -8,
+    -5
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.75,
+    -2.37,
+    1.53
+   ],
+   "neckPx": 437,
+   "specksDropped": 15,
+   "waistSweaterPx": 1488,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 60,
+    "edgeShiftMaxPx": 0.89,
+    "xEnd": [
+     164,
+     165
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 61,
+   "headOffset": [
+    -7,
+    -3
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.84,
+    -2.55,
+    1.4
+   ],
+   "neckPx": 382,
+   "specksDropped": 18,
+   "waistSweaterPx": 1475,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 61,
+    "edgeShiftMaxPx": 0.62,
+    "xEnd": [
+     164,
+     165
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 62,
+   "headOffset": [
+    -6,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.9,
+    -2.58,
+    1.37
+   ],
+   "neckPx": 370,
+   "specksDropped": 18,
+   "waistSweaterPx": 1534,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 62,
+    "edgeShiftMaxPx": 0.58,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 63,
+   "headOffset": [
+    -5,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.92,
+    -2.51,
+    1.42
+   ],
+   "neckPx": 423,
+   "specksDropped": 21,
+   "waistSweaterPx": 1524,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 63,
+    "edgeShiftMaxPx": 0.28,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 64,
+   "headOffset": [
+    -4,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.92,
+    -2.45,
+    1.45
+   ],
+   "neckPx": 404,
+   "specksDropped": 15,
+   "waistSweaterPx": 1540,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 64,
+    "edgeShiftMaxPx": 0.5,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 65,
+   "headOffset": [
+    -3,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.87,
+    -2.4,
+    1.41
+   ],
+   "neckPx": 391,
+   "specksDropped": 21,
+   "waistSweaterPx": 1519,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 65,
+    "edgeShiftMaxPx": 0.53,
+    "xEnd": [
+     165,
+     165
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 66,
+   "headOffset": [
+    -1,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.81,
+    -2.29,
+    1.35
+   ],
+   "neckPx": 382,
+   "specksDropped": 18,
+   "waistSweaterPx": 1418,
+   "waistTrousersPx": 1449,
+   "waist": {
+    "frame": 66,
+    "edgeShiftMaxPx": 0.42,
+    "xEnd": [
+     166,
+     166
+    ],
+    "front": 173,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 67,
+   "headOffset": [
+    1,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.72,
+    -2.22,
+    1.32
+   ],
+   "neckPx": 406,
+   "specksDropped": 19,
+   "waistSweaterPx": 1448,
+   "waistTrousersPx": 1403,
+   "waist": {
+    "frame": 67,
+    "edgeShiftMaxPx": 0.69,
+    "xEnd": [
+     166,
+     166
+    ],
+    "front": 191,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 68,
+   "headOffset": [
+    2,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.59,
+    -2.04,
+    1.32
+   ],
+   "neckPx": 379,
+   "specksDropped": 14,
+   "waistSweaterPx": 1429,
+   "waistTrousersPx": 1334,
+   "waist": {
+    "frame": 68,
+    "edgeShiftMaxPx": 1.15,
+    "xEnd": [
+     167,
+     167
+    ],
+    "front": 190,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 69,
+   "headOffset": [
+    4,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.49,
+    -1.95,
+    1.3
+   ],
+   "neckPx": 392,
+   "specksDropped": 16,
+   "waistSweaterPx": 1432,
+   "waistTrousersPx": 1331,
+   "waist": {
+    "frame": 69,
+    "edgeShiftMaxPx": 1.06,
+    "xEnd": [
+     167,
+     167
+    ],
+    "front": 186,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 70,
+   "headOffset": [
+    5,
+    2
+   ],
+   "liftRaw": [
+    -2.0,
+    -1.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.49,
+    -1.94,
+    1.18
+   ],
+   "neckPx": 423,
+   "specksDropped": 19,
+   "waistSweaterPx": 1415,
+   "waistTrousersPx": 1309,
+   "waist": {
+    "frame": 70,
+    "edgeShiftMaxPx": 0.39,
+    "xEnd": [
+     167,
+     167
+    ],
+    "front": 185,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 71,
+   "headOffset": [
+    4,
+    3
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.62,
+    -2.17,
+    0.98
+   ],
+   "neckPx": 350,
+   "specksDropped": 19,
+   "waistSweaterPx": 1417,
+   "waistTrousersPx": 1286,
+   "waist": {
+    "frame": 71,
+    "edgeShiftMaxPx": 0.45,
+    "xEnd": [
+     166,
+     166
+    ],
+    "front": 184,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 72,
+   "headOffset": [
+    4,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.78,
+    -2.33,
+    0.82
+   ],
+   "neckPx": 391,
+   "specksDropped": 19,
+   "waistSweaterPx": 1413,
+   "waistTrousersPx": 1242,
+   "waist": {
+    "frame": 72,
+    "edgeShiftMaxPx": 0.6,
+    "xEnd": [
+     166,
+     166
+    ],
+    "front": 182,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 73,
+   "headOffset": [
+    4,
+    2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    1.0
+   ],
+   "liftSmoothed": [
+    -2.89,
+    -2.34,
+    0.83
+   ],
+   "neckPx": 384,
+   "specksDropped": 16,
+   "waistSweaterPx": 1410,
+   "waistTrousersPx": 1242,
+   "waist": {
+    "frame": 73,
+    "edgeShiftMaxPx": 0.49,
+    "xEnd": [
+     166,
+     165
+    ],
+    "front": 181,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 74,
+   "headOffset": [
+    3,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.89,
+    -2.41,
+    0.92
+   ],
+   "neckPx": 377,
+   "specksDropped": 20,
+   "waistSweaterPx": 1391,
+   "waistTrousersPx": 1242,
+   "waist": {
+    "frame": 74,
+    "edgeShiftMaxPx": 0.44,
+    "xEnd": [
+     165,
+     164
+    ],
+    "front": 182,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 75,
+   "headOffset": [
+    2,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.86,
+    -2.42,
+    0.98
+   ],
+   "neckPx": 384,
+   "specksDropped": 17,
+   "waistSweaterPx": 1468,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 75,
+    "edgeShiftMaxPx": 0.74,
+    "xEnd": [
+     162,
+     162
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 76,
+   "headOffset": [
+    1,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.9,
+    -2.47,
+    0.97
+   ],
+   "neckPx": 357,
+   "specksDropped": 14,
+   "waistSweaterPx": 1466,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 76,
+    "edgeShiftMaxPx": 0.44,
+    "xEnd": [
+     158,
+     160
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 77,
+   "headOffset": [
+    0,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    5.0
+   ],
+   "liftSmoothed": [
+    -2.9,
+    -2.48,
+    1.02
+   ],
+   "neckPx": 376,
+   "specksDropped": 15,
+   "waistSweaterPx": 1473,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 77,
+    "edgeShiftMaxPx": 0.93,
+    "xEnd": [
+     160,
+     157
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 78,
+   "headOffset": [
+    -1,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.88,
+    -2.51,
+    1.08
+   ],
+   "neckPx": 383,
+   "specksDropped": 16,
+   "waistSweaterPx": 1425,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 78,
+    "edgeShiftMaxPx": 0.82,
+    "xEnd": [
+     154,
+     155
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 79,
+   "headOffset": [
+    -2,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.91,
+    -2.48,
+    1.14
+   ],
+   "neckPx": 369,
+   "specksDropped": 14,
+   "waistSweaterPx": 1395,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 79,
+    "edgeShiftMaxPx": 0.76,
+    "xEnd": [
+     152,
+     153
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 80,
+   "headOffset": [
+    -3,
+    -3
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    4.0
+   ],
+   "liftSmoothed": [
+    -2.96,
+    -2.5,
+    1.18
+   ],
+   "neckPx": 387,
+   "specksDropped": 15,
+   "waistSweaterPx": 1369,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 80,
+    "edgeShiftMaxPx": 0.87,
+    "xEnd": [
+     152,
+     152
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 81,
+   "headOffset": [
+    -4,
+    -3
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.99,
+    -2.66,
+    1.2
+   ],
+   "neckPx": 369,
+   "specksDropped": 18,
+   "waistSweaterPx": 1346,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 81,
+    "edgeShiftMaxPx": 0.83,
+    "xEnd": [
+     150,
+     151
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 82,
+   "headOffset": [
+    -5,
+    -3
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -3.0,
+    -2.54,
+    1.16
+   ],
+   "neckPx": 393,
+   "specksDropped": 16,
+   "waistSweaterPx": 1356,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 82,
+    "edgeShiftMaxPx": 0.91,
+    "xEnd": [
+     150,
+     151
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 83,
+   "headOffset": [
+    -5,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    1.0
+   ],
+   "liftSmoothed": [
+    -2.99,
+    -2.55,
+    1.11
+   ],
+   "neckPx": 357,
+   "specksDropped": 20,
+   "waistSweaterPx": 1351,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 83,
+    "edgeShiftMaxPx": 0.84,
+    "xEnd": [
+     150,
+     151
+    ],
+    "front": 197,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 84,
+   "headOffset": [
+    -4,
+    -2
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.97,
+    -2.45,
+    1.12
+   ],
+   "neckPx": 399,
+   "specksDropped": 16,
+   "waistSweaterPx": 1365,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 84,
+    "edgeShiftMaxPx": 1.58,
+    "xEnd": [
+     151,
+     151
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 85,
+   "headOffset": [
+    -3,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.94,
+    -2.34,
+    1.19
+   ],
+   "neckPx": 371,
+   "specksDropped": 15,
+   "waistSweaterPx": 1386,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 85,
+    "edgeShiftMaxPx": 1.35,
+    "xEnd": [
+     152,
+     152
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 86,
+   "headOffset": [
+    -3,
+    -1
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.88,
+    -2.25,
+    1.26
+   ],
+   "neckPx": 394,
+   "specksDropped": 15,
+   "waistSweaterPx": 1370,
+   "waistTrousersPx": 1610,
+   "waist": {
+    "frame": 86,
+    "edgeShiftMaxPx": 2.81,
+    "xEnd": [
+     152,
+     152
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 87,
+   "headOffset": [
+    -2,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.81,
+    -2.2,
+    1.28
+   ],
+   "neckPx": 390,
+   "specksDropped": 17,
+   "waistSweaterPx": 1372,
+   "waistTrousersPx": 1587,
+   "waist": {
+    "frame": 87,
+    "edgeShiftMaxPx": 1.29,
+    "xEnd": [
+     152,
+     153
+    ],
+    "front": 198,
+    "frontPieceShows": false
+   }
+  },
+  {
+   "frame": 88,
+   "headOffset": [
+    -1,
+    0
+   ],
+   "liftRaw": [
+    -3.0,
+    -2.0,
+    3.0
+   ],
+   "liftSmoothed": [
+    -2.74,
+    -2.22,
+    1.24
+   ],
+   "neckPx": 421,
+   "specksDropped": 14,
+   "waistSweaterPx": 1303,
+   "waistTrousersPx": 1012,
+   "waist": {
+    "frame": 88,
+    "edgeShiftMaxPx": 1.23,
+    "xEnd": [
+     155,
+     154
+    ],
+    "front": 173,
+    "frontPieceShows": true
+   }
+  },
+  {
+   "frame": 89,
+   "headOffset": [
+    -1,
+    1
+   ],
+   "liftRaw": [
+    -3.0,
+    -3.0,
+    2.0
+   ],
+   "liftSmoothed": [
+    -2.7,
+    -2.35,
+    1.11
+   ],
+   "neckPx": 369,
+   "specksDropped": 13,
+   "waistSweaterPx": 1312,
+   "waistTrousersPx": 1033,
+   "waist": {
+    "frame": 89,
+    "edgeShiftMaxPx": 0.62,
+    "xEnd": [
+     154,
+     154
+    ],
+    "front": 173,
+    "frontPieceShows": true
+   }
+  }
+ ]
+}

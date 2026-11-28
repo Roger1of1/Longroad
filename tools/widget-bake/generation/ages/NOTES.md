@@ -693,3 +693,54 @@ grey-brown wedge in front of it, from round 6's repaint, present in every round 
 - Left over: a faint hairline where the front piece's old edge was (visible at 3x, not at page size), and a small kink
   in the hem line where the back piece's corner meets the fitted line.
 - **Not built:** the 90 frames (`old-walk8-3s`).
+
+### Round 10, the loop old-walk8-3s (the lead's go after the 10b stills, 28 November 2026): free, nothing bought
+
+The lead's decisions: placement P2; the 15 near-white pixels in her painted lower face (the generator's leftovers) toned
+to the skin round them; the crook stays out. Three polishes at the waist: the front piece's old edge (a hairline), the
+kink in the hem's lower outline, and a near-white dot.
+
+- **Built** with `tools/round10_loop.py` (`build`, `checks`, `sheets`; numpy and Pillow) from old-walk5-3s's 90 frames.
+  Canvas 318 x 602, origin (150, 593), as before. `build.json` records "round10".
+  - **Head:** `round10.head_key4` (her painting plus her own face part's jaw; the near-white pixels in the lower face
+    toned) at round 9's place on round 7's track, +0.75 px (P2).
+  - **Scarf:** its top moved to 3 px under the jaw, pressed at most 3 px; per frame and per column, smoothed along the loop
+    (1.5 frames, wrapped) and over 5 columns. Raw move -3 to +5 px, smoothed -3 to +1.7. Neck strip 350-437 px.
+  - **Waist (two passes):** pass 1 measures each frame's waistcoat edge, where it runs under the sleeve, the hem's
+    curve and the front. These are smoothed along the loop (the edge per column, with columns a frame cannot measure
+    filled from its neighbours, then 9 columns along it; the hem curve per column, refitted; the front by a 5-frame
+    median). Pass 2 fixes each frame with the smoothed geometry. The smoothing moved the edge by at most 2.8 px.
+  - **Fixes found on the way (`round10.waist_fix`):**
+    - the back hem piece is found by its stable middle and clipped to x <= 160, y >= 326 (it runs into the sleeve in
+      frames 5-11 and 52-55, and the stick's shaft was the lowest yellow in frames 17, 18, 63 and 64);
+    - a front piece is at most 25 px tall, ends no lower than the back piece's bottom, and starts within 45 px of it
+      (the stick had been taken for it);
+    - the stick's shaft is found per frame (a line through its light runs below the hem) and protected;
+    - the yellow beyond the back piece is kept as it is;
+    - an endless loop in the source-column search is fixed (it hung on frame 17).
+- **Checks** (`out/review/old-walk8-3s-checks.json`, every frame; worst values are [value, frame]):
+  - The lead's headmatch against his stand: **cut 0 in all 90**; fitted turn 36.1 degrees in every frame (change 0).
+  - The head's place steps 2 px at most in x and in y (frames 69 and 61). At the seam (89 to 0) it steps (+1, -1).
+  - Gap from the jaw to the scarf: min 1 (single columns in frames 5, 11, 23, 44, 62, 71, 76, 79, 83 and 89), median
+    2-4, max 5 (frame 88). The median changes by 2 px at most between frames (frame 71).
+  - The video's own head showing: 0; over the hair: 0; specks: 0.
+  - Paper-bright pixels in the head: **0 in the lower face**. 15 near-white pixels in the upper face in every frame: the
+    eye's white and highlights on her forehead and cheek, her painting.
+  - Pixels changed outside the head-and-scarf rows and the waist band, against round 9's frames: **0** in all 90.
+  - The seam is no worse than the other steps: head (+1, -1) against 2; scarf top -1 against 2; waistcoat edge -0.33
+    against 0.86.
+  - The waist (the check re-runs the fix without the loop's smoothing; the built areas are in
+    `old-walk8-3s-smoothing.json`):
+    - trouser-grey left between the waistcoat's edge and the hem: 0 in 54 frames, up to 25 px in frames 17-20 and
+      59-65, where the stick and the sleeve meet the hem's front;
+    - near-white pixels in the fill: 0;
+    - the hem's lower outline steps by 3-5 px between neighbouring columns somewhere in 69 frames, so it fails my
+      "2 px" test; I have not seen a gap in it;
+    - the built fill's area changes by up to 201 px (sweater) and 598 px (trousers repaint) from one frame to the next
+      (frames 17, 59, 44, 88).
+- **What I would not want Roger to see yet:** the waist's **front end** at 3-5x in the frames where the front piece
+  merges with the sleeve or the stick crosses the hem (about frames 5-11, 17-20, 52-55, 59-66, 77-87). It shows as a
+  ragged or hatched end of the fill, a straight hem line crossing the front piece (frame 61: its outline left as a pale
+  ghost), a small yellow tick by the stick, and the fill's area popping between frames. None of it shows at page size
+  (`old-walk8-3s-sheet.jpg`); over the loop the front end may flicker. The head and the scarf hold in every frame.
+- **Sheets:** `out/review/old-walk8-3s-sheet.jpg`, `-head.jpg`, `-waist.jpg`; preview `out/preview/old-walk8-vs-round9.webp`.
