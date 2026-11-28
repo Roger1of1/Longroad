@@ -1,55 +1,63 @@
 {
  "perFrame": [
   {
-   "hairPx": 5224,
+   "hairPx": 5284,
    "axes": [
-    107.6,
+    109.3,
+    66.4
+   ],
+   "headTopOverGround": 580
+  },
+  {
+   "hairPx": 5245,
+   "axes": [
+    108.6,
     66.2
    ],
    "headTopOverGround": 579
   },
   {
-   "hairPx": 5240,
+   "hairPx": 5236,
    "axes": [
-    108.0,
+    108.4,
     66.2
    ],
-   "headTopOverGround": 578
+   "headTopOverGround": 579
   },
   {
-   "hairPx": 5209,
+   "hairPx": 5222,
    "axes": [
-    108.0,
-    65.8
-   ],
-   "headTopOverGround": 578
-  },
-  {
-   "hairPx": 5206,
-   "axes": [
-    107.9,
-    65.8
-   ],
-   "headTopOverGround": 578
-  },
-  {
-   "hairPx": 5184,
-   "axes": [
-    107.6,
+    108.3,
     65.8
    ],
    "headTopOverGround": 579
   },
   {
-   "hairPx": 5248,
+   "hairPx": 5238,
    "axes": [
-    109.1,
-    65.7
+    108.4,
+    66.2
    ],
-   "headTopOverGround": 579
+   "headTopOverGround": 580
   },
   {
-   "hairPx": 5237,
+   "hairPx": 5251,
+   "axes": [
+    108.7,
+    66.3
+   ],
+   "headTopOverGround": 580
+  },
+  {
+   "hairPx": 5246,
+   "axes": [
+    108.5,
+    66.1
+   ],
+   "headTopOverGround": 581
+  },
+  {
+   "hairPx": 5241,
    "axes": [
     108.5,
     66.1
@@ -57,249 +65,209 @@
    "headTopOverGround": 580
   },
   {
-   "hairPx": 5224,
+   "hairPx": 5254,
    "axes": [
-    108.1,
+    108.7,
     66.1
    ],
-   "headTopOverGround": 579
+   "headTopOverGround": 582
   },
   {
-   "hairPx": 5257,
+   "hairPx": 5230,
    "axes": [
-    109.0,
-    65.9
-   ],
-   "headTopOverGround": 580
-  },
-  {
-   "hairPx": 5301,
-   "axes": [
-    109.6,
-    66.1
-   ],
-   "headTopOverGround": 580
-  },
-  {
-   "hairPx": 5277,
-   "axes": [
-    109.0,
-    66.2
+    108.5,
+    65.8
    ],
    "headTopOverGround": 581
   },
   {
-   "hairPx": 5303,
-   "axes": [
-    109.6,
-    66.0
-   ],
-   "headTopOverGround": 577
-  },
-  {
-   "hairPx": 5304,
-   "axes": [
-    109.5,
-    66.1
-   ],
-   "headTopOverGround": 575
-  },
-  {
-   "hairPx": 5313,
-   "axes": [
-    109.6,
-    66.0
-   ],
-   "headTopOverGround": 573
-  },
-  {
-   "hairPx": 5327,
-   "axes": [
-    109.7,
-    66.2
-   ],
-   "headTopOverGround": 573
-  },
-  {
-   "hairPx": 5308,
-   "axes": [
-    109.3,
-    66.5
-   ],
-   "headTopOverGround": 574
-  },
-  {
-   "hairPx": 5293,
+   "hairPx": 5258,
    "axes": [
     108.8,
-    66.4
+    66.0
    ],
-   "headTopOverGround": 573
-  },
-  {
-   "hairPx": 5310,
-   "axes": [
-    109.4,
-    66.4
-   ],
-   "headTopOverGround": 573
-  },
-  {
-   "hairPx": 5278,
-   "axes": [
-    108.7,
-    66.4
-   ],
-   "headTopOverGround": 572
-  },
-  {
-   "hairPx": 5271,
-   "axes": [
-    109.4,
-    65.9
-   ],
-   "headTopOverGround": 570
-  },
-  {
-   "hairPx": 5263,
-   "axes": [
-    108.8,
-    66.1
-   ],
-   "headTopOverGround": 572
-  },
-  {
-   "hairPx": 5254,
-   "axes": [
-    108.4,
-    66.2
-   ],
-   "headTopOverGround": 573
-  },
-  {
-   "hairPx": 5287,
-   "axes": [
-    109.2,
-    66.1
-   ],
-   "headTopOverGround": 572
-  },
-  {
-   "hairPx": 5261,
-   "axes": [
-    109.1,
-    65.8
-   ],
-   "headTopOverGround": 572
-  },
-  {
-   "hairPx": 5228,
-   "axes": [
-    108.6,
-    65.7
-   ],
-   "headTopOverGround": 572
-  },
-  {
-   "hairPx": 5229,
-   "axes": [
-    107.7,
-    66.5
-   ],
-   "headTopOverGround": 576
-  },
-  {
-   "hairPx": 5281,
-   "axes": [
-    109.3,
-    66.2
-   ],
-   "headTopOverGround": 576
-  },
-  {
-   "hairPx": 5247,
-   "axes": [
-    108.3,
-    66.3
-   ],
-   "headTopOverGround": 575
-  },
-  {
-   "hairPx": 5241,
-   "axes": [
-    108.4,
-    66.2
-   ],
-   "headTopOverGround": 575
-  },
-  {
-   "hairPx": 5257,
-   "axes": [
-    108.7,
-    66.2
-   ],
-   "headTopOverGround": 576
-  },
-  {
-   "hairPx": 5287,
-   "axes": [
-    109.5,
-    66.1
-   ],
-   "headTopOverGround": 576
+   "headTopOverGround": 582
   },
   {
    "hairPx": 5260,
    "axes": [
+    108.9,
+    66.1
+   ],
+   "headTopOverGround": 578
+  },
+  {
+   "hairPx": 5265,
+   "axes": [
+    109.0,
+    66.0
+   ],
+   "headTopOverGround": 576
+  },
+  {
+   "hairPx": 5282,
+   "axes": [
+    109.2,
+    66.0
+   ],
+   "headTopOverGround": 574
+  },
+  {
+   "hairPx": 5270,
+   "axes": [
+    109.0,
+    66.0
+   ],
+   "headTopOverGround": 574
+  },
+  {
+   "hairPx": 5283,
+   "axes": [
+    109.3,
+    65.9
+   ],
+   "headTopOverGround": 575
+  },
+  {
+   "hairPx": 5285,
+   "axes": [
+    109.3,
+    65.9
+   ],
+   "headTopOverGround": 575
+  },
+  {
+   "hairPx": 5258,
+   "axes": [
+    109.0,
+    65.6
+   ],
+   "headTopOverGround": 574
+  },
+  {
+   "hairPx": 5278,
+   "axes": [
+    109.2,
+    66.0
+   ],
+   "headTopOverGround": 573
+  },
+  {
+   "hairPx": 5266,
+   "axes": [
+    108.9,
+    66.0
+   ],
+   "headTopOverGround": 571
+  },
+  {
+   "hairPx": 5261,
+   "axes": [
+    108.9,
+    66.0
+   ],
+   "headTopOverGround": 573
+  },
+  {
+   "hairPx": 5240,
+   "axes": [
+    108.6,
+    65.7
+   ],
+   "headTopOverGround": 574
+  },
+  {
+   "hairPx": 5261,
+   "axes": [
     108.8,
+    66.0
+   ],
+   "headTopOverGround": 574
+  },
+  {
+   "hairPx": 5247,
+   "axes": [
+    108.7,
+    66.2
+   ],
+   "headTopOverGround": 573
+  },
+  {
+   "hairPx": 5255,
+   "axes": [
+    108.9,
+    66.2
+   ],
+   "headTopOverGround": 574
+  },
+  {
+   "hairPx": 5240,
+   "axes": [
+    108.5,
     66.3
    ],
    "headTopOverGround": 577
   },
   {
-   "hairPx": 5193,
+   "hairPx": 5242,
    "axes": [
-    107.6,
-    66.0
+    108.6,
+    66.3
    ],
-   "headTopOverGround": 578
+   "headTopOverGround": 577
   },
   {
-   "hairPx": 5285,
+   "hairPx": 5238,
    "axes": [
-    109.1,
+    108.5,
+    66.3
+   ],
+   "headTopOverGround": 576
+  },
+  {
+   "hairPx": 5228,
+   "axes": [
+    108.2,
     66.4
    ],
+   "headTopOverGround": 576
+  },
+  {
+   "hairPx": 5244,
+   "axes": [
+    108.6,
+    66.4
+   ],
+   "headTopOverGround": 577
+  },
+  {
+   "hairPx": 5246,
+   "axes": [
+    108.7,
+    66.4
+   ],
+   "headTopOverGround": 577
+  },
+  {
+   "hairPx": 5229,
+   "axes": [
+    108.3,
+    66.3
+   ],
    "headTopOverGround": 578
   },
   {
-   "hairPx": 5285,
+   "hairPx": 5242,
    "axes": [
-    109.5,
-    65.9
-   ],
-   "headTopOverGround": 579
-  },
-  {
-   "hairPx": 5261,
-   "axes": [
-    108.4,
+    108.5,
     66.2
-   ],
-   "headTopOverGround": 580
-  },
-  {
-   "hairPx": 5262,
-   "axes": [
-    109.1,
-    66.0
    ],
    "headTopOverGround": 579
   },
   {
    "hairPx": 5253,
    "axes": [
-    108.4,
+    108.8,
     66.2
    ],
    "headTopOverGround": 580
@@ -307,277 +275,301 @@
   {
    "hairPx": 5243,
    "axes": [
-    108.4,
-    66.3
+    108.5,
+    66.2
    ],
    "headTopOverGround": 580
   },
   {
-   "hairPx": 5226,
+   "hairPx": 5250,
    "axes": [
-    108.0,
-    66.4
+    108.7,
+    66.1
+   ],
+   "headTopOverGround": 581
+  },
+  {
+   "hairPx": 5250,
+   "axes": [
+    108.7,
+    66.1
    ],
    "headTopOverGround": 580
   },
   {
-   "hairPx": 5232,
+   "hairPx": 5252,
    "axes": [
-    108.0,
-    66.4
+    108.7,
+    66.1
    ],
-   "headTopOverGround": 579
+   "headTopOverGround": 581
   },
   {
-   "hairPx": 5216,
-   "axes": [
-    107.7,
-    66.5
-   ],
-   "headTopOverGround": 579
-  },
-  {
-   "hairPx": 5215,
-   "axes": [
-    108.2,
-    66.0
-   ],
-   "headTopOverGround": 579
-  },
-  {
-   "hairPx": 5253,
+   "hairPx": 5264,
    "axes": [
     108.9,
-    65.9
+    66.0
+   ],
+   "headTopOverGround": 582
+  },
+  {
+   "hairPx": 5255,
+   "axes": [
+    108.8,
+    66.1
+   ],
+   "headTopOverGround": 581
+  },
+  {
+   "hairPx": 5263,
+   "axes": [
+    109.0,
+    66.0
+   ],
+   "headTopOverGround": 581
+  },
+  {
+   "hairPx": 5251,
+   "axes": [
+    108.7,
+    66.1
+   ],
+   "headTopOverGround": 580
+  },
+  {
+   "hairPx": 5266,
+   "axes": [
+    109.0,
+    66.1
+   ],
+   "headTopOverGround": 580
+  },
+  {
+   "hairPx": 5251,
+   "axes": [
+    108.7,
+    66.1
+   ],
+   "headTopOverGround": 579
+  },
+  {
+   "hairPx": 5271,
+   "axes": [
+    109.1,
+    66.5
    ],
    "headTopOverGround": 578
   },
   {
-   "hairPx": 5239,
+   "hairPx": 5245,
+   "axes": [
+    108.6,
+    66.1
+   ],
+   "headTopOverGround": 578
+  },
+  {
+   "hairPx": 5249,
+   "axes": [
+    108.7,
+    66.2
+   ],
+   "headTopOverGround": 578
+  },
+  {
+   "hairPx": 5251,
+   "axes": [
+    108.7,
+    66.3
+   ],
+   "headTopOverGround": 579
+  },
+  {
+   "hairPx": 5240,
+   "axes": [
+    108.4,
+    66.3
+   ],
+   "headTopOverGround": 579
+  },
+  {
+   "hairPx": 5241,
+   "axes": [
+    108.6,
+    66.4
+   ],
+   "headTopOverGround": 579
+  },
+  {
+   "hairPx": 5271,
+   "axes": [
+    109.1,
+    66.5
+   ],
+   "headTopOverGround": 580
+  },
+  {
+   "hairPx": 5233,
+   "axes": [
+    108.3,
+    66.2
+   ],
+   "headTopOverGround": 579
+  },
+  {
+   "hairPx": 5242,
+   "axes": [
+    108.5,
+    66.1
+   ],
+   "headTopOverGround": 580
+  },
+  {
+   "hairPx": 5253,
+   "axes": [
+    108.7,
+    66.1
+   ],
+   "headTopOverGround": 581
+  },
+  {
+   "hairPx": 5253,
    "axes": [
     108.8,
+    66.1
+   ],
+   "headTopOverGround": 581
+  },
+  {
+   "hairPx": 5265,
+   "axes": [
+    109.0,
+    66.1
+   ],
+   "headTopOverGround": 581
+  },
+  {
+   "hairPx": 5257,
+   "axes": [
+    108.8,
+    66.1
+   ],
+   "headTopOverGround": 576
+  },
+  {
+   "hairPx": 5265,
+   "axes": [
+    108.9,
+    66.0
+   ],
+   "headTopOverGround": 576
+  },
+  {
+   "hairPx": 5283,
+   "axes": [
+    109.2,
+    65.9
+   ],
+   "headTopOverGround": 575
+  },
+  {
+   "hairPx": 5280,
+   "axes": [
+    109.3,
+    66.0
+   ],
+   "headTopOverGround": 575
+  },
+  {
+   "hairPx": 5298,
+   "axes": [
+    109.6,
+    65.9
+   ],
+   "headTopOverGround": 576
+  },
+  {
+   "hairPx": 5264,
+   "axes": [
+    108.9,
+    66.0
+   ],
+   "headTopOverGround": 574
+  },
+  {
+   "hairPx": 5263,
+   "axes": [
+    108.9,
+    66.0
+   ],
+   "headTopOverGround": 572
+  },
+  {
+   "hairPx": 5281,
+   "axes": [
+    109.2,
+    65.9
+   ],
+   "headTopOverGround": 572
+  },
+  {
+   "hairPx": 5277,
+   "axes": [
+    109.2,
+    66.0
+   ],
+   "headTopOverGround": 572
+  },
+  {
+   "hairPx": 5273,
+   "axes": [
+    109.2,
+    66.0
+   ],
+   "headTopOverGround": 572
+  },
+  {
+   "hairPx": 5257,
+   "axes": [
+    108.8,
+    66.1
+   ],
+   "headTopOverGround": 572
+  },
+  {
+   "hairPx": 5256,
+   "axes": [
+    108.8,
+    66.0
+   ],
+   "headTopOverGround": 573
+  },
+  {
+   "hairPx": 5252,
+   "axes": [
+    108.8,
+    66.2
+   ],
+   "headTopOverGround": 572
+  },
+  {
+   "hairPx": 5247,
+   "axes": [
+    108.6,
+    66.1
+   ],
+   "headTopOverGround": 575
+  },
+  {
+   "hairPx": 5229,
+   "axes": [
+    108.4,
     65.8
    ],
    "headTopOverGround": 577
   },
   {
-   "hairPx": 5221,
-   "axes": [
-    107.7,
-    66.2
-   ],
-   "headTopOverGround": 577
-  },
-  {
-   "hairPx": 5211,
-   "axes": [
-    107.8,
-    66.1
-   ],
-   "headTopOverGround": 577
-  },
-  {
-   "hairPx": 5185,
-   "axes": [
-    106.7,
-    66.4
-   ],
-   "headTopOverGround": 577
-  },
-  {
-   "hairPx": 5194,
-   "axes": [
-    107.2,
-    66.0
-   ],
-   "headTopOverGround": 577
-  },
-  {
-   "hairPx": 5217,
-   "axes": [
-    107.7,
-    66.3
-   ],
-   "headTopOverGround": 578
-  },
-  {
-   "hairPx": 5232,
-   "axes": [
-    107.8,
-    66.4
-   ],
-   "headTopOverGround": 578
-  },
-  {
-   "hairPx": 5223,
-   "axes": [
-    107.7,
-    66.5
-   ],
-   "headTopOverGround": 578
-  },
-  {
-   "hairPx": 5196,
-   "axes": [
-    106.8,
-    66.7
-   ],
-   "headTopOverGround": 579
-  },
-  {
-   "hairPx": 5213,
-   "axes": [
-    107.4,
-    66.6
-   ],
-   "headTopOverGround": 579
-  },
-  {
-   "hairPx": 5250,
-   "axes": [
-    108.4,
-    66.5
-   ],
-   "headTopOverGround": 580
-  },
-  {
-   "hairPx": 5240,
-   "axes": [
-    108.3,
-    66.3
-   ],
-   "headTopOverGround": 580
-  },
-  {
-   "hairPx": 5206,
-   "axes": [
-    107.7,
-    66.3
-   ],
-   "headTopOverGround": 575
-  },
-  {
-   "hairPx": 5253,
-   "axes": [
-    108.2,
-    66.3
-   ],
-   "headTopOverGround": 575
-  },
-  {
-   "hairPx": 5236,
-   "axes": [
-    108.3,
-    66.1
-   ],
-   "headTopOverGround": 574
-  },
-  {
-   "hairPx": 5280,
-   "axes": [
-    108.9,
-    66.1
-   ],
-   "headTopOverGround": 574
-  },
-  {
-   "hairPx": 5282,
-   "axes": [
-    108.9,
-    66.2
-   ],
-   "headTopOverGround": 574
-  },
-  {
-   "hairPx": 5273,
-   "axes": [
-    108.6,
-    66.3
-   ],
-   "headTopOverGround": 573
-  },
-  {
-   "hairPx": 5264,
-   "axes": [
-    108.5,
-    66.2
-   ],
-   "headTopOverGround": 571
-  },
-  {
-   "hairPx": 5242,
-   "axes": [
-    108.4,
-    66.1
-   ],
-   "headTopOverGround": 571
-  },
-  {
-   "hairPx": 5231,
-   "axes": [
-    107.8,
-    66.2
-   ],
-   "headTopOverGround": 571
-  },
-  {
-   "hairPx": 5239,
-   "axes": [
-    107.7,
-    66.6
-   ],
-   "headTopOverGround": 571
-  },
-  {
-   "hairPx": 5224,
-   "axes": [
-    107.3,
-    66.6
-   ],
-   "headTopOverGround": 571
-  },
-  {
-   "hairPx": 5221,
-   "axes": [
-    107.4,
-    66.4
-   ],
-   "headTopOverGround": 571
-  },
-  {
-   "hairPx": 5246,
-   "axes": [
-    107.7,
-    66.6
-   ],
-   "headTopOverGround": 571
-  },
-  {
-   "hairPx": 5266,
-   "axes": [
-    108.5,
-    66.3
-   ],
-   "headTopOverGround": 573
-  },
-  {
-   "hairPx": 5222,
-   "axes": [
-    108.0,
-    66.1
-   ],
-   "headTopOverGround": 575
-  },
-  {
-   "hairPx": 5276,
-   "axes": [
-    109.0,
-    66.4
-   ],
-   "headTopOverGround": 575
-  },
-  {
-   "hairPx": 5274,
+   "hairPx": 5251,
    "axes": [
     108.8,
     66.5
@@ -585,137 +577,145 @@
    "headTopOverGround": 576
   },
   {
-   "hairPx": 5214,
+   "hairPx": 5248,
    "axes": [
-    107.5,
-    66.3
+    108.7,
+    66.2
    ],
    "headTopOverGround": 577
   },
   {
-   "hairPx": 5206,
+   "hairPx": 5237,
    "axes": [
-    107.2,
-    66.3
+    108.3,
+    66.4
    ],
    "headTopOverGround": 577
   },
   {
-   "hairPx": 5240,
+   "hairPx": 5238,
    "axes": [
-    108.1,
+    108.4,
     66.2
    ],
    "headTopOverGround": 578
   },
   {
-   "hairPx": 5238,
+   "hairPx": 5245,
    "axes": [
-    108.0,
-    66.4
+    108.6,
+    66.2
    ],
-   "headTopOverGround": 578
+   "headTopOverGround": 579
+  },
+  {
+   "hairPx": 5242,
+   "axes": [
+    108.5,
+    66.2
+   ],
+   "headTopOverGround": 579
   },
   {
    "hairPx": 5250,
    "axes": [
-    108.6,
-    66.3
-   ],
-   "headTopOverGround": 579
-  },
-  {
-   "hairPx": 5225,
-   "axes": [
-    107.7,
-    66.4
+    108.7,
+    66.1
    ],
    "headTopOverGround": 580
-  },
-  {
-   "hairPx": 5216,
-   "axes": [
-    107.3,
-    66.7
-   ],
-   "headTopOverGround": 581
-  },
-  {
-   "hairPx": 5173,
-   "axes": [
-    106.4,
-    66.5
-   ],
-   "headTopOverGround": 581
-  },
-  {
-   "hairPx": 5217,
-   "axes": [
-    106.9,
-    66.8
-   ],
-   "headTopOverGround": 582
-  },
-  {
-   "hairPx": 5251,
-   "axes": [
-    107.9,
-    66.8
-   ],
-   "headTopOverGround": 581
-  },
-  {
-   "hairPx": 5278,
-   "axes": [
-    108.7,
-    66.6
-   ],
-   "headTopOverGround": 581
   },
   {
    "hairPx": 5258,
    "axes": [
-    108.6,
-    66.4
+    108.9,
+    66.0
    ],
    "headTopOverGround": 581
   },
   {
-   "hairPx": 5290,
+   "hairPx": 5252,
    "axes": [
-    109.2,
-    66.6
-   ],
-   "headTopOverGround": 580
-  },
-  {
-   "hairPx": 5234,
-   "axes": [
-    108.1,
-    66.3
-   ],
-   "headTopOverGround": 580
-  },
-  {
-   "hairPx": 5294,
-   "axes": [
-    109.3,
-    66.4
-   ],
-   "headTopOverGround": 579
-  },
-  {
-   "hairPx": 5280,
-   "axes": [
-    109.4,
+    108.7,
     66.1
    ],
-   "headTopOverGround": 579
+   "headTopOverGround": 581
   },
   {
-   "hairPx": 5280,
+   "hairPx": 5260,
    "axes": [
-    109.5,
+    108.8,
+    66.1
+   ],
+   "headTopOverGround": 582
+  },
+  {
+   "hairPx": 5256,
+   "axes": [
+    108.7,
+    66.1
+   ],
+   "headTopOverGround": 582
+  },
+  {
+   "hairPx": 5243,
+   "axes": [
+    108.7,
+    65.7
+   ],
+   "headTopOverGround": 582
+  },
+  {
+   "hairPx": 5259,
+   "axes": [
+    108.9,
+    66.1
+   ],
+   "headTopOverGround": 581
+  },
+  {
+   "hairPx": 5268,
+   "axes": [
+    109.0,
+    66.1
+   ],
+   "headTopOverGround": 582
+  },
+  {
+   "hairPx": 5260,
+   "axes": [
+    108.8,
+    66.1
+   ],
+   "headTopOverGround": 581
+  },
+  {
+   "hairPx": 5263,
+   "axes": [
+    108.9,
+    66.0
+   ],
+   "headTopOverGround": 581
+  },
+  {
+   "hairPx": 5255,
+   "axes": [
+    108.7,
+    66.1
+   ],
+   "headTopOverGround": 580
+  },
+  {
+   "hairPx": 5244,
+   "axes": [
+    108.7,
+    65.7
+   ],
+   "headTopOverGround": 580
+  },
+  {
+   "hairPx": 5251,
+   "axes": [
+    108.8,
     66.1
    ],
    "headTopOverGround": 579
@@ -731,33 +731,24 @@
    "headTopOverGround": 575
   },
   "hairPx": [
-   5173,
-   5327
+   5222,
+   5298
   ],
   "hairVsStandPct": [
-   -11.3,
-   -8.7
+   -10.5,
+   -9.2
   ],
   "axes0": [
-   106.4,
-   109.7
+   108.2,
+   109.6
   ],
   "axes1": [
-   65.7,
-   66.8
+   65.6,
+   66.5
   ],
   "headTopOverGround": [
-   570,
+   571,
    582
-  ],
-  "handOnCanvas": {
-   "xRange": 23.4,
-   "yRange": 99.5,
-   "area": [
-    114,
-    245
-   ],
-   "frames": 90
-  }
+  ]
  }
 }

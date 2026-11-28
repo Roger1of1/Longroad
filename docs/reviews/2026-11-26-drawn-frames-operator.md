@@ -119,9 +119,11 @@ accepted (`lib/models.json`). Nothing is baked or wired into the app.
 
 - Done: round 7, the older man's walk with **his own head** (loop **old-walk5-3s**): round 5's head turned level and laid
   unscaled on pose A's body (re-prepped at his own size), the clothes graded to old-stand3, one clip; his face holds in
-  every frame, the top of his head 570-582 px over the ground (stand 575), head turn -1.5 to +2.5 degrees, two blinks
-  mended. `ages/NOTES.md`, "Round 7".
-- Short of the target: the visible hair reads 8.7 to 11.3 % under old-stand3 (asked: 5 %). His head itself is his own
+  every frame, the top of his head 571-582 px over the ground (stand 575), head turn -1.0 to +1.0 degrees, two blinks
+  mended. Roger's word on the face (28 November, about 00:05: not so weathered): the one cheek stroke that turned into a
+  fold beside the mouth is painted out and his head laid rigidly in every frame: no line by the mouth in any frame, a
+  mild face. `ages/NOTES.md`, "Round 7" and "Roger on the older man's face".
+- Short of the target: the visible hair reads 9.2 to 10.5 % under old-stand3 (asked: 5 %). His head itself is his own
   size (5,623 px alone, -3.6 %); the standing collar covers the back of his hair when the head is turned up.
 - Spent: **$22.07** of Roger's $40, the sum of `ages/out/ledger.md` (48 rows), computed. This round $0.89 of its $2.00. No
   paid call is running.

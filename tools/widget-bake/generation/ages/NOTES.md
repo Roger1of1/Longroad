@@ -386,6 +386,31 @@ waistcoat and trousers came out greyer than in his stand.
     the front hand, so no number is given for it here.
   - Strips (head, hips, back hand) on paper and sky, contact sheet, checks: `out/review/old-walk5-3s-*`.
 
+### Roger on the older man's face (28 November 2026, about 00:05 Seattle; relayed by the lead, as he wrote it)
+
+> 抬头动作是对的，但是感觉表情有点过于沧桑了，可能嘴角的皱纹稍微减少一点，不要让用户看得难受。
+
+The lead: the posture is decided (pose A's head-up walk); the face must not look weathered or pained; a pass or fail check:
+no fold, crease or jowl line from the nose to the mouth or beside it, in the key and in every frame; a mild expression;
+nothing about the face invented or repainted, only her own drawing chosen and placed. The test from now on: a user should
+feel fondness, not discomfort.
+
+- **What read as a fold:** round 5's painting has one tan stroke across his cheek under the eye (key px x 422-465, y
+  402-422). Her face is drawn tilted down, so the stroke lies flat; turned level (36 degrees) it slants towards the mouth and
+  reads as a fold beside the mouth (`out/review/old-walk5-heads.jpg`, the first version of this round). The video then
+  drew it in every frame.
+- **Mended** (`tools/head_place.py`): that stroke is painted out from the skin beside it (473 px; nothing added), and his
+  head, so softened, is laid rigidly into all 90 frames of old-walk5-3s where the unedited head matches best (correlation
+  0.63 to 0.66 against the video's redraw of it; offsets move smoothly, 1 px a frame at most), the collar on top. A
+  masked correlation over the whole top half was tried first and put a second head beside the first; it was undone. The
+  temple strokes, the eye, the brow, the blush and the small, barely open mouth are hers as drawn; the brow is not drawn
+  down.
+- **The check, every frame:** no line beside or below the mouth in any of the 18 heads at every fifth frame
+  (`out/review/old-walk5-3s-heads-every5.jpg`) or at 2x (`old-walk5-3s-faces-2x.jpg`, frames 0, 15, 30, 45, 60, 75).
+  The two blinks are covered by the same head. Head turn against frame 0 now -1.0 to +1.0 degrees; hair 5,222 to 5,298 px
+  (-10.5 to -9.2 % against old-stand3, as before: the collar over the back of the turned head); the top of his head 571 to
+  582 px over the ground (stand 575). Seam 0.77. Nothing bought.
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at
