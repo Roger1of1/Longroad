@@ -429,6 +429,43 @@ JOBS['child-run-v3'] = (VEO, dict(BASE, seed=11, image=P('child-run4-key.png'), 
                         negative_prompt=RUN_NEG + ', walking, reaching forward, outstretched arm, straight elbow, blinking, '
                         'closing eyes, purple shoe, mauve shoe, grown-up face, eyebrow, almond eye'))
 
+# Round 6 (Roger, 27 November 2026, about 23:15 Seattle: "老人走路的时候，我不想让他头看地面，就是呈现一个正常走路，只是略显吃力的一个
+# 状态"). Three key paintings from round 5's painting bent by tools/headup_warp.py (his stoop and his downward look are in her
+# parts, so the rig cannot lift them): A her stoop with the head lifted; B the head level and the stoop about halved; C nearly
+# upright. The painting itself (prep/old-walk3-key.png) is the paint and likeness reference.
+OLD_HEADUP = ("Repaint the first image as one finished hand-painted watercolour picture-book illustration on the same plain flat "
+    "blue background, with exactly the paint, brushwork, face, grey hair, dark red collar, brown waistcoat, yellow sweater, "
+    "brown trousers, grey shoes and wooden walking stick of the second image, which is the same old man. Keep the first "
+    "image's pose, size, position and framing. He walks in strict side view facing right with a wooden walking stick in his "
+    "front hand, its tip on the ground ahead; his other hand rests on the small of his back. {body} His face is level and "
+    "his eye looks straight ahead, not down; a little effort in the face: the brow slightly drawn, the mouth closed or "
+    "barely open; calm, not miserable. His neck rises out of the dark red collar, which goes round the neck under the chin "
+    "with a little room between collar and chin. The stick is straight. The trousers are one garment: no seams, no line "
+    "across the knee. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border.")
+HEADUP_BODY = {
+    'A': "His back stays rounded and stooped as in the first image; only his head is lifted.",
+    'B': "His back is only a little rounded, the shoulders still soft and the upper body leaning forward a little, some "
+         "weight on the stick.",
+    'C': "He is nearly upright: an ordinary walk with a slight forward lean and the stick.",
+}
+for _k, _b in HEADUP_BODY.items():
+    JOBS[f'old-headupkey-{_k}'] = (SEEDREAM, dict(KEY916, prompt=OLD_HEADUP.format(body=_b),
+                                   image_input=[P(f'old-headup{_k}-key.png'), P('old-walk3-key.png')]))
+
+# B came out the most rounded of the three (the lead's "stoop about halved" was not met); A is the middle reading: the face
+# level and looking ahead, the shoulders rounded, a slight forward lean, weight on the stick. The clip is from A
+# (prep/old-walk4-key.png), first and last frame the painting, as old-walk-v5.
+OLD_WALK6 = OLD_WALK5.replace("his back stays stooped and his knees a little bent;",
+    "he looks straight ahead the whole time, his face level and his eye on the way ahead, never down at the ground; his "
+    "shoulders stay softly rounded and he leans a little on the stick, a little effort in each step, steady and unhurried; "
+    "his knees a little bent;").replace("His head and the dark red collar move together as one:",
+    "His head stays up: it never drops or nods towards the ground. His head and the dark red collar move together as one:")
+assert OLD_WALK6.count("looks straight ahead") == 1 and "never drops" in OLD_WALK6
+JOBS['old-walk-v6'] = (VEO, dict(JOBS['old-walk-v4'][1], seed=7, prompt=OLD_WALK6, image=P('old-walk4-key.png'),
+                       last_frame=P('old-walk4-key.png'),
+                       negative_prompt=JOBS['old-walk-v4'][1]['negative_prompt'] + ', looking down, looking at the ground, '
+                       'head dropping, chin down, bowing the head, nodding'))
+
 
 def main(name, extra=None):
     if name in JOBS:

@@ -534,5 +534,25 @@
    1101
   ],
   "originFrom": "the paint box centre"
+ },
+ "old-walk4": {
+  "source": "old-walk4.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   178,
+   308,
+   543,
+   1102
+  ],
+  "originPx": [
+   360.26,
+   1101
+  ],
+  "originFrom": "the paint box centre"
  }
 }

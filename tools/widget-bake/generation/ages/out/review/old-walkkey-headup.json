@@ -1,0 +1,22 @@
+[
+ {
+  "name": "Round 5 (now)",
+  "headLiftedDeg": 0.0,
+  "backLeanDeg": 4.9
+ },
+ {
+  "name": "A: stoop kept, head up",
+  "headLiftedDeg": 36.0,
+  "backLeanDeg": 13.1
+ },
+ {
+  "name": "B: asked \"stoop halved\"",
+  "headLiftedDeg": 22.5,
+  "backLeanDeg": 15.2
+ },
+ {
+  "name": "C: nearly upright",
+  "headLiftedDeg": 31.5,
+  "backLeanDeg": 10.1
+ }
+]

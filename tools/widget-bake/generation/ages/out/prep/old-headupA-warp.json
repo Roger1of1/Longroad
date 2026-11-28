@@ -1,0 +1,30 @@
+{
+ "head": 22.0,
+ "trunk": 0.0,
+ "up": 0.0,
+ "back": 0.0,
+ "before": {
+  "backLeanDeg": 1.7,
+  "faceLineDeg": 35.1,
+  "forehead": [
+   524,
+   323
+  ],
+  "chin": [
+   386,
+   519
+  ]
+ },
+ "after": {
+  "backLeanDeg": 1.7,
+  "faceLineDeg": 21.7,
+  "forehead": [
+   479,
+   285
+  ],
+  "chin": [
+   386,
+   519
+  ]
+ }
+}

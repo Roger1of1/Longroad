@@ -1,0 +1,24 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "v745p71gynrmy0d2444ryy8j4c",
+ "created": "2026-11-28T07:22:59Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "9:16",
+  "output_format": "png",
+  "prompt": "Repaint the first image as one finished hand-painted watercolour picture-book illustration on the same plain flat blue background, with exactly the paint, brushwork, face, grey hair, dark red collar, brown waistcoat, yellow sweater, brown trousers, grey shoes and wooden walking stick of the second image, which is the same old man. Keep the first image's pose, size, position and framing. He walks in strict side view facing right with a wooden walking stick in his front hand, its tip on the ground ahead; his other hand rests on the small of his back. His back stays rounded and stooped as in the first image; only his head is lifted. His face is level and his eye looks straight ahead, not down; a little effort in the face: the brow slightly drawn, the mouth closed or barely open; calm, not miserable. His neck rises out of the dark red collar, which goes round the neck under the chin with a little room between collar and chin. The stick is straight. The trousers are one garment: no seams, no line across the knee. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border.",
+  "image_input": [
+   {
+    "file": "ages/prep/old-headupA-key.png",
+    "sha256": "0833e213021ede4c673d502c2f50d1df9f0703272f5777c55e6471d8fcbed539"
+   },
+   {
+    "file": "ages/prep/old-walk3-key.png",
+    "sha256": "e0fe2d14a81e331604b4a99a3a305e7360032d1b0afea243bf091e2cef1d04cb"
+   }
+  ]
+ }
+}

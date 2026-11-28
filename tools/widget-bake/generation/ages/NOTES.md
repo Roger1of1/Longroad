@@ -297,6 +297,51 @@ in the top 68 % only).
 
 Seam after 0.90 x the median step. Nothing bought: $20.11 of $40 (the ledger's sum, 42 rows).
 
+## Round 6: the older man walks with his head up (27 November 2026, night, Seattle): $1.07 more, $21.18 in all
+
+Roger, 27 November 2026, about 23:05 and 23:15 Seattle (relayed by the lead, as he wrote them):
+
+> 我看了一下，做的都挺好的。
+>
+> 更新的整体挺好，但是就是老人走路的时候，我不想让他头看地面，就是呈现一个正常走路，只是略显吃力的一个状态。
+
+The lead: when he walks his head must not hang towards the ground; he looks ahead; a normal walk, only a little laboured.
+Everything else of round 5 stays. His stand and seat are not touched (the lead is asking Roger about them); the grown-up and
+the child are not touched.
+
+- **The rig could not do it.** `keyposes.js` gained `walkhobup` (the trunk's lean scaled from the hip, the head turned to
+  level), but on his body the rig's trunk lean is 5 degrees and its head 3.5: his stoop and his downward look are drawn
+  into her parts. Kept for the record; not used.
+- **The key paintings start from round 5's painting, bent** (`tools/headup_warp.py`): the head turned up about the neck and
+  moved up and back, the trunk bent about the hip with a smooth blend into the legs, the collar laid back on top, the gaps
+  filled for the repaint (`prep/old-headup{A,B,C}-key.png`; A: head 22 degrees; B: head 18, trunk 5, head 8 up, 10 back;
+  C: head 14, trunk 10, 16 up, 18 back). Then Seedream with the round-5 painting as paint and likeness reference
+  (`gen.py old-headupkey-{A,B,C}`, $0.27).
+- **Measures** (`out/review/old-walkkey-headup.{jpg,json}`, one ground line, the same leg length): the head lifted against
+  round 5 by silhouette matching (`headup_warp.turn_against`; it reads +21.5 on the 22-degree warp, so it is honest within
+  about a degree): **A +36.0, B +22.5, C +31.5**. The back's lean, hip (the trousers' top) to the collar's top-front corner,
+  degrees forward: round 5 4.9, A 13.1, B 15.2, C 10.1. That line does not catch his stoop, which is a rounded upper back
+  and a dropped head rather than a lean; read the sheet.
+- **B came out the most rounded of the three**, against the lead's "stoop about halved". The middle reading of "正常走路，只是
+  略显吃力" is A's painting: the face level and looking ahead, the shoulders still rounded, a slight forward lean, weight on
+  the stick. The clip is from A (`old-walk-v6`, $0.80, first and last frame the painting; the prompt keeps the head up, never
+  dropping or nodding). Roger sees all three and may redirect to B or C.
+- **Loop old-walk4-3s** (source 0 to 88 = two cycles of 44, played in 3 s, 90 frames, seam 0.96 x the median step).
+  - The head through the loop (`tools/head_track.py`, `out/review/old-walk4-3s-head_track.json`): the head's turn against
+    frame 0 stays between **-1.0 and +2.0 degrees** (round 5's walk: -5.0 to +0.5); frame 0 against the painting -0.5. The
+    eye sits **58.4 to 60.3 px below the top of his head** in every frame. (The eye's height over the collar's top-front
+    corner reads 8 to 19 px, but the corner marker jumps about 7 px with the collar's shape, and the head's top jumps with
+    it.) The head does not sink in mid-stride.
+  - One blink (frames 19-24, opening at 25): mended with `tools/head_patch.py`, the head of frame 18 over 19-21 and of
+    frame 26 over 22-25 (placed by correlation 0.88 to 0.91).
+  - The back hand: in A's painting the whole hand rests on the small of his back, over the waistcoat, and it is there in
+    all 90 frames (`out/review/old-walk4-3s-backhand-*.jpg`). `pin_hand.py` was not run: it mends fingers that come and go
+    behind the waistcoat's edge (round 5); here they do not come and go.
+  - Matte: the enclosed gaps found are real (between the stick and the legs or the forearm); no holes in the paint. The far
+    boot stays grey as it passes.
+  - Contact sheet and the three strips (head with collar; hips and legs with the hem; the back hand) on paper and on sky:
+    `out/review/old-walk4-3s-*`.
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at
