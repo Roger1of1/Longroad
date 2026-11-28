@@ -1,0 +1,28 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "wraz86dbhhrmw0d23xnb6qvpbm",
+ "created": "2026-11-27T23:50:12Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "9:16",
+  "output_format": "png",
+  "prompt": "Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Paint it as one finished hand-painted watercolour picture-book illustration in exactly the brushwork of the second image: visible watercolour washes, blooms and paper grain on every garment, as strong as on the second image's coat, and a thin brown outline only on the outer silhouette. The character is the old man of the third image: the same face, grey hair, eye, dark red collar, mottled brown waistcoat over the yellow shirt, colours and proportions. An old man walking slowly with a wooden walking stick, seen in strict side view facing right, stooped, knees a little bent. His trousers are one soft brown garment over both legs: no seams, no outline round the thigh, no line across the knee, the folds only as soft darker washes. The dark red collar wraps round his neck and his jaw and chin are in front of it, the collar's front tip below his chin. The back hem of his shirt is short and lies over the trousers. His near hand holds the stick by its handle, the stick's tip on the ground ahead. His far arm is bent behind him as in the first image, the elbow pointing back and the hand resting on the small of his back, mostly hidden behind his body; no hand hangs at his side. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border.",
+  "image_input": [
+   {
+    "file": "ages/prep/old-walk4pose-key.png",
+    "sha256": "84416c88e9c6c7f2ed684db7354de1676ab32aadee6422e41db0623f20b56041"
+   },
+   {
+    "file": "ages/prep/middle-texture-walk.png",
+    "sha256": "ccfb2d04f8b53d8561d1e8eaf651a3fea2e914825febde6f93bcad48145fa763"
+   },
+   {
+    "file": "ages/prep/old-ref-upper.png",
+    "sha256": "633c5b96076161c47b8dd1b177d5dd2b257fc66b7ffc650d41e9c012f9c9a83c"
+   }
+  ]
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "4fh1aq2j8drmr0d23xyrmxvpyr",
+ "created": "2026-11-28T00:10:34Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "9:16",
+  "output_format": "png",
+  "prompt": "Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Paint it as one finished hand-painted watercolour picture-book illustration of exactly the old man of the second image, in exactly its brushwork, colours and texture: visible washes, blooms and paper grain on the shirt, the waistcoat and the trousers, and a thin brown outline only on the outer silhouette; his face as in the third image. His trousers are one soft brown garment: no seams, no outline round the thigh, no line across the knee, folds only as soft darker washes. The dark red collar wraps round his neck, his jaw in front of it and the collar's front tip below his chin. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border. He stands still, stooped, seen in strict side view facing right, both hands resting one over the other on the handle of his wooden walking stick in front of him, its tip on the ground, his eye open.",
+  "image_input": [
+   {
+    "file": "ages/prep/old-stand3pose-key.png",
+    "sha256": "ba9906233f6f144fd0d4470c2e0a2f053af1e3a9344ebd0e74be364b06d5665a"
+   },
+   {
+    "file": "ages/prep/old-texture-new.png",
+    "sha256": "cc8ae0dd9df3718f985671d2a21f32939cc598269b5c0ab76b8c3eb801568241"
+   },
+   {
+    "file": "ages/prep/old-ref-upper.png",
+    "sha256": "633c5b96076161c47b8dd1b177d5dd2b257fc66b7ffc650d41e9c012f9c9a83c"
+   }
+  ]
+ }
+}

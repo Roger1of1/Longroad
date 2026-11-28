@@ -3,6 +3,7 @@
     cleanup.py --work DIR fringe LOOP                 (W = DIR/ages)
     cleanup.py --work DIR replace LOOP A B
     cleanup.py --work DIR strays LOOP
+    cleanup.py --work DIR boots LOOP FACTOR
 
 fringe: the grey band Veo's motion blur leaves along the red scarf once the blue key is taken out (middle-run2, frames 14-23,
 the tip's top edge). Sampled in frame 21: up to 8 rows of near-black pixels at 5 to 17 % alpha above the edge ((20, 11, 13)
@@ -22,6 +23,10 @@ strays: hair-thin streaks floating above the scarf's tip and ragged dark bits un
 round-4 review), which survive `fringe` because faint alpha joins them to the figure. Within 15 px of the scarf, only paint
 joined to the figure's solid body (alpha over 64, its largest piece) and a 2 px border round it is kept; the rest is made
 transparent. Elsewhere nothing changes.
+
+boots: the grown-up's run boots read olive beside his other postures (saturation 0.273 against 0.155-0.172, round 4's
+numbers); Roger took the proposed grade on 27 November 2026. In the bottom 6 % of the figure, pixels near grey and dark (the
+boots: channels within 40-45 levels, red under 150) have their chroma scaled by FACTOR (0.60) round their own grey.
 
 All write the frames back in place and record what they did in W/LOOP/build.json ("cleanup"). Exit codes: 0 done, 1 an
 input is missing, 2 usage.
@@ -153,16 +158,37 @@ def strays(loop):
     print(loop, 'stray pixels removed per frame:', removed)
 
 
+def boots(loop, factor):
+    n, changed = count(loop), []
+    for k in range(n):
+        a = np.asarray(Image.open(frame_path(loop, k)).convert('RGBA')).astype(np.float32)
+        al = a[..., 3] > 40
+        ys = np.nonzero(a[..., 3] > 200)[0]
+        top, bot = ys.min(), ys.max()
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        Y = np.arange(a.shape[0])[:, None]
+        m = al & (Y > bot - 0.06 * (bot - top)) & (np.abs(r - g) < 40) & (np.abs(g - b) < 45) & (r < 150)
+        rgb = a[..., :3][m]
+        grey = rgb.mean(1, keepdims=True)
+        a[..., :3][m] = np.clip(grey + (rgb - grey) * factor, 0, 255)
+        changed.append(int(m.sum()))
+        Image.fromarray((a + 0.5).astype(np.uint8), 'RGBA').save(frame_path(loop, k))
+    record(loop, {'step': 'boots', 'chromaFactor': factor, 'pixelsPerFrame': changed})
+    print(loop, 'boots graded, pixels per frame:', changed[:5], '...')
+
+
 def main():
     args = workdir.positional(__doc__, 2, 4)
     if args[0] == 'fringe' and len(args) == 2:
         fringe(args[1])
+    elif args[0] == 'boots' and len(args) == 3:
+        boots(args[1], float(args[2]))
     elif args[0] == 'strays' and len(args) == 2:
         strays(args[1])
     elif args[0] == 'replace' and len(args) == 4:
         replace(args[1], int(args[2]), int(args[3]))
     else:
-        workdir.usage_error('fringe LOOP | strays LOOP | replace LOOP A B')
+        workdir.usage_error('fringe LOOP | strays LOOP | boots LOOP FACTOR | replace LOOP A B')
 
 
 if __name__ == '__main__':

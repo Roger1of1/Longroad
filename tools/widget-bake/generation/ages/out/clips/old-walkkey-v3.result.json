@@ -1,0 +1,11 @@
+{
+ "status": "succeeded",
+ "error": null,
+ "metrics": {
+  "image_output_count": 1,
+  "predict_time": 93.209074543,
+  "resolution_target": "2K",
+  "total_time": 93.794261735
+ },
+ "logs": "Generating 1504x2672 image with aspect ratio 9:16 at 2K resolution\nGenerating...\nGenerated in 92.7sec\n"
+}

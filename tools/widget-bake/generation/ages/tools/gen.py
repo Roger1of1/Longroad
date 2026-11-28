@@ -279,6 +279,87 @@ JOBS['old-seat-v2'] = (VEO, dict(JOBS['old-seat-v1'][1], seed=11, prompt=OLD_SEA
                        negative_prompt=SEAT_NEG + ', picking up the stick, moving the stick, wind, wind lines, hair blowing, '
                        'speed lines'))
 
+# Round 5 (Roger, 27 November 2026, afternoon, Seattle: the older man is "最不精致": the head passes through the collar, the back
+# hem and the thigh pass through each other, the thigh and knee joints show, the back hand swings, and there is no brush
+# texture). A new key painting from a cleaned pose (tools/clean_pose.py: the trousers as one garment, the far hand painted
+# out), with the grown-up's walk repaint as the paint reference and only the upper half of her painting of him (head to waist)
+# as his likeness, so that the old lobed legs cannot come back through the reference.
+OLD_KEY = ("Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Paint it "
+    "as one finished hand-painted watercolour picture-book illustration in exactly the brushwork of the second image: visible "
+    "watercolour washes, blooms and paper grain on every garment, as strong as on the second image's coat, and a thin brown "
+    "outline only on the outer silhouette. The character is the old man of the third image: the same face, grey hair, eye, "
+    "dark red collar, mottled brown waistcoat over the yellow shirt, colours and proportions. An old man walking slowly with a "
+    "wooden walking stick, seen in strict side view facing right, stooped, knees a little bent. His trousers are one soft "
+    "brown garment over both legs: no seams, no outline round the thigh, no line across the knee, the folds only as soft "
+    "darker washes. The dark red collar wraps round his neck and his jaw and chin are in front of it, the collar's front tip "
+    "below his chin. The back hem of his shirt is short and lies over the trousers. His near hand holds the stick by its "
+    "handle, the stick's tip on the ground ahead. His far arm is bent behind him, the forearm across the small of his back "
+    "and the hand resting closed against the back of the waistcoat; no hand hangs at his side. Not 3D, not a photo, not "
+    "anime. No ground line, no shadow, no text, no border.")
+for _v in ('v1', 'v2', 'v3'):
+    JOBS[f'old-walkkey-{_v}'] = (SEEDREAM, dict(KEY916, prompt=OLD_KEY, image_input=[P('old-walk3pose-key.png'),
+                                 P('middle-texture-walk.png'), P('old-ref-upper.png')]))
+
+# v1-v3 kept a pale fist hanging behind the hip (the painted-out hand read as one). v4-v5: the pose itself has the far arm on
+# the lower back (keyposes.js 'walkhob': the elbow out behind, the hand behind his back), cleaned the same way.
+OLD_KEY2 = OLD_KEY.replace("His far arm is bent behind him, the forearm across the small of his back and the hand resting "
+    "closed against the back of the waistcoat; no hand hangs at his side.", "His far arm is bent behind him as in the first "
+    "image, the elbow pointing back and the hand resting on the small of his back, mostly hidden behind his body; no hand "
+    "hangs at his side.")
+assert OLD_KEY2 != OLD_KEY
+for _v in ('v4', 'v5'):
+    JOBS[f'old-walkkey-{_v}'] = (SEEDREAM, dict(KEY916, prompt=OLD_KEY2, image_input=[P('old-walk4pose-key.png'),
+                                 P('middle-texture-walk.png'), P('old-ref-upper.png')]))
+
+OLD_WALK5 = OLD + (
+    "He walks in place, as if on a treadmill: he keeps walking but stays in the same spot in the centre of the frame and never "
+    "moves forward. A slow, careful old man's walk, about one step every second and a half: his back stays stooped and his "
+    "knees a little bent; short steps, the feet lifted only a little and set down carefully. His near hand holds the walking "
+    "stick by its handle: the stick always stays in front of him, its tip planted a little ahead of his front foot; he leans "
+    "a little on it and, as his body comes level with it, lifts it and sets it forward again; the stick moves from the wrist "
+    "and elbow. His far arm stays bent behind him exactly as in the first frame, the elbow out behind and the hand resting on "
+    "the small of his back; it does not move at all, the whole time. His head and the dark red collar move together as one: "
+    "the collar stays wrapped round his neck below his chin, and his chin never passes the collar. His shirt's back hem stays "
+    "over his trousers. His body stays in strict side view and never turns. Smooth, continuous, unhurried motion. "
+    + OLD_LOOK + " Keep the first frame's painted texture in every frame: the watercolour washes, blooms and paper grain on "
+    "the shirt, the waistcoat and the trousers.")
+JOBS['old-walk-v4'] = (VEO, dict(BASE, image=P('old-walk3-key.png'), prompt=OLD_WALK5,
+                       negative_prompt=OLD_WALK_NEG + ', back arm swinging, moving the back arm, hand leaving the back, arm in '
+                       'front of the body, chin passing the collar, collar sliding, clothes passing through the body, seams on '
+                       'the trousers, body turning towards the camera, blinking'))
+
+# old-walk-v4: the back elbow moves 11.9 px against the collar over the clip (old-walk-v2: 31.2). v5, the lead's suggestion:
+# the same painting as first and last frame, so the clip returns to it.
+JOBS['old-walk-v5'] = (VEO, dict(JOBS['old-walk-v4'][1], seed=7, last_frame=P('old-walk3-key.png')))
+
+# Round 5: his stand and seat from the same painting as the new walk (old-walkkey-v4 as the paint reference), so the three
+# postures are one painting; the poses cleaned the same way (tools/clean_pose.py).
+OLD_PAINT = ("Keep the first image's pose, size, position and framing exactly, on the same plain flat blue background. Paint it "
+    "as one finished hand-painted watercolour picture-book illustration of exactly the old man of the second image, in "
+    "exactly its brushwork, colours and texture: visible washes, blooms and paper grain on the shirt, the waistcoat and the "
+    "trousers, and a thin brown outline only on the outer silhouette; his face as in the third image. His trousers are one "
+    "soft brown garment: no seams, no outline round the thigh, no line across the knee, folds only as soft darker washes. The "
+    "dark red collar wraps round his neck, his jaw in front of it and the collar's front tip below his chin. Not 3D, not a "
+    "photo, not anime. No ground line, no shadow, no text, no border. ")
+JOBS['old-standkey-v1'] = (SEEDREAM, dict(KEY916, prompt=OLD_PAINT + (
+    "He stands still, stooped, seen in strict side view facing right, both hands resting one over the other on the handle of "
+    "his wooden walking stick in front of him, its tip on the ground, his eye open."),
+    image_input=[P('old-stand3pose-key.png'), P('old-texture-new.png'), P('old-ref-upper.png')]))
+JOBS['old-seatkey-v1'] = (SEEDREAM, dict(SEAT, prompt=OLD_PAINT + (
+    "He sits on the ground resting, seen in strict side view facing right, stooped, his knees drawn up and both hands "
+    "resting on his knees, his eye open. His wooden walking stick lies on the ground in front of his feet, fully visible and "
+    "never passing through his body."),
+    image_input=[P('old-seat3pose-key.png'), P('old-texture-new.png'), P('old-ref-upper.png')]))
+
+TEXT_OLD = (" Keep the first frame's painted texture in every frame: the watercolour washes, blooms and paper grain on the shirt, "
+            "the waistcoat and the trousers.")
+JOBS['old-stand-v4'] = (VEO, dict(JOBS['old-stand-v3'][1], image=P('old-stand3-key.png'), last_frame=P('old-stand3-key.png'),
+                        prompt=OLD_STAND3.replace("He breathes slowly and deeply, once every two seconds: his back and "
+                        "shoulders rise and fall clearly", "He breathes slowly and gently, once every two seconds: his back "
+                        "and shoulders rise and fall a little") + TEXT_OLD))
+JOBS['old-seat-v3'] = (VEO, dict(JOBS['old-seat-v2'][1], image=P('old-seat3-key.png'), last_frame=P('old-seat3-key.png'),
+                       prompt=OLD_SEAT2 + TEXT_OLD))
+
 
 def main(name, extra=None):
     if name in JOBS:

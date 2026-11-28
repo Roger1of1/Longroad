@@ -334,5 +334,145 @@
    1101
   ],
   "originFrom": "the paint box centre"
+ },
+ "old-walk3pose": {
+  "source": "old-walk0-clean.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   167,
+   279,
+   553,
+   1107
+  ],
+  "originPx": [
+   341.86,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ },
+ "old-walk4pose": {
+  "source": "old-walkhob0-clean.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   167,
+   279,
+   553,
+   1107
+  ],
+  "originPx": [
+   341.86,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ },
+ "old-walk3": {
+  "source": "old-walk3.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   166,
+   274,
+   555,
+   1101
+  ],
+  "originPx": [
+   360.48,
+   1101
+  ],
+  "originFrom": "the paint box centre"
+ },
+ "old-stand3pose": {
+  "source": "old-cane2-clean.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   196,
+   268,
+   525,
+   1111
+  ],
+  "originPx": [
+   324.52,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ },
+ "old-seat3pose": {
+  "source": "old-sitg-clean.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   1280,
+   720
+  ],
+  "groundRow": 619,
+  "paintBox": [
+   387,
+   109,
+   893,
+   635
+  ],
+  "originPx": [
+   640.17,
+   619
+  ],
+  "originFrom": "the paint box centre"
+ },
+ "old-stand3": {
+  "source": "old-stand3.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   196,
+   259,
+   525,
+   1102
+  ],
+  "originPx": [
+   360.31,
+   1101
+  ],
+  "originFrom": "the paint box centre"
+ },
+ "old-seat3": {
+  "source": "old-seat3.png",
+  "pxPerUnit": 0.7,
+  "canvas": [
+   1280,
+   720
+  ],
+  "groundRow": 619,
+  "paintBox": [
+   308,
+   72,
+   971,
+   620
+  ],
+  "originPx": [
+   639.73,
+   619
+  ],
+  "originFrom": "the paint box centre"
  }
 }

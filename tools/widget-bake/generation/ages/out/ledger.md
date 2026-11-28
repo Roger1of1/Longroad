@@ -26,3 +26,14 @@
 | 2026-11-27 10:08 | middle-stand-v2 | google/veo-3.1 | 8eav3mf0jhrmw0d23hwvy4reqg | succeeded | 4 | $0.80 |
 | 2026-11-27 10:09 | old-stand-v3 | google/veo-3.1 | x6p6k55ahdrmt0d23hxa7bfbxw | succeeded | 4 | $0.80 |
 | 2026-11-27 10:10 | old-seat-v2 | google/veo-3.1 | 635w5kks1drmt0d23hxve7hc20 | succeeded | 4 | $0.80 |
+| 2026-11-27 23:41 | old-walkkey-v1 | bytedance/seedream-5-pro | 19czx7m4shrmw0d23xg9jcmz5c | succeeded | 1 img | $0.09 |
+| 2026-11-27 23:43 | old-walkkey-v2 | bytedance/seedream-5-pro | y0ce7gz5c1rmy0d23xh8tax9ar | succeeded | 1 img | $0.09 |
+| 2026-11-27 23:45 | old-walkkey-v3 | bytedance/seedream-5-pro | ekhprsehchrmt0d23xjb47wre4 | succeeded | 1 img | $0.09 |
+| 2026-11-27 23:50 | old-walkkey-v4 | bytedance/seedream-5-pro | 3zyg78bnghrmw0d23xm85n78sw | succeeded | 1 img | $0.09 |
+| 2026-11-27 23:51 | old-walkkey-v5 | bytedance/seedream-5-pro | wraz86dbhhrmw0d23xnb6qvpbm | succeeded | 1 img | $0.09 |
+| 2026-11-27 23:53 | old-walk-v4 | google/veo-3.1 | na6q7sxc0xrmy0d23xpa5rz9rm | succeeded | 4 | $0.80 |
+| 2026-11-28 00:00 | old-walk-v5 | google/veo-3.1 | d679qc1jmsrmw0d23xssbcywbw | succeeded | 4 | $0.80 |
+| 2026-11-28 00:13 | old-standkey-v1 | bytedance/seedream-5-pro | 4fh1aq2j8drmr0d23xyrmxvpyr | succeeded | 1 img | $0.09 |
+| 2026-11-28 00:15 | old-seatkey-v1 | bytedance/seedream-5-pro | jgs08zanznrmw0d23y0be64gk8 | succeeded | 1 img | $0.09 |
+| 2026-11-28 00:17 | old-stand-v4 | google/veo-3.1 | pz6ebnd0r5rmw0d23y1b6vceh4 | succeeded | 4 | $0.80 |
+| 2026-11-28 00:18 | old-seat-v3 | google/veo-3.1 | m1j43dwm9hrmt0d23y1sndj8mg | succeeded | 4 | $0.80 |
