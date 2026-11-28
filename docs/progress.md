@@ -247,6 +247,16 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   chin or mouth of the video's own head shows, the strip stays 2 to 3 px. The lane is building all 90 frames as
   `old-walk7-3s` with the per-frame lift smoothed over time, with per-frame checks and a preview beside round 6. Nothing is
   bought; the ledger stays at $22.87.
+- **The loop, 02:50: `old-walk7-3s`** (`96431e2b`, `4aa7471f` on `claude/drawn-frames-r9`; tool `ages/tools/round9_loop.py`):
+  all 90 frames composed on round 7's frames at the chosen placement, the scarf's lift smoothed along the loop and round
+  the seam; nothing bought. The lane's per-frame checks: no pixel of the video's own head showing, the jaw 2 to 4 px over
+  the scarf (1 px at one column in eight frames, never 0), nothing over the hair, no specks. The outside session's own
+  measures: the hair 5,834 px with axes 117.8 x 67.6 against his stand's 5,979 and 117.8 x 69.4 (2.4% in area; his own
+  size, no longer hidden by the scarf); the top of his head 582 to 590 px over the ground (575 standing); the placed
+  head's steps at most 2.1 px, the seam 1.1 px; the back hand as round 7's (3.5 px in x, 4.9 in y); no detached piece in
+  any frame. Looked at whole at the page's size beside round 6, every fifth frame, on both grounds: passes. **Neither the
+  lane nor the outside session can watch it play**; it is on Roger's page (version 16), moving, beside round 6, with that
+  said plainly and one question: whether it will do. It is not final and not in the hand-over until he says so.
 - **The hand-over.** All of it was merged and checked (the final app type-check on Linux: status 0, only the six known
   UITests gaps), and the outside session's latest notes were merged in (`4ed531cd`). Then, before telling Roger it could be
   merged, the outside session found that this branch had moved after the hand-over was cut: `977ad308` (28 November,
