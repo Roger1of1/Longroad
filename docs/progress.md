@@ -287,11 +287,20 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     check: 3 px differing inside her drawn area). But the lower face is a box: the outline drops from the lip to a
     corner and runs back level; at the page's size the face reads long and square, and at twice the size a pale block
     of fill and a white notch at the chin show.
-  - The cause is a wrong reading that began in the outside session's brief: the painting's "chin bottom line" is where
-    her collar cuts across the face, not her chin. Her layers put together without the collar
-    (`characters/old/parts.json` gives each part's place) show the whole head: a soft pointed chin as the lowest point
-    and the jaw rising from it in one curve to the ear, a short neck in shadow behind. The lane's fit of her face part
-    (front profile, 0.38 px mean error) puts her chin about 5.5 loop px below the still's level line.
+  - Her layers put together without the collar (`characters/old/parts.json` gives each part's place) show the whole
+    head: a rounded chin corner and a jaw that curves gently up to the ear, a short neck in shadow behind.
+  - **A wrong turn, taken at 13:21 and withdrawn at 13:27.** The lane's fit of her face part to the still (front
+    profile only, the scale left free: 0.38 px mean error, scale 0.82 at key size) put her chin about 5.5 loop px below
+    the still's jaw, and the outside session read the painting's lower edge as "the collar's cut, not her chin" and
+    told the lane to deepen the jaw. Measured properly that is wrong: her layered head scaled to the loops' own 0.48
+    and fitted by the whole upper head (a turn and a shift, `headmatch.py`) has its smallest residual at 0.48 (0.00257;
+    0.00536 at 0.46, 0.00565 at 0.50, 0.02063 at 0.54), and there the still's head and hers coincide: 3 px of her head
+    missing, 22 px beyond it. In his stand the collar hides only a sliver of her jaw (46 px). A short profile cannot fix
+    scale and turn at once; the free-scale fit landed about 12% too large. So the still's jaw is already where hers is,
+    and the square look is her own face lifted. What is wrong with the still's head is smaller: the fill shows (a pale
+    block, a stair-stepped edge, a white notch at the chin), and its chin corner is sharp where hers is round. The lane
+    was told to take that stretch from her own part's pixels and outline, registered at 0.48, so that nothing is
+    invented.
   - The waist: the band and the Y are gone in the three frames (trouser-grey left 0, 4 and 0 px). Left to do: a few
     dark crease pixels at the Y's foot, the waistcoat's bottom edge drawn ruler-straight with a sharp tip (his stand's
     is a soft curve), a small step in the hem's front.
@@ -300,9 +309,10 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     a separate step, put to Roger after the chin and the waist. He was told so at 13:22.
   - Colours, measured by the outside session (median per part over four frames, Lab distance, stand against walk):
     hair 1.8, skin 1.4, scarf 3.0, waistcoat 3.4, sweater 2.3, trousers 4.0, shoes 1.8. No grading needed.
-- **Round 10b, 13:21:** her part's outline for the whole chin and jaw, the fill made invisible, three ways of seating
-  the deeper head on the scarf shown whole (the head at round 9's height with the scarf's top lowered; the scarf kept
-  and the head raised; halfway), the waist's four leftovers. Stills again, then stop.
+- **Round 10b, 13:21, as corrected at 13:27:** the chin and jaw from her own part (its pixels and its outline) where
+  the painting's collar hid them, with no visible join; three ways of seating the head on the scarf shown whole (the
+  head at round 9's height with the scarf's top lowered by up to about 7 px; the scarf kept and the head raised about
+  6.75 px; halfway); the waist's four leftovers. Stills again, then stop. Roger was told of the wrong turn at 13:29.
 - **Roger's page, version 18 (13:00):** the two points, her drawing beside round 9 for each, the cause and the fix; the
   crook as a question; the older man's stand and seat as final; the hand-over's section says the main line has merged it.
 - This branch's head is still `e7d07761` (fetched 12:56); the hand-over branch equals it. The walk joins the hand-over
