@@ -266,6 +266,21 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   crook placed for this grip (`old-walk8-key-crook.jpg`), and he is asked whether to add it. Nothing else differed in
   the head, scarf, waistcoat, sweater, hands, trousers or shoes beyond what he has already approved (the rolled scarf,
   the back arm and hand, the wider trousers).
+- **Her whole jaw exists, 13:08.** The brief said the jaw's underside behind the collar "was never drawn" and would be
+  completed. That was wrong: her face part for the older man (`examples/character-parts-lab/characters/old/face.png`)
+  is the whole outline of the face, chin point and jaw up to the ear, because the collar is a separate layer in her
+  file. The lane was told to register that part to the placed head and take the hidden stretch of the jaw from it, so
+  nothing below the chin is invented. Her stick (`cane.png` beside it) has a crossbar handle with both ends curved
+  down; the crook still uses it.
+- **Two review tools of the outside session** (in its scratch folder for now; they go into `ages/review/` on the
+  generation branch with the lane's next commit): `headmatch.py` fits his stand's head onto a new frame's head by a
+  turn and a shift on the upper head, counts her visible head that is missing in the new frame and draws her outline
+  over it; `regions.py` puts the reference and the new frames side by side for six regions from head to shoes, and
+  whole at the page's size. On round 9's frame 0 the first one reports a turn of 35.5 degrees and 34 px cut from her
+  head, 28 of them one blob at the chin: the defect Roger saw, as a number a review can fail on. The second shows the
+  band and the Y at the waist at a glance. Round 9's "smooth jaw curve" had also cut the end of the hair's side lock
+  flat; the stills are checked for that too.
+- **Confirmed by crops:** the band and the Y are in round 6 (`old-walk4-3s`), round 7 (`old-walk5-3s`) and round 9.
 - **Roger's page, version 18 (13:00):** the two points, her drawing beside round 9 for each, the cause and the fix; the
   crook as a question; the older man's stand and seat as final; the hand-over's section says the main line has merged it.
 - This branch's head is still `e7d07761` (fetched 12:56); the hand-over branch equals it. The walk joins the hand-over

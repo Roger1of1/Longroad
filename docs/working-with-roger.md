@@ -297,8 +297,9 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
     of the chin" removed; the spur was her chin. The reviewer had let it through as "edits below the mouth". There is no
     such exception: nothing inside the head's drawn outline (forehead, nose, lips, chin, the jaw as far as she drew it)
     is cut, filled or redrawn, and the placed head's silhouette is laid over hers before anything is shown. Where a new
-    pose uncovers what she never drew (the jaw's underside behind the collar), that part alone is completed in her line,
-    and he is shown it as a completion.
+    pose uncovers what her flat drawing hides (the jaw's underside behind the collar), look in her layered parts first
+    (`examples/character-parts-lab/characters/<id>/face.png` holds the whole face outline); only what exists nowhere in
+    her art is completed in her line, and he is shown it as a completion.
   - **A review goes over the whole figure against her drawing, not only what the last verdict named** (the same
     message): "他那个马甲下面有一个穿模的那一条，穿到了那个黄色的外衣上面". A band in the trousers' colour had lain across
     the yellow sweater under the waistcoat since round 6, through four reviews that looked at the head and the neck.
