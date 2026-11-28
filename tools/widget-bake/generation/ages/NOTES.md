@@ -508,3 +508,45 @@ rests just above the scarf's top edge, a thin shaded strip of neck under it, the
   front looks a little squarer. A dark pixel or two of the scarf's own outline shows at its front tip in frame 22. Not yet
   checked: all 90 frames in motion (the per-frame lift could flicker; it needs smoothing over time before a build).
   Round 8's clip (old-walk-v8) was not tried: its head has no laid track to follow.
+
+### Round 9, the loop old-walk7-3s (the lead's go after the +3 still, 28 November 2026): free, nothing bought
+
+- **Built** with `tools/round9_loop.py` (`build`, `checks`, `sheets`) from old-walk5-3s's 90 frames (clip old-walk-v7).
+  Canvas, origin, pxPerUnit and seam are old-walk5-3s's. The head's lift did not need more room: the top two rows are
+  empty in every frame. Her head is at the +3 placement (7 px forward of round 7's place, 3.75 px up) on round 7's
+  own rigid head track (`headPlace` offsets against frame 0, whole pixels, at most 2 px a step). Round 7's own head is
+  cleared. The scarf's top edge under the jaw is moved to lie 3 px under it: its upper 16 px band is stretched, or pressed
+  down by at most 2 px. The neck is the gap (round 6's ratio), and the head lies on top.
+- **Smoothing:** the move is computed per frame and per column in columns that travel with the head. It is then smoothed
+  along the loop (Gaussian, 1.5 frames, wrapped from frame 89 to frame 0) and over 5 columns. Per frame, min / median / max
+  of the move over the jaw's columns: raw -2 to 0 / 1.5 to 3 / 3 to 11; smoothed -0.76 to 0.57 / 2.11 to 2.83 / 3.29 to
+  6.87 (every frame in `out/review/old-walk7-3s-lift.json`). The largest values are at the scarf's rounded front tip.
+  Neck fill as built: 364 to 462 px a frame.
+- **The scarf's tip:** thin bits, 1-2 px of its dark rim, removed from the matte in a box round the tip, never the head
+  (0-2 px a frame). Frame 22's squarer front from the trial is gone: frame 22 now looks like its neighbours.
+- **Checks** (`out/review/old-walk7-3s-checks.json`, every frame):
+  - The video's own head outside hers, as skin or grey pixels in a 4 px ring round her head and in the jaw-to-scarf band:
+    **0** in all 90 frames.
+  - Gap from the jaw to the scarf's top edge, over the jaw's columns except the scarf's last 2 (its rounded tip): min
+    1-3, **median 2-4**, max 3-5. It is 1 px at a single column in frames 9, 11, 23, 71, 79, 83, 86 and 89; it is never
+    0 and never more than 5. At the tip's last 2 columns the scarf rounds away below the chin, up to 10 px; that is the
+    scarf's own front corner.
+  - The neck band, the sum of the gap over the jaw's columns: 87 / 127 / 170 px (min / median / max, sd 14). It follows
+    the smoothing's leftover jitter of about 1 px.
+  - The scarf's top edge in a column that moves with the head, under the jaw's front: its step differs from the head's
+    step by at most 1 px, except 2 px at frames 23 and 89.
+  - The head's centre: steps at most 2 px in x and in y; at the seam (89 to 0) it steps (+1, -1).
+  - Nothing over the hair (0 px); no detached specks (0); the tip's thin bits 0-2 px.
+  - Below the scarf the frames are round 7's, with at most 4 px of visible colour changed. The back hand and the legs are
+    untouched, so round 7's back-hand result holds.
+  - The seam: frame-to-frame steps at frames 86 to 2, divided by the median step: 0.79, 0.80, 0.83, 0.80, 0.86 and 0.89.
+    The largest step in the loop is 1.46 at frame 21, in the body (the video), as in round 7.
+- **Sheets:** `out/review/old-walk7-3s-sheet.jpg`, `-head.jpg`, `-neck4x.jpg`, `-pagesize.jpg` (beside old-walk4-3s),
+  `-steps.jpg` (frames 18-26, 40-48 and 85-3 at 2x); preview `out/preview/old-walk7-vs-round6.webp` (30 fps, about
+  200 px tall, round 6 | round 9, on paper).
+- **My verdict:** I cannot play the animation, so I stepped through the consecutive strips and read the sheets. The neck
+  strip, the scarf's edge under the jaw and the jaw line hold their shape from frame to frame and across the seam; I see
+  no flicker. The chin and jaw rest on the scarf with a thin shaded strip under them, as in round 6. Nothing is stuck into
+  the scarf, and the neck is neither stretched nor slanted. He looks ahead. He reads as a kindly old man, not pained. What
+  moves is round 7's own body and scarf. The head rides round 7's whole-pixel track, so it bobs in 1-2 px steps; round 7
+  passed with the same steps. Still owed: someone watching the WebP at phone size, and Roger's word on the +3 still.
