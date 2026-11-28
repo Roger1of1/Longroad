@@ -248,8 +248,8 @@ Still nothing in the widget or the app.
   look, with the back hand's travel measured; the child's run from a new key painting in the grown-up's pose with the
   texture; the proposed boots grade on the grown-up's run. Close-up strips of the trouble spots in every frame come with
   each loop.
-- **Round 5, the older man** (27 November, 15:36 to 16:35; `claude/drawn-frames-gen` at `91b62f85`; **$19.86 of $40**,
-  $5.63 of the round's $9): five candidate key paintings from a reference with the rig's joint lines painted out first
+- **Round 5, the older man** (27 November, 15:36 to 16:35; `claude/drawn-frames-gen` at `91b62f85`; $18.06 of $40 by the
+  ledger; the operator's State said $19.86 at the time, an error it corrected): five candidate key paintings from a reference with the rig's joint lines painted out first
   (`ages/tools/clean_pose.py`), two walk clips, then his stand and his seat from the chosen painting; loops
   `old-walk3-3s`, `old-stand3`, `old-seat3`, each with close-up strips of the head and collar, the hips and legs and the
   back hand in every frame. **Reviewed by the outside session at 16:45: it passes on Roger's five points** (trousers one
@@ -258,6 +258,15 @@ Still nothing in the widget or the app.
   canvas within 3.2 px over the loop). Three small free fixes sent: the back hand's fingers show in two thirds of the
   frames and hide in the rest, to be made constant; three frames where the far boot blurs; a white dot by the ear to check
   against her painting. The grown-up's run has its boots graded. The child's run is being made.
+- **Round 5, the follow-up and the child's run** (27 November, to 17:02; `954647b1`; **$19.13 of $40**, 39 ledger rows):
+  - the older man's three fixes, free: the back hand pinned (one hand, cut by geometry, laid behind the waistcoat's edge in
+    every frame and following the collar; the same four fingers in every frame the outside session looked at), the far
+    boot in frames 19 to 21 rebuilt from the second cycle, a hole in the matte at the ear filled. **The older man is done:
+    walk, stand and seat pass** (reviewed 19:45);
+  - the child's run from a new painting (`child-run3-2s`): the pose is right (upright, elbows bent, fists) and so is the
+    texture, but **the outside session rejected it for likeness**: the head is smaller, and the face, the hair and the
+    colours are the grown-up's, so he reads as a small grown-up and not as her child. Sent back at 19:46: only the paint
+    changes; his head, proportions and hues stay, measured against the November child before any clip.
 - **Not in this round:** the child's other loops and sequences with the texture. The outside session puts a budget for
   them to Roger once he has seen the child's new look.
 - **Not answered, so unchanged:** the coat's cut (a straight column standing, a wide A-line walking).

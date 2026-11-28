@@ -253,6 +253,10 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
     and collar, hem and leg); contours that are the rig parts' edges and not the garment's (a thigh drawn as a lobe, a
     line across a knee); a part that is meant to be still, measured against the body and not judged by eye; and the
     same strength of texture on every garment and on every body.
+  - **A new paint must not bring a new person.** The first textured child (27 November, evening) took the grown-up's
+    face, hair and colours along with the grown-up's paint, because the grown-up's painting was the only reference with a
+    face in it. A repaint is judged beside the character it repaints, on one ground line at one scale, with the heads at
+    one scale: the head's size against the body, the hair, the eye, the hues.
 - All final art is hand-made, with no AI imagery (D-UI-2), except the figure's animation frames since 16 November 2026
   (D-UI-21). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
