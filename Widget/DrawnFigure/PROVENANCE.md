@@ -89,7 +89,9 @@ Decoded: every distinct frame once at its ink's box; on screen: that plus the sy
 | seated15 (probe) | 2 s at 15 fps (30 lanes, 90 timers) | 164 x 164 px | 1,645 KB | 0.63 MB | 2.86 MB |
 
 The pulse shutters: `LRDrawnPulse2-Regular` (every loop's and the probe's), `LRDrawnPulse10-Regular` (A), `LRDrawnPulse6-Regular`
-(B). All the fonts together are capped at 16 MB (`drawn_bake.py`, `TOTAL_FONT_BYTES_CAP`). What follows is the history: the
+(B). All the fonts together were capped at 16 MB (`drawn_bake.py`, `TOTAL_FONT_BYTES_CAP`); since 27 November 2026 at 25 MB,
+for the drawn ages below (since 28 November 2026 the table holds 453 fonts, 22.72 MB: these 313, unchanged byte for byte, and
+the ages' 140). What follows is the history: the
 numbers in it are the ones of their day (20 November 2026: 283 fonts, 14.87 MB, the alpha baked for two copies).
 
 ## The loops (18 November 2026): `drawn-loops.json` and its fonts (`LRDrawn*.ttf`)
@@ -201,6 +203,33 @@ Before the drawn frames, the bake could cut a sequence together from the loops (
 assembled`: real drawn frames, hard cuts), marked `assembledFromLoops` in the table and "(from loops)" on the widget's line; the
 release harness lets it pass (drawn frames), unlike a `standIn`. None is installed.
 
+## The drawn ages (27-28 November 2026): `drawn-loops.json`'s `ages` and their fonts
+
+Packs of one action drawn for one age (Roger: "我主要是想把整一套动画都推到主线上，然后合一下看看效果怎么样"; and on 28 November
+2026, that actions and ages are packs to combine freely, none of them final): `ages[<age>][<action>]` in the table, the age a
+`FigureAgeLevel` raw value. Frames in `tools/widget-bake/drawn-ages/<loop>/` (30 fps, 0.48 px a unit, copied unchanged from
+`claude/drawn-frames-gen`), listed in `tools/widget-bake/drawn-ages/ages.json`, baked by `tools/widget-bake/bake.sh --drawn
+tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences --sequences assembled --ages
+tools/widget-bake/drawn-ages --install` under the pinned tools (pillow 13.0.0, numpy 2.4.6, fontTools 4.67.0; Python 3.11),
+twice byte-identical. Each on 20 relay lanes at 10 fps (a one-second loop its second twice), shuttered by
+`LRDrawnPulse2-Regular`; a three-second pack (the older man's walk, not yet installed) on 30 lanes and `LRDrawnPulse3-Regular`.
+
+| Pack | Frames | Fonts | Made by |
+| --- | --- | --- | --- |
+| child.run | `drawn-ages/child-run4-2s/frame-00.png` ... `frame-59.png` (375 x 618 px) | `LRDrawnChildRun0-Regular.ttf` ... `LRDrawnChildRun19-Regular.ttf`, 1,023 KB | AI: a key painting by Seedream 5 Pro with the November child as the likeness, animated by Veo 3.1 (`child-run-v3`), three gait cycles in 2 s; the trousers' tone steadied and the scarf tail reddened by the lane's tools (`tools/widget-bake/generation/ages/NOTES.md`, round 5) |
+| middle.run | `drawn-ages/middle-run2-2s/` 60 frames (486 x 770 px) | `LRDrawnMiddleRun0` ... `19`, 1,468 KB | AI: the rig's run pose from her parts, repainted by Seedream 5 Pro (the seat still as the texture reference), animated by Veo 3.1 (`middle-run-v3`) |
+| middle.seat | `drawn-ages/middle-seat/` 30 frames (428 x 442 px) | `LRDrawnMiddleSeat0` ... `19`, 1,192 KB | AI: the rig's ground seat from her parts, repainted by Seedream 5 Pro, animated by Veo 3.1 (`middle-seat-v1`, still as first and last frame) |
+| middle.stand | `drawn-ages/middle-stand2/` 30 frames (229 x 712 px) | `LRDrawnMiddleStand0` ... `19`, 1,162 KB | AI: a Seedream 5 Pro standing still (his walk repaint as the texture reference), Veo 3.1 (`middle-stand-v2`) |
+| middle.walk | `drawn-ages/middle-walk2/` 30 frames (390 x 720 px) | `LRDrawnMiddleWalk0` ... `19`, 1,306 KB | AI: the rig's walk pose repainted by Seedream 5 Pro, Veo 3.1 (`middle-walk-v2`), the scarf's seam spread over the second by the lane's `scarf_seam.py` |
+| old.seat | `drawn-ages/old-seat3/` 60 frames (470 x 394 px) | `LRDrawnOldSeat0` ... `19`, 1,068 KB | AI: a new painting of the older man (Seedream 5 Pro from the rig's pose with its contours cleaned, her painting's upper half as the likeness), Veo 3.1 (`old-seat-v3`) |
+| old.stand | `drawn-ages/old-stand3/` 60 frames (246 x 591 px) | `LRDrawnOldStand0` ... `19`, 1,056 KB | AI: as old.seat, Veo 3.1 (`old-stand-v4`) |
+
+The bodies come from the illustrator's parts (the parts lab's rig) and her paintings as references; the services are
+Replicate's Seedream 5 Pro and Veo 3.1 (version `2a3e73bb…`, `tools/widget-bake/generation/lib/models.json`), whose terms are
+below. What each call was and cost: `tools/widget-bake/generation/ages/NOTES.md` and `ledger.md`,
+`tools/widget-bake/generation/generations.jsonl`. `old.seat`'s origin is set in `ages.json` so he sits where the child sits
+(`tools/widget-bake/drawn-ages/NOTES.md`); no frame was altered.
+
 ## Rights (recorded 20 November 2026)
 
 What the repository and the generation records show about the rights in these drawings, and what is still owed. Written for
@@ -230,10 +259,59 @@ On 16 November the operator accepted, in Roger's name, Dreamina's one-time "Ackn
 | Service or model | Used for | Terms | Read? |
 | --- | --- | --- | --- |
 | Dreamina web, Seedream 5.0 Pro | the ten key poses (16 November); three of them are in the shipped chain, below | Terms of Service "Last updated: January 22, 2026" and the US Privacy Policy of 30 April 2026, quoted on 16 November 2026 in `ops/out/dreamina-live.md` (`claude/v3-frames-ops`): the user owns inputs and outputs "if you comply with these Terms", but may not use the Services or their content "for any commercial or unauthorized purposes" or incorporate content into another product "except as expressly permitted"; no automated scripts; uploads licensed to the company, its affiliates and other users, perpetual and irrevocable; the privacy policy allows training on content with no stated opt-out | yes, 16 November 2026 ([terms](https://dreamina.capcut.com/clause/dreamina-terms-of-service)); not re-read since |
-| Replicate | every 17-19 November call | [replicate.com/terms](https://replicate.com/terms), and each model page's own licence or terms link | **not checked**: replicate.com does not resolve from the session that wrote this |
-| Google Veo 3.1 (`google/veo-3.1`) | 19 clips; every loop and sequence, the knees still | Google's terms for Veo as passed through by Replicate (the model page's terms link) and Google's Generative AI Prohibited Use Policy ([policies.google.com](https://policies.google.com/terms/generative-ai/use-policy)) | **not checked** (host blocked) |
-| ByteDance Seedream 5 Pro and Seedance 2.0 / 2.5 (`bytedance/...`), run by BytePlus ModelArk | the five AI-made stills; the seated frame | BytePlus ModelArk's terms as passed through by Replicate | **not checked** (docs.byteplus.com blocked) |
-| Kuaishou Kling 2.5 Turbo Pro (`kwaivgi/kling-v2.5-turbo-pro`) | two rejected walks (no shipped frame) | Kling's terms on Replicate | **not checked** |
+| Replicate | every 17-19 November call | [Terms of Service](https://replicate.com/terms), "Last Update: April 1, 2026"; [Privacy Policy](https://replicate.com/privacy), "Last Updated: April 1, 2026"; [Data retention](https://replicate.com/docs/topics/predictions/data-retention) (no date shown). Findings below | yes, 26 November 2026 (Seattle) |
+| Google Veo 3.1 (`google/veo-3.1`) | 19 clips; every loop and sequence, the knees still | The model page on Replicate links no licence or terms of its own (only Google's Gemini API documentation); Replicate's "Additional Terms" name no Google terms. Google's [Generative AI Prohibited Use Policy](https://policies.google.com/terms/generative-ai/use-policy), "Last Modified: December 17, 2024", read. Google's own API terms (the Gemini API Additional Terms on `ai.google.dev`) **not read**: that host is not allowed and Replicate does not say they pass through | policy yes, 26 November 2026; Google's API terms no |
+| ByteDance Seedream 5 Pro and Seedance 2.0 / 2.5 (`bytedance/...`), run by BytePlus ModelArk | the five AI-made stills; the seated frame | The model pages on Replicate link no licence or terms; Replicate's "Additional Terms" name no BytePlus terms. BytePlus's own terms for its direct customers, read: [General Terms for AI Services](https://docs.byteplus.com/en/docs/legal/AI-Services-terms), [Service Specific Terms](https://docs.byteplus.com/en/docs/legal/docs-service-specific-terms) (ModelArk; Model Services, which since absorbed the "Specific Terms for the BytePlus Video Generation Model Services"); no "Last updated" date in their text (the pages' data says 19 November 2026, possibly the site's own). Replicate, not Longroad, is BytePlus's customer here, so how far these bind Longroad is for the legal review | yes, 26 November 2026 |
+| Kuaishou Kling 2.5 Turbo Pro (`kwaivgi/kling-v2.5-turbo-pro`) | two rejected walks (no shipped frame) | The model page on Replicate links no licence or terms; Replicate's "Additional Terms" name none. Kling's own terms not read (no shipped frame) | Replicate's page only, 26 November 2026 |
+
+What the terms say, read on 26 November 2026 (Seattle) by the generation operator session; quotations are verbatim. Not legal
+advice: the legal review decides what they mean for Longroad.
+
+- **Replicate: who owns outputs, commercial use.** Terms 5.1: "As between Customer and Replicate, Customer owns and will
+  continue to own all rights, title, and interest, including all Intellectual Property Rights, in and to its applicable
+  Customer Data [...] Replicate hereby grants to you all right, title and interest, if any, in and to Output, including your
+  use of Output for commercial purposes such as sale or publication, subject to any Third Party Terms (as determined by the
+  Models you use to generate the Output) which may apply to such Output." ("Customer Data" means "Customer Inputs and
+  Outputs".)
+- **Replicate: the model makers' terms.** Terms 2.5: Third-Party Offerings "may be subject to additional terms and
+  conditions, including license restrictions and Additional Terms ('Third-Party Terms') [...] You are solely responsible for
+  complying with all Third Party Terms". The "Additional Terms" section lists Black Forest Labs, Ideogram and Stability AI
+  only; nothing for Google, ByteDance or Kuaishou, and their model pages link no licence. Prohibited uses (2.7) include
+  "impersonating another individual without consent" and violating "any of the Third-Party Terms (including license terms)".
+- **Replicate: licence over uploads, training.** Terms 5.2: the customer grants Replicate "a worldwide, non-exclusive,
+  non-sublicensable (except for the purposes of making the Marketplace Models available to Customer and for purposes of the
+  provision of the Services), royalty-free, license to use, publish, reproduce, copy, store, host, transmit, modify, process,
+  make available, create derivative works of, and display its Customer Data to the extent necessary to provide the Output,
+  train and generate Customer Derivative Models, provide the Services under these Terms, and create and compile Resultant
+  Data." "Customer Derivative Model" is a model the customer fine-tunes; "Resultant Data" is "aggregated and anonymized"
+  usage data (5.5). The terms give Replicate no right to train its own or others' models on the uploads; the model maker
+  receives them "for purposes of making the Marketplace Models available".
+- **Replicate: how long outputs are kept.** Data retention: "For predictions created through the API, all input parameters,
+  output values, output files, and logs are automatically removed after an hour, by default. If you'd like to continue using
+  the prediction input and output data, you must save your own copies before it is removed." Web predictions are "kept
+  indefinitely". The scripts' download step must therefore run within the hour (README.md, `lib/replicate.py`).
+- **Replicate: watermark or labelling.** None required by Replicate's terms.
+- **Google (Veo 3.1): prohibited uses.** The policy forbids content that "Violates the rights of others, including privacy
+  and intellectual property rights", and "Misrepresenting the provenance of generated content by claiming it was created
+  solely by a human, in order to deceive." It states no ownership, licence, training or retention terms. The model page on
+  Replicate: "All videos generated with Veo 3.1 are marked with SynthID, Google's watermarking technology for identifying
+  AI-generated content."
+- **BytePlus (Seedream, Seedance): ownership.** General Terms for AI Services 2.1: "As between you and BytePlus, you retain
+  your rights in Input. To the extent permitted by applicable law, as between you and BytePlus, you own the Output generated
+  in response to your Input, and BytePlus does not claim ownership of such Output. [...] Any intellectual property rights or
+  other lawful rights or interests in underlying data or content embodied in the Output remain with BytePlus, its
+  Affiliates, or the relevant third-party rights holder." No clause forbids commercial use.
+- **BytePlus: training, retention.** 3.3: "Except for feedback that you voluntarily provide for service improvement, or where
+  you otherwise separately consent or agree in writing, BytePlus will not use your Customer Data to train the foundation
+  models underlying the AI Services." Service Specific Terms, ModelArk 4: "Unless you separately opt in, BytePlus will not
+  use your data to train models." 3.2: BytePlus "may retain and process data relating to your use of the AI Services as
+  necessary to provide and maintain the AI Services and protect them from fraud, abuse, and security threats"; no period is
+  stated.
+- **BytePlus: labelling.** 1.4: "You must comply with applicable law when using, publishing, or distributing any Generated
+  Content, including any applicable labeling or disclosure requirements for AI-generated content."
+- **BytePlus: video models.** Service Specific Terms, Model Services 4.2 binds "Platform Customers" that resell the video
+  APIs (Replicate's position, not Longroad's) to verify "rights in user-uploaded content, including real-person imagery and
+  other copyrighted materials".
 
 ### Which shipped drawings come through which service
 
@@ -250,6 +328,7 @@ Checked by checksum on 20 November 2026: the key poses sent to Replicate on 17 N
 | `drawn-seated.png`, `drawn-seated-yawn.png` | her character sheet as the style reference | **Dreamina** (K05), Seedance 2.0, Seedream 5 Pro |
 | the stand, standYawn, seated, seatedYawn and knees loops; sequence B | through the stills above | the stills' chain, then Veo 3.1 |
 | sequence A | her painting (the walk) and the standing still | Veo 3.1; the standing still's chain |
+| the drawn ages (27-28 November 2026: child.run, the grown-up's and the older man's packs) | her parts (the rig's poses) and her paintings as likeness and texture references | Seedream 5 Pro, Veo 3.1 (`tools/widget-bake/generation/ages/NOTES.md`) |
 
 So every shipped drawing except her walking still and the walk loop has a Dreamina web output among its sources. On 16
 November the project recorded that what the web product makes "is for looking at" and that frames that ship need a route
@@ -301,8 +380,12 @@ To decide:
 1. The Dreamina-made key poses in the standing, knees and seated chains: **decided the evening of 19 November 2026
    (Seattle): Roger says he has permission to use the Dreamina outputs directly ("dreamina直接用有许可").** Record the written
    permission's date and where it is kept here, with the illustrator's consent.
-2. The terms of Replicate, Google (Veo) and BytePlus (Seedream, Seedance): read each and record the date and the commercial
-   clause here (not done: those hosts are blocked from this session).
+2. The terms of Replicate, Google (Veo) and BytePlus (Seedream, Seedance): **read on 26 November 2026** ("The services'
+   terms", above). Replicate grants the outputs for commercial use, subject to the model makers' terms; it names none for
+   these models. BytePlus does not claim the outputs and does not train on customer data without opt-in; Google's
+   prohibited-use policy forbids passing generated content off as solely human-made "in order to deceive". Still open for
+   the legal review: whether Google's API terms reach a Replicate customer (not read: `ai.google.dev` not allowed), and
+   whether BytePlus's terms bind Longroad at all.
 3. AI labelling: whether to keep the manifests with the source files only, or carry a provenance note into the app's
    files, after the legal review.
 4. Where the paid source files are kept for good: **decided: on Roger's T7**, "Longroad 生成素材 (generation sources)/2026-11"

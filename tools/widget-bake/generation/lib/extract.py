@@ -1,6 +1,9 @@
 """Extract a clip's frames and matte each one off the outfit's key (blue for the November child).
 
-    extract.py --work DIR --lane LANE CLIP_NAME        (reads W/clips/CLIP_NAME.mp4; W = DIR/LANE)
+    extract.py --work DIR --lane LANE CLIP_NAME [--keep-near F]   (reads W/clips/CLIP_NAME.mp4; W = DIR/LANE)
+--keep-near F: matte.py's keep_near (default 0.04 of the figure's height): pieces of paint within F of the figure stay. Raise
+it (0.2) for a prop that lies apart from the body, such as the older man's stick on the ground beside him (ages lane); the
+default leaves every November frame as it was.
 Writes W/work/CLIP_NAME/raw/NNNN.png (every frame, as decoded) and W/work/CLIP_NAME/matte/NNNN.png (RGBA, matte.py
 --background KEY with its defaults: the key colour sampled from the frame's border), plus W/work/CLIP_NAME/info.json (size,
 fps, frame count, the first frames' matte reports). Needs ffmpeg and ffprobe on the PATH.
@@ -21,14 +24,14 @@ import matte as M  # noqa: E402
 import fflib  # noqa: E402
 
 def one(args):
-    src, dst, background = args
+    src, dst, background, extra = args
     rgb = np.asarray(Image.open(src).convert('RGB'))
-    out, rep = M.matte(rgb, background=background)
+    out, rep = M.matte(rgb, background=background, **extra)
     fflib.save_png(fflib.to_image(out), __import__("pathlib").Path(dst))
     return {k: (v if isinstance(v, (int, float, str, list, type(None))) else str(v)) for k, v in rep.items() if k != 'params'}
 
 
-def main(name):
+def main(name, keep_near=None):
     W = workdir.init(None)
     for tool in ('ffmpeg', 'ffprobe'):
         if shutil.which(tool) is None:
@@ -43,16 +46,18 @@ def main(name):
         subprocess.check_call(['ffmpeg', '-v', 'error', '-i', clip, '-vsync', '0', os.path.join(raw, '%04d.png')])
     frames = sorted(os.listdir(raw))
     background = outfit.key_background()
-    jobs = [(os.path.join(raw, f), os.path.join(mat, f), background) for f in frames]
+    extra = {'keep_near': keep_near} if keep_near is not None else {}
+    jobs = [(os.path.join(raw, f), os.path.join(mat, f), background, extra) for f in frames]
     with Pool(4) as pool:
         reps = pool.map(one, jobs)
     num, den = probe['r_frame_rate'].split('/')
     info = {'clip': os.path.relpath(clip, workdir.root()), 'size': [probe['width'], probe['height']], 'fps': int(num) / int(den), 'frames': len(frames),
-            'matte': reps[:3]}
+            'matte': reps[:3], 'keepNear': keep_near}
     json.dump(info, open(os.path.join(base, 'info.json'), 'w'), indent=1)
     print(json.dumps({k: v for k, v in info.items() if k != 'matte'}))
 
 
 if __name__ == '__main__':
     workdir.init(None)
-    main(workdir.positional(__doc__, 1, 1)[0])
+    kn = workdir._take('--keep-near')
+    main(workdir.positional(__doc__, 1, 1)[0], float(kn) if kn is not None else None)

@@ -1,0 +1,13 @@
+{
+ "note": "The drawn ages' clips the widget plays (tools/widget-bake/drawn_bake.py bake --ages; NOTES.md beside this file). Key: <age>.<role>, the age a FigureAgeLevel raw value. loop: the folder here holding frame-NN.png and build.json (pxPerUnit, originPx, canvas), copied unchanged from tools/widget-bake/generation/ages/out/loops/<loop>/ on branch `from` at `commit`. seconds: the drawn length at fps (a one-second loop plays twice over 2 s). originPx, where given, replaces build.json's.",
+ "from": "claude/drawn-frames-gen",
+ "ages": {
+  "child.run":    {"loop": "child-run4-2s",  "fps": 30, "seconds": 2, "commit": "33711174"},
+  "middle.walk":  {"loop": "middle-walk2",   "fps": 30, "seconds": 1, "commit": "297fe26c"},
+  "middle.stand": {"loop": "middle-stand2",  "fps": 30, "seconds": 1, "commit": "297fe26c"},
+  "middle.seat":  {"loop": "middle-seat",    "fps": 30, "seconds": 1, "commit": "4c78d5d7"},
+  "middle.run":   {"loop": "middle-run2-2s", "fps": 30, "seconds": 2, "commit": "91b62f85"},
+  "old.stand":    {"loop": "old-stand3",     "fps": 30, "seconds": 2, "commit": "91b62f85"},
+  "old.seat":     {"loop": "old-seat3",      "fps": 30, "seconds": 2, "commit": "91b62f85", "originPx": [158.0, 386.0]}
+ }
+}

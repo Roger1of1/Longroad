@@ -1,0 +1,350 @@
+# Ages lane: the grown-up's and the older man's drawn loops, and the run (26-27 November 2026, Seattle)
+
+> **Not for the work branch as it stands.** `out/` (about 120 MB of clips, inputs, mattes and frame sequences) is the durable
+> copy of everything paid for, kept on `claude/drawn-frames-gen` only. Nothing of `out/clips/`, `out/prep/` or of a rejected
+> loop goes to the work branch; what goes there later is the chosen loops' frames, after the lead's review and Roger's yes.
+> Batch 1 and round 2 were made on the night of 26 November 2026 (Seattle; 27 November in UTC, the ledger's dates); round 3
+> early on 27 November.
+
+Roger's go, in the operator session on the evening of 26 November 2026 (Seattle): "我现在账户里还有40多块钱，你可以花", quality
+first, save where possible; and the same evening: the older bodies' walks and the run need the details of real movement.
+Spent: **$8.18 of the $40 cap** in round 1, $11.65 with round 2 (below) (`out/ledger.md`, estimates from the model pages; 13 generations, all succeeded).
+
+Method: the November child's (`../loops/NOTES.md`, `../loops2/NOTES.md`), with new first frames, since the illustrator painted
+these two bodies as parts only:
+
+1. **First frames** (`tools/keyposes.js`): the parts lab's rig and renderer draw the body from her parts in a key pose (the
+   walk at phase 0, the still stand, the older man's `cane_rest` at 2 s, the ground seat `sit_ground_idle` at 0.5 s) at 1.5 px
+   a figure unit. `tools/prep.py` puts each on the blue key, 0.62 px a unit (grown-up) or 0.70 (older man), 720 x 1280 with
+   the ground at 86 % (16:9 1280 x 720 for the seats), and records figure space's origin from the rig's hip.
+2. **Seats only:** the rig's seated poses had a flat-cut coat hem (grown-up) and the stick through the body (older man), so
+   Seedream 5 Pro repainted each (`*-seatstill-v1`: the rig render first, her body's painting second); the result was matted
+   (`matte.py`, `keep_near=0.2` for the older man so the stick lying apart from him stays) and placed as above.
+3. **Clips** (`tools/gen.py`): Veo 3.1 (new version `2a3e73bb…`, accepted, `lib/models.json`), image-to-video, 720p, 4 s, no
+   audio. Walks and runs from the first frame only; stands and seats with the still as first and last frame. The prompts
+   spell out each age's mechanics (heel strike and roll, arms in opposition once per stride, the coat's swing; the older
+   man's short careful steps with the stick lifted, set forward and leaned on while the back arm stays still; an upright
+   jog with bent arms and a flight phase).
+4. **Loops**: `../lib/extract.py --lane ages`, `../loops/tools/build_walk.py --lane ages` (one gait cycle resampled to 30
+   frames, each frame the nearest source frame warped by its smoothed flow; stands and seats: the clip's first quarter
+   second out and back on cosine timing, blended in-betweens), `../lib/preview.py --lane ages`. Cut points chosen by the seam
+   step against the median step.
+
+## Result (`out/loops/<loop>/frame-NN.png`, 30 frames, 0.48 px a unit; previews `out/preview/<loop>.mp4`)
+
+| Loop | Clip, source frames | Seam / median step | Natural cycle | Look at |
+| --- | --- | --- | --- | --- |
+| middle-walk | middle-walk-v1, 56-87 (31) | 1.00 | 1.29 s (played in 1 s) | Veo gave the coat a back slit that opens over the stepping leg (not in her painting); the near hand is behind the hip for half the cycle and ahead for the other (arms in opposition, measured) |
+| old-walk | old-walk-v1, 53-87 (34) | 0.87 | 1.42 s (played in 1 s: he looks quicker than he walks) | the stick: lifted, set forward, planted, leaned on, trailing back before the next lift; frames 26-1 his torso seems to turn a little as he pushes on the stick |
+| middle-stand | middle-stand-v1, 0-6 out and back | 0.12 | — | only the scarf sways; whole clip rejected for a gusty scarf, as in November |
+| old-stand | old-stand-v2, 26-60 out and back | 0.59 | — | almost still: head lowered, eye open, both hands on the stick. v1 rejected: he dozed off twice; v2's first second: his face is redrawn |
+| middle-seat | middle-seat-v1, 0-7 out and back | — | — | the scarf drifts out; later in the clip it flies up and he shuts his eyes |
+| old-seat | none: the matted Seedream still (`out/stills/old-seat-matte.png`) | — | — | old-seat-v1 rejected: head drops, wind streaks off the hair, and the matte dropped the stick |
+| child-run | child-run-v1 (from the November walk input, sha256 c304aef0…), 5-26 (21) | 0.68 | 0.875 s | upright, flight phase, arms bent and pumping, heel kick; frames 2-3 the passing leg is Veo's motion blur |
+| middle-run | middle-run-v1, 53-73 (20) | 0.66 | 0.83 s | the near arm reaches out almost straight in frames 10-16, and he blinks in frames 22-24 (every second when looped). v2 (seed 7, "elbows bent") came out a walk and blinking too: rejected |
+
+Placement: build_walk aligns each loop's face front with its still's; `build.json` beside each loop has the numbers. The seats'
+and the child-run's origins are approximate (the seats: the paint box's centre; the child-run: `drawn-walking.png` matched
+onto the key, correlation 0.999).
+
+## Round 2 (Roger's look, 26 November 2026, night, Seattle): $3.47 more, $11.65 in all
+
+Roger: "中年走路的围巾有点卡顿，老人走路手可以一只一直放在背面不动，衣服有点穿模。大人坐的姿势很喜欢衣服和腰带围巾很有质感我希望跑步时
+也有这些细节，去打磨".
+
+- **The texture he liked** is Seedream's repaint (the seat). So the walk and run first frames were repainted the same way
+  (`*-walkstill-v1`, `middle-runstill-v1`: the rig pose, the seat still as the texture reference, her painting of the body),
+  matted, placed, and animated. The run's pose is the rig's own run (`keyposes.js` `run:0.4`).
+- **The scarf's stutter** had a root cause: in middle-walk-v1 the body repeats every 31 frames but the scarf does not (no
+  cut of the clip repeats both; the scarf's step at the seam was 23 against 4-9 elsewhere), so it jumped once a second. v2's
+  scarf does not repeat either, so `tools/scarf_seam.py` spreads the scarf's jump over the second (optical flow from frame 0
+  to the frame after 29, applied k/30 at frame k inside a feathered mask of the scarf's red; the body is untouched): the
+  scarf's step at the seam went from 19.9 to 10.7 against a median of 12.3.
+- **The older man's back hand:** in old-walk-v2 it is in all 30 frames and moves 12 px sideways (v1: 26 px; up and down 36
+  px against 92, mostly the body's bob). What read as clothes clipping is his front arm passing across the waistcoat as the
+  stick trails behind; v3 (seed 7, "the stick always stays in front of him") does the same at the same phase, rejected.
+
+| Loop | Clip, source frames | Seam / median | Replaces |
+| --- | --- | --- | --- |
+| middle-walk2 | middle-walk-v2, 42-73 (31), scarf seam fixed | 0.81 | middle-walk |
+| old-walk2 | old-walk-v2, 54-88 (34) | 0.81 | old-walk |
+| middle-run2 | middle-run-v3, 62-83 (21) | 0.52 | middle-run |
+
+The run's and the walks' origins are the paint box's centre (no rig hip for a repainted still).
+
+## Round 3: the lead's review (27 November 2026, 02:00 to 05:00 Seattle): $2.58 more, $14.23 in all
+
+The lead looked at every frame and listed nine findings; Roger's go and "去打磨" cover the fixes, the paid ones approved up to
+$5 more. Every fix has a contact sheet of all its frames in `out/review/`; `out/review/checks-30fps-10fps.json` has each
+loop's seam, median and largest step at 30 fps (Home) and at 10 fps (the widget: frames 0, 3, 6, ...), and its sharpness.
+
+1. **One character, one paint.** The round-1 stands were flatter and more saturated than the repainted walks (the grown-up's
+   coat saturation 0.52 against the walk's 0.46; the older man's waistcoat flat against mottled). Both stands were repainted
+   by Seedream with each body's own walk repaint as the texture reference (`*-standstill-v1`) and animated again
+   (`middle-stand-v2`; `old-stand-v3`, with a breath and a small shift of weight). Seedream drew the standing grown-up 7 %
+   taller than his walk (967 against 888 px at 0.62): placed at 0.5789 so his height keeps the rig's stand/walk ratio
+   (2192/2156), recorded at 0.62 (`prep.json`, "drawnAt", "note").
+2. **The walk's scarf seam** (`tools/scarf_seam.py`, rewritten): the jump is now spread both ways, the first frames back by up
+   to half and the last forward by up to half, on premultiplied colour with cubic sampling inside a broad mask, on a canvas
+   grown 40 px and trimmed after (the first run cut the scarf's tip off at the canvas edge). Scarf step at the seam 5.7
+   against a median 6.8; scarf sharpness frame 29 2773, frame 0 2605 (before: the late frames soft, a pale smear).
+3. **Fringes** (`tools/cleanup.py fringe`): the run's scarf carried up to 8 rows of near-black pixels at 5-17 % alpha above
+   its edge (Veo's motion blur after the key: a grey band on a light sky) and a dull half-opaque row; the haze is removed, the
+   dull edge takes the scarf's colour, the border's alpha is softened 0.8 px and specks dropped. middle-run2 and -2s.
+   **The child's run 1-3 is not fixed:** remaking them from frames 0 and 4 along the flow (`cleanup.py replace`) tore the
+   passing leg and the coat (a four-frame gap at running speed is too far for the flow); the frames are left as Veo drew
+   them. A fix would need a new clip, or choosing the 2 s loop, where those frames weigh less.
+4. **Speeds**, built beside the 1 s loops:
+   - `old-walk2-3s`: two cycles (source 8 to 73.5) in 3 s, 90 frames: 0.91 of his natural speed (2.73 s of clip). Seam 0.97 x
+     median at 30 fps, 0.85 at 10 fps.
+   - `middle-run2-2s` (source 17 to 78, 3 cycles in 2 s, 60 frames, 1.27x the clip) and `child-run-2s` (source 5 to 68,
+     60 frames, 1.31x): about 160 steps a minute instead of 120.
+   - Cost in the widget, from `docs/handoffs/widget-animation.md`: a loop is one drawn second, 10 pictures at 10 fps on 20
+     relay lanes and 60 Texts; a 3 s sequence is 30 pictures, 30 lanes and 90 Texts, a 2 s one 20, 20 and 60: about 3x and 2x
+     a 1 s loop's font bytes for that clip.
+5. **10 fps**: every loop's seam is at or under its median step at both rates (the json).
+6. **Added by the generator, for Roger's and the illustrator's yes:** the coat's front vent with an orange lining, in the
+   walk (middle-walk2 frames 15-29; `out/review/added-vent-middle-walk2-frame20.jpg`) and the run (middle-run2 frames 00-07
+   and 24-29; `out/review/added-vent-middle-run2-frame03.jpg`). Not in her painting nor in the Seedream key frames; kept for
+   now, consistent between walk and run.
+7. **The older man moves in every posture:** `old-stand2` (old-stand-v3, source 9 to 13 out and back over 2 s: the
+   shoulders and head sink a little and rise; from frame 15 Veo shuts his eye, so the window stops at 13; at the lowest point
+   he looks down, his eye half-lidded) and `old-seat2` (old-seat-v2, source 6 to 11 over 2 s, matted with `extract.py
+   --keep-near 0.2` so the stick on the ground stays; from 12 his mouth opens). Both 60 frames.
+8. **The child is flat-washed** (November) and the two older bodies are textured: shown side by side on Roger's page; nothing
+   of the child's was regenerated.
+9. Minor, not changed: the grown-up's far arm stays in front of his chest through the run; the older man's head is low all
+   through (her pose).
+
+| Loop (new) | Clip, source frames | Frames | Replaces |
+| --- | --- | --- | --- |
+| middle-walk2 | middle-walk-v2, 42-73, scarf seam rewritten | 30 | round 2's middle-walk2 |
+| middle-run2 | middle-run-v3, 62-83, fringe cleaned | 30 | round 2's |
+| middle-stand2 | middle-stand-v2, 0-6 out and back | 30 | middle-stand |
+| old-stand2 | old-stand-v3, 9-13 out and back | 60 | old-stand |
+| old-seat2 | old-seat-v2, 6-11 out and back | 60 | the old-seat still |
+| old-walk2-3s, middle-run2-2s, child-run-2s | as above | 90, 60, 60 | variants beside the 1 s loops |
+
+## Round 4: the lead's review of round 3 (27 November 2026, 04:50 Seattle): free, $14.23 in all
+
+The lead passed round 3 (middle-walk2's seam, the stands' paint, old-seat2, middle-run2's fringe, the older man's back hand)
+and asked for six small free things. Contact sheets of every changed loop are in `out/review/`.
+
+1. **old-stand2-soft** (old-stand-v3, source 9 to 11 out and back over 2 s, 60 frames), beside old-stand2 (9 to 13): at the
+   far end 8.7 % of his pixels change and the top of his head moves 4 px (old-stand2: 22.1 %, 12 px; middle-stand2 4.2 %;
+   old-seat2 8.3 %; measured at frame 30 against frame 0, a change over 64 levels). For Roger to choose.
+2. **child-run from its sharpest cycle.** The passing-leg blur is in every step; the legs' sharpness (variance of the
+   Laplacian over the lower 45 % of the figure, per source frame) by cycle, mean of the three blurriest frames: from frame 5
+   385, 26 404, 47 419, **68 456**. The 1 s loop is now source 68 to 89.5 (seam 0.96 x the median step): its three blurriest
+   frames 592 against the old loop's 528 (+12 %), mean 703 against 670. No flow repair. The blur is less, not gone: Veo draws
+   it at each passing step. child-run-2s is unchanged.
+3. **Strays round the run's scarf** (`tools/cleanup.py strays`): within 15 px of the scarf, only paint joined to the figure's
+   solid body (alpha over 64) and a 2 px border stays. middle-run2 (up to 130 px a frame, frames 19-25) and middle-run2-2s.
+   One small bump on the tip's top edge in frame 21 stays: it is solid and joined.
+4. **old-walk2-3s frames 64-65:** 64 remade from 63 along the flow (a third of the way to 66): the shard is gone. 65 could not
+   be: from 66 the stick broke in two, from 63 the feet tore; the original 65 (with the shard) is kept, as the lead allowed (one
+   frame at 30 fps, not sampled at 10 fps). Recorded in its `build.json`.
+5. **Colour, numbers only** (`out/review/colour-numbers.json`, means over all frames; HSV):
+   - the grown-up's boots: run saturation 0.273, hue 33 against stand 0.155 / 39, walk 0.172 / 39, seat 0.167 / 36: the run's
+     are clearly more olive. His hair: run value 0.566 against stand and walk 0.603 and seat 0.659: the run's hair is a little
+     darker, not lighter; the seat's is the lightest.
+   - the older man's trousers: stand saturation 0.306 against the walk's 0.369: the stand's are greyer.
+   - Proposed, not applied: the run's boots' chroma x0.60 and the stand's trousers' x1.21 (`out/review/grade-proposal-*.jpg`,
+     frame 00 before and after).
+6. **For Roger's page:** the speed pairs (the older man 1 s and 3 s; both runs 1 s and 2 s), the two older-man stands, and the
+   grown-up's stand beside his walk's frame 00 on one ground line (`out/review/middle-stand-vs-walk00.jpg`: the stand's coat
+   is a straight column, the walk's a wide A-line even with the legs together).
+
+## Round 5: Roger's look at round 4 (27 November 2026, afternoon, Seattle): $4.90 more, $19.13 in all
+
+Roger's words, as the lead relayed them (27 November 2026, afternoon, Seattle):
+
+> 现在老人的话，他的头有点穿模，过了那个围巾，然后他后面衣摆和大腿也有点穿模，然后包括大腿的关节什么太明显了，所以得重新生成图片去做他
+> 这个走路的姿势。而且老人走路的话，他后面那只手应该是不要动的，但是现在两张图都在后面的手都在摆，这也不太好。然后老人走路的速度的话，选
+> 那个慢的，3秒走4步。然后大人跑步的话，姿势挺好的，我喜欢那个快的，2秒跑6步。然后小孩跑步的话，他的手摆的姿势还是有点奇怪，我更喜欢大
+> 人那种手臂弯曲的那种跑步姿势，把小孩做的一样。然后老人的话，头沉的少一点，更加自然一点。然后大衣，我喜欢那个迈开时开叉，我喜欢这个设计。
+> 然后小孩那个画成有笔触的，我很喜欢，以后都做有笔触的。先把这些问题改好吧。现在主要是老人最不精致，而且没有笔触，这个是要重点改的。
+
+Decided by him: the grown-up is done (middle-walk2, middle-stand2, middle-seat, middle-run2-2s); the coat's vent stays; the
+older man walks slowly (two cycles in 3 s) with the small nod; every frame from now on has the brush texture.
+
+**The grown-up's boots:** the round-4 grade applied (`tools/cleanup.py boots`, chroma x0.60) to middle-run2 and
+middle-run2-2s.
+
+**The older man, from a new painting.**
+- Root cause of the puppet legs: the Seedream input was the rig's posed parts, contours and all (the thigh a rounded lobe
+  with a dark edge, a line at the knee), and Seedream kept them. `tools/clean_pose.py` takes them out of the input: the
+  trousers become one flat garment with a smoothed silhouette (the stick and shoes put back on top), and a hand hanging
+  behind the hip is painted out. As his likeness only the upper half of her painting (head to waist,
+  `prep/old-ref-upper.png`) is given, so the old legs cannot come back through the reference; the grown-up's walk repaint is
+  the paint reference.
+- Candidates (`out/review/old-walkkey-candidates.jpg`): v1-v3 from the cleaned walk pose: legs right, but the painted-out
+  hand came back as a pale fist behind the hip. v4-v5 from a pose with the far arm on the lower back (`keyposes.js
+  'walkhob'`: hand_on_back's settled arm, taken from the grown-up, where the action works, scaled to his arm; on his own
+  body the stick holds that arm). **v4 chosen**: trousers one garment with soft washes, collar round the neck under the chin,
+  the elbow out behind and the hand on his back. Stand (`old-standkey-v1`) and seat (`old-seatkey-v1`) repainted from cleaned
+  poses with v4 as the paint reference.
+- Clips: old-walk-v4 (first frame only), old-walk-v5 (first and last frame the painting: the lead's suggestion),
+  old-stand-v4, old-seat-v3, all first frames these paintings.
+- **The back hand, measured** (`out/review/` strips; the back-most point of the silhouette at elbow height, against the
+  collar's centre, at the loop's scale): old-walk3-3s **9.0 px** sideways over the 90 frames; old-walk2-3s 31.1. Not the 3 px
+  the lead asked: the generator moves the shoulder a little with each step, and neither a second seed nor first = last frame
+  (v5: 10.7 px over the clip) did better. The fingertips show at the same place on his back in most frames.
+- Loops: **old-walk3-3s** (old-walk-v5, source 10 to 80, two cycles in 3 s, 90 frames, seam 1.03 x the median step);
+  **old-stand3** (old-stand-v4, 9 to 10.75 out and back over 2 s: the head dips 4 px, 4 % of his pixels change; from frame 15
+  the clip closes his eyes, so the window stops before); **old-seat3** (old-seat-v3, 19 to 22 over 2 s: 3 px, eyes open; the
+  stick kept, `extract.py --keep-near 0.2`). Close-up strips of every frame (head with collar; hips and legs with the back
+  hem; the back hand), on paper and on sky: `out/review/old-*-{head,hips,backhand}-{paper,sky}.jpg`.
+
+**The child's run, redone.** Candidates (`out/review/child-runkey-candidates.jpg`): a1, a2 from the grown-up's running
+painting as the pose: lively, bent arms, but a younger, generic child, because **the likeness image was wrong**:
+`prep/child-ref.png` put her child at 3x and showed only a cropped torso, no face (my error; $0.18). **b1 chosen**: from the
+child's own rig run pose, cleaned (`clean_pose.py --keep-hands`), with the grown-up's run as the paint reference: her child's
+face and proportions, upright, both elbows bent, fists closed, the brush texture. Clip child-run-v2; loop **child-run3-2s**
+(source 5 to 67, three cycles in 2 s, 60 frames, seam 0.93). The passing legs' sharpness was checked over the clip; this
+window is the one that closes.
+
+## Round 5 follow-up: the lead's review of round 5 (27 November 2026, 16:45 Seattle): free, $19.13 in all
+
+Three repairs on **old-walk3-3s**, in this order, all in place on the loop (`out/loops/old-walk3-3s/build.json` records each);
+nothing bought.
+
+1. **The back hand is pinned** (`tools/pin_hand.py`). Before: the fingers behind the waistcoat's back edge came and went with
+   the generator's occlusion (77 to 758 px of visible hand by the first count). Now one hand, frame 13's (the frames 12-15
+   with four fingers), is laid in every frame **under** the frame (behind the waistcoat and behind the near sleeve when it
+   swings back), after the old fingers are taken out. The hand is cut geometrically, not by colour: its finger lines read as
+   waistcoat or shirt pixel by pixel, and the colour cuts tried first came out stippled and looked pasted (rejected). It moves
+   with the collar's centre (smoothed round the loop), corrected each frame by the waistcoat edge found at the hand's middle
+   row. Visible hand: **377 px in 76 of 90 frames**; 111 to 376 px in frames 42-55, where the near sleeve passes in front, as
+   it should. Edge found against where the hand was placed: -3.5 to +2.4 px (71 frames where the edge is visible); negative
+   means the waistcoat covers the fingertips a little, never a gap. Not quite the 2 px asked; the edge itself wobbles about
+   that much in the painting.
+2. **The far boot in frames 19-21** (a dark red-brown smear behind the near calf). The flow repair (`cleanup.py replace 18 22`)
+   failed: the boot stood still for two frames and then vanished (rejected). Rebuilt from the second cycle instead
+   (`tools/boot_from_cycle.py`): the lower legs of frames 61, 62, 63, shifted 2, 5, 4 px to line up the planted boot, laid over
+   frames 19, 20, 21 below 68 % of the height (14-row blend), left of the second cycle's stick (so the first cycle's stick
+   stays). The grey boot now passes behind the calf.
+3. **The ear dot** was a hole in the matte, not paint: alpha down to 2 in a 5 x 7 px spot on the earlobe, the sky showing
+   through (most likely an earring the generator drew, keyed out with the blue). Her painting (`prep/old-ref-upper.png`)
+   has none. Filled in all 90 frames (`tools/ear_dot.py`: tracked by template, made opaque, colour from the skin round it).
+
+Checks after: seam 1.04 x the median step (7.56 against 7.30), the largest step 9.83; preview, sheet and strips remade
+(`out/preview/old-walk3-3s.mp4`, `out/review/old-walk3-3s-*`).
+
+## Round 5, the child again: the lead's review of round 5 (27 November 2026, 19:45 Seattle): $0.98 more, $20.11 in all
+
+The lead: the pose and the paint of child-run3-2s are right, the child is not him. b1 took its paint AND its person from the
+grown-up's run: a smaller head, the grown-up's almond eye, brow, nose and chin, his hair cut in a lighter brown, his pale straw
+and pinkish scarf. (b1's likeness image was still the bad 3x crop of round 5.) Only the paint may change.
+
+- **Inputs** (`tools/child_compose.py`): b1's running pose with her child's head put back (the November key's head, above
+  the scarf, scaled to her head-to-figure ratio 0.170, neck on neck, face front on face front), the clothes moved to her
+  hues (`prep/child-run4pose-key.png`); the likeness is the November key itself, her child large and whole, face included
+  (`prep/child-likeness.png`); the brushwork reference is the grown-up's run cut below his scarf, so his face is not in it
+  (`prep/middle-texture-coat.png`).
+- **Measures** (`tools/child_measure.py`; the head is everything above the scarf; colours are mean hue and HSV saturation
+  over the jumper's and the scarf's pixels). Sheet and numbers: `out/review/child-runkey-likeness.{jpg,json}` (candidates
+  scaled to one figure height, on one ground line beside the November child).
+
+| | head width | head height | jumper hue, sat | scarf hue, sat, val |
+| --- | --- | --- | --- | --- |
+| November child (child-run-2s 00) | ref | ref | 44.2, 0.602 | 359.5, 0.708, 0.696 |
+| b1 (rejected) | -19.4 % | -10.4 % | 41.4, 0.362 | 0.6, 0.640, 0.590 |
+| c1 | -8.8 % | -1.2 % | 41.9, 0.393 | 359.5, 0.642, 0.598 |
+| c2 | -1.8 % | +4.3 % | 41.8, 0.459 | 359.8, 0.640, 0.626 |
+| **c2 graded (chosen)** | -1.8 % | +4.3 % | 41.7, 0.577 | 0.4, 0.669, 0.700 |
+| **child-run4-2s frame 00** | -2.0 % | +4.9 % | 43.5, 0.594 | 1.7, 0.701, 0.698 |
+
+  (head width and height as fractions of the figure's height, against hers; the loop's figure is 573 px against her 576.)
+- **Candidates** (two stills, $0.18): both kept her child's face: one tall dark oval eye, the round blush, the dot nose, the
+  short smile, the dark red-brown hair with its swoop. c1's head is 9 % narrow; c2's is hers. Both jumpers came out pale
+  (saturation 0.39, 0.46 against 0.60): the brush reference pulls the colours. Rather than a third still, c2 was graded to
+  her hues (`tools/child_grade.py`: gains on the jumper's and the scarf's saturation and value, the trousers 15 % darker;
+  never the head; the brushwork stays).
+- **Clip** child-run-v3 (Veo, seed 11, $0.80; the prompt names her child's face and grey shoes, never mauve). Her child in
+  every frame, elbows bent, the brush texture. It blinks twice (source 60-64, 79-85). The cycle is 23.3 source frames, so
+  three cycles need 70: **source 6 to 76** (seam 0.54 of a step), which holds the first blink. Mended with
+  `tools/eye_open.py`: frames 60-62 take frame 59's head, 63-64 frame 65's (above the scarf, placed by correlation 0.89 to
+  0.97, the bottom 8 rows blended). Tried first and dropped: moving the eye alone (the head bobs 20-30 px; it landed beside
+  the closed eye).
+- **Loop child-run4-2s** (three cycles, 2 s, 60 frames, seam 0.90 x the median step). Veo dulled the jumper again
+  (saturation 0.52): each frame graded to the November frame's hues (jumper above 62 % of the height only: the trousers'
+  olive watercolour blooms stay as Veo painted them), then the boots grade (0.60, as the grown-up's). The far shoe's mauve
+  (child-run3-2s frames 00 and 10: 247 and 97 purple pixels in the bottom quarter) is at most 27 here: purple-leaning shoe
+  pixels keep 35 % of their saturation.
+- Spent this round: $0.98 (two stills, one clip); the round's $9 has $3.12 left. No second clip.
+
+### The trousers' colour swing (the lead's review of child-run4-2s, 27 November 2026, 22:45 Seattle): free
+
+Inside each step the shins carried olive-gold patches (frame 15's far shin nearly the jumper's yellow), plain dark brown again
+by 16-18: six times in two seconds, read as flicker. `tools/trouser_tone.py child-run4-2s --tail 1.3`: within the trousers
+(below the jumper's hem, not the shoes, not the socks) every pixel's hue goes to the loop's median brown (19.7 degrees) and
+its saturation is capped at 1.15 x the median (0.404); value is left alone, so the washes stay as light and dark (checked on
+paper and on sky: `out/review/child-run4-2s-trousers.jpg`, frames 10-18 before and after; the full pull did not flatten
+them, so no lighter treatment was needed). Per frame (`out/review/child-run4-2s-trousers.json`, over the same pixels):
+
+- olive-gold share of the trousers (hue over 28, saturation over 0.3): **4.3-21.2 % before, 0 after**; its largest
+  frame-to-frame jump 16.4 points (15 -> 16) before, 0 after;
+- mean hue: largest jump 3.9 degrees (15 -> 16) before, 0.1 after;
+- mean saturation: largest jump 0.045 (21 -> 22) before, 0.063 after. That swing is how much of the lit shin each pose
+  shows (it follows the legs, not a colour), and it grew a little where the cap leaves the darker pixels as they were. Not
+  visible on the sheet.
+
+The scarf's tail (left of the back of the head; the collar not touched): saturation x 1.3 + 0.08 (at most 0.80), value x
+0.92. Frame 00's tail: saturation 0.48 -> 0.64 (the November child's 0.70), value 0.77 -> 0.71 (hers 0.72). The hem detector
+first counted the gold shin as the jumper and the first pass missed it (found on the sheet, fixed: the jumper is looked for
+in the top 68 % only).
+
+Seam after 0.90 x the median step. Nothing bought: $20.11 of $40 (the ledger's sum, 42 rows).
+
+## Round 6: the older man walks with his head up (27 November 2026, night, Seattle): $1.07 more, $21.18 in all
+
+Roger, 27 November 2026, about 23:05 and 23:15 Seattle (relayed by the lead, as he wrote them):
+
+> 我看了一下，做的都挺好的。
+>
+> 更新的整体挺好，但是就是老人走路的时候，我不想让他头看地面，就是呈现一个正常走路，只是略显吃力的一个状态。
+
+The lead: when he walks his head must not hang towards the ground; he looks ahead; a normal walk, only a little laboured.
+Everything else of round 5 stays. His stand and seat are not touched (the lead is asking Roger about them); the grown-up and
+the child are not touched.
+
+- **The rig could not do it.** `keyposes.js` gained `walkhobup` (the trunk's lean scaled from the hip, the head turned to
+  level), but on his body the rig's trunk lean is 5 degrees and its head 3.5: his stoop and his downward look are drawn
+  into her parts. Kept for the record; not used.
+- **The key paintings start from round 5's painting, bent** (`tools/headup_warp.py`): the head turned up about the neck and
+  moved up and back, the trunk bent about the hip with a smooth blend into the legs, the collar laid back on top, the gaps
+  filled for the repaint (`prep/old-headup{A,B,C}-key.png`; A: head 22 degrees; B: head 18, trunk 5, head 8 up, 10 back;
+  C: head 14, trunk 10, 16 up, 18 back). Then Seedream with the round-5 painting as paint and likeness reference
+  (`gen.py old-headupkey-{A,B,C}`, $0.27).
+- **Measures** (`out/review/old-walkkey-headup.{jpg,json}`, one ground line, the same leg length): the head lifted against
+  round 5 by silhouette matching (`headup_warp.turn_against`; it reads +21.5 on the 22-degree warp, so it is honest within
+  about a degree): **A +36.0, B +22.5, C +31.5**. The back's lean, hip (the trousers' top) to the collar's top-front corner,
+  degrees forward: round 5 4.9, A 13.1, B 15.2, C 10.1. That line does not catch his stoop, which is a rounded upper back
+  and a dropped head rather than a lean; read the sheet.
+- **B came out the most rounded of the three**, against the lead's "stoop about halved". The middle reading of "正常走路，只是
+  略显吃力" is A's painting: the face level and looking ahead, the shoulders still rounded, a slight forward lean, weight on
+  the stick. The clip is from A (`old-walk-v6`, $0.80, first and last frame the painting; the prompt keeps the head up, never
+  dropping or nodding). Roger sees all three and may redirect to B or C.
+- **Loop old-walk4-3s** (source 0 to 88 = two cycles of 44, played in 3 s, 90 frames, seam 0.96 x the median step).
+  - The head through the loop (`tools/head_track.py`, `out/review/old-walk4-3s-head_track.json`): the head's turn against
+    frame 0 stays between **-1.0 and +2.0 degrees** (round 5's walk: -5.0 to +0.5); frame 0 against the painting -0.5. The
+    eye sits **58.4 to 60.3 px below the top of his head** in every frame. (The eye's height over the collar's top-front
+    corner reads 8 to 19 px, but the corner marker jumps about 7 px with the collar's shape, and the head's top jumps with
+    it.) The head does not sink in mid-stride.
+  - One blink (frames 19-24, opening at 25): mended with `tools/head_patch.py`, the head of frame 18 over 19-21 and of
+    frame 26 over 22-25 (placed by correlation 0.88 to 0.91).
+  - The back hand: in A's painting the whole hand rests on the small of his back, over the waistcoat, and it is there in
+    all 90 frames (`out/review/old-walk4-3s-backhand-*.jpg`). `pin_hand.py` was not run: it mends fingers that come and go
+    behind the waistcoat's edge (round 5); here they do not come and go.
+  - Matte: the enclosed gaps found are real (between the stick and the legs or the forearm); no holes in the paint. The far
+    boot stays grey as it passes.
+  - Contact sheet and the three strips (head with collar; hips and legs with the hem; the back hand) on paper and on sky:
+    `out/review/old-walk4-3s-*`.
+
+## Open
+
+- Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at
+  1.42x is the same speed; 3 s would be 0.94x). For the lead and Roger.
+- The older man's stand and seat barely move. Options: keep them still; or another generator for a breath only.
+- Nothing here is baked into the widget or wired into the app; the illustrator's look and consent (D-UI-21) are owed first.

@@ -13,7 +13,8 @@ beside it; the subcommands:
                                        stand-in), until the drawn sequences exist
   bake FRAMES --out RUN [--scale K]    the banks: tiles at K px per pt of the 170 pt reference (default 3, `SCALE`), fonts,
        [--sequences SEQ] [--as A=B]    the checks, RUN/drawn-loops.json and RUN/report.json; exit 1 on a breach; with
-       [--fonts-only]                  --sequences, the multi-second sequences in SEQ too (below); --as renames one of them.
+       [--fonts-only] [--ages DIR]     --sequences, the multi-second sequences in SEQ too (below); --as renames one of them;
+                                       with --ages, the drawn ages' clips in DIR too (below).
                                        RUN must be outside the repository and new or an earlier run's (it is replaced)
   compare RUN1 RUN2                    every font of RUN2 and the table byte-identical to RUN1's; exit 1 otherwise
   installed RUN [--widget DIR]         every font RUN's table names, and the table, byte-identical to the ones installed in
@@ -83,6 +84,16 @@ is wide (the pulse shutter's square is one em, the tile's height: narrower, it w
 above, plus every lane font's seconds values against the plan, the pulse, the lanes played at 1 ms over two sequences and a
 minute's wrap on time and with every timer up to a frame late, and memory: every frame decoded once plus the backdrop under
 spec 11.6's 15 MB (both lanes' copies and what is shown at once reported).
+
+Ages (27 November 2026; Roger asked for the whole set of drawn ages on the main line to try it on the phone): `--ages DIR`
+(tools/widget-bake/drawn-ages) bakes the drawn clips of DIR/ages.json, one entry per "<age>.<action>" (the age one of `AGES`, the action an open name) ("loop":
+the folder DIR/<loop> of frame-NN.png and build.json, which gives pxPerUnit, originPx and the canvas; "fps"; "seconds"; an
+"originPx" of its own overrides build.json's). A one-second loop is baked as the loops are (its drawn second twice, 20 lanes,
+LRDrawnPulse2); a two- or three-second one as a sequence of that period (20 or 30 lanes, LRDrawnPulse2 or LRDrawnPulse3), every
+check above applying. Fonts LRDrawn<Age><Action><lane>-Regular (`age_family`); the table's optional "ages": ages[<age>][<action>],
+each entry as a loop's or sequence's. The action is an open name (ACTION_FORM): a new pack is one entry in ages.json and a
+bake, no code. Without --ages the table and fonts are exactly what they were. tools/widget-bake/drawn-ages/NOTES.md says how
+to add a pack or swap one loop.
 """
 from __future__ import annotations
 
@@ -92,6 +103,7 @@ import json
 import math
 import os
 import plistlib
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -151,7 +163,14 @@ FONT_BYTES_CAP = 1_500_000
 # a third sequence or a longer one would add megabytes unseen). Internal and Beta carry each font twice (the widget and the
 # app). Set on 20 November 2026 a little over the bake then (the six relay loops, sequences A and B, three pulse shutters):
 # raise it on purpose, never quietly.
-TOTAL_FONT_BYTES_CAP = 16_000_000      # 14.87 MB baked on 20 November 2026
+# Raised on purpose to 25 MB on 27 November 2026 (16 MB until then; 14.87 MB baked on 20 November 2026, 14.45 MB on 27 November
+# before the ages): Roger asked for the whole set of drawn ages on the main line for a test build ("我主要是想把整一套动画都推到主线
+# 上，然后合一下看看效果怎么样"). Measured on 27 November 2026 with the ages (tools/widget-bake/drawn-ages/NOTES.md): 22.72 MB in
+# 453 fonts with seven age clips; the older man's three-second walk, when it is named, adds about 1.6 MB in 30 fonts (about
+# 24.3 MB in 484). Internal and Beta carry every font twice (the widget and the app), so about 49 MB in the bundle. The
+# fallback, if that is too much: keep only the grown-up's walk in drawn-ages/ages.json (delete the other entries) and bake
+# again: 15.8 MB, under the old 16 MB.
+TOTAL_FONT_BYTES_CAP = 25_000_000
 # The sequences a drawing plays (WidgetCore's `DrawnFigureSequenceName`, in its order): A for the fine stand and walk (and the
 # motion test), B for the tired drawings. Their fonts: LRDrawn<Sequence><lane>-Regular (`family`), and the pulse shutter of
 # their period, LRDrawnPulse<L>-Regular (`pulse_family`).
@@ -190,6 +209,18 @@ ASSEMBLED = {
     "tiredYawn": (("stand", 2), ("standYawn", 2), ("seatedYawn", 2)),
 }
 LOOP_FRAMES = HERE / "drawn-frames"
+# The age clips (27 November 2026; Roger asked for the whole set of drawn ages on the main line): packs of one action drawn
+# for one age, from tools/widget-bake/drawn-ages (its ages.json; `bake --ages`), under the table's "ages" as
+# ages[<age>][<action>]. The ages are FigureAgeLevel's raw values (`AGES`); the action is an open name (28 November 2026, Roger:
+# the actions and the ages are packs to combine freely, more will come, no set is final), checked for its form only
+# (`ACTION_FORM`: letters and digits from a lower-case letter, so the font family stays alphanumeric). Order (the fonts' in the
+# plists): the ages in AGES order, each age's actions sorted (`age_clip_order`). Fonts LRDrawn<Age><Action><lane>-Regular
+# (`age_family`). A one-second loop plays as the loops do (its drawn second twice, LOOP_SECONDS); a longer one once over its own
+# seconds, as a sequence of that period does (the pulse of that period: 2 or 3 today).
+AGES = ("child", "middle", "old")
+ACTION_FORM = re.compile(r"[a-z][A-Za-z0-9]*")
+AGE_INPUT = "ages.json"
+AGE_FRAMES = HERE / "drawn-ages"
 # The sequences whose arms-overhead frames the table records ("overheadFrames": [first, last], frames at F, inclusive; the
 # simulator's timed check, tools/widget-sim-check/timed_check.py, judges screenshots against them): sequence A's stretch.
 OVERHEAD_SEQUENCES = ("walkStopStretch",)
@@ -624,6 +655,88 @@ def bake_probe(name: str, loops: dict, k: int, out: Path, fonts_only: bool) -> d
     return result
 
 
+def age_family(age: str, role: str) -> str:
+    """An age clip's font family: LRDrawnMiddleWalk, LRDrawnOldSeat, LRDrawnChildRun (letters only)."""
+    return PREFIX + age[:1].upper() + age[1:] + role[:1].upper() + role[1:]
+
+
+def age_key(age: str, role: str) -> str:
+    return f"{age}.{role}"
+
+
+def age_clip_order(pairs) -> list[tuple[str, str]]:
+    """(age, action) pairs in the table's order: the ages in AGES order, each age's actions sorted (as Swift's `sorted()` and
+    Python's agree on ASCII names)."""
+    return sorted(pairs, key=lambda pair: (AGES.index(pair[0]), pair[1]))
+
+
+def read_ages(folder: Path) -> tuple[dict, list[str]]:
+    """ages.json's entries ("<age>.<action>": {"loop": the folder of frame-NN.png and build.json, "fps", "seconds", optional
+    "originPx"}), each with its frames, pxPerUnit, originPx (build.json's unless the entry gives one) and canvas resolved; and
+    notes (entries left out: an age no drawing has). An action of any name of `ACTION_FORM` is baked; one of another form is
+    refused."""
+    table = load(folder / AGE_INPUT)
+    entries = table.get("ages", {})
+    notes, found = [], {}
+    for key, entry in entries.items():
+        if not isinstance(entry, dict):
+            continue
+        age, _, action = key.partition(".")
+        if age not in AGES:
+            notes.append(f"age clip {key!r} left out: the ages are {', '.join(AGES)} (FigureAgeLevel)")
+            continue
+        if not ACTION_FORM.fullmatch(action):
+            refuse(f"{folder / AGE_INPUT}: {key!r}: the action must be letters and digits from a lower-case letter")
+        loop = entry.get("loop")
+        if not isinstance(loop, str) or not loop or "/" in loop or loop.startswith("."):
+            refuse(f"{folder / AGE_INPUT}: {key} names no loop folder ({loop!r})")
+        sub = folder / loop
+        build = load(sub / "build.json")
+        paths = sorted(sub.glob("frame-*.png"))
+        seconds = entry.get("seconds")
+        fps = entry.get("fps")
+        problems = []
+        if build.get("fps") != fps or build.get("frames") != len(paths):
+            problems.append(f"{len(paths)} frames; build.json says {build.get('frames')} at {build.get('fps')} fps, "
+                            f"ages.json {fps} fps")
+        found[key] = {"loop": loop, "fps": fps, "seconds": seconds, "paths": paths, "pxPerUnit": build.get("pxPerUnit"),
+                      "originPx": entry.get("originPx", build.get("originPx")), "canvas": build.get("canvas"),
+                      "builtOriginPx": build.get("originPx"), "inputProblems": problems}
+    return found, notes
+
+
+def bake_age(age: str, role: str, entry: dict, k: int, out: Path, fonts_only: bool) -> dict:
+    """An age clip as a relay bank: a one-second loop as the loops are (`bake_loop`: its drawn second twice over LOOP_SECONDS,
+    the pulse of period 2), a longer one over its own seconds at SEQUENCE_FPS (the pulse of that period); in its own fonts
+    (`age_family`), with every check a loop or sequence has. Its result is a sequence's, with "age" and "role"."""
+    name = age_key(age, role)
+    seconds = entry["seconds"]
+    paths = list(entry["paths"])
+    problems = list(entry.get("inputProblems", []))
+    if seconds == 1 and len(paths) != FRAMES:
+        problems.append(f"{len(paths)} frames, not {FRAMES} (one second at {FPS} fps)")
+    if problems:
+        return {"age": age, "role": role, "loop": entry.get("loop"), "sequence": name,
+                "checks": {"frames": {"problems": problems, "ok": False}}, "ok": False}
+    if seconds == 1:
+        relay = dict(entry, seconds=LOOP_SECONDS, paths=paths * LOOP_SECONDS, given=name)
+    else:
+        relay = dict(entry, given=name)
+    # bake_sequence checks every frame against build.json's canvas, and the count against fps x seconds.
+    result = bake_sequence(name, relay, k, out, fonts_only, font_family=age_family(age, role))
+    result.update(age=age, role=role, loop=entry["loop"], drawnSeconds=seconds)
+    return result
+
+
+def ages_table(clips: list[dict]) -> dict:
+    """The table's "ages": ages[<age>][<action>], each a clip's entry as the loops' and sequences' are."""
+    table: dict = {}
+    for clip in clips:
+        if "fonts" in clip:
+            table.setdefault(clip["age"], {})[clip["role"]] = sequence_table_entry(clip)
+    return table
+
+
 def cmd_bake(args) -> int:
     folder = Path(args.frames)
     loops, notes = read_loops(folder)
@@ -650,6 +763,14 @@ def cmd_bake(args) -> int:
                 print(f"drawn-bake: {note}")
         sequences = [bake_sequence(name, found[name], args.scale, out, args.fonts_only) for name in SEQUENCES if name in found]
     probes = [bake_probe(name, loops, args.scale, out, args.fonts_only) for name, spec in PROBES.items() if spec["loop"] in loops]
+    ages = []
+    if args.ages:
+        found, age_notes = read_ages(Path(args.ages))
+        notes += age_notes
+        for note in age_notes:
+            print(f"drawn-bake: {note}")
+        pairs = age_clip_order(tuple(key.split(".", 1)) for key in found)
+        ages = [bake_age(a, r, found[age_key(a, r)], args.scale, out, args.fonts_only) for a, r in pairs]
     table = {"format": FORMAT, "version": VERSION,
              "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops "
                      "and sequences (Widget/DrawnFigure/DrawnFigureLoopView.swift). Each plays over seconds at fps on fps x "
@@ -663,25 +784,36 @@ def cmd_bake(args) -> int:
         table["sequences"] = {s["sequence"]: sequence_table_entry(s) for s in sequences if "fonts" in s}
     if probes:
         table["probes"] = {p["probe"]: sequence_table_entry(p) for p in probes if "fonts" in p}
+    if ages:
+        # Only with --ages: without it the table is byte for byte what it was before the ages.
+        table["note"] += (" ages[<age>][<action>]: the drawn ages' clips (the ages FigureAgeLevel's raw values, the actions open "
+                          "names), each as a loop or sequence is; seconds is its period as it plays.")
+        table["ages"] = ages_table(ages)
     (out / TABLE).write_text(json.dumps(table, indent=1) + "\n")
     if args.fonts_only:
-        print(f"drawn-bake: {len(banks)} loop(s), {len(sequences)} sequence(s), {len(probes)} probe(s) (fonts only) -> {out}")
+        print(f"drawn-bake: {len(banks)} loop(s), {len(sequences)} sequence(s), {len(probes)} probe(s), {len(ages)} age "
+              f"clip(s) (fonts only) -> {out}")
         return 0
     total = check_total(out, table)
-    report = {"frames": str(folder), "sequencesFolder": args.sequences, "notes": notes, "environment": environment(),
+    report = {"frames": str(folder), "sequencesFolder": args.sequences, "agesFolder": args.ages, "notes": notes,
+              "environment": environment(),
               "total": total,
               "loops": {b["loop"]: {k: v for k, v in b.items() if k != "pictureDigests"} for b in banks},
               "sequences": {s["sequence"]: {k: v for k, v in s.items() if k != "pictureDigests"} for s in sequences},
               "probes": {p["probe"]: {k: v for k, v in p.items() if k != "pictureDigests"} for p in probes}}
+    if ages:
+        report["ages"] = {a["sequence"]: {k: v for k, v in a.items() if k != "pictureDigests"} for a in ages}
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n")
     failed = ([b["loop"] for b in banks if not b["ok"]] + [s["sequence"] for s in sequences if not s["ok"]]
-              + [p["probe"] for p in probes if not p["ok"]])
+              + [p["probe"] for p in probes if not p["ok"]] + [a["sequence"] for a in ages if not a["ok"]])
     for bank in banks:
         print_clip("loop", bank["loop"], bank)
     for s in sequences:
         print_clip("sequence", s["sequence"], s)
     for p in probes:
         print_clip("probe", p["probe"], p)
+    for a in ages:
+        print_clip("age clip", a["sequence"], a)
     print(f"drawn-bake: {total['fonts']} fonts, {total['fontBytes'] / 1e6:.2f} MB together (at most "
           f"{total['cap'] / 1e6:.2f} MB): {'ok' if total['ok'] else 'BREACH'}")
     if not total["ok"]:
@@ -1219,10 +1351,13 @@ def prototype_plist(base: Path, files: list[str]) -> bytes:
 
 def table_files(table: dict) -> list[str]:
     """Every font file the table names: the loops' lanes (in LOOPS order), the sequences' (in SEQUENCES order), the probes' (in
-    PROBES order), then each pulse shutter once (clips of the same period share one; the loops' first)."""
+    PROBES order), the age clips' (`age_clip_order`), then each pulse shutter once (clips of the same period share one; the
+    loops' first)."""
     loops, sequences, probes = table.get("loops", {}), table.get("sequences", {}), table.get("probes", {})
+    ages = table.get("ages", {})
     clips = ([loops[n] for n in LOOPS if n in loops] + [sequences[n] for n in SEQUENCES if n in sequences]
-             + [probes[n] for n in PROBES if n in probes])
+             + [probes[n] for n in PROBES if n in probes]
+             + [ages[a][r] for a, r in age_clip_order((a, r) for a in ages for r in ages[a])])
     files = [f for clip in clips for f in clip["files"]]
     return files + list(dict.fromkeys(clip["pulseFile"] for clip in clips if "pulseFile" in clip))
 
@@ -1232,7 +1367,8 @@ def cmd_install(args) -> int:
     widget = Path(args.widget)
     table = load(run / TABLE)
     report = load(run / "report.json")
-    banks = list(report["loops"].values()) + list(report.get("sequences", {}).values()) + list(report.get("probes", {}).values())
+    banks = (list(report["loops"].values()) + list(report.get("sequences", {}).values())
+             + list(report.get("probes", {}).values()) + list(report.get("ages", {}).values()))
     if not all(b.get("ok") for b in banks) or not report.get("total", {}).get("ok"):
         print(f"drawn-bake install: {run} has a breach; nothing installed")
         return 1
@@ -1259,7 +1395,8 @@ def cmd_install(args) -> int:
         os.replace(staging / name, widget / name)
     staging.rmdir()
     write_plists(widget, Path(args.plist), Path(args.app_plist), Path(args.app_out))
-    entries = dict(table["loops"], **table.get("sequences", {}), **table.get("probes", {}))
+    entries = dict(table["loops"], **table.get("sequences", {}), **table.get("probes", {}),
+                   **{age_key(a, r): clip for a, roles in table.get("ages", {}).items() for r, clip in roles.items()})
     stand_in = [name for name, loop in entries.items() if loop.get("standIn")]
     assembled = [name for name, loop in entries.items() if loop.get("assembledFromLoops")]
     print(f"drawn-bake install: {len(files)} fonts, {TABLE} and the two {PLIST}s -> {widget}, {Path(args.app_out).parent}"
@@ -1313,6 +1450,7 @@ def main() -> int:
     p.add_argument("--fonts-only", action="store_true")
     p.add_argument("--sequences", action="append", default=[], metavar="SEQ")
     p.add_argument("--as", dest="rename", action="append", default=[], metavar="GIVEN=SEQUENCE")
+    p.add_argument("--ages", metavar="DIR", help="the drawn ages' clips in DIR (its ages.json), under the table's \"ages\"")
     p = sub.add_parser("compare", help="two runs' fonts and tables byte-identical (exit 1 otherwise)")
     p.add_argument("first")
     p.add_argument("second")

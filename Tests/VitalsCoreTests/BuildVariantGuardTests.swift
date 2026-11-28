@@ -364,6 +364,35 @@ struct BuildVariantGuardTests {
             named += fonts
             if !pulses.contains(pulse) { pulses.append(pulse) }
         }
+        // The drawn ages (27 November 2026; tools/widget-bake/drawn-ages, `bake --ages`): optional ages[<age>][<action>], the ages
+        // FigureAgeLevel's raw values, the actions open names (28 November 2026, Roger: packs of one action for one age, to be
+        // added and combined freely), so the clips are read from the table, not listed here. Each a relay clip with a font a lane
+        // (10 fps over its period, which divides a minute) and the pulse of its period, named LRDrawn<Age><Action><lane>-Regular,
+        // none a stand-in; after the probes, the ages in this order and each age's actions sorted (drawn_bake.py's
+        // `age_clip_order`), before the pulses.
+        let ages: [String: [String: [String: Any]]] = table["ages"] as? [String: [String: [String: Any]]] ?? [:]
+        let ageLevels: [String] = ["child", "middle", "old"]
+        #expect(Set(ages.keys).isSubset(of: Set(ageLevels)), "\(ages.keys.sorted())")
+        for age in ageLevels {
+            let actions: [String: [String: Any]] = ages[age] ?? [:]
+            for action in actions.keys.sorted() {
+                let clip = try #require(actions[action])
+                let name = "\(age).\(action)"
+                #expect(action.first?.isLowercase == true && action.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }, "\(name)")
+                let fonts = try #require(clip["files"] as? [String], "\(name)")
+                let fps = try #require(clip["fps"] as? Int, "\(name)")
+                let seconds = try #require(clip["seconds"] as? Int, "\(name)")
+                #expect(fps == 10 && seconds >= 2 && 60 % seconds == 0, "\(name): \(seconds) s at \(fps) fps")
+                #expect(fonts.count == fps * seconds, "\(name): \(fonts.count) fonts for \(seconds) s at \(fps) fps")
+                let family = "\(Self.drawnLoopFontPrefix)\(age.prefix(1).uppercased())\(age.dropFirst())\(action.prefix(1).uppercased())\(action.dropFirst())"
+                #expect(fonts == (0..<fonts.count).map { "\(family)\($0)-Regular.ttf" }, "\(name): \(fonts)")
+                let pulse = try #require(clip["pulseFile"] as? String, "\(name) has no pulse shutter")
+                #expect(pulse == "\(Self.drawnLoopFontPrefix)Pulse\(seconds)-Regular.ttf", "\(name): \(pulse)")
+                #expect(clip["standIn"] == nil, "\(name) is a stand-in")
+                named += fonts
+                if !pulses.contains(pulse) { pulses.append(pulse) }
+            }
+        }
         named += pulses
         #expect(named.allSatisfy { $0.hasPrefix(Self.drawnLoopFontPrefix) && $0.hasSuffix("-Regular.ttf") }, "\(named)")
         #expect(Set(named).count == named.count, "a font named twice: \(named)")

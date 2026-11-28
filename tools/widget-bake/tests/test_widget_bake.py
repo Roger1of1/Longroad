@@ -856,5 +856,210 @@ class DrawnSequences(unittest.TestCase):
             self.assertEqual(loop["resampling"], "drawn frames")
 
 
+class DrawnAges(unittest.TestCase):
+    """The drawn ages' clips (27 November 2026, `bake --ages`), on folders made from the stand-in walk: a one-second loop plays as
+    the loops do (its second twice, 20 lanes, the pulse of period 2), a two-second clip as a sequence of 2 s and a three-second
+    one of 3 s (30 lanes, LRDrawnPulse3), each in its own fonts LRDrawn<Age><Role><lane>; every check passes, a second bake is
+    byte-identical, and the table's "ages" is ages[<age>][<role>] with exactly a clip's fields. Then the installed table."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.scratch = Path(tempfile.mkdtemp(prefix="drawn-ages-test-"))
+        db.make_standin(cls.scratch / "frames")
+        walk = db.read_loops(cls.scratch / "frames")[0]["walk"]
+        cls.folder = cls.scratch / "ages"
+        # One, two and three seconds of the one-second stand-in walk at 30 fps, in the ages lane's layout.
+        for loop, seconds in (("one", 1), ("two", 2), ("three", 3)):
+            sub = cls.folder / loop
+            sub.mkdir(parents=True)
+            for i in range(30 * seconds):
+                shutil.copyfile(walk["paths"][i % 30], sub / f"frame-{i:02d}.png")
+            from PIL import Image
+            with Image.open(walk["paths"][0]) as first:
+                canvas = list(first.size)
+            (sub / "build.json").write_text(json.dumps({"loop": loop, "frames": 30 * seconds, "fps": 30, "canvas": canvas,
+                                                        "pxPerUnit": walk["pxPerUnit"], "originPx": walk["originPx"]}))
+        cls.ages = {"middle.walk": {"loop": "one", "fps": 30, "seconds": 1},
+                    "middle.run": {"loop": "two", "fps": 30, "seconds": 2},
+                    "old.walk": {"loop": "three", "fps": 30, "seconds": 3}}
+        (cls.folder / db.AGE_INPUT).write_text(json.dumps({"ages": cls.ages}))
+        cls.found, cls.notes = db.read_ages(cls.folder)
+        cls.out = cls.scratch / "run"
+        cls.clips = {key: db.bake_age(*key.split("."), cls.found[key], db.SCALE, cls.out, False) for key in cls.found}
+        cls.walk_bank = db.bake_loop("walk", walk, db.SCALE, cls.scratch / "walk-run", True)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.scratch, ignore_errors=True)
+
+    def test_the_names_the_order_and_the_families(self):
+        # The ages are FigureAgeLevel's raw values; the actions are open names (Roger, 28 November 2026: packs to combine).
+        self.assertEqual(db.AGES, ("child", "middle", "old"))
+        self.assertEqual([db.age_family(a, r) for a, r in (("child", "run"), ("middle", "walk"), ("old", "seat"))],
+                         ["LRDrawnChildRun", "LRDrawnMiddleWalk", "LRDrawnOldSeat"])
+        self.assertEqual(db.age_clip_order([("old", "walk"), ("middle", "walk"), ("child", "run"), ("middle", "run"),
+                                            ("old", "tell")]),
+                         [("child", "run"), ("middle", "run"), ("middle", "walk"), ("old", "tell"), ("old", "walk")])
+        for good in ("walk", "tell", "sitDown2"):
+            self.assertTrue(db.ACTION_FORM.fullmatch(good), good)
+            self.assertTrue(db.age_family("old", good).isalnum())
+        for bad in ("Walk", "2walk", "walk-fast", "walk.fast", ""):
+            self.assertIsNone(db.ACTION_FORM.fullmatch(bad), bad)
+        others = {db.family(n) for n in db.LOOPS + db.SEQUENCES} | {p["family"] for p in db.PROBES.values()} | {db.PULSE_PREFIX}
+        self.assertFalse({db.age_family(*key.split(".")) for key in self.ages} & others)
+        self.assertEqual(self.notes, [])
+
+    def test_an_action_never_heard_of_bakes_with_no_code_change(self):
+        # "old.tell" tomorrow: one entry in the manifest, nothing else.
+        folder = self.scratch / "new-action"
+        shutil.copytree(self.folder, folder)
+        (folder / db.AGE_INPUT).write_text(json.dumps({"ages": {"old.tell": {"loop": "one", "fps": 30, "seconds": 1},
+                                                                "child.skipRope": {"loop": "two", "fps": 30, "seconds": 2}}}))
+        args = type("Args", (), {"frames": str(self.scratch / "frames"), "out": str(self.scratch / "new-action-run"),
+                                 "scale": db.SCALE, "fonts_only": True, "sequences": [], "rename": [], "ages": str(folder)})
+        self.assertEqual(db.cmd_bake(args), 0)
+        table = json.loads((self.scratch / "new-action-run" / db.TABLE).read_text())
+        self.assertEqual({a: sorted(r) for a, r in table["ages"].items()}, {"child": ["skipRope"], "old": ["tell"]})
+        self.assertEqual(table["ages"]["old"]["tell"]["files"][0], "LRDrawnOldTell0-Regular.ttf")
+        self.assertEqual(table["ages"]["child"]["skipRope"]["files"][-1], "LRDrawnChildSkipRope19-Regular.ttf")
+        files = db.table_files(table)
+        self.assertTrue(all((self.scratch / "new-action-run" / "Fonts" / f).is_file() for f in files))
+        self.assertLess(files.index("LRDrawnChildSkipRope0-Regular.ttf"), files.index("LRDrawnOldTell0-Regular.ttf"))
+        # An age FigureAgeLevel does not have is left out with a note; an action of another form is refused.
+        (folder / db.AGE_INPUT).write_text(json.dumps({"ages": {"teen.walk": {"loop": "one", "fps": 30, "seconds": 1}}}))
+        found, notes = db.read_ages(folder)
+        self.assertEqual(found, {})
+        self.assertIn("'teen.walk' left out", notes[0])
+        (folder / db.AGE_INPUT).write_text(json.dumps({"ages": {"old.walk-fast": {"loop": "one", "fps": 30, "seconds": 1}}}))
+        with self.assertRaises(SystemExit):
+            db.read_ages(folder)
+
+    def test_each_length_bakes_with_every_check(self):
+        for key, (lanes_, seconds, pulse) in {"middle.walk": (20, 2, 2), "middle.run": (20, 2, 2), "old.walk": (30, 3, 3)}.items():
+            clip = self.clips[key]
+            self.assertTrue(clip["ok"], (key, {k: v for k, v in clip["checks"].items() if not v["ok"]}))
+            self.assertEqual(set(clip["checks"]), {"frames", "ground", "seam", "border", "transparency", "dither", "fonts", "pulse",
+                                                   "lanes", "budget"}, key)
+            self.assertEqual((clip["fps"], clip["seconds"], clip["lanes"], clip["frames"], clip["sourceFps"]),
+                             (10, seconds, lanes_, lanes_, 30), key)
+            # Every third drawn frame (a one-second loop's list is its second twice, so 0, 3, ..., 57 of the 60).
+            self.assertEqual(clip["sourceFrames"], [3 * k for k in range(lanes_)], key)
+            family = db.age_family(*key.split("."))
+            self.assertEqual(clip["files"], [f"{family}{i}-Regular.ttf" for i in range(lanes_)], key)
+            self.assertEqual(clip["pulseFile"], f"LRDrawnPulse{pulse}-Regular.ttf", key)
+            self.assertEqual((clip["alpha"], clip["scale"], clip["pxPerUnit"]), ("dithered", 3, self.walk_bank["pxPerUnit"]), key)
+            late = clip["checks"]["lanes"]["late"]
+            self.assertEqual((late["msWithNoLane"], late["msWithWrongFrame"]), (0, 0), key)
+        # The one-second loop is the loops' bake of the same frames, in its own fonts.
+        self.assertEqual(self.clips["middle.walk"]["framesDigest"], self.walk_bank["framesDigest"])
+        self.assertEqual(self.clips["middle.walk"]["originPx"], self.walk_bank["originPx"])
+        self.assertTrue(db.check_shutter(self.out / "Fonts", {"file": "LRDrawnPulse3-Regular.ttf",
+                                                              "postScriptName": "LRDrawnPulse3-Regular"}, 3)["ok"])
+        self.assertEqual(lanes.read_pulse(self.out / "Fonts" / "LRDrawnPulse3-Regular.ttf"), [s % 3 == 0 for s in range(60)])
+
+    def test_the_caps(self):
+        # Each clip's cap grows with the pictures it stores, as the sequences' always has: 1.5 MB per 30 (two a lane).
+        self.assertEqual(db.FONT_BYTES_CAP, 1_500_000)
+        # Two pictures a lane (once where the lane's two frames are alike): at most 2.0 MB for 20 lanes, 3.0 MB for 30.
+        for key, most in (("middle.walk", 2_000_000), ("old.walk", 3_000_000)):
+            budget = self.clips[key]["checks"]["budget"]
+            cap = db.FONT_BYTES_CAP * budget["picturesStored"] // db.FRAMES
+            self.assertEqual(budget["fontBytesCap"], cap, key)
+            self.assertLessEqual(cap, most, key)
+            self.assertLessEqual(budget["picturesStored"], 2 * self.clips[key]["lanes"], key)
+            self.assertFalse(db.check_sequence_budget(dict(self.clips[key], fontBytes=cap + 1))["ok"], key)
+        # Raised on purpose to 25 MB on 27 November 2026 (the whole set of ages; drawn-ages/NOTES.md).
+        self.assertEqual(db.TOTAL_FONT_BYTES_CAP, 25_000_000)
+        table = {"ages": db.ages_table(list(self.clips.values()))}
+        total = db.check_total(self.out, table)
+        self.assertTrue(total["ok"])
+        self.assertEqual(total["fonts"], 20 + 20 + 30 + 2)
+
+    def test_the_table_shape_and_the_file_order(self):
+        table = db.ages_table(list(self.clips.values()))
+        self.assertEqual({a: sorted(r) for a, r in table.items()}, {"middle": ["run", "walk"], "old": ["walk"]})
+        loop_entry = db.sequence_table_entry(self.walk_bank)
+        for key, clip in self.clips.items():
+            age, role = key.split(".")
+            self.assertEqual(set(table[age][role]), set(loop_entry) - {"standIn"}, key)   # the stand-in walk says it is one
+            self.assertEqual(table[age][role]["seconds"], 3 if key == "old.walk" else 2)
+        files = db.table_files({"loops": {"walk": loop_entry}, "ages": table})
+        # The loops' lanes, then the ages' (the ages in AGES order, each age's actions sorted: middle.run, middle.walk,
+        # old.walk), then each pulse once.
+        self.assertEqual(files[:20], loop_entry["files"])
+        self.assertEqual(files[20:90], table["middle"]["run"]["files"] + table["middle"]["walk"]["files"] + table["old"]["walk"]["files"])
+        self.assertEqual(files[90:], ["LRDrawnPulse2-Regular.ttf", "LRDrawnPulse3-Regular.ttf"])
+
+    def test_a_second_bake_is_byte_identical(self):
+        again = self.scratch / "again"
+        for key in self.found:
+            db.bake_age(*key.split("."), self.found[key], db.SCALE, again, True)
+        for name in sorted(p.name for p in (self.out / "Fonts").glob("*.ttf")):
+            self.assertEqual((self.out / "Fonts" / name).read_bytes(), (again / "Fonts" / name).read_bytes(), name)
+
+    def test_the_bake_without_ages_writes_no_ages_and_the_same_note(self):
+        args = type("Args", (), {"frames": str(self.scratch / "frames"), "out": str(self.scratch / "plain"), "scale": db.SCALE,
+                                 "fonts_only": True, "sequences": [], "rename": [], "ages": None})
+        self.assertEqual(db.cmd_bake(args), 0)
+        plain = json.loads((self.scratch / "plain" / db.TABLE).read_text())
+        self.assertNotIn("ages", plain)
+        self.assertNotIn("ages[", plain["note"])
+        args.ages, args.out = str(self.folder), str(self.scratch / "with-ages")
+        self.assertEqual(db.cmd_bake(args), 0)
+        with_ages = json.loads((self.scratch / "with-ages" / db.TABLE).read_text())
+        self.assertEqual(json.dumps(with_ages["loops"]), json.dumps(plain["loops"]), "the loops untouched by --ages")
+        self.assertEqual(json.dumps(with_ages.get("probes")), json.dumps(plain.get("probes")))
+        self.assertEqual(set(with_ages["ages"]), {"middle", "old"})
+
+    def test_bad_inputs_are_refused(self):
+        bad = self.scratch / "bad"
+        shutil.copytree(self.folder, bad)
+        (bad / db.AGE_INPUT).write_text(json.dumps({"ages": {"middle.walk": {"loop": "../one", "fps": 30, "seconds": 1}}}))
+        with self.assertRaises(SystemExit):
+            db.read_ages(bad)
+        (bad / db.AGE_INPUT).write_text(json.dumps({"ages": {"middle.walk": {"loop": "two", "fps": 30, "seconds": 1}}}))
+        found, notes = db.read_ages(bad)
+        self.assertEqual(notes, [])
+        clip = db.bake_age("middle", "walk", found["middle.walk"], db.SCALE, self.scratch / "bad-run", True)
+        self.assertFalse(clip["ok"], "60 frames are not a one-second loop")
+        # A frame count that build.json does not give: refused.
+        (bad / "one" / "frame-29.png").unlink()
+        (bad / db.AGE_INPUT).write_text(json.dumps({"ages": {"middle.walk": {"loop": "one", "fps": 30, "seconds": 1}}}))
+        found, _ = db.read_ages(bad)
+        self.assertFalse(db.bake_age("middle", "walk", found["middle.walk"], db.SCALE, self.scratch / "bad-run2", True)["ok"])
+        # An originPx in ages.json replaces build.json's.
+        (bad / db.AGE_INPUT).write_text(json.dumps({"ages": {"middle.run": {"loop": "two", "fps": 30, "seconds": 2,
+                                                                            "originPx": [1.0, 2.0]}}}))
+        found, _ = db.read_ages(bad)
+        self.assertEqual(found["middle.run"]["originPx"], [1.0, 2.0])
+
+    def test_the_installed_ages(self):
+        table = db.load(db.WIDGET / db.TABLE)
+        ages = table.get("ages", {})
+        if not ages:
+            self.skipTest("no ages installed")
+        # Whatever packs the manifest lists (tools/widget-bake/drawn-ages/ages.json), and only those.
+        manifest = db.load(db.AGE_FRAMES / db.AGE_INPUT)["ages"]
+        self.assertEqual({db.age_key(a, r) for a, roles in ages.items() for r in roles}, set(manifest))
+        self.assertTrue(set(ages) <= set(db.AGES))
+        self.assertTrue(all(db.ACTION_FORM.fullmatch(r) for roles in ages.values() for r in roles))
+        keep = set(table["loops"]["walk"])
+        scale = table["loops"]["walk"]["pxPerUnit"]
+        for age, roles in ages.items():
+            for role, clip in roles.items():
+                self.assertEqual(set(clip), keep, (age, role))
+                self.assertEqual((clip["fps"], clip["scale"], clip["alpha"], clip["pxPerUnit"]), (10, 3, "dithered", scale))
+                drawn = manifest[db.age_key(age, role)]["seconds"]
+                self.assertEqual(clip["seconds"], db.LOOP_SECONDS if drawn == 1 else drawn)
+                self.assertEqual(clip["lanes"], 10 * clip["seconds"])
+                self.assertEqual(clip["pulseFile"], f"LRDrawnPulse{clip['seconds']}-Regular.ttf")
+                self.assertEqual(clip["files"], [f"{db.age_family(age, role)}{i}-Regular.ttf" for i in range(clip["lanes"])])
+                self.assertTrue(all((db.WIDGET / f).is_file() for f in clip["files"] + [clip["pulseFile"]]))
+                self.assertNotIn("standIn", clip)
+        files = db.table_files(table)
+        self.assertEqual(len(files), len(set(files)))
+        self.assertEqual(sum((db.WIDGET / f).stat().st_size for f in files) <= db.TOTAL_FONT_BYTES_CAP, True)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
