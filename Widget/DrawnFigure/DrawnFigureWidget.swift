@@ -7,6 +7,7 @@ import SceneEngine
 import SceneRendering
 import Storage
 import SwiftUI
+import VitalsCore
 import WidgetCore
 import WidgetKit
 
@@ -19,9 +20,11 @@ import WidgetKit
 /// The Hillside Walker's picture (`SceneWidget`: the same provider, entries and views), on the Home Screen only, with the figure
 /// drawn as one of six stills instead of the rig's figure (SceneRendering's `sceneDrawnFigure`), chosen by the entry's posture,
 /// energy band and `recovering`. Four stills are AI-made; the walking one is the illustrator's own hand-painted child, not
-/// generated (`Widget/DrawnFigure/PROVENANCE.md`). The drawn child is shown whatever the day's body is (the grown-up, the older
-/// man): only the child is drawn so far. A drawing that cannot be read leaves the rig's figure, with a fault in the log
-/// (`DrawnFigureArt`).
+/// generated (`Widget/DrawnFigure/PROVENANCE.md`). A drawing that cannot be read leaves the rig's figure, with a fault in the log
+/// (`DrawnFigureArt`). Since 28 November 2026 the day's age chooses too: the table's drawn packs (an age's action, WidgetCore's
+/// `DrawnFigurePack`) play by the one table of `DrawnFigurePlays` (a grown-up's or an older man's day that body's loop, a running
+/// child his run) wherever the table holds the pack; none leaves the child's drawings exactly as before. The beta builds' clip
+/// preview (`DrawnFigureClipPreviewSwitch`) can pick any pack the table holds.
 ///
 /// It moves (18 November 2026; Roger, after TestFlight 1826.2: "手机桌面上的widget完全不在动"): each drawing plays its sequence or
 /// its own baked loop (`DrawnFigureDrawing.sequence`, `.loop`) continuously at the still's place, small or medium, on relay lanes
@@ -250,6 +253,64 @@ struct DrawnFigureEntryView: View {
         let scene: SceneEntry = entry.scene
         let parameters: SceneParameters = scene.content.parameters
         let environment: DrawnFigureMotion.Environment = motionEnvironment
+        // A drawn pack where the table holds one for the day (28 November 2026, `DrawnFigurePlays`): the beta builds' clip
+        // preview (`DrawnFigureClipPreviewSwitch`) where one is chosen, else the scene's state at the age the rig's body is drawn
+        // at. No pack: today's choice below, exactly as before the packs.
+        let age: FigureAgeLevel? = WidgetStoreAccess.figureAge(for: parameters, at: scene.date)
+        let chosen: DrawnFigurePack? = DrawnFigureClipPreviewSwitch.chosen
+        if let play = DrawnFigureArt.play(parameters: parameters, age: age, chosen: chosen) {
+            packBody(play.pack, scene: scene, environment: environment, chosen: chosen == play.pack)
+        } else {
+            drawingBody(scene: scene, environment: environment)
+        }
+    }
+
+    /// The pack `pack` (an age's action: the grown-up's walk, the child's run) in the light picture where it plays (the first
+    /// step of its play: several steps in a row are not played yet). Where the still is drawn (the environment's, a cold
+    /// timeline's first seconds, a pack the bundle cannot play), a child's pack keeps the child's still (his drawing for the
+    /// scene, as before), and the older bodies, which have no drawn still, the painted scene with the rig's figure at the day's
+    /// age (`LayeredSceneView`'s body, `WidgetStoreAccess.figureBody`).
+    @ViewBuilder
+    private func packBody(
+        _ pack: DrawnFigurePack, scene: SceneEntry, environment: DrawnFigureMotion.Environment, chosen: Bool
+    ) -> some View {
+        let parameters: SceneParameters = scene.content.parameters
+        let drawing = DrawnFigureDrawing(parameters: parameters)
+        let childStill: Bool = pack.age == .child
+        let wanted: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(pack: pack, environment: environment)
+        let plays: Bool = wanted == .playPack(pack)
+        // A cold timeline's first seconds: the child's still in the light picture (where it can be read, as for his drawings);
+        // for an older body the painted scene's rig.
+        let warmingUp: SceneDrawnFigure.Motion? = entry.startsStill && plays && childStill ? DrawnFigureArt.stillMotion(drawing) : nil
+        let startingUp: Bool = childStill ? warmingUp != nil : entry.startsStill && plays
+        let availability: DrawnFigureMotion.Availability = plays && !startingUp ? DrawnFigureArt.availability(pack) : .ready
+        let decision: DrawnFigureMotion.Decision = startingUp
+            ? .still(.startingUp) : DrawnFigureMotion.resolve(wanted, packAvailability: availability)
+        let motion: SceneDrawnFigure.Motion? = warmingUp ?? DrawnFigureArt.motion(for: decision, date: scene.date)
+        let drawn: SceneDrawnFigure? = motion == nil && childStill ? DrawnFigureArt.figure(for: parameters) : nil
+        let diagnostic = DrawnFigureDiagnostic(
+            subject: .prototype, decision: decision, environment: environment,
+            stillMissing: motion == nil && childStill && drawn == nil, placeholder: scene.content.placeholder,
+            lanes: DrawnFigureArt.lanes(decision), clipChosen: chosen
+        )
+        let line: String = diagnostic.line(WidgetLanguage.current)
+        Group {
+            if let motion {
+                DrawnFigureLightScene(entry: scene, motion: motion)
+            } else {
+                SceneEntryView(entry: scene)
+                    .environment(\.sceneDrawnFigure, drawn)
+            }
+        }
+        .overlay(alignment: motion == nil ? .top : .bottom) {
+            DrawnFigureDiagnosticLine(text: line)
+        }
+    }
+
+    /// Today's choice (until 28 November 2026 the only one): the scene's drawing, its sequence or loop where it plays.
+    @ViewBuilder
+    private func drawingBody(scene: SceneEntry, environment: DrawnFigureMotion.Environment) -> some View {
+        let parameters: SceneParameters = scene.content.parameters
         let drawing = DrawnFigureDrawing(parameters: parameters)
         let wanted: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(drawing: drawing, environment: environment)
         let plays: Bool = wanted == .play(drawing.loop)
@@ -361,6 +422,21 @@ enum DrawnFigureMotionSwitch {
     /// Whether the moving figure is turned off.
     static var isOff: Bool {
         UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)?.bool(forKey: key) ?? false
+    }
+}
+
+/// The beta builds' clip preview (28 November 2026; Roger asked to look at every new drawn loop on his phone): an App Group
+/// string the app's Settings row writes ("Widget clip (beta)", `DrawnFigureClipPreviewSetting` in App/Home/DrawnFigure.swift,
+/// which reloads the widgets), `<age>.<action>` (`DrawnFigurePack.rawValue`). Set, the drawn-figure prototype plays that pack
+/// whatever the day's age and state (where the table holds it; else the day's own choice); absent or unreadable, it follows the
+/// day. The environment's stills (the kill switch, Reduce Motion, Always-On) still apply. The motion test ignores it.
+enum DrawnFigureClipPreviewSwitch {
+    /// The App Group key (the app writes the same one). tools/check-release-harness.sh fails a Release build that contains it.
+    static let key = "LongroadDrawnFigureClip"
+
+    /// The chosen pack; nil: follow the day.
+    static var chosen: DrawnFigurePack? {
+        UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)?.string(forKey: key).flatMap(DrawnFigurePack.init(rawValue:))
     }
 }
 
@@ -484,6 +560,32 @@ enum DrawnFigureArt {
     private static var loopAvailabilities: [DrawnFigureLoopName: DrawnFigureMotion.Availability] = [:]
     private static var sequenceAvailabilities: [DrawnFigureSequenceName: DrawnFigureMotion.Availability] = [:]
     private static var probeAvailabilities: [DrawnFigureProbeName: DrawnFigureMotion.Availability] = [:]
+    private static var packAvailabilities: [DrawnFigurePack: DrawnFigureMotion.Availability] = [:]
+
+    /// The play the entry plays (`DrawnFigurePlays.play`: the chosen pack or the scene's state at `age`), when the table holds a
+    /// pack for it; nil for today's choice. Reads the table only: no font is asked about.
+    static func play(parameters: SceneParameters, age: FigureAgeLevel?, chosen: DrawnFigurePack?) -> DrawnFigurePlay? {
+        DrawnFigurePlays.play(parameters: parameters, age: age, chosen: chosen, table: loops)
+    }
+
+    /// Whether the pack `pack` can play from this bundle, with a fault logged when its fonts are not registered (it is in the
+    /// table, so the bundle must carry them).
+    static func availability(_ pack: DrawnFigurePack) -> DrawnFigureMotion.Availability {
+        if let known = packAvailabilities[pack] { return known }
+        let found: DrawnFigureMotion.Availability = loops?.availability(pack, sampled: true, isRegistered: isRegistered) ?? .noTable
+        if case .fontsMissing(let count) = found {
+            let label: String = pack.rawValue
+            logger.fault("\(count) font(s) of the \(label, privacy: .public) pack are not registered: it does not move")
+        }
+        packAvailabilities[pack] = found
+        return found
+    }
+
+    /// The pack `pack`'s clip, when it can play.
+    static func playable(_ pack: DrawnFigurePack) -> DrawnFigureLoops.Clip? {
+        guard availability(pack) == .ready else { return nil }
+        return loops?.clip(pack)
+    }
 
     /// Whether the loop `name` can play from this bundle.
     static func availability(_ name: DrawnFigureLoopName) -> DrawnFigureMotion.Availability {
@@ -580,6 +682,7 @@ enum DrawnFigureArt {
         switch decision {
         case .play(let name): playable(name)
         case .playSequence(let name): playable(name)
+        case .playPack(let pack): playable(pack)
         case .still: nil
         }
     }
