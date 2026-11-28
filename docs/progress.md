@@ -275,8 +275,11 @@ Still nothing in the widget or the app.
   child's, the same eye, blush and hair, elbows bent, fists, washes on the jumper). One free fix sent: the trousers' shins
   turn olive-gold for five frames of every step and back, which would flicker; the hue is to be held and the brushwork kept
   as light and dark.
-- **Where the batch stands (27 November, 23:00):** the grown-up final; the older man's walk, stand and seat and the child's
-  run passed by the outside session and waiting for Roger's look. Put to Roger: whether the child's other six loops and two
+- **The trousers' fix** (27 November, 23:00; `33711174`; free, still $20.11): the hue held, the brushwork kept as light and
+  dark, the scarf's tail brought to his red; reviewed on frames 10 to 18 on both grounds, passes.
+- **Roger, 27 November, about 23:05, after looking at the page:** "我看了一下，做的都挺好的". He asks what is his to decide.
+- **Where the batch stands (27 November, 23:15):** the grown-up final; the older man's walk, stand and seat and the child's
+  run passed by the outside session and seen by Roger. Put to Roger: whether the child's other six loops and two
   sequences are repainted with the texture now (the outside session's estimate: $12 to $18 at this batch's prices, inside
   the cap). For this branch's session: at the present figure size the three ages would need roughly 24 MB of widget fonts
   against the 16 MB cap (an estimate from lane counts: about 170 lanes more than today's 313 fonts in 14.45 MB); the
