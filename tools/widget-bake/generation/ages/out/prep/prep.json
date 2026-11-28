@@ -474,5 +474,45 @@
    619
   ],
   "originFrom": "the paint box centre"
+ },
+ "child-runpose": {
+  "source": "young-run40-clean.png",
+  "pxPerUnit": 0.72,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   155,
+   258,
+   565,
+   1102
+  ],
+  "originPx": [
+   358.6,
+   1101
+  ],
+  "originFrom": "the rig hip"
+ },
+ "child-run3": {
+  "source": "child-run3.png",
+  "pxPerUnit": 0.72,
+  "canvas": [
+   720,
+   1280
+  ],
+  "groundRow": 1101,
+  "paintBox": [
+   136,
+   221,
+   585,
+   1102
+  ],
+  "originPx": [
+   360.28,
+   1101
+  ],
+  "originFrom": "the paint box centre"
  }
 }

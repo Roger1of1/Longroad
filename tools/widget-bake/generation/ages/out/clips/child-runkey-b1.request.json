@@ -1,0 +1,28 @@
+{
+ "model": "bytedance/seedream-5-pro",
+ "version": "hidden",
+ "id": "31x271dyq5rmt0d23y9br2jwe4",
+ "created": "2026-11-28T00:33:57Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "size": "2K",
+  "aspect_ratio": "9:16",
+  "output_format": "png",
+  "prompt": "Paint one finished hand-painted watercolour picture-book illustration on a plain flat blue background, in exactly the brushwork of the third image: visible watercolour washes, blooms and paper grain on the coat and the trousers, a thin brown outline only on the outer silhouette. The character is the small child of the second image: the same face, big round head, short brown hair, red scarf, short yellow coat, brown trousers, grey shoes, colours and child's proportions (a big head and short legs). The child runs, seen in strict side view facing right, an easy upright jog: the body tall and upright, the head level; both elbows bent at about a right angle, the hands loosely closed into fists, the near arm forward and the far arm back, opposite to the legs, close to the sides; one leg forward with the foot about to land under the hips, the other pushing off behind. The red scarf's tail streams out behind. The trousers are one garment: no seams, no line across the knee. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border. Keep the first image's size, position and framing; straighten the body upright and bend both arms as described.",
+  "image_input": [
+   {
+    "file": "ages/prep/child-runpose-key.png",
+    "sha256": "923b2f19aac3afbb915045974479b5127431de353d2abc86f84c4f1183502116"
+   },
+   {
+    "file": "ages/prep/child-ref.png",
+    "sha256": "a63b55ea277a038e61a4a4aede34403bc2aba4a2b01d854f448b231a3255e398"
+   },
+   {
+    "file": "ages/prep/middle-texture-run.png",
+    "sha256": "9dcaaf9d35e8a2de8875be4b6878430944df1194a840dccd16196712d700869e"
+   }
+  ]
+ }
+}

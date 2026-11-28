@@ -37,3 +37,7 @@
 | 2026-11-28 00:15 | old-seatkey-v1 | bytedance/seedream-5-pro | jgs08zanznrmw0d23y0be64gk8 | succeeded | 1 img | $0.09 |
 | 2026-11-28 00:17 | old-stand-v4 | google/veo-3.1 | pz6ebnd0r5rmw0d23y1b6vceh4 | succeeded | 4 | $0.80 |
 | 2026-11-28 00:18 | old-seat-v3 | google/veo-3.1 | m1j43dwm9hrmt0d23y1sndj8mg | succeeded | 4 | $0.80 |
+| 2026-11-28 00:31 | child-runkey-a1 | bytedance/seedream-5-pro | f96mv3dwp1rmt0d23y7b0et5mw | succeeded | 1 img | $0.09 |
+| 2026-11-28 00:33 | child-runkey-a2 | bytedance/seedream-5-pro | sn7d9x42axrmy0d23y8aarbzhm | succeeded | 1 img | $0.09 |
+| 2026-11-28 00:36 | child-runkey-b1 | bytedance/seedream-5-pro | 31x271dyq5rmt0d23y9br2jwe4 | succeeded | 1 img | $0.09 |
+| 2026-11-28 00:38 | child-run-v2 | google/veo-3.1 | a006cgn0j1rmt0d23yav8sskkw | succeeded | 4 | $0.80 |

@@ -117,7 +117,9 @@ accepted (`lib/models.json`). Nothing is baked or wired into the app.
 
 ## State
 
-- Done: phases up to round 4; round 5 in progress (27-28 November, Seattle): the older man's new painting (walk, stand,
-  seat: loops old-walk3-3s, old-stand3, old-seat3, with close-up strips in `ages/out/review/`); the run's boots graded.
-- Next in round 5: the child's run (new key painting, clip, 2 s loop); then NOTES "Round 5" and Roger's page.
-- Spent: $19.86 of Roger's $40 ($5.63 of the round's $9 so far). No paid call is running.
+- Done: round 5 (27-28 November, Seattle): the older man from a new painting (old-walk3-3s, old-stand3, old-seat3, with
+  close-up strips), the child's run from a new painting (child-run3-2s), the grown-up's run boots graded. `ages/NOTES.md`,
+  "Round 5"; key candidates and strips in `ages/out/review/`.
+- Short of the target: the older man's back hand moves 9 px over the slow walk (the lead asked about 3; before: 31).
+- Spent: $19.13 of Roger's $40 ($4.90 of the round's $9). No paid call is running.
+- Next: Roger's look (page https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp); the lead's review of round 5.

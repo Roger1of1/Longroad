@@ -2,7 +2,8 @@
 thighs and knees read as a puppet's; the lead's round 5, A.1). Seedream keeps whatever contours its input has, so they are
 taken out of the input instead of asked away in the prompt.
 
-    clean_pose.py IN.png OUT.png            (IN: a keyposes.js render, RGBA, 1.5 px a figure unit)
+    clean_pose.py IN.png OUT.png [--keep-hands]   (IN: a keyposes.js render, RGBA, 1.5 px a figure unit)
+--keep-hands: leave the hands alone (the child's run, where both hands are in front).
 
 - The trousers become one garment: every trouser-brown pixel of the lower body, and the dark joint lines inside them, are
   filled with one flat brown; the outer silhouette is smoothed (the mask blurred 9 px and cut at half), which rounds off the
@@ -19,6 +20,9 @@ from PIL import Image
 
 
 def main():
+    keep_hands = '--keep-hands' in sys.argv
+    if keep_hands:
+        sys.argv.remove('--keep-hands')
     if len(sys.argv) != 3 or sys.argv[1] in ('-h', '--help'):
         print(__doc__.strip())
         raise SystemExit(2 if len(sys.argv) != 2 else 0)
@@ -63,7 +67,7 @@ def main():
         sizes = ndimage.sum(np.ones_like(lab), lab, index=np.arange(1, n + 1))
         cents = ndimage.center_of_mass(skin, lab, index=np.arange(1, n + 1))
         big = [i for i in range(n) if sizes[i] > 2000]
-        if len(big) >= 2:
+        if len(big) >= 2 and not keep_hands:
             back = min(big, key=lambda i: cents[i][1])
             far_hand = lab == back + 1
     shirt = solid & (r > 200) & (g > 170) & (b < 140)

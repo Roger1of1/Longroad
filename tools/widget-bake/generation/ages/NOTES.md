@@ -155,6 +155,55 @@ and asked for six small free things. Contact sheets of every changed loop are in
    grown-up's stand beside his walk's frame 00 on one ground line (`out/review/middle-stand-vs-walk00.jpg`: the stand's coat
    is a straight column, the walk's a wide A-line even with the legs together).
 
+## Round 5: Roger's look at round 4 (27 November 2026, afternoon, Seattle): $4.90 more, $19.13 in all
+
+Roger's words, as the lead relayed them (27 November 2026, afternoon, Seattle):
+
+> 现在老人的话，他的头有点穿模，过了那个围巾，然后他后面衣摆和大腿也有点穿模，然后包括大腿的关节什么太明显了，所以得重新生成图片去做他
+> 这个走路的姿势。而且老人走路的话，他后面那只手应该是不要动的，但是现在两张图都在后面的手都在摆，这也不太好。然后老人走路的速度的话，选
+> 那个慢的，3秒走4步。然后大人跑步的话，姿势挺好的，我喜欢那个快的，2秒跑6步。然后小孩跑步的话，他的手摆的姿势还是有点奇怪，我更喜欢大
+> 人那种手臂弯曲的那种跑步姿势，把小孩做的一样。然后老人的话，头沉的少一点，更加自然一点。然后大衣，我喜欢那个迈开时开叉，我喜欢这个设计。
+> 然后小孩那个画成有笔触的，我很喜欢，以后都做有笔触的。先把这些问题改好吧。现在主要是老人最不精致，而且没有笔触，这个是要重点改的。
+
+Decided by him: the grown-up is done (middle-walk2, middle-stand2, middle-seat, middle-run2-2s); the coat's vent stays; the
+older man walks slowly (two cycles in 3 s) with the small nod; every frame from now on has the brush texture.
+
+**The grown-up's boots:** the round-4 grade applied (`tools/cleanup.py boots`, chroma x0.60) to middle-run2 and
+middle-run2-2s.
+
+**The older man, from a new painting.**
+- Root cause of the puppet legs: the Seedream input was the rig's posed parts, contours and all (the thigh a rounded lobe
+  with a dark edge, a line at the knee), and Seedream kept them. `tools/clean_pose.py` takes them out of the input: the
+  trousers become one flat garment with a smoothed silhouette (the stick and shoes put back on top), and a hand hanging
+  behind the hip is painted out. As his likeness only the upper half of her painting (head to waist,
+  `prep/old-ref-upper.png`) is given, so the old legs cannot come back through the reference; the grown-up's walk repaint is
+  the paint reference.
+- Candidates (`out/review/old-walkkey-candidates.jpg`): v1-v3 from the cleaned walk pose: legs right, but the painted-out
+  hand came back as a pale fist behind the hip. v4-v5 from a pose with the far arm on the lower back (`keyposes.js
+  'walkhob'`: hand_on_back's settled arm, taken from the grown-up, where the action works, scaled to his arm; on his own
+  body the stick holds that arm). **v4 chosen**: trousers one garment with soft washes, collar round the neck under the chin,
+  the elbow out behind and the hand on his back. Stand (`old-standkey-v1`) and seat (`old-seatkey-v1`) repainted from cleaned
+  poses with v4 as the paint reference.
+- Clips: old-walk-v4 (first frame only), old-walk-v5 (first and last frame the painting: the lead's suggestion),
+  old-stand-v4, old-seat-v3, all first frames these paintings.
+- **The back hand, measured** (`out/review/` strips; the back-most point of the silhouette at elbow height, against the
+  collar's centre, at the loop's scale): old-walk3-3s **9.0 px** sideways over the 90 frames; old-walk2-3s 31.1. Not the 3 px
+  the lead asked: the generator moves the shoulder a little with each step, and neither a second seed nor first = last frame
+  (v5: 10.7 px over the clip) did better. The fingertips show at the same place on his back in most frames.
+- Loops: **old-walk3-3s** (old-walk-v5, source 10 to 80, two cycles in 3 s, 90 frames, seam 1.03 x the median step);
+  **old-stand3** (old-stand-v4, 9 to 10.75 out and back over 2 s: the head dips 4 px, 4 % of his pixels change; from frame 15
+  the clip closes his eyes, so the window stops before); **old-seat3** (old-seat-v3, 19 to 22 over 2 s: 3 px, eyes open; the
+  stick kept, `extract.py --keep-near 0.2`). Close-up strips of every frame (head with collar; hips and legs with the back
+  hem; the back hand), on paper and on sky: `out/review/old-*-{head,hips,backhand}-{paper,sky}.jpg`.
+
+**The child's run, redone.** Candidates (`out/review/child-runkey-candidates.jpg`): a1, a2 from the grown-up's running
+painting as the pose: lively, bent arms, but a younger, generic child, because **the likeness image was wrong**:
+`prep/child-ref.png` put her child at 3x and showed only a cropped torso, no face (my error; $0.18). **b1 chosen**: from the
+child's own rig run pose, cleaned (`clean_pose.py --keep-hands`), with the grown-up's run as the paint reference: her child's
+face and proportions, upright, both elbows bent, fists closed, the brush texture. Clip child-run-v2; loop **child-run3-2s**
+(source 5 to 67, three cycles in 2 s, 60 frames, seam 0.93). The passing legs' sharpness was checked over the clip; this
+window is the one that closes.
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at

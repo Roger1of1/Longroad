@@ -1,0 +1,21 @@
+{
+ "model": "google/veo-3.1",
+ "version": "hidden",
+ "id": "a006cgn0j1rmt0d23yav8sskkw",
+ "created": "2026-11-28T00:37:08Z",
+ "lane": "ages",
+ "title": "ages lane: the grown-up and the older man (budget $40)",
+ "input": {
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": false,
+  "seed": 11,
+  "image": {
+   "file": "ages/prep/child-run3-key.png",
+   "sha256": "d05eae0f548be961c51591a28c2b701a91efd0491d927e379c4860231ec14353"
+  },
+  "prompt": "A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, on a plain flat blue background. The child runs in place, as if on a treadmill: the child keeps running but stays in the same spot in the centre of the frame and never moves forward. An easy, natural, cheerful jog, about two and a half strides a second. The body stays tall and upright, leaning forward only very slightly from the ankles; the chest is open, the shoulders relaxed and low, the head level and steady, looking ahead. Each stride: the foot lands softly under the hips, not far in front; the knee of the standing leg bends a little to take the weight and then straightens to push off; there is a short moment with both feet off the ground; the back foot lifts behind towards the seat, and the front knee comes up moderately in front. Both elbows stay clearly bent at about a right angle the whole time, the fists loosely closed, the forearms never reaching out straight; the arms are bent at about a right angle and swing forward and back from the shoulders, in opposition to the legs, close to the sides, the hands loosely closed; they never cross in front of the body. The body bounces only a little. Smooth, continuous motion. The tail of the red scarf streams out behind and ripples in time with the strides. Keep exactly the same character as the first frame in every frame: the same face in profile, the open eye, the short brown hair, the red scarf, the short yellow coat, the brown trousers, the grey shoes, the thin brown outline, and the first frame's painted texture, the watercolour washes and paper grain, in the same colours. The child stays in strict profile facing right and never turns towards the camera; the eye stays open. Locked-off camera: no zoom, no pan, no cut, the framing never changes. No ground, no shadow, no other objects, no text.",
+  "negative_prompt": "running forward across the frame, leaving the frame, camera movement, zoom, pan, turning towards the camera, hunched, crouching, sneaking, creeping, tiptoeing, leaning far forward, head pushed forward, high knees, sprinting, bouncing high, stiff arms, straight arms, flailing arms, arms crossing the body, same arm and leg forward, extra limbs, deformed hands, ground, floor, shadow, background objects, text, choppy motion, held frames, low frame rate, walking, reaching forward, outstretched arm, straight elbow, blinking, closing eyes"
+ }
+}

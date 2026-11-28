@@ -360,6 +360,41 @@ JOBS['old-stand-v4'] = (VEO, dict(JOBS['old-stand-v3'][1], image=P('old-stand3-k
 JOBS['old-seat-v3'] = (VEO, dict(JOBS['old-seat-v2'][1], image=P('old-seat3-key.png'), last_frame=P('old-seat3-key.png'),
                        prompt=OLD_SEAT2 + TEXT_OLD))
 
+# Round 5, B: the child's run, as the grown-up runs (Roger: "小孩跑步的话，他的手摆的姿势还是有点奇怪，我更喜欢大人那种手臂弯曲的
+# 那种跑步姿势，把小孩做的一样"), painted with the brush texture ("以后都做有笔触的"). This painting sets the child's later look.
+# Route A: the grown-up's running painting as the pose; route B: the child's own rig run pose, its trousers cleaned.
+CHILD_KEY = ("Paint one finished hand-painted watercolour picture-book illustration on a plain flat blue background, in exactly "
+    "the brushwork of the third image: visible watercolour washes, blooms and paper grain on the coat and the trousers, a thin "
+    "brown outline only on the outer silhouette. The character is the small child of the second image: the same face, big "
+    "round head, short brown hair, red scarf, short yellow coat, brown trousers, grey shoes, colours and child's proportions "
+    "(a big head and short legs). The child runs, seen in strict side view facing right, an easy upright jog: the body tall "
+    "and upright, the head level; both elbows bent at about a right angle, the hands loosely closed into fists, the near arm "
+    "forward and the far arm back, opposite to the legs, close to the sides; one leg forward with the foot about to land "
+    "under the hips, the other pushing off behind. The red scarf's tail streams out behind. The trousers are one garment: no "
+    "seams, no line across the knee. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border. ")
+JOBS['child-runkey-a1'] = (SEEDREAM, dict(KEY916, prompt=CHILD_KEY + "Use the first image only for the running pose of the arms "
+    "and legs, and draw the child at the child's own size and proportions, the feet on the same ground line.",
+    image_input=[P('child-runpose-adult.png'), P('child-ref.png'), P('middle-texture-run.png')]))
+JOBS['child-runkey-a2'] = JOBS['child-runkey-a1']
+JOBS['child-runkey-b1'] = (SEEDREAM, dict(KEY916, prompt=CHILD_KEY + "Keep the first image's size, position and framing; "
+    "straighten the body upright and bend both arms as described.",
+    image_input=[P('child-runpose-key.png'), P('child-ref.png'), P('middle-texture-run.png')]))
+
+# child-runkey-a1/a2 drew a younger, generic child: the likeness image (child-ref.png) was scaled 3x too large and showed only
+# a cropped torso, no face. b1 has her child's face and proportions (from her parts through the rig pose): chosen.
+CHILD_RUN3 = ("A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing "
+    "right, on a plain flat blue background. " + RUN_BODY.format(who="The child", pron="the child").replace(
+    "The arms are bent at about a right angle", "Both elbows stay clearly bent at about a right angle the whole time, the "
+    "fists loosely closed, the forearms never reaching out straight; the arms are bent at about a right angle")
+    + "The tail of the red scarf streams out behind and ripples in time with the strides. Keep exactly the same character as "
+    "the first frame in every frame: the same face in profile, the open eye, the short brown hair, the red scarf, the short "
+    "yellow coat, the brown trousers, the grey shoes, the thin brown outline, and the first frame's painted texture, the "
+    "watercolour washes and paper grain, in the same colours. The child stays in strict profile facing right and never turns "
+    "towards the camera; the eye stays open. " + FRAME)
+JOBS['child-run-v2'] = (VEO, dict(BASE, seed=11, image=P('child-run3-key.png'), prompt=CHILD_RUN3,
+                        negative_prompt=RUN_NEG + ', walking, reaching forward, outstretched arm, straight elbow, blinking, '
+                        'closing eyes'))
+
 
 def main(name, extra=None):
     if name in JOBS:
