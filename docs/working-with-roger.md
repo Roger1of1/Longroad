@@ -71,6 +71,19 @@ preference.
   - the check-in is one **recurring hourly** scheduled task for the whole run, deleted when the work is handed over,
     never a chain of one-shots (a one-shot that fires inside a limit is spent);
   - nothing that matters lives only in the session's scratch directory: a reclaimed machine takes it.
+
+  **Messages between cloud sessions: what went wrong on 26 and 27 November 2026.** The outside session sent its notes and
+  its review to an operator child session by firing a scheduled task bound to that session, with the message as the fire's
+  text. The fire reported success and returned a session id. On 27 November that id turned out to be a new, empty session
+  (no repository, the task's own environment, origin `force_run_trigger`); the operator had been idle the whole time, and
+  nothing in its notes shows that an earlier message arrived. Its reports to the outside session, sent the same way, never
+  arrived either. Since then:
+  - a message for another session is a **one-shot scheduled task bound to it** (`persistent_session_id`, a run time two or
+    three minutes ahead, the message as the task's prompt), never a manual fire with a text;
+  - **delivery is checked, not assumed**: the task's last run must name the target session, and the target must be seen
+    running with a new update time. A different session id in the answer means the message went astray;
+  - a child session's report lives on its branch (the "State" section of its note); the session that reviews it reads the
+    branch at every check-in and does not wait to be told.
 - The goal from 29 October 2026: finish the backend so that adapting it to the animation is the only work left ("我的目标是后端代码
   优化到只剩适配动画，其他都没事了"), and clear out whatever is outdated: docs, dead code, branches ("过时的可以都清理掉").
 - 30 October 2026: put the backend first ("注重后端代码"); predictions, even estimated ones, must fit the person's own body so the
@@ -243,6 +256,30 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   and the older man's are "十分的僵硬、木偶、卡顿", and the run's pose is "十分不自然，也是个大问题". He goes on with generated
   frames for them, for the widget and for Home's figure, in two steps ("两处都用，分两步"), and starts a paid run himself
   ("先不生成": he says when).
+- 27 November 2026, on the first generated loops of the two older bodies:
+  - **Every frame is painted with the brush texture from now on** ("小孩那个画成有笔触的，我很喜欢，以后都做有笔触的"): the
+    watercolour washes of the grown-up's repainted coat, not the flat washes of the child's November set, which is to be
+    repainted the same way.
+  - A run has bent arms. He likes the grown-up's ("姿势挺好的") and wants the child's the same ("我更喜欢大人那种手臂弯曲的
+    那种跑步姿势，把小孩做的一样"); the fast one, three cycles in two seconds.
+  - The older man is slow: his walk at two cycles in three seconds, his nod while standing small ("头沉的少一点，更加自然
+    一点"), and the hand behind his back does not move at all ("后面那只手应该是不要动的").
+  - He likes the coat's front vent that opens in the stride ("我喜欢这个设计"), which the video model added.
+  - The older man walks looking ahead, not at the ground (the same evening, on the redone walk): "我不想让他头看地面，就是
+    呈现一个正常走路，只是略显吃力的一个状态". Slow and a little laboured, yes; bowed and downcast, no. It is the same
+    taste as "no hunched or furtive look" for the child, applied to old age.
+  - **What he sees and a frame-by-frame review missed.** The outside session passed the older man's walk; Roger rejected
+    it at a glance: the head sliding through the collar ("头有点穿模，过了那个围巾"), the back hem through the thigh, the
+    thigh's joint lines showing ("大腿的关节什么太明显了"), the back hand swinging, and too little texture ("最不精致，而且
+    没有笔触"). The review had checked seams, fringes and one paint across postures, and had read "the hand stays behind
+    him" as enough. Since then a generated loop is also checked for: layers that trade places from frame to frame (head
+    and collar, hem and leg); contours that are the rig parts' edges and not the garment's (a thigh drawn as a lobe, a
+    line across a knee); a part that is meant to be still, measured against the body and not judged by eye; and the
+    same strength of texture on every garment and on every body.
+  - **A new paint must not bring a new person.** The first textured child (27 November, evening) took the grown-up's
+    face, hair and colours along with the grown-up's paint, because the grown-up's painting was the only reference with a
+    face in it. A repaint is judged beside the character it repaints, on one ground line at one scale, with the heads at
+    one scale: the head's size against the body, the hair, the eye, the hues.
 - All final art is hand-made, with no AI imagery (D-UI-2), except the figure's animation frames since 16 November 2026
   (D-UI-21). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).

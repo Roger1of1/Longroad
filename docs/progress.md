@@ -225,6 +225,191 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: the whole set goes to the main line (27 November 2026, 23:45, Seattle)
+
+Roger, about 23:30: "我主要是想把整一套动画都推到主线上，然后合一下看看效果怎么样". The delivery branch is
+`claude/drawn-frames-handover`, cut at this branch's head `17a546eb` and merged with `claude/drawn-frames-next`; the outside
+session builds on it and pushes neither this branch nor `main`. Nothing below is built yet: this entry is the plan and its
+numbers, from a read-only planning pass over this branch at `17a546eb`.
+
+- **What the widget does today:** the drawn-figure widgets (Internal and Beta only) never read the day's age, so on a
+  grown-up's or an older man's day they play the child. `SceneParameters.figureAge` reaches the snapshot; only
+  `WidgetStoreAccess.figureBody` reads it, for the Hillside Walker.
+- **What is delivered:** the eight final loops (grown-up: walk, stand, seat, run; older man: walk, stand, seat; child: run)
+  baked as the widget's fonts; the table gains `ages` (age, then role, then a clip of the present shape); the drawn-figure
+  widget asks for the age's clip first and falls back to today's behaviour when one is missing; a Beta-only row in the app
+  that previews each clip. The child's other loops stay the November set.
+- **Bytes** (estimated from lane counts and the frames' measured sizes at 3x, within about 3%): today's 313 fonts are
+  14.45 MB. All eight clips bring the total to about 24.3 MB in 484 fonts (grown-up: walk 1.30, stand 1.15, seat 1.19, run
+  1.46; older man: stand 1.05, seat 1.05, walk 1.65; child's run 1.01). Without the three runs about 21.8 MB; the
+  grown-up's three postures alone 18.1 MB; the grown-up's walk alone 15.75 MB, the only step that stays under the bake's
+  16 MB guard (`TOTAL_FONT_BYTES_CAP`; the outside review's B-16: "raise it on purpose, never quietly"). A 2x bake of
+  everything is about 19.2 MB and blurry (Roger, 18 November).
+- **Chosen for the test build:** all eight at 3x, the guard raised on purpose to 25,000,000 with the measured total and
+  Roger's request written beside it. The guard is about the bundle's size, not memory. Internal and Beta carry each font
+  twice (the widget and the app), so a Beta build holds about 48 MB of these fonts. **Fallback if the phone objects:** the
+  grown-up's walk alone, one line in `tools/widget-bake/drawn-ages/ages.json` and a new bake.
+- **Only the phone can tell:** the widget extension's start with about 484 fonts registered, its memory, and the first
+  3-second pulse (the older man's walk) on a device.
+- **U-3 competes for the same bytes.** The larger figure of U-3 (0.40 to 0.50 of the widget's height) is 21.47 MB for
+  today's clips alone; with the eight age clips at that size the total would be roughly 35 MB (scaled by the same ratio,
+  not measured). To be put to Roger after he has seen the ages on the phone.
+- **Still owed before any release:** the illustrator's written consent for the generated frames, the coat's vent included
+  (owner to-do 3). Roger's request covers test builds.
+
+## Drawn frames: Roger's second look, and round 6 (27 November 2026, about 23:15, Seattle)
+
+- **Roger, after looking at the whole batch:** "我看了一下，做的都挺好的" and "更新的整体挺好，但是就是老人走路的时候，我不想让他头
+  看地面，就是呈现一个正常走路，只是略显吃力的一个状态". The older man walks looking ahead, an ordinary walk that is only a
+  little laboured; everything else of round 5 stays.
+- **Round 6, sent to the operator at 23:18** (up to $2.50; $20.11 of the $40 cap spent before it): three key paintings of his
+  walk that differ in the head and the back (her stoop with the head lifted; the head level and the stoop about halved;
+  nearly upright), a clip from the middle one, the loop `old-walk4-3s` with the back hand pinned from the start, and the
+  face's tilt measured through the loop so that the head does not sink back in mid-stride. His stand and seat stay (he
+  rests with his head low) until Roger says otherwise.
+- **Decided by Roger at about 23:30:**
+  - **the child's other loops are not repainted now:** "小孩儿就先不用加笔触了吧，现在就挺好". The child keeps the November
+    set; only his run is the new painting. (His earlier "以后都做有笔触的" stands for new work; this batch is not widened.)
+  - **the whole set goes to this branch's session to be merged and looked at:** "我主要是想把整一套动画都推到主线上，然后合一下
+    看看效果怎么样，然后把这波跟完之后，把所有的进度都推到 GitHub 上吧". After round 6 the outside session delivers the
+    final loops and what the widget needs to play them on `claude/drawn-frames-handover` (cut from this branch at
+    `17a546eb`), for this branch's session to merge and run on the Mac. The outside session pushes neither this branch nor
+    `main`.
+- **Unanswered, so unchanged:** the coat's cut; whether the older man's stand and seat also get the head lifted.
+
+## Drawn frames: Roger's look at the first batch, and round 5 (27 November 2026, afternoon, Seattle)
+
+Roger looked at the eight loops and their variants (the page of the entry below) and answered in the outside session.
+Still nothing in the widget or the app.
+
+- **Decided by Roger:**
+  - the grown-up is done as drawn: walk, stand, seat, and the fast run (three cycles in 2 s; "姿势挺好的"). He likes the
+    coat's front vent ("我喜欢这个设计"); the illustrator's yes for it is still owed;
+  - the older man walks slowly (two cycles in 3 s), nods little while standing, and the hand behind his back does not
+    move;
+  - the child runs like the grown-up, arms bent, the fast run;
+  - **every frame is painted with the brush texture from now on**, the child's set included ("以后都做有笔触的").
+- **Rejected by Roger: the older man's walk as drawn**, which the outside session's review had passed: his head slides
+  through the collar, the back hem passes through the thigh, the thigh's joint lines show (the rig parts' edges, carried
+  into the repaint), the back hand swings, and he has too little texture ("现在主要是老人最不精致，而且没有笔触，这个是要重点
+  改的"). The child's run is rejected for its arms. What the review now checks is in `docs/working-with-roger.md`
+  (27 November 2026).
+- **Round 5, sent to the operator at 15:35** (up to $9 more; $14.23 of the $40 cap spent before it): the older man from a
+  new key painting (the grown-up's texture, trousers as one garment, the collar and the jaw layered one way, the hem clear
+  of the thigh, the far hand resting on the small of his back), then his slow walk, his stand and his seat from that one
+  look, with the back hand's travel measured; the child's run from a new key painting in the grown-up's pose with the
+  texture; the proposed boots grade on the grown-up's run. Close-up strips of the trouble spots in every frame come with
+  each loop.
+- **Round 5, the older man** (27 November, 15:36 to 16:35; `claude/drawn-frames-gen` at `91b62f85`; $18.06 of $40 by the
+  ledger; the operator's State said $19.86 at the time, an error it corrected): five candidate key paintings from a reference with the rig's joint lines painted out first
+  (`ages/tools/clean_pose.py`), two walk clips, then his stand and his seat from the chosen painting; loops
+  `old-walk3-3s`, `old-stand3`, `old-seat3`, each with close-up strips of the head and collar, the hips and legs and the
+  back hand in every frame. **Reviewed by the outside session at 16:45: it passes on Roger's five points** (trousers one
+  garment in every frame checked; one layering of head and collar all through; no hem through the thigh; texture on the
+  vest and trousers as on the grown-up's coat, a little less on the shirt; the back hand rests on his back, its x on the
+  canvas within 3.2 px over the loop). Three small free fixes sent: the back hand's fingers show in two thirds of the
+  frames and hide in the rest, to be made constant; three frames where the far boot blurs; a white dot by the ear to check
+  against her painting. The grown-up's run has its boots graded. The child's run is being made.
+- **Round 5, the follow-up and the child's run** (27 November, to 17:02; `954647b1`; **$19.13 of $40**, 39 ledger rows):
+  - the older man's three fixes, free: the back hand pinned (one hand, cut by geometry, laid behind the waistcoat's edge in
+    every frame and following the collar; the same four fingers in every frame the outside session looked at), the far
+    boot in frames 19 to 21 rebuilt from the second cycle, a hole in the matte at the ear filled. **The older man is done:
+    walk, stand and seat pass** (reviewed 19:45);
+  - the child's run from a new painting (`child-run3-2s`): the pose is right (upright, elbows bent, fists) and so is the
+    texture, but **the outside session rejected it for likeness**: the head is smaller, and the face, the hair and the
+    colours are the grown-up's, so he reads as a small grown-up and not as her child. Sent back at 19:46: only the paint
+    changes; his head, proportions and hues stay, measured against the November child before any clip.
+- **Round 5, the child again** (27 November, 19:46 to 20:04; `7d685f25`; **$20.11 of $40**, 42 ledger rows): the pose
+  of the rejected try with her child's own head put back at his head-to-figure ratio, his hues, and the grown-up's run cut
+  below the scarf as the brush reference, so no other face is in it (`ages/tools/child_compose.py`,
+  `child_measure.py`); two candidates, the second graded to his yellow and red; one clip; loop `child-run4-2s` (three
+  cycles in 2 s). **Reviewed at 22:45: it is her child again** (head width and height within 2% and 5% of the November
+  child's, the same eye, blush and hair, elbows bent, fists, washes on the jumper). One free fix sent: the trousers' shins
+  turn olive-gold for five frames of every step and back, which would flicker; the hue is to be held and the brushwork kept
+  as light and dark.
+- **The trousers' fix** (27 November, 23:00; `33711174`; free, still $20.11): the hue held, the brushwork kept as light and
+  dark, the scarf's tail brought to his red; reviewed on frames 10 to 18 on both grounds, passes.
+- **Roger, 27 November, about 23:05, after looking at the page:** "我看了一下，做的都挺好的". He asks what is his to decide.
+- **Where the batch stands (27 November, 23:15):** the grown-up final; the older man's walk, stand and seat and the child's
+  run passed by the outside session and seen by Roger. Put to Roger: whether the child's other six loops and two
+  sequences are repainted with the texture now (the outside session's estimate: $12 to $18 at this batch's prices, inside
+  the cap). For this branch's session: at the present figure size the three ages would need roughly 24 MB of widget fonts
+  against the 16 MB cap (an estimate from lane counts: about 170 lanes more than today's 313 fonts in 14.45 MB).
+  **Corrected on 27 November, 23:45:** this entry first ended "the figure at one half would fit", which is wrong and was
+  also said to Roger. U-3 makes the widget's figure larger, not smaller (about 0.40 of the widget's height today, 0.50
+  in the plan: 14.87 MB to 21.47 MB, `docs/plans/2026-11-21-ui-plan.md`, section 3), so it competes for the same bytes.
+  The only smaller bake is 2x, which Roger called blurry on 18 November. The real choices are in the entry "Drawn
+  frames: the whole set goes to the main line" above.
+- **Not answered, so unchanged:** the coat's cut (a straight column standing, a wide A-line walking).
+
+## Drawn frames: the first batch and the outside session's reviews (26 November 2026, evening, to 27 November, 07:50, Seattle)
+
+Not in the widget, not in the app, not baked: everything below sits on `claude/drawn-frames-gen` until Roger has chosen.
+
+- **Roger's go, given in the operator session itself** (26 November, evening): "我现在账户里还有40多块钱，你可以花", quality
+  first, a $40 cap. After batch 1 he wrote: "中年走路的围巾有点卡顿，老人走路手可以一只一直放在背面不动，衣服有点穿模。大人坐的
+  姿势很喜欢衣服和腰带围巾很有质感我希望跑步时也有这些细节，去打磨".
+- **Who generates:** a child session of the outside session, "Replicate 生成操作员（人物逐帧）", on that account's "Longroad"
+  cloud environment, with its own Replicate key entered by Roger in the secure form. It read the terms of Replicate, Google
+  and BytePlus and recorded them (`Widget/DrawnFigure/PROVENANCE.md` on its branch; a record, not legal advice).
+- **What exists after round 2** (`claude/drawn-frames-gen`, `3dc93f71`; lane `tools/widget-bake/generation/ages/`, its
+  `NOTES.md` and `out/ledger.md`): 14 Veo 3.1 clips and 5 Seedream stills, $11.65 of $40. Loops of 30 frames: the
+  grown-up's walk, run, stand and seat; the older man's walk and stand, and a still of his seat; the child's run.
+- **The outside session's review** (every frame of the walks and runs on contact sheets, the stands and seats, the key frames
+  beside her parts), sent to the operator on 27 November at 02:00:
+  - passes: the grown-up's seat (the one Roger likes). The run is upright with a flight phase and bent arms, which the rig
+    never gave; the repaint stays close to her parts; the older man's back hand stays behind him;
+  - to mend, free: the scarf's seam in the grown-up's walk (the warp's ghosting in frames 20 to 29, a crisp frame 00, so it
+    still catches the eye once a second); pale matte fringes on the run's scarf; three blurred frames of the child's run;
+    the older man's walk is played 1.42 times too fast (a natural-speed variant, two cycles in 3 s, beside it); a faster
+    run (three cycles in 2 s) beside the one-second jog; checks at the widget's 10 fps as well as Home's 30;
+  - to redo, paid (approved up to $5 more in all): both stands, which are round 1's flat washes beside the textured walk,
+    run and seat, so the coat's paint and colour would change when the figure starts to walk; the older man's stand barely
+    moves (0.3% of his pixels) and his seat is a still.
+- **Round 3, the operator's answer to that review** (27 November, 02:00 to 02:40; `297fe26c`; $2.58 more, **$14.23 of
+  $40**; 17 clips and 7 stills in all): both stands repainted from each body's walk and animated again; the scarf's seam
+  spread over both ends of the loop; the run's grey fringe removed; the older man's stand given a breath and his seat made
+  a loop; variants beside the one-second loops (the older man's walk, two cycles in 3 s; the grown-up's and the child's
+  run, three cycles in 2 s); a contact sheet for every loop and seam checks at 30 and 10 fps
+  (`ages/out/review/`). Not mended: the child's run, whose passing leg is blurred in the clip itself.
+- **The outside session's second review** (the operator's sheets, and at full size on a paper and a sky ground: the walk's
+  scarf, the run's scarf tip, every head, the older man's back hand, each body's postures on one ground line), 27 November,
+  04:50:
+  - passes: the grown-up's walk (the seam is gone, every frame crisp), stand and seat; the older man's seat and both of
+    his walks; one paint across each body's postures;
+  - small and free, sent as round 4: a softer variant of the older man's stand (his head travels about 17 px and 29% of
+    his pixels change every 2 s, which may read as nodding); the child's one-second run rebuilt from the clip's cleanest
+    cycle; detached hair-thin streaks at the run's scarf tip; numbers for the hair's, the boots' and the trousers' colour
+    across loops (the run's hair looks lighter), no regrade without a before and after.
+- **Round 4** (27 November, 04:50 to 05:00; `8477a490`; free, still $14.23): `old-stand2-soft`, where the older man's head
+  moves 4 px against the first stand's 12; the child's one-second run from the clip's sharpest cycle (the passing-leg blur is
+  less, not gone: the video model draws it at every step); the strays round the run's scarf removed; frame 64 of the slow
+  walk remade, 65 kept; the colour numbers, with two small grades proposed and not applied (the run's boots less olive, the
+  older man's standing trousers less grey). **Reviewed by the outside session at 07:45: all of it passes.** The two grades
+  are approved for the operator's next pass, together with whatever Roger chooses. Nothing is running; the eight loops and
+  their variants wait for Roger's eye.
+- **Roger's to choose by eye** (the page below plays the variants side by side):
+  - the speeds: the older man's walk at 1 s or two cycles in 3 s (the outside session would take the slow one), the run at
+    1 s or three cycles in 2 s (it would take the fast one). In the widget a 3 s clip costs about three times, a 2 s clip
+    twice, a one-second loop's font bytes;
+  - how far the older man's head sinks while he stands (both variants exist; the outside session would take the soft one,
+    because the loop repeats for as long as he stands);
+  - the coat: standing it is a straight column and walking it flares into a wide A-line even with the legs together; and
+    the front vent with an orange lining, which the video model added and her painting does not have (the illustrator's
+    yes is needed);
+  - whether the child's November set is repainted with the same texture (the three ages never share a picture, one age a
+    day, but the style would change from day to day). The blur left in the child's run would take a new clip ($0.80), with
+    no promise that it comes out sharper.
+
+  Still owed: his word that the key pasted into chat is revoked; the illustrator's written consent (owner to-do 3) before
+  anything ships.
+- **For this branch's session, when Roger has chosen:** take only the chosen loops; nothing of `out/clips` or of a rejected
+  loop comes to the work branch. Home's drawn walk still needs the app lane from `claude/v3-figure-frames-app`.
+- **A pitfall met on the way:** messages between the two cloud sessions were lost for a night
+  (`docs/working-with-roger.md`, "Messages between cloud sessions").
+- **The page shown to Roger** (Chinese, private): https://claude.ai/artifact/Lx7WbWECyx7tAnwVqyVCFo. The operator's own
+  comparison page: https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp.
+
 ## The round on `8c6baa02`: green, and the evidence the rounds had deleted, back (26 November 2026, night, Seattle)
 
 - **The round** (results `9f9ade8c`, 21:41 to 23:32, re-run after the restart; `--skip-replay --ui-tests --slow`):
@@ -281,6 +466,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     the simulator or a build. shellcheck is clean. The Mac's own bash 3.2 runs it at the next round.
 - **Handoff.** `docs/working-with-roger.md`, under "The Mac rounds": keep that terminal open, and never start a second
   session for the same round.
+
 ## Drawn frames for the two older bodies and the run: Roger's direction (26 November 2026, afternoon, Seattle)
 
 Roger, to the outside session: "现在就小孩儿的动画能看，老人和中年人的动画都十分的僵硬、木偶、卡顿" and "跑步的姿势十分不自然，
