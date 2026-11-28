@@ -23,7 +23,7 @@ GEN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # tools/w
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(GEN)))          # the repository's root
 DRAWN = os.path.join(REPO, 'Widget', 'DrawnFigure')                   # the shipped stills and their table
 ART = os.path.join(REPO, 'examples', 'character-parts-lab', 'art')    # the illustrator's original parts
-LANES = {'stills': 'bake', 'loops': 'loops', 'loops2': 'loops2', 'sequences': 'seq'}
+LANES = {'stills': 'bake', 'loops': 'loops', 'loops2': 'loops2', 'sequences': 'seq', 'ages': 'ages'}
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE = 0, 1, 2
 

@@ -230,10 +230,59 @@ On 16 November the operator accepted, in Roger's name, Dreamina's one-time "Ackn
 | Service or model | Used for | Terms | Read? |
 | --- | --- | --- | --- |
 | Dreamina web, Seedream 5.0 Pro | the ten key poses (16 November); three of them are in the shipped chain, below | Terms of Service "Last updated: January 22, 2026" and the US Privacy Policy of 30 April 2026, quoted on 16 November 2026 in `ops/out/dreamina-live.md` (`claude/v3-frames-ops`): the user owns inputs and outputs "if you comply with these Terms", but may not use the Services or their content "for any commercial or unauthorized purposes" or incorporate content into another product "except as expressly permitted"; no automated scripts; uploads licensed to the company, its affiliates and other users, perpetual and irrevocable; the privacy policy allows training on content with no stated opt-out | yes, 16 November 2026 ([terms](https://dreamina.capcut.com/clause/dreamina-terms-of-service)); not re-read since |
-| Replicate | every 17-19 November call | [replicate.com/terms](https://replicate.com/terms), and each model page's own licence or terms link | **not checked**: replicate.com does not resolve from the session that wrote this |
-| Google Veo 3.1 (`google/veo-3.1`) | 19 clips; every loop and sequence, the knees still | Google's terms for Veo as passed through by Replicate (the model page's terms link) and Google's Generative AI Prohibited Use Policy ([policies.google.com](https://policies.google.com/terms/generative-ai/use-policy)) | **not checked** (host blocked) |
-| ByteDance Seedream 5 Pro and Seedance 2.0 / 2.5 (`bytedance/...`), run by BytePlus ModelArk | the five AI-made stills; the seated frame | BytePlus ModelArk's terms as passed through by Replicate | **not checked** (docs.byteplus.com blocked) |
-| Kuaishou Kling 2.5 Turbo Pro (`kwaivgi/kling-v2.5-turbo-pro`) | two rejected walks (no shipped frame) | Kling's terms on Replicate | **not checked** |
+| Replicate | every 17-19 November call | [Terms of Service](https://replicate.com/terms), "Last Update: April 1, 2026"; [Privacy Policy](https://replicate.com/privacy), "Last Updated: April 1, 2026"; [Data retention](https://replicate.com/docs/topics/predictions/data-retention) (no date shown). Findings below | yes, 26 November 2026 (Seattle) |
+| Google Veo 3.1 (`google/veo-3.1`) | 19 clips; every loop and sequence, the knees still | The model page on Replicate links no licence or terms of its own (only Google's Gemini API documentation); Replicate's "Additional Terms" name no Google terms. Google's [Generative AI Prohibited Use Policy](https://policies.google.com/terms/generative-ai/use-policy), "Last Modified: December 17, 2024", read. Google's own API terms (the Gemini API Additional Terms on `ai.google.dev`) **not read**: that host is not allowed and Replicate does not say they pass through | policy yes, 26 November 2026; Google's API terms no |
+| ByteDance Seedream 5 Pro and Seedance 2.0 / 2.5 (`bytedance/...`), run by BytePlus ModelArk | the five AI-made stills; the seated frame | The model pages on Replicate link no licence or terms; Replicate's "Additional Terms" name no BytePlus terms. BytePlus's own terms for its direct customers, read: [General Terms for AI Services](https://docs.byteplus.com/en/docs/legal/AI-Services-terms), [Service Specific Terms](https://docs.byteplus.com/en/docs/legal/docs-service-specific-terms) (ModelArk; Model Services, which since absorbed the "Specific Terms for the BytePlus Video Generation Model Services"); no "Last updated" date in their text (the pages' data says 19 November 2026, possibly the site's own). Replicate, not Longroad, is BytePlus's customer here, so how far these bind Longroad is for the legal review | yes, 26 November 2026 |
+| Kuaishou Kling 2.5 Turbo Pro (`kwaivgi/kling-v2.5-turbo-pro`) | two rejected walks (no shipped frame) | The model page on Replicate links no licence or terms; Replicate's "Additional Terms" name none. Kling's own terms not read (no shipped frame) | Replicate's page only, 26 November 2026 |
+
+What the terms say, read on 26 November 2026 (Seattle) by the generation operator session; quotations are verbatim. Not legal
+advice: the legal review decides what they mean for Longroad.
+
+- **Replicate: who owns outputs, commercial use.** Terms 5.1: "As between Customer and Replicate, Customer owns and will
+  continue to own all rights, title, and interest, including all Intellectual Property Rights, in and to its applicable
+  Customer Data [...] Replicate hereby grants to you all right, title and interest, if any, in and to Output, including your
+  use of Output for commercial purposes such as sale or publication, subject to any Third Party Terms (as determined by the
+  Models you use to generate the Output) which may apply to such Output." ("Customer Data" means "Customer Inputs and
+  Outputs".)
+- **Replicate: the model makers' terms.** Terms 2.5: Third-Party Offerings "may be subject to additional terms and
+  conditions, including license restrictions and Additional Terms ('Third-Party Terms') [...] You are solely responsible for
+  complying with all Third Party Terms". The "Additional Terms" section lists Black Forest Labs, Ideogram and Stability AI
+  only; nothing for Google, ByteDance or Kuaishou, and their model pages link no licence. Prohibited uses (2.7) include
+  "impersonating another individual without consent" and violating "any of the Third-Party Terms (including license terms)".
+- **Replicate: licence over uploads, training.** Terms 5.2: the customer grants Replicate "a worldwide, non-exclusive,
+  non-sublicensable (except for the purposes of making the Marketplace Models available to Customer and for purposes of the
+  provision of the Services), royalty-free, license to use, publish, reproduce, copy, store, host, transmit, modify, process,
+  make available, create derivative works of, and display its Customer Data to the extent necessary to provide the Output,
+  train and generate Customer Derivative Models, provide the Services under these Terms, and create and compile Resultant
+  Data." "Customer Derivative Model" is a model the customer fine-tunes; "Resultant Data" is "aggregated and anonymized"
+  usage data (5.5). The terms give Replicate no right to train its own or others' models on the uploads; the model maker
+  receives them "for purposes of making the Marketplace Models available".
+- **Replicate: how long outputs are kept.** Data retention: "For predictions created through the API, all input parameters,
+  output values, output files, and logs are automatically removed after an hour, by default. If you'd like to continue using
+  the prediction input and output data, you must save your own copies before it is removed." Web predictions are "kept
+  indefinitely". The scripts' download step must therefore run within the hour (README.md, `lib/replicate.py`).
+- **Replicate: watermark or labelling.** None required by Replicate's terms.
+- **Google (Veo 3.1): prohibited uses.** The policy forbids content that "Violates the rights of others, including privacy
+  and intellectual property rights", and "Misrepresenting the provenance of generated content by claiming it was created
+  solely by a human, in order to deceive." It states no ownership, licence, training or retention terms. The model page on
+  Replicate: "All videos generated with Veo 3.1 are marked with SynthID, Google's watermarking technology for identifying
+  AI-generated content."
+- **BytePlus (Seedream, Seedance): ownership.** General Terms for AI Services 2.1: "As between you and BytePlus, you retain
+  your rights in Input. To the extent permitted by applicable law, as between you and BytePlus, you own the Output generated
+  in response to your Input, and BytePlus does not claim ownership of such Output. [...] Any intellectual property rights or
+  other lawful rights or interests in underlying data or content embodied in the Output remain with BytePlus, its
+  Affiliates, or the relevant third-party rights holder." No clause forbids commercial use.
+- **BytePlus: training, retention.** 3.3: "Except for feedback that you voluntarily provide for service improvement, or where
+  you otherwise separately consent or agree in writing, BytePlus will not use your Customer Data to train the foundation
+  models underlying the AI Services." Service Specific Terms, ModelArk 4: "Unless you separately opt in, BytePlus will not
+  use your data to train models." 3.2: BytePlus "may retain and process data relating to your use of the AI Services as
+  necessary to provide and maintain the AI Services and protect them from fraud, abuse, and security threats"; no period is
+  stated.
+- **BytePlus: labelling.** 1.4: "You must comply with applicable law when using, publishing, or distributing any Generated
+  Content, including any applicable labeling or disclosure requirements for AI-generated content."
+- **BytePlus: video models.** Service Specific Terms, Model Services 4.2 binds "Platform Customers" that resell the video
+  APIs (Replicate's position, not Longroad's) to verify "rights in user-uploaded content, including real-person imagery and
+  other copyrighted materials".
 
 ### Which shipped drawings come through which service
 
@@ -301,8 +350,12 @@ To decide:
 1. The Dreamina-made key poses in the standing, knees and seated chains: **decided the evening of 19 November 2026
    (Seattle): Roger says he has permission to use the Dreamina outputs directly ("dreamina直接用有许可").** Record the written
    permission's date and where it is kept here, with the illustrator's consent.
-2. The terms of Replicate, Google (Veo) and BytePlus (Seedream, Seedance): read each and record the date and the commercial
-   clause here (not done: those hosts are blocked from this session).
+2. The terms of Replicate, Google (Veo) and BytePlus (Seedream, Seedance): **read on 26 November 2026** ("The services'
+   terms", above). Replicate grants the outputs for commercial use, subject to the model makers' terms; it names none for
+   these models. BytePlus does not claim the outputs and does not train on customer data without opt-in; Google's
+   prohibited-use policy forbids passing generated content off as solely human-made "in order to deceive". Still open for
+   the legal review: whether Google's API terms reach a Replicate customer (not read: `ai.google.dev` not allowed), and
+   whether BytePlus's terms bind Longroad at all.
 3. AI labelling: whether to keep the manifests with the source files only, or carry a provenance note into the app's
    files, after the legal review.
 4. Where the paid source files are kept for good: **decided: on Roger's T7**, "Longroad 生成素材 (generation sources)/2026-11"
