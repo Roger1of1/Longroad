@@ -117,11 +117,13 @@ accepted (`lib/models.json`). Nothing is baked or wired into the app.
 
 ## State
 
-- Done: round 5 (27-28 November, Seattle), its follow-up, and "the child again" (27 November, evening): the older man passed
-  the lead's review (walk, stand, seat); the child's run redone so the child is hers again: key c2 graded, clip
-  child-run-v3, loop **child-run4-2s** (head within 2 and 5 % of hers, jumper and scarf colours within 1-3 %, one blink
-  mended, no mauve shoe). `ages/NOTES.md`, "Round 5, the child again"; `out/review/child-runkey-likeness.jpg`.
+- Done, the whole batch: the grown-up (final: middle-walk2, middle-stand2, middle-seat, middle-run2-2s, boots graded); the
+  older man (old-walk3-3s, old-stand3, old-seat3; passed the lead's review); the child's run (**child-run4-2s**: her child
+  again, passed the lead's review of 27 November 22:45 Seattle; then the trousers' colour swing taken out and the scarf's tail
+  brought to her red, free). `ages/NOTES.md`, "Round 5, the child again" and "The trousers' colour swing";
+  `out/review/child-runkey-likeness.jpg`, `out/review/child-run4-2s-trousers.jpg`.
 - b1's loop child-run3-2s is rejected (kept in `out/` for comparison).
-- Spent: **$20.11** of Roger's $40, the sum of `ages/out/ledger.md` (42 rows), computed. This round $5.88 of its $9. No paid
-  call is running.
-- Next: Roger's look (page https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp); the lead's review.
+- Spent: **$20.11** of Roger's $40, the sum of `ages/out/ledger.md` (42 rows), computed. No paid call is running; nothing
+  more is to be bought.
+- Waiting for: Roger's look at the batch (page https://claude.ai/artifact/67S2A1DHCDPBaSJVDgqFpp) and the lead's review.
+  Nothing is baked or handed to the work branch before both.

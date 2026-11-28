@@ -274,6 +274,29 @@ and pinkish scarf. (b1's likeness image was still the bad 3x crop of round 5.) O
   pixels keep 35 % of their saturation.
 - Spent this round: $0.98 (two stills, one clip); the round's $9 has $3.12 left. No second clip.
 
+### The trousers' colour swing (the lead's review of child-run4-2s, 27 November 2026, 22:45 Seattle): free
+
+Inside each step the shins carried olive-gold patches (frame 15's far shin nearly the jumper's yellow), plain dark brown again
+by 16-18: six times in two seconds, read as flicker. `tools/trouser_tone.py child-run4-2s --tail 1.3`: within the trousers
+(below the jumper's hem, not the shoes, not the socks) every pixel's hue goes to the loop's median brown (19.7 degrees) and
+its saturation is capped at 1.15 x the median (0.404); value is left alone, so the washes stay as light and dark (checked on
+paper and on sky: `out/review/child-run4-2s-trousers.jpg`, frames 10-18 before and after; the full pull did not flatten
+them, so no lighter treatment was needed). Per frame (`out/review/child-run4-2s-trousers.json`, over the same pixels):
+
+- olive-gold share of the trousers (hue over 28, saturation over 0.3): **4.3-21.2 % before, 0 after**; its largest
+  frame-to-frame jump 16.4 points (15 -> 16) before, 0 after;
+- mean hue: largest jump 3.9 degrees (15 -> 16) before, 0.1 after;
+- mean saturation: largest jump 0.045 (21 -> 22) before, 0.063 after. That swing is how much of the lit shin each pose
+  shows (it follows the legs, not a colour), and it grew a little where the cap leaves the darker pixels as they were. Not
+  visible on the sheet.
+
+The scarf's tail (left of the back of the head; the collar not touched): saturation x 1.3 + 0.08 (at most 0.80), value x
+0.92. Frame 00's tail: saturation 0.48 -> 0.64 (the November child's 0.70), value 0.77 -> 0.71 (hers 0.72). The hem detector
+first counted the gold shin as the jumper and the first pass missed it (found on the sheet, fixed: the jumper is looked for
+in the top 68 % only).
+
+Seam after 0.90 x the median step. Nothing bought: $20.11 of $40 (the ledger's sum, 42 rows).
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at
