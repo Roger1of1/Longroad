@@ -254,6 +254,20 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     else that differs from his stand; the outside session looks at them whole before Roger sees anything; then the 90
     frames as `old-walk8-3s`.
 - **Told to Roger at 12:54:** both seen, the cause of each, the posture and hands stay, stills first.
+- **The outside session's own look at the waist, 12:58** (his stand beside walk frames 0, 15, 30, 45, 60 and 75 at four
+  times the size): the strip is two pieces. A bluish-grey band runs along the waistcoat's bottom edge from the back to
+  about the middle; in front of it a Y-shaped grey-brown piece runs down across the yellow hem into the trousers, just
+  behind the stick. It stays with the body and does not follow the stick hand, so it is not the stick. Both go: under
+  the waistcoat the sweater runs unbroken to its hem, the hem is one line from back to front, and below it there is
+  only trousers, as in his stand. The lane was told at 12:59.
+- **One more difference found by going over the whole figure against his stand:** her stick has a crook handle that
+  comes out in front of the fist and hooks down; the walk's stick is a plain shaft in every frame. Roger has not
+  mentioned it and has said the hands are right, so the loop does not change. The lane makes one extra still with her
+  crook placed for this grip (`old-walk8-key-crook.jpg`), and he is asked whether to add it. Nothing else differed in
+  the head, scarf, waistcoat, sweater, hands, trousers or shoes beyond what he has already approved (the rolled scarf,
+  the back arm and hand, the wider trousers).
+- **Roger's page, version 18 (13:05):** the two points, her drawing beside round 9 for each, the cause and the fix; the
+  crook as a question; the older man's stand and seat as final; the hand-over's section says the main line has merged it.
 - This branch's head is still `e7d07761` (fetched 12:56); the hand-over branch equals it. The walk joins the hand-over
   only after Roger's yes.
 - The two lessons are in [working-with-roger.md](working-with-roger.md): her outline is hers everywhere on the head; a
