@@ -264,6 +264,18 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   about ten files and the packs were written against the old start. The integration agent is merging this branch's head
   into the hand-over branch, making the packs follow the new start rule and running every check again. Roger was told
   the hand-over is not ready yet, and why.
+- **The hand-over is ready, 02:59.** `claude/drawn-frames-handover` at `8cc66772` contains this branch's head `977ad308`
+  (`git merge-base --is-ancestor` holds), so merging it here is a fast-forward for as long as this branch stays there. The
+  integration agent's work on it (`cbcb5ad8` the merge with every conflict resolved keeping both sides, `3a31b45c` the
+  packs starting on their own first frame as the clips now do, `58a9c039` and `84d85fc6` the documents): the guard tests
+  15 of 15; WidgetCore's pure tests 32 passed on Linux, the bundled-packs test among them on the real table and fonts; the
+  app type-check status 0 on a quiet machine, with only the six known UITests gaps (two runs on a loaded machine flagged
+  type-check times in files the merge did not change); the strings check clean; the Python tests passing (the bake 77 with
+  6 skipped). The fonts, the table, both plists, the frames and the manifest are byte-identical to the state before the
+  merge. Linux could not run the rest of WidgetCore's target, SceneRendering, the widget or the app (type-checked only),
+  the simulator check or the release harness: those are the Mac round's. Its way in is
+  `docs/handoffs/drawn-ages.md`, "For the main-line session". Seven packs; the older man's walk waits for Roger's yes on
+  `old-walk7-3s`. Roger was told he can ask this branch's session to merge it.
 
 ## The coming months: fundraising, partnerships and what else Roger can do (28 November 2026, about 01:05 to 01:25, Seattle)
 
