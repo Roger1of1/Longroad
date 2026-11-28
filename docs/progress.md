@@ -253,6 +253,8 @@ Branch `claude/drawn-frames-handover`, for the main-line session to merge and ru
     passes and the package test targets with 0 errors and 0 warnings; only the known Linux-only UITests gaps (6 errors in
     `src-uitests`: `NSPredicate(format:)`, `CVarArg`, `executionTimeAllowance`); no expression over 2000 ms and no function
     body over 6000 ms. It ran after the code change of `6bb8aca1` and before three comment-only edits of the same commit;
+    the outside session ran it again on the final tree (`2a5ba956`, 28 November, 01:25 to 01:50): status 0, the same six
+    UITests gaps and nothing else, the same timing line;
   - `python3 -I tools/strings.py check`: clean;
   - `tools/linux-check/python-tests.sh` with the bake's venv and `LONGROAD_REQUIRE_IMAGING=1`: widget bake 74 tests (6
     skipped), simulator check 77, build lock 9; all passed;
@@ -273,6 +275,182 @@ Branch `claude/drawn-frames-handover`, for the main-line session to merge and ru
     a tired running child (his yawn or his run);
   - only the phone can tell the extension's start and memory with 453 fonts;
   - the illustrator's written consent for the generated frames, the coat's front vent included, before any public release.
+
+## The coming months: fundraising, partnerships and what else Roger can do (28 November 2026, about 01:05 to 01:25, Seattle)
+
+A discussion with the outside session, not a plan adopted. Nothing in the code or the release changes with it.
+
+- **Roger asked** when to start fundraising and partnership talks, and what he can do besides software updates, "作为一个
+  学生单独开发者"; then: "我跟你谈的是未来几个月的规划，不是说现在立刻马上做的事情。我只是探讨一些可能性和发展的路线。"
+- **What he said of his aims:** earning comes first, and a chance to grow large would be welcome ("肯定是以开始赚钱为主，但是
+  如果有做大的机会的话，也不失为一种体验"); he graduates in spring 2028 and would work on it full-time only if it earns
+  well, otherwise keep it as a long-term part-time project; the running cost he accepts is about $200 to $500 a month
+  besides AI subscriptions; the illustrator is a friend helping, and a revenue share later is fine; he sees the project as a
+  trial run for a larger venture later. He asked whether it could apply to Y Combinator or other investors or incubators.
+- **The outside session's view, given as judgement:** the main line is the indie route (launch, subscriptions); student
+  competitions and small student money can run beside it; the venture route is decided by data after launch, with its
+  natural decision point in autumn 2027 (a student route into a batch after graduation); money is not his constraint at
+  this spend, outside usage evidence and his own time are. The one thing besides software it would choose: telling the
+  making of the app in public and keeping a waiting list, because the arithmetic of the category says distribution is the
+  hard part.
+- **Facts gathered by a research agent** (generic web queries only; it could open Apple's developer site alone, so
+  everything else is second-hand and marked so): the page for Roger, in Chinese, with each fact marked "read at the
+  source", "second-hand" or "judgement": https://claude.ai/artifact/AV8XhAY5eYH3BycNLH5pAa (private). It holds the dated
+  mileposts (two student competitions open to students in Washington, Apple's student challenge in February 2027), the
+  category's base rates, what the accelerators ask, precedents and counter-examples, the privacy duties that follow from
+  Washington State and from an EU release, and Apple's account and programme rules.
+- **Corrected in the same discussion:** the outside session first listed WHOOP's permission and user limit as things to
+  check; both were settled in October (the decisions table: B4 on 7 October, B5 on 8 October), and the first public release
+  is Apple-Watch-only.
+- **Left with Roger, unanswered:** the monthly net income at which he would go full-time; and one premise the outside
+  session asked about twice and he did not answer, so nothing here assumes it either way: whether he holds a student visa,
+  which would limit running and being paid by his own business and belongs before any plan to charge money (his school's
+  international student office is the place to ask).
+
+## Drawn frames: Roger rejects round 8's key; round 9 is stills first (28 November 2026, 00:56, Seattle)
+
+- **Roger, about 00:53, on the three heads of round 8's key:** "抬头走路现在3张也没有1张能用的，因为就是你把那个嘴角的皱纹放大
+  一点是一个好的选择，但是现在脖子就是以一种很诡异的拉长的一个角度，根本就完全不自然。然后就你还是得重点改一下，然后包括这个那个
+  旧的和新的领子围绕着脖子，下巴在前面的这张图，还是就是下巴和围巾去卡模型了，感觉就是有一种下巴穿模的感觉。"
+- **Decided by him:** the cheek stroke stays at her strength (bringing it back "is a good choice"). **Not accepted:** the
+  neck of round 8 (long, stretched, at a strange angle), and the chin through the scarf in her head-down drawing, which is
+  the head of `old-stand3` and `old-seat3` as well as of the superseded walk.
+- **Why round 8 went wrong: the outside session's brief.** It asked for a visible neck and for the skull to sit where
+  round 6's sat. Her head is larger and her chin shorter than round 6's invented one, so that left a long gap under the
+  jaw, filled with a wedge of neck. The outside session then showed Roger the key as "pick the face" while listing the
+  wedge's edges as a detail, and had not judged the neck as a whole.
+- **What he has already approved, looked at again at 4x:** `old-walk4-3s` (round 6) from the collar to the shoulders. The
+  scarf is a roll round the whole neck and comes forward under the chin; the jaw rests just above its top edge; under the
+  jaw there is only a thin shaded strip. Round 7 buried the chin in it; round 8 lifted the head off it. In her head-down
+  drawing the collar ends at the cheek and the mouth and chin hang beyond its front edge with nothing under them: that is
+  the "下巴穿模".
+- **Round 9, sent at 00:56** (the operator's turn was interrupted first so that no clip is bought from the rejected key;
+  the ledger still stands at $22.07 in 48 rows as pushed): stills only, nothing bought until the outside session has
+  looked. (A) her head unedited, aligned to round 6 by the jaw line, on round 6's roll of scarf with its thin strip of
+  neck, in three heights over the scarf, beside round 6's frame; (B) a study for the stand and the seat with the scarf's
+  front brought forward under the chin, and whether it can be laid into the existing frames; (C) the whole figure beside
+  round 6 and his stand at the page's size. One clip, at most $2.00, only on the outside session's go; at most $24.07
+  in all.
+- **Roger, about 00:58, on the stand and the seat:** "呃，行吧，现在至少就是坐着新的下巴已经到正确位置了，然后站着头沉的少，
+  确实也少一点了。呃，走路的还没看到，但是整体来说有一些进步了。" **`old-seat3` and `old-stand3` are accepted as they
+  are** (the seat's chin, the stand's smaller nod). His "chin through the scarf" was about the picture of round 5's
+  head-down walk, which the new walk replaces, so part B of round 9 (the stand and seat scarf study) was withdrawn at
+  01:01 and neither loop is touched. Whether his stand should also lift its head is no longer an open question.
+- The operator's turn had already bought round 8's clip before the interrupt (`acaff017`, "round 8 paused: key, clip and an
+  unfinished loop"): `old-walk-v8`, $0.80, at 00:46. **The ledger sums to $22.87 of $40 in 49 rows** (summed at 01:24). The
+  notes are to say whether its frames below the scarf can serve round 9, so that a second clip is bought only if it must be.
+- **The operator then waited.** After the interrupt its session sat idle asking whether to start round 9, although the
+  round's message had been delivered; 25 minutes passed before the outside session looked. A plain "start now" was sent at
+  01:26. The pitfall is in `docs/working-with-roger.md`.
+- **Roger's page** (version 14, 01:00): round 8's three heads are gone from it; the top says what round 9 changes and that
+  the stills come to him only after the outside session's look.
+
+## Drawn frames: Roger rejects round 7's walk; round 8 (28 November 2026, 00:35, Seattle)
+
+- **Roger, about 00:28, on `old-walk5-3s`, which the outside session's review had passed:** "现在又感觉老人改得太年轻了，而且他
+  的脖子卡进围巾里面了，非常的不好。然后他走路的时候，在那个文档里还是低头走路，然后坐下来的姿势是可以的，然后新的裤子可以。
+  再继续修改".
+- **Decided by him:** the older man's seat stays as it is; the new trousers are right. Not accepted: the walk.
+- **What was wrong, and why the review missed it:**
+  - too young: the cheek stroke of her drawing had been painted out of this loop's head to answer his "过于沧桑", and the
+    outside session approved that. Her older man's age is in that stroke, the temple strokes and the stoop; with the head
+    level and the stroke gone he reads as a grey-haired boy. Round 6 was too weathered by what the repaint invented; round 7
+    went too far the other way;
+  - the neck stuck in the scarf: the head was laid on the collar's corner as in her head-down drawing, so the collar's
+    edge comes up to just under the mouth and its back point covers the hair. On one ruler (frame 0, from the ground
+    point) round 6's hair centre is 44 px ahead of the origin and the face's front at 97; round 7's are 32 and 90 on a body
+    6% larger: the head sits further back and lower than in the posture he had approved;
+  - "still walks head down": that carriage reads as head down although the head is level, and the page still showed the
+    superseded head-down loops beside it.
+  The review had measured likeness to her drawing, the head's size, the height and each part, and had not put the loop
+  beside the version Roger had approved for the property he approved, nor judged how old he reads at the page's size.
+  Both checks are now in `docs/working-with-roger.md`.
+- **Round 8, sent at 00:34** (a one-shot scheduled task; up to $2.00, at most $24.07 in all): her head unedited, the
+  cheek stroke included, level, placed where round 6's head rode on the shoulders; a visible neck between the jaw and the
+  collar; the back of the hair over the collar; a sheet of the head with the stroke as drawn, at half strength and without
+  it, for Roger to choose (the head is laid in rigidly after the clip, so the choice costs nothing); loop `old-walk6-3s`
+  with three new measures over all 90 frames (the jaw's clearance over the collar, no collar pixel over the hair, the
+  head's carriage against `old-walk4-3s`).
+- The collar's peg and the specks were cut from `old-walk5-3s` at 00:27 (`058b242a`); that loop is not used.
+- **Round 8's key, 00:45** (`c438cb60`, `285cf99c`; nothing bought yet): the head rides forward and up as in round 6, the
+  neck shows, the hair lies over the collar; three heads that differ only in the cheek stroke (A as she drew it, B at half
+  strength, C none). Shown to Roger at 00:52 (the page's version 12) with the outside session's recommendation, B, which is
+  the nearest to his own "嘴角的皱纹稍微减少一点"; the choice is his and can still change after the clip. Sent back at 00:52,
+  seen at 4x: the jaw's lower edge is a row of dark dots like stubble; the neck is a flat wedge with ruler-straight sides
+  and a smudge under the ear; a pale yellow triangle and the tan peg stick out at the collar's front tip.
+- **Roger's page** (version 11, 00:35): the superseded head-down walks are gone from it; round 6 beside round 7 with what
+  he said of each, and what round 8 changes.
+
+## Drawn frames: round 7, the older man walks head up with his own face (28 November 2026, 00:25, Seattle)
+
+- **Round 7** (the operator, 23:54 to 00:15; `7652a0fd`, `f3dbc6c9`; $0.89; **$22.07 of $40**, 48 ledger rows): pose A's
+  body re-prepared at his own size (it had come out about 6% small in every part), round 5's head turned 36 degrees as one
+  rigid piece and laid on it unscaled, the clothes graded to his stand, no repaint kept (one was tried and dropped: it
+  redrew the face); the clip `old-walk-v7`; loop `old-walk5-3s`, two cycles in 3 s.
+- **Roger's "过于沧桑" answered in the same round** (his words in the entry below): her painting has one tan stroke across
+  the cheek under the eye; with the head turned level it slants towards the mouth and reads as a fold, and the video drew
+  it in every frame. The operator painted that stroke out of this loop's head from the skin beside it and laid the head
+  rigidly into all 90 frames. **This is an edit to the illustrator's drawing, made at Roger's request; his stand and seat
+  keep the stroke as she drew it. It joins the coat's vent on the list for her look and consent.**
+- **Reviewed at 00:20: passed by the outside session, with one free clean-up; rejected by Roger at 00:28 (the entry
+  above).** It is her older man: beside his stand, seat and old walk at one
+  pixel scale, the same hair, eye, brow, temple strokes, blush and mouth, and no line beside the mouth in the frames
+  enlarged. The hair measures 5,466 to 5,488 px, axes about 111 x 67, against the stand's 5,979 px and 118 x 69: the head
+  itself is his own size (the operator's measure of the head alone agrees with round 5's painting), and the rest is the
+  collar over the back of the turned head, so the 3% set for round 7 is met in substance and not in the number. The top of
+  his head stands about 580 px over the ground line against 575 standing. The placed head moves smoothly (largest step
+  1.8 px, seam 1.2 px). The back hand: 3.5 px in x and 4.9 px in y on the canvas over the 90 frames, area 344 to 399 px.
+  Legs, hem, boots, stick and seam pass on both grounds.
+- **The clean-up, sent at 00:24:** a tan peg of about 8 x 3 px at the collar's front lower corner in every frame, and a
+  1 or 2 px detached speck in six frames; cut from the matte, nothing painted in. The loop is named to the hand-over's
+  bake lane when that has landed and been checked.
+- **Roger's page** (version 10, 00:25): the head-down walk beside this one, the three heads at one scale (his stand, round
+  6's rejected face, this one), and one question: whether this face and expression will do.
+
+## Drawn frames: round 6 reviewed, the older man's head sent back (27 November 2026, 23:55, Seattle)
+
+- **Round 6** (the operator, 23:18 to 23:41; `156c63e5`; $1.07; **$21.18 of $40**, 46 ledger rows): three key paintings of
+  his walk with the head lifted (A: the stoop kept; B; C: nearly upright), made by bending round 5's painting
+  (`ages/tools/headup_warp.py`) and repainting it; the clip from A, the operator's choice against the brief's B because B
+  came out the most rounded (accepted); loop `old-walk4-3s`, two cycles in 3 s.
+- **Reviewed at 23:50. Passes:** the pose (A reads as "a normal walk, only a little laboured"), the legs and the hem on
+  both grounds, the stick, the head level through the loop (the operator's track: -1.0 to +2.0 degrees against frame 0),
+  and the hand on the small of his back, measured: over the 90 frames it moves 2.6 px in x and 6.5 px in y on the canvas
+  and its area stays 332 to 373 px.
+- **Rejected for likeness: the head is not her older man.** The repaint was shown no face it had to keep and drew
+  another: a realistic profile (a pointed nose with a nostril, a lidded small eye, folds from the nose to the mouth, a jowl)
+  where hers is a soft round face (one round dark eye, a short brow, three strokes at the temple, a small open mouth, a
+  round blush). And the head is smaller: the grey hair measures 4,433 to 4,531 px with equivalent-ellipse axes of about
+  101 x 61, against 5,888 to 5,979 px and 118 x 69 in his old walk, his stand and his seat, about 13% in length; the top
+  of his head stands 541 to 548 px over the ground line against 572 to 575 standing. The widget changes from his stand to
+  his walk, so the same man has to be in both. This is the failure of the child's first textured run again, found by the
+  check written down after it (heads at one scale beside the original, then a measure).
+- **Round 7, sent at 23:54** (a one-shot scheduled task bound to the operator's session; up to $2.00, at most $23.18 in
+  all): his own head from round 5's painting, turned level as one rigid piece and composed on pose A's body at his own size,
+  no repaint over the face; hair area and axes within 3% of his stand's before any clip and within 5% on every frame after
+  it; the hues of collar, shirt, waistcoat and trousers held to his stand's; loop `old-walk5-3s`.
+- **Roger's page** (version 8, 23:55): the head-down and the head-up walk side by side, the three heads at one scale, and
+  one question put to him: whether this posture is the walk he meant. It also carries the correction about the widget's
+  bytes (the entry below).
+- **Roger, 28 November, about 00:05, on that page:** "抬头动作是对的，但是感觉表情有点过于沧桑了，可能嘴角的皱纹稍微减少
+  一点，不要让用户看得难受". **The posture is decided** (pose A's head-up walk). The face must not look weathered or pained:
+  the folds at the mouth are round 6's repaint, and his own head, which round 7 puts back, has none. Sent to the operator
+  at 00:10 as a check of its own: no fold or jowl line round the mouth in the key or in any frame, a mild expression, and
+  only her own drawing chosen and placed, nothing repainted. The preference is in `docs/working-with-roger.md`.
+- **The hand-over started at 23:47** on two lanes cut from `claude/drawn-frames-handover` (`fb61a942`):
+  `claude/drawn-frames-handover-bake` (the frames, the bake, the table, the plists, the Python tests and font guards) and
+  `claude/drawn-frames-handover-swift` (the model, the widget and app wiring, the preview row, the tests, the hand-over
+  note). Their contract is the table's optional `ages` key. The older man's walk is left out until one passes review:
+  seven clips are baked, the 3 s path is tested without committed frames, and adding the walk is one entry and a bake.
+- **Roger, 28 November, about 00:12: the clips are packs to be combined.** "然后记得把动画和动作就是能分成一种组件技能包，因为
+  之后根据不同的运动状态，可能就是需要把动作和这种年龄按小组件一样打出不同的组合，就是确保能灵活调用，然后就是不要说做了一套动作就
+  定型了，以后都是要灵活穿插的". Sent to both lanes at 00:15 as changes to the hand-over: the action part of a clip's key
+  is an open name (the bake validates its form only; the model keeps unknown names), which pack a state plays is one typed
+  table of ordered fallbacks (so a pack drawn later, such as an age's tell of the action-packs matrix, section 8, plays
+  without other changes), a play is a list of steps so that packs can be mixed, the preview row lists whatever packs the
+  table has, and both notes carry the recipe for adding a pack. Whether several packs can already be played in a row in
+  the widget's timeline is for lane B to establish and report, not to assume.
+
 
 ## Drawn frames: the whole set goes to the main line (27 November 2026, 23:45, Seattle)
 

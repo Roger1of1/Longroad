@@ -192,7 +192,7 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
 
 ## Checks
 
-- **Linux, every change:** the bake's own run above (47 tests: 41 run, 6 skipped); `tools/linux-check/run.sh --filter
+- **Linux, every change:** the bake's own run above (74 tests, 6 of them skipped, since the packs of 28 November 2026; 47 before); `tools/linux-check/run.sh --filter
   "WidgetCoreTests|VitalsCoreTests"` (WidgetCore itself does not build on Linux; on 19 November its drawn-figure tests ran in a
   scratch package with SceneEngine and VitalsCore); `tools/linux-check/app-typecheck/run-all.sh` for the widget and app code in
   all four configurations; `python3 -I tools/strings.py check`.

@@ -138,6 +138,12 @@ to add it when it is named". Then:
 - **A recovering grown-up:** stand (as built) or sit?
 - **A tired running child:** keep his standing yawn (as built), or play his run?
 
+### Known small things, left as they are
+
+- **Two words differ between the widget's line and the Settings row** (Chinese): "站立" on the diagnostic line
+  (`Widget/DrawnFigure/DrawnFigureDiagnostic.swift`) and "站着" in the row (`settings.widgetClip.stand`); "运动后缓一缓"
+  and "缓一缓" for recovering. Beta and Internal only. To be made one word when Roger has seen the row.
+
 ## The Swift side (lane B's note)
 
 28 November 2026, Seattle. Written on `claude/drawn-frames-handover-swift` (lane B of the hand-over, cut from
