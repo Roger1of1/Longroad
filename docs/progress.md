@@ -406,6 +406,39 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     the existing outline's weight on one smooth curve, the far left and the wedge under the cuff put right. Loop
     `old-walk10-3s`; the master alone at six times the size on three grounds, the forearm with the matte's edge, all
     ninety waists, the sleeve's tip in seven frames beside round 9. Roger was told at 15:46.
+- **Round 10d's loop (`old-walk10-3s`, handed back at 15:59) passes on the master and the sleeve** (`7870131b`,
+  `4f32cf7e`). The master alone at six times the size on paper, sky and a dark ground: one clean wash with the band's
+  grain, no arcs or seams, a soft waistcoat edge, the hem one curve in the old outline's weight, the trousers' fill not
+  to be found. The sleeve's matte hugs its outline on the forearm's median; in the seven tip frames there is no X, no
+  stub and the corner is closed. The outside session's own checks: `loopdiff.py` against round 9, 0 pixels changed
+  outside the head box and the waist box in all 90; against `old-walk8-3s`, 0 outside the waist box (the head rows are
+  the ones already reviewed); `loopscan.py`, waist median 8.53, largest 13.46, seam 8.41. Left, by the lane's own list
+  and seen at six times the size: a ragged brown fringe under the wrist (frames 0 to 13 and 41 to 56), a tick of two
+  or three pixels at the sleeve's corner (36, 38, 86), one dot in frame 22. The lane's speck check had only printed
+  pixel values; it is dropped.
+- **Round 10e (briefed at 16:02, handed back at 16:11): `old-walk11-3s`, the loop shown to Roger** (`3ecfcb91`,
+  `b97269ee`). The fist joins the sleeve's layer (it tracks with the forearm; its outline neither thins nor doubles),
+  and in the matte's soft edge a frame pixel that disagrees with the sprite's own median takes the master. Gone: the
+  crumbs under the fist in frames 6 to 10 and 53 to 55, the tick at the corner, the dot in frame 22 (made by 10d's
+  outline guard). The outside session's checks: against round 9, 0 changed outside the two boxes; against
+  `old-walk8-3s`, 0 outside the waist box; against `old-walk10-3s`, a median of 61 pixels a frame, all within x -26
+  to +33, y -273 to -251 about the origin (under the wrist and at the sleeve's corner); `loopscan.py`, waist median
+  8.49, largest 13.42, seam 8.41, nothing stands out; `headmatch.py` against his stand in frames 0, 30 and 60, 0 px
+  cut. All ninety waists looked at, at four times the size (the lane's sheets for frames 40 to 89 and 0 to 39 of 10d,
+  which differs from 10e only in that small box), and frames 0, 12, 44 and 52 in the page's own cut.
+  - What is left and said to Roger: under the cuff a small wedge of the waistcoat's front shows when the arm lifts
+    (frames 0 to 2, 11 to 13, 41 to 52, 56 to 60); its lower edge is a little ragged at four times the size and above.
+    It reads as waistcoat and lies outside the master's change. The lane offers one more step (carry the waistcoat's
+    edge through under the wrist in the master); not taken unless Roger minds it.
+- **Roger's page, version 22 (16:14):** the walk moving at the top beside his stand; the chin and the waist each as her
+  drawing, round 9 and the new frame; how the waist was made, in two lines; the whole figure; the crook as his
+  decision; the three hours' delay and the ragged edge under the cuff said plainly. He was told in chat with the
+  link. The walk joins the hand-over on his yes.
+- **Lessons of the afternoon, for whoever fixes the next loop** (also in the generation notes on the lane's branch):
+  measure first whether the part keeps one shape (`torsotrack.py`); if it does, fix it once on a master in its own
+  coordinates and carry it; whatever passes over it and shares its colours (a sleeve over a sweater) is a layer of its
+  own with a matte made once, because no per-pixel rule can tell them apart; and look at the master alone before any
+  frame is built.
 - **The 13:40 check-in** (the scheduled one, read at 13:46): this branch's head unchanged at `e7d07761`, no Mac round
   or phone news. The check-in's stored text was rewritten with the present state.
 - **Roger's page, version 18 (13:00):** the two points, her drawing beside round 9 for each, the cause and the fix; the
