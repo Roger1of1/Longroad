@@ -831,3 +831,25 @@ The proper fix is in the master itself: retouch the wedge under the wrist in Mc,
 ## Round 10f: waistcoat under the wrist in the master (old-walk12-3s, not kept)
 master_wrist lays 21 px of waistcoat above the edge under the cuff (x 300-412 at 3x). In frames 0-2 and 44 the ragged wedge sits inside the sprite's matte, so it stays; frames 11, 48 and 52 gain a smooth wedge.
 But where the sleeve sits low (frames 20-29, 64-75) the new waistcoat shows as a brown sliver between the sleeve and the band, which was clean yellow in old-walk11-3s. old-walk11-3s stays the loop to keep.
+
+## Roger takes old-walk11-3s; the ear's hole filled in the stand and the seat (28 November 2026, 22:22, Seattle)
+
+- **Roger, about 22:22, on `old-walk11-3s` playing at the top of his page beside his stand:** "可以的看着" (it looks right).
+  It is the older man's walk (`old.walk` in the hand-over's `tools/widget-bake/drawn-ages/ages.json`). The stick stays the
+  straight one; her crook is a separate step only if he asks for it.
+- **The ear's hole, in the final stand and seat.** Beside the ear lobe both `old-stand3` and `old-seat3` have a small hole in
+  the matte (the keyed-out earring of round 5: alpha down to 46 in the stand and 111 in the seat, about 30 px, in every
+  frame), which the widget's dithered binary alpha turns into a see-through blue-grey dot. Roger was told on his page that
+  it would be cleaned when the walk is delivered. `old-walk11-3s` has none (its head is her own layers).
+- **Filled with `tools/ear_dot.py`, nothing else touched**, into new folders so the final ones stay as reviewed:
+  `old-stand3b` (`--ref 0 --x 137 --y 79`: filled in 60 of 60 frames, 52 to 60 px a frame, match 0.92 to 1.0) and
+  `old-seat3b` (`--ref 0 --x 134 --y 84`: 60 of 60, 44 to 59 px, match 0.93 to 1.0); `build.json` records it per frame
+  (`earDot`). Run in a scratch work folder outside the repository with OpenCV 5.1.0, numpy 2.4.6 and Pillow 13.0.0 in a
+  scratch environment, then copied here.
+- **Checked:** byte for byte against the final loops, every changed pixel lies within x +14 to +24, y -508 to -498 about the
+  origin in the stand and x -102 to -90, y -305 to -297 in the seat; 0 changed anywhere else in all 60 frames of each. A
+  hole check (opaque mask, its inside found by a flood from the border, pixels inside it not opaque) finds no hole near the
+  ear any more; the others it lists are untouched and as they were (the enclosed gap between the seat's boots and stick,
+  alpha 3, is a real gap; a few soft interior pixels at alpha 172 and above at the back hand). Looked at before and after at
+  14 times the size on the sky's colour in frames 0, 19, 30 and 45 of the stand and 0, 19, 28 and 45 of the seat: skin
+  where the dot was; her lobe's outline below it is unchanged.
