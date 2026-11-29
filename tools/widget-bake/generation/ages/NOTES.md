@@ -813,3 +813,17 @@ The speck check of 10c is dropped. It only printed the pixels at (114-118, 241),
 
 Drivers: the build is run from round10d.py's functions (master_clean2, sleeve_matte, build_frames2) with the two
 tracks under frames-review/r10/out/.
+
+## Round 10e: the fist joins the sprite (old-walk11-3s)
+
+The fist is now part of the forearm's sprite. Its matte is seeded from the palm next to the cuff and flooded through
+pixels seen in at least 55% of the frames, inside a box round the fist. The sleeve's growth rule is then applied, plus
+4 px more through pixels seen in 30% of the frames, because the fingers vary. In the matte's soft edge only, a frame
+pixel that disagrees with the forearm's median carried into that frame (by more than 28 levels) is old paint, and the
+master shows there. That removed the tick at the sleeve's corner (36, 38, 86), the crumbs in frames 6-10 and 53-55,
+and the dot in frame 22, which old-walk10's outline guard had kept. The colour rule now only finds the stick's shaft
+(wood colours, opened by 1 px) and its outline. What it does not fix is the old dark wedge under the wrist in frames 0-2,
+11-13, 41-52 and 56-59. That wedge lies outside D's support: the master's own pixels are unchanged there, so the
+master cannot paint over it. I tried letting the layer reach past the support up to the sprite. It painted the master
+over the fist's lower edge wherever the fist's pose differs from its median, so it is switched off (NEAR_SPRITE = 0).
+The proper fix is in the master itself: retouch the wedge under the wrist in Mc, which widens D's support there.
