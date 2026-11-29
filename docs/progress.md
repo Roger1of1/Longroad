@@ -428,8 +428,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   which differs from 10e only in that small box), and frames 0, 12, 44 and 52 in the page's own cut.
   - What is left and said to Roger: under the cuff a small wedge of the waistcoat's front shows when the arm lifts
     (frames 0 to 2, 11 to 13, 41 to 52, 56 to 60); its lower edge is a little ragged at four times the size and above.
-    It reads as waistcoat and lies outside the master's change. The lane offers one more step (carry the waistcoat's
-    edge through under the wrist in the master); not taken unless Roger minds it.
+    It reads as waistcoat and lies outside the master's change.
+  - **Round 10f (16:16 to 16:21), tried and not kept:** the lane carried the waistcoat's edge through under the wrist
+    in the master (`old-walk12-3s`, `0a1e30c9`, committed for the record). Better in frames 11, 48 and 52; unchanged
+    in 0 to 2 and 44 (their ragged bits lie inside the sleeve-and-fist matte); worse in about 18 frames (20 to 29 and
+    64 to 75), where the new strip of waistcoat shows as a thin brown sliver between the low sleeve and the band. One
+    waistcoat edge in the master cannot serve every pose of the arm; deciding it per frame by colour is the kind of
+    rule the layers replaced. The lane's verdict, and the outside session's after looking at its wrist picture:
+    `old-walk11-3s` stays, with the small ragged wedge Roger has been told about.
 - **Roger's page, version 22 (16:14):** the walk moving at the top beside his stand; the chin and the waist each as her
   drawing, round 9 and the new frame; how the waist was made, in two lines; the whole figure; the crook as his
   decision; the three hours' delay and the ragged edge under the cuff said plainly. He was told in chat with the
