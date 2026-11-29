@@ -153,6 +153,11 @@ preference.
     there pushes no result commit, so read the Mac session's first reply.
   - By hand: `hdiutil info` names the image's `/dev/diskN`; `hdiutil detach /dev/diskN` (add `-force` if it refuses), then
     attach the image as above. Never detach "T7 Shield" itself.
+  - **When even `detach -force` says "资源忙" (resource busy), ask Roger to restart the Mac, and only that** (28 November
+    2026). That afternoon Roger ejected and replugged the T7, and `/dev/disk9` stayed attached under the same image helper
+    (PID 9563); restarting only Claude or Remote Control does not clear it either (`uptime` shows whether the Mac
+    restarted). Say it in one step: "T7 插着，重启 Mac，开机后打开 Remote Control 的终端，跟我说好了". The script says the
+    same since then.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since

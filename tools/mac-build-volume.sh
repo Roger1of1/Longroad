@@ -38,6 +38,11 @@ ELSEWHERE="or run without LONGROAD_DERIVED_DATA, LONGROAD_LOG_ROOT and LONGROAD_
 PLUG_IN="Plug the T7 back in and run again; ${ELSEWHERE}"
 EJECT="Eject \"Longroad Build\" in Finder (or unplug the T7 and plug it back in), or restart the Mac, and run again;
   ${ELSEWHERE}"
+# When even \`hdiutil detach -force\` is refused ("resource busy"), the image's helper process holds the attachment: on
+# 28 November 2026 Roger ejected and replugged the T7 and the same /dev/disk9 stayed, under the same helper PID. Only a restart
+# of the Mac clears it, so say that and nothing else.
+RESTART="Restart the Mac (with the T7 plugged in) and run again: when even a forced detach is refused, ejecting or replugging
+  the T7 leaves this attachment behind; ${ELSEWHERE}"
 
 # Whether the volume can be used: a real read of it (on a dead mount it fails with "Input/output error"), and writable.
 usable() {
@@ -109,9 +114,9 @@ if [ -n "${DEVICES}" ]; then
     fi
     if ! out=$(hdiutil detach "${device}" 2>&1); then
       if ! out=$(hdiutil detach -force "${device}" 2>&1); then
-        fail "映像还挂着（${device}），可是读不了，也卸不下来。" \
+        fail "映像还挂着（${device}），可是读不了，也卸不下来。拔插 T7 没用，要重启 Mac。" \
           "the image is attached as ${device} but cannot be read, and \`hdiutil detach -force ${device}\` failed: $(one_line "${out}")" \
-          "${EJECT}"
+          "${RESTART}"
       fi
     fi
   done <<<"${DEVICES}"

@@ -228,6 +228,16 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## A replug does not clear the dead mount; only a restart does (29 November 2026, about 01:05, Seattle)
+
+- Roger ejected the T7 and plugged it back in. At 01:02 Seattle the Mac session checked again: "Longroad Build" still gives the
+  Input/output error, and `hdiutil info` still lists the image as `/dev/disk9` under the same helper (PID 9563). The image's
+  helper holds the attachment, so a replug leaves it. Roger is asked to restart the Mac with the T7 plugged in.
+- `tools/mac-build-volume.sh`: when even `hdiutil detach -force` is refused, the message now says to restart the Mac (and why
+  ejecting or replugging will not help), not "eject or replug"; its test checks that. The pitfall in
+  [working-with-roger.md](working-with-roger.md) ("A dead mount after the T7 drops off") says the same.
+- The round, the widget check and the Beta archive wait for the restart; the Mac session holds the instructions.
+
 ## The Mac round waits on the T7 again; the UI text pass joins the work branch first (28 November 2026, about 14:20, Seattle)
 
 - **The round on `e7d07761` did not start.** At 12:58 Seattle the Mac session ran it; `tools/mac-close-out.sh` stopped before

@@ -170,7 +170,10 @@ class BuildVolume(unittest.TestCase):
         self.assertEqual(self.calls(), [["info"], ["detach", "/dev/disk9"], ["detach", "-force", "/dev/disk9"]])
         self.assert_says_why_in_chinese_first(done, "attached as /dev/disk9 but cannot be read",
                                               "hdiutil detach -force /dev/disk9` failed: hdiutil: detach failed - Resource busy",
-                                              'Eject "Longroad Build" in Finder', "the Mac's own disk")
+                                              "Restart the Mac (with the T7 plugged in)", "the Mac's own disk")
+        self.assertNotIn("Eject", done.stderr)
+        self.assertNotIn("plug it back in", done.stderr)
+        self.assertIn("要重启 Mac", done.stderr)
         self.assertEqual(done.stdout, "")
 
     def test_an_image_not_attached_is_attached(self):
