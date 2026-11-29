@@ -827,3 +827,7 @@ and the dot in frame 22, which old-walk10's outline guard had kept. The colour r
 master cannot paint over it. I tried letting the layer reach past the support up to the sprite. It painted the master
 over the fist's lower edge wherever the fist's pose differs from its median, so it is switched off (NEAR_SPRITE = 0).
 The proper fix is in the master itself: retouch the wedge under the wrist in Mc, which widens D's support there.
+
+## Round 10f: waistcoat under the wrist in the master (old-walk12-3s, not kept)
+master_wrist lays 21 px of waistcoat above the edge under the cuff (x 300-412 at 3x). In frames 0-2 and 44 the ragged wedge sits inside the sprite's matte, so it stays; frames 11, 48 and 52 gain a smooth wedge.
+But where the sleeve sits low (frames 20-29, 64-75) the new waistcoat shows as a brown sliver between the sleeve and the band, which was clean yellow in old-walk11-3s. old-walk11-3s stays the loop to keep.

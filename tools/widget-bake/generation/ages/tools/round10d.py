@@ -485,3 +485,54 @@ def stick_only(fc, mdk, mck, sl):
     rim = near & (vf < np.minimum(vm - 14, 138)) & (sl < 0.5)
     occ = st | rim
     return np.clip(R.gblur(occ.astype(np.float32), 0.6) * 1.4, 0, 1) * R.dil(occ, 1), st, rim
+
+
+# ------------------------------------------------------------------ round 10f: the waistcoat under the wrist
+def master_wrist(mc, md, edge, x0=300, x1=412, height=21, seed=23):
+    """Under the cuff and the wrist (3x x 300..412) the master held the sleeve's ghost above the edge and a ragged
+    brown sliver below it, so the frames showed round 9's own ragged wedge there. Here, once, in Mc:
+    - below the edge (to 12 px under it) any dark sliver becomes the band's yellow, taken 12 px further down;
+    - above it, `height` px of waistcoat: a smooth wash from Md's waistcoat behind the sleeve (x 240..300, within 18 px
+      above the edge, normalised by that mask) plus that waistcoat's own grain (its high-pass, ping-pong columns,
+      aligned on the edge), with the same soft, slightly uneven edge as behind the sleeve; faded in over x 300..312."""
+    H, W = mc.shape[:2]
+    T = {int(k): float(v) for k, v in edge.items()}
+    for x in range(401, x1 + 1):
+        T[x] = T[400] + (T[400] - T[399]) * (x - 400)
+    rng = np.random.default_rng(seed)
+    nz = np.convolve(rng.normal(0, 1, W + 40), np.ones(15) / 15, 'same')[20:20 + W]
+    nz *= 1.2 / max(1e-6, nz.std())
+    out = mc.copy()
+    u = R.unpm(md)
+    rgb = u[..., :3].astype(np.float32)
+    h_, s_, v_, op_, yel_, vest_ = C.classes(u)
+    K = np.zeros((H, W), bool)
+    for x in range(240, 301):
+        K[int(T[x]) - 18:int(T[x]) - 2, x] = True
+    K &= vest_ | ((s_ > 0.35) & (v_ < 0.66))
+    wash = np.median(rgb[K], 0)
+    base3, _ = normblur(rgb, K, 3.0)
+    hp = np.clip((rgb - base3) * R.ero(K, 2)[..., None], -10, 10)
+    lo_, hi_ = 244, 298
+    span = hi_ - lo_
+    uo = R.unpm(out)
+    a = np.zeros((H, W), np.float32)
+    for x in range(x0, x1 + 1):
+        top = T[x]
+        fx = float(np.clip((x - x0) / 12.0, 0, 1))
+        for y in range(int(top) - 2, int(top) + 11):              # the sliver (and its pale rim) under the edge
+            out[y, x] = out[y, x] * (1 - fx) + mc[min(y + 14, H - 1), x] * fx
+        q = (x - lo_) % (2 * span)
+        xs_ = lo_ + (q if q <= span else 2 * span - q)
+        for y in range(int(top) - height, int(top) + 4):
+            c = float(np.clip(((top + nz[x]) - y) / 4.5 + 0.5, 0, 1)) * fx
+            if c <= 0:
+                continue
+            ys_ = int(round(T[xs_] - (top - y))) - 4
+            g = hp[min(max(ys_, 0), H - 1), xs_]
+            col = np.clip(wash + g, 0, 255)
+            src = np.array([col[0], col[1], col[2], 255.0], np.float32)
+            out[y, x] = out[y, x] * (1 - c) + src * c
+            a[y, x] = c
+    master_wrist.a = a
+    return out.astype(np.float32)
