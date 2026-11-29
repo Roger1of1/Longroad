@@ -834,7 +834,15 @@ class DrawnSequences(unittest.TestCase):
             self.assertEqual(entry["resampling"], db.RETIMED)
             self.assertTrue(all((db.WIDGET / f).is_file() for f in entry["files"] + [entry["pulseFile"]]))
         files = db.table_files(table)
-        self.assertEqual(files[-3:], ["LRDrawnPulse2-Regular.ttf", a["pulseFile"], b["pulseFile"]])
+        # The shutters close the list, each once: the loops' period two, A's and B's, then any period only an age pack plays
+        # (since 28 November 2026 the older man's walk's three; `table_files`). Three files while no pack brings a new period.
+        ages = table.get("ages", {})
+        packs = [ages[age][action] for age, action in db.age_clip_order((age, action) for age in ages for action in ages[age])]
+        shutters = list(dict.fromkeys(["LRDrawnPulse2-Regular.ttf", a["pulseFile"], b["pulseFile"]]
+                                      + [pack["pulseFile"] for pack in packs]))
+        self.assertEqual(files[-len(shutters):], shutters)
+        if "walk" in ages.get("old", {}):
+            self.assertEqual(shutters[3:], ["LRDrawnPulse3-Regular.ttf"])
         self.assertTrue(set(a["files"]) | set(b["files"]) <= set(files))
         self.assertEqual(len(files), len(set(files)))
 

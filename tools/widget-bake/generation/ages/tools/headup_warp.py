@@ -37,7 +37,14 @@ def parts(a):
     hsv = cv2.cvtColor(np.ascontiguousarray(a[..., :3]), cv2.COLOR_RGB2HSV_FULL).astype(np.float32)
     h, s, v = hsv[..., 0] * 360 / 256, hsv[..., 1] / 255, hsv[..., 2] / 255
     op = a[..., 3] > 128
-    red = (op & ((h < 15) | (h > 340)) & (s > 0.45) & (v > 0.2) & (v < 0.8)).astype(np.uint8)
+    red = op & ((h < 15) | (h > 340)) & (s > 0.45) & (v > 0.2) & (v < 0.8)
+    # round 7: the collar's darker front (in shadow under the chin) too, searched only in the figure's top 45 %
+    ys_ = np.nonzero(op.any(1))[0]
+    if len(ys_):
+        dark = op & ((h < 20) | (h > 330)) & (s > 0.35) & (v > 0.1) & (v < 0.8)
+        dark[ys_[0] + int(0.45 * (ys_[-1] - ys_[0])):] = False
+        red = red | (dark & (cv2.dilate(red.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0))
+    red = red.astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(red, connectivity=8)
     collar = lab == (1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA])))      # the collar is one big piece; mouth, blush, brow are not
     collar = cv2.morphologyEx(collar.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)) > 0

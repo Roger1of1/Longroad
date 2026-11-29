@@ -42,9 +42,9 @@ struct DrawnFigureAgesTests {
     }
 
     /// A fixture, not what is installed: the eight packs planned for the hand-over (the child's run, the grown-up's walk, stand,
-    /// seat and run, the older man's walk, stand and seat), in the preview's order. On 28 November 2026 seven of them are
-    /// installed; the older man's walk is still being drawn. What the bundle holds is read from the bake's manifest
-    /// (`bundledPacks`).
+    /// seat and run, the older man's walk, stand and seat), in the preview's order. All eight are installed since the evening of
+    /// 28 November 2026 (the older man's walk last), but what the bundle holds is read from the bake's manifest
+    /// (`bundledPacks`), so the fixture stays a fixture.
     static let fixturePacks: [DrawnFigurePack] = [
         DrawnFigurePack(.child, .run),
         DrawnFigurePack(.middle, .walk), DrawnFigurePack(.middle, .stand), DrawnFigurePack(.middle, .seat),

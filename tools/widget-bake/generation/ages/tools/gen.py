@@ -466,6 +466,39 @@ JOBS['old-walk-v6'] = (VEO, dict(JOBS['old-walk-v4'][1], seed=7, prompt=OLD_WALK
                        negative_prompt=JOBS['old-walk-v4'][1]['negative_prompt'] + ', looking down, looking at the ground, '
                        'head dropping, chin down, bowing the head, nodding'))
 
+# Round 7 (the lead's review of round 6, 27 November 2026, 23:50 Seattle: old-walk4-3s passes below the collar, but its head
+# is not her older man). Pose A's body with his own head (round 5's painting, turned level, his own size:
+# tools/own_head_key.py compose); the repaint only finishes the join; his head is then laid back over it, rigidly
+# (own_head_key.py restore), so whatever the repaint does to the face is discarded.
+OLD_JOIN = ("Keep the first image exactly as it is: the same old man, the same pose, size, position and framing, the same "
+    "face, eye, eyebrow, grey hair, ear, clothes and colours, on the same plain flat blue background. Only finish the join "
+    "between his head and his body: paint his neck between the chin and the dark red collar, the collar wrapped round the "
+    "neck below the chin, and the yellow sweater's shoulder below the collar, in exactly the watercolour paint of the second "
+    "image. Do not change his face or his head. Not 3D, not a photo, not anime. No ground line, no shadow, no text, no border.")
+JOBS['old-walkkey-own'] = (SEEDREAM, dict(KEY916, prompt=OLD_JOIN, image_input=[P('old-walk5c-key.png'), P('old-walk3-key.png')]))
+
+# The repaint of the join (old-walkkey-own) moved the head forward and redrew the face; it is not used. The key is the
+# composite itself (own_head_key.py compose on pose A re-prepped at his own body size, old-walk4b, then grade to
+# old-stand3's clothes): prep/old-walk5-key.png. The clip keeps round 6's walk and asks for his face to stay as painted.
+OLD_WALK7 = OLD_WALK6 + (" His face stays exactly as in the first frame in every frame: the same soft round face, the one "
+    "round dark eye, the short thick eyebrow, the three short strokes at the temple, the small open mouth, the round blush; "
+    "no nose bridge, no nostril, no wrinkles added.")
+JOBS['old-walk-v7'] = (VEO, dict(JOBS['old-walk-v6'][1], prompt=OLD_WALK7, image=P('old-walk5-key.png'),
+                       last_frame=P('old-walk5-key.png'),
+                       negative_prompt=JOBS['old-walk-v6'][1]['negative_prompt'] + ', realistic face, pointed nose, nostril, '
+                       'deep wrinkles, heavy eyebrow, changing face'))
+
+# Round 8 (Roger, 28 November 2026, about 00:28 Seattle: too young; the neck stuck in the scarf; still head down). Her head
+# as drawn (the cheek stroke kept), raised out of the collar into round 6's carriage with a plain neck, the hair over the
+# collar (own_head_key.py compose8): prep/old-walk6-key.png.
+OLD_WALK8 = OLD_WALK7.replace(" no nose bridge, no nostril, no wrinkles added.", " no nose bridge, no nostril, no new lines.") + (
+    " His head rides clear of the collar the whole time: his neck shows between the jaw and the collar, his chin is up and "
+    "he looks ahead; the collar stays low round his neck and never covers his chin or the back of his hair.")
+JOBS['old-walk-v8'] = (VEO, dict(JOBS['old-walk-v7'][1], prompt=OLD_WALK8, image=P('old-walk6-key.png'),
+                       last_frame=P('old-walk6-key.png'),
+                       negative_prompt=JOBS['old-walk-v7'][1]['negative_prompt'] + ', chin tucked into the collar, neck hidden, '
+                       'collar over the chin'))
+
 
 def main(name, extra=None):
     if name in JOBS:

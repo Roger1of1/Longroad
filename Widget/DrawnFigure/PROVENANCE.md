@@ -208,11 +208,12 @@ release harness lets it pass (drawn frames), unlike a `standIn`. None is install
 Packs of one action drawn for one age (Roger: "我主要是想把整一套动画都推到主线上，然后合一下看看效果怎么样"; and on 28 November
 2026, that actions and ages are packs to combine freely, none of them final): `ages[<age>][<action>]` in the table, the age a
 `FigureAgeLevel` raw value. Frames in `tools/widget-bake/drawn-ages/<loop>/` (30 fps, 0.48 px a unit, copied unchanged from
-`claude/drawn-frames-gen`), listed in `tools/widget-bake/drawn-ages/ages.json`, baked by `tools/widget-bake/bake.sh --drawn
+the generation branch: `claude/drawn-frames-gen`, and since the older man's walk `claude/drawn-frames-r9`, which holds it),
+listed in `tools/widget-bake/drawn-ages/ages.json`, baked by `tools/widget-bake/bake.sh --drawn
 tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences --sequences assembled --ages
 tools/widget-bake/drawn-ages --install` under the pinned tools (pillow 13.0.0, numpy 2.4.6, fontTools 4.67.0; Python 3.11),
 twice byte-identical. Each on 20 relay lanes at 10 fps (a one-second loop its second twice), shuttered by
-`LRDrawnPulse2-Regular`; a three-second pack (the older man's walk, not yet installed) on 30 lanes and `LRDrawnPulse3-Regular`.
+`LRDrawnPulse2-Regular`; the three-second pack (the older man's walk) on 30 lanes and `LRDrawnPulse3-Regular`.
 
 | Pack | Frames | Fonts | Made by |
 | --- | --- | --- | --- |
@@ -221,14 +222,15 @@ twice byte-identical. Each on 20 relay lanes at 10 fps (a one-second loop its se
 | middle.seat | `drawn-ages/middle-seat/` 30 frames (428 x 442 px) | `LRDrawnMiddleSeat0` ... `19`, 1,192 KB | AI: the rig's ground seat from her parts, repainted by Seedream 5 Pro, animated by Veo 3.1 (`middle-seat-v1`, still as first and last frame) |
 | middle.stand | `drawn-ages/middle-stand2/` 30 frames (229 x 712 px) | `LRDrawnMiddleStand0` ... `19`, 1,162 KB | AI: a Seedream 5 Pro standing still (his walk repaint as the texture reference), Veo 3.1 (`middle-stand-v2`) |
 | middle.walk | `drawn-ages/middle-walk2/` 30 frames (390 x 720 px) | `LRDrawnMiddleWalk0` ... `19`, 1,306 KB | AI: the rig's walk pose repainted by Seedream 5 Pro, Veo 3.1 (`middle-walk-v2`), the scarf's seam spread over the second by the lane's `scarf_seam.py` |
-| old.seat | `drawn-ages/old-seat3/` 60 frames (470 x 394 px) | `LRDrawnOldSeat0` ... `19`, 1,068 KB | AI: a new painting of the older man (Seedream 5 Pro from the rig's pose with its contours cleaned, her painting's upper half as the likeness), Veo 3.1 (`old-seat-v3`) |
-| old.stand | `drawn-ages/old-stand3/` 60 frames (246 x 591 px) | `LRDrawnOldStand0` ... `19`, 1,056 KB | AI: as old.seat, Veo 3.1 (`old-stand-v4`) |
+| old.seat | `drawn-ages/old-seat3b/` 60 frames (470 x 394 px) | `LRDrawnOldSeat0` ... `19`, 1,067 KB | AI: a new painting of the older man (Seedream 5 Pro from the rig's pose with its contours cleaned, her painting's upper half as the likeness), Veo 3.1 (`old-seat-v3`); the matte's hole beside the ear (a keyed-out earring) filled with the skin round it (`ear_dot.py`, 28 November 2026) |
+| old.stand | `drawn-ages/old-stand3b/` 60 frames (246 x 591 px) | `LRDrawnOldStand0` ... `19`, 1,056 KB | AI: as old.seat, Veo 3.1 (`old-stand-v4`); the ear's hole filled as old.seat's |
+| old.walk | `drawn-ages/old-walk11-3s/` 90 frames (318 x 602 px) | `LRDrawnOldWalk0` ... `29`, 1,710 KB; `LRDrawnPulse3-Regular.ttf` | AI: old.seat's painting bent to a head-up walk and repainted by Seedream 5 Pro (`old-headupkey-A`), his painted head put back, Veo 3.1 (`old-walk-v7`, the key as first and last frame). Then composited, nothing generated: the illustrator's own head of the older man as she drew it, turned up and laid on the clip's head track to rest on the scarf (the hair's back, hidden in her drawing, completed; the jaw her face layer's, `examples/character-parts-lab/characters/old/face.png`); the band under the waistcoat mended once on a master carried by the torso's track, the sleeve and fist a layer of their own (`tools/widget-bake/generation/ages/tools/round9_neck.py`, `round10.py`, `round10d.py`) |
 
 The bodies come from the illustrator's parts (the parts lab's rig) and her paintings as references; the services are
 Replicate's Seedream 5 Pro and Veo 3.1 (version `2a3e73bb…`, `tools/widget-bake/generation/lib/models.json`), whose terms are
 below. What each call was and cost: `tools/widget-bake/generation/ages/NOTES.md` and `ledger.md`,
 `tools/widget-bake/generation/generations.jsonl`. `old.seat`'s origin is set in `ages.json` so he sits where the child sits
-(`tools/widget-bake/drawn-ages/NOTES.md`); no frame was altered.
+(`tools/widget-bake/drawn-ages/NOTES.md`); that moved no pixel.
 
 ## Rights (recorded 20 November 2026)
 
