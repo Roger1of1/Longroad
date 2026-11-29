@@ -33,6 +33,7 @@ import round10c as C  # noqa: E402
 SC = 3
 ARM_BOX = (-130, 170, -420, -200)      # the forearm crop about the origin: frame x 20..320, y 173..393
 ARM_C = (170.0, 283.0)
+NEAR_SPRITE = 0                        # round 10e: see build_frames3
 LIFT = 0.35                            # see master_clean2: the waistcoat's edge in front of the sleeve                 # the forearm track's centre, frame px
 
 
@@ -349,3 +350,138 @@ def build_frames2(md, mc, track, arm_track, sleeve_soft3, frames7, frames8):
                     'greyLeft': int((uncov & (ss < 0.22) & (vv < 0.7) & (uo[..., 3] > 200)).sum()),
                     'changedInsideSleeve': int((inside & (uo != orig).any(2)).sum())})
     return outs, log
+
+
+# ------------------------------------------------------------------ round 10e: the fist joins the sprite
+def _flood(mask, seed, keep=None):
+    H, W = mask.shape
+    lab = np.zeros_like(mask)
+    if not mask[seed]:
+        return lab
+    q = deque([seed])
+    lab[seed] = True
+    while q:
+        y, x = q.popleft()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            y2, x2 = y + dy, x + dx
+            if 0 <= y2 < H and 0 <= x2 < W and mask[y2, x2] and not lab[y2, x2] and (keep is None or keep[y2, x2]):
+                lab[y2, x2] = True
+                q.append((y2, x2))
+    return lab
+
+
+def sprite_matte(seen_png, median_png, fist_seed=(400, 540), fist_box=(430, 690, 320, 490), fist_thr=0.55,
+                 grow=0.5, steps=6):
+    """Sleeve and fist, in the forearm's coordinates at 3x: the sleeve as in sleeve_matte; the fist the region seen
+    alike in at least 55% of the frames (the fingers vary a little), flooded from the palm next to the cuff inside a box round the fist (its
+    lower edge, and a short stretch of the stick's top under it); holes filled; grown by the sleeve's rule (6 px
+    through pixels seen in half the frames, never onto the paper); softened over about one loop pixel."""
+    seen = np.asarray(Image.open(seen_png)).astype(np.float32) / 255
+    med = np.asarray(Image.open(median_png).convert('RGB')).astype(np.float32)
+    fig = np.abs(med - med[5, -10]).max(2) > 10
+    H, W = seen.shape
+    sleeve, _ = sleeve_matte(seen_png, steps=0)
+    x0, x1, y0, y1 = fist_box
+    box = np.zeros((H, W), bool)
+    box[y0:y1, x0:x1] = True
+    fist = _flood(R.ero((seen > fist_thr) & fig, 1), fist_seed, keep=box)
+    fist = R.dil(fist, 1) & box
+    m = sleeve | fist
+    bg = _flood(~m, (0, 0))
+    m = ~bg
+    for _ in range(steps):
+        ring = R.dil(m, 1) & ~m
+        m = m | (ring & (seen > grow) & fig)
+    for _ in range(4):                                       # (the fist's own outline varies more: 4 px further
+        ring = R.dil(m, 1) & ~m & box                        # through pixels seen in 30% of the frames)
+        m = m | (ring & (seen > 0.3) & fig)
+    m = R.ero(R.dil(m, 2), 2) & fig
+    soft = np.clip((R.gblur(m.astype(np.float32), 1.5) - 0.5) * 1.6 + 0.5, 0, 1)
+    return m, soft, fist
+
+
+def build_frames3(md, mc, track, arm_track, sprite_soft3, arm_median_rgb, frames7, frames8, edge_tol=28):
+    """build_frames2 with the sleeve-and-fist sprite. In the sprite's soft edge only (0 < matte < 0.99), a frame pixel
+    that disagrees with the sprite's own median carried into the frame (by more than edge_tol, both on the median's
+    paper) is old paint behind the sprite: the master shows there."""
+    x0, y0, w, h = C.crop_xy()
+    D = mc - md
+    sup3 = (np.abs(D).max(2) > 0.75).astype(np.float32)
+    sl3 = np.repeat((sprite_soft3 * 255)[..., None], 4, 2).astype(np.float32)
+    paper = arm_median_rgb[5, -10].astype(np.float32)
+    med4 = np.concatenate([arm_median_rgb.astype(np.float32), np.full(arm_median_rgb.shape[:2] + (1,), 255, np.float32)], 2)
+    outs, log = [], []
+    for k in range(len(frames7)):
+        a7, a8 = frames7[k], frames8[k]
+        out = a7.copy()
+        hr = C.head_rows(a8, a7)
+        out[:hr] = a8[:hr]
+        p = track[k]
+        M = C.to_frame3(p)
+        Ma = arm_to_frame3(arm_track[k])
+        mdk = C.down3(C.warp_planes(md, M, (w * SC, h * SC)))
+        mck = C.down3(C.warp_planes(mc, M, (w * SC, h * SC)))
+        supk = C.down3(C.warp_planes(sup3[..., None].repeat(4, 2) * 255, M, (w * SC, h * SC)))[..., 0] / 255.0
+        slk = C.down3(C.warp_planes(sl3, Ma, (w * SC, h * SC)))[..., 0] / 255.0
+        medk = C.down3(C.warp_planes(med4, Ma, (w * SC, h * SC)))[..., :3]
+        orig = a7[y0:y0 + h, x0:x0 + w]
+        al = orig[..., 3:].astype(np.float32) / 255
+        onp_ = orig[..., :3].astype(np.float32) * al + paper * (1 - al)
+        dis = np.abs(onp_ - medk).max(2) > edge_tol
+        edge = (slk > 0.0) & (slk < 0.99)
+        slk = np.where(edge & dis, 0.0, slk)
+        # (tried: letting the layer reach past D's support up to the sprite; it wrote the master over the fist's lower
+        # edge wherever the fist's pose differs from its median (frames 6-10, 53-55), so it is off: NEAR_SPRITE = 0)
+        near = R.dil(slk > 0.02, 4) & R.dil(supk > 0.5, 6) & (slk < 0.99) & (NEAR_SPRITE > 0)
+        supk = np.maximum(supk, near.astype(np.float32))
+        supm = np.clip(supk * 1.5, 0, 1)
+        fc = R.pm(orig)
+        occ, hs, rim = stick_only(fc, mdk, mck, slk)
+        cover = np.maximum(slk, occ)
+        cover[slk > 0.99] = 1.0
+        wgt = supm * (1 - cover)
+        new = fc + wgt[..., None] * (mck - fc)
+        crop_new = np.clip(np.round(R.unpm(np.clip(new, 0, 255))), 0, 255).astype(np.uint8)
+        sel = (supk > 0.004) & (wgt > 0.004)
+        sel[:max(0, hr - y0)] = False
+        region = out[y0:y0 + h, x0:x0 + w]
+        region[sel] = crop_new[sel]
+        uncov = (supk > 0.5) & (wgt > 0.99)
+        fo = R.pm(out[y0:y0 + h, x0:x0 + w]).astype(np.float32)
+        dm = np.abs(fo - mck).max(2)
+        uo = out[y0:y0 + h, x0:x0 + w]
+        _, ss, vv = C.hsv3(uo)
+        inside = slk > 0.99
+        outs.append(out)
+        log.append({'frame': k, 'track': [float(q) for q in p], 'armTrack': [float(q) for q in arm_track[k]],
+                    'headRows': hr, 'supportPx': int((supk > 0.004).sum()), 'writtenPx': int(sel.sum()),
+                    'spritePx': int(((supk > 0.004) & (slk > 0.5)).sum()), 'nearSpritePx': int(near.sum()), 'edgeDroppedPx': int((edge & dis & (supk > 0.004)).sum()),
+                    'stickPx': int(((supk > 0.004) & (occ > 0.5)).sum()), 'rimPx': int((rim & (supk > 0.004)).sum()),
+                    'over28': int((uncov & (dm > 28)).sum()),
+                    'maxDiffUncovered': round(float(dm[uncov].max()) if uncov.any() else 0.0, 1),
+                    'greyLeft': int((uncov & (ss < 0.22) & (vv < 0.7) & (uo[..., 3] > 200)).sum()),
+                    'changedInsideSprite': int((inside & (uo != orig).any(2)).sum())})
+    return outs, log
+
+
+def stick_only(fc, mdk, mck, sl):
+    """Round 10e: with the fist in the sprite, only the stick's shaft is still found by colour: wood (warm hue,
+    saturation 0.3 to 0.65, value over 0.45) where the frame disagrees with the master, outside the sprite, with its own
+    dark outline within 2 px."""
+    d = C.shift_min_diff(fc, mdk, 1)
+    clear = R.dil(R.ero(R.gblur(d.astype(np.float32), 0.8) > 34, 1), 1)
+    uf = R.unpm(fc)
+    a = uf[..., :3].astype(np.float32) / 255
+    mx, mn = a.max(2), a.min(2)
+    sat = (mx - mn) / np.maximum(mx, 1e-6)
+    r_, g_, b_ = a[..., 0], a[..., 1], a[..., 2]
+    hue = np.degrees(np.arctan2(np.sqrt(3) * (g_ - b_), 2 * r_ - g_ - b_)) % 360
+    wood = (mx > 0.45) & (sat > 0.3) & (sat < 0.65) & (hue > 15) & (hue < 36)
+    st = clear & wood & (sl < 0.5)
+    st = R.dil(R.ero(st, 1), 1)                               # a shaft, not a crumb
+    near = R.dil(st, 2) & ~st
+    vf = uf[..., :3].astype(np.float32).max(2)
+    vm = R.unpm(mck)[..., :3].astype(np.float32).max(2)
+    rim = near & (vf < np.minimum(vm - 14, 138)) & (sl < 0.5)
+    occ = st | rim
+    return np.clip(R.gblur(occ.astype(np.float32), 0.6) * 1.4, 0, 1) * R.dil(occ, 1), st, rim
