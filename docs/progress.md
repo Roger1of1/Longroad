@@ -225,6 +225,30 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: Roger takes round 10's walk; it joins the hand-over with the ear mended (28 November 2026, 22:22, Seattle)
+
+- **Roger, about 22:22, on `old-walk11-3s` at the top of his page beside his stand:** "可以的看着". The session's model had
+  been switched just before (his `/model` command); the work went on as planned.
+- **The check-in of 20:40** (read at 22:22): the work branch moved from `e7d07761` to `85155519` (the UI text pass merged
+  in, `7f008904`; a fix to the parts check's error, `85155519`). Its notes: the Mac round on `e7d07761` never started, the
+  T7's volume unreadable (Roger's step: eject it, replug the T7 or restart the Mac); the next round runs on the work
+  branch's head.
+- **The ear** (promised on his page): the stand's and seat's hole beside the lobe filled in copies, `old-stand3b` and
+  `old-seat3b`, on `claude/drawn-frames-r9` (`61205cb6`; notes there, the last section). A new review tool, `holes.py`,
+  finds a loop's see-through holes inside the figure (pixels not opaque that the outside cannot reach); it found the ear in
+  every frame of both, and nothing near the ear in the new walk.
+- **The hand-over** (`claude/drawn-frames-handover`, fast-forwarded to `85155519`): one commit, `c275b3a7`, pushed at 22:47:
+  `old.walk` = `old-walk11-3s` (`3ecfcb91`) and the stand and seat from the mended loops; the generation lane's later notes,
+  tools, review tools and ledger brought by path; baked twice with the pinned tools, every check passing, byte-identical,
+  installed (484 fonts, 24,432,260 bytes, under the 25 MB cap; the walk on 30 lanes and the first 3 s shutter, 1,709,640
+  bytes, tile 104 x 201 px). The first bake's own tests failed once: `test_the_installed_sequences` required exactly three
+  shutters at the end of the table's file list, and the walk brings a fourth period. Fixed at its cause (the test now expects
+  each period a pack adds; checked against the table before and after). Linux: the bake's tests (77, 6 skipped),
+  `python-tests.sh` with the pinned Python, and `BuildVariantGuardTests` with the drawn-figure suites (51 tests in 5 suites)
+  pass. No Swift change but one test comment. The main line can fast-forward to it while the work branch is at `85155519`. Its
+  record: `docs/progress.md` there, "Drawn frames: the older man's walk joins the packs".
+- **Told Roger** at 22:47, with a line he can pass to the main-line session.
+
 ## Drawn frames: Roger sends round 9's walk back for the chin and a strip at the waist; round 10 (28 November 2026, 12:50, Seattle)
 
 - **Roger, 12:50, on `old-walk7-3s` playing on his page:** "现在第9个的那个姿势，他下巴完全是扁掉的，就是头型都不对了。然后包括
