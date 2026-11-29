@@ -225,6 +225,34 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: the walk is in the work branch; two questions of Roger's answered on pages (29 November 2026, 01:15 to 09:41, Seattle)
+
+- **The work branch merged the hand-over** at about 01:15 (`af855cd4`, from `c275b3a7`), at Roger's word to its session
+  ("你顺便把另外一个 agent 推上去的完整的动作包融合，然后形成一个比较完整版本的一个 app，我来测试一下"). Its Mac round waits for the Mac's
+  restart (the T7's dead mount; a replug did not clear it). At the 09:40 check-in the work branch was still at `af855cd4`: no
+  round, no phone verdict yet.
+- **Roger, about 01:10: are all ages and actions done, what does the widget still lack, is it missing a background?**
+  Answered on a page (https://claude.ai/artifact/8kRyaYEW2izq5YHDPrJk6w): walk, stand and seat are drawn for all three ages
+  (and the runs of the child and the grown-up); not drawn are the tired tell and tired seat of the grown-up and the older man
+  and the grown-up's recovering (the plays table falls back to the age's own walk, stand or seat meanwhile). The widget's
+  backdrop is a sky gradient by the hour and a ground line by the slope; U-3's sun, cloud, rain cloud and moon (plain
+  shapes) and the figure at one half are not built; the painted scene stays out of the moving widget (TestFlight 1962.2's
+  black box). Suggested order: the phone's look at the eight packs, then the sky's pieces, then the larger figure or the
+  tired packs (both need space).
+- **Roger, about 01:25: how was 25 MB set, and is there a way that does not keep adding up as characters, outfits and
+  backgrounds grow?** Answered on a page (https://claude.ai/artifact/H4bkyP7L6DTmBWAtEdR99b): the cap is our own guard rail
+  (16 MB on 20 November, "a little over the bake then", review B-16; 25 MB on purpose on 27 November); the real limits are
+  the widget's memory (about 30 MB, only the clip on screen counts), the download size (every font twice in Beta) and the
+  start with every font registered. Measured on `old.walk`: 1.71 MB of fonts, 73 % PNG and 27 % base64 and SVG markup, 60
+  pictures of which 30 differ (the relay lanes store each twice); a 256-colour palette saves about 57 % of the picture bytes,
+  but Pillow's quantizers lose the cheek blush. The ways out, with what each needs: backgrounds as pictures or shapes, never
+  fonts; the app's copy of the fonts dropped (review W-6, a phone test); `sbix` instead of SVG (B-13, about a quarter, a
+  phone test); only the active pack registered at run time (a phone test; device reports are mixed); one copy per picture
+  through font features (an idea); a better palette quantizer (an idea); the library online through Apple-hosted Background
+  Assets (iOS 26 and later, 200 GB included, TestFlight, no new build per pack), which works only if the widget's renderer
+  can read a downloaded font (a 2021 report shows the renderer's sandbox denying an app-group font on a device), so a
+  half-day experiment comes first. Roger was asked whether to prepare those changes and the experiment; no answer yet.
+
 ## Drawn frames: Roger takes round 10's walk; it joins the hand-over with the ear mended (28 November 2026, 22:22, Seattle)
 
 - **Roger, about 22:22, on `old-walk11-3s` at the top of his page beside his stand:** "可以的看着". The session's model had
