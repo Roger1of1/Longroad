@@ -342,9 +342,514 @@ the child are not touched.
   - Contact sheet and the three strips (head with collar; hips and legs with the hem; the back hand) on paper and on sky:
     `out/review/old-walk4-3s-*`.
 
+## Round 7: his own head (the lead's review of round 6, 27 November 2026, 23:50 Seattle): $0.89 more, $22.07 in all
+
+The lead: old-walk4-3s passes below the collar (pose A, the seam, legs, hem, stick, the hand on his back, the head level),
+but its head is not her older man: the repaint, shown no face it had to keep, invented a smaller, realistic one, and his
+waistcoat and trousers came out greyer than in his stand.
+
+- **The key** (`tools/own_head_key.py`; no repaint is kept):
+  - Pose A's body was about 6 % small in every part against round 5's painting (figure area 138,213 against 156,353 px;
+    the collar, sweater, shoes likewise). Re-prepped at his own size (`prep/old-walk4b`, src-ppu 1.495: figure area 156,407).
+  - His head: round 5's painting's head (the one old-stand3 and old-walk3 share), cut with `headup_warp.py`'s head box,
+    turned 36 degrees about the neck (the turn that matches round 6's level head within 0.5 degrees) and laid on the
+    body's collar corner, rigidly, unscaled. The body's own head is taken out (above the collar, and right of it down to
+    48 px under the collar's top-front corner, never the collar or the sweater); round 5's collar shadow under his chin is
+    left out (below row 430 only what lies inside his face's outline); his neck (the gap to the collar) is filled from
+    the paint round it; the collar lies over the head. `prep/old-walk5c`.
+  - `headup_warp.parts` now also finds the collar's darker front (it was missing, so the collar's front was being cut as
+    if it were the old chin).
+  - A repaint of the join was tried (`old-walkkey-own`, $0.09) and dropped: it moved the head forward and redrew the face,
+    and laying his head back over it left a ghost of the other.
+  - Clothes graded to old-stand3 (`own_head_key.py grade`; one gain per garment, the head untouched): waistcoat saturation
+    0.429 -> 0.515, value 0.432 -> 0.478; trousers saturation 0.343 -> 0.393; collar and sweater within 5 % already.
+    `prep/old-walk5-key.png`.
+- **Measured before the clip** (`tools/hair_measure.py`: the largest grey region in the frame's upper half, area and
+  equivalent-ellipse axes; at the loop's scale; `out/review/old-walk5-key-measures.json`, `old-walk5-heads.jpg`). On this
+  ruler old-stand3 frame 00 reads 5,833 px, 116.9 x 68.7 (the lead's: 5,979, 117.8 x 69.4).
+  - His head itself, alone: **5,623 px, 115.9 x 67.0**, the same as round 5's painting (5,619, 115.8 x 66.9): his own size.
+    Against old-stand3: -3.6 % area, axes -0.9 % and -2.5 % (old-stand3's head, a frame of a video, reads slightly larger
+    than the painting it came from).
+  - As it shows on the body: **5,215 px, 108.2 x 65.9** (-10.6 % against old-stand3): with the head turned up, the back of
+    his hair goes behind the standing collar. Hair laid over the collar instead read 5,558 px but looked speckled and
+    wrong; the collar stays on top. **This is short of the lead's 3 %, by occlusion, not by size.**
+  - The top of his head over the ground: **578** (old-stand3 575; round 6 542).
+- **Clip** old-walk-v7 (Veo, $0.80, first and last frame the key; the prompt names his face). Veo kept his face: the
+  round eye, the short brow, the temple strokes, the small mouth, the blush.
+- **Loop old-walk5-3s** (source 0-88, two cycles in 3 s, 90 frames, seam 0.76 x the median step):
+  - Hair per frame 5,173 to 5,327 px (-11.3 to -8.7 % against old-stand3; steady, the key's 5,215: no drift), axes
+    106.4-109.7 x 65.7-66.8; the top of his head 570 to 582 px over the ground (`out/review/old-walk5-3s-head-size.json`).
+  - Every fifth frame's head beside old-stand3's at one scale: `out/review/old-walk5-3s-heads-every5.jpg`. His face in all.
+  - Head turn against frame 0: -1.5 to +2.5 degrees; frame 0 against the key +1.0 (`old-walk5-3s-head_track.json`).
+  - Two blinks (13-15, 59-61) mended with `head_patch.py` (donors 12, 16, 62; correlation 0.91 to 0.93).
+  - The back hand rests on his back in all 90 frames (`old-walk5-3s-backhand-*.jpg`); my automatic hand box also caught
+    the front hand, so no number is given for it here.
+  - Strips (head, hips, back hand) on paper and sky, contact sheet, checks: `out/review/old-walk5-3s-*`.
+
+### Roger on the older man's face (28 November 2026, about 00:05 Seattle; relayed by the lead, as he wrote it)
+
+> 抬头动作是对的，但是感觉表情有点过于沧桑了，可能嘴角的皱纹稍微减少一点，不要让用户看得难受。
+
+The lead: the posture is decided (pose A's head-up walk); the face must not look weathered or pained; a pass or fail check:
+no fold, crease or jowl line from the nose to the mouth or beside it, in the key and in every frame; a mild expression;
+nothing about the face invented or repainted, only her own drawing chosen and placed. The test from now on: a user should
+feel fondness, not discomfort.
+
+- **What read as a fold:** round 5's painting has one tan stroke across his cheek under the eye (key px x 422-465, y
+  402-422). Her face is drawn tilted down, so the stroke lies flat; turned level (36 degrees) it slants towards the mouth and
+  reads as a fold beside the mouth (`out/review/old-walk5-heads.jpg`, the first version of this round). The video then
+  drew it in every frame.
+- **Mended** (`tools/head_place.py`): that stroke is painted out from the skin beside it (473 px; nothing added), and his
+  head, so softened, is laid rigidly into all 90 frames of old-walk5-3s where the unedited head matches best (correlation
+  0.63 to 0.66 against the video's redraw of it; offsets move smoothly, 1 px a frame at most), the collar on top. A
+  masked correlation over the whole top half was tried first and put a second head beside the first; it was undone. The
+  temple strokes, the eye, the brow, the blush and the small, barely open mouth are hers as drawn; the brow is not drawn
+  down.
+- **The check, every frame:** no line beside or below the mouth in any of the 18 heads at every fifth frame
+  (`out/review/old-walk5-3s-heads-every5.jpg`) or at 2x (`old-walk5-3s-faces-2x.jpg`, frames 0, 15, 30, 45, 60, 75).
+  The two blinks are covered by the same head. Head turn against frame 0 now -1.0 to +1.0 degrees; hair 5,222 to 5,298 px
+  (-10.5 to -9.2 % against old-stand3, as before: the collar over the back of the turned head); the top of his head 571 to
+  582 px over the ground (stand 575). Seam 0.77. Nothing bought.
+
+### Round 7 passes; the clean-up (the lead's review, 28 November 2026, 00:21 Seattle): free
+
+The lead passed old-walk5-3s (her older man; the size difference is the collar over the turned head; the height, the
+placed head's motion, the hand, legs, hem, boots, stick, seam and clothes) with one clean-up, matte only, nothing painted:
+
+- **The peg** under the collar's front lower tip (about 8 x 3 px of tan and a pale dot beside it, in every frame; in
+  neither round 5's painting nor old-stand3): `tools/collar_peg.py` cuts it from the matte in all 90 frames, in a small
+  box round where it was in frame 0 (x 196-206, y 150-156), moved with the collar's centre: the thin parts there that a
+  7 px opening of the opaque pixels removes, never the collar (81 to 116 px a frame, its faint rim included). Tried and
+  dropped on the way: a corner found from the collar's shape (it landed elsewhere), a 5 px opening (the faint edge made
+  the 4-5 px peg read thicker), the body grown by 1 px (it kept a stub and the dot). Checked at 4x on sky and on paper,
+  frames 0, 22, 45, 67, 89: `out/review/old-walk5-3s-collar-corner-4x.png` (the collar's and the sweater's edges as before).
+- **Specks:** one detached piece of 1 or 2 px over alpha 40 (joined to the figure only at a corner) in frames 10, 22,
+  54, 58, 67, 71, as the lead found: alpha 0.
+- Nothing else changed (the head, its placement, the clothes' grade). Seam 0.76.
+
+**For the illustrator's look and consent** (with the coat's vent): the cheek stroke painted out of this loop's head is
+an edit to her drawing, made because Roger asked for fewer folds at the mouth (28 November, about 00:05); his stand and
+seat still carry the stroke as she drew it.
+
+## Round 8 (in progress, paused at Roger's word): the older man's walk, his own head raised
+
+Roger, 28 November 2026, about 00:28 Seattle (relayed by the lead, as he wrote it), on old-walk5-3s:
+
+> 现在又感觉老人改得太年轻了，而且他的脖子卡进围巾里面了，非常的不好。然后他走路的时候，在那个文档里还是低头走路，然后坐下来的姿势是可以的，然后新的裤子可以。再继续修改，
+
+State when paused (about 00:52 Seattle):
+- Key (free, `tools/own_head_key.py compose8`): round 7's body; her head as drawn, raised 24 px and moved 21 px forward into
+  round 6's carriage; a plain neck in her skin wash; the hair over the collar, its hidden back completed; three versions of
+  the cheek stroke (`prep/old-walk6s{1,0.5,0}-*`; sheets `out/review/old-walk6-key-variants.jpg`, `-groundline.jpg`).
+- Clip old-walk-v8 ($0.80; $22.87 of $40 in all by the ledger's sum, 49 rows). Loop `out/loops/old-walk6-3s` is the
+  **first, unfinished** placement of the stroke-as-drawn head (`head_place.py --layer`): in some frames the video's own face
+  shows past the laid head (a second outline by the mouth); it is not for review. Per-frame measures so far
+  (`out/review/old-walk6-3s-round8-checks.json`): neck at the front 6-21 px in every frame, no collar over the hair, hair
+  5,614-5,655 px, the head's top 585-602 px over the ground; the upper body sways more than round 6's (collar centre
+  7.3-25.6 px ahead against 14.6-20.9).
+- Still to do: clear the video's head before laying hers (a first try cut into the neck and was reverted); the lead's
+  three mends of 00:50 (one clean jaw line; the neck's edges softened, the smudge and pink patch under the ear cleared;
+  the pale triangle and peg at the collar's tip cut); build with the half-strength stroke until Roger picks.
+
 ## Open
 
 - Loop length: the older man's 1.42 s cycle played in 1 s; the sequence lanes can carry L seconds (a 2 s, two-cycle loop at
   1.42x is the same speed; 3 s would be 0.94x). For the lead and Roger.
 - The older man's stand and seat barely move. Options: keep them still; or another generator for a breath only.
 - Nothing here is baked into the widget or wired into the app; the illustrator's look and consent (D-UI-21) are owed first.
+
+## Round 9 (the outside session's own lane): his head resting on the scarf (28 November 2026): free, nothing bought
+
+Roger's words that set this round, as he wrote them (relayed by the lead):
+
+> 现在又感觉老人改得太年轻了，而且他的脖子卡进围巾里面了，非常的不好。然后他走路的时候，在那个文档里还是低头走路，然后坐下来的姿势是可以的，然后新的裤子可以。再继续修改，
+
+On round 8's key: "现在脖子就是以一种很诡异的拉长的一个角度，根本就完全不自然"; and of the cheek stroke: "把那个嘴角的皱纹放大一点是一个好的选择"
+(so the stroke stays as she drew it). The target is round 6's carriage (old-walk4-3s frame 0, which he approved): the jaw
+rests just above the scarf's top edge, a thin shaded strip of neck under it, the chin above the scarf's front.
+
+- **Tool** `tools/round9_neck.py` (numpy and Pillow only; `stills`, `trial`). No generation, nothing bought.
+- **The head:** round 8's head layer A (`prep/old-walk6s1-headlayer.png`: her head, the cheek stroke at full strength,
+  turned 36 degrees, the hair's hidden back completed). Only its lower edge was redone: round 8's stray yellow triangle and
+  grey wisp dropped; below one smooth jaw curve (key px (404, 365) under the ear to the chin (495, 396.5) and up into her
+  profile at (500, 389)) nothing is kept (round 5's collar shadow under the ear, round 8's dotted cut edge, its brown rim, a
+  spur in front of the chin); between the mouth and the curve, her plain lower-face wash (250, 236, 215); her grey-brown face
+  line (150, 126, 110), 1.7 key px, drawn once along the curve, fading out under the ear; the hair's ragged lower-front tuft
+  cut clean. The eye, brow, temple strokes, cheek stroke, blush, mouth and hair are not touched.
+- **Numbers:** round 6's frame at his size x1.064 (area 138,213 against 156,353), laid on round 7's scarf by mask overlap
+  (shift +4, +1 px; IoU 0.906); round 6's and round 7's scarves are nearly the same shape. Her head at the loop's scale
+  0.6857; round 7's head place in old-walk5-3s frame 0 is loop = 0.6857 x key + (-109.76, -146.79). All three placements
+  move it **7 px forward** (round 6's mouth and chin sit 6-7 px ahead of round 7's) and lift it until the jaw clears the
+  scarf: **touching = 0.75 px up**; then +3 (3.75) and +6 (6.75). Jaw-to-scarf clearance (minimum over the jaw's columns, loop
+  px): 0, 3, 6.
+- **The scarf:** at touching the jaw (about 16-20 degrees) is flatter than the scarf's top edge (about 25 degrees), so the
+  front of the scarf was lifted with its own paint: its upper 16 px band stretched upwards column by column until its top edge
+  meets the jaw (columns 182-219, at most 4.2 px, at the front). The same scarf is used in all three placements. Nothing new
+  was painted on it. The neck is only what shows between the jaw and the scarf: her wash at round 6's neck-strip ratio
+  (0.70, 0.60, 0.56; round 6's strip about (175, 140, 118) over its face (250, 233, 210)). The head lies over the scarf's
+  back point. Round 7's own head is cleared above the scarf and in front of its tip.
+- **Sheets:** `out/review/old-walk7-key-neck.jpg` (round 6 x1.064; touching; +3; +6 at 2x; the outlines with the face
+  covered, round 6 in blue; page size), `old-walk7-key-groundline.jpg` (+3 beside old-walk4-3s and old-stand3 frame 0, on
+  each originPx; 2x and page size; paper and sky), `old-walk7-key-p{0,3,6}.png`, `old-walk7-key.json`.
+- **My verdict, by eye at page size and at 2x:**
+  - Touching: the jaw lies on the scarf along its whole length, the chin clear above the front, the face-covered outline
+    almost the same as round 6's. No neck shows at all, though, and the ear's lower edge meets the scarf: it can read as sitting a
+    little low.
+  - **+3: the best.** A thin dark strip of neck under the jaw, the way round 6 has it; the neck-and-scarf outline is round 6's
+    with the chin 3 px higher. Looking ahead, level; an old man (grey hair, temple strokes, the cheek stroke as drawn),
+    kindly. His head is her size, so it reads bigger than round 6's.
+  - +6: the strip becomes a visible band of neck under the jaw. It is heading back towards round 8. Rejected.
+- **C, the loop without a new clip:** yes, it looks possible. Tried on old-walk5-3s frames 0, 11, 22, 33 and 44 with +3. Her head
+  goes on round 7's own rigid head track (offsets from `headPlace`: (0, 0), (-3, -2), (0, 0), (+2, -1), (0, +2)), with
+  the scarf's front lifted per frame (4.0 to 5.6 px) and the neck filled per frame
+  (`out/review/old-walk7-frames-trial.jpg`, `-trial.json`, `old-walk7-trial-fNN.png`). Seen: no trace of the old head's
+  chin or mouth under the new one in any of the five frames (checked at 4x on sky); the neck strip stays 2-3 px (clearance 2, 3, 3, 3, 2); the scarf's top edge
+  follows the video's scarf, so it moves with the body rather than jumping. Frame 22's lift is the largest (5.6), and its
+  front looks a little squarer. A dark pixel or two of the scarf's own outline shows at its front tip in frame 22. Not yet
+  checked: all 90 frames in motion (the per-frame lift could flicker; it needs smoothing over time before a build).
+  Round 8's clip (old-walk-v8) was not tried: its head has no laid track to follow.
+
+### Round 9, the loop old-walk7-3s (the lead's go after the +3 still, 28 November 2026): free, nothing bought
+
+- **Built** with `tools/round9_loop.py` (`build`, `checks`, `sheets`) from old-walk5-3s's 90 frames (clip old-walk-v7).
+  Canvas, origin, pxPerUnit and seam are old-walk5-3s's. The head's lift did not need more room: the top two rows are
+  empty in every frame. Her head is at the +3 placement (7 px forward of round 7's place, 3.75 px up) on round 7's
+  own rigid head track (`headPlace` offsets against frame 0, whole pixels, at most 2 px a step). Round 7's own head is
+  cleared. The scarf's top edge under the jaw is moved to lie 3 px under it: its upper 16 px band is stretched, or pressed
+  down by at most 2 px. The neck is the gap (round 6's ratio), and the head lies on top.
+- **Smoothing:** the move is computed per frame and per column in columns that travel with the head. It is then smoothed
+  along the loop (Gaussian, 1.5 frames, wrapped from frame 89 to frame 0) and over 5 columns. Per frame, min / median / max
+  of the move over the jaw's columns: raw -2 to 0 / 1.5 to 3 / 3 to 11; smoothed -0.76 to 0.57 / 2.11 to 2.83 / 3.29 to
+  6.87 (every frame in `out/review/old-walk7-3s-lift.json`). The largest values are at the scarf's rounded front tip.
+  Neck fill as built: 364 to 462 px a frame.
+- **The scarf's tip:** thin bits, 1-2 px of its dark rim, removed from the matte in a box round the tip, never the head
+  (0-2 px a frame). Frame 22's squarer front from the trial is gone: frame 22 now looks like its neighbours.
+- **Checks** (`out/review/old-walk7-3s-checks.json`, every frame):
+  - The video's own head outside hers, as skin or grey pixels in a 4 px ring round her head and in the jaw-to-scarf band:
+    **0** in all 90 frames.
+  - Gap from the jaw to the scarf's top edge, over the jaw's columns except the scarf's last 2 (its rounded tip): min
+    1-3, **median 2-4**, max 3-5. It is 1 px at a single column in frames 9, 11, 23, 71, 79, 83, 86 and 89; it is never
+    0 and never more than 5. At the tip's last 2 columns the scarf rounds away below the chin, up to 10 px; that is the
+    scarf's own front corner.
+  - The neck band, the sum of the gap over the jaw's columns: 87 / 127 / 170 px (min / median / max, sd 14). It follows
+    the smoothing's leftover jitter of about 1 px.
+  - The scarf's top edge in a column that moves with the head, under the jaw's front: its step differs from the head's
+    step by at most 1 px, except 2 px at frames 23 and 89.
+  - The head's centre: steps at most 2 px in x and in y; at the seam (89 to 0) it steps (+1, -1).
+  - Nothing over the hair (0 px); no detached specks (0); the tip's thin bits 0-2 px.
+  - Below the scarf the frames are round 7's, with at most 4 px of visible colour changed. The back hand and the legs are
+    untouched, so round 7's back-hand result holds.
+  - The seam: frame-to-frame steps at frames 86 to 2, divided by the median step: 0.79, 0.80, 0.83, 0.80, 0.86 and 0.89.
+    The largest step in the loop is 1.46 at frame 21, in the body (the video), as in round 7.
+- **Sheets:** `out/review/old-walk7-3s-sheet.jpg`, `-head.jpg`, `-neck4x.jpg`, `-pagesize.jpg` (beside old-walk4-3s),
+  `-steps.jpg` (frames 18-26, 40-48 and 85-3 at 2x); preview `out/preview/old-walk7-vs-round6.webp` (30 fps, about
+  200 px tall, round 6 | round 9, on paper).
+- **My verdict:** I cannot play the animation, so I stepped through the consecutive strips and read the sheets. The neck
+  strip, the scarf's edge under the jaw and the jaw line hold their shape from frame to frame and across the seam; I see
+  no flicker. The chin and jaw rest on the scarf with a thin shaded strip under them, as in round 6. Nothing is stuck into
+  the scarf, and the neck is neither stretched nor slanted. He looks ahead. He reads as a kindly old man, not pained. What
+  moves is round 7's own body and scarf. The head rides round 7's whole-pixel track, so it bobs in 1-2 px steps; round 7
+  passed with the same steps. Still owed: someone watching the WebP at phone size, and Roger's word on the +3 still.
+
+## Round 10 (Roger's look at old-walk7-3s): her chin, and the waist (28 November 2026): free, nothing bought; stills only
+
+Roger, 28 November 2026, 12:50 Seattle (relayed by the lead, as he wrote it):
+
+> 现在第9个的那个姿势，他下巴完全是扁掉的，就是头型都不对了。然后包括他那个马甲下面有一个穿模的那一条，穿到了那个黄色的外衣上面。然后这些细节是要改的，但是走路的姿势是可以的，就是手的位置啊，还有什么的都是对的。
+
+The lead: the walk's posture, the hands and the head's carriage on the scarf stay. "The chin is completely flattened":
+that was round 9's jaw cut, which took off her chin below the lower lip (the "spur" removed in round 9 was her chin). "A
+strip under the waistcoat clips onto the yellow sweater": a grey band along the waistcoat's bottom edge and a Y-shaped
+grey-brown wedge in front of it, from round 6's repaint, present in every round since.
+
+- **Tool** `tools/round10.py` (`stills`, `crook`, `jawpart`; numpy and Pillow; its last argument is
+  `out/prep/old-walk3-matte.png`, round 5's painting matted from its blue key with the repository's
+  `tools/figure-frames/ingest/matte.py --background blue --key 8,60,250`); `round9_neck.head_key2` added.
+- **Her head, outline untouched** (`head_key2`):
+  - Her painting is turned 36 degrees about (402, 420) and moved (43.75, -24.5) onto round 8's head layer. The fit is on
+    the eye and brow, residual 3.9 levels RMS.
+  - Her drawn area: the head box of her painting, minus the collar (grown 3 px) and its dark edge, the collar's brown
+    shadow under the ear, the paper left white between face and collar, and round 5's earring spot.
+  - That area is laid as she painted it: forehead, nose, lips, the chin's point and its bottom line back to where the
+    collar cut it, at key px (484, 402.5).
+  - Only the jaw the collar hid is completed: her chin line carried on left and level, curving up to the jaw's angle
+    under the ear at (408, 368). It is filled with her lower-cheek wash (249, 233, 211), with her chin line's colour
+    (104, 94, 83) at 1.8 key px on the new edge only (1,162 px completed).
+  - The hair's back (round 8's completion) and the clean lower-front edge of the hair are kept.
+  - Check, pixel for pixel, inside her drawn area eroded by 1 px at the loop's scale (8,391 px): **3 px** differ by
+    more than 2 levels in frames 0, 22 and 45; the rest is identical. The lead's `headmatch.py` against old-stand3
+    frame 0: **cut from her head: 0 px** in all three. It also reports 152 px "added beyond her head" under the chin:
+    the completed jaw, which her stand hides behind the collar.
+  - Picture check: in `old-walk8-key-chin.jpg`, second row, her drawn area (red) over the figure (blue) at 4x.
+- **Her face part** (`examples/character-parts-lab/characters/old/face.png`, the lead's pointer) fitted by the front
+  profile: turn 32 degrees, scale 0.82, mean error 0.38 px. Its chin's bottom lies **8 key px (about 5.5 loop px) below**
+  the painting's chin, and its jaw runs 8-10 key px below the completed one (`old-walk8-key-jawpart.jpg`: blue her
+  part, red her painting's drawn area). That is more than the "pixel or two" in the brief, so I did not choose between
+  them; the stills use the painting's chin with the completed jaw.
+- **The placement:** keeping her chin makes the jaw 5-7 loop px deeper. With the scarf as round 9 left it, "+3 over
+  touching" now needs the head **6.75 px higher** than round 9 (touching 7.5 px against 0.75). Three placements, in
+  `old-walk8-key-placements.jpg`:
+  - (a) Head raised 6.75 px: the face and head-on-scarf look longer. Gap 2 / 3 / 5 px (min / median / max).
+  - (b) Head at round 9's height, the scarf's top pressed down (up to 7 px at its front) to lie 3 px under her jaw.
+    Gap 2 / 3 / 4 px.
+  - (c) Head at round 9's height, the scarf in front of the jaw's back: round 7's "chin buried", and the scarf's back
+    point lies over the hair. Rejected.
+  - I chose **(b)**: the carriage Roger approved is unchanged and the neck strip stays 3 px. The stills use it. Frames 0,
+    22, 45: gap 2 / 3 / 4 px; neck 408-418 px.
+- **The waist** (`waist_fix`, per frame):
+  - The hem's back piece (the lowest yellow in the waist box), and its small front piece under the cuff when it shows
+    (frames 0, 22, 45; hidden in 30).
+  - The hem's lower line: the back piece's bottom, carried straight to the front piece's bottom-back corner, or along
+    its own slope.
+  - The waistcoat's bottom edge: measured above the back piece, fitted with one quadratic, and carried across the wedge
+    with its slope.
+  - Between that edge and the hem line everything becomes sweater (the back piece's paint, mirrored across its top
+    edge), except the hem's own yellow, the hand and the stick. The wedge is filled by its shape, from the band's front
+    end to the front piece's top-back corner, down to the hem line.
+  - The waistcoat's edge is drawn once along the curve in its own dark. Below the hem line, the wedge's tail takes the
+    trousers' paint from 12 px behind.
+  - Checks, frames 0 / 22 / 45: trouser-grey left under the waistcoat 0 / 4 / 0 px; filled as sweater 1,296 / 1,254 /
+    1,277 px; tail repainted 204 / 176 / 199 px.
+  - Nothing outside the head-and-scarf rows (8-138) and the waist band (rows 325-375) changed in any of the three frames.
+    The 98-156 px the check counts "elsewhere" lie inside those two zones, just outside its masks: round 7's own head
+    removed beyond the new head, and the waistcoat's new edge line.
+  - The hands, forearm, stick and trousers outside the tail are untouched. A few dark crease pixels remain at the
+    wedge's foot.
+- **The crook** (`old-walk8-key-crook.jpg`, the lead's extra still): her cane's handle (`old/cane.png`, a crossbar with
+  both ends curving down), scaled by the shafts' widths (0.33 / 0.35), turned with the shaft (-2.8 / +8.7 degrees in
+  frames 0 / 30), centred on the shaft at the fist, behind the hand and the sleeve. Best try only: in the walk the fist
+  wraps the shaft's top, so her crossbar can only come out above the knuckles and hook down in front. It reads as a hook
+  perched on the fist rather than a handle held in the palm, as in her stand. Not for the loop without changing the
+  hand.
+- **Not built:** the 90 frames (`old-walk8-3s`) wait for the lead's answer.
+
+### Round 10b (the lead's review of the round 10 stills, 28 November 2026): free; stills only
+
+**Corrected facts, for the next person:**
+- The painting's "chin bottom line" is where her collar cut across the face. It is not her chin.
+- Her whole head is in her layered parts (`examples/character-parts-lab/characters/old/`: face, mouth.smile, eye.open,
+  hair, neck; the collar, `scarf_collar`, is a separate layer on top). The face part has the soft pointed chin as its
+  lowest point, and the jaw curves up from it to the ear lobe with her thin outline all the way.
+- Her layered head registers at the loops' own scale (0.48 loop px a canvas px; 0.70 key px) by the upper head, turn and
+  shift only. The lead's headmatch found the minimum residual at 0.48, against the still and against his stand.
+- In his stand the collar hides only a sliver of her jaw, so the level jaw of round 10's first stills was nearly hers.
+- A free-scale fit on the short front profile misleads. Mine came out at 0.82 key (about 12 % too large) and put the chin
+  5.5 px too low.
+
+**The lead's review tools, now in the branch:**
+- `review/headmatch.py`: fits his stand's head onto a new frame's head (turn and shift on the upper head). It prints the
+  pixels of her head missing in the new frame ("cut") and those added beyond it, and draws her outline over the new head.
+- `review/regions.py`: the whole figure against the reference, region by region (head, neck and shoulders, chest, waist
+  with the hands and the stick's top, thighs, shins and shoes), on one ground line at one scale, plus the whole figures
+  at page size on paper and on sky.
+
+**The ear dot:** `tools/ear_dot.py` filled the matte hole on the ear lobe (a keyed-out earring) in old-walk3-3s only, all
+90 frames. It did not touch the stand, the seat or any other loop.
+
+**Fix A, the jaw** (`round10.py head_key4`):
+- Her painting's drawn area, pixel for pixel. Below and behind the collar's cut: her own face part's pixels (her wash and
+  her outline as drawn).
+- The part is registered by a grey match on the eye, brow, nose and cheek at 0.70 key px: turn 32.75 degrees, shift
+  (308.75, 296.5) on round 8's layer frame (the layered head's crop from canvas (880, 380)). The lead's fit gave 30.9
+  degrees.
+- It is toned to the painting by one gain per channel, matched on the means along the join: R 0.994, G 1.004, B 0.978.
+  It is joined with a 3 px fade on the part's side only.
+- Taken out of her drawn area as the collar's, not hers: the collar's cut line, its paper rim and its cast shadow under
+  the ear lobe (588 px).
+- The registered part's jaw against round 10's first stills' level jaw: 0-9 key px, mostly 2-5 (1.4-3.4 loop px), the
+  part's higher. The new outline follows the part: largest distance along the chin and jaw **1 key px (0.69 loop px)**.
+- Colour step across the join between her drawn area and the part (skin on both sides): **mean 12.4, max 69 levels**
+  over 289 join pixels.
+- Paper-bright pixels inside the head outside her drawn area: **0**. Inside her drawn area, her own painting keeps 15
+  near-white pixels: the ear lobe's rim, a ring round the mouth, the chin's front-bottom. They are left as painted (rule
+  A) and asked about.
+- headmatch against his stand: **cut 0 px** in P1, P2, P3 f00 and in f22, f45. Added beyond her head 61-78 px: the jaw
+  her stand hides, and the neck under the lobe. Fitted turn 35.5-36.1 degrees.
+- Under the ear lobe her part stops short of the painting's lobe. That bay is the neck's (her neck layer lies behind
+  there): in the frames the neck strip fills it.
+
+**Fix B, the placements** (`old-walk8b-key-placements.jpg`; frames `old-walk8b-key-P1/P2/P3-f00.png`):
+- With her true jaw the three placements are within 1 px of each other. Head raise / scarf pressed at most (needed) /
+  the scarf's height at its front (13 before) / gap min, median, max:
+  - P1: 0 / 3.6 (4.0) / 10 / 2, 3, 5.
+  - P2: 0.75 / 3.0 / 11 / 2, 3, 5.
+  - P3: 0.375 / 3.2 (4.0) / 11 / 2, 3, 5.
+- The neck strip starts at the hair's lowest point; behind that the hair lies on the scarf, with no paper at the nape.
+- My choice: **P2**. The scarf keeps 11 of its 13 px at the front and is pressed by 3 px at most; the head rises 0.75 px,
+  which cannot be seen.
+
+**Fix C, the waist** (`old-walk8b-key-waist.jpg`, frames 0, 22, 45):
+- The waistcoat's edge is the measured one, smoothed (median over 9 columns, then a 7-column mean), carried on with its
+  own slope until it runs in under the sleeve or a hand, and drawn there in its own dark.
+- The hem's lower line is one straight fit through the back piece's and the front piece's bottoms, outlined in the
+  hem's own dark along the fill.
+- The wedge's tail and the yellow below the line: the trousers' tone carried in from round them, plus the trousers'
+  grain.
+- The front piece's old left outline is refilled from the yellow round it.
+- Checks: trouser-grey left **0 / 0 / 0** px; filled as sweater 1,288 / 1,302 / 1,275 px; trousers repainted 670 / 618 /
+  649 px.
+- Every changed pixel lies in the head-and-scarf rows and the waist band. The check counts 128-186 px of them outside its
+  allowance masks: round 7's head removed beyond the new head and the new edge lines.
+- Left over: a faint hairline where the front piece's old edge was (visible at 3x, not at page size), and a small kink
+  in the hem line where the back piece's corner meets the fitted line.
+- **Not built:** the 90 frames (`old-walk8-3s`).
+
+### Round 10, the loop old-walk8-3s (the lead's go after the 10b stills, 28 November 2026): free, nothing bought
+
+The lead's decisions: placement P2; the 15 near-white pixels in her painted lower face (the generator's leftovers) toned
+to the skin round them; the crook stays out. Three polishes at the waist: the front piece's old edge (a hairline), the
+kink in the hem's lower outline, and a near-white dot.
+
+- **Built** with `tools/round10_loop.py` (`build`, `checks`, `sheets`; numpy and Pillow) from old-walk5-3s's 90 frames.
+  Canvas 318 x 602, origin (150, 593), as before. `build.json` records "round10".
+  - **Head:** `round10.head_key4` (her painting plus her own face part's jaw; the near-white pixels in the lower face
+    toned) at round 9's place on round 7's track, +0.75 px (P2).
+  - **Scarf:** its top moved to 3 px under the jaw, pressed at most 3 px; per frame and per column, smoothed along the loop
+    (1.5 frames, wrapped) and over 5 columns. Raw move -3 to +5 px, smoothed -3 to +1.7. Neck strip 350-437 px.
+  - **Waist (two passes):** pass 1 measures each frame's waistcoat edge, where it runs under the sleeve, the hem's
+    curve and the front. These are smoothed along the loop (the edge per column, with columns a frame cannot measure
+    filled from its neighbours, then 9 columns along it; the hem curve per column, refitted; the front by a 5-frame
+    median). Pass 2 fixes each frame with the smoothed geometry. The smoothing moved the edge by at most 2.8 px.
+  - **Fixes found on the way (`round10.waist_fix`):**
+    - the back hem piece is found by its stable middle and clipped to x <= 160, y >= 326 (it runs into the sleeve in
+      frames 5-11 and 52-55, and the stick's shaft was the lowest yellow in frames 17, 18, 63 and 64);
+    - a front piece is at most 25 px tall, ends no lower than the back piece's bottom, and starts within 45 px of it
+      (the stick had been taken for it);
+    - the stick's shaft is found per frame (a line through its light runs below the hem) and protected;
+    - the yellow beyond the back piece is kept as it is;
+    - an endless loop in the source-column search is fixed (it hung on frame 17).
+- **Checks** (`out/review/old-walk8-3s-checks.json`, every frame; worst values are [value, frame]):
+  - The lead's headmatch against his stand: **cut 0 in all 90**; fitted turn 36.1 degrees in every frame (change 0).
+  - The head's place steps 2 px at most in x and in y (frames 69 and 61). At the seam (89 to 0) it steps (+1, -1).
+  - Gap from the jaw to the scarf: min 1 (single columns in frames 5, 11, 23, 44, 62, 71, 76, 79, 83 and 89), median
+    2-4, max 5 (frame 88). The median changes by 2 px at most between frames (frame 71).
+  - The video's own head showing: 0; over the hair: 0; specks: 0.
+  - Paper-bright pixels in the head: **0 in the lower face**. 15 near-white pixels in the upper face in every frame: the
+    eye's white and highlights on her forehead and cheek, her painting.
+  - Pixels changed outside the head-and-scarf rows and the waist band, against round 9's frames: **0** in all 90.
+  - The seam is no worse than the other steps: head (+1, -1) against 2; scarf top -1 against 2; waistcoat edge -0.33
+    against 0.86.
+  - The waist (the check re-runs the fix without the loop's smoothing; the built areas are in
+    `old-walk8-3s-smoothing.json`):
+    - trouser-grey left between the waistcoat's edge and the hem: 0 in 54 frames, up to 25 px in frames 17-20 and
+      59-65, where the stick and the sleeve meet the hem's front;
+    - near-white pixels in the fill: 0;
+    - the hem's lower outline steps by 3-5 px between neighbouring columns somewhere in 69 frames, so it fails my
+      "2 px" test; I have not seen a gap in it;
+    - the built fill's area changes by up to 201 px (sweater) and 598 px (trousers repaint) from one frame to the next
+      (frames 17, 59, 44, 88).
+- **What I would not want Roger to see yet:** the waist's **front end** at 3-5x in the frames where the front piece
+  merges with the sleeve or the stick crosses the hem (about frames 5-11, 17-20, 52-55, 59-66, 77-87). It shows as a
+  ragged or hatched end of the fill, a straight hem line crossing the front piece (frame 61: its outline left as a pale
+  ghost), a small yellow tick by the stick, and the fill's area popping between frames. None of it shows at page size
+  (`old-walk8-3s-sheet.jpg`); over the loop the front end may flicker. The head and the scarf hold in every frame.
+- **Sheets:** `out/review/old-walk8-3s-sheet.jpg`, `-head.jpg`, `-waist.jpg`; preview `out/preview/old-walk8-vs-round9.webp`.
+
+## Round 10c: the waist by one master (old-walk9-3s)
+
+What the per-frame approach got wrong. old-walk8-3s measured the strip, the band and the crease again in every frame from
+colour, then fitted and repainted each frame on its own. Each frame's measurement differed a little, so the fitted edge
+stair-stepped, the repainted band had a different weave in every frame, the front end gained ticks, and the old outlines
+came back as dotted lines wherever a measurement missed by a pixel. Ninety small guesses do not agree with each other.
+
+The master is the way: the waist is one drawing that moves rigidly with the torso. `tools/round10c.py` registers the 90
+round 9 frames to frame 0 with the lead's track (`review/torsotrack.py`, track-r9), takes the per-pixel median at 3x
+(Md), retouches that one image once (Mc: strip to sweater from the band's own pixels, soft uneven waistcoat edge, crease
+gone, hem outline carried through to the front piece, trousers under the hem filled from beside, the joined yellow
+evened so the band's old pale rim lines and patch seams fade), and brings Mc into each frame by its shift and turn.
+Per frame, inside D = Mc - Md's support, out = frame + w * (Mc_k - frame); where the frame agrees with Md_k this is
+frame + w * D, and it also removes the frame's own 1 px slips of the old outlines (the literal frame + w * D left them
+as a dotted line, so it was replaced). w is 0 on the sleeve, hand and stick: disagreement with Md_k, tolerant of a 1 px
+slip, opened; plus any pixel within 2 px of such an occluder that is darker than the fill and darker than v 138 (an
+outline, not the old grey strip at v 145-160); softened over about 1 px.
+
+Numbers: support 29523 px at 3x (about 3280 at loop scale), box x 88-448, y 212-355 at 3x. Changed outside the support
+and the head rows: 0. Head rows vs old-walk8-3s: 0. Uncovered support vs the master: 0 pixels over 28 (max 1.4).
+Grey left: 0. Waist step (loopscan): median 8.51, max 13.43 at 62->63, seam 8.25, none stands out (round 9: 8.87,
+13.99, 9.07). The two 1 px specks at (114-118, 241) are above the crop and stay as round 9 had them.
+
+Not clean yet: in frames 20-29, 66-79 and 80-87 the sleeve's own lower outline runs on past the sleeve tip as a dark
+stub across the band (an X in 70-73, a stub and dot in 80-87); the rim guard keeps it because it is dark and next to the
+sleeve. The evened yellow still shows faint pale arcs from the band's old rim at 4x, and in Mc the yellow's top on the
+far left is straight and covers the figure's left outline over a few rows.
+
+## Round 10d: the master's finish and the sleeve as its own layer (old-walk10-3s)
+
+Why the sleeve needs its own layer. In old-walk9-3s the sleeve was found per pixel by colour: wherever a frame
+disagreed with the master it counted as an occluder, and a rim guard kept dark pixels next to it. By colour the
+sleeve's yellow cannot be told from the band's, nor its dark outline from the old dark crease. So the master's hem was
+drawn across the sleeve's tip (an X), the old crease survived next to it as a stub, and the sleeve's corner opened. Like
+the torso, the forearm from the elbow's bend to the cuff is one rigid drawing through round 9 (the lead's
+torsotrack.py, track-forearm: fit error 6.0, at least 94% of the fit's pixels kept in every frame). Its silhouette
+with its outline is read once from the lead's seen.png at 3x: the region seen alike in every frame, holes filled, grown
+6 px through pixels seen in at least half the frames so the edge sits on the outline's outer side, then softened over
+about one loop pixel. It is carried into each frame by the forearm's track. Inside the matte the frame's bytes stay.
+Outside it, inside the master's support, the master shows. Only the hand and the stick are still found by colour:
+light warm pixels (skin, wood) that disagree with the master, plus their own dark outlines within 2 px.
+
+The master's finish (`tools/round10d.py`, master_clean2):
+- Yellow: the band's wash as one smooth field (blurred over the band's good interior only, normalised by that mask,
+  with coarser scales where it is far) plus the band's own high-pass grain. The replaced area runs from the waistcoat's
+  edge to 18 px under the band's old top, so the old top outline and its pale rim are inside it. On the right it covers
+  the front piece's own pale left outline, feathered into the piece's paint over 12 px.
+- Waistcoat edge: one measured line, smoothed, soft over about 1.5 px with a little unevenness, all the way. At the
+  back it follows the waistcoat's own edge, and the figure's back outline is kept. In front of the sleeve the master's
+  own tops sit low (the sleeve's ghost), so there the edge is drawn 35% of the way toward the line continued from
+  behind.
+- Hem: the band's own bottom outline, its cross-section measured over x 200-300 (3x) and reused along one Hermite
+  curve. The curve leaves the band's hem at x 330 with its slope and enters the front piece's own bottom at x 412
+  with its slope, feathered at both ends.
+- Trousers where the crease's tail was: a field from the trousers' own pixels beside it plus their grain, shaped to
+  the tail (its dark, yellow, pale and saturated-shadow pixels, grown 6 px), soft at the edge.
+
+Numbers:
+- D's support: 19311 px at 3x (about 2146 at loop scale).
+- Changed outside the support and the head rows: 0. Head rows vs old-walk8-3s: 0.
+- Uncovered support vs the master: 0 over 28 (max 1.7). Trouser-grey left: 0.
+- Inside the sleeve matte, changed vs round 9: 0 in all 90. Hem-line dark pixels inside it: 0.
+- Waist step (loopscan): median 8.55, max 13.49 at 62->63, seam 8.42, none stands out (round 9: 8.87, 13.99, 9.07).
+
+The speck check of 10c is dropped. It only printed the pixels at (114-118, 241), which are plain sweater yellow.
+
+Drivers: the build is run from round10d.py's functions (master_clean2, sleeve_matte, build_frames2) with the two
+tracks under frames-review/r10/out/.
+
+## Round 10e: the fist joins the sprite (old-walk11-3s)
+
+The fist is now part of the forearm's sprite. Its matte is seeded from the palm next to the cuff and flooded through
+pixels seen in at least 55% of the frames, inside a box round the fist. The sleeve's growth rule is then applied, plus
+4 px more through pixels seen in 30% of the frames, because the fingers vary. In the matte's soft edge only, a frame
+pixel that disagrees with the forearm's median carried into that frame (by more than 28 levels) is old paint, and the
+master shows there. That removed the tick at the sleeve's corner (36, 38, 86), the crumbs in frames 6-10 and 53-55,
+and the dot in frame 22, which old-walk10's outline guard had kept. The colour rule now only finds the stick's shaft
+(wood colours, opened by 1 px) and its outline. What it does not fix is the old dark wedge under the wrist in frames 0-2,
+11-13, 41-52 and 56-59. That wedge lies outside D's support: the master's own pixels are unchanged there, so the
+master cannot paint over it. I tried letting the layer reach past the support up to the sprite. It painted the master
+over the fist's lower edge wherever the fist's pose differs from its median, so it is switched off (NEAR_SPRITE = 0).
+The proper fix is in the master itself: retouch the wedge under the wrist in Mc, which widens D's support there.
+
+## Round 10f: waistcoat under the wrist in the master (old-walk12-3s, not kept)
+master_wrist lays 21 px of waistcoat above the edge under the cuff (x 300-412 at 3x). In frames 0-2 and 44 the ragged wedge sits inside the sprite's matte, so it stays; frames 11, 48 and 52 gain a smooth wedge.
+But where the sleeve sits low (frames 20-29, 64-75) the new waistcoat shows as a brown sliver between the sleeve and the band, which was clean yellow in old-walk11-3s. old-walk11-3s stays the loop to keep.
+
+## Roger takes old-walk11-3s; the ear's hole filled in the stand and the seat (28 November 2026, 22:22, Seattle)
+
+- **Roger, about 22:22, on `old-walk11-3s` playing at the top of his page beside his stand:** "可以的看着" (it looks right).
+  It is the older man's walk (`old.walk` in the hand-over's `tools/widget-bake/drawn-ages/ages.json`). The stick stays the
+  straight one; her crook is a separate step only if he asks for it.
+- **The ear's hole, in the final stand and seat.** Beside the ear lobe both `old-stand3` and `old-seat3` have a small hole in
+  the matte (the keyed-out earring of round 5: alpha down to 46 in the stand and 111 in the seat, about 30 px, in every
+  frame), which the widget's dithered binary alpha turns into a see-through blue-grey dot. Roger was told on his page that
+  it would be cleaned when the walk is delivered. `old-walk11-3s` has none (its head is her own layers).
+- **Filled with `tools/ear_dot.py`, nothing else touched**, into new folders so the final ones stay as reviewed:
+  `old-stand3b` (`--ref 0 --x 137 --y 79`: filled in 60 of 60 frames, 52 to 60 px a frame, match 0.92 to 1.0) and
+  `old-seat3b` (`--ref 0 --x 134 --y 84`: 60 of 60, 44 to 59 px, match 0.93 to 1.0); `build.json` records it per frame
+  (`earDot`). Run in a scratch work folder outside the repository with OpenCV 5.1.0, numpy 2.4.6 and Pillow 13.0.0 in a
+  scratch environment, then copied here.
+- **Checked:** byte for byte against the final loops, every changed pixel lies within x +14 to +24, y -508 to -498 about the
+  origin in the stand and x -102 to -90, y -305 to -297 in the seat; 0 changed anywhere else in all 60 frames of each. A
+  hole check (opaque mask, its inside found by a flood from the border, pixels inside it not opaque) finds no hole near the
+  ear any more; the others it lists are untouched and as they were (the enclosed gap between the seat's boots and stick,
+  alpha 3, is a real gap; a few soft interior pixels at alpha 172 and above at the back hand). Looked at before and after at
+  14 times the size on the sky's colour in frames 0, 19, 30 and 45 of the stand and 0, 19, 28 and 45 of the seat: skin
+  where the dot was; her lobe's outline below it is unchanged.

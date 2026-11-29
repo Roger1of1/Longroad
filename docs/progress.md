@@ -228,6 +228,54 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: the older man's walk joins the packs (28 November 2026, 22:22 to 22:46, Seattle)
+
+- **Roger, about 22:22, on `old-walk11-3s` playing at the top of his review page beside his stand:** "可以的看着". It is the
+  older man's walk (`old.walk`). The stick stays the straight one; her crook is a separate step only if he asks for it.
+- **How it got here.** At 12:50 that day Roger had sent round 9's walk (`old-walk7-3s`) back for two details, keeping the
+  posture and the hands: "他下巴完全是扁掉的，就是头型都不对了" (the chin flattened, the head's shape wrong) and "他那个马甲下面有一个穿模的
+  那一条，穿到了那个黄色的外衣上面" (a strip under the waistcoat lying across the yellow sweater, there since round 6). Round 10 (the
+  outside session's local lane on `claude/drawn-frames-r9`; composition only, nothing bought, the ledger still $22.87 of $40):
+  - the chin and jaw are the illustrator's own, from her face layer (`examples/character-parts-lab/characters/old/face.png`),
+    where her drawing's collar had hidden them; her head's outline against her layered head, 0 px missing in every frame;
+  - the waist: measured to be one rigid drawing through the loop, it was mended once on a master in the torso's own
+    coordinates and carried to the 90 frames, with the sleeve and the fist as a layer of their own (a first build that
+    re-measured the waist in every frame gave stepped edges and dotted lines, and was not shown to him);
+  - nothing else changed: against round 9, 0 pixels differ outside the head and the waist in all 90 frames.
+  Every round's notes: `tools/widget-bake/generation/ages/NOTES.md` (rounds 6 to 10f) and the outside session's entries on
+  `claude/drawn-frames-next`.
+- **The generation lane's later work, brought by path** from `claude/drawn-frames-r9` (never merged), as the first hand-over
+  brought the earlier: its notes, its tools (`tools/widget-bake/generation/ages/tools/`: the rounds 7 to 10 composition
+  tools), the outside session's review tools (`ages/review/`: `headmatch.py`, `regions.py`, `loopscan.py`, `torsotrack.py`,
+  `loopdiff.py`), `generations.jsonl` and the ledger (`ages/ledger.md`, from the branch's `ages/out/ledger.md`: 49 rows,
+  $22.87). The generated outputs (`ages/out/`) stay on that branch.
+- **The stand and the seat, mended at the ear** (announced on his page and in chat before his answer): a hole in the matte
+  beside the lobe (round 5's keyed-out earring; alpha down to 46 in the stand, 111 in the seat) that the dithered alpha shows
+  as a see-through dot. `ear_dot.py` filled it in copies, `old-stand3b` and `old-seat3b` (`61205cb6` on
+  `claude/drawn-frames-r9`); every changed pixel lies within an 11 px box at the lobe, 0 elsewhere in all 60 frames of each.
+- **This branch** (`claude/drawn-frames-handover`) fast-forwarded to the work branch's `85155519`, then: the three loops copied
+  by path from `claude/drawn-frames-r9`; `ages.json` gains `old.walk` (`3ecfcb91`) and points `old.stand` and `old.seat` at the
+  mended loops; its `from` is now `claude/drawn-frames-r9`, which holds `claude/drawn-frames-gen`'s history; `old-stand3` and
+  `old-seat3` removed.
+- **The bake** (`tools/widget-bake/bake.sh ... --ages tools/widget-bake/drawn-ages --install`, the pinned tools), run twice:
+  every check of every clip passes; the walk on 30 lanes `LRDrawnOldWalk0` ... `29` with the first 3 s shutter
+  `LRDrawnPulse3`, tile 104 x 201 px, 1,709,640 bytes against its 3,000,000; four of its 30 baked frames stand about 1 pt
+  above the ground line (the far foot in its swing), noted as the runs' flight is; the repro bake byte-identical; installed,
+  0 differ. **484 fonts, 24,432,260 bytes** (453 and 22,721,760 before), under the 25 MB cap. Only the older man's fonts,
+  the table's `ages` and the two plists' font lists change.
+- **One test fixed at its cause.** `test_the_installed_sequences` required exactly three shutters at the end of the table's
+  file list (the loops', A's and B's); the walk brings a fourth period, and the first bake's run of the tests failed on it.
+  The test now expects those three, then each period a pack adds, in the table's order (`table_files`), and that the older
+  man's walk brings `LRDrawnPulse3`; checked against the table before the walk (three, as before) and after (four).
+- **Checks on Linux:** the bake's tests (77 run, 6 skipped) pass; `tools/linux-check/python-tests.sh` with the pinned Python
+  (the simulator check 80, the build lock 9, the build volume 20, the bake 77) passes; `tools/linux-check/run.sh --filter`
+  on `BuildVariantGuardTests`, `DrawnFigureAgesTests` (`bundledPacks` reads the real table: eight packs, the walk 3 s on
+  `LRDrawnPulse3`), `DrawnFigureLoopsTests`, `DrawnFigureStartFrameTests` and `DrawnFigurePrototypeTests`: 51 tests in 5
+  suites passed, and its type-check timing of 40 modules is clean.
+- **No Swift change** (one test comment). The main line merges this branch, a fast-forward while the work branch is at
+  `85155519`; the Mac round then covers it, and the phone shows the first 3 s shutter. Notes updated:
+  `tools/widget-bake/drawn-ages/NOTES.md`, `Widget/DrawnFigure/PROVENANCE.md`, `docs/handoffs/drawn-ages.md`, `CHANGELOG.md`.
+
 ## The Mac round waits on the T7 again; the UI text pass joins the work branch first (28 November 2026, about 14:20, Seattle)
 
 - **The round on `e7d07761` did not start.** At 12:58 Seattle the Mac session ran it; `tools/mac-close-out.sh` stopped before

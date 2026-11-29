@@ -18,24 +18,30 @@ later. Nothing in the bake knows the actions by name.
   - `loop`: the folder here that holds the frames. **This is the only place a loop's name is written**;
   - `fps` (30) and `seconds` (the drawn length: 1, 2 or 3 today; any length the relay plan allows, a divisor of 60 with at most
     100 lanes at 10 fps);
-  - `commit`: the commit of `claude/drawn-frames-gen` (`from`) that last changed the loop there;
+  - `commit`: the commit of `from` that last changed the loop there (`from` is `claude/drawn-frames-r9` since the older man's
+    walk; it holds `claude/drawn-frames-gen`'s history, where the first seven were made);
   - `originPx` (optional): replaces `build.json`'s origin (see "The seats" below).
 - `<loop>/frame-NN.png` and `<loop>/build.json`: the final frames, copied unchanged (never scaled or repainted) from
-  `tools/widget-bake/generation/ages/out/loops/<loop>/` on `claude/drawn-frames-gen`. 30 fps, 0.48 px a figure unit (one
+  `tools/widget-bake/generation/ages/out/loops/<loop>/` on `from`. 30 fps, 0.48 px a figure unit (one
   figure unit is one pixel of the illustrator's PSD, as for the child's loops in `../drawn-frames/`). `build.json` gives the
   canvas, `pxPerUnit` and `originPx` (figure space's origin, the ground point under the standing hip, in canvas pixels).
+- `old-stand3b` and `old-seat3b` are the reviewed `old-stand3` and `old-seat3` with one thing mended on the generation
+  branch (28 November 2026, evening): a small hole in the matte beside the ear lobe (the keyed-out earring of round 5),
+  which the dithered alpha showed as a see-through dot, filled with the skin round it (`ear_dot.py`). Every changed pixel
+  lies within about 11 px of the lobe; `build.json` records the fill per frame (`earDot`) and keeps the source loop's name
+  (`../generation/ages/NOTES.md`, its last section).
 - How each loop was made, what it cost and what was reviewed: `../generation/ages/NOTES.md` and `../generation/ages/ledger.md`.
 
-| Pack | Loop | Drawn | From (`claude/drawn-frames-gen`) |
+| Pack | Loop | Drawn | Commit (`from`) |
 | --- | --- | --- | --- |
 | child.run | child-run4-2s | 60 frames, 2 s | 33711174 |
 | middle.run | middle-run2-2s | 60 frames, 2 s | 91b62f85 |
 | middle.seat | middle-seat | 30 frames, 1 s | 4c78d5d7 |
 | middle.stand | middle-stand2 | 30 frames, 1 s | 297fe26c |
 | middle.walk | middle-walk2 | 30 frames, 1 s | 297fe26c |
-| old.seat | old-seat3 | 60 frames, 2 s | 91b62f85 |
-| old.stand | old-stand3 | 60 frames, 2 s | 91b62f85 |
-| old.walk | not yet: the reviewer rejected both candidates (old-walk3-3s, head down; old-walk4-3s, the head repainted into another face); a new loop is being made | 90 frames, 3 s | |
+| old.seat | old-seat3b | 60 frames, 2 s | 61205cb6 (`old-seat3` of 91b62f85, the ear's hole filled) |
+| old.stand | old-stand3b | 60 frames, 2 s | 61205cb6 (`old-stand3` of 91b62f85, the ear's hole filled) |
+| old.walk | old-walk11-3s | 90 frames, 3 s | 3ecfcb91 |
 
 The child's other clips (walk, stand, standYawn, seated, seatedYawn, knees, the two sequences and the probe) stay where they
 were (`../drawn-frames/`, `../drawn-sequences/`), under the table's `loops`, `sequences` and `probes`, unchanged.
@@ -71,6 +77,10 @@ Baked on 28 November 2026 (Linux) with the pinned tools in bake.sh's scratch env
 not bake.) A second bake gave every font and the table byte-identical; the existing 313 fonts and the table's `loops`,
 `sequences` and `probes` came out byte-identical to the ones installed before.
 
+Baked again on 28 November 2026, about 22:30 Seattle, for the older man's walk and the mended stand and seat, with the same
+pinned tools: every check of every clip passing; the second bake byte-identical (`compare: 484 fonts and the table, 0
+differ`); installed (`0 differ`). Only the older man's fonts, the table's `ages` and the plists' font lists changed.
+
 ## Bytes (measured 28 November 2026)
 
 | Pack | Plays | Tile (3x) | Fonts | Per-clip cap |
@@ -80,23 +90,23 @@ not bake.) A second bake gave every font and the table byte-identical; the exist
 | middle.seat | 2 s (1 s twice), 20 lanes | 142 x 147 px | 1,191,632 B | 2,000,000 B |
 | middle.stand | 2 s (1 s twice), 20 lanes | 78 x 236 px | 1,162,080 B | 2,000,000 B |
 | middle.walk | 2 s (1 s twice), 20 lanes | 128 x 238 px | 1,305,784 B | 2,000,000 B |
-| old.seat | 2 s, 20 lanes | 156 x 156 px (made as high as wide) | 1,067,728 B | 2,000,000 B |
-| old.stand | 2 s, 20 lanes | 83 x 196 px | 1,056,376 B | 2,000,000 B |
-| old.walk (estimate) | 3 s, 30 lanes | | about 1.65 MB | 3,000,000 B |
+| old.seat | 2 s, 20 lanes | 156 x 156 px (made as high as wide) | 1,067,464 B | 2,000,000 B |
+| old.stand | 2 s, 20 lanes | 83 x 196 px | 1,056,248 B | 2,000,000 B |
+| old.walk | 3 s, 30 lanes | 104 x 201 px | 1,709,640 B | 3,000,000 B |
 
-All the fonts together: **22,721,760 bytes in 453 fonts** (the child's 313 fonts, 14,447,312 bytes, plus 140 for the seven
-packs, 8,274,448 bytes). With the older man's walk about 24.3 MB in 484 fonts (30 lanes and `LRDrawnPulse3`).
+All the fonts together: **24,432,260 bytes in 484 fonts** (the child's 313 fonts, 14,447,312 bytes, plus 171 for the eight
+packs and the 3 s shutter `LRDrawnPulse3`, 9,984,948 bytes). Before the older man's walk: 22,721,760 bytes in 453 fonts.
 
 ### The caps
 
 - **Per clip** (`FONT_BYTES_CAP`, unchanged): 1.5 MB per 30 pictures stored, the rule the sequences have had since 19
   November 2026 (`check_sequence_budget`: `FONT_BYTES_CAP * picturesStored // 30`). A relay lane holds two pictures (its frame
   and the one before), so a 20-lane clip may have 2.0 MB and a 30-lane clip 3.0 MB. The "1.5 MB loop cap" the plan quoted is
-  this rule at 30 pictures; the 3 s walk's estimated 1.65 MB is under its 3.0 MB. Nothing was loosened: the age packs go
+  this rule at 30 pictures; the 3 s walk's 1.71 MB is under its 3.0 MB. Nothing was loosened: the age packs go
   through the same `check_sequence_budget` as the loops and sequences.
 - **All the fonts together** (`TOTAL_FONT_BYTES_CAP`): raised on purpose from 16,000,000 to **25,000,000** bytes on 27
   November 2026, for Roger's request above (the whole set on the main line for a test build). Internal and Beta carry every
-  font twice (the widget and the app), so about 45 MB in the bundle today, about 49 MB with the walk.
+  font twice (the widget and the app), so about 49 MB in the bundle with the older man's walk (about 45 MB before it).
 - **The fallback**, if that is too much: keep only `middle.walk` in `ages.json` (delete the other entries) and bake again:
   15,753,096 bytes in 333 fonts, under the old 16 MB.
 
@@ -112,7 +122,7 @@ child's `seated` loop, measured on frame 0 in figure units (canvas px at 0.48 a 
 | --- | --- | --- |
 | child, `seated` (origin x 302.87) | about -55 | +180 |
 | grown-up, `middle-seat` (origin x 219, build.json) | about -50 (under the coat) | +199 |
-| older man, `old-seat3` (origin x 233, build.json) | about -130 | +119 (the stick on the ground reaches +228) |
+| older man, `old-seat3` (now `old-seat3b`; origin x 233, build.json) | about -130 | +119 (the stick on the ground reaches +228) |
 | older man, origin x moved to 158 | about -55 | +194 |
 
 The grown-up already sits where the child sits (his longer shins put his boots a little further forward), so his origin is
@@ -123,8 +133,9 @@ looked at for the walks, the seats, the stands and the runs.
 
 ## To add a pack
 
-1. Copy the final frames (`frame-NN.png`, 30 fps) and their `build.json` from `claude/drawn-frames-gen` into
-   `tools/widget-bake/drawn-ages/<loop>/` (by path: `git archive origin/claude/drawn-frames-gen
+1. Copy the final frames (`frame-NN.png`, 30 fps) and their `build.json` from the generation branch (`from`:
+   `claude/drawn-frames-r9` today) into `tools/widget-bake/drawn-ages/<loop>/` (by path: `git archive
+   origin/claude/drawn-frames-r9
    tools/widget-bake/generation/ages/out/loops/<loop> | tar -x --strip-components=7 -C tools/widget-bake/drawn-ages/<loop>`).
    Never merge that branch.
 2. Add one line to `ages.json`: `"<age>.<action>": {"loop": "<loop>", "fps": 30, "seconds": <1, 2 or 3>, "commit":
@@ -147,15 +158,23 @@ Nothing else lists the packs. The bake, its tests and the Swift guard (`Tests/Vi
 To swap one loop (the older man's walk, say): copy the new loop's folder, change that entry's `loop` and `commit` in
 `ages.json`, delete the old folder if nothing else names it, and bake.
 
-## The older man's walk: how to add it when it is named
+## The older man's walk (added 28 November 2026, evening, Seattle)
 
-1. Copy its frames: `mkdir -p tools/widget-bake/drawn-ages/<loop> && git archive origin/claude/drawn-frames-gen
-   tools/widget-bake/generation/ages/out/loops/<loop> | tar -x --strip-components=7 -C tools/widget-bake/drawn-ages/<loop>`,
-   keeping only `frame-NN.png` and `build.json` (90 frames).
-2. One entry in `ages.json`: `"old.walk": {"loop": "<loop>", "fps": 30, "seconds": 3, "commit": "<commit>"},`.
-3. Bake and install (the command above): 30 lanes `LRDrawnOldWalk0` ... `LRDrawnOldWalk29`, and the new shutter
-   `LRDrawnPulse3-Regular.ttf` (the em square every 3 s), about 24.3 MB in 484 fonts against the 25 MB cap. The 3 s path is
-   tested on a synthetic clip (`tests/test_widget_bake.py`, `DrawnAges`).
+Roger took `old-walk11-3s` at about 22:22 ("可以的看着", on the loop playing beside his stand on his review page): his head up,
+looking ahead, the illustrator's own head of the older man resting on the scarf, the band under the waistcoat mended. How it
+was made and reviewed: `../generation/ages/NOTES.md`, rounds 6 to 10e; `docs/progress.md` has each of Roger's verdicts.
+
+- Copied by path from `claude/drawn-frames-r9` at `3ecfcb91` (`git archive`, as in "To add a pack"): 90 frames and
+  `build.json`; one entry in `ages.json`.
+- Baked: 30 lanes `LRDrawnOldWalk0` ... `LRDrawnOldWalk29` at 10 fps over 3 s, and the first 3 s shutter,
+  `LRDrawnPulse3-Regular.ttf` (the em square every 3 s, 1,252 bytes); tile 104 x 201 px at 3x; 1,709,640 bytes of lane fonts
+  against its 3,000,000. Every check passes. Four of the 30 baked frames stand about 1 pt above the ground line (5, 6, 20 and
+  21: the far foot in its swing); the bake notes it, as it notes the runs' flight.
+- The same bake took the stand and the seat from `old-stand3b` and `old-seat3b` (the ear's hole filled; "What this folder
+  holds").
+
+To swap the walk later: copy the new loop's folder, change the entry's `loop` and `commit`, delete `old-walk11-3s` if nothing
+else names it, and bake (the command above).
 
 ## State
 
@@ -166,5 +185,8 @@ To swap one loop (the older man's walk, say): copy the new loop's folder, change
   branch; 15 on the hand-over branch, where the Swift lane added its own guard).
 - Merged (28 November 2026): this lane and the Swift lane are together on `claude/drawn-frames-handover`; the Swift side
   reads and plays `ages` (`docs/handoffs/drawn-ages.md`).
+- Done (28 November 2026, evening): the older man's walk (`old-walk11-3s`, "The older man's walk" above) and the stand and
+  seat with the ear's hole filled; 484 fonts, 24,432,260 bytes; the bake's tests and the Swift guard run again
+  (docs/progress.md).
 - In progress: nothing.
-- Next: the older man's walk, once its new loop is named (above).
+- Next: the Mac round and Roger's phone (`docs/handoffs/drawn-ages.md`).

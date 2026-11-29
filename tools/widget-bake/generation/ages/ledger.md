@@ -48,3 +48,6 @@
 | 2026-11-28 07:27 | old-headupkey-B | bytedance/seedream-5-pro | eeq0v7ssyhrmy0d2445sy3aww4 | succeeded | 1 img | $0.09 |
 | 2026-11-28 07:28 | old-headupkey-C | bytedance/seedream-5-pro | tjxcveqmm5rmw0d244688g1msg | succeeded | 1 img | $0.09 |
 | 2026-11-28 07:32 | old-walk-v6 | google/veo-3.1 | d27zf5v1p1rmy0d2448t5p0184 | succeeded | 4 | $0.80 |
+| 2026-11-28 08:01 | old-walkkey-own | bytedance/seedream-5-pro | 66c1ykz71hrmt0d244nahwqahm | succeeded | 1 img | $0.09 |
+| 2026-11-28 08:06 | old-walk-v7 | google/veo-3.1 | xctrq31b5nrmt0d244rbw034yg | succeeded | 4 | $0.80 |
+| 2026-11-28 08:46 | old-walk-v8 | google/veo-3.1 | zwrn7bn9n9rmr0d245a8qw2ykm | succeeded | 4 | $0.80 |

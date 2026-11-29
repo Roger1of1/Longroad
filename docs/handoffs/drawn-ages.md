@@ -34,13 +34,18 @@ Read this section first. It is enough to merge, check and show the work. The sec
   broader start-clip tests, and `DrawnFigurePrototypeTests` on Linux (docs/progress.md, "One integration for the next Mac round"). It also contains
   `977ad308`, so it merges into the work branch the same way as this branch.
 
-**How the main line merges it.** This branch contains the work branch's head `977ad308`
-(`git merge-base --is-ancestor 977ad308 claude/drawn-frames-handover` succeeds). While the work branch is still at
-`977ad308`, merging this branch into it is a **fast-forward**: no conflict and nothing to untangle. If the work branch has
+- **The older man's walk** (28 November 2026, evening, the outside session): the branch fast-forwarded to the work branch's
+  head `85155519`, then one commit adds `old.walk` (`old-walk11-3s`), the stand and seat with the ear's hole filled
+  (`old-stand3b`, `old-seat3b`), the bake (484 fonts), the bake test's shutter rule and the notes ("The older man's walk"
+  below).
+
+**How the main line merges it.** This branch contains the work branch's head `85155519`
+(`git merge-base --is-ancestor 85155519 claude/drawn-frames-handover` succeeds). While the work branch is still at
+`85155519`, merging this branch into it is a **fast-forward**: no conflict and nothing to untangle. If the work branch has
 moved on, it is an ordinary merge of the new commits only.
 
-What the branch changes against the work branch's head `977ad308` (`git diff --stat 977ad308`, without the frames, the fonts and
-the ages lane's generation tools):
+What the first hand-over changed against the work branch's head of then, `977ad308` (`git diff --stat 977ad308`, without the
+frames, the fonts and the ages lane's generation tools):
 
 - the app and the widget: `App/Home/DrawnFigure.swift`, `App/Settings/SceneFocusSection.swift`, `App/Info-Prototype.plist`,
   `Widget/DrawnFigure/DrawnFigureWidget.swift`, `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`,
@@ -63,11 +68,11 @@ No engine, SceneRendering, storage or encoding changes; no version or fingerprin
 
 ### What is installed
 
-Seven packs, in `Widget/DrawnFigure/drawn-loops.json` under `ages`: `child.run`; `middle.walk`, `middle.stand`, `middle.seat`,
-`middle.run`; `old.stand`, `old.seat`. Each plays 2 s on 20 relay lanes with the shutter `LRDrawnPulse2`.
+Eight packs, in `Widget/DrawnFigure/drawn-loops.json` under `ages`: `child.run`; `middle.walk`, `middle.stand`, `middle.seat`,
+`middle.run`; `old.walk`, `old.stand`, `old.seat`. Each plays 2 s on 20 relay lanes with the shutter `LRDrawnPulse2`, except
+`old.walk`: 3 s on 30 lanes with `LRDrawnPulse3`.
 
-**The older man's walk is not in.** Roger turned down two versions (27 and 28 November 2026); a new one is being drawn. It joins
-when it passes review (below).
+**The older man's walk is in** (the evening of 28 November 2026; Roger: "可以的看着"). See "The older man's walk" below.
 
 ### What to run on the Mac before anything is merged to main
 
@@ -97,11 +102,10 @@ that moved out of `DrawnFigurePrototypeTests`) ran on Linux only in a scratch pa
 Only the "Longroad — drawn figure (prototype)" widget changes. Internal and Beta only.
 
 - **It follows the day's age.** On a grown-up's day it plays the grown-up's packs: walk, stand, seat, run. On an older man's
-  day it plays his stand and his seat.
+  day it plays his walk, his stand and his seat (running, he walks).
 - **Body age turned off:** the day is the grown-up's (`SceneComposer.figureAge`), so that phone now sees the grown-up.
 - **The child:** a fine running child plays his new drawn run. Everything else of the child is as before.
-- **The older man walking or running:** the widget plays the child's drawings for that state (his walking drawing, or his
-  yawn when tired), as every older day did before, until the older man's walk is added.
+- **The older man walking or running:** his own walk, 3 s, tired or not (he has no run and no tired walk yet).
 - **The first second after adding the widget** (or after a restart into a new build): a pack starts on its own first frame,
   as the child's clips do since the work branch's change of 27 November 2026 (`DrawnFigureStartFrame`), and moves within a
   second with no visible switch. The line at the bottom says "■ first frame: moves in a moment".
@@ -115,8 +119,8 @@ The full mapping, state by state, is in "The plays table" below.
 1. Put the "Longroad — drawn figure (prototype)" widget on the Home Screen (small or medium).
 2. Open Longroad. Go to Settings, then "Scene & focus" ("画面与专注").
 3. Tap the row "Widget clip (beta)" ("组件动作（测试版）"). Each tap shows the next pack, for example "Grown-up · Walk"
-   ("大人 · 走路"), then "Old-timer · Stand" ("老人 · 站着"). With seven packs there are eight steps: "Follow the day" and the
-   seven.
+   ("大人 · 走路"), then "Old-timer · Stand" ("老人 · 站着"). With eight packs there are nine steps: "Follow the day" and the
+   eight.
 4. Go back to the Home Screen. Within a few seconds the widget plays that pack. Its bottom line names it and says "picked in
    Settings" ("设置里选的").
 5. To go back to normal, tap the row until it shows "Follow the day" ("跟着今天"). This choice does not lapse at midnight.
@@ -126,25 +130,25 @@ The full mapping, state by state, is in "The plays table" below.
 
 ### The bytes
 
-- The drawn fonts: **453 fonts, 22,721,760 bytes** (about 22.72 MB; counted on this branch: `ls Widget/DrawnFigure/LRDrawn*.ttf`
-  and their total size). Before: 313 fonts, 14,447,312 bytes. The seven packs add 140 fonts.
+- The drawn fonts: **484 fonts, 24,432,260 bytes** (about 24.43 MB; counted on this branch: `ls Widget/DrawnFigure/LRDrawn*.ttf`
+  and their total size). Before the packs: 313 fonts, 14,447,312 bytes. The eight packs add 170 fonts and the 3 s shutter one;
+  the older man's walk alone 31 (1,710,892 bytes), on top of the first seven's 453 fonts, 22,721,760 bytes.
 - `TOTAL_FONT_BYTES_CAP` in `tools/widget-bake/drawn_bake.py` was raised **on purpose** from 16,000,000 to 25,000,000 bytes
   (27 November 2026), for Roger's request to see the whole set on the main line in a test build. The reason and the measured
   total are written beside it.
-- Internal and Beta carry every drawn font **twice**: in the widget and again in the app. So about 45 MB of these fonts in a
-  Beta build today.
+- Internal and Beta carry every drawn font **twice**: in the widget and again in the app. So about 49 MB of these fonts in a
+  Beta build (about 45 MB before the older man's walk).
 - **The fallback**, if the phone objects: keep only `middle.walk` in `ages.json` (delete the other entries), bake again and
   install (lane A's command in `tools/widget-bake/drawn-ages/NOTES.md`). Lane A measured it at 15,753,096 bytes in 333 fonts,
   under the old 16 MB. No Swift change is needed: the widget plays what the table holds.
 
 ### What only the phone can settle
 
-- The widget extension's start with 453 drawn fonts registered (313 before; about 484 with the older man's walk): whether a
+- The widget extension's start with 484 drawn fonts registered (313 before the packs, 453 with the first seven): whether a
   pack's first frame still comes at once and moves within a second. The stopwatch's page, "Widget start times (beta)" in
   Settings, shows each start in milliseconds on the phone.
 - The extension's memory with the larger font set (the simulator's reading of 24 November 2026 was with 313 fonts).
-- Later, with the older man's walk: the first 3 s shutter (`LRDrawnPulse3`) on a device. No 3 s shutter has played on a
-  phone yet.
+- The first 3 s shutter (`LRDrawnPulse3`, the older man's walk) on a device. No 3 s shutter has played on a phone yet.
 - The older bodies' stills: the painted scene with the rig's figure is heavier than the child's drawn still.
 
 ### Owed before any public release
@@ -154,16 +158,21 @@ packs are in Internal and Beta only. Roger's request covers test builds.
 
 ### The older man's walk
 
-Rejected by Roger in four versions (27 and 28 November 2026; `docs/progress.md` has each verdict in his words). The present
-candidate is `old-walk7-3s` on `claude/drawn-frames-r9` (28 November, 02:15: her head resting on the scarf, composed on frames
-already bought, reviewed by the outside session, shown to Roger moving); **it is not final until he says so**, and nothing of it
-is on this branch. When a walk is named, it is added with **one entry in `ages.json`, its frames and a bake; no Swift change**. Lane A's recipe: `tools/widget-bake/drawn-ages/NOTES.md`, "The older man's walk: how
-to add it when it is named". Then:
+**In, since the evening of 28 November 2026.** Roger turned down four versions (27 and 28 November; `docs/progress.md` has each
+verdict in his words) and took `old-walk11-3s` at about 22:22 Seattle: "可以的看着". His head up and looking ahead, the
+illustrator's own head of the older man resting on the scarf, the band under the waistcoat mended. It came in as the hand-over
+said it would: **one entry in `ages.json`, its frames and a bake; no Swift change**.
 
-- it is 3 s on 30 lanes with the new shutter `LRDrawnPulse3`; `bundledPacks` checks that it is 3 s;
-- lane A estimates about 24.3 MB in 484 fonts, under the 25 MB cap;
-- it plays by itself on an older man's walking and running days (the plays table already lists `walk` there), and the preview
-  row offers it.
+- 3 s on 30 lanes (`LRDrawnOldWalk0` ... `29`, 1,709,640 bytes) with the first 3 s shutter, `LRDrawnPulse3-Regular.ttf`;
+  `bundledPacks` checks that it is 3 s. Tile 104 x 201 px at 3x.
+- 484 fonts, 24,432,260 bytes in all, under the 25 MB cap (lane A had estimated about 24.3 MB).
+- It plays by itself on an older man's walking and running days (the plays table already listed `walk` there), and the
+  preview row offers it ("Old-timer · Walk", "老人 · 走路"; no new string).
+- The same bake mended his stand and seat: a small hole in the matte beside the ear (a keyed-out earring) showed the sky as a
+  dot. `old-stand3b` and `old-seat3b` fill it from the skin round it; nothing else in them changed
+  (`tools/widget-bake/drawn-ages/NOTES.md`).
+- One of the bake's tests assumed exactly three shutters at the end of the table's file list; with a pack that brings a new
+  period there are four. `test_the_installed_sequences` now expects the loops', A's and B's, then each period a pack adds.
 
 ### Open questions for Roger
 
@@ -194,7 +203,7 @@ Roger, 28 November 2026, about 00:12 Seattle, verbatim:
 What it means here: an action drawn for an age is one **pack** (`middle.walk`). The motion state picks which packs play, by one
 table. More actions will be drawn and mixed in later (the action-packs matrix,
 docs/plans/2026-11-24-action-packs-matrix.md, section 8: each age's tell, the tired seat, recovering). Nothing in the code
-treats the packs installed (seven on 28 November 2026) as the final set.
+treats the packs installed (eight since the evening of 28 November 2026) as the final set.
 
 ## What the Swift side does
 
@@ -228,12 +237,11 @@ treats the packs installed (seven on 28 November 2026) as the final set.
   Under the clip preview the rig in those stills is the day's age, not the picked pack's.
 - **Scale:** every body was drawn at one scale on one ground line. The clip's own `pxPerUnit` and `originPx` place it, as the
   present loops are placed. Nothing is re-scaled.
-- **The period:** the older man's walk, when it is added, is 3 s (30 lanes, shutter `LRDrawnPulse3`); every pack installed on
-  28 November 2026 plays 2 s. Everything that plays a clip already read
-  the period from the clip: the lanes (`clip.lanes`, `clip.fonts`), the shutter (`clip.pulseFont`), the lane dates (`fps`
-  only), the timeline's day reference (a day and a minute are whole multiples of 3 s) and the diagnostic's lane count. Only
-  comments and tests assumed 2 s. `DrawnFigureSequenceLanes.loopSeconds` stays 2 for today's loops. The tests now play 3 s on
-  the relay lanes too.
+- **The period:** the older man's walk is 3 s (30 lanes, shutter `LRDrawnPulse3`); every other pack plays 2 s. Everything that
+  plays a clip already read the period from the clip: the lanes (`clip.lanes`, `clip.fonts`), the shutter (`clip.pulseFont`),
+  the lane dates (`fps` only), the timeline's day reference (a day and a minute are whole multiples of 3 s) and the
+  diagnostic's lane count. Only comments and tests assumed 2 s. `DrawnFigureSequenceLanes.loopSeconds` stays 2 for today's
+  loops. The tests now play 3 s on the relay lanes too.
 - **The app** plays no drawn clip: Home draws the rig's figure (`App/Home/DrawnFigure.swift` resolves the body only). So the app
   needed no change of clip choice, only the preview row.
 
@@ -242,32 +250,32 @@ treats the packs installed (seven on 28 November 2026) as the final set.
 Each state maps to an ordered list of actions. The first action the day's age has in the table plays; when none, today's
 behaviour. `byAge` overrides one age's list for one state.
 
-| State | Actions, first choice first | With the seven packs installed (28 November 2026) |
+| State | Actions, first choice first | With the eight packs installed (28 November 2026, evening) |
 |---|---|---|
 | Seated (resting or reading, recovering or not) | `seat` | grown-up and older man: seat |
 | Seated, tired | `tiredSeat`, `seat` | seat |
 | Standing | `stand` | stand |
 | Standing, tired | `tell`, `stand` | stand |
-| Walking | `walk` | grown-up: walk; older man: no pack yet, the child's drawings |
-| Walking, tired | `tell`, `walk` | grown-up: walk; older man: the child's drawings |
-| Running | `run`, `walk` | grown-up and child: run; older man: the child's drawings (walk once his walk is in) |
-| Running, tired | `run`, `walk` (child: none, he keeps his yawn) | grown-up: run; older man: the child's drawings |
+| Walking | `walk` | grown-up and older man: walk |
+| Walking, tired | `tell`, `walk` | grown-up and older man: walk |
+| Running | `run`, `walk` | grown-up and child: run; older man: walk |
+| Running, tired | `run`, `walk` (child: none, he keeps his yawn) | grown-up: run; older man: walk |
 | Recovering (standing, walking or running) | `recover`, `tell`, `stand` | stand |
 
 "Tired" is the low and drained bands of the rig's figure (`SceneParameters.figureEnergyBand`), as for the child's drawings.
 The child's own six drawings are in `loops` and `sequences`, not packs: he plays a pack only where his age has one (today only
 his run), and his drawings everywhere else, exactly as before.
 
-**With the eight packs planned this is the agreed mapping, to confirm with Roger on the phone.** Seven are installed on 28
-November 2026; until the older man's walk is in, his "walk" cells below play the child's drawings for that state (today's choice).
+**With the eight packs this is the agreed mapping, to confirm with Roger on the phone.** All eight are installed (the older
+man's walk since the evening of 28 November 2026).
 
 | The scene | Child | Grown-up (`middle`) | Older man (`old`) |
 |---|---|---|---|
 | Resting or reading | his seat drawings (unchanged) | seat | seat |
 | Standing | his stand drawings (unchanged) | stand | stand |
-| Walking | his walk drawings (unchanged) | walk | walk (not in yet) |
-| Running, fine | **run** (was the walk) | run | walk (he has no run; not in yet) |
-| Running, tired | standing yawn (unchanged) | run | walk (not in yet) |
+| Walking | his walk drawings (unchanged) | walk | walk |
+| Running, fine | **run** (was the walk) | run | walk (he has no run) |
+| Running, tired | standing yawn (unchanged) | run | walk |
 | Standing, walking or running while recovering | hands on knees (unchanged) | stand | stand |
 | Tired, otherwise | his yawns (unchanged) | same as fine | same as fine |
 | No age (a sketched figure, no snapshot yet) | as the child | | |
@@ -385,18 +393,18 @@ built").
 ## What the main-line session runs on the Mac
 
 1. After merging this branch: `swift test --no-parallel --filter "DrawnFigure"` first (the new tests and the bundled table with
-   its packs: `DrawnFigureAgesTests.bundledPacks` compares the table with `tools/widget-bake/drawn-ages/ages.json`, seven
-   packs on 28 November 2026), then the close-out:
+   its packs: `DrawnFigureAgesTests.bundledPacks` compares the table with `tools/widget-bake/drawn-ages/ages.json`, eight
+   packs since the evening of 28 November 2026), then the close-out:
    `caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow` on the merged branch.
 2. `tools/widget-sim-check.sh` for the drawn widgets in the simulator, then a look with the clip preview at each pack.
 3. `tools/check-release-harness.sh` on the Release, Internal and Beta builds (the close-out runs it).
 
 ## Risks only the phone can settle
 
-- The widget extension's start with 453 drawn fonts registered (313 before the packs; about 484 with the older man's walk):
+- The widget extension's start with 484 drawn fonts registered (313 before the packs; 453 with the first seven):
   whether a pack's first frame still comes at once and moves within a second (the stopwatch's page shows it).
 - The extension's memory with the larger font set.
-- Once the older man's walk is in, the first 3 s shutter (`LRDrawnPulse3`) on a device: the 2 s, 6 s and 10 s shutters have
+- The first 3 s shutter (`LRDrawnPulse3`, the older man's walk) on a device: the 2 s, 6 s and 10 s shutters have
   played; 3 s has not.
 - The older bodies' stills: the painted scene with the rig's figure is heavier than the child's drawn still (now drawn at a
   cold start only where a pack's first frame cannot be drawn).
@@ -418,5 +426,8 @@ built").
   `DrawnFigurePack.firstBake` left WidgetCore for a test fixture; comments say seven packs.
 - **The integration (28 November 2026):** `claude/integrate-next` ("What the branch is" above): this branch, the T7's
   fix, and the port of the stopwatch's picked pack, the broader start-clip tests and `DrawnFigurePrototypeTests` on Linux.
-- **In progress:** the older man's walk (being drawn).
-- **Next:** the Mac runs above, on `claude/integrate-next`; Roger looks on the phone and confirms the mapping.
+- **The older man's walk (28 November 2026, evening):** in, with one manifest entry and a bake, no Swift change; his stand
+  and seat mended at the ear ("The older man's walk" above).
+- **In progress:** nothing.
+- **Next:** the Mac runs above, on the work branch once it has merged this branch; Roger looks on the phone and confirms the
+  mapping.

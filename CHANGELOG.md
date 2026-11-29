@@ -39,9 +39,10 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   主线上，然后合一下看看效果怎么样", and 28 November: actions and ages are packs to combine freely, no set final; branch
   `claude/drawn-frames-handover`; hand-over: [docs/handoffs/drawn-ages.md](docs/handoffs/drawn-ages.md)). Internal and Beta
   only:
-  - seven packs baked into the drawn figure's table (`ages`): the child's run; the grown-up's walk, stand, seat and run; the
-    older man's stand and seat (`tools/widget-bake/drawn-ages/ages.json`, `drawn_bake.py bake --ages`). The older man's walk
-    is still being drawn; it joins with one manifest entry and a bake;
+  - eight packs baked into the drawn figure's table (`ages`): the child's run; the grown-up's walk, stand, seat and run; the
+    older man's walk, stand and seat (`tools/widget-bake/drawn-ages/ages.json`, `drawn_bake.py bake --ages`). The older
+    man's walk (Roger's pick of the evening of 28 November 2026) plays 3 s on 30 lanes with the first 3 s shutter; his stand
+    and seat had a small hole beside the ear filled;
   - one table chooses the pack for each state (WidgetCore's `DrawnFigurePlays`); with no pack, the child's drawings play as
     before. A day with body age off is the grown-up's;
   - a pack starts as the clips do since the start rule below: a cold timeline's first second is the pack's own first frame
@@ -52,7 +53,7 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     field; its page: "Picked in Settings: Grown-up · Walk"), never the day's own choice, which would name the day's age and
     state (branch `claude/integrate-next`, 28 November 2026). `DrawnFigurePrototypeTests` builds and runs on Linux; its two
     scene tests moved to the Mac-only `DrawnFigurePrototypeSceneTests`;
-  - 453 drawn fonts, 22,721,760 bytes (313 and 14,447,312 before); the bake's total cap raised on purpose from 16,000,000 to
+  - 484 drawn fonts, 24,432,260 bytes (313 and 14,447,312 before); the bake's total cap raised on purpose from 16,000,000 to
     25,000,000 bytes. Owed before any release: the illustrator's written consent for the generated frames;
   - Changed outputs: None (no engine, SceneRendering or stored-data version moved; the stopwatch's record, a beta-only
     cache file, gains one optional field with its version unchanged; replay numbers do not move).
