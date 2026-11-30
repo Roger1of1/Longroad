@@ -232,6 +232,36 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The fit test's first full run: four causes, none in the ledger (30 November 2026, afternoon, Seattle; branch `claude/notebook-fit-fixes`)
+
+- **The round on `8b45bab5`** (started 10:55 PST, detached; the Mac was held awake, with no sleep in the power log) is still
+  running at 13:10: the build and `swift test` are done, the UI tests on the iPhone 17 Pro under way, the Pro Max pass not yet
+  started. It will come out red: `NotebookFitTests` failed its four tests in the main pass (about 33 minutes of it, 223
+  failure lines). Its results go to the work branch when it ends; these fixes wait on this branch until then, since a push to
+  the work branch during a round makes the round's own push be refused.
+- **None of the failures was in the "Last 7 days" ledger's columns**, which fitted at every size: this morning's change held.
+  The causes, each fixed at the root:
+  1. **Hatching drawn past its frame.** `HatchLines` ran every line a whole height past both edges and left the trimming to
+     the caller's clip. Nothing showed, but the views it is drawn in took the path's reach as their frame for VoiceOver and for
+     the tests: the Body age chart (150 pt high) read 150 pt wider than itself on each side, its veil 136 pt, so their focus
+     frames ran 99-116 pt past the screen at every size. Each line is now cut at the frame's left and right edges; the drawing
+     is the same (checked: the lines stay inside the frame and cover a fifth of it, as before).
+  2. **The cards' shadow.** A card's soft shadow reaches 19 pt past the card, so 3 pt past the screen beside the cards that run
+     16 pt from its edges, on every page. XCUITest's snapshots keep what VoiceOver skips (the shadow picture, and texts hidden
+     from VoiceOver), and the page groupings took the shadow into their frames. The test no longer measures decoration (a
+     picture with neither words nor an identifier) or a grouping with no words of its own, whose frame is only the union of
+     what it holds (each of those is measured itself).
+  3. **A real overflow, on Energy.** At AX5 on a 402-pt screen the forecast strip printed "Rain" in its last block, which met
+     the mock's 64 pt but not the word: it ran 4.6 pt past the screen's right edge. A word is now printed only when its block
+     holds it with 8 pt either side (`ForecastChart`, the words measured as drawn), as the strip already meant ("块太窄就不印").
+  4. **The test's own reach.** At AX5 on 320 pt, Body age's Show was never found where it could be tapped: `AppLaunch.reveal`
+     swipes, and a swipe coasts on. The test now drags in measured steps, as it does through a page.
+- **Linux:** `tools/linux-check/app-typecheck/run-all.sh` at `f3388d33`: the app and widget in all four configurations, their
+  SIL passes and every package and test target with 0 errors and 0 warnings; the UI tests only their 6 known Linux-only errors
+  (swift-corelibs-foundation), none in `NotebookFitTests`; no slow type-check.
+- **Next:** when the round lands, merge this branch into the work branch and run the fit test alone on it
+  (`LONGROAD_UI_ONLY=NotebookFitTests`, with the Pro Max pass), then the Beta archive if it is green.
+
 ## The Mac slept through the round; the guard widened to every phone (30 November 2026, morning, Seattle)
 
 - **The round on `e5b3b3e7` did not finish.** It was sent to the Mac session at 03:05 PST, while the Mac mini slept: it ran in
