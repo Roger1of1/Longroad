@@ -168,6 +168,25 @@ preference.
   Mac session's `send_message` replies to this session are refused, and the `send_later` check-in armed for that round ended
   `ACCESS_DENIED` again (see "Never let a failure stop the work" below): the only watcher that works is a background wait here
   for the result commit, plus reading the Mac session with `list_events`.
+  **Why it slept** (the Mac session read `pmset -g log` the same morning): not idle sleep and not heat. At 01:59:35 PST the
+  log says "Entering Sleep state due to 'Software Sleep pid=645'", and PID 645 is `loginwindow`: a deliberate Sleep (the
+  Apple menu, a short press of the power button, a shortcut, or an automation clicking Sleep). The only thing using the Mac in
+  the minutes before was a Codex computer-use session (`SkyComputerUseService`, last action 01:52). The power settings were
+  already right (`sleep 0`; "Prevent automatic sleeping when the display is off" on, Roger's screenshot), but they stop only
+  idle sleep. "Dark Wake Thermal Emergency" is powerd ending a dark wake that works too hard, not heat (`pmset -g therm`: no
+  thermal warning recorded; the Mac mini has no battery, so "Charge:0%" means nothing). So nobody, Roger or an agent,
+  chooses Sleep on the Mac mini: turn the display off instead. And a session whose `connection_status` reads "disconnected",
+  with an empty `list_computer_folders`, is not therefore unreachable: the Mac session picked up the next message a minute
+  later. Read `list_events` again before asking Roger to wake the Mac (that morning I asked him needlessly, and told him to
+  turn on a setting that was already on).
+- **A fit test sees frames, not how a text breaks (pitfall, 30 November 2026).** `NotebookFitTests` checks that every element
+  lies within the layout. Its first full run (the 8b45bab5 round) taught three things. XCUITest's snapshots keep what
+  VoiceOver skips (a card's shadow picture, texts hidden from VoiceOver), so the test measures neither decoration nor wordless
+  groupings. A shape whose path runs past its frame widens the frame of the view it is drawn in, clip or no clip (the hatching
+  made the Body age chart's frame 300 pt wider). And a text squeezed into a column narrower than one of its words breaks
+  inside the word ("RECOVE" over "RY") without leaving the layout: only the pictures show it. So after every round that
+  touches a layout, look at its pictures at the largest sizes too, the Pro Max pass's `fit_*` among them; and never give a
+  column of names less than the names' own width.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since

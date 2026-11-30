@@ -416,8 +416,9 @@ final class NotebookFitTests: XCTestCase {
             )
         }
         if failed {
+            // The window's width too: the main pass's and the Pro Max pass's "native" shots would share a name.
             let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "failure_notebookFit_" + [page, name].joined(separator: "_")
+            shot.name = "failure_notebookFit_" + [page, name, "\(Int(window.width.rounded()))pt"].joined(separator: "_")
                 .replacingOccurrences(of: ", ", with: "_").replacingOccurrences(of: " ", with: "-")
             shot.lifetime = .keepAlways
             add(shot)

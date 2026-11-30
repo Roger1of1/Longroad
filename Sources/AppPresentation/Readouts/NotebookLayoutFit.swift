@@ -14,12 +14,14 @@ import Foundation
 /// Apple's way, as Roger put it on 30 November 2026 ("就根据苹果原生态的逻辑，如果真要换排版没办法才能看得舒服的话那就换"): the
 /// design's arrangement holds while it can be made to fit comfortably, and only then does it change. So, in order:
 ///
-/// - **Columns**, the design's ledger: the row names in the design's column, then the seven day columns, when both fit.
-/// - **Columns, closer:** the same arrangement with the names' column as narrow as the names ("You", "Recovery", "Sleep",
-///   "Steps"; "你", "恢复", "睡眠", "步数"), the days sharing the rest: each drawing gives way to its column, down to
-///   `comfortableDrawing`, and the weekday stamps go from "Wed" and "周三" to "W" and "三" when the short forms do not fit (what
-///   Apple's own apps do in a narrow week). A 320-pt layout (an iPhone under Display Zoom, Roger's) keeps the design's
-///   arrangement this way at the standard text sizes.
+/// - **Columns**, the design's ledger: the row names in the design's column, then the seven day columns, when the names hold on
+///   one line in that column and the days fit beside it.
+/// - **Columns, closer:** the same arrangement with the names' column exactly as wide as the names on one line ("You",
+///   "Recovery", "Sleep", "Steps"; "你", "恢复", "睡眠", "步数") and the paper after them, the days sharing the rest: each drawing
+///   gives way to its column, down to `comfortableDrawing`, and the weekday stamps go from "Wed" and "周三" to "W" and "三" when
+///   the short forms do not fit (what Apple's own apps do in a narrow week). A 320-pt layout (an iPhone under Display Zoom,
+///   Roger's) keeps the design's arrangement this way at the standard text sizes. At the largest sizes the names' column is
+///   wider than the design's 132 pt, which a name in small capitals outgrows: a name never breaks inside its word.
 /// - **Stacked**: each row's name on a line of its own over the seven day columns, which then take the whole width, when the
 ///   days would be narrower than that beside the names (the larger and accessibility sizes on narrow phones).
 /// - **List**: each row a list of its days, a line a day, when not even seven columns fit with the shortest stamps (the largest
@@ -28,7 +30,9 @@ import Foundation
 /// Until 30 November 2026 the ledger drew the design's columns at every size below AX1 whatever the width: 286 pt of names and
 /// heads at the default size in a 256-pt card on a 320-pt layout, 324 pt at xxxLarge in a 311-pt card on a 375-pt phone. The
 /// first fix that morning stacked the names whenever the design's column did not fit, so a 320-pt layout stacked them at every
-/// size; Roger asked for Apple's logic instead, and the closer columns came in.
+/// size; Roger asked for Apple's logic instead, and the closer columns came in. Those first kept the names' column within the
+/// design's 132 pt, so at AX3 on a 402-pt phone "Recovery" broke inside the word ("RECOVE" over "RY", in the screenshots of the
+/// 8b45bab5 Mac round); since that afternoon the column holds the names whole.
 public enum NotebookWeekLedgerFit {
 
     public enum Form: Sendable, Equatable {
@@ -64,7 +68,8 @@ public enum NotebookWeekLedgerFit {
     }
 
     /// The arrangement for a ledger `width` wide inside its card's padding, with `days` columns:
-    /// - `designLabel`: the design's names' column (76 pt scaled as a caption); `names`: the widest name as drawn, on one line;
+    /// - `designLabel`: the design's names' column (76 pt scaled as a caption, at most 132); `names`: the widest name as drawn, on
+    ///   one line (0 until measured: the design's column stands for it);
     /// - `drawing`: the widest drawing a day holds in the rows shown (the 30-pt head, the 28-pt slope, the 14-pt bar);
     /// - `weekday` and `narrowWeekday`: the widest weekday stamp as drawn, abbreviated ("Wed") and narrow ("W").
     /// A width not yet measured (not finite, or 0) gives the design's columns.
@@ -74,16 +79,17 @@ public enum NotebookWeekLedgerFit {
         let design: Double = length(designLabel)
         guard width.isFinite, width > 0 else { return Arrangement(form: .columns, labelColumn: design, narrowWeekdays: false) }
         let count: Double = Double(max(days, 1))
-        if design + count * dayColumn(drawing: drawing, weekday: weekday) <= width + tolerance {
+        // The names on one line and the paper after them.
+        let named: Double = length(names) > 0 ? length(names) + nameGap : design
+        if named <= design + tolerance, design + count * dayColumn(drawing: drawing, weekday: weekday) <= width + tolerance {
             return Arrangement(form: .columns, labelColumn: design, narrowWeekdays: false)
         }
         // A day's least comfortable column: its drawing given way to `comfortableDrawing` (a smaller drawing keeps its size),
         // and the narrow stamp.
         let least: Double = max(min(length(drawing), comfortableDrawing), length(narrowWeekday) + weekdayGap)
-        let closer: Double = min(design, length(names) + nameGap)
-        let beside: Double = (width - closer) / count
+        let beside: Double = (width - named) / count
         if beside + tolerance >= least {
-            return Arrangement(form: .columns, labelColumn: closer, narrowWeekdays: !fits(weekday, in: beside))
+            return Arrangement(form: .columns, labelColumn: named, narrowWeekdays: !fits(weekday, in: beside))
         }
         let across: Double = width / count
         if across + tolerance >= least {

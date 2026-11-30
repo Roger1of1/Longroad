@@ -232,15 +232,15 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## The fit test's first full run: four causes, none in the ledger (30 November 2026, afternoon, Seattle; branch `claude/notebook-fit-fixes`)
+## The fit test's first full run, and what its pictures showed (30 November 2026, afternoon, Seattle)
 
-- **The round on `8b45bab5`** (started 10:55 PST, detached; the Mac was held awake, with no sleep in the power log) is still
-  running at 13:10: the build and `swift test` are done, the UI tests on the iPhone 17 Pro under way, the Pro Max pass not yet
-  started. It will come out red: `NotebookFitTests` failed its four tests in the main pass (about 33 minutes of it, 223
-  failure lines). Its results go to the work branch when it ends; these fixes wait on this branch until then, since a push to
-  the work branch during a round makes the round's own push be refused.
-- **None of the failures was in the "Last 7 days" ledger's columns**, which fitted at every size: this morning's change held.
-  The causes, each fixed at the root:
+- **The round on `8b45bab5`** (10:55 to 13:49 PST, started detached; the Mac held awake, with no sleep in the power log;
+  results `6b715e00`): the compile step, `swift test --slow` (5,502 tests passed, 2 known issues), the Python tools' tests,
+  Debug, Release, Internal and Beta with 0 warnings, the release harness clean. UI tests: 121 run, 20 skipped, 282 failure
+  lines; on the iPhone 17 Pro Max, `NotebookFitTests` alone, 94. Every failure is in `NotebookFitTests`, its four tests in both passes (the Mac session's list of
+  failed cases); the rest of the UI suite passed. Red, so nothing was archived.
+- **The fit test's failures: none in the "Last 7 days" ledger's columns**, which fitted at every size (this morning's change
+  held). Four causes, each fixed at the root on `claude/notebook-fit-fixes` (pushed during the round, merged here after it):
   1. **Hatching drawn past its frame.** `HatchLines` ran every line a whole height past both edges and left the trimming to
      the caller's clip. Nothing showed, but the views it is drawn in took the path's reach as their frame for VoiceOver and for
      the tests: the Body age chart (150 pt high) read 150 pt wider than itself on each side, its veil 136 pt, so their focus
@@ -256,11 +256,35 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
      holds it with 8 pt either side (`ForecastChart`, the words measured as drawn), as the strip already meant ("块太窄就不印").
   4. **The test's own reach.** At AX5 on 320 pt, Body age's Show was never found where it could be tapped: `AppLaunch.reveal`
      swipes, and a swipe coasts on. The test now drags in measured steps, as it does through a page.
-- **Linux:** `tools/linux-check/app-typecheck/run-all.sh` at `f3388d33`: the app and widget in all four configurations, their
-  SIL passes and every package and test target with 0 errors and 0 warnings; the UI tests only their 6 known Linux-only errors
+- **What the pictures showed that the test cannot** (it checks the edges, not where a text breaks):
+  5. **"Recovery" broke inside the word** in the ledger at AX3 on the 402-pt phone and at AX5 on the Pro Max ("RECOVE" over
+     "RY", "RECO" over "VERY"). This morning's closer columns kept the names' column within the design's 132 pt, which
+     "Recovery" in small capitals outgrows. The names' column now always holds the names on one line (wider than 132 when it
+     must), and the names go over the days only when the days would then be narrower than 22 pt (`NotebookWeekLedgerFit`; a
+     new test, `namesWhole`; the 17 fit-rule tests pass on Linux).
+  6. **The Notebook's sky strip broke its start time** at AX5 on the Pro Max ("10:30 A" over "M", "上午" over "10:30"): its two
+     times sat in an `HStack` with a `Spacer`. Now they sit side by side while both fit, else the end's under the start's, at
+     the right (`RowOrColumnLayout`), each time whole.
+  7. **The Energy page's strip** places its labels at fixed points and draws them at their own sizes. By the sizes measured
+     in the pictures its two times overlap at AX5 on a 402-pt phone (about 350 pt of times on a 296-pt strip), and with a
+     fixed 30 pt over the strip and 38 under it, "Now" and the times reach past the chart onto the words around it at the
+     larger sizes. The end's time now goes a line lower when the two do not fit side by side, and the room over and under the
+     strip is the mock's or the stamps' measured line, whichever is more; the chart grows by what it needs. Not yet seen in a
+     picture.
+  8. **The round script:** the Pro Max pass's 60 pictures came back under their export names (`<UUID>.png`, still in
+     `docs/ui-screenshots/` from `6b715e00`): they had been exported into the main set's folder. They are now exported and
+     named in a folder of their own, and a failure shot's name carries the window's width, so the two passes' "native" shots
+     differ.
+- **Seen, not changed: Roger's call.** At AX5 the detail pages' header line does not fit a 320-pt layout: its stamp breaks
+  inside its words ("Forecas" over "t at", "10:24 A" over "M"), and on every phone the sheet's pencil grabber crosses the
+  header's label at AX5. The app caps no text size anywhere. iOS's own navigation bars stop growing at the accessibility sizes
+  and show their text large on a long press; the same for the sheets' header line is the smallest change.
+- **Linux:** the app type-check at `f3388d33` (the first four fixes): the app and widget in all four configurations, their SIL
+  passes and every package and test target with 0 errors and 0 warnings; the UI tests only their 6 known Linux-only errors
   (swift-corelibs-foundation), none in `NotebookFitTests`; no slow type-check.
-- **Next:** when the round lands, merge this branch into the work branch and run the fit test alone on it
-  (`LONGROAD_UI_ONLY=NotebookFitTests`, with the Pro Max pass), then the Beta archive if it is green.
+  The type-check of fixes 5 to 8 is running on the commit that brings them.
+- **Next:** the fit test alone on this commit (`LONGROAD_UI_ONLY=NotebookFitTests`, with the Pro Max pass and its pictures),
+  then the Beta archive if it is green.
 
 ## The Mac slept through the round; the guard widened to every phone (30 November 2026, morning, Seattle)
 

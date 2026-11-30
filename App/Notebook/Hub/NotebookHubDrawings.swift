@@ -44,16 +44,23 @@ struct NotebookHubSkyStrip: View {
                     .offset(y: -6)
             }
             .frame(height: barHeight)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                ReadoutText.time(start)
-                    .notebookText(.stamp)
-                Spacer(minLength: 8)
-                ReadoutText.time(end)
-                    .notebookText(.stamp)
-            }
+            times
         }
         .background(alignment: .topLeading) { measurers }
         .accessibilityHidden(true)
+    }
+
+    /// The times at both ends: under the bar's ends while both fit on one line, else the end's under the start's, at the right,
+    /// each time whole (30 November 2026). In an `HStack` with a `Spacer` the start was squeezed when both did not fit and broke
+    /// inside itself: "10:30 A" over "M", "上午" over "10:30" at AX5 on a 440-pt Pro Max (the 8b45bab5 Mac round's pictures).
+    private var times: some View {
+        RowOrColumnLayout(rowSpacing: 16, columnSpacing: 2, rowAlignment: .firstTextBaseline, distribution: .spread) {
+            ReadoutText.time(start)
+                .notebookText(.stamp)
+            ReadoutText.time(end)
+                .notebookText(.stamp)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
     }
 
     /// A weather's word in a block, at its own size, in the ink (not the margin label's ink-2), as on the detail page's strip.

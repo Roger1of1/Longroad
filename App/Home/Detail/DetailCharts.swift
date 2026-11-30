@@ -300,50 +300,115 @@ struct ForecastChart: View {
     let readout: WeatherReadout
     let now: Date
 
-    /// Each weather word as the strip prints it, at its own width (`wordMeasurers`; none until measured).
+    /// Each weather word as the strip prints it, at its own width (`measurers`; none until measured).
     @State private var wordWidths: [Weather: CGFloat] = [:]
+    /// The times under the strip's two ends as drawn now (`measurers`), and the chart's width: whether they fit side by side.
+    @State private var startTimeSize: CGSize = .zero
+    @State private var endTimeWidth: CGFloat = 0
+    @State private var chartWidth: CGFloat = 0
 
-    private static let insets = ChartInsets(leading: 1, trailing: 1, top: 30, bottom: 38)
+    /// The mock's chart: 96 pt high, the strip 28 pt high, 30 pt from its top ("Now" and the next change's time over it) and 38
+    /// from its foot (the times' line under it).
+    private static let stripHeight: CGFloat = 28
+    private static let stripTop: CGFloat = 30
+    private static let stripFoot: CGFloat = 38
+    /// "Now" and the next change's time end this far over the strip; the times' line starts this far under it.
+    private static let labelsRise: CGFloat = 10
+    private static let timesDrop: CGFloat = 22
+    /// The least paper between the two times on one line.
+    private static let timesGap: CGFloat = 16
     /// The paper before a stretch's word in its block, and after it at least.
     private static let wordInset: CGFloat = 8
     /// The mock's least block for a word.
     private static let leastWordBlock: CGFloat = 64
 
+    /// The stamps' line ("Now", the times) as drawn now; 0 until measured.
+    private var stampLine: CGFloat { startTimeSize.height }
+
+    /// The end's time goes a line lower when the two times do not fit the strip's width side by side (30 November 2026), and the
+    /// chart grows by that line. Placed at the strip's two ends at their own widths, they overlapped at the largest sizes: about
+    /// 350 pt of times at AX5 on a 296-pt strip (a 402-pt phone), where the Notebook's own strip broke "10:30 AM" in two (the
+    /// 8b45bab5 Mac round's pictures).
+    private var timesLine: CGFloat {
+        guard chartWidth > 0, startTimeSize.width > 0, endTimeWidth > 0 else { return 0 }
+        let strip: CGFloat = chartWidth - 2
+        return startTimeSize.width + Self.timesGap + endTimeWidth > strip ? stampLine + 2 : 0
+    }
+
+    /// The mock's 30 and 38 pt around the strip, or the stamps' lines when they need more (30 November 2026): the labels over and
+    /// under the strip are placed at fixed points and drawn at their own sizes, so with a fixed 30 and 38 they reach past the
+    /// chart at the larger sizes, onto the words around it.
+    private var insets: ChartInsets {
+        let top: CGFloat = max(Self.stripTop, Self.labelsRise + stampLine)
+        let foot: CGFloat = max(Self.stripFoot, Self.timesDrop + stampLine) + timesLine
+        return ChartInsets(leading: 1, trailing: 1, top: top, bottom: foot)
+    }
+
     var body: some View {
         let segments: [StripSegment] = StripSegment.make(readout, now: now)
+        let plotInsets: ChartInsets = insets
+        let height: CGFloat = plotInsets.top + Self.stripHeight + plotInsets.bottom
         GeometryReader { geometry in
-            let plotWidth: CGFloat = Self.insets.plot(in: CGRect(origin: .zero, size: geometry.size)).width
+            let plotWidth: CGFloat = plotInsets.plot(in: CGRect(origin: .zero, size: geometry.size)).width
             ZStack {
                 ForEach(segments.indices, id: \.self) { index in
-                    ChartBlock(x0: segments[index].lower, x1: segments[index].upper, y0: 0, y1: 1, insets: Self.insets)
+                    ChartBlock(x0: segments[index].lower, x1: segments[index].upper, y0: 0, y1: 1, insets: plotInsets)
                         .fill(WeatherWash.color(segments[index].weather))
                         .inkSetDown(.wash)
                 }
-                HandDrawnLine(points: Self.vertical(at: 0), insets: Self.insets, smooth: false, seed: 13, amplitude: 0.4)
+                HandDrawnLine(points: Self.vertical(at: 0), insets: plotInsets, smooth: false, seed: 13, amplitude: 0.4)
                     .inkStroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                 if let mark = transition {
-                    HandDrawnLine(points: Self.vertical(at: mark), insets: Self.insets, smooth: false, seed: 14, amplitude: 0.4)
+                    HandDrawnLine(points: Self.vertical(at: mark), insets: plotInsets, smooth: false, seed: 14, amplitude: 0.4)
                         .inkStroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.2, lineCap: .round), beat: .projection)
                 }
-                ChartLabels(labels: segmentLabels(segments, plotWidth: plotWidth), insets: Self.insets, style: .sectionCaption,
+                ChartLabels(labels: segmentLabels(segments, plotWidth: plotWidth), insets: plotInsets, style: .sectionCaption,
                             color: NotebookColor.ink)
                     .inkSetDown(.wash)
-                ChartLabels(labels: edgeLabels, insets: Self.insets, style: .stamp)
-                ChartLabels(labels: markLabels, insets: Self.insets, style: .stamp, color: NotebookColor.pen)
+                ChartLabels(labels: edgeLabels, insets: plotInsets, style: .stamp)
+                ChartLabels(labels: markLabels, insets: plotInsets, style: .stamp, color: NotebookColor.pen)
                     .inkSetDown(.projectionMarks)
             }
         }
-        .frame(height: 96)
+        .frame(height: height)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { width in
+            if chartWidth != width { chartWidth = width }
+        }
         .inkWritesOnce(at: "detail.weather.chart", data: MotionFingerprint.of(segments.map { String(describing: $0.weather) }))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("detail.weather.chart.a11y"))
         .accessibilityValue(spokenValue)
-        .background(alignment: .topLeading) { wordMeasurers }
+        .background(alignment: .topLeading) { measurers }
     }
 
-    /// The three words drawn unseen at their own widths, as the strip prints them (`ChartLabels` with `.sectionCaption`).
-    private var wordMeasurers: some View {
+    /// The three words and the two times drawn unseen at their own sizes, as the strip prints them (`ChartLabels`, the words
+    /// with `.sectionCaption`, the times with `.stamp`).
+    private var measurers: some View {
         ZStack(alignment: .topLeading) {
+            ReadoutText.time(now)
+                .notebookText(.stamp)
+                .fixedSize()
+                .hidden()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { size in
+                    if startTimeSize != size { startTimeSize = size }
+                }
+            ReadoutText.time(readout.stripEnd)
+                .notebookText(.stamp)
+                .fixedSize()
+                .hidden()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.width
+                } action: { width in
+                    if endTimeWidth != width { endTimeWidth = width }
+                }
             ForEach(Weather.allCases, id: \.self) { weather in
                 Text(ReadoutText.weatherWord(weather))
                     .notebookText(.sectionCaption)
@@ -401,16 +466,17 @@ struct ForecastChart: View {
     /// 「Now」在此刻竖线的上头，两端的时刻在底下。
     private var edgeLabels: [ChartLabel] {
         [
-            ChartLabel(text: Text("detail.chart.now"), at: ChartPoint(x: 0, y: 0), anchor: .bottomLeading, dx: 5, dy: -10),
-            ChartLabel(text: ReadoutText.time(now), at: ChartPoint(x: 0, y: 1), anchor: .topLeading, dy: 22),
-            ChartLabel(text: ReadoutText.time(readout.stripEnd), at: ChartPoint(x: 1, y: 1), anchor: .topTrailing, dy: 22),
+            ChartLabel(text: Text("detail.chart.now"), at: ChartPoint(x: 0, y: 0), anchor: .bottomLeading, dx: 5, dy: -Self.labelsRise),
+            ChartLabel(text: ReadoutText.time(now), at: ChartPoint(x: 0, y: 1), anchor: .topLeading, dy: Self.timesDrop),
+            ChartLabel(text: ReadoutText.time(readout.stripEnd), at: ChartPoint(x: 1, y: 1), anchor: .topTrailing,
+                       dy: Self.timesDrop + timesLine),
         ]
     }
 
     /// 下一次换天气的时刻，印在钢笔竖线上头。
     private var markLabels: [ChartLabel] {
         guard let mark = transition, let next = readout.next.first?.start else { return [] }
-        return [ChartLabel(text: ReadoutText.time(next), at: ChartPoint(x: mark, y: 0), anchor: .bottom, dy: -10)]
+        return [ChartLabel(text: ReadoutText.time(next), at: ChartPoint(x: mark, y: 0), anchor: .bottom, dy: -Self.labelsRise)]
     }
 }
 

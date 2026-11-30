@@ -554,10 +554,15 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     mkdir -p "${SCREENSHOT_DIR}"
     xcrun xcresulttool export attachments --path "${RESULT_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
     python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
-    # The Pro Max pass's pictures and failure shots join them (exported after the first set is named: one manifest at a time).
+    # The Pro Max pass's pictures and failure shots join them, exported and named in a folder of their own first: exported into
+    # the same folder after the first set (30 November 2026), all 60 came back under their export names (`<UUID>.png`).
     if [ -d "${WIDE_BUNDLE}" ]; then
-      xcrun xcresulttool export attachments --path "${WIDE_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
-      python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
+      WIDE_SHOTS="${LOG_DIR}/screenshots-wide"
+      rm -rf "${WIDE_SHOTS}"
+      mkdir -p "${WIDE_SHOTS}"
+      xcrun xcresulttool export attachments --path "${WIDE_BUNDLE}" --output-path "${WIDE_SHOTS}" >/dev/null 2>&1 || true
+      python3 tools/name-screenshots.py "${WIDE_SHOTS}" || true
+      find "${WIDE_SHOTS}" -maxdepth 1 -type f ! -name manifest.json -exec mv -n {} "${SCREENSHOT_DIR}/" \; 2>/dev/null || true
     fi
     # When the log did not echo the test's stdout, the audit lab report comes from its attachment (`audit_lab`) instead.
     if [ -z "${CLIP_CHECKS}" ]; then
