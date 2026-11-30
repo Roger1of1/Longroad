@@ -457,41 +457,57 @@ struct NotebookHubUsualLine: View {
 
 /// The last seven days as heads, today last and ringed in pen: each day's body at the age recorded for it (the person's figure
 /// family), a dash for a day with none.
+///
+/// The seven share the card's width in equal columns (`DayStripLayout`), each head as large as the text size asks (32 pt at the
+/// default size, scaled as body, at most 36), or the column less the ring's room when that is smaller (`DayStripFit.headSide`
+/// states the rule; the head's square frame follows it). Until
+/// 30 November 2026 each head kept its size whatever the column: at xLarge and up the seven and today's ring took 258-260 pt of
+/// a 256-pt card on a 320-pt layout (Roger, Beta 2233.2: the Notebook ran off the right edge).
 struct NotebookHubHeads: View {
     let week: [FigureAgePage.Day]
     let family: String
 
     @ScaledMetric(relativeTo: .body) private var headSize: CGFloat = 32
 
-    /// Seven heads share the card's width: they stop growing with the text before they would not fit.
+    /// Seven heads share the card's width: they stop growing with the text at 36 pt.
     private var shownHead: CGFloat { min(headSize, 36) }
 
+    /// Today's ring is the head and this much (4 pt a side); the column keeps room for it.
+    private static let ringRoom: CGFloat = 8
+    /// The smallest head drawn before the days would take two rows (never on a phone: a 320-pt layout leaves 28.6 pt).
+    private static let smallestHead: CGFloat = 18
+
     var body: some View {
-        HStack(alignment: .center, spacing: 0) {
+        DayStripLayout(minimumColumn: Self.smallestHead + Self.ringRoom) {
             ForEach(week.indices, id: \.self) { index in
                 cell(week[index])
-                    .frame(maxWidth: .infinity)
             }
         }
         .accessibilityHidden(true)
     }
 
+    /// A square that takes the column's width less the ring's room, up to `shownHead`, with the head (or a dash) on it.
     private func cell(_ day: FigureAgePage.Day) -> some View {
-        ZStack {
-            if let level = day.level {
-                SceneFigureHead(figureBody: DrawnFigure.headBody(level: level, family: family))
-                    .frame(width: shownHead, height: shownHead)
-            } else {
-                Text(verbatim: "\u{2013}")
-                    .notebookText(.secondary)
-                    .frame(width: shownHead, height: shownHead)
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: shownHead)
+            .overlay {
+                if let level = day.level {
+                    SceneFigureHead(figureBody: DrawnFigure.headBody(level: level, family: family))
+                } else {
+                    Text(verbatim: "\u{2013}")
+                        .notebookText(.secondary)
+                        .fixedSize()
+                }
             }
-            if day.isToday {
-                Circle()
-                    .stroke(NotebookColor.pen.color, lineWidth: 1.5)
-                    .frame(width: shownHead + 8, height: shownHead + 8)
+            .overlay {
+                if day.isToday {
+                    Circle()
+                        .stroke(NotebookColor.pen.color, lineWidth: 1.5)
+                        .padding(-Self.ringRoom / 2)
+                }
             }
-        }
-        .frame(height: shownHead + 12)
+            .padding(.horizontal, Self.ringRoom / 2)
+            .padding(.vertical, 6)
     }
 }

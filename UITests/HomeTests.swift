@@ -204,7 +204,7 @@ final class HomeTests: XCTestCase {
     func testSceneNotesNeverOverlapTheText() {
         var small: LaunchScenario = LaunchScenario(.homeSteepRain).sceneHome()
         small.extraArguments += LaunchScenario.smallestPhoneLayout
-        let largest: LaunchScenario = LaunchScenario(.homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility3).sceneHome()
+        let largest: LaunchScenario = LaunchScenario(.homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility5).sceneHome()
         var cases: [(name: String, scenario: LaunchScenario, list: Bool?)] = []
         cases.append((name: "standard", scenario: LaunchScenario(.homeCalibrated).sceneHome(), list: false))
         cases.append((name: "375x667", scenario: small, list: nil))
@@ -254,7 +254,7 @@ final class HomeTests: XCTestCase {
         for (name, scenario) in [
             ("standard", LaunchScenario(.homeCalibrated).sceneHome()), ("steep rain", LaunchScenario(.homeSteepRain).sceneHome()),
             ("old-timer", LaunchScenario(.homeOldTimer).sceneHome()),
-            ("largest text", LaunchScenario(.homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility3).sceneHome()),
+            ("largest text", LaunchScenario(.homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility5).sceneHome()),
         ] {
             var marked: LaunchScenario = scenario
             marked.extraArguments += marks
@@ -348,7 +348,7 @@ final class HomeTests: XCTestCase {
         app.terminate()
 
         // The notes as a list: a pull up from the picture under it.
-        let largest = AppLaunch.launch(LaunchScenario(.homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility3).sceneHome())
+        let largest = AppLaunch.launch(LaunchScenario(.homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility5).sceneHome())
         let list = AppLaunch.element(AccessibilityID.Scene.notesList, in: largest)
         XCTAssertTrue(list.waitForExistence(timeout: AppLaunch.timeout), "the notes are a list at the largest text size")
         let origin: XCUICoordinate = largest.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))

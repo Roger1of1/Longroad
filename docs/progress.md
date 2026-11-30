@@ -195,6 +195,9 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 13. **The UI text pass on screen** (branch `claude/ui-text-pass`, 28 November 2026): after its Mac round, a look at the
     screenshots its entry below lists (the scene Home without the why line, the Notebook without glosses, the tour's example,
     the focus card and the session-end sheet) before it joins the work branch.
+14. **The Notebook's fit** (branch `claude/notebook-fit`, 30 November 2026; entry below): his phone's model, Display Zoom
+    setting and text size, so the fix can be checked at his real setting; a Mac round on the branch (its new
+    `NotebookFitTests` and six screenshots); then his say on merging it into the work branch.
 
 ## Next steps (19 November 2026)
 
@@ -227,6 +230,57 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The Notebook fits every phone and text size (30 November 2026, early morning, Seattle; branch `claude/notebook-fit`)
+
+- **Roger, 30 November 2026, on Beta 2233.2:** in the Notebook, the "Last 7 days" tab and the "You, today" page (今天的你)
+  have parts that run off the right edge of the screen; he suspects his large text size. Every phone size and every text size
+  must fit. His model and size are not known yet, so the worst case was assumed: Display Zoom's 320-pt layout, at every size
+  from the default to AX5. (His phone as recorded on 9 November: an iPhone 17 Pro under Display Zoom, laid out 320 pt wide, one
+  size above the default.)
+- **What ran off**, worked out from the code (points; a page's content is the screen less 104 pt, the hub's cards' less 64):
+  - **"You, today", the last seven days:** a 34-pt head scaled as body in a 46-pt cell, seven of them 322 pt in a column of
+    216 on 320 pt and 298 on the round's 402-pt phone: 106 and 24 pt too wide at the default size, 610 and 528 at AX5. The
+    page was laid out wider than the screen and centred on every phone under 426 pt, at every size; the round's own
+    `detail-figureAge_en_light_default.png` shows it (the text column 12 pt left of its place).
+  - **Last 7 days:** the names' column (76 pt scaled as caption) beside seven 30-pt heads at every size below AX1, whatever
+    the width: 286 pt in a 256-pt card at the default size on 320 (30 over), 299 at xLarge (43), 324 at xxxLarge (68; 13 on a
+    375-pt phone). A weekday wider than its column was cut to "…" (Chinese at xxxLarge on 402).
+  - **The hub's "You, today" card:** seven heads and today's ring, 258-260 pt of a 256-pt card on 320 from xLarge.
+  - **Found in the sweep:** the detail sheets' close button in a fixed 54-pt column (69 pt at AX5: 15 pt past the sheet's
+    edge on every phone, 7 at AX4); Recovery's four tier cells two by two (233 pt at AX3 and 301 at AX5 in 216 on 320; 3 over
+    at AX5 on 402); Body age's veil before its words in an `HStack` (the veil 287 pt at AX5: 15 over at AX3 on 320, 85 at AX5,
+    3 at AX5 on 402); the charts' value at the line's end (Recovery, Body age; hidden from VoiceOver) in a fixed 34-pt room,
+    past the card from AX3 and past the screen at AX5 on 320. Not an overflow, the same pattern: a calibration check's count
+    beside its words below AX1 at any width (the words left 66 pt at xxxLarge on 320).
+- **The fixes**, each by whether it fits the width it is given, never by a text-size threshold; the rules are pure and tested
+  (`Sources/AppPresentation/Readouts/NotebookLayoutFit.swift`), the layouts in `App/Notebook/FitLayouts.swift`:
+  - the ledger in three forms: the names beside seven columns (the design), the names over seven columns, a list; a day's
+    column is its head or its weekday stamp as drawn. Unchanged at the default size from 375 pt up; on 320 the names stack;
+  - the strips of heads (the page, the card) in equal columns, each head giving way to its column, four over three when the
+    letters do not fit (Chinese from AX3 on 320). The page's heads are 30.6 pt at the default size on 402 (34 drew the page
+    off the screen) and 18.9 on 320; the card's unchanged from 375 pt up, 28.6 on 320;
+  - the close column at least 54 pt; `RowOrColumnLayout`'s two-column grid one column when two do not fit; the veil and the
+    count beside their words while the words keep their line or half of it, else under or over them
+    (`BesideOrUnderLayout`); the charts' end value measured and given its room.
+- **The guard:** `UITests/NotebookFitTests.swift` lays the Notebook out 320 pt wide on the round's simulator
+  (`-DVLayoutWidth 320`, which the hub and the detail sheets now follow, `DebugSheetLayoutWidth`; no simulator is narrower
+  than 375 pt) at the default, xLarge, xxLarge, xxxLarge, AX1, AX3 and AX5. It scrolls each page from top to foot and fails on
+  any element of the sheet more than 1 pt past the layout's left or right edge, naming the page, language, size and element,
+  with the screen attached (`failure_notebookFit_*`). Pages: the hub's two tabs (old-timer's day: all four rows), "You, today",
+  Energy, Day so far, Recovery, Body age veiled, shown and calibrating; English everywhere, Chinese on the hub and "You, today",
+  Chinese everywhere in Roger's full check (`--full-audit`). About 63 launches, roughly 10 minutes, not yet timed.
+- **For the eye:** six tour stops, `notebook-week-xxxL`, `-AX3` and `detail-figureAge-xxxL`, `-AX3` on the 402-pt phone, and
+  `notebook-weekZoomed` and `detail-figureAgeZoomed` at Roger's recorded setting (320 pt, xLarge, light and dark).
+- **AX5, not AX3:** the UI tests' `ContentSize.accessibility3` was `UICTContentSizeCategoryAccessibilityXXXL`, the largest
+  size, AX5; so the tour's "AX3" shots were AX5. It is `accessibility5` now and the tour's size "AX5"; a true AX1 and AX3 join.
+- **Linux:** `tools/linux-check/run.sh` green (3,355 tests in 487 suites, the 15 new fit tests among them; the imaging checks
+  with numpy 2.5.3 and Pillow 12.3.0; no slow type-check). `tools/linux-check/app-typecheck/run-all.sh` green: the App and
+  the widget in Debug, Release, Internal and Beta with 0 errors and 0 warnings, the SIL checks clean, the UI tests with only
+  the six known Linux-only errors (none in the new test). `tools/strings.py check` clean (no strings changed).
+- **Only the Mac round and a phone can show:** that SwiftUI lays these out as reasoned (the guard's first run); the forms and
+  rows on screen (the six stops); the guard's run time; and on Roger's phone, at his real setting, that nothing runs off.
+  The branch is not merged into the work branch: that needs Roger's say, after its Mac round.
 
 ## Beta 2233.2: smooth start, eight packs and the new words, archived for Roger (29 November 2026, 16:43 to 18:46, Seattle)
 

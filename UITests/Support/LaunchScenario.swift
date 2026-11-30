@@ -26,12 +26,18 @@ struct LaunchScenario {
     }
 
     /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the default, the next one up (the size of Roger's
-    /// iPhone, 9 November 2026), the largest standard size (the last one with Home's pencil notes) and AX3.
+    /// iPhone, 9 November 2026), the two standard sizes above it (xxxLarge the largest, the last one with Home's pencil notes)
+    /// and three of the five accessibility sizes, AX1, AX3 and AX5 (the largest; `UIContentSizeCategory`'s
+    /// `accessibilityMedium`, `accessibilityExtraLarge` and `accessibilityExtraExtraExtraLarge`). Until 30 November 2026 the
+    /// largest was named `accessibility3`, and the screenshot tour's "AX3" shots were taken at it: AX5.
     enum ContentSize {
         static let large = "UICTContentSizeCategoryL"
         static let extraLarge = "UICTContentSizeCategoryXL"
+        static let extraExtraLarge = "UICTContentSizeCategoryXXL"
         static let extraExtraExtraLarge = "UICTContentSizeCategoryXXXL"
-        static let accessibility3 = "UICTContentSizeCategoryAccessibilityXXXL"
+        static let accessibility1 = "UICTContentSizeCategoryAccessibilityM"
+        static let accessibility3 = "UICTContentSizeCategoryAccessibilityXL"
+        static let accessibility5 = "UICTContentSizeCategoryAccessibilityXXXL"
     }
 
     /// The layout width of Roger's iPhone 17 Pro under Display Zoom (`-DVLayoutWidth`, DEBUG): his screenshots of TestFlight
@@ -50,7 +56,7 @@ struct LaunchScenario {
     var scenario: Scenario
     /// `en`、`zh-Hans`；nil = 跟随模拟器。
     var language: String?
-    /// `UIContentSizeCategory` 的原始值，如 `UICTContentSizeCategoryAccessibilityXXXL`（AX3）；nil = 默认。
+    /// `UIContentSizeCategory` 的原始值，如 `UICTContentSizeCategoryAccessibilityXXXL`（AX5）；nil = 默认。
     var contentSize: String?
     var appearance: Appearance?
     /// `DebugLaunchScreen` 的原始值（`-DVScreen`）。

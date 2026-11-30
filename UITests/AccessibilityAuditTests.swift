@@ -31,7 +31,7 @@ import XCTest
 ///   2.2:1, the button's fill). This is no exemption: an element that does not move is measured where it is, an element not
 ///   on screen when its turn comes keeps the audit's finding, and a real shortfall still fails.
 /// - **Dynamic Type**：整项不跑。它对系统默认字体样式有已知误报（导航栏按钮、列表段头、`LabeledContent` 都报「部分不支持」）；
-///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX3 与
+///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX5（30 November 2026 以前叫 AX3）与
 ///   实机第 46 项（AX5 全程）核对。
 /// - **文字截断**：UIKit 画的系统字（导航栏标题、菜单式选择器的值——详细说明里写着 `UILabel`），按系统设计截断，全文由读屏与
 ///   大字查看器给出。中号高度的结束弹层不查这一项、改在整页上查（`testSessionEnd` / `testSessionEndMedium`）。
