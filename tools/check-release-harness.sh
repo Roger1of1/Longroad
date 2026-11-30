@@ -29,9 +29,9 @@
 #                             a shipping build that read it would draw a body the person has not been given, or a TEST-ONLY one
 #      DVClock                the UI tests' pinned clock (`DebugClock`, `-DVClock <date>`): a shipping build that read it would
 #                             run the app at a fixed time
-#      DVLayoutWidth          Home laid out narrower, as Display Zoom lays it out (`DebugLaunchScreen.layoutWidth`,
-#                             `-DVLayoutWidth 320`; the UI tests and the screenshot tour): a shipping build that read it would
-#                             draw the app in a narrow column
+#      DVLayoutWidth          Home and the Notebook's sheets laid out narrower, as Display Zoom lays them out
+#                             (`DebugLaunchScreen.layoutWidth`, `DebugSheetLayoutWidth`, `-DVLayoutWidth 320`; the UI tests and
+#                             the screenshot tour): a shipping build that read it would draw the app in a narrow column
 #      DVHome                 which Home DEBUG draws (`DebugLaunchScreen.homeStyleIsScene`, `-DVHome scene|classic`; product v3): a shipping build
 #                             that read it could draw the scene Home to everyone
 #      DVMotion               the UI tests' still motion (`DebugLaunchScreen.pinsMotion`, `-DVMotion off`;

@@ -85,9 +85,16 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
             .scrollIndicators(.hidden)
             footer
         }
+        #if DEBUG
+        // `-DVLayoutWidth 320`: the sheet laid out as a 320-pt layout lays it out (`DebugSheetLayoutWidth`; the UI tests).
+        .modifier(DebugSheetLayoutWidth())
+        #endif
         // 纸只垫一层（弹层的背景）：再垫一层 `.background` 会把方格叠成两层、颜色加深。
         .presentationBackground {
             NotebookPaper(.sheet)
+                #if DEBUG
+                .modifier(DebugSheetLayoutWidth(isPaper: true))
+                #endif
         }
         .presentationCornerRadius(NotebookMetrics.sheetCornerRadius)
         .presentationDragIndicator(.hidden)
@@ -220,11 +227,14 @@ private struct DetailSheetHeader: View {
         .accessibilityAddTraits(isHeading ? .isHeader : [])
     }
 
+    /// The close button in the header's last column, 54 pt (the mock's `.sheet-top` grid), or the button's own width when that is
+    /// more: its mark grows with the text (69 pt at AX5), and in a fixed 54-pt column it ran 15 pt past the sheet's right edge
+    /// (30 November 2026).
     @ViewBuilder
     private var closeButton: some View {
         if let close {
             NotebookCloseButton(close: close)
-                .frame(width: 54, alignment: .leading)
+                .frame(minWidth: 54, alignment: .leading)
         } else {
             Color.clear
                 .frame(width: 54, height: NotebookMetrics.minimumHitTarget)

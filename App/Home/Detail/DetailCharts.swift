@@ -24,22 +24,31 @@ struct NightsChart: View {
     let note: LocalizedStringKey?
 
     @Environment(\.calendar) private var calendar
+    /// The line's last value as drawn now (`ChartEndValue`): the plot leaves it room.
+    @State private var endWidth: CGFloat = 0
 
-    private static let insets = ChartInsets(leading: 28, trailing: 34, top: 16, bottom: 24)
+    /// The plot's margins: the ticks' numbers on the left, the days below, and on the right the line's last value, 9 pt after its
+    /// pen dot (`ChartEndValue.room`).
+    private var insets: ChartInsets {
+        ChartInsets(leading: 28, trailing: ChartEndValue.room(for: endWidth), top: 16, bottom: 24)
+    }
 
     var body: some View {
         if let domain {
             VStack(alignment: .leading, spacing: 0) {
                 if let note {
-                    ChartNoteRow(note: Text(note), trailingInset: Self.insets.trailing, pointsToEnd: reachesLastNight)
+                    ChartNoteRow(note: Text(note), trailingInset: insets.trailing, pointsToEnd: reachesLastNight)
                 }
                 plot(domain: domain)
                     .frame(height: 172)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("detail.slope.chart.a11y \(nights.count)"))
-                    .chartScrubbing(points: scrubPoints(domain: domain), insets: Self.insets, summary: spokenValue)
+                    .chartScrubbing(points: scrubPoints(domain: domain), insets: insets, summary: spokenValue)
             }
             .inkWritesOnce(at: "detail.slope.chart", data: inkData)
+            .background(alignment: .topLeading) {
+                ChartEndValue.Measurer(value: nights.last?.rolling7, width: $endWidth)
+            }
         }
     }
 
@@ -144,23 +153,23 @@ struct NightsChart: View {
         let runs: [[ChartPoint]] = lineRuns(scale: scale)
         let end: ChartPoint? = nights.last?.rolling7 == nil ? nil : runs.last?.last
         return ZStack {
-            ChartBand(upper: upper, lower: lower, insets: Self.insets)
+            ChartBand(upper: upper, lower: lower, insets: insets)
                 .fill(NotebookColor.washBand.color)
                 .inkSetDown(.wash)
-            ChartGrid(ticks: ticks.map { scale.position(of: $0) }, insets: Self.insets)
-            ChartDots(points: dots, radius: 2, insets: Self.insets)
+            ChartGrid(ticks: ticks.map { scale.position(of: $0) }, insets: insets)
+            ChartDots(points: dots, radius: 2, insets: insets)
                 .fill(NotebookColor.ink2.color)
                 .inkSetDown(.marks)
-            ChartDots(points: flagged, radius: 2, insets: Self.insets)
+            ChartDots(points: flagged, radius: 2, insets: insets)
                 .stroke(NotebookColor.ink3.color, lineWidth: 1)
                 .inkSetDown(.marks)
             ForEach(runs.indices, id: \.self) { run in
-                HandDrawnLine(points: runs[run], insets: Self.insets, seed: UInt64(run) + 99)
+                HandDrawnLine(points: runs[run], insets: insets, seed: UInt64(run) + 99)
                     .inkStroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             }
-            ChartEndDot(point: end, insets: Self.insets)
-            ChartLabels(labels: tickLabels(ticks, scale: scale) + dayLabels, insets: Self.insets, style: .stamp)
-            ChartLabels(labels: endLabel(end), insets: Self.insets, style: .factValue, color: NotebookColor.pen)
+            ChartEndDot(point: end, insets: insets)
+            ChartLabels(labels: tickLabels(ticks, scale: scale) + dayLabels, insets: insets, style: .stamp)
+            ChartLabels(labels: endLabel(end), insets: insets, style: .factValue, color: NotebookColor.pen)
                 .inkSetDown(.marks)
         }
     }
@@ -201,7 +210,7 @@ struct NightsChart: View {
 
     private func endLabel(_ point: ChartPoint?) -> [ChartLabel] {
         guard let point, let value = nights.last?.rolling7 else { return [] }
-        return [ChartLabel(text: Text(Int(value.rounded()), format: .number), at: point, anchor: .leading, dx: 9)]
+        return [ChartLabel(text: Text(Int(value.rounded()), format: .number), at: point, anchor: .leading, dx: ChartEndValue.gap)]
     }
 }
 
@@ -237,6 +246,47 @@ struct ChartEndDot: View {
                     .stroke(NotebookColor.piece.color, lineWidth: 1.5)
             }
             .inkSetDown(.marks)
+        }
+    }
+}
+
+/// The value printed after a line's last point (the Recovery chart's 7-night average, the Body age chart's last week): in the
+/// value face, pen blue, `gap` after the pen dot. The plot keeps room for it on its right, the mock's 34 pt or the value's
+/// measured width and the gap, whichever is more (30 November 2026). With a fixed 34 pt the value outgrew the room as the text
+/// grew: past the card (16 pt beyond the chart) from AX3 with two digits and from xxxLarge with three, and on a 320-pt layout
+/// (Display Zoom) past the screen's edge at AX5 with two digits and from AX2 with three. The value is hidden from VoiceOver (the
+/// chart's value says it), so the UI tests' frame check cannot see it.
+enum ChartEndValue {
+    /// The paper between the pen dot and the value (the labels' `dx`).
+    static let gap: CGFloat = 9
+    /// The mock's room right of the plot.
+    static let least: CGFloat = 34
+
+    /// The room right of the plot for a value `width` wide (0 until measured: the mock's).
+    static func room(for width: CGFloat) -> CGFloat {
+        max(least, width + gap + 2)
+    }
+
+    /// The value drawn unseen at its own width, as the chart prints it (`ChartLabels` with `.factValue`); its width goes to
+    /// `width`.
+    struct Measurer: View {
+        let value: Double?
+        @Binding var width: CGFloat
+
+        var body: some View {
+            if let value {
+                Text(Int(value.rounded()), format: .number)
+                    .notebookText(.factValue)
+                    .fixedSize()
+                    .hidden()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.width
+                    } action: { measured in
+                        if width != measured { width = measured }
+                    }
+            }
         }
     }
 }
@@ -357,8 +407,13 @@ struct WeeklyAgeChart: View {
     let reference: Double
 
     @Environment(\.calendar) private var calendar
+    /// The line's last value as drawn now (`ChartEndValue`): the plot leaves it room.
+    @State private var endWidth: CGFloat = 0
 
-    private static let insets = ChartInsets(leading: 28, trailing: 34, top: 14, bottom: 24)
+    /// The plot's margins, the right one room for the line's last value (`ChartEndValue.room`).
+    private var insets: ChartInsets {
+        ChartInsets(leading: 28, trailing: ChartEndValue.room(for: endWidth), top: 14, bottom: 24)
+    }
 
     var body: some View {
         if let domain {
@@ -366,8 +421,11 @@ struct WeeklyAgeChart: View {
                 .frame(height: 150)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("detail.bodyAge.chart.a11y \(ReadoutConstants.bodyAgeChartWeeks)"))
-                .chartScrubbing(points: scrubPoints(domain: domain), insets: Self.insets, summary: spokenValue)
+                .chartScrubbing(points: scrubPoints(domain: domain), insets: insets, summary: spokenValue)
                 .inkWritesOnce(at: "detail.bodyAge.chart", data: MotionFingerprint.of(weeks.count, weeks.last?.day, weeks.last?.value ?? 0))
+                .background(alignment: .topLeading) {
+                    ChartEndValue.Measurer(value: weeks.last?.value, width: $endWidth)
+                }
         }
     }
 
@@ -414,16 +472,16 @@ struct WeeklyAgeChart: View {
         let line: [ChartPoint] = weeks.indices.map { ChartPoint(x: x($0), y: scale.position(of: weeks[$0].value)) }
         let referenceY: Double = scale.position(of: reference)
         return ZStack {
-            HatchedBand(shape: ChartBand(upper: upper, lower: lower, insets: Self.insets))
+            HatchedBand(shape: ChartBand(upper: upper, lower: lower, insets: insets))
                 .inkSetDown(.wash)
-            ChartGrid(ticks: [], insets: Self.insets)
-            ChartHLine(y: referenceY, insets: Self.insets)
+            ChartGrid(ticks: [], insets: insets)
+            ChartHLine(y: referenceY, insets: insets)
                 .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-            HandDrawnLine(points: line, insets: Self.insets, seed: 51)
+            HandDrawnLine(points: line, insets: insets, seed: 51)
                 .inkStroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-            ChartEndDot(point: line.last, insets: Self.insets)
-            ChartLabels(labels: referenceLabels(referenceY) + dayLabels, insets: Self.insets, style: .stamp)
-            ChartLabels(labels: endLabel(line.last), insets: Self.insets, style: .factValue, color: NotebookColor.pen)
+            ChartEndDot(point: line.last, insets: insets)
+            ChartLabels(labels: referenceLabels(referenceY) + dayLabels, insets: insets, style: .stamp)
+            ChartLabels(labels: endLabel(line.last), insets: insets, style: .factValue, color: NotebookColor.pen)
                 .inkSetDown(.marks)
         }
     }
@@ -460,7 +518,7 @@ struct WeeklyAgeChart: View {
 
     private func endLabel(_ point: ChartPoint?) -> [ChartLabel] {
         guard let point, let value = weeks.last?.value else { return [] }
-        return [ChartLabel(text: Text(Int(value.rounded()), format: .number), at: point, anchor: .leading, dx: 9)]
+        return [ChartLabel(text: Text(Int(value.rounded()), format: .number), at: point, anchor: .leading, dx: ChartEndValue.gap)]
     }
 }
 

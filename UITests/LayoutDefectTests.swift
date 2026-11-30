@@ -129,13 +129,13 @@ final class LayoutDefectTests: XCTestCase {
     /// The Notebook hub's road card (`notebook` shots; U-8, Roger on 20 November 2026): the value at the dashed line's end
     /// ("~9,100", "约 9,100") stays on its card. Before the fix, in Chinese, it ran past the card's trailing edge to the screen's
     /// (`notebook_zh-Hans_light_default.png`). The calm day's four-digit projection and the long day's five-digit one (18,645:
-    /// `homeLongValues`), at the default size and at AX3, where Chinese puts the value over the line's end: no ink in the strip of
+    /// `homeLongValues`), at the default size and at AX5, where Chinese puts the value over the line's end: no ink in the strip of
     /// pad between the card's trailing edge and the sheet's (`ScreenPixels.inkWidth`), as `testHomeNotesStayOnTheirCards` checks
     /// Home's Notes.
     @MainActor
     func testNotebookRoadValueStaysOnItsCard() {
         continueAfterFailure = true
-        let sizes: [String] = [Self.defaultContentSize, LaunchScenario.ContentSize.accessibility3]
+        let sizes: [String] = [Self.defaultContentSize, LaunchScenario.ContentSize.accessibility5]
         for scenario in [LaunchScenario.Scenario.homeCalibrated, .homeLongValues] {
             for language in Self.languages {
                 for size in sizes {
@@ -158,7 +158,7 @@ final class LayoutDefectTests: XCTestCase {
             XCTFail("\(name): no road card")
             return
         }
-        // At AX3 the card is under the energy card: drag the hub up a quarter of the screen at a time (a swipe would fling the
+        // At AX5 the card is under the energy card: drag the hub up a quarter of the screen at a time (a swipe would fling the
         // card past the top) until its drawing, the card's foot, is on screen.
         let sheet = AppLaunch.element(AccessibilityID.Notebook.sheet, in: app)
         var drags = 0
@@ -171,7 +171,7 @@ final class LayoutDefectTests: XCTestCase {
         AppLaunch.settle(1)
         let frame: CGRect = card.frame
         // Only the part of the card the hub's scroll view shows: under the tabs (the scroll view starts at their foot) and above
-        // the screen's bottom. At AX3 the card is taller than that view, so its frame reaches up under the tabs, the header and
+        // the screen's bottom. At AX5 the card is taller than that view, so its frame reaches up under the tabs, the header and
         // past the sheet's top; measured from the screen's top, the strip took in the status bar and the dimmed Home above the
         // sheet, 12 pt of "ink" in every case (Mac round on 63921028, 24 November 2026).
         var scrollTop: CGFloat = app.frame.minY

@@ -34,7 +34,9 @@
 #   --full-audit   Roger's full check ("全员检查"; implies --ui-tests): the UI tests also run the 18 accessibility audits added
 #                  on 8 November 2026 (UITests/AccessibilityAuditTests.swift, "The screens the tour reached without an audit",
 #                  about 10 more minutes), by exporting TEST_RUNNER_DV_FULL_AUDIT=1. Without it they are skipped, each with its
-#                  reason; Roger, 9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去"
+#                  reason; Roger, 9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去". The same flag runs
+#                  UITests/NotebookFitTests.swift in Chinese on every Notebook page too (30 November 2026; English everywhere
+#                  and Chinese on the hub and "You, today" in every UI round)
 #   --skip-tests   no swift test (and no package compile step); --skip-replay: no final replay
 #   LONGROAD_BRANCH: the branch to validate (default: the branch checked out on this Mac). `main` is refused: a round
 #                  pushes a result commit to the branch it validates, and nothing goes to `main` without Roger's approval.

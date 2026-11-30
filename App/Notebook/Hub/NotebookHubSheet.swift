@@ -60,9 +60,16 @@ struct NotebookHubSheet: View {
                 scrolling(at: max(AppClock.shown(context.date), now()))
             }
         }
+        #if DEBUG
+        // `-DVLayoutWidth 320`: the hub laid out as a 320-pt layout lays it out (`DebugSheetLayoutWidth`; the UI tests).
+        .modifier(DebugSheetLayoutWidth())
+        #endif
         // The paper is laid once, as the detail sheets' is (a second layer would double the grid).
         .presentationBackground {
             NotebookPaper(.sheet, pattern: .grid(offset: 0), showsMarginRule: true)
+                #if DEBUG
+                .modifier(DebugSheetLayoutWidth(isPaper: true))
+                #endif
         }
         .presentationCornerRadius(NotebookMetrics.sheetCornerRadius)
         .presentationDetents([.large])

@@ -48,7 +48,7 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 | `--slow` | 全量测试（`DV_SLOW_TESTS=1`）；合入 `main` 前要这一遍 |
 | `--with-app` | 另编 app 与 widget（要 xcodegen），警告条数写进提交信息 |
 | `--ui-tests` | 另在模拟器上跑 `LongroadUITests`（含 `--with-app`）；截图缩小后带回 `docs/ui-screenshots/` |
-| `--full-audit` | Roger's full check ("全员检查", implies `--ui-tests`): also the 18 accessibility audits added on 8 November 2026 (about 10 more minutes; exports `TEST_RUNNER_DV_FULL_AUDIT=1`). Without it they are skipped with their reason. Only when Roger asks for it |
+| `--full-audit` | Roger's full check ("全员检查", implies `--ui-tests`): also the 18 accessibility audits added on 8 November 2026 (about 10 more minutes; exports `TEST_RUNNER_DV_FULL_AUDIT=1`), and `NotebookFitTests` in Chinese on every Notebook page (30 November 2026). Without it they are skipped with their reason. Only when Roger asks for it |
 | `--skip-tests` / `--skip-replay` | 跳过测试 / 跳过终版回放（`--final` 四段，第 37 节，约 30–40 分钟） |
 | `--compile-only` | Compile and stop (about 10 minutes): the package with its tests, the app and widget for the iOS Simulator in Debug and Release, the release harness check on Release; a "Mac compile check" result commit, exit status 1 when something did not compile. For a quick check before a full round or before merging a lane |
 | `LONGROAD_LOG_ROOT=<dir>` | Where the rounds' log folders go (default `~/longroad-close-out-logs/`, one `<date>-<time>-<commit>/` per round, the newest 5 kept; `/tmp/longroad-close-out` links to the newest) |

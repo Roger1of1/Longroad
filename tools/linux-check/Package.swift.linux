@@ -126,10 +126,12 @@ let package = Package(
         // Ingestion's pure `NightHistorySummary` and `BackfillProgress`, and `BackfillFill`, which that map reads) build here too,
         // with U-10's two rules: the tour picture's height (`TourExampleSize`) and focus taught at its first use (`FocusFirstUse`).
         // Part 2 (23 November 2026): what the scene Home draws in each state (`SceneHomeSketch`), with the chrome's state and the
-        // five small Foundation-only types it names.
+        // five small Foundation-only types it names. The Notebook's fit rules (30 November 2026, `NotebookLayoutFit`) build
+        // here too.
         .target(name: "AppPresentation", dependencies: ["Ingestion", "FocusSession"], sources: [
             "Motion", "Readouts/DurationParts.swift", "Readouts/ChartScrub.swift", "Readouts/ChartRange.swift",
-            "Readouts/ProjectionLabelFit.swift", "Readouts/BackfillFill.swift", "Scene/BackfillFill+Progress.swift",
+            "Readouts/ProjectionLabelFit.swift", "Readouts/NotebookLayoutFit.swift", "Readouts/BackfillFill.swift",
+            "Scene/BackfillFill+Progress.swift",
             "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
             "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
             "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
@@ -137,7 +139,7 @@ let package = Package(
         ]),
         .testTarget(name: "AppPresentationTests", dependencies: ["AppPresentation", "Ingestion", "FocusSession"], sources: [
             "Motion", "Readouts/ChartScrubTests.swift", "Readouts/ChartRangeTests.swift", "Readouts/ProjectionLabelFitTests.swift",
-            "Onboarding",
+            "Readouts/NotebookLayoutFitTests.swift", "Onboarding",
         ]),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),

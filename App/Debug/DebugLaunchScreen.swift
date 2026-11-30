@@ -232,7 +232,8 @@ enum DebugLaunchScreen: String {
     /// to fill the screen (his screenshots of TestFlight 1567.2 measure 320), which is where Home's Notes squeezed "Slept 6 h 43
     /// min" letter by letter and pushed the pencil notes past their cards. The simulator has no Display Zoom; the screenshot
     /// tour (`home-moreZoomed`) and `LayoutDefectTests` lay Home out 320 wide with this, unscaled, so its layout is the phone's
-    /// (the pixels are not scaled up). Nil without it: the screen's own width.
+    /// (the pixels are not scaled up). Nil without it: the screen's own width. Since 30 November 2026 the Notebook hub and the
+    /// detail sheets lay themselves out in the same width (`DebugSheetLayoutWidth`; `NotebookFitTests`).
     ///
     ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVScreen homeMore -DVLayoutWidth 320
     static var layoutWidth: CGFloat? {
@@ -448,6 +449,27 @@ struct DebugLayoutWidth: ViewModifier {
                 .frame(width: width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.gray.opacity(0.35))
+        } else {
+            content
+        }
+    }
+}
+
+/// A sheet laid out as `DebugLayoutWidth` lays out the app (`-DVLayoutWidth`, DEBUG only; 30 November 2026). A system sheet
+/// covers the whole window, not the root's box, so the Notebook hub and the detail sheets lay out their content in the same width
+/// themselves, centred, and their paper (`isPaper`) with grey bands either side: Display Zoom's 320-pt layout (Roger's iPhone,
+/// 9 November 2026) on the 402-pt simulator, for `NotebookFitTests` and the screenshot tour's zoomed Notebook stops. The width
+/// only: a sheet keeps the height the system gives it, so `375x667` lays a sheet out 375 pt wide.
+struct DebugSheetLayoutWidth: ViewModifier {
+    var isPaper: Bool = false
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let width = DebugLaunchScreen.layoutWidth {
+            content
+                .frame(width: width)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(isPaper ? Color.gray.opacity(0.35) : Color.clear)
         } else {
             content
         }

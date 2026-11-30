@@ -4,9 +4,9 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍，定了字号的站如 `home-moreLong` 按自己的字号拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 现在约 172 次启动（2 × 80 站 + 6 张英文深色 + the 3 English-only sky stops in light and dark, `skyStops`；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 现在约 172 次启动（2 × 80 站 + 6 张英文深色 + the 3 English-only sky stops in light and dark, `skyStops`；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`；since 30 November 2026 also the Notebook's 6 fit stops, 14 launches, `notebookFitStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
-/// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
+/// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX5（the largest size; named "AX3" until 30 November 2026, `LaunchScenario.ContentSize`）。
 enum ScreenshotTour {
 
     struct Stop {
@@ -33,7 +33,7 @@ enum ScreenshotTour {
         /// 这样的站不拍（同一屏跟组合走的那一站已按这种深浅拍过），不重复。
         var appearance: LaunchScenario.Appearance?
         /// Only at this text size (nil: the variant's). A stop pinned to a size is taken once per language and appearance, in the
-        /// variants of the default size (the full matrix's AX3 variants would only repeat it).
+        /// variants of the default size (the full matrix's AX5 variants would only repeat it).
         var size: Variant.Size?
         /// 另加的启动参数（如落点卡片换成负荷提醒的 `-DVLanding acute`）。
         var arguments: [String] = []
@@ -58,7 +58,10 @@ enum ScreenshotTour {
             case xLarge = "xL"
             /// The largest standard size, the last one with Home's pencil notes.
             case xxxLarge = "xxxL"
+            /// The middle accessibility size (30 November 2026; the Notebook's fit stops).
             case ax3 = "AX3"
+            /// The largest size. Named `ax3` and "AX3" until 30 November 2026, though it was always this one.
+            case ax5 = "AX5"
 
             /// `-UIPreferredContentSizeCategoryName`'s value (nil: the simulator's own, the default).
             var contentSize: String? {
@@ -67,6 +70,7 @@ enum ScreenshotTour {
                 case .xLarge: LaunchScenario.ContentSize.extraLarge
                 case .xxxLarge: LaunchScenario.ContentSize.extraExtraExtraLarge
                 case .ax3: LaunchScenario.ContentSize.accessibility3
+                case .ax5: LaunchScenario.ContentSize.accessibility5
                 }
             }
         }
@@ -110,7 +114,7 @@ enum ScreenshotTour {
     }
 
     /// 要跑的站：缺省全部；环境变量 `DV_SCREENSHOT_TOUR_ONLY=sessionEnd,settings`（逗号分隔的站名，`TEST_RUNNER_` 前缀传进来）只跑这几站——
-    /// 配合全矩阵，几分钟拍到某几屏的深色、AX3 与伪语言截图（核对审计报的「大字号可能截断」）。认不出的站名不跑、也不报错。
+    /// 配合全矩阵，几分钟拍到某几屏的深色、AX5 与伪语言截图（核对审计报的「大字号可能截断」）。认不出的站名不跑、也不报错。
     static var selectedStops: [Stop] {
         guard let only = ProcessInfo.processInfo.environment["DV_SCREENSHOT_TOUR_ONLY"], !only.isEmpty else { return stops }
         let names = Set(only.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
@@ -131,7 +135,7 @@ enum ScreenshotTour {
         var variants: [Variant] = []
         for language in [Variant.Language.en, .zhHans, .pseudo] {
             for appearance in [LaunchScenario.Appearance.light, .dark] {
-                for size in [Variant.Size.standard, .ax3] {
+                for size in [Variant.Size.standard, .ax5] {
                     variants.append(Variant(language: language, appearance: appearance, size: size))
                 }
             }
@@ -263,6 +267,37 @@ enum ScreenshotTour {
             name: "detail-figureAge", scenario: .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek,
             alsoDark: true
         ),
+    ] + notebookFitStops
+
+    /// The Notebook's fit (30 November 2026; Roger, on Beta 2233.2: the "Last 7 days" tab and the "You, today" page ran off the
+    /// right edge of his phone): both pages at xxxLarge and AX3 on the round's phone, and as his phone laid out Home on 9 November
+    /// 2026 (`*Zoomed`: Display Zoom's 320-pt layout at xLarge, light and dark; the sheets follow `-DVLayoutWidth` since that day).
+    /// `NotebookFitTests` checks the same pages' frames at seven sizes; these are for the eye.
+    private static let notebookFitStops: [Stop] = [
+        Stop(
+            name: "notebook-week-xxxL", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week,
+            size: .xxxLarge
+        ),
+        Stop(
+            name: "notebook-week-AX3", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week,
+            size: .ax3
+        ),
+        Stop(
+            name: "notebook-weekZoomed", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week,
+            size: .xLarge, arguments: LaunchScenario.zoomedLayout, alsoDark: true
+        ),
+        Stop(
+            name: "detail-figureAge-xxxL", scenario: .homeOldTimer, screen: "detailFigureAge",
+            anchor: AccessibilityID.Detail.figureAgeWeek, size: .xxxLarge
+        ),
+        Stop(
+            name: "detail-figureAge-AX3", scenario: .homeOldTimer, screen: "detailFigureAge",
+            anchor: AccessibilityID.Detail.figureAgeWeek, size: .ax3
+        ),
+        Stop(
+            name: "detail-figureAgeZoomed", scenario: .homeOldTimer, screen: "detailFigureAge",
+            anchor: AccessibilityID.Detail.figureAgeWeek, size: .xLarge, arguments: LaunchScenario.zoomedLayout, alsoDark: true
+        ),
     ]
 
     /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen with the verdict on its sky and
@@ -298,7 +333,7 @@ enum ScreenshotTour {
             arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
         ),
         Stop(
-            name: "home-scene-largestText", scenario: .homeCalibrated, anchor: LaunchScenario.sceneReadoutsAnchor, size: .ax3,
+            name: "home-scene-largestText", scenario: .homeCalibrated, anchor: LaunchScenario.sceneReadoutsAnchor, size: .ax5,
             arguments: LaunchScenario.sceneHomeArguments
         ),
         Stop(
@@ -318,7 +353,7 @@ enum ScreenshotTour {
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"]
         ),
         Stop(
-            name: "home-scene-largestTextNight", scenario: .homeCalibrated, anchor: LaunchScenario.sceneReadoutsAnchor, size: .ax3,
+            name: "home-scene-largestTextNight", scenario: .homeCalibrated, anchor: LaunchScenario.sceneReadoutsAnchor, size: .ax5,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], englishOnly: true
         ),
     ]
