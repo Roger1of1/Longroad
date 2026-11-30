@@ -17,6 +17,10 @@ import XCTest
 ///   the sheet whose frame is on screen lies within the 320-pt layout, 1 pt either side allowed; before scrolling, every
 ///   element of the sheet, on screen or not. A failure names the page, the language, the text size, the element (its
 ///   identifier, else its label) and how far it runs past which edge, with the screen attached (`failure_notebookFit_…`).
+/// - **Not checked** (`isMeasured`): a grouping with no words of its own, whose frame is only the union of what it holds (each
+///   of those is checked itself), and a picture with neither words nor an identifier, which is decoration. The snapshots keep
+///   what VoiceOver skips, and a card's soft shadow reaches 19 pt past the card, 3 pt past the screen beside the cards that run
+///   16 pt from its edges: the 8b45bab5 round found that shadow, and the page groupings it widened, on every page.
 /// - **Sizes:** at 320 pt the smallest (xSmall), the default, xLarge, xxLarge, xxxLarge, AX1, AX3 and AX5 (`zoomedSizes`); at the
 ///   simulator's own width the smallest, the default, xxxLarge and AX5 (`nativeSizes`).
 /// - **Pages:** the hub's Today and Last 7 days tabs on the old-timer's day (all four rows of the ledger, the heads on the
@@ -177,7 +181,7 @@ final class NotebookFitTests: XCTestCase {
         if AppLaunch.element(AccessibilityID.Detail.page("bodyAge"), in: app).waitForExistence(timeout: AppLaunch.timeout) {
             AppLaunch.settle(1)
             checkWhole(app, sheet: AccessibilityID.Detail.sheet, page: "Body age, veiled", name: name)
-            let show = AppLaunch.reveal(AccessibilityID.Detail.bodyAgeShow, in: app)
+            let show = revealByDragging(AccessibilityID.Detail.bodyAgeShow, in: app)
             if show.exists, show.isHittable {
                 show.tap()
                 if AppLaunch.element(AccessibilityID.Detail.bodyAgeHide, in: app).waitForExistence(timeout: AppLaunch.timeout) {
@@ -242,6 +246,17 @@ final class NotebookFitTests: XCTestCase {
         let identifier: String
         let label: String
         let frame: CGRect
+        /// It holds other elements.
+        let isGroup: Bool
+
+        /// Whether its frame is checked: not a grouping with no words of its own (its frame is the union of what it holds, each
+        /// part checked itself), and not a picture with neither words nor an identifier (decoration, such as a card's shadow,
+        /// which reaches 19 pt past the card and so past the screen beside the cards that run 16 pt from its edges).
+        var isMeasured: Bool {
+            if isGroup, label.isEmpty { return false }
+            if type == .image, label.isEmpty, identifier.isEmpty { return false }
+            return true
+        }
     }
 
     /// The sheet's every element, then each scroll position's on-screen elements, from where the page stands to its foot.
@@ -276,12 +291,6 @@ final class NotebookFitTests: XCTestCase {
     private func scrollThrough(
         _ app: XCUIApplication, sheet identifier: String, page: String, name: String, reported: inout Set<String>
     ) {
-        let window: CGRect = app.frame
-        let box: ClosedRange<CGFloat> = layoutBox(in: window)
-        let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-        let x: CGFloat = box.upperBound - 6
-        let startY: CGFloat = window.maxY - 90
-        let distance: CGFloat = window.height * 0.55
         var previous: [CGFloat]?
         for _ in 0...Self.maximumDrags {
             guard let elements = elements(of: identifier, in: app, page: page, name: name) else { return }
@@ -289,12 +298,37 @@ final class NotebookFitTests: XCTestCase {
             let positions: [CGFloat] = elements.map { element in element.frame.minY }
             if let previous, Self.largestMove(from: previous, to: positions) < Self.stillDistance { return }
             previous = positions
-            let start: XCUICoordinate = origin.withOffset(CGVector(dx: x, dy: startY))
-            let end: XCUICoordinate = origin.withOffset(CGVector(dx: x, dy: startY - distance))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.15)
-            AppLaunch.settle(0.5)
+            dragUp(app)
         }
         XCTFail("\(name): \(page) still moved after \(Self.maximumDrags) drags; its foot was not reached")
+    }
+
+    /// One measured drag: the page up a little over half the window, near the layout's right edge, held at the end so it does not
+    /// coast on.
+    @MainActor
+    private func dragUp(_ app: XCUIApplication) {
+        let window: CGRect = app.frame
+        let box: ClosedRange<CGFloat> = layoutBox(in: window)
+        let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        let x: CGFloat = box.upperBound - 6
+        let startY: CGFloat = window.maxY - 90
+        let start: XCUICoordinate = origin.withOffset(CGVector(dx: x, dy: startY))
+        let end: XCUICoordinate = origin.withOffset(CGVector(dx: x, dy: startY - window.height * 0.55))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.15)
+        AppLaunch.settle(0.5)
+    }
+
+    /// The element with `identifier`, brought into view by measured drags (`dragUp`) until it can be tapped, at most
+    /// `maximumDrags` of them. `AppLaunch.reveal` swipes, and a swipe coasts on: at AX5 on the 320-pt layout its six swipes went
+    /// by without Body age's Show ever standing where it could be tapped (the 8b45bab5 round).
+    @MainActor
+    private func revealByDragging(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let element: XCUIElement = AppLaunch.element(identifier, in: app)
+        for _ in 0..<Self.maximumDrags {
+            if element.exists, element.isHittable { break }
+            dragUp(app)
+        }
+        return element
     }
 
     /// A drag that moved the page less than this reached its foot.
@@ -324,7 +358,10 @@ final class NotebookFitTests: XCTestCase {
         var found: [Seen] = []
         var pending: [any XCUIElementSnapshot] = root.children.reversed()
         while let next = pending.popLast() {
-            found.append(Seen(type: next.elementType, identifier: next.identifier, label: next.label, frame: next.frame))
+            found.append(Seen(
+                type: next.elementType, identifier: next.identifier, label: next.label, frame: next.frame,
+                isGroup: !next.children.isEmpty
+            ))
             pending.append(contentsOf: next.children.reversed())
         }
         return found
@@ -360,7 +397,7 @@ final class NotebookFitTests: XCTestCase {
         let window: CGRect = app.frame
         let box: ClosedRange<CGFloat> = layoutBox(in: window)
         var failed: Bool = false
-        for element in elements {
+        for element in elements where element.isMeasured {
             let frame: CGRect = element.frame
             guard frame.width > 0, frame.height > 0 else { continue }
             if onScreenOnly, frame.maxY <= window.minY || frame.minY >= window.maxY { continue }

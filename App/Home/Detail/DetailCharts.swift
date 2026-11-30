@@ -255,7 +255,8 @@ struct ChartEndDot: View {
 /// measured width and the gap, whichever is more (30 November 2026). With a fixed 34 pt the value outgrew the room as the text
 /// grew: past the card (16 pt beyond the chart) from AX3 with two digits and from xxxLarge with three, and on a 320-pt layout
 /// (Display Zoom) past the screen's edge at AX5 with two digits and from AX2 with three. The value is hidden from VoiceOver (the
-/// chart's value says it), so the UI tests' frame check cannot see it.
+/// chart's value says it), but the UI tests' frame check still sees it: their snapshots keep the texts and images VoiceOver skips
+/// (the forecast's "Rain" and the cards' shadows, `NotebookFitTests` in the 8b45bab5 Mac round).
 enum ChartEndValue {
     /// The paper between the pen dot and the value (the labels' `dx`).
     static let gap: CGFloat = 9
@@ -299,7 +300,14 @@ struct ForecastChart: View {
     let readout: WeatherReadout
     let now: Date
 
+    /// Each weather word as the strip prints it, at its own width (`wordMeasurers`; none until measured).
+    @State private var wordWidths: [Weather: CGFloat] = [:]
+
     private static let insets = ChartInsets(leading: 1, trailing: 1, top: 30, bottom: 38)
+    /// The paper before a stretch's word in its block, and after it at least.
+    private static let wordInset: CGFloat = 8
+    /// The mock's least block for a word.
+    private static let leastWordBlock: CGFloat = 64
 
     var body: some View {
         let segments: [StripSegment] = StripSegment.make(readout, now: now)
@@ -330,6 +338,26 @@ struct ForecastChart: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("detail.weather.chart.a11y"))
         .accessibilityValue(spokenValue)
+        .background(alignment: .topLeading) { wordMeasurers }
+    }
+
+    /// The three words drawn unseen at their own widths, as the strip prints them (`ChartLabels` with `.sectionCaption`).
+    private var wordMeasurers: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Weather.allCases, id: \.self) { weather in
+                Text(ReadoutText.weatherWord(weather))
+                    .notebookText(.sectionCaption)
+                    .fixedSize()
+                    .hidden()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.width
+                    } action: { width in
+                        if wordWidths[weather] != width { wordWidths[weather] = width }
+                    }
+            }
+        }
     }
 
     /// The stretches from now to the strip's end, in order, each as Home says it ("Clear until 8:11 PM, cloudy until 2:01 AM,
@@ -357,11 +385,16 @@ struct ForecastChart: View {
         return fraction > 0 && fraction < 1 ? fraction : nil
     }
 
+    /// A stretch's word, `wordInset` into its block, when the block holds it with as much paper after it: the mock's 64 pt or the
+    /// word's measured width and both insets, whichever is more (30 November 2026). With 64 pt alone the word outgrew its block
+    /// as the text grew: at AX5 on a 402-pt screen "Rain" in the strip's last block ran 4.6 pt past the screen's right edge
+    /// (`NotebookFitTests`, the 8b45bab5 Mac round).
     private func segmentLabels(_ segments: [StripSegment], plotWidth: CGFloat) -> [ChartLabel] {
         segments.compactMap { segment in
-            guard CGFloat(segment.upper - segment.lower) * plotWidth >= 64 else { return nil }
+            let room: CGFloat = max(Self.leastWordBlock, (wordWidths[segment.weather] ?? 0) + 2 * Self.wordInset)
+            guard CGFloat(segment.upper - segment.lower) * plotWidth >= room else { return nil }
             return ChartLabel(text: Text(ReadoutText.weatherWord(segment.weather)), at: ChartPoint(x: segment.lower, y: 0.5),
-                              anchor: .leading, dx: 8)
+                              anchor: .leading, dx: Self.wordInset)
         }
     }
 
