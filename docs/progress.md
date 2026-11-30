@@ -225,6 +225,22 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: the Mac round on the eight packs is green; the widget's memory in the simulator is at its guard (29 November 2026, 20:41, Seattle)
+
+- **The work branch's Mac round on `af855cd4`** (the eight packs, the UI text pass; results in `d1baa2ce`'s message, Sunday
+  about 18:34): 5,486 package tests passed (`DV_SLOW_TESTS=1`), Debug, Release, Internal and Beta built with 0 warnings,
+  the release harness clean, 117 UI tests with 0 failures.
+- **The widget's simulator check** (`093b23f9`, `docs/ui-screenshots/widget-sim-d1baa2ce/`): both drawn widgets move and
+  change action in every screenshot; first frames clean (the prototype's settled picture at 1.10 s after Add Widget).
+  **Memory: peak 57.7 MB, steady 48.4 MB, against the check's 58 MB guard** (the guard is the simulator's own first reading
+  plus about 4 MB, a regression line, not the phone's limit; `tools/widget-sim-check/memory.py`). The readings so far: 313
+  fonts (24 November) steady 46.0, peak 53.8; 453 fonts (`8c6baa02`) steady 45.0, peak 54.0; 484 fonts now steady 48.4, peak
+  57.7. The phone measured 17 to 26 MB on 18 November with fewer fonts; iOS ends a widget extension above about 30 MB and the
+  widget then shows black. The phone's reading decides; the simulator says the margin is thin.
+- **Why it matters for Roger's question of 01:25:** every registered font may cost the extension memory, not only bundle
+  bytes. "Only the active pack registered at run time" (his page of 01:30) would keep both memory and the start flat as packs
+  are added. Told to Roger at 20:45 with what to watch for on the Beta: the widget going black after a while.
+
 ## Drawn frames: the walk is in the work branch; two questions of Roger's answered on pages (29 November 2026, 01:15 to 09:41, Seattle)
 
 - **The work branch merged the hand-over** at about 01:15 (`af855cd4`, from `c275b3a7`), at Roger's word to its session
