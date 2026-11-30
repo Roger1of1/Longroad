@@ -256,7 +256,9 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
      holds it with 8 pt either side (`ForecastChart`, the words measured as drawn), as the strip already meant ("块太窄就不印").
   4. **The test's own reach.** At AX5 on 320 pt, Body age's Show was never found where it could be tapped: `AppLaunch.reveal`
      swipes, and a swipe coasts on. The test now drags in measured steps, as it does through a page.
-- **Linux:** `tools/linux-check/app-typecheck/run-all.sh` is running on this commit.
+- **Linux:** `tools/linux-check/app-typecheck/run-all.sh` at `f3388d33`: the app and widget in all four configurations, their
+  SIL passes and every package and test target with 0 errors and 0 warnings; the UI tests only their 6 known Linux-only errors
+  (swift-corelibs-foundation), none in `NotebookFitTests`; no slow type-check.
 - **Next:** when the round lands, merge this branch into the work branch and run the fit test alone on it
   (`LONGROAD_UI_ONLY=NotebookFitTests`, with the Pro Max pass), then the Beta archive if it is green.
 
