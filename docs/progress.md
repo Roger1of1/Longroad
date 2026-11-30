@@ -249,6 +249,17 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   round's iPhone 17 Pro). `tools/mac-close-out.sh --ui-tests` then runs it once more on an iPhone 17 Pro Max at its own 440
   pt (`DV_FIT_WIDTHS=native`), with each page's top at the default size and AX5 attached as a picture (`fit_*`,
   `DV_FIT_SHOTS=1`). About 108 launches in the main pass and 36 on the Pro Max.
+- **Roger, the same morning, on the fix's three forms:** "解决方案不是做多个版本，而是说把这个系统的显示做成一个自适应的一个状态",
+  then "就根据苹果原生态的逻辑，如果真要换排版没办法才能看得舒服的话那就换". It is one adaptive layout already (one set of views, laid
+  out by the width each piece is given; the phones named above are the guard's samples). One place moved more than it had to:
+  the "Last 7 days" ledger stacked its names over the days whenever the design's names' column did not fit, so a 320-pt layout
+  (his phone) stacked them at every size. Now it first draws the columns closer (`NotebookWeekLedgerFit.arrangement`): the
+  names' column as narrow as the names, each day's drawing giving way to its column down to 22 pt (about three quarters of the
+  head), the weekday stamps "W" and "三" when "Wed" and "周三" do not fit; only then the names go over the days, and the list
+  comes only when not even "W" fits seven across (Chinese at AX5 on 320 pt). Estimated from the fonts (the app measures): on
+  320 pt English keeps the columns up to xxLarge and Chinese up to AX1; at xLarge, his size, the head is about 22 pt in
+  English and 28.7 in Chinese (30 in the design). The Mac round's screenshots will show it.
+  Linux: the 16 fit tests pass. His preference is in working-with-roger.md, "Product taste".
 
 ## The Notebook fits every phone and text size (30 November 2026, early morning, Seattle; branch `claude/notebook-fit`)
 

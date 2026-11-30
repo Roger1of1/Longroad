@@ -232,6 +232,14 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - 25 November 2026: no secondary text the layout already says, but a first-time person must still know where to tap next and
   what happens; keep amounts, units, saved state, and the consequences of paying and deleting ("Avoid unnecessary secondary
   labels and descriptions. Let the layout do the explaining."). The rule and its test are [D-UI-22](specs/ui-design-decisions.md).
+- 30 November 2026, on layouts across phones and text sizes: one adaptive layout, not a version per phone ("解决方案不是做
+  多个版本，而是说把这个系统的显示做成一个自适应的一个状态"); it must fit every phone (his iPhone 17 Pro under Display Zoom, a Pro
+  Max) at the smaller, normal and larger text sizes; and it follows Apple's own logic, changing its arrangement only when nothing
+  else reads comfortably ("就根据苹果原生态的逻辑，如果真要换排版没办法才能看得舒服的话那就换"). So a piece first gives way
+  (drawings smaller, down to about three quarters; "Wed" to "W", "周三" to "三", as Apple's week strips do; text wrapping), and
+  only then moves (a label over its content, a row of days into a list), as Apple's apps do at the large sizes. The rules are
+  `Sources/AppPresentation/Readouts/NotebookLayoutFit.swift`; `UITests/NotebookFitTests.swift` checks every Notebook page at
+  320 pt, at the phone's own width and on a Pro Max.
 - 28 November 2026, on the text audit's before and after mockups: the animation is the lead feature, focus is not ("专注功能不是我们
   的主推功能，我们主推是动画，所以也不用改太多"). Focus gets small fixes for what confuses, not a redesign; effort goes to the
   picture and the figure first. Shown seven mockups, he answered them in one message and kept what already works ("开始专注的现在

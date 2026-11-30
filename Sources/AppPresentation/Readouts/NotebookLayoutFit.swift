@@ -8,18 +8,27 @@ import Foundation
 // (`NotebookHubWeekView`, `DayStripLayout`, `BesideOrUnderLayout`). Lengths are points; a length that is not finite or is
 // negative reads 0.
 
-/// The Last 7 days ledger's form. A day's column is as wide as its widest drawing (the figure's 30-pt head) and its weekday
-/// stamp with a little paper either side (`dayColumn`), whichever is wider.
+/// The Last 7 days ledger's arrangement. A day's column is as wide as its widest drawing (the figure's 30-pt head) and its
+/// weekday stamp with a little paper either side (`dayColumn`), whichever is wider.
 ///
-/// - **Columns**, the design's ledger: the row names in a column of their own, then the seven day columns, when both fit.
+/// Apple's way, as Roger put it on 30 November 2026 ("就根据苹果原生态的逻辑，如果真要换排版没办法才能看得舒服的话那就换"): the
+/// design's arrangement holds while it can be made to fit comfortably, and only then does it change. So, in order:
+///
+/// - **Columns**, the design's ledger: the row names in the design's column, then the seven day columns, when both fit.
+/// - **Columns, closer:** the same arrangement with the names' column as narrow as the names ("You", "Recovery", "Sleep",
+///   "Steps"; "你", "恢复", "睡眠", "步数"), the days sharing the rest: each drawing gives way to its column, down to
+///   `comfortableDrawing`, and the weekday stamps go from "Wed" and "周三" to "W" and "三" when the short forms do not fit (what
+///   Apple's own apps do in a narrow week). A 320-pt layout (an iPhone under Display Zoom, Roger's) keeps the design's
+///   arrangement this way at the standard text sizes.
 /// - **Stacked**: each row's name on a line of its own over the seven day columns, which then take the whole width, when the
-///   seven columns fit but not beside the names (a 320-pt layout from the default size; the zoomed phone Roger used on
-///   9 November 2026 needs this one).
-/// - **List**: each row a list of its days, a line a day, when not even the seven columns fit (the large accessibility sizes,
-///   where the weekday stamps alone outgrow their columns).
+///   days would be narrower than that beside the names (the larger and accessibility sizes on narrow phones).
+/// - **List**: each row a list of its days, a line a day, when not even seven columns fit with the shortest stamps (the largest
+///   sizes in Chinese on the narrowest layout).
 ///
-/// Until 30 November 2026 the ledger drew the columns at every size below AX1 whatever the width: 286 pt of names and heads at
-/// the default size in a 256-pt card on a 320-pt layout, 324 pt at xxxLarge in a 311-pt card on a 375-pt phone.
+/// Until 30 November 2026 the ledger drew the design's columns at every size below AX1 whatever the width: 286 pt of names and
+/// heads at the default size in a 256-pt card on a 320-pt layout, 324 pt at xxxLarge in a 311-pt card on a 375-pt phone. The
+/// first fix that morning stacked the names whenever the design's column did not fit, so a 320-pt layout stacked them at every
+/// size; Roger asked for Apple's logic instead, and the closer columns came in.
 public enum NotebookWeekLedgerFit {
 
     public enum Form: Sendable, Equatable {
@@ -28,22 +37,76 @@ public enum NotebookWeekLedgerFit {
         case list
     }
 
+    /// The form, the names' column it draws them in (0 when they are not beside the days), and whether the weekday stamps are
+    /// the narrow ones.
+    public struct Arrangement: Sendable, Equatable {
+        public let form: Form
+        public let labelColumn: Double
+        public let narrowWeekdays: Bool
+
+        public init(form: Form, labelColumn: Double, narrowWeekdays: Bool) {
+            self.form = form
+            self.labelColumn = labelColumn
+            self.narrowWeekdays = narrowWeekdays
+        }
+    }
+
     /// The least paper between two neighbouring weekday stamps (half either side of each).
     public static let weekdayGap: Double = 2
+    /// The paper after the widest name in the closer columns.
+    public static let nameGap: Double = 8
+    /// The smallest a day's widest drawing gets before the names leave the row: about three quarters of the 30-pt head.
+    public static let comfortableDrawing: Double = 22
 
     /// The least width of a day's column: its widest drawing, or its weekday stamp and `weekdayGap`, whichever is wider.
     public static func dayColumn(drawing: Double, weekday: Double) -> Double {
         max(length(drawing), length(weekday) + weekdayGap)
     }
 
-    /// The form for a ledger `width` wide inside its card's padding: `days` columns of at least `dayColumn`, and in the columns
-    /// form the names' `labelColumn` before them. A width not yet measured (not finite, or 0) gives the design's columns.
-    public static func form(width: Double, labelColumn: Double, dayColumn: Double, days: Int) -> Form {
-        guard width.isFinite, width > 0 else { return .columns }
-        let columns: Double = Double(max(days, 1)) * length(dayColumn)
-        if columns + length(labelColumn) <= width + tolerance { return .columns }
-        if columns <= width + tolerance { return .stacked }
-        return .list
+    /// The arrangement for a ledger `width` wide inside its card's padding, with `days` columns:
+    /// - `designLabel`: the design's names' column (76 pt scaled as a caption); `names`: the widest name as drawn, on one line;
+    /// - `drawing`: the widest drawing a day holds in the rows shown (the 30-pt head, the 28-pt slope, the 14-pt bar);
+    /// - `weekday` and `narrowWeekday`: the widest weekday stamp as drawn, abbreviated ("Wed") and narrow ("W").
+    /// A width not yet measured (not finite, or 0) gives the design's columns.
+    public static func arrangement(
+        width: Double, designLabel: Double, names: Double, drawing: Double, weekday: Double, narrowWeekday: Double, days: Int
+    ) -> Arrangement {
+        let design: Double = length(designLabel)
+        guard width.isFinite, width > 0 else { return Arrangement(form: .columns, labelColumn: design, narrowWeekdays: false) }
+        let count: Double = Double(max(days, 1))
+        if design + count * dayColumn(drawing: drawing, weekday: weekday) <= width + tolerance {
+            return Arrangement(form: .columns, labelColumn: design, narrowWeekdays: false)
+        }
+        // A day's least comfortable column: its drawing given way to `comfortableDrawing` (a smaller drawing keeps its size),
+        // and the narrow stamp.
+        let least: Double = max(min(length(drawing), comfortableDrawing), length(narrowWeekday) + weekdayGap)
+        let closer: Double = min(design, length(names) + nameGap)
+        let beside: Double = (width - closer) / count
+        if beside + tolerance >= least {
+            return Arrangement(form: .columns, labelColumn: closer, narrowWeekdays: !fits(weekday, in: beside))
+        }
+        let across: Double = width / count
+        if across + tolerance >= least {
+            return Arrangement(form: .stacked, labelColumn: 0, narrowWeekdays: !fits(weekday, in: across))
+        }
+        return Arrangement(form: .list, labelColumn: 0, narrowWeekdays: false)
+    }
+
+    /// A day's column `width` wide in an arrangement: the ledger's width less the names' column, shared by `days`.
+    public static func column(width: Double, arrangement: Arrangement, days: Int) -> Double {
+        guard width.isFinite, width > 0 else { return .infinity }
+        return max(0, (width - arrangement.labelColumn) / Double(max(days, 1)))
+    }
+
+    /// A drawing `design` points wide in a day's column `column` wide: its own width, at most the column less 2 pt of paper.
+    public static func drawingWidth(design: Double, column: Double) -> Double {
+        let room: Double = column.isNaN ? 0 : column - 2
+        return max(0, min(length(design), room))
+    }
+
+    /// Whether a weekday stamp `weekday` wide fits a column `column` wide with its paper.
+    private static func fits(_ weekday: Double, in column: Double) -> Bool {
+        length(weekday) + weekdayGap <= column + tolerance
     }
 }
 

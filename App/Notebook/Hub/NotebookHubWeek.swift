@@ -11,14 +11,16 @@ import VitalsCore
 /// slope glyph by the day's tier, sleep and road a bar a day with a dashed line at the person's usual. Which rows there are and
 /// what they read is `NotebookWeek`'s; a day without a value shows the notebook's dash.
 ///
-/// The ledger takes the form that fits the width it is given (`NotebookWeekLedgerFit`, 30 November 2026), not one chosen by the
-/// text size: the row names in a column beside the seven days (the design's ledger) when both fit; each row's name over the
-/// seven columns, which then take the card's width, when the names do not fit beside them; and each row a list of its days,
-/// a line a day, when not even seven columns fit. A day's column is at least its head and its weekday stamp, measured as drawn
-/// (`weekdayMeasurer`); the width is the one the tab offers (`OfferedWidthLayout`). Roger, on Beta 2233.2: the tab ran off the
-/// right edge of his phone. Until then the names and seven columns were drawn at every size below AX1 whatever the width: 286
-/// pt of names and heads at the default size in a 256-pt card on a 320-pt layout (Display Zoom on a small iPhone), 324 pt at
-/// xxxLarge in a 311-pt card on a 375-pt phone; and a weekday wider than its column was cut to "…" (Chinese at xxxLarge).
+/// The ledger keeps the design's arrangement while it can be made to fit comfortably, Apple's way (`NotebookWeekLedgerFit`;
+/// Roger, 30 November 2026: "就根据苹果原生态的逻辑，如果真要换排版没办法才能看得舒服的话那就换"), not by the text size: the row
+/// names in the design's column beside the seven days when both fit; else the names' column as narrow as the names, each day's
+/// drawing giving way to its column (down to about three quarters of the head) and the weekday stamps narrow ("W", "三") when
+/// "Wed" and "周三" do not fit; only then each row's name over the seven columns, which take the card's width; and each row a
+/// list of its days, a line a day, when not even seven columns fit. The names, the stamps and the width are measured as drawn
+/// (`measurers`, `OfferedWidthLayout`). Roger, on Beta 2233.2: the tab ran off the right edge of his phone. Until then the names
+/// and seven columns were drawn at every size below AX1 whatever the width: 286 pt of names and heads at the default size in a
+/// 256-pt card on a 320-pt layout (Display Zoom on a small iPhone), 324 pt at xxxLarge in a 311-pt card on a 375-pt phone; and a
+/// weekday wider than its column was cut to "…" (Chinese at xxxLarge).
 ///
 /// VoiceOver reads the ledger by row: a row is one element named for its reading, and its value is the week in order, each day
 /// with its weekday and its value ("Friday, 7 h 24 min. Saturday, 6 h 50 min. …"). One element a row, not one a day: a day's
@@ -35,8 +37,11 @@ struct NotebookHubWeekView: View {
     @ScaledMetric(relativeTo: .caption) private var labelWidth: CGFloat = 76
     /// The width the tab offers the ledger (`OfferedWidthLayout`); nil until laid out.
     @State private var offeredWidth: CGFloat?
-    /// The widest weekday stamp as drawn now (`weekdayMeasurer`).
+    /// The widest weekday stamp as drawn now, abbreviated ("Wed") and narrow ("W") (`measurers`).
     @State private var weekdayWidth: CGFloat = 0
+    @State private var narrowWeekdayWidth: CGFloat = 0
+    /// The widest row name (with its unit) as drawn now, on one line (`measurers`).
+    @State private var namesWidth: CGFloat = 0
 
     /// The ledger's rows.
     private enum Row: CaseIterable {
@@ -78,7 +83,7 @@ struct NotebookHubWeekView: View {
                 } else {
                     rangeCaption
                         .padding(.leading, NotebookMetrics.textLeading - NotebookMetrics.pieceInset)
-                    ledger(shown, form: form(shown))
+                    ledger(shown, arrangement: arrangement(shown))
                     if hasUsual {
                         Text("home.notebook.week.legend")
                             .notebookText(.fine)
@@ -93,7 +98,7 @@ struct NotebookHubWeekView: View {
         } action: { width in
             if offeredWidth != width { offeredWidth = width }
         }
-        .background(alignment: .topLeading) { weekdayMeasurer }
+        .background(alignment: .topLeading) { measurers(shown) }
         .padding(.top, 18)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Notebook.week)
@@ -101,14 +106,28 @@ struct NotebookHubWeekView: View {
 
     // MARK: Fit
 
-    /// The form that fits the width offered (`NotebookWeekLedgerFit`); the design's columns until that width is measured.
-    private func form(_ shown: [Row]) -> NotebookWeekLedgerFit.Form {
-        guard let offeredWidth else { return .columns }
-        let inner: CGFloat = offeredWidth - 2 * NotebookMetrics.pieceTextInset
-        let day: Double = NotebookWeekLedgerFit.dayColumn(drawing: Double(drawingWidth(shown)), weekday: Double(weekdayWidth))
-        return NotebookWeekLedgerFit.form(
-            width: Double(inner), labelColumn: Double(labelColumn), dayColumn: day, days: week.days.count
+    /// The ledger's width inside its card's padding; nil until the tab's width is measured.
+    private var innerWidth: CGFloat? {
+        offeredWidth.map { width in width - 2 * NotebookMetrics.pieceTextInset }
+    }
+
+    /// The arrangement that fits the width offered (`NotebookWeekLedgerFit`); the design's columns until that width, the names
+    /// and the stamps are measured.
+    private func arrangement(_ shown: [Row]) -> NotebookWeekLedgerFit.Arrangement {
+        guard let innerWidth, namesWidth > 0, weekdayWidth > 0, narrowWeekdayWidth > 0 else {
+            return NotebookWeekLedgerFit.Arrangement(form: .columns, labelColumn: Double(labelColumn), narrowWeekdays: false)
+        }
+        return NotebookWeekLedgerFit.arrangement(
+            width: Double(innerWidth), designLabel: Double(labelColumn), names: Double(namesWidth),
+            drawing: Double(drawingWidth(shown)), weekday: Double(weekdayWidth), narrowWeekday: Double(narrowWeekdayWidth),
+            days: week.days.count
         )
+    }
+
+    /// A day's column in `arrangement`, for its drawings (unbounded until measured, and in the list).
+    private func column(_ arrangement: NotebookWeekLedgerFit.Arrangement) -> CGFloat {
+        guard let innerWidth, arrangement.form != .list else { return .infinity }
+        return CGFloat(NotebookWeekLedgerFit.column(width: Double(innerWidth), arrangement: arrangement, days: week.days.count))
     }
 
     /// The widest drawing a day's column holds in the rows shown.
@@ -123,22 +142,32 @@ struct NotebookHubWeekView: View {
         return widths.max() ?? Self.headSide
     }
 
-    /// Every day's weekday stamp, drawn unseen at its own width: the widest is what a day's column must hold.
-    private var weekdayMeasurer: some View {
+    /// Every day's weekday stamp, abbreviated and narrow, and every row's name, drawn unseen at their own widths: the widest of
+    /// each is what the arrangement must hold.
+    private func measurers(_ shown: [Row]) -> some View {
         ZStack(alignment: .topLeading) {
-            ForEach(week.days.indices, id: \.self) { index in
-                weekday(index, style: .abbreviated)
+            widest(of: week.days.indices.map { index in weekday(index, style: .abbreviated) }, into: $weekdayWidth)
+            widest(of: week.days.indices.map { index in weekday(index, style: .narrow) }, into: $narrowWeekdayWidth)
+            widest(of: shown.map { row in label(row) }, into: $namesWidth)
+        }
+        .hidden()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// The pieces stacked at their own widths, the widest written to `width`.
+    private func widest<Piece: View>(of pieces: [Piece], into width: Binding<CGFloat>) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(pieces.indices, id: \.self) { index in
+                pieces[index]
                     .fixedSize()
             }
         }
         .fixedSize()
-        .hidden()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
-        } action: { width in
-            if weekdayWidth != width { weekdayWidth = width }
+        } action: { measured in
+            if width.wrappedValue != measured { width.wrappedValue = measured }
         }
     }
 
@@ -155,20 +184,23 @@ struct NotebookHubWeekView: View {
     }
 
     @ViewBuilder
-    private func ledger(_ shown: [Row], form: NotebookWeekLedgerFit.Form) -> some View {
+    private func ledger(_ shown: [Row], arrangement: NotebookWeekLedgerFit.Arrangement) -> some View {
+        let day: CGFloat = column(arrangement)
+        let stamps: Date.FormatStyle.Symbol.Weekday = arrangement.narrowWeekdays ? .narrow : .abbreviated
         VStack(alignment: .leading, spacing: 0) {
-            switch form {
+            switch arrangement.form {
             case .columns:
-                dayHeader(leading: labelColumn)
+                let names = CGFloat(arrangement.labelColumn)
+                dayHeader(leading: names, style: stamps)
                 ForEach(shown, id: \.self) { row in
                     rule
-                    gridRow(row)
+                    gridRow(row, names: names, column: day)
                 }
             case .stacked:
-                dayHeader(leading: 0)
+                dayHeader(leading: 0, style: stamps)
                 ForEach(shown, id: \.self) { row in
                     rule
-                    stackedRow(row)
+                    stackedRow(row, column: day)
                 }
             case .list:
                 ForEach(shown, id: \.self) { row in
@@ -190,15 +222,16 @@ struct NotebookHubWeekView: View {
             .accessibilityHidden(true)
     }
 
-    /// The weekday names over the columns, today's in pen; `leading` is the names' column before them (none when stacked).
-    private func dayHeader(leading: CGFloat) -> some View {
+    /// The weekday names over the columns, today's in pen; `leading` is the names' column before them (none when stacked), and
+    /// `style` the stamps' length ("Wed", or "W" when that does not fit).
+    private func dayHeader(leading: CGFloat, style: Date.FormatStyle.Symbol.Weekday) -> some View {
         HStack(alignment: .center, spacing: 0) {
             if leading > 0 {
                 Color.clear
                     .frame(width: leading, height: 1)
             }
             ForEach(week.days.indices, id: \.self) { index in
-                weekday(index, style: .abbreviated)
+                weekday(index, style: style)
                     .frame(maxWidth: .infinity, minHeight: 32)
                     .background(week.days[index].isToday ? NotebookColor.penWash.color : Color.clear)
             }
@@ -206,6 +239,7 @@ struct NotebookHubWeekView: View {
         .accessibilityHidden(true)
     }
 
+    /// The design's names' column.
     private var labelColumn: CGFloat { min(labelWidth, 132) }
 
     private func weekday(_ index: Int, style: Date.FormatStyle.Symbol.Weekday) -> some View {
@@ -215,11 +249,11 @@ struct NotebookHubWeekView: View {
             .lineLimit(1)
     }
 
-    private func gridRow(_ row: Row) -> some View {
+    private func gridRow(_ row: Row, names: CGFloat, column: CGFloat) -> some View {
         HStack(alignment: .center, spacing: 0) {
             label(row)
-                .frame(width: labelColumn, alignment: .leading)
-            days(row)
+                .frame(width: names, alignment: .leading)
+            days(row, column: column)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(rowName(row))
@@ -227,12 +261,12 @@ struct NotebookHubWeekView: View {
     }
 
     /// The names do not fit beside the columns: the reading's name on a line of its own, then its seven days across the card.
-    private func stackedRow(_ row: Row) -> some View {
+    private func stackedRow(_ row: Row, column: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             label(row)
                 .padding(.top, 8)
             HStack(alignment: .center, spacing: 0) {
-                days(row)
+                days(row, column: column)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -240,10 +274,10 @@ struct NotebookHubWeekView: View {
         .accessibilityValue(spokenWeek(row))
     }
 
-    /// A row's seven days, each in its column, today's washed in pen.
-    private func days(_ row: Row) -> some View {
+    /// A row's seven days, each in its column (`column` wide: its drawing gives way to it), today's washed in pen.
+    private func days(_ row: Row, column: CGFloat) -> some View {
         ForEach(week.days.indices, id: \.self) { index in
-            drawing(row, index)
+            drawing(row, index, column: column)
                 .frame(maxWidth: .infinity, minHeight: Self.cellHeight)
                 .background(week.days[index].isToday ? NotebookColor.penWash.color : Color.clear)
         }
@@ -258,7 +292,7 @@ struct NotebookHubWeekView: View {
                 HStack(alignment: .center, spacing: 12) {
                     weekday(index, style: .abbreviated)
                         .frame(minWidth: 56, alignment: .leading)
-                    drawing(row, index)
+                    drawing(row, index, column: .infinity)
                         .frame(minWidth: 56, minHeight: NotebookMetrics.minimumHitTarget)
                     Spacer(minLength: 0)
                 }
@@ -329,33 +363,39 @@ struct NotebookHubWeekView: View {
         return Text("home.notebook.week.day.a11y \(weekdayWord) \(what)")
     }
 
-    /// A day's drawing in a row (not an accessibility element of its own: the row speaks for its days, `spokenWeek`).
+    /// A day's drawing in a row (not an accessibility element of its own: the row speaks for its days, `spokenWeek`), at its own
+    /// size or the day's `column` less 2 pt of paper, whichever is smaller (`NotebookWeekLedgerFit.drawingWidth`).
     @ViewBuilder
-    private func drawing(_ row: Row, _ index: Int) -> some View {
+    private func drawing(_ row: Row, _ index: Int, column: CGFloat) -> some View {
         let isToday: Bool = week.days[index].isToday
         switch row {
         case .figure:
             if let level = level(index) {
+                let side = CGFloat(NotebookWeekLedgerFit.drawingWidth(design: Double(Self.headSide), column: Double(column)))
                 SceneFigureHead(figureBody: DrawnFigure.headBody(level: level, family: family))
-                    .frame(width: Self.headSide, height: Self.headSide)
+                    .frame(width: side, height: side)
             } else {
                 dash
             }
         case .recovery:
             if let slope = slope(index) {
+                let width = CGFloat(
+                    NotebookWeekLedgerFit.drawingWidth(design: Double(Self.slopeGlyph.width), column: Double(column))
+                )
+                let height: CGFloat = Self.slopeGlyph.height * width / Self.slopeGlyph.width
                 MarkImage(NotebookMark.tier(slope))
-                    .frame(width: Self.slopeGlyph.width, height: Self.slopeGlyph.height)
+                    .frame(width: width, height: height)
                     .foregroundStyle(isToday ? NotebookColor.pen.color : NotebookColor.ink.color)
             } else {
                 dash
             }
         case .sleep:
             if let bars = week.sleep {
-                barCell(bars, index, isToday: isToday)
+                barCell(bars, index, isToday: isToday, column: column)
             }
         case .road:
             if let bars = week.steps {
-                barCell(bars, index, isToday: isToday)
+                barCell(bars, index, isToday: isToday, column: column)
             }
         }
     }
@@ -366,8 +406,9 @@ struct NotebookHubWeekView: View {
     }
 
     /// A bar from the cell's floor, and the dashed line at the usual across the cell (the cells touch, so the line runs on).
-    private func barCell(_ bars: NotebookWeek.Bars, _ index: Int, isToday: Bool) -> some View {
+    private func barCell(_ bars: NotebookWeek.Bars, _ index: Int, isToday: Bool, column: CGFloat) -> some View {
         let box: CGFloat = Self.barBox
+        let barWidth = CGFloat(NotebookWeekLedgerFit.drawingWidth(design: Double(Self.barWidth), column: Double(column)))
         let value: Double? = bars.normalised[index]
         return ZStack(alignment: .bottom) {
             if let usual = bars.usualNormalised {
@@ -379,7 +420,7 @@ struct NotebookHubWeekView: View {
             if let value {
                 RoundedRectangle(cornerRadius: 2)
                     .fill(isToday ? NotebookColor.pen.color : NotebookColor.ink2.color)
-                    .frame(width: Self.barWidth, height: max(3, CGFloat(value) * box))
+                    .frame(width: barWidth, height: max(3, CGFloat(value) * box))
             } else {
                 dash
             }

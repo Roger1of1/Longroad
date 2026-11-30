@@ -3,23 +3,41 @@ import Testing
 @testable import AppPresentation
 
 /// The Notebook's fit rules (30 November 2026, Roger on Beta 2233.2: the "Last 7 days" tab and the "You, today" page ran off the
-/// right edge). The widths are the views' at the sizes named, worked out from the fonts' advance widths and the text styles'
-/// Dynamic Type steps (Reddit Mono 0.5625 em a digit or letter; a CJK glyph 1 em), rounded:
+/// right edge; the same morning: "就根据苹果原生态的逻辑，如果真要换排版没办法才能看得舒服的话那就换"). The widths are the views' at
+/// the sizes named, worked out from the fonts' advance widths and the text styles' Dynamic Type steps (Reddit Mono 0.5625 em a
+/// digit or letter; a CJK glyph 1 em), rounded; the names' widths are estimates (the app measures them as drawn):
 ///
 /// - The ledger's inner width is the screen less 64 pt (the hub's 16-pt sheet inset and the card's 16-pt padding, both sides):
-///   256 on a 320-pt layout, 311 on a 375-pt phone, 338 on a 402-pt one. Its names' column is 76 pt scaled as a caption
-///   (88.7 at xLarge, 114 at xxxLarge, 132 from AX1). A weekday stamp ("Wed", "周三") is 18.6 / 22 pt at the default size, 28.7 /
-///   34 at xxxLarge, 33.8 / 40 at AX1, 48.9 / 58 at AX3.
+///   256 on a 320-pt layout, 311 on a 375-pt phone, 338 on a 402-pt one, 376 on a 440-pt Pro Max. Its design's names' column is
+///   76 pt scaled as a caption (88.7 at xLarge, about 101 at xxLarge, 114 at xxxLarge, 132 from AX1). A weekday stamp ("Wed",
+///   "周三") is 18.6 / 22 pt at the default size, 21.9 / 26 at xLarge, 28.7 / 34 at xxxLarge, 33.8 / 40 at AX1, 48.9 / 58 at
+///   AX3; the narrow one ("W", "三") a third of the English and half the Chinese. The widest name ("Recovery" in small capitals,
+///   "恢复") is about 68 / 28 pt at the default size.
 /// - The "You, today" page's strip is the sheet's text column less the card's padding: the screen less 104 pt (216 on a 320-pt
 ///   layout, 298 on a 402-pt phone).
 /// Pure types only: also built and run on Linux.
-@Suite("NotebookWeekLedgerFit: the ledger's columns, stacked or listed by the width it has")
+@Suite("NotebookWeekLedgerFit: the design's columns, closer columns, stacked or listed, by the width it has")
 struct NotebookWeekLedgerFitTests {
 
-    private static func form(_ width: Double, label: Double, weekday: Double) -> NotebookWeekLedgerFit.Form {
-        let day: Double = NotebookWeekLedgerFit.dayColumn(drawing: 30, weekday: weekday)
-        return NotebookWeekLedgerFit.form(width: width, labelColumn: label, dayColumn: day, days: 7)
+    private typealias Arrangement = NotebookWeekLedgerFit.Arrangement
+
+    private static func arrange(
+        _ width: Double, design: Double, names: Double, weekday: Double, narrow: Double, drawing: Double = 30
+    ) -> Arrangement {
+        NotebookWeekLedgerFit.arrangement(
+            width: width, designLabel: design, names: names, drawing: drawing, weekday: weekday, narrowWeekday: narrow, days: 7
+        )
     }
+
+    private static func columns(_ names: Double, narrow: Bool = false) -> Arrangement {
+        Arrangement(form: .columns, labelColumn: names, narrowWeekdays: narrow)
+    }
+
+    private static func stacked(narrow: Bool = false) -> Arrangement {
+        Arrangement(form: .stacked, labelColumn: 0, narrowWeekdays: narrow)
+    }
+
+    private static let list = Arrangement(form: .list, labelColumn: 0, narrowWeekdays: false)
 
     @Test("A day's column is its head or its weekday with a little paper, whichever is wider")
     func dayColumn() {
@@ -28,51 +46,80 @@ struct NotebookWeekLedgerFitTests {
         #expect(NotebookWeekLedgerFit.dayColumn(drawing: .nan, weekday: -3) == NotebookWeekLedgerFit.weekdayGap)
     }
 
-    @Test("The default size keeps the design's columns on every phone from 375 pt; a 320-pt layout stacks the names")
-    func defaultSize() {
+    @Test("The design's columns, unchanged, wherever they fit: every phone from 375 pt at the default size, the Pro Max at xxxLarge")
+    func design() {
         // 76 + 7 × 30 = 286.
-        #expect(Self.form(338, label: 76, weekday: 18.6) == .columns)
-        #expect(Self.form(311, label: 76, weekday: 22) == .columns)
-        #expect(Self.form(256, label: 76, weekday: 18.6) == .stacked, "286 pt of names and heads in a 256-pt card")
+        #expect(Self.arrange(338, design: 76, names: 68, weekday: 18.6, narrow: 6.2) == Self.columns(76))
+        #expect(Self.arrange(311, design: 76, names: 28, weekday: 22, narrow: 11) == Self.columns(76))
+        // English 114 + 7 × 30.7 = 328.9 on 402 and on 440.
+        #expect(Self.arrange(338, design: 114, names: 105, weekday: 28.7, narrow: 9.6) == Self.columns(114))
+        #expect(Self.arrange(376, design: 114, names: 105, weekday: 28.7, narrow: 9.6) == Self.columns(114))
     }
 
-    @Test("Roger's zoomed phone of 9 November 2026 (320 pt, xLarge) stacks in both languages")
-    func zoomedXLarge() {
-        #expect(Self.form(256, label: 88.7, weekday: 21.9) == .stacked)
-        #expect(Self.form(256, label: 88.7, weekday: 26) == .stacked)
+    @Test("A 320-pt layout (an iPhone 17 Pro under Display Zoom, Roger's) keeps the columns at the standard sizes, drawn closer")
+    func zoomedStandardSizes() {
+        // The default size: the names' column is the names (68 + 8), the days 25.7 pt each, the head 23.7, "Wed" kept.
+        #expect(Self.arrange(256, design: 76, names: 68, weekday: 18.6, narrow: 6.2) == Self.columns(76))
+        #expect(abs(NotebookWeekLedgerFit.column(width: 256, arrangement: Self.columns(76), days: 7) - 25.714) < 0.01)
+        #expect(abs(NotebookWeekLedgerFit.drawingWidth(design: 30, column: 256.0 / 7 - 76.0 / 7) - 23.714) < 0.01)
+        // xLarge, Roger's size: English 80 + 8 beside 24-pt days, "Wed" just fits; Chinese 33 + 8 beside 30.7-pt days.
+        #expect(Self.arrange(256, design: 88.7, names: 80, weekday: 21.9, narrow: 7.3) == Self.columns(88))
+        #expect(Self.arrange(256, design: 88.7, names: 33, weekday: 26, narrow: 13) == Self.columns(41))
+        // xxLarge in English: 23-pt days, "W" instead of "Wed".
+        #expect(Self.arrange(256, design: 101, names: 87, weekday: 25.3, narrow: 8.4) == Self.columns(95, narrow: true))
     }
 
-    @Test("xxxLarge: columns on a 402-pt phone in English, stacked in Chinese, whose weekdays are wider; stacked on 375 pt")
-    func xxxLarge() {
-        // English 114 + 7 × 30.7 = 328.9; Chinese 114 + 7 × 36 = 366.
-        #expect(Self.form(338, label: 114, weekday: 28.7) == .columns)
-        #expect(Self.form(338, label: 114, weekday: 34) == .stacked)
-        #expect(Self.form(311, label: 114, weekday: 28.7) == .stacked, "324 pt of names and heads overflowed 311 before")
-        #expect(Self.form(256, label: 114, weekday: 34) == .stacked)
+    @Test("xxxLarge on a 320-pt layout: English stacks its names (its days would be under 22 pt), Chinese keeps them beside")
+    func zoomedXXXLarge() {
+        // English: 105 + 8 leaves 20.4 pt a day; stacked, each day 36.6 pt, "Wed" fits, the head full size.
+        #expect(Self.arrange(256, design: 114, names: 105, weekday: 28.7, narrow: 9.6) == Self.stacked())
+        #expect(NotebookWeekLedgerFit.drawingWidth(design: 30, column: 256.0 / 7) == 30)
+        // Chinese: 43 + 8 leaves 29.3 pt a day, "周三" (36) does not fit, "三" does.
+        #expect(Self.arrange(256, design: 114, names: 43, weekday: 34, narrow: 17) == Self.columns(51, narrow: true))
     }
 
-    @Test("The accessibility sizes stack while seven weekdays fit, and list when they do not")
+    @Test("The accessibility sizes: beside while the days keep their room, stacked, then a list when not even \"W\" fits")
     func accessibilitySizes() {
-        // AX1: English 7 × 35.8 = 250.3, Chinese 7 × 42 = 294. AX3: English 7 × 50.9 = 356.3.
-        #expect(Self.form(256, label: 132, weekday: 33.8) == .stacked)
-        #expect(Self.form(256, label: 132, weekday: 40) == .list)
-        #expect(Self.form(338, label: 132, weekday: 40) == .stacked)
-        #expect(Self.form(338, label: 132, weekday: 48.9) == .list)
+        // AX1 on a 402-pt phone: 132 beside 29.4-pt days with "W".
+        #expect(Self.arrange(338, design: 132, names: 125, weekday: 33.8, narrow: 11.3) == Self.columns(132, narrow: true))
+        // AX1 on 320 pt: English stacks with "Wed"; AX3 stacks with "W".
+        #expect(Self.arrange(256, design: 132, names: 125, weekday: 33.8, narrow: 11.3) == Self.stacked())
+        #expect(Self.arrange(256, design: 132, names: 170, weekday: 48.9, narrow: 16.3) == Self.stacked(narrow: true))
+        // AX5 in Chinese on 320 pt: "三" (41 pt) and its paper are wider than a seventh of the card.
+        #expect(Self.arrange(256, design: 132, names: 80, weekday: 82, narrow: 41) == Self.list)
     }
 
-    @Test("Exactly fitting counts; a point less does not")
-    func threshold() {
-        #expect(NotebookWeekLedgerFit.form(width: 286, labelColumn: 76, dayColumn: 30, days: 7) == .columns)
-        #expect(NotebookWeekLedgerFit.form(width: 285, labelColumn: 76, dayColumn: 30, days: 7) == .stacked)
-        #expect(NotebookWeekLedgerFit.form(width: 210, labelColumn: 76, dayColumn: 30, days: 7) == .stacked)
-        #expect(NotebookWeekLedgerFit.form(width: 209, labelColumn: 76, dayColumn: 30, days: 7) == .list)
+    @Test("Each step's edge: exactly fitting counts; a point less goes to the next")
+    func thresholds() {
+        // The design's 76 + 7 × 30 = 286; then the closer 50 + 8; then 22-pt days beside it (58 + 154 = 212); then stacked down
+        // to 7 × 22 = 154.
+        #expect(Self.arrange(286, design: 76, names: 50, weekday: 18, narrow: 6) == Self.columns(76))
+        #expect(Self.arrange(285, design: 76, names: 50, weekday: 18, narrow: 6) == Self.columns(58))
+        #expect(Self.arrange(212, design: 76, names: 50, weekday: 18, narrow: 6) == Self.columns(58))
+        #expect(Self.arrange(211, design: 76, names: 50, weekday: 18, narrow: 6) == Self.stacked())
+        #expect(Self.arrange(154, design: 76, names: 50, weekday: 18, narrow: 6) == Self.stacked())
+        #expect(Self.arrange(154, design: 76, names: 50, weekday: 21, narrow: 7) == Self.stacked(narrow: true))
+        #expect(Self.arrange(153, design: 76, names: 50, weekday: 18, narrow: 6) == Self.list)
     }
 
-    @Test("A width not measured yet gives the design's columns")
+    @Test("Bars only: a drawing smaller than 22 pt keeps its size and sets the least column")
+    func smallDrawings() {
+        // 58 + 7 × 14 = 156 beside; 150 stacks (21.4 a day, "Wed" and its paper 20.6).
+        #expect(Self.arrange(156, design: 76, names: 50, weekday: 18.6, narrow: 6.2, drawing: 14) == Self.columns(58, narrow: true))
+        #expect(Self.arrange(150, design: 76, names: 50, weekday: 18.6, narrow: 6.2, drawing: 14) == Self.stacked())
+        #expect(NotebookWeekLedgerFit.drawingWidth(design: 14, column: 21.4) == 14)
+    }
+
+    @Test("A width not measured yet gives the design's columns; a drawing never outgrows its column")
     func unmeasured() {
-        #expect(NotebookWeekLedgerFit.form(width: 0, labelColumn: 76, dayColumn: 30, days: 7) == .columns)
-        #expect(NotebookWeekLedgerFit.form(width: .infinity, labelColumn: 76, dayColumn: 30, days: 7) == .columns)
-        #expect(NotebookWeekLedgerFit.form(width: .nan, labelColumn: 76, dayColumn: 30, days: 7) == .columns)
+        #expect(Self.arrange(0, design: 76, names: 68, weekday: 18.6, narrow: 6.2) == Self.columns(76))
+        #expect(Self.arrange(.infinity, design: 76, names: 68, weekday: 18.6, narrow: 6.2) == Self.columns(76))
+        #expect(Self.arrange(.nan, design: 76, names: 68, weekday: 18.6, narrow: 6.2) == Self.columns(76))
+        #expect(NotebookWeekLedgerFit.column(width: .nan, arrangement: Self.columns(76), days: 7) == .infinity)
+        #expect(NotebookWeekLedgerFit.column(width: 256, arrangement: Self.stacked(), days: 7) == 256.0 / 7)
+        #expect(NotebookWeekLedgerFit.drawingWidth(design: 30, column: .infinity) == 30)
+        #expect(NotebookWeekLedgerFit.drawingWidth(design: 30, column: .nan) == 0)
+        #expect(NotebookWeekLedgerFit.drawingWidth(design: 30, column: 1) == 0)
     }
 }
 
