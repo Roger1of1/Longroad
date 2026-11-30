@@ -25,12 +25,14 @@ struct LaunchScenario {
         case homeOldTimer
     }
 
-    /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the default, the next one up (the size of Roger's
+    /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the smallest, the default, the next one up (the size of Roger's
     /// iPhone, 9 November 2026), the two standard sizes above it (xxxLarge the largest, the last one with Home's pencil notes)
     /// and three of the five accessibility sizes, AX1, AX3 and AX5 (the largest; `UIContentSizeCategory`'s
     /// `accessibilityMedium`, `accessibilityExtraLarge` and `accessibilityExtraExtraExtraLarge`). Until 30 November 2026 the
     /// largest was named `accessibility3`, and the screenshot tour's "AX3" shots were taken at it: AX5.
     enum ContentSize {
+        /// The smallest size (Settings' leftmost step; 30 November 2026, `NotebookFitTests`).
+        static let extraSmall = "UICTContentSizeCategoryXS"
         static let large = "UICTContentSizeCategoryL"
         static let extraLarge = "UICTContentSizeCategoryXL"
         static let extraExtraLarge = "UICTContentSizeCategoryXXL"

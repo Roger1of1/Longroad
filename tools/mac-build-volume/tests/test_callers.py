@@ -38,6 +38,7 @@ class Callers(unittest.TestCase):
         tools.mkdir(parents=True)
         for name in ("mac-close-out.sh", "testflight-upload.sh", "mac-build-volume.sh"):
             shutil.copy(ROOT / "tools" / name, tools / name)
+        (tools / "mac-stay-awake.sh").write_text('#!/bin/sh\necho "awake $1" >> "$FAKE_CALLS"\n')
         (tools / "mac-build-lock.sh").write_text(
             '#!/bin/sh\necho "lock $1" >> "$FAKE_CALLS"\necho "== $1: holds the build lock (a stand-in)"\n')
         (tools / "mac-disk-room.sh").write_text(
@@ -114,7 +115,7 @@ class Callers(unittest.TestCase):
                 self.assertIn("its image is not there (is the T7 connected?)", done.stderr)
                 self.assertIn(f"这一轮没有开始：{name} 指向 T7 上的编译缓存", done.stderr)
                 self.assertIn(f"nothing was pulled or built. Pointing into {self.volume}, which cannot be used", done.stderr)
-                self.assertEqual(self.calls(), ["lock mac-close-out"], "the lock first; then nothing")
+                self.assertEqual(self.calls(), ["awake mac-close-out", "lock mac-close-out"], "awake, the lock; then nothing")
                 self.assertEqual(self.hdiutil_calls(), [])
 
     def test_the_round_repairs_a_dead_mount_and_goes_on(self):
@@ -129,7 +130,8 @@ class Callers(unittest.TestCase):
         # On to the next step, the Swift version check (a stand-in too old: the round stops there, as it would on such a Mac).
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn("要 Swift 6.2 以上", done.stderr)
-        self.assertEqual(self.calls(), ["lock mac-close-out", "swift --version", "swift --version"])
+        self.assertEqual(self.calls(), [
+            "awake mac-close-out", "lock mac-close-out", "swift --version", "swift --version"])
 
     def test_the_round_without_the_variables_goes_on_without_the_volume(self):
         self.t7_not_connected()
@@ -137,7 +139,7 @@ class Callers(unittest.TestCase):
         self.assertIn("its image is not there (is the T7 connected?)", done.stderr)
         self.assertNotIn("这一轮没有开始", done.stderr)
         self.assertIn("要 Swift 6.2 以上", done.stderr)
-        self.assertEqual(self.calls()[:2], ["lock mac-close-out", "swift --version"])
+        self.assertEqual(self.calls()[:3], ["awake mac-close-out", "lock mac-close-out", "swift --version"])
 
     # ---- the archive ----
 
@@ -151,7 +153,8 @@ class Callers(unittest.TestCase):
                 self.assertIn("its image is not there (is the T7 connected?)", done.stderr)
                 self.assertIn(f"testflight-upload: nothing was built. Pointing into {self.volume}, which cannot be used now: "
                               f"{name}.", done.stderr)
-                self.assertEqual(self.calls(), ["lock testflight-upload"], "the lock first; no room check, no build")
+                self.assertEqual(self.calls(), ["awake testflight-upload", "lock testflight-upload"],
+                                 "awake, the lock; no room check, no build")
                 self.assertFalse(self.volume.exists())
 
     def test_the_archive_repairs_a_dead_mount_and_puts_its_logs_on_the_volume(self):
@@ -161,7 +164,7 @@ class Callers(unittest.TestCase):
         self.assertIn("== testflight-upload: the volume could not be read (a dead attachment", done.stdout)
         # On to the room check (a stand-in that refuses), with its log folder on the volume.
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertEqual(self.calls(), ["lock testflight-upload", "room testflight-upload"])
+        self.assertEqual(self.calls(), ["awake testflight-upload", "lock testflight-upload", "room testflight-upload"])
         self.assertEqual(len(list((self.volume / "close-out-logs").glob("upload-*"))), 1)
 
     def test_the_archive_without_the_variables_goes_on_on_the_macs_own_disk(self):
@@ -170,7 +173,7 @@ class Callers(unittest.TestCase):
         done = self.run_tool("testflight-upload.sh", LONGROAD_LOG_ROOT=str(logs))
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn("cannot be used; the archive builds in Xcode's default DerivedData on the Mac's own disk", done.stderr)
-        self.assertEqual(self.calls(), ["lock testflight-upload", "room testflight-upload"])
+        self.assertEqual(self.calls(), ["awake testflight-upload", "lock testflight-upload", "room testflight-upload"])
         self.assertEqual(len(list(logs.glob("upload-*"))), 1)
 
 

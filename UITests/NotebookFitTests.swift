@@ -5,35 +5,74 @@ import XCTest
 /// sees it, since nothing is clipped: the page is simply laid out wider than the screen (the "You, today" strip took 322 pt of a
 /// 298-pt column at the default size on the round's own phone). This test is the guard.
 ///
-/// - **Where:** Display Zoom's 320-pt layout (`LaunchScenario.zoomedLayout`), the narrowest an iOS 17 iPhone gives, laid out
-///   centred on the round's simulator (an iPhone 17 Pro, 402 pt wide; no simulator is narrower than 375 pt). Home and, since
-///   the same day, the Notebook hub and the detail sheets follow it (`DebugSheetLayoutWidth`). Every arrangement in these pages
-///   is chosen by the width it has (`NotebookLayoutFit`), so what fits 320 pt fits every wider phone.
+/// - **Where:** two widths (`widths`). Display Zoom's 320-pt layout (`LaunchScenario.zoomedLayout`), the narrowest an iOS 17
+///   iPhone gives and Roger's iPhone 17 Pro under Display Zoom, laid out centred on the round's simulator (an iPhone 17 Pro,
+///   402 pt wide; no simulator is narrower than 375 pt); Home and, since the same day, the Notebook hub and the detail sheets
+///   follow it (`DebugSheetLayoutWidth`). And the simulator's own width: 402 pt in the round's main pass, 440 pt in its pass on
+///   an iPhone 17 Pro Max (`tools/mac-close-out.sh`, `DV_FIT_WIDTHS=native`). Roger, 30 November 2026: other phones, the Pro
+///   Max among them, and the normal, smaller and larger text sizes must all fit too. Every arrangement in these pages is
+///   chosen by the width it has (`NotebookLayoutFit`), so the widest arrangements (the ledger's names beside its columns) are
+///   the ones the wide passes check.
 /// - **What:** at each scroll position, from the top of a page to its foot (measured drags, `scrollThrough`), every element of
 ///   the sheet whose frame is on screen lies within the 320-pt layout, 1 pt either side allowed; before scrolling, every
 ///   element of the sheet, on screen or not. A failure names the page, the language, the text size, the element (its
 ///   identifier, else its label) and how far it runs past which edge, with the screen attached (`failure_notebookFit_…`).
-/// - **Sizes:** the default, xLarge, xxLarge, xxxLarge, AX1, AX3 and AX5 (`sizes`).
+/// - **Sizes:** at 320 pt the smallest (xSmall), the default, xLarge, xxLarge, xxxLarge, AX1, AX3 and AX5 (`zoomedSizes`); at the
+///   simulator's own width the smallest, the default, xxxLarge and AX5 (`nativeSizes`).
 /// - **Pages:** the hub's Today and Last 7 days tabs on the old-timer's day (all four rows of the ledger, the heads on the
 ///   card), the "You, today" page, Energy, Day so far, Recovery, Body age veiled and then shown, and Body age calibrating.
 /// - **Languages:** English on every page; Chinese too on the two pages Roger named (the hub's tabs and "You, today"), whose
 ///   weekday stamps and day letters are wider in Chinese. Roger's full check (`--full-audit`, `DV_FULL_AUDIT=1`) adds Chinese
-///   on the other pages. About 63 launches by default, about 98 in the full check.
+///   on the other pages. About 108 launches in the main pass (72 at 320 pt, 36 at 402), about 170 in the full check; 36 on the
+///   Pro Max.
+/// - **Pictures:** with `DV_FIT_SHOTS=1` (the Pro Max pass) each page's top at the default size and at AX5 is attached
+///   (`fit_<page>_<language>_<size>_<width>pt`), so Roger sees the widest phone too.
 final class NotebookFitTests: XCTestCase {
 
-    /// The text sizes, with the names the failures use.
-    private static let sizes: [(name: String, category: String)] = [
-        ("default", LaunchScenario.ContentSize.large),
+    /// A text size, with the name the failures use.
+    private typealias Size = (name: String, category: String)
+
+    private static let smallest: Size = ("xSmall", LaunchScenario.ContentSize.extraSmall)
+    private static let standard: Size = ("default", LaunchScenario.ContentSize.large)
+    private static let largestStandard: Size = ("xxxLarge", LaunchScenario.ContentSize.extraExtraExtraLarge)
+    private static let largest: Size = ("AX5", LaunchScenario.ContentSize.accessibility5)
+
+    /// Every size the 320-pt layout is checked at: its rules switch forms between them.
+    private static let zoomedSizes: [Size] = [
+        smallest, standard,
         ("xLarge", LaunchScenario.ContentSize.extraLarge),
         ("xxLarge", LaunchScenario.ContentSize.extraExtraLarge),
-        ("xxxLarge", LaunchScenario.ContentSize.extraExtraExtraLarge),
+        largestStandard,
         ("AX1", LaunchScenario.ContentSize.accessibility1),
         ("AX3", LaunchScenario.ContentSize.accessibility3),
-        ("AX5", LaunchScenario.ContentSize.accessibility5),
+        largest,
     ]
+    /// The simulator's own width: both ends and the two sizes where the wide forms are tightest.
+    private static let nativeSizes: [Size] = [smallest, standard, largestStandard, largest]
 
-    /// The layout's width (`LaunchScenario.zoomedLayout`'s 320).
+    /// A width the pages are checked at: 320 pt centred on the simulator (`zoomed`), or the simulator's own.
+    private struct Width {
+        let name: String
+        let zoomed: Bool
+        let sizes: [Size]
+    }
+
+    /// The 320-pt layout and the simulator's own width; only the latter with `DV_FIT_WIDTHS=native` (the round's Pro Max pass).
+    private static var widths: [Width] {
+        let native = Width(name: "native", zoomed: false, sizes: nativeSizes)
+        if ProcessInfo.processInfo.environment["DV_FIT_WIDTHS"] == "native" { return [native] }
+        return [Width(name: "320pt", zoomed: true, sizes: zoomedSizes), native]
+    }
+
+    /// Each page's top attached as a picture at the default size and AX5 (`DV_FIT_SHOTS=1`, the round's Pro Max pass).
+    private static var attachesPages: Bool {
+        ProcessInfo.processInfo.environment["DV_FIT_SHOTS"] == "1"
+    }
+
+    /// The zoomed layout's width (`LaunchScenario.zoomedLayout`'s 320).
     private static let layoutWidth: CGFloat = 320
+    /// Whether the app now running is laid out 320 pt wide (set by `launch`); else the window is the layout.
+    private var zoomed: Bool = true
     /// How far past the layout's edge an element may reach (frames are fractional; a card's drawn edge is not an element).
     private static let tolerance: CGFloat = 1
     /// The most drags down one page (an AX5 page runs to about ten).
@@ -51,24 +90,28 @@ final class NotebookFitTests: XCTestCase {
     @MainActor
     func testNotebookTabsFit() {
         continueAfterFailure = true
-        for language in ["en", "zh-Hans"] {
-            for size in Self.sizes {
-                let name = "\(language), \(size.name)"
-                let app = launch(.homeOldTimer, screen: "notebook", language: language, size: size.category)
-                let today = AppLaunch.element(AccessibilityID.Notebook.card("figureAge"), in: app)
-                if today.waitForExistence(timeout: AppLaunch.timeout) {
-                    check(app, sheet: AccessibilityID.Notebook.sheet, page: "Notebook, Today", name: name)
-                    let tab = AppLaunch.element(AccessibilityID.Notebook.tab("week"), in: app)
-                    tab.tap()
-                    if AppLaunch.element(AccessibilityID.Notebook.week, in: app).waitForExistence(timeout: AppLaunch.timeout) {
-                        check(app, sheet: AccessibilityID.Notebook.sheet, page: "Notebook, Last 7 days", name: name)
+        for width in Self.widths {
+            for language in ["en", "zh-Hans"] {
+                for size in width.sizes {
+                    let name = "\(language), \(width.name), \(size.name)"
+                    let app = launch(.homeOldTimer, screen: "notebook", language: language, size: size.category, width: width)
+                    let today = AppLaunch.element(AccessibilityID.Notebook.card("figureAge"), in: app)
+                    if today.waitForExistence(timeout: AppLaunch.timeout) {
+                        picture(app, page: "notebook-today", language: language, size: size)
+                        check(app, sheet: AccessibilityID.Notebook.sheet, page: "Notebook, Today", name: name)
+                        let tab = AppLaunch.element(AccessibilityID.Notebook.tab("week"), in: app)
+                        tab.tap()
+                        if AppLaunch.element(AccessibilityID.Notebook.week, in: app).waitForExistence(timeout: AppLaunch.timeout) {
+                            picture(app, page: "notebook-week", language: language, size: size)
+                            check(app, sheet: AccessibilityID.Notebook.sheet, page: "Notebook, Last 7 days", name: name)
+                        } else {
+                            XCTFail("\(name): the Last 7 days tab did not open")
+                        }
                     } else {
-                        XCTFail("\(name): the Last 7 days tab did not open")
+                        XCTFail("\(name): the Notebook did not open on Today with the \"You, today\" card")
                     }
-                } else {
-                    XCTFail("\(name): the Notebook did not open on Today with the \"You, today\" card")
+                    app.terminate()
                 }
-                app.terminate()
             }
         }
     }
@@ -77,12 +120,14 @@ final class NotebookFitTests: XCTestCase {
     @MainActor
     func testYouTodayPageFits() {
         continueAfterFailure = true
-        for language in ["en", "zh-Hans"] {
-            for size in Self.sizes {
-                checkPage(
-                    .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek, page: "You, today",
-                    language: language, size: size
-                )
+        for width in Self.widths {
+            for language in ["en", "zh-Hans"] {
+                for size in width.sizes {
+                    checkPage(
+                        .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek,
+                        page: "You, today", language: language, size: size, width: width, picture: "detail-figureAge"
+                    )
+                }
             }
         }
     }
@@ -96,10 +141,15 @@ final class NotebookFitTests: XCTestCase {
             ("detailRoad", AccessibilityID.Detail.page("road"), "Day so far"),
             ("detailSlope", AccessibilityID.Detail.page("slope"), "Recovery"),
         ]
-        for language in otherPagesLanguages {
-            for size in Self.sizes {
-                for page in pages {
-                    checkPage(.homeOldTimer, screen: page.screen, anchor: page.anchor, page: page.page, language: language, size: size)
+        for width in Self.widths {
+            for language in otherPagesLanguages {
+                for size in width.sizes {
+                    for page in pages {
+                        checkPage(
+                            .homeOldTimer, screen: page.screen, anchor: page.anchor, page: page.page, language: language,
+                            size: size, width: width
+                        )
+                    }
                 }
             }
         }
@@ -110,34 +160,42 @@ final class NotebookFitTests: XCTestCase {
     @MainActor
     func testBodyAgePagesFit() {
         continueAfterFailure = true
-        for language in otherPagesLanguages {
-            for size in Self.sizes {
-                let name = "\(language), \(size.name)"
-                let app = launch(.homeOldTimer, screen: "detailBodyAge", language: language, size: size.category)
-                if AppLaunch.element(AccessibilityID.Detail.page("bodyAge"), in: app).waitForExistence(timeout: AppLaunch.timeout) {
-                    AppLaunch.settle(1)
-                    checkWhole(app, sheet: AccessibilityID.Detail.sheet, page: "Body age, veiled", name: name)
-                    let show = AppLaunch.reveal(AccessibilityID.Detail.bodyAgeShow, in: app)
-                    if show.exists, show.isHittable {
-                        show.tap()
-                        if AppLaunch.element(AccessibilityID.Detail.bodyAgeHide, in: app).waitForExistence(timeout: AppLaunch.timeout) {
-                            check(app, sheet: AccessibilityID.Detail.sheet, page: "Body age, shown", name: name)
-                        } else {
-                            XCTFail("\(name): Body age did not show after Show")
-                        }
-                    } else {
-                        XCTFail("\(name): no Show on the veiled Body age page")
-                    }
-                } else {
-                    XCTFail("\(name): the Body age page did not open")
+        for width in Self.widths {
+            for language in otherPagesLanguages {
+                for size in width.sizes {
+                    bodyAgePagesFit(language: language, size: size, width: width)
                 }
-                app.terminate()
-                checkPage(
-                    .homeBodyAgeCalibrating, screen: "detailBodyAge", anchor: AccessibilityID.Detail.calibrationGate("scoredNights"),
-                    page: "Body age, calibrating", language: language, size: size
-                )
             }
         }
+    }
+
+    /// Body age at one width, language and size: veiled, shown, then calibrating.
+    @MainActor
+    private func bodyAgePagesFit(language: String, size: Size, width: Width) {
+        let name = "\(language), \(width.name), \(size.name)"
+        let app = launch(.homeOldTimer, screen: "detailBodyAge", language: language, size: size.category, width: width)
+        if AppLaunch.element(AccessibilityID.Detail.page("bodyAge"), in: app).waitForExistence(timeout: AppLaunch.timeout) {
+            AppLaunch.settle(1)
+            checkWhole(app, sheet: AccessibilityID.Detail.sheet, page: "Body age, veiled", name: name)
+            let show = AppLaunch.reveal(AccessibilityID.Detail.bodyAgeShow, in: app)
+            if show.exists, show.isHittable {
+                show.tap()
+                if AppLaunch.element(AccessibilityID.Detail.bodyAgeHide, in: app).waitForExistence(timeout: AppLaunch.timeout) {
+                    check(app, sheet: AccessibilityID.Detail.sheet, page: "Body age, shown", name: name)
+                } else {
+                    XCTFail("\(name): Body age did not show after Show")
+                }
+            } else {
+                XCTFail("\(name): no Show on the veiled Body age page")
+            }
+        } else {
+            XCTFail("\(name): the Body age page did not open")
+        }
+        app.terminate()
+        checkPage(
+            .homeBodyAgeCalibrating, screen: "detailBodyAge", anchor: AccessibilityID.Detail.calibrationGate("scoredNights"),
+            page: "Body age, calibrating", language: language, size: size, width: width
+        )
     }
 
     /// English, and Chinese too in Roger's full check.
@@ -148,21 +206,27 @@ final class NotebookFitTests: XCTestCase {
     // MARK: - Launching
 
     @MainActor
-    private func launch(_ scenario: LaunchScenario.Scenario, screen: String, language: String, size: String) -> XCUIApplication {
-        var zoomed = LaunchScenario(scenario, language: language, contentSize: size, appearance: .light, screen: screen)
-        zoomed.extraArguments = LaunchScenario.zoomedLayout
-        return AppLaunch.launch(zoomed)
+    private func launch(
+        _ scenario: LaunchScenario.Scenario, screen: String, language: String, size: String, width: Width
+    ) -> XCUIApplication {
+        var launched = LaunchScenario(scenario, language: language, contentSize: size, appearance: .light, screen: screen)
+        launched.extraArguments = width.zoomed ? LaunchScenario.zoomedLayout : []
+        zoomed = width.zoomed
+        return AppLaunch.launch(launched)
     }
 
     /// One detail page: launched straight onto it, then checked from its top to its foot.
     @MainActor
     private func checkPage(
-        _ scenario: LaunchScenario.Scenario, screen: String, anchor: String, page: String, language: String,
-        size: (name: String, category: String)
+        _ scenario: LaunchScenario.Scenario, screen: String, anchor: String, page: String, language: String, size: Size,
+        width: Width, picture pictureName: String? = nil
     ) {
-        let name = "\(language), \(size.name)"
-        let app = launch(scenario, screen: screen, language: language, size: size.category)
+        let name = "\(language), \(width.name), \(size.name)"
+        let app = launch(scenario, screen: screen, language: language, size: size.category, width: width)
         if AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout) {
+            if let pictureName {
+                picture(app, page: pictureName, language: language, size: size)
+            }
             check(app, sheet: AccessibilityID.Detail.sheet, page: page, name: name)
         } else {
             XCTFail("\(name): the \(page) page did not open")
@@ -266,8 +330,22 @@ final class NotebookFitTests: XCTestCase {
         return found
     }
 
-    /// The window's middle 320 points, or the whole window when it is narrower.
+    /// The page's top as a picture (`DV_FIT_SHOTS=1`), at the default size and AX5 only:
+    /// `fit_<page>_<language>_<size>_<window width>pt`.
+    @MainActor
+    private func picture(_ app: XCUIApplication, page: String, language: String, size: Size) {
+        guard Self.attachesPages, size.name == Self.standard.name || size.name == Self.largest.name else { return }
+        AppLaunch.settle(1)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "fit_\(page)_\(language)_\(size.name)_\(Int(app.frame.width.rounded()))pt"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// The window's middle 320 points when the app is laid out 320 pt wide (or the whole window when it is narrower), else
+    /// the whole window.
     private func layoutBox(in window: CGRect) -> ClosedRange<CGFloat> {
+        guard zoomed else { return window.minX...window.maxX }
         let width: CGFloat = min(Self.layoutWidth, window.width)
         let left: CGFloat = window.midX - width / 2
         return left...(left + width)

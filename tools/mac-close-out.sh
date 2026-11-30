@@ -30,7 +30,8 @@
 #                  TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1) and the accessibility audit. The shots are exported to the round's log
 #                  folder (screenshots/) and brought back, scaled down, to docs/ui-screenshots/ (with the audit's text evidence:
 #                  `audit_*_tree`, `audit_*_clipcheck` and `audit_lab`); the audit lab's `[audit-lab]` lines and the audit's
-#                  `[clip-check]` lines go into the commit message in sections of their own
+#                  `[clip-check]` lines go into the commit message in sections of their own. Then UITests/NotebookFitTests
+#                  once more on an iPhone 17 Pro Max at its own width, with its pictures (`fit_*`; 30 November 2026)
 #   --full-audit   Roger's full check ("全员检查"; implies --ui-tests): the UI tests also run the 18 accessibility audits added
 #                  on 8 November 2026 (UITests/AccessibilityAuditTests.swift, "The screens the tour reached without an audit",
 #                  about 10 more minutes), by exporting TEST_RUNNER_DV_FULL_AUDIT=1. Without it they are skipped, each with its
@@ -123,6 +124,11 @@ if [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 cd "$(git rev-parse --show-toplevel)"
+# The Mac fully awake until the round ends (tools/mac-stay-awake.sh, 30 November 2026): a round started while the Mac slept ran
+# in a dark wake and kept falling asleep. The copy run after a pull (`exec`, the same PID) is already held.
+if [ -z "${LONGROAD_CLOSE_OUT_REEXEC:-}" ]; then
+  bash tools/mac-stay-awake.sh mac-close-out "$$" || true
+fi
 # One Longroad build at a time on this Mac (tools/mac-build-lock.sh, 27 November 2026): taken before the pull, so a second round
 # neither moves the checkout nor shares the build cache under a first one. The copy run after a pull (`exec`, the same PID)
 # finds the lock already its own.
@@ -500,17 +506,39 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
   # shellcheck disable=SC2086 # UI_ONLY_ARGS is a list of separate arguments.
   xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "platform=iOS Simulator,name=${SIM_NAME}" \
     -derivedDataPath "${DERIVED_DATA_DIR}" ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
+  # The widest iPhone (30 November 2026; Roger: the Pro Max, and the normal, smaller and larger text sizes, must fit too):
+  # UITests/NotebookFitTests again on an iPhone 17 Pro Max, at its own 440-pt width only (DV_FIT_WIDTHS=native; the main pass
+  # above checks 320 pt and 402 pt), with each page's top as a picture (DV_FIT_SHOTS=1, `fit_*`). Not in a LONGROAD_UI_ONLY
+  # run that does not name NotebookFitTests; said in the summary when the Mac has no such simulator.
+  WIDE_SIM="iPhone 17 Pro Max"
+  WIDE_BUNDLE="${LOG_DIR}/ui-tests-wide.xcresult"
+  WIDE_SUMMARY=""
+  rm -rf "${WIDE_BUNDLE}"
+  if [ -z "${LONGROAD_UI_ONLY:-}" ] || [[ " ${LONGROAD_UI_ONLY} " == *" NotebookFitTests"* ]]; then
+    if grep -qF "${WIDE_SIM} (" <<<"${SIMULATORS}"; then
+      echo "== UI 测试：最宽的 iPhone（${WIDE_SIM}，NotebookFitTests，日志 ${LOG_DIR}/ui-tests-wide.log）"
+      TEST_RUNNER_DV_FIT_WIDTHS=native TEST_RUNNER_DV_FIT_SHOTS=1 xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
+        -destination "platform=iOS Simulator,name=${WIDE_SIM}" -derivedDataPath "${DERIVED_DATA_DIR}" \
+        -only-testing:LongroadUITests/NotebookFitTests -resultBundlePath "${WIDE_BUNDLE}" >"${LOG_DIR}/ui-tests-wide.log" 2>&1
+      WIDE_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests-wide.log" | tail -2 | tr '\n' ' ' || true)
+      WIDE_SUMMARY="; on the ${WIDE_SIM}, NotebookFitTests: ${WIDE_SUMMARY:-no TEST result line}"
+    else
+      WIDE_SUMMARY="; no ${WIDE_SIM} simulator on this Mac, so the widest phone was not checked"
+    fi
+  fi
   set -e
   UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="no TEST result line (the UI test build may have failed)"
   [ -z "${LONGROAD_UI_ONLY:-}" ] || UI_SUMMARY="only ${LONGROAD_UI_ONLY}: ${UI_SUMMARY}"
+  UI_SUMMARY="${UI_SUMMARY}${WIDE_SUMMARY}"
   if [ "${FULL_AUDIT}" = 1 ]; then
     UI_SUMMARY="${UI_SUMMARY} (Roger's full check: the 18 extra audits ran)"
   else
     UI_SUMMARY="${UI_SUMMARY} (the 18 full-check audits skipped; --full-audit runs them)"
   fi
   # The accessibility audit's issues are failing lines too (phase 6 Task 13; each names its element), possibly many: 200 lines.
-  UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | awk 'NR <= 200')
+  UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" "${LOG_DIR}/ui-tests-wide.log" 2>/dev/null || true) \
+    | sed 's#^[^:]*/ui-tests-wide\.log:#[Pro Max] #; s#^[^:]*/ui-tests\.log:##' | sort -u | awk 'NR <= 200')
   # Audit lab report (UITests/AuditLabTests prints lines starting with "[audit-lab]"): anything before the tag is cut off, repeats
   # are dropped in order, at most 120 lines (awk reads everything, so nothing upstream is cut short under pipefail).
   AUDIT_LAB=$( (grep -F '[audit-lab]' "${LOG_DIR}/ui-tests.log" || true) | sed 's/^.*\[audit-lab\]/[audit-lab]/' \
@@ -526,6 +554,11 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     mkdir -p "${SCREENSHOT_DIR}"
     xcrun xcresulttool export attachments --path "${RESULT_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
     python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
+    # The Pro Max pass's pictures and failure shots join them (exported after the first set is named: one manifest at a time).
+    if [ -d "${WIDE_BUNDLE}" ]; then
+      xcrun xcresulttool export attachments --path "${WIDE_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
+      python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
+    fi
     # When the log did not echo the test's stdout, the audit lab report comes from its attachment (`audit_lab`) instead.
     if [ -z "${CLIP_CHECKS}" ]; then
       CLIP_CHECKS=$( (find "${SCREENSHOT_DIR}" -maxdepth 1 -type f -name 'audit_*_clipcheck*' ! -name '*.png' -exec cat {} + 2>/dev/null || true) \

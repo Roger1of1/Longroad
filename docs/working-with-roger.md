@@ -158,6 +158,16 @@ preference.
     (PID 9563); restarting only Claude or Remote Control does not clear it either (`uptime` shows whether the Mac
     restarted). Say it in one step: "T7 插着，重启 Mac，开机后打开 Remote Control 的终端，跟我说好了". The script says the
     same since then.
+- **A round sent to a sleeping Mac runs in a dark wake and never finishes (pitfall, 30 November 2026).** A message to the Mac
+  session at 03:05 PST reached a Mac mini that had gone to sleep for the night: it woke only for maintenance (a "dark wake",
+  display off, fans quiet), started the round there, and fell asleep again and again ("Entering Sleep state due to 'Dark Wake
+  Thermal Emergency'" in `pmset -g log`). `caffeinate -i` does not hold a dark wake. `swift test` crawled for two hours until
+  the Mac session's two-hour limit on background commands stopped it: no result commit, nothing archived. Since then
+  `tools/mac-stay-awake.sh` (called by the round, the widget check and the archive) wakes the Mac fully first and keeps it
+  awake until the script ends, and the Mac session starts a round detached (`nohup`), so its own limit cannot stop it. The
+  Mac session's `send_message` replies to this session are refused, and the `send_later` check-in armed for that round ended
+  `ACCESS_DENIED` again (see "Never let a failure stop the work" below): the only watcher that works is a background wait here
+  for the result commit, plus reading the Mac session with `list_events`.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since

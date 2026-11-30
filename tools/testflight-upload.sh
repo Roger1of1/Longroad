@@ -74,6 +74,8 @@ if [ "$(uname -s)" != Darwin ]; then
   exit 1
 fi
 cd "$(git rev-parse --show-toplevel)"
+# The Mac fully awake until the archive ends (tools/mac-stay-awake.sh, 30 November 2026).
+bash tools/mac-stay-awake.sh testflight-upload "$$" || true
 # One Longroad build at a time on this Mac (tools/mac-build-lock.sh, 27 November 2026): the archive builds with the rounds' cache.
 bash tools/mac-build-lock.sh testflight-upload "$$" || exit 1
 if [ -n "$(git status --porcelain)" ]; then

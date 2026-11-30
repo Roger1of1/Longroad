@@ -195,9 +195,10 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 13. **The UI text pass on screen** (branch `claude/ui-text-pass`, 28 November 2026): after its Mac round, a look at the
     screenshots its entry below lists (the scene Home without the why line, the Notebook without glosses, the tour's example,
     the focus card and the session-end sheet) before it joins the work branch.
-14. **The Notebook's fit** (merged into the work branch on 30 November 2026; entry below): his phone's model, Display Zoom
-    setting and text size, so the fix can be checked at his real setting; after the Mac round, a look at its six screenshots
-    and, on his phone, the "Last 7 days" tab and the "You, today" page at his own text size.
+14. **The Notebook's fit** (merged into the work branch on 30 November 2026; entries below): his phone is an iPhone 17 Pro under
+    Display Zoom (he said so that morning; the 320-pt layout the guard checks). After the Mac round, a look at its screenshots
+    (the six tour stops and the Pro Max pictures, `fit_*`) and, on his phone, the "Last 7 days" tab and the "You, today" page
+    at his own text size.
 
 ## Next steps (19 November 2026)
 
@@ -230,6 +231,24 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The Mac slept through the round; the guard widened to every phone (30 November 2026, morning, Seattle)
+
+- **The round on `e5b3b3e7` did not finish.** It was sent to the Mac session at 03:05 PST, while the Mac mini slept: it ran in
+  a dark wake and the Mac kept falling asleep ("Dark Wake Thermal Emergency" in the power log), so `swift test` crawled until
+  the Mac session's two-hour limit stopped it at about 05:20. No test had failed; nothing was committed or archived. The
+  `send_later` check-in for it ended `ACCESS_DENIED`, so nobody saw it until Roger asked at 09:58.
+- **The fix:** `tools/mac-stay-awake.sh` wakes the Mac fully (`caffeinate -u`) and holds idle, disk and system sleep off until
+  the calling script ends (`caffeinate -ims -w <PID>`); the round, the widget check and the archive call it after their macOS
+  check, before the build lock. Tests: `tools/mac-stay-awake/tests` (a stand-in caffeinate; the order in the three scripts),
+  and the caller tests of the build volume. The Mac session starts the next round with `nohup`. Pitfall in
+  working-with-roger.md.
+- **Roger, the same morning:** his phone is an iPhone 17 Pro under Display Zoom; and "其他手机，比如说 Pro Max，还有其他的正常
+  字体或者缩小字体，或者放更大的字体也都要没问题". So `NotebookFitTests` now checks two widths: the 320-pt layout at eight sizes
+  (the smallest, xSmall, joins), and the simulator's own width at the smallest, the default, xxxLarge and AX5 (402 pt on the
+  round's iPhone 17 Pro). `tools/mac-close-out.sh --ui-tests` then runs it once more on an iPhone 17 Pro Max at its own 440
+  pt (`DV_FIT_WIDTHS=native`), with each page's top at the default size and AX5 attached as a picture (`fit_*`,
+  `DV_FIT_SHOTS=1`). About 108 launches in the main pass and 36 on the Pro Max.
 
 ## The Notebook fits every phone and text size (30 November 2026, early morning, Seattle; branch `claude/notebook-fit`)
 

@@ -119,6 +119,10 @@ if [ "$(uname -s)" != Darwin ]; then
   exit 1
 fi
 
+# The Mac fully awake until the check ends (tools/mac-stay-awake.sh, 30 November 2026): a check run in a dark wake would time
+# its frames on a Mac that keeps falling asleep. Its line is not kept: the run's folder is made later.
+bash tools/mac-stay-awake.sh widget-sim-check "$$" >/dev/null 2>&1 || true
+
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 # Where the widget's log of this run starts (step 4b reads it from the simulator, which keeps the Mac's clock).
 RUN_STARTED=$(date '+%Y-%m-%d %H:%M:%S')
