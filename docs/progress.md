@@ -228,6 +228,53 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Beta 2233.2: smooth start, eight packs and the new words, archived for Roger (29 November 2026, 16:43 to 18:46, Seattle)
+
+- **After Roger's restart** the round ran on `af855cd4`; `tools/mac-close-out.sh` attached the T7's image itself and the volume
+  read. Results `d1baa2ce`: 5,486 package tests passed (2 known issues); Debug, Release, Internal and Beta at 0 warnings; the
+  release harness clean; the UI suite with the slow tests, 117 run, 20 skipped, 0 failures.
+- **The widget's simulator check** (`093b23f9`, evidence in `docs/ui-screenshots/widget-sim-d1baa2ce/`): passed, first frames
+  clean, memory within its budget. Two things to watch:
+  - the widget's peak memory was **57.7 MB against the check's 58 MB budget** (54.0 MB in the round before): the older man's
+    walk added fonts. If the phone shows a blank or frozen widget, this is the first suspect;
+  - the check does not exercise the older man's walk (`LRDrawnOldWalk`, `LRDrawnPulse3`), so only the phone can show that
+    it draws, through Settings, "Widget clip (beta)".
+- **Beta 1.0.0 (2233.2)** archived from `093b23f9`, the release harness clean, left in the Organizer, not uploaded. Its row
+  goes into [release/builds.md](release/builds.md) once Roger has uploaded it.
+- **The UI text pass, on real screenshots:** the before (`9f9ade8c`, 26 November) and after (`d1baa2ce`) of items 1, 4, 5, 6
+  and 7, in Chinese, were sent to Roger as three sheets; all seven answers show as decided.
+- **A check-in that did not fire:** the one-shot reminder armed for 18:26 failed with `ACCESS_DENIED` and never reached this
+  session, so the result reached Roger only when he asked, at 01:49 on 30 November. When a reminder matters, read its
+  `last_run` with `get_trigger` at the next chance rather than trusting it fired.
+
+## Student competitions: which fits, and two letters to the Buerk Center (29 November 2026, evening, Seattle)
+
+A discussion with Roger, not a decision. Nothing in the code or the release changes with it.
+
+- **Roger:** he is a UW student, and he wondered whether the app's theme fits the competitions, whose past winners look
+  "高大上". The three competitions on his roadmap page were checked at the organisers' pages (29 November; the UW pages read
+  through a fetch tool):
+  - **Hollomon Health Innovation Challenge:** opens 1 December 2026, due at noon on 25 January 2027, Challenge Day 25 February.
+    Its scope reads "any product, process, or service that highlights a new approach to wellness, care and treatment, safety,
+    or access", so a consumer wellness app is inside it; no consumer app won in 2026, and the criteria include a regulatory
+    path. Teams must be student-led; solo entry is not stated. A 5 to 7 page Business Summary. Prizes $15k, $10k, $5k, $5k and
+    three of $2.5k, no equity. Contact: Marghe Guaita, the Challenge's manager.
+  - **Dempsey Startup Competition:** opens late February, a 5 to 7 page summary due 5 April 2027, the Investment Round on 6 May,
+    the final on 27 May. One person may enter but should add people before the Investment Round. A Consumer Product prize; its
+    Health & Wellness prize is worded "prevent, diagnose, or treat diseases", wording Longroad must not use. Contact: Yuko
+    Oaku, the program manager (office hours bookable on the page).
+  - **Swift Student Challenge 2027:** 8 to 28 February; an Xcode app or an app playground, judged offline, no sign-in, "created
+    entirely by you as an individual"; others' art only under narrow terms (the eligibility page names open-source code and
+    public-domain images). Winners get a Developer Program year and a gift; 50 Distinguished Winners a three-day WWDC trip;
+    Apple's Newsroom profiles 3 or 4 a year.
+- **The advice given:** Dempsey as the main aim (by April the app may be launched, with real numbers); Hollomon as practice,
+  since the same summary serves both; the Swift Student Challenge only if Roger wants Apple's network or a job there, given
+  February's load, the illustrator's art and a question over AI-written code under "entirely by you".
+- **Two letters drafted in English** for Roger to send from his UW address: to the Challenge's manager (solo entry, scope for a
+  consumer wellness app, launch or revenue before Challenge Day, incorporation) and to the Dempsey manager (team, the Consumer
+  Product category, entering both competitions in 2027, demoing on an iPhone and an Apple Watch). Each has an optional line
+  on prize money for an international student, which Roger keeps or deletes; whether he is one is still not stated.
+
 ## Eight drawn packs in the work branch, for Roger's test build (29 November 2026, about 01:15, Seattle)
 
 - **Roger, about 01:10:** "你顺便把另外一个 agent 推上去的完整的动作包融合，然后形成一个比较完整版本的一个 app，我来测试一下" (merge the
