@@ -281,8 +281,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   and show their text large on a long press; the same for the sheets' header line is the smallest change.
 - **Linux:** the app type-check at `f3388d33` (the first four fixes): the app and widget in all four configurations, their SIL
   passes and every package and test target with 0 errors and 0 warnings; the UI tests only their 6 known Linux-only errors
-  (swift-corelibs-foundation), none in `NotebookFitTests`; no slow type-check.
-  The type-check of fixes 5 to 8 is running on the commit that brings them.
+  (swift-corelibs-foundation), none in `NotebookFitTests`; no slow type-check. The same
+  type-check at `b508a07d` (fixes 5 to 8): the same result, 0 errors and 0 warnings outside the UI tests' 6 known ones.
 - **Next:** the fit test alone on this commit (`LONGROAD_UI_ONLY=NotebookFitTests`, with the Pro Max pass and its pictures),
   then the Beta archive if it is green.
 
