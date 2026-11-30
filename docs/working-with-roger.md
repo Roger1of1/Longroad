@@ -187,6 +187,14 @@ preference.
   inside the word ("RECOVE" over "RY") without leaving the layout: only the pictures show it. So after every round that
   touches a layout, look at its pictures at the largest sizes too, the Pro Max pass's `fit_*` among them; and never give a
   column of names less than the names' own width.
+- **A compiler crash is not a code error until it repeats (pitfall, 30 November 2026).** In the round on `f97c3c92` Beta did
+  not build: the Swift compiler crashed in an optimizer pass while compiling `Insights` for the simulator, on a plain function
+  that had not changed since a good Beta build that morning. The log shows "Please submit a bug report" and a "Stack dump"
+  naming an LLVM pass, and no `error:` line; the summary says BUILD FAILED with 0 warnings. Rebuilding that configuration alone
+  with the round's own command and cache built it with 0 warnings. So before changing code for such a crash, rebuild once:
+  `xcodebuild build` exactly as `build_app` in `tools/mac-close-out.sh` runs it, with `-configuration <name>` and the round's
+  `-derivedDataPath`, then `tools/check-release-harness.sh --no-build <name>` on its product (the round skipped it). Restructure
+  the function only if it crashes again in the same place.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since

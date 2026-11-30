@@ -30,6 +30,9 @@ uploaded the archive from Xcode's Organizer as "TestFlight Internal Only", becau
 | 1980.2 | Beta (`Longroad Beta`) | `1e05265c` | 19 November 2026 | Uploaded (Organizer), SDK warning |
 | 2056.2 | Beta (`Longroad Beta`) | `266dacd4` | 20 November 2026 | Uploaded (Organizer), SDK warning |
 | 2062.2 | Beta (`Longroad Beta`) | `2037833e` | 20 November 2026 | Uploaded (Organizer), SDK warning |
+| 2153.2 | Beta (`Longroad Beta`) | `b94b954b` | by 25 November 2026 | Uploaded (Organizer) |
+| 2171.2 | Beta (`Longroad Beta`) | `c6f4f34d` | by 27 November 2026 | Uploaded (Organizer) |
+| 2233.2 | Beta (`Longroad Beta`) | `093b23f9` | by 30 November 2026 | Uploaded (Organizer) |
 
 Every commit since 1594.2 is on the work branch `claude/sleepy-meitner-fcf9up`; 1567.2's `7f087506` is `main` at
 Roger1of1/Longroad#5; 872's `bd95f0c` is on `claude/gifted-ride-wodtmy`. "SDK warning": App Store Connect's "Upload completed
@@ -63,6 +66,15 @@ SDK ([xcode27-upgrade-and-energy.md](xcode27-upgrade-and-energy.md)).
 - **1980.2:** relay lanes at 10 fps against the flicker (`7b4ff08d`). Timed simulator check IN ORDER at `7b4ff08d` (88 of 88);
   close-out green at `6bb6a21b` (5,339 tests, 0 warnings in all four configurations, the harness clean, 343 fonts). Not yet
   seen on Roger's phone.
+- **2153.2, 2171.2, 2233.2:** added on 30 November 2026; their rows were not written when Roger uploaded them. Each is known
+  as uploaded because Roger used it from TestFlight on his phone and reported on it: 2153.2 on the evening of 25 November
+  (the widget's first seconds, the walk, the handle, the notes; D-UI-22), 2171.2 on 27 November (the drawn widgets' slow
+  start), 2233.2 on 30 November (the Notebook running off the screen). The dates are those reports, so "by". 2171.2 and 2233.2
+  were archived from the commits in their rows (progress, 26 and 29 November). 2153.2's archive was not written down: its
+  commit is the one commit of the work branch that the Mac's full clone counts as 2153. That was worked out in a shallow clone,
+  whose counts run 642 below the Mac's for each commit checked (`2037833e` 2062, `b02b1d52` 2151, `c6f4f34d` 2171,
+  `093b23f9` 2233, `1f3dac45` 2245). It is the subset round's review note of 24 November, two commits after `b02b1d52`, whose
+  archive (2151.2) failed on the Mac's full disk.
 - **Not listed: `1.0.0 (1025.2)`,** which progress records as being archived from `a6fe3d91` on 3 November 2026. 1025 is what a
   shallow clone counts for that commit (a full clone, like the Mac's, counts about 1429), so the number that reached App Store
   Connect is uncertain; it is below the floor either way.

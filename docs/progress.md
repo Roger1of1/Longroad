@@ -48,8 +48,9 @@
     simulator cannot show the phone's flicker.
   - GitHub Actions has run nothing since 14 November: every job fails in seconds without a runner (review D-1, an owner to-do).
     Xcode Cloud's weekend check builds on Xcode 27.1 ([xcode-cloud.md](xcode-cloud.md)).
-- **TestFlight:** the latest upload is Beta 1.0.0 (1980.2), from `1e05265c` on 19 November, with the relay lanes against the
-  flicker that Roger saw on 1975.2. Not yet seen on his phone. Every upload: [release/builds.md](release/builds.md).
+- **TestFlight** (30 November 2026): the latest upload is Beta 1.0.0 (2233.2), from `093b23f9` (29 November), on which Roger
+  saw the Notebook run off the screen. Beta 2245.2, from `1f3dac45` with the Notebook fitted to every phone and text size, is
+  archived and waits in the Organizer for his upload. Every upload: [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps. Since the lane of 23 November 2026
   ([notes](reviews/2026-11-24-widget-black-and-flutter.md), not yet on the work branch):
@@ -231,6 +232,39 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## Beta 2245.2: the Notebook fits every phone, archived for Roger (30 November 2026, 14:23 to 15:40, Seattle)
+
+- **The round on `f97c3c92`** (the fit test alone: `LONGROAD_UI_ONLY=NotebookFitTests`, `--skip-tests`, started detached at
+  14:23 PST; results `1f3dac45` at 15:26): `NotebookFitTests` passed its 4 tests on the iPhone 17 Pro (1,897 s), in the 320-pt
+  layout at eight text sizes from the smallest to AX5 and at the phone's own 402 pt at four (the smallest, the default,
+  xxxLarge, AX5), in English and Chinese; and on the iPhone 17 Pro Max, 440 pt, at the same four (584 s). Debug, Release and
+  Internal built with 0 warnings; the release harness was clean for Release and Internal.
+- **The Pro Max pictures came back named** (`docs/ui-screenshots/fit_*_440pt.png`, 12: the Notebook's Today and Last 7 days and
+  You, today, at the default size and AX5, in English and Chinese). Everything sits inside its card. At AX5 the ledger puts the
+  names over their rows with one letter per day, and "Recovery" is whole; the sky strip's times are whole. Only the Pro Max pass
+  takes pictures; the 320-pt and 402-pt layouts were checked by their edges. Four of the pictures went to Roger.
+- **Beta did not build in the round: the Swift compiler crashed**, in the LLVM pass "Live Variable Analysis" while compiling
+  `Insights` for the simulator (arm64), on `ReadinessInputsBuilder.logged(latestCheckIn:…)`, a plain function of seven `if`s;
+  the log has no Swift error. Nothing under `Sources/Insights` had changed since `8b45bab5`,
+  whose Beta built that morning with the same cache. At 15:29 the Mac rebuilt Beta alone, with the round's command and cache:
+  built, 0 warnings. So the crash was a one-off. The release harness on that Beta product: clean (30 needles absent, the privacy
+  manifests complete, the 484 loop fonts in the widget and the app, the 6 drawings in the widget). The pitfall is in
+  working-with-roger.md ("A compiler crash is not a code error until it repeats").
+- **Beta 1.0.0 (2245.2)** archived from `1f3dac45` at 15:40 (`tools/testflight-upload.sh --scheme "Longroad Beta"
+  --archive-only`; the release harness on the archived app clean), open in the Organizer for Roger, not uploaded. Its row goes
+  into [release/builds.md](release/builds.md) once Roger has uploaded it. The Mac has 18 GB free.
+- **What 2245.2 brings over 2233.2** (`093b23f9..1f3dac45`, only the Notebook): every page laid out for every phone and text
+  size (this morning's entry and the one below). "You, today"'s last seven days stay within the screen; the "Last 7 days"
+  ledger's columns close up before they stack, and its names stay whole; the detail pages' charts (Energy, Body age) fit at the
+  large sizes, with their times whole and the forecast's words only where they fit; the sky strip's times stay whole; and
+  VoiceOver's frames on the hatched charts stay within the screen.
+- **`docs/release/builds.md` caught up:** it stopped at 2062.2 (20 November), though Roger has since used three more uploads on
+  his phone: 2153.2 (25 November), 2171.2 (27 November) and 2233.2 (30 November). Their rows are added, with how each is known
+  (2153.2's commit, `b94b954b`, worked out from its commit count).
+- **Next:** Roger uploads 2245.2 from the Organizer (Distribute App → TestFlight Internal Only) and looks at the Notebook on his
+  phone at his own text size; his answer on the detail pages' header line at AX5 (below); `claude/notebook-fit-fixes` is
+  merged and can be deleted (D-18).
 
 ## The fit test's first full run, and what its pictures showed (30 November 2026, afternoon, Seattle)
 
