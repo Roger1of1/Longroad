@@ -14,7 +14,9 @@ preference.
   terms such as "macOS" meant in a Mac round; explain a term in one line when it first comes up. Everything that goes to
   GitHub stays in English (CLAUDE.md).
 - Every message to Roger is in Chinese, including the short status lines written between tool calls ("语言用中文啊",
-  14 November 2026, after a few interim lines came out in English). Only what goes to GitHub is English.
+  14 November 2026, after a few interim lines came out in English). Only what goes to GitHub is English. Again on 1 December
+  2026 ("中文"): a long session's closing report came out in English, after hours of English work on the Mac session and the
+  docs. Check the language of the whole message before it goes out, the closing report above all.
 - Lead with the answer. Roger's usual questions are "现在什么情况", "大概要多久", "什么水平，实话", "能上 TestFlight
   了吗". Answer with the state, what Roger has to do, and an honest time estimate. When Roger asks for an assessment
   ("实话"), give it straight, without flattery.
