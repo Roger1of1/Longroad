@@ -49,13 +49,17 @@ public struct SceneStoodFrame: Sendable, Equatable {
 ///    `never` (a walk) leaves it where it is drawn. A walk's body rises and falls as drawn: dropping each frame onto its lowest
 ///    foot would bob the child's head by 21 px where the drawing bobs it by 8 (the far foot is drawn up to 13 px higher, for
 ///    depth, while it bears the weight), a limp.
-/// 3. **The snap** (where `contact` is above 0): each part drawn near the ground (a run of columns whose ink comes within `part`
-///    pixels of the line) whose lowest point is at most `contact` pixels off it, over it or under it, comes onto it as one piece:
-///    the seated child's seat, drawn 13 px over his level line, his hand 3 px, the older man's stick 4 px; a walk's foot that bears
-///    the weight (the child's far foot up to 16 px over the line, the grown-up's foot up to 5 px under it). The part's columns all
-///    move alike; the columns beside it, out to `blend` pixels, move less and less; each move fades upward over `fade` pixels from
-///    its column's lowest ink, and never takes ink across the line. A walking foot in the air stays in the air: each walk's
-///    `contact` is under its swing's lowest (the child 16 px, the older man 11, the grown-up 6).
+/// 3. **The snap** (where `contact` is above 0), a small one: each part drawn near the ground (a run of columns with any ink
+///    within `part` pixels of the line) whose lowest strong ink is at most `contact` pixels off it, over it or under it, comes
+///    onto it as one piece: the seated child's hand, drawn 3 px over his line, the older man's stick 4 px, the grown-up's
+///    walking foot up to 5 px under it. A held pose snaps every such part; a walk only its lowest, the foot bearing the weight,
+///    so a swinging foot is never pulled down. The part's columns all move alike, faint ones too; the columns beside it, out to
+///    `blend`, move less and less; the move fades upward over `fade` pixels from the part's floor (the line, raised by the
+///    part's gap), so nothing far over the ground moves (a chin, a coat, a hand on a stick); no strong ink crosses the line.
+///    What the drawings put further off the line stays as drawn until it is redrawn (Roger, 2 December 2026): the far foot,
+///    drawn up to 11 px higher for depth; the seated child's seat (13 px) and the older man's (17 px); the child's far foot in
+///    his walk (up to 16 px). An outside review found that pulling those by 13 to 16 px stretched socks by a third, and that a
+///    fade measured from each column's own lowest ink dragged a chin and a coat edge.
 public struct SceneFrameGround: Sendable, Equatable {
     public enum Bend: String, Sendable, Equatable, CaseIterable {
         case shear
@@ -86,8 +90,10 @@ public struct SceneFrameGround: Sendable, Equatable {
     /// The snap's catch: a part comes onto the line when its lowest point is at most this many pixels off it (0: no snap).
     public let contact: Double
 
-    /// How far up from a column's lowest ink the snap's move fades out (pixels).
-    static let fade: Double = 70
+    /// How far up from a part's floor the snap's move fades out (pixels).
+    static let fade: Double = 100
+    /// The alpha a column's ink needs to belong to a part (faint edges move with it; a part's gap is its strong ink's).
+    static let faint: UInt8 = 13
     /// Over how many columns on each side of a part its move eases to none.
     static let blend: Int = 10
 
@@ -136,10 +142,16 @@ public struct SceneFrameGround: Sendable, Equatable {
         frame = SceneStoodFrame(pixels: frame.pixels, originX: frame.originX, originY: frame.originY - moved)
         guard contact > 0 else { return frame }
         let gaps: [Double?] = Self.gaps(bottoms, originX: frame.originX, originY: frame.originY, tangent: tangent)
-        let moves: [Double] = Self.moves(gaps, part: part, contact: contact)
-        guard moves.contains(where: { $0 != 0 }) else { return frame }
+        let near: [Bool] = Self.near(frame.pixels, originX: frame.originX, originY: frame.originY, tangent: tangent, within: part)
+        let plan: (moves: [Double], floors: [Double]) = Self.moves(
+            gaps, near: near, contact: contact, lowestOnly: drop == .never
+        )
+        guard plan.moves.contains(where: { $0 != 0 }) else { return frame }
         return SceneStoodFrame(
-            pixels: Self.snapped(frame.pixels, moves: moves, bottoms: bottoms), originX: frame.originX, originY: frame.originY
+            pixels: Self.snapped(
+                frame.pixels, moves: plan.moves, floors: plan.floors, originX: frame.originX, originY: frame.originY, tangent: tangent
+            ),
+            originX: frame.originX, originY: frame.originY
         )
     }
 
@@ -251,46 +263,80 @@ public struct SceneFrameGround: Sendable, Equatable {
         }
     }
 
-    /// How far each column's lowest ink moves (the snap; down positive): a part (a run of columns with ink within `part` of the
-    /// line, over it or under it) whose lowest gap is more than half a pixel and at most `contact` off the line moves by that gap,
-    /// down onto the line from over it or up onto it from under it, all its columns alike, so its shape keeps; the columns beside
-    /// it, out to `blend` on each side, move by less, easing to none, so nothing tears where it ends. Where two parts' moves meet,
-    /// the larger holds; no column comes down by more than its own gap, and none without ink moves.
-    static func moves(_ gaps: [Double?], part: Double, contact: Double) -> [Double] {
+    /// Whether each column has any ink (alpha at least `faint`) less than `within` pixels over the line through (`originX`,
+    /// `originY`) with slope `tangent`, or under it: the columns a part may take.
+    static func near(
+        _ pixels: SceneFramePixels, originX: Double, originY: Double, tangent: Double, within: Double
+    ) -> [Bool] {
+        let width: Int = pixels.width
+        let height: Int = pixels.height
+        return pixels.bytes.withUnsafeBufferPointer { (bytes: UnsafeBufferPointer<UInt8>) -> [Bool] in
+            (0..<width).map { (column: Int) -> Bool in
+                let line: Double = originY - (Double(column) + 0.5 - originX) * tangent
+                // The highest row whose bottom edge is less than `within` over the line.
+                let first: Int = max(Int((line - within).rounded(.down)), 0)
+                guard first < height else { return false }
+                for row in first..<height where bytes[(row * width + column) * 4 + 3] >= faint {
+                    if line - Double(row + 1) < within { return true }
+                }
+                return false
+            }
+        }
+    }
+
+    /// The snap's plan, column by column: how far its ink moves (down positive) and the gap of the part's floor it moves with.
+    /// A part is a run of `near` columns; its gap is the lowest of its columns' `gaps` (strong ink), and a part without strong
+    /// ink is none. A part whose gap is more than half a pixel and at most `contact` off the line moves by that gap, all its
+    /// columns alike (only the lowest part when `lowestOnly`: a walk's foot bearing the weight); the columns beside it, out to
+    /// `blend` on each side, move by less, easing to none. Where two parts' moves meet, the larger holds; no column's strong ink
+    /// comes down past the line.
+    static func moves(
+        _ gaps: [Double?], near: [Bool], contact: Double, lowestOnly: Bool
+    ) -> (moves: [Double], floors: [Double]) {
         let count: Int = gaps.count
-        var out = [Double](repeating: 0, count: count)
+        var parts: [(start: Int, end: Int, gap: Double)] = []
         var column: Int = 0
         while column < count {
-            guard let gap = gaps[column], gap < part else {
+            guard near[column] else {
                 column += 1
                 continue
             }
             let start: Int = column
-            var lowest: Double = gap
-            while column < count, let next = gaps[column], next < part {
-                lowest = min(lowest, next)
+            var lowest: Double?
+            while column < count, near[column] {
+                if let gap = gaps[column] { lowest = min(lowest ?? gap, gap) }
                 column += 1
             }
-            guard abs(lowest) > 0.5, abs(lowest) <= contact else { continue }
-            let larger: (Double, Double) -> Double = { held, new in abs(new) > abs(held) ? new : held }
-            for index in start..<column { out[index] = larger(out[index], lowest) }
+            if let lowest { parts.append((start: start, end: column, gap: lowest)) }
+        }
+        if lowestOnly, let lowest = parts.min(by: { $0.gap < $1.gap }) { parts = [lowest] }
+        var moves = [Double](repeating: 0, count: count)
+        var floors = [Double](repeating: 0, count: count)
+        let take: (Int, Double, Double) -> Void = { index, move, floor in
+            guard index >= 0, index < count, abs(move) > abs(moves[index]) else { return }
+            moves[index] = move
+            floors[index] = floor
+        }
+        for part in parts where abs(part.gap) > 0.5 && abs(part.gap) <= contact {
+            for index in part.start..<part.end { take(index, part.gap, part.gap) }
             for distance in 1...blend {
-                let eased: Double = lowest * (1 - Self.ease(0, Double(blend), Double(distance)))
-                for index in [start - distance, column - 1 + distance] where index >= 0 && index < count {
-                    out[index] = larger(out[index], eased)
-                }
+                let eased: Double = part.gap * (1 - Self.ease(0, Double(blend), Double(distance)))
+                take(part.start - distance, eased, part.gap)
+                take(part.end - 1 + distance, eased, part.gap)
             }
         }
-        return (0..<count).map { (index: Int) -> Double in
-            guard let gap = gaps[index] else { return 0 }
-            let move: Double = out[index]
-            return move > 0 ? min(move, max(gap, 0)) : move
+        for index in 0..<count where moves[index] > 0 {
+            if let gap = gaps[index] { moves[index] = min(moves[index], max(gap, 0)) }
         }
+        return (moves, floors)
     }
 
-    /// `pixels` with each column's lowest ink moved by its move (down positive), the move fading upward over `fade` pixels from
-    /// where that ink lands; taller by the largest move down (rounded up) and a pixel.
-    static func snapped(_ pixels: SceneFramePixels, moves: [Double], bottoms: [Double?]) -> SceneFramePixels {
+    /// `pixels` with each column's ink near the ground moved by its move (down positive): wholly under its part's floor (the line
+    /// through (`originX`, `originY`) with slope `tangent`, raised by the floor's gap), and less and less over it, to none
+    /// `fade` pixels up; taller by the largest move down (rounded up) and a pixel.
+    static func snapped(
+        _ pixels: SceneFramePixels, moves: [Double], floors: [Double], originX: Double, originY: Double, tangent: Double
+    ) -> SceneFramePixels {
         let width: Int = pixels.width
         let largest: Double = max(moves.max() ?? 0, 0)
         let height: Int = pixels.height + Int(largest.rounded(.up)) + 1
@@ -299,12 +345,14 @@ public struct SceneFrameGround: Sendable, Equatable {
             out.withUnsafeMutableBufferPointer { (dst: inout UnsafeMutableBufferPointer<UInt8>) in
                 for column in 0..<width {
                     let move: Double = moves[column]
-                    let bottom: Double = bottoms[column] ?? 0
+                    let line: Double = originY - (Double(column) + 0.5 - originX) * tangent
+                    // Where the part's floor lands: the line, raised by the floor's gap, moved by the column's move.
+                    let landed: Double = line - floors[column] + move
                     for row in 0..<height {
                         let y: Double = Double(row) + 0.5
                         var sourceY: Double = y
                         if move != 0 {
-                            let above: Double = bottom + move - y
+                            let above: Double = landed - y
                             let share: Double = above < 0 ? 1 : 1 - Self.ease(0, fade, above)
                             sourceY = y - move * share
                         }

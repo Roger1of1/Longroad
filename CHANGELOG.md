@@ -22,10 +22,11 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - the scene Home stands each drawn frame on the line as it decodes it (`SceneFrameGround`): the low body sheared for the slope
     (the whole slope at the ground, none from the hip up), a seat turned with it (its body by 0.4 of it); a held pose dropped
     until its lowest ink lies on the line, a run only raised out of it, a walk left as drawn (its body rises and falls as drawn:
-    dropping each frame onto its lowest foot bobbed the child's head 21 px, a limp); the parts drawn near the ground brought onto
-    it as one piece, from over it or under it (the seated child's seat, 13 px over his line, his hand, the older man's stick, a
-    walk's weight-bearing foot, up to 16 px over the line where the far foot is drawn higher for depth); a foot in the air stays
-    up;
+    dropping each frame onto its lowest foot bobbed the child's head 21 px, a limp); the parts drawn within 6 px of the line
+    brought onto it as one piece, faint edge and all (the seated child's hand, the older man's stick, the grown-up's walking
+    foot; a walk only its lowest part), the move fading up from the part's floor, so a chin or a coat far over the ground never
+    moves (an outside review caught a first snap that dragged them); the far foot drawn higher for depth and the seats drawn
+    over the ground stay as drawn until they are redrawn (Roger, 2 December 2026);
   - each clip's numbers come with it in the drawn Home's table (`ground`, written and checked by `tools/drawn-home/pack.py`;
     the frames are byte for byte as before);
   - the drawn widget, whose timer fonts cannot bend, stands on a level landing in its ground line, easing into the line on each

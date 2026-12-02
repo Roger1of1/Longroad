@@ -237,7 +237,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## The drawn figure meets the ground on every slope (2 December 2026, 08:30 to about 10:00, Seattle)
+## The drawn figure meets the ground on every slope (2 December 2026, 08:30 to about 10:30, Seattle)
 
 - **Roger, about 08:25 PST:** 2258.2 is uploaded; he saw problems on it and had another session fix them; that session stopped
   for want of tokens: look at GitHub's latest and go on straight along its line ("按他那条思路直线优化"). Its last step,
@@ -248,40 +248,41 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **The first try, and Roger's look.** A Python prototype sheared the low body (walking, standing) and turned the seats; the
   before-and-after picture went to Roger. He found at once: "脚就穿进了地里，然后手和屁股撑在完全没有的这个地方" (feet into the
   ground, a hand and a seat over nothing), "你找一个 agent 审查仔细看一下". Measured: the drawings themselves float. On flat
-  ground the child's walk lifts both feet off the ground in 8 of its 15 frames (up to 16 px), the walk-stop-stretch up to 20 px,
-  the older man's walk up to 10 px; the seated child's seat is drawn 13 px over his line and his hand 3 px; the older man's stick
-  4 px. Bending alone could not fix that.
-- **What was built** (SceneRendering 3.32.0; [handoffs/drawn-home.md](handoffs/drawn-home.md), "The ground"; D-UI-24's last
-  item):
-  - `SceneFrameGround` (pure, its tests on Linux): each frame bent for the slope (shear from the hip down, a seat turned with
-    the body at 0.4 of the slope); a held pose dropped until its lowest ink lies on the line, a run only raised out of it, a
-    walk not moved; then the parts drawn near the ground snapped onto it as one piece, from over it or under it (seats catch up
-    to 18 px, stands 6 px, the walks under their swinging feet: the child 16 px, the older man 11, the grown-up 6);
-    `SceneFigureFrames` stands each frame as it decodes it, keyed by the slope;
-  - **a walk is not dropped:** the first build dropped every frame onto its lowest foot, which bobbed the child's head by 21 px
-    where the drawing bobs it by 8 (his far foot is drawn up to 13 px higher, for depth, while it bears the weight): a limp.
-    Now the body rises and falls as drawn (8 px, the grown-up 6, the older man 8) and the snap brings the weight-bearing foot
-    onto the line;
-  - **measured on every frame of the 16 clips on the four slopes** (the Python prototype of the same steps, `ground4.py` in the
-    session's scratch folder): the seats, stands, crouch and yawns touch the line in every frame (at most 0.3 px under it); the
-    runs leave it only in their flight frames; the grown-up's and the older man's walks have the weight-bearing foot within
-    0.6 px of the line in every frame; two frames stay up, each for 1/15 s: one of the child's walk on Go's downhill (16.6 px,
-    just over his 16 px catch) and one of the walk-stop-stretch on every slope (20 px: the drawing lifts both feet there).
-    A wider catch would plant a swinging foot early, so both stay;
-  - each clip's numbers in the drawn Home's table (`ground`, from `tools/drawn-home/pack.py`'s `grounds()`; the frames byte for
-    byte as before; `check` compares the grounds too);
-  - the drawn widget: a level landing in its ground line under the figure, easing into the slope on each side
-    (`SceneDrawnLanding`, `PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`); its fonts cannot bend.
-- **Review.** The prototype's sheets (16 clips × the four slopes × six frames, the line drawn over the figure in red) went to an
-  outside reviewer agent with the code, to measure every contact of every frame.
-- **Checks on Linux:** `tools/linux-check/run.sh` with `SceneFrameGroundTests`, `SceneDrawnLandingTests`, `SceneFrameReelsTests`,
-  `PlaceholderLayoutTests` and `FullScreenLayoutTests`: 48 tests in 5 suites passed (an earlier run of the same suites with the
-  slow type-check guard: 40 modules, no expression over 2000 ms); the Python tools' tests, the packer's 16 among them, and
-  `pack.py check`; `tools/linux-check/app-typecheck/run-all.sh`: status 0, the UI tests' 6 known Linux-only errors only, no
-  slow type-check.
-- **Not done (next):** the widget's fonts still carry the drawings' floats (some walk frames off the ground); re-baking them
-  with each frame dropped and snapped on level ground would fix it under the landing. The new drawings (stand up, scratch the
-  head, sit down) wait on Roger's go in the generation session.
+  ground the child's walk lifts both feet off the ground in 8 of its 15 frames (up to 16 px: his far foot, drawn higher for
+  depth, bears the weight), the walk-stop-stretch up to 20 px, the older man's walk up to 10 px; the seated child's seat is
+  drawn 13 px over his line and his hand 3 px; the older man's stick 4 px.
+- **Built in steps** (SceneRendering 3.32.0; [handoffs/drawn-home.md](handoffs/drawn-home.md), "The ground"; D-UI-24's last
+  item): `SceneFrameGround` (pure, its tests on Linux) bends each frame for the slope (shear from the hip down; a seat turned
+  with the slope, its body by 0.4 of it), drops a held pose onto the line (a run only out of it, a walk not at all), then
+  snaps; `SceneFigureFrames` stands each frame as it decodes it, keyed by the slope; each clip's numbers come in the drawn
+  Home's table (`ground`, from `tools/drawn-home/pack.py`'s `grounds()`; the frames byte for byte as before). The drawn widget
+  stands on a level landing in its ground line (`SceneDrawnLanding`); its fonts cannot bend. On the way:
+  - a walk dropped frame by frame onto its lowest foot bobbed the child's head 21 px where the drawing bobs it 8: a limp. The
+    walks are not dropped; their bodies rise and fall as drawn;
+  - the outside review (an agent with the prototype, every frame of the 16 clips on the four slopes, contact by contact; 19
+    crops) found the first snap unfit: catches up to 18 px with a fade measured from each column's own lowest ink dragged the
+    child's chin and smile 12.6 px, a coat edge 10.7 px and a thigh 15.5 px, tore the hand on the stick and the scarf by 2 to 4
+    px, stretched socks by a third, left faint toe slivers in the air and glued swinging feet. Those commits (`14020735`) were
+    on the work branch for about an hour and in no build;
+  - **the snap now** moves parts, not columns: a part (columns with any ink within 15 px of the line) whose lowest strong ink
+    is within 6 px comes onto the line whole, faint edge and all; a walk snaps only its lowest part; the move fades up 100 px
+    from the part's floor. Measured on all 1,840 frame-and-slope outputs: no ink 100 px or more over the line changes; the
+    largest step between neighbouring pixels 0.84 px (was 15), the largest stretch 9 % (was 34 %), no ink more than 0.64 px
+    under the line; in the walks no foot but the lowest moves (one walk-stop-stretch frame, both feet landing, excepted).
+- **Roger, about 09:55 PST** (asked with the review's two drawn floats): "先保留，以后重画" (keep them, redraw later). So what the
+  drawings put more than 6 px off the line stays as drawn: the far foot of the stands and seats (4 to 11 px, the painter's
+  depth), the seated child's seat (13 px) and the older man's (17 px, his feet on his stick lying on the ground), the child's
+  far foot while it bears the weight (up to 16 px in his walk, 20 in the walk-stop-stretch), the older man's (up to 10 px).
+  They go to the generation session with the next drawings (stand up, scratch the head, sit down): far feet on the line, the
+  seats on the ground.
+- **Checks on Linux:** `tools/linux-check/run.sh` with `SceneFrameGroundTests` (now with a chin far over the ground that must
+  not move and a faint edge that must), `SceneDrawnLandingTests`, `SceneFrameReelsTests`, `PlaceholderLayoutTests` and
+  `FullScreenLayoutTests`; the Python tools' tests, the packer's among them, and `pack.py check`;
+  `tools/linux-check/app-typecheck/run-all.sh` (on the first snap; the Mac-only files did not change since): status 0, the UI
+  tests' 6 known Linux-only errors only, no slow type-check.
+- **Next:** the Mac round on the work branch with the UI suite (the scene Home's screenshots on Go's downhill, Steady's flat,
+  Recover's steep slope), then Roger's look on his phone; the widget's fonts still carry the drawings' floats (re-baking them
+  dropped and snapped on level ground would fix them under the landing); the redraws above.
 
 ## The hand-over branch gathers the night's lanes (2 December 2026, about 04:40, Seattle; branch `claude/drawn-frames-handover`)
 

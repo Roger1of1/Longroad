@@ -877,3 +877,20 @@ its report, `review/scarf-2026-12-02.md`.
 - **Doubts** (the report's): `stand`'s frame 0 is the first loops lane's redrawing of `drawn-standing.png`, not its pixels; the
   yawns keep a misfit of under 1 px where the zone crosses the coat's back and the collar; holes.py now counts the enclosed gap
   between the tail's tip and the back in every frame (background in the drawing, not a hole in the paint).
+
+## For the next drawings: the contacts the program cannot fix (2 December 2026, about 10:00, Seattle): nothing bought
+
+The app now stands each drawn frame on the four slopes (docs/handoffs/drawn-home.md, "The ground"): it bends the legs for the
+slope and brings what is drawn within 6 px of the line onto it. An outside review measured every contact of every frame; Roger
+decided to keep what the drawings put further off the line and redraw it later ("先保留，以后重画"). With the next batch (stand up,
+scratch the back of the head, sit down), draw:
+
+- **the far foot on the line**, not higher for depth: the stands and seats draw it 4 to 11 px higher (the grown-up's stand
+  11 px, the seated child 10 to 11 px, the child's and the older man's stands 4 to 6 px);
+- **the seats on the ground**: the seated child's seat is drawn 13 px over his line; the older man sits 17 px over it, his feet
+  resting on his stick lying on the ground (17 px is the stick's thickness);
+- **the walks' far foot on the line while it bears the weight**: the child's walk lifts both feet 8 to 16 px in 8 of its 15
+  frames, the walk-stop-stretch up to 20 px (frame 5 is a hop), the older man's walk his far foot up to 10 px.
+
+A program pull of 10 to 17 px stretches a leg or a coat by a quarter or more, and dropping a walk frame by frame onto its lowest
+foot bobs the head (21 px where the drawing bobs it 8): a limp.

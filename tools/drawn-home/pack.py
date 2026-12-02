@@ -81,29 +81,27 @@ CHILD_SEQUENCES = {
 #   - `drop`: "each" (a pose held in place: onto the line frame by frame), "raise" (a run: only out of the ground, so its flight
 #     stays), "never" (a walk: its body rises and falls as drawn; dropping each frame onto its lowest foot bobbed the child's head
 #     21 px where the drawing bobs it 8, a limp);
-#   - `part`, `contact`: the snap's reach and catch (pixels; a part comes onto the line from over it or under it): a seat's bottom
-#     is drawn up to 13 px over the level line and a hand 3 px (the child's), the older man's stick 4 px when he stands; a walk's
-#     foot that bears the weight is drawn up to 16 px over the line (the child's far foot, for depth) or 5 px under it (the
-#     grown-up's), and each walk's catch stays under its swinging foot's lowest (`WALK_CONTACT`), so a foot in the air stays up.
+#   - `part`, `contact`: the snap's reach and catch (pixels): a part is a run of columns with ink within `part` px of the line,
+#     and it comes onto the line, from over it or under it, when its lowest strong ink is at most `contact` px off it (a walk
+#     snaps only its lowest part, the foot bearing the weight). The catch is small, 6 px, after the outside review of 2
+#     December 2026: the seated child's hand (3 px), the older man's stick (4 px), the grown-up's walking foot (up to 5 px under
+#     the line). What the drawings put further off the line (the far foot drawn higher for depth, the seats over the ground,
+#     the child's far foot in his walk) stays as drawn until it is redrawn (Roger, 2 December 2026).
 HIP_SHARE = 0.47
 SEAT_FROM = 0.2
 SEAT_TO = 0.75
 SEAT_BODY = 0.4
 SNAP = {
-    "seat": (40.0, 18.0),
-    "seatYawn": (40.0, 18.0),
+    "seat": (15.0, 6.0),
+    "seatYawn": (15.0, 6.0),
     "stand": (15.0, 6.0),
     "standYawn": (15.0, 6.0),
     "tiredYawn": (15.0, 6.0),
     "knees": (15.0, 6.0),
-    "walk": (40.0, 16.0),
-    "walkStopStretch": (40.0, 16.0),
+    "walk": (15.0, 6.0),
+    "walkStopStretch": (15.0, 6.0),
     "run": (0.0, 0.0),
 }
-# Each walk's catch, under its swinging foot's lowest and over its weight-bearing foot's furthest off the line (measured on level
-# ground over all its frames, 2 December 2026): the child's far foot is drawn up to 16 px up, the grown-up's planted foot up to
-# 5 px under the line and his swinging foot 7 px up at its lowest, the older man's far foot up to 10 px up (11 on Recover's slope).
-WALK_CONTACT = {"child.walk": 16.0, "child.walkStopStretch": 16.0, "middle.walk": 6.0, "old.walk": 11.0}
 DROP = {"walk": "never", "walkStopStretch": "never", "run": "raise"}
 
 
@@ -228,7 +226,6 @@ def grounds(entries: dict[str, dict]) -> dict[str, dict]:
             if stand is None:
                 raise ValueError(f"{name}: no {age}.stand clip to take the hip's height from")
             ground = {"bend": "shear", "from": 0.0, "to": round(HIP_SHARE * float(stand["originPx"][1]), 1), "body": 0.0}
-        contact = WALK_CONTACT.get(name, contact)
         ground.update(drop=DROP.get(action, "each"), part=part, contact=contact)
         out[name] = ground
     return out

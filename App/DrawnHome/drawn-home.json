@@ -298,10 +298,10 @@
    "ground": {
     "bend": "turn",
     "body": 0.4,
-    "contact": 18.0,
+    "contact": 6.0,
     "drop": "each",
     "from": 79.6,
-    "part": 40.0,
+    "part": 15.0,
     "to": 298.4
    },
    "loops": true,
@@ -383,10 +383,10 @@
    "ground": {
     "bend": "turn",
     "body": 0.4,
-    "contact": 18.0,
+    "contact": 6.0,
     "drop": "each",
     "from": 80.6,
-    "part": 40.0,
+    "part": 15.0,
     "to": 302.2
    },
    "loops": true,
@@ -903,10 +903,10 @@
    "ground": {
     "bend": "shear",
     "body": 0.0,
-    "contact": 16.0,
+    "contact": 6.0,
     "drop": "never",
     "from": 0.0,
-    "part": 40.0,
+    "part": 15.0,
     "to": 282.0
    },
    "loops": true,
@@ -1328,10 +1328,10 @@
    "ground": {
     "bend": "shear",
     "body": 0.0,
-    "contact": 16.0,
+    "contact": 6.0,
     "drop": "never",
     "from": 0.0,
-    "part": 40.0,
+    "part": 15.0,
     "to": 282.0
    },
    "loops": true,
@@ -1558,10 +1558,10 @@
    "ground": {
     "bend": "turn",
     "body": 0.4,
-    "contact": 18.0,
+    "contact": 6.0,
     "drop": "each",
     "from": 85.4,
-    "part": 40.0,
+    "part": 15.0,
     "to": 320.2
    },
    "loops": true,
@@ -1731,7 +1731,7 @@
     "contact": 6.0,
     "drop": "never",
     "from": 0.0,
-    "part": 40.0,
+    "part": 15.0,
     "to": 328.5
    },
    "loops": true,
@@ -1873,10 +1873,10 @@
    "ground": {
     "bend": "turn",
     "body": 0.4,
-    "contact": 18.0,
+    "contact": 6.0,
     "drop": "each",
     "from": 75.8,
-    "part": 40.0,
+    "part": 15.0,
     "to": 284.2
    },
    "loops": true,
@@ -2223,10 +2223,10 @@
    "ground": {
     "bend": "shear",
     "body": 0.0,
-    "contact": 11.0,
+    "contact": 6.0,
     "drop": "never",
     "from": 0.0,
-    "part": 40.0,
+    "part": 15.0,
     "to": 271.2
    },
    "loops": true,

@@ -505,10 +505,11 @@ import SwiftUI
 /// Home each drawn frame is stood on the line as it is decoded (`SceneFrameGround`, its numbers in each clip's `ground` in the
 /// packer's table): bent for the slope (the low body sheared about the ground point, the whole slope at the ground and none from
 /// the hip up; a seat turned with the slope, its body by 0.4 of it), a held pose dropped until its lowest ink lies on the line (a
-/// run's flight frames only raised out of it, a walk not moved: its body rises and falls as drawn), and its parts drawn near the
-/// ground brought onto it as one piece, from over it or under it (the seated child's seat, drawn 13 px over his level line, his
-/// hand 3 px, the older man's stick 4 px, a walk's weight-bearing foot up to 16 px over the line; a walking foot in the air
-/// stays up). The drawn widget, whose timer fonts cannot bend,
+/// run's flight frames only raised out of it, a walk not moved: its body rises and falls as drawn), and its parts drawn within
+/// 6 px of the line brought onto it as one piece, faint edge and all (the seated child's hand, the older man's stick, the
+/// grown-up's walking foot; a walk only its lowest part), the move fading up from the part's floor so nothing far over the
+/// ground moves. What the drawings put further off the line (the far foot drawn higher for depth, the seats over the ground)
+/// stays as drawn until it is redrawn (Roger, 2 December 2026). The drawn widget, whose timer fonts cannot bend,
 /// stands on a level landing in its ground line instead, easing into the line on each side (`SceneDrawnLanding`,
 /// `PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`). Release draws no drawn frame and no drawn widget, so
 /// `release-poses` is unchanged; the rig's figure is drawn exactly as in 3.31.0.

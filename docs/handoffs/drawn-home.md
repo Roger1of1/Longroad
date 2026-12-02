@@ -96,18 +96,38 @@ of its clip's `ground` in the table (the packer's `grounds()` and the constants 
    (Dropping each walk frame onto its lowest foot was tried: the child's walk lifts both feet off the line in 9 of its 15 frames,
    because the far foot is drawn up to 13 px higher, for depth, while it bears the weight, so dropping bobbed his head by 21 px
    where the drawing bobs it by 8. A limp.)
-3. **Snap:** a part drawn near the ground comes onto it as one piece, from over it or under it: the seated child's seat is drawn
-   13 px over his level line and his hand 3 px, the older man's stick 4 px when he stands; a walk's foot that bears the weight is
-   drawn up to 16 px over the line (the child's far foot) or 5 px under it (the grown-up's). Catches: seats 18 px, stands 6 px,
-   walks each under its swinging foot's lowest (the child 16 px, the older man 11, the grown-up 6), so a foot in the air stays
-   up. The columns beside a part ease to none over 10 px, and each move fades upward over 70 px. Nothing crosses the line.
+3. **Snap**, a small one: a part drawn near the ground (a run of columns with any ink within 15 px of the line) whose lowest
+   strong ink is at most 6 px off the line comes onto it as one piece, faint edge and all: the seated child's hand (3 px), the
+   older man's stick (4 px), the grown-up's walking foot (up to 5 px under the line). A held pose snaps every such part; a walk
+   only its lowest, the foot bearing the weight, so a swinging foot is never pulled down. The columns beside a part ease to
+   none over 10 px; the move fades upward over 100 px from the part's floor (the line, raised by its gap), so nothing far over
+   the ground moves.
+
+**What stays as drawn, for the redraw** (Roger, 2 December 2026: "先保留，以后重画", keep them, redraw later):
+- the far foot of the stands and seats, drawn 4 to 11 px higher than the near one (the painter's way of saying it is behind);
+- the seated child's seat (13 px over his line) and the older man's seat (17 px: he sits over the ground, his feet on his
+  stick lying on it);
+- the child's far foot while it bears the weight in his walk (up to 16 px; 8 of 15 frames) and in the walk-stop-stretch (up
+  to 20 px), and the older man's far foot in his walk (up to 10 px).
+Pulling these onto the line by program needs 10 to 17 px and stretches a leg or a coat by a quarter or more; a walk dropped
+frame by frame onto its lowest foot bobbed the child's head 21 px where the drawing bobs it 8 (a limp). They go to the
+generation session with the next drawings (stand up, scratch the head, sit down): far foot on the line, seats on the ground.
+
+**The outside review** (2 December 2026, every frame of the 16 clips on the four slopes, contact by contact; its report and
+crops were in the session's scratch folder): the first snap (catches up to 18 px, its fade measured from each column's own
+lowest ink) dragged the child's chin and smile down 12.6 px, an old man's coat edge 10.7 px, a thigh 15.5 px, tore the
+hand on the stick and the scarf by 2 to 4 px, stretched socks by a third, left faint toe slivers in the air and glued
+swinging feet to the ground. The snap above answers each: measured on every frame of every clip and slope, no ink 100 px or
+more over the line changes, the largest step between neighbouring pixels is 0.84 px (was up to 15), the largest stretch 9 %
+(was 34 %), no ink is more than 0.64 px under the line, and no foot but the lowest moves in a walk (one frame of the
+walk-stop-stretch, where both feet land together, excepted).
 
 The stood frame is the one kept (decoded and stood once a frame and slope). The drawn widget cannot bend its timer fonts, so its
 ground lies level under the figure instead (`SceneDrawnLanding`; [widget-animation.md](widget-animation.md), "The landing").
 
-Checked: the prototype (Python, the same steps) over every frame of the 16 clips on the four slopes, and an outside review of
-its sheets (contact by contact); the Swift by `SceneFrameGroundTests` (blocks for feet, a seat, a hand and a body, on 18°, 11°
-and −6°). What only the phone shows: how the bend looks in motion.
+Checked: the prototype (Python, the same steps) over every frame of the 16 clips on the four slopes, after the outside review;
+the Swift by `SceneFrameGroundTests` (blocks for feet, a seat, a hand, a chin and a body, on 18°, 11° and −6°, the chin and the
+faint edge after the review). What only the phone shows: how the bend looks in motion.
 
 ## Files
 

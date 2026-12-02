@@ -131,20 +131,21 @@ class GroundTests(unittest.TestCase):
     def test_seats_turn_and_the_rest_shear_from_the_hip(self):
         g = pack.grounds(self.entries())
         self.assertEqual(g["kid.seat"], {"bend": "turn", "from": 80.0, "to": 300.0, "body": pack.SEAT_BODY, "drop": "each",
-                                         "part": 40.0, "contact": 18.0})
+                                         "part": 15.0, "contact": 6.0})
         self.assertEqual(g["big.seatYawn"]["bend"], "turn")
         self.assertEqual(g["big.seatYawn"]["to"], round(0.75 * 430.0, 1))
         self.assertEqual(g["kid.walk"], {"bend": "shear", "from": 0.0, "to": 282.0, "body": 0.0, "drop": "never",
-                                         "part": 40.0, "contact": 16.0})
+                                         "part": 15.0, "contact": 6.0})
         self.assertEqual(g["big.stand"]["to"], 329.0)
         self.assertEqual((g["kid.run"]["drop"], g["kid.run"]["contact"]), ("raise", 0.0))
         self.assertEqual((g["kid.stand"]["drop"], g["kid.stand"]["contact"]), ("each", 6.0))
 
-    def test_each_walk_has_its_own_catch(self):
+    def test_the_catch_is_small_for_every_pose_and_walks_are_never_dropped(self):
         entries = {name: {"originPx": [50.0, 600.0], "size": [100, 602], "frames": [[0, 1]]}
-                   for name in ("child.stand", "child.walk", "middle.stand", "middle.walk", "old.stand", "old.walk")}
+                   for name in ("child.stand", "child.walk", "child.seat", "middle.stand", "middle.walk", "old.stand", "old.walk")}
         g = pack.grounds(entries)
-        self.assertEqual([g[n]["contact"] for n in ("child.walk", "middle.walk", "old.walk")], [16.0, 6.0, 11.0])
+        self.assertEqual({g[n]["contact"] for n in g}, {6.0})
+        self.assertEqual({g[n]["part"] for n in g}, {15.0})
         self.assertTrue(all(g[n]["drop"] == "never" for n in ("child.walk", "middle.walk", "old.walk")))
 
     def test_refuses_an_action_it_has_no_ground_for_and_an_age_without_a_stand(self):
