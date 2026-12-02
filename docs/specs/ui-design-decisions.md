@@ -411,7 +411,7 @@
      for the Notebook"; unchanged by Roger's look at the text audit on 28 November 2026, L4); a tap on it opens the Notebook too;
      the header's button stays the control VoiceOver meets (Roger: "同意加把手"). **1 December 2026 (D-UI-23):** with the ground
      notes gone, the handle stands between the ground line's low end (or the figure's lowest reach) and the strip, and the
-     Notebook is the one place on screen with the readings. **Today** holds every reading in one anatomy, by time
+     Notebook is the one place the readings are. **Today** holds every reading in one anatomy, by time
      scale: now (Energy), today (Day so far), last night (Recovery; You, today), longer (Body age, veiled until shown).
      **Last 7 days** (named "This week" until 21 November 2026, when Roger renamed it: it is a rolling seven days, review
      A-19) is a ledger: seven columns, one row a reading, today's column washed in pen blue, a dashed line for the
