@@ -293,3 +293,21 @@ public struct UnevenRoundedRectangle: Shape {
     ) {}
     nonisolated public func path(in rect: CGRect) -> Path { Path() }
 }
+
+// MARK: - The moving drawn figure's words as its accessibility label (2 December 2026, `Widget/DrawnFigure/DrawnFigureWidget.swift`)
+//
+// As the iOS 26 SDK's SwiftUI interface declares them: `struct RedactionReasons: OptionSet` with `rawValue: Int`,
+// `init(rawValue:)` and the static members `placeholder` (iOS 14), `privacy` (iOS 15) and `invalidated` (iOS 17); and
+// `var redactionReasons: RedactionReasons { get set }` on `EnvironmentValues` (iOS 14).
+
+public struct RedactionReasons: OptionSet, Sendable {
+    public let rawValue: Int
+    nonisolated public init(rawValue: Int) { self.rawValue = rawValue }
+    public static let placeholder = RedactionReasons(rawValue: 1 << 0)
+    public static let privacy = RedactionReasons(rawValue: 1 << 1)
+    public static let invalidated = RedactionReasons(rawValue: 1 << 2)
+}
+
+extension EnvironmentValues {
+    public var redactionReasons: RedactionReasons { get { [] } set {} }
+}

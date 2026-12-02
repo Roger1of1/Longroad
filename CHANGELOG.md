@@ -17,6 +17,10 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn widgets draw no line over the moving figure (2 December 2026; Roger: "下面还有那一行字遮住"; branch
+  `claude/drawn-frames-handover`): the diagnostic line only over a still; over the moving picture its words are the picture's
+  accessibility label (`DrawnFigureLightScene.words`), which VoiceOver and the simulator check read. Internal and Beta only.
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; replay numbers do not move).
 - The scene Home's figure from the drawn frames, not the rig (1 December 2026; Roger: "我非常不喜欢那个骨架，……跑步的动作啊什么的
   都十分僵硬"; D-UI-23; branch `claude/drawn-home`, merged into the work branch the same day; handoff
   [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md)). The Debug, Internal and Beta app only; Release carries none of it:

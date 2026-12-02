@@ -179,8 +179,12 @@ struct MotionTestView: View {
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
         }
+        // The line only over a still (2 December 2026, as the prototype: Roger, "下面还有那一行字遮住"); while the clip plays or
+        // its first frame waits, the words are only in the accessibility label below.
         .overlay(alignment: .bottom) {
-            DrawnFigureDiagnosticLine(text: line)
+            if picture.clip == nil && picture.start == nil {
+                DrawnFigureDiagnosticLine(text: line)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: name + ". " + line))

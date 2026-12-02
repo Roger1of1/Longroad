@@ -230,10 +230,15 @@ system stops animating) and a family other than small or medium keep the still; 
 the tinted and clear ones as a one-ink figure), StandBy and Low Power Mode included (Low Power is only named on the diagnostic
 line, because the system may slow its timers). Then the bundle: the drawing's sequence if its table entry, lanes and fonts are
 all there (`Sequence.isUsable`: a sequence without a pulse, or with the old 2F lanes, is refused); else the drawing's loop; else
-the still, saying why. The line at the widget's bottom edge (`DrawnFigureDiagnostic`) says which ("▶ sequence: walk, stop, stretch
-· full colour", "■ still: Reduce Motion is on", fonts missing, no table, a placeholder instead of the app's scene), and every drawn
-entry leaves a breadcrumb in the App Group (`widget.drawnFigure.prototype` and `.motionTest`: the line, the picture, the family,
-the dates), which nothing reads yet.
+the still, saying why. A line (`DrawnFigureDiagnostic`) says which ("▶ sequence: walk, stop, stretch · full colour", "■ still:
+Reduce Motion is on", fonts missing, no table, a placeholder instead of the app's scene), and every drawn entry leaves a
+breadcrumb in the App Group (`widget.drawnFigure.prototype` and `.motionTest`: the line, the picture, the family, the dates),
+which nothing reads yet. **Since 2 December 2026 the line is drawn only over a still** (at the top of the prototype's painted
+scene, at the bottom of the motion test's still; Roger: "下面还有那一行字遮住", at the bottom of the moving picture it covered the
+figure's feet and the ground). Over a moving picture its words are the picture's accessibility label
+(`DrawnFigureLightScene.words`, the motion test's label), so VoiceOver reads them and the simulator check
+(UITests/WidgetSimCheckTests.swift) still finds each widget by its ▶ or ■; where the system hides private content the label keeps
+only the scene's words.
 
 ## Sharpness and size
 

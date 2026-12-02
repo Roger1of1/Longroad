@@ -83,7 +83,8 @@ final class WidgetSimCheckTests: XCTestCase {
             try addWidget(named: widget.name, tag: widget.tag, in: springboard)
         }
         leaveEditMode(springboard)
-        // Placed when both widgets' words (their diagnostic lines' ▶ or ■) are in SpringBoard's tree.
+        // Placed when both widgets' words (their diagnostic words' ▶ or ■: a still's drawn line, a moving picture's accessibility
+        // label since 2 December 2026) are in SpringBoard's tree.
         let drawn: Bool = waitUntil(Self.timeout * 2) { self.widgetWords(springboard) >= Self.widgets.count }
         if !drawn {
             log("fewer than \(Self.widgets.count) widgets' words on the Home Screen after \(Int(Self.timeout * 2)) s")
@@ -317,14 +318,15 @@ final class WidgetSimCheckTests: XCTestCase {
         }
     }
 
-    /// How many elements of SpringBoard's tree carry a drawn widget's words (its diagnostic line's ▶ or ■).
+    /// How many elements of SpringBoard's tree carry a drawn widget's words (its diagnostic words' ▶ or ■).
     @MainActor
     private func widgetWords(_ springboard: XCUIApplication) -> Int {
         seen(springboard).filter { $0.label.contains("▶") || $0.label.contains("■") }.count
     }
 
     /// Where each widget landed, as `[widget-sim] RECT <tag> x y w h` (points), found by the widgets' own words: the motion
-    /// test's accessibility label and the prototype's diagnostic line (both carry the line's ▶ or ■ glyph; the test's says TEST).
+    /// test's accessibility label and the prototype's (its moving picture's label, or the line drawn over a still: both carry the
+    /// line's ▶ or ■ glyph; the test's says TEST).
     /// The rectangle is the smallest element of at least 100 points round those words; `unknown` when none is found (the script
     /// then reports the regions that move by itself). Every large element and every such word is logged too.
     @MainActor

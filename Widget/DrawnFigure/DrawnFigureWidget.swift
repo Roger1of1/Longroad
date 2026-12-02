@@ -34,15 +34,16 @@ import WidgetKit
 /// tinted and clear ones as a one-ink figure, in StandBy, under Low Power Mode, over a sketch and over a placeholder (Roger, 20
 /// November 2026: "w3不要停，别管低电量"); the still stays only for the kill switch (the beta Settings' row, `DrawnFigureMotionSwitch`,
 /// the review's W-4), Reduce Motion, Always-On, and a clip the bundle cannot play (its table, its clip or one of its fonts missing)
-/// (`DrawnFigureMotion`). A line says which, and why (`DrawnFigureDiagnostic`), so a look at the phone tells the cause: at the
-/// bottom edge over the light picture (where tools/widget-sim-check/analyze.py expects it and leaves it out of the figure's
-/// ink), at the top over the painted scene, whose caption and focus button are at the bottom (the review's W-11). The timeline
+/// (`DrawnFigureMotion`). A line says which, and why (`DrawnFigureDiagnostic`), so a look at the phone tells the cause: over a
+/// still, at the top of the painted scene, whose caption and focus button are at the bottom (the review's W-11). Over the moving
+/// picture it is not drawn since 2 December 2026 (Roger: "下面还有那一行字遮住", it covered the figure's feet): its words are the
+/// picture's accessibility label there (`DrawnFigureLightScene.words`), which VoiceOver and the simulator check read. The timeline
 /// is the scene widget's: the clip needs no reload, and the drawing follows the app's snapshot exactly as the Hillside Walker's
 /// figure does (same provider, same entries, same reloads).
 ///
 /// While a clip plays, the picture is light (18 November 2026; Roger, TestFlight 1962.2: the prototype was a black box on his
 /// phone, with no crash and no memory kill of the widget, while the motion test, a plain sky and the loop alone, moved): the
-/// sky as a plain gradient in the picture's colours, the ground line, the clip at the still's place and scale and the line
+/// sky as a plain gradient in the picture's colours, the ground line and the clip at the still's place and scale
 /// (`DrawnFigureLightScene`, SceneRendering's `SceneDrawnLightView`), instead of the painted scene with its caption and buttons;
 /// a placeholder's caption ("Open Longroad", the review's W-10) is laid at its top. The painted scene stays wherever the still is
 /// drawn. Until 20 November 2026 each drawn entry left a breadcrumb in the App Group, which nothing read (the review's W-13: the
@@ -426,16 +427,18 @@ struct DrawnFigureEntryView: View {
             kind: DrawnFigureWidget.kind, family: family, entry: scene.date, startsStill: entry.startsStill, picture: shown,
             clip: chosen ? pack.rawValue : nil
         )
+        // The line is drawn only over a still, at the top; over the moving picture its words are the picture's accessibility
+        // label (2 December 2026; Roger: "下面还有那一行字遮住", the line covered the figure's feet and the ground).
         Group {
             if let motion {
-                DrawnFigureLightScene(entry: scene, motion: motion)
+                DrawnFigureLightScene(entry: scene, motion: motion, words: line)
             } else {
                 SceneEntryView(entry: scene)
                     .environment(\.sceneDrawnFigure, drawn)
+                    .overlay(alignment: .top) {
+                        DrawnFigureDiagnosticLine(text: line)
+                    }
             }
-        }
-        .overlay(alignment: motion == nil ? .top : .bottom) {
-            DrawnFigureDiagnosticLine(text: line)
         }
     }
 
@@ -481,16 +484,17 @@ struct DrawnFigureEntryView: View {
         let _: Void = DrawnFigureStopwatchLog.rendered(
             kind: DrawnFigureWidget.kind, family: family, entry: scene.date, startsStill: entry.startsStill, picture: shown
         )
+        // As for a pack: the line only over a still, at the top; over the moving picture, its accessibility label.
         Group {
             if let motion {
-                DrawnFigureLightScene(entry: scene, motion: motion)
+                DrawnFigureLightScene(entry: scene, motion: motion, words: line)
             } else {
                 SceneEntryView(entry: scene)
                     .environment(\.sceneDrawnFigure, drawn)
+                    .overlay(alignment: .top) {
+                        DrawnFigureDiagnosticLine(text: line)
+                    }
             }
-        }
-        .overlay(alignment: motion == nil ? .top : .bottom) {
-            DrawnFigureDiagnosticLine(text: line)
         }
     }
 
@@ -519,15 +523,23 @@ struct DrawnFigureEntryView: View {
 /// colourless and faded in a sketch as the still is) laid as two views, the figure `.widgetAccentable()`, as `LayeredSceneView`
 /// lays the scene; one ink outside full colour. No focus button or age-line button: the whole widget opens the app
 /// (`widgetURL`). A placeholder's caption, the scene widget's ("Open Longroad to update" and the like, `SceneWidgetEntry.caption`),
-/// is laid at the top, the diagnostic line being at the bottom (the review's W-10: until 20 November 2026 the moving prototype
-/// dropped it); no other caption. The entry and its parameters are the scene widget's, so the drawing and its clip follow the app's
-/// snapshot as before.
+/// is laid at the top (the review's W-10: until 20 November 2026 the moving prototype dropped it); no other caption, and no
+/// diagnostic line since 2 December 2026 (`words`). The entry and its parameters are the scene widget's, so the drawing and its clip
+/// follow the app's snapshot as before.
 struct DrawnFigureLightScene: View {
     let entry: SceneEntry
     let motion: SceneDrawnFigure.Motion
+    /// The diagnostic line's words (`DrawnFigureDiagnostic`). Since 2 December 2026 they are not drawn over the moving picture
+    /// (Roger: "下面还有那一行字遮住": the line at the bottom covered the figure's feet and the ground): the picture is one
+    /// accessibility element whose label is the scene's words (`SceneVocabulary`), the placeholder's caption and these words, so
+    /// VoiceOver still reads them and the simulator check still finds the widget by their ▶ or ■ (UITests/WidgetSimCheckTests.swift).
+    /// Where the system hides private content the label keeps only the scene's words, as the line was redacted there (the review's
+    /// W-14).
+    let words: String
 
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
         let parameters: SceneParameters = entry.content.parameters
@@ -541,6 +553,10 @@ struct DrawnFigureLightScene: View {
         let characters: Int = medium ? SceneConstants.Scene.Subtitle.maxMedium(language) : SceneConstants.Scene.Subtitle.maxSmall(language)
         let caption: SceneWidgetCaption? = entry.content.placeholder == nil
             ? nil : entry.content.caption(maxSubtitleCharacters: characters, language: language)
+        let scene: String = SceneVocabulary.accessibilityLabel(for: parameters, language: language)
+        let label: String = Self.label(
+            scene: scene, caption: caption, words: words, privacy: redactionReasons.contains(.privacy)
+        )
         ZStack(alignment: .topLeading) {
             SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion)
             SceneDrawnLightView(parameters: parameters, context: figure, motion: motion)
@@ -550,6 +566,21 @@ struct DrawnFigureLightScene: View {
                     .padding(8)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: label))
+    }
+
+    /// The moving picture's accessibility label: the scene's words, then the placeholder's caption and the diagnostic line's
+    /// words; where the system hides private content (`privacy`), a private caption and the line's words are left out.
+    static func label(scene: String, caption: SceneWidgetCaption?, words: String, privacy: Bool) -> String {
+        var parts: [String] = [scene]
+        if let caption, !(privacy && caption.isPrivacySensitive) {
+            parts.append(caption.text)
+        }
+        if !privacy {
+            parts.append(words)
+        }
+        return parts.joined(separator: ". ")
     }
 }
 
@@ -613,14 +644,16 @@ extension DrawnFigureMotion.Environment {
 }
 
 /// The diagnostic line (`DrawnFigureDiagnostic`) at a drawn-figure widget's edge: small, on a band of paper so it reads over any
-/// sky, at most two lines. Over the painted scene at the top since 20 November 2026 (the review's W-11: at the bottom it lay over
-/// the caption and the focus button); over the light picture and the motion test at the bottom, where the simulator check leaves
-/// it out of the figure's ink (tools/widget-sim-check/analyze.py, `DIAGNOSTIC_SHARE`). It takes no touches, so a button or the
-/// figure under it keeps its own. Redacted where the system
+/// sky, at most two lines. Drawn only over a still since 2 December 2026 (Roger: "下面还有那一行字遮住": at the bottom of the
+/// moving picture it covered the figure's feet and the ground): at the top of the painted scene (since 20 November 2026, the
+/// review's W-11: at the bottom it lay over the caption and the focus button), at the bottom of the motion test's still. Over a
+/// moving picture its words are the picture's accessibility label instead (`DrawnFigureLightScene.words`, the motion test's
+/// label). The simulator check still leaves the bottom band out of the figure's ink (tools/widget-sim-check/analyze.py,
+/// `DIAGNOSTIC_SHARE`). It takes no touches, so a button or the figure under it keeps its own. Redacted where the system
 /// hides private content (the review's W-14: it names the day's state, "tired yawn"; StandBy on a locked phone shows widgets),
 /// as the scene's caption is; its type size stops at Large (the review's W-15: at the largest sizes two lines covered much of a
-/// small widget). VoiceOver still reads it: the simulator check finds the prototype by it (UITests/WidgetSimCheckTests.swift,
-/// its ▶ or ■), and it is a tester's build. Internal and Beta builds only, like both widgets.
+/// small widget). VoiceOver reads it, drawn or as a label: the simulator check finds the prototype by its ▶ or ■
+/// (UITests/WidgetSimCheckTests.swift), and it is a tester's build. Internal and Beta builds only, like both widgets.
 struct DrawnFigureDiagnosticLine: View {
     let text: String
 

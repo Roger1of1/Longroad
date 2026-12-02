@@ -236,6 +236,23 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The drawn widgets: no line over the moving figure (2 December 2026, about 00:25, Seattle; branch `claude/drawn-frames-handover`)
+
+- **Roger, 1 December 2026, about 23:30**, on the drawn widget: it now shows at once, but "下面还有那一行字遮住" (the line at
+  the bottom still covers it); the seated figure sits for hours with no life; its scarf swings while it sits still; it sits on
+  flat ground. The outside session's page (Chinese, private), with two questions for him (new drawings to stand up and scratch
+  the head, about $15; what the slope should be): https://claude.ai/artifact/L5zH4y1kWwk1GawvbWXihX.
+- **The line:** the diagnostic line (`DrawnFigureDiagnostic`) is drawn only over a still now (the prototype's painted scene, at
+  the top; the motion test's still, at the bottom). Over the moving picture its words are the picture's accessibility label
+  (`DrawnFigureLightScene.words`: the scene's words, a placeholder's caption, the line; without the line or a private caption
+  where the system hides private content), so VoiceOver and the simulator check (`WidgetSimCheckTests`, by the ▶ or ■) still
+  find them. `analyze.py` keeps the bottom band out of the figure's ink as before. The app type-check's SwiftUI stub gained
+  `RedactionReasons` and `EnvironmentValues.redactionReasons` (both in the iOS SDK).
+- **Linux:** `tools/linux-check/app-typecheck/run-all.sh` clean (0 errors, 0 warnings outside the UI tests' 6 known Linux-only
+  ones). Its first run found the stub's missing `redactionReasons`.
+- **Next:** the scarf held still in the static loops (in progress, local compositing, nothing bought), then the Mac round and
+  the phone.
+
 ## The archive opens the Organizer by itself (1 December 2026, about 23:00, Seattle)
 
 - **Roger, 22:55 PST:** "给我弹出那个推的页面" (pop the upload page up for me). No Mac was attached to this session (Remote

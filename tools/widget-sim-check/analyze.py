@@ -40,7 +40,8 @@ GRID_PT = 8           # the change map's cell, in points
 MOVING = 3            # this many distinct pictures or more in the run: it moves
 # The figure's "action" (19 November 2026; Roger, TestFlight 1970.2: the walk loop moved "但是没有动作变化"): the ink's box in
 # each screenshot (pixels unlike their row's median, the widget's sky and ground being level bands), sampled every point, above
-# the diagnostic line (the bottom DIAGNOSTIC_SHARE of the widget). Its width and height, each the largest within ENVELOPE_S
+# the diagnostic line's band (the bottom DIAGNOSTIC_SHARE of the widget; since 2 December 2026 the line is drawn only over a
+# still, but the band stays out so the readings compare with earlier runs). Its width and height, each the largest within ENVELOPE_S
 # either side (so a walk's legs opening and closing twice a second read as one action), make the envelope; a change of more
 # than ACTION_PT (or ACTION_SHARE of the figure's median height) held for two screenshots in a row is a change of action:
 # walking to standing (narrower), standing to arms overhead (taller), and back.
