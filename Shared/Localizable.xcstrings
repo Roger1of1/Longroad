@@ -3425,37 +3425,37 @@
       }
     },
     "detail.slope.conclusion.above %@ %@" : {
-      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Above the range, flat.",
+      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Above the range, downhill.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is above your usual %2$@, so the slope is flat."
+            "value" : "%1$@ is above your usual %2$@, so the slope is downhill."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 高于平常的 %2$@，所以是平地。"
+            "value" : "%1$@ 高于平常的 %2$@，所以是下坡。"
           }
         }
       }
     },
     "detail.slope.conclusion.above.changed %@ %@" : {
-      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Above the range, and the slope changed to flat with this report.",
+      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Above the range, and the slope changed to downhill with this report.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is above your usual %2$@, so the slope turned flat today."
+            "value" : "%1$@ is above your usual %2$@, so the slope turned downhill today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 高于平常的 %2$@，所以坡度今天变成了平地。"
+            "value" : "%1$@ 高于平常的 %2$@，所以坡度今天变成了下坡。"
           }
         }
       }
@@ -3496,44 +3496,8 @@
         }
       }
     },
-    "detail.slope.conclusion.edge.flat %@ %@" : {
-      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Just back inside the range, within the hysteresis margin, so still flat.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ is just inside your usual %2$@, not far enough in to count as a shift, so the slope counts as flat."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 刚进平常的 %2$@，进得不够深，不算明显的变化，所以仍算平地。"
-          }
-        }
-      }
-    },
-    "detail.slope.conclusion.edge.gentle %@ %@" : {
-      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Just outside the range, within the hysteresis margin, so still gentle.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ is just outside your usual %2$@, not far enough to count as a shift, so the slope counts as gentle."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 刚出平常的 %2$@，出得不够远，不算明显的变化，所以仍算缓坡。"
-          }
-        }
-      }
-    },
-    "detail.slope.conclusion.edge.uphill %@ %@" : {
-      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Just back inside the range, within the hysteresis margin, so still uphill.",
+    "detail.slope.conclusion.edge.care %@ %@" : {
+      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Care: just back inside the range, within the hysteresis margin, so still uphill.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3550,110 +3514,146 @@
         }
       }
     },
-    "detail.slope.conclusion.heartRate" : {
-      "comment" : "Slope detail page, the conclusion when the overnight layer set the slope steep (SlopeReadout.Conclusion.sleepingHeartRate).",
+    "detail.slope.conclusion.edge.go %@ %@" : {
+      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Go: just back inside the range, within the hysteresis margin, so still downhill.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your sleeping heart rate has run well above its usual lately, so the slope is steep."
+            "value" : "%1$@ is just inside your usual %2$@, not far enough in to count as a shift, so the slope counts as downhill."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近你的睡眠心率明显高于平常，所以是陡坡。"
+            "value" : "%1$@ 刚进平常的 %2$@，进得不够深，不算明显的变化，所以仍算下坡。"
+          }
+        }
+      }
+    },
+    "detail.slope.conclusion.edge.steady %@ %@" : {
+      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Steady: just outside the range, within the hysteresis margin, so still flat.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is just outside your usual %2$@, not far enough to count as a shift, so the slope counts as flat."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 刚出平常的 %2$@，出得不够远，不算明显的变化，所以仍算平地。"
+          }
+        }
+      }
+    },
+    "detail.slope.conclusion.heartRate" : {
+      "comment" : "Slope detail page, the conclusion when the overnight layer set the slope very steep (SlopeReadout.Conclusion.sleepingHeartRate).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sleeping heart rate has run well above its usual lately, so the slope is very steep."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近你的睡眠心率明显高于平常，所以是很陡的坡。"
           }
         }
       }
     },
     "detail.slope.conclusion.inside %@ %@" : {
-      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Inside the range, gentle.",
+      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Inside the range, flat.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ sits inside your usual %2$@: no clear shift, so the slope is gentle."
+            "value" : "%1$@ sits inside your usual %2$@: no clear shift, so the slope is flat."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 落在平常的 %2$@ 之内，没有明显的变化，所以是缓坡。"
+            "value" : "%1$@ 落在平常的 %2$@ 之内，没有明显的变化，所以是平地。"
           }
         }
       }
     },
     "detail.slope.conclusion.inside.changed %@ %@" : {
-      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Inside the range, and the slope changed to gentle with this report.",
+      "comment" : "Slope detail page, the one-line conclusion under How it's figured (D-UI-14, SlopeReadout.Conclusion): %1$lld = the 7-night average in ms, %2$@ = the usual range (41–55). Inside the range, and the slope changed to flat with this report.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ sits inside your usual %2$@, so the slope turned gentle today."
+            "value" : "%1$@ sits inside your usual %2$@, so the slope turned flat today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 落在平常的 %2$@ 之内，所以坡度今天变成了缓坡。"
+            "value" : "%1$@ 落在平常的 %2$@ 之内，所以坡度今天变成了平地。"
           }
         }
       }
     },
     "detail.slope.conclusion.lowConfidence" : {
-      "comment" : "Slope detail page, the conclusion when the engine's low confidence held flat or uphill at gentle (SlopeReadout.Conclusion.lowConfidence). The UI does not say confidence (Roger, 20 November 2026).",
+      "comment" : "Slope detail page, the conclusion when the engine's low confidence held downhill or uphill at flat (SlopeReadout.Conclusion.lowConfidence). The UI does not say confidence (Roger, 20 November 2026).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There isn't enough data yet, so the slope holds at gentle."
+            "value" : "There isn't enough data yet, so the slope stays flat."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "数据还不够，所以坡度先停在缓坡。"
+            "value" : "数据还不够，所以坡度先停在平地。"
           }
         }
       }
     },
     "detail.slope.conclusion.offThisWeek" : {
-      "comment" : "Slope detail page, the conclusion when a confirmed run of high sleeping heart rate in the past 7 days set steep (SlopeReadout.Conclusion.offThisWeek).",
+      "comment" : "Slope detail page, the conclusion when a confirmed run of high sleeping heart rate in the past 7 days set very steep (SlopeReadout.Conclusion.offThisWeek).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your sleeping heart rate ran well above its usual this past week, so the slope is steep for now."
+            "value" : "Your sleeping heart rate ran well above its usual this past week, so the slope is very steep for now."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这一周里你的睡眠心率明显高过平常，所以坡度暂时是陡坡。"
+            "value" : "这一周里你的睡眠心率明显高过平常，所以坡度暂时是很陡的坡。"
           }
         }
       }
     },
     "detail.slope.conclusion.possiblyOff" : {
-      "comment" : "Slope detail page, the conclusion when 'something may be off' capped flat at gentle (SlopeReadout.Conclusion.possiblyOff).",
+      "comment" : "Slope detail page, the conclusion when 'something may be off' capped downhill at flat (SlopeReadout.Conclusion.possiblyOff).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your overnight readings look a little off, so the slope holds at gentle."
+            "value" : "Your overnight readings look a little off, so the slope stays flat."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜里的读数有点不对劲，所以坡度先停在缓坡。"
+            "value" : "夜里的读数有点不对劲，所以坡度先停在平地。"
           }
         }
       }
@@ -3924,7 +3924,26 @@
         }
       }
     },
+    "detail.slope.picture.downhill" : {
+      "comment" : "The Slope page: the slope the picture draws today, downhill (Go, since 2 December 2026, D-UI-24).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downhill"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下坡"
+          }
+        }
+      }
+    },
     "detail.slope.picture.flat" : {
+      "comment" : "The Slope page: the slope the picture draws today, flat (Steady, since 2 December 2026, D-UI-24).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3941,41 +3960,26 @@
         }
       }
     },
-    "detail.slope.picture.gentle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gentle slope"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缓坡"
-          }
-        }
-      }
-    },
     "detail.slope.picture.steep" : {
+      "comment" : "The Slope page: the slope the picture draws today, very steep (Recover).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steep slope"
+            "value" : "Very steep slope"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "陡坡"
+            "value" : "很陡的坡"
           }
         }
       }
     },
     "detail.slope.picture.uphill" : {
+      "comment" : "The Slope page: the slope the picture draws today, uphill (Care).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4114,8 +4118,26 @@
         }
       }
     },
+    "detail.slope.tier.downhill" : {
+      "comment" : "One of the four slopes on the Slope page, in the tour and in the rhythm settings: Go's (D-UI-24).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downhill"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下坡"
+          }
+        }
+      }
+    },
     "detail.slope.tier.flat" : {
-      "comment" : "One of the four slopes on the Slope page.",
+      "comment" : "One of the four slopes on the Slope page, in the tour and in the rhythm settings: Steady's (D-UI-24).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4132,26 +4154,8 @@
         }
       }
     },
-    "detail.slope.tier.gentle" : {
-      "comment" : "One of the four slopes on the Slope page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gentle"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缓坡"
-          }
-        }
-      }
-    },
     "detail.slope.tier.go" : {
-      "comment" : "Tier word under the flat slope.",
+      "comment" : "Tier word under the downhill slope.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4169,7 +4173,7 @@
       }
     },
     "detail.slope.tier.recover" : {
-      "comment" : "Tier word under the steep slope.",
+      "comment" : "Tier word under the very steep slope.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4187,7 +4191,7 @@
       }
     },
     "detail.slope.tier.steady" : {
-      "comment" : "Tier word under the gentle slope.",
+      "comment" : "Tier word under the flat slope.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4205,25 +4209,25 @@
       }
     },
     "detail.slope.tier.steep" : {
-      "comment" : "One of the four slopes on the Slope page.",
+      "comment" : "One of the four slopes on the Slope page, in the tour and in the rhythm settings: Recover's (D-UI-24).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steep"
+            "value" : "Very steep"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "陡坡"
+            "value" : "很陡"
           }
         }
       }
     },
     "detail.slope.tier.uphill" : {
-      "comment" : "One of the four slopes on the Slope page.",
+      "comment" : "One of the four slopes on the Slope page, in the tour and in the rhythm settings: Care's.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7398,13 +7402,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flat · Go"
+            "value" : "Downhill · Go"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "平地 · 放开走"
+            "value" : "下坡 · 放开走"
           }
         }
       }
@@ -7416,13 +7420,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steep slope · Recover"
+            "value" : "Very steep · Recover"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "陡坡 · 歇一歇"
+            "value" : "很陡的坡 · 歇一歇"
           }
         }
       }
@@ -7434,13 +7438,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gentle slope · Steady"
+            "value" : "Flat · Steady"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缓坡 · 稳着来"
+            "value" : "平地 · 稳着来"
           }
         }
       }
@@ -12932,8 +12936,26 @@
         }
       }
     },
+    "scene.summary.slope.downhill" : {
+      "comment" : "Home's summary line: the slope in the picture, downhill (Go, since 2 December 2026, D-UI-24).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downhill"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下坡"
+          }
+        }
+      }
+    },
     "scene.summary.slope.flat" : {
-      "comment" : "Home's summary line: the slope in the picture, flat.",
+      "comment" : "Home's summary line: the slope in the picture, flat (Steady, since 2 December 2026, D-UI-24).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -12950,44 +12972,26 @@
         }
       }
     },
-    "scene.summary.slope.gentle" : {
-      "comment" : "Home's summary line: the slope in the picture, gentle.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gentle slope"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缓坡"
-          }
-        }
-      }
-    },
     "scene.summary.slope.steep" : {
-      "comment" : "Home's summary line: the slope in the picture, steep.",
+      "comment" : "Home's summary line: the slope in the picture, very steep (Recover).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steep slope"
+            "value" : "Very steep slope"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "陡坡"
+            "value" : "很陡的坡"
           }
         }
       }
     },
     "scene.summary.slope.uphill" : {
-      "comment" : "Home's summary line: the slope in the picture, uphill.",
+      "comment" : "Home's summary line: the slope in the picture, uphill (Care).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

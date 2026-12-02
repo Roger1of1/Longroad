@@ -46,7 +46,7 @@ enum ReadoutText {
 
     // MARK: - 坡度
 
-    /// 首页与详情页的标题：坡 + 档（「Gentle slope · Steady」；D-UI-10 第 7 条之外的坡度说法，A9 的 resistance 在方法页）。
+    /// 首页与详情页的标题：坡 + 档（「Flat · Steady」；D-UI-10 第 7 条之外的坡度说法，A9 的 resistance 在方法页）。
     static func slopeTitle(_ tier: StatusTier) -> LocalizedStringKey {
         switch tier {
         case .go: "home.slope.title.go"
@@ -59,8 +59,8 @@ enum ReadoutText {
     /// 坡度四档的坡名（详情页的四档表）。
     static func tierSlopeWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
-        case .go: "detail.slope.tier.flat"
-        case .steady: "detail.slope.tier.gentle"
+        case .go: "detail.slope.tier.downhill"
+        case .steady: "detail.slope.tier.flat"
         case .care: "detail.slope.tier.uphill"
         case .recover: "detail.slope.tier.steep"
         }

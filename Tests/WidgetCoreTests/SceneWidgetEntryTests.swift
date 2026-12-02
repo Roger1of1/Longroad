@@ -145,7 +145,7 @@ struct SceneWidgetEntryTests {
         let clear = SceneWidgetInline(entry: entry(), language: .zhHans)
         #expect(clear == SceneWidgetInline(entry: entry(), language: .zhHans))
         #expect(clear.symbol == SceneSymbols.weather(.clear))
-        #expect(clear.text == "缓坡")
+        #expect(clear.text == "平地", "Steady draws flat ground (SceneEngine 3.14.0)")
 
         let dashed = SceneWidgetEntry(
             date: Fixture.at(hour: 10), parameters: SceneSamples.parameters(slope: .recover, weather: .rain, sketch: [.dashedGround]),

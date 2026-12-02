@@ -33,9 +33,13 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     him (`RigSkeleton.standDownhillBack`: its tip came 11 PSD px off the ground as his chest lifted); the grown-up's hands
     resting on his legs are carried straight down the front of the shin (`ClipKinematics.resting(onLeg:)`: round the knee they
     jumped 86 and 119 px in a frame as he breathed);
+  - the words: "Downhill", "Flat", "Uphill", "Very steep" (下坡、平地、上坡、很陡的坡) in VoiceOver, the Lock Screen's line, Home's
+    summary, the Slope page, the tour, the rhythm settings, the methods page and Inspect; VoiceOver's position words "just
+    setting out", "halfway", "nearly there" (刚出发、走到半路、快到了); the Notebook's slope marks (`tier-downhill` new,
+    `tier-flat` redrawn level, `tier-gentle` removed);
   - Changed outputs: SceneEngine 3.13.0 → 3.14.0 (`SlopeTier.degrees`, so `SceneParameters.slopeDegrees`, for Go, Steady and a
     missing tier; compositions and expansions bitwise 3.13.0 apart from `sceneVersion`, `MorningTierGoldenTests` unchanged; no
-    replay number moves); SceneRendering 3.29.0 → 3.30.0 (the ground line and the figure on the new slopes;
+    replay number moves); SceneRendering 3.29.0 → 3.30.0 (the ground line, the figure and the words on the new slopes;
     `FigureReach`'s Go and Steady rows re-measured; `release-poses`: 47 of 48 cases moved, every one drawn on Go's or Steady's
     slope, and `walk care body 2`, on Care's, is as before).
 - The scene Home's figure from the drawn frames, not the rig (1 December 2026; Roger: "我非常不喜欢那个骨架，……跑步的动作啊什么的

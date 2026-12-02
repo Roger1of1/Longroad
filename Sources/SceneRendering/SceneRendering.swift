@@ -485,9 +485,10 @@ import SwiftUI
 /// negative angle: its low end, the right one on a downhill, stands on the composition's ground line on every tier
 /// (`PlaceholderLayout`, `groundLowY` for the backdrop's and the light's gradients), so the room under the ground is the same. The
 /// figure on a downhill (FigureRig, below level only): a stop takes as long as on level ground, the older man's stick stands
-/// nearer him, the grown-up's hands resting on his legs are carried straight down the shin. `FigureReach` re-measured (the Go
-/// and Steady rows). `release-poses`: 47 of the 48 cases moved, every one drawn on Go's or Steady's slope; `walk care body 2`, on
-/// Care's, is as before.
+/// nearer him, the grown-up's hands resting on his legs are carried straight down the shin. The words: "Downhill", "Flat",
+/// "Uphill", "Very steep" in VoiceOver and the Lock Screen's line (下坡、平地、上坡、很陡的坡), and the position words "just setting
+/// out", "halfway", "nearly there". `FigureReach` re-measured (the Go and Steady rows). `release-poses`: 47 of the 48 cases moved,
+/// every one drawn on Go's or Steady's slope; `walk care body 2`, on Care's, is as before.
 public enum SceneRendering {
     public static let version = "3.30.0"
 }

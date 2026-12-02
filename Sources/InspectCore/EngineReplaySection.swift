@@ -10,7 +10,7 @@ import VitalsCore
 /// SWC 位置与降级计数，汇总红 / 黄次数并与规格 7.1「ARL0 = 120 天 ≈ 每年约三次无意义红色」对照。
 ///
 /// 坡度档与结算同一条链：`StatusItem.tier(output:isScored:)`（`AgeEngine` 3.6.0 起读引擎的持续带，坡度档滞回）→ `SlopeTier(tier:)`
-///（`SceneEngine`）；四档缺失（TRAVEL、未打分、带未建立）时坡度取缓坡，表里标「缺档」。「库存档」是库里这个周期结算行的 `statusTier`——
+///（`SceneEngine`）；四档缺失（TRAVEL、未打分、带未建立）时坡度取 Steady 的平地，表里标「缺档」。「库存档」是库里这个周期结算行的 `statusTier`——
 /// 缺档日结算沿用上次的值，对不上不一定是错。阶段 7 Task 16：逐日表加「持续带」列，摘要加翻档次数（持续档与逐日档各一个）与最长 Care 段
 ///（实机第 30 项：翻档次数 / 月、最长 Care 段、体感对照）。
 enum EngineReplaySection {
@@ -263,10 +263,11 @@ enum EngineReplaySection {
 
     static func slopeName(_ slope: SlopeTier) -> String {
         switch slope {
-        case .go: "平地"
-        case .steady: "缓坡"
+        // The slopes drawn since SceneEngine 3.14.0 (2 December 2026, D-UI-24).
+        case .go: "下坡"
+        case .steady: "平地"
         case .care: "上坡"
-        case .recover: "陡坡"
+        case .recover: "很陡的坡"
         }
     }
 

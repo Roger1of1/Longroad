@@ -5,7 +5,8 @@ import VitalsCore
 /// would name a member of the `SceneEngine` enum).
 public typealias CurrentEnergyBand = SpiritBand
 
-/// 场景的文字说法：accessoryInline 的坡度词（规格 10.6「平地 / 缓坡 / 上坡 / 陡坡」）、旁白标签与自评五档的读法。
+/// 场景的文字说法：accessoryInline 的坡度词（规格 10.6; since 2 December 2026, D-UI-24: "Downhill / Flat / Uphill / Very steep",
+/// 「下坡 / 平地 / 上坡 / 很陡的坡」）、旁白标签与自评五档的读法。
 /// 只有词，没有度量数字（规格 10.6「无数字原则」；测试逐字核对）。每个词两种语言（阶段 5 copy-en），语言由调用方给
 ///（视图里取 `EnvironmentValues.copyLanguage`）。
 ///
@@ -32,7 +33,9 @@ public enum SceneVocabulary {
     }
 
     /// 小人走到坡上哪一段（旁白）：与 `SceneParameters.position` 同一尺度 u ∈ [0, 1]，不从步数重算。
-    /// [0, 1/3) 刚出发、[1/3, 2/3) 走到半路、[2/3, 1] 快到坡顶；越界钳到两端（NaN 按刚出发）。
+    /// [0, 1/3) just setting out, [1/3, 2/3) halfway, [2/3, 1] nearly there (刚出发 / 走到半路 / 快到了)；越界钳到两端（NaN 按刚出发）。
+    /// The words name the day's road, not a climb (until 2 December 2026 "halfway up" and "near the top", 快到坡顶): since Go's
+    /// downhill (D-UI-24) the end of the road is not always its top.
     public static func positionWord(_ position: Double, language: CopyLanguage) -> String {
         self.position(PositionBand(position)).text(language)
     }
@@ -104,7 +107,8 @@ public enum SceneVocabulary {
         rating(value).text(language)
     }
 
-    /// 坡面虚线时的坡度说法（accessoryInline 与旁白共用：「缓坡」会冒充今日值，规格 10.6「绝不用旧值冒充今日值」）。
+    /// 坡面虚线时的坡度说法（accessoryInline 与旁白共用：the dashed ground is drawn flat, Steady's, and "Flat" would pass for
+    /// today's value，规格 10.6「绝不用旧值冒充今日值」）。
     public static func slopeNotSet(language: CopyLanguage) -> String {
         Words.slopeNotSet.text(language)
     }
@@ -133,10 +137,11 @@ public enum SceneVocabulary {
 
     private static func slope(_ tier: SlopeTier) -> LocalizedCopy {
         switch tier {
-        case .go: LocalizedCopy(en: "Flat", zhHans: "平地")
-        case .steady: LocalizedCopy(en: "Gentle slope", zhHans: "缓坡")
+        // The four kinds of slope (Roger, 2 December 2026: "下坡、平地、上坡和很陡坡"; D-UI-24).
+        case .go: LocalizedCopy(en: "Downhill", zhHans: "下坡")
+        case .steady: LocalizedCopy(en: "Flat", zhHans: "平地")
         case .care: LocalizedCopy(en: "Uphill", zhHans: "上坡")
-        case .recover: LocalizedCopy(en: "Steep", zhHans: "陡坡")
+        case .recover: LocalizedCopy(en: "Very steep", zhHans: "很陡的坡")
         }
     }
 
@@ -172,14 +177,14 @@ public enum SceneVocabulary {
     private enum PositionBand: String, CaseIterable {
         case settingOut
         case halfway
-        case nearTop
+        case nearlyThere
 
         /// 档界 1/3、2/3（裁定值，规格未给：三等分坡面；与 `ProgressBucket` 同一分法）。
         init(_ position: Double) {
             if !(position >= 1.0 / 3.0) {
                 self = .settingOut
             } else {
-                self = position < 2.0 / 3.0 ? .halfway : .nearTop
+                self = position < 2.0 / 3.0 ? .halfway : .nearlyThere
             }
         }
     }
@@ -221,8 +226,8 @@ public enum SceneVocabulary {
     private static func position(_ band: PositionBand) -> LocalizedCopy {
         switch band {
         case .settingOut: LocalizedCopy(en: "just setting out", zhHans: "刚出发")
-        case .halfway: LocalizedCopy(en: "halfway up", zhHans: "走到半路")
-        case .nearTop: LocalizedCopy(en: "near the top", zhHans: "快到坡顶")
+        case .halfway: LocalizedCopy(en: "halfway", zhHans: "走到半路")
+        case .nearlyThere: LocalizedCopy(en: "nearly there", zhHans: "快到了")
         }
     }
 

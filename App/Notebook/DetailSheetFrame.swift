@@ -320,7 +320,7 @@ private struct DetailSheetFramePreview: View {
         } else {
             DetailSheetFrame(
                 mark: .slope, label: Text(verbatim: "Slope"), stamp: Text(verbatim: "since Fri, Oct 3"),
-                title: Text(verbatim: "Gentle slope · Steady"),
+                title: Text(verbatim: "Flat · Steady"),
                 close: NotebookCloseAction(identifier: "preview.close", action: {}), identifier: "preview.sheet"
             ) {
                 Text(verbatim: "We compare your last 7 nights of HRV with your own past 4 weeks.")

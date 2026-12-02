@@ -58,7 +58,8 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         )
     }
 
-    /// 组件库里的示意画（`TimelineProvider.placeholder(in:)` 与 `getSnapshot` 的预览）：缓坡、晴、持平体型、走在路上、前方一段虚线。
+    /// 组件库里的示意画（`TimelineProvider.placeholder(in:)` 与 `getSnapshot` 的预览）：Steady 的平地（a gentle slope until SceneEngine
+    /// 3.14.0）、晴、持平体型、走在路上、前方一段虚线。
     /// 不是任何人的数据，只让用户在添加组件时看到它长什么样。
     public static func gallery(at date: Date) -> SceneWidgetEntry {
         SceneWidgetEntry(

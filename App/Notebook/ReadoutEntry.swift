@@ -569,7 +569,7 @@ private struct ReadoutEntryPreview: View {
             VStack(spacing: NotebookMetrics.pieceSpacing) {
                 ReadoutEntry(
                     mark: .slope, label: Text(verbatim: "Slope"), stamp: Text(verbatim: "since Oct 3"),
-                    title: Text(verbatim: "Gentle slope · Steady"), pieceSeed: 0, action: {}
+                    title: Text(verbatim: "Flat · Steady"), pieceSeed: 0, action: {}
                 ) {
                     ReadoutMeasure(value: ReadoutValue(Text(verbatim: "46"), unit: Text(verbatim: "ms")),
                                    context: Text(verbatim: "usual 41–55")) {

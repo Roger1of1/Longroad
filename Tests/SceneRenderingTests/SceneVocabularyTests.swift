@@ -8,10 +8,10 @@ import VitalsCore
 @Suite("场景文字")
 struct SceneVocabularyTests {
 
-    @Test("坡度词：平地 / 缓坡 / 上坡 / 陡坡；Flat / Gentle slope / Uphill / Steep")
+    @Test("The four kinds of slope (D-UI-24): 下坡 / 平地 / 上坡 / 很陡的坡; Downhill / Flat / Uphill / Very steep")
     func slopeWords() {
-        #expect(SlopeTier.allCases.map { SceneVocabulary.slopeWord($0, language: .zhHans) } == ["平地", "缓坡", "上坡", "陡坡"])
-        #expect(SlopeTier.allCases.map { SceneVocabulary.slopeWord($0, language: .en) } == ["Flat", "Gentle slope", "Uphill", "Steep"])
+        #expect(SlopeTier.allCases.map { SceneVocabulary.slopeWord($0, language: .zhHans) } == ["下坡", "平地", "上坡", "很陡的坡"])
+        #expect(SlopeTier.allCases.map { SceneVocabulary.slopeWord($0, language: .en) } == ["Downhill", "Flat", "Uphill", "Very steep"])
     }
 
     @Test("旁白标签：两种语言 × 全部坡度 × 天气 × 姿态 × 线稿态组合都不含数字，以坡度词开头")
@@ -84,16 +84,22 @@ struct SceneVocabularyTests {
                 #expect(CopyRules.forbiddenHits(in: word, language: language, lists: CopyRules.allLists).isEmpty, "\(word)")
             }
         }
-        #expect(SceneVocabulary.positionWord(0.5, language: .en) == "halfway up")
+        // The day's road, not a climb (D-UI-24: Go's road runs downhill).
+        #expect([0.1, 0.5, 0.8].map { SceneVocabulary.positionWord($0, language: .en) } == ["just setting out", "halfway", "nearly there"])
+        #expect([0.1, 0.5, 0.8].map { SceneVocabulary.positionWord($0, language: .zhHans) } == ["刚出发", "走到半路", "快到了"])
         #expect(SceneVocabulary.spiritWord(SceneConstants.Scene.SpiritByTier.care, language: .zhHans) == "精神头有点低")
         let english = SceneVocabulary.accessibilityLabel(
             for: SceneSamples.parameters(slope: .care, position: 0.8, weather: .cloudy, posture: .walking), language: .en
         )
-        #expect(english.hasPrefix("Uphill, Cloudy, Figure walking, near the top, spirits a bit low"), "\(english)")
+        #expect(english.hasPrefix("Uphill, Cloudy, Figure walking, nearly there, spirits a bit low"), "\(english)")
         let chinese = SceneVocabulary.accessibilityLabel(
             for: SceneSamples.parameters(slope: .recover, position: 0.1, weather: .rain, posture: .walking), language: .zhHans
         )
-        #expect(chinese.hasPrefix("陡坡，下雨，小人在走路，刚出发，精神头很低"), "\(chinese)")
+        #expect(chinese.hasPrefix("很陡的坡，下雨，小人在走路，刚出发，精神头很低"), "\(chinese)")
+        let downhill = SceneVocabulary.accessibilityLabel(
+            for: SceneSamples.parameters(slope: .go, position: 0.5, weather: .clear, posture: .walking), language: .en
+        )
+        #expect(downhill.hasPrefix("Downhill, Clear, Figure walking, halfway"), "\(downhill)")
     }
 
     @Test("场景旁白：线稿态时不读位置档（位置停在起点不是数据），精神头照读")
