@@ -148,7 +148,10 @@ struct DrawnFigureLoopsTests {
             // Baked at 3x (Roger, 18 November 2026: the 2x loops were blurry on his 3x phone): the still's scale in the widget, 170 x
             // 0.30 x 1.2 pt over 1168 figure units, three times.
             #expect(loop.scale == DrawnFigureTile.bakedScale, "\(name): \(loop.scale)x")
-            #expect(abs(loop.pxPerUnit - 3 * 170 * 0.30 * 1.2 / 1168) < 1e-5, "\(name): \(loop.pxPerUnit)")
+            // In explicitly typed steps: as one expression of mixed literals it type-checked in 2 s (2 December 2026).
+            let bakedPxPerUnit: Double = 3.0 * 170.0 * 0.30 * 1.2 / 1168.0
+            let pxPerUnitError: Double = abs(loop.pxPerUnit - bakedPxPerUnit)
+            #expect(pxPerUnitError < 1e-5, "\(name): \(loop.pxPerUnit)")
             // At the still's scale on the 170 pt reference the tile is its natural size: one tile pixel on one device pixel at 3x.
             let placedHeight: Double = Double(loop.heightPx) / loop.pxPerUnit * Self.referencePointsPerUnit
             #expect(abs(placedHeight - loop.naturalSize.height) < 1e-3, "\(name)")
