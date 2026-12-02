@@ -482,10 +482,10 @@ import SwiftUI
 ///
 /// 3.30.0 (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉", the idle states played a loop of a second or two for
 /// hours): the scene Home's idle states rest most of each minute and act now and then (`SceneIdleSchedule`), deterministic from
-/// the clock. The seated child, fine or tired, rests on his seated loop and plays his seated yawn twice from second 50 of every
-/// minute, each time from its first frame (`SceneFramePlayhead.advance(to:at:reading:frames:)`), dissolving in and out over
-/// 0.3 s; the tired seated child, who played the yawn without end, now rests on the seat, and his still (Reduce Motion, a frozen
-/// UI test) is the seat's first frame. A stand-in until the drawn idle actions exist; the grown-up and the older man play their
+/// the clock. The tired seated child, who played his seated yawn without end, rests on his seated loop and plays the yawn twice
+/// from second 50 of every minute, each time from its first frame (`SceneFramePlayhead.advance(to:at:reading:frames:)`),
+/// dissolving in and out over 0.3 s; his still (Reduce Motion, a frozen UI test) is the seat's first frame. The fine seated child
+/// keeps his loop (a yawn says tired). A stand-in until the drawn idle actions exist; the grown-up and the older man play their
 /// loops as before, their lists the hook for theirs. The widget's cycle acts at the same second. Everything else is drawn as in
 /// 3.29.0; nothing of it reaches Release, which draws no drawn frames (`release-poses` unchanged).
 public enum SceneRendering {

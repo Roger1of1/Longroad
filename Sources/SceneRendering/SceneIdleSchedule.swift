@@ -3,9 +3,10 @@ import Foundation
 // The idle states' minute on the scene Home (2 December 2026). Roger: "主要是现在把微静的很僵硬的动态问题改掉": sitting or standing,
 // the figure played a loop of a second or two for hours, which looks stiff. The plan he agreed to: the figure rests most of each
 // minute and about once a minute does something (stands up, scratches the back of his head with the far hand, walks a few slow
-// steps, sits back down). Those drawings are being made; until they exist the child's seated yawn stands in. The widget plays the
-// same minute as a baked cycle (WidgetCore's `DrawnFigureCycle`, tools/widget-bake/drawn-cycles/cycles.json), acting at the same
-// second, so the app and its widget yawn together.
+// steps, sits back down). Those drawings are being made; until they exist the child's seated yawn stands in, for the tired seat
+// only: a yawn says tired, and a fine day shows no tiredness. The widget plays the same minute as a baked cycle (WidgetCore's
+// `DrawnFigureCycle`, tools/widget-bake/drawn-cycles/cycles.json, `child.idleTiredSeat`), acting at the same second, so the
+// app and its widget yawn together.
 
 /// One idle state's minute at one age: the clip it rests on, and the actions it plays in order from `start` seconds past every
 /// minute, each from its first frame, before it rests again.
@@ -45,9 +46,12 @@ public enum SceneIdleSchedule {
     /// so a frozen picture shows the rest.
     public static let actionSecond: TimeInterval = 50
 
-    /// The child's seat, fine or tired: his seated loop at rest, his seated yawn twice from second 50 (a stand-in, 2 December
-    /// 2026, for the drawn idle actions; the tired seat, which played the yawn without end, rests on the seat too).
-    static let childSeat = SceneIdleMinute(rest: ["child.seat"], actions: [SceneIdleMinute.Action("child.seatYawn", times: 2)])
+    /// The child's tired seat: his seated loop at rest, his seated yawn twice from second 50 (2 December 2026, a stand-in for the
+    /// drawn idle actions; the tired seat played the yawn without end). Not the fine seat: a yawn says tired, and a fine day shows
+    /// no tiredness (Roger's action pruning of 14 November 2026), so the fine seated child keeps his loop.
+    static let childTiredSeat = SceneIdleMinute(
+        rest: ["child.seat"], actions: [SceneIdleMinute.Action("child.seatYawn", times: 2)]
+    )
 
     /// Each age's idle states and their minutes (the idle states: seated and standing, fine and tired).
     ///
@@ -56,7 +60,7 @@ public enum SceneIdleSchedule {
     /// .init("middle.scratch"), .init("middle.steps"), .init("middle.sitDown")])`, once their frames are packed
     /// (tools/drawn-home/pack.py). Until then they play their loops all minute.
     public static let minutes: [SceneFrameAge: [SceneFrameState: SceneIdleMinute]] = [
-        .child: [.seated: childSeat, .seatedTired: childSeat],
+        .child: [.seatedTired: childTiredSeat],
         .middle: [:],
         .old: [:],
     ]

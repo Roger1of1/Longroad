@@ -122,25 +122,26 @@ struct SceneFrameReelsTests {
     /// A whole minute in seconds since the reference date (812,345,640 is 13,539,094 minutes).
     private static let minute: TimeInterval = 812_345_640
 
-    @Test("the idle minute: the seated child, fine or tired, rests on his seat and yawns twice from second 50, each yawn from its first frame; the same moment plays the same thing every minute; other states and ages play their own clip")
+    @Test("the idle minute: the tired seated child rests on his seat and yawns twice from second 50, each yawn from its first frame; the same moment plays the same thing every minute; the fine seated child keeps his loop (a yawn says tired); other states and ages play their own clip")
     func idleMinute() {
         let lengths: [String: TimeInterval] = ["child.seat": 1, "child.seatYawn": 1, "middle.seat": 1, "child.stand": 1]
         let has: (String) -> Bool = { lengths[$0] != nil }
         let length: (String) -> TimeInterval = { lengths[$0] ?? 0 }
-        for state in [SceneFrameState.seated, .seatedTired] {
-            for minutes in [0.0, 1, 37] {
-                let start: TimeInterval = Self.minute + 60 * minutes
-                func playing(_ second: TimeInterval) -> (clip: String, time: TimeInterval)? {
-                    SceneIdleSchedule.playing(state, age: .child, at: start + second, has: has, length: length)
-                }
-                #expect(playing(0)?.clip == "child.seat" && playing(0)?.time == start)
-                #expect(playing(49.99)?.clip == "child.seat")
-                #expect(playing(50)?.clip == "child.seatYawn" && playing(50)?.time == 0)
-                let late = playing(51.6)
-                #expect(late?.clip == "child.seatYawn" && isApproximatelyEqual(late?.time ?? -1, 1.6, tolerance: 1e-6))
-                #expect(playing(52)?.clip == "child.seat" && playing(59.99)?.clip == "child.seat")
+        for minutes in [0.0, 1, 37] {
+            let start: TimeInterval = Self.minute + 60 * minutes
+            func playing(_ second: TimeInterval) -> (clip: String, time: TimeInterval)? {
+                SceneIdleSchedule.playing(.seatedTired, age: .child, at: start + second, has: has, length: length)
             }
+            #expect(playing(0)?.clip == "child.seat" && playing(0)?.time == start)
+            #expect(playing(49.99)?.clip == "child.seat")
+            #expect(playing(50)?.clip == "child.seatYawn" && playing(50)?.time == 0)
+            let late = playing(51.6)
+            #expect(late?.clip == "child.seatYawn" && isApproximatelyEqual(late?.time ?? -1, 1.6, tolerance: 1e-6))
+            #expect(playing(52)?.clip == "child.seat" && playing(59.99)?.clip == "child.seat")
+            // The fine seated child: no minute, so his own clip (his seated loop) all minute, the yawn's second included.
+            #expect(SceneIdleSchedule.playing(.seated, age: .child, at: start + 50.5, has: has, length: length) == nil)
         }
+        #expect(SceneIdleSchedule.minutes[.child]?[.seated] == nil)
         #expect(SceneIdleSchedule.actionSecond == 50)
         #expect(SceneIdleSchedule.playing(.standing, age: .child, at: Self.minute + 50.5, has: has, length: length) == nil)
         #expect(SceneIdleSchedule.playing(.walking, age: .child, at: Self.minute + 50.5, has: has, length: length) == nil)
@@ -148,10 +149,10 @@ struct SceneFrameReelsTests {
         #expect(SceneIdleSchedule.playing(.seated, age: .old, at: Self.minute + 50.5, has: has, length: length) == nil)
         // An action the table lacks: no minute, the state's own clip all minute.
         let noYawn: (String) -> Bool = { $0 == "child.seat" }
-        #expect(SceneIdleSchedule.playing(.seated, age: .child, at: Self.minute + 50.5, has: noYawn, length: length) == nil)
+        #expect(SceneIdleSchedule.playing(.seatedTired, age: .child, at: Self.minute + 50.5, has: noYawn, length: length) == nil)
         // The hook: the grown-up and the older man have no idle actions yet.
         #expect(SceneIdleSchedule.minutes[.middle]?.isEmpty == true && SceneIdleSchedule.minutes[.old]?.isEmpty == true)
-        #expect(SceneIdleSchedule.minutes[.child]?[.seated]?.actions == [SceneIdleMinute.Action("child.seatYawn", times: 2)])
+        #expect(SceneIdleSchedule.minutes[.child]?[.seatedTired]?.actions == [SceneIdleMinute.Action("child.seatYawn", times: 2)])
     }
 
     @Test("the playhead reads an action at its own time: from its first frame when it begins, dissolving from the rest and back to it over 0.3 s, the action's last frames its own")
@@ -176,7 +177,7 @@ struct SceneFrameReelsTests {
         #expect(shot.previous == SceneFramePlayhead.Frame(clip: "child.seatYawn", index: SceneFramePlayhead.index(at: 2.02, fps: 15, count: 15)))
     }
 
-    @Test("with the repository's frames the seated child rests and yawns: his seat all minute but two seconds from second 50, his seated yawn then")
+    @Test("with the repository's frames the tired seated child rests and yawns: his seat all minute but two seconds from second 50, his seated yawn then; the fine seated child plays his seat all minute")
     func repositoryMinute() throws {
         let table = try #require(Self.table)
         let has: (String) -> Bool = { table.clips[$0] != nil }
@@ -187,10 +188,12 @@ struct SceneFrameReelsTests {
         var yawning: Double = 0
         for tenth in 0..<600 {
             let time: TimeInterval = Self.minute + Double(tenth) / 10 + 0.05
-            let playing = try #require(SceneIdleSchedule.playing(.seated, age: .child, at: time, has: has, length: length))
+            let playing = try #require(SceneIdleSchedule.playing(.seatedTired, age: .child, at: time, has: has, length: length))
             if playing.clip == "child.seatYawn" { yawning += 0.1 } else { #expect(playing.clip == "child.seat") }
+            #expect(SceneIdleSchedule.playing(.seated, age: .child, at: time, has: has, length: length) == nil)
         }
         #expect(isApproximatelyEqual(yawning, 2, tolerance: 1e-9))
+        #expect(SceneFrameReels.clip(.seated, age: .child, has: has) == "child.seat")
         #expect(SceneIdleSchedule.playing(.seated, age: .middle, at: Self.minute + 50.5, has: has, length: length) == nil)
     }
 
@@ -199,7 +202,7 @@ struct SceneFrameReelsTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let data = try Data(contentsOf: root.appendingPathComponent("tools/widget-bake/drawn-cycles/cycles.json"))
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let cycle = try #require((object["cycles"] as? [String: Any])?["child.idleSeat"] as? [String: Any])
+        let cycle = try #require((object["cycles"] as? [String: Any])?["child.idleTiredSeat"] as? [String: Any])
         let steps = try #require(cycle["steps"] as? [[String: Any]])
         let fps = try #require(cycle["fps"] as? Int)
         #expect(steps.first?["hold"] != nil && (steps.first?["seconds"] as? Double) == SceneIdleSchedule.actionSecond)
@@ -207,7 +210,7 @@ struct SceneFrameReelsTests {
         let count: Int = (action["frames"] as? [Int])?.count ?? 0
         let times: Int = action["times"] as? Int ?? 1
         #expect(Double(count * times) / Double(fps) == 2)
-        #expect(SceneIdleSchedule.minutes[.child]?[.seated]?.actions.map(\.times).reduce(0, +) == 2)
+        #expect(SceneIdleSchedule.minutes[.child]?[.seatedTired]?.actions.map(\.times).reduce(0, +) == 2)
     }
 
     @Test("the table refuses another format, a rate that does not divide 30, a gap between frames, an empty clip or a file in a folder")

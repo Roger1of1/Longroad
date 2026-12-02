@@ -380,7 +380,7 @@ struct DrawnFigureEntryView: View {
     }
 
     /// The play `play` (a pack, an age's action: the grown-up's walk, the child's run; or since 2 December 2026 a cycle, an
-    /// age's minute that rests and acts: the child's idle seat) in the light picture where it plays (the first step of its play:
+    /// age's minute that rests and acts: the tired child's seat) in the light picture where it plays (the first step of its play:
     /// several steps in a row are baked as a cycle, not played by entries). A cold timeline's first second starts, as a drawing's
     /// clip does since 27 November 2026, on the play's own first frame (`DrawnFigureArt.firstFrameMotion(_:at:)`,
     /// `DrawnFigureStartFrame`), so the move begins with no visible switch. Where a still is drawn instead (the environment's,

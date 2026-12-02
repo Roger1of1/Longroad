@@ -87,8 +87,10 @@ public struct DrawnFigurePlay: Sendable, Equatable {
 /// **Which states play a cycle** (2 December 2026; Roger: the idle states look stiff, a loop of a second or two for hours): the
 /// idle ones, seated and standing and their tired forms, list their cycles first (`idleSeat`, `idleStand`, `idleTiredSeat`,
 /// `idleTiredStand`). A tired state tries its tired cycle, then its tired pack, then the fine cycle, then the fine pack: a tired
-/// figure shows its tiredness before it shows the fine minute's actions. With the test cycle of that day (the child's
-/// `idleSeat`) the seated child, fine or tired, plays it; every other age and state plays as before.
+/// figure shows its tiredness before it shows the fine minute's actions. A fine state never falls back on a tired cycle: a yawn
+/// says tired, and a fine day shows no tiredness (Roger's action pruning of 14 November 2026: no action out of nowhere). The test
+/// cycle of that day is the child's `idleTiredSeat` (his seat held, his seated yawn twice a minute): the tired seated child plays
+/// it, the fine seated child his seated loop as before, and every other age and state plays as before.
 ///
 /// With the eight packs planned for the hand-over (the child's run, the grown-up's walk, stand, seat and run, the older man's
 /// walk, stand and seat) this is the mapping agreed on 28 November 2026, to be confirmed with Roger on the phone: seated the seat;

@@ -190,8 +190,8 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
     /// any name the bake writes); nil in a table baked before them, which plays exactly as before. Read leniently (`ByAgeEntry`).
     public let ages: [FigureAgeLevel: [DrawnFigureAction: Clip]]?
     /// The cycles (2 December 2026, `DrawnFigureCycle`): each age's minutes that rest and act, keyed by an action name of the
-    /// packs' namespace (`idleSeat`); nil in a table baked before them, which plays exactly as before. Read leniently, as `ages`.
-    /// An optional key, as `probes` and `ages` were: the table's version stays 2.
+    /// packs' namespace (`idleTiredSeat`); nil in a table baked before them, which plays exactly as before. Read leniently, as
+    /// `ages`. An optional key, as `probes` and `ages` were: the table's version stays 2.
     public let cycles: [FigureAgeLevel: [DrawnFigureAction: DrawnFigureCycle]]?
     /// The entries the file has that could not be read as a clip or a cycle (`loops.<name>`, `sequences.<name>`,
     /// `probes.<name>`, `ages.<age>.<action>`, `cycles.<age>.<action>`), sorted: left out, the others play (the widget logs
@@ -447,7 +447,8 @@ public enum DrawnFigureMotion {
         case playSequence(DrawnFigureSequenceName)
         /// A drawn pack plays (28 November 2026, `DrawnFigurePlays`): an age's action, such as the grown-up's walk or the child's run.
         case playPack(DrawnFigurePack)
-        /// A cycle plays (2 December 2026, `DrawnFigureCycle`): an age's minute that rests and acts, such as the child's idle seat.
+        /// A cycle plays (2 December 2026, `DrawnFigureCycle`): an age's minute that rests and acts, such as the tired seated
+        /// child's.
         case playCycle(DrawnFigurePack)
         case still(Still)
     }

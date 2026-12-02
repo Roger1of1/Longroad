@@ -56,9 +56,11 @@ scratches the back of his head with the far hand, walks a few slow steps, sits b
   like any change of clip, the outgoing action on its own frames.
 - **All or nothing.** A minute plays only when the frames' table holds its rest clip and every action clip; otherwise the state's
   own clip plays all minute, as before (a stand-up without its sit-down would leave the figure standing).
-- **Today** (placeholders, no new drawing): the seated child, fine or tired, rests on his seated loop (`child.seat`) and plays
-  his seated yawn twice (`child.seatYawn`, 2 s) from second 50. The tired seated child, who played the yawn without end, now
-  rests on the seat and yawns once a minute; his still is the seat's first frame.
+- **Today** (placeholders, no new drawing): the tired seated child rests on his seated loop (`child.seat`) and plays his seated
+  yawn twice (`child.seatYawn`, 2 s) from second 50. He played the yawn without end before; his still is now the seat's first
+  frame. The fine seated child keeps his seated loop all minute: a yawn says tired, and a fine day shows no tiredness (the review
+  of 2 December 2026; Roger's rule in [working-with-roger.md](../working-with-roger.md), no action out of nowhere). His own
+  minute waits for the drawn idle actions.
 - **The hook for the grown-up and the older man.** Their lists in `SceneIdleSchedule.minutes` are empty, so they play their
   loops all minute. When their idle actions are packed (tools/drawn-home/pack.py), each goes into its state's minute in order,
   for example `.seated: SceneIdleMinute(rest: ["middle.seat"], actions: [.init("middle.standUp"), .init("middle.scratch"),
@@ -69,9 +71,11 @@ scratches the back of his head with the far hand, walks a few slow steps, sits b
   screenshot of a seated child.
 - SceneRendering 3.30.0.
 
-**What to look at on the phone:** a seated child on Home (a young body age, resting or reading). He breathes on his seat; about
-ten seconds before the clock's minute changes he dissolves into the yawn, yawns twice, and dissolves back. The same at that second
-every minute. The grown-up and the older man: as before.
+**What to look at on the phone:** a tired seated child on Home (a young body age on a tired day, resting or reading). He
+breathes on his seat; about ten seconds before the clock's minute changes he dissolves into the yawn, yawns twice, and dissolves
+back. The same at that second every minute. On a fine day the seated child breathes on his seat all minute and never yawns. The
+grown-up and the older man: as before. The app has no row that makes a day tired; the widget's beta "Widget clip" row plays the
+same minute on any day ([widget-animation.md](widget-animation.md), "Hold lanes").
 
 ## Files
 
@@ -114,9 +118,9 @@ into the table.
 
 - No drawn in-between from one action to another (sit down, stand up, walk to run): a dissolve stands in.
 - One loop a state, 1 to 3 seconds long: the rig played a new gesture every 3 to 8 seconds. Since 2 December 2026 the idle
-  states can rest and act within a minute ("The idle minute" above); only the child's seat has a minute yet, a placeholder. The
-  next drawn clips (Roger's plan page of 1 December 2026, item 2): the grown-up's and the older man's tired and recovering clips,
-  the sit-down and stand-up, the older man's run, small gestures.
+  states can rest and act within a minute ("The idle minute" above); only the child's tired seat has a minute yet, a
+  placeholder. The next drawn clips (Roger's plan page of 1 December 2026, item 2): the grown-up's and the older man's tired and
+  recovering clips, the sit-down and stand-up, the older man's run, small gestures.
 - No book: reading draws the seat.
 - The child's November drawings are flat-washed; his run and the older bodies are textured.
 - Size: the Debug, Internal and Beta app grows by about 14 MB. Release carries none of it.

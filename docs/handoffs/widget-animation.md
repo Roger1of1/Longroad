@@ -249,7 +249,7 @@ corner on the pixel grid (`snapped`).
 | `Sources/WidgetCore/DrawnFigureLoops.swift` | The table's model (`DrawnFigureLoops`, `Clip`), the drawings' loop and sequence names, `DrawnFigureMotion` (what plays), `DrawnFigureSequenceLanes` (the relay lanes' dates and reference), `DrawnFigureTile`. Pure, no SwiftUI |
 | `Sources/WidgetCore/DrawnFigureTimeline.swift`, `SceneWidgetTimeline+DrawnFigure.swift` | The drawn widgets' timelines (23 November 2026): renewal, placeholder retry, UTC-day anchors, the cold start's still (`warmUp`, 1 s since 27 November 2026; `firstFrameDate`) |
 | `Sources/WidgetCore/DrawnFigureCycle.swift` | A cycle (2 December 2026, "Hold lanes" above): the table's `cycles` entry (`DrawnFigureCycle`, `isUsable`, `startFrame(at:)`), its lanes in time (`DrawnFigureCycleLanes`), the tile shared with the clips (`DrawnFigureTiledPicture`). Pure, no SwiftUI |
-| `tools/widget-bake/drawn-cycles/cycles.json` | The cycles' recipes: `child.idleSeat`, the test cycle |
+| `tools/widget-bake/drawn-cycles/cycles.json` | The cycles' recipes: `child.idleTiredSeat`, the test cycle (the tired seated child) |
 | `Sources/WidgetCore/DrawnFigureStartFrame.swift` | A cold start's still as the clip's first frame (27 November 2026): the frame due at the moving entry's date and its lane's font (`Clip.startFrame(at:)`), the clip a drawing plays from the table alone (`startClip(for:)`) |
 | `Sources/WidgetCore/DrawnFigurePrototype+Scene.swift` | The two choices read from a scene (`DrawnFigureDrawing(parameters:)`, `decide(parameters:)`), apart so the rest of the drawn figure's WidgetCore files build on Linux (27 November 2026) |
 | `Sources/SceneRendering/DrawnFigureStopwatch.swift` | The stopwatch's record (27 November 2026): its events, encoding, trimming, and a widget's latest start with each step's ms. In SceneRendering because the app links it and not WidgetCore |
@@ -410,7 +410,7 @@ without it plays as before. An entry gives the tile as a clip's (`widthPx`, `hei
 `score` (the minute's frames as `[count, picture]` runs), `relays` (`frame`, `font`, `value`), `holds` (`opens`, `closes`,
 `font`, `value`; `closes` past 600 for a window across the minute's end), `pulseFont`/`pulseFile`, `windowFont`/`windowFile`,
 `windowSeconds`, the digests, the recipe's `steps` and its `placeholder` note. A cycle's action name is in the packs' namespace and
-never a pack's (`idleSeat`), so one raw value names it in the plays table, the beta row and the stopwatch.
+never a pack's (`idleTiredSeat`), so one raw value names it in the plays table, the beta row and the stopwatch.
 
 **Which states play a cycle** (`DrawnFigurePlays.table`): the idle states list their cycles first.
 - Seated: `idleSeat`, then `seat`.
@@ -418,10 +418,15 @@ never a pack's (`idleSeat`), so one raw value names it in the plays table, the b
 - Standing: `idleStand`, then `stand`.
 - Standing and tired: `idleTiredStand`, `tell`, `idleStand`, `stand`.
 
-A tired figure shows its tiredness (a tired pack) before the fine minute's actions. With the test cycle, the seated child, fine or
-tired, plays it (the tired seat played sequence B, a standing yawn, before). Everything else plays as before.
+A tired figure shows its tiredness (a tired cycle, then a tired pack) before the fine minute's actions. A fine state never lists
+a tired action: a yawn says tired, and a fine day shows no tiredness (Roger's rule, [working-with-roger.md](../working-with-roger.md):
+no action out of nowhere). With the test cycle, only the tired seated child plays it (he played sequence B, a standing yawn,
+before). The fine seated child plays his seated loop as before. Everything else plays as before.
 
-**The test cycle**, `child.idleSeat` (tools/widget-bake/drawn-cycles/cycles.json, marked `placeholder`).
+**The test cycle**, `child.idleTiredSeat` (tools/widget-bake/drawn-cycles/cycles.json, marked `placeholder`). It is the tired
+seat's because a yawn says tired: the fine seated child must not yawn (the review of 2 December 2026). The name says so, not a
+`byAge` line: the table, the font (`LRDrawnCycleChildIdleTiredSeat0`), the beta row and the diagnostic line all read "tired idle
+seat", the plays table needs no exception, and `idleSeat` stays free for the fine minute when it is drawn.
 - The first frame of the child's seated loop is held from second 0 of every minute.
 - From second 50 his seated yawn plays twice at 10 fps (every third frame of its drawn second; the drawn loop is out and back
   already).
@@ -431,8 +436,8 @@ tired, plays it (the tired seat played sequence B, a standing yawn, before). Eve
 - **Lanes:** 21 relay lanes (the 20 frames of the yawn and the one back to the seat) and 5 hold lanes (windows [52, 81), [21,
   49.9), [52.1, 66.6), [6.6, 35.5) and [35.5, 50) s). That is 73 timer Texts and 5 plain Texts, against 60 timers for the 2 s
   seated loop.
-- **Bytes:** 7 pictures in one chain font, 208,628 bytes, and the two shutters, 1,184 and 1,244 bytes: **211,056 bytes in 3
-  fonts**. The drawn fonts are now **487 fonts, 24,643,316 bytes**, under `TOTAL_FONT_BYTES_CAP` (25,000,000), with 356,684
+- **Bytes:** 7 pictures in one chain font, 208,672 bytes, and the two shutters, 1,184 and 1,244 bytes: **211,100 bytes in 3
+  fonts**. The drawn fonts are now **487 fonts, 24,643,360 bytes**, under `TOTAL_FONT_BYTES_CAP` (25,000,000), with 356,640
   bytes left. Per-lane fonts of two pictures would have been about 1.3 MB for the same minute.
 - **Installed alone.** The bake rebuilt every font byte for byte (`drawn_bake.py installed`). The commit adds only the cycle's
   three fonts, the table's `cycles` and its note, and the three lines in each Info-Prototype.plist. Another lane is re-baking the
@@ -466,10 +471,10 @@ The bake's tests shape that text for every frame of the minute and find the pict
   0 warnings in all four configurations. The release harness finds the 487 fonts registered in Internal and Beta and none in
   Release. `tools/widget-sim-check.sh` still passes: its clips are unchanged.
 - The phone (TestFlight Internal or Beta):
-  - Settings, "Scene & focus", **Widget clip (beta)**: tap until it reads "Child · Idle seat (a minute)" ("小孩 · 坐着歇（一分钟
-    循环）"), then go to the Home Screen.
-  - The drawn widget's line should read "▶ minute: child idle seat · 26 lanes (5 held) · full colour" ("▶ 一分钟循环：小孩坐着歇 ·
-    26 条车道（5 条长停） · 全彩", then "设置里选的").
+  - Settings, "Scene & focus", **Widget clip (beta)**: tap until it reads "Child · Tired idle seat (a minute)"
+    ("小孩 · 累了坐着歇（一分钟循环）"), then go to the Home Screen. The row plays it on any day, fine or tired.
+  - The drawn widget's line should read "▶ minute: child tired idle seat · 26 lanes (5 held) · full colour"
+    ("▶ 一分钟循环：小孩累了坐着歇 · 26 条车道（5 条长停） · 全彩", then "设置里选的").
   - For about 50 seconds the seated child is perfectly still. About 10 seconds before the status bar's minute changes he jumps
     to the yawn, yawns twice, and jumps back.
   - Watch a whole minute or two. The still figure must never blink, fade or show another pose, above all at the hold lanes'

@@ -35,12 +35,14 @@ public struct DrawnFigureAction: RawRepresentable, Hashable, Sendable, Comparabl
     public static let tiredSeat = DrawnFigureAction(rawValue: "tiredSeat")
     /// Recovering after a workout (the matrix's step 5). Not drawn yet.
     public static let recover = DrawnFigureAction(rawValue: "recover")
-    /// The idle seat (2 December 2026, a cycle: `DrawnFigureCycle`): seated, resting most of each minute and acting now and then.
-    /// Baked for the child as a test of the mechanism (his seat held, his seated yawn twice); the drawn idle actions replace it.
+    /// The idle seat (2 December 2026, a cycle: `DrawnFigureCycle`): seated and fine, resting most of each minute and acting now
+    /// and then (Roger's plan: stand up, scratch the back of the head, a few slow steps, sit back down). Not drawn yet.
     public static let idleSeat = DrawnFigureAction(rawValue: "idleSeat")
     /// The idle stand (a cycle): standing, resting most of each minute and acting now and then. Not drawn yet.
     public static let idleStand = DrawnFigureAction(rawValue: "idleStand")
-    /// The tired idle seat (a cycle). Not drawn yet.
+    /// The tired idle seat (a cycle): seated and tired, resting most of each minute and showing the tiredness now and then.
+    /// Baked for the child as the test of the mechanism (2 December 2026: his seat held, his seated yawn twice a minute); a yawn
+    /// says tired, so the fine seat never plays it.
     public static let idleTiredSeat = DrawnFigureAction(rawValue: "idleTiredSeat")
     /// The tired idle stand (a cycle). Not drawn yet.
     public static let idleTiredStand = DrawnFigureAction(rawValue: "idleTiredStand")
@@ -52,7 +54,7 @@ public struct DrawnFigureAction: RawRepresentable, Hashable, Sendable, Comparabl
 }
 
 /// A drawn pack: one action drawn for one age (`middle.walk`), a clip of the table's `ages`, or since 2 December 2026 a cycle of
-/// its `cycles` (`child.idleSeat`, `DrawnFigureCycle`): one namespace, a name is a pack's or a cycle's, never both. Its raw
+/// its `cycles` (`child.idleTiredSeat`, `DrawnFigureCycle`): one namespace, a name is a pack's or a cycle's, never both. Its raw
 /// value, `<age>.<action>`, is how the beta builds' clip preview stores it in the App Group (the widget and the app read the same
 /// string).
 public struct DrawnFigurePack: Sendable, Hashable, Comparable, CustomStringConvertible {

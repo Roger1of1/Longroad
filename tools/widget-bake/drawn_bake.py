@@ -97,8 +97,8 @@ to add a pack or swap one loop.
 
 Cycles (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉", the idle states played a loop of a second or two for
 hours): `--cycles DIR` (tools/widget-bake/drawn-cycles) bakes the minutes of DIR/cycles.json, one entry per "<age>.<action>" (the
-action an open name of the packs' namespace, never a pack's: `idleSeat`), each a minute at SEQUENCE_FPS that rests and acts: its
-"steps" fill the minute from second 0, each playing one source's frames in order ("frames", "times") or holding one of them
+action an open name of the packs' namespace, never a pack's: `idleTiredSeat`), each a minute at SEQUENCE_FPS that rests and acts:
+its "steps" fill the minute from second 0, each playing one source's frames in order ("frames", "times") or holding one of them
 ("hold", "seconds"); a source is one of the child's loops ("loop", FRAMES/loops.json) or a drawn pack ("pack", the --ages DIR's
 ages.json). Its frames are laid on one canvas by their origins (`cycle_canvas`), each distinct one resampled and dithered once,
 and played on lanes (lanes.py, cycles): every run of one picture of 1.1 s or more on hold lanes (one picture, a plain text, between
@@ -1367,7 +1367,7 @@ WINDOW_PREFIX = PREFIX + "Window"
 
 
 def cycle_family(age: str, action: str) -> str:
-    """A cycle's picture fonts' family: LRDrawnCycleChildIdleSeat (letters only)."""
+    """A cycle's picture fonts' family: LRDrawnCycleChildIdleTiredSeat (letters only)."""
     return CYCLE_PREFIX + age[:1].upper() + age[1:] + action[:1].upper() + action[1:]
 
 

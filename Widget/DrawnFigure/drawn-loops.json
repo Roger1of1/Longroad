@@ -1442,7 +1442,7 @@
  },
  "cycles": {
   "child": {
-   "idleSeat": {
+   "idleTiredSeat": {
     "fps": 10,
     "seconds": 60,
     "frames": 600,
@@ -1457,10 +1457,10 @@
      146.6603
     ],
     "fonts": [
-     "LRDrawnCycleChildIdleSeat0-Regular"
+     "LRDrawnCycleChildIdleTiredSeat0-Regular"
     ],
     "files": [
-     "LRDrawnCycleChildIdleSeat0-Regular.ttf"
+     "LRDrawnCycleChildIdleTiredSeat0-Regular.ttf"
     ],
     "values": [
      [
@@ -1761,9 +1761,9 @@
     "windowFont": "LRDrawnWindow30-Regular",
     "windowFile": "LRDrawnWindow30-Regular.ttf",
     "windowSeconds": 30,
-    "fontBytes": 208628,
+    "fontBytes": 208672,
     "framesDigest": "dc750cc579a3d37e",
-    "fontsDigest": "88b0e0d497ec6595",
+    "fontsDigest": "ff8273dad1669d66",
     "inputDigest": "ec20aadd674e0971",
     "steps": [
      {
@@ -1793,7 +1793,7 @@
       "seconds": 8
      }
     ],
-    "placeholder": "A test of the mechanism with drawings that exist, none new (2 December 2026): the first frame of the child's seated loop held from second 0 of every minute, his seated yawn twice at 10 fps (every third frame of its drawn second) from second 50, and his seat again from second 52, 58 seconds of rest in all. Nothing is drawn between the two poses, so the hand jumps to the mouth and back. To be replaced by the drawn idle actions."
+    "placeholder": "A test of the mechanism with drawings that exist, none new (2 December 2026): the tired seated child's minute (a yawn says tired, so the fine seat keeps its loop). The first frame of the child's seated loop held from second 0 of every minute, his seated yawn twice at 10 fps (every third frame of its drawn second) from second 50, and his seat again from second 52, 58 seconds of rest in all. Nothing is drawn between the two poses, so the hand jumps to the mouth and back. To be replaced by the drawn idle actions."
    }
   }
  }

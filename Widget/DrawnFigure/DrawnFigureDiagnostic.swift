@@ -30,11 +30,11 @@ enum DrawnFigureCopy {
 /// language, so a look at the phone tells the cause when the figure does not move. Written by the drawn prototype and by the
 /// motion test (which starts with "TEST").
 ///
-/// `▶ walk loop · 20 lanes · full colour` (a clip plays, on so many relay lanes), `▶ minute: child idle seat · 26 lanes (5 held) ·
-/// full colour` (a cycle plays, 2 December 2026: its relay and hold lanes), `■ still: seated has no loop yet · full colour`
-/// (the still, and why), `■ first frame: moves in a moment` (a cold start's first second, the clip's first frame), then the
-/// rendering mode and what else might slow or stop the system's timers (Low Power Mode, StandBy, Reduce Motion where the motion
-/// test plays through it), and, for the prototype, when the picture is not the app's scene but a
+/// `▶ walk loop · 20 lanes · full colour` (a clip plays, on so many relay lanes), `▶ minute: child tired idle seat · 26 lanes
+/// (5 held) · full colour` (a cycle plays, 2 December 2026: its relay and hold lanes), `■ still: seated has no loop yet · full
+/// colour` (the still, and why), `■ first frame: moves in a moment` (a cold start's first second, the clip's first frame), then
+/// the rendering mode and what else might slow or stop the system's timers (Low Power Mode, StandBy, Reduce Motion where the
+/// motion test plays through it), and, for the prototype, when the picture is not the app's scene but a
 /// placeholder (no snapshot yet, an old one, the store unreadable: then the widget is not in step with the app, and says why).
 /// Not copy in the catalog's sense: never in a public build, so it lives outside `WidgetCopy` and its rules (it may name a
 /// count and a setting). In WidgetCore until 20 November 2026 (the review's W-2), with its tests; the decisions it words stay

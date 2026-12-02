@@ -22,7 +22,7 @@ struct DrawnFigureCycleTests {
         #expect(cycle.isUsable)
         #expect(cycle.lanes == 26 && cycle.relays.count == 21 && cycle.holds.count == 5)
         #expect(cycle.framePictures?.count == 600)
-        #expect(cycle.sampledFontNames == ["LRDrawnCycleChildIdleSeat0-Regular", "LRDrawnPulse60-Regular", "LRDrawnWindow30-Regular"])
+        #expect(cycle.sampledFontNames == ["LRDrawnCycleChildIdleTiredSeat0-Regular", "LRDrawnPulse60-Regular", "LRDrawnWindow30-Regular"])
         #expect(cycle.fontNames == cycle.sampledFontNames)
         // Each relay lane's two values are its frame before and its own; each hold lane's the hold's picture.
         let pictures: [Int] = cycle.framePictures ?? []
@@ -148,23 +148,23 @@ struct DrawnFigureCycleTests {
         let walk: String = #"{"fps": 10, "seconds": 2, "lanes": 20, "frames": 20, "scale": 3, "widthPx": 116, "heightPx": 198, "pxPerUnit": 0.157192, "originPx": [52.6, 193.97], "fonts": [], "files": [], "pulseFont": "LRDrawnPulse2-Regular", "pulseFile": "LRDrawnPulse2-Regular.ttf"}"#
         let json: String = """
             {"format": "longroad-drawn-loops", "version": 2, "loops": {"walk": \(walk)},
-             "cycles": {"child": {"idleSeat": \(cycle), "idleStand": 3}, "teen": {"idleSeat": \(cycle)}, "old": 4}}
+             "cycles": {"child": {"idleTiredSeat": \(cycle), "idleStand": 3}, "teen": {"idleTiredSeat": \(cycle)}, "old": 4}}
             """
         let table = try DrawnFigureLoops.decode(Data(json.utf8))
         #expect(table.isReadable && table.version == 2)
-        #expect(table.cycles?[.child]?[.idleSeat] == Self.minute())
+        #expect(table.cycles?[.child]?[.idleTiredSeat] == Self.minute())
         #expect(table.cycles?[.child]?[.idleStand] == nil)
         #expect(table.unreadable == ["cycles.child.idleStand", "cycles.old"])
-        #expect(table.cycle(DrawnFigurePack(.child, .idleSeat)) == Self.minute())
-        #expect(table.cyclePacks == [DrawnFigurePack(.child, .idleSeat)])
-        #expect(table.availability(cycle: DrawnFigurePack(.child, .idleSeat)) { _ in true } == .ready)
-        #expect(table.availability(cycle: DrawnFigurePack(.child, .idleSeat)) { !$0.hasPrefix("LRDrawnWindow") } == .fontsMissing(1))
-        #expect(table.availability(cycle: DrawnFigurePack(.middle, .idleSeat)) { _ in true } == .notInTable)
+        #expect(table.cycle(DrawnFigurePack(.child, .idleTiredSeat)) == Self.minute())
+        #expect(table.cyclePacks == [DrawnFigurePack(.child, .idleTiredSeat)])
+        #expect(table.availability(cycle: DrawnFigurePack(.child, .idleTiredSeat)) { _ in true } == .ready)
+        #expect(table.availability(cycle: DrawnFigurePack(.child, .idleTiredSeat)) { !$0.hasPrefix("LRDrawnWindow") } == .fontsMissing(1))
+        #expect(table.availability(cycle: DrawnFigurePack(.middle, .idleTiredSeat)) { _ in true } == .notInTable)
         let plain = try DrawnFigureLoops.decode(Data(#"{"format": "longroad-drawn-loops", "version": 2, "loops": {}}"#.utf8))
         #expect(plain.cycles == nil && plain.cyclePacks.isEmpty)
-        let unreadable = DrawnFigureLoops(version: 1, loops: [:], cycles: [.child: [.idleSeat: Self.minute()]])
-        #expect(unreadable.cycle(DrawnFigurePack(.child, .idleSeat)) == nil)
-        #expect(unreadable.availability(cycle: DrawnFigurePack(.child, .idleSeat)) { _ in true } == .noTable)
+        let unreadable = DrawnFigureLoops(version: 1, loops: [:], cycles: [.child: [.idleTiredSeat: Self.minute()]])
+        #expect(unreadable.cycle(DrawnFigurePack(.child, .idleTiredSeat)) == nil)
+        #expect(unreadable.availability(cycle: DrawnFigurePack(.child, .idleTiredSeat)) { _ in true } == .noTable)
     }
 
     @Test("a cycle's tile is placed as a clip's: its natural size at 3x, never stretched, and its origin from the table")
@@ -180,47 +180,67 @@ struct DrawnFigureCycleTests {
 
     // MARK: - Which states play it
 
-    @Test("the idle states play a cycle where the day's age has one: the child's idle seat when he sits, fine or tired; every other state and age as before; a cycle picked in the beta Settings plays whatever the day")
+    @Test("the idle states play a cycle where the day's age has one: the child's tired idle seat when he sits tired, his seated loop as before when he sits fine (a yawn says tired); a fine cycle would play for the fine seat and, with no tired one, the tired seat; a tired cycle beats a tired pack, a tired pack a fine cycle; no fine state lists a tired action; every other state and age as before; a cycle picked in the beta Settings plays whatever the day")
     func plays() {
         let cycle = Self.minute()
         let ages = DrawnFigureAgesTests.ages(without: [])
-        let table = DrawnFigureLoops(loops: [:], ages: ages, cycles: [.child: [.idleSeat: cycle]])
-        let idle = DrawnFigurePack(.child, .idleSeat)
-        #expect(DrawnFigurePlays.play(.seated, age: .child, table: table) == DrawnFigurePlay(cycle: idle))
-        #expect(DrawnFigurePlays.play(.seatedTired, age: .child, table: table) == DrawnFigurePlay(cycle: idle))
-        #expect(DrawnFigurePlays.play(.seated, age: .child, table: table)?.isCycle == true)
-        for state in DrawnFigurePlayState.allCases where state != .seated && state != .seatedTired {
-            let without = DrawnFigureLoops(loops: [:], ages: ages)
+        let without = DrawnFigureLoops(loops: [:], ages: ages)
+        let table = DrawnFigureLoops(loops: [:], ages: ages, cycles: [.child: [.idleTiredSeat: cycle]])
+        let tired = DrawnFigurePack(.child, .idleTiredSeat)
+        #expect(DrawnFigurePlays.play(.seatedTired, age: .child, table: table) == DrawnFigurePlay(cycle: tired))
+        #expect(DrawnFigurePlays.play(.seatedTired, age: .child, table: table)?.isCycle == true)
+        // The fine seated child, and every other state: as without the cycle (his seated loop, today's choice).
+        #expect(DrawnFigurePlays.play(.seated, age: .child, table: table) == nil)
+        for state in DrawnFigurePlayState.allCases where state != .seatedTired {
             #expect(DrawnFigurePlays.play(state, age: .child, table: table) == DrawnFigurePlays.play(state, age: .child, table: without), "\(state)")
         }
         // The grown-up and the older man: their packs, as before.
         #expect(DrawnFigurePlays.play(.seated, age: .middle, table: table) == DrawnFigurePlay(DrawnFigurePack(.middle, .seat)))
         #expect(DrawnFigurePlays.play(.seatedTired, age: .old, table: table) == DrawnFigurePlay(DrawnFigurePack(.old, .seat)))
-        // The lists: each idle state its cycles first, a tired one its tired cycle, its tired pack, the fine cycle, the fine pack.
+        // The lists: each idle state its cycles first, a tired one its tired cycle, its tired pack, the fine cycle, the fine pack;
+        // no fine state lists a tired action.
         #expect(DrawnFigurePlays.table[.seated] == [.idleSeat, .seat])
         #expect(DrawnFigurePlays.table[.seatedTired] == [.idleTiredSeat, .tiredSeat, .idleSeat, .seat])
         #expect(DrawnFigurePlays.table[.standing] == [.idleStand, .stand])
         #expect(DrawnFigurePlays.table[.standingTired] == [.idleTiredStand, .tell, .idleStand, .stand])
-        // A tired pack beats the fine cycle: a tired seated child with his own tired seat plays it.
-        var tired = ages
-        tired[.child]?[.tiredSeat] = DrawnFigureAgesTests.loop(family: "LRDrawnChildTiredSeat")
-        let withTired = DrawnFigureLoops(loops: [:], ages: tired, cycles: [.child: [.idleSeat: cycle]])
-        #expect(DrawnFigurePlays.play(.seatedTired, age: .child, table: withTired) == DrawnFigurePlay(DrawnFigurePack(.child, .tiredSeat)))
-        // Picked in Settings: the cycle whatever the day; a cycle the table does not hold leaves the day's choice.
-        #expect(DrawnFigurePlays.play(.running, age: .old, chosen: idle, table: table) == DrawnFigurePlay(cycle: idle))
+        let tiredActions: Set<DrawnFigureAction> = [.idleTiredSeat, .idleTiredStand, .tiredSeat, .tell]
+        for state in [DrawnFigurePlayState.seated, .standing, .walking, .running] {
+            for age in FigureAgeLevel.allCases {
+                #expect(tiredActions.isDisjoint(with: DrawnFigurePlays.actions(state, age: age)), "\(state) at \(age)")
+            }
+        }
+        // A fine idle seat, when one is drawn: the fine seat plays it, and the tired seat too while it has no tired one.
+        let fine = DrawnFigurePack(.child, .idleSeat)
+        let fineOnly = DrawnFigureLoops(loops: [:], ages: ages, cycles: [.child: [.idleSeat: cycle]])
+        #expect(DrawnFigurePlays.play(.seated, age: .child, table: fineOnly) == DrawnFigurePlay(cycle: fine))
+        #expect(DrawnFigurePlays.play(.seatedTired, age: .child, table: fineOnly) == DrawnFigurePlay(cycle: fine))
+        let both = DrawnFigureLoops(loops: [:], ages: ages, cycles: [.child: [.idleSeat: cycle, .idleTiredSeat: cycle]])
+        #expect(DrawnFigurePlays.play(.seated, age: .child, table: both) == DrawnFigurePlay(cycle: fine))
+        #expect(DrawnFigurePlays.play(.seatedTired, age: .child, table: both) == DrawnFigurePlay(cycle: tired))
+        // A tired cycle beats a tired pack; a tired pack beats the fine cycle.
+        var withTiredPack = ages
+        withTiredPack[.child]?[.tiredSeat] = DrawnFigureAgesTests.loop(family: "LRDrawnChildTiredSeat")
+        let packAndTired = DrawnFigureLoops(loops: [:], ages: withTiredPack, cycles: [.child: [.idleTiredSeat: cycle]])
+        #expect(DrawnFigurePlays.play(.seatedTired, age: .child, table: packAndTired) == DrawnFigurePlay(cycle: tired))
+        let packAndFine = DrawnFigureLoops(loops: [:], ages: withTiredPack, cycles: [.child: [.idleSeat: cycle]])
+        #expect(DrawnFigurePlays.play(.seatedTired, age: .child, table: packAndFine) == DrawnFigurePlay(DrawnFigurePack(.child, .tiredSeat)))
+        // Picked in Settings: the cycle whatever the day, so the phone can test it on any day; a cycle the table does not hold
+        // leaves the day's choice.
+        #expect(DrawnFigurePlays.play(.seated, age: .child, chosen: tired, table: table) == DrawnFigurePlay(cycle: tired))
+        #expect(DrawnFigurePlays.play(.running, age: .old, chosen: tired, table: table) == DrawnFigurePlay(cycle: tired))
         let missing = DrawnFigurePack(.old, .idleSeat)
         #expect(DrawnFigurePlays.play(.seated, age: .old, chosen: missing, table: table) == DrawnFigurePlay(DrawnFigurePack(.old, .seat)))
         // The decision: the environment's still first, then the cycle; the bundle's answer last.
         typealias Motion = DrawnFigureMotion
-        let play = DrawnFigurePlay(cycle: idle)
-        #expect(Motion.decide(play: play, environment: .homeScreen) == .playCycle(idle))
-        #expect(Motion.decide(play: DrawnFigurePlay(idle), environment: .homeScreen) == .playPack(idle))
+        let play = DrawnFigurePlay(cycle: tired)
+        #expect(Motion.decide(play: play, environment: .homeScreen) == .playCycle(tired))
+        #expect(Motion.decide(play: DrawnFigurePlay(tired), environment: .homeScreen) == .playPack(tired))
         #expect(Motion.decide(play: play, environment: Motion.Environment(reduceMotion: true)) == .still(.reduceMotion))
-        #expect(Motion.resolve(.playCycle(idle), cycleAvailability: .ready) == .playCycle(idle))
-        #expect(Motion.resolve(.playCycle(idle), cycleAvailability: .noTable) == .still(.noTable))
-        #expect(Motion.resolve(.playCycle(idle), cycleAvailability: .notInTable) == .still(.noCycle(idle)))
-        #expect(Motion.resolve(.playCycle(idle), cycleAvailability: .fontsMissing(2)) == .still(.cycleFontsMissing(idle, count: 2)))
-        #expect(Motion.resolve(.playPack(idle), cycleAvailability: .noTable) == .playPack(idle))
+        #expect(Motion.resolve(.playCycle(tired), cycleAvailability: .ready) == .playCycle(tired))
+        #expect(Motion.resolve(.playCycle(tired), cycleAvailability: .noTable) == .still(.noTable))
+        #expect(Motion.resolve(.playCycle(tired), cycleAvailability: .notInTable) == .still(.noCycle(tired)))
+        #expect(Motion.resolve(.playCycle(tired), cycleAvailability: .fontsMissing(2)) == .still(.cycleFontsMissing(tired, count: 2)))
+        #expect(Motion.resolve(.playPack(tired), cycleAvailability: .noTable) == .playPack(tired))
     }
 
     // MARK: - The bundled table
@@ -248,8 +268,10 @@ struct DrawnFigureCycleTests {
             }
             #expect(table.availability(cycle: pack) { _ in true } == .ready)
         }
-        // The test cycle of 2 December 2026: a placeholder, the child's seat held and his yawn twice from second 50.
-        let idle = try #require(table.cycle(DrawnFigurePack(.child, .idleSeat)))
+        // The test cycle of 2 December 2026: a placeholder, the tired seated child's seat held and his yawn twice from second 50;
+        // no fine cycle (a yawn says tired).
+        let idle = try #require(table.cycle(DrawnFigurePack(.child, .idleTiredSeat)))
+        #expect(table.cycle(DrawnFigurePack(.child, .idleSeat)) == nil)
         #expect(idle.placeholder != nil)
         #expect(idle.relays.map(\.frame) == Array(500...520))
         #expect(idle.lanes == 26 && idle.holds.count == 5)
@@ -260,11 +282,11 @@ struct DrawnFigureCycleTests {
     private static let root: URL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    /// The bundled test cycle (`child.idleSeat`).
+    /// The bundled test cycle (`child.idleTiredSeat`).
     private static func bundled() throws -> DrawnFigureCycle {
         let url: URL = root.appendingPathComponent("Widget/DrawnFigure/drawn-loops.json")
         let table = try DrawnFigureLoops.decode(Data(contentsOf: url))
-        return try #require(table.cycle(DrawnFigurePack(.child, .idleSeat)))
+        return try #require(table.cycle(DrawnFigurePack(.child, .idleTiredSeat)))
     }
 
     /// The test minute as tools/widget-bake/lanes.py's `cycle_plan` lays it out (its tests' `test_the_test_cycles_lanes`): ten
@@ -283,7 +305,7 @@ struct DrawnFigureCycleTests {
             chain[2 * lane + 2] = picture
         }
         let windows: [(opens: Int, closes: Int)] = [(20, 310), (310, 599), (21, 166), (166, 455), (455, 600)]
-        let font = "LRDrawnCycleChildIdleSeat0-Regular"
+        let font = "LRDrawnCycleChildIdleTiredSeat0-Regular"
         return DrawnFigureCycle(
             fps: 10, frames: 600, widthPx: 162, heightPx: 162, pxPerUnit: 0.157192, originPx: [96.4, 146.7], fonts: [font],
             files: [font + ".ttf"], values: values ?? [chain], pictures: 11,

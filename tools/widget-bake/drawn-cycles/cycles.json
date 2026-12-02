@@ -1,8 +1,8 @@
 {
  "note": "The drawn figure's cycles (2 December 2026; tools/widget-bake/drawn_bake.py bake --cycles, docs/handoffs/widget-animation.md, \"Hold lanes\"): a minute at 10 fps that rests and acts, played on hold lanes and relay lanes (tools/widget-bake/lanes.py, cycles). Each entry is <age>.<action>, the action an open name in the namespace of the drawn packs (tools/widget-bake/drawn-ages/ages.json), never one of theirs; WidgetCore's DrawnFigurePlays says which states play it. Its steps fill the minute from second 0 of every minute: each plays one source's frames in order (\"frames\", indices at 10 fps, \"times\" over) or holds one of them (\"hold\", \"seconds\"); a source is one of the child's loops (\"loop\", tools/widget-bake/drawn-frames/loops.json) or a drawn pack (\"pack\", \"<age>.<action>\" of ages.json). A run of one picture of 1.1 s or more is held, everything else is relayed.",
  "cycles": {
-  "child.idleSeat": {
-   "placeholder": "A test of the mechanism with drawings that exist, none new (2 December 2026): the first frame of the child's seated loop held from second 0 of every minute, his seated yawn twice at 10 fps (every third frame of its drawn second) from second 50, and his seat again from second 52, 58 seconds of rest in all. Nothing is drawn between the two poses, so the hand jumps to the mouth and back. To be replaced by the drawn idle actions.",
+  "child.idleTiredSeat": {
+   "placeholder": "A test of the mechanism with drawings that exist, none new (2 December 2026): the tired seated child's minute (a yawn says tired, so the fine seat keeps its loop). The first frame of the child's seated loop held from second 0 of every minute, his seated yawn twice at 10 fps (every third frame of its drawn second) from second 50, and his seat again from second 52, 58 seconds of rest in all. Nothing is drawn between the two poses, so the hand jumps to the mouth and back. To be replaced by the drawn idle actions.",
    "fps": 10,
    "seconds": 60,
    "steps": [

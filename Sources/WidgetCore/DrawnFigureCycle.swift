@@ -6,7 +6,7 @@ import VitalsCore
 /// holds one picture most of the minute and acts now and then (the plan Roger agreed to: about once a minute the figure stands
 /// up, scratches the back of its head, walks a few slow steps, sits back down). Baked by tools/widget-bake/drawn_bake.py
 /// (`bake --cycles`, from tools/widget-bake/drawn-cycles/cycles.json) into the loops' table under `cycles` (`DrawnFigureLoops`),
-/// keyed by age and an action name of the packs' namespace (`DrawnFigureAction`: `idleSeat`), never the same name as a pack.
+/// keyed by age and an action name of the packs' namespace (`DrawnFigureAction`: `idleTiredSeat`), never the same name as a pack.
 ///
 /// **Why it needs hold lanes.** A minute at 10 frames a second is 600 frames; on relay lanes alone (`DrawnFigureSequenceLanes`)
 /// that is 600 lanes and 1,800 timers, where 100 lanes is the most a phone has drawn. So:
