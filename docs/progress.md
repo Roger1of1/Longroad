@@ -274,6 +274,11 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     (`SceneDrawnLanding`, `PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`); its fonts cannot bend.
 - **Review.** The prototype's sheets (16 clips × the four slopes × six frames, the line drawn over the figure in red) went to an
   outside reviewer agent with the code, to measure every contact of every frame.
+- **Checks on Linux:** `tools/linux-check/run.sh` with `SceneFrameGroundTests`, `SceneDrawnLandingTests`, `SceneFrameReelsTests`,
+  `PlaceholderLayoutTests` and `FullScreenLayoutTests`: 48 tests in 5 suites passed (an earlier run of the same suites with the
+  slow type-check guard: 40 modules, no expression over 2000 ms); the Python tools' tests, the packer's 16 among them, and
+  `pack.py check`; `tools/linux-check/app-typecheck/run-all.sh`: status 0, the UI tests' 6 known Linux-only errors only, no
+  slow type-check.
 - **Not done (next):** the widget's fonts still carry the drawings' floats (some walk frames off the ground); re-baking them
   with each frame dropped and snapped on level ground would fix it under the landing. The new drawings (stand up, scratch the
   head, sit down) wait on Roger's go in the generation session.
