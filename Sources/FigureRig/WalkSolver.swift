@@ -332,7 +332,8 @@ enum WalkSolver {
             let walking: Bool
             if case .walking = posture { walking = true } else { walking = false }
             // (in the run the cane keeps version 1's pose: planted at a run's stride it would vault the old man)
-            let plan = p.gait.isRun ? nil : K.plantPlan(walking: walking, hipX: s.hipX, phase: phase, distance: walking ? gait(p, slope: th).distance : 0)
+            let plan = p.gait.isRun ? nil : K.plantPlan(walking: walking, hipX: s.hipX, phase: phase, distance: walking ? gait(p, slope: th).distance : 0,
+                                                        tangent: tan(th * RigMath.degree))
             K.plantArm(&held, plan: plan, walk: walking ? 1 : 0, tangent: tan(th * RigMath.degree))
             arms = held.arms
         }

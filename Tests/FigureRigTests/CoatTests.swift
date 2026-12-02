@@ -10,7 +10,7 @@ struct CoatTests {
     static let body = FigureBody.bundled("middle")!
     static let K = body.skeleton
     static let box = body.art.image(FigureSlot.skirt.rawValue)!.box
-    static let slopes: [Double] = [0, 5, 11, 18]
+    static let slopes: [Double] = [-6, 0, 11, 18]
     /// Lab units: a quarter of one over the ground is the longest tail, a few thousandths the rounding.
     static let tolerance = 0.003
     /// A flipped cell's share of the skirt that may remain (PSD px squared): the cloth bunched under the belt, hidden by the hip part.

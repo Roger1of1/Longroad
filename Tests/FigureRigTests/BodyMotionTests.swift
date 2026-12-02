@@ -19,7 +19,7 @@ import Testing
 @Suite("Every body's walk and run without a kink")
 struct BodyMotionTests {
     static let bodies: [String] = [FigureBodyCatalog.referenceEntry.id] + FigureBodyCatalog.bundled.entries.dropFirst().map(\.id)
-    static let slopes: [Double] = [0, 5, 11, 18]
+    static let slopes: [Double] = [-6, 0, 11, 18]
     static let cases: [(body: String, run: Bool, slope: Double)] = bodies.flatMap { body in
         [false, true].flatMap { run in slopes.map { (body, run, $0) } }
     }

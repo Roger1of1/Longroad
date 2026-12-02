@@ -241,11 +241,12 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Roger, about 00:35 PST:** "那个路的坡度要有下坡、平地、上坡和很陡坡，然后选 A 就去测试吧" (the road's slope must come in four
   kinds, downhill, flat, uphill and very steep; build it and send it to test). Go draws a downhill (−6°), Steady flat ground
   (0°), Care an uphill (11°), Recover a very steep slope (18°); a missing tier draws Steady's flat ground, dashed. Until now Go
-  was flat (0°) and Steady a gentle slope (5°). Downhill descends to the right, the way the figure faces and walks.
+  was flat (0°) and Steady a gentle slope (5°). Downhill descends to the right, the way the figure faces and walks. What "选 A"
+  points to is not in this session's record; the build follows the four kinds as quoted.
 - **State:** in progress on `claude/slope-four` (from `claude/sleepy-meitner-fcf9up` at `487c8450`). Done: `SlopeTier`'s cases
-  are named after the morning tier (`go`, `steady`, `care`, `recover`); their raw values ("flat", "gentle", "uphill", "steep"),
-  which the stored snapshots and the replay tallies use, are unchanged. Next: the new angles and the layout for a negative one,
-  the rig on a downhill, the words, the docs, the checks.
+  named after the morning tier, raw values unchanged; the rig on a downhill (FigureRig, below level only: a stop as long as
+  on level ground, the older man's stick nearer him, the grown-up's resting hands carried straight down the shin). Next: the
+  new angles and the ground line for a downhill, the words, the docs, the checks.
 
 ## The archive opens the Organizer by itself (1 December 2026, about 23:00, Seattle)
 

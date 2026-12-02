@@ -327,6 +327,13 @@ struct ClipKinematics: Sendable {
     /// and the ankle. Other spaces: `target`. Only as the hips come down (`share`, as `opened`'s: 0 from 1.7 lab units of hip height
     /// up, 1 under 0.5, on the reference's leg), since the merge of 17 November 2026: a standing figure's hands on its knees (the
     /// recovering stand's `hands_on_knees_once`, bent over) were carried round the knee, the palms off the thighs and a 50 px pop.
+    ///
+    /// On a downhill (Go's −6 degrees since SceneEngine 3.14.0, 2 December 2026) the way runs straight from the target to the same
+    /// end, down the front of the shin. There the grown-up's knee drops away from his chest, and round the knee the limits held on
+    /// a stretch that opened and closed as he breathed (its best point from 8 degrees inside them to 16 outside), so the least carry
+    /// jumped between that stretch and the shin: his hands 86 and 119 px in one frame. Along the straight way the margin rises from
+    /// the target and crosses zero once in every pose of his seat (sitting down, resting and standing up, on −3 and −6 degrees), so
+    /// the carry moves with the pose and his hands rest near his knees. Level ground and uphill keep the way round the knee.
     func resting(onLeg target: Vec2, space: FigureClip.Space, arm i: Int, hand: Bool, rot: Double?, fold: FigureClip.Fold?, soft: Double,
                  _ j: LabJoints) -> Vec2 {
         let leg: LabJoints.Leg
@@ -346,6 +353,8 @@ struct ClipKinematics: Sendable {
         func carried(_ m: Double) -> Vec2 {   // 0...1: round the knee; 1...2: down the shin
             leg.knee + RigMath.rotate(offset, turn * min(m, 1)) + along * (max(m - 1, 0) * shin.length)
         }
+        let straight = j.tangent < 0, end = carried(2)   // a downhill: the straight way
+        func way(_ m: Double) -> Vec2 { straight ? RigMath.lerp(target, end, m / 2) : carried(m) }
         // The least carry that holds the limits: the first of 60 steps along the way that does, then bisected between it and the step
         // before, so it moves continuously within a stretch of poses (a bisection over the whole way found a far root where the
         // margin is not monotone, an 80 px pop of the hand in the seat's look around on 18 degrees).
@@ -353,14 +362,14 @@ struct ClipKinematics: Sendable {
         var found = false
         for step in 1...60 {
             let m = Double(step) / 30
-            if margin(carried(m)) >= 0 { low = Double(step - 1) / 30; high = m; found = true; break }
+            if margin(way(m)) >= 0 { low = Double(step - 1) / 30; high = m; found = true; break }
         }
-        guard found else { return RigMath.lerp(target, carried(2), share) }
+        guard found else { return RigMath.lerp(target, end, share) }
         for _ in 0..<20 {
             let mid = 0.5 * (low + high)
-            if margin(carried(mid)) < 0 { low = mid } else { high = mid }
+            if margin(way(mid)) < 0 { low = mid } else { high = mid }
         }
-        return RigMath.lerp(target, carried(high), share)
+        return RigMath.lerp(target, way(high), share)
     }
 
     /// A hand below its shoulder keeps its elbow below it too (14 November 2026: Roger, "it still looks like a puppet"; the lead's

@@ -23,7 +23,7 @@ struct LimbFoldTests {
     @Test("the walk's limbs never turn a tile over: no limb creases, on every body row and slope")
     func walkNeverFolds() {
         for body in [0, 2, 4] {
-            for slope in [0.0, 5, 11, 18] {
+            for slope in [-6.0, 0, 11, 18] {
                 let walk = WalkParameters(labBody: body, labSpirit: 1, gait: .c, slopeDegrees: slope)
                 for pose in Self.poses(walk, seconds: 1.2, step: 1.0 / 120) {
                     for part in pose.parts where Self.limbs.contains(part.part) {

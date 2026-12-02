@@ -124,8 +124,12 @@ struct StateClipsTests {
                         kickLimit = max(kickLimit, alone.kick + 1)
                     }
                     #expect(m.nearHand <= nearLimit, "\(label): the near hand \(m.nearHand) px in one frame")
-                    // The far hand stays where the seat holds it (its knee, or the book: no more than the book may move).
-                    #expect(m.farHand <= 8, "\(label): the far hand \(m.farHand) px in one frame")
+                    // The far hand stays where the seat holds it (its knee, or the book: no more than the book may move). On Go's
+                    // downhill (2 December 2026) the grown-up's, carried straight down the front of his shin there
+                    // (`ClipKinematics.resting(onLeg:)`), follows his chest as he catches himself in the doze: 47 PSD px down the knee
+                    // over a quarter of a second, smoothly, at most 8.8 in a frame (5.7, 7.1, 8.1, 8.6, 8.8, 8.3, 7.2, 5.2); held to 9.
+                    let farLimit: Double = slope < 0 && id == "middle" && name == "seat_doze" ? 9 : 8
+                    #expect(m.farHand <= farLimit, "\(label): the far hand \(m.farHand) px in one frame")
                     #expect(m.elbows.high < -20, "\(label): an elbow at \(m.elbows.high)° (negative: folded forward)")
                     #expect(m.kick <= kickLimit, "\(label): a joint's step changes by \(m.kick) px in one frame")
                 }

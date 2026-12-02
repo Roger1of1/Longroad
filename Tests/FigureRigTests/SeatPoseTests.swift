@@ -6,7 +6,7 @@ import Testing
 @Suite("The seat on every body")
 struct SeatPoseTests {
     static let bodies = ["reference", "middle", "old"]
-    static let slopes: [Double] = [0, 5, 11, 18]
+    static let slopes: [Double] = [-6, 0, 11, 18]
 
     static func body(_ id: String) -> FigureBody { id == "reference" ? .reference : FigureBody.bundled(id)! }
 
