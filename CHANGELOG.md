@@ -17,10 +17,23 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The scene Home's figure from the drawn frames, not the rig (1 December 2026; Roger: "我非常不喜欢那个骨架，……跑步的动作啊什么的
+  都十分僵硬"; D-UI-23; branch `claude/drawn-home`, merged into the work branch the same day; handoff
+  [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md)). The Debug, Internal and Beta app only; Release carries none of it:
+  - `tools/drawn-home/pack.py` packs the widget bake's sources into `App/DrawnHome/`: 16 clips (the grown-up's and the older
+    man's walk, stand and seat, the grown-up's and the child's run, the child's six loops and two sequences), every second frame
+    of the 30 fps loops, cropped to their ink, lossy WebP with lossless alpha, 14.2 MB; `check` compares them with the sources;
+  - `SceneFrameReels` chooses the clip for the day's state and age (the widget's table), `SceneFramePlayhead` plays it at the
+    clock's time with a 0.3 s dissolve between clips, `SceneFigureFrames` decodes the frames (ImageIO, up to 24 MB kept), and
+    `WatercolorFigureLayer` draws them, moving and still, where the scene Home sets them; no bone of the rig is drawn there;
+  - Release leaves every `drawn-home*` file out (project.yml); the release harness refuses them there and requires them in
+    Internal and Beta (check 4); `BuildVariantGuardTests.drawnHomeFramesAreNotInRelease`;
+  - Changed outputs: SceneRendering 3.28.0 → 3.29.0 (`280a4145`): the scene Home's figure is drawn from the drawn frames;
+    everything else draws as in 3.28.0 (`release-poses` unchanged); no engine, fingerprint or replay number moves.
 - The scene Home without its notes (1 December 2026; Roger, on the Beta: "人上面有那个 energy you today recovery 那些东西，完全就是就是
-  一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app 给它做的干净一点"; D-UI-23; branch `claude/scene-home-no-notes`, not
-  yet merged into the work branch). The scene Home is in the Internal and Beta builds only; the onboarding tour is in every
-  build:
+  一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app 给它做的干净一点"; D-UI-23; branch `claude/scene-home-no-notes`, merged
+  into the work branch on 1 December 2026). The scene Home is in the Internal and Beta builds only; the onboarding tour is in
+  every build:
   - no Energy, You today, Recovery or Day so far note on the picture in any state, and no leaders or list of them; the readings
     are the Notebook's Today cards, each opening the same page. The sky's piece and the figure still open the Energy page and
     today's age by touch, hidden from VoiceOver as before;
