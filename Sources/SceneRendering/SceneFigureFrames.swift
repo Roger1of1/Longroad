@@ -13,9 +13,11 @@ import SwiftUI
 /// in `WatercolorFigureLayer`, moving and still: no bone of the rig is drawn there any more. Nil, the default, draws the rig's
 /// figure exactly as before (the classic Home of the App Store build, the onboarding example, the widgets).
 ///
-/// Frames are decoded with ImageIO when first asked for (lossy WebP, alpha lossless) and the few around the playhead kept:
-/// `capacity` decoded frames at most (a frame is 0.3 to 1.5 MB decoded), the next ones decoded ahead off the main thread. The
-/// files are read mapped, so a clip costs nothing until it plays.
+/// Frames are decoded with ImageIO when first asked for (lossy WebP, alpha lossless) and kept, the oldest dropped once the kept
+/// ones pass `budget` bytes (a frame is 0.3 to 1.5 MB decoded): a short loop (the grown-up's walk, 15 frames, 16 MB) stays
+/// decoded whole after its first pass, so it costs no decoding while it plays; a long one (a run, the child's sequences) is
+/// decoded as it plays, the next frames ahead of the playhead off the main thread. The files are read mapped, so a clip costs
+/// nothing until it plays.
 public final class SceneFigureFrames: @unchecked Sendable {
     /// What one shot draws: `current` at `mix` over `previous` (the clip it dissolves from) at 1 − `mix`.
     public struct Shot {
@@ -24,8 +26,8 @@ public final class SceneFigureFrames: @unchecked Sendable {
         public let mix: Double
     }
 
-    /// The most decoded frames kept.
-    static let capacity: Int = 12
+    /// The most bytes of decoded frames kept (4 bytes a pixel).
+    static let budget: Int = 24 << 20
     /// How many frames after the one drawn are decoded ahead.
     static let ahead: Int = 2
 
@@ -40,6 +42,8 @@ public final class SceneFigureFrames: @unchecked Sendable {
     /// A decoded frame. ImageIO's images are immutable once made, so one may be read from any thread.
     private struct Decoded: @unchecked Sendable {
         let image: CGImage
+
+        var bytes: Int { image.width * image.height * 4 }
     }
 
     private struct State {
@@ -47,6 +51,7 @@ public final class SceneFigureFrames: @unchecked Sendable {
         var files: [String: Data] = [:]
         var images: [Key: Decoded] = [:]
         var recency: [Key] = []
+        var keptBytes: Int = 0
         var pending: Set<Key> = []
     }
 
@@ -135,13 +140,19 @@ public final class SceneFigureFrames: @unchecked Sendable {
 
     private func keep(_ decoded: Decoded, for key: Key) {
         state.withLock { state in
-            if state.images[key] == nil {
+            if let old = state.images[key] {
+                state.keptBytes -= old.bytes
+            } else {
                 state.recency.append(key)
             }
             state.images[key] = decoded
-            while state.recency.count > Self.capacity {
+            state.keptBytes += decoded.bytes
+            // The oldest go first; the frame just kept and the few before it stay whatever their size.
+            while state.keptBytes > Self.budget, state.recency.count > Self.ahead + 1 {
                 let oldest: Key = state.recency.removeFirst()
-                state.images[oldest] = nil
+                if let dropped = state.images.removeValue(forKey: oldest) {
+                    state.keptBytes -= dropped.bytes
+                }
             }
         }
     }

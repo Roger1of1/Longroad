@@ -48,7 +48,7 @@ widgets that draw the rig are unchanged.
 | The packer and its tests | `tools/drawn-home/pack.py`, `tools/drawn-home/tests/test_pack.py` (run by `tools/linux-check/python-tests.sh`) |
 | The packed frames | `App/DrawnHome/drawn-home.json` and one `drawn-home-<clip>.frames` a clip (the frames' WebP bytes one after another) |
 | The table's reader, the choice, the playhead | `Sources/SceneRendering/SceneFrameReels.swift` (pure; its tests run on Linux) |
-| Decoding and the shots | `Sources/SceneRendering/SceneFigureFrames.swift` (ImageIO; at most 12 decoded frames, the next two decoded ahead) |
+| Decoding and the shots | `Sources/SceneRendering/SceneFigureFrames.swift` (ImageIO; decoded frames kept up to 24 MB, so a short loop stays decoded whole; the next two decoded ahead) |
 | Drawing | `WatercolorFigureLayer` (`framesClock`, `framesFigure`) |
 | The scene Home sets it | `App/Home/Scene/DrawnHome.swift`, `SceneHomePicture` (`.environment(\.sceneFigureFrames, …)`) |
 | Build variants | `project.yml` (`- path: App/DrawnHome`, resources; `drawn-home*` left out of Release), `tools/check-release-harness.sh` (check 4), `BuildVariantGuardTests.drawnHomeFramesAreNotInRelease` |
@@ -93,4 +93,4 @@ into the table.
 - The dissolve at a change of clip (from the walk to a seat, and back).
 - The feet on the steep tiers of the hill.
 - Whether a short loop repeating reads as alive or as stuck.
-- Memory: decoded frames are 0.3 to 1.5 MB each, at most 12 kept.
+- Memory: decoded frames are 0.3 to 1.5 MB each, kept up to 24 MB (Xcode's memory gauge, with the scene Home open).
