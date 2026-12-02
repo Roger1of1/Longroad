@@ -262,11 +262,13 @@ if [ "${1:-}" = check ]; then
             # 1 px pin-prick in the near forearm after the glance up (the page turn's fold, product v3's lead noted it on 14
             # November: held to that level, not cured), at most 3 to 5 speck px (the sleeves' loose edge pixels at Home's 0.1 pt a
             # PSD px).
+            # (Since 2 December 2026 gentle is Steady's level ground, where the seat's far shin keeps its known pin-prick, the child
+            # seat's allowance above: 2 px in every pose of these windows, resting and reading. Held to 2 there.)
             if [ "$slope" = gentle ]; then
                 "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 3.3-9.8 18.9-25.3 35.0-41.4 52.6-53 > /dev/null
-                fold_check --speck-px 4
+                fold_check --hole-px 2 --speck-px 4
                 "$WORK/.build/release/Probe" export-home "$WORK/folds.json" reading:38 --slope $slope --fps 30 3.3-7.2 16.3-22.7 32.4-36.2 > /dev/null
-                fold_check --hole-px 1 --speck-px 4
+                fold_check --hole-px 2 --speck-px 4
             else
                 "$WORK/.build/release/Probe" export-home "$WORK/folds.json" resting:53 --slope $slope --fps 30 3.3-9.8 19.2-26.0 35.9-43.5 > /dev/null
                 fold_check --speck-px 5

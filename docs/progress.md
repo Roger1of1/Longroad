@@ -245,8 +245,9 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   was flat (0°) and Steady a gentle slope (5°). Downhill descends to the right, the way the figure faces and walks. What "选 A"
   points to is not in this session's record; the build follows the four kinds as quoted (D-UI-24).
 - **State:** in progress on `claude/slope-four` (from `claude/sleepy-meitner-fcf9up` at `487c8450`). Done: the names; the rig on a
-  downhill; the four angles and the ground line; the words and the Notebook's marks. Next: a Go morning for the UI tests,
-  the checks.
+  downhill; the four angles and the ground line; the words and the Notebook's marks; the app probe's seam checks on Go's
+  downhill and Steady's level ground, four pin-pricks held to their measure. Next: a Go morning for the UI tests, the checks'
+  record.
 
 ## The archive opens the Organizer by itself (1 December 2026, about 23:00, Seattle)
 
