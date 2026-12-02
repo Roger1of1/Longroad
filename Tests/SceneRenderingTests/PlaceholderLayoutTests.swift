@@ -34,7 +34,7 @@ struct PlaceholderLayoutTests {
     @Test("位置沿坡线单调，u = 0 / 1 落在坡两端，越界钳住；小人脚踩在坡上")
     func positionFollowsSlope() {
         for canvas in Self.slopedCanvases {
-            let layout = Self.layout(canvas, .uphill)
+            let layout = Self.layout(canvas, .care)
             #expect(isApproximatelyEqual(layout.groundPoint(at: 0), layout.groundStart, tolerance: 1e-9))
             #expect(isApproximatelyEqual(layout.groundPoint(at: 1), layout.groundEnd, tolerance: 1e-9))
             #expect(layout.groundPoint(at: -0.5) == layout.groundPoint(at: 0))
@@ -65,7 +65,7 @@ struct PlaceholderLayoutTests {
 
     @Test("投影虚线从 u 到 û，平行抬离坡线")
     func projectionEndsAtProjectedPosition() {
-        let layout = Self.layout(.systemMedium, .steep)
+        let layout = Self.layout(.systemMedium, .recover)
         let segment = layout.projectionSegment(from: 0.3, to: 0.72)
         let lift = CGPoint(x: segment.start.x - layout.groundPoint(at: 0.3).x, y: segment.start.y - layout.groundPoint(at: 0.3).y)
         let end = CGPoint(x: segment.end.x - lift.x, y: segment.end.y - lift.y)
@@ -75,7 +75,7 @@ struct PlaceholderLayoutTests {
 
     @Test("计时细线：走得短也有最短长度，走得长就是整段路，终点不越过坡顶")
     func timerTrack() {
-        let layout = Self.layout(.systemSmall, .gentle)
+        let layout = Self.layout(.systemSmall, .steady)
         let minimum = layout.figureSize * SceneLayoutMetrics.trackMinLengthFraction
         let short = layout.trackSegment(from: 0.4, to: 0.41)
         #expect(isApproximatelyEqual(hypot(short.end.x - short.start.x, short.end.y - short.start.y), minimum, tolerance: 1e-9))
@@ -93,14 +93,14 @@ struct PlaceholderLayoutTests {
     @Test("Layout insets (D-UI-14 P1): the scene laid out in the inset rect, the canvas and the ground line whole; zero changes nothing")
     func layoutInsets() {
         let size = CGSize(width: 386, height: 428)
-        let plain = PlaceholderLayout(size: size, canvas: .appScreen, slope: .gentle)
-        #expect(PlaceholderLayout(size: size, canvas: .appScreen, slope: .gentle, insets: .zero) == plain)
+        let plain = PlaceholderLayout(size: size, canvas: .appScreen, slope: .steady)
+        #expect(PlaceholderLayout(size: size, canvas: .appScreen, slope: .steady, insets: .zero) == plain)
 
         let insets = SceneLayoutInsets(top: 22.0 / 428, leading: 16.0 / 386, bottom: 16.0 / 428, trailing: 16.0 / 386)
-        let layout = PlaceholderLayout(size: size, canvas: .appScreen, slope: .gentle, insets: insets)
+        let layout = PlaceholderLayout(size: size, canvas: .appScreen, slope: .steady, insets: insets)
         let rect = CGRect(x: 16, y: 22, width: 354, height: 390)
         // The same scene as on a 354 x 390 canvas, moved to (16, 22).
-        let inner = PlaceholderLayout(size: rect.size, canvas: .appScreen, slope: .gentle)
+        let inner = PlaceholderLayout(size: rect.size, canvas: .appScreen, slope: .steady)
         func moved(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x + rect.minX, y: point.y + rect.minY) }
         #expect(layout.size == size)
         #expect(isApproximatelyEqual(layout.groundStart, moved(inner.groundStart), tolerance: 1e-6))
@@ -191,17 +191,17 @@ struct PlaceholderLayoutTests {
             }
         }
         // On Home the piece changes side as the figure passes u = 0.5; on the middle itself it has not passed.
-        let home = Self.home(.gentle)
+        let home = Self.home(.steady)
         #expect(home.weatherPlace(figureAt: 0.5).side == 1)
         #expect(home.weatherPlace(figureAt: 0.51).side == -1)
         // Without a ground (the circular family) the figure does not move and the piece stays.
-        let circular = PlaceholderLayout(size: SceneCanvas.accessoryCircular.referenceSize, canvas: .accessoryCircular, slope: .steep)
+        let circular = PlaceholderLayout(size: SceneCanvas.accessoryCircular.referenceSize, canvas: .accessoryCircular, slope: .recover)
         #expect(circular.weatherPlace(figureAt: 1) == WeatherPlace(center: circular.weatherCenter, side: 1))
     }
 
     @Test("零尺寸容器不产生 NaN")
     func degenerateSize() {
-        let layout = PlaceholderLayout(size: .zero, canvas: .systemSmall, slope: .steep)
+        let layout = PlaceholderLayout(size: .zero, canvas: .systemSmall, slope: .recover)
         let point = layout.groundPoint(at: 0.5)
         #expect(point.x.isFinite && point.y.isFinite)
         #expect(layout.figureFrame(at: 0.5).width == 0)

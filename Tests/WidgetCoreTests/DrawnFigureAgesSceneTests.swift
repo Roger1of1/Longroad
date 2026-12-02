@@ -119,7 +119,7 @@ struct DrawnFigureAgesSceneTests {
         posture: Posture, spirit: Spirit, recovering: Bool, sketch: SketchFlags = SketchFlags()
     ) -> SceneParameters {
         SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: spirit,
+            slopeTier: .steady, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: spirit,
             posture: posture, keyframePhase: 0, sketch: sketch, figureOpacity: 1, subtitle: "", ageLine: "",
             sceneVersion: SceneEngine.version, recovering: recovering
         )

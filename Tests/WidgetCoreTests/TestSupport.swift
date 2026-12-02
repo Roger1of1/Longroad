@@ -36,7 +36,7 @@ enum Fixture {
     /// 缓坡、晴、走着、u 0.4 的一张画；年龄行文案默认「比实际 −3 岁 (35–39)」。
     static func base(ageLine: String = "比实际 −3 岁 (35–39)", subtitle: String = "", posture: Posture = .walking) -> SceneParameters {
         SceneParameters(
-            slopeTier: .gentle,
+            slopeTier: .steady,
             position: 0.4,
             projectedPosition: nil,
             weather: .clear,

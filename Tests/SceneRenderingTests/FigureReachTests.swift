@@ -64,8 +64,8 @@ struct FigureReachTests {
                 }
             }
         }
-        #expect(FigureReach.of(bodyID: nil, posture: .walking, slope: .gentle) == FigureReach.measured[FigureReach.reference]?[.upright]?[.gentle])
-        #expect(FigureReach.of(bodyID: "middle", posture: .reading, slope: .steep) == FigureReach.measured["middle"]?[.seated]?[.steep])
+        #expect(FigureReach.of(bodyID: nil, posture: .walking, slope: .steady) == FigureReach.measured[FigureReach.reference]?[.upright]?[.steady])
+        #expect(FigureReach.of(bodyID: "middle", posture: .reading, slope: .recover) == FigureReach.measured["middle"]?[.seated]?[.recover])
     }
 
     @Test("The zones in points: one a band, from the top of the paint down to under the feet")
@@ -96,7 +96,7 @@ struct FigureReachTests {
 
     private static func parameters(posture: Posture, position: Double = 0.4) -> SceneParameters {
         SceneParameters(
-            slopeTier: .uphill, position: position, projectedPosition: nil, weather: .clear, body: .level,
+            slopeTier: .care, position: position, projectedPosition: nil, weather: .clear, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.steady, posture: posture, keyframePhase: 0, sketch: [],
             figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
         )
@@ -106,9 +106,9 @@ struct FigureReachTests {
     func geometry() {
         let size = CGSize(width: 402, height: 874)
         let walking = SceneGeometry(size: size, parameters: Self.parameters(posture: .walking), context: .appFullScreen())
-        #expect(walking.figureReach == FigureReach.of(bodyID: nil, posture: .walking, slope: .uphill))
+        #expect(walking.figureReach == FigureReach.of(bodyID: nil, posture: .walking, slope: .care))
         #expect(walking.figureZones == walking.figureReach.zones(ground: walking.figureGround, height: walking.figureHeight))
-        let middle = FigureReach.of(bodyID: "middle", posture: .reading, slope: .uphill)
+        let middle = FigureReach.of(bodyID: "middle", posture: .reading, slope: .care)
         let grownUp = SceneGeometry(
             size: size, parameters: Self.parameters(posture: .reading), context: .appFullScreen(), figureHeightRatio: 1.189,
             figureReach: middle

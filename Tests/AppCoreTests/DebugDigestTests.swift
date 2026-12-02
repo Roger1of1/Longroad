@@ -33,7 +33,7 @@ struct DebugDigestTests {
     @Test("场景行：六个参数（坡度、位置、天气、体型、精神头、姿态）与线稿态")
     func sceneRows() {
         let base = SceneParameters(
-            slopeTier: .uphill, position: 0.4321, projectedPosition: nil, weather: nil, body: .level,
+            slopeTier: .care, position: 0.4321, projectedPosition: nil, weather: nil, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.care, posture: .reading, keyframePhase: 0,
             sketch: [.dashedGround, .emptySky], figureOpacity: 0.85, subtitle: "等待 WHOOP 打分", ageLine: "",
             sceneVersion: SceneEngine.version

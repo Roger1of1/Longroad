@@ -236,6 +236,17 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Four kinds of slope: downhill, flat, uphill, very steep (2 December 2026, from 00:35, Seattle; branch `claude/slope-four`)
+
+- **Roger, about 00:35 PST:** "那个路的坡度要有下坡、平地、上坡和很陡坡，然后选 A 就去测试吧" (the road's slope must come in four
+  kinds, downhill, flat, uphill and very steep; build it and send it to test). Go draws a downhill (−6°), Steady flat ground
+  (0°), Care an uphill (11°), Recover a very steep slope (18°); a missing tier draws Steady's flat ground, dashed. Until now Go
+  was flat (0°) and Steady a gentle slope (5°). Downhill descends to the right, the way the figure faces and walks.
+- **State:** in progress on `claude/slope-four` (from `claude/sleepy-meitner-fcf9up` at `487c8450`). Done: `SlopeTier`'s cases
+  are named after the morning tier (`go`, `steady`, `care`, `recover`); their raw values ("flat", "gentle", "uphill", "steep"),
+  which the stored snapshots and the replay tallies use, are unchanged. Next: the new angles and the layout for a negative one,
+  the rig on a downhill, the words, the docs, the checks.
+
 ## The archive opens the Organizer by itself (1 December 2026, about 23:00, Seattle)
 
 - **Roger, 22:55 PST:** "给我弹出那个推的页面" (pop the upload page up for me). No Mac was attached to this session (Remote

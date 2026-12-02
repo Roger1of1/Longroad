@@ -29,10 +29,10 @@ public enum WalkRhythmToday {
     /// 坡对应的状态档（`SlopeTier(tier:)` 的反向）。
     public static func statusTier(for slope: SlopeTier) -> StatusTier {
         switch slope {
-        case .flat: .go
-        case .gentle: .steady
-        case .uphill: .care
-        case .steep: .recover
+        case .go: .go
+        case .steady: .steady
+        case .care: .care
+        case .recover: .recover
         }
     }
 }

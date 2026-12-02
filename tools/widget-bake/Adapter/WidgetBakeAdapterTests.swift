@@ -16,10 +16,10 @@ private func shape(_ tier: Int, cane: Bool = false) -> BodyShape {
               backpackWeight: body.backpackWeight[tier], usesCane: cane)
 }
 
-private let spirits: [SlopeTier: Spirit] = [.flat: Tiers.go, .gentle: Tiers.steady, .uphill: Tiers.care, .steep: Tiers.recover]
+private let spirits: [SlopeTier: Spirit] = [.go: Tiers.go, .steady: Tiers.steady, .care: Tiers.care, .recover: Tiers.recover]
 
 private func parameters(
-    slope: SlopeTier = .gentle, weather: Weather? = .clear, body: BodyShape = shape(0), posture: Posture = .walking,
+    slope: SlopeTier = .steady, weather: Weather? = .clear, body: BodyShape = shape(0), posture: Posture = .walking,
     sketch: SketchFlags = [], spirit: Spirit? = nil, figureOpacity: Double = 1, position: Double = 0.62
 ) -> SceneParameters {
     SceneParameters(
@@ -30,7 +30,7 @@ private func parameters(
 }
 
 private let slopeNames: [SlopeTier: (String, Double, String)] = [
-    .flat: ("flat", 0, "go"), .gentle: ("gentle", 5, "steady"), .uphill: ("uphill", 11, "care"), .steep: ("steep", 18, "recover"),
+    .go: ("flat", 0, "go"), .steady: ("gentle", 5, "steady"), .care: ("uphill", 11, "care"), .recover: ("steep", 18, "recover"),
 ]
 
 private func tileBank(_ slope: SlopeTier, tier: Int, cane: Bool = false, scale: Int = 3, kind: Bank.Kind = .walk,
@@ -76,9 +76,9 @@ private let manifest: WidgetBakeManifest = {
             banks.append(tileBank(slope, tier: 4, cane: true, scale: scale, fontsOf: tileBank(slope, tier: 4, scale: scale).id))
         }
     }
-    for tier in [0, 2] { banks.append(tileBank(.gentle, tier: tier, scale: 2, kind: .burst)) }
-    banks.append(stackBank(.gentle, tier: 0))
-    banks.append(stackBank(.gentle, tier: 0, sky: "cloudy"))
+    for tier in [0, 2] { banks.append(tileBank(.steady, tier: tier, scale: 2, kind: .burst)) }
+    banks.append(stackBank(.steady, tier: 0))
+    banks.append(stackBank(.steady, tier: 0, sky: "cloudy"))
     return WidgetBakeManifest(banks: banks)
 }()
 
@@ -189,7 +189,7 @@ private func played(_ selection: WidgetBakeSelection) -> (bank: Bank, fonts: Ban
 }
 
 @Test func theCaneKeyPlaysTheOldestBodysFonts() throws {
-    let result = try #require(played(WidgetBakeAdapter.select(parameters(slope: .steep, body: shape(4, cane: true)), environment: .animatable,
+    let result = try #require(played(WidgetBakeAdapter.select(parameters(slope: .recover, body: shape(4, cane: true)), environment: .animatable,
                                                               manifest: manifest)))
     #expect(result.bank.id == "tile-walk-s18-b4c-3x")
     #expect(result.fonts.id == "tile-walk-s18-b4-3x")
@@ -204,7 +204,7 @@ private func played(_ selection: WidgetBakeSelection) -> (bank: Bank, fonts: Ban
 
 @Test func aSpiritThatIsNotTheSlopesIsReported() throws {
     // After LP4 slope and spirit can differ: 18° with Go's spirit shows the steep loop (Recover's pose), and says so.
-    let result = try #require(played(WidgetBakeAdapter.select(parameters(slope: .steep, spirit: Tiers.go), environment: .animatable,
+    let result = try #require(played(WidgetBakeAdapter.select(parameters(slope: .recover, spirit: Tiers.go), environment: .animatable,
                                                               manifest: manifest)))
     #expect(result.bank.scene.slopeTier == "steep")
     #expect(result.subs == [.spirit(requested: "go", shown: "recover")])
@@ -217,22 +217,22 @@ private func played(_ selection: WidgetBakeSelection) -> (bank: Bank, fonts: Ban
 }
 
 @Test func aPositionWhereTheSweepLeavesTheWidgetIsTheStill() {
-    let narrow = WidgetBakeManifest(banks: [tileBank(.steep, tier: 0, uRange: [0, 1], mediumRange: [0, 0.96])])
+    let narrow = WidgetBakeManifest(banks: [tileBank(.recover, tier: 0, uRange: [0, 1], mediumRange: [0, 0.96])])
     var medium = WidgetBakeEnvironment.animatable
     medium.family = .systemMedium
-    #expect(WidgetBakeAdapter.select(parameters(slope: .steep, position: 0.99), environment: medium, manifest: narrow)
+    #expect(WidgetBakeAdapter.select(parameters(slope: .recover, position: 0.99), environment: medium, manifest: narrow)
         == .still(.outsideWidget(0.99)))
-    #expect(played(WidgetBakeAdapter.select(parameters(slope: .steep, position: 0.95), environment: medium, manifest: narrow)) != nil)
-    #expect(played(WidgetBakeAdapter.select(parameters(slope: .steep, position: 0.99), environment: .animatable, manifest: narrow)) != nil)
+    #expect(played(WidgetBakeAdapter.select(parameters(slope: .recover, position: 0.95), environment: medium, manifest: narrow)) != nil)
+    #expect(played(WidgetBakeAdapter.select(parameters(slope: .recover, position: 0.99), environment: .animatable, manifest: narrow)) != nil)
 }
 
 @Test func aBankThatFailedItsChecksIsNeverPlayed() {
-    let failed = WidgetBakeManifest(banks: [tileBank(.gentle, tier: 0, ok: false)])
+    let failed = WidgetBakeManifest(banks: [tileBank(.steady, tier: 0, ok: false)])
     #expect(WidgetBakeAdapter.select(parameters(), environment: .animatable, manifest: failed) == .still(.noBank("A walk gentle body 0")))
 }
 
 @Test func anAliasMustPointAtABankWithFonts() {
-    let broken = WidgetBakeManifest(banks: [tileBank(.gentle, tier: 4, cane: true, fontsOf: "tile-walk-s05-b9-3x")])
+    let broken = WidgetBakeManifest(banks: [tileBank(.steady, tier: 4, cane: true, fontsOf: "tile-walk-s05-b9-3x")])
     #expect(WidgetBakeAdapter.select(parameters(body: shape(4, cane: true)), environment: .animatable, manifest: broken)
         == .still(.noBank("A walk gentle body 4 cane (fonts)")))
 }
@@ -284,7 +284,7 @@ private func played(_ selection: WidgetBakeSelection) -> (bank: Bank, fonts: Ban
 }
 
 @Test func aWaveNeedsItsSlopeAndAnUprightFigure() {
-    #expect(WidgetBakeAdapter.select(parameters(slope: .steep, posture: .standing), request: .burst("wave"), environment: .animatable,
+    #expect(WidgetBakeAdapter.select(parameters(slope: .recover, posture: .standing), request: .burst("wave"), environment: .animatable,
                                      manifest: manifest) == .still(.noBank("A wave steep body 0")))
     #expect(WidgetBakeAdapter.select(parameters(posture: .reading), request: .burst("wave"), environment: .animatable, manifest: manifest)
         == .still(.postureHasNoLoop(.reading)))
@@ -324,10 +324,10 @@ private func played(_ selection: WidgetBakeSelection) -> (bank: Bank, fonts: Ban
 // MARK: - Timing and placement
 
 @Test func lanesUseTheirFontsAndOpenFor1Over30Second() throws {
-    let walk = tileBank(.gentle, tier: 0)
+    let walk = tileBank(.steady, tier: 0)
     #expect(walk.font(forLane: 0) == walk.font(forLane: 30))
     #expect(walk.font(forLane: 59) == walk.fonts?[29])
-    let wave = tileBank(.gentle, tier: 0, scale: 2, kind: .burst)
+    let wave = tileBank(.steady, tier: 0, scale: 2, kind: .burst)
     #expect(wave.font(forLane: 59) == wave.fonts?[59])
     #expect(walk.hasCompleteFonts && wave.hasCompleteFonts)
     // Dates near 2027 resolve to about 10^-7 s (a Double of seconds since 2001).

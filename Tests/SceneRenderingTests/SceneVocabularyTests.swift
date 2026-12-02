@@ -36,11 +36,11 @@ struct SceneVocabularyTests {
         }
         // 中文逐字与阶段 3 相同（「小人」接姿态、中文逗号）。
         let chinese = SceneVocabulary.accessibilityLabel(
-            for: SceneSamples.parameters(slope: .uphill, weather: .cloudy, posture: .walking, sketch: [.dashedGround]), language: .zhHans
+            for: SceneSamples.parameters(slope: .care, weather: .cloudy, posture: .walking, sketch: [.dashedGround]), language: .zhHans
         )
         #expect(chinese.hasPrefix("上坡，多云，小人在走路") && chinese.hasSuffix("坡还没定"))
         let english = SceneVocabulary.accessibilityLabel(
-            for: SceneSamples.parameters(slope: .uphill, weather: .cloudy, posture: .walking, sketch: [.dashedGround]), language: .en
+            for: SceneSamples.parameters(slope: .care, weather: .cloudy, posture: .walking, sketch: [.dashedGround]), language: .en
         )
         #expect(english.hasPrefix("Uphill, Cloudy, Figure walking") && english.hasSuffix("Slope not set yet"))
     }
@@ -87,11 +87,11 @@ struct SceneVocabularyTests {
         #expect(SceneVocabulary.positionWord(0.5, language: .en) == "halfway up")
         #expect(SceneVocabulary.spiritWord(SceneConstants.Scene.SpiritByTier.care, language: .zhHans) == "精神头有点低")
         let english = SceneVocabulary.accessibilityLabel(
-            for: SceneSamples.parameters(slope: .uphill, position: 0.8, weather: .cloudy, posture: .walking), language: .en
+            for: SceneSamples.parameters(slope: .care, position: 0.8, weather: .cloudy, posture: .walking), language: .en
         )
         #expect(english.hasPrefix("Uphill, Cloudy, Figure walking, near the top, spirits a bit low"), "\(english)")
         let chinese = SceneVocabulary.accessibilityLabel(
-            for: SceneSamples.parameters(slope: .steep, position: 0.1, weather: .rain, posture: .walking), language: .zhHans
+            for: SceneSamples.parameters(slope: .recover, position: 0.1, weather: .rain, posture: .walking), language: .zhHans
         )
         #expect(chinese.hasPrefix("陡坡，下雨，小人在走路，刚出发，精神头很低"), "\(chinese)")
     }
@@ -105,7 +105,7 @@ struct SceneVocabularyTests {
             for position in [0, 0.5, 1.0] {
                 #expect(!sketch.contains(SceneVocabulary.positionWord(position, language: language)), "\(sketch)")
             }
-            #expect(sketch.contains(SceneVocabulary.spiritWord(SceneSamples.spirit(for: .gentle), language: language)))
+            #expect(sketch.contains(SceneVocabulary.spiritWord(SceneSamples.spirit(for: .steady), language: language)))
             let drawn = SceneVocabulary.accessibilityLabel(for: SceneSamples.parameters(position: 0, projectedPosition: nil), language: language)
             #expect(drawn.contains(SceneVocabulary.positionWord(0, language: language)), "\(drawn)")
         }
@@ -113,7 +113,7 @@ struct SceneVocabularyTests {
 
     @Test("LP4 Step C: the spirit word follows the reading (unknown and line art never say steady); without one, the vector")
     func spiritWordFollowsReading() {
-        let base = SceneSamples.parameters(slope: .steep, position: 0.5, weather: .clear, posture: .walking)
+        let base = SceneSamples.parameters(slope: .recover, position: 0.5, weather: .clear, posture: .walking)
         func with(_ reading: SpiritReading?) -> SceneParameters {
             SceneParameters(
                 slopeTier: base.slopeTier, position: base.position, projectedPosition: base.projectedPosition, weather: base.weather,
@@ -135,7 +135,7 @@ struct SceneVocabularyTests {
             }
             // The steep slope with high spirits reads as both.
             let label = SceneVocabulary.accessibilityLabel(for: with(SpiritReading(source: .reported, band: .high, value: 5)), language: language)
-            #expect(label.contains(high) && label.hasPrefix(SceneVocabulary.slopeWord(.steep, language: language)))
+            #expect(label.contains(high) && label.hasPrefix(SceneVocabulary.slopeWord(.recover, language: language)))
         }
         #expect(SceneVocabulary.spiritWord(for: with(.notAssessed), language: .en) == "spirits not known yet")
         #expect(SceneVocabulary.spiritWord(for: with(.notAssessed), language: .zhHans) == "精神头还不知道")
@@ -143,7 +143,7 @@ struct SceneVocabularyTests {
 
     @Test("The daily age (phase 2): the label names the day's age after the spirit; none without a level")
     func labelNamesTheDaysAge() {
-        let base = SceneSamples.parameters(slope: .gentle, position: 0.5, weather: .clear, posture: .walking)
+        let base = SceneSamples.parameters(slope: .steady, position: 0.5, weather: .clear, posture: .walking)
         func with(_ level: FigureAgeLevel?) -> SceneParameters {
             SceneParameters(
                 slopeTier: base.slopeTier, position: base.position, projectedPosition: base.projectedPosition, weather: base.weather,
@@ -171,23 +171,23 @@ struct SceneVocabularyTests {
     @Test("A walk that stops now and then says so once, after the spirit and the age; never off the walk, never by default")
     func walkStopsLabel() {
         for language in CopyLanguage.allCases {
-            let walking = SceneSamples.parameters(slope: .uphill, posture: .walking)
+            let walking = SceneSamples.parameters(slope: .care, posture: .walking)
             let plain = SceneVocabulary.accessibilityLabel(for: walking, language: language)
             let stopping = SceneVocabulary.accessibilityLabel(for: walking, language: language, walkStops: true)
             let phrase = language == .en ? "stopping for a rest now and then" : "走一阵歇一会儿"
             let spirit = SceneVocabulary.spiritWord(for: walking, language: language)
             #expect(stopping == plain.replacingOccurrences(of: spirit, with: spirit + (language == .en ? ", " : "，") + phrase), "\(stopping)")
             #expect(!plain.contains(phrase))
-            let standing = SceneSamples.parameters(slope: .uphill, posture: .standing)
+            let standing = SceneSamples.parameters(slope: .care, posture: .standing)
             #expect(SceneVocabulary.accessibilityLabel(for: standing, language: language, walkStops: true)
                     == SceneVocabulary.accessibilityLabel(for: standing, language: language), "only a walk says it")
         }
         // Which walks stop (the packs): the reference walks on when fine and stops when tired; the older man always pauses.
-        #expect(!FigurePoseSources.walkStops(SceneSamples.parameters(slope: .gentle, posture: .walking)))
-        #expect(FigurePoseSources.walkStops(SceneSamples.parameters(slope: .uphill, posture: .walking)))
-        #expect(!FigurePoseSources.walkStops(SceneSamples.parameters(slope: .uphill, posture: .standing)))
+        #expect(!FigurePoseSources.walkStops(SceneSamples.parameters(slope: .steady, posture: .walking)))
+        #expect(FigurePoseSources.walkStops(SceneSamples.parameters(slope: .care, posture: .walking)))
+        #expect(!FigurePoseSources.walkStops(SceneSamples.parameters(slope: .care, posture: .standing)))
         if let old = SceneFigureBody.bundled("old") {
-            #expect(FigurePoseSources.walkStops(SceneSamples.parameters(slope: .gentle, posture: .walking), body: old.body))
+            #expect(FigurePoseSources.walkStops(SceneSamples.parameters(slope: .steady, posture: .walking), body: old.body))
         }
     }
 

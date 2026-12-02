@@ -18,7 +18,7 @@ struct SlopeReadoutTests {
     func convertsLnBandToMilliseconds() throws {
         let report = ReadoutFixtures.report(tier: .recover, confidence: .medium, milliseconds: 34, band: 41...55, bandPosition: -1.6)
         let readout = try #require(Self.reading(SlopeReadout.make(report: report, sceneIsDashed: false, firstRun: false)))
-        #expect(readout.tier == .recover && readout.slope == .steep)
+        #expect(readout.tier == .recover && readout.slope == .recover)
         #expect(abs(try #require(readout.milliseconds) - 34) < 1e-9)
         let range = try #require(readout.usualRange)
         #expect(abs(range.lowerBound - 41) < 1e-9 && abs(range.upperBound - 55) < 1e-9)

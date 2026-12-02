@@ -73,7 +73,7 @@ struct NotificationTests {
     @Test("SceneSnapshot 与会话段表 / 成本的编码往返相等")
     func codecRoundTrips() throws {
         let base = SceneParameters(
-            slopeTier: .gentle, position: 0.42, projectedPosition: 0.6, weather: .cloudy,
+            slopeTier: .steady, position: 0.42, projectedPosition: 0.6, weather: .cloudy,
             body: BodyShape(spineCurvature: 0.1, strideScale: 1, backpackWeight: 0.7, usesCane: false),
             spirit: Spirit(eyeBrightness: 0.8, headPitchDegrees: 3, footLift: 0.85, cadenceScale: 1),
             posture: .reading, keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "比实际 −3 岁", sceneVersion: "3.0.0"

@@ -91,7 +91,7 @@ struct SceneWidgetEntryTests {
     func placeholders() {
         let parameters = SceneWidgetPlaceholder.parameters
         #expect(parameters.sketch == [.dashedGround, .emptySky, .figureSketch, .lockedBody])
-        #expect(parameters.slopeTier == .gentle, "坡角取 Steady（规格 10.6）")
+        #expect(parameters.slopeTier == .steady, "坡角取 Steady（规格 10.6）")
         #expect(parameters.position == 0)
         #expect(parameters.posture == .standing)
         #expect(parameters.body == .level)
@@ -148,14 +148,14 @@ struct SceneWidgetEntryTests {
         #expect(clear.text == "缓坡")
 
         let dashed = SceneWidgetEntry(
-            date: Fixture.at(hour: 10), parameters: SceneSamples.parameters(slope: .steep, weather: .rain, sketch: [.dashedGround]),
+            date: Fixture.at(hour: 10), parameters: SceneSamples.parameters(slope: .recover, weather: .rain, sketch: [.dashedGround]),
             showsAgeLine: false, focusActive: false, focusTimer: nil, placeholder: nil
         )
         #expect(SceneWidgetInline(entry: dashed, language: .zhHans).text == "坡还没定")
         #expect(SceneWidgetInline(entry: dashed, language: .zhHans).symbol == SceneSymbols.weather(.rain))
 
         let emptySky = SceneWidgetEntry(
-            date: Fixture.at(hour: 10), parameters: SceneSamples.parameters(slope: .flat, weather: .cloudy, sketch: [.dashedGround, .emptySky]),
+            date: Fixture.at(hour: 10), parameters: SceneSamples.parameters(slope: .go, weather: .cloudy, sketch: [.dashedGround, .emptySky]),
             showsAgeLine: false, focusActive: false, focusTimer: nil, placeholder: nil
         )
         #expect(SceneWidgetInline(entry: emptySky, language: .zhHans).symbol == nil)

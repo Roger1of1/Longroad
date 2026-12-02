@@ -28,11 +28,11 @@ struct HomeSummaryTests {
 
     @Test("All three readouts: the slope (the picture's slope, not the tier word), the sky now and today's road, in that order")
     func allThree() {
-        #expect(Self.summary() == HomeSummary(parts: [.slope(.gentle), .sky(.clear), .road(percent: 62)]))
+        #expect(Self.summary() == HomeSummary(parts: [.slope(.steady), .sky(.clear), .road(percent: 62)]))
         let steep = SlopeReadout.State.reading(
             SlopeReadout(tier: .recover, milliseconds: 31, usualRange: 41...55, bandWord: .below, isSDNN: false)
         )
-        #expect(Self.summary(slope: steep).parts.first == .slope(.steep))
+        #expect(Self.summary(slope: steep).parts.first == .slope(.recover))
     }
 
     @Test("A part whose entry Notes does not list now (a focus session lists fewer) is left out, in the same order otherwise")
@@ -48,8 +48,8 @@ struct HomeSummaryTests {
     @Test("A readout that waits leaves its part out; all three waiting is an empty line")
     func waitingReadoutsDropOut() {
         #expect(Self.summary(slope: .waiting(.lastNight)) == HomeSummary(parts: [.sky(.clear), .road(percent: 62)]))
-        #expect(Self.summary(weather: .waiting) == HomeSummary(parts: [.slope(.gentle), .road(percent: 62)]))
-        #expect(Self.summary(road: .waiting) == HomeSummary(parts: [.slope(.gentle), .sky(.clear)]))
+        #expect(Self.summary(weather: .waiting) == HomeSummary(parts: [.slope(.steady), .road(percent: 62)]))
+        #expect(Self.summary(road: .waiting) == HomeSummary(parts: [.slope(.steady), .sky(.clear)]))
         let none = Self.summary(slope: .waiting(.firstData), weather: .waiting, road: .waiting)
         #expect(none.isEmpty && none == .empty)
     }

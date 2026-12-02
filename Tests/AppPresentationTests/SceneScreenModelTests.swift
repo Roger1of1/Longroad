@@ -53,7 +53,7 @@ struct SceneScreenModelTests {
 
     private static func snapshot(subtitle: String = "Walk 25 min today", ageLine: String = "Your age −3 yrs (35–39)") -> SceneSnapshot {
         let base = SceneParameters(
-            slopeTier: .uphill, position: 0.4, projectedPosition: 0.6, weather: .cloudy, body: .level,
+            slopeTier: .care, position: 0.4, projectedPosition: 0.6, weather: .cloudy, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.care, posture: .standing, keyframePhase: 0, sketch: [], figureOpacity: 1,
             subtitle: subtitle, ageLine: ageLine, sceneVersion: SceneEngine.version
         )

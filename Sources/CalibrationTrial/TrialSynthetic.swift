@@ -143,7 +143,7 @@ public enum TrialSynthetic {
         trigger: String = "postureOrPosition"
     ) -> IssuedForecast? {
         let base = SceneParameters(
-            slopeTier: .gentle, position: 0.5, projectedPosition: 0.7, weather: timeline.last { $0.at <= issuedAt }?.weather,
+            slopeTier: .steady, position: 0.5, projectedPosition: 0.7, weather: timeline.last { $0.at <= issuedAt }?.weather,
             body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing, keyframePhase: 0, sketch: [],
             figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
         )

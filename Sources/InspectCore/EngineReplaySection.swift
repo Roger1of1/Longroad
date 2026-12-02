@@ -263,10 +263,10 @@ enum EngineReplaySection {
 
     static func slopeName(_ slope: SlopeTier) -> String {
         switch slope {
-        case .flat: "平地"
-        case .gentle: "缓坡"
-        case .uphill: "上坡"
-        case .steep: "陡坡"
+        case .go: "平地"
+        case .steady: "缓坡"
+        case .care: "上坡"
+        case .recover: "陡坡"
         }
     }
 

@@ -55,10 +55,10 @@ struct HomeSummaryLine: View {
     /// The slope in the picture ("Gentle slope"; the tier's word is in Notes and on the detail page).
     static func slopeWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
-        case .flat: "scene.summary.slope.flat"
-        case .gentle: "scene.summary.slope.gentle"
-        case .uphill: "scene.summary.slope.uphill"
-        case .steep: "scene.summary.slope.steep"
+        case .go: "scene.summary.slope.flat"
+        case .steady: "scene.summary.slope.gentle"
+        case .care: "scene.summary.slope.uphill"
+        case .recover: "scene.summary.slope.steep"
         }
     }
 
@@ -77,10 +77,10 @@ struct HomeSummaryLine: View {
 private struct HomeSummaryLinePreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HomeSummaryLine(summary: HomeSummary(parts: [.slope(.gentle), .sky(.clear), .road(percent: 62)]))
-            HomeSummaryLine(summary: HomeSummary(parts: [.age(.old), .slope(.gentle), .sky(.clear), .road(percent: 62)]))
+            HomeSummaryLine(summary: HomeSummary(parts: [.slope(.steady), .sky(.clear), .road(percent: 62)]))
+            HomeSummaryLine(summary: HomeSummary(parts: [.age(.old), .slope(.steady), .sky(.clear), .road(percent: 62)]))
             HomeSummaryLine(summary: HomeSummary(parts: [.road(percent: 12)]))
-            HomeSummaryLine(summary: HomeSummary(parts: [.slope(.steep), .sky(.cloudy), .road(percent: 100)]))
+            HomeSummaryLine(summary: HomeSummary(parts: [.slope(.recover), .sky(.cloudy), .road(percent: 100)]))
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .padding(.top, 24)

@@ -21,7 +21,7 @@ public struct SceneFigureHead: View {
 
     /// The parameters of the still: standing on level ground, in colour, at the steady spirit (no day's data reaches the head).
     static let stillParameters: SceneParameters = SceneSamples.parameters(
-        slope: SlopeTier.flat, position: Double(0), projectedPosition: nil, weather: Weather.clear, posture: Posture.standing
+        slope: SlopeTier.go, position: Double(0), projectedPosition: nil, weather: Weather.clear, posture: Posture.standing
     )
 
     public var body: some View {

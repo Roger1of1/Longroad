@@ -59,8 +59,8 @@ still running 1beb0aa739ff3c77
 moving running 8c6cfd1154c1e219
 still resting 67ab90c2ea16a7d9
 moving resting 9a5cde95df57bb2f
-walk gentle body 0 e8a45e1a16bf1ae7
-walk uphill body 2 815ab70c05cd85bb
+walk steady body 0 e8a45e1a16bf1ae7
+walk care body 2 815ab70c05cd85bb
 focus end, stretch and walk 4f199d771bdeb864
 walk changing body e9f2cc6cf8bc4318
 home standing 20 s 6d0f46a50f047fe2

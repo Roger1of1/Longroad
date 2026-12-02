@@ -10,7 +10,7 @@ import Testing
 struct RigPoseSourceTests {
 
     private static func request(
-        slope: SlopeTier = .gentle, bodyTier: Int = 0, posture: Posture = .walking, time: TimeInterval? = nil
+        slope: SlopeTier = .steady, bodyTier: Int = 0, posture: Posture = .walking, time: TimeInterval? = nil
     ) -> FigurePoseRequest {
         FigurePoseRequest(
             parameters: SceneSamples.parameters(slope: slope, bodyTier: bodyTier, posture: posture), slopeDegrees: slope.degrees,
@@ -49,7 +49,7 @@ struct RigPoseSourceTests {
         #expect(RigPoseSource.tiredFloor.headPitchDegrees == -4 && RigPoseSource.tiredFloor.footLift == 0.55)
         func walk(_ spirit: Spirit, posture: Posture = .walking) -> WalkParameters {
             let parameters = SceneParameters(
-                slopeTier: .steep, position: 0.5, projectedPosition: nil, weather: nil, body: .level, spirit: spirit, posture: posture,
+                slopeTier: .recover, position: 0.5, projectedPosition: nil, weather: nil, body: .level, spirit: spirit, posture: posture,
                 keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: ""
             )
             return RigPoseSource.parameters(for: FigurePoseRequest(parameters: parameters, slopeDegrees: 18, time: nil))
@@ -71,7 +71,7 @@ struct RigPoseSourceTests {
     @Test("Values out of range are clamped; values that are not finite take the level body's or Steady's")
     func clamping() throws {
         let parameters = SceneParameters(
-            slopeTier: .gentle, position: 0.5, projectedPosition: nil, weather: nil,
+            slopeTier: .steady, position: 0.5, projectedPosition: nil, weather: nil,
             body: BodyShape(spineCurvature: -1, strideScale: .infinity, backpackWeight: 0, usesCane: false),
             spirit: Spirit(eyeBrightness: 1, headPitchDegrees: 90, footLift: .nan, cadenceScale: 7),
             posture: .walking, keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: ""
@@ -88,7 +88,7 @@ struct RigPoseSourceTests {
     @Test("Running runs; standing breathes, its still the stand; resting and reading sit on the ground, their stills seated; a drawn posture draws the drawn pose")
     func otherPostures() {
         let source = RigPoseSource()
-        let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
+        let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.steady.degrees)
         for posture in [Posture.standing, .reading, .resting] {
             #expect(RigPoseSource.walk(for: Self.request(posture: posture)) == nil, "\(posture)")
         }
@@ -194,7 +194,7 @@ struct RigPoseSourceTests {
         var caches = RigPoseSource.Caches()
         let t0 = 800_000_000.0
         let steady = WalkParameters()
-        let care = try #require(RigPoseSource.walk(for: Self.request(slope: .uphill, bodyTier: 2)))
+        let care = try #require(RigPoseSource.walk(for: Self.request(slope: .care, bodyTier: 2)))
         _ = caches.walkingPose(steady, at: t0)
         _ = caches.walkingPose(steady, at: t0 + 0.4)
         let shown: Double = try #require(caches.walks.last).phase(at: t0 + 0.4 + 1.0 / 30)
@@ -280,8 +280,8 @@ struct RigPoseSourceTests {
         let steady = try #require(RigPoseSource.walk(for: Self.request()))
         let older = try #require(RigPoseSource.walk(for: Self.request(bodyTier: 1)))
         let care = FigurePoseRequest(
-            parameters: SceneSamples.parameters(slope: .gentle, bodyTier: 0, spirit: SceneConstants.Scene.SpiritByTier.care),
-            slopeDegrees: SlopeTier.gentle.degrees, time: nil
+            parameters: SceneSamples.parameters(slope: .steady, bodyTier: 0, spirit: SceneConstants.Scene.SpiritByTier.care),
+            slopeDegrees: SlopeTier.steady.degrees, time: nil
         )
         let tired = try #require(RigPoseSource.walk(for: care))
         #expect(older != steady && tired != steady && tired.slopeDegrees == steady.slopeDegrees)

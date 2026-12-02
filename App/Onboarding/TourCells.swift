@@ -197,7 +197,7 @@ private struct TourCellsPreview: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TourExample(height: 204)
-                TourSlopeTiers(example: .steep)
+                TourSlopeTiers(example: .recover)
                 TourWeatherCells()
                     .padding(.top, 24)
             }

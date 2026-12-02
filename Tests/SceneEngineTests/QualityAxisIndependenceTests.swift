@@ -26,7 +26,7 @@ struct QualityAxisIndependenceTests {
         )
         let parameters = SceneComposer.compose(SceneFixtures.inputs(facts: facts))
         #expect(parameters.sketch == [.dashedGround, .emptySky])
-        #expect(parameters.slopeTier == .gentle, "an old tier is not drawn as today's slope")
+        #expect(parameters.slopeTier == .steady, "an old tier is not drawn as today's slope")
         #expect(parameters.weather == nil, "no forecast without last night's sleep")
         // Chronic axis: weekly body shape, age line and interval opacity are untouched.
         #expect(parameters.body == Self.complete.body)
@@ -46,7 +46,7 @@ struct QualityAxisIndependenceTests {
         let facts = SceneFixtures.facts(statusTier: .care, isProvisional: true, isScored: false)
         let parameters = SceneComposer.compose(SceneFixtures.inputs(facts: facts))
         #expect(parameters.sketch == [.dashedGround])
-        #expect(parameters.slopeTier == .gentle)
+        #expect(parameters.slopeTier == .steady)
         #expect(parameters.weather == Self.complete.weather)
         #expect(parameters.body == Self.complete.body)
         #expect(parameters.ageLine == Self.complete.ageLine)
@@ -95,7 +95,7 @@ struct QualityAxisIndependenceTests {
     func travelWithholdsOnlySlope() {
         let parameters = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(statusTier: .care, isTravel: true)))
         #expect(parameters.sketch == [.dashedGround])
-        #expect(parameters.slopeTier == .gentle)
+        #expect(parameters.slopeTier == .steady)
         #expect(parameters.weather == Self.complete.weather)
         #expect(parameters.body == Self.complete.body)
         #expect(parameters.position == Self.complete.position)

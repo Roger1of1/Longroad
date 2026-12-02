@@ -15,7 +15,7 @@ public enum TourPage: Int, Sendable, CaseIterable {
     case weather
 
     /// The example's slope: steep (it teaches resistance; the slope row's pencil ring follows it).
-    public static let exampleSlope: SlopeTier = .steep
+    public static let exampleSlope: SlopeTier = .recover
 
     /// The example's sky: clear (the sky row circles none). Until 1 December 2026 the example also carried Home's Recovery and
     /// Energy notes for these two ("Recovery · Strained", "Energy · Clear until 2:40 PM"); they left with the scene Home's notes

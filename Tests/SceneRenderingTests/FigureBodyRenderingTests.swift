@@ -13,7 +13,7 @@ import Testing
 struct FigureBodyRenderingTests {
 
     private static func request(posture: Posture = .walking, time: TimeInterval? = nil) -> FigurePoseRequest {
-        FigurePoseRequest(parameters: SceneSamples.parameters(slope: .gentle, bodyTier: 0, posture: posture), slopeDegrees: 5, time: time)
+        FigurePoseRequest(parameters: SceneSamples.parameters(slope: .steady, bodyTier: 0, posture: posture), slopeDegrees: 5, time: time)
     }
 
     private static func testBody(_ id: String) throws -> FigureBody {

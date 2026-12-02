@@ -40,7 +40,7 @@ struct DrawnFigurePrototypeSceneTests {
 
     private static func parameters(posture: Posture, spirit: Spirit, recovering: Bool) -> SceneParameters {
         SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: spirit,
+            slopeTier: .steady, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: spirit,
             posture: posture, keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "",
             sceneVersion: SceneEngine.version, recovering: recovering
         )
@@ -48,7 +48,7 @@ struct DrawnFigurePrototypeSceneTests {
 
     private static func parameters(posture: Posture, sketch: SketchFlags) -> SceneParameters {
         SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady,
+            slopeTier: .steady, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady,
             posture: posture, keyframePhase: 0, sketch: sketch, figureOpacity: 1, subtitle: "", ageLine: "",
             sceneVersion: SceneEngine.version, recovering: false
         )

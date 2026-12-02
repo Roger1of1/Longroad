@@ -198,9 +198,9 @@ public struct SlopeReadout: Sendable, Equatable {
         case (.steady, .within): return .inside(changedToday: changedToday)
         case (.go, .above): return .outside(.above, changedToday: changedToday)
         case (.care, .below): return .outside(.below, changedToday: changedToday)
-        case (.steady, .above), (.steady, .below): return .nearEdge(slope: .gentle)
-        case (.go, .within): return .nearEdge(slope: .flat)
-        case (.care, .within): return .nearEdge(slope: .uphill)
+        case (.steady, .above), (.steady, .below): return .nearEdge(slope: .steady)
+        case (.go, .within): return .nearEdge(slope: .go)
+        case (.care, .within): return .nearEdge(slope: .care)
         case (.go, .below), (.care, .above), (.recover, _): return nil
         }
     }

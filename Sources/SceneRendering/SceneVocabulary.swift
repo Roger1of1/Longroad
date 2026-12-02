@@ -133,10 +133,10 @@ public enum SceneVocabulary {
 
     private static func slope(_ tier: SlopeTier) -> LocalizedCopy {
         switch tier {
-        case .flat: LocalizedCopy(en: "Flat", zhHans: "平地")
-        case .gentle: LocalizedCopy(en: "Gentle slope", zhHans: "缓坡")
-        case .uphill: LocalizedCopy(en: "Uphill", zhHans: "上坡")
-        case .steep: LocalizedCopy(en: "Steep", zhHans: "陡坡")
+        case .go: LocalizedCopy(en: "Flat", zhHans: "平地")
+        case .steady: LocalizedCopy(en: "Gentle slope", zhHans: "缓坡")
+        case .care: LocalizedCopy(en: "Uphill", zhHans: "上坡")
+        case .recover: LocalizedCopy(en: "Steep", zhHans: "陡坡")
         }
     }
 

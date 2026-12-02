@@ -15,7 +15,7 @@ import Testing
 struct RigPoseSourceCalmTests {
     private static let t0 = 2_000.0
 
-    private static func request(slope: SlopeTier = .gentle, tier: Int = 0, posture: Posture, time: TimeInterval) -> FigurePoseRequest {
+    private static func request(slope: SlopeTier = .steady, tier: Int = 0, posture: Posture, time: TimeInterval) -> FigurePoseRequest {
         FigurePoseRequest(parameters: SceneSamples.parameters(slope: slope, bodyTier: tier, posture: posture), slopeDegrees: slope.degrees, time: time)
     }
 
@@ -40,7 +40,7 @@ struct RigPoseSourceCalmTests {
     }
 
     /// A script of (posture, seconds) from `t0` at 30 fps; a nil posture is the picture out of sight for that long (no frame asked for).
-    private static func play(_ source: RigPoseSource, _ script: [(Posture?, Double)], slope: SlopeTier = .gentle, tier: Int = 0) -> [Frame] {
+    private static func play(_ source: RigPoseSource, _ script: [(Posture?, Double)], slope: SlopeTier = .steady, tier: Int = 0) -> [Frame] {
         var frames: [Frame] = []
         var k = 0
         var last: (x: Double, y: Double)?
@@ -84,7 +84,7 @@ struct RigPoseSourceCalmTests {
         let walkStep: Double = Self.walkStep()
         let down = try #require(FigureClipLibrary.bundled["sit_ground_down"])
         #expect(down.duration >= 2.5, "the lowering is unhurried")
-        for (slope, tier) in [(SlopeTier.flat, 0), (.gentle, 0), (.uphill, 1), (.steep, 2)] {
+        for (slope, tier) in [(SlopeTier.go, 0), (.steady, 0), (.care, 1), (.recover, 2)] {
             for posture in [Posture.resting, .reading] {
                 let label = "\(posture.rawValue) on \(slope.rawValue), body \(tier)"
                 let run = Self.play(RigPoseSource(packs: .product), [(.walking, 1), (posture, 9)], slope: slope, tier: tier)
@@ -111,7 +111,7 @@ struct RigPoseSourceCalmTests {
     @Test("a seat to the walk, watched: the figure rises, stands a beat, steps off, and only then does the walk's rig draw")
     func seatToWalk() throws {
         let walkStep: Double = Self.walkStep()
-        for (slope, tier) in [(SlopeTier.flat, 0), (.steep, 2)] {
+        for (slope, tier) in [(SlopeTier.go, 0), (.recover, 2)] {
             let label = "on \(slope.rawValue), body \(tier)"
             let run = Self.play(RigPoseSource(packs: .product), [(.walking, 1), (.resting, 12), (.walking, 9)], slope: slope, tier: tier)
             let rose = Self.first(run, from: 13) { $0.clips.contains("sit_ground_up") }

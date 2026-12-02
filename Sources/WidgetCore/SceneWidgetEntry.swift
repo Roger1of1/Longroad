@@ -64,7 +64,7 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         SceneWidgetEntry(
             date: date,
             parameters: SceneParameters(
-                slopeTier: .gentle,
+                slopeTier: .steady,
                 position: 0.4,
                 projectedPosition: 0.7,
                 weather: .clear,
