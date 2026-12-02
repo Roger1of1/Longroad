@@ -278,10 +278,15 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   far foot while it bears the weight (up to 16 px in his walk, 20 in the walk-stop-stretch), the older man's (up to 10 px).
   They go to the generation session with the next drawings (stand up, scratch the head, sit down): far feet on the line, the
   seats on the ground.
-- **Checks on Linux:** `tools/linux-check/run.sh` with `SceneFrameGroundTests` (now with a chin far over the ground that must
-  not move and a faint edge that must), `SceneDrawnLandingTests`, `SceneFrameReelsTests`, `PlaceholderLayoutTests` and
-  `FullScreenLayoutTests`: 48 tests in 5 suites passed, the slow type-check guard clean (40 modules, no expression over
-  2000 ms); the Python tools' tests, the packer's among them, and `pack.py check`;
+- **Checks on Linux** (on the last commit): `tools/linux-check/run.sh` with `SceneFrameGroundTests` (a chin far over the
+  ground that must not move, a faint edge that must, a planted stick lower than the foot that must not stand for it),
+  `SceneDrawnLandingTests`, `SceneFrameReelsTests`, `PlaceholderLayoutTests`, `FullScreenLayoutTests` and
+  `DrawnFigureLoopsTests`: 61 tests in 6 suites passed, the slow type-check guard clean (40 modules, no expression over
+  2000 ms; one test's literal arithmetic, measured at 2,031 ms on a busy machine, split into typed steps); the Python tools'
+  tests, the packer's among them, and `pack.py check`; the prototype of the last rule over all 1,840 outputs: nothing 100 px
+  or more over the line changes, the largest neighbour step 0.85 px, the largest stretch 9.3 %, no foot but the weight-bearing
+  one moves in a walk (one landing frame of the walk-stop-stretch), the only ink 1 px under the line the older man's stick tip
+  as drawn;
   `tools/linux-check/app-typecheck/run-all.sh` (on the first snap; the Mac-only files did not change since): status 0, the UI
   tests' 6 known Linux-only errors only, no slow type-check.
 - **Next:** the Mac round on the work branch with the UI suite (the scene Home's screenshots on Go's downhill, Steady's flat,
