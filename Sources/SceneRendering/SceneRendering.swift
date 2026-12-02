@@ -470,6 +470,15 @@ import SwiftUI
 /// there), and `SceneNotebookHandle.bandTop(geometry:)` starts the handle's band at the ground line's low end or the figure's lowest
 /// reach. The host's geometry only, and the composition keeps its 112 pt of ground room: nothing is drawn differently
 /// (`release-poses` unchanged), so the version is not bumped.
+///
+/// 3.29.0 (1 December 2026, D-UI-23; Roger: "我非常不喜欢那个骨架，……跑步的动作啊什么的都十分僵硬"): the scene Home draws its figure from
+/// the drawn frames (`SceneFigureFrames`, set as the environment's `sceneFigureFrames` by the app's scene Home only; the frames
+/// from tools/drawn-home/pack.py, in the Debug, Internal and Beta app), moving and still: the clip the day's state plays at the
+/// day's age (`SceneFrameReels`: the grown-up's and the older man's walk, stand, seat and run, the child's eight clips), each
+/// frame placed as a drawn still is, at 15 frames a second (the child's two sequences at 10), a change of clip dissolving over
+/// 0.3 s (`SceneFramePlayhead`). No bone of the rig is drawn there; the pool of ground shadow under the figure is the rig's
+/// still's. Without the environment's frames everything is drawn exactly as in 3.28.0: the classic Home, the onboarding
+/// example, every widget family (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.28.0"
+    public static let version = "3.29.0"
 }

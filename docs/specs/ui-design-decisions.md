@@ -659,6 +659,33 @@
   caption; D-UI-10). Not changed: L3 ("Start focus" and its first-use lines) and L4 (the handle's caption for the first three
   openings). D-UI-20 item 2 reworded. The audit's other rows are not part of that pass.
 
+## D-UI-23 The scene Home: the figure from drawn frames, no notes over the picture (1 December 2026)
+
+- **Roger, 1 December 2026, about 15:30 Seattle,** after the drawn packs were nearly done, in his words: "现在的情况是动画做了个
+  七七八八了，我需要让你就是手机里人在跑步的也按动画来去做，然后小组件的话就是一个动画的缩减版，因为现在 App 里面，一是人还在用骨架，
+  我非常不喜欢那个骨架，然后因为骨架的那个跑步的动作啊什么的都十分僵硬。第二点的话就是，人上面有那个 energy you today recovery
+  那些东西，完全就是一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app 给它做的干净一点。"
+  (The animation is mostly done; the figure in the app, running included, should move from the drawn animation, and the
+  widget play a reduced version of it. In the app the figure is still the rig, which he dislikes: its run and the rest are
+  stiff. The notes over the figure, Energy, You today, Recovery, are a burden that covers it; remove that whole block and make
+  the app cleaner.)
+- **The figure.** On the scene Home (the Debug, Internal and Beta builds) the figure is drawn from the drawn frames, moving and
+  still, and no longer from the rig: the clip the day's state plays at the day's age, at 15 drawings a second (the child's
+  two sequences at 10), a change of clip a 0.3 s dissolve, since no drawn in-between leads from one action to another
+  (Roger's plan page, item 1). What plays (`SceneFrameReels`) follows the widget's table: the grown-up's and the older man's
+  walk, stand, seat and run (the older man walks where he would run), tired and recovering as their fine clips until those are
+  drawn; the child's walk with a stop to stretch, his yawn when tired, hands on knees after a workout. This replaces D-UI-21's
+  step two ("first only the grown-up's walk"): every drawn clip at once. The widget keeps the same drawings, reduced (10 a
+  second, 3x tiles). The classic Home of the App Store build, the onboarding example and the Notebook's heads keep the rig's
+  drawing until the drawn figure is cleared for release (the illustrator's written consent, owner to-do 3).
+- **The notes.** The four notes on the scene Home's picture (Energy, You today, Recovery, Day so far; D-UI-19 item 3, D-UI-20
+  item 2) are removed with their leaders and their list form; the onboarding tour's example drops its two notes too (plan
+  page, item 4). The readings stay one swipe away, on the Notebook's Today tab and their pages; a tap on the figure still
+  opens You, today, and one on the sky's piece Energy.
+- **Open (plan page of 1 December 2026, items 2, 3, 5):** the order of the next drawn clips (the grown-up's and the older man's
+  tired and recovering clips, the sit-down and stand-up, the older man's run, small gestures), each batch with his go; one
+  drawn widget in the test builds instead of three; when the App Store build moves to the drawn figure.
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

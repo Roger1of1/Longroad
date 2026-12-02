@@ -1,0 +1,267 @@
+import Foundation
+import SceneEngine
+
+// The drawn figure on the scene Home (D-UI-23, 1 December 2026). Roger: the figure in the app moves from the drawn frames, not
+// the rig ("我非常不喜欢那个骨架，……跑步的动作啊什么的都十分僵硬"), and the widget plays a reduced version of the same animation.
+// This file is the pure part: the states the drawings tell apart, which clip each state plays at each age, the playhead that
+// keeps the clip on screen and dissolves into the next, and the table of frames the packer writes (tools/drawn-home/pack.py).
+// The frames themselves are decoded by `SceneFigureFrames` (ImageIO) and drawn by `WatercolorFigureLayer`.
+
+/// A state the drawn figure's choice tells apart: the widget's (`DrawnFigurePlayState` in WidgetCore), so the app and its
+/// widget play the same drawing for the same day. Seated (resting or reading; recovering or not), standing, walking or running,
+/// each fine or tired (the low and drained bands), and recovering on foot.
+public enum SceneFrameState: String, Sendable, CaseIterable, Hashable {
+    case seated
+    case seatedTired
+    case standing
+    case standingTired
+    case walking
+    case walkingTired
+    case running
+    case runningTired
+    /// Standing, walking or running after a workout (`SceneParameters.recovering`); a recovering seat is `seated`.
+    case recovering
+
+    public init(posture: Posture, band: SpiritBand, recovering: Bool) {
+        let tired: Bool = band == .low || band == .drained
+        switch posture {
+        case .resting, .reading:
+            self = tired ? .seatedTired : .seated
+        case .standing:
+            self = recovering ? .recovering : (tired ? .standingTired : .standing)
+        case .walking:
+            self = recovering ? .recovering : (tired ? .walkingTired : .walking)
+        case .running:
+            self = recovering ? .recovering : (tired ? .runningTired : .running)
+        }
+    }
+}
+
+/// Whose drawings play: the grown-up's, the older man's, or the child's (every other body, the reference included).
+public enum SceneFrameAge: String, Sendable, CaseIterable, Hashable {
+    case child
+    case middle
+    case old
+
+    /// The drawings for a body of `bodyAge` (`FigureBody.age`: "middle", "old"; nil or any other, the child's).
+    public init(bodyAge: String?) {
+        switch bodyAge {
+        case "old": self = .old
+        case "middle": self = .middle
+        default: self = .child
+        }
+    }
+}
+
+/// Which clip each state plays at each age: an ordered list, and the first clip the table holds plays. The lists name clips
+/// planned but not drawn yet (`tell`, `tiredSeat`, `recover`, `tiredWalk`, `tiredRun`, an older man's `run`), so a clip drawn
+/// later plays by itself where its name is listed; to change what a state plays, change its line.
+///
+/// The grown-up and the older man follow the widget's table (`DrawnFigurePlays`): seated the seat, standing the stand, walking
+/// the walk, running the run (the older man, who has none, the walk), recovering on foot the stand, tired as fine. The child
+/// has more drawings: walking, the walk with a stop to stretch (the widget's sequence A); tired on foot, the yawn (sequence B);
+/// seated and tired, the seated yawn; recovering on foot, hands on knees.
+public enum SceneFrameReels {
+    /// The grown-up's and the older man's actions per state, first choice first; each is `<age>.<action>`.
+    public static let actions: [SceneFrameState: [String]] = [
+        .seated: ["seat"],
+        .seatedTired: ["tiredSeat", "seat"],
+        .standing: ["stand"],
+        .standingTired: ["tell", "stand"],
+        .walking: ["walk"],
+        .walkingTired: ["tiredWalk", "walk"],
+        .running: ["run", "walk"],
+        .runningTired: ["tiredRun", "run", "walk"],
+        .recovering: ["recover", "tell", "stand"],
+    ]
+
+    /// The child's clips per state, first choice first.
+    public static let child: [SceneFrameState: [String]] = [
+        .seated: ["child.seat"],
+        .seatedTired: ["child.seatYawn", "child.seat"],
+        .standing: ["child.stand"],
+        .standingTired: ["child.tiredYawn", "child.standYawn", "child.stand"],
+        .walking: ["child.walkStopStretch", "child.walk"],
+        .walkingTired: ["child.tiredWalk", "child.walk"],
+        .running: ["child.run", "child.walk"],
+        .runningTired: ["child.tiredRun", "child.run", "child.walk"],
+        .recovering: ["child.knees", "child.stand"],
+    ]
+
+    /// The clips `state` tries at `age`, first choice first.
+    public static func clips(_ state: SceneFrameState, age: SceneFrameAge) -> [String] {
+        switch age {
+        case .child: child[state] ?? []
+        case .middle, .old: (actions[state] ?? []).map { "\(age.rawValue).\($0)" }
+        }
+    }
+
+    /// The clip `state` plays at `age`: the first of its list that `has` holds; when the age has none, the child's (his
+    /// drawings cover every state). Nil only when neither does.
+    public static func clip(_ state: SceneFrameState, age: SceneFrameAge, has: (String) -> Bool) -> String? {
+        if let found = clips(state, age: age).first(where: has) { return found }
+        return clips(state, age: .child).first(where: has)
+    }
+}
+
+/// The clip on screen and the one it dissolves from (`SceneFigureFrames` keeps one for Home's picture). Every clip loops and is
+/// read at the clock's own time (`index(at:fps:count:)`), so a clip shows the same frame whenever it is asked at the same moment,
+/// and a change of clip starts the new one wherever its loop is then: the drawings have no in-betweens from one action to
+/// another (no sit-down, no stand-up), so the change is a dissolve of `dissolve` seconds (Roger's plan page, item 1, 1 December
+/// 2026). A change after a gap longer than `recent` (the app was away, the picture hidden) cuts: nobody watched the old clip.
+public struct SceneFramePlayhead: Sendable, Equatable {
+    /// One frame of a clip.
+    public struct Frame: Sendable, Equatable {
+        public let clip: String
+        public let index: Int
+
+        public init(clip: String, index: Int) {
+            self.clip = clip
+            self.index = index
+        }
+    }
+
+    /// What to draw: `current` at `mix` (0 to 1) over `previous` at 1 − `mix`; no `previous`, `current` alone (`mix` 1).
+    public struct Shot: Sendable, Equatable {
+        public let current: Frame
+        public let previous: Frame?
+        public let mix: Double
+    }
+
+    /// How long a change of clip dissolves (seconds).
+    public static let dissolve: TimeInterval = 0.3
+    /// The longest gap between two frames over which a change of clip still dissolves (seconds).
+    public static let recent: TimeInterval = 1
+
+    private var clip: String?
+    private var outgoing: String?
+    private var changedAt: TimeInterval = 0
+    private var lastTime: TimeInterval?
+
+    public init() {}
+
+    /// The frame of a loop of `count` frames at `fps` frames a second at `time` (seconds, any epoch): frame 0 at every whole
+    /// multiple of the loop's length. 0 for an empty loop or a time that is not a finite number.
+    public static func index(at time: TimeInterval, fps: Int, count: Int) -> Int {
+        guard count > 0, fps > 0, time.isFinite else { return 0 }
+        let ticks: Double = (time * Double(fps)).rounded(.down)
+        let whole: Double = ticks - (ticks / Double(count)).rounded(.down) * Double(count)
+        return min(max(Int(whole), 0), count - 1)
+    }
+
+    /// Plays `clip` at `time`: the shot to draw. `frames` gives a clip's rate and length. A time before the last one asked
+    /// (another request) starts afresh, with no dissolve.
+    public mutating func advance(to clip: String, at time: TimeInterval, frames: (String) -> (fps: Int, count: Int)) -> Shot {
+        if let last = lastTime, time < last {
+            self = SceneFramePlayhead()
+        }
+        if self.clip != clip {
+            if let old = self.clip, let last = lastTime, time - last <= Self.recent {
+                outgoing = old
+                changedAt = time
+            } else {
+                outgoing = nil
+            }
+            self.clip = clip
+        }
+        lastTime = time
+        var mix: Double = 1
+        if outgoing != nil {
+            mix = min(1, max(0, (time - changedAt) / Self.dissolve))
+            if mix >= 1 { outgoing = nil }
+        }
+        let shape = frames(clip)
+        let current = Frame(clip: clip, index: Self.index(at: time, fps: shape.fps, count: shape.count))
+        guard let outgoing else { return Shot(current: current, previous: nil, mix: 1) }
+        let old = frames(outgoing)
+        return Shot(current: current, previous: Frame(clip: outgoing, index: Self.index(at: time, fps: old.fps, count: old.count)),
+                    mix: mix)
+    }
+}
+
+/// The packer's table of frames (`drawn-home.json`, tools/drawn-home/pack.py, format `longroad-drawn-home` version 1): for each
+/// clip the file holding its frames one after another, the rate it plays at, the size every frame shares (pixels), the origin
+/// pixel (figure space's origin, the ground point under the standing hip) and each frame's byte range in the file.
+public struct SceneFrameTable: Sendable, Equatable {
+    public struct Clip: Sendable, Equatable {
+        public let file: String
+        public let fps: Int
+        public let width: Int
+        public let height: Int
+        public let originX: Double
+        public let originY: Double
+        /// Each frame's byte range in `file`, in order.
+        public let frames: [Range<Int>]
+    }
+
+    public enum ReadError: Error, Equatable {
+        case notTheTable(String)
+        case badClip(String, String)
+    }
+
+    public static let format: String = "longroad-drawn-home"
+    public static let version: Int = 1
+
+    /// Pixels to one figure unit (one pixel of the illustrator's PSD), every clip's.
+    public let pixelsPerUnit: Double
+    public let clips: [String: Clip]
+
+    /// The table in `data`; an error naming what is wrong when it is not this format and version, a rate does not divide 30
+    /// (Home's clock), a size or origin is not a positive or finite number, or the frames' ranges do not follow one another from
+    /// the file's start.
+    public static func read(_ data: Data) throws -> SceneFrameTable {
+        let raw: Raw
+        do {
+            raw = try JSONDecoder().decode(Raw.self, from: data)
+        } catch {
+            throw ReadError.notTheTable("not JSON of the table's shape: \(error)")
+        }
+        guard raw.format == format, raw.version == version else {
+            throw ReadError.notTheTable("\(raw.format) version \(raw.version), not \(format) version \(version)")
+        }
+        guard raw.pixelsPerUnit.isFinite, raw.pixelsPerUnit > 0 else {
+            throw ReadError.notTheTable("pixelsPerUnit \(raw.pixelsPerUnit)")
+        }
+        var clips: [String: Clip] = [:]
+        for (name, clip) in raw.clips {
+            clips[name] = try Self.clip(name, clip)
+        }
+        return SceneFrameTable(pixelsPerUnit: raw.pixelsPerUnit, clips: clips)
+    }
+
+    private static func clip(_ name: String, _ raw: Raw.Clip) throws -> Clip {
+        guard raw.fps > 0, 30 % raw.fps == 0 else { throw ReadError.badClip(name, "\(raw.fps) fps does not divide 30") }
+        guard raw.size.count == 2, raw.size[0] > 0, raw.size[1] > 0 else { throw ReadError.badClip(name, "size \(raw.size)") }
+        guard raw.originPx.count == 2, raw.originPx.allSatisfy(\.isFinite) else {
+            throw ReadError.badClip(name, "origin \(raw.originPx)")
+        }
+        guard !raw.file.isEmpty, !raw.file.contains("/") else { throw ReadError.badClip(name, "file \(raw.file)") }
+        var ranges: [Range<Int>] = []
+        var end: Int = 0
+        for pair in raw.frames {
+            guard pair.count == 2, pair[0] == end, pair[1] > 0 else {
+                throw ReadError.badClip(name, "frame \(ranges.count) at \(pair), the last ended at \(end)")
+            }
+            ranges.append(pair[0]..<(pair[0] + pair[1]))
+            end = pair[0] + pair[1]
+        }
+        guard !ranges.isEmpty else { throw ReadError.badClip(name, "no frames") }
+        return Clip(file: raw.file, fps: raw.fps, width: raw.size[0], height: raw.size[1], originX: raw.originPx[0],
+                    originY: raw.originPx[1], frames: ranges)
+    }
+
+    private struct Raw: Decodable {
+        struct Clip: Decodable {
+            let file: String
+            let fps: Int
+            let size: [Int]
+            let originPx: [Double]
+            let frames: [[Int]]
+        }
+
+        let format: String
+        let version: Int
+        let pixelsPerUnit: Double
+        let clips: [String: Clip]
+    }
+}

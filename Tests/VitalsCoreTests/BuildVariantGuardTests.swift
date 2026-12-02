@@ -346,6 +346,42 @@ struct BuildVariantGuardTests {
     /// PostScript names tools/widget-bake/drawn_bake.py gives them), and project.yml leaves them out by this pattern.
     static let drawnLoopFontPrefix = "LRDrawn"
     static let drawnLoopFontPattern = "LRDrawn*.ttf"
+    /// The drawn Home's files (`drawn-home.json` and `drawn-home-<clip>.frames`, tools/drawn-home/pack.py): Release leaves them
+    /// out by this pattern.
+    static let drawnHomePattern = "drawn-home*"
+
+    /// The drawn Home's frames (1 December 2026, D-UI-23): the folder `App/DrawnHome/` holds the table and exactly the files it
+    /// names, all of them named by `drawnHomePattern`; project.yml takes them in as resources from that folder alone (never as
+    /// sources of `path: App`) and leaves them out of Release only (the base setting; Debug, Internal and Beta name other files);
+    /// the release harness refuses them in Release and requires them in Internal's and Beta's app.
+    @Test("The drawn Home's frames: in the folder exactly the files their table names, resources in Debug, Internal and Beta, never in Release, and the release harness checks both")
+    func drawnHomeFramesAreNotInRelease() throws {
+        let root = RepositorySources.root
+        let folder = root.appendingPathComponent("App/DrawnHome")
+        let table = try String(contentsOf: folder.appendingPathComponent("drawn-home.json"), encoding: .utf8)
+        let named: Set<String> = Set(table.matches(of: try Regex(#""file":\s*"([^"]+)""#)).compactMap { $0.output[1].substring.map(String.init) })
+        #expect(!named.isEmpty, "the table names no file")
+        let present: Set<String> = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path))
+        #expect(present == named.union(["drawn-home.json"]), "the folder holds \(present.sorted()), the table names \(named.sorted())")
+        #expect(present.allSatisfy { $0.hasPrefix("drawn-home") }, "a file Release would not leave out: \(present.sorted())")
+
+        let lines = try Self.projectLines()
+        let appTarget = try #require(lines.firstIndex(of: "  Longroad:"))
+        let app: [String] = lines[(appTarget + 1)...].prefix { $0.isEmpty || $0.hasPrefix("    ") }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        #expect(app.contains("- \"DrawnHome/**\""), "the frames would also come in through `path: App`")
+        let source = try #require(app.firstIndex(of: "- path: App/DrawnHome"), "the app does not bundle the drawn Home's frames")
+        #expect(app[source + 1] == "buildPhase: resources", "the frames are not resources")
+        let excluded: [String] = app.filter { $0.hasPrefix("EXCLUDED_SOURCE_FILE_NAMES:") }
+        #expect(excluded.first?.contains(Self.drawnHomePattern) == true, "Release (the base setting) does not leave them out: \(excluded)")
+        #expect(excluded.dropFirst().allSatisfy { !$0.contains("drawn-home") }, "a test build leaves them out: \(excluded)")
+
+        let script = try String(contentsOf: root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8)
+        let scriptLines: [String] = script.split(separator: "\n").map(String.init)
+        #expect(scriptLines.contains("DRAWN_HOME_TABLE=drawn-home.json"), "the release harness does not know the table")
+        #expect(scriptLines.contains("DRAWN_HOME_FILES='\(Self.drawnHomePattern)'"), "the release harness does not know the files")
+        #expect(scriptLines.contains("  check_drawn_home \"${config}\" \"${app}\""), "the release harness does not run the drawn Home check")
+    }
 
     /// The drawn-figure prototype's loops (18 November 2026, D-UI-21; tools/widget-bake/bake.sh --drawn): their timer fonts and
     /// table ship in the Internal and Beta widget only, registered there by an Info.plist only those two read, and never in
@@ -498,7 +534,7 @@ struct BuildVariantGuardTests {
         let appExcluded: [String] = app.filter { $0.hasPrefix("EXCLUDED_SOURCE_FILE_NAMES:") }
         #expect(
             appExcluded == [
-                "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_* \(Self.drawnLoopFontPattern)\"",
+                "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_* \(Self.drawnLoopFontPattern) \(Self.drawnHomePattern)\"",
                 "EXCLUDED_SOURCE_FILE_NAMES: \"\(Self.drawnLoopFontPattern)\"",
                 "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_*\"",
                 "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_*\"",

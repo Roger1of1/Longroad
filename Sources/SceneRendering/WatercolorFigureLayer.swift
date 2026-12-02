@@ -46,6 +46,9 @@ struct WatercolorFigureLayer: View {
     /// A drawn still to draw instead of the rig's still (`SceneDrawnFigure`; the drawn-figure widget prototype sets one). The moving
     /// figure ignores it.
     @Environment(\.sceneDrawnFigure) private var sceneDrawnFigure
+    /// The drawn figure's frames (`SceneFigureFrames`; the scene Home sets them, D-UI-23): the figure is drawn from them, moving
+    /// and still, instead of the rig.
+    @Environment(\.sceneFigureFrames) private var figureFrames
     @Environment(\.displayScale) private var displayScale
 
     /// Another body to draw, when the environment names one that is whole.
@@ -57,7 +60,13 @@ struct WatercolorFigureLayer: View {
     }
 
     var body: some View {
-        if drivesLimbClock {
+        if let figureFrames {
+            if drivesLimbClock {
+                framesClock(figureFrames)
+            } else {
+                framesFigure(figureFrames, at: parameters.position, time: nil, pool: source.pose(for: request(time: nil)))
+            }
+        } else if drivesLimbClock {
             // The Metal path draws the reference's meshes only: another body stays on `Canvas`.
             if let metal = FigureMetalLayer(
                 renderer: figureBody == nil ? figureRenderer : .canvas, parameters: parameters, layout: layout, travel: travel,
@@ -105,6 +114,84 @@ struct WatercolorFigureLayer: View {
             }
             figure
         }
+    }
+
+    /// The drawn figure on the app screen's clock (`SceneAnimationClock`, the same pauses as the rig's), its frames from
+    /// `frames` (D-UI-23). It never settles, except frozen by the UI tests' `-DVFigureAt` while it does not travel: then the
+    /// clock holds the frozen frame. The pool of ground shadow under it is the rig's still's, as the drawn widgets' (a drawing has
+    /// no feet to measure).
+    private func framesClock(_ frames: SceneFigureFrames) -> some View {
+        let freezeAt: Double? = figurePreview?.postureFreezeAt
+        let pool: FigurePose = source.pose(for: request(time: nil))
+        let layout: PlaceholderLayout = layout
+        let travel: SceneFocusTimer.Travel? = travel
+        return SceneAnimationClock(
+            reach: layout.figureReach(at: parameters.position, travel: travel),
+            holding: FramesHeld(parameters: parameters, freezeAt: freezeAt, travel: travel),
+            settles: { date in
+                freezeAt != nil && !FigureHold.travels(showsGround: layout.showsGround, travel: travel, at: date)
+            }
+        ) { frame in
+            framesFigure(frames, at: position(at: frame.date), time: frame.date.timeIntervalSinceReferenceDate, pool: pool)
+        }
+    }
+
+    /// What the drawn figure shows apart from the time: the clock holds a frozen frame while this stays the same.
+    private struct FramesHeld: Equatable {
+        let parameters: SceneParameters
+        let freezeAt: Double?
+        let travel: SceneFocusTimer.Travel?
+    }
+
+    /// The drawn figure at `position` and `time` (nil: the still): the clip the day's state plays at the day's age
+    /// (`SceneFrameReels`; the age is the body the environment names, its drawings the child's for any other body), dissolving
+    /// from the clip before. Each frame lands as a drawn still does (`drawnPicture`): its origin pixel on the figure's ground
+    /// point at u, lit by the picture's light, inked and faded by `SceneDrawnFigureView`, the frame's box the figure's anchor.
+    /// When the table holds no clip for the state, or a frame cannot be decoded, the rig draws the figure.
+    @ViewBuilder
+    private func framesFigure(_ frames: SceneFigureFrames, at position: Double, time: TimeInterval?, pool: FigurePose) -> some View {
+        let frameState = SceneFrameState(
+            posture: parameters.posture, band: parameters.figureEnergyBand, recovering: parameters.recovering
+        )
+        let age = SceneFrameAge(bodyAge: sceneFigureBody?.body.age)
+        if let shot = frames.shot(frameState, age: age, time: time, freezeAt: figurePreview?.postureFreezeAt) {
+            let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
+            let style = WatercolorFigureStyle(parameters: parameters)
+            ZStack(alignment: .topLeading) {
+                life.shadow(under: pool, at: position, layout: layout, body: figureBody?.body)
+                if let previous = shot.previous {
+                    framesPicture(previous, placement: placement, style: style, isAnchor: false)
+                        .opacity(1 - shot.mix)
+                }
+                framesPicture(shot.current, placement: placement, style: style, isAnchor: true)
+                    .opacity(shot.mix)
+            }
+        } else {
+            figure(at: position, time: time)
+        }
+    }
+
+    /// One drawn frame placed on the figure's ground point, lit and treated as a drawn still (`drawnPicture`).
+    private func framesPicture(
+        _ drawn: SceneDrawnFigure, placement: FigurePlacement, style: WatercolorFigureStyle, isAnchor: Bool
+    ) -> some View {
+        let box: CGRect = placement.rect(drawn.figureRect)
+        return SceneDrawnFigureView(
+            figure: drawn,
+            style: style,
+            placement: placement.relative(to: box.origin),
+            size: box.size,
+            silhouette: silhouette
+        )
+        .colorMultiply(life.light.color)
+        .overlay {
+            if isAnchor {
+                Color.clear
+                    .sceneFigureAnchor()
+                    .allowsHitTesting(false)
+            }
+        }
+        .position(x: box.midX, y: box.midY)
     }
 
     /// The moving figure on `Canvas`, on the app screen's clock (`SceneAnimationClock`), held while it settles. Also what the
