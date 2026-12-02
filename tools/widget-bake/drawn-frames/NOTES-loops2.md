@@ -134,3 +134,20 @@ $4.00 of $12 (`ledger.md`): five Veo 3.1 clips of 4 s at $0.20/s, run one at a t
   `preview/<loop>-zoom.png` (un-anchored above, anchored below, 3x; knees, standYawn, seatedYawn).
 - `clips/`: the clips with request and result JSON; `work/<clip>/`: decoded frames, mattes, sheets, motion; `prep/`: the key
   inputs; `scratch/`: the rejected knees-v1 trial.
+
+## The scarf held still (2 December 2026, Seattle)
+
+Roger, 1 December 2026, about 23:30: "你累了坐着或者是静态的时候，你的围巾是不会动的呀" (sitting tired or standing still, the
+scarf would not move). In `stand` (the first lane's, `NOTES.md`), `standYawn`, `seated`, `seatedYawn` and `knees` the scarf's tail
+swung as in a breeze; their frames are replaced in place (the widget's table and the code name these loops), nothing generated:
+
+- the master is frame 0 (the shipped still itself in `standYawn`, `seated`, `seatedYawn` and `knees`; in `stand` the first
+  lane's redrawing of it), and a zone round the scarf takes the master's pixels in every frame, carried by the torso's tracked
+  motion: the identity in `stand`, `seated` and `knees`, whose neck never moves; a turn of up to 0.43° (`seatedYawn`) and 0.95°
+  (`standYawn`), fading into the collar's own shift near the tail's root;
+- every pixel outside the zone is byte-identical to the frames before (`git show 36e3e639:<path>`), frame 0 is unchanged, no
+  new see-through holes, the breathing outside the zone untouched, the seam from frame 29 to 0 smooth; `seated` and `knees`
+  keep the tail blown sideways as their stills draw it;
+- tools, record and doubts: `../generation/ages/tools/scarf/` (`rebuild.sh` reproduces the frames byte for byte from the frames
+  at `487c8450`), `../generation/ages/review/scarf-2026-12-02.md`, `../generation/ages/NOTES.md` ("The scarf held still in the
+  still poses"); the grown-up's seat and stand had the same (`../drawn-ages/NOTES.md`).

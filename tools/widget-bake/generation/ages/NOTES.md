@@ -853,3 +853,27 @@ But where the sleeve sits low (frames 20-29, 64-75) the new waistcoat shows as a
   alpha 3, is a real gap; a few soft interior pixels at alpha 172 and above at the back hand). Looked at before and after at
   14 times the size on the sky's colour in frames 0, 19, 30 and 45 of the stand and 0, 19, 28 and 45 of the seat: skin
   where the dot was; her lobe's outline below it is unchanged.
+
+## The scarf held still in the still poses (2 December 2026, about 01:00, Seattle): free, nothing bought
+
+Roger, 1 December 2026, about 23:30, on the drawn widget: "你累了坐着或者是静态的时候，你的围巾是不会动的呀" (sitting tired or
+standing still, the scarf would not move). Seven loops swung their scarf's tail as in a breeze (the stand prompts asked for one):
+the child's `seated`, `seatedYawn`, `stand`, `standYawn` and `knees` (`tools/widget-bake/drawn-frames/`) and the grown-up's
+`middle-seat` and `middle-stand2`. The older man's scarf is short and does not swing. A compositing agent of the outside session
+fixed them in a scratch folder, no generation: `tools/scarf/` (`rebuild.sh` reproduces every frame byte for byte from the frames
+as they were at the work branch's `487c8450`; the paths at the top of `rebuild.sh` and `common.py` are that scratch folder's) and
+its report, `review/scarf-2026-12-02.md`.
+
+- **Method:** the master is frame 0 in every loop (the shipped still itself, `Widget/DrawnFigure/drawn-*.png`, where frame 0 is
+  one: `seated`, `seatedYawn`, `standYawn`, `knees`; for the grown-up the frame whose tail hangs nearest to straight down). A
+  zone round the scarf takes the master's pixels, carried by the torso's tracked motion (`finetrack.py`: in five loops the neck
+  never moves, so the carry is the identity; in the two yawns a turn of up to 0.43° and 0.95°, fading into the collar's own
+  shift near the tail's root). Every pixel outside the zone is byte-identical to the source (loopdiff: 0 changed outside in
+  every frame); frame 0 is unchanged; no new see-through holes; the breathing outside the zone is untouched; the seam from the
+  last frame to the first stays smooth.
+- **Out:** `out/loops/middle-seat-b/` and `out/loops/middle-stand2b/` (their `build.json` as before plus a `scarfStill` record).
+  The child's five loops are replaced in place on the hand-over branch (`claude/drawn-frames-handover`), where the widget's
+  table and the code name them.
+- **Doubts** (the report's): `stand`'s frame 0 is the first loops lane's redrawing of `drawn-standing.png`, not its pixels; the
+  yawns keep a misfit of under 1 px where the zone crosses the coat's back and the collar; holes.py now counts the enclosed gap
+  between the tail's tip and the back in every frame (background in the drawing, not a hole in the paint).

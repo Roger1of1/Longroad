@@ -88,3 +88,5 @@ $V -I tools/measure.py walk-v2 --nmin 20 --nmax 44
 $V -I tools/build_walk.py walk walk-v2 --start 8 --length 27 --no-snap --ground-src 1125.5 --warp-nearest --flow-sigma 16
 $V -I tools/preview.py walk && $V -I tools/write_loops.py walk
 ```
+
+`stand`'s scarf is held still since 2 December 2026 (`NOTES-loops2.md`, "The scarf held still").

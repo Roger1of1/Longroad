@@ -308,6 +308,28 @@ class DrawnLoops(unittest.TestCase):
         broken = self.tiles[:29] + [self.tiles[7]]
         self.assertFalse(db.check_seam(broken)["ok"])
 
+    def test_a_still_loop_closes_when_its_seam_is_one_of_its_own_small_moves(self):
+        # 2 December 2026: the child's stand with its scarf held still barely moves, so its seam passes against its own largest
+        # step (STILL_MEDIAN), never against a median near zero; a still loop whose seam is larger than every step still fails.
+        import numpy as np
+        from PIL import Image
+        base = np.zeros((40, 40, 4), np.uint8)
+        base[10:30, 10:30] = (120, 80, 40, 255)
+
+        def frame(shimmer: int) -> Image.Image:
+            a = base.copy()
+            a[10, 10:10 + shimmer] = (200, 160, 120, 255)
+            return Image.fromarray(a, "RGBA")
+        # Steps of 0, 1, 2 and 4 pixels of shimmer, mirrored, so the seam (back to the first) equals the first step.
+        widths = [4, 0, 0, 2, 0, 0, 0, 2, 0, 0]
+        still = [frame(w) for w in widths]
+        result = db.check_seam(still)
+        self.assertLessEqual(result["medianStep"], db.STILL_MEDIAN)
+        self.assertTrue(result["ok"], result)
+        # A slow drift that jumps back at the seam: every step one pixel, the seam nine.
+        drift = [frame(w) for w in range(1, 11)]
+        self.assertFalse(db.check_seam(drift)["ok"])
+
     def test_feet_off_the_ground(self):
         self.assertTrue(db.check_ground(self.entry, self.frames)["ok"])
         x, y = self.entry["originPx"]

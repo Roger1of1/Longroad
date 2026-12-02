@@ -236,6 +236,28 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: the scarf held still in the still poses (2 December 2026, about 01:05, Seattle; branch `claude/drawn-frames-handover`)
+
+- **Roger, 1 December 2026, about 23:30:** "你累了坐着或者是静态的时候，你的围巾是不会动的呀，对吧？就是一个完全静态的状态"
+  (sitting tired or standing still, the scarf would not move: it is a still state). In seven loops the scarf's tail swung as in
+  a breeze (the stand prompts had asked for one): the child's stand, standYawn, seated, seatedYawn and knees, the grown-up's
+  seat and stand. The older man's scarf is short and does not swing.
+- **The fix**, composited by an agent of the outside session in a scratch folder, nothing generated: a zone round the scarf
+  takes each loop's frame 0 there in every frame, carried by the torso's tracked motion (still in five loops; a turn under 1°
+  in the two yawns); every pixel outside the zone byte-identical (loopdiff), frame 0 and the seams unchanged, no new holes.
+  Reviewed by the outside session at 3x. Record: `tools/widget-bake/generation/ages/NOTES.md` ("The scarf held still in the
+  still poses"), `review/scarf-2026-12-02.md`, `tools/scarf/` (rebuilds the frames byte for byte); on
+  `claude/drawn-frames-r9` at `2486fc9c`.
+- **In the app and the widget:** the grown-up's seat and stand are `middle-seat-b` and `middle-stand2b` (`ages.json`), the
+  child's five loops are replaced in place; the widget rebaked and installed (484 fonts, 24,368,612 bytes; 24,432,260
+  before), the app's drawn Home repacked (`tools/drawn-home/pack.py`: the seven clips, 14.19 MB, `check` passes).
+- **The bake's seam check:** the child's stand now barely moves (its median step 0.04 levels), so the step back to its first
+  frame (0.11, the same size as its first step, invisible at 8x) failed the ratio to the median. A loop whose median step is
+  at most 0.1 now closes when its seam is no larger than its own largest other step (`STILL_MEDIAN`), with a test either way.
+- **Checks (Linux):** the bake (every check, a second bake byte-identical, installed), the Python tools' tests, the drawn
+  figure's Swift suites.
+- **Next:** with the line change (`36e3e639`), ready for the main line's next Mac round and test build.
+
 ## The drawn widgets: no line over the moving figure (2 December 2026, about 00:25, Seattle; branch `claude/drawn-frames-handover`)
 
 - **Roger, 1 December 2026, about 23:30**, on the drawn widget: it now shows at once, but "下面还有那一行字遮住" (the line at

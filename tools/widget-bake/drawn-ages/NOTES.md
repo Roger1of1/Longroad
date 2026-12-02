@@ -29,22 +29,27 @@ later. Nothing in the bake knows the actions by name.
   branch (28 November 2026, evening): a small hole in the matte beside the ear lobe (the keyed-out earring of round 5),
   which the dithered alpha showed as a see-through dot, filled with the skin round it (`ear_dot.py`). Every changed pixel
   lies within about 11 px of the lobe; `build.json` records the fill per frame (`earDot`) and keeps the source loop's name
-  (`../generation/ages/NOTES.md`, its last section).
+  (`../generation/ages/NOTES.md`, "Roger takes old-walk11-3s").
+- `middle-seat-b` and `middle-stand2b` are `middle-seat` and `middle-stand2` with their scarf held still (2 December 2026;
+  Roger: sitting or standing still, the scarf would not move): a zone round the scarf holds frame 0's pixels in every frame
+  (the neck never moves in these loops), every other pixel byte-identical; `build.json` keeps the source loop's name and adds
+  a `scarfStill` record (`../generation/ages/NOTES.md`, "The scarf held still in the still poses").
 - How each loop was made, what it cost and what was reviewed: `../generation/ages/NOTES.md` and `../generation/ages/ledger.md`.
 
 | Pack | Loop | Drawn | Commit (`from`) |
 | --- | --- | --- | --- |
 | child.run | child-run4-2s | 60 frames, 2 s | 33711174 |
 | middle.run | middle-run2-2s | 60 frames, 2 s | 91b62f85 |
-| middle.seat | middle-seat | 30 frames, 1 s | 4c78d5d7 |
-| middle.stand | middle-stand2 | 30 frames, 1 s | 297fe26c |
+| middle.seat | middle-seat-b | 30 frames, 1 s | 2486fc9c (`middle-seat` of 4c78d5d7, the scarf held still) |
+| middle.stand | middle-stand2b | 30 frames, 1 s | 2486fc9c (`middle-stand2` of 297fe26c, the scarf held still) |
 | middle.walk | middle-walk2 | 30 frames, 1 s | 297fe26c |
 | old.seat | old-seat3b | 60 frames, 2 s | 61205cb6 (`old-seat3` of 91b62f85, the ear's hole filled) |
 | old.stand | old-stand3b | 60 frames, 2 s | 61205cb6 (`old-stand3` of 91b62f85, the ear's hole filled) |
 | old.walk | old-walk11-3s | 90 frames, 3 s | 3ecfcb91 |
 
 The child's other clips (walk, stand, standYawn, seated, seatedYawn, knees, the two sequences and the probe) stay where they
-were (`../drawn-frames/`, `../drawn-sequences/`), under the table's `loops`, `sequences` and `probes`, unchanged.
+were (`../drawn-frames/`, `../drawn-sequences/`), under the table's `loops`, `sequences` and `probes`; his stand, standYawn,
+seated, seatedYawn and knees have their scarf held still in place since 2 December 2026 (`../drawn-frames/NOTES-loops2.md`).
 
 ## How they are baked
 
@@ -81,21 +86,22 @@ Baked again on 28 November 2026, about 22:30 Seattle, for the older man's walk a
 pinned tools: every check of every clip passing; the second bake byte-identical (`compare: 484 fonts and the table, 0
 differ`); installed (`0 differ`). Only the older man's fonts, the table's `ages` and the plists' font lists changed.
 
-## Bytes (measured 28 November 2026)
+## Bytes (measured 28 November 2026; the grown-up's seat and stand again on 2 December 2026)
 
 | Pack | Plays | Tile (3x) | Fonts | Per-clip cap |
 | --- | --- | --- | --- | --- |
 | child.run | 2 s, 20 lanes | 121 x 204 px | 1,022,624 B | 2,000,000 B |
 | middle.run | 2 s, 20 lanes | 160 x 254 px | 1,468,224 B | 2,000,000 B |
-| middle.seat | 2 s (1 s twice), 20 lanes | 142 x 147 px | 1,191,632 B | 2,000,000 B |
-| middle.stand | 2 s (1 s twice), 20 lanes | 78 x 236 px | 1,162,080 B | 2,000,000 B |
+| middle.seat | 2 s (1 s twice), 20 lanes | 142 x 147 px | 1,184,512 B | 2,000,000 B |
+| middle.stand | 2 s (1 s twice), 20 lanes | 78 x 236 px | 1,160,608 B | 2,000,000 B |
 | middle.walk | 2 s (1 s twice), 20 lanes | 128 x 238 px | 1,305,784 B | 2,000,000 B |
 | old.seat | 2 s, 20 lanes | 156 x 156 px (made as high as wide) | 1,067,464 B | 2,000,000 B |
 | old.stand | 2 s, 20 lanes | 83 x 196 px | 1,056,248 B | 2,000,000 B |
 | old.walk | 3 s, 30 lanes | 104 x 201 px | 1,709,640 B | 3,000,000 B |
 
-All the fonts together: **24,432,260 bytes in 484 fonts** (the child's 313 fonts, 14,447,312 bytes, plus 171 for the eight
-packs and the 3 s shutter `LRDrawnPulse3`, 9,984,948 bytes). Before the older man's walk: 22,721,760 bytes in 453 fonts.
+All the fonts together: **24,368,612 bytes in 484 fonts** since the scarves were held still (2 December 2026; 24,432,260 before:
+the child's 313 fonts, 14,447,312 bytes, plus 171 for the eight packs and the 3 s shutter `LRDrawnPulse3`, 9,984,948 bytes).
+Before the older man's walk: 22,721,760 bytes in 453 fonts.
 
 ### The caps
 
@@ -121,7 +127,7 @@ child's `seated` loop, measured on frame 0 in figure units (canvas px at 0.48 a 
 | | where the seat meets the ground (by eye) | front of the boots (foremost paint near the ground) |
 | --- | --- | --- |
 | child, `seated` (origin x 302.87) | about -55 | +180 |
-| grown-up, `middle-seat` (origin x 219, build.json) | about -50 (under the coat) | +199 |
+| grown-up, `middle-seat` (now `middle-seat-b`; origin x 219, build.json) | about -50 (under the coat) | +199 |
 | older man, `old-seat3` (now `old-seat3b`; origin x 233, build.json) | about -130 | +119 (the stick on the ground reaches +228) |
 | older man, origin x moved to 158 | about -55 | +194 |
 
@@ -188,5 +194,9 @@ else names it, and bake (the command above).
 - Done (28 November 2026, evening): the older man's walk (`old-walk11-3s`, "The older man's walk" above) and the stand and
   seat with the ear's hole filled; 484 fonts, 24,432,260 bytes; the bake's tests and the Swift guard run again
   (docs/progress.md).
+- Done (2 December 2026): the grown-up's seat and stand with their scarf held still (`middle-seat-b`, `middle-stand2b`, from
+  `2486fc9c`), and the child's stand, standYawn, seated, seatedYawn and knees in place (`../drawn-frames/NOTES-loops2.md`);
+  rebaked and installed (484 fonts, 24,368,612 bytes); the bake's seam check lets a loop that barely moves close on its own
+  largest step (`drawn_bake.py`'s `STILL_MEDIAN`), since the child's stand no longer moves enough for the ratio to its median.
 - In progress: nothing.
 - Next: the Mac round and Roger's phone (`docs/handoffs/drawn-ages.md`).

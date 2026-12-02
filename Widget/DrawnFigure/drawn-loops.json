@@ -79,11 +79,11 @@
    "resampling": "drawn frames",
    "alpha": "dithered",
    "scale": 3,
-   "widthPx": 74,
+   "widthPx": 66,
    "heightPx": 204,
    "pxPerUnit": 0.157192,
    "originPx": [
-    49.7718,
+    41.842,
     199.9174
    ],
    "fonts": [
@@ -132,10 +132,10 @@
    ],
    "pulseFont": "LRDrawnPulse2-Regular",
    "pulseFile": "LRDrawnPulse2-Regular.ttf",
-   "fontBytes": 837440,
-   "framesDigest": "60a8334df5c0972f",
-   "fontsDigest": "5722d62e281eb90b",
-   "inputDigest": "d2b89cc76d7d21d9"
+   "fontBytes": 828816,
+   "framesDigest": "ad7e09318c11de64",
+   "fontsDigest": "c770f08664155f33",
+   "inputDigest": "7e831ceb35cb505f"
   },
   "standYawn": {
    "fps": 10,
@@ -146,11 +146,11 @@
    "resampling": "drawn frames",
    "alpha": "dithered",
    "scale": 3,
-   "widthPx": 88,
+   "widthPx": 84,
    "heightPx": 205,
    "pxPerUnit": 0.157192,
    "originPx": [
-    46.3644,
+    42.2358,
     200.9643
    ],
    "fonts": [
@@ -199,10 +199,10 @@
    ],
    "pulseFont": "LRDrawnPulse2-Regular",
    "pulseFile": "LRDrawnPulse2-Regular.ttf",
-   "fontBytes": 970432,
-   "framesDigest": "8f96e06ef9e0a921",
-   "fontsDigest": "10acff2c9a4beda6",
-   "inputDigest": "339bde6d9c16f023"
+   "fontBytes": 961808,
+   "framesDigest": "973fc6b5ce9456cc",
+   "fontsDigest": "8aec82ef4fadb7b3",
+   "inputDigest": "bc4aa356de13641e"
   },
   "seated": {
    "fps": 10,
@@ -213,12 +213,12 @@
    "resampling": "drawn frames",
    "alpha": "dithered",
    "scale": 3,
-   "widthPx": 164,
-   "heightPx": 164,
+   "widthPx": 157,
+   "heightPx": 157,
    "pxPerUnit": 0.157192,
    "originPx": [
-    100.2965,
-    146.7925
+    93.3579,
+    143.2925
    ],
    "fonts": [
     "LRDrawnSeated0-Regular",
@@ -266,10 +266,10 @@
    ],
    "pulseFont": "LRDrawnPulse2-Regular",
    "pulseFile": "LRDrawnPulse2-Regular.ttf",
-   "fontBytes": 1133408,
-   "framesDigest": "47ef88a568fe0dfa",
-   "fontsDigest": "0a8e09954f1a0047",
-   "inputDigest": "d3b8a676891c8044"
+   "fontBytes": 1120480,
+   "framesDigest": "6179ae74847aba86",
+   "fontsDigest": "8ff6ddef5ba4d3c0",
+   "inputDigest": "42050b4b047612c7"
   },
   "seatedYawn": {
    "fps": 10,
@@ -280,12 +280,12 @@
    "resampling": "drawn frames",
    "alpha": "dithered",
    "scale": 3,
-   "widthPx": 162,
-   "heightPx": 162,
+   "widthPx": 157,
+   "heightPx": 157,
    "pxPerUnit": 0.157192,
    "originPx": [
-    96.4834,
-    146.657
+    91.8548,
+    144.157
    ],
    "fonts": [
     "LRDrawnSeatedYawn0-Regular",
@@ -333,10 +333,10 @@
    ],
    "pulseFont": "LRDrawnPulse2-Regular",
    "pulseFile": "LRDrawnPulse2-Regular.ttf",
-   "fontBytes": 1221520,
-   "framesDigest": "411bfd1b49e8d745",
-   "fontsDigest": "c03e56cb78f271b0",
-   "inputDigest": "009db15f9f8fe30e"
+   "fontBytes": 1220640,
+   "framesDigest": "ada1cfbe2bdfb387",
+   "fontsDigest": "fd42021687068c35",
+   "inputDigest": "838bed7ec4ee34d4"
   },
   "knees": {
    "fps": 10,
@@ -347,11 +347,11 @@
    "resampling": "drawn frames",
    "alpha": "dithered",
    "scale": 3,
-   "widthPx": 116,
+   "widthPx": 112,
    "heightPx": 120,
    "pxPerUnit": 0.157192,
    "originPx": [
-    47.2848,
+    43.3199,
     116.1961
    ],
    "fonts": [
@@ -400,10 +400,10 @@
    ],
    "pulseFont": "LRDrawnPulse2-Regular",
    "pulseFile": "LRDrawnPulse2-Regular.ttf",
-   "fontBytes": 860464,
-   "framesDigest": "180536fa5a3e7cc0",
-   "fontsDigest": "caff587ef73a9c47",
-   "inputDigest": "97c50fa826a53cb6"
+   "fontBytes": 854384,
+   "framesDigest": "a0d06ecd83425132",
+   "fontsDigest": "84cf0c51a9a69def",
+   "inputDigest": "7eff66a2e3d61138"
   }
  },
  "sequences": {
@@ -796,12 +796,12 @@
    "resampling": "drawn frames",
    "alpha": "dithered",
    "scale": 3,
-   "widthPx": 164,
-   "heightPx": 164,
+   "widthPx": 157,
+   "heightPx": 157,
    "pxPerUnit": 0.157192,
    "originPx": [
-    100.2965,
-    146.7925
+    93.3579,
+    143.2925
    ],
    "fonts": [
     "LRDrawnProbeSeated0-Regular",
@@ -869,10 +869,10 @@
    ],
    "pulseFont": "LRDrawnPulse2-Regular",
    "pulseFile": "LRDrawnPulse2-Regular.ttf",
-   "fontBytes": 1644896,
-   "framesDigest": "5fb0c484da61c114",
-   "fontsDigest": "bdabc4d202e215e6",
-   "inputDigest": "d3b8a676891c8044",
+   "fontBytes": 1626976,
+   "framesDigest": "a6814f2a1a1dfbb6",
+   "fontsDigest": "6d00160cc850da87",
+   "inputDigest": "42050b4b047612c7",
    "probeOf": "seated"
   }
  },
@@ -1023,11 +1023,11 @@
     "resampling": "drawn frames",
     "alpha": "dithered",
     "scale": 3,
-    "widthPx": 142,
+    "widthPx": 139,
     "heightPx": 147,
     "pxPerUnit": 0.157192,
     "originPx": [
-     72.6374,
+     69.5,
      143.0901
     ],
     "fonts": [
@@ -1076,10 +1076,10 @@
     ],
     "pulseFont": "LRDrawnPulse2-Regular",
     "pulseFile": "LRDrawnPulse2-Regular.ttf",
-    "fontBytes": 1191632,
-    "framesDigest": "37dd4aeac36570fa",
-    "fontsDigest": "da3c3b440d8382e1",
-    "inputDigest": "108409d38f72e2db"
+    "fontBytes": 1184512,
+    "framesDigest": "5816fbe1e97580b1",
+    "fontsDigest": "19a10ef4a85b49a6",
+    "inputDigest": "c50e16df188653b7"
    },
    "stand": {
     "fps": 10,
@@ -1090,11 +1090,11 @@
     "resampling": "drawn frames",
     "alpha": "dithered",
     "scale": 3,
-    "widthPx": 78,
+    "widthPx": 73,
     "heightPx": 236,
     "pxPerUnit": 0.157192,
     "originPx": [
-     40.8012,
+     36.1725,
      232.2915
     ],
     "fonts": [
@@ -1143,10 +1143,10 @@
     ],
     "pulseFont": "LRDrawnPulse2-Regular",
     "pulseFile": "LRDrawnPulse2-Regular.ttf",
-    "fontBytes": 1162080,
-    "framesDigest": "977a31c347c50b40",
-    "fontsDigest": "35e793aa72b1b8e0",
-    "inputDigest": "ce6c1b8dbe5f131c"
+    "fontBytes": 1160608,
+    "framesDigest": "e3f2c5c37696038c",
+    "fontsDigest": "d73c0af1a3ac2686",
+    "inputDigest": "199931863ef8eb4f"
    },
    "walk": {
     "fps": 10,

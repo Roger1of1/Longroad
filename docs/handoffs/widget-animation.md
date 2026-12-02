@@ -283,13 +283,15 @@ an app dependency):
 tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences --install
 ```
 
-It bakes the frames into fonts and the table, runs the checks (loop seams, tile bounds in small and medium, transparency against
-light and dark skies with two copies laid, the fonts re-opened, the lanes simulated on the baked fonts at 1 ms steps, bytes and
-decoded memory against the budget), bakes everything a second time and compares every font byte for byte, runs the bake's tests,
-and with `--install` writes the fonts, the table and both Info-Prototype.plists. A first bake with a new plan must be installed
-before `bake.sh` runs the tests, which read the installed table (`drawn_bake.py install <run>`). `--drawn standin` bakes a
-stand-in from the walking still to try the pipeline; it is labelled as one, and the release harness refuses it in Internal and
-Beta.
+It bakes the frames into fonts and the table, runs the checks (loop seams: the last step against 1.6 times the median, under 0.05
+levels whatever the median, or, since 2 December 2026, for a loop whose median step is at most 0.1 (one that barely moves, such as
+a stand with its scarf held still) no larger than its own largest other step; tile bounds in small and medium, transparency
+against light and dark skies with two copies laid, the fonts re-opened, the lanes simulated on the baked fonts at 1 ms steps,
+bytes and decoded memory against the budget), bakes everything a second time and compares every font byte for byte, runs the
+bake's tests, and with `--install` writes the fonts, the table and both Info-Prototype.plists. A first bake with a new plan must
+be installed before `bake.sh` runs the tests, which read the installed table (`drawn_bake.py install <run>`). `--drawn standin`
+bakes a stand-in from the walking still to try the pipeline; it is labelled as one, and the release harness refuses it in Internal
+and Beta.
 
 **To change what the figure does:** new frames into `drawn-frames/` or `drawn-sequences/` (and their JSON), rebake, install,
 commit the fonts with the frames. A new sequence also needs its name in `DrawnFigureSequenceName`, the drawings that play it

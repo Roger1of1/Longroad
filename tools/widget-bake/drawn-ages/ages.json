@@ -4,8 +4,8 @@
  "ages": {
   "child.run":    {"loop": "child-run4-2s",  "fps": 30, "seconds": 2, "commit": "33711174"},
   "middle.walk":  {"loop": "middle-walk2",   "fps": 30, "seconds": 1, "commit": "297fe26c"},
-  "middle.stand": {"loop": "middle-stand2",  "fps": 30, "seconds": 1, "commit": "297fe26c"},
-  "middle.seat":  {"loop": "middle-seat",    "fps": 30, "seconds": 1, "commit": "4c78d5d7"},
+  "middle.stand": {"loop": "middle-stand2b", "fps": 30, "seconds": 1, "commit": "2486fc9c"},
+  "middle.seat":  {"loop": "middle-seat-b",  "fps": 30, "seconds": 1, "commit": "2486fc9c"},
   "middle.run":   {"loop": "middle-run2-2s", "fps": 30, "seconds": 2, "commit": "91b62f85"},
   "old.walk":     {"loop": "old-walk11-3s",  "fps": 30, "seconds": 3, "commit": "3ecfcb91"},
   "old.stand":    {"loop": "old-stand3b",    "fps": 30, "seconds": 2, "commit": "61205cb6"},

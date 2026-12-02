@@ -17,6 +17,12 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn figure's still poses keep their scarf still (2 December 2026; Roger: "你累了坐着或者是静态的时候，你的围巾是不会动
+  的呀"; branch `claude/drawn-frames-handover`): the child's stand, standYawn, seated, seatedYawn and knees and the grown-up's
+  seat and stand (`middle-seat-b`, `middle-stand2b`) hold the scarf's tail still (composited from each loop's frame 0, nothing
+  generated, every other pixel unchanged), in the widget's fonts (484 fonts, 24,368,612 bytes) and the app's drawn Home (seven
+  clips repacked). The bake's seam check lets a loop that barely moves close on its own largest step. Internal and Beta only.
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; replay numbers do not move).
 - The drawn widgets draw no line over the moving figure (2 December 2026; Roger: "下面还有那一行字遮住"; branch
   `claude/drawn-frames-handover`): the diagnostic line only over a still; over the moving picture its words are the picture's
   accessibility label (`DrawnFigureLightScene.words`), which VoiceOver and the simulator check read. Internal and Beta only.

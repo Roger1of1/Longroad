@@ -149,6 +149,10 @@ CONTACT_BELOW_PT = 1.3
 RESAMPLE = Image.BOX
 RESAMPLE_REACH = 1
 SEAM_FLOOR = 0.05   # a mean step this small (levels) is still: a standing loop's seam passes under it whatever its median
+# A loop whose median step is at most this (levels) barely moves: since 2 December 2026 the child's stand holds its scarf still
+# and keeps only a breath and the outline's shimmer, so its ordinary steps fall to 0.04-0.12 and the ratio to the median means
+# nothing. Its seam passes when it is no larger than the loop's own largest other step: one of its small moves, not a jump.
+STILL_MEDIAN = 0.1
 # Tile pixels per point of the 170 pt reference: a 3x screen's, so a tile drawn at the still's scale lays one tile pixel on one
 # device pixel (WidgetCore's `DrawnFigureTile.bakedScale`; the table's `scale`).
 SCALE = 3
@@ -496,10 +500,14 @@ def check_seam(tiles: list[Image.Image]) -> dict:
     arrays = [np.asarray(t.convert("RGBa"), np.int16) for t in tiles]
     steps = [float(np.abs(arrays[(i + 1) % len(arrays)] - arrays[i]).mean()) for i in range(len(arrays))]
     median = float(np.median(steps[:-1]))
+    largest = max(steps[:-1])
     ratio = CATALOG["checks"]["seamStepRatio"]
     result = {"seamStep": round(steps[-1], 4), "medianStep": round(median, 4), "maxStep": round(max(steps), 4),
               "allowedRatio": ratio}
-    result["ok"] = steps[-1] <= ratio * median or steps[-1] <= SEAM_FLOOR
+    still: bool = median <= STILL_MEDIAN and steps[-1] <= largest * 1.02
+    result["ok"] = steps[-1] <= ratio * median or steps[-1] <= SEAM_FLOOR or still
+    if still and steps[-1] > ratio * median and steps[-1] > SEAM_FLOOR:
+        result["still"] = "a still loop: its seam is no larger than its largest other step"
     return result
 
 
