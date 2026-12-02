@@ -229,6 +229,8 @@ enum ScreenshotTour {
         Stop(name: "home-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.chromeLine),
         Stop(name: "home-appleWatchOnly", scenario: .homeAppleWatchOnly, anchor: AccessibilityID.Scene.chromeLine),
         Stop(name: "home-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary),
+        // Go's downhill (2 December 2026, D-UI-24), early on a Go morning: the figure near the road's high left end.
+        Stop(name: "home-goDownhill", scenario: .homeGoDownhill, anchor: AccessibilityID.Scene.summary, alsoDark: true),
         // Notes with their longest values (9 November 2026; Roger's iPhone squeezed "Slept 6 h 43 min" letter by letter and drew
         // "Your usual" and "Then cloudy" past their cards). `home-moreZoomed` is his phone's layout: 320 pt wide (Display Zoom,
         // `-DVLayoutWidth`) at one size above the default, light and dark (his phone is dark); `home-moreLong` the largest
@@ -301,8 +303,9 @@ enum ScreenshotTour {
     ]
 
     /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen with the verdict on its sky,
-    /// on the calm sample day, on a steep rainy one, on an old-timer's day, and at 22:00 (the night's chalk ink and the moon), the
-    /// first, the old-timer's and the night's in English light and dark. Since 1 December 2026 no notes stand on the picture
+    /// on the calm sample day, on a steep rainy one, on an old-timer's day, on a Go morning's downhill (since 2 December 2026, also
+    /// on the smallest phone), and at 22:00 (the night's chalk ink and the moon), the first, the old-timer's, the downhill's and the
+    /// night's in English light and dark. Since 1 December 2026 no notes stand on the picture
     /// (Roger: they covered the figure; D-UI-23). The anchor is the day's verdict (`LaunchScenario.sceneSettledAnchor`), there only
     /// once a settled picture is in; it was the why line until 28 November 2026 (Roger, the UI text audit's L1) and the Recovery
     /// note until 1 December 2026. The other tour stops keep the classic Home.
@@ -318,6 +321,16 @@ enum ScreenshotTour {
         Stop(
             name: "home-scene-oldTimer", scenario: .homeOldTimer, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        // Go's downhill (2 December 2026, D-UI-24): the figure near the road's high left end, on the standard phone and on the
+        // smallest one, where the verdict comes nearest it.
+        Stop(
+            name: "home-scene-goDownhill", scenario: .homeGoDownhill, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-goDownhill-small", scenario: .homeGoDownhill, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
         ),
         Stop(
             name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,

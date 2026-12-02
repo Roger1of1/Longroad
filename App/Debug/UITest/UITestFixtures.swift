@@ -26,7 +26,7 @@ enum UITestFixtures {
         case .lockedExpired:
             [ScriptedPurchaseStore.transaction(.trial, id: 1, purchasedAt: now.addingTimeInterval(-expiredTrialAge))]
         case .unlocked, .unlockedWithHistory, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeFirstRunPainted, .homeAppleWatchOnly, .homeSteepRain,
-             .homeLongValues, .homeOldTimer:
+             .homeLongValues, .homeOldTimer, .homeGoDownhill:
             [ScriptedPurchaseStore.transaction(.unlock, id: 2, purchasedAt: now.addingTimeInterval(-unlockAge))]
         }
     }
@@ -35,7 +35,7 @@ enum UITestFixtures {
     static func seed(_ scenario: UITestScenario, store: VitalsStore, at now: Date) async throws {
         switch scenario {
         case .fresh, .unlocked, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeFirstRunPainted, .homeAppleWatchOnly, .homeSteepRain,
-             .homeLongValues, .homeOldTimer:
+             .homeLongValues, .homeOldTimer, .homeGoDownhill:
             return
         case .lockedExpired:
             try await saveSnapshot(store: store, at: now)
@@ -48,7 +48,7 @@ enum UITestFixtures {
         }
     }
 
-    /// 一张普通的画：缓坡、晴、走在半路（`SceneSamples` 的样例参数，不另造数值）。Since LP4 Step C (SceneEngine 3.11.0) it carries
+    /// 一张普通的画：Steady 的平地、晴、走在半路（`SceneSamples` 的样例参数，不另造数值）。Since LP4 Step C (SceneEngine 3.11.0) it carries
     /// a steady energy estimated from the body (no answer today), so the Energy entry reads "Steady energy · Estimated" and the
     /// figure keeps the Steady vector it drew before: the picture of every scenario is unchanged.
     static func snapshot(at now: Date) -> SceneSnapshot {

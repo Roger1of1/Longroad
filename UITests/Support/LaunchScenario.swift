@@ -23,6 +23,8 @@ struct LaunchScenario {
         /// Home on an old-timer's day with a week of recorded ages (the figure's daily age, phase 2, 11 November 2026): the
         /// older man with his cane.
         case homeOldTimer
+        /// Home on a Go morning, early on: the figure near the top of the downhill (D-UI-24, 2 December 2026).
+        case homeGoDownhill
     }
 
     /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the smallest, the default, the next one up (the size of Roger's

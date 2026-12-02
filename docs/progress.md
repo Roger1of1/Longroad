@@ -244,10 +244,88 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   (0°), Care an uphill (11°), Recover a very steep slope (18°); a missing tier draws Steady's flat ground, dashed. Until now Go
   was flat (0°) and Steady a gentle slope (5°). Downhill descends to the right, the way the figure faces and walks. What "选 A"
   points to is not in this session's record; the build follows the four kinds as quoted (D-UI-24).
-- **State:** in progress on `claude/slope-four` (from `claude/sleepy-meitner-fcf9up` at `487c8450`). Done: the names; the rig on a
-  downhill; the four angles and the ground line; the words and the Notebook's marks; the app probe's seam checks on Go's
-  downhill and Steady's level ground, four pin-pricks held to their measure. Next: a Go morning for the UI tests, the checks'
-  record.
+- **State:** done on `claude/slope-four`, six commits from `487c8450` (`5b2a307c` the names, `d1b30a58` the rig, `f54c9e38` the
+  slope, `8cbe6694` the words, `0b052d02` a seam allowance, then the UI tests' Go morning with this entry), pushed; not merged
+  into the work branch. Waits for a Mac round on this branch (CLAUDE.md's command with `--ui-tests`) and Roger's look on his
+  phone.
+- **What changed** (D-UI-24 in `docs/specs/ui-design-decisions.md`; the spec's slope rule; `docs/specs/ui-scene-elements.md`):
+  - **SceneEngine 3.14.0:** `SlopeTier.degrees` is −6, 0, 11 and 18 (`SceneConstants.Scene.Slope.downhillDegrees`,
+    `flatDegrees`, `uphillDegrees`, `steepDegrees`). `SlopeTier`'s cases are named after the morning tier (`go`, `steady`,
+    `care`, `recover`; they were `flat`, `gentle`, `uphill`, `steep`). The raw values the snapshots, the replay lab's tallies,
+    the widget bake's banks and the probe's `--slope` options store or read stay "flat", "gentle", "uphill", "steep", so no
+    stored byte and no replay number moves (`MorningTierGoldenTests` unchanged), and an old case name left on another branch
+    fails to compile instead of drawing the wrong slope.
+  - **The ground line** (`PlaceholderLayout`, both compositions): its low end stands on the baseline whatever the sign (a
+    downhill's right end), the high end over it, shortened at its angle where the head would not fit; `groundLowY` for the
+    backdrop's and the light's gradients; the Notebook's handle already took the lower end. The Python copy
+    (`tools/watercolor-art/scene_picture.py`) follows, value for value.
+  - **The figure on a downhill** (FigureRig; level ground and uphill are as before, bit for bit): the walk and the run take it
+    as the parts lab carries its uphill rules below level (shorter steps, the heel nearer the hip); a stop takes as long as on
+    level ground (the trailing foot swung up 74 PSD px in a frame, against the stride's 56; now 64.5); the older man's stick
+    stands nearer him (its tip came 11 px off the ground as his chest lifted; now 0.01); the grown-up's hands resting on his legs
+    are carried straight down the front of the shin (round the knee they jumped 86 and 119 px as he breathed; now 1.7 and 3.6 a
+    frame at most). Over the seat, his far hand follows his chest's catch in the doze down his knee, 8.8 px a frame at most
+    (`StateClipsTests` holds it to 9 on the downhill, 8 elsewhere).
+  - **Words** (String Catalog through `tools/strings.py`, English and Chinese): "Downhill / Flat / Uphill / Very steep" (下坡 /
+    平地 / 上坡 / 很陡的坡; "Very steep" and 很陡 in the Slope page's four cells; "Very steep slope" in Home's summary) in
+    VoiceOver, the Lock Screen's line, Home's summary, the Slope page (its conclusions name the slope: "so the slope is
+    downhill", "所以是下坡"), the tour, the rhythm settings, the methods page and Inspect's replay section; VoiceOver's position
+    words "just setting out / halfway / nearly there" (刚出发 / 走到半路 / 快到了; "halfway up" and "near the top" until now). The
+    Notebook's slope marks: `tier-downhill` new, `tier-flat` redrawn level, `tier-gentle` removed.
+  - **SceneRendering 3.30.0** (the ground line, the figure and the words on the new slopes): `FigureReach` re-measured;
+    `release-poses`: 47 of the 48 cases moved, every one drawn on Go's or Steady's slope; `walk care body 2` (Care's 11°) is
+    as before, digit for digit, as level ground and uphill should be.
+  - **A Go morning for the UI tests** (`homeGoDownhill`): the calibrated day after four Go mornings, early on, the figure at
+    u 0.12 near the road's high left end. Shot as `home-goDownhill` (classic Home, light and dark), `home-scene-goDownhill`
+    (light and dark) and `home-scene-goDownhill-small` (375 × 667); `HomeTests.testSceneWordsNeverCoverTheFigure` and the smoke
+    test take it too.
+- **Checks on Linux** (Swift 6.2, `tools/linux-check/run.sh` in a check directory of its own):
+  - the figure, the scene and the widget: `--filter "FigureRigTests|SceneEngineTests|SceneRenderingTests|WidgetCoreTests"`,
+    699 tests in 116 suites passed (the rig on the four tiers, the layouts and the reach table on every tier, the words);
+  - with the slow type-check guard (40 modules, no expression over 2000 ms) and the Python tools' tests: `SceneEngineTests`,
+    `SceneRenderingTests`, `WidgetCoreTests`, `AppPresentationTests`, `VitalsCoreTests` (the String Catalog), `ExperimentTests`,
+    `FocusSessionTests` and `FigureOriginTests`, 1,007 tests in 174 suites passed; the Notebook marks' generator is
+    byte-identical (`tools/notebook-icons/build.py --check`), and `tools/strings.py check` is clean;
+  - `tools/linux-check/app-typecheck/run-all.sh`: clean, status 0 (the app, the widget and every configuration's SIL; the UI
+    tests with their 6 known Linux-only errors, none new), no slow type-check;
+  - the app probe (`tools/figure-rig/app-probe/run.sh`, with Pillow 13.0.0 and numpy 2.4.6): `check-reach` holds the new table;
+    `release-poses` matches the new fixture; every other Swift check of `check` passes (two now take Steady's walk at 0°; the
+    slope change from Steady's level ground to Care's 11° is held to 20 % over the walks' own fastest, 65.1 px against 56.5; the
+    drawn hip's drop to 55 px, 54 on Go's downhill for the shortest stride); the Python picture matches the Swift on all 48
+    layouts (44,100 values) and keeps the figure 17.9 pt inside the full screen's edges; the seam checks pass on
+    Go's downhill and Steady's level ground with four pin-pricks held to their measure (the level seat's far shin, 2 px, in the
+    focus end's reading seat and in the seated picks' windows, as the child's sit checks already allowed on level ground; one
+    1 px speck off the oldest body's near shoe in one 240 Hz pose of the downhill walk; one 1 px hole in the young body's far
+    shin in one pose of the run on level ground with Steady's spirit). Care's and Recover's seam checks were not re-run: their
+    drawing is unchanged (`walk care body 2` digit for digit, the rig's new rules act below level only). The full `check` in one
+    go is left for the next Linux run.
+- **What the Mac round's screenshots must show** (on `claude/slope-four`; CLAUDE.md's command with `--ui-tests`):
+  - **Go, downhill:** `home-goDownhill`, `home-scene-goDownhill` and `home-scene-goDownhill-small`, English and Chinese: the
+    road falls from the upper left to the lower right at a gentle angle (−6°), its right end on the same ground line as the
+    other tiers' low end (compare the Notebook handle's height with `home-scene`), the figure near the left (high) end with its
+    feet on the line; the date and the verdict above the figure, not touching it; nothing cut off at the left edge or under
+    the top margin, also on 375 × 667. The summary line reads "Downhill · …" (下坡 · …) on the classic Home.
+  - **Steady, flat:** `home`, `home-scene`, `home-scene-oldTimer`, the sky stops and every other calibrated-day screenshot:
+    level ground where there was a 5° rise; "Flat · …" (平地 · …) in Home's summary; the Slope page (`detail-slope`) titled
+    "Flat · Steady" with its four cells "Downhill, Flat, Uphill, Very steep" (下坡、平地、上坡、很陡) and the new marks.
+  - **Recover, very steep:** `home-steepRain`, `home-scene-steepRain`, `home-scene-small`: the 18° slope as before; "Very
+    steep slope · …" (很陡的坡 · …) in the summary.
+  - **No tier yet:** `home-firstRun`, `home-scene-firstRun`, `home-scene-firstRunPainted`, `home-appleWatchOnly`: dashed
+    level ground, where there was a dashed 5° slope.
+  - **Care, uphill (11°)** has no screenshot in the tour; it is unchanged. Neither has a widget: the round shoots no widget.
+    Small and medium widgets are drawn by the same `PlaceholderLayout` (the downhill's high left end shortened under the top
+    margin at its angle, the low right end on the ground line); look at them on Roger's phone on a Go morning, or in Xcode's
+    previews (`SceneWidgetPreviews`' `ageLine` is Go).
+  - **The onboarding tour** (`onboarding-tour`) and the Notebook's slope card: the four marks, a downhill mark for Go.
+- **For Roger:**
+  - the angles are first values (the spec's "初值，置信低"); the downhill's −6° is the value this lane was given, gentler than
+    Care's 11° so a good day does not read as a fall: he can ask for it steeper or gentler on his phone;
+  - CLAUDE.md's reading list names D-UI-1 through D-UI-23; adding D-UI-24 there needs his say (not changed here);
+  - a branch that still uses the old case names (`SlopeTier.flat`, `.gentle`, `.uphill`, `.steep`) stops compiling when it meets
+    this one, by design: rename to `.go`, `.steady`, `.care`, `.recover` (same raw values, same stored bytes);
+  - not changed, and saying so: the replay lab's report still names the picture's slopes the old way ("Go 平地", "Steady 缓坡"),
+    so that no replay output moves; the widget bake's dormant Plan A/B catalog keeps its old angles; the drawn frames on the
+    scene Home and in the drawn widgets stand on the line as they do on the uphill tiers (their own lanes).
 
 ## The archive opens the Organizer by itself (1 December 2026, about 23:00, Seattle)
 

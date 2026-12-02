@@ -18,7 +18,7 @@ enum UITestScenario: String {
     case unlocked
     /// 同 `unlocked`，另有一张夹具快照与一条已送出的周报（`notificationSent`）。
     case unlockedWithHistory
-    /// 首页：校准完的一天——缓坡、晴转多云、四条读数齐（身体年龄正式值）、记分卡。
+    /// 首页：校准完的一天——Steady 的平地、晴转多云、四条读数齐（身体年龄正式值）、记分卡。
     case homeCalibrated
     /// 首页：身体年龄校准中——小人线稿，身体年龄给早期估计与四道门（A10）。
     case homeBodyAgeCalibrating
@@ -42,6 +42,9 @@ enum UITestScenario: String {
     /// older man with his cane (the body that ships, `old`; `DrawnFigure`), so the screenshots show the path from the record to a
     /// painted body.
     case homeOldTimer
+    /// Home on a Go morning (2 December 2026, D-UI-24: Go draws a downhill): the calibrated day after four good nights, early on,
+    /// the figure near the top of the downhill, where it stands highest on the picture (`UITestReadouts.goDownhill`).
+    case homeGoDownhill
 
     /// 启动参数 `-DVUITest x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: UITestScenario? {

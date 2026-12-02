@@ -37,6 +37,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     summary, the Slope page, the tour, the rhythm settings, the methods page and Inspect; VoiceOver's position words "just
     setting out", "halfway", "nearly there" (刚出发、走到半路、快到了); the Notebook's slope marks (`tier-downhill` new,
     `tier-flat` redrawn level, `tier-gentle` removed);
+  - a Go morning for the UI tests (`homeGoDownhill`): the tour's `home-goDownhill`, `home-scene-goDownhill` and
+    `home-scene-goDownhill-small`, and `HomeTests.testSceneWordsNeverCoverTheFigure` with it;
   - Changed outputs: SceneEngine 3.13.0 → 3.14.0 (`SlopeTier.degrees`, so `SceneParameters.slopeDegrees`, for Go, Steady and a
     missing tier; compositions and expansions bitwise 3.13.0 apart from `sceneVersion`, `MorningTierGoldenTests` unchanged; no
     replay number moves); SceneRendering 3.29.0 → 3.30.0 (the ground line, the figure and the words on the new slopes;

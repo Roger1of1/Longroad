@@ -37,6 +37,8 @@ enum UITestReadouts {
             script = longValues
         case .homeOldTimer:
             script = oldTimer
+        case .homeGoDownhill:
+            script = goDownhill
         }
         return ExampleDay.make(script, at: now, calendar: calendar, language: language)
     }
@@ -65,6 +67,22 @@ enum UITestReadouts {
         var script = ExampleDay.Script.firstRun
         script.sketch = [.dashedGround, .lockedBody]
         script.weather = [ExampleDay.WeatherStep(hoursFromNow: -3.5, weather: .clear)]
+        return script
+    }
+
+    /// A Go morning (2 December 2026; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡", D-UI-24: Go draws a downhill, descending to
+    /// the right): the calibrated day after four good nights, HRV above its usual range on the last seven (Go these four
+    /// mornings), early in the day with 1,180 steps, the figure at u 0.12, near the top of the downhill, where it stands highest
+    /// on the picture. Not a sample anyone sees: the screenshot tour's `home-goDownhill` and `home-scene-goDownhill` stops and
+    /// `HomeTests.testSceneWordsNeverCoverTheFigure` use it.
+    static var goDownhill: ExampleDay.Script {
+        var script = ExampleDay.Script.calibrated
+        script.tiers = [StatusTier](repeating: .steady, count: 10) + [StatusTier](repeating: .go, count: 4)
+        script.hrvNights = Array(script.hrvNights.dropLast(7)) + [55, 57, 58, 60, 59, 61, 62]
+        script.steps = 1_180
+        script.stepsLast120 = 520
+        script.position = 0.12
+        script.projectedPosition = 0.9
         return script
     }
 
