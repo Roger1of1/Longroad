@@ -261,8 +261,13 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - **a walk is not dropped:** the first build dropped every frame onto its lowest foot, which bobbed the child's head by 21 px
     where the drawing bobs it by 8 (his far foot is drawn up to 13 px higher, for depth, while it bears the weight): a limp.
     Now the body rises and falls as drawn (8 px, the grown-up 6, the older man 8) and the snap brings the weight-bearing foot
-    onto the line (every frame of the three walks within 0.5 px on flat ground and on 18°, but one walk-stop-stretch frame
-    20 px up, over the catch);
+    onto the line;
+  - **measured on every frame of the 16 clips on the four slopes** (the Python prototype of the same steps, `ground4.py` in the
+    session's scratch folder): the seats, stands, crouch and yawns touch the line in every frame (at most 0.3 px under it); the
+    runs leave it only in their flight frames; the grown-up's and the older man's walks have the weight-bearing foot within
+    0.6 px of the line in every frame; two frames stay up, each for 1/15 s: one of the child's walk on Go's downhill (16.6 px,
+    just over his 16 px catch) and one of the walk-stop-stretch on every slope (20 px: the drawing lifts both feet there).
+    A wider catch would plant a swinging foot early, so both stay;
   - each clip's numbers in the drawn Home's table (`ground`, from `tools/drawn-home/pack.py`'s `grounds()`; the frames byte for
     byte as before; `check` compares the grounds too);
   - the drawn widget: a level landing in its ground line under the figure, easing into the slope on each side
