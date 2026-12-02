@@ -686,6 +686,39 @@
   tired and recovering clips, the sit-down and stand-up, the older man's run, small gestures), each batch with his go; one
   drawn widget in the test builds instead of three; when the App Store build moves to the drawn figure.
 
+## D-UI-24 Four kinds of slope: downhill, flat, uphill, very steep (2 December 2026)
+
+- **Roger, 2 December 2026, about 00:35 Seattle,** in his words: "那个路的坡度要有下坡、平地、上坡和很陡坡，然后选 A 就去测试吧"
+  (the road's slope must come in four kinds: downhill, flat, uphill and very steep; build it and send it to test).
+- **The four kinds,** one per morning tier, set once each morning and fixed for the day as before:
+  - Go: a downhill, −6° (until then flat, 0°);
+  - Steady: flat ground, 0° (until then a gentle slope, 5°);
+  - Care: an uphill, 11° (unchanged);
+  - Recover: a very steep slope, 18° (unchanged angle).
+  A missing tier draws Steady's flat ground, dashed. Which tier a morning gets is unchanged (spec 6.5, the display tier), and so
+  is the rest of the picture. The angles are screen angles, not physical slopes.
+- **Downhill** descends from the upper left to the lower right, the way the figure faces and walks: on a Go day the figure
+  starts at the top of the road and walks down it. The road's low end stands on the same ground line on every tier (an uphill's
+  left end, a downhill's right end), so the room under the ground is the same on every slope: the Notebook's handle on the scene
+  Home, a widget's bottom edge.
+- **The figure on a downhill** walks, stands and sits on it as on the other tiers (the walk takes the downhill as the parts lab
+  carries its uphill rules below level: shorter steps, the heel landing nearer the hip). Three rules of the rig change below
+  level only (level ground and uphill are as before): a stop takes as long as on level ground, so the trailing foot does not swing
+  up faster than a stride; the older man's stick stands a little nearer him, so it stays on the ground as his chest lifts; and the
+  grown-up's hands resting on his legs are carried straight down the front of the shin, so they rest near his knees without
+  jumping as he breathes.
+- **The words** (plain words, no confidence wording: D-UI-22 and the 20 November rule): "Downhill", "Flat", "Uphill",
+  "Very steep" (下坡、平地、上坡、很陡的坡; 很陡 in the Slope page's four cells) in VoiceOver, the Lock Screen's line, Home's summary,
+  the Slope page, the tour and the rhythm settings; the Slope page's conclusions name the slope ("so the slope is downhill",
+  "所以是下坡"). VoiceOver's position words name the day's road, not a climb: "just setting out", "halfway", "nearly there" (刚出发、
+  走到半路、快到了; "halfway up" and "near the top" until then). The Notebook's slope marks are a downhill, a level line, the
+  uphill and the very steep one.
+- **What it replaces.** The picture-combinations plan's item 2 (10 November 2026) proposed a downhill as a fifth step, beyond the
+  flat, on a preregistered subset of Go mornings. Roger's four kinds answer its open question the other way: every Go morning is
+  the downhill and the gentle slope goes, so no rule picks downhill mornings (the replay lab's part A stays as evidence only).
+- **Built** on `claude/slope-four` (SceneEngine 3.14.0, SceneRendering 3.30.0); stored values are unchanged (`SlopeTier`'s raw
+  values). Pending: the Mac round and Roger's look on his phone (progress, 2 December 2026).
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

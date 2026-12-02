@@ -19,11 +19,13 @@ public struct SceneGeometry: Sendable, Equatable {
     /// The canvas the geometry is for.
     public let size: CGSize
     public let composition: SceneComposition
-    /// The ground line's two ends: u = 0 (the low end, at the left) and u = 1 (the high end). The line runs flat from the left
-    /// edge to the first and from the second to the right edge.
+    /// The ground line's two ends: u = 0 at the left and u = 1 at the right. The low end is the left one on an uphill and the
+    /// right one on a downhill (Go since SceneEngine 3.14.0); it stands on the composition's baseline either way. The line runs
+    /// flat from the left edge to the first and from the second to the right edge.
     public let groundStart: CGPoint
     public let groundEnd: CGPoint
-    /// The slope's angle, in degrees (`SlopeTier.degrees`; a steep road shortened to make room keeps it).
+    /// The slope's angle, in degrees (`SlopeTier.degrees`; a steep road shortened to make room keeps it): rising to the right,
+    /// negative for a downhill.
     public let slopeDegrees: Double
     /// The figure's feet (its ground point) at the parameters' place on the road.
     public let figureGround: CGPoint

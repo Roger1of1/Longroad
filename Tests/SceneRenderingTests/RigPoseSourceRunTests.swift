@@ -18,12 +18,12 @@ struct RigPoseSourceRunTests {
                           time: time)
     }
 
-    @Test("running plays the run: the young body's run on a gentle Steady day; its still mid-flight; it never holds a frame")
+    @Test("running plays the run: the young body's run on a Steady day; its still mid-flight; it never holds a frame")
     func plays() {
         let source = RigPoseSource()
         #expect(source.plan(for: Self.request()) == .run)
         let run: WalkParameters = RigPoseSource.parameters(for: Self.request(), gait: .run)
-        var expected = WalkParameters()
+        var expected = WalkParameters(slopeDegrees: SlopeTier.steady.degrees)
         expected.gait = .run
         #expect(run == expected)
         #expect(RigPoseSource.walk(for: Self.request()) == nil, "running is not the walk")

@@ -48,7 +48,7 @@ struct PlaceholderBackdrop: View {
                 with: .linearGradient(
                     Gradient(colors: [top.color, horizon.color]),
                     startPoint: .zero,
-                    endPoint: CGPoint(x: 0, y: max(layout.groundStart.y, 1))
+                    endPoint: CGPoint(x: 0, y: max(layout.groundLowY, 1))
                 )
             )
         }

@@ -123,8 +123,10 @@ struct FullScreenLayoutTests {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(size, slope)
                 let top = 0.29 * size.height
-                // The grown-up's hair at the top of a step: 1.28 of the child's drawn height (`figureHeadroom` 1.29 holds it).
-                let hair = layout.groundPoint(at: 1).y - 1.28 * layout.figureHeight
+                // The grown-up's hair at the top of a step: 1.28 of the child's drawn height (`figureHeadroom` 1.29 holds it), at the
+                // high end of the figure's range: u = 1 on an uphill, u = 0 on Go's downhill.
+                let high: CGFloat = min(layout.groundPoint(at: 0).y, layout.groundPoint(at: 1).y)
+                let hair = high - 1.28 * layout.figureHeight
                 #expect(hair >= top - 0.01, "\(size) \(slope): hair \(hair) over \(top)")
                 for side: CGFloat in [1, -1] {
                     let place = layout.weatherPlace(side: side)
@@ -138,14 +140,40 @@ struct FullScreenLayoutTests {
         }
     }
 
-    @Test("The ground's low end keeps the bottom 150 pt free")
+    @Test("The ground's low end keeps the bottom 150 pt free: the left end on an uphill or level road, the right end on Go's downhill")
     func bottomFree() {
         for size in Self.screens {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(size, slope)
-                #expect(layout.groundStart.y <= size.height - 150 + 0.01, "\(size)")
-                #expect(layout.groundEnd.y <= layout.groundStart.y)
+                #expect(layout.groundLowY <= size.height - 150 + 0.01, "\(size)")
+                if slope.degrees < 0 {
+                    #expect(layout.groundStart.y < layout.groundEnd.y && layout.groundEnd.y == layout.groundLowY, "\(size) \(slope)")
+                } else {
+                    #expect(layout.groundEnd.y <= layout.groundStart.y && layout.groundStart.y == layout.groundLowY, "\(size) \(slope)")
+                }
             }
+        }
+    }
+
+    @Test("Go's downhill (SceneEngine 3.14.0): its low end on the ground line where the flat road lies, its high end over the start")
+    func downhill() {
+        for size in Self.screens {
+            let down = Self.layout(size, .go)
+            let flat = Self.layout(size, .steady)
+            // Steady's road is level, on the ground line; the downhill's right end (u = 1) is on it too, so the handle's band and
+            // the bottom's room are the same on every tier.
+            #expect(flat.groundStart.y == flat.groundEnd.y)
+            #expect(down.groundEnd.y == flat.groundStart.y && down.groundLowY == flat.groundLowY, "\(size)")
+            #expect(down.groundStart.y < down.groundEnd.y, "\(size): it falls to the right")
+            // A 6 degree fall needs no shortening: the road keeps its span, and the figure its range on it.
+            #expect(down.groundStart.x == flat.groundStart.x && down.groundEnd.x == flat.groundEnd.x, "\(size)")
+            #expect(down.groundPoint(at: 0).x == flat.groundPoint(at: 0).x && down.groundPoint(at: 1).x == flat.groundPoint(at: 1).x)
+            // The figure starts at the high end and walks down the way it faces.
+            #expect(down.groundPoint(at: 0).y < down.groundPoint(at: 1).y)
+            #expect(down.slopeDirection.dx > 0 && down.slopeDirection.dy > 0, "down to the right")
+            #expect(down.upNormal.dy < 0 && down.upNormal.dx > 0, "the normal leans back, into the sky")
+            // The hill's wash begins over the high end, as on an uphill.
+            #expect(down.hillTop == max(down.groundStart.y - 24, 0))
         }
     }
 

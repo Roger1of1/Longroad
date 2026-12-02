@@ -36,8 +36,9 @@ struct RigPoseSourceTests {
                 #expect(walk.gait == .c && walk.loopSeconds == nil && walk.secondary)
             }
         }
-        // The lab's rows are the spec's tables: the young body on a gentle Steady day is the rig's own normal walk.
-        #expect(RigPoseSource.walk(for: Self.request()) == WalkParameters())
+        // The lab's rows are the spec's tables: the young body on a Steady day is the rig's own normal walk, on Steady's slope
+        // (flat since SceneEngine 3.14.0; the rig's default is the lab's 5 degrees).
+        #expect(RigPoseSource.walk(for: Self.request()) == WalkParameters(slopeDegrees: SlopeTier.steady.degrees))
     }
 
     /// Roger's decision 2 of the action pruning (approved 20 November 2026; `docs/research/2026-11-14-action-pruning.md`): the
@@ -163,7 +164,8 @@ struct RigPoseSourceTests {
         let source = RigPoseSource()
         let still = source.pose(for: Self.request())
         let settled = FigureRig.settledPose(
-            phase: RigPoseSource.stillPhase, parameters: WalkParameters(), stripTolerance: RigPoseSource.stripTolerance
+            phase: RigPoseSource.stillPhase, parameters: WalkParameters(slopeDegrees: SlopeTier.steady.degrees),
+            stripTolerance: RigPoseSource.stripTolerance
         )
         #expect(still == settled)
         #expect(source.pose(for: Self.request()) == still)
@@ -175,7 +177,9 @@ struct RigPoseSourceTests {
         let source = RigPoseSource()
         let t0 = 800_000_000.0
         let first = source.pose(for: Self.request(time: t0))
-        let fromRest = FigureRig(parameters: WalkParameters(), stripTolerance: RigPoseSource.stripTolerance, time: t0).pose()
+        let fromRest = FigureRig(
+            parameters: WalkParameters(slopeDegrees: SlopeTier.steady.degrees), stripTolerance: RigPoseSource.stripTolerance, time: t0
+        ).pose()
         #expect(first != fromRest, "a new walk starts mid-walk")
         let later = source.pose(for: Self.request(time: t0 + 0.5))
         #expect(later != first)

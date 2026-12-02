@@ -33,10 +33,11 @@
   seven branches not merged into the work branch.
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`; a merge
   needs the full Mac round below and Roger's explicit approval.
-- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0, Insights 1.4.0, SceneRendering 3.29.0 (3.25.0 and
-  3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the UI plan's full-screen composition; 3.28.0 the
-  walk without its jitter, and the scene Home without its notes; 3.29.0 its figure from the drawn frames; product v3's
-  3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md says for parallel bumps).
+- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026, on
+  `claude/slope-four`), Insights 1.4.0, SceneRendering 3.30.0 (3.25.0 and 3.26.0 from the review fixes of 20 November 2026,
+  F-3 and F-7; 3.27.0 the UI plan's full-screen composition; 3.28.0 the walk without its jitter, and the scene Home without its
+  notes; 3.29.0 its figure from the drawn frames; 3.30.0 the four kinds of slope; product v3's 3.21.0 and 3.22.0 renumbered
+  3.23.0 and 3.24.0, as docs/architecture.md says for parallel bumps).
 - **Checks:**
   - The latest Mac close-out, at `5e7dafdb` (results `49332d05`, 1 December 2026), was green: 5,489 package tests, 0 warnings
     in Debug, Release, Internal and Beta, the release harness clean (the 484 loop fonts in the Beta widget and app; the drawn
@@ -242,11 +243,11 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   kinds, downhill, flat, uphill and very steep; build it and send it to test). Go draws a downhill (−6°), Steady flat ground
   (0°), Care an uphill (11°), Recover a very steep slope (18°); a missing tier draws Steady's flat ground, dashed. Until now Go
   was flat (0°) and Steady a gentle slope (5°). Downhill descends to the right, the way the figure faces and walks. What "选 A"
-  points to is not in this session's record; the build follows the four kinds as quoted.
-- **State:** in progress on `claude/slope-four` (from `claude/sleepy-meitner-fcf9up` at `487c8450`). Done: `SlopeTier`'s cases
-  named after the morning tier, raw values unchanged; the rig on a downhill (FigureRig, below level only: a stop as long as
-  on level ground, the older man's stick nearer him, the grown-up's resting hands carried straight down the shin). Next: the
-  new angles and the ground line for a downhill, the words, the docs, the checks.
+  points to is not in this session's record; the build follows the four kinds as quoted (D-UI-24).
+- **State:** in progress on `claude/slope-four` (from `claude/sleepy-meitner-fcf9up` at `487c8450`). Done: the names; the rig on a
+  downhill; the four angles (SceneEngine 3.14.0) and the ground line for a downhill (SceneRendering 3.30.0), with the
+  reach table and the release poses measured again. Next: the words and the Notebook's marks, a Go morning for the UI
+  tests, the checks.
 
 ## The archive opens the Organizer by itself (1 December 2026, about 23:00, Seattle)
 

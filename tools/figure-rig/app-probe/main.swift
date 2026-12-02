@@ -90,7 +90,7 @@ let novemberFourth: (postures: FigurePostures, triggers: FigurePostureTriggers) 
 }()
 
 /// The product's tables of the reference with no level at steady energy (`FigurePacks.product`, the young cell at rest): what the
-/// probe's default parameters play (the gentle slope's Steady spirit, no daily age, no workout).
+/// probe's default parameters play (Steady's slope and spirit, no daily age, no workout).
 let youngSteady: FigurePostureTriggers = FigurePacks.product.triggers(for: FigurePackCell(age: .young, energy: .steady))!
 let youngSteadyStanding: FigureActionTriggers = youngSteady.table(for: "standing")!
 
@@ -374,9 +374,10 @@ func check() -> Int32 {
             expect(walk.loopSeconds == nil && walk.secondary, "the normal walk, secondary motion on")
         }
     }
-    // The lab's rows are the spec's: the young body on a gentle Steady day is the rig's own default walk.
+    // The lab's rows are the spec's: the young body on a Steady day is the rig's own default walk, on Steady's slope (flat since
+    // SceneEngine 3.14.0; the rig's default is the lab's 5 degrees).
     let normal = RigPoseSource.walk(for: request(sceneParameters(), time: nil))
-    expect(normal == WalkParameters(), "young, Steady, 5° is WalkParameters()")
+    expect(normal == WalkParameters(slopeDegrees: SlopeTier.steady.degrees), "young, Steady is WalkParameters() on Steady's slope")
     for posture in [Posture.standing, .reading, .resting] {
         expect(RigPoseSource.walk(for: request(sceneParameters(posture: posture), time: 3)) == nil, "\(posture) does not walk")
         let drawnPlan: Bool = RigPoseSource().plan(for: request(sceneParameters(posture: posture), time: 3)) == .drawn
@@ -405,10 +406,11 @@ func check() -> Int32 {
 
     // Stills: the settled walk at the still phase, once per walk.
     let source = RigPoseSource()
-    let gentle = request(sceneParameters(), time: nil)
-    let still = source.pose(for: gentle)
-    expect(still == FigureRig.settledPose(phase: RigPoseSource.stillPhase, parameters: WalkParameters(), stripTolerance: RigPoseSource.stripTolerance), "the still is the settled walk")
-    expect(source.pose(for: gentle) == still, "the still is cached")
+    let steady = request(sceneParameters(), time: nil)
+    let still = source.pose(for: steady)
+    let steadyWalk = WalkParameters(slopeDegrees: SlopeTier.steady.degrees)
+    expect(still == FigureRig.settledPose(phase: RigPoseSource.stillPhase, parameters: steadyWalk, stripTolerance: RigPoseSource.stripTolerance), "the still is the settled walk")
+    expect(source.pose(for: steady) == still, "the still is cached")
     expect(still.parts.count == 20 && Set(still.parts.map(\.part)) == Set(FigurePart.allCases), "every part once")
 
     // Moving: already walking at its first frame, never backwards, frames shared.
@@ -447,7 +449,8 @@ func check() -> Int32 {
     // A posture change (walking to the drawn pose) keeps the hip over the ground point and the drawn soles balanced on the
     // ground (FigureOrigin): the walk's still against the drawn pose, on every slope and body. Until 30 October 2026 the drawn
     // hip stood 43.25 px behind the walk's. Its height is the art's: the drawn hip stands 16–48 px lower than the walk's still
-    // (RestPoseProvider).
+    // (RestPoseProvider) on level ground and uphill, and up to 54 px on Go's downhill (since 2 December 2026), where the walk's
+    // steps are shorter and its still's hip higher (the shortest stride's build, tier 4).
     let soles = FigureJoints.Point(x: FigurePartArt.groundX, y: FigurePartArt.groundY)
     var drops: [Double] = []
     for slope in SlopeTier.allCases {
@@ -466,7 +469,7 @@ func check() -> Int32 {
             drops.append(hip.y - walkHip.y)
         }
     }
-    expect(drops.allSatisfy { $0 >= 0 && $0 <= 50 }, "the drawn hip's drop below the walk's still: \(drops)")
+    expect(drops.allSatisfy { $0 >= 0 && $0 <= 55 }, "the drawn hip's drop below the walk's still: \(drops)")
     print(String(format: "app-probe check: across a posture change the hip stays over the ground point; it drops %.1f–%.1f px",
                  drops.min() ?? 0, drops.max() ?? 0))
 
@@ -521,8 +524,8 @@ func check() -> Int32 {
     }
     _ = acting.pose(for: acted(.walking, t0, actions))
     let seated = acting.pose(for: acted(.walking, t0 + 3.5, actions))
-    var stage = FigureActionStage(program: .clip("sit_down"), parameters: WalkParameters(), states: FigureStates.bundled,
-                                  stripTolerance: RigPoseSource.stripTolerance, time: t0)
+    var stage = FigureActionStage(program: .clip("sit_down"), parameters: WalkParameters(slopeDegrees: SlopeTier.steady.degrees),
+                                  states: FigureStates.bundled, stripTolerance: RigPoseSource.stripTolerance, time: t0)
     var budget = RigPoseSource.stripBudget
     budget.advance(&stage, to: t0 + 3.5)
     expect(seated == stage.pose(stripTolerance: budget.tolerance), "actions: the stage's pose within the budget")
@@ -1299,7 +1302,7 @@ func exportHome(_ path: String, script: [(Posture, Double)], slope: SlopeTier, f
 /// figure and the reading one (sitting down on the ground and the seat, 9 November 2026), each on a fresh source after a second
 /// of walking (the change's blend included).
 func measureAlive() -> Int32 {
-    print("Release's pose source, young, Steady, 5°: strips per pose (mean, max) and a frame's time (mean / max, ms), Linux, optimized")
+    print("Release's pose source, young, Steady (\(SlopeTier.steady.degrees)°): strips per pose (mean, max) and a frame's time (mean / max, ms), Linux, optimized")
     for fps in [30.0, 15.0] {
         for (posture, seconds) in [(Posture.walking, 10.0), (.running, 10), (.standing, 64), (.resting, 30), (.reading, 30)] {
             let source = RigPoseSource(packs: FigurePoseSources.packs)
@@ -1527,8 +1530,9 @@ func walkChange(from: WalkParameters, to: WalkParameters, phase: Double, switchA
 /// of the cycle: with the blend, no joint's velocity changes by more than 600 px/s between two 240 Hz steps (the transition
 /// audit's threshold), and no tracked joint moves more in a 30 fps frame than the walks' own fastest point (sampled at the same
 /// moments; 0.05 px of slack for the sampling). A new slope moves the feet onto the steeper ground (about 40 px at the swing foot
-/// from 5° to 11°), which the half-second blend adds to the walk's own motion: it may exceed the walks' fastest by up to 10 %
-/// (measured: 61.3 px against 56.5), smoothly. Prints the cut each replaced.
+/// from 5° to 11°), which the half-second blend adds to the walk's own motion: it may exceed the walks' fastest by up to 20 %,
+/// smoothly (measured: 61.3 px against 56.5 from Steady's 5° to Care's 11°; since 2 December 2026, D-UI-24, Steady's flat ground
+/// is 11° below Care's: 65.1 against 56.5). Prints the cut each replaced.
 func checkWalkChanges() {
     // The blend starts from the walk shown and ends in the new walk's own pose; a walk not on screen is not blended
     // (SceneRenderingTests' RigPoseSourceTests.blendEnds).
@@ -1582,7 +1586,7 @@ func checkWalkChanges() {
             blended = (max(blended.step, a30.step), max(blended.jump, a240.velocityJump))
             cut = (max(cut.step, c30.step), max(cut.jump, c240.velocityJump))
         }
-        let allowed = from.slopeDegrees == to.slopeDegrees ? own30 + 0.05 : own30 * 1.1
+        let allowed = from.slopeDegrees == to.slopeDegrees ? own30 + 0.05 : own30 * 1.2
         expect(blended.step <= allowed, String(format: "%@: a joint moves %.2f px in a frame (the walks' own fastest: %.2f)", name, blended.step, own30))
         expect(blended.jump <= 600, String(format: "%@: a velocity jump of %.0f px/s", name, blended.jump))
         print(String(format: "app-probe check: walk change %@: the cut moved a joint %5.1f px in a frame, velocity jump %5.0f px/s; blended %5.2f px (walks' own fastest %5.2f), %4.0f px/s (own %3.0f)",
@@ -1616,7 +1620,7 @@ func checkRun() {
     let still = request(sceneParameters(posture: .running), time: nil)
     expect(source.plan(for: still) == .run, "running plays the run")
     let run = RigPoseSource.parameters(for: still, gait: .run)
-    expect(run.gait == .run && run == { var w = WalkParameters(); w.gait = .run; return w }(), "the young body's run on a gentle Steady day")
+    expect(run.gait == .run && run == { var w = WalkParameters(slopeDegrees: SlopeTier.steady.degrees); w.gait = .run; return w }(), "the young body's run on a Steady day")
     expect(source.pose(for: still) == FigureRig.settledPose(phase: RigPoseSource.runStillPhase, parameters: run,
                                                             stripTolerance: RigPoseSource.stripTolerance), "the run's still: the settled run mid-flight")
     for k in 0..<30 {
@@ -1625,9 +1629,9 @@ func checkRun() {
         expect(!source.isSettled(r), "the run never holds a frame")
     }
 
-    // Walking to running and back on screen: the same rig, its gait changed.
+    // Walking to running and back on screen: the same rig, its gait changed (on Steady's slope, as the run above).
     var caches = RigPoseSource.Caches()
-    let walk = WalkParameters()
+    let walk = WalkParameters(slopeDegrees: SlopeTier.steady.degrees)
     _ = caches.walkingPose(walk, at: t0)
     _ = caches.walkingPose(walk, at: t0 + 1.0 / 30)
     let phase = caches.walks.last!.phase(at: t0 + 2.0 / 30)
@@ -2178,7 +2182,7 @@ func exportActions(_ path: String, program: FigureActionStage.Program, seconds: 
         return json(source.pose(for: r))
     }
     let document: [String: Any] = [
-        "state": "young body, Steady, gentle slope (5°), actions \(program), strip budget", "slopeDegrees": parameters.slopeTier.degrees,
+        "state": "young body, Steady (\(parameters.slopeTier.degrees)°), actions \(program), strip budget", "slopeDegrees": parameters.slopeTier.degrees,
         "fps": 30, "frames": poses,
     ]
     do {
@@ -2205,7 +2209,7 @@ func export(_ path: String, frames: Int) -> Int32 {
         stills[String(format: "%.2f", phase)] = json(FigureRig.settledPose(phase: phase, parameters: walk, stripTolerance: RigPoseSource.stripTolerance))
     }
     let document: [String: Any] = [
-        "state": "young body, Steady, gentle slope (5°), walk set C, strip tolerance \(RigPoseSource.stripTolerance) px",
+        "state": "young body, Steady (\(parameters.slopeTier.degrees)°), walk set C, strip tolerance \(RigPoseSource.stripTolerance) px",
         "slopeDegrees": parameters.slopeTier.degrees, "fps": 30, "stillPhase": RigPoseSource.stillPhase,
         "frames": poses, "stills": stills,
         "rest": json(RestPoseProvider.pose(slopeDegrees: parameters.slopeTier.degrees)),
@@ -2405,7 +2409,7 @@ func checkStretch() {
 }
 
 func measureStretch() {
-    print("The stretch at a focus session's end on Home (young, Steady, 5°), 30 fps, optimized:")
+    print("The stretch at a focus session's end on Home (young, Steady, \(SlopeTier.steady.degrees)°), 30 fps, optimized:")
     let parameters = sceneParameters()
     let source = RigPoseSource()
     let end = 800_000_000.0
@@ -2443,7 +2447,7 @@ func exportFocusEnd(_ path: String) -> Int32 {
         frames.append(["pose": json(pose), "book": before, "stage": stage, "t": (elapsed * 1e4).rounded() / 1e4])
     }
     let document: [String: Any] = [
-        "state": "Home at a focus session's end: reading, then (posture walking, focusEnd set) the stretch, one step, the walk; young body, Steady, 5°",
+        "state": "Home at a focus session's end: reading, then (posture walking, focusEnd set) the stretch, one step, the walk; young body, Steady (\(walking.slopeTier.degrees)°)",
         "slopeDegrees": walking.slopeTier.degrees, "fps": 30, "handover": handover.elapsed, "blend": RigPoseSource.Handover.blend,
         "frames": frames,
     ]

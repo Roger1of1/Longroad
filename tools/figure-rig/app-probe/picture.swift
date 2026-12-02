@@ -706,7 +706,8 @@ func checkFigureReach() {
             table.append("            .\(group.rawValue): [")
             for slope in SlopeTier.allCases {
                 let sample = groups[group]?[slope] ?? ReachSample()
-                table.append("                .\(slope.rawValue): " + sample.swift.replacingOccurrences(of: "\n", with: "\n                ") + ",")
+                // The case's name (`.go`), not its stored raw value ("flat"): the table is Swift source.
+                table.append("                .\(slope): " + sample.swift.replacingOccurrences(of: "\n", with: "\n                ") + ",")
                 guard let row = FigureReach.measured[key]?[group]?[slope] else {
                     expect(false, "reach: FigureReach.measured has no row for \(key), \(group.rawValue), \(slope.rawValue)")
                     continue

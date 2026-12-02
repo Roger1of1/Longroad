@@ -134,8 +134,9 @@ struct PlaceholderLayoutTests {
             let share = Double(layout.figureHeight / Self.homeSize.height)
             #expect(isApproximatelyEqual(share, 0.342, tolerance: 0.002), "\(slope): the figure's share \(share)")
             #expect(isApproximatelyEqual(Double(layout.figureHeight), Double(layout.figureSize) * SceneLayoutMetrics.figureHeight, tolerance: 1e-9))
-            // The road starts on the ground line a fifth of the way up the frame (0.82 of the scene's rect).
-            #expect(isApproximatelyEqual(Double(layout.groundStart.y / Self.homeSize.height), 0.8, tolerance: 0.005), "\(slope)")
+            // The road's low end is on the ground line a fifth of the way up the frame (0.82 of the scene's rect): its start on an
+            // uphill or level road, its end on Go's downhill.
+            #expect(isApproximatelyEqual(Double(layout.groundLowY / Self.homeSize.height), 0.8, tolerance: 0.005), "\(slope)")
             // The road keeps its whole length on every tier (nothing is shortened for the head on Home): the middle 57 % of the
             // scene, so u = 0.5 is the picture's middle.
             #expect(isApproximatelyEqual(Double(layout.groundEnd.x - layout.groundStart.x), 0.466 * 354, tolerance: 1e-6), "\(slope)")
@@ -197,6 +198,35 @@ struct PlaceholderLayoutTests {
         // Without a ground (the circular family) the figure does not move and the piece stays.
         let circular = PlaceholderLayout(size: SceneCanvas.accessoryCircular.referenceSize, canvas: .accessoryCircular, slope: .recover)
         #expect(circular.weatherPlace(figureAt: 1) == WeatherPlace(center: circular.weatherCenter, side: 1))
+    }
+
+    @Test("Go's downhill (SceneEngine 3.14.0): the line falls to the right, its low end (u = 1) where the level line lies, in every family")
+    func downhill() {
+        for canvas in Self.slopedCanvases {
+            for (size, insets) in [(canvas.referenceSize, SceneLayoutInsets.zero), (Self.homeSize, Self.homeInsets)] {
+                let down = PlaceholderLayout(size: size, canvas: canvas, slope: .go, insets: insets)
+                let flat = PlaceholderLayout(size: size, canvas: canvas, slope: .steady, insets: insets)
+                let up = PlaceholderLayout(size: size, canvas: canvas, slope: .care, insets: insets)
+                // One baseline for every tier: the level line, the uphill's left end and the downhill's right end.
+                #expect(flat.groundStart.y == flat.groundEnd.y, "\(canvas)")
+                #expect(down.groundEnd.y == flat.groundStart.y && up.groundStart.y == flat.groundStart.y, "\(canvas)")
+                #expect(down.groundLowY == flat.groundLowY && up.groundLowY == flat.groundLowY, "\(canvas)")
+                // It falls from the left to the right, at its angle; u = 0 is the high end.
+                #expect(down.groundStart.y < down.groundEnd.y, "\(canvas)")
+                let degrees = atan2(Double(down.groundStart.y - down.groundEnd.y), Double(down.groundEnd.x - down.groundStart.x)) * 180 / .pi
+                #expect(isApproximatelyEqual(degrees, -6, tolerance: 1e-9), "\(canvas): \(degrees)")
+                #expect(isApproximatelyEqual(down.groundPoint(at: 0), down.groundStart, tolerance: 1e-9))
+                #expect(isApproximatelyEqual(down.groundPoint(at: 1), down.groundEnd, tolerance: 1e-9))
+                // The level run-in at the high end's height, the road, the level run-out on the baseline, edge to edge.
+                #expect(down.groundPolyline == [
+                    CGPoint(x: 0, y: down.groundStart.y), down.groundStart, down.groundEnd, CGPoint(x: size.width, y: down.groundEnd.y),
+                ])
+                // Shortened, if at all, as an uphill of the same size would be: never longer than the level road.
+                #expect(down.groundStart.x == flat.groundStart.x && down.groundEnd.x <= flat.groundEnd.x + 1e-9, "\(canvas)")
+            }
+        }
+        // On Home's frame the road keeps its whole length on the downhill too.
+        #expect(Self.home(.go).groundEnd.x == Self.home(.steady).groundEnd.x)
     }
 
     @Test("零尺寸容器不产生 NaN")

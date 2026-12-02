@@ -87,6 +87,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     }
 
     /// 坡角（屏幕视角，度）：坡度档的派生量（`SlopeTier.degrees`，坡度表只在 `SceneConstants.Scene.Slope` 一处），不单独存储、不进编码。
+    /// Negative descends to the right (Go's downhill since 3.14.0).
     public var slopeDegrees: Double { slopeTier.degrees }
 
     // MARK: - Coding

@@ -7,8 +7,8 @@ import Synchronization
 struct FigurePoseRequest: Sendable, Equatable {
     /// The picture's parameters: the walk reads posture, body (κ) and spirit (head pitch, foot lift, cadence) from them.
     var parameters: SceneParameters
-    /// The ground's screen angle under the figure (degrees, positive = rising the way the figure walks, to the right); 0 where
-    /// the family has no ground (the circular widget).
+    /// The ground's screen angle under the figure (degrees, positive = rising the way the figure walks, to the right; negative = a
+    /// downhill, Go's since SceneEngine 3.14.0); 0 where the family has no ground (the circular widget).
     var slopeDegrees: Double
     /// Seconds on the renderer's clock (`Date.timeIntervalSinceReferenceDate`) while the figure moves; nil asks for the settled
     /// still pose: widgets, Reduce Motion and the onboarding example (spec 10.2, no limb animation outside the app screen).
@@ -140,7 +140,7 @@ enum FigurePoseSources {
 ///
 /// What a posture change still moves is the pose itself, against the walk's still (measured 30 October 2026; Home draws about
 /// 0.095 pt per PSD px): the drawn hip stands 16–48 px lower, its legs spread wider than the walk's contact pose (18 px for the
-/// young body on level ground, 48 for the old body's short stride); the drawn spine leans 13° from hip to neck where the walk's
+/// young body on level ground, 48 for the old body's short stride; up to 54 on Go's downhill, where the walk's steps are shorter); the drawn spine leans 13° from hip to neck where the walk's
 /// leans 1–16° with body and slope; and the drawn soles lie 11 px either side of their line (the far foot drawn in
 /// perspective). Smoothing that is a transition's work (the clip player, the figure-animation handoff), not the origin's.
 struct RestPoseProvider: FigurePoseSource {
