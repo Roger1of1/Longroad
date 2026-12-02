@@ -7,7 +7,8 @@
 #   tools/testflight-upload.sh [--scheme "Longroad Beta"] [--archive-only] [--external]
 #     --scheme NAME     "Longroad Beta" (default: Release + LONGROAD_FREE, no purchase), "Longroad Internal" (Internal: + WHOOP,
 #                       TestFlight Internal Only, never App Review) or "Longroad" (Release, the App Store build)
-#     --archive-only    archive and check, then stop with the Organizer's steps (also what happens when no API key is set up)
+#     --archive-only    archive and check, then stop with the Organizer open at the archive and its steps printed (also what
+#                       happens when no API key is set up; LONGROAD_NO_ORGANIZER=1 leaves the Organizer closed)
 #     --external        let the build go to external TestFlight groups (the pilot's "Pilot" group; Beta App Review first);
 #                       default: TestFlight Internal Only. Not for "Longroad Internal"
 #
@@ -17,7 +18,7 @@
 #   2. `xcodebuild archive` for generic iOS into ~/Library/Developer/Xcode/Archives/<date>/, where Xcode's Organizer lists it;
 #   3. tools/check-release-harness.sh --app on the archived app (no DEBUG harness, complete privacy manifests); a finding stops;
 #   4. with a key: `xcodebuild -exportArchive` with tools/release/ExportOptions-testflight.plist (destination upload), authenticated
-#      by the key; without one, or with --archive-only: the Organizer's steps;
+#      by the key; without one, or with --archive-only: the Organizer, opened at the archive, and its steps;
 #   5. prints the row for docs/release/builds.md (add it in the commit that records the upload).
 #
 # The App Store Connect API key (App Store Connect → Users and Access → Integrations → Team Keys, role App Manager; a key of its
@@ -239,6 +240,15 @@ if [ -z "${KEY_PATH}" ] || [ "${ARCHIVE_ONLY}" = 1 ]; then
     echo "  → Distribute App → App Store Connect → Distribute"
   else
     echo "  → Distribute App → TestFlight Internal Only → Distribute"
+  fi
+  # Roger, 1 December 2026 ("给我弹出那个推的页面"): the Organizer opens by itself at the new archive, so Distribute App is one
+  # click away. Only on a Mac; LONGROAD_NO_ORGANIZER=1 skips it.
+  if [ "$(uname -s)" = Darwin ] && [ "${LONGROAD_NO_ORGANIZER:-}" != 1 ]; then
+    if open "${ARCHIVE}"; then
+      echo "== The Organizer is open at ${VERSION} (${BUILD})."
+    else
+      echo "testflight-upload: warning: could not open the Organizer; open it from Xcode's Window menu as above" >&2
+    fi
   fi
   ROW_RESULT="Uploaded from the Organizer (${DESTINATION})"
 else

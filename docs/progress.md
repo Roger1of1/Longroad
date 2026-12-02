@@ -236,6 +236,16 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The archive opens the Organizer by itself (1 December 2026, about 23:00, Seattle)
+
+- **Roger, 22:55 PST:** "给我弹出那个推的页面" (pop the upload page up for me). No Mac was attached to this session (Remote
+  Control has been off since 17:23), so he got one line for Terminal: it opens the Beta archive of the checked-out commit in
+  Xcode's Organizer, and archives it first when there is none yet (`tools/testflight-upload.sh --scheme "Longroad Beta"
+  --archive-only`). Tried here with a stand-in home folder and `open`, both cases.
+- **`tools/testflight-upload.sh`** now opens the Organizer at the new archive itself whenever it stops before the upload
+  (`--archive-only`, or no API key): on a Mac only, and `LONGROAD_NO_ORGANIZER=1` skips it. The tests that run the script stop
+  before the archive, so none of them reach the new lines; the Python tools' tests pass.
+
 ## The round on `5e7dafdb`: green, run by Roger in Terminal; Beta 2258.2 next (1 December 2026, 17:23 to 19:53, Seattle)
 
 - **The Mac session was gone.** At 17:23 PST the Mac's Remote Control session could not start: `environment_deleted`, the

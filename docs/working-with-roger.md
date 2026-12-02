@@ -244,6 +244,9 @@ preference.
   check on the archived app, and uploads with an App Store Connect API key when one is on the Mac
   (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, IDs in `~/.config/longroad/asc.env`; never in the repository).
   Without a key it stops after the archive and prints Roger's steps: Organizer → Distribute App → TestFlight Internal Only.
+  Since 1 December 2026 it also opens the Organizer at the new archive itself (Roger: "给我弹出那个推的页面", pop the upload
+  page up for me). For an archive made before that, give him one line that opens it: `open` on the `.xcarchive` in
+  `~/Library/Developer/Xcode/Archives/<date>/` opens the Organizer with it selected.
   The archive builds in the T7's DerivedData (24 November 2026: the Beta from `b02b1d52` built in Xcode's default DerivedData,
   filled the Mac's disk and failed three times). Only the archive itself is written to the Mac's disk.
   - After a good archive, the older Longroad archives move to `/Volumes/Longroad Build/Xcode Archives (from the Mac)/`, and the
