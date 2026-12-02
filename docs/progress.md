@@ -33,10 +33,11 @@
   seven branches not merged into the work branch.
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`; a merge
   needs the full Mac round below and Roger's explicit approval.
-- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0, Insights 1.4.0, SceneRendering 3.29.0 (3.25.0 and
+- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0, Insights 1.4.0, SceneRendering 3.30.0 (3.25.0 and
   3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the UI plan's full-screen composition; 3.28.0 the
-  walk without its jitter, and the scene Home without its notes; 3.29.0 its figure from the drawn frames; product v3's
-  3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md says for parallel bumps).
+  walk without its jitter, and the scene Home without its notes; 3.29.0 its figure from the drawn frames; 3.30.0 the idle
+  minute, on `claude/idle-cycles`; product v3's 3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md says
+  for parallel bumps).
 - **Checks:**
   - The latest Mac close-out, at `5e7dafdb` (results `49332d05`, 1 December 2026), was green: 5,489 package tests, 0 warnings
     in Debug, Release, Internal and Beta, the release harness clean (the 484 loop fonts in the Beta widget and app; the drawn
@@ -236,7 +237,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Idle cycles: the drawn widget rests and acts within a minute (2 December 2026, from 00:40, Seattle; branch `claude/idle-cycles`)
+## Idle cycles: the widget and the scene Home rest and act within a minute (2 December 2026, from 00:40, Seattle; branch `claude/idle-cycles`)
 
 - **Roger** ("主要是现在把微静的很僵硬的动态问题改掉"): sitting or standing, the figure played a loop of a second or two for hours,
   which looks stiff. He agreed to the plan: the figure rests most of the time, and about once a minute it does something (stands
@@ -253,7 +254,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   5 hold lanes (73 timers). **211,056 bytes in 3 fonts**: 487 drawn fonts, 24,643,316 bytes, 356,684 under the 25 MB cap. It was
   installed alone, every other font rebuilt byte for byte. Another lane is re-baking the loops' fonts: after both merge, bake
   once with every option and install.
-- **Linux:** the bake's 88 tests pass (6 skipped), its checks pass on every clip and on the cycle.
+- **The scene Home: the idle minute** (handoff: [handoffs/drawn-home.md](handoffs/drawn-home.md), "The idle minute";
+  SceneRendering 3.30.0). `SceneIdleSchedule` gives an idle state at an age a rest clip and action clips from second 50 of every
+  minute, each from its first frame, dissolving in and out; deterministic from the clock. The seated child, fine or tired, rests on
+  his seated loop and yawns twice (a placeholder). The grown-up and the older man keep their loops; their lists are the hook for
+  their drawn idle actions. The widget's cycle acts at the same second.
+- **Linux:** the filtered suites (`DrawnFigure`, `SceneFrameReels`, `BuildVariantGuardTests`, `SceneRenderingPackageTests`):
+  82 tests in 8 suites pass, no slow type-check; the Python tools' tests pass with the bake's environment, the bake's 89 among
+  them (6 skipped); the bake's checks pass on every clip and on the cycle.
 - **Next:** the Mac round on this branch, then Roger on the phone: in Settings' "Widget clip (beta)" pick "小孩 · 坐着歇（一分钟循环）"
   and watch the widget for a minute or two. It must hold perfectly still for about 50 seconds, with no blink at the hold lanes'
   edges (seconds 6.6, 21, 35.5, 50 and 52), then yawn twice. A plain text masked by timers has never been drawn on a phone: this is

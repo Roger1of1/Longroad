@@ -82,11 +82,21 @@ public final class SceneFigureFrames: @unchecked Sendable {
 
     /// The figure's pictures for `state` at `age`: at `time` (seconds since the reference date) the clip's frame at that moment,
     /// dissolving from the clip before; with no time (a still: Reduce Motion, critical heat) or a `freezeAt` (the UI tests'
-    /// `-DVFigureAt`), the clip's frame at that time alone (0: its first). Nil when no clip of the table plays the state or a frame
-    /// cannot be decoded.
+    /// `-DVFigureAt`), the clip's frame at that time alone (0: its first). An idle state with a minute (`SceneIdleSchedule`, 2
+    /// December 2026) rests on its rest clip and plays its actions from second 50 of every minute, each from its first frame; its
+    /// still is the rest clip's first frame. Nil when no clip of the table plays the state or a frame cannot be decoded.
     public func shot(_ frameState: SceneFrameState, age: SceneFrameAge, time: TimeInterval?, freezeAt: Double? = nil) -> Shot? {
         let clips: [String: SceneFrameTable.Clip] = table.clips
-        guard let name = SceneFrameReels.clip(frameState, age: age, has: { clips[$0] != nil }), let clip = clips[name] else {
+        let has: (String) -> Bool = { clips[$0] != nil }
+        let length: (String) -> TimeInterval = { name in
+            guard let found = clips[name], found.fps > 0 else { return 0 }
+            return Double(found.frames.count) / Double(found.fps)
+        }
+        let moment: TimeInterval = freezeAt ?? time ?? 0
+        let idle: (clip: String, time: TimeInterval)? = SceneIdleSchedule.playing(
+            frameState, age: age, at: moment, has: has, length: length
+        )
+        guard let name = idle?.clip ?? SceneFrameReels.clip(frameState, age: age, has: has), let clip = clips[name] else {
             return nil
         }
         let shape: (String) -> (fps: Int, count: Int) = { other in
@@ -95,9 +105,11 @@ public final class SceneFigureFrames: @unchecked Sendable {
         }
         let played: SceneFramePlayhead.Shot
         if let time, freezeAt == nil {
-            played = state.withLock { $0.playhead.advance(to: name, at: time, frames: shape) }
+            let reading: TimeInterval? = idle?.time
+            played = state.withLock { $0.playhead.advance(to: name, at: time, reading: reading, frames: shape) }
         } else {
-            let index: Int = SceneFramePlayhead.index(at: freezeAt ?? 0, fps: clip.fps, count: clip.frames.count)
+            let at: TimeInterval = time == nil && freezeAt == nil ? 0 : (idle?.time ?? moment)
+            let index: Int = SceneFramePlayhead.index(at: at, fps: clip.fps, count: clip.frames.count)
             played = SceneFramePlayhead.Shot(current: .init(clip: name, index: index), previous: nil, mix: 1)
         }
         guard let current = figure(played.current) else { return nil }

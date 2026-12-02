@@ -49,7 +49,7 @@ let pureSceneRendering = [
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
     "PlaceholderLayout.swift", "WatercolorSky.swift",
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
-    "DrawnFigureStopwatch.swift", "SceneFrameReels.swift",
+    "DrawnFigureStopwatch.swift", "SceneFrameReels.swift", "SceneIdleSchedule.swift",
 ]
 let pureSceneRenderingTests = [
     "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift",

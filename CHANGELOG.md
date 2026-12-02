@@ -38,6 +38,19 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     says "▶ minute: child idle seat · 26 lanes (5 held)";
   - a cycle's cold start is its frame due, drawn by the lane that owns it ("0:" and that lane's value in its chain font);
   - Changed outputs: None (no engine, SceneRendering or stored-data version moved; the widget's table gained an optional key).
+- The scene Home's idle minute (2 December 2026, the same request and branch; handoff
+  [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md), "The idle minute"). The Debug, Internal and Beta app only:
+  - `SceneIdleSchedule`: an idle state at an age may rest on one clip most of each minute and play its action clips in order from
+    second 50, each from its first frame (`SceneFramePlayhead.advance(to:at:reading:frames:)`), dissolving in and out over
+    0.3 s; deterministic from the clock, so the same minute plays the same thing on every redraw. A minute plays only when the
+    frames' table holds all its clips;
+  - the seated child, fine or tired, rests on his seated loop and yawns twice from second 50, a placeholder for the drawn idle
+    actions; the tired seated child, who played the yawn without end, rests on the seat too. The grown-up and the older man play
+    their loops as before; their lists are the hook for their idle actions;
+  - the widget's cycle acts at the same second for as long (`SceneFrameReelsTests.sameSecondAsTheWidget`);
+  - Changed outputs: SceneRendering 3.29.0 → 3.30.0 (branch `claude/idle-cycles`): the seated child's minute above, and the
+    tired seated child's still is his seat's first frame; everything else is drawn as in 3.29.0 (`release-poses` unchanged: Release
+    draws no drawn frames); no engine, fingerprint or replay number moves.
 - The scene Home's figure from the drawn frames, not the rig (1 December 2026; Roger: "我非常不喜欢那个骨架，……跑步的动作啊什么的
   都十分僵硬"; D-UI-23; branch `claude/drawn-home`, merged into the work branch the same day; handoff
   [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md)). The Debug, Internal and Beta app only; Release carries none of it:
