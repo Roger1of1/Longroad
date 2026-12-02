@@ -259,9 +259,11 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   minute, each from its first frame, dissolving in and out; deterministic from the clock. The seated child, fine or tired, rests on
   his seated loop and yawns twice (a placeholder). The grown-up and the older man keep their loops; their lists are the hook for
   their drawn idle actions. The widget's cycle acts at the same second.
-- **Linux:** the filtered suites (`DrawnFigure`, `SceneFrameReels`, `BuildVariantGuardTests`, `SceneRenderingPackageTests`):
-  82 tests in 8 suites pass, no slow type-check; the Python tools' tests pass with the bake's environment, the bake's 89 among
-  them (6 skipped); the bake's checks pass on every clip and on the cycle.
+- **Linux:** `tools/linux-check/run.sh` on every test target touched (`WidgetCoreTests`, `SceneRenderingTests`,
+  `VitalsCoreTests`): 425 tests in 70 suites pass; the slow type-check guard is clean. The Python tools' tests pass with the bake's
+  environment, the bake's 89 among them (6 skipped), and the bake's checks pass on every clip and on the cycle. The app type-check
+  (`run-all.sh`, about 19 minutes): the app and the widget in all four configurations with 0 errors and 0 warnings, every Mac-only
+  test target clean, only the UI tests' 6 known Linux-only errors.
 - **Next:** the Mac round on this branch, then Roger on the phone: in Settings' "Widget clip (beta)" pick "小孩 · 坐着歇（一分钟循环）"
   and watch the widget for a minute or two. It must hold perfectly still for about 50 seconds, with no blink at the hold lanes'
   edges (seconds 6.6, 21, 35.5, 50 and 52), then yawn twice. A plain text masked by timers has never been drawn on a phone: this is

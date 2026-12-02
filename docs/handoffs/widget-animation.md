@@ -394,11 +394,12 @@ must cost almost nothing.
     at most three lanes.
   - Every change up to 5 ms early: the same.
   - At 150 ms late the relay lanes fail, so the bound is one frame, as for the clips.
-- **In Swift, at every 10 ms of the minute** (`DrawnFigureCycleTests`, on the test minute and on the bundled cycle): on time
-  exactly two lanes on the picture due; with every timer late by up to a frame (mixed, opening shutters, closing shutters) no
-  blank and only the picture due or the one before it; at one and a half frames a fault.
-- **Refused when wrong.** `DrawnFigureCycle.isUsable` checks that the lanes draw the score and that every frame of the minute
-  is covered by exactly two lanes, so a cycle the lanes cannot play leaves the state's pack or drawing.
+- **In Swift, over the whole minute** (`DrawnFigureCycleTests`, on the test minute and on the bundled cycle): on time, every
+  10 ms, exactly two lanes on the picture due; with every timer late by up to a frame (mixed, opening shutters, closing
+  shutters), every 7 ms, no blank and only the picture due or the one before it; at one and a half frames a fault.
+- **Refused when wrong.** `DrawnFigureCycle.isUsable` checks that the lanes draw the score, that every frame of the minute is
+  covered by exactly two lanes, and that a lane open on both sides spans every frame's start (two lanes changing at one instant
+  could leave none when a timer is late). A cycle the lanes cannot play leaves the state's pack or drawing.
 - **Faults the tests inject:** a hold lane missing (one lane on time, a blank when the other is late); both layers cut at one
   frame (a blank when an opening shutter is late); the relay lane into the hold missing; the hold lanes shuttered by the pulse; a
   relay lane on the wrong values; a hold window longer than its shutter allows. Each is caught.
