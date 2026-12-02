@@ -264,7 +264,7 @@ struct ExampleHomeTests {
             Issue.record("the slope has a reading")
             return
         }
-        #expect(slope.tier == .steady && slope.slope == .gentle && slope.bandWord == .within)
+        #expect(slope.tier == .steady && slope.slope == .steady && slope.bandWord == .within)
         guard case .forecast(let weather)? = readouts.weather(drawn: drawn, at: home.now) else {
             Issue.record("the weather has a forecast")
             return
@@ -294,7 +294,7 @@ struct ExampleHomeTests {
             Issue.record("the slope has a reading")
             return
         }
-        #expect(slope.tier == .recover && slope.slope == .steep && slope.bandWord == .below)
+        #expect(slope.tier == .recover && slope.slope == .recover && slope.bandWord == .below)
         guard case .forecast(let weather)? = readouts.weather(drawn: drawn, at: home.now) else {
             Issue.record("the weather has a forecast")
             return

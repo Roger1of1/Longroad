@@ -44,7 +44,7 @@ struct SceneDrawnFigureTests {
     }
 
     private static func parameters(posture: Posture = .standing) -> SceneParameters {
-        SceneSamples.parameters(slope: .uphill, position: 0.4, weather: .clear, posture: posture)
+        SceneSamples.parameters(slope: .care, position: 0.4, weather: .clear, posture: posture)
     }
 
     @Test("the arithmetic: the picture's origin pixel lands on the rig figure's origin, the ground point at u where there is ground")
@@ -128,7 +128,7 @@ struct SceneDrawnFigureTests {
         let cases: [(SceneParameters, Bool)] = [
             (Self.parameters(), false),
             (Self.parameters(), true),
-            (SceneSamples.parameters(slope: .uphill, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]), false),
+            (SceneSamples.parameters(slope: .care, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]), false),
         ]
         for figure in [try Self.moving(), try Self.drawn()] {
             for (parameters, monochrome) in cases {
@@ -153,7 +153,7 @@ struct SceneDrawnFigureTests {
         let motion: SceneDrawnFigure.Motion = try #require(try Self.moving().motion)
         let size: CGSize = canvas.referenceSize
         let sketched: SceneParameters = SceneSamples.parameters(
-            slope: .uphill, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]
+            slope: .care, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]
         )
         // One ink: no veil (the figure layer is tinted), no saturation: the loop drawn as it comes.
         let inked = SceneDrawnLightView(

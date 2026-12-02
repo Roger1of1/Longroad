@@ -10,7 +10,7 @@ struct RoadAndChartTests {
 
     private static func parameters(position: Double, sketch: SketchFlags = []) -> SceneParameters {
         SceneParameters(
-            slopeTier: .gentle, position: position, projectedPosition: nil, weather: .clear, body: .level,
+            slopeTier: .steady, position: position, projectedPosition: nil, weather: .clear, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .walking, keyframePhase: 0, sketch: sketch, figureOpacity: 1,
             subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
         )

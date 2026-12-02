@@ -176,7 +176,7 @@ extension ExampleDay.Script {
 
     static let releasedBodyAge = ExampleDay.BodyAgePlan.released(displayed: -3, centre: -3.2, interval: -5.2 ... -1.1)
 
-    /// A calibrated, calm day: a gentle slope, Steady for six days (Go before), HRV 46 inside 41–55, clear until it clouds over in
+    /// A calibrated, calm day: flat ground, Steady for six days (Go before), HRV 46 inside 41–55, clear until it clouds over in
     /// 4 h 10 min and rains in 10 h; body age out of calibration (Δ −3: on par); 6,240 steps, about 9,100 by bedtime at the
     /// present pace; the subtitle "A 25-min walk will do"; a scorecard.
     ///
@@ -239,7 +239,7 @@ extension ExampleDay.Script {
         return script
     }
 
-    /// Apple Watch only, last night not synced yet: a gentle slope, Steady, up to the night before; last night has only a
+    /// Apple Watch only, last night not synced yet: flat ground, Steady, up to the night before; last night has only a
     /// provisional report; the picture has a dashed slope and a blank sky, the subtitle "Waiting on sleep data" (the Apple-night
     /// sentence of `SubtitleComposer`); body age from the latest weekly estimate; 520 steps. WHOOP appears nowhere.
     public static var appleWatchOnly: Self {

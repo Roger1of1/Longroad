@@ -30,7 +30,7 @@ public enum SceneComposer {
         let facts = inputs.facts
         var sketch: SketchFlags = []
 
-        // 坡度与精神头：同一个档；缺档 → 缓坡 + Steady + 虚线。
+        // The slope and, under `.morningTier`, the spirit: one tier; a missing tier draws Steady's flat ground (dashed) and spirit.
         let tier = facts.effectiveStatusTier
         if tier == nil {
             sketch.insert(.dashedGround)

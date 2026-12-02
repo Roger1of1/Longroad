@@ -78,8 +78,14 @@ import Foundation
 /// Both are written only when set: every composition with E(t) at or below the threshold, and every snapshot of one, encodes and
 /// expands bitwise as 3.12.0 apart from `sceneVersion` (`MorningTierGoldenTests`, `RecoveringSceneTests`). The posture, spirit, slope,
 /// sky, body, age, position and the forecast are unchanged.
+/// 3.14.0 (2 December 2026; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡", D-UI-24): four kinds of slope. Go draws a downhill
+/// (`SlopeTier.degrees` −6°, descending to the right, the way the figure walks), Steady flat ground (0°, and so does a missing tier,
+/// dashed), Care an uphill (11°) and Recover a very steep slope (18°); Go was flat (0°) and Steady a gentle slope (5°). Only
+/// `SlopeTier.degrees`, and so `SceneParameters.slopeDegrees`, moves, for Go and Steady (and a missing tier). The tier each morning
+/// gets, `SlopeTier`'s raw values and every encoded snapshot are unchanged, so compositions and expansions are bitwise 3.13.0 apart
+/// from `sceneVersion` (`MorningTierGoldenTests`). The posture, spirit, sky, body, age, position and the forecast are unchanged.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.13.0"
+    public static let version = "3.14.0"
 }

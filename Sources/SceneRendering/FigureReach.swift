@@ -21,12 +21,14 @@ import SceneEngine
 ///   back foot on a slope), kept apart from the front foot over it, so that the notes under the line ahead of the figure are not
 ///   held off by a stride that never reaches down there; the last band holds everything over its foot.
 /// - **Two groups of postures, four slopes.** Upright (standing, walking, running) and seated (resting, reading), each with the
-///   changes into it; and each slope tier apart, because the ground rises ahead of the figure: on a steep road nothing is drawn
-///   at the feet's height far ahead (it would be inside the hill), where on the flat a stride is. The table is
+///   changes into it; and each slope tier apart, because the ground rises or falls ahead of the figure: on a steep road nothing
+///   is drawn at the feet's height far ahead (it would be inside the hill), where on the flat a stride is, and on Go's downhill
+///   (since SceneEngine 3.14.0) the front foot reaches under the ground point. The table is
 ///   `FigureReach+Measured.swift`, written from the probe's output.
 /// - **Not held:** the stretch after a focus session (the arms out and overhead for about 3 s, up to 1.25 of the height and 0.46
 ///   ahead), which plays while the session's summary sheet covers most of the picture.
-/// - Shares of the body's own standing height (`SceneGeometry.figureHeight`), ahead being the way it walks (uphill, to the right).
+/// - Shares of the body's own standing height (`SceneGeometry.figureHeight`), ahead being the way it walks (to the right, up an
+///   uphill and down Go's downhill).
 public struct FigureReach: Sendable, Equatable {
 
     /// The postures whose frames share a reach.

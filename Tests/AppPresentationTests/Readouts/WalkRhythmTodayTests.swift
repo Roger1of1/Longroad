@@ -23,14 +23,14 @@ struct WalkRhythmTodayTests {
         for tier in [StatusTier.go, .steady, .care, .recover] {
             #expect(WalkRhythmToday.statusTier(for: SlopeTier(tier: tier)) == tier)
         }
-        #expect(WalkRhythmToday.statusTier(for: .gentle) == .steady)
+        #expect(WalkRhythmToday.statusTier(for: .steady) == .steady)
     }
 
     @Test("今天早上生成的实线画：给那一档")
     func todaysSolidSceneGivesItsTier() throws {
         let calendar = try Self.calendar()
         let tier = WalkRhythmToday.tier(
-            slope: .uphill, isDashed: false, generatedAt: try Self.date(calendar, day: 9, hour: 7), isLocked: false,
+            slope: .care, isDashed: false, generatedAt: try Self.date(calendar, day: 9, hour: 7), isLocked: false,
             now: try Self.date(calendar, day: 9, hour: 15), calendar: calendar
         )
         #expect(tier == .care)
@@ -41,10 +41,10 @@ struct WalkRhythmTodayTests {
         let calendar = try Self.calendar()
         let now = try Self.date(calendar, day: 9, hour: 15)
         let morning = try Self.date(calendar, day: 9, hour: 7)
-        #expect(WalkRhythmToday.tier(slope: .gentle, isDashed: true, generatedAt: morning, isLocked: false, now: now, calendar: calendar) == nil)
+        #expect(WalkRhythmToday.tier(slope: .steady, isDashed: true, generatedAt: morning, isLocked: false, now: now, calendar: calendar) == nil)
         let yesterday = try Self.date(calendar, day: 8, hour: 23)
-        #expect(WalkRhythmToday.tier(slope: .flat, isDashed: false, generatedAt: yesterday, isLocked: false, now: now, calendar: calendar) == nil)
-        #expect(WalkRhythmToday.tier(slope: .flat, isDashed: false, generatedAt: morning, isLocked: true, now: now, calendar: calendar) == nil)
+        #expect(WalkRhythmToday.tier(slope: .go, isDashed: false, generatedAt: yesterday, isLocked: false, now: now, calendar: calendar) == nil)
+        #expect(WalkRhythmToday.tier(slope: .go, isDashed: false, generatedAt: morning, isLocked: true, now: now, calendar: calendar) == nil)
         #expect(WalkRhythmToday.tier(slope: nil, isDashed: false, generatedAt: nil, isLocked: false, now: now, calendar: calendar) == nil)
     }
 }

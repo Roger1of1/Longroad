@@ -16,8 +16,8 @@ struct CalmFigureTests {
     static let rest = PostureManifestTests.groundRest
     static let read = PostureManifestTests.groundRead
     static let breathing = PostureManifestTests.breathing
-    /// Home's slope tiers (SceneEngine's SlopeTier: flat, gentle, uphill, steep).
-    static let slopes: [Double] = [0, 5, 11, 18]
+    /// Home's slope tiers (D-UI-24, 2 December 2026: Go's downhill, Steady's flat ground, Care's uphill, Recover's very steep slope).
+    static let slopes: [Double] = [-6, 0, 11, 18]
 
     /// The stage advanced at 30 fps to `seconds` after `t0` (it may start before: a settled stage), `visit` called with the time
     /// since `t0` and the stage at every frame.

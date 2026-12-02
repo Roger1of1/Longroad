@@ -287,9 +287,9 @@ func checkPicture() {
     // frame, against the reference's 162.7 pt: the composition's numbers hold for each body's own height and reach.
     var heights: [String] = []
     for body in pictureBodies {
-        let layout = home.layout(.flat)
+        let layout = home.layout(.go)
         let placement = FigurePlacement.scene(layout, at: 0.5, bodyScale: FigureBodyFit.scale(of: body))
-        let frames = picturePoses(.flat, body: body)
+        let frames = picturePoses(.go, body: body)
         var tallest = 0.0, still = 0.0
         for pose in frames.everyday + frames.stretch {
             let top = pose.parts.compactMap { drawnBounds($0, placement) }.map { Double(placement.origin.y - $0.minY) }.max() ?? 0
@@ -303,7 +303,7 @@ func checkPicture() {
             // The table's row against what the frames measure (this body's highest frame and stand, over the reference's).
             let standing = frames.stills[Posture.allCases.firstIndex(of: .standing) ?? 0]
             let topOfStand = standing.parts.compactMap { drawnBounds($0, placement) }.map { Double(placement.origin.y - $0.minY) }.max() ?? 0
-            let referenceFrames = picturePoses(.flat, body: nil)
+            let referenceFrames = picturePoses(.go, body: nil)
             let referencePlacement = FigurePlacement.scene(layout, at: 0.5)
             // How far a set of frames reaches from the ground point: up (the hair, the arms overhead) and ahead (the arm
             // stretched out after a focus session), in points at the reference's scale.
@@ -706,7 +706,8 @@ func checkFigureReach() {
             table.append("            .\(group.rawValue): [")
             for slope in SlopeTier.allCases {
                 let sample = groups[group]?[slope] ?? ReachSample()
-                table.append("                .\(slope.rawValue): " + sample.swift.replacingOccurrences(of: "\n", with: "\n                ") + ",")
+                // The case's name (`.go`), not its stored raw value ("flat"): the table is Swift source.
+                table.append("                .\(slope): " + sample.swift.replacingOccurrences(of: "\n", with: "\n                ") + ",")
                 guard let row = FigureReach.measured[key]?[group]?[slope] else {
                     expect(false, "reach: FigureReach.measured has no row for \(key), \(group.rawValue), \(slope.rawValue)")
                     continue

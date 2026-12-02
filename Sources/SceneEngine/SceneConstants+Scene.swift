@@ -11,14 +11,18 @@ extension SceneConstants {
 
         // MARK: 坡度（规格 10.1 三要素表「坡度」行；屏幕视角角度，不是物理坡度）
 
+        /// The four kinds of slope (Roger, 2 December 2026: "那个路的坡度要有下坡、平地、上坡和很陡坡"; D-UI-24, SceneEngine 3.14.0):
+        /// downhill, flat, uphill and very steep, one per morning tier (`SlopeTier.degrees`). A negative angle descends to the
+        /// right, the way the figure faces and walks. Until then Go was flat (0°) and Steady a gentle slope (5°).
         public enum Slope {
-            /// Go 平地 0°。
+            /// Go: downhill, −6°.
+            public static let downhillDegrees: Double = -6
+            /// Steady: flat, 0°. A missing tier (PENDING / UNSCORABLE / provisional / TRAVEL / not assessed) draws it too, with
+            /// `dashedGround` (spec 10.6, the line-art table).
             public static let flatDegrees: Double = 0
-            /// Steady 缓坡 5°；缺档（PENDING / UNSCORABLE / 临时 / TRAVEL / 未评估）也取缓坡并置 `dashedGround`（规格 10.6 线稿态表）。
-            public static let gentleDegrees: Double = 5
-            /// Care 上坡 11°。
+            /// Care: uphill, 11°.
             public static let uphillDegrees: Double = 11
-            /// Recover 陡坡 18°。
+            /// Recover: very steep, 18°.
             public static let steepDegrees: Double = 18
         }
 

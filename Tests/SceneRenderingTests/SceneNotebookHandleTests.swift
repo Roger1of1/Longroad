@@ -135,7 +135,7 @@ struct SceneNotebookHandleTests {
     func bandTop() {
         let size = CGSize(width: 402, height: 874)
         // Up the road the feet stand over the line's low end: the band starts at the line.
-        let high = Self.geometry(size, .uphill, u: 1, inset: 34)
+        let high = Self.geometry(size, .care, u: 1, inset: 34)
         let low: CGFloat = max(high.groundStart.y, high.groundEnd.y)
         #expect(high.figureBounds.maxY < low)
         #expect(abs(Handle.bandTop(geometry: high) - low) < 1e-9)

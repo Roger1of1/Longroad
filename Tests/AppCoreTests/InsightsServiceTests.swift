@@ -442,6 +442,6 @@ struct InsightsServiceTests {
         await hub.appBecameActive()
         #expect(Date().timeIntervalSince(started) < 10)
         #expect(sources.observations.count == 1)
-        #expect(try await scene.latestSnapshot().snapshot.base.slopeTier == .flat, "场景照刷，按结算写下的报告画")
+        #expect(try await scene.latestSnapshot().snapshot.base.slopeTier == .go, "场景照刷，按结算写下的报告画")
     }
 }

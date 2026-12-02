@@ -6,6 +6,13 @@ import SceneEngine
 ///
 /// 坐标系是 SwiftUI 的（原点左上、y 向下），坡从左下往右上升（规格 10.8「坡本身是画面的主对角线（左下到右上）」）。
 ///
+/// **A downhill** (a negative angle: Go since SceneEngine 3.14.0, 2 December 2026, D-UI-24) descends from the left to the right,
+/// the way the figure walks. Whatever the sign, the line's **low end** stands on the family's baseline (`baselineY`; the
+/// full-screen composition's ground line), so everything laid out under the ground (the Notebook's handle, a widget's bottom
+/// edge) keeps its room on every slope: on an uphill the low end is the left end (u = 0), on a downhill the right one (u = 1),
+/// and the high end rises over it by the span times the angle's tangent, shortened at its angle where the head would not fit
+/// under the top margin. u = 0 is always the left end and u = 1 the right one.
+///
 /// `insets` (`SceneLayoutInsets`, zero by default) lays the slope, the figure and the weather out in a rect inside the canvas,
 /// while `size` stays the whole canvas: the sky and the hill fill it and the ground line runs to both of its edges
 /// (`groundPolyline`). Home's picture painted on the page uses it (D-UI-14 P1); with zero insets nothing moves.
@@ -78,17 +85,19 @@ struct PlaceholderLayout: Sendable, Equatable {
         let baseline = height * metrics.baselineY
         let nominalSpan = max(endX - startX, 0)
         // 坡顶上方要放得下一个小人和边距；放不下就缩短坡长，角度保持参数给的值。The room is the drawn figure's, to the top of its
-        // hair at the top of a step (`figureHeadroom`), so the head stays under the top margin on every slope.
+        // hair at the top of a step (`figureHeadroom`), so the head stays under the top margin on every slope. The top is the
+        // high end: the right one on an uphill, the left one on a downhill.
         let availableRise = max(baseline - height * metrics.topMarginY - drawn * SceneLayoutMetrics.figureHeadroom, 0)
         let slopeTangent = tan(radians)
-        let span = slopeTangent > 1e-9 ? min(nominalSpan, availableRise / slopeTangent) : nominalSpan
+        let span = Self.span(nominal: nominalSpan, availableRise: availableRise, tangent: slopeTangent)
+        let rises: (start: CGFloat, end: CGFloat) = Self.rises(span: span, tangent: slopeTangent)
 
         self.size = whole
         self.canvas = canvas
         self.composition = .framed
         self.slopeRadians = radians
-        self.groundStart = CGPoint(x: originX + startX, y: originY + baseline)
-        self.groundEnd = CGPoint(x: originX + startX + span, y: originY + baseline - span * slopeTangent)
+        self.groundStart = CGPoint(x: originX + startX, y: originY + baseline - rises.start)
+        self.groundEnd = CGPoint(x: originX + startX + span, y: originY + baseline - rises.end)
         self.figureSize = figure
         self.figureHeight = drawn
         self.sceneMidX = originX + width / 2
@@ -122,12 +131,13 @@ struct PlaceholderLayout: Sendable, Equatable {
         let startX: CGFloat = max(width * CGFloat(Metrics.roadStartX), margin)
         let endX: CGFloat = min(width * CGFloat(Metrics.roadEndX), width - margin)
         let nominalSpan: CGFloat = max(endX - startX, 0)
-        // The grown-up's hair at the top of a step is the highest the figure reaches (`figureHeadroom`): the slope's top leaves room
-        // for it under `topClearY`, and a steeper slope is shortened, at its angle.
+        // The grown-up's hair at the top of a step is the highest the figure reaches (`figureHeadroom`): the slope's top (the high
+        // end, the left one on a downhill) leaves room for it under `topClearY`, and a steeper slope is shortened, at its angle.
         let top: CGFloat = height * CGFloat(Metrics.topClearY)
         let availableRise: CGFloat = max(baseline - top - child * CGFloat(Metrics.headroom), 0)
         let tangent: Double = tan(radians)
-        let span: CGFloat = tangent > 1e-9 ? min(nominalSpan, availableRise / CGFloat(tangent)) : nominalSpan
+        let span: CGFloat = Self.span(nominal: nominalSpan, availableRise: availableRise, tangent: tangent)
+        let rises: (start: CGFloat, end: CGFloat) = Self.rises(span: span, tangent: tangent)
         // The sky's piece: its sun is `sunWidth` pt wide on a 402-pt screen, less where its top would rise into the sentence's block.
         let reachUp: CGFloat = CGFloat(Metrics.weatherY - Metrics.topClearY) * height
         let sun: CGFloat = min(CGFloat(Metrics.sunWidthOfWidth) * width, 2 * reachUp)
@@ -137,8 +147,8 @@ struct PlaceholderLayout: Sendable, Equatable {
         self.canvas = .appScreen
         self.composition = .fullScreen
         self.slopeRadians = radians
-        self.groundStart = CGPoint(x: startX, y: baseline)
-        self.groundEnd = CGPoint(x: startX + span, y: baseline - span * CGFloat(tangent))
+        self.groundStart = CGPoint(x: startX, y: baseline - rises.start)
+        self.groundEnd = CGPoint(x: startX + span, y: baseline - rises.end)
         self.figureSize = box
         self.figureHeight = child
         self.sceneMidX = width / 2
@@ -214,7 +224,7 @@ struct PlaceholderLayout: Sendable, Equatable {
         ]
     }
 
-    /// 沿坡向上的单位向量。
+    /// The unit vector along the road towards u = 1: up an uphill, down a downhill (沿坡向上的单位向量 on a rising road).
     var slopeDirection: SceneDirection {
         SceneDirection(dx: CGFloat(cos(slopeRadians)), dy: CGFloat(-sin(slopeRadians)))
     }
@@ -234,7 +244,7 @@ struct PlaceholderLayout: Sendable, Equatable {
     }
 
     /// 专注计时细线：从 u₀ 沿坡向前，长度 = max(u₀→u₁ 的坡长, 最短长度)，放在坡线下方；
-    /// 向前超出坡顶时整段往回挪，终点不越过坡顶。
+    /// 向前超出坡顶时整段往回挪，终点不越过坡顶。 (The road's end at u = 1: its top on an uphill, its foot on a downhill.)
     func trackSegment(from u0: Double, to u1: Double) -> (start: CGPoint, end: CGPoint) {
         let direction = slopeDirection
         let a = groundPoint(at: u0)
@@ -249,6 +259,23 @@ struct PlaceholderLayout: Sendable, Equatable {
         let gap = figureSize * SceneLayoutMetrics.trackOffsetFraction
         return (Self.offset(start, by: down, distance: gap), Self.offset(end, by: down, distance: gap))
     }
+
+    /// The road's span: `nominal`, shortened where its high end would rise more than `availableRise` over its low end at an angle
+    /// whose tangent is `tangent` (either sign: a downhill's high end is its left end). Level ground keeps the nominal span.
+    static func span(nominal: CGFloat, availableRise: CGFloat, tangent: Double) -> CGFloat {
+        let steepness: Double = abs(tangent)
+        return steepness > 1e-9 ? min(nominal, availableRise / CGFloat(steepness)) : nominal
+    }
+
+    /// How far each end of a road `span` long at an angle whose tangent is `tangent` rises over the baseline: the low end not at
+    /// all, the high end by the span times the tangent's size. An uphill (or level ground) rises at its right end (u = 1), a
+    /// downhill at its left end (u = 0), so the low end stands on the baseline whatever the slope.
+    static func rises(span: CGFloat, tangent: Double) -> (start: CGFloat, end: CGFloat) {
+        tangent < 0 ? (span * CGFloat(-tangent), 0) : (0, span * CGFloat(tangent))
+    }
+
+    /// The ground line's lowest point (the greater y of its two ends): the left end on an uphill, the right end on a downhill.
+    var groundLowY: CGFloat { max(groundStart.y, groundEnd.y) }
 
     // MARK: - 私有
 

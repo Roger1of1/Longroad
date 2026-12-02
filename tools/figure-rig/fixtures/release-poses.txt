@@ -49,23 +49,30 @@
 # product v3's settled stages, re-keyed picks and seat; the work branch's folded arms unbowed and covered targets giving way on
 # product v3's lowering and rise); `moving standing` and `still reading` are product v3's (its settled stand; its book), new against
 # the work branch; every other still, the walk, the run, the stretch and the walk changing body as on both.
-still standing 8299cc0a27bf766a
-moving standing e82d1438ea93f1c8
-still walking 2f6bf09380c6df82
-moving walking 97af8ca4c7b8f7d1
-still reading fab03be2e6b6406d
-moving reading 7e04350140d923a1
-still running 1beb0aa739ff3c77
-moving running 8c6cfd1154c1e219
-still resting 67ab90c2ea16a7d9
-moving resting 9a5cde95df57bb2f
-walk gentle body 0 e8a45e1a16bf1ae7
-walk uphill body 2 815ab70c05cd85bb
-focus end, stretch and walk 4f199d771bdeb864
-walk changing body e9f2cc6cf8bc4318
-home standing 20 s 6d0f46a50f047fe2
-home resting 20 s ffddc9c02a73005d
-home reading 45 s d77a12d83371d105
+# Then (2 December 2026, SceneRendering 3.30.0; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡", D-UI-24, claude/slope-four) the
+# four kinds of slope: Go's tier draws a downhill at -6 degrees and Steady's flat ground at 0 (they were 0 and 5), and the rig
+# takes a downhill (a stop as long as on level ground, the older man's stick nearer him, a resting hand carried straight down the
+# shin). Every case on Go's or Steady's slope moved: the stills on three tiers, the moving cases, the walk on Steady's slope, the
+# focus end, the body change, the "home" cases and the by-age cases, which draw the probe's Steady day. `walk care body 2`, on
+# Care's 11 degrees, is as before, digit for digit (the rig's downhill rules change nothing on level ground or uphill); the walks'
+# stops still draw what they must.
+still standing 0a33865b5166debe
+moving standing 07eb74a5501f84f0
+still walking 0402296c00456cf4
+moving walking 31b07130f3e79ee3
+still reading 053fc8b992ca3fdc
+moving reading 1a51dfb0f68bb531
+still running 55cee1a4c0c826b8
+moving running 5298262829469254
+still resting c456fefe7413e08b
+moving resting 122702efe14875ca
+walk steady body 0 0acb226e8542cf06
+walk care body 2 815ab70c05cd85bb
+focus end, stretch and walk 67efabd9beb9ebea
+walk changing body 52a828ee553151b1
+home standing 20 s 56c6db692adf5d4c
+home resting 20 s 474314077ee96856
+home reading 45 s 8a8c55870ab7074e
 # The other bodies and days (20 November 2026, the outside review's F-6; recorded on Linux from b528e6a1, no drawing changed): the
 # grown-up (`middle`) and the older man (`old`) on a day of their level, each posture's still and a second of it moving, and Home
 # opened standing, resting and reading; the child day on the reference (its gait and pack, `bounce_toes` among the picks); and a
@@ -77,34 +84,34 @@ home reading 45 s d77a12d83371d105
 # Then (26 November 2026, SceneRendering 3.28.0; Roger on TestFlight: the grown-up shakes and stutters as he walks) his coat
 # trades thighs over 0.8 of the thigh's length (`FigureSkin.skirtCross`, 0.08 lab units before): every `middle` case and
 # `walk stops middle drained 60 s` moved (the coat is in every frame of his); every other case as before.
-middle still standing 274b01127987309c
-middle moving standing 4a9496394001273a
-middle still walking 73ebf4259590112e
-middle moving walking 658dca1f6e0955f7
-middle still reading f0708db790e95294
-middle moving reading 36bb1f28aa8fc622
-middle still running 6eb7a38acd4384b4
-middle moving running bf10342c308fdab6
-middle still resting 4dca1c23f3aa2af9
-middle moving resting e29cca1b7ab20e0a
-middle home standing 20 s 54e8129bc35e77d4
-middle home resting 20 s 9d946c65f1e485ec
-middle home reading 45 s ff08f5224f165fae
-old still standing 5d9a43465ea46371
-old moving standing 3122a46d08810ebb
-old still walking 1d9603e524322bf5
-old moving walking 4fc3768d411f819f
-old still reading e2ab10575fdf9e1c
-old moving reading ff305d0bec5d688c
-old still running e33f3adadbb98b46
-old moving running 1a96c0b25fe1104b
-old still resting f57ecadc40f3cf42
-old moving resting e01797b0a1585da1
-old home standing 20 s d18bbf8a84889b6b
-old home resting 20 s 4a323906a828a28f
-old home reading 45 s 78ba9eab661f31eb
-child home standing 20 s 20071cb926d65522
-child walk 3 s 397ee0599daae434
-walk stops young drained 60 s 98a191c85b54a2fc
-walk stops middle drained 60 s 0534a1ac2cfc1128
-walk stops old drained 60 s a71d6ac9044f9f0e
+middle still standing 5f70fc78332f1878
+middle moving standing 6f0d623505c2c1e9
+middle still walking 7426b027afb6db3b
+middle moving walking 5b01ead9bd7314bd
+middle still reading b3446b9e20b82d94
+middle moving reading 419d8569327131d5
+middle still running d9b3eb02e3c82e75
+middle moving running 2a7c09d5a0a6247d
+middle still resting 865d78a067ee5da1
+middle moving resting a156bf98b334ed52
+middle home standing 20 s 53c9aecaf4aa1d06
+middle home resting 20 s b5a9f3275ff40af9
+middle home reading 45 s a0d096fa0adf5ac4
+old still standing 20d41f2258a23b69
+old moving standing de8ee157008884ae
+old still walking 656ea89534e972ca
+old moving walking 1e2ddeaeaba97b4c
+old still reading ce31ae0cce54a928
+old moving reading 03d681a503e71900
+old still running 2b9b14391174ff0f
+old moving running c06216fd7a9bd6b4
+old still resting 116e49074beea88e
+old moving resting 3b2bd433a143843f
+old home standing 20 s 4989100f6214de9d
+old home resting 20 s af602e0f11641999
+old home reading 45 s fff707b6a2b9a8b2
+child home standing 20 s b8968f08b9e0c29f
+child walk 3 s 832bd5d57c68c8b4
+walk stops young drained 60 s 8daf7b5e4cc57bac
+walk stops middle drained 60 s 99a0c53475412776
+walk stops old drained 60 s 8b76aa3323844b67

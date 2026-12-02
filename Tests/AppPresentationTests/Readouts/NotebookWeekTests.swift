@@ -53,13 +53,13 @@ struct NotebookWeekTests {
 
     @Test("Recovery: one entry per day, nil where a day has no assessed slope")
     func recovery() {
-        let tiers: [LocalDay: SlopeTier] = [today: .gentle, today.adding(days: -1): .flat, today.adding(days: -3): .steep]
+        let tiers: [LocalDay: SlopeTier] = [today: .steady, today.adding(days: -1): .go, today.adding(days: -3): .recover]
         let week = NotebookWeek.make(today: today, tiers: tiers, sleep: nil, steps: nil)
         #expect(week.recovery.count == 7)
-        #expect(week.recovery[6] == .gentle)
-        #expect(week.recovery[5] == .flat)
+        #expect(week.recovery[6] == .steady)
+        #expect(week.recovery[5] == .go)
         #expect(week.recovery[4] == nil)
-        #expect(week.recovery[3] == .steep)
+        #expect(week.recovery[3] == .recover)
         #expect(!week.isEmpty)
     }
 
@@ -127,7 +127,7 @@ struct NotebookWeekTests {
         let week = try #require(h.model.notebookWeek)
         #expect(week.days.last?.day == ReadoutFixtures.today)
         let todayTier: SlopeTier? = week.recovery.last ?? nil
-        #expect(todayTier == SlopeTier.gentle, "the report of the night before today is today's column")
+        #expect(todayTier == SlopeTier.steady, "the report of the night before today is today's column")
         #expect(week.sleep == nil && week.steps == nil, "no series: the rows are left out")
         let requested: [MetricID] = h.insights.seriesRequests.map(\.metric)
         #expect(requested == [MetricID.sleepDuration, MetricID.steps])

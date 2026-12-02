@@ -43,7 +43,7 @@ struct SceneTextColumnTests {
 
     @Test("The measured edges are the column's: its bottom against the figure's top less 8 pt, its scroll view down to there or to the strip")
     func measuredEdges() {
-        let geometry = Self.geometry(Self.screens[0], .gentle, u: 0.3, body: 1, seated: false)
+        let geometry = Self.geometry(Self.screens[0], .steady, u: 0.3, body: 1, seated: false)
         let column = Column(geometry: geometry, textBottom: 240, stripTop: 770)
         #expect(column.textBottom == 240 && column.stripTop == 770 && column.figureZones == geometry.figureZones)
         #expect(column.figureTop == geometry.figureBounds.minY - Column.figureClearance)
@@ -54,7 +54,7 @@ struct SceneTextColumnTests {
     @Test("A column that comes down onto the figure scrolls, in a view that ends above the figure")
     func textOnTheFigure() {
         let size = Self.screens[0]
-        let geometry = Self.geometry(size, .steep, u: 1, body: 1.189, seated: false)
+        let geometry = Self.geometry(size, .recover, u: 1, body: 1.189, seated: false)
         let figureTop: CGFloat = geometry.figureBounds.minY - Column.figureClearance
         let clear = Column(geometry: geometry, textBottom: figureTop - 1, stripTop: size.height - 104)
         let covering = Column(geometry: geometry, textBottom: figureTop + 1, stripTop: size.height - 104)

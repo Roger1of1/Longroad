@@ -101,7 +101,7 @@ public struct SceneDrawnLightView: View {
     }
 }
 
-/// The light picture's backdrop: the sky's gradient from its top colour to its horizon colour at the ground line (the paper
+/// The light picture's backdrop: the sky's gradient from its top colour to its horizon colour at the ground line's lowest point (the paper
 /// where the palette paints no sky), and the ground: the hill's colour under the line, where the palette has one, and the line.
 private struct SceneDrawnLightBackdrop: View {
     let layout: PlaceholderLayout
@@ -113,7 +113,7 @@ private struct SceneDrawnLightBackdrop: View {
         let size: CGSize = layout.size
         let top: Color = (palette.skyTop ?? paper).color
         let horizon: Color = (palette.skyHorizon ?? paper).color
-        let groundShare: Double = Double(max(layout.groundStart.y, 1) / max(size.height, 1))
+        let groundShare: Double = Double(max(layout.groundLowY, 1) / max(size.height, 1))
         let stroke = StrokeStyle(
             lineWidth: dashed ? SceneTheme.sketchStrokeWidth : SceneTheme.strokeWidth, lineCap: .round, lineJoin: .round,
             dash: dashed ? SceneTheme.dashedGroundPattern : []

@@ -20,7 +20,7 @@ struct RigPoseSourcePacksTests {
         posture: Posture = .standing, band: SpiritBand? = .steady, source: SpiritReading.Source = .predicted, observedAt: Date? = nil,
         level: FigureAgeLevel? = nil, recovering: Bool = false
     ) -> SceneParameters {
-        let base: SceneParameters = SceneSamples.parameters(slope: .gentle, bodyTier: 0, posture: posture)
+        let base: SceneParameters = SceneSamples.parameters(slope: .steady, bodyTier: 0, posture: posture)
         let reading = SpiritReading(source: band == nil ? .unknown : source, band: band, value: source == .reported ? 2 : nil, observedAt: observedAt)
         return SceneParameters(
             slopeTier: base.slopeTier, position: base.position, projectedPosition: base.projectedPosition, weather: base.weather,
@@ -31,7 +31,7 @@ struct RigPoseSourcePacksTests {
     }
 
     static func request(_ parameters: SceneParameters, time: TimeInterval?, travels: Bool = false) -> FigurePoseRequest {
-        FigurePoseRequest(parameters: parameters, slopeDegrees: SlopeTier.gentle.degrees, time: time, travels: travels)
+        FigurePoseRequest(parameters: parameters, slopeDegrees: SlopeTier.steady.degrees, time: time, travels: travels)
     }
 
     /// The table the source's stage of `parameters` plays (the posture's), or nil.
@@ -50,7 +50,7 @@ struct RigPoseSourcePacksTests {
         }
         #expect(source.cell(Self.request(Self.parameters(band: nil), time: Self.t0)).energy == .steady, "unknown draws steady")
         // No reading (a `.morningTier` snapshot, an illustration): the band whose vector the spirit is.
-        for (slope, energy) in [(SlopeTier.flat, FigureEnergy.high), (.gentle, .steady), (.uphill, .low), (.steep, .drained)] {
+        for (slope, energy) in [(SlopeTier.go, FigureEnergy.high), (.steady, .steady), (.care, .low), (.recover, .drained)] {
             let legacy = SceneSamples.parameters(slope: slope, posture: .standing)
             #expect(RigPoseSource.energy(legacy) == energy, "\(slope)")
         }

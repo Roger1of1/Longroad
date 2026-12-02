@@ -20,7 +20,7 @@ struct PlaceholderFootingTests {
 
     private func parameters(posture: Posture, sketch: Bool) -> SceneParameters {
         SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level,
+            slopeTier: .steady, position: 0.4, projectedPosition: nil, weather: .clear, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.steady, posture: posture, keyframePhase: 0,
             sketch: sketch ? [.figureSketch] : [], figureOpacity: 1, subtitle: "", ageLine: "",
             sceneVersion: SceneEngine.version
@@ -33,7 +33,7 @@ struct PlaceholderFootingTests {
     )
     func feetRestOnGround(canvas: SceneCanvas) throws {
         let size = canvas.referenceSize
-        let layout = PlaceholderLayout(size: size, canvas: canvas, slope: .gentle)
+        let layout = PlaceholderLayout(size: size, canvas: canvas, slope: .steady)
         let frame = layout.figureFrame(at: 0.4)
         let groundY = layout.groundPoint(at: 0.4).y
         for posture in Posture.allCases {

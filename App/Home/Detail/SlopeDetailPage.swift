@@ -96,13 +96,13 @@ private struct SlopeReadingBody: View {
         ReadoutText.recoveryWord(tier)
     }
 
-    /// The picture's word for the slope ("Gentle slope").
+    /// The picture's word for the slope ("Flat ground"; D-UI-24's four kinds: downhill, flat, uphill, very steep).
     private static func pictureKey(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
-        case .flat: "detail.slope.picture.flat"
-        case .gentle: "detail.slope.picture.gentle"
-        case .uphill: "detail.slope.picture.uphill"
-        case .steep: "detail.slope.picture.steep"
+        case .go: "detail.slope.picture.downhill"
+        case .steady: "detail.slope.picture.flat"
+        case .care: "detail.slope.picture.uphill"
+        case .recover: "detail.slope.picture.steep"
         }
     }
 
@@ -742,10 +742,10 @@ private struct SlopeConclusionLine: View {
         case .outside(.above, changedToday: true): return Text("detail.slope.conclusion.above.changed \(value) \(range)")
         case .outside(.below, changedToday: false): return Text("detail.slope.conclusion.below \(value) \(range)")
         case .outside(.below, changedToday: true): return Text("detail.slope.conclusion.below.changed \(value) \(range)")
-        case .nearEdge(slope: .gentle): return Text("detail.slope.conclusion.edge.gentle \(value) \(range)")
-        case .nearEdge(slope: .flat): return Text("detail.slope.conclusion.edge.flat \(value) \(range)")
-        case .nearEdge(slope: .uphill): return Text("detail.slope.conclusion.edge.uphill \(value) \(range)")
-        case .outside(.within, _), .nearEdge(slope: .steep), .sleepingHeartRate, .lowConfidence, .possiblyOff, .offThisWeek: return nil
+        case .nearEdge(slope: .steady): return Text("detail.slope.conclusion.edge.steady \(value) \(range)")
+        case .nearEdge(slope: .go): return Text("detail.slope.conclusion.edge.go \(value) \(range)")
+        case .nearEdge(slope: .care): return Text("detail.slope.conclusion.edge.care \(value) \(range)")
+        case .outside(.within, _), .nearEdge(slope: .recover), .sleepingHeartRate, .lowConfidence, .possiblyOff, .offThisWeek: return nil
         }
     }
 }
@@ -760,7 +760,7 @@ private struct SlopeConclusionLine: View {
 struct TierScale: View {
     let current: SlopeTier
 
-    private static let tiers: [SlopeTier] = [.flat, .gentle, .uphill, .steep]
+    private static let tiers: [SlopeTier] = [.go, .steady, .care, .recover]
 
     var body: some View {
         RowOrColumnLayout(rowSpacing: 6, columnSpacing: 10, rowAlignment: .top, wrappedColumns: 2) {

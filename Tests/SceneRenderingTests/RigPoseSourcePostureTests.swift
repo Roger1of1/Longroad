@@ -26,7 +26,7 @@ struct RigPoseSourcePostureTests {
     }()
 
     private static func request(posture: Posture = .walking, time: TimeInterval? = nil) -> FigurePoseRequest {
-        FigurePoseRequest(parameters: SceneSamples.parameters(slope: .gentle, bodyTier: 0, posture: posture), slopeDegrees: SlopeTier.gentle.degrees,
+        FigurePoseRequest(parameters: SceneSamples.parameters(slope: .steady, bodyTier: 0, posture: posture), slopeDegrees: SlopeTier.steady.degrees,
                           time: time)
     }
 

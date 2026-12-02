@@ -3,10 +3,10 @@ import SceneEngine
 import VitalsCore
 
 /// Home's summary line under the verdict (D-UI-14: Home shows little, and the readouts with their numbers are one tap deeper,
-/// under "Notes"): the slope, the sky and today's road in plain words, "Gentle slope · Clear · 62% of today's road" (Chinese
-/// "缓坡 · 晴 · 今天的路走了 62%"). Pure; the app turns each part into catalog words (`scene.summary.*`).
+/// under "Notes"): the slope, the sky and today's road in plain words, "Flat · Clear · 62% of today's road" (Chinese
+/// "平地 · 晴 · 今天的路走了 62%"). Pure; the app turns each part into catalog words (`scene.summary.*`).
 ///
-/// - Since the daily age's phase 2 (11 November 2026) the line leads with today's age in words ("A child's day · Gentle slope ·
+/// - Since the daily age's phase 2 (11 November 2026) the line leads with today's age in words ("A child's day · Flat ·
 ///   Clear · 62% of today's road"), while the "Today's age" readout has a level and Notes lists it (not while body age is off).
 /// - Each part comes from the readout it sums up, so the line never says more than Notes does: the slope while the slope readout
 ///   has a reading (its `SlopeTier`, the slope the picture draws), the sky while the weather readout has a forecast (the weather
@@ -21,7 +21,7 @@ public struct HomeSummary: Sendable, Equatable {
     public enum Part: Sendable, Equatable {
         /// Today's age, first (the daily age's phase 2, 11 November 2026): "A child's day", "A grown-up's day", "An old-timer's day".
         case age(FigureAgeLevel)
-        /// The slope ("Gentle slope").
+        /// The slope ("Flat").
         case slope(SlopeTier)
         /// The sky now ("Clear").
         case sky(Weather)

@@ -506,7 +506,7 @@ struct OnboardingModelTests {
     @Test("价值说明：一张示例画（陡坡、晴、走路，坡度那一排圈陡坡），下面两排依次是坡度、天空（U-10: focus is taught at its first use）")
     func tourExample() {
         #expect(TourPage.allCases == [.slope, .weather])
-        #expect(TourPage.exampleSlope == .steep)
+        #expect(TourPage.exampleSlope == .recover)
         #expect(TourPage.exampleWeather == .clear)
         #expect(TourPage.examplePosture == .walking)
         #expect((0.0...1.0).contains(TourPage.examplePosition))

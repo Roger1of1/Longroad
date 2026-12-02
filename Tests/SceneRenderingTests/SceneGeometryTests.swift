@@ -7,7 +7,7 @@ import Testing
 @Suite("Scene geometry")
 struct SceneGeometryTests {
 
-    private static func parameters(slope: SlopeTier = .gentle, position: Double = 0.4, weather: Weather? = .clear) -> SceneParameters {
+    private static func parameters(slope: SlopeTier = .steady, position: Double = 0.4, weather: Weather? = .clear) -> SceneParameters {
         SceneParameters(
             slopeTier: slope, position: position, projectedPosition: nil, weather: weather, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing, keyframePhase: 0, sketch: [],
@@ -48,7 +48,7 @@ struct SceneGeometryTests {
         #expect(!right.skyIsTrailing && right.skyCenter.x < 201)
         for weather in [Weather.clear, .cloudy, .rain] {
             let geometry = SceneGeometry(size: Self.size, parameters: Self.parameters(weather: weather), context: .appFullScreen())
-            let layout = PlaceholderLayout(size: Self.size, canvas: .appScreen, slope: .gentle, composition: .fullScreen)
+            let layout = PlaceholderLayout(size: Self.size, canvas: .appScreen, slope: .steady, composition: .fullScreen)
             for piece in WatercolorSky.pieces(weather, in: layout, at: layout.weatherPlace(figureAt: 0.4)) {
                 #expect(Self.holds(geometry.skyRect, piece.paintRect))
             }

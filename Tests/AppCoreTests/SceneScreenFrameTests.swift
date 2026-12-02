@@ -16,7 +16,7 @@ struct SceneScreenFrameTests {
         posture: Posture = .standing, spirit: Spirit = steady, keyframePhase: Double = 0, ageLine: String = "比实际 −3 岁 (35–39)"
     ) -> SceneParameters {
         SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: 0.7, weather: .clear, body: .level, spirit: spirit,
+            slopeTier: .steady, position: 0.4, projectedPosition: 0.7, weather: .clear, body: .level, spirit: spirit,
             posture: posture, keyframePhase: keyframePhase, sketch: [], figureOpacity: 1, subtitle: "", ageLine: ageLine,
             sceneVersion: SceneEngine.version
         )

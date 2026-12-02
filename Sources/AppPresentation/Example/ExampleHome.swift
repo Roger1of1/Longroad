@@ -32,7 +32,7 @@ public final class ExampleHome {
 
     /// The two days the example shows.
     public enum Day: String, Sendable, CaseIterable {
-        /// A calm day: a gentle slope, a clear sky clouding over in the afternoon, body age on par (`ExampleDay.Script.calibrated`).
+        /// A calm day: Steady's flat ground, a clear sky clouding over in the afternoon, body age on par (`ExampleDay.Script.calibrated`).
         case calm
         /// A steep, rainy day: a Recover day after a short night, rain now and again this evening (`ExampleDay.Script.steepRain`).
         case steepRain

@@ -29,12 +29,12 @@ public enum MethodsContent {
     public static let sections: [MethodsSection] = [
         MethodsSection(topic: .readingTheScene, title: LocalizedCopy(en: "How to read the scene", zhHans: "画面怎么读"), paragraphs: [
             LocalizedCopy(
-                en: "Home is a picture of a small figure on a hillside, with a readout for each part of it underneath. The slope is how much resistance your body has today. Flat ground means you're in good shape and can push; the steeper it gets, the more you'll want to ease off. It comes from this morning's four-level status, is set once when the morning's data settles, and stays the same all day.",
-                zhHans: "首页是一幅画：一个小人在山坡上，画下是每一部分的读数。坡度是身体今天的阻力——平地说明状态好、可以冲刺，越陡越该放慢；它来自今晨的状态四档，每天早上结算时定一次，当天不变。"
+                en: "Home is a picture of a small figure on a hillside, with a readout for each part of it underneath. The slope is how much resistance your body has today. A downhill means you're in good shape and can push, flat ground is an ordinary day, and the steeper it gets, the more you'll want to ease off. It comes from this morning's four-level status, is set once when the morning's data settles, and stays the same all day.",
+                zhHans: "首页是一幅画：一个小人在山坡上，画下是每一部分的读数。坡度是身体今天的阻力——下坡说明状态好、可以冲刺，平地是平常的一天，越陡越该放慢；它来自今晨的状态四档，每天早上结算时定一次，当天不变。"
             ),
             LocalizedCopy(
-                en: "The figure's position is how far you've come today. A full night's sleep starts it higher up, and your steps during the day move it up the path. The faint dotted line ahead shows roughly where it will be by evening at your current pace.",
-                zhHans: "小人的位置是今天走到哪了：昨夜睡够了从更高处出发，白天的步数推着他往上走；前方的淡虚线是照现在的节奏、傍晚大概能到哪。"
+                en: "The figure's position is how far you've come today. A full night's sleep starts it further along, and your steps during the day move it on along the path. The faint dotted line ahead shows roughly where it will be by evening at your current pace.",
+                zhHans: "小人的位置是今天走到哪了：昨夜睡够了从更靠前的地方出发，白天的步数推着他往前走；前方的淡虚线是照现在的节奏、傍晚大概能到哪。"
             ),
             LocalizedCopy(
                 en: "The sky is an energy forecast for the next one to three hours (clear, cloudy, rain). It isn't the real weather, and it isn't about tomorrow.",

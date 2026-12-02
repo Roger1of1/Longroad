@@ -488,6 +488,17 @@ import SwiftUI
 /// keeps his loop (a yawn says tired). A stand-in until the drawn idle actions exist; the grown-up and the older man play their
 /// loops as before, their lists the hook for theirs. The widget's cycle acts at the same second. Everything else is drawn as in
 /// 3.29.0; nothing of it reaches Release, which draws no drawn frames (`release-poses` unchanged).
+///
+/// 3.31.0 (2 December 2026, D-UI-24; built as 3.30.0 on `claude/slope-four` in parallel with the idle minute's 3.30.0,
+/// renumbered when both met on `claude/drawn-frames-handover`; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡"): the four kinds of slope, with SceneEngine 3.14.0
+/// (Go a downhill at −6°, Steady flat ground, Care an uphill at 11°, Recover a very steep slope at 18°). The ground line takes a
+/// negative angle: its low end, the right one on a downhill, stands on the composition's ground line on every tier
+/// (`PlaceholderLayout`, `groundLowY` for the backdrop's and the light's gradients), so the room under the ground is the same. The
+/// figure on a downhill (FigureRig, below level only): a stop takes as long as on level ground, the older man's stick stands
+/// nearer him, the grown-up's hands resting on his legs are carried straight down the shin. The words: "Downhill", "Flat",
+/// "Uphill", "Very steep" in VoiceOver and the Lock Screen's line (下坡、平地、上坡、很陡的坡), and the position words "just setting
+/// out", "halfway", "nearly there". `FigureReach` re-measured (the Go and Steady rows). `release-poses`: 47 of the 48 cases moved,
+/// every one drawn on Go's or Steady's slope; `walk care body 2`, on Care's, is as before.
 public enum SceneRendering {
-    public static let version = "3.30.0"
+    public static let version = "3.31.0"
 }

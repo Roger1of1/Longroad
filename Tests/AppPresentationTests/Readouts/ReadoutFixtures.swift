@@ -53,7 +53,7 @@ enum ReadoutFixtures {
     ) -> SceneSnapshot {
         SceneSnapshot(
             base: SceneParameters(
-                slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: weather, body: .level,
+                slopeTier: .steady, position: 0.4, projectedPosition: nil, weather: weather, body: .level,
                 spirit: SpiritMapper.spirit(for: .steady), posture: .walking, keyframePhase: 0, sketch: sketch, figureOpacity: 1,
                 subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
             ),

@@ -13,13 +13,13 @@ struct FigureActionsRenderingTests {
 
     private static let t0 = 800_000_000.0
     /// The drawn pose on the requests' ground.
-    private static let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
+    private static let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.steady.degrees)
 
     private static func request(
         posture: Posture = .walking, time: TimeInterval?, actions: FigureActions? = nil, focusEnd: TimeInterval? = nil
     ) -> FigurePoseRequest {
         FigurePoseRequest(
-            parameters: SceneSamples.parameters(posture: posture), slopeDegrees: SlopeTier.gentle.degrees, time: time,
+            parameters: SceneSamples.parameters(posture: posture), slopeDegrees: SlopeTier.steady.degrees, time: time,
             focusEnd: focusEnd, actions: actions
         )
     }

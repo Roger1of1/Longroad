@@ -28,7 +28,7 @@ struct FullScreenLayoutTests {
 
     @Test("On the 402 x 874 pt screen: the ground's low end at 0.75 of the height, the road kept 16 pt clear of the edges")
     func prototypeNumbers() {
-        let layout = Self.layout(CGSize(width: 402, height: 874), .gentle)
+        let layout = Self.layout(CGSize(width: 402, height: 874), .steady)
         // The line's slope keeps the prototype's span; the figure walks its inner part, which keeps the furthest frame 16 pt inside
         // the edges: 0.47 behind and 0.62 ahead of the child's height.
         #expect(isApproximatelyEqual(Double(layout.groundStart.x), 86, tolerance: 0.01))
@@ -50,7 +50,7 @@ struct FullScreenLayoutTests {
         #expect(layout.size == CGSize(width: 402, height: 874))
         #expect(layout.composition == .fullScreen)
         // Since 3.27.0 the lower ground leaves the head its room: the steep road keeps its whole span here (it was shortened).
-        let steep = Self.layout(CGSize(width: 402, height: 874), .steep)
+        let steep = Self.layout(CGSize(width: 402, height: 874), .recover)
         #expect(isApproximatelyEqual(Double(steep.groundEnd.x), 316, tolerance: 0.01))
     }
 
@@ -83,10 +83,10 @@ struct FullScreenLayoutTests {
             (CGSize(width: 402, height: 874), 655.5), (CGSize(width: 440, height: 956), 717),
         ]
         for (size, y) in expected {
-            let layout = Self.layout(size, .gentle)
+            let layout = Self.layout(size, .steady)
             #expect(isApproximatelyEqual(Double(layout.groundStart.y), y, tolerance: 0.001), "\(size): \(layout.groundStart.y)")
         }
-        let small = Self.layout(CGSize(width: 375, height: 667), .gentle)
+        let small = Self.layout(CGSize(width: 375, height: 667), .steady)
         let share: Double = Double(small.groundStart.y) / 667
         #expect(share > 0.715 && share < 0.716)
     }
@@ -94,14 +94,14 @@ struct FullScreenLayoutTests {
     @Test("Without a bottom inset the foot's top is lower; a negative or non-finite inset counts as none")
     func insetEdges() {
         let size = CGSize(width: 390, height: 844)
-        let none = Self.layout(size, .gentle, bottomInset: 0)
+        let none = Self.layout(size, .steady, bottomInset: 0)
         // 844 - 78 - 112 = 654 over the foot, so 0.75 of the height (633) binds.
         #expect(isApproximatelyEqual(Double(none.groundStart.y), 633, tolerance: 0.001))
-        #expect(Self.layout(size, .gentle, bottomInset: -20) == none)
-        #expect(Self.layout(size, .gentle, bottomInset: .nan) == none)
-        #expect(Self.layout(size, .gentle, bottomInset: .infinity) == none)
+        #expect(Self.layout(size, .steady, bottomInset: -20) == none)
+        #expect(Self.layout(size, .steady, bottomInset: .nan) == none)
+        #expect(Self.layout(size, .steady, bottomInset: .infinity) == none)
         // A screen too short for the room: the ground goes no lower than the room allows, and never below the top.
-        let tiny = Self.layout(CGSize(width: 320, height: 180), .gentle, bottomInset: 0)
+        let tiny = Self.layout(CGSize(width: 320, height: 180), .steady, bottomInset: 0)
         #expect(tiny.groundStart.y == 0)
     }
 
@@ -123,8 +123,10 @@ struct FullScreenLayoutTests {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(size, slope)
                 let top = 0.29 * size.height
-                // The grown-up's hair at the top of a step: 1.28 of the child's drawn height (`figureHeadroom` 1.29 holds it).
-                let hair = layout.groundPoint(at: 1).y - 1.28 * layout.figureHeight
+                // The grown-up's hair at the top of a step: 1.28 of the child's drawn height (`figureHeadroom` 1.29 holds it), at the
+                // high end of the figure's range: u = 1 on an uphill, u = 0 on Go's downhill.
+                let high: CGFloat = min(layout.groundPoint(at: 0).y, layout.groundPoint(at: 1).y)
+                let hair = high - 1.28 * layout.figureHeight
                 #expect(hair >= top - 0.01, "\(size) \(slope): hair \(hair) over \(top)")
                 for side: CGFloat in [1, -1] {
                     let place = layout.weatherPlace(side: side)
@@ -138,14 +140,40 @@ struct FullScreenLayoutTests {
         }
     }
 
-    @Test("The ground's low end keeps the bottom 150 pt free")
+    @Test("The ground's low end keeps the bottom 150 pt free: the left end on an uphill or level road, the right end on Go's downhill")
     func bottomFree() {
         for size in Self.screens {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(size, slope)
-                #expect(layout.groundStart.y <= size.height - 150 + 0.01, "\(size)")
-                #expect(layout.groundEnd.y <= layout.groundStart.y)
+                #expect(layout.groundLowY <= size.height - 150 + 0.01, "\(size)")
+                if slope.degrees < 0 {
+                    #expect(layout.groundStart.y < layout.groundEnd.y && layout.groundEnd.y == layout.groundLowY, "\(size) \(slope)")
+                } else {
+                    #expect(layout.groundEnd.y <= layout.groundStart.y && layout.groundStart.y == layout.groundLowY, "\(size) \(slope)")
+                }
             }
+        }
+    }
+
+    @Test("Go's downhill (SceneEngine 3.14.0): its low end on the ground line where the flat road lies, its high end over the start")
+    func downhill() {
+        for size in Self.screens {
+            let down = Self.layout(size, .go)
+            let flat = Self.layout(size, .steady)
+            // Steady's road is level, on the ground line; the downhill's right end (u = 1) is on it too, so the handle's band and
+            // the bottom's room are the same on every tier.
+            #expect(flat.groundStart.y == flat.groundEnd.y)
+            #expect(down.groundEnd.y == flat.groundStart.y && down.groundLowY == flat.groundLowY, "\(size)")
+            #expect(down.groundStart.y < down.groundEnd.y, "\(size): it falls to the right")
+            // A 6 degree fall needs no shortening: the road keeps its span, and the figure its range on it.
+            #expect(down.groundStart.x == flat.groundStart.x && down.groundEnd.x == flat.groundEnd.x, "\(size)")
+            #expect(down.groundPoint(at: 0).x == flat.groundPoint(at: 0).x && down.groundPoint(at: 1).x == flat.groundPoint(at: 1).x)
+            // The figure starts at the high end and walks down the way it faces.
+            #expect(down.groundPoint(at: 0).y < down.groundPoint(at: 1).y)
+            #expect(down.slopeDirection.dx > 0 && down.slopeDirection.dy > 0, "down to the right")
+            #expect(down.upNormal.dy < 0 && down.upNormal.dx > 0, "the normal leans back, into the sky")
+            // The hill's wash begins over the high end, as on an uphill.
+            #expect(down.hillTop == max(down.groundStart.y - 24, 0))
         }
     }
 
@@ -166,22 +194,22 @@ struct FullScreenLayoutTests {
     @Test("The sky's piece is on the half the figure is not in, mirrored about the middle; the child grows with the screen")
     func skySide() {
         let size = CGSize(width: 402, height: 874)
-        let layout = Self.layout(size, .gentle)
+        let layout = Self.layout(size, .steady)
         #expect(layout.weatherPlace(figureAt: 0.1).side == 1)
         #expect(layout.weatherPlace(figureAt: 1).side == -1)
         #expect(isApproximatelyEqual(Double(layout.weatherPlace(side: -1).center.x), 0.21 * 402, tolerance: 0.01))
-        let small = Self.layout(CGSize(width: 375, height: 667), .gentle)
-        let large = Self.layout(CGSize(width: 440, height: 956), .gentle)
+        let small = Self.layout(CGSize(width: 375, height: 667), .steady)
+        let large = Self.layout(CGSize(width: 440, height: 956), .steady)
         #expect(small.figureHeight < layout.figureHeight && layout.figureHeight < large.figureHeight)
     }
 
     @Test("The framed composition and every widget family are as they were, whatever the bottom inset")
     func framedUnchanged() {
         for canvas in SceneCanvas.allCases {
-            let plain = PlaceholderLayout(size: canvas.referenceSize, canvas: canvas, slope: .uphill)
-            let named = PlaceholderLayout(size: canvas.referenceSize, canvas: canvas, slope: .uphill, composition: .framed)
+            let plain = PlaceholderLayout(size: canvas.referenceSize, canvas: canvas, slope: .care)
+            let named = PlaceholderLayout(size: canvas.referenceSize, canvas: canvas, slope: .care, composition: .framed)
             let inset = PlaceholderLayout(
-                size: canvas.referenceSize, canvas: canvas, slope: .uphill, composition: .framed, screenBottomInset: 34
+                size: canvas.referenceSize, canvas: canvas, slope: .care, composition: .framed, screenBottomInset: 34
             )
             #expect(plain == named)
             #expect(plain == inset)
@@ -189,8 +217,8 @@ struct FullScreenLayoutTests {
         }
         // A widget family asked for the full screen draws as it always did.
         let small = SceneCanvas.systemSmall.referenceSize
-        let widget = PlaceholderLayout(size: small, canvas: .systemSmall, slope: .uphill, composition: .fullScreen, screenBottomInset: 34)
-        #expect(widget == PlaceholderLayout(size: small, canvas: .systemSmall, slope: .uphill))
+        let widget = PlaceholderLayout(size: small, canvas: .systemSmall, slope: .care, composition: .fullScreen, screenBottomInset: 34)
+        #expect(widget == PlaceholderLayout(size: small, canvas: .systemSmall, slope: .care))
     }
 
     @Test("The hill wash begins at the ground's highest point (less 24 pt) on the full screen, and at the top of the canvas everywhere else")
@@ -203,7 +231,7 @@ struct FullScreenLayoutTests {
             }
         }
         for canvas in SceneCanvas.allCases {
-            #expect(PlaceholderLayout(size: canvas.referenceSize, canvas: canvas, slope: .steep).hillTop == 0)
+            #expect(PlaceholderLayout(size: canvas.referenceSize, canvas: canvas, slope: .recover).hillTop == 0)
         }
     }
 

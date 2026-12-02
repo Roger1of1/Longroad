@@ -17,6 +17,34 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Four kinds of slope: downhill, flat, uphill, very steep (2 December 2026; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡，然后选 A
+  就去测试吧"; D-UI-24; branch `claude/slope-four`, from the work branch at `487c8450`, not merged):
+  - Go draws a downhill (−6°, descending to the right, the way the figure walks), Steady flat ground (0°; a missing tier too,
+    dashed), Care an uphill (11°), Recover a very steep slope (18°); until now Go was flat (0°) and Steady a gentle slope (5°);
+  - `SlopeTier`'s cases carry the morning tier's name (`go`, `steady`, `care`, `recover`); the raw values the stored snapshots,
+    the replay lab's tallies, the widget bake's banks and the probe's `--slope` options read ("flat", "gentle", "uphill",
+    "steep") are unchanged, so no stored byte moves; an old case name left on another branch fails to compile;
+  - the ground line takes a downhill: its low end (an uphill's left end, a downhill's right end) stands on the composition's
+    ground line on every tier, so the room under the ground is the same (`PlaceholderLayout`, `groundLowY`; the Python copy in
+    `tools/watercolor-art/scene_picture.py`, compared value for value);
+  - the figure on a downhill (FigureRig, below level only; level ground and uphill as before, bit for bit): a stop takes as long
+    as on level ground (`FigureActionPlayer.downhillStop`: the walk's heel lands nearer the hip there, and the trailing foot
+    swung up faster than any stride, 74 PSD px in a frame against the stride's 56, now 64.5); the older man's stick stands nearer
+    him (`RigSkeleton.standDownhillBack`: its tip came 11 PSD px off the ground as his chest lifted); the grown-up's hands
+    resting on his legs are carried straight down the front of the shin (`ClipKinematics.resting(onLeg:)`: round the knee they
+    jumped 86 and 119 px in a frame as he breathed);
+  - the words: "Downhill", "Flat", "Uphill", "Very steep" (下坡、平地、上坡、很陡的坡) in VoiceOver, the Lock Screen's line, Home's
+    summary, the Slope page, the tour, the rhythm settings, the methods page and Inspect; VoiceOver's position words "just
+    setting out", "halfway", "nearly there" (刚出发、走到半路、快到了); the Notebook's slope marks (`tier-downhill` new,
+    `tier-flat` redrawn level, `tier-gentle` removed);
+  - a Go morning for the UI tests (`homeGoDownhill`): the tour's `home-goDownhill`, `home-scene-goDownhill` and
+    `home-scene-goDownhill-small`, and `HomeTests.testSceneWordsNeverCoverTheFigure` with it;
+  - Changed outputs: SceneEngine 3.13.0 → 3.14.0 (`SlopeTier.degrees`, so `SceneParameters.slopeDegrees`, for Go, Steady and a
+    missing tier; compositions and expansions bitwise 3.13.0 apart from `sceneVersion`, `MorningTierGoldenTests` unchanged; no
+    replay number moves); SceneRendering 3.30.0 → 3.31.0 (built as 3.29.0 → 3.30.0 on `claude/slope-four`, renumbered at its
+    merge with the idle minute's 3.30.0; the ground line, the figure and the words on the new slopes;
+    `FigureReach`'s Go and Steady rows re-measured; `release-poses`: 47 of 48 cases moved, every one drawn on Go's or Steady's
+    slope, and `walk care body 2`, on Care's, is as before).
 - Hold lanes: the drawn widget plays a minute that rests and acts (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉",
   the idle states played a loop of a second or two for hours; branch `claude/idle-cycles`; handoff
   [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "Hold lanes"). Internal and Beta only; Release carries

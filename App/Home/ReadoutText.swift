@@ -17,10 +17,10 @@ enum ReadoutText {
     /// set Home's note, the Notebook's card and ledger and the Recovery page say. Changed here, it changes everywhere.
     static func recoveryWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
-        case .flat: "home.notebook.recovery.go"
-        case .gentle: "home.notebook.recovery.steady"
-        case .uphill: "home.notebook.recovery.care"
-        case .steep: "home.notebook.recovery.recover"
+        case .go: "home.notebook.recovery.go"
+        case .steady: "home.notebook.recovery.steady"
+        case .care: "home.notebook.recovery.care"
+        case .recover: "home.notebook.recovery.recover"
         }
     }
 
@@ -46,7 +46,7 @@ enum ReadoutText {
 
     // MARK: - 坡度
 
-    /// 首页与详情页的标题：坡 + 档（「Gentle slope · Steady」；D-UI-10 第 7 条之外的坡度说法，A9 的 resistance 在方法页）。
+    /// 首页与详情页的标题：坡 + 档（「Flat · Steady」；D-UI-10 第 7 条之外的坡度说法，A9 的 resistance 在方法页）。
     static func slopeTitle(_ tier: StatusTier) -> LocalizedStringKey {
         switch tier {
         case .go: "home.slope.title.go"
@@ -59,20 +59,20 @@ enum ReadoutText {
     /// 坡度四档的坡名（详情页的四档表）。
     static func tierSlopeWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
-        case .flat: "detail.slope.tier.flat"
-        case .gentle: "detail.slope.tier.gentle"
-        case .uphill: "detail.slope.tier.uphill"
-        case .steep: "detail.slope.tier.steep"
+        case .go: "detail.slope.tier.downhill"
+        case .steady: "detail.slope.tier.flat"
+        case .care: "detail.slope.tier.uphill"
+        case .recover: "detail.slope.tier.steep"
         }
     }
 
     /// 坡度四档的档名（详情页的四档表）。
     static func tierWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
-        case .flat: "detail.slope.tier.go"
-        case .gentle: "detail.slope.tier.steady"
-        case .uphill: "detail.slope.tier.care"
-        case .steep: "detail.slope.tier.recover"
+        case .go: "detail.slope.tier.go"
+        case .steady: "detail.slope.tier.steady"
+        case .care: "detail.slope.tier.care"
+        case .recover: "detail.slope.tier.recover"
         }
     }
 
