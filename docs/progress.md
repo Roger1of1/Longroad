@@ -233,6 +233,39 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The scene Home: the figure from the drawn frames, the notes gone (1 December 2026, 15:30 to 17:40, Seattle)
+
+- **Roger, about 15:30 PST** (D-UI-23, his words there): the animation is mostly done; the figure in the app, running
+  included, should move from it, and the widget play a reduced version; he very much dislikes the rig, whose run and other
+  motions are stiff; the notes over the figure (Energy, You today, Recovery) are a burden that covers it: remove that whole
+  block and make the app cleaner. He then asked for the progress in Chinese ("中文", "进度").
+- **The plan page** (Chinese, private): https://claude.ai/artifact/7XvttpuMMYz8fWgWNRFKHY. What exists and what is missing,
+  and five items with recommendations (unanswered ones follow them): (1) a 0.3 s dissolve between clips, (2) the order of the
+  next drawn clips, each batch with his go, (3) one drawn widget in the test builds, after Home, (4) the tour's notes go too,
+  (5) the App Store build later. Three read-only surveys came first (the rig on the scene Home, the drawn packs, the notes).
+- **The notes removed** (`claude/scene-home-no-notes`, `8e042abb`..`3e9f6858`, by a helper agent in a worktree from the
+  survey's checklist, fast-forwarded into the work branch): no note, leader or list on the scene Home's picture; the text column
+  stands on the picture or scrolls above the figure (`SceneTextColumn`); the handle's band starts at the ground line's low end;
+  the tour's example has no notes; the UI tests wait for the day's verdict (`scene.dayVerdict`), and `-DVSceneMarks YES`
+  (was `-DVFigureReach`) also marks the handle's target; the words' ink has two zones. The container restarted during the
+  agent's last check; its four commits were all in, and the checks below ran on the merge.
+- **The drawn figure** (`claude/drawn-home`, `280a4145`, `ef240504`, `da023699`, merged as `b1b94204`):
+  `tools/drawn-home/pack.py` packs the widget bake's sources into `App/DrawnHome/` (16 clips, 14.2 MB, lossy WebP with lossless
+  alpha, every second frame of the 30 fps loops; checked against the sources: alpha exact, colour within 3 levels; the eight
+  packs alone 7.3 MB against 37.9 MB as PNG); `SceneFrameReels` chooses the clip per state and age (the widget's table),
+  `SceneFramePlayhead` plays it at the clock's time with a 0.3 s dissolve, `SceneFigureFrames` decodes the frames (ImageIO, up
+  to 24 MB kept, so a short loop stays decoded), `WatercolorFigureLayer` draws them, moving and still, where the scene Home
+  sets them. SceneRendering 3.29.0. Release carries none of it (project.yml; the release harness's new check 4; a guard test).
+  Handoff: [handoffs/drawn-home.md](handoffs/drawn-home.md).
+- **Linux, on the merge:** `tools/linux-check/run.sh` with the affected suites (the new `SceneFrameReelsTests`,
+  `SceneTextColumnTests`, the handle, geometry, layout, motion, sketch, ink, onboarding, build-variant and string catalog
+  tests): 127 tests in 15 suites passed; the Python tools' tests, the packer's 12 among them, passed. The app type-check
+  (`run-all.sh`): 0 errors and 0 warnings outside the UI tests' 6 known Linux-only ones; no slow type-check. It first found
+  `CGImageSourceCreateWithData` and `kCGImageSourceShouldCacheImmediately` missing from its ImageIO stub (both in the iOS
+  SDK); the stub has them now.
+- **Next:** a full Mac round on the work branch (`--skip-replay --ui-tests`: the UI suite with the screenshot tour, since the
+  scene Home and the tour changed), then the Beta archive if it is green; the scene Home's screenshots to Roger first.
+
 ## Beta 2245.2: the Notebook fits every phone, archived for Roger (30 November 2026, 14:23 to 15:40, Seattle)
 
 - **The round on `f97c3c92`** (the fit test alone: `LONGROAD_UI_ONLY=NotebookFitTests`, `--skip-tests`, started detached at
