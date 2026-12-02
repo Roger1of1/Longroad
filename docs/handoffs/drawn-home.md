@@ -99,8 +99,8 @@ of its clip's `ground` in the table (the packer's `grounds()` and the constants 
 3. **Snap**, a small one: a part drawn near the ground (a run of columns with any ink within 15 px of the line) whose lowest
    strong ink is at most 6 px off the line comes onto it as one piece, faint edge and all: the seated child's hand (3 px), the
    older man's stick (4 px), the grown-up's walking foot (up to 5 px under the line). A held pose snaps every such part; a walk
-   its lowest part at least 25 columns wide (the foot bearing the weight; the older man's planted stick, thinner and often
-   lower, no longer stands for it) and its thin parts (the stick's tip), so a swinging foot is never pulled down. A part 6 to
+   only its lowest part at least 25 columns wide (the foot bearing the weight; the older man's planted stick, thinner and often
+   lower, no longer stands for it, and a lifting toe is never taken for a stick), so a swinging foot is never pulled down. A part 6 to
    10 px off moves by less and less (none from 10 px), so a drawn float crossing the catch between frames does not pop. The
    columns beside a part ease to none over 10 px; the move fades upward over 100 px from the part's floor (the line, raised by
    its gap), so nothing far over the ground moves.

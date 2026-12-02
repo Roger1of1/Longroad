@@ -265,9 +265,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     px, stretched socks by a third, left faint toe slivers in the air and glued swinging feet. Those commits (`14020735`) were
     on the work branch for about an hour and in no build;
   - **the snap now** moves parts, not columns: a part (columns with any ink within 15 px of the line) whose lowest strong ink
-    is within 6 px comes onto the line whole, faint edge and all (easing out from 6 to 10 px); a walk snaps its lowest part
-    at least 25 columns wide (the foot bearing the weight) and its thin parts (the stick's tip); the move fades up 100 px from
-    the part's floor. Measured on all 1,840 frame-and-slope outputs: no ink 100 px or more over the line changes; the largest
+    is within 6 px comes onto the line whole, faint edge and all (easing out from 6 to 10 px); a walk snaps only its lowest
+    part at least 25 columns wide (the foot bearing the weight); the move fades up 100 px from the part's floor. Measured on all 1,840 frame-and-slope outputs: no ink 100 px or more over the line changes; the largest
     step between neighbouring pixels 0.84 px (was 15), the largest stretch 9 % (was 34 %), no ink more than 0.64 px under the
     line; in the walks no foot but the lowest moves (one walk-stop-stretch frame, both feet landing, excepted). The
     reviewer's re-check confirmed each fix and found the older man's planted stick standing for his foot (his foot 4 to 6 px

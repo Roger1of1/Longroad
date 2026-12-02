@@ -53,8 +53,8 @@ public struct SceneStoodFrame: Sendable, Equatable {
 ///    within `part` pixels of the line) whose lowest strong ink is at most `contact` pixels off it, over it or under it, comes
 ///    onto it as one piece: the seated child's hand, drawn 3 px over his line, the older man's stick 4 px, the grown-up's
 ///    walking foot up to 5 px under it. A held pose snaps every such part; a walk only its lowest wide part (at least `wide`
-///    columns: the foot bearing the weight, not the older man's planted stick) and its thin parts (the stick's tip), so a
-///    swinging foot is never pulled down. A part a little further off moves by less, none from `contact` + `taper` px, so a
+///    columns: the foot bearing the weight, not the older man's planted stick, whose tip rests on the line as drawn, nor a
+///    lifting toe), so a swinging foot is never pulled down. A part a little further off moves by less, none from `contact` + `taper` px, so a
 ///    drawn float crossing the catch from one frame to the next does not pop. The part's columns all move alike, faint ones too; the columns beside it, out to
 ///    `blend`, move less and less; the move fades upward over `fade` pixels from the part's floor (the line, raised by the
 ///    part's gap), so nothing far over the ground moves (a chin, a coat, a hand on a stick); no strong ink crosses the line.
@@ -293,8 +293,8 @@ public struct SceneFrameGround: Sendable, Equatable {
 
     /// The snap's plan, column by column: how far its ink moves (down positive) and the gap of the part's floor it moves with.
     /// A part is a run of `near` columns; its gap is the lowest of its columns' `gaps` (strong ink), and a part without strong
-    /// ink is none. With `lowestOnly` (a walk) the parts that may move are the lowest of those at least `wide` columns wide (the
-    /// foot bearing the weight; the lowest of all when none is that wide) and every narrower one (a stick's tip). A part whose
+    /// ink is none. With `lowestOnly` (a walk) the only part that may move is the lowest of those at least `wide` columns wide
+    /// (the foot bearing the weight; the lowest of all when none is that wide). A part whose
     /// gap is more than half a pixel off the line moves by it, all its columns alike, wholly up to `contact` and less and less
     /// to none at `contact` + `taper`; the columns beside it, out to `blend` on each side, move by less, easing to none. Where
     /// two parts' moves meet, the larger holds; no column's strong ink comes down past the line.
@@ -320,9 +320,8 @@ public struct SceneFrameGround: Sendable, Equatable {
         if lowestOnly, !parts.isEmpty {
             typealias Part = (start: Int, end: Int, gap: Double)
             let feet: [Part] = parts.filter { (part: Part) -> Bool in part.end - part.start >= wide }
-            let thin: [Part] = parts.filter { (part: Part) -> Bool in part.end - part.start < wide }
             let stance: Part? = (feet.isEmpty ? parts : feet).min { (a: Part, b: Part) -> Bool in a.gap < b.gap }
-            parts = (stance.map { [$0] } ?? []) + thin
+            parts = stance.map { [$0] } ?? []
         }
         var moves = [Double](repeating: 0, count: count)
         var floors = [Double](repeating: 0, count: count)
