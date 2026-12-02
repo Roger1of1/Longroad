@@ -277,7 +277,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   seats on the ground.
 - **Checks on Linux:** `tools/linux-check/run.sh` with `SceneFrameGroundTests` (now with a chin far over the ground that must
   not move and a faint edge that must), `SceneDrawnLandingTests`, `SceneFrameReelsTests`, `PlaceholderLayoutTests` and
-  `FullScreenLayoutTests`; the Python tools' tests, the packer's among them, and `pack.py check`;
+  `FullScreenLayoutTests`: 48 tests in 5 suites passed, the slow type-check guard clean (40 modules, no expression over
+  2000 ms); the Python tools' tests, the packer's among them, and `pack.py check`;
   `tools/linux-check/app-typecheck/run-all.sh` (on the first snap; the Mac-only files did not change since): status 0, the UI
   tests' 6 known Linux-only errors only, no slow type-check.
 - **Next:** the Mac round on the work branch with the UI suite (the scene Home's screenshots on Go's downhill, Steady's flat,
