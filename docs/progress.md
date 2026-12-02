@@ -225,6 +225,27 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: the app's Home plays the drawn packs; the next clips' order waits on Roger (1 December 2026, 20:40 check-in, Seattle)
+
+- **Roger, about 15:40: which branches were pushed**, for another agent to put into the latest test build. Answered that none
+  needs merging: the eight packs are in the work branch (and in Beta 2233.2 and 2245.2); `claude/drawn-frames-handover` is
+  fully merged, `claude/drawn-frames-r9` is the generation lane's raw material and is never merged, this branch holds notes.
+- **The work branch** (read only) moved from `fbb777ee` to `95685f75`. Roger's D-UI-23 (about 15:30): the scene Home's figure
+  moves from the drawn frames instead of the rig, and the notes over the picture are gone. `tools/drawn-home/pack.py` packs
+  this lane's sources (the eight age packs, the child's loops and sequences) as WebP at 15 drawings a second into
+  `App/DrawnHome/` (16 clips, 14.2 MB; it keeps `old.seat`'s own `originPx`). The round on `5e7dafdb` is green (`49332d05`);
+  Beta 2258.2 is next.
+- **The round's screenshots, looked at 3x** (`home-scene-oldTimer`, `home-scene`, `home-scene-steepRain`): the older man is
+  `old-walk11-3s` (head up, his own jaw, the cane), the child walks; nothing of this lane's to mend. The feet on the steep
+  tiers are on the main line's list for the phone.
+- **Moved to the main line:** the order of the next drawn clips (the grown-up's and the older man's tired and recovering
+  clips, the sit-down and stand-up, the older man's run, small gestures) is item 2 of its plan page of 1 December
+  (https://claude.ai/artifact/7XvttpuMMYz8fWgWNRFKHY), each batch with Roger's go; one drawn widget in the test builds
+  instead of three is its item 3. This lane does not ask him again: it draws a batch when he says go, with a budget for any
+  paid generation (ledger: 49 rows, $22.87 of his $40).
+- **Still open with Roger here:** the space-saving changes and the half-day experiment (the space page), the crook, the
+  grown-up's coat hem, the monthly income for full time. No phone verdict on the widget yet.
+
 ## Drawn frames: the Mac round on the eight packs is green; the widget's memory in the simulator is at its guard (29 November 2026, 20:41, Seattle)
 
 - **The work branch's Mac round on `af855cd4`** (the eight packs, the UI text pass; results in `d1baa2ce`'s message, Sunday
