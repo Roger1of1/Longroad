@@ -33,24 +33,27 @@
   seven branches not merged into the work branch.
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`; a merge
   needs the full Mac round below and Roger's explicit approval.
-- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0, Insights 1.4.0, SceneRendering 3.27.0 (3.25.0 and
-  3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the UI plan's full-screen composition; product v3's
+- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0, Insights 1.4.0, SceneRendering 3.29.0 (3.25.0 and
+  3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the UI plan's full-screen composition; 3.28.0 the
+  walk without its jitter, and the scene Home without its notes; 3.29.0 its figure from the drawn frames; product v3's
   3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md says for parallel bumps).
 - **Checks:**
-  - The latest Mac close-out, at `6bb6a21b` (results `1e05265c`, 19 November), was green: 5,339 package tests, 0 warnings in
-    Debug, Release, Internal and Beta, the release harness clean, 343 fonts in the Beta widget and app. It ran without
-    `--ui-tests` and `--slow`.
-  - **Owed before a merge (review D-3):** the full UI suite and the slow tests on the merged line. The last full UI suite ran
-    before product v3 was merged; since, only the 13 UI tests product v3 touched were rerun (`a61dff68`, at `83188523`: 0
-    failures). That full round is planned for the night of 19 November, after the review fixes are merged.
+  - The latest Mac close-out, at `5e7dafdb` (results `49332d05`, 1 December 2026), was green: 5,489 package tests, 0 warnings
+    in Debug, Release, Internal and Beta, the release harness clean (the 484 loop fonts in the Beta widget and app; the drawn
+    Home's 16 frame files in the Internal and Beta apps, none in Release), and the UI suite (119 tests, 20 skipped, 0 failures)
+    with the Pro Max fit test. It ran without `--slow`.
+  - **Owed before a merge (review D-3):** the slow tests (`--slow`) on the merged line; the UI suite ran there on 1 December
+    (above).
   - The widget's simulator check at `7b4ff08d`: both drawn widgets draw the figure in every screenshot and change action; the
     timed check found 88 of 88 screenshots in the sequence's phase (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The
     simulator cannot show the phone's flicker.
   - GitHub Actions has run nothing since 14 November: every job fails in seconds without a runner (review D-1, an owner to-do).
     Xcode Cloud's weekend check builds on Xcode 27.1 ([xcode-cloud.md](xcode-cloud.md)).
-- **TestFlight** (30 November 2026): the latest upload is Beta 1.0.0 (2233.2), from `093b23f9` (29 November), on which Roger
-  saw the Notebook run off the screen. Beta 2245.2, from `1f3dac45` with the Notebook fitted to every phone and text size, is
-  archived and waits in the Organizer for his upload. Every upload: [release/builds.md](release/builds.md).
+- **TestFlight** (1 December 2026): the latest upload on record is Beta 1.0.0 (2233.2), from `093b23f9` (29 November), on
+  which Roger saw the Notebook run off the screen. Beta 2245.2, from `1f3dac45` with the Notebook fitted to every phone and
+  text size, was archived on 30 November for his upload; no upload of it is recorded. Next is Beta 2258.2 from `49332d05`
+  (the round green): the scene Home's figure from the drawn frames and its notes gone, for Roger to archive and upload. Every
+  upload: [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps. Since the lane of 23 November 2026
   ([notes](reviews/2026-11-24-widget-black-and-flutter.md), not yet on the work branch):
@@ -232,6 +235,33 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The round on `5e7dafdb`: green, run by Roger in Terminal; Beta 2258.2 next (1 December 2026, 17:23 to 19:53, Seattle)
+
+- **The Mac session was gone.** At 17:23 PST the Mac's Remote Control session could not start: `environment_deleted`, the
+  environment it ran on no longer existed, and no Mac folder was listed. Roger asked for the command ("给我应该终端代码") and
+  ran the round himself in Terminal from 17:28 (CLAUDE.md's command on `claude/sleepy-meitner-fcf9up`, `--skip-replay
+  --ui-tests`, without `--slow`). The pitfall is in working-with-roger.md.
+- **Green, results `49332d05` at 19:53** (2 hours 25 minutes; the background wait here ran out once and was re-armed):
+  - the package with its tests, and the app and widget for the simulator, built; `swift test`: 5,489 tests in 842 suites
+    passed (2 known issues) in 1,108 s;
+  - the Python tools' tests passed, the drawn Home packer's 12 among them (the widget bake's were skipped: the Mac's python3
+    has no fontTools, as before);
+  - Debug, Release, Internal and Beta built with 0 warnings;
+  - the release harness was clean: Release carries no drawn Home file, and the Internal and Beta apps carry `drawn-home.json`
+    and the 16 frame files it names (its new check 4), besides the widget's drawings and the 484 loop fonts;
+  - the UI suite: 119 tests, 20 skipped, 0 failures (5,094 s); `NotebookFitTests` on the iPhone 17 Pro Max: 4 tests,
+    0 failures; 256 screenshots back in `docs/ui-screenshots/`.
+- **What the pictures show** (the scene Home in English and Chinese, light and dark, the 18:00 and 22:00 skies, the small
+  layout, steep rain, the older body, the first run, AX5; the tour's example): the figure is drawn from the frames, the child
+  in the drawn walk and the older man with his cane, and no note, leader or list is left on the picture. At AX5 the headline
+  still runs over the sun and the action card over the figure's legs, as in the round before (`6b715e00`), so neither is new.
+  Roger got a before-and-after picture in Chinese (the rig with its notes, then the drawn child and the older man).
+- **Next:** Roger archives Beta from `49332d05`
+  (`LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs" tools/testflight-upload.sh --scheme "Longroad Beta"
+  --archive-only`): 1.0.0 (2258.2), 2258 being the full clone's commit count at `49332d05`. He uploads it from the Organizer,
+  and its row goes into [release/builds.md](release/builds.md) then. On his phone the scene Home should show the drawn figure
+  and the clean picture; the widgets are unchanged.
 
 ## The scene Home: the figure from the drawn frames, the notes gone (1 December 2026, 15:30 to 17:40, Seattle)
 

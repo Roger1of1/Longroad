@@ -197,6 +197,15 @@ preference.
   `xcodebuild build` exactly as `build_app` in `tools/mac-close-out.sh` runs it, with `-configuration <name>` and the round's
   `-derivedDataPath`, then `tools/check-release-harness.sh --no-build <name>` on its product (the round skipped it). Restructure
   the function only if it crashes again in the same place.
+- **A Mac session whose environment was deleted never comes back (pitfall, 1 December 2026).** At 17:23 PST the Mac session
+  failed to start with `last_init_error` "environment_deleted" in `get_session`: the Remote Control environment it ran on no
+  longer existed (the Mac or the Claude app restarted, or Remote Control was turned off), `list_environments` showed only the
+  cloud Default, and `list_computer_folders` was empty. Unlike a merely "disconnected" session (above), it cannot resume. So do
+  not wait for it or message it: give Roger CLAUDE.md's command with the branch named, in one block, and say that the
+  terminal window must stay open. He ran the round on `5e7dafdb` that way ("给我应该终端代码"), from 17:28 to 19:53. Start a new
+  Mac session only once Remote Control is on again and a new bridge environment is listed. With `--ui-tests` a round takes
+  about two and a half hours (that one: the UI suite 85 minutes, the package tests 18), so the background wait here runs out
+  once and is re-armed.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since
