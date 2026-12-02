@@ -270,6 +270,14 @@ preference.
 
 Summaries in Roger's words where possible; the decisions themselves are in the linked documents.
 
+- 2 December 2026, on the drawn figure on the slopes: sitting and walking must meet the ground naturally ("坐着和走路的自然的地面
+  接触"). Shown a before-and-after picture of four poses, he looked closely and found at once what was still wrong: "脚就穿进了地
+  里，然后手和屁股撑在完全没有的这个地方" (feet into the ground, a hand and a seat resting on nothing), "你找一个 agent 审查仔细看一下"
+  (get an agent to review it carefully). So: whatever touches the ground touches the line, every frame, on every slope; nothing
+  floats, nothing sinks; a foot in the air while walking is fine. Before showing him a fix of the figure, zoom in on every contact
+  (2x to 4x), measure every frame, and have an outside reviewer check it; label pictures in Chinese, since English labels
+  ("now", "fixed") do not tell him which side is which. How it is done: [handoffs/drawn-home.md](handoffs/drawn-home.md), "The
+  ground".
 - 1 December 2026, on the scene Home: "人上面有那个 energy you today recovery 那些东西，完全就是就是一个累赘，完全就是遮住的，一点用都
   没有。那一块要整个去掉，就整个 app 给它做的干净一点" (the Energy, You today and Recovery things over the figure are just a burden,
   they only cover it and are of no use at all; that whole block must go, and the whole app should be made cleaner). So Home is

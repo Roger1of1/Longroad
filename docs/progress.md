@@ -33,18 +33,12 @@
   seven branches not merged into the work branch.
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`; a merge
   needs the full Mac round below and Roger's explicit approval.
-- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026, on
-  `claude/slope-four`), Insights 1.4.0, SceneRendering 3.30.0 (3.25.0 and 3.26.0 from the review fixes of 20 November 2026,
-  F-3 and F-7; 3.27.0 the UI plan's full-screen composition; 3.28.0 the walk without its jitter, and the scene Home without its
-  notes; 3.29.0 its figure from the drawn frames; 3.30.0 the four kinds of slope; product v3's 3.21.0 and 3.22.0 renumbered
-  3.23.0 and 3.24.0, as docs/architecture.md says for parallel bumps).
-
-- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0, Insights 1.4.0, SceneRendering 3.30.0 (3.25.0 and
-  3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the UI plan's full-screen composition; 3.28.0 the
-  walk without its jitter, and the scene Home without its notes; 3.29.0 its figure from the drawn frames; 3.30.0 the tired
-  seated child's idle minute, on `claude/idle-cycles`; product v3's 3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md says
-  for parallel bumps).
-
+- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026),
+  Insights 1.4.0, SceneRendering 3.32.0 (3.25.0 and 3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the
+  UI plan's full-screen composition; 3.28.0 the walk without its jitter, and the scene Home without its notes; 3.29.0 its
+  figure from the drawn frames; 3.30.0 the tired seated child's idle minute and 3.31.0 the four kinds of slope, built in
+  parallel; 3.32.0 the drawn figure meeting the ground on every slope; product v3's 3.21.0 and 3.22.0 renumbered 3.23.0 and
+  3.24.0, as docs/architecture.md says for parallel bumps).
 - **Checks:**
   - The latest Mac close-out, at `5e7dafdb` (results `49332d05`, 1 December 2026), was green: 5,489 package tests, 0 warnings
     in Debug, Release, Internal and Beta, the release harness clean (the 484 loop fonts in the Beta widget and app; the drawn
@@ -57,11 +51,10 @@
     simulator cannot show the phone's flicker.
   - GitHub Actions has run nothing since 14 November: every job fails in seconds without a runner (review D-1, an owner to-do).
     Xcode Cloud's weekend check builds on Xcode 27.1 ([xcode-cloud.md](xcode-cloud.md)).
-- **TestFlight** (1 December 2026): the latest upload on record is Beta 1.0.0 (2233.2), from `093b23f9` (29 November), on
-  which Roger saw the Notebook run off the screen. Beta 2245.2, from `1f3dac45` with the Notebook fitted to every phone and
-  text size, was archived on 30 November for his upload; no upload of it is recorded. Next is Beta 2258.2 from `49332d05`
-  (the round green): the scene Home's figure from the drawn frames and its notes gone, for Roger to archive and upload. Every
-  upload: [release/builds.md](release/builds.md).
+- **TestFlight** (2 December 2026): the latest upload is Beta 1.0.0 (2258.2), from `49332d05` (the round of 1 December green):
+  the scene Home's figure from the drawn frames and its notes gone. Roger saw problems on it that the night's lanes and the
+  ground contact take up (the entries of 2 December). Beta 2245.2 (`1f3dac45`) was archived on 30 November; no upload of it
+  is recorded. Every upload: [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps. Since the lane of 23 November 2026
   ([notes](reviews/2026-11-24-widget-black-and-flutter.md), not yet on the work branch):
@@ -243,6 +236,42 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The drawn figure meets the ground on every slope (2 December 2026, 08:30 to about 10:00, Seattle)
+
+- **Roger, about 08:25 PST:** 2258.2 is uploaded; he saw problems on it and had another session fix them; that session stopped
+  for want of tokens: look at GitHub's latest and go on straight along its line ("按他那条思路直线优化"). Its last step,
+  `claude/drawn-frames-handover` at `c841ef48` (the night's lanes: no line over the widget's moving figure, the scarf held still,
+  the idle minute, the four slopes), was 15 commits ahead of the work branch and none behind: **the work branch was
+  fast-forwarded to it.** Its next step was the ground contact on the four slopes (its study, not committed: bend the low body
+  in the app, level the ground under the figure in the widget).
+- **The first try, and Roger's look.** A Python prototype sheared the low body (walking, standing) and turned the seats; the
+  before-and-after picture went to Roger. He found at once: "脚就穿进了地里，然后手和屁股撑在完全没有的这个地方" (feet into the
+  ground, a hand and a seat over nothing), "你找一个 agent 审查仔细看一下". Measured: the drawings themselves float. On flat
+  ground the child's walk lifts both feet off the ground in 8 of its 15 frames (up to 16 px), the walk-stop-stretch up to 20 px,
+  the older man's walk up to 10 px; the seated child's seat is drawn 13 px over his line and his hand 3 px; the older man's stick
+  4 px. Bending alone could not fix that.
+- **What was built** (SceneRendering 3.32.0; [handoffs/drawn-home.md](handoffs/drawn-home.md), "The ground"; D-UI-24's last
+  item):
+  - `SceneFrameGround` (pure, its tests on Linux): each frame bent for the slope (shear from the hip down, a seat turned with
+    the body at 0.4 of the slope); a held pose dropped until its lowest ink lies on the line, a run only raised out of it, a
+    walk not moved; then the parts drawn near the ground snapped onto it as one piece, from over it or under it (seats catch up
+    to 18 px, stands 6 px, the walks under their swinging feet: the child 16 px, the older man 11, the grown-up 6);
+    `SceneFigureFrames` stands each frame as it decodes it, keyed by the slope;
+  - **a walk is not dropped:** the first build dropped every frame onto its lowest foot, which bobbed the child's head by 21 px
+    where the drawing bobs it by 8 (his far foot is drawn up to 13 px higher, for depth, while it bears the weight): a limp.
+    Now the body rises and falls as drawn (8 px, the grown-up 6, the older man 8) and the snap brings the weight-bearing foot
+    onto the line (every frame of the three walks within 0.5 px on flat ground and on 18°, but one walk-stop-stretch frame
+    20 px up, over the catch);
+  - each clip's numbers in the drawn Home's table (`ground`, from `tools/drawn-home/pack.py`'s `grounds()`; the frames byte for
+    byte as before; `check` compares the grounds too);
+  - the drawn widget: a level landing in its ground line under the figure, easing into the slope on each side
+    (`SceneDrawnLanding`, `PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`); its fonts cannot bend.
+- **Review.** The prototype's sheets (16 clips × the four slopes × six frames, the line drawn over the figure in red) went to an
+  outside reviewer agent with the code, to measure every contact of every frame.
+- **Not done (next):** the widget's fonts still carry the drawings' floats (some walk frames off the ground); re-baking them
+  with each frame dropped and snapped on level ground would fix it under the landing. The new drawings (stand up, scratch the
+  head, sit down) wait on Roger's go in the generation session.
 
 ## The hand-over branch gathers the night's lanes (2 December 2026, about 04:40, Seattle; branch `claude/drawn-frames-handover`)
 

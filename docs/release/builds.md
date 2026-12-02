@@ -33,6 +33,7 @@ uploaded the archive from Xcode's Organizer as "TestFlight Internal Only", becau
 | 2153.2 | Beta (`Longroad Beta`) | `b94b954b` | by 25 November 2026 | Uploaded (Organizer) |
 | 2171.2 | Beta (`Longroad Beta`) | `c6f4f34d` | by 27 November 2026 | Uploaded (Organizer) |
 | 2233.2 | Beta (`Longroad Beta`) | `093b23f9` | by 30 November 2026 | Uploaded (Organizer) |
+| 2258.2 | Beta (`Longroad Beta`) | `49332d05` | by 2 December 2026 | Uploaded (Organizer) |
 
 Every commit since 1594.2 is on the work branch `claude/sleepy-meitner-fcf9up`; 1567.2's `7f087506` is `main` at
 Roger1of1/Longroad#5; 872's `bd95f0c` is on `claude/gifted-ride-wodtmy`. "SDK warning": App Store Connect's "Upload completed
@@ -75,6 +76,11 @@ SDK ([xcode27-upgrade-and-energy.md](xcode27-upgrade-and-energy.md)).
   whose counts run 642 below the Mac's for each commit checked (`2037833e` 2062, `b02b1d52` 2151, `c6f4f34d` 2171,
   `093b23f9` 2233, `1f3dac45` 2245). It is the subset round's review note of 24 November, two commits after `b02b1d52`, whose
   archive (2151.2) failed on the Mac's full disk.
+- **2258.2:** the scene Home's figure from the drawn frames and its notes removed (D-UI-23), archived from the green round's
+  results commit `49332d05` (1 December 2026: 5,489 tests, 0 warnings, the UI suite green). Roger said on the morning of 2
+  December that it was uploaded and that he had seen problems on it, which another session took up that night (progress, 2
+  December: the line over the drawn widget's figure, the still seat, the scarf, the slopes, then the ground contact). Whether
+  2245.2, archived on 30 November, was uploaded is not recorded.
 - **Not listed: `1.0.0 (1025.2)`,** which progress records as being archived from `a6fe3d91` on 3 November 2026. 1025 is what a
   shallow clone counts for that commit (a full clone, like the Mac's, counts about 1429), so the number that reached App Store
   Connect is uncertain; it is below the floor either way.
