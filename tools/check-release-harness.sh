@@ -125,6 +125,11 @@
 #    app's Info.plist (UIAppFonts), as the October MVP did (examples/widget-animation-mvp), so the system finds them whichever
 #    process draws the widget's timers: the check requires every font the widget's table names there too.
 #
+# 4. The drawn Home's frames (1 December 2026, D-UI-23; `App/DrawnHome/`, tools/drawn-home/pack.py): the scene Home draws its
+#    figure from them. Internal and Beta: the app carries the table, drawn-home.json, at its root and every file it names (its
+#    clips' "file", drawn-home-*.frames); without them the scene Home would quietly draw the rig (the app logs a line starting
+#    [drawn-home]). Release: no drawn-home* file anywhere in the app.
+#
 # Usage: tools/check-release-harness.sh [--no-build] [CONFIGURATION ...]
 #        tools/check-release-harness.sh --app <path/to/Longroad.app> CONFIGURATION
 #   CONFIGURATION       Release, Internal or Beta, any of them (default: all three)
@@ -154,6 +159,9 @@ DRAWN_FIGURE_SOURCE=Widget/DrawnFigure/drawn-figure.json
 # Its loops (see 3. above): their table and the file names of their fonts.
 DRAWN_LOOPS_TABLE=drawn-loops.json
 DRAWN_LOOPS_FONTS='LRDrawn*'
+# The drawn Home's frames (see 4. above): their table and the names of all their files.
+DRAWN_HOME_TABLE=drawn-home.json
+DRAWN_HOME_FILES='drawn-home*'
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
 REQUIRED_REASON_NAMES=(
@@ -434,6 +442,42 @@ referenced_categories() {
     END { if (line != "") print line }' | sed 's/$/)/'
 }
 
+# The drawn Home's frames (see 4. above): Release carries no drawn-home* file; Internal and Beta carry the table at the app's root
+# and every file it names.
+check_drawn_home() {
+  local config=$1 app=$2 found file files name count before status
+  if [ "${config}" = Release ]; then
+    found=$(find "${app}" -name "${DRAWN_HOME_FILES}" -print 2>/dev/null || true)
+    if [ -n "${found}" ]; then
+      while IFS= read -r file; do
+        fail "${config}: the drawn Home's file ${file#"$(dirname "${app}")"/}"
+      done <<<"${found}"
+    fi
+    return 0
+  fi
+  if [ ! -f "${app}/${DRAWN_HOME_TABLE}" ]; then
+    fail "${config}: Longroad.app has no ${DRAWN_HOME_TABLE} (the drawn Home's frames: the scene Home would draw the rig)"
+    return 0
+  fi
+  status=0
+  files=$(drawn_figure_files "${app}/${DRAWN_HOME_TABLE}") || status=$?
+  if [ "${status}" != 0 ]; then
+    fail "${config}: Longroad.app/${DRAWN_HOME_TABLE} names no file"
+    return 0
+  fi
+  count=0
+  before=${FINDINGS}
+  while IFS= read -r name; do
+    count=$((count + 1))
+    if [ ! -f "${app}/${name}" ]; then
+      fail "${config}: Longroad.app has no ${name} (named in its ${DRAWN_HOME_TABLE})"
+    fi
+  done <<<"${files}"
+  if [ "${FINDINGS}" = "${before}" ]; then
+    echo "   ${config}: Longroad.app carries ${DRAWN_HOME_TABLE} and the ${count} frame file(s) it names"
+  fi
+}
+
 check_manifests() {
   local config=$1 app=$2 bundle name exe manifest declared used used_line category declared_list
   for bundle in "${app}" "${app}"/PlugIns/*.appex; do
@@ -510,11 +554,12 @@ for config in ${CONFIGS}; do
   check_needles "${config}" "${app}"
   check_manifests "${config}" "${app}"
   check_drawn_figure "${config}" "${app}"
+  check_drawn_home "${config}" "${app}"
   if [ "${FINDINGS}" = "${before}" ]; then
     if [ "${config}" = Release ]; then
-      echo "   ${config}: clean ($((${#NEEDLES[@]} + ${#RELEASE_ONLY_NEEDLES[@]})) needles absent; privacy manifests complete; no drawn-figure file)"
+      echo "   ${config}: clean ($((${#NEEDLES[@]} + ${#RELEASE_ONLY_NEEDLES[@]})) needles absent; privacy manifests complete; no drawn-figure file; no drawn Home file)"
     else
-      echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget and the app)"
+      echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget and the app; the drawn Home's frames in the app)"
     fi
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"

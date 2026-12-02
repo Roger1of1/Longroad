@@ -49,13 +49,13 @@ let pureSceneRendering = [
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
     "PlaceholderLayout.swift", "WatercolorSky.swift",
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
-    "DrawnFigureStopwatch.swift",
+    "DrawnFigureStopwatch.swift", "SceneFrameReels.swift",
 ]
 let pureSceneRenderingTests = [
     "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift",
     "SceneAnnotationLayoutTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
     "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "SceneNotebookHandleTests.swift", "FigureReachTests.swift",
-    "DrawnFigureStopwatchTests.swift", "TestSupport.swift",
+    "DrawnFigureStopwatchTests.swift", "SceneFrameReelsTests.swift", "TestSupport.swift",
 ]
 
 /// WidgetCore's drawn-figure arithmetic (27 November 2026): the clips' table, which clip a drawing plays and when the still is

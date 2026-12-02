@@ -10,6 +10,9 @@ import SwiftUI
 /// the critical heat are the renderer's, unchanged), and the schedule's identity keeps the figure's clock across a refresh.
 /// No frame, no torn edge, no recess: the washes run to every edge, under the status bar and the home indicator.
 ///
+/// Since 1 December 2026 (D-UI-23) the figure is drawn from the drawn frames (`DrawnHome.frames`, `SceneFigureFrames`), moving
+/// and still, not from the rig; the classic Home and the widgets keep theirs.
+///
 /// `scene.canvas` holds the picture's own description (the scene's `accessibilityLabel`), after the annotations in VoiceOver's order.
 struct SceneHomePicture: View {
     let model: SceneScreenModel
@@ -65,6 +68,9 @@ struct SceneHomePicture: View {
             .frame(width: size.width, height: size.height)
             // The day's body (the daily age's phase 2): the drawn age in the person's figure family (`DrawnFigure`).
             .environment(\.sceneFigureBody, Self.figureBody(model: model, parameters: parameters, at: date))
+            // The figure drawn from the drawn frames, not the rig (D-UI-23, 1 December 2026): that body's drawings, or the
+            // child's for a body that has none.
+            .environment(\.sceneFigureFrames, DrawnHome.frames)
         }
         .modifier(HomeFigure.Wiring())
         .id(model.sceneScheduleIdentity(drawn: drawn))
