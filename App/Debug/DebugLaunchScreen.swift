@@ -274,7 +274,7 @@ enum DebugLaunchScreen: String {
     }
 
     /// `-DVHome scene|classic` (DEBUG only, 13 November 2026): which Home is drawn (`SceneHome`). Classic by default, so every existing
-    /// UI test and screenshot draws the Home it always did; `scene` draws the picture over the whole screen with its notes on it
+    /// UI test and screenshot draws the Home it always did; `scene` draws the picture over the whole screen with the verdict on it
     /// (`HomeScenePage`, product v3) wherever Home is not locked (its first run too, since 23 November 2026). The purchase-free
     /// builds always draw the scene Home; DEBUG keeps classic as its default because the UI suite's classic tests stand for
     /// Release (turning it belongs to U-1 step 3, with a Mac round):
@@ -288,15 +288,17 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
-    /// `-DVFigureReach YES` (DEBUG only, 26 November 2026): the scene Home marks where the figure's frames reach
-    /// (`SceneGeometry.figureZones`) with one accessibility element per zone (`AccessibilityID.Scene.figureReach`), so that the
-    /// UI tests can hold the words on the picture off the figure (`HomeTests.testSceneWordsNeverCoverTheFigure`). Only that test
-    /// passes it: the marks are not for VoiceOver.
+    /// `-DVSceneMarks YES` (DEBUG only; `-DVFigureReach YES` from 26 November to 1 December 2026, when it marked the figure's
+    /// reach alone): the scene Home marks, with invisible accessibility elements, where the figure's frames reach
+    /// (`SceneGeometry.figureZones`, one element per zone, `AccessibilityID.Scene.figureReach`) and where the Notebook's handle takes
+    /// its touches (`AccessibilityID.Scene.handleMark`; the handle itself is hidden from VoiceOver). The UI tests that hold the
+    /// words off the figure and use the handle pass it (`HomeTests.testSceneWordsNeverCoverTheFigure`,
+    /// `testNotebookHandleOpensTheNotebook`); the marks are not for VoiceOver, so no audit or screenshot passes it.
     ///
-    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene -DVFigureReach YES
-    static var marksFigureReach: Bool {
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene -DVSceneMarks YES
+    static var marksScene: Bool {
         #if DEBUG
-        UserDefaults.standard.bool(forKey: "DVFigureReach")
+        UserDefaults.standard.bool(forKey: "DVSceneMarks")
         #else
         false
         #endif

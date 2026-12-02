@@ -11935,24 +11935,6 @@
         }
       }
     },
-    "scene.annotation.a11y %@ %@" : {
-      "comment" : "Scene Home annotation spoken: its name, then its value.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@：%@"
-          }
-        }
-      }
-    },
     "scene.annotation.pending" : {
       "comment" : "Scene Home annotation with no reading yet.",
       "extractionState" : "manual",
@@ -11967,24 +11949,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还没有"
-          }
-        }
-      }
-    },
-    "scene.annotation.road.spoken %lld" : {
-      "comment" : "Scene Home note spoken: Day so far.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld%% of today's road"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天的路走了 %lld%%"
           }
         }
       }

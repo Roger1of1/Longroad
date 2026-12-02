@@ -5,15 +5,15 @@ import SceneRendering
 import SwiftUI
 
 /// The scene Home (product v3, 13 November 2026; docs/plans/2026-11-13-product-v3.md): the picture is the page. It fills the screen
-/// (`SceneHomePicture`), the verdict is set on its sky, and four small notes on the picture name what each of its parts means and
-/// open its page (`SceneHomeOverlay`): Energy beside the sky's piece, You, today beside the figure's head, Recovery on the slope's
-/// line, Day so far under the figure's feet. No line under the verdict says why (Roger, 28 November 2026): the notes say it. Where
-/// they have no clear place between the measured
-/// text block and the measured strip, or at an accessibility text size, the notes are a list under the verdict that scrolls. The
-/// actions strip stays at the foot. The notebook button in the header opens the notebook; since 21 November 2026 a handle on the
-/// sand between the ground notes and the strip shows the swipe (`SceneNotebookHandleView`) and opens it by a tap. Since 26 November
-/// 2026 a drag up from the handle, the picture, its words or the strip pulls the Notebook's paper up under the finger
-/// (`NotebookPull`), with the notes on the picture or as a list alike; only the list keeps its own scrolling.
+/// (`SceneHomePicture`), and the date and the verdict are set on its sky (`SceneHomeOverlay`). No line under the verdict says why
+/// (Roger, 28 November 2026), and since 1 December 2026 no notes stand on the picture (Roger: the Energy, You today, Recovery and
+/// Day so far notes covered the figure and were a burden; D-UI-23): the readings live in the Notebook, whose Today cards open the
+/// same pages. The sky's piece and the figure still open the Energy page and today's age by touch. Where the text would come down
+/// onto the figure (a large text size) it scrolls in a view that ends above the figure. The actions strip stays at the foot. The
+/// notebook button in the header opens the notebook; since 21 November 2026 a handle on the sand between the ground line and the
+/// strip shows the swipe (`SceneNotebookHandleView`) and opens it by a tap. Since 26 November 2026 a drag up from the handle, the
+/// picture, its words or the strip pulls the Notebook's paper up under the finger (`NotebookPull`); only the text's scroll view
+/// keeps its own scrolling.
 ///
 /// Used in place of `HomePage` where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the public build never)
 /// and Home is not locked (`SceneScreenContent.showsSceneHome`). Since UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it
@@ -22,9 +22,9 @@ import SwiftUI
 /// example keep their own pages.
 ///
 /// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then the verdict (and on the first run its two
-///   links), the four annotations 35 ms apart and the strip; the still mode and Reduce Motion show everything at rest
-///   (`openingPart`).
-/// - VoiceOver reads the verdict, the four annotations, the picture's description, then the actions.
+///   links), then the strip with the handle; the still mode and Reduce Motion show everything at rest (`openingPart`).
+/// - VoiceOver reads the verdict (and on the first run its links), the picture's description, then the actions; the Notebook's
+///   button in the header is its way to every reading.
 struct HomeScenePage: View {
     let model: SceneScreenModel
     /// What Home draws at a moment (`SceneScreenContent.homeFrame(at:)`).
@@ -37,12 +37,11 @@ struct HomeScenePage: View {
 
     /// The cold-launch opening: begun when Home's first data is read or after `Opening.longestWait`, played once per run of the app.
     @State private var opening = HomeOpening()
-    /// The annotations' measured sizes (`SceneHomeOverlay`), kept across the schedule's restarts.
-    @State private var measured: [SceneAnnotationLayout.Kind: CGSize] = [:]
-    /// The text block's measured height (`SceneHomeOverlay`) and the foot's (the strip, a session's card over it).
+    /// The text column's measured height (`SceneHomeOverlay`) and the foot's (the strip, a session's card over it), kept across
+    /// the schedule's restarts.
     @State private var textBlockHeight: CGFloat?
     @State private var footHeight: CGFloat?
-    /// The Notebook pulled up by hand: its paper, and the drag that moves it from any part of the page but the notes' list.
+    /// The Notebook pulled up by hand: its paper, and the drag that moves it from any part of the page but the text's scroll view.
     @State private var pull = NotebookPull()
     /// The Notebook handle's caption, measured (`SceneHomeOverlay`).
     @State private var handleCaptionSize: CGSize?
@@ -91,12 +90,13 @@ struct HomeScenePage: View {
     }
 
     /// The page over the whole screen (`size`, safe areas included): the picture to every edge; the header and the verdict below
-    /// the status bar (`insets.top`, in `SceneHomeOverlay`), the strip above the home indicator (`insets.bottom`); the notes where
-    /// the picture's own geometry puts them, between the measured text block and the measured foot.
+    /// the status bar (`insets.top`, in `SceneHomeOverlay`), the strip above the home indicator (`insets.bottom`); the handle where
+    /// the picture's own geometry and the measured foot put it.
     ///
-    /// The Notebook's pull (`NotebookPull`) is on each layer, not on the page: the picture, the overlay's words, notes and handle
-    /// (`SceneHomeOverlay`), the strip. A gesture on the page would sit over the notes' list too, which must keep a vertical drag
-    /// for its own scrolling; the list is the one layer without it. Over everything, the Notebook's paper while it is pulled.
+    /// The Notebook's pull (`NotebookPull`) is on each layer, not on the page: the picture, the overlay's words and handle
+    /// (`SceneHomeOverlay`), the strip. A gesture on the page would sit over the text's scroll view too (a large text size), which
+    /// must keep a vertical drag for its own scrolling; it is the one layer without it. Over everything, the Notebook's paper while
+    /// it is pulled.
     private func page(size: CGSize, insets: EdgeInsets) -> some View {
         let highest: CGFloat = NotebookPullPaper.highest(height: size.height, topInset: insets.top)
         return ZStack(alignment: .topLeading) {
@@ -107,7 +107,7 @@ struct HomeScenePage: View {
             HomeTextTimeline(model: model) { date in
                 SceneHomeOverlay(
                     model: model, frame: homeFrame(date), date: date, size: size, insets: insets, mentionsWhoop: mentionsWhoop,
-                    noted: noted, actions: actions, opening: opening, onDataRead: { opening.begin() }, measured: $measured,
+                    noted: noted, actions: actions, opening: opening, onDataRead: { opening.begin() },
                     textBlockHeight: $textBlockHeight, footHeight: footHeight, handleCaptionSize: $handleCaptionSize,
                     showsHandleCaption: showsHandleCaption, pull: pull
                 )
@@ -170,7 +170,8 @@ struct HomeScenePage: View {
         }
     }
 
-    /// A session's card over the strip, and the strip; their height together is measured (the notes keep above it).
+    /// A session's card over the strip, and the strip; their height together is measured (the handle and the text's scroll view
+    /// keep above it).
     private func foot(insets: EdgeInsets) -> some View {
         VStack(spacing: 0) {
             // While a focus session runs, its entry in a card of its own above the strip.

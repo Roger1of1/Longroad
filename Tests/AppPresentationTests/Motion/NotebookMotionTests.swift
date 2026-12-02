@@ -227,16 +227,19 @@ struct NotebookMotionTests {
         #expect(Opening.length < Opening.budget && Opening.longestWait + Opening.length < Opening.budget)
     }
 
-    @Test("The scene Home's opening: the summary's place (the first run's links), then four annotations 35 ms apart, then the strip, all at rest under 1.15 s")
+    /// Since 1 December 2026 the scene Home has no notes (D-UI-23): its strip, with the Notebook's handle, follows the verdict and
+    /// the summary's place (the first run's links) with nothing between them. Until then its four notes arrived 35 ms apart
+    /// before it (0.39 to 0.495 s) and the strip at 0.53 s.
+    @Test("The scene Home's opening: the summary's place (the first run's links), then the strip one gap after the classic Home's last part, all at rest under 0.95 s")
     func sceneOpeningSchedule() {
         typealias Opening = NotebookMotion.Opening
-        #expect(abs(Opening.lead(.energyNote) - 0.39) < 1e-12 && abs(Opening.lead(.roadNote) - 0.495) < 1e-12)
-        #expect(Opening.lead(.energyNote) > Opening.lead(.secondAction))
-        let notes: [TimeInterval] = [Opening.Part.energyNote, .youNote, .recoveryNote, .roadNote].map(Opening.lead)
-        #expect(zip(notes, notes.dropFirst()).allSatisfy { abs($1 - $0 - NotebookMotion.Opening.partGap) < 1e-12 })
-        #expect(Opening.lead(.sceneStrip) > Opening.lead(.roadNote))
-        // Four more parts than the classic Home's: at rest within 1.15 s of its start (the classic Home's budget is 1.3 s with the wait), 1.5 s with it.
-        #expect(Opening.sceneLength < 1.15 && Opening.longestWait + Opening.sceneLength < 1.5)
+        #expect(Opening.Part.allCases.last == .sceneStrip)
+        #expect(abs(Opening.lead(.sceneStrip) - 0.39) < 1e-12)
+        #expect(abs(Opening.lead(.sceneStrip) - Opening.lead(.secondAction) - Opening.partGap) < 1e-12)
+        // One part after the classic Home's: its length is the classic one's and one gap more.
+        #expect(abs(Opening.sceneLength - Opening.length - Opening.partGap) < 1e-12)
+        #expect(abs(Opening.sceneLength - 0.9486) < 0.003)
+        #expect(Opening.sceneLength < 0.95 && Opening.longestWait + Opening.sceneLength < 1.3)
     }
 
     @Test("Reduce Motion: a 0.15 s fade stands in for a movement")

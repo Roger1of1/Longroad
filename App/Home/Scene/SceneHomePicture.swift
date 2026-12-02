@@ -10,13 +10,14 @@ import SwiftUI
 /// the critical heat are the renderer's, unchanged), and the schedule's identity keeps the figure's clock across a refresh.
 /// No frame, no torn edge, no recess: the washes run to every edge, under the status bar and the home indicator.
 ///
-/// `scene.canvas` holds the picture's own description (the scene's `accessibilityLabel`), after the annotations in VoiceOver's order.
+/// `scene.canvas` holds the picture's own description (the scene's `accessibilityLabel`), after the verdict in VoiceOver's order.
 struct SceneHomePicture: View {
     let model: SceneScreenModel
     /// The screen, with its safe areas: the picture fills it.
     let size: CGSize
     /// The screen's bottom safe-area inset: the ground keeps its room over the foot (`SceneRenderContext.screenBottomInset`, from
-    /// SceneRendering 3.27.0). `SceneHomeOverlay` gives its `SceneGeometry` the same, so the notes stand where the picture is.
+    /// SceneRendering 3.27.0). `SceneHomeOverlay` gives its `SceneGeometry` the same, so the handle and the taps on the sky's piece
+    /// and the figure stand where the picture is.
     let bottomInset: CGFloat
 
     /// The body drawn at `date` (`HomeFigure.body`, as the framed picture draws it).

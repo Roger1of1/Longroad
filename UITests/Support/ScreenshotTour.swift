@@ -300,40 +300,41 @@ enum ScreenshotTour {
         ),
     ]
 
-    /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen with the verdict on its sky and
-    /// four annotations on it, on the calm sample day, on a steep rainy one, on an old-timer's day, and at 22:00 (the night's chalk
-    /// ink and the moon), the first, the old-timer's and the night's in English light and dark. The anchor is the Recovery note
-    /// (`LaunchScenario.sceneReadoutsAnchor`), there once the readouts are read: the why line it was until 28 November 2026 is gone
-    /// (Roger, the UI text audit's L1). The other tour stops keep the classic Home.
+    /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen with the verdict on its sky,
+    /// on the calm sample day, on a steep rainy one, on an old-timer's day, and at 22:00 (the night's chalk ink and the moon), the
+    /// first, the old-timer's and the night's in English light and dark. Since 1 December 2026 no notes stand on the picture
+    /// (Roger: they covered the figure; D-UI-23). The anchor is the day's verdict (`LaunchScenario.sceneSettledAnchor`), there only
+    /// once a settled picture is in; it was the why line until 28 November 2026 (Roger, the UI text audit's L1) and the Recovery
+    /// note until 1 December 2026. The other tour stops keep the classic Home.
     private static let sceneHomeStops: [Stop] = [
         Stop(
-            name: "home-scene", scenario: .homeCalibrated, anchor: LaunchScenario.sceneReadoutsAnchor,
+            name: "home-scene", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
         ),
         Stop(
-            name: "home-scene-steepRain", scenario: .homeSteepRain, anchor: LaunchScenario.sceneReadoutsAnchor,
+            name: "home-scene-steepRain", scenario: .homeSteepRain, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments
         ),
         Stop(
-            name: "home-scene-oldTimer", scenario: .homeOldTimer, anchor: LaunchScenario.sceneReadoutsAnchor,
+            name: "home-scene-oldTimer", scenario: .homeOldTimer, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
         ),
         Stop(
-            name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: LaunchScenario.sceneReadoutsAnchor,
+            name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], alsoDark: true, englishOnly: true
         ),
         // Outside review A-1 and A-6 (20 November 2026): dusk, when the ink turns zone by zone; the smallest phone's layout
-        // (375 x 667), where a long verdict sends the notes to the list; and the largest text size, where they are always a list.
+        // (375 x 667); and the largest text size, where the text scrolls above the figure when it would reach it.
         Stop(
-            name: "home-scene-sky1800", scenario: .homeCalibrated, anchor: LaunchScenario.sceneReadoutsAnchor,
+            name: "home-scene-sky1800", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T18:00:00"], alsoDark: true, englishOnly: true
         ),
         Stop(
-            name: "home-scene-small", scenario: .homeSteepRain, anchor: LaunchScenario.sceneReadoutsAnchor,
+            name: "home-scene-small", scenario: .homeSteepRain, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
         ),
         Stop(
-            name: "home-scene-largestText", scenario: .homeCalibrated, anchor: LaunchScenario.sceneReadoutsAnchor, size: .ax5,
+            name: "home-scene-largestText", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor, size: .ax5,
             arguments: LaunchScenario.sceneHomeArguments
         ),
         Stop(
@@ -353,7 +354,7 @@ enum ScreenshotTour {
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"]
         ),
         Stop(
-            name: "home-scene-largestTextNight", scenario: .homeCalibrated, anchor: LaunchScenario.sceneReadoutsAnchor, size: .ax5,
+            name: "home-scene-largestTextNight", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor, size: .ax5,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], englishOnly: true
         ),
     ]

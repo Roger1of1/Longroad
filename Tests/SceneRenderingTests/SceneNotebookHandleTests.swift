@@ -4,7 +4,7 @@ import Testing
 @testable import SceneRendering
 
 /// The Notebook's handle on the scene Home (`SceneNotebookHandle`, 21 November 2026): its three modes and their thresholds, the
-/// centring in the band, the caption's one-line rule, the band's top from the notes and from the bare ground, degenerate input,
+/// centring in the band, the caption's one-line rule, the band's top from the ground line and the figure's feet, degenerate input,
 /// the caption's life, and the handle on the real composition of every screen.
 @Suite("Notebook handle")
 struct SceneNotebookHandleTests {
@@ -32,7 +32,7 @@ struct SceneNotebookHandleTests {
         #expect(Handle.place(bandTop: 700, footTop: 729, width: 402, caption: nil).mode == .grip)
     }
 
-    @Test("Without a caption (its life is over, it would wrap, the notes are a list) only the grabber shows, however tall the band")
+    @Test("Without a caption (its life is over, an accessibility text size) only the grabber shows, however tall the band")
     func noCaption() {
         let placed = Handle.place(bandTop: 600, footTop: 768, width: 402, caption: nil)
         #expect(placed.mode == .grip)
@@ -103,38 +103,57 @@ struct SceneNotebookHandleTests {
         #expect(Handle.opensBeforeQuiet == 3)
     }
 
-    private static func parameters(slope: SlopeTier, position: Double, weather: Weather) -> SceneParameters {
+    /// The child, the grown-up and the older man (`FigureBodyFit.measured`).
+    static let bodies: [Double] = [1, 1.189, 0.992]
+
+    /// The body a height ratio stands for (`FigureReach.measured`'s key): the grown-up, the older man, else the child.
+    static func bodyID(_ ratio: Double) -> String? {
+        ratio > 1.1 ? "middle" : ratio < 0.999 ? "old" : nil
+    }
+
+    private static func parameters(slope: SlopeTier, position: Double, posture: Posture) -> SceneParameters {
         SceneParameters(
-            slopeTier: slope, position: position, projectedPosition: nil, weather: weather, body: .level,
-            spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing, keyframePhase: 0, sketch: [],
+            slopeTier: slope, position: position, projectedPosition: nil, weather: .clear, body: .level,
+            spirit: SceneConstants.Scene.SpiritByTier.steady, posture: posture, keyframePhase: 0, sketch: [],
             figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
         )
     }
 
-    private static func geometry(_ size: CGSize, _ slope: SlopeTier, u: Double, inset: CGFloat) -> SceneGeometry {
-        SceneGeometry(
-            size: size, parameters: parameters(slope: slope, position: u, weather: .clear),
-            context: .appFullScreen(screenBottomInset: inset)
+    /// The full-screen geometry of a body (its height and its measured reach, upright or seated) at u.
+    private static func geometry(
+        _ size: CGSize, _ slope: SlopeTier, u: Double, inset: CGFloat, body: Double = 1, seated: Bool = false
+    ) -> SceneGeometry {
+        let posture: Posture = seated ? .resting : .standing
+        return SceneGeometry(
+            size: size, parameters: parameters(slope: slope, position: u, posture: posture),
+            context: .appFullScreen(screenBottomInset: inset), figureHeightRatio: body,
+            figureReach: FigureReach.of(bodyID: bodyID(body), posture: posture, slope: slope)
         )
     }
 
-    @Test("The band's top: the lowest note's words, or the ground's lowest point where no note is lower")
+    @Test("The band's top: the ground line's low end, or the figure's lowest reach where that is lower on the screen")
     func bandTop() {
-        let geometry = Self.geometry(CGSize(width: 402, height: 874), .uphill, u: 0.5, inset: 34)
-        let low: CGFloat = max(geometry.groundStart.y, geometry.groundEnd.y)
-        #expect(abs(Handle.bandTop(notes: [], geometry: geometry) - low) < 1e-9)
-        let leader = SceneAnnotationLayout.Leader(touch: .zero, tail: .zero)
-        // A note in the sky leaves the ground as the top; a note under the line moves it to its words' bottom (padding excluded).
-        let sky = SceneAnnotationLayout.Placed(
-            kind: .energy, frame: CGRect(x: 200, y: 300, width: 150, height: 44), alignment: .leading, leader: leader, isClear: true
-        )
-        let ground = SceneAnnotationLayout.Placed(
-            kind: .road, frame: CGRect(x: 200, y: low + 20, width: 150, height: 44), alignment: .leading, leader: leader, isClear: true
-        )
-        #expect(abs(Handle.bandTop(notes: [sky], geometry: geometry) - low) < 1e-9)
-        let words: CGRect = SceneAnnotationLayout.words(of: ground.frame)
-        #expect(abs(Handle.bandTop(notes: [sky, ground], geometry: geometry) - words.maxY) < 1e-9)
-        #expect(abs(words.maxY - (low + 20 + 44 - SceneAnnotationLayout.paddingY)) < 1e-9)
+        let size = CGSize(width: 402, height: 874)
+        // Up the road the feet stand over the line's low end: the band starts at the line.
+        let high = Self.geometry(size, .uphill, u: 1, inset: 34)
+        let low: CGFloat = max(high.groundStart.y, high.groundEnd.y)
+        #expect(high.figureBounds.maxY < low)
+        #expect(abs(Handle.bandTop(geometry: high) - low) < 1e-9)
+        // Everywhere the lower of the two, so the handle never stands over the figure; and somewhere the feet reach under the
+        // line's low end (the back foot near the road's start on a slope), where the band starts under them.
+        var feetLower = 0
+        for slope in SlopeTier.allCases {
+            for step in 0...20 {
+                for body in Self.bodies {
+                    let geometry = Self.geometry(size, slope, u: Double(step) / 20, inset: 34, body: body)
+                    let line: CGFloat = max(geometry.groundStart.y, geometry.groundEnd.y)
+                    let feet: CGFloat = geometry.figureBounds.maxY
+                    #expect(Handle.bandTop(geometry: geometry) == max(line, feet), "\(slope) u \(step) body \(body)")
+                    if feet > line { feetLower += 1 }
+                }
+            }
+        }
+        #expect(feetLower > 0)
     }
 
     /// The screens and their bottom insets; the foot's top as the composition takes it.
@@ -143,48 +162,46 @@ struct SceneNotebookHandleTests {
         (CGSize(width: 430, height: 932), 34), (CGSize(width: 440, height: 956), 34),
     ]
 
-    /// Since 26 November 2026 the notes keep off the figure's measured reach (`FigureReach`): on a steep road with the figure at
-    /// 0.4 of it, Recovery's long English line finds no clear place at the road's high end (the screen's edge pushes it back
-    /// towards the figure's stride) and stands at its low end, lower down; the band then holds the grabber alone (2 of 420 states
-    /// on 26 November 2026). The caption teaches the swipe for the first three openings only, and the grabber is always there.
-    @Test("On the real composition the grabber stands under the ground notes everywhere, and the whole handle in all but a few states")
+    /// Since 1 December 2026 the scene Home has no notes (D-UI-23): the band runs from the ground line's low end, or the figure's
+    /// lowest reach, to the foot's top, which the composition keeps 112 pt under the line's low end
+    /// (`SceneLayoutMetrics.FullScreen.groundRoom`). Until then the ground notes stood in that room, and the band under them held
+    /// the grabber alone in a few states. The caption teaches the swipe for the first three openings only, and the grabber is
+    /// always there.
+    @Test("On the real composition the whole handle stands under the ground line and the figure on every screen, tier, place, body and posture group")
     func onTheComposition() {
         var leastAir = CGFloat.infinity
         var where_ = ""
         var total = 0
-        var gripOnly: [String] = []
+        var notFull: [String] = []
         for (size, inset) in Self.screens {
             let foot = CGFloat(SceneLayoutMetrics.FullScreen.footTop(height: Double(size.height), bottomInset: Double(inset)))
             for slope in SlopeTier.allCases {
                 for step in 0...20 {
-                    let u = Double(step) / 20
-                    let geometry = Self.geometry(size, slope, u: u, inset: inset)
-                    let scene = SceneAnnotationLayout.Scene(
-                        geometry: geometry, figureU: u, seated: false, topLimit: 0.29 * size.height, bottomLimit: foot
-                    )
-                    // The English notes, the longest first (a 15-pt line in a 44-pt button).
-                    let widths: [CGFloat] = [236, 142, 150, 100]
-                    let items = zip(SceneAnnotationLayout.Kind.allCases, widths).map {
-                        SceneAnnotationLayout.Item(kind: $0, size: CGSize(width: $1, height: 44))
-                    }
-                    let notes = SceneAnnotationLayout.place(items, on: scene)
-                    let top = Handle.bandTop(notes: notes, geometry: geometry)
-                    let placed = Handle.place(bandTop: top, footTop: foot, width: size.width, caption: Self.caption)
-                    total += 1
-                    #expect(placed.mode != .none, "\(size) \(slope) u = \(u): band \(foot - top)")
-                    guard placed.mode == .full else {
-                        gripOnly.append("\(size) \(slope) u = \(u): band \(foot - top)")
-                        continue
-                    }
-                    let air: CGFloat = placed.grip.minY - top
-                    if air < leastAir {
-                        leastAir = air
-                        where_ = "\(size) \(slope) u = \(u)"
+                    for body in Self.bodies {
+                        for seated in [false, true] {
+                            let u = Double(step) / 20
+                            let geometry = Self.geometry(size, slope, u: u, inset: inset, body: body, seated: seated)
+                            let top = Handle.bandTop(geometry: geometry)
+                            let placed = Handle.place(bandTop: top, footTop: foot, width: size.width, caption: Self.caption)
+                            let state = "\(size) \(slope) u = \(u) body \(body) seated \(seated)"
+                            total += 1
+                            guard placed.mode == .full else {
+                                notFull.append("\(state): band \(foot - top)")
+                                continue
+                            }
+                            #expect(placed.target.minY >= geometry.figureBounds.maxY, "\(state): the handle over the feet")
+                            let air: CGFloat = placed.grip.minY - top
+                            if air < leastAir {
+                                leastAir = air
+                                where_ = state
+                            }
+                        }
                     }
                 }
             }
         }
+        #expect(total == 5 * 4 * 21 * 3 * 2)
+        #expect(notFull.isEmpty, "\(notFull.count) of \(total) states hold less than the whole handle: \(notFull.prefix(4))")
         #expect(leastAir >= Handle.air, "least air \(leastAir) at \(where_)")
-        #expect(Double(gripOnly.count) <= 0.01 * Double(total), "\(gripOnly.count) of \(total) states hold the grabber alone: \(gripOnly)")
     }
 }

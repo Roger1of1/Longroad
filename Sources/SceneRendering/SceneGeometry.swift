@@ -1,9 +1,11 @@
 import Foundation
 import SceneEngine
 
-/// Where the parts of a picture are, for a host that sets words beside them (product v3, 13 November 2026: the scene Home names
-/// each part of its full-screen picture and opens its page). A pure value of Foundation only: the same layout the renderer draws
-/// from (`PlaceholderLayout`), read for the composition in use, in the points of the canvas `size` (the origin at its top left).
+/// Where the parts of a picture are, for a host that lays words or touches over it (product v3, 13 November 2026: the scene Home
+/// keeps its text off the figure, stands the Notebook's handle under its feet, and opens the Energy page and today's age from the
+/// sky's piece and the figure; until 1 December 2026 it also named each part with a note, D-UI-23). A pure value of Foundation
+/// only: the same layout the renderer draws from (`PlaceholderLayout`), read for the composition in use, in the points of the
+/// canvas `size` (the origin at its top left).
 ///
 ///     let geometry = SceneGeometry(size: proxy.size, parameters: parameters, context: .appFullScreen())
 ///     geometry.figureGround      // the figure's feet

@@ -25,7 +25,7 @@ struct SceneInk: Equatable {
         solidVeil = reduceTransparency
     }
 
-    /// One zone's words: the ink of names and values, the quieter ink of notes, and the veil behind them.
+    /// One zone's words: the main ink (the verdict, the handle), the quieter ink (the date), and the veil behind them.
     struct Words: Equatable {
         let primary: Color
         let secondary: Color
@@ -34,11 +34,6 @@ struct SceneInk: Equatable {
         let veilStrength: Double
         /// Reduce Transparency: the veil is drawn solid and unblurred, whatever its strength.
         let solid: Bool
-
-        /// The words with a veil at least `strength` strong (the notes as a list, which run over every zone of the picture).
-        func veiled(atLeast strength: Double) -> Words {
-            Words(primary: primary, secondary: secondary, veil: veil, veilStrength: max(veilStrength, strength), solid: solid)
-        }
     }
 
     /// The veil's least strength under Increase Contrast.
@@ -55,7 +50,7 @@ struct SceneInk: Equatable {
     }
 
     /// The pair of inks: the sky's and the ground's (warmer), the day's ink and the night's chalk; under Increase Contrast one ink
-    /// deeper than either day ink, or one chalk brighter than either chalk, for names and values alike.
+    /// deeper than either day ink, or one chalk brighter than either chalk, for the main and the quieter ink alike.
     private static func hexes(onGround: Bool, chalk: Bool, increased: Bool) -> (primary: UInt32, secondary: UInt32) {
         switch (onGround, chalk, increased) {
         case (_, false, true): (0x14171F, 0x14171F)
@@ -103,8 +98,6 @@ extension View {
 enum SceneVeil {
     /// The solid wash's opacity under Reduce Transparency: the painting shows faintly through, the words read as on paper.
     static let solidOpacity: Double = 0.92
-    /// The least strength of the veil behind the notes as a list (`SceneHomeOverlay`): the list runs over sky, figure and ground.
-    static let listStrength: Double = 0.7
 }
 
 /// The scene Home's icon buttons (the notebook, Settings): 44 x 44, the picture's ink, a faint wash under a press.

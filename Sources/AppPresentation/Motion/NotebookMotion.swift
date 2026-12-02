@@ -194,13 +194,10 @@ public enum NotebookMotion {
             case summary
             case firstAction
             case secondAction
-            /// The scene Home's own parts (product v3), after the classic Home's: its four annotations 35 ms apart after the
-            /// summary's place (`summary`: the first run's two links; the why line that stood there is gone since 28 November
-            /// 2026), then its actions strip. The classic Home never plays them.
-            case energyNote
-            case youNote
-            case recoveryNote
-            case roadNote
+            /// The scene Home's own part (product v3), after the classic Home's: its actions strip, with the Notebook's handle,
+            /// next after the verdict and the summary's place (`summary`: the first run's two links; the why line that stood there
+            /// is gone since 28 November 2026). The classic Home never plays it. Until 1 December 2026 the scene Home's four notes
+            /// arrived 35 ms apart before it; Roger removed them from the scene Home that day (D-UI-23).
             case sceneStrip
         }
 
@@ -214,7 +211,7 @@ public enum NotebookMotion {
             max(bloom.duration, lead(.secondAction) + Paper.settle.settlingTime())
         }
 
-        /// The same for the scene Home, whose last part is its actions strip after the four annotations.
+        /// The same for the scene Home, whose last part is its actions strip, one gap after the classic Home's last.
         public static var sceneLength: TimeInterval {
             max(bloom.duration, lead(.sceneStrip) + Paper.settle.settlingTime())
         }

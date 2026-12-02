@@ -4,7 +4,8 @@ import SwiftUI
 /// person's data lives"): a header row (the reading's mark, its plain name in small caps, a chevron), the state as the headline,
 /// one sub line, then the drawing. The whole card is one button that opens the reading's detail page; its VoiceOver label reads
 /// name, state and number in one sentence (`spoken`). The picture's word after the name ("the slope", "the sky") is gone since
-/// 28 November 2026 (Roger, the UI text audit's L6): the scene Home's notes name the picture's parts in the plain names.
+/// 28 November 2026 (Roger, the UI text audit's L6): the scene Home's notes named the picture's parts in the plain names. Since
+/// 1 December 2026 the notes are gone from the scene Home (D-UI-23), and these cards are where the readings are.
 ///
 /// The card lies on the notebook's pad like Home's Notes entries (`NotebookPieceRowButtonStyle`), 16 pt inside the sheet's
 /// edges. Nothing here is a fixed height: the headline wraps, the value goes under it at large text sizes

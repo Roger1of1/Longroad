@@ -379,13 +379,25 @@
      **21 November 2026 (SceneRendering 3.27.0, the UI plan's change 4):** the ground's low end is at 0.75 of the height, the
      figure with it, and keeps 112 pt over the foot's top (lower on 375 x 667 and 390 x 844 pt screens); the figure keeps its
      size and the sky's piece its place (`docs/reviews/2026-11-21-ui-plan-scene-home.md`).
+     **1 December 2026 (D-UI-23):** with the notes gone (item 3), the picture carries the date, the verdict and the Notebook's
+     handle, and nothing else; the composition is unchanged (the 112 pt over the foot are the handle's now).
   2. **One sentence first.** The verdict is the largest thing on Home, at the top of the sky; one line under it says why in
      plain words ("Recovery is steady, and your energy is clear until 2:39 PM."). It replaces the line that named the picture's
      code ("Gentle slope · Clear · 62% of today's road").
      **28 November 2026 (Roger, after the before and after mockups of the UI text audit, L1; D-UI-22):** the why line is
      removed. It said again what the Recovery and Energy notes say on the same screen; the notes, tied to the picture, are the
      why. The verdict stands alone, and the text block over the picture is measured, so its freed height is the notes'.
-  3. **The picture explains itself.** Four annotations stand on the picture, each a plain name and one or two short lines, each
+     **1 December 2026 (D-UI-23):** the notes went too (item 3), so nothing on Home says why: the verdict stands alone on the
+     picture, and the why is one tap away, in the Notebook's Today cards. The text block is still measured: where it would come
+     down onto the figure (a large text size) it scrolls in a view that ends above the figure (`SceneTextColumn`).
+  3. **The picture explains itself.** **Superseded on 1 December 2026 by D-UI-23.** Roger, on the Beta: "人上面有那个 energy you
+     today recovery 那些东西，完全就是就是一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app 给它做的干净一点" (the
+     Energy, You today and Recovery things over the figure are a burden, they only cover it and are of no use at all; remove that
+     whole block and make the whole app cleaner). No note stands on the scene Home since then, in any state: the same readings
+     are the Notebook's Today cards (item 4), each opening the same page. The sky's piece and the figure still open the Energy
+     page and today's age by touch; they stay hidden from VoiceOver, which reaches the pages through the Notebook's button. The
+     words' ink and its check stay for the verdict and the handle. What this item decided on 13 November 2026, as history:
+     Four annotations stand on the picture, each a plain name and one or two short lines, each
      a button to its page: **Energy** beside the sky's piece, **You, today** beside the figure's head, **Recovery** under the
      low end of the slope, **Day so far** under its high end. The sky's piece and the figure are buttons too. D-UI-8 asked that
      each element of the picture carry its value; this is that, in words a new person knows. The words are in the ink that
@@ -395,7 +407,9 @@
      paper with its cards and hand notes (D-UI-9, 14, 15 unchanged). **21 November 2026:** a handle on the sand between the
      ground notes and the strip shows the swipe (a short grabber and, until the Notebook has been opened three times, "Swipe up
      for the Notebook"; unchanged by Roger's look at the text audit on 28 November 2026, L4); a tap on it opens the Notebook too;
-     the header's button stays the control VoiceOver meets (Roger: "同意加把手"). **Today** holds every reading in one anatomy, by time
+     the header's button stays the control VoiceOver meets (Roger: "同意加把手"). **1 December 2026 (D-UI-23):** with the ground
+     notes gone, the handle stands between the ground line's low end (or the figure's lowest reach) and the strip, and the
+     Notebook is the one place on screen with the readings. **Today** holds every reading in one anatomy, by time
      scale: now (Energy), today (Day so far), last night (Recovery; You, today), longer (Body age, veiled until shown).
      **Last 7 days** (named "This week" until 21 November 2026, when Roger renamed it: it is a rolling seven days, review
      A-19) is a ledger: seven columns, one row a reading, today's column washed in pen blue, a dashed line for the
@@ -430,6 +444,9 @@
      sleep is in the store). Its words then take the painting's ink by daylight (D-UI-17), and so do the pen's marks in their
      column, the two quiet links and the backfill's rule (its track that ink, faint): pen blue and the printed rule belong to
      paper (`SceneHomeSketch.Plan.penTakesWordsInk`; the prototype's `?state=painted`).
+     1 December 2026 (D-UI-23): no state of the scene Home has notes (a morning without a sleep record had those with a
+     reading); a settled morning differs from the first run in its words and links, its handle, and the taps on the sky's piece
+     and the figure (`SceneHomeSketch.Plan.pictureOpensPages`).
 - **Unchanged:** the watercolor picture and the illustrator's figure (D-UI-13, 16), no generated imagery (D-UI-2), the fonts,
   the pen blue, the paper and its cards one level down (D-UI-15), D-UI-18's motion language, and the picture's hard limit of
   30 frames a second (D-UI-16; Roger, 10 November 2026: "这个不能改，这是硬限制"). No engine output, stored byte or frame-rate
@@ -458,7 +475,12 @@
      moon, cloud, rain cloud, stars) as separate transparent files; optional scenery (far hills, grass, stones, a milestone
      for "Day so far"). The figure is not repainted. Until her files arrive the stand-in washes stay (D-UI-2: nothing is
      generated). It replaces the fourth batch, which was sized for the framed picture.
-  2. **A note is one line, tied to what it names** (the scene Home's notes, second version). Each note is a quiet name and its
+  2. **A note is one line, tied to what it names** (the scene Home's notes, second version). **Superseded on 1 December 2026 by
+     D-UI-23:** Roger removed the notes from the scene Home ("人上面有那个 energy you today recovery 那些东西，完全就是就是一个累赘，
+     完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app 给它做的干净一点": they are a burden, they cover the figure, remove the
+     whole block and make the app cleaner). Their readings are the Notebook's Today cards; the rule that nothing covers the
+     figure stays, for the text column (`SceneTextColumn`: it scrolls above the figure where it would reach it). As decided on
+     13 November 2026, as history: Each note is a quiet name and its
      value ("Energy · Clear until 2:39 PM", "Recovery · Steady", "Day so far · 62%"); the figure's note is its sentence alone
      ("An old-timer's day"). A thin leader with a dot ties it to its subject: the sky's piece, the figure's head, the slope's
      line, the feet. No chevrons and no second lines: the focus time left, the milliseconds and the steps moved to the
@@ -523,7 +545,8 @@
 - **Left for later, said plainly:** the stretch at a focus session's end still starts from a stride without a bridge (a cued
   moment with its own path); the stop takes 0.4 to 1.3 s (the
   player's own, not retuned); rising from a seat to walking takes 5 to 6 s in all, which may feel slow on a phone; the leaders
-  arrive with their notes rather than being written stroke by stroke.
+  arrive with their notes rather than being written stroke by stroke (moot since 1 December 2026: the notes and their leaders
+  left the scene Home, D-UI-23).
 - **Unchanged:** D-UI-19's structure (the scene Home behind its Beta-only switch, the notebook, the pages), the 30 frames a
   second cap and every frame-rate constant, no generated imagery.
 
@@ -621,7 +644,9 @@
   Do not keep a label because apps usually have one.
 - **Status.** The rule is adopted. The audit of every screen's text and the per-screen changes follow, starting from the 2153.2
   feedback (progress, 25 November 2026). Existing decisions that put words on a screen (D-UI-12's verdict and why line, D-UI-20's
-  notes on the picture) stand until a change to them is decided.
+  notes on the picture) stand until a change to them is decided. Both have since been changed: the why line on 28 November
+  2026 (L1, below) and the notes on 1 December 2026 (D-UI-23: Roger removed them from the scene Home, so the picture carries the
+  verdict alone).
 - **28 November 2026, about 13:00 Seattle:** Roger decided the audit's seven items that touch recorded decisions, after before
   and after mockups (`docs/reviews/2026-11-25-ui-text-audit.md`, section 4). Done: L1 (the scene Home's why line removed, the
   notes stand; D-UI-19 item 2), L6 (the picture glosses removed; D-UI-19 item 6), L12 (the tour in Home's names; D-UI-19 item 6),

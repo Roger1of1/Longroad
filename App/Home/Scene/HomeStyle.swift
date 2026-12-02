@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Which Home the app draws: the scene Home (the picture over the whole screen with its notes on it, product v3, 13 November 2026;
+/// Which Home the app draws: the scene Home (the picture over the whole screen with the verdict on it, product v3, 13 November 2026;
 /// `HomeScenePage`) or the classic one (`HomePage`).
 ///
 /// - **The purchase-free builds (Beta and Internal, `LONGROAD_FREE`) draw the scene Home.** Since UI plan lane 3 part 2 (U-1 step 2,

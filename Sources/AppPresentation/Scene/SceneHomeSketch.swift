@@ -13,40 +13,41 @@ import Foundation
 ///   page is still the first run's. (`.firstRun` on the line always means no settled picture: `SceneChrome.firstRun` returns nil
 ///   once there is one.) It has the verdict ("Getting your history" with the backfill's rule, or when the first picture
 ///   arrives) and two quiet links, "See an example" and "What comes when" (the links and the backfill's rule pen blue on paper,
-///   in the words' ink over a painted picture: `Plan.penTakesWordsInk`); no notes and no handle (the Notebook has nothing to
-///   show yet; the header's button stays).
-/// - **A settled morning**: the words, the notes and the handle as usual; on paper (no sleep record) only the notes that have
-///   something to say (`SceneHomeWords.withReadingsOnly`), no placeholder for a reading that does not exist.
+///   in the words' ink over a painted picture: `Plan.penTakesWordsInk`); no handle and no taps on the picture (the Notebook
+///   has nothing to show yet; the header's button stays).
+/// - **A settled morning**, painted or on paper (no sleep record): the words, the handle, and the sky's piece and the figure
+///   opening their pages on a tap (`Plan.pictureOpensPages`).
 /// - **The entitlement pending** (at most a few seconds, and never in the purchase-free builds, which start unlocked): the picture
 ///   and the header only. With the last scene (`drawsLastScene`) its painting; without it (predicted locked) the paper. No words,
-///   no notes, no handle, no strip: nothing that a decision a second later would take away.
+///   no handle, no taps, no strip: nothing that a decision a second later would take away.
+///
+/// Until 1 December 2026 a settled morning also had the four notes on the picture (on paper only those holding a reading), and
+/// the plan said which (`Notes`); Roger removed them from the scene Home that day (D-UI-23). Their gate is now the picture's
+/// taps' alone.
 ///
 /// Pure; tested on Linux too.
 public enum SceneHomeSketch {
-
-    public enum Notes: Sendable, Equatable {
-        case none
-        /// Only the notes whose value is a reading (not `.pending`).
-        case withReadingsOnly
-        case all
-    }
 
     public struct Plan: Sendable, Equatable {
         /// The page is the notebook's paper (the picture paints nothing): the notebook's inks, the paper behind the picture.
         public let onPaper: Bool
         /// The verdict (and on the first run its links).
         public let showsWords: Bool
-        public let notes: Notes
+        /// The sky's piece and the figure open their pages on a tap (Energy, You, today): on a settled morning only, painted or on
+        /// paper. The taps are hidden from VoiceOver, which reaches the same pages through the Notebook's button.
+        public let pictureOpensPages: Bool
         public let showsHandle: Bool
         /// The foot's strip (Start focus, How do you feel?) and a session's card over it.
         public let showsStrip: Bool
         /// "What comes when", beside "See an example": the first run's way in to its page.
         public let showsWhenLink: Bool
 
-        public init(onPaper: Bool, showsWords: Bool, notes: Notes, showsHandle: Bool, showsStrip: Bool, showsWhenLink: Bool) {
+        public init(
+            onPaper: Bool, showsWords: Bool, pictureOpensPages: Bool, showsHandle: Bool, showsStrip: Bool, showsWhenLink: Bool
+        ) {
             self.onPaper = onPaper
             self.showsWords = showsWords
-            self.notes = notes
+            self.pictureOpensPages = pictureOpensPages
             self.showsHandle = showsHandle
             self.showsStrip = showsStrip
             self.showsWhenLink = showsWhenLink
@@ -85,16 +86,18 @@ public enum SceneHomeSketch {
     public static func plan(isPendingEntitlement: Bool, drawsLastScene: Bool, hasSettledSnapshot: Bool, paintsWash: Bool) -> Plan {
         if isPendingEntitlement {
             return Plan(
-                onPaper: !(drawsLastScene && paintsWash), showsWords: false, notes: .none, showsHandle: false, showsStrip: false,
-                showsWhenLink: false
+                onPaper: !(drawsLastScene && paintsWash), showsWords: false, pictureOpensPages: false, showsHandle: false,
+                showsStrip: false, showsWhenLink: false
             )
         }
         if !hasSettledSnapshot {
-            return Plan(onPaper: !paintsWash, showsWords: true, notes: .none, showsHandle: false, showsStrip: true, showsWhenLink: true)
+            return Plan(
+                onPaper: !paintsWash, showsWords: true, pictureOpensPages: false, showsHandle: false, showsStrip: true,
+                showsWhenLink: true
+            )
         }
         return Plan(
-            onPaper: !paintsWash, showsWords: true, notes: paintsWash ? .all : .withReadingsOnly, showsHandle: true, showsStrip: true,
-            showsWhenLink: false
+            onPaper: !paintsWash, showsWords: true, pictureOpensPages: true, showsHandle: true, showsStrip: true, showsWhenLink: false
         )
     }
 }

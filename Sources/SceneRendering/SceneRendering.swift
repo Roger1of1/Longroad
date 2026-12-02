@@ -463,6 +463,13 @@ import SwiftUI
 /// units ahead: standing it hangs nearer her drawing (its hem up to 35 PSD px, about 6 pt on Home, from before); seated on the
 /// ground it is unchanged. Only a body with a coat draws a skirt: the child and the older man are unchanged. `release-poses`: every
 /// `middle` case and `walk stops middle drained 60 s` moved (the coat is in every frame of his); every other case as before.
+///
+/// 3.28.0 also (1 December 2026; Roger on the Beta: the scene Home's notes over the figure are a burden and cover it, remove the
+/// whole block; D-UI-23): `SceneAnnotationLayout` goes with the notes. What it held for the text over the picture stays as
+/// `SceneTextColumn` (the column on the picture while it ends 8 pt above the figure's reach, else in a scroll view that ends
+/// there), and `SceneNotebookHandle.bandTop(geometry:)` starts the handle's band at the ground line's low end or the figure's lowest
+/// reach. The host's geometry only, and the composition keeps its 112 pt of ground room: nothing is drawn differently
+/// (`release-poses` unchanged), so the version is not bumped.
 public enum SceneRendering {
     public static let version = "3.28.0"
 }

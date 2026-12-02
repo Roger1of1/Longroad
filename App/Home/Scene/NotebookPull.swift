@@ -11,9 +11,10 @@ import SwiftUI
 ///
 /// Now the Notebook's own paper rises from the screen's bottom edge under the finger (`NotebookPullPaper`) and opens it past
 /// `NotebookMotion.Pull.openDistance`, or falls back when let go short of it. The pull is attached to every part of the page but
-/// the notes' list, which keeps its own scrolling: the picture, the words and notes on it, the handle (`SceneNotebookHandleView`,
-/// which also takes the tap) and the strip. It lives on the page, outside Home's text timeline, so a timeline that starts afresh
-/// mid-pull cannot strand it; a touch taken away (the system's, or a view that went) settles it back.
+/// the text's scroll view (the notes' list until the notes left the scene Home on 1 December 2026, D-UI-23), which keeps its own
+/// scrolling: the picture, the words on it, the handle (`SceneNotebookHandleView`, which also takes the tap) and the strip. It
+/// lives on the page, outside Home's text timeline, so a timeline that starts afresh mid-pull cannot strand it; a touch taken away
+/// (the system's, or a view that went) settles it back.
 @MainActor
 @Observable
 final class NotebookPull {

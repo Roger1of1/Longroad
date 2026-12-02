@@ -14,9 +14,11 @@ public enum SceneInkTable {
     public enum Zone: String, Sendable, CaseIterable {
         /// The verdict's block: the date and the sentence.
         case skyTop
-        /// The annotations beside the sky's piece and the figure's head.
+        /// Beside the sky's piece and the figure's head: the onboarding tour example's Energy note (the scene Home's notes there
+        /// until 1 December 2026, D-UI-23).
         case skyMiddle
-        /// The annotations on the ground.
+        /// The ground: the Notebook's handle (and the tour example's Recovery note; the scene Home's ground notes until
+        /// 1 December 2026).
         case ground
     }
 

@@ -78,9 +78,10 @@ enum SceneLayoutMetrics {
     /// on the 402 x 874 pt screen of the prototype (`docs/specs/ui-mocks/product-v3`) and as fractions of the screen for every
     /// other size, 375 x 667 up to 440 x 956 pt. The numbers are the prototype's, held in a rule so that no size breaks a clearance:
     /// - the ground's low end at `groundY` of the height (never nearer the bottom than `bottomFree` pt: the actions strip and the
-    ///   home indicator), and never nearer the foot than `groundRoom` pt (21 November 2026: the ground notes and the Notebook's
-    ///   handle stand there; the foot's top is `footTop(height:bottomInset:)`, from the screen's bottom safe-area inset and fixed
-    ///   metrics, never from a measure taken at run time); the road over `roadStartX` to `roadEndX` of the width, narrowed where a
+    ///   home indicator), and never nearer the foot than `groundRoom` pt (21 November 2026: the Notebook's handle stands there, and
+    ///   the ground notes did until 1 December 2026; the foot's top is `footTop(height:bottomInset:)`, from the screen's bottom
+    ///   safe-area inset and fixed metrics, never from a measure taken at run time); the road over `roadStartX` to `roadEndX` of
+    ///   the width, narrowed where a
     ///   body's furthest frame would come within `sideMargin` of an edge (`reachAhead`, `reachBehind`);
     ///   (the picture's own road is shorter than the prototype's 0.214 to 0.786: its running older man reaches 0.61 of the child's
     ///   height ahead of his feet, and 86 pt from the edge leaves 0.36);
@@ -106,9 +107,11 @@ enum SceneLayoutMetrics {
         static let topClearY: Double = 0.29
         static let sideMargin: Double = 16
         static let bottomFree: Double = 150
-        /// The room the ground's low end keeps over the foot's top (pt): the ground notes under the line (about 50 pt) and the
-        /// Notebook's handle with its air (62 pt: a 5 pt grabber, 7 pt, a 17 pt caption, 16 pt above and below). It binds on a
-        /// 375 x 667 pt screen (0.715 of the height) and on a 390 x 844 pt one (0.742), not on the 402 x 874 pt reference.
+        /// The room the ground's low end keeps over the foot's top (pt): sized on 21 November 2026 for the ground notes under the
+        /// line (about 50 pt) and the Notebook's handle with its air (62 pt: a 5 pt grabber, 7 pt, a 17 pt caption, 16 pt above
+        /// and below). It binds on a 375 x 667 pt screen (0.715 of the height) and on a 390 x 844 pt one (0.742), not on the
+        /// 402 x 874 pt reference. Kept when the notes left the scene Home (1 December 2026, D-UI-23), so the composition did not
+        /// move: the handle now has the room to itself (`SceneNotebookHandle.bandTop`).
         static let groundRoom: Double = 112
         /// The actions strip's nominal reach over the bottom safe-area inset at the default text size (pt): its 64 pt card and the
         /// 14 pt under it (the Mac screenshots of 63f4ba13: the card's top 106 pt over the bottom edge of a 402 x 874 pt screen,

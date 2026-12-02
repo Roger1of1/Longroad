@@ -16,7 +16,7 @@ import SwiftUI
 /// - The ink is the ground zone's (`SceneInk.words(in: .ground)`): the day's ink by day and at dusk, chalk at night; the grabber at
 ///   0.34 of it (0.46 in chalk), and plainer under Increase Contrast (0.6); the caption in the zone's first ink (its second falls
 ///   under 4.5:1 there once the ground has turned to chalk at nightfall: `tools/watercolor-art/check_scene_ink.py`) on the zone's
-///   veil, which follows Increase Contrast and Reduce Transparency as the notes' does.
+///   veil, which follows Increase Contrast and Reduce Transparency as the verdict's does.
 /// - It arrives with the strip in the opening (`HomeScenePage`) and does nothing else: no nudge, nothing that loops
 ///   (docs/specs/notebook-motion.md).
 struct SceneNotebookHandleView: View {
@@ -99,8 +99,9 @@ struct SceneNotebookHandleView: View {
     }
 }
 
-/// The handle's one line, in the scene Home's quiet note face at 14 pt, following Dynamic Type (the host shows it only off the
-/// accessibility sizes, and only where it fits one line); in Chinese with 0.04 em of tracking, as the prototype sets it.
+/// The handle's one line, in the quiet text face at 14 pt (`NotebookFont.sceneHandleCaption`), following Dynamic Type (the host
+/// shows it only off the accessibility sizes, and only where it fits one line); in Chinese with 0.04 em of tracking, as the
+/// prototype sets it.
 struct SceneNotebookHandleCaption: View {
     let ink: Color
 

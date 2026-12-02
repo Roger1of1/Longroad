@@ -2,16 +2,14 @@ import Foundation
 import SceneEngine
 import VitalsCore
 
-/// What the scene Home says (product v3, 13 November 2026), as data: the four annotations on the picture. The words themselves are
-/// the app's (`SceneHomeText` in the catalog); this decides which are there and what each holds, from the same readouts the
-/// classic Home's summary and entries read (`SlopeReadout`, `WeatherReadout`, `RoadReadout`, `FigureAgeReadout`).
+/// The words of the scene Home's notes (product v3, 13 November 2026), as data: what each note named, the page it opened, and what
+/// it held. The words themselves are the app's (`SceneHomeText` in the catalog).
 ///
-/// - **The annotations**, in the order Energy, You today, Recovery, Day so far, each by the entry it opens
-///   (`HomeLayout.Entry`: weather, figureAge, slope, road) and only when Home shows that entry; "You, today" only when the age is
-///   read (it is absent when Home shows no age line).
-/// - **No why line** (Roger, 28 November 2026, after the before and after mockups of the UI text audit, L1): the line under the
-///   verdict ("Recovery is steady, and your energy is clear until 2:39 PM.") said again what the Recovery and Energy notes say
-///   on the same screen, so it is gone; the notes, tied to the picture, are the "why" (D-UI-19 item 2, D-UI-22).
+/// Since 1 December 2026 the scene Home draws no notes: Roger, on the Beta, "人上面有那个 energy you today recovery 那些东西，完全就是
+/// 就是一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉" (the Energy, You today, Recovery and Day so far notes over the figure are
+/// a burden and cover it; remove that whole block; D-UI-23). The same readings are the Notebook's Today cards. What is left here
+/// is what the onboarding tour's example still shows in Home's words (`TourExampleNotes`: Energy beside the sun, Recovery under the
+/// slope).
 public struct SceneHomeWords: Sendable, Equatable {
 
     /// Recovery in words, by the slope's tier.
@@ -31,7 +29,7 @@ public struct SceneHomeWords: Sendable, Equatable {
         }
     }
 
-    /// One note: the entry it opens and its value (one line, since notes v3.1: nothing under it).
+    /// One note: what it names and its value (one line).
     public struct Annotation: Sendable, Equatable {
         public enum Value: Sendable, Equatable {
             /// No reading yet.
@@ -45,7 +43,7 @@ public struct SceneHomeWords: Sendable, Equatable {
         public let kind: Kind
         public let value: Value
 
-        /// The four annotations, by what they name.
+        /// The four notes, by what they name.
         public enum Kind: String, Sendable, Equatable, CaseIterable {
             case energy
             case you
@@ -62,41 +60,5 @@ public struct SceneHomeWords: Sendable, Equatable {
                 }
             }
         }
-    }
-
-    public let annotations: [Annotation]
-
-    public static let empty = SceneHomeWords(annotations: [])
-
-    /// - Parameter entries: the entries Home shows now (`HomeLayout.Layout.entries`); during a focus session fewer.
-    public static func make(
-        slope: SlopeReadout.State, weather: WeatherReadout.State, road: RoadReadout.State, figureAge: FigureAgeReadout.State,
-        entries: [HomeLayout.Entry]
-    ) -> SceneHomeWords {
-        var annotations: [Annotation] = []
-        if entries.contains(.weather) { annotations.append(energyAnnotation(weather)) }
-        if entries.contains(.figureAge), case .reading(let readout) = figureAge {
-            annotations.append(Annotation(kind: .you, value: .age(readout.level)))
-        }
-        if entries.contains(.slope) { annotations.append(recoveryAnnotation(slope)) }
-        if entries.contains(.road) { annotations.append(roadAnnotation(road)) }
-        return SceneHomeWords(annotations: annotations)
-    }
-
-    // MARK: - Parts
-
-    private static func energyAnnotation(_ state: WeatherReadout.State) -> Annotation {
-        guard case .forecast(let readout) = state else { return Annotation(kind: .energy, value: .pending) }
-        return Annotation(kind: .energy, value: .weather(readout.title))
-    }
-
-    private static func recoveryAnnotation(_ state: SlopeReadout.State) -> Annotation {
-        guard case .reading(let readout) = state else { return Annotation(kind: .recovery, value: .pending) }
-        return Annotation(kind: .recovery, value: .recovery(Recovery(readout.slope)))
-    }
-
-    private static func roadAnnotation(_ state: RoadReadout.State) -> Annotation {
-        guard case .reading(let readout) = state else { return Annotation(kind: .road, value: .pending) }
-        return Annotation(kind: .road, value: .road(percent: readout.percent))
     }
 }

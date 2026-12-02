@@ -77,10 +77,11 @@ numbers never animate. A duration settles within its hour (4 h 55 m from 4 h 31 
 
 ### The Notebook pulled up by hand (`NotebookMotion.Pull`, 26 November 2026)
 
-On the scene Home a drag up from the handle, the picture, its words or the strip (not the notes' list, which scrolls) lifts the
-Notebook's own paper from the bottom edge, exactly as far as the finger has gone (`App/Home/Scene/NotebookPull.swift`). Roger's
-swipe on the handle had pulled nothing: the swipe was switched off with the notes as a list, and on the picture nothing moved before
-the finger lifted 70 pt higher.
+On the scene Home a drag up from the handle, the picture, its words or the strip (not the text's scroll view, which scrolls: at
+a large text size the date and the verdict scroll above the figure; the notes' list until the notes left the scene Home on
+1 December 2026, D-UI-23) lifts the Notebook's own paper from the bottom edge, exactly as far as the finger has gone
+(`App/Home/Scene/NotebookPull.swift`). Roger's swipe on the handle had pulled nothing: the swipe was switched off with the notes as
+a list, and on the picture nothing moved before the finger lifted 70 pt higher.
 
 | Token | Value | Reason |
 |---|---|---|
@@ -108,6 +109,10 @@ under 1.3 s (`Opening.budget`, checked in `NotebookMotionTests`). It waits at mo
 each part remembers that it has arrived, so a return from the background, a rebuilt Home and the example's Home (which is handed no
 opening) show everything at once. A part that only comes to be later (the verdict card once the entitlement is known) arrives when
 it does, with no wait.
+
+The scene Home plays the picture, the verdict (and on the first run its two links, in the summary's place), then its actions strip
+with the Notebook's handle 35 ms after the classic Home's last part (0.39 s), all at rest in about 0.95 s (`Opening.sceneLength`).
+Its four notes arrived 35 ms apart before the strip until 1 December 2026, when they left the scene Home (D-UI-23).
 
 The first paint in session blooms as the opening's picture does (UI plan lane 3 part 2, 23 November 2026; the scene Home only):
 when the picture goes from a sketch on paper to a painting while Home is on screen (the first day's settlement), the painting

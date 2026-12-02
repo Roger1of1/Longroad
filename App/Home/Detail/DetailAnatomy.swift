@@ -15,7 +15,8 @@ extension DetailPieces {
 
 /// The page's plain name, a heading for VoiceOver, with one gloss line under it: what the page is ("How far through today's
 /// movement you are."). It sits on the sheet, above the cards. Where the reading is in the picture ("In the picture: the
-/// slope.") is no longer said here since 28 November 2026 (Roger, the UI text audit's L6): the scene Home's notes name it.
+/// slope.") is no longer said here since 28 November 2026 (Roger, the UI text audit's L6): the scene Home's notes named it then
+/// (they left the scene Home on 1 December 2026, D-UI-23).
 struct DetailPageHeader: View {
     let title: Text
     let gloss: Text

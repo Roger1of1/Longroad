@@ -111,8 +111,8 @@ struct PlaceholderLayout: Sendable, Equatable {
         let child: CGFloat = min(CGFloat(Metrics.childHeight) * height, CGFloat(Metrics.childHeightOfWidth) * width)
         let box: CGFloat = child / CGFloat(SceneLayoutMetrics.figureHeight)
         let margin = CGFloat(Metrics.sideMargin)
-        // The ground's low end: its share of the height, the bottom kept free, and the room over the foot for the ground notes and
-        // the Notebook's handle (the foot's top from the inset and fixed metrics, so it is known before the first frame).
+        // The ground's low end: its share of the height, the bottom kept free, and the room over the foot for the Notebook's handle
+        // (`Metrics.groundRoom`; the foot's top from the inset and fixed metrics, so it is known before the first frame).
         let inset: Double = bottomInset.isFinite ? max(Double(bottomInset), 0) : 0
         let footTop: CGFloat = CGFloat(Metrics.footTop(height: Double(height), bottomInset: inset))
         let overFoot: CGFloat = max(footTop - CGFloat(Metrics.groundRoom), 0)

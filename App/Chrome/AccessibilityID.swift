@@ -80,7 +80,8 @@ enum AccessibilityID {
         /// Home's header button that opens the Notebook hub.
         static let notebookButton = "scene.notebookButton"
         /// The Notebook's handle on the scene Home's sand (`SceneNotebookHandleView`, 21 November 2026): hidden from VoiceOver (the
-        /// header's button is the control it meets), so the UI tests find it by its place, not by this identifier.
+        /// header's button is the control it meets), so the UI tests find it by DEBUG's mark of its place (`handleMark`), not by
+        /// this identifier.
         static let notebookHandle = "scene.notebookHandle"
         static let setupPrompt = "scene.setupPrompt"
         static let trialEndingSoon = "scene.trialEndingSoon"
@@ -90,8 +91,13 @@ enum AccessibilityID {
         static let bodyAgeReveal = "scene.bodyAgeReveal"
         /// The classic Home's summary line under the verdict (D-UI-14: slope, sky and today's road in words), there once the
         /// readouts are read. The scene Home has no line under its verdict since 28 November 2026 (Roger, the UI text audit's
-        /// L1): its tests wait for a note instead (`annotation(_:)`).
+        /// L1): its tests wait for the day's verdict instead (`dayVerdict`).
         static let summary = "scene.summary"
+        /// The scene Home's verdict when it is the settled day's own sentence (`SceneChromeState.subtitle` with a settled picture):
+        /// there only once a settled picture is in, never on the first run, a notice, a setup prompt or the trial's last day (its
+        /// container is `chromeLine` in every state). What the scene Home's UI tests and screenshot stops wait for since its notes
+        /// went (1 December 2026, D-UI-23; until then the Recovery note, there once the readouts were read).
+        static let dayVerdict = "scene.dayVerdict"
         /// Home's "Notes" toggle (D-UI-14), which unfolds the readout entries in place.
         static let notesToggle = "scene.notesToggle"
         /// "See an example" on Home until the first settled picture: on the verdict card, or under the lock card
@@ -103,19 +109,20 @@ enum AccessibilityID {
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
         static func entry(_ rawValue: String) -> String { "scene.entry." + rawValue }
-        /// The scene Home's annotations on the picture (`scene.annotation.weather`, `.figureAge`, `.slope`, `.road`; the suffix is the
-        /// entry's `HomeLayout.Entry` rawValue that the annotation opens).
-        static func annotation(_ rawValue: String) -> String { "scene.annotation." + rawValue }
-        /// The picture's own taps on the scene Home: the sky's piece and the figure open the pages their annotations do.
+        /// The picture's own taps on the scene Home: the sky's piece opens the Energy page, the figure today's age. Hidden from
+        /// VoiceOver (the Notebook is its way to the same pages), so no query finds them.
         static let skyPiece = "scene.skyPiece"
         static let figure = "scene.figure"
-        /// The scene Home's notes as a list under the verdict, in a scroll view with it (no clear place on the picture, or
-        /// an accessibility text size; outside review A-1). The rows keep `annotation(_:)`'s identifiers.
-        static let notesList = "scene.notesList"
-        /// DEBUG's marks of where the figure's frames reach (`-DVFigureReach YES`, the UI tests only): one element per zone,
-        /// `scene.figureReach.0` the highest.
+        /// The scene Home's text column (the date, a landing card, the verdict) in a scroll view that ends above the figure, where on
+        /// the picture it would come down onto it (a large text size; `SceneTextColumn`). Until 1 December 2026 it was the notes'
+        /// list, `scene.notesList` (outside review A-1); the notes left the scene Home that day (D-UI-23).
+        static let textScroll = "scene.textScroll"
+        /// DEBUG's marks for the scene Home's UI tests (`-DVSceneMarks YES`; nothing to see or touch): where the figure's frames
+        /// reach, one element per zone, `scene.figureReach.0` the highest; and where the Notebook's handle takes its touches
+        /// (`handleMark`), which the handle itself, hidden from VoiceOver, cannot tell a test.
         static func figureReach(_ index: Int) -> String { figureReachPrefix + String(index) }
         static let figureReachPrefix = "scene.figureReach."
+        static let handleMark = "scene.handleMark"
     }
 
     /// "See an example" (31 October 2026): Home on sample data, over the onboarding page or the Home it was opened from. Inside

@@ -2,6 +2,8 @@ import Foundation
 import SceneEngine
 
 /// Where the figure's drawn frames reach round its ground point: the space the scene Home keeps its words off (26 November 2026).
+/// Since 1 December 2026, when the notes left the scene Home (D-UI-23), that is the text column (`SceneTextColumn`) and the Notebook's
+/// handle (`SceneNotebookHandle.bandTop`); the bands below were cut for the notes beside and under the figure.
 ///
 /// Roger, on his phone: the notes on the picture stood over the figure and spoiled the reading. The notes' placement kept its words
 /// off a box only 0.2 of the figure's height either side of the feet (plus 10 pt), and the figure's own note, "You, today", was

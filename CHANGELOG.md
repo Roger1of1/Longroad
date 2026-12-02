@@ -17,6 +17,23 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The scene Home without its notes (1 December 2026; Roger, on the Beta: "人上面有那个 energy you today recovery 那些东西，完全就是就是
+  一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app 给它做的干净一点"; D-UI-23; branch `claude/scene-home-no-notes`, not
+  yet merged into the work branch). The scene Home is in the Internal and Beta builds only:
+  - no Energy, You today, Recovery or Day so far note on the picture in any state, and no leaders or list of them; the readings
+    are the Notebook's Today cards, each opening the same page. The sky's piece and the figure still open the Energy page and
+    today's age by touch, hidden from VoiceOver as before;
+  - the text column (the date, a landing card, the verdict) stands on the picture while it ends above the figure, and otherwise
+    scrolls in a view that ends above it (`SceneTextColumn`, what `SceneAnnotationLayout` kept for the text; the scroll view is
+    `scene.textScroll`, was `scene.notesList`);
+  - the Notebook's handle stands between the ground line's low end (or the figure's lowest reach) and the strip; the
+    composition and its 112 pt of ground room are unchanged;
+  - the opening: the strip and the handle follow the verdict at 0.39 s, all at rest in about 0.95 s (1.09 s with the notes);
+  - UI tests wait for the day's verdict (`scene.dayVerdict`); DEBUG's `-DVSceneMarks YES` (was `-DVFigureReach YES`) also marks
+    the handle's target, since the handle is hidden from VoiceOver; `testSceneNotesNeverOverlapTheText` and
+    `testSceneNamesTheFigure` are gone, `testSceneAnnotationsOpenTheirPages` became `testSceneHomeHasTheVerdictAndTheNotebook`;
+  - strings: `scene.annotation.a11y` and `scene.annotation.road.spoken` removed;
+  - Changed outputs: None (no engine, SceneRendering drawing or stored-data version moved; replay numbers do not move).
 - The UI text pass (28 November 2026; Roger, after the before and after mockups of the
   [UI text audit](docs/reviews/2026-11-25-ui-text-audit.md), section 4: "那目前这样的话就就先改吧"; branch `claude/ui-text-pass`, not
   yet merged into the work branch). D-UI-22 applied to seven items:

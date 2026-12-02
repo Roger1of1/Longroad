@@ -1,21 +1,22 @@
 import Testing
 @testable import AppPresentation
 
-/// What the scene Home draws in each state (U-1 step 1, UI plan lane 3 part 2). Pure: also built and run on Linux.
+/// What the scene Home draws in each state (U-1 step 1, UI plan lane 3 part 2). Pure: also built and run on Linux. Since 1 December
+/// 2026 the scene Home has no notes (D-UI-23); what the plan said of them is now only whether the picture's own taps open pages.
 @Suite("SceneHomeSketch: the scene Home's first-run, no-data and pending states")
 struct SceneHomeSketchTests {
 
-    @Test("The first run: paper, the words and both links, the strip; no notes, no handle")
+    @Test("The first run: paper, the words and both links, the strip; no handle, no taps on the picture")
     func firstRun() {
         let plan = SceneHomeSketch.plan(isPendingEntitlement: false, drawsLastScene: true, hasSettledSnapshot: false, paintsWash: false)
         #expect(plan == SceneHomeSketch.Plan(
-            onPaper: true, showsWords: true, notes: .none, showsHandle: false, showsStrip: true, showsWhenLink: true
+            onPaper: true, showsWords: true, pictureOpensPages: false, showsHandle: false, showsStrip: true, showsWhenLink: true
         ))
     }
 
     /// The first run is no settled picture, whatever the line says: a notice, a setup prompt ("Not now" on Health), the trial's
     /// last day, a subtitle or nothing at all outrank or replace `.firstRun` on the line, and the page is the first run's still.
-    @Test("The first run under any line: words, no notes, no handle, the strip and the links", arguments: [
+    @Test("The first run under any line: words, no handle, no taps on the picture, the strip and the links", arguments: [
         SceneChromeState.firstRun(.fetchingHistory), .firstRun(.waitingForFirstScore), .setup(.completeProfileInHealth),
         .setup(.connectWhoop), .notice(.startFailed), .trialEndingSoon, .subtitle("Waiting on sleep data"), .empty,
     ])
@@ -23,7 +24,7 @@ struct SceneHomeSketchTests {
         for paints in [false, true] {
             let plan = SceneHomeSketch.plan(chrome: chrome, hasSettledSnapshot: false, paintsWash: paints)
             #expect(plan == SceneHomeSketch.Plan(
-                onPaper: !paints, showsWords: true, notes: .none, showsHandle: false, showsStrip: true, showsWhenLink: true
+                onPaper: !paints, showsWords: true, pictureOpensPages: false, showsHandle: false, showsStrip: true, showsWhenLink: true
             ), "\(chrome), paints \(paints)")
         }
     }
@@ -47,7 +48,7 @@ struct SceneHomeSketchTests {
     func settledUnderAnyLine() {
         for chrome: SceneChromeState in [.setup(.connectWhoop), .notice(.startFailed), .trialEndingSoon, .subtitle("x"), .empty] {
             let plan = SceneHomeSketch.plan(chrome: chrome, hasSettledSnapshot: true, paintsWash: true)
-            #expect(plan.showsHandle && plan.notes == .all && !plan.showsWhenLink, "\(chrome)")
+            #expect(plan.showsHandle && plan.pictureOpensPages && !plan.showsWhenLink, "\(chrome)")
         }
     }
 
@@ -55,20 +56,21 @@ struct SceneHomeSketchTests {
     func pendingFirst() {
         let plan = SceneHomeSketch.plan(chrome: .pendingEntitlement(drawsLastScene: false), hasSettledSnapshot: false, paintsWash: false)
         #expect(plan.onPaper && !plan.showsWords && !plan.showsStrip && !plan.showsWhenLink && !plan.showsHandle)
+        #expect(!plan.pictureOpensPages)
     }
 
-    @Test("A settled morning without a sleep record: paper, only the notes with a reading, the handle; a painted one: everything")
+    @Test("A settled morning, without a sleep record on paper or painted: the words, the handle, the strip and the picture's taps")
     func settled() {
         let sketch = SceneHomeSketch.plan(isPendingEntitlement: false, drawsLastScene: true, hasSettledSnapshot: true, paintsWash: false)
-        #expect(sketch.onPaper && sketch.notes == .withReadingsOnly && sketch.showsHandle && !sketch.showsWhenLink)
+        #expect(sketch.onPaper && sketch.pictureOpensPages && sketch.showsHandle && !sketch.showsWhenLink)
         let painted = SceneHomeSketch.plan(isPendingEntitlement: false, drawsLastScene: true, hasSettledSnapshot: true, paintsWash: true)
-        #expect(!painted.onPaper && painted.notes == .all && painted.showsHandle && painted.showsStrip && painted.showsWords)
+        #expect(!painted.onPaper && painted.pictureOpensPages && painted.showsHandle && painted.showsStrip && painted.showsWords)
     }
 
     @Test("The entitlement pending: the picture and the header only; the paper without the last scene")
     func pending() {
         let last = SceneHomeSketch.plan(isPendingEntitlement: true, drawsLastScene: true, hasSettledSnapshot: true, paintsWash: true)
-        #expect(!last.onPaper && !last.showsWords && last.notes == .none && !last.showsHandle && !last.showsStrip && !last.showsWhenLink)
+        #expect(!last.onPaper && !last.showsWords && !last.pictureOpensPages && !last.showsHandle && !last.showsStrip && !last.showsWhenLink)
         let none = SceneHomeSketch.plan(isPendingEntitlement: true, drawsLastScene: false, hasSettledSnapshot: true, paintsWash: true)
         #expect(none.onPaper && !none.showsWords && !none.showsStrip)
     }

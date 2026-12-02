@@ -258,6 +258,12 @@ preference.
 
 Summaries in Roger's words where possible; the decisions themselves are in the linked documents.
 
+- 1 December 2026, on the scene Home: "人上面有那个 energy you today recovery 那些东西，完全就是就是一个累赘，完全就是遮住的，一点用都
+  没有。那一块要整个去掉，就整个 app 给它做的干净一点" (the Energy, You today and Recovery things over the figure are just a burden,
+  they only cover it and are of no use at all; that whole block must go, and the whole app should be made cleaner). So Home is
+  the picture, the figure and one sentence; words on the picture earn their place or go, and the readings live one tap down in
+  the Notebook. It replaces his 13 November guidance on the notes (below), which asked for them to be part of the picture and
+  still visible (D-UI-23).
 - 25 November 2026: no secondary text the layout already says, but a first-time person must still know where to tap next and
   what happens; keep amounts, units, saved state, and the consequences of paying and deleting ("Avoid unnecessary secondary
   labels and descriptions. Let the layout do the explaining."). The rule and its test are [D-UI-22](specs/ui-design-decisions.md).
@@ -302,7 +308,8 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   就行" (the direction is fine; work to the top of the industry; these are suggestions; do it end to end). On the scene Home:
   "这些标记…可能有点缺乏重心，或者是莫名其妙…把这些笔记做的融入自然，然后别人又能看到" (marks on the main screen need a focal
   point and a reason to be where they are: part of the picture, and still visible). So a note is one line beside what it
-  names, tied to it by a thin leader, and numbers that do not say what a thing means go one level down (D-UI-20). On the
+  names, tied to it by a thin leader, and numbers that do not say what a thing means go one level down (D-UI-20; the notes
+  themselves left Home on 1 December 2026, above). On the
   scenery: "现在的地图背景，然后以及地面，还有那个天气都非常的不好" (the stand-in sky, ground and weather look poor): ask
   what he wants painted by giving him the list first ([art brief](specs/ui-mocks/product-v3/art-brief/README.md)).
 - 13 November 2026, after using the app: the figure must lose its inexplicable actions, "走着走着突然蹲下来，就是非常不自然" (it

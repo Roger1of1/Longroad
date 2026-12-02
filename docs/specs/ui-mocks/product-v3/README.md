@@ -27,6 +27,12 @@ the steps) are gone from Home: they live in the notebook. The two notes on the g
 sky's note rises beside its piece when a tall figure stands near, and never crowds the verdict. `shots/home-notes-v31-zh.jpg`
 and `shots/home-notes-v31-en.jpg` show it; the earlier `shots/home*.jpg` show the first version.
 
+**The notes left the app's Home (1 December 2026, D-UI-23).** Roger, on the Beta: "人上面有那个 energy you today recovery 那些东西，
+完全就是就是一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app 给它做的干净一点" (the notes over the figure are a burden
+and cover it; remove the whole block). The app's scene Home has no notes, leaders or list of notes since then: the readings are
+the notebook's Today cards, and the handle stands between the ground line's low end and the strip. This prototype still draws
+the notes; it is kept as the record of the design, not as the app's Home.
+
 **The composition, `?comp=` (21 November 2026).** `comp=b`, the default, is the composition decided on Roger's look at the gaps
 (`docs/reviews/2026-11-21-ui-plan-scene-home.md`); `comp=now` is the picture as it was before, kept for comparison. The decision
 in three lines:
