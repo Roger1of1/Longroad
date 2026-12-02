@@ -236,6 +236,29 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Idle cycles: the drawn widget rests and acts within a minute (2 December 2026, from 00:40, Seattle; branch `claude/idle-cycles`)
+
+- **Roger** ("主要是现在把微静的很僵硬的动态问题改掉"): sitting or standing, the figure played a loop of a second or two for hours,
+  which looks stiff. He agreed to the plan: the figure rests most of the time, and about once a minute it does something (stands
+  up, scratches the back of his head with the far hand, walks a few slow steps, sits back down). The drawings are being made in
+  another lane; this lane builds the machinery with existing drawings as placeholders. Branch `claude/idle-cycles`, from the work
+  branch at `487c8450`.
+- **The widget: hold lanes** (handoff: [handoffs/widget-animation.md](handoffs/widget-animation.md), "Hold lanes"). A minute
+  on relay lanes would be 600 lanes. Now a run of one picture plays on hold lanes: a plain text between two window shutters,
+  `LRDrawnWindow30`. Every other frame plays on relay lanes of period 60 whose pictures share chain fonts. The relay invariant is
+  proved where the relay lanes' was: lanes.py plays the baked fonts at 1 ms, on time, with every timer up to a frame late and
+  5 ms early; `DrawnFigureCycleTests` play every 10 ms of the minute; six injected faults are caught. The table gains an optional
+  `cycles` key (version 2). The idle states list their cycles first in `DrawnFigurePlays`, and a cycle starts on its own frame due.
+- **The test cycle** `child.idleSeat`: the child's seat held, his seated yawn twice from second 50 of every minute. 21 relay and
+  5 hold lanes (73 timers). **211,056 bytes in 3 fonts**: 487 drawn fonts, 24,643,316 bytes, 356,684 under the 25 MB cap. It was
+  installed alone, every other font rebuilt byte for byte. Another lane is re-baking the loops' fonts: after both merge, bake
+  once with every option and install.
+- **Linux:** the bake's 88 tests pass (6 skipped), its checks pass on every clip and on the cycle.
+- **Next:** the Mac round on this branch, then Roger on the phone: in Settings' "Widget clip (beta)" pick "小孩 · 坐着歇（一分钟循环）"
+  and watch the widget for a minute or two. It must hold perfectly still for about 50 seconds, with no blink at the hold lanes'
+  edges (seconds 6.6, 21, 35.5, 50 and 52), then yawn twice. A plain text masked by timers has never been drawn on a phone: this is
+  the one new thing it must prove.
+
 ## The archive opens the Organizer by itself (1 December 2026, about 23:00, Seattle)
 
 - **Roger, 22:55 PST:** "给我弹出那个推的页面" (pop the upload page up for me). No Mac was attached to this session (Remote

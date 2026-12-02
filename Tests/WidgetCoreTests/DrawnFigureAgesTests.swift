@@ -33,7 +33,9 @@ struct DrawnFigureAgesTests {
         for raw in ["", "middle", "middle.", ".walk", "teen.walk", "Middle.walk", "middle walk"] {
             #expect(DrawnFigurePack(rawValue: raw) == nil, "\(raw)")
         }
-        #expect(DrawnFigureAction.known.map(\.rawValue) == ["walk", "stand", "seat", "run", "tell", "tiredSeat", "recover"])
+        #expect(DrawnFigureAction.known.map(\.rawValue) == [
+            "walk", "stand", "seat", "run", "tell", "tiredSeat", "recover", "idleSeat", "idleStand", "idleTiredSeat", "idleTiredStand",
+        ])
         let mixed: [DrawnFigurePack] = [
             DrawnFigurePack(.old, DrawnFigureAction(rawValue: "zzz")), DrawnFigurePack(.old, DrawnFigureAction(rawValue: "aaa")),
             DrawnFigurePack(.old, .seat), DrawnFigurePack(.child, .run), DrawnFigurePack(.middle, .tell), DrawnFigurePack(.middle, .walk),
@@ -77,13 +79,13 @@ struct DrawnFigureAgesTests {
         }
     }
 
-    @Test("the plays table: every state has a list; the chains name the packs not drawn yet so they play by themselves when drawn (running: run, walk; tired standing: tell, stand; recovering: recover, tell, stand; tired seated: tiredSeat, seat); the tired running child keeps his yawn")
+    @Test("the plays table: every state has a list; the chains name the packs not drawn yet so they play by themselves when drawn (running: run, walk; tired standing: tell, stand; recovering: recover, tell, stand; tired seated: tiredSeat, seat), the idle states their cycles first (2 December 2026); the tired running child keeps his yawn")
     func playsTable() {
         #expect(Set(DrawnFigurePlays.table.keys) == Set(DrawnFigurePlayState.allCases))
         #expect(DrawnFigurePlays.table[.running] == [.run, .walk])
-        #expect(DrawnFigurePlays.table[.standingTired] == [.tell, .stand])
+        #expect(DrawnFigurePlays.table[.standingTired] == [.idleTiredStand, .tell, .idleStand, .stand])
         #expect(DrawnFigurePlays.table[.recovering] == [.recover, .tell, .stand])
-        #expect(DrawnFigurePlays.table[.seatedTired] == [.tiredSeat, .seat])
+        #expect(DrawnFigurePlays.table[.seatedTired] == [.idleTiredSeat, .tiredSeat, .idleSeat, .seat])
         #expect(DrawnFigurePlays.actions(.runningTired, age: .child).isEmpty)
         #expect(DrawnFigurePlays.actions(.runningTired, age: .middle) == [.run, .walk])
         // A pack drawn later plays by itself where a chain lists it: the older man's tell, tired standing and recovering.
@@ -411,7 +413,7 @@ struct DrawnFigureAgesTests {
                                     played = switch decision {
                                     case .playSequence(let name): table.sequence(name)
                                     case .play(let name): table.loop(name)
-                                    case .playPack, .still: nil
+                                    case .playPack, .playCycle, .still: nil
                                     }
                                 }
                                 #expect(start != nil && start == played, "\(seen)")

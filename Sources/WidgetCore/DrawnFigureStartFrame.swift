@@ -27,8 +27,9 @@ import Foundation
 /// and frame. The switch is then the next frame due, nothing else, when the system shows the moving entry on time; shown late,
 /// the clip starts where it is due then, as any dropped frames would.
 public struct DrawnFigureStartFrame: Sendable, Equatable {
-    /// The text the still sets in `font`: its last glyph, the seconds pair "00" (0 mod every clip's L), is lane `frame`'s
-    /// picture of its own frame; the rest lies left of the slot and draws nothing.
+    /// The text the still sets in a clip's `font`: its last glyph, the seconds pair "00" (0 mod every clip's L), is lane `frame`'s
+    /// picture of its own frame; the rest lies left of the slot and draws nothing. A cycle's still (2 December 2026,
+    /// `DrawnFigureCycle.startFrame(at:)`) sets "0:" and its lane's `value` instead (`text`).
     public static let text = "0:00"
     /// How many copies of the glyph the still lays on each other: as many as the lanes open when the moving entry starts, two
     /// (`DrawnFigureSequenceLanes`: exactly two lanes are open at every moment, both drawing the frame due).
@@ -38,10 +39,21 @@ public struct DrawnFigureStartFrame: Sendable, Equatable {
     public let frame: Int
     /// That lane's font (PostScript name): the only font the still asks for.
     public let font: String
+    /// The seconds value whose pair the font draws as that frame: 0 for a clip's lane (its own frame), a cycle's lane's value
+    /// (2 December 2026: its chain font draws frame after frame at successive values).
+    public let value: Int
 
-    public init(frame: Int, font: String) {
+    public init(frame: Int, font: String, value: Int = 0) {
         self.frame = frame
         self.font = font
+        self.value = value
+    }
+
+    /// The text the still sets: "0:" and the value's two digits ("0:00" for a clip, `Self.text`; "0:41" for a cycle's lane
+    /// whose value is 41). Only the last glyph, the pair's ligature, lands in the slot.
+    public var text: String {
+        let pair: Int = min(max(value, 0), 59)
+        return "0:" + (pair < 10 ? "0" : "") + String(pair)
     }
 }
 

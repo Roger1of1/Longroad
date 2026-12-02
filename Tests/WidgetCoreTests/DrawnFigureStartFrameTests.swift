@@ -134,7 +134,7 @@ struct DrawnFigureStartFrameTests {
             case .playSequence(let name): full.sequence(name)
             case .play(let name): full.loop(name)
             // A drawing's decision never plays a pack (28 November 2026: packs are chosen by `DrawnFigurePlays` before it).
-            case .playPack, .still: nil
+            case .playPack, .playCycle, .still: nil
             }
             #expect(played == full.startClip(for: drawing), "\(drawing)")
         }

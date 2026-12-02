@@ -30,7 +30,8 @@ enum DrawnFigureCopy {
 /// language, so a look at the phone tells the cause when the figure does not move. Written by the drawn prototype and by the
 /// motion test (which starts with "TEST").
 ///
-/// `▶ walk loop · 20 lanes · full colour` (a clip plays, on so many relay lanes), `■ still: seated has no loop yet · full colour`
+/// `▶ walk loop · 20 lanes · full colour` (a clip plays, on so many relay lanes), `▶ minute: child idle seat · 26 lanes (5 held) ·
+/// full colour` (a cycle plays, 2 December 2026: its relay and hold lanes), `■ still: seated has no loop yet · full colour`
 /// (the still, and why), `■ first frame: moves in a moment` (a cold start's first second, the clip's first frame), then the
 /// rendering mode and what else might slow or stop the system's timers (Low Power Mode, StandBy, Reduce Motion where the motion
 /// test plays through it), and, for the prototype, when the picture is not the app's scene but a
@@ -59,8 +60,11 @@ struct DrawnFigureDiagnostic: Equatable {
     var assembledFromLoops: Bool = false
     /// The sequence the drawing would play and why it cannot (a loop or the still is drawn instead).
     var sequenceMissing: SequenceMissing?
-    /// The relay lanes the clip that plays has (three timers each; the review's W-7: the line says how many the phone draws).
+    /// The relay lanes the clip that plays has (three timers each; the review's W-7: the line says how many the phone draws); a
+    /// cycle's relay and hold lanes together.
     var lanes: Int?
+    /// The hold lanes among them (a cycle's, 2 December 2026: one picture and two timers each).
+    var holdLanes: Int?
     /// A cold start's still (`DrawnFigureMotion.Still.startingUp`) is the clip's own first frame (27 November 2026,
     /// `DrawnFigureStartFrame`; a pack's too since 28 November 2026), not the drawing's still or the painted scene's rig: the line
     /// says which, so a look at the phone tells them apart.
@@ -77,7 +81,9 @@ struct DrawnFigureDiagnostic: Equatable {
     /// The line in `language`: the state, the lanes, the rendering mode, then the flags, joined by " · ".
     func line(_ language: CopyLanguage) -> String {
         var parts: [String] = [state(language)]
-        if let lanes {
+        if let lanes, let holdLanes {
+            parts.append(Self.pick(language, en: "\(lanes) lanes (\(holdLanes) held)", zh: "\(lanes) 条车道（\(holdLanes) 条长停）"))
+        } else if let lanes {
             parts.append(Self.pick(language, en: "\(lanes) lanes", zh: "\(lanes) 条车道"))
         }
         parts.append(Self.rendering(environment.rendering, language))
@@ -100,6 +106,8 @@ struct DrawnFigureDiagnostic: Equatable {
             return Self.pick(language, en: "▶ sequence: \(Self.word(name, .en))", zh: "▶ 序列：\(Self.word(name, .zhHans))") + from
         case .playPack(let pack):
             return Self.pick(language, en: "▶ \(Self.word(pack, .en)) loop", zh: "▶ \(Self.word(pack, .zhHans))循环在播")
+        case .playCycle(let pack):
+            return Self.pick(language, en: "▶ minute: \(Self.word(pack, .en))", zh: "▶ 一分钟循环：\(Self.word(pack, .zhHans))")
         case .still(.startingUp) where firstFrame:
             return Self.pick(language, en: "■ first frame: moves in a moment", zh: "■ 第一帧：马上就动")
         case .still(let reason):
@@ -181,6 +189,10 @@ struct DrawnFigureDiagnostic: Equatable {
             pick(language, en: "\(word(pack, .en)) has no loop yet", zh: "\(word(pack, .zhHans))还没有循环")
         case .packFontsMissing(let pack, let count):
             pick(language, en: "\(count) \(word(pack, .en)) loop font(s) not loaded", zh: "\(word(pack, .zhHans))循环有 \(count) 个字体没装上")
+        case .noCycle(let pack):
+            pick(language, en: "\(word(pack, .en)) has no minute yet", zh: "\(word(pack, .zhHans))还没有一分钟循环")
+        case .cycleFontsMissing(let pack, let count):
+            pick(language, en: "\(count) \(word(pack, .en)) minute font(s) not loaded", zh: "\(word(pack, .zhHans))一分钟循环有 \(count) 个字体没装上")
         }
     }
 
@@ -196,6 +208,8 @@ struct DrawnFigureDiagnostic: Equatable {
         let words: [DrawnFigureAction: (en: String, zh: String)] = [
             .walk: ("walk", "走路"), .stand: ("stand", "站立"), .seat: ("seat", "坐着"), .run: ("run", "跑步"),
             .tell: ("tell", "累的小动作"), .tiredSeat: ("tired seat", "累了坐着"), .recover: ("recovering", "运动后缓一缓"),
+            .idleSeat: ("idle seat", "坐着歇"), .idleStand: ("idle stand", "站着歇"), .idleTiredSeat: ("tired idle seat", "累了坐着歇"),
+            .idleTiredStand: ("tired idle stand", "累了站着歇"),
         ]
         let found: (en: String, zh: String)? = words[pack.action]
         let action: String = found.map { pick(language, en: $0.en, zh: $0.zh) } ?? pack.action.rawValue

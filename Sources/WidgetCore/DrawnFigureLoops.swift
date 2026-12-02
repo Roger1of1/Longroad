@@ -98,7 +98,7 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
     /// lanes draw every moment). A loop is its drawn second twice: L = 2 (`DrawnFigureSequenceLanes.loopSeconds`). A drawn pack
     /// (`ages`, 28 November 2026) is a loop of 2 or 3 s: everything that plays a clip reads its period from the clip (`seconds`,
     /// `lanes`, its own `pulseFont`), never from `loopSeconds`.
-    public struct Clip: Sendable, Equatable, Decodable {
+    public struct Clip: Sendable, Equatable, Decodable, DrawnFigureTiledPicture {
         public let fps: Int
         public let seconds: Int
         public let lanes: Int
@@ -144,12 +144,6 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
             self.assembledFromLoops = assembledFromLoops
         }
 
-        /// The origin pixel, when the table gives two finite numbers.
-        public var origin: (x: Double, y: Double)? {
-            guard originPx.count == 2, originPx[0].isFinite, originPx[1].isFinite else { return nil }
-            return (originPx[0], originPx[1])
-        }
-
         /// Whether it can be played: a plan the relay lanes can play (`DrawnFigureSequenceLanes.isPlayable`), a lane and a font
         /// for every frame, a pulse shutter, a tile and an origin. A table baked before the relay lanes (2F lanes, no pulse) is
         /// refused, and its drawings play their loops.
@@ -181,20 +175,7 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
             return names
         }
 
-        /// The tile's natural size (points): one tile pixel on one device pixel of a `scale`x screen, the most it is drawn at.
-        public var naturalSize: (width: Double, height: Double) {
-            guard scale > 0 else { return (0, 0) }
-            return (Double(widthPx) / Double(scale), Double(heightPx) / Double(scale))
-        }
-
-        /// The size to draw the tile at within `width` x `height` points: the natural size, or less (the same factor both ways)
-        /// where less is free; never more, so the tile is never stretched. Zero when nothing is free.
-        public func size(fittingWidth width: Double, height: Double) -> (width: Double, height: Double) {
-            let natural = naturalSize
-            guard natural.width > 0, natural.height > 0, !width.isNaN, !height.isNaN, width > 0, height > 0 else { return (0, 0) }
-            let factor: Double = min(1, width / natural.width, height / natural.height)
-            return (natural.width * factor, natural.height * factor)
-        }
+        // Its origin, natural size and size fitting a box: `DrawnFigureTiledPicture` (DrawnFigureCycle.swift), a cycle's too.
     }
 
     public let format: String
@@ -206,16 +187,22 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
     /// The probes (23 November 2026), keyed by `DrawnFigureProbeName`; nil in a table baked before them.
     public let probes: [String: Clip]?
     /// The drawn packs (28 November 2026, `DrawnFigurePack`, `DrawnFigurePlays`): each age's clips keyed by action name (open:
-    /// any name the bake writes); nil in a table baked before them, which plays exactly as before. Read leniently (`AgesEntry`).
+    /// any name the bake writes); nil in a table baked before them, which plays exactly as before. Read leniently (`ByAgeEntry`).
     public let ages: [FigureAgeLevel: [DrawnFigureAction: Clip]]?
-    /// The entries the file has that could not be read as a clip (`loops.<name>`, `sequences.<name>`, `probes.<name>`,
-    /// `ages.<age>.<action>`), sorted: left out, the others play (the widget logs them).
+    /// The cycles (2 December 2026, `DrawnFigureCycle`): each age's minutes that rest and act, keyed by an action name of the
+    /// packs' namespace (`idleSeat`); nil in a table baked before them, which plays exactly as before. Read leniently, as `ages`.
+    /// An optional key, as `probes` and `ages` were: the table's version stays 2.
+    public let cycles: [FigureAgeLevel: [DrawnFigureAction: DrawnFigureCycle]]?
+    /// The entries the file has that could not be read as a clip or a cycle (`loops.<name>`, `sequences.<name>`,
+    /// `probes.<name>`, `ages.<age>.<action>`, `cycles.<age>.<action>`), sorted: left out, the others play (the widget logs
+    /// them).
     public let unreadable: [String]
 
     public init(
         format: String = DrawnFigureLoops.format, version: Int = DrawnFigureLoops.version, loops: [String: Clip],
         sequences: [String: Clip]? = nil, probes: [String: Clip]? = nil,
-        ages: [FigureAgeLevel: [DrawnFigureAction: Clip]]? = nil, unreadable: [String] = []
+        ages: [FigureAgeLevel: [DrawnFigureAction: Clip]]? = nil,
+        cycles: [FigureAgeLevel: [DrawnFigureAction: DrawnFigureCycle]]? = nil, unreadable: [String] = []
     ) {
         self.format = format
         self.version = version
@@ -223,11 +210,12 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         self.sequences = sequences
         self.probes = probes
         self.ages = ages
+        self.cycles = cycles
         self.unreadable = unreadable
     }
 
     private enum CodingKeys: String, CodingKey {
-        case format, version, loops, sequences, probes, ages
+        case format, version, loops, sequences, probes, ages, cycles
     }
 
     /// One entry of `loops` or `sequences`, nil where it cannot be read as a clip.
@@ -244,7 +232,10 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         let loopEntries: [String: Entry] = try container.decodeIfPresent([String: Entry].self, forKey: .loops) ?? [:]
         let sequenceEntries: [String: Entry]? = try container.decodeIfPresent([String: Entry].self, forKey: .sequences)
         let probeEntries: [String: Entry]? = try? container.decodeIfPresent([String: Entry].self, forKey: .probes)
-        let ageEntries: AgesEntry? = try? container.decodeIfPresent(AgesEntry.self, forKey: .ages)
+        let ageEntries: ByAgeEntry<Clip>? = try? container.decodeIfPresent(ByAgeEntry<Clip>.self, forKey: .ages)
+        let cycleEntries: ByAgeEntry<DrawnFigureCycle>? = try? container.decodeIfPresent(
+            ByAgeEntry<DrawnFigureCycle>.self, forKey: .cycles
+        )
         let badLoops: [String] = loopEntries.filter { $0.value.clip == nil }.map { "loops." + $0.key }
         let badSequences: [String] = (sequenceEntries ?? [:]).filter { $0.value.clip == nil }.map { "sequences." + $0.key }
         let badProbes: [String] = (probeEntries ?? [:]).filter { $0.value.clip == nil }.map { "probes." + $0.key }
@@ -254,7 +245,10 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         self.sequences = sequenceEntries?.compactMapValues(\.clip)
         self.probes = probeEntries?.compactMapValues(\.clip)
         self.ages = ageEntries?.clips
-        self.unreadable = (badLoops + badSequences + badProbes + (ageEntries?.unreadable ?? [])).sorted()
+        self.cycles = cycleEntries?.clips
+        let badAges: [String] = (ageEntries?.unreadable ?? []).map { "ages." + $0 }
+        let badCycles: [String] = (cycleEntries?.unreadable ?? []).map { "cycles." + $0 }
+        self.unreadable = (badLoops + badSequences + badProbes + badAges + badCycles).sorted()
     }
 
     /// The table in `data` (the JSON file's bytes).
@@ -441,6 +435,10 @@ public enum DrawnFigureMotion {
         case noPack(DrawnFigurePack)
         /// This many of the pack's fonts (of those asked about) are not registered.
         case packFontsMissing(DrawnFigurePack, count: Int)
+        /// The cycle (2 December 2026, `DrawnFigureCycle`) is not in the table, or cannot be played from it.
+        case noCycle(DrawnFigurePack)
+        /// This many of the cycle's fonts (of those asked about) are not registered.
+        case cycleFontsMissing(DrawnFigurePack, count: Int)
     }
 
     public enum Decision: Sendable, Equatable {
@@ -449,6 +447,8 @@ public enum DrawnFigureMotion {
         case playSequence(DrawnFigureSequenceName)
         /// A drawn pack plays (28 November 2026, `DrawnFigurePlays`): an age's action, such as the grown-up's walk or the child's run.
         case playPack(DrawnFigurePack)
+        /// A cycle plays (2 December 2026, `DrawnFigureCycle`): an age's minute that rests and acts, such as the child's idle seat.
+        case playCycle(DrawnFigurePack)
         case still(Still)
     }
 

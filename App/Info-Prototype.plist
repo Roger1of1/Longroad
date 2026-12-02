@@ -540,10 +540,13 @@
 		<string>LRDrawnOldWalk27-Regular.ttf</string>
 		<string>LRDrawnOldWalk28-Regular.ttf</string>
 		<string>LRDrawnOldWalk29-Regular.ttf</string>
+		<string>LRDrawnCycleChildIdleSeat0-Regular.ttf</string>
 		<string>LRDrawnPulse2-Regular.ttf</string>
 		<string>LRDrawnPulse10-Regular.ttf</string>
 		<string>LRDrawnPulse6-Regular.ttf</string>
 		<string>LRDrawnPulse3-Regular.ttf</string>
+		<string>LRDrawnPulse60-Regular.ttf</string>
+		<string>LRDrawnWindow30-Regular.ttf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

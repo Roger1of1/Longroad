@@ -1,0 +1,369 @@
+import Foundation
+import Testing
+import VitalsCore
+@testable import WidgetCore
+
+/// The drawn cycles (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉"): a minute that rests and acts, its holds on
+/// hold lanes (one picture between two window shutters) and every other frame on relay lanes of period 60 whose pictures share
+/// chain fonts (`DrawnFigureCycle`, `DrawnFigureCycleLanes`). The relay invariant over every 10 ms of the minute, the holds'
+/// edges included, on time and with every timer late by up to a frame; what makes a cycle unplayable; its cold start; its table
+/// entry, read leniently; which states play it (`DrawnFigurePlays`); and the bundled table's cycles against the bake's recipe.
+/// Pure: they run on Linux too (`pureWidgetCore`). tools/widget-bake/lanes.py plays the same lanes on the baked fonts at 1 ms.
+@Suite("Drawn figure prototype: the cycles, their hold lanes and the minute they play")
+struct DrawnFigureCycleTests {
+
+    typealias Lanes = DrawnFigureCycleLanes
+
+    // MARK: - The lanes
+
+    @Test("the test minute as the bake plans it: 21 relay lanes round the action and 5 hold lanes over the rest, usable, every frame covered twice")
+    func fixture() {
+        let cycle = Self.minute()
+        #expect(cycle.isUsable)
+        #expect(cycle.lanes == 26 && cycle.relays.count == 21 && cycle.holds.count == 5)
+        #expect(cycle.framePictures?.count == 600)
+        #expect(cycle.sampledFontNames == ["LRDrawnCycleChildIdleSeat0-Regular", "LRDrawnPulse60-Regular", "LRDrawnWindow30-Regular"])
+        #expect(cycle.fontNames == cycle.sampledFontNames)
+        // Each relay lane's two values are its frame before and its own; each hold lane's the hold's picture.
+        let pictures: [Int] = cycle.framePictures ?? []
+        for relay in cycle.relays {
+            #expect(cycle.picture(font: relay.font, value: relay.value) == pictures[relay.frame], "frame \(relay.frame)")
+            #expect(cycle.picture(font: relay.font, value: relay.value - 1) == pictures[(relay.frame + 599) % 600], "frame \(relay.frame)")
+        }
+        #expect(cycle.holds.allSatisfy { cycle.picture(font: $0.font, value: $0.value) == 10 })
+    }
+
+    @Test("on time, at every 10 ms of the minute and across its wrap: exactly two lanes open, both drawing the picture due, the holds' edges included")
+    func onTime() throws {
+        for cycle in try [Self.minute(), Self.bundled()] {
+            let reference = DrawnFigureSequenceLanes.reference(for: Date(timeIntervalSince1970: 1_795_000_000.4))
+            var seen: Set<Int> = []
+            // From 0.5 s before a whole minute, every 10 ms (off the frames' edges by 3 ms), a whole minute and a second.
+            for step in 0..<6_100 {
+                let now: Date = reference.addingTimeInterval(60 * 7 - 0.5 + 0.003 + Double(step) * 0.01)
+                let due: Int = try #require(Lanes.pictureDue(cycle, at: now, reference: reference))
+                let drawn: [Int] = Lanes.picturesDrawn(cycle, at: now, reference: reference)
+                #expect(drawn == [due, due], "\(step): \(drawn) for \(due)")
+                seen.insert(due)
+            }
+            #expect(seen.count == cycle.pictures)
+        }
+    }
+
+    @Test("with every timer late, each change on its own: up to a frame late there is always a lane, at most three, and only the picture due or the one before it; at one and a half frames there is not")
+    func late() throws {
+        let fps = 10
+        let tolerance: Double = DrawnFigureSequenceLanes.lagTolerance(fps: fps)
+        let cases: [(name: String, lateness: Lateness, holds: Bool)] = [
+            ("mixed, up to a frame", .mixed(tolerance), true),
+            ("opening shutters a frame late", .opensLate(0.99 * tolerance), true),
+            ("closing shutters a frame late", .closesLate(0.99 * tolerance), true),
+            ("opening shutters one and a half frames late", .opensLate(1.5 * tolerance), false),
+        ]
+        for cycle in try [Self.minute(), Self.bundled()] {
+            let reference = DrawnFigureSequenceLanes.reference(for: Date(timeIntervalSince1970: 1_795_000_000.4))
+            let pictures: [Int] = try #require(cycle.framePictures)
+            for (name, lateness, holds) in cases {
+                var faults = 0
+                var most = 0
+                // A whole minute and a second from half a second before a minute's start, every 7 ms (off the frames' edges).
+                for step in 0..<Int(61 / 0.007) {
+                    let now: Date = reference.addingTimeInterval(60 * 8 - 0.5 + 0.0003 + Double(step) * 0.007)
+                    let frame: Int = DrawnFigureSequenceLanes.frameDue(fps: fps, seconds: 60, at: now, reference: reference)
+                    let allowed: Set<Int> = [pictures[frame], pictures[(frame + 599) % 600]]
+                    let drawn: [Int] = Self.drawn(cycle, at: now, reference: reference, lateness: lateness)
+                    if drawn.isEmpty || !Set(drawn).isSubset(of: allowed) { faults += 1 }
+                    most = max(most, drawn.count)
+                }
+                #expect((faults == 0) == holds, "\(name): \(faults) faults")
+                if holds { #expect(most <= 3, "\(name): \(most) lanes drawing at once") }
+            }
+        }
+    }
+
+    @Test("a cycle the lanes cannot play is refused: a hold lane missing or doubled, two lanes of a layer overlapping, both layers cut at one frame, a relay lane missing or on the wrong values, a window longer than its shutter allows, the hold on another picture, too many lanes, not a minute")
+    func refused() {
+        let good = Self.minute()
+        var cycles: [(String, DrawnFigureCycle)] = []
+        cycles.append(("a hold lane missing", Self.minute(holds: Array(good.holds.dropFirst()))))
+        cycles.append(("a hold lane doubled", Self.minute(holds: good.holds + [good.holds[0]])))
+        var shifted = good.holds
+        shifted[0] = DrawnFigureCycle.Hold(opens: 20, closes: 311, font: 0, value: 41)
+        cycles.append(("two lanes of a layer overlapping", Self.minute(holds: shifted)))
+        // Both layers cut at second 31: every frame still covered twice, but at that instant both layers change lane, and an
+        // opening shutter a moment late would leave no lane at all.
+        let meeting: [(Int, Int)] = [(20, 310), (310, 599), (21, 310), (310, 600)]
+        cycles.append(("both layers cut at one frame", Self.minute(holds: meeting.map { .init(opens: $0.0, closes: $0.1, font: 0, value: 41) })))
+        var long = good.holds
+        long[0] = DrawnFigureCycle.Hold(opens: 20, closes: 320, font: 0, value: 41)
+        long[1] = DrawnFigureCycle.Hold(opens: 320, closes: 599, font: 0, value: 41)
+        cycles.append(("a window of 30 s under a 30 s shutter", Self.minute(holds: long)))
+        var wrong = good.relays
+        wrong[5] = DrawnFigureCycle.Relay(frame: 5, font: 0, value: 13)
+        cycles.append(("a relay lane on the wrong values", Self.minute(relays: wrong)))
+        cycles.append(("a relay lane missing", Self.minute(relays: good.relays.filter { $0.frame != 20 })))
+        cycles.append(("the hold drawing another picture", Self.minute(holds: good.holds.map { .init(opens: $0.opens, closes: $0.closes, font: 0, value: 1) })))
+        cycles.append(("not a whole minute", Self.minute(score: Array(good.score.dropLast()) + [[579, 10]])))
+        let many: [DrawnFigureCycle.Relay] = good.relays + (21..<101).map { DrawnFigureCycle.Relay(frame: $0, font: 0, value: 1) }
+        cycles.append(("more than 100 lanes", Self.minute(relays: many)))
+        cycles.append(("a font missing a value", Self.minute(values: [Array(good.values[0].dropLast())])))
+        cycles.append(("a picture out of range", Self.minute(values: [good.values[0].map { $0 == 10 ? 11 : $0 }])))
+        for (name, cycle) in cycles {
+            #expect(!cycle.isUsable, "\(name)")
+            #expect(cycle.startFrame(at: Date(timeIntervalSince1970: 1_795_534_201)) == nil, "\(name)")
+        }
+        #expect(good.isUsable)
+    }
+
+    // MARK: - The cold start
+
+    @Test("a cycle's cold start draws the frame due as the lane that draws it as its own: a relay lane's value in the action, the hold's in the rest; its text is \"0:\" and the value")
+    func startFrame() throws {
+        for cycle in try [Self.minute(), Self.bundled()] {
+            let pictures: [Int] = try #require(cycle.framePictures)
+            let reference = DrawnFigureSequenceLanes.reference(for: Date(timeIntervalSince1970: 1_795_534_201))
+            for frame in 0..<cycle.frames {
+                let date: Date = reference.addingTimeInterval(60 * 9 + (Double(frame) + 0.5) / Double(cycle.fps))
+                let start = try #require(cycle.startFrame(at: date), "frame \(frame)")
+                #expect(start.frame == frame)
+                let address = try #require(cycle.address(ofFrame: frame))
+                #expect(start.font == cycle.fonts[address.font] && start.value == address.value)
+                #expect(cycle.picture(font: address.font, value: start.value) == pictures[frame], "frame \(frame)")
+                #expect(start.text == "0:" + String(format: "%02d", start.value))
+                // The two lanes open then both draw that picture.
+                #expect(Lanes.picturesDrawn(cycle, at: date, reference: reference) == [pictures[frame], pictures[frame]])
+            }
+        }
+        let fixture = Self.minute()
+        #expect(fixture.address(ofFrame: 300)?.value == 41 && fixture.address(ofFrame: 3)?.value == 7)
+        #expect(DrawnFigureStartFrame(frame: 0, font: "f").text == DrawnFigureStartFrame.text)
+        #expect(DrawnFigureStartFrame(frame: 0, font: "f", value: 7).text == "0:07")
+    }
+
+    // MARK: - The table
+
+    @Test("a table's cycles read leniently: by age and action, an unknown age left out, a cycle that cannot be read left out and named; a table without them reads as before, version 2")
+    func decoding() throws {
+        let cycle: String = try Self.json(Self.minute())
+        let walk: String = #"{"fps": 10, "seconds": 2, "lanes": 20, "frames": 20, "scale": 3, "widthPx": 116, "heightPx": 198, "pxPerUnit": 0.157192, "originPx": [52.6, 193.97], "fonts": [], "files": [], "pulseFont": "LRDrawnPulse2-Regular", "pulseFile": "LRDrawnPulse2-Regular.ttf"}"#
+        let json: String = """
+            {"format": "longroad-drawn-loops", "version": 2, "loops": {"walk": \(walk)},
+             "cycles": {"child": {"idleSeat": \(cycle), "idleStand": 3}, "teen": {"idleSeat": \(cycle)}, "old": 4}}
+            """
+        let table = try DrawnFigureLoops.decode(Data(json.utf8))
+        #expect(table.isReadable && table.version == 2)
+        #expect(table.cycles?[.child]?[.idleSeat] == Self.minute())
+        #expect(table.cycles?[.child]?[.idleStand] == nil)
+        #expect(table.unreadable == ["cycles.child.idleStand", "cycles.old"])
+        #expect(table.cycle(DrawnFigurePack(.child, .idleSeat)) == Self.minute())
+        #expect(table.cyclePacks == [DrawnFigurePack(.child, .idleSeat)])
+        #expect(table.availability(cycle: DrawnFigurePack(.child, .idleSeat)) { _ in true } == .ready)
+        #expect(table.availability(cycle: DrawnFigurePack(.child, .idleSeat)) { !$0.hasPrefix("LRDrawnWindow") } == .fontsMissing(1))
+        #expect(table.availability(cycle: DrawnFigurePack(.middle, .idleSeat)) { _ in true } == .notInTable)
+        let plain = try DrawnFigureLoops.decode(Data(#"{"format": "longroad-drawn-loops", "version": 2, "loops": {}}"#.utf8))
+        #expect(plain.cycles == nil && plain.cyclePacks.isEmpty)
+        let unreadable = DrawnFigureLoops(version: 1, loops: [:], cycles: [.child: [.idleSeat: Self.minute()]])
+        #expect(unreadable.cycle(DrawnFigurePack(.child, .idleSeat)) == nil)
+        #expect(unreadable.availability(cycle: DrawnFigurePack(.child, .idleSeat)) { _ in true } == .noTable)
+    }
+
+    @Test("a cycle's tile is placed as a clip's: its natural size at 3x, never stretched, and its origin from the table")
+    func tile() throws {
+        let cycle = Self.minute()
+        #expect(cycle.naturalSize.width == 54 && cycle.naturalSize.height == 54)
+        let fitted = cycle.size(fittingWidth: 27, height: 500)
+        #expect(fitted.width == 27 && fitted.height == 27)
+        #expect(cycle.size(fittingWidth: 500, height: 500).width == 54)
+        let origin = try #require(cycle.origin)
+        #expect(origin.x == 96.4 && origin.y == 146.7)
+    }
+
+    // MARK: - Which states play it
+
+    @Test("the idle states play a cycle where the day's age has one: the child's idle seat when he sits, fine or tired; every other state and age as before; a cycle picked in the beta Settings plays whatever the day")
+    func plays() {
+        let cycle = Self.minute()
+        let ages = DrawnFigureAgesTests.ages(without: [])
+        let table = DrawnFigureLoops(loops: [:], ages: ages, cycles: [.child: [.idleSeat: cycle]])
+        let idle = DrawnFigurePack(.child, .idleSeat)
+        #expect(DrawnFigurePlays.play(.seated, age: .child, table: table) == DrawnFigurePlay(cycle: idle))
+        #expect(DrawnFigurePlays.play(.seatedTired, age: .child, table: table) == DrawnFigurePlay(cycle: idle))
+        #expect(DrawnFigurePlays.play(.seated, age: .child, table: table)?.isCycle == true)
+        for state in DrawnFigurePlayState.allCases where state != .seated && state != .seatedTired {
+            let without = DrawnFigureLoops(loops: [:], ages: ages)
+            #expect(DrawnFigurePlays.play(state, age: .child, table: table) == DrawnFigurePlays.play(state, age: .child, table: without), "\(state)")
+        }
+        // The grown-up and the older man: their packs, as before.
+        #expect(DrawnFigurePlays.play(.seated, age: .middle, table: table) == DrawnFigurePlay(DrawnFigurePack(.middle, .seat)))
+        #expect(DrawnFigurePlays.play(.seatedTired, age: .old, table: table) == DrawnFigurePlay(DrawnFigurePack(.old, .seat)))
+        // The lists: each idle state its cycles first, a tired one its tired cycle, its tired pack, the fine cycle, the fine pack.
+        #expect(DrawnFigurePlays.table[.seated] == [.idleSeat, .seat])
+        #expect(DrawnFigurePlays.table[.seatedTired] == [.idleTiredSeat, .tiredSeat, .idleSeat, .seat])
+        #expect(DrawnFigurePlays.table[.standing] == [.idleStand, .stand])
+        #expect(DrawnFigurePlays.table[.standingTired] == [.idleTiredStand, .tell, .idleStand, .stand])
+        // A tired pack beats the fine cycle: a tired seated child with his own tired seat plays it.
+        var tired = ages
+        tired[.child]?[.tiredSeat] = DrawnFigureAgesTests.loop(family: "LRDrawnChildTiredSeat")
+        let withTired = DrawnFigureLoops(loops: [:], ages: tired, cycles: [.child: [.idleSeat: cycle]])
+        #expect(DrawnFigurePlays.play(.seatedTired, age: .child, table: withTired) == DrawnFigurePlay(DrawnFigurePack(.child, .tiredSeat)))
+        // Picked in Settings: the cycle whatever the day; a cycle the table does not hold leaves the day's choice.
+        #expect(DrawnFigurePlays.play(.running, age: .old, chosen: idle, table: table) == DrawnFigurePlay(cycle: idle))
+        let missing = DrawnFigurePack(.old, .idleSeat)
+        #expect(DrawnFigurePlays.play(.seated, age: .old, chosen: missing, table: table) == DrawnFigurePlay(DrawnFigurePack(.old, .seat)))
+        // The decision: the environment's still first, then the cycle; the bundle's answer last.
+        typealias Motion = DrawnFigureMotion
+        let play = DrawnFigurePlay(cycle: idle)
+        #expect(Motion.decide(play: play, environment: .homeScreen) == .playCycle(idle))
+        #expect(Motion.decide(play: DrawnFigurePlay(idle), environment: .homeScreen) == .playPack(idle))
+        #expect(Motion.decide(play: play, environment: Motion.Environment(reduceMotion: true)) == .still(.reduceMotion))
+        #expect(Motion.resolve(.playCycle(idle), cycleAvailability: .ready) == .playCycle(idle))
+        #expect(Motion.resolve(.playCycle(idle), cycleAvailability: .noTable) == .still(.noTable))
+        #expect(Motion.resolve(.playCycle(idle), cycleAvailability: .notInTable) == .still(.noCycle(idle)))
+        #expect(Motion.resolve(.playCycle(idle), cycleAvailability: .fontsMissing(2)) == .still(.cycleFontsMissing(idle, count: 2)))
+        #expect(Motion.resolve(.playPack(idle), cycleAvailability: .noTable) == .playPack(idle))
+    }
+
+    // MARK: - The bundled table
+
+    @Test("the bundled table holds exactly the cycles of the bake's recipe, each usable at the child's scale, its fonts and shutters beside it, no name a pack's")
+    func bundledCycles() throws {
+        let folder: URL = Self.root.appendingPathComponent("Widget/DrawnFigure")
+        let table = try DrawnFigureLoops.decode(Data(contentsOf: folder.appendingPathComponent("drawn-loops.json")))
+        #expect(table.unreadable.isEmpty, "\(table.unreadable)")
+        let url: URL = Self.root.appendingPathComponent("tools/widget-bake/drawn-cycles/cycles.json")
+        let recipe = try #require((try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])?["cycles"] as? [String: Any])
+        let held: Set<String> = Set((table.cycles ?? [:]).flatMap { age, actions in actions.keys.map { age.rawValue + "." + $0.rawValue } })
+        #expect(held == Set(recipe.keys), "the table holds \(held.sorted()); the recipe lists \(recipe.keys.sorted())")
+        #expect(Set(table.cyclePacks.map(\.rawValue)) == held, "a cycle the table holds is not usable")
+        #expect(held.isDisjoint(with: Set(table.packs.map(\.rawValue))), "a cycle's name is a pack's")
+        let walk = try #require(table.loop(.walk))
+        for pack in table.cyclePacks {
+            let cycle = try #require(table.cycle(pack))
+            #expect(cycle.fps == 10 && cycle.seconds == 60 && cycle.frames == 600 && cycle.windowSeconds == 30, "\(pack)")
+            #expect(cycle.scale == walk.scale && abs(cycle.pxPerUnit - walk.pxPerUnit) < 1e-9, "\(pack): not at the child's scale")
+            #expect(cycle.widthPx <= cycle.heightPx, "\(pack): the shutters' square would not cover it")
+            #expect(cycle.pulseFont == "LRDrawnPulse60-Regular" && cycle.windowFont == "LRDrawnWindow30-Regular", "\(pack)")
+            for file in cycle.files + [cycle.pulseFile, cycle.windowFile] {
+                #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(file).path), "\(file)")
+            }
+            #expect(table.availability(cycle: pack) { _ in true } == .ready)
+        }
+        // The test cycle of 2 December 2026: a placeholder, the child's seat held and his yawn twice from second 50.
+        let idle = try #require(table.cycle(DrawnFigurePack(.child, .idleSeat)))
+        #expect(idle.placeholder != nil)
+        #expect(idle.relays.map(\.frame) == Array(500...520))
+        #expect(idle.lanes == 26 && idle.holds.count == 5)
+    }
+
+    // MARK: - Helpers
+
+    private static let root: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    /// The bundled test cycle (`child.idleSeat`).
+    private static func bundled() throws -> DrawnFigureCycle {
+        let url: URL = root.appendingPathComponent("Widget/DrawnFigure/drawn-loops.json")
+        let table = try DrawnFigureLoops.decode(Data(contentsOf: url))
+        return try #require(table.cycle(DrawnFigurePack(.child, .idleSeat)))
+    }
+
+    /// The test minute as tools/widget-bake/lanes.py's `cycle_plan` lays it out (its tests' `test_the_test_cycles_lanes`): ten
+    /// pictures twice from frame 0, then picture 10 held from frame 20 to the minute's end; relay lanes 0 to 20 (lane c on
+    /// values 2c and 2c + 1 of one chain font), and the hold's two layers, A over [20, 599) and B over [21, 600), cut at 31 s
+    /// and at 16.6 s and 45.5 s.
+    static func minute(
+        relays: [DrawnFigureCycle.Relay]? = nil, holds: [DrawnFigureCycle.Hold]? = nil, values: [[Int?]]? = nil,
+        score: [[Int]]? = nil
+    ) -> DrawnFigureCycle {
+        var chain: [Int?] = Array(repeating: nil, count: 60)
+        chain[0] = 10
+        for lane in 0...20 {
+            let picture: Int = lane < 20 ? lane % 10 : 10
+            chain[2 * lane + 1] = picture
+            chain[2 * lane + 2] = picture
+        }
+        let windows: [(opens: Int, closes: Int)] = [(20, 310), (310, 599), (21, 166), (166, 455), (455, 600)]
+        let font = "LRDrawnCycleChildIdleSeat0-Regular"
+        return DrawnFigureCycle(
+            fps: 10, frames: 600, widthPx: 162, heightPx: 162, pxPerUnit: 0.157192, originPx: [96.4, 146.7], fonts: [font],
+            files: [font + ".ttf"], values: values ?? [chain], pictures: 11,
+            score: score ?? (0..<20).map { [1, $0 % 10] } + [[580, 10]],
+            relays: relays ?? (0...20).map { DrawnFigureCycle.Relay(frame: $0, font: 0, value: 2 * $0 + 1) },
+            holds: holds ?? windows.map { DrawnFigureCycle.Hold(opens: $0.opens, closes: $0.closes, font: 0, value: 41) },
+            pulseFont: "LRDrawnPulse60-Regular", pulseFile: "LRDrawnPulse60-Regular.ttf", windowFont: "LRDrawnWindow30-Regular",
+            windowFile: "LRDrawnWindow30-Regular.ttf", windowSeconds: 30
+        )
+    }
+
+    /// `cycle` as the table's JSON writes it.
+    private static func json(_ cycle: DrawnFigureCycle) throws -> String {
+        let values: [[Any]] = cycle.values.map { font in font.map { $0.map { $0 as Any } ?? NSNull() } }
+        let object: [String: Any] = [
+            "fps": cycle.fps, "seconds": cycle.seconds, "frames": cycle.frames, "scale": cycle.scale, "widthPx": cycle.widthPx,
+            "heightPx": cycle.heightPx, "pxPerUnit": cycle.pxPerUnit, "originPx": cycle.originPx, "fonts": cycle.fonts,
+            "files": cycle.files, "values": values, "pictures": cycle.pictures, "score": cycle.score,
+            "relays": cycle.relays.map { ["frame": $0.frame, "font": $0.font, "value": $0.value] },
+            "holds": cycle.holds.map { ["opens": $0.opens, "closes": $0.closes, "font": $0.font, "value": $0.value] },
+            "pulseFont": cycle.pulseFont, "pulseFile": cycle.pulseFile, "windowFont": cycle.windowFont,
+            "windowFile": cycle.windowFile, "windowSeconds": cycle.windowSeconds,
+        ]
+        let data: Data = try JSONSerialization.data(withJSONObject: object)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// Every picture the cycle's open lanes draw at `now` with every timer change late by `lateness`.
+    private static func drawn(_ cycle: DrawnFigureCycle, at now: Date, reference: Date, lateness: Lateness) -> [Int] {
+        var drawn: [Int] = []
+        for (index, relay) in cycle.relays.enumerated() {
+            let dates = Lanes.dates(relay, fps: cycle.fps, reference: reference)
+            let opens: Int = lateness.value(at: now, countingFrom: dates.opens, lane: index, role: 1)
+            let closes: Int = lateness.value(at: now, countingFrom: dates.closes, lane: index, role: 2)
+            guard opens == 0, closes == 0 else { continue }
+            let value: Int = lateness.value(at: now, countingFrom: dates.picture, lane: index, role: 0)
+            if let picture = cycle.picture(font: relay.font, value: value) { drawn.append(picture) }
+        }
+        for (index, hold) in cycle.holds.enumerated() {
+            let dates = Lanes.dates(hold, fps: cycle.fps, windowSeconds: cycle.windowSeconds, reference: reference)
+            let lane: Int = cycle.relays.count + index
+            let opens: Int = lateness.value(at: now, countingFrom: dates.opens, lane: lane, role: 1)
+            let closes: Int = lateness.value(at: now, countingFrom: dates.closes, lane: lane, role: 2)
+            guard opens < cycle.windowSeconds, closes < cycle.windowSeconds else { continue }
+            if let picture = cycle.picture(font: hold.font, value: hold.value) { drawn.append(picture) }
+        }
+        return drawn
+    }
+
+    /// How late a timer's every change of value comes (as DrawnFigureLoopsTests' lateness): `mixed`, each change of each timer
+    /// none, half the bound or nearly all of it, mixed by a hash; `opensLate` and `closesLate`, every shutter that opens (or
+    /// closes) a lane late by the amount and every other timer on time.
+    private enum Lateness {
+        case mixed(Double)
+        case opensLate(Double)
+        case closesLate(Double)
+
+        /// The lateness (seconds) of the change to value `k` of timer `role` (0 the picture, 1 the opening shutter, 2 the closing
+        /// one) of lane `lane`.
+        func of(lane: Int, role: Int, k: Int) -> Double {
+            switch self {
+            case .mixed(let bound):
+                let key: Int = lane &* 7_919 &+ role &* 104_729 &+ k &* 1_299_709
+                var h: UInt64 = UInt64(truncatingIfNeeded: key) &* 0x9E37_79B9_7F4A_7C15
+                h ^= h >> 31
+                let shares: [Double] = [0, 0.5, 0.99]
+                return shares[Int(h % 3)] * bound
+            case .opensLate(let lateness):
+                return role == 1 ? lateness : 0
+            case .closesLate(let lateness):
+                return role == 2 ? lateness : 0
+            }
+        }
+
+        /// The seconds value a timer of lane `lane` counting from `date` shows at `now`, each change to a value k coming late.
+        func value(at now: Date, countingFrom date: Date, lane: Int, role: Int) -> Int {
+            let elapsed: Double = now.timeIntervalSince(date)
+            let k = Int(elapsed.rounded(.down))
+            let shown: Int = elapsed - Double(k) < of(lane: lane, role: role, k: k) ? k - 1 : k
+            return ((shown % 60) + 60) % 60
+        }
+    }
+}

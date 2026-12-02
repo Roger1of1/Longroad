@@ -17,6 +17,27 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Hold lanes: the drawn widget plays a minute that rests and acts (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉",
+  the idle states played a loop of a second or two for hours; branch `claude/idle-cycles`; handoff
+  [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "Hold lanes"). Internal and Beta only; Release carries
+  none of it:
+  - a cycle is a minute at 10 fps. Every run of one picture of 1.1 s or more plays on hold lanes: one picture as a plain text
+    between two window shutters (`LRDrawnWindow30`, a square for 30 consecutive seconds values), in two staggered layers of
+    windows of at most 29 s. Every other frame plays on relay lanes of period 60 (`LRDrawnPulse60`), whose pictures share chain
+    fonts (`LRDrawnCycle<Age><Action><n>`, each picture once a font). Two lanes draw the picture due at every moment, and with
+    every timer up to a frame late there is never a blank or a pose but the one due or the one before (tools/widget-bake/lanes.py
+    on the baked fonts at 1 ms; `DrawnFigureCycleTests` at every 10 ms; injected faults caught);
+  - the bake: `bake.sh --cycles tools/widget-bake/drawn-cycles` (the recipes in `cycles.json`), with every check a sequence has
+    and the window shutter's; the table's optional `cycles` key (its version stays 2);
+  - the test cycle `child.idleSeat`, a placeholder of existing drawings: the child's seat held, his seated yawn twice from
+    second 50 of every minute, then the seat again. 21 relay and 5 hold lanes, 73 timers; 3 fonts, 211,056 bytes (487 drawn fonts,
+    24,643,316 bytes in all, 356,684 under the cap). Installed alone: every other font rebuilt byte for byte;
+  - which states play a cycle: the idle states (seated, standing, and their tired forms) list their cycles first
+    (`DrawnFigurePlays`). The seated child, fine or tired, plays the test cycle; the tired seat played a standing yawn before.
+    The beta "Widget clip" row offers it ("Child · Idle seat (a minute)", "小孩 · 坐着歇（一分钟循环）"), and the diagnostic line
+    says "▶ minute: child idle seat · 26 lanes (5 held)";
+  - a cycle's cold start is its frame due, drawn by the lane that owns it ("0:" and that lane's value in its chain font);
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; the widget's table gained an optional key).
 - The scene Home's figure from the drawn frames, not the rig (1 December 2026; Roger: "我非常不喜欢那个骨架，……跑步的动作啊什么的
   都十分僵硬"; D-UI-23; branch `claude/drawn-home`, merged into the work branch the same day; handoff
   [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md)). The Debug, Internal and Beta app only; Release carries none of it:

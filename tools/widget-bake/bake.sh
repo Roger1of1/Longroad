@@ -4,7 +4,7 @@
 # checked, and described in a manifest. Linux or a Mac; nothing in App/, Widget/ or Sources/ is touched.
 #
 #   tools/widget-bake/bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE]
-#   tools/widget-bake/bake.sh --drawn FRAMES|standin [--sequences SEQ|assembled]... [--ages DIR] [--install]
+#   tools/widget-bake/bake.sh --drawn FRAMES|standin [--sequences SEQ|assembled]... [--ages DIR] [--cycles DIR] [--install]
 #
 # --sequences SEQ (19 November 2026, with --drawn): the multi-second sequences in the folder SEQ too (its sequences.json:
 # `walkStopStretch`, `tiredYawn`; drawn_bake.py's docstring), each from the first folder given that has it; `assembled` is the
@@ -15,6 +15,10 @@
 # the table's "ages". The prototype's bake since then:
 #   tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
 #     --sequences assembled --ages tools/widget-bake/drawn-ages --install
+# --cycles DIR (2 December 2026, with --drawn): the cycles in DIR too (its cycles.json: a minute that rests and acts, on hold and
+# relay lanes; drawn_bake.py's `bake_cycle`, lanes.py's cycles), under the table's "cycles". The prototype's bake since then:
+#   tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
+#     --sequences assembled --ages tools/widget-bake/drawn-ages --cycles tools/widget-bake/drawn-cycles --install
 #
 # --drawn FRAMES (18 November 2026, the drawn-figure widget prototype, D-UI-21): instead of the rig's catalog, the drawn frames
 # in the folder FRAMES (its loops.json: `walk`, and any of `stand`, `standYawn`, `seated`, `seatedYawn`, `knees`; drawn_bake.py's
@@ -57,7 +61,8 @@ ONLY=()
 DRAWN=""
 SEQUENCES=()
 AGES=""
-USAGE="usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --drawn FRAMES|standin [--sequences SEQ|assembled]... [--ages DIR] [--install]"
+CYCLES=""
+USAGE="usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --drawn FRAMES|standin [--sequences SEQ|assembled]... [--ages DIR] [--cycles DIR] [--install]"
 RIG_OPTIONS=""
 # An option that takes a value, given none: the usage, not "unbound variable" (the review's B-34).
 needs_value() {
@@ -76,6 +81,7 @@ while [ $# -gt 0 ]; do
         --drawn) needs_value "$@"; DRAWN=$2; shift ;;
         --sequences) needs_value "$@"; SEQUENCES+=("$2"); shift ;;
         --ages) needs_value "$@"; AGES=$2; shift ;;
+        --cycles) needs_value "$@"; CYCLES=$2; shift ;;
         *) echo "$USAGE" >&2
            exit 2 ;;
     esac
@@ -91,6 +97,10 @@ if [ -z "$DRAWN" ] && [ ${#SEQUENCES[@]} -gt 0 ]; then
 fi
 if [ -z "$DRAWN" ] && [ -n "$AGES" ]; then
     echo "bake.sh: --ages needs --drawn" >&2
+    exit 2
+fi
+if [ -z "$DRAWN" ] && [ -n "$CYCLES" ]; then
+    echo "bake.sh: --cycles needs --drawn" >&2
     exit 2
 fi
 case "$OUT" in
@@ -146,6 +156,9 @@ if [ -n "$DRAWN" ]; then
     done
     if [ -n "$AGES" ]; then
         SEQ_ARGS+=(--ages "$AGES")
+    fi
+    if [ -n "$CYCLES" ]; then
+        SEQ_ARGS+=(--cycles "$CYCLES")
     fi
     "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" ${SEQ_ARGS[@]+"${SEQ_ARGS[@]}"} --out "$OUT/drawn"
     "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" ${SEQ_ARGS[@]+"${SEQ_ARGS[@]}"} --out "$OUT/drawn-repro" --fonts-only > /dev/null

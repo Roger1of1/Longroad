@@ -17172,6 +17172,78 @@
         }
       }
     },
+    "settings.widgetClip.idleSeat" : {
+      "comment" : "Beta builds only: the widget clip row's minute that rests and acts, sitting (a cycle).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idle seat (a minute)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坐着歇（一分钟循环）"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.idleStand" : {
+      "comment" : "Beta builds only: the widget clip row's minute that rests and acts, standing (a cycle).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idle stand (a minute)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "站着歇（一分钟循环）"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.idleTiredSeat" : {
+      "comment" : "Beta builds only: the widget clip row's minute that rests and acts, sitting tired (a cycle).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tired idle seat (a minute)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累了坐着歇（一分钟循环）"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.idleTiredStand" : {
+      "comment" : "Beta builds only: the widget clip row's minute that rests and acts, standing tired (a cycle).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tired idle stand (a minute)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累了站着歇（一分钟循环）"
+          }
+        }
+      }
+    },
     "settings.widgetClip.middle" : {
       "comment" : "Beta builds only: the widget clip row's age, a grown-up.",
       "extractionState" : "manual",
