@@ -468,6 +468,12 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   own sensible action, and no more than that (no table of every cell, no props, no gait made for a rare day). When the
   recommendations are on one page with pictures, expect one answer for all of them, and treat "先" as "for now": he judges
   on what is then shown ([plans/2026-11-24-action-packs-matrix.md](plans/2026-11-24-action-packs-matrix.md)).
+- 1-2 December 2026, on the drawn widget and the drawn figure at rest: a still pose is still, "你累了坐着或者是静态的时候，
+  你的围巾是不会动的呀" (sitting tired or standing still, the scarf does not move): nothing swings in a wind no one feels. But a
+  figure that only repeats a short loop for hours is stiff, "半天也不动……完全没有一点交互": at rest it should rest most of the
+  time and now and then do something its age and energy explain ("可以站起身，挠一挠后脑勺，然后继续慢慢走"). Where it meets
+  the ground, sitting and walking, the contact must look natural on every slope ("跟地面的接触要自然一点"). And no tester's
+  words over the picture: a diagnostic line that covers the figure is a fault, however useful to us.
 
 ## People
 
