@@ -225,6 +225,27 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Drawn frames: Roger's widget verdict, four slopes, and the lanes started (2 December 2026, 00:35 to 01:15, Seattle)
+
+- **Roger, 1 December, about 23:30, on the drawn widget:** it shows at once; the line at the bottom covers the figure; seated,
+  the figure sits for hours with no life ("可以站起身，挠一挠后脑勺，然后继续慢慢走"); sitting or standing still, the scarf
+  must not move; it sits on flat ground, against his design. Page (Chinese, private):
+  https://claude.ai/artifact/L5zH4y1kWwk1GawvbWXihX.
+- **Roger, 2 December, about 00:35:** "可以画" (the new drawings, about $15); the road comes in four slopes, "下坡、平地、上坡和
+  很陡坡", option A, "去测试"; first the stiff idle motion, then natural ground contact sitting and walking; "去全面修改".
+  Read as: Go downhill −6°, Steady flat 0°, Care uphill 11°, Recover very steep 18°; a missing tier flat and dashed.
+- **Done and pushed on `claude/drawn-frames-handover`:** `36e3e639`, no diagnostic line over the moving figure (its words
+  are the picture's accessibility label); `4d605878`, the scarf held still in the seven still loops (record on
+  `claude/drawn-frames-r9` at `2486fc9c`), the widget rebaked (484 fonts, 24,368,612 bytes), the app's drawn Home repacked,
+  the bake's seam check taught about loops that barely move. Each has its entry in that branch's `docs/progress.md`.
+- **Lanes running** (background agents of this session): four slopes on `claude/slope-four`; ground contact explored in a
+  scratch folder first (rotation into the slope, a hip-anchored leg shear, a flat landing for the widget); idle life on
+  `claude/idle-cycles` (the widget's 60 s cycle with "hold lanes" whose still part costs one picture, and the app's schedule).
+- **New drawings** (stand up, scratch the back of the head with the far hand, sit down; three ages; batch cap $15 on the ages
+  ledger's $22.87 of $40): the generation session (`session_01M8PmnGpyrQ6etkpHLrJxja`, on the environment that holds the
+  Replicate secret) got the brief by a one-shot task and, rightly, waits for Roger's own go in its conversation; asked of Roger
+  at 01:05.
+
 ## Drawn frames: the app's Home plays the drawn packs; the next clips' order waits on Roger (1 December 2026, 20:40 check-in, Seattle)
 
 - **Roger, about 15:40: which branches were pushed**, for another agent to put into the latest test build. Answered that none
