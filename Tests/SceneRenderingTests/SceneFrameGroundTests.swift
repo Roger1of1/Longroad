@@ -20,6 +20,7 @@ struct SceneFrameGroundTests {
     private static let seat: (UInt8, UInt8, UInt8) = (0, 255, 0)
     private static let hand: (UInt8, UInt8, UInt8) = (0, 0, 255)
     private static let body: (UInt8, UInt8, UInt8) = (255, 255, 0)
+    private static let stick: (UInt8, UInt8, UInt8) = (255, 0, 255)
 
     /// A picture `width` × `height` of opaque blocks on transparency.
     private static func picture(width: Int, height: Int, _ blocks: [Block]) -> SceneFramePixels {
@@ -116,25 +117,28 @@ struct SceneFrameGroundTests {
         #expect(walk.originY == 40 && walk.pixels == floating)
     }
 
-    @Test("a walk keeps its body where it is drawn: its lowest foot comes onto the line from 5 px over it or 4 px under it; a foot 25 px up and a second foot 4 px up stay where they are")
+    @Test("a walk keeps its body where it is drawn: its lowest wide foot comes onto the line from 5 px over it or 4 px under it, past a planted stick lower than it; a foot 25 px up and a second foot 4 px up stay")
     func walk() throws {
         let grounded: SceneFrameGround = Self.ground(.shear, to: 60, drop: .never, part: 15, contact: 6)
         for planted in [5, -4] {
-            // The foot bearing the weight (red), the other foot in the air 25 px up (blue), a second foot just landing 4 px up
-            // but higher than the first (green, only for the foot under the line), and the body over the hip.
+            // The foot bearing the weight (red), the other foot in the air 25 px up (blue), a planted stick on the line (magenta,
+            // thin: lower than the foot when the foot is over the line, so the lowest part of all), a second foot just landing
+            // 4 px up but higher than the first (green, only for the foot under the line), and the body over the hip.
             let bottom: Int = 100 - planted
             var blocks: [Block] = [
                 Block(x: 10..<35, y: (bottom - 12)..<bottom, colour: Self.foot), Block(x: 80..<105, y: 63..<75, colour: Self.hand),
-                Block(x: 45..<75, y: 0..<30, colour: Self.body),
+                Block(x: 45..<75, y: 0..<30, colour: Self.body), Block(x: 150..<158, y: 40..<100, colour: Self.stick),
             ]
-            if planted < 0 { blocks.append(Block(x: 120..<140, y: 84..<96, colour: Self.seat)) }
-            let drawn: SceneFramePixels = Self.picture(width: 150, height: 110, blocks)
+            if planted < 0 { blocks.append(Block(x: 115..<145, y: 84..<96, colour: Self.seat)) }
+            let drawn: SceneFramePixels = Self.picture(width: 170, height: 110, blocks)
             let stood: SceneStoodFrame = grounded.stand(drawn, originX: 60, originY: 100, slopeDegrees: 0)
             #expect(stood.originY == 100, "\(planted): the walk is not dropped")
             let feet: [Int: Double] = Self.gaps(of: Self.foot, in: stood, degrees: 0)
             #expect(!feet.isEmpty && feet.values.allSatisfy { abs($0) <= 0.75 }, "\(planted): the foot \(feet.values.sorted())")
             let air: [Int: Double] = Self.gaps(of: Self.hand, in: stood, degrees: 0)
             #expect(air.values.allSatisfy { abs($0 - 25) <= 0.5 }, "\(planted): the foot in the air \(air.values.sorted())")
+            let stick: [Int: Double] = Self.gaps(of: Self.stick, in: stood, degrees: 0)
+            #expect(stick.count == 8 && stick.values.allSatisfy { abs($0) <= 0.5 }, "\(planted): the stick \(stick.values.sorted())")
             if planted < 0 {
                 let landing: [Int: Double] = Self.gaps(of: Self.seat, in: stood, degrees: 0)
                 #expect(landing.values.allSatisfy { abs($0 - 4) <= 0.5 }, "the second foot \(landing.values.sorted())")
@@ -179,14 +183,14 @@ struct SceneFrameGroundTests {
         }
     }
 
-    @Test("the snap brings a hand drawn 4 px over the ground onto it as one piece, faint edge and all; leaves a seat drawn 10 px up, a foot 30 px up and a chin far over the ground where they are; sinks nothing")
+    @Test("the snap brings a hand drawn 4 px over the ground onto it as one piece, faint edge and all, and a part 8 px up half way; leaves a seat drawn 10 px up, a foot 30 px up and a chin far over the ground where they are; sinks nothing")
     func snap() throws {
         // On a line at y 150: a foot on it (red), a hand 4 px over it (blue) with a faint column on its right, a seat 10 px up
         // (green), a chin (yellow) 130 px up in the columns just beside the hand, and a foot in the air 30 px up (red, far right).
         var drawn: SceneFramePixels = Self.picture(width: 170, height: 160, [
             Block(x: 0..<20, y: 135..<150, colour: Self.foot), Block(x: 30..<50, y: 136..<146, colour: Self.hand),
             Block(x: 70..<100, y: 110..<140, colour: Self.seat), Block(x: 52..<58, y: 10..<20, colour: Self.body),
-            Block(x: 140..<160, y: 105..<120, colour: Self.foot),
+            Block(x: 140..<160, y: 105..<120, colour: Self.foot), Block(x: 120..<130, y: 132..<142, colour: Self.stick),
         ])
         var bytes: [UInt8] = drawn.bytes
         for row in 138..<146 {
@@ -209,6 +213,9 @@ struct SceneFrameGroundTests {
         #expect(abs(Double(try #require(faintBottom)) - stood.originY) <= 1, "the faint edge ends at \(String(describing: faintBottom))")
         let seat: [Int: Double] = Self.gaps(of: Self.seat, in: stood, degrees: 0)
         #expect(seat.values.allSatisfy { abs($0 - 10) <= 0.5 }, "the seat stays as drawn \(seat.values.sorted())")
+        // A part 8 px up, past the 6 px catch but inside its taper, comes half way.
+        let half: [Int: Double] = Self.gaps(of: Self.stick, in: stood, degrees: 0)
+        #expect(!half.isEmpty && half.values.allSatisfy { abs($0 - 4) <= 0.5 }, "the part 8 px up \(half.values.sorted())")
         let chin: (x: Double, y: Double) = try #require(Self.corner(of: Self.body, in: stood))
         #expect(chin.x == 42 && chin.y == -140, "the chin at \(chin)")
         let air: [Int: Double] = Self.gaps(of: Self.foot, in: stood, degrees: 0).filter { $0.key >= 140 }

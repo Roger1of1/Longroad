@@ -99,9 +99,11 @@ of its clip's `ground` in the table (the packer's `grounds()` and the constants 
 3. **Snap**, a small one: a part drawn near the ground (a run of columns with any ink within 15 px of the line) whose lowest
    strong ink is at most 6 px off the line comes onto it as one piece, faint edge and all: the seated child's hand (3 px), the
    older man's stick (4 px), the grown-up's walking foot (up to 5 px under the line). A held pose snaps every such part; a walk
-   only its lowest, the foot bearing the weight, so a swinging foot is never pulled down. The columns beside a part ease to
-   none over 10 px; the move fades upward over 100 px from the part's floor (the line, raised by its gap), so nothing far over
-   the ground moves.
+   its lowest part at least 25 columns wide (the foot bearing the weight; the older man's planted stick, thinner and often
+   lower, no longer stands for it) and its thin parts (the stick's tip), so a swinging foot is never pulled down. A part 6 to
+   10 px off moves by less and less (none from 10 px), so a drawn float crossing the catch between frames does not pop. The
+   columns beside a part ease to none over 10 px; the move fades upward over 100 px from the part's floor (the line, raised by
+   its gap), so nothing far over the ground moves.
 
 **What stays as drawn, for the redraw** (Roger, 2 December 2026: "先保留，以后重画", keep them, redraw later):
 - the far foot of the stands and seats, drawn 4 to 11 px higher than the near one (the painter's way of saying it is behind);
@@ -120,7 +122,9 @@ hand on the stick and the scarf by 2 to 4 px, stretched socks by a third, left f
 swinging feet to the ground. The snap above answers each: measured on every frame of every clip and slope, no ink 100 px or
 more over the line changes, the largest step between neighbouring pixels is 0.84 px (was up to 15), the largest stretch 9 %
 (was 34 %), no ink is more than 0.64 px under the line, and no foot but the lowest moves in a walk (one frame of the
-walk-stop-stretch, where both feet land together, excepted).
+walk-stop-stretch, where both feet land together, excepted). The reviewer's re-check confirmed each of those gone and found one
+thing new: the older man's walk let his planted stick stand for his foot, so his foot hung 4 to 6 px up in 11 frames; the
+widest-foot rule above puts it down (his foot over 1.5 px in 17 of 45 frames, from 35, all drawn more than 6 px up).
 
 The stood frame is the one kept (decoded and stood once a frame and slope). The drawn widget cannot bend its timer fonts, so its
 ground lies level under the figure instead (`SceneDrawnLanding`; [widget-animation.md](widget-animation.md), "The landing").

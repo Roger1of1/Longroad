@@ -52,8 +52,10 @@ public struct SceneStoodFrame: Sendable, Equatable {
 /// 3. **The snap** (where `contact` is above 0), a small one: each part drawn near the ground (a run of columns with any ink
 ///    within `part` pixels of the line) whose lowest strong ink is at most `contact` pixels off it, over it or under it, comes
 ///    onto it as one piece: the seated child's hand, drawn 3 px over his line, the older man's stick 4 px, the grown-up's
-///    walking foot up to 5 px under it. A held pose snaps every such part; a walk only its lowest, the foot bearing the weight,
-///    so a swinging foot is never pulled down. The part's columns all move alike, faint ones too; the columns beside it, out to
+///    walking foot up to 5 px under it. A held pose snaps every such part; a walk only its lowest wide part (at least `wide`
+///    columns: the foot bearing the weight, not the older man's planted stick) and its thin parts (the stick's tip), so a
+///    swinging foot is never pulled down. A part a little further off moves by less, none from `contact` + `taper` px, so a
+///    drawn float crossing the catch from one frame to the next does not pop. The part's columns all move alike, faint ones too; the columns beside it, out to
 ///    `blend`, move less and less; the move fades upward over `fade` pixels from the part's floor (the line, raised by the
 ///    part's gap), so nothing far over the ground moves (a chin, a coat, a hand on a stick); no strong ink crosses the line.
 ///    What the drawings put further off the line stays as drawn until it is redrawn (Roger, 2 December 2026): the far foot,
@@ -94,6 +96,11 @@ public struct SceneFrameGround: Sendable, Equatable {
     static let fade: Double = 100
     /// The alpha a column's ink needs to belong to a part (faint edges move with it; a part's gap is its strong ink's).
     static let faint: UInt8 = 13
+    /// A walk's parts at least this many columns wide are feet; narrower ones (a stick's tip) are never taken for the foot
+    /// bearing the weight (the older man walks with his stick planted lower than his far foot).
+    static let wide: Int = 25
+    /// Over how many pixels past `contact` a part's move eases to none.
+    static let taper: Double = 4
     /// Over how many columns on each side of a part its move eases to none.
     static let blend: Int = 10
 
@@ -286,10 +293,11 @@ public struct SceneFrameGround: Sendable, Equatable {
 
     /// The snap's plan, column by column: how far its ink moves (down positive) and the gap of the part's floor it moves with.
     /// A part is a run of `near` columns; its gap is the lowest of its columns' `gaps` (strong ink), and a part without strong
-    /// ink is none. A part whose gap is more than half a pixel and at most `contact` off the line moves by that gap, all its
-    /// columns alike (only the lowest part when `lowestOnly`: a walk's foot bearing the weight); the columns beside it, out to
-    /// `blend` on each side, move by less, easing to none. Where two parts' moves meet, the larger holds; no column's strong ink
-    /// comes down past the line.
+    /// ink is none. With `lowestOnly` (a walk) the parts that may move are the lowest of those at least `wide` columns wide (the
+    /// foot bearing the weight; the lowest of all when none is that wide) and every narrower one (a stick's tip). A part whose
+    /// gap is more than half a pixel off the line moves by it, all its columns alike, wholly up to `contact` and less and less
+    /// to none at `contact` + `taper`; the columns beside it, out to `blend` on each side, move by less, easing to none. Where
+    /// two parts' moves meet, the larger holds; no column's strong ink comes down past the line.
     static func moves(
         _ gaps: [Double?], near: [Bool], contact: Double, lowestOnly: Bool
     ) -> (moves: [Double], floors: [Double]) {
@@ -309,7 +317,13 @@ public struct SceneFrameGround: Sendable, Equatable {
             }
             if let lowest { parts.append((start: start, end: column, gap: lowest)) }
         }
-        if lowestOnly, let lowest = parts.min(by: { $0.gap < $1.gap }) { parts = [lowest] }
+        if lowestOnly, !parts.isEmpty {
+            typealias Part = (start: Int, end: Int, gap: Double)
+            let feet: [Part] = parts.filter { (part: Part) -> Bool in part.end - part.start >= wide }
+            let thin: [Part] = parts.filter { (part: Part) -> Bool in part.end - part.start < wide }
+            let stance: Part? = (feet.isEmpty ? parts : feet).min { (a: Part, b: Part) -> Bool in a.gap < b.gap }
+            parts = (stance.map { [$0] } ?? []) + thin
+        }
         var moves = [Double](repeating: 0, count: count)
         var floors = [Double](repeating: 0, count: count)
         let take: (Int, Double, Double) -> Void = { index, move, floor in
@@ -317,10 +331,13 @@ public struct SceneFrameGround: Sendable, Equatable {
             moves[index] = move
             floors[index] = floor
         }
-        for part in parts where abs(part.gap) > 0.5 && abs(part.gap) <= contact {
-            for index in part.start..<part.end { take(index, part.gap, part.gap) }
+        for part in parts where abs(part.gap) > 0.5 {
+            let share: Double = 1 - Self.ease(contact, contact + taper, abs(part.gap))
+            guard share > 0 else { continue }
+            let amount: Double = part.gap * share
+            for index in part.start..<part.end { take(index, amount, part.gap) }
             for distance in 1...blend {
-                let eased: Double = part.gap * (1 - Self.ease(0, Double(blend), Double(distance)))
+                let eased: Double = amount * (1 - Self.ease(0, Double(blend), Double(distance)))
                 take(part.start - distance, eased, part.gap)
                 take(part.end - 1 + distance, eased, part.gap)
             }

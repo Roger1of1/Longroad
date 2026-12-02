@@ -507,8 +507,8 @@ import SwiftUI
 /// the hip up; a seat turned with the slope, its body by 0.4 of it), a held pose dropped until its lowest ink lies on the line (a
 /// run's flight frames only raised out of it, a walk not moved: its body rises and falls as drawn), and its parts drawn within
 /// 6 px of the line brought onto it as one piece, faint edge and all (the seated child's hand, the older man's stick, the
-/// grown-up's walking foot; a walk only its lowest part), the move fading up from the part's floor so nothing far over the
-/// ground moves. What the drawings put further off the line (the far foot drawn higher for depth, the seats over the ground)
+/// grown-up's walking foot; a walk only its lowest wide part, the foot bearing the weight, and its thin parts, the stick's tip),
+/// easing out from 6 to 10 px, the move fading up from the part's floor so nothing far over the ground moves. What the drawings put further off the line (the far foot drawn higher for depth, the seats over the ground)
 /// stays as drawn until it is redrawn (Roger, 2 December 2026). The drawn widget, whose timer fonts cannot bend,
 /// stands on a level landing in its ground line instead, easing into the line on each side (`SceneDrawnLanding`,
 /// `PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`). Release draws no drawn frame and no drawn widget, so
