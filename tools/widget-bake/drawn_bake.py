@@ -14,7 +14,7 @@ beside it; the subcommands:
   bake FRAMES --out RUN [--scale K]    the banks: tiles at K px per pt of the 170 pt reference (default 3, `SCALE`), fonts,
        [--sequences SEQ] [--as A=B]    the checks, RUN/drawn-loops.json and RUN/report.json; exit 1 on a breach; with
        [--fonts-only] [--ages DIR]     --sequences, the multi-second sequences in SEQ too (below); --as renames one of them;
-                                       with --ages, the drawn ages' clips in DIR too (below).
+       [--cycles DIR]                  with --ages, the drawn ages' clips in DIR too (below); with --cycles, the cycles in DIR.
                                        RUN must be outside the repository and new or an earlier run's (it is replaced)
   compare RUN1 RUN2                    every font of RUN2 and the table byte-identical to RUN1's; exit 1 otherwise
   installed RUN [--widget DIR]         every font RUN's table names, and the table, byte-identical to the ones installed in
@@ -94,6 +94,20 @@ check above applying. Fonts LRDrawn<Age><Action><lane>-Regular (`age_family`); t
 each entry as a loop's or sequence's. The action is an open name (ACTION_FORM): a new pack is one entry in ages.json and a
 bake, no code. Without --ages the table and fonts are exactly what they were. tools/widget-bake/drawn-ages/NOTES.md says how
 to add a pack or swap one loop.
+
+Cycles (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉", the idle states played a loop of a second or two for
+hours): `--cycles DIR` (tools/widget-bake/drawn-cycles) bakes the minutes of DIR/cycles.json, one entry per "<age>.<action>" (the
+action an open name of the packs' namespace, never a pack's: `idleTiredSeat`), each a minute at SEQUENCE_FPS that rests and acts:
+its "steps" fill the minute from second 0, each playing one source's frames in order ("frames", "times") or holding one of them
+("hold", "seconds"); a source is one of the child's loops ("loop", FRAMES/loops.json) or a drawn pack ("pack", the --ages DIR's
+ages.json). Its frames are laid on one canvas by their origins (`cycle_canvas`), each distinct one resampled and dithered once,
+and played on lanes (lanes.py, cycles): every run of one picture of 1.1 s or more on hold lanes (one picture, a plain text, between
+two window shutters LRDrawnWindow30: a square for the seconds values 0 to 29), everything else on relay lanes of period 60
+(LRDrawnPulse60) whose pictures are packed in chain fonts LRDrawnCycle<Age><Action><n> (`cycle_family`; each picture once a font).
+Checks: the frames, the ground, the tile's border, the transparency, the dither, every font's seconds values against the plan and
+its timer tail, both shutters, the lanes played at 1 ms on the fonts on time, late and a little early (`lanes.simulate_cycle`),
+and the budget. The table's optional "cycles": cycles[<age>][<action>] (`cycle_table_entry`: the lanes as "relays" and "holds",
+the fonts' "values", the minute's "score"). Without --cycles the table and fonts are exactly what they were.
 """
 from __future__ import annotations
 
@@ -771,7 +785,7 @@ def cmd_bake(args) -> int:
                 print(f"drawn-bake: {note}")
         sequences = [bake_sequence(name, found[name], args.scale, out, args.fonts_only) for name in SEQUENCES if name in found]
     probes = [bake_probe(name, loops, args.scale, out, args.fonts_only) for name, spec in PROBES.items() if spec["loop"] in loops]
-    ages = []
+    ages, cycles = [], []
     if args.ages:
         found, age_notes = read_ages(Path(args.ages))
         notes += age_notes
@@ -779,6 +793,13 @@ def cmd_bake(args) -> int:
             print(f"drawn-bake: {note}")
         pairs = age_clip_order(tuple(key.split(".", 1)) for key in found)
         ages = [bake_age(a, r, found[age_key(a, r)], args.scale, out, args.fonts_only) for a, r in pairs]
+    if getattr(args, "cycles", None):
+        found, cycle_notes = read_cycles(Path(args.cycles), folder, Path(args.ages) if args.ages else AGE_FRAMES)
+        notes += cycle_notes
+        for note in cycle_notes:
+            print(f"drawn-bake: {note}")
+        pairs = age_clip_order(tuple(key.split(".", 1)) for key in found)
+        cycles = [bake_cycle(a, r, found[age_key(a, r)], args.scale, out, args.fonts_only) for a, r in pairs]
     table = {"format": FORMAT, "version": VERSION,
              "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops "
                      "and sequences (Widget/DrawnFigure/DrawnFigureLoopView.swift). Each plays over seconds at fps on fps x "
@@ -797,13 +818,22 @@ def cmd_bake(args) -> int:
         table["note"] += (" ages[<age>][<action>]: the drawn ages' clips (the ages FigureAgeLevel's raw values, the actions open "
                           "names), each as a loop or sequence is; seconds is its period as it plays.")
         table["ages"] = ages_table(ages)
+    if cycles:
+        # Only with --cycles (2 December 2026): without it the table is byte for byte what it was before the cycles.
+        table["note"] += (" cycles[<age>][<action>]: a minute that rests and acts (lanes.py, cycles): relays are relay lanes of "
+                          "period 60 whose pictures turn from value - 1 to value of their chain font at frame / fps, holds are "
+                          "hold lanes drawing one value over frames [opens, closes) of every minute through windowFont; "
+                          "values[f][s] is the picture font f draws for seconds value s, score the pictures of the minute's "
+                          "frames as [count, picture] runs.")
+        table["cycles"] = cycles_table(cycles)
     (out / TABLE).write_text(json.dumps(table, indent=1) + "\n")
     if args.fonts_only:
         print(f"drawn-bake: {len(banks)} loop(s), {len(sequences)} sequence(s), {len(probes)} probe(s), {len(ages)} age "
-              f"clip(s) (fonts only) -> {out}")
+              f"clip(s), {len(cycles)} cycle(s) (fonts only) -> {out}")
         return 0
     total = check_total(out, table)
-    report = {"frames": str(folder), "sequencesFolder": args.sequences, "agesFolder": args.ages, "notes": notes,
+    report = {"frames": str(folder), "sequencesFolder": args.sequences, "agesFolder": args.ages,
+              "cyclesFolder": getattr(args, "cycles", None), "notes": notes,
               "environment": environment(),
               "total": total,
               "loops": {b["loop"]: {k: v for k, v in b.items() if k != "pictureDigests"} for b in banks},
@@ -811,9 +841,12 @@ def cmd_bake(args) -> int:
               "probes": {p["probe"]: {k: v for k, v in p.items() if k != "pictureDigests"} for p in probes}}
     if ages:
         report["ages"] = {a["sequence"]: {k: v for k, v in a.items() if k != "pictureDigests"} for a in ages}
+    if cycles:
+        report["cycles"] = {c["cycle"]: {k: v for k, v in c.items() if k != "pictureDigests"} for c in cycles}
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n")
     failed = ([b["loop"] for b in banks if not b["ok"]] + [s["sequence"] for s in sequences if not s["ok"]]
-              + [p["probe"] for p in probes if not p["ok"]] + [a["sequence"] for a in ages if not a["ok"]])
+              + [p["probe"] for p in probes if not p["ok"]] + [a["sequence"] for a in ages if not a["ok"]]
+              + [c["cycle"] for c in cycles if not c["ok"]])
     for bank in banks:
         print_clip("loop", bank["loop"], bank)
     for s in sequences:
@@ -822,6 +855,8 @@ def cmd_bake(args) -> int:
         print_clip("probe", p["probe"], p)
     for a in ages:
         print_clip("age clip", a["sequence"], a)
+    for c in cycles:
+        print_cycle(c["cycle"], c)
     print(f"drawn-bake: {total['fonts']} fonts, {total['fontBytes'] / 1e6:.2f} MB together (at most "
           f"{total['cap'] / 1e6:.2f} MB): {'ok' if total['ok'] else 'BREACH'}")
     if not total["ok"]:
@@ -1331,6 +1366,317 @@ def overhead_frames(frames: list[Image.Image]) -> list[int] | None:
     return [overhead[0], overhead[-1]]
 
 
+CYCLE_INPUT = "cycles.json"
+CYCLE_FRAMES = HERE / "drawn-cycles"
+# A cycle's picture fonts: LRDrawnCycle<Age><Action><n>-Regular (`cycle_family`); its relay lanes' shutter is the pulse of period
+# 60 (`pulse_family(60)`), its hold lanes' the window shutter LRDrawnWindow<k>-Regular (`window_family`).
+CYCLE_PREFIX = PREFIX + "Cycle"
+WINDOW_PREFIX = PREFIX + "Window"
+
+
+def cycle_family(age: str, action: str) -> str:
+    """A cycle's picture fonts' family: LRDrawnCycleChildIdleTiredSeat (letters only)."""
+    return CYCLE_PREFIX + age[:1].upper() + age[1:] + action[:1].upper() + action[1:]
+
+
+def window_family(square: int) -> str:
+    """The hold lanes' window shutter of `square` seconds (lanes.py, cycles): LRDrawnWindow30."""
+    return f"{WINDOW_PREFIX}{square}"
+
+
+def pack_window(folder: Path, square: int) -> dict:
+    """A window shutter font: the full em square for the seconds values 0 .. square - 1, nothing for the others
+    (`lanes.window_seconds`)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    family_name = window_family(square)
+    path = folder / f"{family_name}-Regular.ttf"
+    feature = ligature_feature(lambda s: "ligaturefull" if lanes.window_seconds(s, square) else "ligatureempty")
+    build_font(family_name, ["ligatureempty", "ligaturefull"], {"ligaturefull": square_glyph()}, feature, [], path)
+    em_line(path)
+    return {"file": path.name, "postScriptName": f"{family_name}-Regular", "bytes": path.stat().st_size,
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "square": square}
+
+
+def check_window(folder: Path, shutter: dict, square: int) -> dict:
+    """A window shutter: the seconds pairs 0 .. square - 1 the full square, every other one nothing, the square one em."""
+    from fontTools.ttLib import TTFont
+    font = TTFont(folder / shutter["file"])
+    table = lanes.seconds_ligatures(font)
+    problems = check_em_line(folder, [shutter])
+    if font["name"].getDebugName(6) != shutter["postScriptName"]:
+        problems.append(f"PostScript name {font['name'].getDebugName(6)}")
+    wrong = [s for s in range(60) if table.get(s) != ("ligaturefull" if lanes.window_seconds(s, square) else "ligatureempty")]
+    if wrong:
+        problems.append(f"seconds pairs {wrong[:6]} map to the wrong shutter")
+    glyph = font["glyf"]["ligaturefull"]
+    if (glyph.xMin, glyph.yMin, glyph.xMax, glyph.yMax) != (0, 0, UNITS_PER_EM, UNITS_PER_EM):
+        problems.append("the open shutter is not the whole em")
+    return {"problems": problems, "ok": not problems}
+
+
+def cycle_sources(loops_folder: Path, ages_folder: Path) -> dict:
+    """What a cycle's steps may name: the child's loops (loops_folder/loops.json, as `read_loops` reads them) under
+    "loop:<name>", and the drawn packs (ages_folder/ages.json, `read_ages`) under "pack:<age>.<action>", each with its frame
+    paths, pxPerUnit and originPx."""
+    sources = {}
+    if (loops_folder / "loops.json").is_file():
+        table = load(loops_folder / "loops.json")
+        for name, entry in table.get("loops", table).items():
+            if isinstance(entry, dict):
+                sources["loop:" + name] = {"paths": frame_paths(loops_folder, name, entry), "pxPerUnit": entry.get("pxPerUnit"),
+                                           "originPx": entry.get("originPx")}
+    if (ages_folder / AGE_INPUT).is_file():
+        found, _ = read_ages(ages_folder)
+        for key, entry in found.items():
+            sources["pack:" + key] = {"paths": entry["paths"], "pxPerUnit": entry["pxPerUnit"], "originPx": entry["originPx"]}
+    return sources
+
+
+def read_cycles(folder: Path, loops_folder: Path = LOOP_FRAMES, ages_folder: Path = AGE_FRAMES) -> tuple[dict, list[str]]:
+    """cycles.json's entries ("<age>.<action>": {"fps", "seconds", "steps", "placeholder"}), each with its frames resolved: a
+    list of (source, frame index) for every frame of the minute, from second 0. A step plays one source's frames in order
+    ("frames": indices at the cycle's rate, "times": how often, default once) or holds one of them ("hold": an index,
+    "seconds"); its source is "loop" (one of the child's loops) or "pack" (a drawn pack, "<age>.<action>"). Notes: entries left
+    out (an age no drawing has). An action of another form, a source that does not exist or a frame it does not have is
+    refused."""
+    table = load(folder / CYCLE_INPUT)
+    sources = cycle_sources(loops_folder, ages_folder)
+    notes, found = [], {}
+    for key, entry in table.get("cycles", {}).items():
+        if not isinstance(entry, dict):
+            continue
+        age, _, action = key.partition(".")
+        if age not in AGES:
+            notes.append(f"cycle {key!r} left out: the ages are {', '.join(AGES)} (FigureAgeLevel)")
+            continue
+        if not ACTION_FORM.fullmatch(action):
+            refuse(f"{folder / CYCLE_INPUT}: {key!r}: the action must be letters and digits from a lower-case letter")
+        fps = entry.get("fps", SEQUENCE_FPS)
+        frames = []
+        for step in entry.get("steps", []):
+            name = "loop:" + step["loop"] if "loop" in step else "pack:" + str(step.get("pack"))
+            source = sources.get(name)
+            if source is None:
+                refuse(f"{folder / CYCLE_INPUT}: {key}: no source {name}")
+            if "hold" in step:
+                indices = [step["hold"]] * round(step["seconds"] * fps)
+            else:
+                indices = list(step["frames"]) * step.get("times", 1)
+            if any(not isinstance(i, int) or not 0 <= i < len(source["paths"]) for i in indices):
+                refuse(f"{folder / CYCLE_INPUT}: {key}: {name} has {len(source['paths'])} frames, not {sorted(set(indices))}")
+            frames += [(name, i) for i in indices]
+        found[key] = {"fps": fps, "seconds": entry.get("seconds", lanes.CYCLE_SECONDS), "frames": frames,
+                      "sources": {name: sources[name] for name in dict.fromkeys(n for n, _ in frames)},
+                      "steps": entry.get("steps", []), "placeholder": entry.get("placeholder")}
+    return found, notes
+
+
+def cycle_canvas(sources: dict) -> tuple[dict, list[int], list[float]]:
+    """The sources laid on one canvas with their origins on one point (offsets rounded to the pixel: at most half a pixel,
+    0.05 pt, as `make_assembled` lays the loops): each source's offset, the canvas's size and the shared origin."""
+    ox = math.ceil(max(s["originPx"][0] for s in sources.values()))
+    oy = math.ceil(max(s["originPx"][1] for s in sources.values()))
+    offsets, width, height = {}, 0, 0
+    for name, source in sources.items():
+        offsets[name] = (round(ox - source["originPx"][0]), round(oy - source["originPx"][1]))
+        with Image.open(source["paths"][0]) as first:
+            width = max(width, offsets[name][0] + first.width)
+            height = max(height, offsets[name][1] + first.height)
+    return offsets, [width, height], [float(ox), float(oy)]
+
+
+def bake_cycle(age: str, action: str, entry: dict, k: int, out: Path, fonts_only: bool) -> dict:
+    """A cycle (lanes.py, cycles): its minute of frames laid on one canvas (`cycle_canvas`), every distinct frame resampled
+    and dithered once (`resample(..., dither=True)`), the lanes planned (`lanes.cycle_plan`: holds on hold lanes, the rest on
+    relay lanes of period 60, their pictures in chain fonts), the chain fonts (`cycle_family`), the pulse of period 60 and the
+    window shutter (`pack_window`) into out/Fonts, and the checks: the frames, the ground, the tile's border, the
+    transparency, the dither, the fonts (each one's seconds values against the plan), both shutters, the lanes played on the
+    fonts at 1 ms on time, late and a little early (`lanes.simulate_cycle`), and the budget."""
+    name = age_key(age, action)
+    fps, seconds = entry["fps"], entry["seconds"]
+    result = {"cycle": name, "age": age, "role": action}
+    problems = []
+    if seconds != lanes.CYCLE_SECONDS:
+        problems.append(f"{seconds} s: a cycle is {lanes.CYCLE_SECONDS} s")
+    if fps != SEQUENCE_FPS:
+        problems.append(f"{fps} fps: the lanes play {SEQUENCE_FPS}")
+    if len(entry["frames"]) != fps * seconds:
+        problems.append(f"its steps fill {len(entry['frames'])} frames, not {fps * seconds} ({seconds} s at {fps} fps)")
+    ppu = {s["pxPerUnit"] for s in entry["sources"].values()}
+    if len(ppu) != 1:
+        problems.append(f"its sources are drawn at {sorted(ppu)} px a unit")
+    if problems:
+        return dict(result, checks={"frames": {"problems": problems, "ok": False}}, ok=False)
+    offsets, canvas, origin = cycle_canvas(entry["sources"])
+    keys = list(dict.fromkeys(entry["frames"]))
+    laid, has_alpha = {}, True
+    for key in keys:
+        with Image.open(entry["sources"][key[0]]["paths"][key[1]]) as original:
+            has_alpha &= "A" in original.getbands() or "transparency" in original.info
+            frame = Image.new("RGBA", tuple(canvas), (0, 0, 0, 0))
+            frame.alpha_composite(original.convert("RGBA"), offsets[key[0]])
+        laid[key] = frame
+    frames = [laid[key] for key in keys]
+    ppu = ppu.pop()
+    placed = {"pxPerUnit": ppu, "originPx": origin}
+    # The distinct frames, each once: one canvas, paint on each, none cut off at the canvas's edge, the origin inside it.
+    checks = {"frames": check_frames(name, placed, frames, len(frames), 1)}
+    if not has_alpha:
+        checks["frames"]["problems"].append("a frame without alpha (the tile must be transparent)")
+    checks["frames"]["ok"] = not checks["frames"]["problems"]
+    if not checks["frames"]["ok"]:
+        return dict(result, checks=checks, ok=False)
+    g = sequence_geometry(frames, ppu, k)
+    smooth = [resample(f, g) for f in frames]
+    tiles = [resample(f, g, dither=True) for f in frames]
+    if any(t.getchannel("A").getbbox() is None for t in tiles):
+        checks["frames"].update(ok=False, problems=["a frame has no paint left at the tile's size (too faint)"])
+        return dict(result, checks=checks, ok=False)
+    crops = [crop_picture(t) for t in tiles]
+    keyed = [picture_key(data, x, y) for data, x, y, _, _ in crops]
+    digests = list(dict.fromkeys(keyed))                    # each distinct picture once, in the order the minute first shows it
+    code_of = {key: digests.index(keyed[n]) for n, key in enumerate(keys)}
+    crop_of = {digests.index(keyed[n]): crops[n] for n in range(len(keys))}
+    score = [code_of[key] for key in entry["frames"]]
+    try:
+        plan = lanes.cycle_plan(score, fps)
+    except ValueError as error:
+        checks["frames"].update(ok=False, problems=[f"the lanes cannot play it: {error}"])
+        return dict(result, checks=checks, ok=False)
+    family_name = cycle_family(age, action)
+    fonts = []
+    for index, values in enumerate(plan["fonts"]):
+        used = list(dict.fromkeys(v for v in values if v is not None))
+
+        def glyph(s: int, v=values, u=used) -> int | None:
+            return None if v[s] is None else u.index(v[s])
+        path = out / "Fonts" / f"{family_name}{index}-Regular.ttf"
+        (out / "Fonts").mkdir(parents=True, exist_ok=True)
+        size = build_sequence_font(f"{family_name}{index}", [crop_of[c] for c in used], glyph, g["width"], g["height"], path)
+        fonts.append({"file": path.name, "postScriptName": f"{family_name}{index}-Regular", "bytes": size, "glyphs": len(used),
+                      "pixels": sum(crop_of[c][3] * crop_of[c][4] for c in used),
+                      "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+    pulse = pack_shutter(out / "Fonts", pulse_family(lanes.CYCLE_SECONDS), lanes.CYCLE_SECONDS)
+    window = pack_window(out / "Fonts", lanes.WINDOW_SECONDS)
+    runs = []
+    for code in score:
+        if runs and runs[-1][1] == code:
+            runs[-1][0] += 1
+        else:
+            runs.append([1, code])
+    paths = [entry["sources"][s]["paths"][i] for s, i in keys]
+    result.update({
+        "scale": k, "fps": fps, "seconds": seconds, "frames": len(score), "lanes": plan["lanes"], "alpha": ALPHA,
+        "widthPx": g["width"], "heightPx": g["height"], "pxPerUnit": round(reference_px_per_unit(k), 6),
+        "originPx": [round((origin[0] - g["left"]) * g["factor"], 4), round((origin[1] - g["top"]) * g["factor"], 4)],
+        "fonts": [f["postScriptName"] for f in fonts], "files": [f["file"] for f in fonts], "values": plan["fonts"],
+        "pictures": len(digests), "score": runs, "relays": plan["relays"], "holds": plan["holds"],
+        "pulseFont": pulse["postScriptName"], "pulseFile": pulse["file"], "windowFont": window["postScriptName"],
+        "windowFile": window["file"], "windowSeconds": lanes.WINDOW_SECONDS,
+        "relayLanes": len(plan["relays"]), "holdLanes": len(plan["holds"]), "holdRuns": plan["holdRuns"],
+        "timers": 3 * len(plan["relays"]) + 2 * len(plan["holds"]), "glyphsPerFont": [f["glyphs"] for f in fonts],
+        "picturePixels": sum(f["pixels"] for f in fonts), "framePixels": sum(c[3] * c[4] for c in crop_of.values()),
+        "fontBytes": sum(f["bytes"] for f in fonts), "shutterBytes": pulse["bytes"] + window["bytes"], "pictureDigests": digests,
+        "framesDigest": hashlib.sha256("".join(digests[c] for c in score).encode()).hexdigest()[:16],
+        "fontsDigest": hashlib.sha256("".join(f["sha256"] for f in fonts + [pulse, window]).encode()).hexdigest()[:16],
+        "inputDigest": input_digest(paths), "steps": entry["steps"],
+        "source": {"canvas": canvas, "pxPerUnit": ppu, "originPx": origin, "sweptBox": list(g["swept"]),
+                   "sources": sorted(entry["sources"])},
+    })
+    if entry.get("placeholder"):
+        result["placeholder"] = entry["placeholder"]
+    if fonts_only:
+        return result
+    checks["ground"] = check_ground(placed, frames)
+    checks["border"] = check_border(tiles)
+    checks["transparency"] = check_halo(frames, smooth, g, SEQUENCE_COPIES)
+    checks["dither"] = check_dither(smooth, tiles)
+    font_check = wb.check_fonts({"fonts": fonts, "pictureDigests": digests + [None]}, out / "Fonts")
+    font_check["problems"] += check_em_line(out / "Fonts", fonts, g["height"])
+    tails = [lanes.check_timer_tail(out / "Fonts" / f["file"]) for f in fonts]
+    font_check["problems"] += [f"{f['file']}: {p}" for f, t in zip(fonts, tails) for p in t["problems"]]
+    tables = [lanes.read_font(out / "Fonts" / f["file"]) for f in fonts]
+    for font, table, values in zip(fonts, tables, plan["fonts"]):
+        if table["seconds"] != [None if v is None else digests[v] for v in values]:
+            font_check["problems"].append(f"{font['file']}: its seconds values do not draw the plan's pictures")
+    font_check["timerTail"] = {"fonts": len(tails), "timerValuesEach": tails[0]["timerValuesChecked"]}
+    font_check["ok"] = not font_check["problems"]
+    checks["fonts"] = font_check
+    checks["pulse"] = check_shutter(out / "Fonts", pulse, lanes.CYCLE_SECONDS)
+    checks["window"] = check_window(out / "Fonts", window, lanes.WINDOW_SECONDS)
+    pictures = {}
+    for font in fonts:
+        pictures.update(lanes.read_pictures(out / "Fonts" / font["file"]))
+    checks["lanes"] = lanes.simulate_cycle(dict(plan, score=score), tables, digests,
+                                           lanes.read_pulse(out / "Fonts" / pulse["file"]),
+                                           lanes.read_pulse(out / "Fonts" / window["file"]), pictures=pictures)
+    checks["budget"] = check_cycle_budget(result)
+    result["checks"] = checks
+    result["ok"] = all(c["ok"] for c in checks.values())
+    return result
+
+
+def check_cycle_budget(entry: dict) -> dict:
+    """A cycle's fonts against the loops' cap per picture stored (`FONT_BYTES_CAP` for 30: a chain font stores each of its
+    pictures once), and on screen every distinct picture decoded once at its ink's size plus the systemMedium backdrop at the
+    cycle's scale, against spec 11.6's 15 MB target."""
+    limits = CATALOG["checks"]
+    w, h = CATALOG["widget"]["families"]["systemMedium"]
+    k = entry["scale"]
+    backdrop = round(w * k) * round(h * k) * 4
+    stored = sum(entry["glyphsPerFont"])
+    result = {"fontBytes": entry["fontBytes"], "fontBytesCap": FONT_BYTES_CAP * stored // FRAMES, "picturesStored": stored,
+              "pictures": entry["pictures"], "decodedBytes": entry["framePixels"] * 4, "backdropBytes": backdrop,
+              "onScreenBytes": entry["framePixels"] * 4 + backdrop, "onScreenCap": limits["onScreenBytes"]}
+    result["ok"] = entry["fontBytes"] <= result["fontBytesCap"] and result["onScreenBytes"] <= limits["onScreenBytes"]
+    return result
+
+
+def cycle_table_entry(cycle: dict) -> dict:
+    keep = ("fps", "seconds", "frames", "lanes", "alpha", "scale", "widthPx", "heightPx", "pxPerUnit", "originPx", "fonts", "files",
+            "values", "pictures", "score", "relays", "holds", "pulseFont", "pulseFile", "windowFont", "windowFile", "windowSeconds",
+            "fontBytes", "framesDigest", "fontsDigest", "inputDigest", "steps", "placeholder")
+    return {key: cycle[key] for key in keep if key in cycle}
+
+
+def cycles_table(cycles: list[dict]) -> dict:
+    """The table's "cycles": cycles[<age>][<action>], each a cycle's entry (`cycle_table_entry`)."""
+    table: dict = {}
+    for cycle in cycles:
+        if "fonts" in cycle:
+            table.setdefault(cycle["age"], {})[cycle["role"]] = cycle_table_entry(cycle)
+    return table
+
+
+def print_cycle(name: str, cycle: dict) -> None:
+    """One cycle's lines of the bake's output: its lanes and bytes, its checks, how its lanes played, and every breach."""
+    c = cycle["checks"]
+    if "widthPx" in cycle:
+        budget = c.get("budget", {})
+        holds = ", ".join(f"[{h['opens'] / cycle['fps']:g}, {h['closes'] / cycle['fps']:g}) s" for h in cycle["holds"])
+        print(f"drawn-bake: cycle {name:15} {cycle['frames']} frames ({cycle['seconds']} s at {cycle['fps']} fps), "
+              f"{cycle['relayLanes']} relay lanes and {cycle['holdLanes']} hold lanes ({cycle['timers']} timers; holds {holds}), "
+              f"{cycle['pictures']} pictures in {len(cycle['fonts'])} font(s), tile {cycle['widthPx']} x {cycle['heightPx']} px at "
+              f"{cycle['scale']}x, fonts {cycle['fontBytes'] / 1e3:.0f} KB and shutters {cycle['shutterBytes'] / 1e3:.1f} KB, "
+              f"decoded {budget.get('decodedBytes', 0) / 1e6:.2f} MB")
+    print(f"drawn-bake: cycle {name:15} " + " ".join(f"{n} {'ok' if v['ok'] else 'FAIL'}" for n, v in c.items()))
+    played = c.get("lanes", {})
+    if "late" in played:
+        late = played["late"]
+        print(f"drawn-bake: cycle {name:15} lanes on time: {played['msWithWrongFrame']} ms off the picture due, "
+              f"{played['msWithNoLane']} with no lane, {played['lanesDrawing']} lanes drawing (at the hold lanes' edges "
+              f"{played['atHoldEdges']['wrongOrNotTwoLanes']} of {played['atHoldEdges']['ms']} ms not two on the picture due); every "
+              f"timer up to {late['boundMs']} ms late ({len(late['runs'])} runs of {late['msPerRun']} ms): {late['msWithNoLane']} ms "
+              f"with no lane, {late['msWithWrongFrame']} with a picture not due nor just before; at "
+              f"{late['beyondBound']['boundMs']} ms {late['beyondBound']['msWithNoLaneOrWrongFrame']} ms fail (the bound is one frame)")
+    lifted = c.get("ground", {}).get("liftedFrames")
+    if lifted:
+        print(f"drawn-bake: cycle {name:15} NOTE {len(lifted)} frame(s) stand above the ground line (pt): {lifted}")
+    for n, v in c.items():
+        if not v["ok"]:
+            print(f"drawn-bake: BREACH {name} {n}: {json.dumps({k: x for k, x in v.items() if k != 'ok'})[:400]}")
+
+
 def sequence_table_entry(bank: dict) -> dict:
     keep = ("fps", "seconds", "lanes", "frames", "sourceFps", "resampling", "alpha", "scale", "widthPx", "heightPx", "pxPerUnit",
             "originPx", "fonts", "files", "pulseFont", "pulseFile", "fontBytes", "framesDigest", "fontsDigest", "inputDigest",
@@ -1359,15 +1705,18 @@ def prototype_plist(base: Path, files: list[str]) -> bytes:
 
 def table_files(table: dict) -> list[str]:
     """Every font file the table names: the loops' lanes (in LOOPS order), the sequences' (in SEQUENCES order), the probes' (in
-    PROBES order), the age clips' (`age_clip_order`), then each pulse shutter once (clips of the same period share one; the
-    loops' first)."""
+    PROBES order), the age clips' (`age_clip_order`), the cycles' picture fonts (in the same order), then each shutter once
+    (clips of the same period share one; the loops' first), the cycles' pulse and window shutters after the clips'."""
     loops, sequences, probes = table.get("loops", {}), table.get("sequences", {}), table.get("probes", {})
-    ages = table.get("ages", {})
+    ages, cycles = table.get("ages", {}), table.get("cycles", {})
     clips = ([loops[n] for n in LOOPS if n in loops] + [sequences[n] for n in SEQUENCES if n in sequences]
              + [probes[n] for n in PROBES if n in probes]
              + [ages[a][r] for a, r in age_clip_order((a, r) for a in ages for r in ages[a])])
-    files = [f for clip in clips for f in clip["files"]]
-    return files + list(dict.fromkeys(clip["pulseFile"] for clip in clips if "pulseFile" in clip))
+    minutes = [cycles[a][r] for a, r in age_clip_order((a, r) for a in cycles for r in cycles[a])]
+    files = [f for clip in clips + minutes for f in clip["files"]]
+    shutters = [clip["pulseFile"] for clip in clips if "pulseFile" in clip]
+    shutters += [f for cycle in minutes for f in (cycle.get("pulseFile"), cycle.get("windowFile")) if f]
+    return files + list(dict.fromkeys(shutters))
 
 
 def cmd_install(args) -> int:
@@ -1376,7 +1725,8 @@ def cmd_install(args) -> int:
     table = load(run / TABLE)
     report = load(run / "report.json")
     banks = (list(report["loops"].values()) + list(report.get("sequences", {}).values())
-             + list(report.get("probes", {}).values()) + list(report.get("ages", {}).values()))
+             + list(report.get("probes", {}).values()) + list(report.get("ages", {}).values())
+             + list(report.get("cycles", {}).values()))
     if not all(b.get("ok") for b in banks) or not report.get("total", {}).get("ok"):
         print(f"drawn-bake install: {run} has a breach; nothing installed")
         return 1
@@ -1459,6 +1809,7 @@ def main() -> int:
     p.add_argument("--sequences", action="append", default=[], metavar="SEQ")
     p.add_argument("--as", dest="rename", action="append", default=[], metavar="GIVEN=SEQUENCE")
     p.add_argument("--ages", metavar="DIR", help="the drawn ages' clips in DIR (its ages.json), under the table's \"ages\"")
+    p.add_argument("--cycles", metavar="DIR", help="the cycles in DIR (its cycles.json), under the table's \"cycles\"")
     p = sub.add_parser("compare", help="two runs' fonts and tables byte-identical (exit 1 otherwise)")
     p.add_argument("first")
     p.add_argument("second")

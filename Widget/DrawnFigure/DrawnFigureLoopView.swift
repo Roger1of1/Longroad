@@ -38,10 +38,61 @@ struct DrawnFigureClipView: View {
     }
 }
 
+/// A drawn cycle playing on the Home Screen (2 December 2026; WidgetCore's `DrawnFigureCycle`; Roger: the idle states looked
+/// stiff, a loop of a second or two for hours): a minute that rests and acts, its frames around each change on relay lanes of
+/// period 60 (`DrawnFigureLane`, as a clip's, their pictures in the cycle's chain fonts) and its holds on hold lanes
+/// (`DrawnFigureHoldLane`: one picture as a plain text, no timer, masked by two window shutters), all laid alike in one tile, so
+/// the still part of the minute costs one picture and a few shutter timers instead of ten relay lanes a second. Every lane counts
+/// from `reference` (`DrawnFigureSequenceLanes.reference(for:)`, a whole minute), so the cycle's minute is the clock's.
+struct DrawnFigureCycleView: View {
+    let cycle: DrawnFigureCycle
+    /// Every lane counts from here (`DrawnFigureSequenceLanes.reference(for:)` of the entry's date).
+    let reference: Date
+    let size: CGSize
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<cycle.relays.count, id: \.self) { index in
+                relayLane(cycle.relays[index])
+            }
+            ForEach(0..<cycle.holds.count, id: \.self) { index in
+                holdLane(cycle.holds[index])
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .drawnFigureTimersHeldStill()
+        .accessibilityHidden(true)
+    }
+
+    /// A relay lane: its chain font's picture timer between two pulses of period 60.
+    private func relayLane(_ relay: DrawnFigureCycle.Relay) -> DrawnFigureLane {
+        let dates: (picture: Date, opens: Date, closes: Date) = DrawnFigureCycleLanes.dates(
+            relay, fps: cycle.fps, reference: reference
+        )
+        let font: String = cycle.fonts.indices.contains(relay.font) ? cycle.fonts[relay.font] : ""
+        return DrawnFigureLane(font: font, shutterFont: cycle.pulseFont, dates: dates, width: size.width, height: size.height)
+    }
+
+    /// A hold lane: its picture as a plain text between two window shutters.
+    private func holdLane(_ hold: DrawnFigureCycle.Hold) -> DrawnFigureHoldLane {
+        let dates: (opens: Date, closes: Date) = DrawnFigureCycleLanes.dates(
+            hold, fps: cycle.fps, windowSeconds: cycle.windowSeconds, reference: reference
+        )
+        let font: String = cycle.fonts.indices.contains(hold.font) ? cycle.fonts[hold.font] : ""
+        let text: String = DrawnFigureStartFrame(frame: hold.opens, font: font, value: hold.value).text
+        return DrawnFigureHoldLane(
+            text: text, font: font, shutterFont: cycle.windowFont, opens: dates.opens, closes: dates.closes, width: size.width,
+            height: size.height
+        )
+    }
+}
+
 /// A clip's first frame with no timer (27 November 2026, a cold start's first second; WidgetCore's `DrawnFigureStartFrame`):
-/// `DrawnFigureStartFrame.text` set in the font of the lane that holds the frame as its own, in the very slot, frame and modifiers
-/// `DrawnFigureClipView` gives every lane, so the glyph lands on the pixels the clip's two open lanes draw when its moving entry
-/// starts, and the switch from this still to the clip shows only the next frame. Two copies, one on the other
+/// `DrawnFigureStartFrame.text` set in the font of the lane that holds the frame as its own (a cycle's: "0:" and that lane's
+/// value, `start.text`, 2 December 2026), in the very slot, frame and modifiers `DrawnFigureClipView` gives every lane, so the
+/// glyph lands on the pixels the clip's two open lanes draw when its moving entry starts, and the switch from this still to the
+/// clip shows only the next frame. Two copies, one on the other
 /// (`DrawnFigureStartFrame.copies`), as the two open lanes lay their one picture, so a scaled or resampled tile composites alike
 /// too. No shutter is needed: at that moment both lanes' shutters show their full square. One font, asked about once
 /// (`DrawnFigureArt.firstFrame(of:at:)`); no timer, so the system redraws nothing until the moving entry comes.
@@ -52,7 +103,7 @@ struct DrawnFigureFirstFrame: View {
     var body: some View {
         ZStack {
             ForEach(0..<DrawnFigureStartFrame.copies, id: \.self) { _ in
-                DrawnFigureGlyph(text: DrawnFigureStartFrame.text, font: start.font, width: size.width, height: size.height)
+                DrawnFigureGlyph(text: start.text, font: start.font, width: size.width, height: size.height)
             }
         }
         .frame(width: size.width, height: size.height)
@@ -96,7 +147,8 @@ extension View {
 }
 
 /// One lane: its frame's picture timer, masked by its two shutters: both show their square only during the lane's window, two
-/// frames of every L seconds (`DrawnFigureSequenceLanes.dates`).
+/// frames of every L seconds (`DrawnFigureSequenceLanes.dates`; a cycle's relay lane, `DrawnFigureCycleLanes.dates`, two frames
+/// of every minute).
 private struct DrawnFigureLane: View {
     let font: String
     let shutterFont: String
@@ -112,6 +164,32 @@ private struct DrawnFigureLane: View {
             }
             .mask {
                 DrawnFigureGlyph(date: dates.closes, font: shutterFont, width: width, height: height)
+                    .foregroundStyle(Color.white)
+            }
+    }
+}
+
+/// A cycle's hold lane (2 December 2026): one picture, a plain text whose last glyph is its chain font's ligature for the hold's
+/// value, masked by two window shutters (a square for `DrawnFigureCycle.windowSeconds` consecutive seconds values) counting from
+/// `opens` and `closes`: both show their square only over the hold lane's window of every minute
+/// (`DrawnFigureCycleLanes.dates`). No timer draws the picture, so nothing is redrawn while it holds but the shutters' seconds.
+private struct DrawnFigureHoldLane: View {
+    let text: String
+    let font: String
+    let shutterFont: String
+    let opens: Date
+    let closes: Date
+    let width: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        DrawnFigureGlyph(text: text, font: font, width: width, height: height)
+            .mask {
+                DrawnFigureGlyph(date: opens, font: shutterFont, width: width, height: height)
+                    .foregroundStyle(Color.white)
+            }
+            .mask {
+                DrawnFigureGlyph(date: closes, font: shutterFont, width: width, height: height)
                     .foregroundStyle(Color.white)
             }
     }

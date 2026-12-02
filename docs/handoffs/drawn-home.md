@@ -37,9 +37,45 @@ widgets that draw the rig are unchanged.
   (`SceneDrawnFigureView`). The pool of ground shadow under it is the rig's still's. A drawing stands on level ground: on a
   steep hill one foot sinks a little and the other floats.
 - **Still.** Reduce Motion and critical heat draw the clip's first frame; the UI tests' `-DVFigureAt <t>` draws the frame at t
-  and the clock holds it.
+  and the clock holds it. An idle state with a minute (below) draws its rest clip's first frame.
 - **Fallback.** No table in the bundle, a missing file or a frame that does not decode: the rig draws the figure, and the
   console says why in a line starting `[drawn-home]`.
+
+## The idle minute (2 December 2026)
+
+Roger: "主要是现在把微静的很僵硬的动态问题改掉". Sitting or standing, the figure played a loop of a second or two for hours, which
+looks stiff. The plan he agreed to: the figure rests most of each minute, and about once a minute it does something (stands up,
+scratches the back of his head with the far hand, walks a few slow steps, sits back down). The drawings are being made.
+
+- **What** (`SceneIdleSchedule`, Sources/SceneRendering/SceneIdleSchedule.swift). Each idle state at each age may have a minute
+  (`SceneIdleMinute`): the clip it rests on, and its action clips in order, each played `times` through from its first frame,
+  from second 50 of every minute (`actionSecond`). The rest of the minute the rest clip plays as every loop does.
+- **Deterministic.** What plays is a function of the clock alone: the same minute plays the same thing on every redraw, every
+  request and after the app comes back. The playhead reads an action at its own time since it began
+  (`SceneFramePlayhead.advance(to:at:reading:frames:)`), so it starts on its first frame, and dissolves in and out over 0.3 s
+  like any change of clip, the outgoing action on its own frames.
+- **All or nothing.** A minute plays only when the frames' table holds its rest clip and every action clip; otherwise the state's
+  own clip plays all minute, as before (a stand-up without its sit-down would leave the figure standing).
+- **Today** (placeholders, no new drawing): the tired seated child rests on his seated loop (`child.seat`) and plays his seated
+  yawn twice (`child.seatYawn`, 2 s) from second 50. He played the yawn without end before; his still is now the seat's first
+  frame. The fine seated child keeps his seated loop all minute: a yawn says tired, and a fine day shows no tiredness (the review
+  of 2 December 2026; Roger's rule in [working-with-roger.md](../working-with-roger.md), no action out of nowhere). His own
+  minute waits for the drawn idle actions.
+- **The hook for the grown-up and the older man.** Their lists in `SceneIdleSchedule.minutes` are empty, so they play their
+  loops all minute. When their idle actions are packed (tools/drawn-home/pack.py), each goes into its state's minute in order,
+  for example `.seated: SceneIdleMinute(rest: ["middle.seat"], actions: [.init("middle.standUp"), .init("middle.scratch"),
+  .init("middle.steps"), .init("middle.sitDown")])`. The names are the packer's clip names; nothing else changes.
+- **The widget** plays the same minute as a baked cycle, acting at the same second ([widget-animation.md](widget-animation.md),
+  "Hold lanes"; `SceneFrameReelsTests.sameSecondAsTheWidget` holds the two to one second and one length).
+- **Why second 50.** The UI tests freeze the figure at time 0 (`-DVFigureAt 0`); an action at second 0 would be in every frozen
+  screenshot of a seated child.
+- SceneRendering 3.30.0.
+
+**What to look at on the phone:** a tired seated child on Home (a young body age on a tired day, resting or reading). He
+breathes on his seat; about ten seconds before the clock's minute changes he dissolves into the yawn, yawns twice, and dissolves
+back. The same at that second every minute. On a fine day the seated child breathes on his seat all minute and never yawns. The
+grown-up and the older man: as before. The app has no row that makes a day tired; the widget's beta "Widget clip" row plays the
+same minute on any day ([widget-animation.md](widget-animation.md), "Hold lanes").
 
 ## Files
 
@@ -48,6 +84,7 @@ widgets that draw the rig are unchanged.
 | The packer and its tests | `tools/drawn-home/pack.py`, `tools/drawn-home/tests/test_pack.py` (run by `tools/linux-check/python-tests.sh`) |
 | The packed frames | `App/DrawnHome/drawn-home.json` and one `drawn-home-<clip>.frames` a clip (the frames' WebP bytes one after another) |
 | The table's reader, the choice, the playhead | `Sources/SceneRendering/SceneFrameReels.swift` (pure; its tests run on Linux) |
+| The idle minute | `Sources/SceneRendering/SceneIdleSchedule.swift` (pure; its tests are `SceneFrameReelsTests`') |
 | Decoding and the shots | `Sources/SceneRendering/SceneFigureFrames.swift` (ImageIO; decoded frames kept up to 24 MB, so a short loop stays decoded whole; the next two decoded ahead) |
 | Drawing | `WatercolorFigureLayer` (`framesClock`, `framesFigure`) |
 | The scene Home sets it | `App/Home/Scene/DrawnHome.swift`, `SceneHomePicture` (`.environment(\.sceneFigureFrames, …)`) |
@@ -80,9 +117,10 @@ into the table.
 ## Limits and open points
 
 - No drawn in-between from one action to another (sit down, stand up, walk to run): a dissolve stands in.
-- One loop a state, 1 to 3 seconds long: the rig played a new gesture every 3 to 8 seconds. The next drawn clips (Roger's plan
-  page of 1 December 2026, item 2): the grown-up's and the older man's tired and recovering clips, the sit-down and stand-up,
-  the older man's run, small gestures.
+- One loop a state, 1 to 3 seconds long: the rig played a new gesture every 3 to 8 seconds. Since 2 December 2026 the idle
+  states can rest and act within a minute ("The idle minute" above); only the child's tired seat has a minute yet, a
+  placeholder. The next drawn clips (Roger's plan page of 1 December 2026, item 2): the grown-up's and the older man's tired and
+  recovering clips, the sit-down and stand-up, the older man's run, small gestures.
 - No book: reading draws the seat.
 - The child's November drawings are flat-washed; his run and the older bodies are textured.
 - Size: the Debug, Internal and Beta app grows by about 14 MB. Release carries none of it.

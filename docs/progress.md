@@ -33,10 +33,11 @@
   seven branches not merged into the work branch.
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`; a merge
   needs the full Mac round below and Roger's explicit approval.
-- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0, Insights 1.4.0, SceneRendering 3.29.0 (3.25.0 and
+- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.13.0, Insights 1.4.0, SceneRendering 3.30.0 (3.25.0 and
   3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the UI plan's full-screen composition; 3.28.0 the
-  walk without its jitter, and the scene Home without its notes; 3.29.0 its figure from the drawn frames; product v3's
-  3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md says for parallel bumps).
+  walk without its jitter, and the scene Home without its notes; 3.29.0 its figure from the drawn frames; 3.30.0 the tired
+  seated child's idle minute, on `claude/idle-cycles`; product v3's 3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md says
+  for parallel bumps).
 - **Checks:**
   - The latest Mac close-out, at `5e7dafdb` (results `49332d05`, 1 December 2026), was green: 5,489 package tests, 0 warnings
     in Debug, Release, Internal and Beta, the release harness clean (the 484 loop fonts in the Beta widget and app; the drawn
@@ -236,6 +237,49 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Idle cycles: the widget and the scene Home rest and act within a minute (2 December 2026, from 00:40, Seattle; branch `claude/idle-cycles`)
+
+- **Roger** ("主要是现在把微静的很僵硬的动态问题改掉"): sitting or standing, the figure played a loop of a second or two for hours,
+  which looks stiff. He agreed to the plan: the figure rests most of the time, and about once a minute it does something (stands
+  up, scratches the back of his head with the far hand, walks a few slow steps, sits back down). The drawings are being made in
+  another lane; this lane builds the machinery with existing drawings as placeholders. Branch `claude/idle-cycles`, from the work
+  branch at `487c8450`.
+- **The widget: hold lanes** (handoff: [handoffs/widget-animation.md](handoffs/widget-animation.md), "Hold lanes"). A minute
+  on relay lanes would be 600 lanes. Now a run of one picture plays on hold lanes: a plain text between two window shutters,
+  `LRDrawnWindow30`. Every other frame plays on relay lanes of period 60 whose pictures share chain fonts. The relay invariant is
+  proved where the relay lanes' was: lanes.py plays the baked fonts at 1 ms, on time, with every timer up to a frame late and
+  5 ms early; `DrawnFigureCycleTests` play every 10 ms of the minute; six injected faults are caught. The table gains an optional
+  `cycles` key (version 2). The idle states list their cycles first in `DrawnFigurePlays`, and a cycle starts on its own frame due.
+- **The test cycle** `child.idleTiredSeat`: the tired seated child's seat held, his seated yawn twice from second 50 of every
+  minute. 21 relay and 5 hold lanes (73 timers). **211,100 bytes in 3 fonts**: 487 drawn fonts, 24,643,360 bytes, 356,640 under
+  the 25 MB cap. It was installed alone, every other font rebuilt byte for byte. Another lane is re-baking the loops' fonts:
+  after both merge, bake once with every option and install. **Merged** into `claude/drawn-frames-handover` (with the held
+  scarves and no line over the moving figure) and baked with every option: 487 fonts, 24,580,396 bytes; the bake's checks, the
+  Python tools' tests (the bake's 90), 425 Swift tests in 70 suites and the app type-check pass on Linux.
+- **The scene Home: the idle minute** (handoff: [handoffs/drawn-home.md](handoffs/drawn-home.md), "The idle minute";
+  SceneRendering 3.30.0). `SceneIdleSchedule` gives an idle state at an age a rest clip and action clips from second 50 of every
+  minute, each from its first frame, dissolving in and out; deterministic from the clock. The tired seated child rests on his
+  seated loop and yawns twice (a placeholder); the fine seated child keeps his loop. The grown-up and the older man keep their
+  loops; their lists are the hook for their drawn idle actions. The widget's cycle acts at the same second.
+- **Review from the outside session (2 December 2026):** the design, proofs and checks are good, but the placeholder made the
+  fine seated child yawn once a minute. A yawn says tired, and Roger's rule ([working-with-roger.md](working-with-roger.md): no
+  action out of nowhere; tired shows tiredness, a fine day does not) means the fine seat must not yawn. Fixed by renaming the
+  test cycle `child.idleSeat` → `child.idleTiredSeat`, rebaked and reinstalled (its font is now
+  `LRDrawnCycleChildIdleTiredSeat0`; every other font unchanged). The plays table already lists `idleTiredSeat` for the tired
+  seat only, so no `byAge` line is needed, and `idleSeat` stays free for the fine minute. The beta row now reads "Child · Tired
+  idle seat (a minute)" and still plays it on any day. On the scene Home only `.seatedTired` has the child's minute.
+- **Linux:** `tools/linux-check/run.sh` on every test target touched (`WidgetCoreTests`, `SceneRenderingTests`,
+  `VitalsCoreTests`): 425 tests in 70 suites pass; the slow type-check guard is clean. The Python tools' tests pass with the bake's
+  environment, the bake's 89 among them (6 skipped), and the bake's checks pass on every clip and on the cycle. The app type-check
+  (`run-all.sh`, about 19 minutes): the app and the widget in all four configurations with 0 errors and 0 warnings, every Mac-only
+  test target clean, only the UI tests' 6 known Linux-only errors. After the review's fix, all again: the same 425 tests, the
+  Python tools' tests, the bake with `--install` (every check on every clip and on the renamed cycle; only the cycle's font,
+  the table and the two plists changed) and the app type-check, clean.
+- **Next:** the Mac round on this branch, then Roger on the phone: in Settings' "Widget clip (beta)" pick
+  "小孩 · 累了坐着歇（一分钟循环）" and watch the widget for a minute or two. It must hold perfectly still for about 50 seconds,
+  with no blink at the hold lanes' edges (seconds 6.6, 21, 35.5, 50 and 52), then yawn twice. A plain text masked by timers has
+  never been drawn on a phone: this is the one new thing it must prove.
+
 ## Drawn frames: the scarf held still in the still poses (2 December 2026, about 01:05, Seattle; branch `claude/drawn-frames-handover`)
 
 - **Roger, 1 December 2026, about 23:30:** "你累了坐着或者是静态的时候，你的围巾是不会动的呀，对吧？就是一个完全静态的状态"
@@ -274,6 +318,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   ones). Its first run found the stub's missing `redactionReasons`.
 - **Next:** the scarf held still in the static loops (in progress, local compositing, nothing bought), then the Mac round and
   the phone.
+
 
 ## The archive opens the Organizer by itself (1 December 2026, about 23:00, Seattle)
 

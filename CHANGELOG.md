@@ -17,6 +17,42 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Hold lanes: the drawn widget plays a minute that rests and acts (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉",
+  the idle states played a loop of a second or two for hours; branch `claude/idle-cycles`; handoff
+  [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "Hold lanes"). Internal and Beta only; Release carries
+  none of it:
+  - a cycle is a minute at 10 fps. Every run of one picture of 1.1 s or more plays on hold lanes: one picture as a plain text
+    between two window shutters (`LRDrawnWindow30`, a square for 30 consecutive seconds values), in two staggered layers of
+    windows of at most 29 s. Every other frame plays on relay lanes of period 60 (`LRDrawnPulse60`), whose pictures share chain
+    fonts (`LRDrawnCycle<Age><Action><n>`, each picture once a font). Two lanes draw the picture due at every moment, and with
+    every timer up to a frame late there is never a blank or a pose but the one due or the one before (tools/widget-bake/lanes.py
+    on the baked fonts at 1 ms; `DrawnFigureCycleTests` at every 10 ms; injected faults caught);
+  - the bake: `bake.sh --cycles tools/widget-bake/drawn-cycles` (the recipes in `cycles.json`), with every check a sequence has
+    and the window shutter's; the table's optional `cycles` key (its version stays 2);
+  - the test cycle `child.idleTiredSeat`, a placeholder of existing drawings: the tired seated child's seat held, his seated
+    yawn twice from second 50 of every minute, then the seat again. 21 relay and 5 hold lanes, 73 timers; 3 fonts, 211,100 bytes
+    (487 drawn fonts, 24,643,360 bytes in all, 356,640 under the cap; 24,580,396 once merged with the held scarves). Installed
+    alone: every other font rebuilt byte for byte;
+  - which states play a cycle: the idle states (seated, standing, and their tired forms) list their cycles first
+    (`DrawnFigurePlays`); a fine state never lists a tired one. Only the tired seated child plays the test cycle (he played a
+    standing yawn before); the fine seated child keeps his seated loop, as a yawn says tired. The beta "Widget clip" row offers
+    it on any day ("Child · Tired idle seat (a minute)", "小孩 · 累了坐着歇（一分钟循环）"), and the diagnostic words (the moving
+    picture's accessibility label) say "▶ minute: child tired idle seat · 26 lanes (5 held)";
+  - a cycle's cold start is its frame due, drawn by the lane that owns it ("0:" and that lane's value in its chain font);
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; the widget's table gained an optional key).
+- The scene Home's idle minute (2 December 2026, the same request and branch; handoff
+  [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md), "The idle minute"). The Debug, Internal and Beta app only:
+  - `SceneIdleSchedule`: an idle state at an age may rest on one clip most of each minute and play its action clips in order from
+    second 50, each from its first frame (`SceneFramePlayhead.advance(to:at:reading:frames:)`), dissolving in and out over
+    0.3 s; deterministic from the clock, so the same minute plays the same thing on every redraw. A minute plays only when the
+    frames' table holds all its clips;
+  - the tired seated child, who played his seated yawn without end, rests on his seated loop and yawns twice from second 50, a
+    placeholder for the drawn idle actions. The fine seated child keeps his seated loop all minute: a yawn says tired. The
+    grown-up and the older man play their loops as before; their lists are the hook for their idle actions;
+  - the widget's cycle acts at the same second for as long (`SceneFrameReelsTests.sameSecondAsTheWidget`);
+  - Changed outputs: SceneRendering 3.29.0 → 3.30.0 (branch `claude/idle-cycles`): the tired seated child's minute above, and
+    his still is his seat's first frame; everything else, the fine seated child included, is drawn as in 3.29.0 (`release-poses`
+    unchanged: Release draws no drawn frames); no engine, fingerprint or replay number moves.
 - The drawn figure's still poses keep their scarf still (2 December 2026; Roger: "你累了坐着或者是静态的时候，你的围巾是不会动
   的呀"; branch `claude/drawn-frames-handover`): the child's stand, standYawn, seated, seatedYawn and knees and the grown-up's
   seat and stand (`middle-seat-b`, `middle-stand2b`) hold the scarf's tail still (composited from each loop's frame 0, nothing

@@ -109,6 +109,8 @@ public enum SceneFrameReels {
 /// and a change of clip starts the new one wherever its loop is then: the drawings have no in-betweens from one action to
 /// another (no sit-down, no stand-up), so the change is a dissolve of `dissolve` seconds (Roger's plan page, item 1, 1 December
 /// 2026). A change after a gap longer than `recent` (the app was away, the picture hidden) cuts: nobody watched the old clip.
+/// Since 2 December 2026 a clip may be read at another time than the clock's (`advance(to:at:reading:frames:)`): an idle
+/// minute's action from its own start (`SceneIdleSchedule`), which then dissolves out on its own frames too.
 public struct SceneFramePlayhead: Sendable, Equatable {
     /// One frame of a clip.
     public struct Frame: Sendable, Equatable {
@@ -137,6 +139,9 @@ public struct SceneFramePlayhead: Sendable, Equatable {
     private var outgoing: String?
     private var changedAt: TimeInterval = 0
     private var lastTime: TimeInterval?
+    /// How far the clip on screen, and the one it dissolves from, are read behind the clock (0: at the clock's time).
+    private var offset: TimeInterval = 0
+    private var outgoingOffset: TimeInterval = 0
 
     public init() {}
 
@@ -149,21 +154,26 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         return min(max(Int(whole), 0), count - 1)
     }
 
-    /// Plays `clip` at `time`: the shot to draw. `frames` gives a clip's rate and length. A time before the last one asked
+    /// Plays `clip` at `time`, its frame read at `reading` (nil: at `time`, the clock's; an idle minute's action at its own
+    /// time since it began): the shot to draw. `frames` gives a clip's rate and length. A time before the last one asked
     /// (another request) starts afresh, with no dissolve.
-    public mutating func advance(to clip: String, at time: TimeInterval, frames: (String) -> (fps: Int, count: Int)) -> Shot {
+    public mutating func advance(
+        to clip: String, at time: TimeInterval, reading: TimeInterval? = nil, frames: (String) -> (fps: Int, count: Int)
+    ) -> Shot {
         if let last = lastTime, time < last {
             self = SceneFramePlayhead()
         }
         if self.clip != clip {
             if let old = self.clip, let last = lastTime, time - last <= Self.recent {
                 outgoing = old
+                outgoingOffset = offset
                 changedAt = time
             } else {
                 outgoing = nil
             }
             self.clip = clip
         }
+        offset = reading.map { time - $0 } ?? 0
         lastTime = time
         var mix: Double = 1
         if outgoing != nil {
@@ -171,11 +181,11 @@ public struct SceneFramePlayhead: Sendable, Equatable {
             if mix >= 1 { outgoing = nil }
         }
         let shape = frames(clip)
-        let current = Frame(clip: clip, index: Self.index(at: time, fps: shape.fps, count: shape.count))
+        let current = Frame(clip: clip, index: Self.index(at: time - offset, fps: shape.fps, count: shape.count))
         guard let outgoing else { return Shot(current: current, previous: nil, mix: 1) }
         let old = frames(outgoing)
-        return Shot(current: current, previous: Frame(clip: outgoing, index: Self.index(at: time, fps: old.fps, count: old.count)),
-                    mix: mix)
+        let previous = Frame(clip: outgoing, index: Self.index(at: time - outgoingOffset, fps: old.fps, count: old.count))
+        return Shot(current: current, previous: previous, mix: mix)
     }
 }
 

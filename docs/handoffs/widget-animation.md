@@ -253,6 +253,8 @@ corner on the pixel grid (`snapped`).
 | --- | --- |
 | `Sources/WidgetCore/DrawnFigureLoops.swift` | The table's model (`DrawnFigureLoops`, `Clip`), the drawings' loop and sequence names, `DrawnFigureMotion` (what plays), `DrawnFigureSequenceLanes` (the relay lanes' dates and reference), `DrawnFigureTile`. Pure, no SwiftUI |
 | `Sources/WidgetCore/DrawnFigureTimeline.swift`, `SceneWidgetTimeline+DrawnFigure.swift` | The drawn widgets' timelines (23 November 2026): renewal, placeholder retry, UTC-day anchors, the cold start's still (`warmUp`, 1 s since 27 November 2026; `firstFrameDate`) |
+| `Sources/WidgetCore/DrawnFigureCycle.swift` | A cycle (2 December 2026, "Hold lanes" above): the table's `cycles` entry (`DrawnFigureCycle`, `isUsable`, `startFrame(at:)`), its lanes in time (`DrawnFigureCycleLanes`), the tile shared with the clips (`DrawnFigureTiledPicture`). Pure, no SwiftUI |
+| `tools/widget-bake/drawn-cycles/cycles.json` | The cycles' recipes: `child.idleTiredSeat`, the test cycle (the tired seated child) |
 | `Sources/WidgetCore/DrawnFigureStartFrame.swift` | A cold start's still as the clip's first frame (27 November 2026): the frame due at the moving entry's date and its lane's font (`Clip.startFrame(at:)`), the clip a drawing plays from the table alone (`startClip(for:)`) |
 | `Sources/WidgetCore/DrawnFigurePrototype+Scene.swift` | The two choices read from a scene (`DrawnFigureDrawing(parameters:)`, `decide(parameters:)`), apart so the rest of the drawn figure's WidgetCore files build on Linux (27 November 2026) |
 | `Sources/SceneRendering/DrawnFigureStopwatch.swift` | The stopwatch's record (27 November 2026): its events, encoding, trimming, and a widget's latest start with each step's ms. In SceneRendering because the app links it and not WidgetCore |
@@ -347,6 +349,150 @@ bake. A beta Settings row, "Widget clip (beta)", plays any pack on the phone.
   pick, the clip the entry starts on is the clip its moving copy plays (the pack's where one plays, else the drawing's).
 - **The stopwatch names a picked pack (28 November 2026):** an entry that played a pack picked in "Widget clip (beta)" records
   it (`Event.clip`; "The stopwatch" above); the day's own pack is recorded like a drawing's clip, with no name.
+
+## Hold lanes: a minute that rests and acts (2 December 2026)
+
+**Why.** Roger, 2 December 2026: "主要是现在把微静的很僵硬的动态问题改掉". Sitting or standing, the figure played a loop of one or
+two seconds for hours, and that looks stiff. He agreed to this plan: the figure rests most of the time, and about once a minute
+it does something (stands up, scratches the back of his head with the far hand, walks a few slow steps, sits back down). Those
+drawings are being made in another lane. This section is the machinery that plays them in the widget, with a test cycle made of
+drawings that exist.
+
+**The problem.** A sequence of L seconds at F frames a second needs F·L relay lanes. A minute at 10 fps is 600 lanes and 1,800
+timer Texts, six times the most a phone has drawn (100 lanes, W-7). Changing clips by timeline entries is unsafe
+([drawn-ages.md](drawn-ages.md), "Mixing packs: modelled, not played"). So the minute is baked as one cycle, and its still part
+must cost almost nothing.
+
+**The design** (tools/widget-bake/lanes.py, "Cycles"; WidgetCore's `DrawnFigureCycle`, `DrawnFigureCycleLanes`).
+- **Hold lane.** One picture, drawn as a plain text in a picture font (no timer), open over a window [o, c) of whole frames of
+  every minute. Two shutter timers make the window. Their font, `LRDrawnWindow30`, shows a square for the 30 seconds values
+  0 to 29 (a pulse shows it for one).
+  - The opening shutter counts from R + o/F, so its square appears at o/F.
+  - The closing shutter counts from R + c/F − 30 s, so its square ends at c/F.
+  - Their squares overlap exactly on [o/F, c/F).
+  - A window is between 1 s and 29 s long. So every other edge of either shutter lies at least a second (ten frames) from the
+    window, and only the window's own two edges depend on a timer being on time, as a relay lane's do.
+- **Holds.** A run of one picture of 1.1 s or more is a hold [a, b).
+  - The relay lanes a (into the hold: the frame before, then the picture, turning at a/F) and b (out of it) stay.
+  - The relay lanes between them go: both of their frames are the same picture.
+  - Two layers of hold lanes take their place: layer A over [a, b − 1), layer B over [a + 1, b). A layer longer than 29 s is cut
+    into pieces, and layer B's cuts lie half a piece from layer A's. So a change of lane in one layer always happens while the
+    other layer spans it.
+  - Every moment of the hold therefore has exactly two lanes drawing the picture: lane a and layer A at its first frame, both
+    layers inside it, layer B and lane b at its last.
+- **Relay lanes of period 60.** Every other frame is an ordinary relay lane. Its shutters are the pulse of period 60,
+  `LRDrawnPulse60` (a square for the seconds value 0, the window of one second).
+- **Chain fonts.** The relay lanes' pictures are packed in chain fonts, `LRDrawnCycle<Age><Action><n>`.
+  - Lane c of a chain reads values 2c (the frame before its own) and 2c + 1 (its own). Its picture timer counts from
+    R + i/F − (2c + 1) s, so it turns from 2c to 2c + 1 at i/F, exactly as a relay lane's turns from L − 1 to 0.
+  - The font draws 2c + 1 and 2c + 2 both as lane c's own frame. So a lane's timer shows only its two frames from a second
+    before its window to a second after it: a picture that was not redrawn while hidden is still the right one.
+  - Consecutive lanes share one font, also across a hold (lane b's frame before is lane a's own), so each picture is stored once
+    a font, not twice as one font a lane stores it. At most 29 lanes a font (values 0 to 58).
+- **The minute is the clock's.** R is a whole minute (`DrawnFigureSequenceLanes.reference(for:)`), so frame 0 is second 0 of
+  every minute. The app's scene Home acts at the same second ([drawn-home.md](drawn-home.md), "The idle minute").
+
+**The relay invariant, proved where the relay lanes' was.**
+- **On the baked fonts, at 1 ms** (`lanes.simulate_cycle`, run by the bake for every cycle and by its tests on the installed one):
+  - On time, over two minutes: two lanes draw the picture due at every millisecond, at every frame change and at every hold
+    lane's edges.
+  - Every change of every timer up to one frame (100 ms) late, each on its own (11 runs of 62 s: random lags and the patterns
+    aimed at each way to fail): no millisecond without a lane, none with a picture other than the one due or the one before it,
+    at most three lanes.
+  - Every change up to 5 ms early: the same.
+  - At 150 ms late the relay lanes fail, so the bound is one frame, as for the clips.
+- **In Swift, over the whole minute** (`DrawnFigureCycleTests`, on the test minute and on the bundled cycle): on time, every
+  10 ms, exactly two lanes on the picture due; with every timer late by up to a frame (mixed, opening shutters, closing
+  shutters), every 7 ms, no blank and only the picture due or the one before it; at one and a half frames a fault.
+- **Refused when wrong.** `DrawnFigureCycle.isUsable` checks that the lanes draw the score, that every frame of the minute is
+  covered by exactly two lanes, and that a lane open on both sides spans every frame's start (two lanes changing at one instant
+  could leave none when a timer is late). A cycle the lanes cannot play leaves the state's pack or drawing.
+- **Faults the tests inject:** a hold lane missing (one lane on time, a blank when the other is late); both layers cut at one
+  frame (a blank when an opening shutter is late); the relay lane into the hold missing; the hold lanes shuttered by the pulse; a
+  relay lane on the wrong values; a hold window longer than its shutter allows. Each is caught.
+
+**The table** (version 2, additive): an optional `cycles` key, `cycles[<age>][<action>]`, read leniently like `ages`; a table
+without it plays as before. An entry gives the tile as a clip's (`widthPx`, `heightPx`, `pxPerUnit`, `originPx`, `scale`),
+`fonts` and `files` (the chain fonts), `values` (for each chain font, the picture each seconds value draws, or null), `pictures`,
+`score` (the minute's frames as `[count, picture]` runs), `relays` (`frame`, `font`, `value`), `holds` (`opens`, `closes`,
+`font`, `value`; `closes` past 600 for a window across the minute's end), `pulseFont`/`pulseFile`, `windowFont`/`windowFile`,
+`windowSeconds`, the digests, the recipe's `steps` and its `placeholder` note. A cycle's action name is in the packs' namespace and
+never a pack's (`idleTiredSeat`), so one raw value names it in the plays table, the beta row and the stopwatch.
+
+**Which states play a cycle** (`DrawnFigurePlays.table`): the idle states list their cycles first.
+- Seated: `idleSeat`, then `seat`.
+- Seated and tired: `idleTiredSeat`, `tiredSeat`, `idleSeat`, `seat`.
+- Standing: `idleStand`, then `stand`.
+- Standing and tired: `idleTiredStand`, `tell`, `idleStand`, `stand`.
+
+A tired figure shows its tiredness (a tired cycle, then a tired pack) before the fine minute's actions. A fine state never lists
+a tired action: a yawn says tired, and a fine day shows no tiredness (Roger's rule, [working-with-roger.md](../working-with-roger.md):
+no action out of nowhere). With the test cycle, only the tired seated child plays it (he played sequence B, a standing yawn,
+before). The fine seated child plays his seated loop as before. Everything else plays as before.
+
+**The test cycle**, `child.idleTiredSeat` (tools/widget-bake/drawn-cycles/cycles.json, marked `placeholder`). It is the tired
+seat's because a yawn says tired: the fine seated child must not yawn (the review of 2 December 2026). The name says so, not a
+`byAge` line: the table, the font (`LRDrawnCycleChildIdleTiredSeat0`), the beta row and the diagnostic line all read "tired idle
+seat", the plays table needs no exception, and `idleSeat` stays free for the fine minute when it is drawn.
+- The first frame of the child's seated loop is held from second 0 of every minute.
+- From second 50 his seated yawn plays twice at 10 fps (every third frame of its drawn second; the drawn loop is out and back
+  already).
+- From second 52 the seat is held again: 58 seconds of rest a minute.
+- Nothing is drawn between the two poses, so the hand jumps to the mouth and back. That is the placeholder; the drawn idle
+  actions will have their transitions.
+- **Lanes:** 21 relay lanes (the 20 frames of the yawn and the one back to the seat) and 5 hold lanes (windows [52, 81), [21,
+  49.9), [52.1, 66.6), [6.6, 35.5) and [35.5, 50) s). That is 73 timer Texts and 5 plain Texts, against 60 timers for the 2 s
+  seated loop.
+- **Bytes:** 7 pictures in one chain font, 208,672 bytes, and the two shutters, 1,184 and 1,244 bytes: **211,100 bytes in 3
+  fonts**. The drawn fonts are now **487 fonts, 24,643,360 bytes**, under `TOTAL_FONT_BYTES_CAP` (25,000,000), with 356,640
+  bytes left. Per-lane fonts of two pictures would have been about 1.3 MB for the same minute. Merged on
+  `claude/drawn-frames-handover` with the scarves held still (2 December 2026), the cycle's font holds the held seated yawn:
+  209,356 bytes, 211,784 in its 3 fonts; **487 fonts, 24,580,396 bytes** in all, 419,604 under the cap.
+- **Installed alone.** The bake rebuilt every font byte for byte (`drawn_bake.py installed`). The commit adds only the cycle's
+  three fonts, the table's `cycles` and its note, and the three lines in each Info-Prototype.plist. Another lane is re-baking the
+  loops' fonts (the scarves) at the same time: after both are merged, bake once more with every option below and install.
+
+**Bake** (adds `--cycles`):
+
+```sh
+tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
+  --sequences assembled --ages tools/widget-bake/drawn-ages --cycles tools/widget-bake/drawn-cycles --install
+```
+
+**To add a cycle:** one entry in cycles.json (its steps from second 0; a source is one of the child's loops or a drawn pack), a
+bake, and its action name in the state's list in `DrawnFigurePlays.table` if it is not there yet (the four idle names are).
+`DrawnFigureCycleTests.bundledCycles` and the bake's `test_the_installed_cycles` hold the table to the recipe.
+
+**The cold start** keeps the rule "a warm-up is a frame of what follows". A cycle's first second is the frame due at the moving
+entry's date, drawn as the lane that draws it as its own: a relay lane's value, or the hold lane's. The still is the text "0:"
+and that value (`DrawnFigureStartFrame.text`; "0:00" for a clip), in that lane's chain font, laid twice, at the cycle's place.
+The bake's tests shape that text for every frame of the minute and find the picture due.
+
+**Pitfalls met on the way.**
+- **A hold window must stay inside its shutter's square by a margin.** A single window of 57.9 s (the test minute's hold less a
+  frame) fits no whole number of seconds k: the margins need k ≥ w + a frame and 2k ≤ 60 + w − a frame. So holds are cut into
+  windows of at most 29 s under one shutter of 30 s, rather than a shutter per length.
+- **The UI tests freeze the figure at time 0** (`-DVFigureAt 0`). An action at second 0 would put the yawn in every frozen
+  screenshot of a seated child, so the actions start at second 50 in the widget and the app alike.
+
+**What the Mac round and the phone must show** (nothing of it can run on Linux):
+- The Mac: `swift test --filter "DrawnFigure|SceneFrameReels"`, then the round (CLAUDE.md). The widget and app build with
+  0 warnings in all four configurations. The release harness finds the 487 fonts registered in Internal and Beta and none in
+  Release. `tools/widget-sim-check.sh` still passes: its clips are unchanged.
+- The phone (TestFlight Internal or Beta):
+  - Settings, "Scene & focus", **Widget clip (beta)**: tap until it reads "Child · Tired idle seat (a minute)"
+    ("小孩 · 累了坐着歇（一分钟循环）"), then go to the Home Screen. The row plays it on any day, fine or tired.
+  - No line is drawn over the moving picture (since 2 December 2026); its words, "▶ minute: child tired idle seat · 26 lanes
+    (5 held) · full colour" ("▶ 一分钟循环：小孩累了坐着歇 · 26 条车道（5 条长停） · 全彩", then "设置里选的"), are the picture's
+    accessibility label: VoiceOver reads them, and the simulator check finds the widget by them.
+  - For about 50 seconds the seated child is perfectly still. About 10 seconds before the status bar's minute changes he jumps
+    to the yawn, yawns twice, and jumps back.
+  - Watch a whole minute or two. The still figure must never blink, fade or show another pose, above all at the hold lanes'
+    edges: about seconds 6.6, 21, 35.5, 50 and 52 of the minute. A blink there would mean the system does not redraw a plain text
+    masked by timers as it redraws a timer. No phone has drawn such a lane yet: this is the one new thing it must prove.
+  - Remove and add the widget again ("Widget start times (beta)" times it): the first second is the seated still, and it plays
+    on with no jump.
+  - Then tap the row back to "Follow the day".
 
 ## Known limits and open items (19 November 2026)
 

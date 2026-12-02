@@ -35,13 +35,28 @@ public struct DrawnFigureAction: RawRepresentable, Hashable, Sendable, Comparabl
     public static let tiredSeat = DrawnFigureAction(rawValue: "tiredSeat")
     /// Recovering after a workout (the matrix's step 5). Not drawn yet.
     public static let recover = DrawnFigureAction(rawValue: "recover")
+    /// The idle seat (2 December 2026, a cycle: `DrawnFigureCycle`): seated and fine, resting most of each minute and acting now
+    /// and then (Roger's plan: stand up, scratch the back of the head, a few slow steps, sit back down). Not drawn yet.
+    public static let idleSeat = DrawnFigureAction(rawValue: "idleSeat")
+    /// The idle stand (a cycle): standing, resting most of each minute and acting now and then. Not drawn yet.
+    public static let idleStand = DrawnFigureAction(rawValue: "idleStand")
+    /// The tired idle seat (a cycle): seated and tired, resting most of each minute and showing the tiredness now and then.
+    /// Baked for the child as the test of the mechanism (2 December 2026: his seat held, his seated yawn twice a minute); a yawn
+    /// says tired, so the fine seat never plays it.
+    public static let idleTiredSeat = DrawnFigureAction(rawValue: "idleTiredSeat")
+    /// The tired idle stand (a cycle). Not drawn yet.
+    public static let idleTiredStand = DrawnFigureAction(rawValue: "idleTiredStand")
 
-    /// The names above, in the order the preview lists an age's packs; a name not here comes after them, sorted.
-    public static let known: [DrawnFigureAction] = [.walk, .stand, .seat, .run, .tell, .tiredSeat, .recover]
+    /// The names above, in the order the preview lists an age's packs and cycles; a name not here comes after them, sorted.
+    public static let known: [DrawnFigureAction] = [
+        .walk, .stand, .seat, .run, .tell, .tiredSeat, .recover, .idleSeat, .idleStand, .idleTiredSeat, .idleTiredStand,
+    ]
 }
 
-/// A drawn pack: one action drawn for one age (`middle.walk`), a clip of the table's `ages`. Its raw value, `<age>.<action>`, is
-/// how the beta builds' clip preview stores it in the App Group (the widget and the app read the same string).
+/// A drawn pack: one action drawn for one age (`middle.walk`), a clip of the table's `ages`, or since 2 December 2026 a cycle of
+/// its `cycles` (`child.idleTiredSeat`, `DrawnFigureCycle`): one namespace, a name is a pack's or a cycle's, never both. Its raw
+/// value, `<age>.<action>`, is how the beta builds' clip preview stores it in the App Group (the widget and the app read the same
+/// string).
 public struct DrawnFigurePack: Sendable, Hashable, Comparable, CustomStringConvertible {
     public let age: FigureAgeLevel
     public let action: DrawnFigureAction
@@ -137,30 +152,31 @@ extension DrawnFigureLoops {
         clip(pack)?.fontNames ?? []
     }
 
-    /// The `ages` object of the table's JSON, read leniently (as `probes`): every action name is kept (actions are open,
-    /// `DrawnFigureAction`); an age this reader does not know is left out (no day is drawn at it); a clip that cannot be read is
-    /// left out and named in `unreadable` (`ages.<age>.<action>`, or `ages.<age>` for an age that is not an object); an `ages`
-    /// that is not an object reads as none. Nothing in it can fail the table.
-    struct AgesEntry: Decodable {
-        let clips: [FigureAgeLevel: [DrawnFigureAction: Clip]]
+    /// An object of the table's JSON keyed by age, then by action name (`ages`, and since 2 December 2026 `cycles`), read
+    /// leniently: every action name is kept (actions are open, `DrawnFigureAction`); an age this reader does not know is left out
+    /// (no day is drawn at it); an entry that cannot be read is left out and named in `unreadable` (`<age>.<action>`, or `<age>`
+    /// for an age that is not an object; the table prefixes the key); an object that is not one reads as none. Nothing in it can
+    /// fail the table.
+    struct ByAgeEntry<Value: Decodable>: Decodable {
+        let clips: [FigureAgeLevel: [DrawnFigureAction: Value]]
         let unreadable: [String]
 
         init(from decoder: any Decoder) throws {
-            let raw: [String: LenientActions] = (try? [String: LenientActions](from: decoder)) ?? [:]
-            var clips: [FigureAgeLevel: [DrawnFigureAction: Clip]] = [:]
+            let raw: [String: LenientActions<Value>] = (try? [String: LenientActions<Value>](from: decoder)) ?? [:]
+            var clips: [FigureAgeLevel: [DrawnFigureAction: Value]] = [:]
             var bad: [String] = []
             for (ageName, entry) in raw {
                 guard let age = FigureAgeLevel(rawValue: ageName) else { continue }
                 guard let actions = entry.actions else {
-                    bad.append("ages." + ageName)
+                    bad.append(ageName)
                     continue
                 }
-                var known: [DrawnFigureAction: Clip] = [:]
+                var known: [DrawnFigureAction: Value] = [:]
                 for (actionName, actionEntry) in actions where !actionName.isEmpty {
-                    if let clip = actionEntry.clip {
+                    if let clip = actionEntry.value {
                         known[DrawnFigureAction(rawValue: actionName)] = clip
                     } else {
-                        bad.append("ages." + ageName + "." + actionName)
+                        bad.append(ageName + "." + actionName)
                     }
                 }
                 if !known.isEmpty { clips[age] = known }
@@ -170,21 +186,21 @@ extension DrawnFigureLoops {
         }
     }
 
-    /// One age's object of `ages`, nil where it is not an object (named in `unreadable` as `ages.<age>`).
-    struct LenientActions: Decodable {
-        let actions: [String: LenientClip]?
+    /// One age's object, nil where it is not an object (named in `unreadable` as `<age>`).
+    struct LenientActions<Value: Decodable>: Decodable {
+        let actions: [String: Lenient<Value>]?
 
         init(from decoder: any Decoder) throws {
-            actions = try? [String: LenientClip](from: decoder)
+            actions = try? [String: Lenient<Value>](from: decoder)
         }
     }
 
-    /// One clip of `ages`, nil where it cannot be read.
-    struct LenientClip: Decodable {
-        let clip: Clip?
+    /// One entry, nil where it cannot be read.
+    struct Lenient<Value: Decodable>: Decodable {
+        let value: Value?
 
         init(from decoder: any Decoder) throws {
-            clip = try? Clip(from: decoder)
+            value = try? Value(from: decoder)
         }
     }
 }

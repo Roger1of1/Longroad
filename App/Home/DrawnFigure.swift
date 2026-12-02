@@ -479,8 +479,9 @@ private struct DrawnFigureStopwatchStepView: View {
 
 /// The drawn-figure prototype's clip preview (28 November 2026; Roger asked to look at every new drawn loop on his phone, and
 /// that the packs stay open to more): nil follows the day (the default: the day's age and state choose the pack), or one of the
-/// packs the widget's table holds (`packs`: every age and action under its `ages`, read from the widget extension's own copy of
-/// `drawn-loops.json`, so a pack baked later is offered with no change here), which the widget then plays whatever the day.
+/// packs the widget's table holds (`packs`: every age and action under its `ages`, and since 2 December 2026 its `cycles`, the
+/// minutes that rest and act, read from the widget extension's own copy of `drawn-loops.json`, so a pack or cycle baked later is
+/// offered with no change here), which the widget then plays whatever the day.
 /// Stored in the App Group as the pack's raw value, `<age>.<action>` (`middle.walk`: WidgetCore's `DrawnFigurePack.rawValue`;
 /// the app does not link WidgetCore), where the widget reads it (`DrawnFigureClipPreviewSwitch` in
 /// Widget/DrawnFigure/DrawnFigureWidget.swift, the same key). Never in a backup (it is not an `AppPreferences` field); Delete All
@@ -520,23 +521,30 @@ final class DrawnFigureClipPreviewSetting {
 
     /// The ages in the order the row lists them, and the actions listed first (WidgetCore's `DrawnFigureAction.known`).
     static let ageOrder: [String] = ["child", "middle", "old"]
-    static let actionOrder: [String] = ["walk", "stand", "seat", "run", "tell", "tiredSeat", "recover"]
+    static let actionOrder: [String] = [
+        "walk", "stand", "seat", "run", "tell", "tiredSeat", "recover", "idleSeat", "idleStand", "idleTiredSeat", "idleTiredStand",
+    ]
 
-    /// The packs under `ages` in the widget extension's `drawn-loops.json` (the app bundles none of its own).
+    /// The packs under `ages` and the cycles under `cycles` in the widget extension's `drawn-loops.json` (the app bundles none
+    /// of its own).
     static func readPacks() -> [String] {
         let table: URL? = Bundle.main.builtInPlugInsURL?.appendingPathComponent("LongroadWidget.appex/drawn-loops.json")
         guard let table, let data = try? Data(contentsOf: table) else { return [] }
         return packs(inTable: data)
     }
 
-    /// The packs a table's JSON holds under `ages` (an age it knows, an action whose entry is an object), in the row's order.
+    /// The packs a table's JSON holds under `ages` and the cycles under `cycles` (an age it knows, an action whose entry is an
+    /// object; a pack's and a cycle's names never meet), in the row's order: each age's, the known actions first.
     static func packs(inTable data: Data) -> [String] {
-        let object: Any? = try? JSONSerialization.jsonObject(with: data)
-        guard let ages = (object as? [String: Any])?["ages"] as? [String: Any] else { return [] }
+        let object: [String: Any]? = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        let ages: [String: Any] = object?["ages"] as? [String: Any] ?? [:]
+        let cycles: [String: Any] = object?["cycles"] as? [String: Any] ?? [:]
         var found: [String] = []
         for age in ageOrder {
-            guard let actions = ages[age] as? [String: Any] else { continue }
-            let names: [String] = actions.keys.filter { !$0.isEmpty && actions[$0] is [String: Any] }
+            let packs: [String: Any] = ages[age] as? [String: Any] ?? [:]
+            let minutes: [String: Any] = cycles[age] as? [String: Any] ?? [:]
+            var names: [String] = packs.keys.filter { !$0.isEmpty && packs[$0] is [String: Any] }
+            names += minutes.keys.filter { !$0.isEmpty && minutes[$0] is [String: Any] && !names.contains($0) }
             let known: [String] = actionOrder.filter { names.contains($0) }
             let others: [String] = names.filter { !actionOrder.contains($0) }.sorted()
             found += (known + others).map { age + "." + $0 }
@@ -600,6 +608,10 @@ struct DrawnFigureClipPreviewRow: View {
         case "tell": String(localized: "settings.widgetClip.tell")
         case "tiredSeat": String(localized: "settings.widgetClip.tiredSeat")
         case "recover": String(localized: "settings.widgetClip.recover")
+        case "idleSeat": String(localized: "settings.widgetClip.idleSeat")
+        case "idleStand": String(localized: "settings.widgetClip.idleStand")
+        case "idleTiredSeat": String(localized: "settings.widgetClip.idleTiredSeat")
+        case "idleTiredStand": String(localized: "settings.widgetClip.idleTiredStand")
         default: nil
         }
     }

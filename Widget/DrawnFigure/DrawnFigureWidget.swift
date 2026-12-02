@@ -374,49 +374,55 @@ struct DrawnFigureEntryView: View {
         let age: FigureAgeLevel? = WidgetStoreAccess.figureAge(for: parameters, at: scene.date)
         let chosen: DrawnFigurePack? = DrawnFigureClipPreviewSwitch.chosen
         if let play = DrawnFigureArt.play(parameters: parameters, age: age, chosen: chosen) {
-            packBody(play.pack, scene: scene, environment: environment, chosen: chosen == play.pack)
+            packBody(play, scene: scene, environment: environment, chosen: chosen == play.pack)
         } else {
             drawingBody(scene: scene, environment: environment)
         }
     }
 
-    /// The pack `pack` (an age's action: the grown-up's walk, the child's run) in the light picture where it plays (the first
-    /// step of its play: several steps in a row are not played yet). A cold timeline's first second starts, as a drawing's clip
-    /// does since 27 November 2026, on the pack's own first frame (`DrawnFigureArt.firstFrameMotion(_:at:)` for the pack,
+    /// The play `play` (a pack, an age's action: the grown-up's walk, the child's run; or since 2 December 2026 a cycle, an
+    /// age's minute that rests and acts: the tired child's seat) in the light picture where it plays (the first step of its play:
+    /// several steps in a row are baked as a cycle, not played by entries). A cold timeline's first second starts, as a drawing's
+    /// clip does since 27 November 2026, on the play's own first frame (`DrawnFigureArt.firstFrameMotion(_:at:)`,
     /// `DrawnFigureStartFrame`), so the move begins with no visible switch. Where a still is drawn instead (the environment's,
-    /// a pack the bundle cannot play, or a first frame that cannot be drawn), a child's pack keeps the child's still (his
+    /// a play the bundle cannot play, or a first frame that cannot be drawn), a child's play keeps the child's still (his
     /// drawing for the scene, as before), and the older bodies, which have no drawn still, the painted scene with the rig's
     /// figure at the day's age (`LayeredSceneView`'s body, `WidgetStoreAccess.figureBody`).
     @ViewBuilder
     private func packBody(
-        _ pack: DrawnFigurePack, scene: SceneEntry, environment: DrawnFigureMotion.Environment, chosen: Bool
+        _ play: DrawnFigurePlay, scene: SceneEntry, environment: DrawnFigureMotion.Environment, chosen: Bool
     ) -> some View {
+        let pack: DrawnFigurePack = play.pack
         let parameters: SceneParameters = scene.content.parameters
         let drawing = DrawnFigureDrawing(parameters: parameters)
         let childStill: Bool = pack.age == .child
-        let wanted: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(pack: pack, environment: environment)
-        let plays: Bool = wanted == .playPack(pack)
+        let wanted: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(play: play, environment: environment)
+        let moving: DrawnFigureMotion.Decision = play.isCycle ? .playCycle(pack) : .playPack(pack)
+        let plays: Bool = wanted == moving
         // A cold timeline's first second (`DrawnFigureTimeline.warmUp`; the placeholder's and a snapshot's picture too): the
-        // frame the pack's moving entry starts on, one glyph of one lane's font and no timers, at the pack's own place in the
+        // frame the play's moving entry starts on, one glyph of one lane's font and no timers, at the play's own place in the
         // light picture, as for a drawing's clip. Where that frame cannot be drawn: the child's still in the light picture (where
         // it can be read, as for his drawings); for an older body the painted scene's rig. No other font is asked about.
         let startsStill: Bool = entry.startsStill && plays
         let firstFrame: SceneDrawnFigure.Motion? = startsStill ? DrawnFigureArt.firstFrameMotion(
-            pack, at: DrawnFigureTimeline.firstFrameDate(entry: scene.date, movesAt: entry.movesAt)
+            play, at: DrawnFigureTimeline.firstFrameDate(entry: scene.date, movesAt: entry.movesAt)
         ) : nil
         let stillInstead: SceneDrawnFigure.Motion? = startsStill && firstFrame == nil && childStill
             ? DrawnFigureArt.stillMotion(drawing) : nil
         let warmingUp: SceneDrawnFigure.Motion? = firstFrame ?? stillInstead
         let startingUp: Bool = childStill ? warmingUp != nil : startsStill
-        let availability: DrawnFigureMotion.Availability = plays && !startingUp ? DrawnFigureArt.availability(pack) : .ready
-        let decision: DrawnFigureMotion.Decision = startingUp
-            ? .still(.startingUp) : DrawnFigureMotion.resolve(wanted, packAvailability: availability)
+        let availability: DrawnFigureMotion.Availability = plays && !startingUp ? DrawnFigureArt.availability(play) : .ready
+        let resolved: DrawnFigureMotion.Decision = play.isCycle
+            ? DrawnFigureMotion.resolve(wanted, cycleAvailability: availability)
+            : DrawnFigureMotion.resolve(wanted, packAvailability: availability)
+        let decision: DrawnFigureMotion.Decision = startingUp ? .still(.startingUp) : resolved
         let motion: SceneDrawnFigure.Motion? = warmingUp ?? DrawnFigureArt.motion(for: decision, date: scene.date)
         let drawn: SceneDrawnFigure? = motion == nil && childStill ? DrawnFigureArt.figure(for: parameters) : nil
         let diagnostic = DrawnFigureDiagnostic(
             subject: .prototype, decision: decision, environment: environment,
             stillMissing: motion == nil && childStill && drawn == nil, placeholder: scene.content.placeholder,
-            lanes: DrawnFigureArt.lanes(decision), firstFrame: firstFrame != nil, clipChosen: chosen
+            lanes: DrawnFigureArt.lanes(decision), holdLanes: DrawnFigureArt.holdLanes(decision), firstFrame: firstFrame != nil,
+            clipChosen: chosen
         )
         let line: String = diagnostic.line(WidgetLanguage.current)
         // The stopwatch (27 November 2026): this entry drawn, once, and what it showed, as for a drawing's clip; the pack's name
@@ -737,6 +743,7 @@ enum DrawnFigureArt {
     private static var sequenceAvailabilities: [DrawnFigureSequenceName: DrawnFigureMotion.Availability] = [:]
     private static var probeAvailabilities: [DrawnFigureProbeName: DrawnFigureMotion.Availability] = [:]
     private static var packAvailabilities: [DrawnFigurePack: DrawnFigureMotion.Availability] = [:]
+    private static var cycleAvailabilities: [DrawnFigurePack: DrawnFigureMotion.Availability] = [:]
 
     /// The play the entry plays (`DrawnFigurePlays.play`: the chosen pack or the scene's state at `age`), when the table holds a
     /// pack for it; nil for today's choice. Reads the table only: no font is asked about.
@@ -761,6 +768,33 @@ enum DrawnFigureArt {
     static func playable(_ pack: DrawnFigurePack) -> DrawnFigureLoops.Clip? {
         guard availability(pack) == .ready else { return nil }
         return loops?.clip(pack)
+    }
+
+    /// Whether the cycle `pack` can play from this bundle (2 December 2026, `DrawnFigureCycle`), with a fault logged when its
+    /// fonts are not registered (it is in the table, so the bundle must carry them) and a notice when it is a placeholder.
+    static func availability(cycle pack: DrawnFigurePack) -> DrawnFigureMotion.Availability {
+        if let known = cycleAvailabilities[pack] { return known }
+        let found: DrawnFigureMotion.Availability = loops?.availability(cycle: pack, sampled: true, isRegistered: isRegistered) ?? .noTable
+        let label: String = pack.rawValue
+        if case .fontsMissing(let count) = found {
+            logger.fault("\(count) font(s) of the \(label, privacy: .public) cycle are not registered: it does not move")
+        }
+        if found == .ready, let placeholder = loops?.cycle(pack)?.placeholder {
+            logger.notice("the \(label, privacy: .public) cycle is a placeholder: \(placeholder, privacy: .public)")
+        }
+        cycleAvailabilities[pack] = found
+        return found
+    }
+
+    /// The cycle `pack`, when it can play.
+    static func playableCycle(_ pack: DrawnFigurePack) -> DrawnFigureCycle? {
+        guard availability(cycle: pack) == .ready else { return nil }
+        return loops?.cycle(pack)
+    }
+
+    /// Whether the play `play` can play from this bundle: its cycle's availability or its pack's.
+    static func availability(_ play: DrawnFigurePlay) -> DrawnFigureMotion.Availability {
+        play.isCycle ? availability(cycle: play.pack) : availability(play.pack)
     }
 
     /// Whether the loop `name` can play from this bundle.
@@ -815,11 +849,18 @@ enum DrawnFigureArt {
         }
     }
 
-    /// The first frame of the pack `pack` (`DrawnFigureLoops.startClip(for:)`: the table alone), the frame due at `date`, placed
-    /// exactly as `motion(for:date:)` places the pack's clip (28 November 2026: a pack starts as a drawing's clip does). Nil when
-    /// the table holds no usable clip for the pack or that frame's font is not registered: the pack's still is drawn instead.
-    static func firstFrameMotion(_ pack: DrawnFigurePack, at date: Date) -> SceneDrawnFigure.Motion? {
-        guard let clip = loops?.startClip(for: pack), let start = firstFrame(of: clip, at: date) else { return nil }
+    /// The first frame of the play `play` (the table alone), the frame due at `date`, placed exactly as `motion(for:date:)`
+    /// places the play (28 November 2026: a pack starts as a drawing's clip does; 2 December 2026: a cycle too, its frame due
+    /// drawn as the lane that draws it as its own, `DrawnFigureCycle.startFrame(at:)`). Nil when the table holds no usable clip
+    /// or cycle for it or that frame's font is not registered: the play's still is drawn instead.
+    static func firstFrameMotion(_ play: DrawnFigurePlay, at date: Date) -> SceneDrawnFigure.Motion? {
+        if play.isCycle {
+            guard let cycle = loops?.cycle(play.pack), let start = registered(cycle.startFrame(at: date)) else { return nil }
+            return placed(cycle) { tile in
+                AnyView(DrawnFigureFirstFrame(start: start, size: tile))
+            }
+        }
+        guard let clip = loops?.startClip(for: play.pack), let start = firstFrame(of: clip, at: date) else { return nil }
         return placed(clip) { tile in
             AnyView(DrawnFigureFirstFrame(start: start, size: tile))
         }
@@ -828,7 +869,12 @@ enum DrawnFigureArt {
     /// `clip`'s frame due at `date` (`DrawnFigureLoops.Clip.startFrame(at:)`), when its one font is registered: the only CoreText
     /// lookup a first frame makes, once per font and process. Nil otherwise (a still is drawn instead, and a fault logged).
     static func firstFrame(of clip: DrawnFigureLoops.Clip, at date: Date) -> DrawnFigureStartFrame? {
-        guard let start = clip.startFrame(at: date) else { return nil }
+        registered(clip.startFrame(at: date))
+    }
+
+    /// `start` when its one font is registered (asked once per font and process), nil otherwise, with a fault logged.
+    private static func registered(_ start: DrawnFigureStartFrame?) -> DrawnFigureStartFrame? {
+        guard let start else { return nil }
         if let known = firstFrameFonts[start.font] { return known ? start : nil }
         let registered: Bool = isRegistered(start.font)
         if !registered {
@@ -893,14 +939,20 @@ enum DrawnFigureArt {
         return loops?.loop(name)
     }
 
-    /// The clip `decision` plays, when it plays one the bundle can play.
+    /// The clip `decision` plays, when it plays one the bundle can play (a cycle is not a clip: `cycle(_:)`).
     static func clip(_ decision: DrawnFigureMotion.Decision) -> DrawnFigureLoops.Clip? {
         switch decision {
         case .play(let name): playable(name)
         case .playSequence(let name): playable(name)
         case .playPack(let pack): playable(pack)
-        case .still: nil
+        case .playCycle, .still: nil
         }
+    }
+
+    /// The cycle `decision` plays, when it plays one the bundle can play.
+    static func cycle(_ decision: DrawnFigureMotion.Decision) -> DrawnFigureCycle? {
+        guard case .playCycle(let pack) = decision else { return nil }
+        return playableCycle(pack)
     }
 
     /// Whether `decision` plays a sequence cut together from the drawn loops (the diagnostic line says so).
@@ -908,9 +960,14 @@ enum DrawnFigureArt {
         clip(decision)?.assembledFromLoops != nil
     }
 
-    /// The relay lanes of the clip `decision` plays (the diagnostic line says how many), nil for a still.
+    /// The lanes of the clip or cycle `decision` plays (the diagnostic line says how many), nil for a still.
     static func lanes(_ decision: DrawnFigureMotion.Decision) -> Int? {
-        clip(decision)?.lanes
+        cycle(decision)?.lanes ?? clip(decision)?.lanes
+    }
+
+    /// The hold lanes among them (a cycle's; the diagnostic line says how many), nil for anything else.
+    static func holdLanes(_ decision: DrawnFigureMotion.Decision) -> Int? {
+        cycle(decision)?.holds.count
     }
 
     /// The shutter the motion test's medium size shows alone (`DrawnFigureShutterProbe`): the walk loop's pulse of period two (a
@@ -924,27 +981,32 @@ enum DrawnFigureArt {
     /// the figure's origin, at its pixels per unit), at most its natural size (one tile pixel on one device pixel of a 3x screen on
     /// the 170 pt reference), so the whole figure, raised arms included, is in the tile.
     static func motion(for decision: DrawnFigureMotion.Decision, date: Date) -> SceneDrawnFigure.Motion? {
-        guard let clip = clip(decision) else { return nil }
         let reference: Date = DrawnFigureSequenceLanes.reference(for: date)
+        if let cycle = cycle(decision) {
+            return placed(cycle) { tile in
+                AnyView(DrawnFigureCycleView(cycle: cycle, reference: reference, size: tile))
+            }
+        }
+        guard let clip = clip(decision) else { return nil }
         return placed(clip) { tile in
             AnyView(DrawnFigureClipView(clip: clip, reference: reference, size: tile))
         }
     }
 
-    /// `clip`'s W x H tile as a moving picture (`SceneDrawnFigure.Motion`), placed as the still is (its origin pixel on the
-    /// figure's origin, at its pixels per unit), `content` drawn in the tile fitted to the box: the clip itself, or its first frame
-    /// (`firstFrameMotion`), which so lands where the clip will. Nil without an origin.
+    /// A clip's or a cycle's W x H tile as a moving picture (`SceneDrawnFigure.Motion`), placed as the still is (its origin pixel
+    /// on the figure's origin, at its pixels per unit), `content` drawn in the tile fitted to the box: the clip or cycle itself,
+    /// or its first frame (`firstFrameMotion`), which so lands where it will play. Nil without an origin.
     private static func placed(
-        _ clip: DrawnFigureLoops.Clip, content: @escaping @MainActor @Sendable (CGSize) -> AnyView
+        _ tile: some DrawnFigureTiledPicture, content: @escaping @MainActor @Sendable (CGSize) -> AnyView
     ) -> SceneDrawnFigure.Motion? {
-        guard let origin = clip.origin else { return nil }
+        guard let origin = tile.origin else { return nil }
+        let pixelSize = CGSize(width: tile.widthPx, height: tile.heightPx)
         return SceneDrawnFigure.Motion(
-            pixelSize: CGSize(width: clip.widthPx, height: clip.heightPx), pixelsPerUnit: clip.pxPerUnit,
-            originPixel: CGPoint(x: origin.x, y: origin.y)
+            pixelSize: pixelSize, pixelsPerUnit: tile.pxPerUnit, originPixel: CGPoint(x: origin.x, y: origin.y)
         ) { size in
             // Never stretched (`DrawnFigureTile`): the box is the tile at the still's scale, its natural size on the 170 pt
             // reference and less on every smaller widget, so this only guards a box larger than any iPhone widget gives.
-            let fitted = clip.size(fittingWidth: Double(size.width), height: Double(size.height))
+            let fitted = tile.size(fittingWidth: Double(size.width), height: Double(size.height))
             return content(CGSize(width: fitted.width, height: fitted.height))
         }
     }

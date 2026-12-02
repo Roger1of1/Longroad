@@ -99,7 +99,8 @@ differ`); installed (`0 differ`). Only the older man's fonts, the table's `ages`
 | old.stand | 2 s, 20 lanes | 83 x 196 px | 1,056,248 B | 2,000,000 B |
 | old.walk | 3 s, 30 lanes | 104 x 201 px | 1,709,640 B | 3,000,000 B |
 
-All the fonts together: **24,368,612 bytes in 484 fonts** since the scarves were held still (2 December 2026; 24,432,260 before:
+All the fonts together: **24,580,396 bytes in 487 fonts** since the idle minute's test cycle joined (2 December 2026,
+`claude/idle-cycles`); 24,368,612 bytes in 484 fonts once the scarves were held still (24,432,260 before:
 the child's 313 fonts, 14,447,312 bytes, plus 171 for the eight packs and the 3 s shutter `LRDrawnPulse3`, 9,984,948 bytes).
 Before the older man's walk: 22,721,760 bytes in 453 fonts.
 

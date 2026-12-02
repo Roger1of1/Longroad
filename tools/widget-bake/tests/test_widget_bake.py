@@ -512,6 +512,17 @@ class SwiftAgrees(unittest.TestCase):
         self.assertEqual(self.constant(loops, "format"), db.FORMAT)
         self.assertEqual(int(self.constant(loops, "version")), db.VERSION)
 
+    def test_the_cycles(self):
+        # A cycle's minute and a hold window's margin (2 December 2026): what lanes.py plans with is what WidgetCore checks.
+        cycle = self.swift("DrawnFigureCycle.swift")
+        self.assertEqual(int(self.constant(cycle, "minute")), lanes.CYCLE_SECONDS)
+        self.assertEqual(int(self.constant(cycle, "holdMarginSeconds")), lanes.HOLD_MARGIN_SECONDS)
+        # Every cycle the recipe names is an action WidgetCore knows by name, so a state's list can play it.
+        ages = self.swift("DrawnFigureAges.swift")
+        for key in db.load(db.CYCLE_FRAMES / db.CYCLE_INPUT)["cycles"]:
+            action = key.split(".", 1)[1]
+            self.assertIn(f'DrawnFigureAction(rawValue: "{action}")', ages, key)
+
     def test_the_names(self):
         import re
         loops = self.swift("DrawnFigureLoops.swift")
@@ -857,14 +868,19 @@ class DrawnSequences(unittest.TestCase):
             self.assertTrue(all((db.WIDGET / f).is_file() for f in entry["files"] + [entry["pulseFile"]]))
         files = db.table_files(table)
         # The shutters close the list, each once: the loops' period two, A's and B's, then any period only an age pack plays
-        # (since 28 November 2026 the older man's walk's three; `table_files`). Three files while no pack brings a new period.
-        ages = table.get("ages", {})
+        # (since 28 November 2026 the older man's walk's three; `table_files`), then the cycles' pulse of period 60 and window
+        # shutter (2 December 2026). Three files while no pack or cycle brings a new one.
+        ages, cycles = table.get("ages", {}), table.get("cycles", {})
         packs = [ages[age][action] for age, action in db.age_clip_order((age, action) for age in ages for action in ages[age])]
+        minutes = [cycles[age][action] for age, action in db.age_clip_order((age, action) for age in cycles for action in cycles[age])]
         shutters = list(dict.fromkeys(["LRDrawnPulse2-Regular.ttf", a["pulseFile"], b["pulseFile"]]
-                                      + [pack["pulseFile"] for pack in packs]))
+                                      + [pack["pulseFile"] for pack in packs]
+                                      + [f for cycle in minutes for f in (cycle["pulseFile"], cycle["windowFile"])]))
         self.assertEqual(files[-len(shutters):], shutters)
         if "walk" in ages.get("old", {}):
-            self.assertEqual(shutters[3:], ["LRDrawnPulse3-Regular.ttf"])
+            self.assertEqual(shutters[3], "LRDrawnPulse3-Regular.ttf")
+        if minutes:
+            self.assertEqual(shutters[-2:], ["LRDrawnPulse60-Regular.ttf", "LRDrawnWindow30-Regular.ttf"])
         self.assertTrue(set(a["files"]) | set(b["files"]) <= set(files))
         self.assertEqual(len(files), len(set(files)))
 
@@ -1108,6 +1124,296 @@ class DrawnAges(unittest.TestCase):
         files = db.table_files(table)
         self.assertEqual(len(files), len(set(files)))
         self.assertEqual(sum((db.WIDGET / f).stat().st_size for f in files) <= db.TOTAL_FONT_BYTES_CAP, True)
+
+
+def cycle_fonts(plan: dict):
+    """A cycle's chain fonts as read_font returns them (each value's picture key), the pictures' keys by code, the plan with
+    its score in codes (indices into those keys), and the pulse of period 60 and the window shutter."""
+    digests = sorted({str(c) for c in plan["score"]})
+    fonts = [{"seconds": [None if v is None else str(v) for v in values], "postScriptName": f"C{n}-Regular"}
+             for n, values in enumerate(plan["fonts"])]
+    pulse = [lanes.window_seconds(s, 1) for s in range(60)]
+    window = [lanes.window_seconds(s) for s in range(60)]
+    return fonts, digests, dict(plan, score=[digests.index(str(c)) for c in plan["score"]]), pulse, window
+
+
+def test_minute(yawn: int = 20) -> list:
+    """The test cycle's shape (tools/widget-bake/drawn-cycles/cycles.json): `yawn` frames of a ten-picture action from second
+    0, then one picture held to the minute's end."""
+    return [f"y{k % 10}" for k in range(yawn)] + ["P"] * (600 - yawn)
+
+
+class CyclePlans(unittest.TestCase):
+    """Cycles (2 December 2026, lanes.py): a minute that rests and acts, its holds on hold lanes (one picture, a window of every
+    minute between two window shutters) and every other frame on relay lanes of period 60 whose pictures share chain fonts. The
+    relay invariant over the whole minute, the holds' edges included: two lanes on the picture due at every millisecond on
+    time; with every timer change up to a frame late or 5 ms early, never a blank and never a picture but the one due or the
+    one before; and each way the plan could be wrong is caught."""
+
+    def test_the_test_cycles_lanes(self):
+        plan = lanes.cycle_plan(test_minute(), 10)
+        self.assertEqual(plan["holdRuns"], [(20, 600)])
+        # The relay lanes: the frames of the action and the two round the hold (20 into it, 0 out of it across the wrap).
+        self.assertEqual([r["frame"] for r in plan["relays"]], list(range(21)))
+        self.assertEqual((len(plan["relays"]), len(plan["holds"]), plan["lanes"]), (21, 5, 26))
+        # Two layers over the hold: A over [20, 599), B over [21, 600), each cut where a window would pass 29 s, B's cuts half a
+        # piece from A's.
+        windows = [(h["opens"], h["closes"]) for h in plan["holds"]]
+        self.assertEqual(windows, [(20, 310), (310, 599), (21, 166), (166, 455), (455, 600)])
+        cuts_a, cuts_b = {310}, {166, 455}
+        self.assertGreaterEqual(min(abs(a - b) for a in cuts_a for b in cuts_b), 100)
+        shortest, longest = lanes.hold_window_frames(10)
+        self.assertEqual((shortest, longest), (10, 290))
+        self.assertTrue(all(shortest <= c - o <= longest for o, c in windows))
+        # One chain font: value 0 the frame before the first lane (the hold), lane c's 2c + 1 and 2c + 2 its own frame.
+        values = plan["fonts"][0]
+        self.assertEqual(len(plan["fonts"]), 1)
+        self.assertEqual(values[:5], ["P", "y0", "y0", "y1", "y1"])
+        self.assertEqual(values[39:43], ["y9", "y9", "P", "P"])
+        self.assertTrue(all(v is None for v in values[43:]))
+        for c, relay in enumerate(plan["relays"]):
+            self.assertEqual(relay["value"], 2 * c + 1)
+            self.assertEqual(values[relay["value"] - 1], plan["score"][relay["frame"] - 1])
+            self.assertEqual(values[relay["value"]], plan["score"][relay["frame"]])
+        # Every hold lane draws the hold's picture, the own frame of the relay lane at its first frame.
+        self.assertTrue(all(values[h["value"]] == "P" for h in plan["holds"]))
+
+    def test_the_minute_plays_on_time_late_and_early(self):
+        fonts, digests, plan, pulse, window = cycle_fonts(lanes.cycle_plan(test_minute(), 10))
+        result = lanes.simulate_cycle(plan, fonts, digests, pulse, window)
+        self.assertTrue(result["ok"], {k: v for k, v in result.items() if k != "late"})
+        self.assertEqual((result["msWithWrongFrame"], result["msWithNoLane"], result["lanesDrawing"]), (0, 0, [2, 2]))
+        self.assertEqual(result["picturesSeen"], 11)
+        self.assertEqual(result["timers"], 21 * 3 + 5 * 2)
+        self.assertGreater(result["atHoldEdges"]["ms"], 0)
+        self.assertEqual(result["atHoldEdges"]["wrongOrNotTwoLanes"], 0)
+        late = result["late"]
+        self.assertEqual((late["msWithNoLane"], late["msWithWrongFrame"]), (0, 0))
+        self.assertEqual(late["msPerRun"], 62_000)
+        self.assertLessEqual(late["lanesDrawing"][1], 3)
+        self.assertEqual((late["early"]["msWithNoLane"], late["early"]["msWithWrongFrame"]), (0, 0))
+        self.assertGreater(late["beyondBound"]["msWithNoLaneOrWrongFrame"], 0, "one and a half frames late fails: the bound is real")
+
+    def test_each_way_the_plan_could_be_wrong_is_caught(self):
+        fonts, digests, plan, pulse, window = cycle_fonts(lanes.cycle_plan(test_minute(), 10))
+
+        def played(**change):
+            return lanes.simulate_cycle(dict(copy.deepcopy(plan), **change), fonts, digests, pulse, window, seeds=1)
+        # A hold lane missing: one lane over part of the hold on time, and a blank when the other is late.
+        result = played(holds=plan["holds"][:1] + plan["holds"][2:])
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["lanesDrawing"], [1, 2])
+        # Both layers cut at the same frame: on time two lanes still, but an opening shutter late leaves none.
+        same = [h for h in plan["holds"] if h["opens"] in (20, 310)] + [dict(plan["holds"][2], closes=310), dict(plan["holds"][2], opens=310, closes=600)]
+        result = played(holds=same)
+        self.assertEqual((result["msWithNoLane"], result["lanesDrawing"]), (0, [2, 2]))
+        self.assertGreater(result["late"]["msWithNoLane"], 0)
+        self.assertFalse(result["ok"])
+        # The relay lane into the hold missing: its first frame on one lane.
+        self.assertFalse(played(relays=[r for r in plan["relays"] if r["frame"] != 20])["ok"])
+        # The hold lanes shuttered by the pulse instead of the window: shut nearly all minute.
+        result = lanes.simulate_cycle(plan, fonts, digests, pulse, pulse, seeds=1)
+        self.assertGreater(result["msWithNoLane"], 50_000)
+        # A relay lane reading the wrong values: another picture.
+        relays = copy.deepcopy(plan["relays"])
+        relays[5]["value"] += 2
+        self.assertGreater(played(relays=relays)["msWithWrongFrame"], 0)
+        # A hold lane longer than the window shutter allows (31 s): its squares meet on less than its window.
+        holds = copy.deepcopy(plan["holds"])
+        holds[0]["closes"] = holds[0]["opens"] + 310
+        holds[1]["opens"] = holds[0]["closes"]
+        self.assertFalse(played(holds=holds)["ok"])
+
+    def test_holds_their_layers_and_the_plans_refused(self):
+        # A run across the minute's end is one hold; a run shorter than 1.1 s at 10 fps is relayed.
+        codes = ["P"] * 5 + ["a", "b"] * 5 + ["P"] * 585
+        self.assertEqual(lanes.cycle_holds(codes, 10), [(15, 605)])
+        self.assertEqual(lanes.cycle_holds(["a", "b"] * 15 + ["c"] * 10 + ["P"] * 560, 10), [(40, 600)])
+        self.assertEqual(lanes.hold_min_frames(10), 11)
+        # One piece a layer up to 29 s; two (layer B three) to 58 s; three (B four) beyond.
+        self.assertEqual(lanes.hold_windows(0, 200, 10), ([(0, 199)], [(1, 200)]))
+        a, b = lanes.hold_windows(0, 400, 10)
+        self.assertEqual((len(a), len(b)), (2, 3))
+        a, b = lanes.hold_windows(10, 599 + 10, 10)
+        self.assertEqual((len(a), len(b)), (3, 4))
+        for layer in (a, b):
+            self.assertTrue(all(layer[i][1] == layer[i + 1][0] for i in range(len(layer) - 1)), "a layer is unbroken")
+        self.assertFalse({o for o, _ in a[1:]} & {o for o, _ in b[1:]})
+        with self.assertRaises(ValueError):
+            lanes.cycle_plan(["P"] * 600, 10)                                  # nothing changes
+        with self.assertRaises(ValueError):
+            lanes.cycle_plan(test_minute()[:599], 10)                          # not a minute
+        with self.assertRaises(ValueError):
+            lanes.cycle_plan([f"f{k % 7}" for k in range(120)] + ["P"] * 480, 10)   # 121 relay lanes
+        # 29 lanes a font: a longer action takes a second font, which starts with the frame before its first lane.
+        plan = lanes.cycle_plan([f"f{k % 7}" for k in range(40)] + ["P"] * 560, 10)
+        self.assertEqual(len(plan["fonts"]), 2)
+        second = [r for r in plan["relays"] if r["font"] == 1]
+        self.assertEqual(second[0]["value"], 1)
+        self.assertEqual(plan["fonts"][1][0], plan["score"][second[0]["frame"] - 1])
+
+    def test_the_shutters(self):
+        self.assertEqual([lanes.window_seconds(s) for s in (0, 29, 30, 59)], [True, True, False, False])
+        self.assertEqual([lanes.window_seconds(s, 1) for s in range(60)], [lanes.pulse_seconds(s, 60) for s in range(60)])
+        dates = lanes.cycle_dates(lanes.cycle_plan(test_minute(), 10))
+        step = lanes.TICK // 10
+        self.assertEqual(dates[0], {"kind": "relay", "font": 0, "picture": -lanes.TICK, "opens": -step, "closes": step - lanes.TICK,
+                                    "square": 1})
+        self.assertEqual(dates[-1], {"kind": "hold", "font": 0, "value": 41, "opens": 455 * step,
+                                     "closes": 600 * step - lanes.WINDOW_SECONDS * lanes.TICK, "square": lanes.WINDOW_SECONDS})
+
+
+class DrawnCycles(unittest.TestCase):
+    """A cycle's bake (2 December 2026, `bake_cycle`) on the stand-in walk: three seconds of its frames from second 0, then its
+    first frame held to the minute's end, so the hold runs across the minute's wrap into frame 0, and 30 relay lanes take two
+    chain fonts. Every check passes, a second bake is byte-identical, the table's entry is the plan of its own score, a cold
+    start's first frame is what the lanes draw at every frame, and bad recipes are refused."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.scratch = Path(tempfile.mkdtemp(prefix="drawn-cycle-test-"))
+        db.make_standin(cls.scratch / "frames")
+        cls.folder = cls.scratch / "cycles"
+        cls.folder.mkdir()
+        cls.recipe = {"cycles": {"child.idleWalk": {"fps": 10, "seconds": 60, "steps": [
+            {"loop": "walk", "frames": list(range(0, 30, 3)), "times": 3}, {"loop": "walk", "hold": 0, "seconds": 57}]}}}
+        (cls.folder / db.CYCLE_INPUT).write_text(json.dumps(cls.recipe))
+        cls.found, cls.notes = db.read_cycles(cls.folder, cls.scratch / "frames", cls.scratch / "no-ages")
+        cls.out = cls.scratch / "run"
+        cls.cycle = db.bake_cycle("child", "idleWalk", cls.found["child.idleWalk"], db.SCALE, cls.out, False)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.scratch, ignore_errors=True)
+
+    def test_it_bakes_with_every_check(self):
+        cycle = self.cycle
+        self.assertTrue(cycle["ok"], {k: v for k, v in cycle.get("checks", {}).items() if not v["ok"]})
+        self.assertEqual(set(cycle["checks"]), {"frames", "ground", "border", "transparency", "dither", "fonts", "pulse", "window",
+                                                "lanes", "budget"})
+        self.assertEqual((cycle["fps"], cycle["seconds"], cycle["frames"]), (10, 60, 600))
+        self.assertEqual(cycle["holdRuns"], [(30, 601)])
+        self.assertEqual((cycle["relayLanes"], cycle["holdLanes"], len(cycle["fonts"])), (30, 5, 2))
+        self.assertEqual(cycle["files"], ["LRDrawnCycleChildIdleWalk0-Regular.ttf", "LRDrawnCycleChildIdleWalk1-Regular.ttf"])
+        self.assertEqual((cycle["pulseFile"], cycle["windowFile"]), ("LRDrawnPulse60-Regular.ttf", "LRDrawnWindow30-Regular.ttf"))
+        self.assertEqual(cycle["pictures"], 5)        # the stand-in's frames i and 15 - i are one picture
+        self.assertEqual(cycle["checks"]["lanes"]["lanesDrawing"], [2, 2])
+        self.assertTrue(db.check_window(self.out / "Fonts", {"file": cycle["windowFile"], "postScriptName": cycle["windowFont"]}, 30)["ok"])
+        self.assertEqual(lanes.read_pulse(self.out / "Fonts" / cycle["windowFile"]), [s < 30 for s in range(60)])
+        self.assertEqual(lanes.read_pulse(self.out / "Fonts" / cycle["pulseFile"]), [s == 0 for s in range(60)])
+        # A chain font stores each of its pictures once (the first font all five, the second, one lane, its frame before and
+        # its own): the cap per picture stored is the loops'.
+        budget = cycle["checks"]["budget"]
+        self.assertEqual(cycle["glyphsPerFont"], [len({v for v in values if v is not None}) for values in cycle["values"]])
+        self.assertEqual(cycle["glyphsPerFont"], [5, 2])
+        self.assertEqual(budget["picturesStored"], sum(cycle["glyphsPerFont"]))
+
+    def test_the_tables_entry_is_the_plan_of_its_score(self):
+        entry = db.cycle_table_entry(self.cycle)
+        score = [code for count, code in entry["score"] for _ in range(count)]
+        self.assertEqual(len(score), 600)
+        plan = lanes.cycle_plan(score, 10)
+        self.assertEqual((entry["relays"], entry["holds"], entry["values"]), (plan["relays"], plan["holds"], plan["fonts"]))
+        self.assertEqual(entry["lanes"], len(entry["relays"]) + len(entry["holds"]))
+        self.assertEqual(entry["windowSeconds"], lanes.WINDOW_SECONDS)
+        self.assertNotIn("pictureDigests", entry)
+        table = {"cycles": db.cycles_table([self.cycle])}
+        self.assertEqual(db.table_files(table), entry["files"] + [entry["pulseFile"], entry["windowFile"]])
+
+    def test_a_second_bake_is_byte_identical(self):
+        again = self.scratch / "again"
+        db.bake_cycle("child", "idleWalk", self.found["child.idleWalk"], db.SCALE, again, True)
+        for name in sorted(p.name for p in (self.out / "Fonts").glob("*.ttf")):
+            self.assertEqual((self.out / "Fonts" / name).read_bytes(), (again / "Fonts" / name).read_bytes(), name)
+
+    def test_the_first_frame_of_every_frame(self):
+        check_first_frames(self, db.cycle_table_entry(self.cycle), self.out / "Fonts")
+
+    def test_bad_recipes_are_refused(self):
+        bad = self.scratch / "bad"
+        bad.mkdir(exist_ok=True)
+        for steps in ([{"loop": "nowhere", "frames": [0]}], [{"loop": "walk", "frames": [30]}]):
+            (bad / db.CYCLE_INPUT).write_text(json.dumps({"cycles": {"child.idleWalk": {"steps": steps}}}))
+            with self.assertRaises(SystemExit):
+                db.read_cycles(bad, self.scratch / "frames", self.scratch / "no-ages")
+        (bad / db.CYCLE_INPUT).write_text(json.dumps({"cycles": {"child.idle-walk": {"steps": []}}}))
+        with self.assertRaises(SystemExit):
+            db.read_cycles(bad, self.scratch / "frames", self.scratch / "no-ages")
+        (bad / db.CYCLE_INPUT).write_text(json.dumps({"cycles": {"teen.idleWalk": {"steps": []}}}))
+        found, notes = db.read_cycles(bad, self.scratch / "frames", self.scratch / "no-ages")
+        self.assertEqual(found, {})
+        self.assertIn("'teen.idleWalk' left out", notes[0])
+        # Steps that do not fill the minute, or nothing that changes: not baked.
+        short = dict(self.found["child.idleWalk"], frames=self.found["child.idleWalk"]["frames"][:599])
+        self.assertFalse(db.bake_cycle("child", "idleWalk", short, db.SCALE, self.scratch / "short", True)["ok"])
+        still = dict(self.found["child.idleWalk"], frames=[("loop:walk", 0)] * 600)
+        self.assertFalse(db.bake_cycle("child", "idleWalk", still, db.SCALE, self.scratch / "still", True)["ok"])
+
+    def test_the_installed_cycles(self):
+        table = db.load(db.WIDGET / db.TABLE)
+        cycles = table.get("cycles", {})
+        if not cycles:
+            self.skipTest("no cycles installed")
+        # Whatever cycles the recipe lists (tools/widget-bake/drawn-cycles/cycles.json), and only those; never a pack's name.
+        recipe = db.load(db.CYCLE_FRAMES / db.CYCLE_INPUT)["cycles"]
+        self.assertEqual({db.age_key(a, r) for a, roles in cycles.items() for r in roles}, set(recipe))
+        packs = {db.age_key(a, r) for a, roles in table.get("ages", {}).items() for r in roles}
+        self.assertFalse(set(recipe) & packs, "a cycle's name is a pack's")
+        scale = table["loops"]["walk"]["pxPerUnit"]
+        for age, roles in cycles.items():
+            for role, entry in roles.items():
+                self.assertEqual((entry["fps"], entry["seconds"], entry["frames"], entry["scale"], entry["alpha"], entry["pxPerUnit"]),
+                                 (10, 60, 600, 3, "dithered", scale), (age, role))
+                score = [code for count, code in entry["score"] for _ in range(count)]
+                plan = lanes.cycle_plan(score, 10)
+                self.assertEqual((entry["relays"], entry["holds"], entry["values"]), (plan["relays"], plan["holds"], plan["fonts"]))
+                self.assertLessEqual(entry["lanes"], lanes.SEQUENCE_MAX_LANES)
+                self.assertEqual(entry["files"], [f"{db.cycle_family(age, role)}{i}-Regular.ttf" for i in range(len(entry["values"]))])
+                self.assertEqual((entry["pulseFile"], entry["windowFile"], entry["windowSeconds"]),
+                                 ("LRDrawnPulse60-Regular.ttf", "LRDrawnWindow30-Regular.ttf", 30))
+                self.assertTrue(all((db.WIDGET / f).is_file() for f in entry["files"] + [entry["pulseFile"], entry["windowFile"]]))
+                self.assertLessEqual(entry["widthPx"], entry["heightPx"], "the window's square would not cover the tile")
+                fonts = [lanes.read_font(db.WIDGET / f) for f in entry["files"]]
+                pictures = {}
+                for font, values in zip(fonts, entry["values"]):
+                    for value, digest in zip(values, font["seconds"]):
+                        self.assertEqual(value is None, digest is None)
+                        if value is not None:
+                            self.assertEqual(pictures.setdefault(value, digest), digest, "one picture, one code")
+                self.assertEqual(sorted(pictures), list(range(entry["pictures"])))
+                result = lanes.simulate_cycle(dict(plan, score=score), fonts, [pictures[k] for k in range(entry["pictures"])],
+                                              lanes.read_pulse(db.WIDGET / entry["pulseFile"]),
+                                              lanes.read_pulse(db.WIDGET / entry["windowFile"]), seeds=1)
+                self.assertTrue(result["ok"], (age, role))
+                check_first_frames(self, entry, db.WIDGET)
+        files = db.table_files(table)
+        self.assertEqual(len(files), len(set(files)))
+        self.assertLessEqual(sum((db.WIDGET / f).stat().st_size for f in files), db.TOTAL_FONT_BYTES_CAP)
+
+
+def check_first_frames(test: unittest.TestCase, entry: dict, folder: Path) -> None:
+    """A cycle's cold start (WidgetCore's `DrawnFigureCycle.startFrame(at:)`): at every frame of the minute the plain text "0:VV"
+    in the font of the lane that draws that frame as its own (a relay lane at that frame, else the hold lane over it) shapes to
+    the two empty glyphs and the font's ligature for VV, which draws the very picture the score says is due."""
+    from fontTools.ttLib import TTFont
+    fonts = [TTFont(folder / f) for f in entry["files"]]
+    read = [lanes.read_font(folder / f)["seconds"] for f in entry["files"]]
+    score = [code for count, code in entry["score"] for _ in range(count)]
+    due = {}
+    for font, values in zip(read, entry["values"]):
+        for value, digest in zip(values, font):
+            if value is not None:
+                due[value] = digest
+    relays = {r["frame"]: r for r in entry["relays"]}
+    count = entry["frames"]
+    for frame in range(count):
+        lane = relays.get(frame) or next(h for h in entry["holds"] if h["opens"] <= frame < h["closes"]
+                                         or h["opens"] <= frame + count < h["closes"])
+        text = f"0:{lane['value']:02d}"
+        glyphs = InstalledFirstFrames.shaped(fonts[lane["font"]], text)
+        test.assertEqual(glyphs[:2], ["zero", "colon"], f"frame {frame}")
+        test.assertEqual(glyphs[2], lanes.seconds_ligatures(fonts[lane["font"]])[lane["value"]], f"frame {frame}")
+        test.assertEqual(read[lane["font"]][lane["value"]], due[score[frame]], f"frame {frame}: not the picture due")
 
 
 class InstalledFirstFrames(unittest.TestCase):

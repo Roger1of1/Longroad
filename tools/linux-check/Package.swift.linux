@@ -49,7 +49,7 @@ let pureSceneRendering = [
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
     "PlaceholderLayout.swift", "WatercolorSky.swift",
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
-    "DrawnFigureStopwatch.swift", "SceneFrameReels.swift",
+    "DrawnFigureStopwatch.swift", "SceneFrameReels.swift", "SceneIdleSchedule.swift",
 ]
 let pureSceneRenderingTests = [
     "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift",
@@ -68,10 +68,11 @@ let pureSceneRenderingTests = [
 /// `DrawnFigurePrototypeSceneTests`, stay Mac-only.
 let pureWidgetCore = [
     "DrawnFigureLoops.swift", "DrawnFigurePrototype.swift", "DrawnFigureTimeline.swift", "DrawnFigureStartFrame.swift",
-    "DrawnFigureAges.swift", "DrawnFigurePlays.swift",
+    "DrawnFigureAges.swift", "DrawnFigurePlays.swift", "DrawnFigureCycle.swift",
 ]
 let pureWidgetCoreTests = [
     "DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift", "DrawnFigurePrototypeTests.swift",
+    "DrawnFigureCycleTests.swift",
 ]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its
