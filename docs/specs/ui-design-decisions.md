@@ -396,7 +396,9 @@
      whole block and make the whole app cleaner). No note stands on the scene Home since then, in any state: the same readings
      are the Notebook's Today cards (item 4), each opening the same page. The sky's piece and the figure still open the Energy
      page and today's age by touch; they stay hidden from VoiceOver, which reaches the pages through the Notebook's button. The
-     words' ink and its check stay for the verdict and the handle. What this item decided on 13 November 2026, as history:
+     words' ink and its check stay for the verdict and the handle, in two zones (the sky's middle went with the notes); the
+     least is now 4.63 to 1, the date's quieter ink under rain at dusk, and the handle's caption holds 5.01 to 1 where it
+     stands now. What this item decided on 13 November 2026, as history:
      Four annotations stand on the picture, each a plain name and one or two short lines, each
      a button to its page: **Energy** beside the sky's piece, **You, today** beside the figure's head, **Recovery** under the
      low end of the slope, **Day so far** under its high end. The sky's piece and the figure are buttons too. D-UI-8 asked that

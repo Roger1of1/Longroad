@@ -38,6 +38,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - removed with them: `SceneHomeWords`, `SceneHomeText`, the `sceneNoteName` and `sceneNoteValue` text styles and font roles,
     `TourPage.exampleClearUntil`;
   - strings: the four `scene.annotation.*` keys removed (`.a11y`, `.road.spoken`, `.pending`, `.separator`);
+  - the words' ink has two zones, the sky's top and the ground (`SceneInkTable`; the sky's middle went with the notes), and
+    `tools/watercolor-art/check_scene_ink.py` holds the date, the verdict and the handle's caption where it stands now: all
+    hold 4.5:1, the least 4.63:1 (the date's quieter ink, rain at 17:57), the caption 5.01:1 (4.80:1 at its old place);
   - Changed outputs: None (no engine, SceneRendering drawing or stored-data version moved; replay numbers do not move).
 - The UI text pass (28 November 2026; Roger, after the before and after mockups of the
   [UI text audit](docs/reviews/2026-11-25-ui-text-audit.md), section 4: "那目前这样的话就就先改吧"; branch `claude/ui-text-pass`, not

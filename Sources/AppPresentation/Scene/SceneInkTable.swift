@@ -10,15 +10,13 @@ import Foundation
 /// together. Foundation only.
 public enum SceneInkTable {
 
-    /// A zone of the picture the words sit on.
+    /// A zone of the picture the words sit on. Until 1 December 2026 there was a third, the sky's middle (beside the sky's piece
+    /// and the figure's head, flipping at 0.55 of the night), for the scene Home's notes and then the tour example's; it went with
+    /// them (D-UI-23).
     public enum Zone: String, Sendable, CaseIterable {
         /// The verdict's block: the date and the sentence.
         case skyTop
-        /// Beside the sky's piece and the figure's head: the onboarding tour example's Energy note (the scene Home's notes there
-        /// until 1 December 2026, D-UI-23).
-        case skyMiddle
-        /// The ground: the Notebook's handle (and the tour example's Recovery note; the scene Home's ground notes until
-        /// 1 December 2026).
+        /// The ground: the Notebook's handle's caption.
         case ground
     }
 
@@ -26,7 +24,6 @@ public enum SceneInkTable {
     public static func flip(_ zone: Zone) -> Double {
         switch zone {
         case .skyTop: 0.30
-        case .skyMiddle: 0.55
         case .ground: 0.45
         }
     }
@@ -36,8 +33,6 @@ public enum SceneInkTable {
         switch zone {
         case .skyTop:
             [(0.0, 0.05), (0.1, 0.2), (0.15, 0.4), (0.25, 0.5), (0.3, 0.6), (0.4, 0.5), (0.5, 0.3), (0.6, 0.0)]
-        case .skyMiddle:
-            [(0.0, 0.0), (0.3, 0.0), (0.35, 0.2), (0.4, 0.45), (0.45, 0.6), (0.55, 0.6), (0.65, 0.55), (0.72, 0.4), (0.8, 0.1), (0.85, 0.0)]
         case .ground:
             [(0.0, 0.1), (0.15, 0.2), (0.3, 0.3), (0.45, 0.4), (0.5, 0.4), (0.6, 0.28), (0.7, 0.15), (0.8, 0.03), (0.85, 0.0)]
         }
